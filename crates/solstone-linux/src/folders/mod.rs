@@ -164,6 +164,24 @@ pub fn tile_line(doc: &FoldersDocument) -> Option<String> {
     }
 }
 
+/// Note under a folder's facet picker.
+#[must_use]
+pub fn facet_note(doc: &FoldersDocument, facet: Option<&FacetOption>, setting_up: bool) -> String {
+    use crate::copy::folders as copy;
+
+    match doc.facets_state {
+        FacetsAvailability::Unpaired => copy::facet_unpaired().to_owned(),
+        // A journal that answers but doesn't list folders is too old for them, not offline.
+        FacetsAvailability::Offline if doc.journal_lists == Some(false) => copy::f13().to_owned(),
+        FacetsAvailability::Offline => copy::facet_offline().to_owned(),
+        FacetsAvailability::Ready => match facet {
+            None => copy::facet_help_none().to_owned(),
+            Some(f) if setting_up => copy::facet_help_setup(&f.title),
+            Some(f) => copy::facet_help_active(&f.title),
+        },
+    }
+}
+
 /// JSON request payload sent over D-Bus `FoldersAction`.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -656,4 +674,27 @@ pub fn read_disk_document(state_dir: &Path, home: PathBuf, paired: bool) -> Fold
         false,
         None,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::copy::folders as copy;
+
+    #[test]
+    fn a_journal_that_answers_without_listing_folders_needs_an_update() {
+        let too_old = FoldersDocument {
+            paired: true,
+            facets_state: FacetsAvailability::Offline,
+            journal_lists: Some(false),
+            ..FoldersDocument::default()
+        };
+        assert_eq!(facet_note(&too_old, None, true), copy::f13());
+
+        let unreachable = FoldersDocument {
+            journal_lists: None,
+            ..too_old.clone()
+        };
+        assert_eq!(facet_note(&unreachable, None, true), copy::facet_offline());
+    }
 }

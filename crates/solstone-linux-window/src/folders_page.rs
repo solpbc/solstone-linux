@@ -1363,15 +1363,8 @@ impl FoldersSection {
         let facets_ready = doc.facets_state == FacetsAvailability::Ready && !doc.facets.is_empty();
         self.facet_dropdown
             .set_sensitive(facets_ready && !self.busy.get());
-        let facet_note = match doc.facets_state {
-            FacetsAvailability::Unpaired => copy::facet_unpaired().to_owned(),
-            FacetsAvailability::Offline => copy::facet_offline().to_owned(),
-            FacetsAvailability::Ready => match &folder.facet {
-                None => copy::facet_help_none().to_owned(),
-                Some(f) if setting_up => copy::facet_help_setup(&f.title),
-                Some(f) => copy::facet_help_active(&f.title),
-            },
-        };
+        let facet_note =
+            solstone_linux::folders::facet_note(doc, folder.facet.as_ref(), setting_up);
         self.facet_help.set_text(&facet_note);
 
         // History / Backfill chooser
