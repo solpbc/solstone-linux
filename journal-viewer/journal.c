@@ -38,6 +38,16 @@ static gboolean journal_uri(Journal *journal, GUri *uri)
         g_uri_get_port(uri) == journal->port;
 }
 
+// A blob URL carries its creator's origin. Only the journal's own blobs may be
+// saved, which is how its pages save text they built themselves.
+static gboolean journal_blob(Journal *journal, const char *url)
+{
+    if (!url || g_ascii_strncasecmp(url, "blob:", 5) != 0)
+        return FALSE;
+    g_autoptr(GUri) origin = g_uri_parse(url + 5, G_URI_FLAGS_NONE, NULL);
+    return journal_uri(journal, origin);
+}
+
 #include "import.c.inc"
 
 static gboolean external_uri(GUri *uri)
@@ -124,7 +134,10 @@ static gboolean decide(WebKitWebView *view, WebKitPolicyDecision *decision,
         WEBKIT_NAVIGATION_POLICY_DECISION(decision));
     const char *url = webkit_uri_request_get_uri(webkit_navigation_action_get_request(action));
     g_autoptr(GUri) uri = g_uri_parse(url, G_URI_FLAGS_NONE, NULL);
-    if (journal_uri(journal, uri)) {
+    if (journal_blob(journal, url)) {
+        // Never show a blob as a page; offer it as a file to save.
+        webkit_policy_decision_download(decision);
+    } else if (journal_uri(journal, uri)) {
         if (type != WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION)
             return FALSE;
         webkit_policy_decision_ignore(decision);
@@ -327,7 +340,7 @@ static void download_started(WebKitNetworkSession *session, WebKitDownload *down
     Journal *journal = data;
     const char *url = webkit_uri_request_get_uri(webkit_download_get_request(download));
     g_autoptr(GUri) uri = g_uri_parse(url, G_URI_FLAGS_NONE, NULL);
-    if (!journal_uri(journal, uri))
+    if (!journal_uri(journal, uri) && !journal_blob(journal, url))
         webkit_download_cancel(download);
     else {
         PendingSave *save = g_new0(PendingSave, 1);

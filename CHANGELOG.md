@@ -6,6 +6,10 @@ and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- in your journal's window, exporting service logs and saving your backup recovery key to a file now open a save dialog. before, clicking them did nothing.
+
 ## [2.0.57] - 2026-11-29
 
 ### Fixed
