@@ -6,6 +6,10 @@ and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- when your journal is too old for folders, choosing a facet for a folder now says it is waiting for a journal update, instead of saying your journal is offline.
+
 ## [2.0.56] - 2026-11-28
 
 ### Added
