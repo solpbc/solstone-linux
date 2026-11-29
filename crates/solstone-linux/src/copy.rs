@@ -1489,6 +1489,9 @@ pub mod folders {
     pub fn facet_unpaired() -> &'static str {
         text!("linux.folders.facetunpaired")
     }
+    pub fn facet_journal_update() -> &'static str {
+        text!("linux.folders.facetjournalupdate")
+    }
     pub fn facet_offline() -> &'static str {
         text!("linux.folders.facetoffline")
     }

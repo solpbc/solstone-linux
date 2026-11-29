@@ -1047,6 +1047,7 @@ linux.folders.facethelpnone = choose a facet to add it to every segment from thi
 linux.folders.facethelpsetup = every segment from this folder goes into { $facet }.
 linux.folders.facethelpactive = new segments from this folder go into { $facet }.
 linux.folders.facetunpaired = connect a journal to choose a facet.
+linux.folders.facetjournalupdate = update your journal to choose a facet.
 linux.folders.facetoffline = facets unavailable while your journal is offline.
 linux.folders.preview = preview
 linux.folders.checkingfolder = checking this folder…

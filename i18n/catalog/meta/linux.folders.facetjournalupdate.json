@@ -1,0 +1,17 @@
+{
+  "description": "Quiet note in the facet section when the journal is too old for folders.",
+  "context": "Quiet note in the facet section when the journal is too old for folders.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 70,
+  "source_revision": "d87255ba88a0494773e7b14fca620dabf9f41e278ec12a8e906ed3e269c05b85",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

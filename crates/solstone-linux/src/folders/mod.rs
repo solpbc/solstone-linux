@@ -172,7 +172,9 @@ pub fn facet_note(doc: &FoldersDocument, facet: Option<&FacetOption>, setting_up
     match doc.facets_state {
         FacetsAvailability::Unpaired => copy::facet_unpaired().to_owned(),
         // A journal that answers but doesn't list folders is too old for them, not offline.
-        FacetsAvailability::Offline if doc.journal_lists == Some(false) => copy::f13().to_owned(),
+        FacetsAvailability::Offline if doc.journal_lists == Some(false) => {
+            copy::facet_journal_update().to_owned()
+        }
         FacetsAvailability::Offline => copy::facet_offline().to_owned(),
         FacetsAvailability::Ready => match facet {
             None => copy::facet_help_none().to_owned(),
@@ -689,7 +691,10 @@ mod tests {
             journal_lists: Some(false),
             ..FoldersDocument::default()
         };
-        assert_eq!(facet_note(&too_old, None, true), copy::f13());
+        assert_eq!(
+            facet_note(&too_old, None, true),
+            copy::facet_journal_update()
+        );
 
         let unreachable = FoldersDocument {
             journal_lists: None,
