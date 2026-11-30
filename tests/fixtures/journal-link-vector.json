@@ -124,5 +124,352 @@
       "reason": "it isn't in your journal.",
       "app_grammar": true
     }
-  ]
+  ],
+  "space_invites": {
+    "about": "Space invites a link host or app receives. A valid one opens path on the paired journal: the decoded space ref, percent-encoded as encodeURIComponent does. Every invalid one gets the same refusal as a malformed journal link.",
+    "invites": [
+      {
+        "id": "plc",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c"
+      },
+      {
+        "id": "web-with-port",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3Ajournal.example.com%253A8443%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aweb%3Ajournal.example.com%253A8443%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c"
+      },
+      {
+        "id": "web-without-port",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3Aexample.com%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aweb%3Aexample.com%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c"
+      },
+      {
+        "id": "scheme-and-authority-in-capitals",
+        "url": "SOLSTONE://SOCIAL/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c"
+      },
+      {
+        "id": "unencoded",
+        "url": "solstone://social/join?space=at:space/did:plc:abcdefghijklmnopqrstuvwx/app.solstone.memory.shared/3lbtb5mvqxk2c",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c"
+      },
+      {
+        "id": "lowercase-hex",
+        "url": "solstone://social/join?space=at%3aspace%2fdid%3aplc%3aabcdefghijklmnopqrstuvwx%2fapp.solstone.memory.shared%2f3lbtb5mvqxk2c",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c"
+      },
+      {
+        "id": "letters-encoded-too",
+        "url": "solstone://social/join?space=%61%74%3A%73%70%61%63%65%2F%64%69%64%3A%70%6C%63%3A%61%62%63%64%65%66%67%68%69%6A%6B%6C%6D%6E%6F%70%71%72%73%74%75%76%77%78%2F%61%70%70%2E%73%6F%6C%73%74%6F%6E%65%2E%6D%65%6D%6F%72%79%2E%73%68%61%72%65%64%2F%33%6C%62%74%62%35%6D%76%71%78%6B%32%63",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c"
+      },
+      {
+        "id": "every-record-key-character",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2FAz09._~%3A-",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2FAz09._~%3A-"
+      },
+      {
+        "id": "longest-record-key",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2Fkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2Fkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+      },
+      {
+        "id": "longest-ref",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aweb%3Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c"
+      },
+      {
+        "id": "record-key-of-three-dots",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F...",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F..."
+      },
+      {
+        "id": "record-key-starting-with-a-dot",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F.a",
+        "app_grammar": true,
+        "path": "/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F.a"
+      },
+      {
+        "id": "wrong-authority",
+        "url": "solstone://socials/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "authority-with-user",
+        "url": "solstone://user@social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "authority-with-port",
+        "url": "solstone://social:80/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "open-authority",
+        "url": "solstone://open/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "wrong-path",
+        "url": "solstone://social/joins?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "path-in-capitals",
+        "url": "solstone://social/Join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "path-with-trailing-slash",
+        "url": "solstone://social/join/?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "no-path",
+        "url": "solstone://social?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "root-path",
+        "url": "solstone://social/?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "no-query",
+        "url": "solstone://social/join",
+        "app_grammar": false
+      },
+      {
+        "id": "empty-query",
+        "url": "solstone://social/join?",
+        "app_grammar": false
+      },
+      {
+        "id": "missing-space",
+        "url": "solstone://social/join?ref=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "space-without-value",
+        "url": "solstone://social/join?space",
+        "app_grammar": false
+      },
+      {
+        "id": "empty-space",
+        "url": "solstone://social/join?space=",
+        "app_grammar": false
+      },
+      {
+        "id": "space-in-capitals",
+        "url": "solstone://social/join?Space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "extra-param-after",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c&utm_source=chat",
+        "app_grammar": false
+      },
+      {
+        "id": "extra-param-before",
+        "url": "solstone://social/join?utm_source=chat&space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "trailing-ampersand",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c&",
+        "app_grammar": false
+      },
+      {
+        "id": "duplicate-space",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c&space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "fragment",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c#x",
+        "app_grammar": false
+      },
+      {
+        "id": "empty-fragment",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c#",
+        "app_grammar": false
+      },
+      {
+        "id": "fragment-only",
+        "url": "solstone://social/join#at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "plc-too-short",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvw%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "plc-too-long",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwxy%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "plc-capitals",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3AABCDEFGHIJKLMNOPQRSTUVWX%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "plc-not-base32",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvw1%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "other-did-method",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Akey%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "web-empty-host",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3A%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "web-port-without-host",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3A%253A8443%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "web-host-underscore",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3Abad_host.example%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "web-port-with-raw-colon",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3Aexample.com%3A8443%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "web-port-decoded-once-too-often",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3Aexample.com%3A8443%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "ref-over-2048-bytes",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aweb%3Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "record-key-over-512",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2Fkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "app_grammar": false
+      },
+      {
+        "id": "empty-record-key",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F",
+        "app_grammar": false
+      },
+      {
+        "id": "record-key-dot",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F.",
+        "app_grammar": false
+      },
+      {
+        "id": "record-key-dot-dot",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F..",
+        "app_grammar": false
+      },
+      {
+        "id": "record-key-slash",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2Fa%2Fb",
+        "app_grammar": false
+      },
+      {
+        "id": "record-key-space",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2Fa%20b",
+        "app_grammar": false
+      },
+      {
+        "id": "record-key-plus",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c+",
+        "app_grammar": false
+      },
+      {
+        "id": "nul-byte",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c%00",
+        "app_grammar": false
+      },
+      {
+        "id": "newline",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c%0A",
+        "app_grammar": false
+      },
+      {
+        "id": "raw-newline",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c\n",
+        "app_grammar": false
+      },
+      {
+        "id": "delete-byte",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c%7F",
+        "app_grammar": false
+      },
+      {
+        "id": "at-uri-instead-of-space",
+        "url": "solstone://social/join?space=at%3A%2F%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "no-at-prefix",
+        "url": "solstone://social/join?space=did%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "wrong-collection",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.experience%2F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "extra-segment",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c%2Fmore",
+        "app_grammar": false
+      },
+      {
+        "id": "double-encoded",
+        "url": "solstone://social/join?space=at%253Aspace%252Fdid%253Aplc%253Aabcdefghijklmnopqrstuvwx%252Fapp.solstone.memory.shared%252F3lbtb5mvqxk2c",
+        "app_grammar": false
+      },
+      {
+        "id": "truncated-escape",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c%3",
+        "app_grammar": false
+      },
+      {
+        "id": "non-hex-escape",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c%G1",
+        "app_grammar": false
+      },
+      {
+        "id": "signed-escape",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c%+3",
+        "app_grammar": false
+      },
+      {
+        "id": "not-utf-8",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c%FF",
+        "app_grammar": false
+      },
+      {
+        "id": "non-ascii",
+        "url": "solstone://social/join?space=at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F%C3%A9",
+        "app_grammar": false
+      }
+    ]
+  }
 }

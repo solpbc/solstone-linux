@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-//! An opaque journal destination. Never decode it or include it in diagnostics.
+//! An opaque journal destination, or a shared space to join. Never decode the
+//! destination, and never include either one in diagnostics.
+
+use std::fmt::Write as _;
+
+/// The journal's join screen. The space ref follows, percent-encoded.
+const JOIN_PATH: &str = "/app/experiences/?join=";
+const SPACE_PREFIX: &str = "at:space/";
+const SPACE_COLLECTION: &str = "app.solstone.memory.shared";
+const SPACE_MAX: usize = 2048;
 
 pub enum Incoming {
     Other,
@@ -19,6 +28,9 @@ pub fn classify(url: &str) -> Incoming {
             .is_some_and(|host| host.eq_ignore_ascii_case("//pair"))
         {
             return Incoming::Other;
+        }
+        if let Some(join) = classify_social(rest) {
+            return join;
         }
         let Some((authority, token)) = rest.split_once('#') else {
             return Incoming::Invalid;
@@ -80,8 +92,105 @@ fn classify_web(scheme: &str, rest: &str) -> Incoming {
     }
 }
 
+/// `solstone://social/join?space=<space ref>`. `None` when the authority isn't `social`.
+fn classify_social(rest: &str) -> Option<Incoming> {
+    let authority = rest.strip_prefix("//")?.split(['/', '?', '#']).next()?;
+    if !authority.eq_ignore_ascii_case("social") {
+        return None;
+    }
+    let path = rest[2 + authority.len()..]
+        .strip_prefix("/join?space=")
+        .filter(|value| !value.contains(['&', '#']))
+        .and_then(percent_decode)
+        .filter(|space| valid_space(space))
+        .map(|space| format!("{JOIN_PATH}{}", encode_component(&space)));
+    Some(path.map_or(Incoming::Invalid, Incoming::Open))
+}
+
 pub fn valid_path(path: &str) -> bool {
-    path.strip_prefix("/app/open/").is_some_and(valid_token)
+    path.strip_prefix("/app/open/").is_some_and(valid_token) || valid_join_path(path)
+}
+
+fn valid_join_path(path: &str) -> bool {
+    path.strip_prefix(JOIN_PATH).is_some_and(|encoded| {
+        percent_decode(encoded)
+            .is_some_and(|space| valid_space(&space) && encode_component(&space) == encoded)
+    })
+}
+
+/// `at:space/<did>/app.solstone.memory.shared/<record key>`.
+fn valid_space(space: &str) -> bool {
+    let Some(rest) = space
+        .strip_prefix(SPACE_PREFIX)
+        .filter(|_| space.len() <= SPACE_MAX)
+    else {
+        return false;
+    };
+    let mut parts = rest.split('/');
+    matches!(
+        (parts.next(), parts.next(), parts.next(), parts.next()),
+        (Some(did), Some(SPACE_COLLECTION), Some(key), None) if valid_did(did) && valid_record_key(key)
+    )
+}
+
+fn valid_did(did: &str) -> bool {
+    if let Some(id) = did.strip_prefix("did:plc:") {
+        return id.len() == 24 && id.bytes().all(|b| matches!(b, b'a'..=b'z' | b'2'..=b'7'));
+    }
+    // A port is written `%3A` inside the host.
+    did.strip_prefix("did:web:").is_some_and(|host| {
+        !host.is_empty()
+            && !host.starts_with("%3A")
+            && host.split("%3A").all(|piece| {
+                piece
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
+            })
+    })
+}
+
+/// atproto record-key syntax: also never `.` or `..`.
+fn valid_record_key(key: &str) -> bool {
+    (1..=512).contains(&key.len())
+        && key != "."
+        && key != ".."
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'~' | b':' | b'-'))
+}
+
+/// Strict percent-decoding to UTF-8. A stray `%` refuses the whole value.
+fn percent_decode(value: &str) -> Option<String> {
+    if value.len() > 3 * SPACE_MAX {
+        return None;
+    }
+    let hex = |b: &u8| char::from(*b).to_digit(16);
+    let mut bytes = Vec::with_capacity(value.len());
+    let mut rest = value.as_bytes();
+    while let Some((&byte, tail)) = rest.split_first() {
+        rest = tail;
+        if byte == b'%' {
+            let (high, low) = (hex(rest.first()?)?, hex(rest.get(1)?)?);
+            bytes.push((high * 16 + low) as u8);
+            rest = &rest[2..];
+        } else {
+            bytes.push(byte);
+        }
+    }
+    String::from_utf8(bytes).ok()
+}
+
+/// `encodeURIComponent`: everything but `A-Z a-z 0-9 - _ . ! ~ * ' ( )` as `%XX`.
+fn encode_component(text: &str) -> String {
+    let mut encoded = String::with_capacity(text.len() * 3);
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+            encoded.push(char::from(byte));
+        } else {
+            let _ = write!(encoded, "%{byte:02X}");
+        }
+    }
+    encoded
 }
 
 fn valid_token(token: &str) -> bool {
@@ -121,6 +230,59 @@ mod tests {
                     row["id"]
                 );
             }
+        }
+    }
+
+    #[test]
+    fn the_shared_space_invite_vector_has_the_same_verdicts_and_journal_paths() {
+        let vector: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/journal-link-vector.json"
+        ))
+        .unwrap();
+        let invites = vector["space_invites"]["invites"].as_array().unwrap();
+        assert!(invites.len() > 50);
+        for row in invites {
+            let id = &row["id"];
+            assert_eq!(row["app_grammar"].as_bool(), Some(row["path"].is_string()));
+            match (classify(row["url"].as_str().unwrap()), row["path"].as_str()) {
+                (Incoming::Open(path), Some(expected)) => {
+                    assert_eq!(path, expected, "{id}");
+                    assert!(valid_path(&path), "{id}");
+                }
+                (Incoming::Invalid, None) => {}
+                _ => panic!("unexpected verdict for {id}"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_space_invite_opens_the_join_screen_with_the_encoded_ref() {
+        let space = "at:space/did:web:journal.example.com%3A8443/app.solstone.memory.shared/3l~a:b";
+        let encoded = "at%3Aspace%2Fdid%3Aweb%3Ajournal.example.com%253A8443%2Fapp.solstone.memory.shared%2F3l~a%3Ab";
+        for link in [
+            format!("solstone://social/join?space={encoded}"),
+            format!("Solstone://Social/join?space={}", space.replace('%', "%25")),
+        ] {
+            let Incoming::Open(path) = classify(&link) else {
+                panic!("valid invite rejected");
+            };
+            assert_eq!(path, format!("/app/experiences/?join={encoded}"));
+            assert!(valid_path(&path));
+        }
+        for path in [
+            "/app/experiences/?join=".to_owned(),
+            format!("/app/experiences/?join={space}"),
+            format!("/app/experiences/?join={}", encoded.replace("%2F", "%2f")),
+            format!("/app/experiences/?join={encoded}&x=1"),
+            format!("/app/experiences/?join={encoded}#x"),
+            format!("/app/experiences?join={encoded}"),
+            format!("/app/experiences/?space={encoded}"),
+            format!("/app/open/?join={encoded}"),
+        ] {
+            assert!(!valid_path(&path), "expected reject: {path}");
+        }
+        for link in ["solstone://social#abc", "solstone://social/join#abc"] {
+            assert!(matches!(classify(link), Incoming::Invalid));
         }
     }
 

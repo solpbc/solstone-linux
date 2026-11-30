@@ -101,6 +101,7 @@ mod tests {
         assert!(clicked_link("https://go.solstone.app/j#FRAG").is_some());
         assert!(clicked_link("https://go.solstone.app/j?utm_source=chatgpt.com#FRAG").is_some());
         assert!(clicked_link("https://go.solstone.app/j").is_some());
+        assert!(clicked_link("solstone://social/join?space=x").is_some());
         assert!(clicked_link("https://example.com/j#FRAG").is_none());
         assert!(clicked_link("--in-scope").is_none());
     }
