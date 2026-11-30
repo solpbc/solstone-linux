@@ -2030,17 +2030,21 @@ mod tests {
             vec!["doc.pdf".to_owned()],
             "eligible remote file must be read at most once"
         );
+        // The transport records the delivery before the worker applies its reply, and the
+        // staged copy is removed when the reply is applied, so wait for that rather than race it.
         let stage_dir = state.join("mount_stage").join(&id);
-        let leftover: Vec<_> = std::fs::read_dir(&stage_dir)
-            .ok()
-            .into_iter()
-            .flatten()
-            .flatten()
-            .collect();
-        assert!(
-            leftover.is_empty(),
-            "staged remote copy must be removed after delivery"
-        );
+        let stage_is_empty = || {
+            std::fs::read_dir(&stage_dir)
+                .map(|mut entries| entries.next().is_none())
+                .unwrap_or(true)
+        };
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while !stage_is_empty() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("staged remote copy must be removed after delivery");
 
         handle.shutdown(task).await;
     }
