@@ -8,12 +8,14 @@
 //!
 //! Zero journal identity is stored in `ledger.json`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use solstone_folder_sync::files::{
@@ -26,28 +28,72 @@ use crate::screenshots::Span;
 use crate::screenshots::proof::{self, Recents};
 
 use super::classify::{
-    OverlapOutcome, classify_file, detect_overlap, folder_label, folder_name, is_junk_entry,
-    is_partial_download, normalize_path,
+    OverlapOutcome, classify_file, could_be_content, detect_overlap_canonical, expected_mount_kind,
+    folder_label, folder_name, is_junk_entry, is_partial_download, normalize_path,
 };
-use super::local;
-use super::metadata::{collect_metadata, extension_lower, system_time_ms};
+use super::local::{self, FileCheck, StagedRead};
+use super::metadata::{
+    collect_metadata, collect_metadata_without_xattrs, extension_lower, system_time_ms,
+};
 use super::note_diff::net_line_diff;
 use super::types::{
     ActivityVerb, BackfillEstimate, DeliveryMode, EstimateItem, FacetOption, FileKind,
-    FolderAttention, FolderKinds, FolderMode, FolderSummary, FoldersDocument, OverlapTarget,
-    PathCheckResult, PlatformMetadata, PreviewSummary, SupportedList,
+    FolderAttention, FolderKinds, FolderMode, FolderSummary, FoldersDocument, MountHoldReason,
+    OverlapTarget, PathCheckResult, PlatformMetadata, PreviewSummary, SupportedList,
 };
 
 const LEDGER_FILE: &str = "ledger.json";
+const MOUNT_STAGE_DIR: &str = "mount_stage";
 const LEDGER_VERSION: u32 = 1;
 const SETTLE_MS: i64 = 2_000;
 const DAY_MS: i64 = 86_400_000;
 const RETRY_MS: [i64; 4] = [30_000, 120_000, 600_000, 1_800_000];
+/// Maximum non-local mount files read per check pass (newest first).
+pub const MAX_MOUNT_READS_PER_CHECK: usize = 16;
+/// Wall-clock budget for one check pass of non-local mount reads.
+pub const MOUNT_CHECK_BUDGET: Duration = Duration::from_secs(20);
+/// Minimum interval between consecutive remote-mount read batches while files remain.
+pub const MOUNT_BATCH_CADENCE_MS: i64 = 10_000;
+/// Backoff after a non-local mount read error or timeout before trying again.
+pub const MOUNT_FAILURE_BACKOFF_MS: i64 = 120_000;
+/// Set-aside duration for one failing non-local file so it cannot stall the rest.
+pub const MOUNT_FILE_SET_ASIDE_MS: i64 = 30 * 60 * 1000;
+/// Cap on staged remote content files waiting on disk before draining to the journal.
+pub const MAX_STAGED_MOUNT_FILES: usize = 16;
+/// Cap on staged remote content bytes waiting on disk before draining to the journal.
+pub const MAX_STAGED_MOUNT_BYTES: u64 = 128 * 1024 * 1024;
 /// Maximum companion content files per protocol-v3 folder segment upload
 /// (64 files total including the activity JSONL).
 pub const MAX_UPLOAD_CONTENT_PARTS: usize = 63;
 /// Maximum preview items sent to `POST /app/devices/ingest/folder/estimate`.
 pub const MAX_ESTIMATE_ITEMS: usize = 50_000;
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+/// Host conditions that hold non-local mount content reads until cleared.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HostReadConditions {
+    pub sleeping: bool,
+    pub metered: bool,
+    pub power_saver: bool,
+}
+
+impl HostReadConditions {
+    #[must_use]
+    pub fn hold_reason(self) -> Option<MountHoldReason> {
+        if self.sleeping {
+            Some(MountHoldReason::Sleeping)
+        } else if self.metered {
+            Some(MountHoldReason::Metered)
+        } else if self.power_saver {
+            Some(MountHoldReason::PowerSaver)
+        } else {
+            None
+        }
+    }
+}
 
 /// Callback notified with a unique item identity when a folder item is taken in.
 pub type IntakeHook = Arc<dyn Fn(&str) + Send + Sync>;
@@ -84,6 +130,13 @@ pub struct PendingEvent {
     pub retry_at_ms: Option<i64>,
     #[serde(default)]
     pub tries: u32,
+    /// Filename of a locally staged copy read once from a non-local mount under
+    /// the owner's choice, under `state_dir/mount_stage/<folder_id>/`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub staged_file: Option<String>,
+    /// True when content was read from a non-local mount under owner permission.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub from_mount_read: bool,
 }
 
 /// Durable per-file record held per configured folder.
@@ -163,8 +216,66 @@ pub struct FolderRecord {
     pub cant_read: u64,
     #[serde(default)]
     pub limited_mount: bool,
+    /// Owner's opt-in to read eligible file contents from cloud/userspace mounts.
+    /// Defaults to off and is omitted from disk unless turned on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_mount_contents: Option<bool>,
+    /// Whether the folder root was observed as a mountpoint (`dev != parent.dev`
+    /// or different mount id). Preserved while unmounted so an empty mountpoint
+    /// on the parent filesystem never reports tracked files as removed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root_is_mountpoint: Option<bool>,
+    /// Kernel `f_type` magic of the folder root when last seen healthy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root_fs_type: Option<u32>,
+    /// Relative paths of subdirectories observed as submounts.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub mounted_subdirs: BTreeSet<String>,
     #[serde(skip)]
     pub preview: Option<PreviewSummary>,
+    #[serde(skip)]
+    pub mount_candidates: Vec<MountCandidate>,
+    #[serde(skip)]
+    pub mount_waiting: u64,
+    #[serde(skip)]
+    pub mount_waiting_bytes: u64,
+    #[serde(skip)]
+    pub mount_backoff_until_ms: Option<i64>,
+    #[serde(skip)]
+    pub mount_file_set_aside: BTreeMap<String, i64>,
+    #[serde(skip)]
+    pub last_mount_batch_ms: Option<i64>,
+}
+
+impl FolderRecord {
+    #[must_use]
+    pub fn reads_mount_contents(&self) -> bool {
+        self.read_mount_contents == Some(true)
+    }
+}
+
+/// One non-local, content-eligible file discovered during a metadata walk that
+/// awaits a bounded read when the owner permits reading from the mount.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MountCandidate {
+    pub rel_path: String,
+    pub inode: Option<(u64, u64)>,
+    pub size_bytes: u64,
+    pub mtime_ns: i128,
+    pub metadata: PlatformMetadata,
+    pub is_screenshot_from_recents: bool,
+    pub is_backfill: bool,
+    pub is_revision: bool,
+}
+
+/// Plan of pending paths to check (metadata-only) outside the engine lock before
+/// building a `SegmentDelivery`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DeliveryCheckPlan {
+    pub folder_id: String,
+    pub folder_root: PathBuf,
+    pub window: Window,
+    pub paths: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -198,6 +309,8 @@ pub struct StagedContentFile {
     pub note_is_diff: bool,
     pub is_revision: bool,
     pub needs_image_convert: bool,
+    /// Pre-staged local file read once from a non-local mount under owner choice.
+    pub staged_path: Option<PathBuf>,
 }
 
 /// Outcome of delivering one five-minute segment to the journal.
@@ -227,36 +340,109 @@ pub struct OverlapContext {
     pub screenshots: Option<(PathBuf, String)>,
 }
 
-struct WalkedFile {
-    resident: bool,
-    rel_path: String,
-    inode: Option<(u64, u64)>,
-    size_bytes: u64,
-    mtime_ns: i128,
-    metadata: PlatformMetadata,
-    is_screenshot: bool,
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WalkedFile {
+    pub resident: bool,
+    pub rel_path: String,
+    pub inode: Option<(u64, u64)>,
+    pub size_bytes: u64,
+    pub mtime_ns: i128,
+    pub metadata: PlatformMetadata,
+    pub is_screenshot: bool,
 }
 
-struct WalkOutcome {
-    limited_mount: bool,
-    files: Vec<WalkedFile>,
-    unreadable: u64,
-    deferred_partials: usize,
-    complete: bool,
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WalkOutcome {
+    pub limited_mount: bool,
+    pub root_is_mountpoint: bool,
+    pub root_fs_type: Option<u32>,
+    pub root_resident: bool,
+    pub seen_dirs: BTreeSet<String>,
+    pub mounted_subdirs: BTreeSet<String>,
+    pub files: Vec<WalkedFile>,
+    pub unreadable: u64,
+    pub deferred_partials: usize,
+    pub complete: bool,
 }
 
-fn apply_kind_choices(folder: &mut FolderRecord) {
+fn is_root_mount_down(folder: &FolderRecord, walk: &WalkOutcome) -> bool {
+    if folder.root_is_mountpoint == Some(true) && !walk.root_is_mountpoint {
+        return true;
+    }
+    if let (Some(prev_fs), Some(cur_fs)) = (folder.root_fs_type, walk.root_fs_type)
+        && prev_fs != cur_fs
+        && !walk.root_is_mountpoint
+        && walk.root_resident
+    {
+        return true;
+    }
+    // Pre-upgrade ledgers lack root_is_mountpoint/root_fs_type: detect an empty
+    // local parent directory replacing a previously non-local folder.
+    if folder.root_is_mountpoint.is_none()
+        && folder.root_fs_type.is_none()
+        && folder.limited_mount
+        && !walk.root_is_mountpoint
+        && walk.root_resident
+        && !folder.files.is_empty()
+        && walk.files.is_empty()
+    {
+        return true;
+    }
+    false
+}
+
+fn path_under_dir(rel_path: &str, dir: &str) -> bool {
+    rel_path == dir
+        || rel_path
+            .strip_prefix(dir)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
+fn valid_stage_file_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.contains('/')
+        && !name.contains('\\')
+        && !name.contains("..")
+        && name != "."
+}
+
+fn stage_path_for(state_dir: &Path, folder_id: &str, file_name: &str) -> Option<PathBuf> {
+    if !valid_stage_file_name(folder_id) || !valid_stage_file_name(file_name) {
+        return None;
+    }
+    Some(
+        state_dir
+            .join(MOUNT_STAGE_DIR)
+            .join(folder_id)
+            .join(file_name),
+    )
+}
+
+fn cleanup_stage_file(state_dir: &Path, folder_id: &str, file_name: Option<&str>) {
+    if let Some(name) = file_name
+        && let Some(path) = stage_path_for(state_dir, folder_id, name)
+    {
+        let _ = fs::remove_file(path);
+    }
+}
+
+fn apply_kind_choices(state_dir: &Path, folder: &mut FolderRecord) {
     let kinds = folder.kinds;
+    let folder_id = folder.id.clone();
     folder.pending.retain_mut(|event| {
         if kinds.enabled_for(event.kind) {
             return true;
         }
         if !kinds.other {
+            cleanup_stage_file(state_dir, &folder_id, event.staged_file.as_deref());
             return false;
         }
+        cleanup_stage_file(state_dir, &folder_id, event.staged_file.as_deref());
         event.delivery = DeliveryMode::MetadataOnly;
         event.content_hash = None;
         event.note_payload = None;
+        event.staged_file = None;
+        event.from_mount_read = false;
         true
     });
     if !kinds.other {
@@ -271,6 +457,89 @@ fn apply_kind_choices(folder: &mut FolderRecord) {
     }
 }
 
+fn clear_folder_stage_dir(state_dir: &Path, folder_id: &str) {
+    if valid_stage_file_name(folder_id) {
+        let _ = fs::remove_dir_all(state_dir.join(MOUNT_STAGE_DIR).join(folder_id));
+    }
+}
+
+fn sweep_orphan_stage_files(state_dir: &Path, folders: &[FolderRecord]) {
+    let stage_root = state_dir.join(MOUNT_STAGE_DIR);
+    let Ok(dirs) = fs::read_dir(&stage_root) else {
+        return;
+    };
+    let live: HashMap<&str, BTreeSet<&str>> = folders
+        .iter()
+        .map(|folder| {
+            let files = folder
+                .pending
+                .iter()
+                .filter_map(|ev| ev.staged_file.as_deref())
+                .collect();
+            (folder.id.as_str(), files)
+        })
+        .collect();
+    for entry in dirs.flatten() {
+        let path = entry.path();
+        let name_os = entry.file_name();
+        let Some(folder_id) = name_os.to_str() else {
+            let _ = fs::remove_dir_all(&path);
+            continue;
+        };
+        let Some(referenced) = live.get(folder_id) else {
+            let _ = fs::remove_dir_all(&path);
+            continue;
+        };
+        let Ok(files) = fs::read_dir(&path) else {
+            continue;
+        };
+        for file_entry in files.flatten() {
+            let fname = file_entry.file_name();
+            let keep = fname.to_str().is_some_and(|n| referenced.contains(n));
+            if !keep {
+                let _ = fs::remove_file(file_entry.path());
+            }
+        }
+    }
+}
+
+fn refresh_mount_waiting(folder: &mut FolderRecord) {
+    folder.mount_waiting = folder.mount_candidates.len() as u64;
+    folder.mount_waiting_bytes = folder
+        .mount_candidates
+        .iter()
+        .fold(0u64, |acc, c| acc.saturating_add(c.size_bytes));
+}
+
+fn maybe_clear_backfill(folder: &mut FolderRecord) {
+    if folder.backfill_total > 0
+        && !folder.pending.iter().any(|ev| ev.backfill)
+        && !(folder.reads_mount_contents() && folder.mount_waiting > 0)
+    {
+        folder.backfill_total = 0;
+        folder.backfill_done = 0;
+    }
+}
+
+/// One remote mount file scheduled for a bounded single-pass staged read.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MountReadItem {
+    pub folder_id: String,
+    pub folder_root: PathBuf,
+    pub stage_file_name: String,
+    pub stage_path: PathBuf,
+    pub max_bytes: u64,
+    pub candidate: MountCandidate,
+}
+
+/// Batch of bounded non-local mount reads due now (plus next wakeup delay if
+/// backoff or inter-batch cadence is holding remaining files).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct MountReadPlan {
+    pub items: Vec<MountReadItem>,
+    pub next_delay_ms: Option<i64>,
+}
+
 pub struct Engine {
     state_dir: PathBuf,
     home: PathBuf,
@@ -282,7 +551,7 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn open(state_dir: PathBuf, home: PathBuf, clock: Arc<dyn Clock>) -> Self {
+    fn load_ledger(state_dir: &Path) -> Ledger {
         let ledger_path = state_dir.join(LEDGER_FILE);
         let mut ledger = fs::read(&ledger_path)
             .ok()
@@ -294,8 +563,16 @@ impl Engine {
             });
         for folder in &mut ledger.folders {
             folder.name = super::classify::bounded_folder_name(&folder.name);
-            apply_kind_choices(folder);
         }
+        ledger
+    }
+
+    pub fn open(state_dir: PathBuf, home: PathBuf, clock: Arc<dyn Clock>) -> Self {
+        let mut ledger = Self::load_ledger(&state_dir);
+        for folder in &mut ledger.folders {
+            apply_kind_choices(&state_dir, folder);
+        }
+        sweep_orphan_stage_files(&state_dir, &ledger.folders);
         let recents_path = std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
@@ -312,12 +589,47 @@ impl Engine {
         }
     }
 
+    /// Read-only ledger open for CLI status snapshots: never modifies
+    /// `mount_stage/` or mutates disk state while a live worker may be staging.
+    #[must_use]
+    pub fn open_readonly(state_dir: PathBuf, home: PathBuf, clock: Arc<dyn Clock>) -> Self {
+        let ledger = Self::load_ledger(&state_dir);
+        Self {
+            state_dir,
+            home,
+            recents_path: None,
+            clock,
+            ledger,
+            supported: SupportedList::default(),
+            intake_hook: None,
+        }
+    }
+
     pub fn set_intake_hook(&mut self, hook: IntakeHook) {
         self.intake_hook = Some(hook);
     }
 
     pub fn set_recents_path(&mut self, path: Option<PathBuf>) {
         self.recents_path = path;
+    }
+
+    #[must_use]
+    pub fn folder_path(&self, folder_id: &str) -> Option<PathBuf> {
+        self.ledger
+            .folders
+            .iter()
+            .find(|f| f.id == folder_id)
+            .map(|f| f.path.clone())
+    }
+
+    #[must_use]
+    pub fn active_scan_targets(&self) -> Vec<(String, PathBuf)> {
+        self.ledger
+            .folders
+            .iter()
+            .filter(|f| matches!(f.mode, FolderMode::On | FolderMode::Paused))
+            .map(|f| (f.id.clone(), f.path.clone()))
+            .collect()
     }
 
     pub fn set_supported_list(&mut self, supported: SupportedList) {
@@ -327,6 +639,9 @@ impl Engine {
         self.supported = supported;
         let mut changed = false;
         for folder in &mut self.ledger.folders {
+            if folder.limited_mount {
+                continue;
+            }
             for event in &mut folder.pending {
                 if !matches!(event.kind, FileKind::Other | FileKind::Note)
                     || !matches!(event.verb, ActivityVerb::Added | ActivityVerb::Edited)
@@ -430,18 +745,17 @@ impl Engine {
             .map_err(|err| io::Error::other(err.to_string()))
     }
 
-    /// Check whether a candidate folder can be opened, already exists, or
-    /// overlaps an Obsidian vault, screenshots folder, or another folder source.
+    /// Pure overlap check for an already-probed readable canonical directory.
+    /// Expects `canonical` and `overlap_ctx` paths to be normalized outside
+    /// the engine lock so no filesystem syscalls run here.
     #[must_use]
-    pub fn check_path(&self, raw_path: &Path, overlap_ctx: &OverlapContext) -> PathCheckResult {
-        if !raw_path.is_dir() || fs::read_dir(raw_path).is_err() {
-            return PathCheckResult::Refused {
-                path: raw_path.display().to_string(),
-            };
-        }
-        let canonical = normalize_path(raw_path);
-        let name = folder_name(&canonical);
-        let label = folder_label(&canonical, &self.home);
+    pub fn check_probed_path(
+        &self,
+        canonical: &Path,
+        overlap_ctx: &OverlapContext,
+    ) -> PathCheckResult {
+        let name = folder_name(canonical);
+        let label = folder_label(canonical, &self.home);
         let existing: Vec<(&str, &Path, &str)> = self
             .ledger
             .folders
@@ -456,7 +770,7 @@ impl Engine {
             .screenshots
             .as_ref()
             .map(|(p, n)| (p.as_path(), n.as_str()));
-        match detect_overlap(&canonical, obs, shots, &existing) {
+        match detect_overlap_canonical(canonical, obs, shots, &existing) {
             OverlapOutcome::AlreadyAdded { id, name } => PathCheckResult::AlreadyAdded {
                 folder_id: id,
                 name,
@@ -475,20 +789,35 @@ impl Engine {
         }
     }
 
-    /// Add a new folder in `SettingUp` mode (nothing leaves the device until
-    /// `confirm_folder` is called). Returns the folder's id, or `Err` if the
-    /// folder cannot be opened.
-    pub fn begin_setup(
-        &mut self,
-        raw_path: &Path,
-        overlap: Option<OverlapTarget>,
-    ) -> Result<String, PathCheckResult> {
+    /// Check whether a candidate folder can be opened, already exists, or
+    /// overlaps an Obsidian vault, screenshots folder, or another folder source.
+    #[must_use]
+    pub fn check_path(&self, raw_path: &Path, overlap_ctx: &OverlapContext) -> PathCheckResult {
         if !raw_path.is_dir() || fs::read_dir(raw_path).is_err() {
-            return Err(PathCheckResult::Refused {
+            return PathCheckResult::Refused {
                 path: raw_path.display().to_string(),
-            });
+            };
         }
         let canonical = normalize_path(raw_path);
+        let normalized_ctx = OverlapContext {
+            obsidian: overlap_ctx
+                .obsidian
+                .as_ref()
+                .map(|(p, n)| (normalize_path(p), n.clone())),
+            screenshots: overlap_ctx
+                .screenshots
+                .as_ref()
+                .map(|(p, n)| (normalize_path(p), n.clone())),
+        };
+        self.check_probed_path(&canonical, &normalized_ctx)
+    }
+
+    /// Add a new folder in `SettingUp` mode from an already-probed canonical path.
+    pub fn begin_setup_probed(
+        &mut self,
+        canonical: PathBuf,
+        overlap: Option<OverlapTarget>,
+    ) -> Result<String, PathCheckResult> {
         if let Some(existing) = self.ledger.folders.iter().find(|f| f.path == canonical) {
             return Ok(existing.id.clone());
         }
@@ -519,19 +848,45 @@ impl Engine {
             last_checked_ms: None,
             cant_read: 0,
             limited_mount: false,
+            read_mount_contents: None,
+            root_is_mountpoint: None,
+            root_fs_type: None,
+            mounted_subdirs: BTreeSet::new(),
             preview: None,
+            mount_candidates: Vec::new(),
+            mount_waiting: 0,
+            mount_waiting_bytes: 0,
+            mount_backoff_until_ms: None,
+            mount_file_set_aside: BTreeMap::new(),
+            last_mount_batch_ms: None,
         };
         self.ledger.folders.push(record);
         let _ = self.save();
         Ok(id)
     }
 
-    /// Repoint an existing folder whose directory moved or was replaced.
-    pub fn repoint_folder(&mut self, folder_id: &str, new_path: &Path) -> Result<(), String> {
-        if !new_path.is_dir() || fs::read_dir(new_path).is_err() {
-            return Err("refused".into());
+    /// Add a new folder in `SettingUp` mode (nothing leaves the device until
+    /// `confirm_folder` is called). Returns the folder's id, or `Err` if the
+    /// folder cannot be opened.
+    pub fn begin_setup(
+        &mut self,
+        raw_path: &Path,
+        overlap: Option<OverlapTarget>,
+    ) -> Result<String, PathCheckResult> {
+        if !raw_path.is_dir() || fs::read_dir(raw_path).is_err() {
+            return Err(PathCheckResult::Refused {
+                path: raw_path.display().to_string(),
+            });
         }
-        let canonical = normalize_path(new_path);
+        self.begin_setup_probed(normalize_path(raw_path), overlap)
+    }
+
+    /// Repoint an existing folder using an already-probed canonical path.
+    pub fn repoint_folder_probed(
+        &mut self,
+        folder_id: &str,
+        canonical: PathBuf,
+    ) -> Result<(), String> {
         let name = folder_name(&canonical);
         let label = folder_label(&canonical, &self.home);
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
@@ -543,8 +898,25 @@ impl Engine {
         folder.folder_seen = true;
         folder.attention = None;
         folder.preview = None;
+        folder.limited_mount = false;
+        folder.root_is_mountpoint = None;
+        folder.root_fs_type = None;
+        folder.mounted_subdirs.clear();
+        folder.mount_candidates.clear();
+        refresh_mount_waiting(folder);
+        folder.mount_backoff_until_ms = None;
+        folder.mount_file_set_aside.clear();
+        folder.last_mount_batch_ms = None;
         let _ = self.save();
         Ok(())
+    }
+
+    /// Repoint an existing folder whose directory moved or was replaced.
+    pub fn repoint_folder(&mut self, folder_id: &str, new_path: &Path) -> Result<(), String> {
+        if !new_path.is_dir() || fs::read_dir(new_path).is_err() {
+            return Err("refused".into());
+        }
+        self.repoint_folder_probed(folder_id, normalize_path(new_path))
     }
 
     /// Update enabled kinds on a folder (during setup or while active; changes
@@ -554,8 +926,50 @@ impl Engine {
             return false;
         };
         folder.kinds = kinds;
-        apply_kind_choices(folder);
+        apply_kind_choices(&self.state_dir, folder);
+        folder.mount_candidates.retain(|cand| {
+            could_be_content(
+                cand.metadata.extension.as_deref(),
+                cand.size_bytes,
+                cand.is_screenshot_from_recents,
+                kinds,
+                &self.supported,
+            )
+        });
+        refresh_mount_waiting(folder);
+        maybe_clear_backfill(folder);
         folder.preview = None;
+        let _ = self.save();
+        true
+    }
+
+    /// Enable or disable reading content-eligible files from a non-local mount.
+    /// Turning off takes effect immediately; turning on clears backoff/set-aside
+    /// so waiting files can begin bounded reads.
+    pub fn set_read_mount_contents(&mut self, folder_id: &str, enabled: bool) -> bool {
+        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+            return false;
+        };
+        let was_enabled = folder.reads_mount_contents();
+        folder.read_mount_contents = enabled.then_some(true);
+        folder.preview = None;
+        folder.mount_backoff_until_ms = None;
+        folder.last_mount_batch_ms = None;
+        if enabled {
+            folder.mount_file_set_aside.clear();
+            if !was_enabled && folder.mode == FolderMode::On && folder.mount_waiting > 0 {
+                let pending_backfill = folder.pending.iter().filter(|e| e.backfill).count() as u64;
+                let needed = folder
+                    .backfill_done
+                    .saturating_add(pending_backfill)
+                    .saturating_add(folder.mount_waiting);
+                if needed > folder.backfill_total {
+                    folder.backfill_total = needed;
+                }
+            }
+        } else {
+            maybe_clear_backfill(folder);
+        }
         let _ = self.save();
         true
     }
@@ -577,16 +991,18 @@ impl Engine {
             .map(|(s, _)| s)
     }
 
-    /// Like `preview_folder`, also returning the capped `EstimateItem` list for
-    /// `POST /app/devices/ingest/folder/estimate`.
-    pub fn preview_folder_with_items(
+    /// Compute preview counts and estimate items from an already-completed walk.
+    /// Never reads bytes from non-local files (`!file.resident`).
+    pub fn preview_from_walk(
         &mut self,
         folder_id: &str,
         span: Span,
+        walk: Result<WalkOutcome, ListingError>,
     ) -> Option<(PreviewSummary, Vec<EstimateItem>)> {
         let idx = self.ledger.folders.iter().position(|f| f.id == folder_id)?;
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
+        let read_mount = self.ledger.folders[idx].reads_mount_contents();
         let already_delivered: BTreeSet<String> = self.ledger.folders[idx]
             .files
             .iter()
@@ -596,10 +1012,9 @@ impl Engine {
 
         let stamp = self.clock.now();
         let from_ms = span_start_ms(span, stamp.ms, self.clock.as_ref());
-        let recents = self.load_recents();
-        let walk = match walk_folder(&root, &recents) {
-            Ok(w) => w,
-            Err(_) => {
+        let walk = match walk {
+            Ok(w) if !is_root_mount_down(&self.ledger.folders[idx], &w) => w,
+            _ => {
                 let summary = PreviewSummary {
                     span: Some(span),
                     failed: true,
@@ -610,7 +1025,11 @@ impl Engine {
             }
         };
 
-        self.ledger.folders[idx].limited_mount = walk.limited_mount;
+        if self.ledger.folders[idx].mode == FolderMode::SettingUp {
+            self.ledger.folders[idx].limited_mount = walk.limited_mount;
+        } else {
+            self.ledger.folders[idx].limited_mount |= walk.limited_mount;
+        }
         let mut summary = PreviewSummary {
             from_ms: (span != Span::All).then_some(from_ms),
             to_ms: (span != Span::All).then_some(stamp.ms),
@@ -630,17 +1049,117 @@ impl Engine {
             if already_delivered.contains(&file.rel_path) {
                 continue;
             }
-            let note_bytes = if file.resident {
-                read_classification(
-                    &root,
-                    &file.rel_path,
+            if !file.resident {
+                if could_be_content(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
+                    file.is_screenshot,
+                    kinds,
                     &self.supported,
-                )
-            } else {
-                None
-            };
+                ) {
+                    summary.mount_content_items += 1;
+                    summary.mount_content_bytes =
+                        summary.mount_content_bytes.saturating_add(file.size_bytes);
+                    if !read_mount {
+                        continue;
+                    }
+                    let kind = expected_mount_kind(
+                        file.metadata.extension.as_deref(),
+                        file.size_bytes,
+                        file.is_screenshot,
+                        kinds,
+                        &self.supported,
+                    );
+                    summary.total_items += 1;
+                    summary.content_items += 1;
+                    summary.content_bytes = summary.content_bytes.saturating_add(file.size_bytes);
+                    content_thoughts += 1;
+                    match kind {
+                        FileKind::Note => summary.notes += 1,
+                        FileKind::Document => summary.documents += 1,
+                        FileKind::Transcript => summary.transcripts += 1,
+                        FileKind::Screenshot => summary.screenshots += 1,
+                        FileKind::Photo => summary.photos += 1,
+                        FileKind::Other => summary.other += 1,
+                    }
+                    let clamped_ms = file.metadata.modified_ms.min(stamp.ms);
+                    summary.oldest_ms =
+                        Some(summary.oldest_ms.map_or(clamped_ms, |o| o.min(clamped_ms)));
+                    summary.newest_ms =
+                        Some(summary.newest_ms.map_or(clamped_ms, |n| n.max(clamped_ms)));
+                    let ev_stamp = self.clock.stamp_at(clamped_ms);
+                    let w = ev_stamp.window();
+                    days.insert(w.day.clone());
+                    windows.insert(w);
+
+                    if estimate_items.len() < MAX_ESTIMATE_ITEMS {
+                        estimate_items.push(EstimateItem {
+                            path: file.rel_path,
+                            at: ev_stamp.rfc3339(),
+                            file_type: file.metadata.extension.filter(|ft| {
+                                !ft.is_empty()
+                                    && ft.len() <= 64
+                                    && !ft.chars().any(char::is_control)
+                            }),
+                            kind_hint: kind.kind_hint().map(str::to_owned),
+                            content_hash: None,
+                            has_content: true,
+                        });
+                    }
+                    continue;
+                }
+
+                let (_, delivery) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    None,
+                    kinds,
+                    &self.supported,
+                );
+                let delivery = if delivery == DeliveryMode::Content {
+                    DeliveryMode::MetadataOnly
+                } else {
+                    delivery
+                };
+                if delivery == DeliveryMode::Ignore {
+                    continue;
+                }
+                summary.total_items += 1;
+                summary.metadata_only_items += 1;
+                summary.other += 1;
+                let clamped_ms = file.metadata.modified_ms.min(stamp.ms);
+                summary.oldest_ms =
+                    Some(summary.oldest_ms.map_or(clamped_ms, |o| o.min(clamped_ms)));
+                summary.newest_ms =
+                    Some(summary.newest_ms.map_or(clamped_ms, |n| n.max(clamped_ms)));
+                let ev_stamp = self.clock.stamp_at(clamped_ms);
+                let w = ev_stamp.window();
+                days.insert(w.day.clone());
+                windows.insert(w);
+
+                if estimate_items.len() < MAX_ESTIMATE_ITEMS {
+                    estimate_items.push(EstimateItem {
+                        path: file.rel_path,
+                        at: ev_stamp.rfc3339(),
+                        file_type: file.metadata.extension.filter(|ft| {
+                            !ft.is_empty() && ft.len() <= 64 && !ft.chars().any(char::is_control)
+                        }),
+                        kind_hint: None,
+                        content_hash: None,
+                        has_content: false,
+                    });
+                }
+                continue;
+            }
+
+            let note_bytes = read_classification(
+                &root,
+                &file.rel_path,
+                file.metadata.extension.as_deref(),
+                file.size_bytes,
+                &self.supported,
+            );
             let (kind, delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
@@ -649,11 +1168,6 @@ impl Engine {
                 kinds,
                 &self.supported,
             );
-            let delivery = if !file.resident && delivery == DeliveryMode::Content {
-                DeliveryMode::MetadataOnly
-            } else {
-                delivery
-            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -721,6 +1235,20 @@ impl Engine {
         Some((summary, estimate_items))
     }
 
+    /// Like `preview_folder`, also returning the capped `EstimateItem` list for
+    /// `POST /app/devices/ingest/folder/estimate`.
+    pub fn preview_folder_with_items(
+        &mut self,
+        folder_id: &str,
+        span: Span,
+    ) -> Option<(PreviewSummary, Vec<EstimateItem>)> {
+        let root = self.folder_path(folder_id)?;
+        let recents = self.load_recents();
+        let cancel = AtomicBool::new(false);
+        let walk = walk_folder_system(&root, &recents, &cancel);
+        self.preview_from_walk(folder_id, span, walk)
+    }
+
     /// Replace the cached preview estimate with the journal's own estimate.
     pub fn set_journal_estimate(&mut self, folder_id: &str, estimate: BackfillEstimate) {
         if let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id)
@@ -730,10 +1258,15 @@ impl Engine {
         }
     }
 
-    /// Confirm setup (or "bring in older files") for one folder. Transitions
-    /// the folder to `On` and enqueues eligible existing files within `span`
-    /// without re-sending items already delivered to this journal.
-    pub fn confirm_folder(&mut self, folder_id: &str, span: Span) -> Result<(), String> {
+    /// Confirm setup (or "bring in older files") from an already-completed walk.
+    /// Non-local content-eligible files are recorded as `mount_candidates` with
+    /// zero bytes read; details-only files enqueue immediately from metadata.
+    pub fn confirm_folder_from_walk(
+        &mut self,
+        folder_id: &str,
+        span: Span,
+        walk: WalkOutcome,
+    ) -> Result<(), String> {
         let idx = self
             .ledger
             .folders
@@ -743,12 +1276,14 @@ impl Engine {
         if !self.ledger.folders[idx].kinds.any_selected() {
             return Err("no_kinds_selected".into());
         }
+        if is_root_mount_down(&self.ledger.folders[idx], &walk) {
+            self.ledger.folders[idx].attention = Some(FolderAttention::Unmounted);
+            return Err("unmounted".into());
+        }
         let stamp = self.clock.now();
         let from_ms = span_start_ms(span, stamp.ms, self.clock.as_ref());
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
-        let recents = self.load_recents();
-        let walk = walk_folder(&root, &recents).map_err(|_| "unreadable".to_owned())?;
 
         let folder = &mut self.ledger.folders[idx];
         folder.mode = if folder.pause_during_setup {
@@ -761,8 +1296,17 @@ impl Engine {
         folder.folder_seen = true;
         folder.attention = None;
         folder.last_checked_ms = Some(stamp.ms);
+        let downed: BTreeSet<String> = folder
+            .mounted_subdirs
+            .iter()
+            .filter(|sub| walk.seen_dirs.contains(*sub) && !walk.mounted_subdirs.contains(*sub))
+            .cloned()
+            .collect();
         folder.cant_read = walk.unreadable;
-        folder.limited_mount = walk.limited_mount;
+        folder.limited_mount = walk.limited_mount || !downed.is_empty();
+        folder.root_is_mountpoint = Some(walk.root_is_mountpoint);
+        folder.root_fs_type = walk.root_fs_type;
+        folder.mounted_subdirs = walk.mounted_subdirs.union(&downed).cloned().collect();
         folder.span_from_ms = Some(match folder.span_from_ms {
             Some(prev) => prev.min(from_ms),
             None => from_ms,
@@ -774,13 +1318,16 @@ impl Engine {
             .map(|event| event.rel_path.clone())
             .collect();
         let mut queued_now = 0u64;
+        let mut mount_candidates: Vec<MountCandidate> = Vec::new();
         for file in walk.files {
             if waiting_paths.contains(&file.rel_path) {
                 continue;
             }
             if let Some(existing) = folder.files.get(&file.rel_path)
                 && (existing.delivered_to_journal
-                    || (existing.pending_revision_save_ms.is_some()
+                    || ((existing.pending_revision_save_ms.is_some()
+                        || (existing.delivery == DeliveryMode::Ignore
+                            && !existing.excluded_before_span))
                         && existing.size_bytes == file.size_bytes
                         && existing.mtime_ns == file.mtime_ns))
             {
@@ -808,17 +1355,112 @@ impl Engine {
                 continue;
             }
 
-            let note_bytes = if file.resident {
-                read_classification(
-                    &root,
-                    &file.rel_path,
+            if !file.resident {
+                if could_be_content(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
+                    file.is_screenshot,
+                    kinds,
                     &self.supported,
-                )
-            } else {
-                None
-            };
+                ) {
+                    if folder
+                        .files
+                        .get(&file.rel_path)
+                        .is_some_and(|t| t.excluded_before_span)
+                    {
+                        folder.files.remove(&file.rel_path);
+                    }
+                    let ev_ms = file.metadata.modified_ms.min(stamp.ms);
+                    let is_backfill = self.clock.stamp_at(ev_ms).window_end_ms() <= stamp.ms;
+                    mount_candidates.push(MountCandidate {
+                        rel_path: file.rel_path,
+                        inode: file.inode,
+                        size_bytes: file.size_bytes,
+                        mtime_ns: file.mtime_ns,
+                        metadata: file.metadata,
+                        is_screenshot_from_recents: file.is_screenshot,
+                        is_backfill,
+                        is_revision: false,
+                    });
+                    continue;
+                }
+
+                let (kind, delivery) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    None,
+                    kinds,
+                    &self.supported,
+                );
+                let delivery = if delivery == DeliveryMode::Content {
+                    DeliveryMode::MetadataOnly
+                } else {
+                    delivery
+                };
+                if delivery == DeliveryMode::Ignore {
+                    continue;
+                }
+                let ev_ms = file.metadata.modified_ms.min(stamp.ms);
+                let ev_stamp = self.clock.stamp_at(ev_ms);
+                let window = ev_stamp.window();
+                let window_end_ms = ev_stamp.window_end_ms();
+                let is_backfill = window_end_ms <= stamp.ms;
+                let event_id = event_id_for(&folder.id, &file.rel_path, ActivityVerb::Added, ev_ms);
+
+                folder.pending.retain(|p| p.rel_path != file.rel_path);
+                folder.pending.push(PendingEvent {
+                    id: event_id,
+                    rel_path: file.rel_path.clone(),
+                    previous_path: None,
+                    verb: ActivityVerb::Added,
+                    kind,
+                    delivery,
+                    event_ms: ev_ms,
+                    observed_ms: stamp.ms,
+                    offset_s: ev_stamp.offset_s,
+                    window,
+                    window_end_ms,
+                    metadata: file.metadata,
+                    content_hash: None,
+                    note_payload: None,
+                    note_is_diff: false,
+                    is_revision: false,
+                    backfill: is_backfill,
+                    retry_at_ms: None,
+                    tries: 0,
+                    staged_file: None,
+                    from_mount_read: false,
+                });
+                folder.files.insert(
+                    file.rel_path.clone(),
+                    TrackedFile {
+                        rel_path: file.rel_path,
+                        inode: file.inode,
+                        size_bytes: file.size_bytes,
+                        mtime_ns: file.mtime_ns,
+                        content_hash: None,
+                        kind,
+                        delivery,
+                        delivered_to_journal: false,
+                        excluded_before_span: false,
+                        last_sent_hash: None,
+                        last_note_text: None,
+                        pending_revision_save_ms: None,
+                        pending_revision_hash: None,
+                    },
+                );
+                queued_now += 1;
+                continue;
+            }
+
+            let note_bytes = read_classification(
+                &root,
+                &file.rel_path,
+                file.metadata.extension.as_deref(),
+                file.size_bytes,
+                &self.supported,
+            );
             let (kind, delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
@@ -827,11 +1469,6 @@ impl Engine {
                 kinds,
                 &self.supported,
             );
-            let delivery = if !file.resident && delivery == DeliveryMode::Content {
-                DeliveryMode::MetadataOnly
-            } else {
-                delivery
-            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -882,6 +1519,8 @@ impl Engine {
                 backfill: is_backfill,
                 retry_at_ms: None,
                 tries: 0,
+                staged_file: None,
+                from_mount_read: false,
             });
             folder.files.insert(
                 file.rel_path.clone(),
@@ -904,11 +1543,39 @@ impl Engine {
             queued_now += 1;
         }
 
-        if queued_now > 0 {
-            folder.backfill_total = folder.backfill_done.saturating_add(queued_now);
+        mount_candidates.sort_by(|a, b| {
+            b.metadata
+                .modified_ms
+                .cmp(&a.metadata.modified_ms)
+                .then_with(|| a.rel_path.cmp(&b.rel_path))
+        });
+        folder.mount_candidates = mount_candidates;
+        refresh_mount_waiting(folder);
+        let mount_planned = if folder.reads_mount_contents() {
+            folder.mount_waiting
+        } else {
+            0
+        };
+        let planned = queued_now.saturating_add(mount_planned);
+        if planned > 0 {
+            folder.backfill_total = folder.backfill_done.saturating_add(planned);
         }
         let _ = self.save();
         Ok(())
+    }
+
+    /// Confirm setup (or "bring in older files") for one folder. Transitions
+    /// the folder to `On` and enqueues eligible existing files within `span`
+    /// without re-sending items already delivered to this journal.
+    pub fn confirm_folder(&mut self, folder_id: &str, span: Span) -> Result<(), String> {
+        let root = self
+            .folder_path(folder_id)
+            .ok_or_else(|| "not_found".to_owned())?;
+        let recents = self.load_recents();
+        let cancel = AtomicBool::new(false);
+        let walk =
+            walk_folder_system(&root, &recents, &cancel).map_err(|_| "unreadable".to_owned())?;
+        self.confirm_folder_from_walk(folder_id, span, walk)
     }
 
     /// Pause syncing for one folder. Scanning continues so no changes are skipped;
@@ -947,6 +1614,7 @@ impl Engine {
         folder.mode = FolderMode::Off;
         folder.pause_during_setup = false;
         folder.pending.clear();
+        clear_folder_stage_dir(&self.state_dir, folder_id);
         for tracked in folder.files.values_mut() {
             tracked.pending_revision_save_ms = None;
             tracked.pending_revision_hash = None;
@@ -954,6 +1622,11 @@ impl Engine {
         folder.backfill_total = 0;
         folder.backfill_done = 0;
         folder.attention = None;
+        folder.mount_candidates.clear();
+        refresh_mount_waiting(folder);
+        folder.mount_backoff_until_ms = None;
+        folder.mount_file_set_aside.clear();
+        folder.last_mount_batch_ms = None;
         let _ = self.save();
         true
     }
@@ -977,6 +1650,7 @@ impl Engine {
         self.ledger.folders.retain(|f| f.id != folder_id);
         let removed = self.ledger.folders.len() != before;
         if removed {
+            clear_folder_stage_dir(&self.state_dir, folder_id);
             let _ = self.save();
         }
         removed
@@ -999,6 +1673,11 @@ impl Engine {
             folder.fallback_to_details = 0;
             folder.span_from_ms = None;
             folder.preview = None;
+            folder.mount_candidates.clear();
+            refresh_mount_waiting(folder);
+            folder.mount_backoff_until_ms = None;
+            folder.mount_file_set_aside.clear();
+            folder.last_mount_batch_ms = None;
             for tracked in folder.files.values_mut() {
                 tracked.delivered_to_journal = false;
                 tracked.last_sent_hash = None;
@@ -1008,25 +1687,46 @@ impl Engine {
         let _ = self.save();
     }
 
+    /// Record that walking a folder timed out or stalled on a hung mount.
+    /// Keeps tracked files and mount identity intact so no false removals occur.
+    pub fn record_walk_timeout(&mut self, folder_id: &str) {
+        let now_ms = self.clock.now_ms();
+        if let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) {
+            folder.attention = Some(FolderAttention::Unreadable);
+            folder.last_checked_ms = Some(now_ms);
+            folder.mount_backoff_until_ms = Some(now_ms.saturating_add(MOUNT_FAILURE_BACKOFF_MS));
+        }
+    }
+
+    /// Release due document revisions for folders currently in `SettingUp` mode.
+    pub fn release_setting_up_revisions(&mut self) -> bool {
+        let now_ms = self.clock.now_ms();
+        let mut dirty = false;
+        for idx in 0..self.ledger.folders.len() {
+            if self.ledger.folders[idx].mode == FolderMode::SettingUp
+                && !self.ledger.folders[idx].limited_mount
+            {
+                dirty |= self.release_due_revisions(idx, now_ms, None);
+            }
+        }
+        if dirty {
+            let _ = self.save();
+        }
+        dirty
+    }
+
     /// Scan every `On` and `Paused` folder on disk, reconciling additions,
     /// edits, renames, one-hour document revisions, and delete-before-send.
     /// Notice `Paused` folders STILL scan so changes are never skipped — only
     /// delivery waits until resume.
     pub fn scan_all(&mut self) {
         let recents = self.load_recents();
-        let now_stamp = self.clock.now();
-        let mut dirty = false;
-
-        for idx in 0..self.ledger.folders.len() {
-            let mode = self.ledger.folders[idx].mode;
-            if mode == FolderMode::SettingUp {
-                dirty |= self.release_due_revisions(idx, now_stamp.ms);
-                continue;
-            }
-            if !matches!(mode, FolderMode::On | FolderMode::Paused) {
-                continue;
-            }
-            if self.scan_one(idx, now_stamp.ms, &recents) {
+        let cancel = AtomicBool::new(false);
+        let mut dirty = self.release_setting_up_revisions();
+        let targets = self.active_scan_targets();
+        for (folder_id, root) in targets {
+            let walk = walk_folder_system(&root, &recents, &cancel);
+            if self.apply_walk(&folder_id, walk) {
                 dirty = true;
             }
         }
@@ -1035,21 +1735,81 @@ impl Engine {
         }
     }
 
-    fn scan_one(&mut self, idx: usize, now_ms: i64, recents: &Recents) -> bool {
+    /// Reconcile one already-completed walk into the engine ledger.
+    /// Never reads bytes from non-local files (`!file.resident`).
+    pub fn apply_walk(&mut self, folder_id: &str, walk: Result<WalkOutcome, ListingError>) -> bool {
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
+            return false;
+        };
+        if !matches!(
+            self.ledger.folders[idx].mode,
+            FolderMode::On | FolderMode::Paused
+        ) {
+            return false;
+        }
+        let now_ms = self.clock.now_ms();
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
-        let walk = match walk_folder(&root, recents) {
+
+        let mut changed = false;
+        let (walk, downed_submounts) = match walk {
             Ok(w) => {
-                self.ledger.folders[idx].attention = None;
-                self.ledger.folders[idx].folder_seen = true;
-                self.ledger.folders[idx].last_checked_ms = Some(now_ms);
-                self.ledger.folders[idx].cant_read = w.unreadable;
-                self.ledger.folders[idx].limited_mount = w.limited_mount;
-                w
+                if is_root_mount_down(&self.ledger.folders[idx], &w) {
+                    let folder = &mut self.ledger.folders[idx];
+                    folder.attention = Some(FolderAttention::Unmounted);
+                    folder.last_checked_ms = Some(now_ms);
+                    folder.mount_candidates.clear();
+                    refresh_mount_waiting(folder);
+                    return false;
+                }
+                let folder = &mut self.ledger.folders[idx];
+                let prev_identity = (
+                    folder.root_is_mountpoint,
+                    folder.root_fs_type,
+                    folder.limited_mount,
+                    folder.mounted_subdirs.clone(),
+                );
+                let downed: BTreeSet<String> = folder
+                    .mounted_subdirs
+                    .iter()
+                    .filter(|sub| w.seen_dirs.contains(*sub) && !w.mounted_subdirs.contains(*sub))
+                    .cloned()
+                    .collect();
+                folder.attention = None;
+                folder.folder_seen = true;
+                folder.last_checked_ms = Some(now_ms);
+                folder.cant_read = w.unreadable;
+                folder.limited_mount = w.limited_mount || !downed.is_empty();
+                folder.root_is_mountpoint = Some(w.root_is_mountpoint);
+                folder.root_fs_type = w.root_fs_type;
+                folder.mounted_subdirs = w.mounted_subdirs.union(&downed).cloned().collect();
+                if prev_identity
+                    != (
+                        folder.root_is_mountpoint,
+                        folder.root_fs_type,
+                        folder.limited_mount,
+                        folder.mounted_subdirs.clone(),
+                    )
+                {
+                    changed = true;
+                }
+                (w, downed)
             }
             Err(ListingError::Missing) => {
-                self.ledger.folders[idx].attention = Some(FolderAttention::Missing);
-                self.ledger.folders[idx].last_checked_ms = Some(now_ms);
+                let folder = &mut self.ledger.folders[idx];
+                let was_non_local_mount = folder.root_is_mountpoint == Some(true)
+                    || folder
+                        .root_fs_type
+                        .is_some_and(|fs| !local::supports_content(fs))
+                    || (folder.root_is_mountpoint.is_none()
+                        && folder.root_fs_type.is_none()
+                        && folder.limited_mount);
+                folder.attention = Some(if was_non_local_mount {
+                    FolderAttention::Unmounted
+                } else {
+                    FolderAttention::Missing
+                });
+                folder.last_checked_ms = Some(now_ms);
                 return false;
             }
             Err(ListingError::Incomplete(_)) => {
@@ -1059,13 +1819,24 @@ impl Engine {
             }
         };
 
-        let mut changed = false;
+        let prev_backfill: BTreeSet<String> = self.ledger.folders[idx]
+            .mount_candidates
+            .iter()
+            .filter(|c| c.is_backfill)
+            .map(|c| c.rel_path.clone())
+            .collect();
+
         let mut seen_paths: BTreeSet<String> = BTreeSet::new();
+        let mut walked_meta: HashMap<String, (u64, i128, PlatformMetadata)> = HashMap::new();
         let mut new_candidates: Vec<WalkedFile> = Vec::new();
         let mut modified_candidates: Vec<WalkedFile> = Vec::new();
 
         for file in walk.files {
             seen_paths.insert(file.rel_path.clone());
+            walked_meta.insert(
+                file.rel_path.clone(),
+                (file.size_bytes, file.mtime_ns, file.metadata.clone()),
+            );
             // Let freshly written files settle before hashing/reading.
             if !settled(now_ms, file.metadata.modified_ms, SETTLE_MS) {
                 continue;
@@ -1082,23 +1853,26 @@ impl Engine {
 
         // Only a complete listing (with no in-progress partial downloads that
         // could be a rename target mid-flight) may treat disappeared paths as
-        // renames or deletions.
+        // renames or deletions. Files beneath a cleanly unmounted submount are
+        // protected so unmounting never causes false deletions.
         let disappeared_paths: Vec<String> = if walk.complete {
             self.ledger.folders[idx]
                 .files
                 .keys()
-                .filter(|rel| !seen_paths.contains(*rel))
+                .filter(|rel| {
+                    !seen_paths.contains(*rel)
+                        && !downed_submounts.iter().any(|sub| path_under_dir(rel, sub))
+                })
                 .cloned()
                 .collect()
         } else {
             Vec::new()
         };
 
-        // Match renames first: same (dev, ino) OR same (size, sha256).
+        // Match renames first: same (dev, ino) OR same (size, sha256) for resident files.
         let mut matched_disappeared: BTreeSet<String> = BTreeSet::new();
         let mut remaining_new: Vec<WalkedFile> = Vec::new();
 
-        // Precompute hash for any new candidate whose size matches a disappeared file.
         let disappeared_sizes: BTreeSet<u64> = disappeared_paths
             .iter()
             .filter_map(|p| self.ledger.folders[idx].files.get(p).map(|t| t.size_bytes))
@@ -1106,7 +1880,7 @@ impl Engine {
 
         for cand in new_candidates {
             let mut matched_old: Option<String> = None;
-            // 1. Inode match
+            // 1. Inode match (metadata-only, safe for both local and remote mounts)
             if let Some(cand_ino) = cand.inode {
                 for old_rel in &disappeared_paths {
                     if matched_disappeared.contains(old_rel) {
@@ -1120,8 +1894,9 @@ impl Engine {
                     }
                 }
             }
-            // 2. Content hash match (when size matches and old had a content hash)
+            // 2. Content hash match (resident files only — never read remote files for renames)
             if matched_old.is_none()
+                && cand.resident
                 && disappeared_sizes.contains(&cand.size_bytes)
                 && let Ok(cand_hash) =
                     local::hash_file(&root, &cand.rel_path, self.supported.max_content_bytes)
@@ -1182,6 +1957,8 @@ impl Engine {
                             backfill: false,
                             retry_at_ms: None,
                             tries: 0,
+                            staged_file: None,
+                            from_mount_read: false,
                         });
                     }
                     self.ledger.folders[idx]
@@ -1205,9 +1982,14 @@ impl Engine {
                 let Some(old) = self.ledger.folders[idx].files.remove(&old_rel) else {
                     continue;
                 };
-                self.ledger.folders[idx]
-                    .pending
-                    .retain(|ev| ev.rel_path != old_rel);
+                self.ledger.folders[idx].pending.retain(|ev| {
+                    if ev.rel_path == old_rel {
+                        cleanup_stage_file(&self.state_dir, &folder_id, ev.staged_file.as_deref());
+                        false
+                    } else {
+                        true
+                    }
+                });
                 if !old.delivered_to_journal {
                     changed = true;
                 } else if !old.excluded_before_span {
@@ -1244,26 +2026,111 @@ impl Engine {
                         backfill: false,
                         retry_at_ms: None,
                         tries: 0,
+                        staged_file: None,
+                        from_mount_read: false,
                     });
                     changed = true;
                 }
             }
         }
 
-        // Newly appeared files.
+        let mut next_mount_candidates: Vec<MountCandidate> = Vec::new();
         let folder_id = self.ledger.folders[idx].id.clone();
+
+        // Newly appeared files.
         for file in remaining_new {
-            let note_bytes = if file.resident {
-                read_classification(
-                    &root,
-                    &file.rel_path,
+            if !file.resident {
+                if could_be_content(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
+                    file.is_screenshot,
+                    kinds,
                     &self.supported,
-                )
-            } else {
-                None
-            };
+                ) {
+                    let is_backfill = prev_backfill.contains(&file.rel_path);
+                    next_mount_candidates.push(MountCandidate {
+                        rel_path: file.rel_path,
+                        inode: file.inode,
+                        size_bytes: file.size_bytes,
+                        mtime_ns: file.mtime_ns,
+                        metadata: file.metadata,
+                        is_screenshot_from_recents: file.is_screenshot,
+                        is_backfill,
+                        is_revision: false,
+                    });
+                    continue;
+                }
+                let (kind, delivery) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    None,
+                    kinds,
+                    &self.supported,
+                );
+                let delivery = if delivery == DeliveryMode::Content {
+                    DeliveryMode::MetadataOnly
+                } else {
+                    delivery
+                };
+                if delivery == DeliveryMode::Ignore {
+                    continue;
+                }
+                let ev_ms = file.metadata.modified_ms.min(now_ms);
+                let ev_stamp = self.clock.stamp_at(ev_ms);
+                let event_id = event_id_for(&folder_id, &file.rel_path, ActivityVerb::Added, ev_ms);
+                self.ledger.folders[idx].pending.push(PendingEvent {
+                    id: event_id,
+                    rel_path: file.rel_path.clone(),
+                    previous_path: None,
+                    verb: ActivityVerb::Added,
+                    kind,
+                    delivery,
+                    event_ms: ev_ms,
+                    observed_ms: now_ms,
+                    offset_s: ev_stamp.offset_s,
+                    window: ev_stamp.window(),
+                    window_end_ms: ev_stamp.window_end_ms(),
+                    metadata: file.metadata,
+                    content_hash: None,
+                    note_payload: None,
+                    note_is_diff: false,
+                    is_revision: false,
+                    backfill: false,
+                    retry_at_ms: None,
+                    tries: 0,
+                    staged_file: None,
+                    from_mount_read: false,
+                });
+                self.ledger.folders[idx].files.insert(
+                    file.rel_path.clone(),
+                    TrackedFile {
+                        rel_path: file.rel_path,
+                        inode: file.inode,
+                        size_bytes: file.size_bytes,
+                        mtime_ns: file.mtime_ns,
+                        content_hash: None,
+                        kind,
+                        delivery,
+                        delivered_to_journal: false,
+                        excluded_before_span: false,
+                        last_sent_hash: None,
+                        last_note_text: None,
+                        pending_revision_save_ms: None,
+                        pending_revision_hash: None,
+                    },
+                );
+                changed = true;
+                continue;
+            }
+
+            let note_bytes = read_classification(
+                &root,
+                &file.rel_path,
+                file.metadata.extension.as_deref(),
+                file.size_bytes,
+                &self.supported,
+            );
             let (kind, delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
@@ -1272,11 +2139,6 @@ impl Engine {
                 kinds,
                 &self.supported,
             );
-            let delivery = if !file.resident && delivery == DeliveryMode::Content {
-                DeliveryMode::MetadataOnly
-            } else {
-                delivery
-            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -1321,6 +2183,8 @@ impl Engine {
                 backfill: false,
                 retry_at_ms: None,
                 tries: 0,
+                staged_file: None,
+                from_mount_read: false,
             });
             self.ledger.folders[idx].files.insert(
                 file.rel_path.clone(),
@@ -1346,17 +2210,140 @@ impl Engine {
         // Modified files: note edits coalesce in the 5-minute window; already-delivered
         // documents/transcripts enter the one-hour revision cool-down!
         for file in modified_candidates {
-            let note_bytes = if file.resident {
-                read_classification(
-                    &root,
-                    &file.rel_path,
+            if !file.resident {
+                if could_be_content(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
+                    file.is_screenshot,
+                    kinds,
                     &self.supported,
-                )
-            } else {
-                None
-            };
+                ) {
+                    let existing = self.ledger.folders[idx]
+                        .files
+                        .get(&file.rel_path)
+                        .map(|t| (t.delivered_to_journal, t.delivery, t.kind));
+                    if let Some((
+                        true,
+                        DeliveryMode::Content,
+                        FileKind::Photo | FileKind::Screenshot,
+                    )) = existing
+                    {
+                        if let Some(tracked) =
+                            self.ledger.folders[idx].files.get_mut(&file.rel_path)
+                        {
+                            tracked.inode = file.inode;
+                            tracked.size_bytes = file.size_bytes;
+                            tracked.mtime_ns = file.mtime_ns;
+                        }
+                        changed = true;
+                        continue;
+                    }
+                    let already_delivered = existing.is_some_and(|(d, _, _)| d);
+                    let effective_kind = match existing {
+                        Some((true, _, tracked_kind)) if tracked_kind != FileKind::Other => {
+                            tracked_kind
+                        }
+                        _ => expected_mount_kind(
+                            file.metadata.extension.as_deref(),
+                            file.size_bytes,
+                            file.is_screenshot,
+                            kinds,
+                            &self.supported,
+                        ),
+                    };
+                    let is_revision = already_delivered
+                        && matches!(effective_kind, FileKind::Document | FileKind::Transcript);
+                    if is_revision
+                        && now_ms.saturating_sub(file.metadata.modified_ms)
+                            < self.supported.document_revision_cooldown_ms
+                    {
+                        // Hold off downloading until the one-hour revision cooldown passes.
+                        continue;
+                    }
+                    next_mount_candidates.push(MountCandidate {
+                        rel_path: file.rel_path,
+                        inode: file.inode,
+                        size_bytes: file.size_bytes,
+                        mtime_ns: file.mtime_ns,
+                        metadata: file.metadata,
+                        is_screenshot_from_recents: file.is_screenshot,
+                        is_backfill: false,
+                        is_revision,
+                    });
+                    continue;
+                }
+                let (kind, delivery) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    None,
+                    kinds,
+                    &self.supported,
+                );
+                let delivery = if delivery == DeliveryMode::Content {
+                    DeliveryMode::MetadataOnly
+                } else {
+                    delivery
+                };
+                if delivery == DeliveryMode::Ignore {
+                    continue;
+                }
+                let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) else {
+                    continue;
+                };
+                tracked.inode = file.inode;
+                tracked.size_bytes = file.size_bytes;
+                tracked.mtime_ns = file.mtime_ns;
+                tracked.kind = kind;
+                tracked.delivery = delivery;
+                tracked.excluded_before_span = false;
+                tracked.content_hash = None;
+                let ev_ms = file.metadata.modified_ms.min(now_ms);
+                let ev_stamp = self.clock.stamp_at(ev_ms);
+                let ev_window = ev_stamp.window();
+                let ev_window_end = ev_stamp.window_end_ms();
+                self.ledger.folders[idx].pending.retain(|ev| {
+                    if ev.rel_path == file.rel_path && ev.window == ev_window {
+                        cleanup_stage_file(&self.state_dir, &folder_id, ev.staged_file.as_deref());
+                        false
+                    } else {
+                        true
+                    }
+                });
+                self.ledger.folders[idx].pending.push(PendingEvent {
+                    id: event_id_for(&folder_id, &file.rel_path, ActivityVerb::Edited, ev_ms),
+                    rel_path: file.rel_path.clone(),
+                    previous_path: None,
+                    verb: ActivityVerb::Edited,
+                    kind,
+                    delivery: DeliveryMode::MetadataOnly,
+                    event_ms: ev_ms,
+                    observed_ms: now_ms,
+                    offset_s: ev_stamp.offset_s,
+                    window: ev_window,
+                    window_end_ms: ev_window_end,
+                    metadata: file.metadata,
+                    content_hash: None,
+                    note_payload: None,
+                    note_is_diff: false,
+                    is_revision: false,
+                    backfill: false,
+                    retry_at_ms: None,
+                    tries: 0,
+                    staged_file: None,
+                    from_mount_read: false,
+                });
+                changed = true;
+                continue;
+            }
+
+            let note_bytes = read_classification(
+                &root,
+                &file.rel_path,
+                file.metadata.extension.as_deref(),
+                file.size_bytes,
+                &self.supported,
+            );
             let (kind, delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
@@ -1365,11 +2352,6 @@ impl Engine {
                 kinds,
                 &self.supported,
             );
-            let delivery = if !file.resident && delivery == DeliveryMode::Content {
-                DeliveryMode::MetadataOnly
-            } else {
-                delivery
-            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -1454,6 +2436,8 @@ impl Engine {
                         backfill: false,
                         retry_at_ms: None,
                         tries: 0,
+                        staged_file: None,
+                        from_mount_read: false,
                     });
                     changed = true;
                 }
@@ -1492,6 +2476,8 @@ impl Engine {
                         backfill: false,
                         retry_at_ms: None,
                         tries: 0,
+                        staged_file: None,
+                        from_mount_read: false,
                     });
                     changed = true;
                 }
@@ -1519,6 +2505,8 @@ impl Engine {
                         backfill: false,
                         retry_at_ms: None,
                         tries: 0,
+                        staged_file: None,
+                        from_mount_read: false,
                     });
                     changed = true;
                 }
@@ -1526,10 +2514,38 @@ impl Engine {
             }
         }
 
-        self.release_due_revisions(idx, now_ms) || changed
+        next_mount_candidates.sort_by(|a, b| {
+            b.metadata
+                .modified_ms
+                .cmp(&a.metadata.modified_ms)
+                .then_with(|| a.rel_path.cmp(&b.rel_path))
+        });
+        let next_paths: BTreeSet<&str> = next_mount_candidates
+            .iter()
+            .map(|c| c.rel_path.as_str())
+            .collect();
+        self.ledger.folders[idx]
+            .mount_file_set_aside
+            .retain(|rel, _| next_paths.contains(rel.as_str()));
+        self.ledger.folders[idx].mount_candidates = next_mount_candidates;
+        refresh_mount_waiting(&mut self.ledger.folders[idx]);
+        maybe_clear_backfill(&mut self.ledger.folders[idx]);
+
+        let released = self.release_due_revisions(idx, now_ms, Some(&walked_meta));
+        if changed || released {
+            let _ = self.save();
+            true
+        } else {
+            false
+        }
     }
 
-    fn release_due_revisions(&mut self, idx: usize, now_ms: i64) -> bool {
+    fn release_due_revisions(
+        &mut self,
+        idx: usize,
+        now_ms: i64,
+        walked_meta: Option<&HashMap<String, (u64, i128, PlatformMetadata)>>,
+    ) -> bool {
         let root = self.ledger.folders[idx].path.clone();
         let folder_id = self.ledger.folders[idx].id.clone();
         let mut changed = false;
@@ -1553,20 +2569,32 @@ impl Engine {
             .collect();
 
         for (rel_path, save_ms, kind, rev_hash) in due_revisions {
-            let Ok(object) = local::object(&root, Path::new(&rel_path)) else {
-                continue;
+            let metadata = if let Some(map) = walked_meta {
+                let Some((size_bytes, mtime_ns, meta)) = map.get(&rel_path) else {
+                    continue;
+                };
+                let tracked = &self.ledger.folders[idx].files[&rel_path];
+                if *size_bytes != tracked.size_bytes || *mtime_ns != tracked.mtime_ns {
+                    continue;
+                }
+                meta.clone()
+            } else {
+                let Ok(object) = local::object(&root, Path::new(&rel_path)) else {
+                    continue;
+                };
+                let Ok(fs_meta) = object.metadata() else {
+                    continue;
+                };
+                let metadata =
+                    collect_metadata(Path::new(&rel_path), &local::fd_path(&object), &fs_meta);
+                let tracked = &self.ledger.folders[idx].files[&rel_path];
+                if metadata.size_bytes != tracked.size_bytes
+                    || i128::from(metadata.modified_ms) * 1_000_000 != tracked.mtime_ns
+                {
+                    continue;
+                }
+                metadata
             };
-            let Ok(fs_meta) = object.metadata() else {
-                continue;
-            };
-            let metadata =
-                collect_metadata(Path::new(&rel_path), &local::fd_path(&object), &fs_meta);
-            let tracked = &self.ledger.folders[idx].files[&rel_path];
-            if metadata.size_bytes != tracked.size_bytes
-                || i128::from(metadata.modified_ms) * 1_000_000 != tracked.mtime_ns
-            {
-                continue;
-            }
             let ev_stamp = self.clock.stamp_at(save_ms);
             let event_id = event_id_for(&folder_id, &rel_path, ActivityVerb::Revised, save_ms);
             self.ledger.folders[idx].pending.push(PendingEvent {
@@ -1589,6 +2617,8 @@ impl Engine {
                 backfill: false,
                 retry_at_ms: None,
                 tries: 0,
+                staged_file: None,
+                from_mount_read: false,
             });
             if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&rel_path) {
                 tracked.pending_revision_save_ms = None;
@@ -1598,15 +2628,553 @@ impl Engine {
         }
 
         if changed {
-            apply_kind_choices(&mut self.ledger.folders[idx]);
+            apply_kind_choices(&self.state_dir, &mut self.ledger.folders[idx]);
         }
         changed
     }
 
-    /// Pick the next ready five-minute segment across all `On` folders
-    /// (newest window first, honoring Band 4 newest-first backfill ordering).
-    /// Returns `None` while paused by the computer or when no window is closed/due.
-    pub fn next_delivery(&mut self, computer_paused: bool) -> Option<SegmentDelivery> {
+    /// Plan one bounded batch of non-local mount reads due now (newest first,
+    /// capped by per-check count and local staging budget). Returns empty while
+    /// paused, sleeping, metered, on power saver, or backed off.
+    #[must_use]
+    pub fn plan_mount_reads(
+        &self,
+        computer_paused: bool,
+        conditions: HostReadConditions,
+    ) -> MountReadPlan {
+        if computer_paused || conditions.hold_reason().is_some() {
+            return MountReadPlan::default();
+        }
+        let now_ms = self.clock.now_ms();
+        let mut staged_count = 0usize;
+        let mut staged_bytes = 0u64;
+        for folder in &self.ledger.folders {
+            for ev in &folder.pending {
+                if ev.staged_file.is_some() {
+                    staged_count += 1;
+                    staged_bytes = staged_bytes.saturating_add(ev.metadata.size_bytes);
+                }
+            }
+        }
+        if staged_count >= MAX_STAGED_MOUNT_FILES || staged_bytes >= MAX_STAGED_MOUNT_BYTES {
+            return MountReadPlan::default();
+        }
+
+        let mut next_delay_ms: Option<i64> = None;
+        let mut record_delay = |delta: i64| {
+            let delta = delta.max(1);
+            next_delay_ms = Some(next_delay_ms.map_or(delta, |cur| cur.min(delta)));
+        };
+
+        let mut ready: Vec<(usize, &MountCandidate)> = Vec::new();
+        for (idx, folder) in self.ledger.folders.iter().enumerate() {
+            if folder.mode != FolderMode::On
+                || folder.attention.is_some()
+                || !folder.reads_mount_contents()
+                || folder.mount_candidates.is_empty()
+            {
+                continue;
+            }
+            if let Some(until) = folder.mount_backoff_until_ms
+                && until > now_ms
+            {
+                record_delay(until.saturating_sub(now_ms));
+                continue;
+            }
+            if let Some(last) = folder.last_mount_batch_ms {
+                let elapsed = now_ms.saturating_sub(last);
+                if elapsed < MOUNT_BATCH_CADENCE_MS {
+                    record_delay(MOUNT_BATCH_CADENCE_MS.saturating_sub(elapsed));
+                    continue;
+                }
+            }
+            for cand in &folder.mount_candidates {
+                if let Some(&until) = folder.mount_file_set_aside.get(&cand.rel_path)
+                    && until > now_ms
+                {
+                    record_delay(until.saturating_sub(now_ms));
+                    continue;
+                }
+                if !could_be_content(
+                    cand.metadata.extension.as_deref(),
+                    cand.size_bytes,
+                    cand.is_screenshot_from_recents,
+                    folder.kinds,
+                    &self.supported,
+                ) {
+                    continue;
+                }
+                ready.push((idx, cand));
+            }
+        }
+
+        ready.sort_by(|(_, a), (_, b)| {
+            b.metadata
+                .modified_ms
+                .cmp(&a.metadata.modified_ms)
+                .then_with(|| a.rel_path.cmp(&b.rel_path))
+        });
+
+        let mut items = Vec::new();
+        for (idx, cand) in ready {
+            if items.len() >= MAX_MOUNT_READS_PER_CHECK {
+                break;
+            }
+            if staged_count >= MAX_STAGED_MOUNT_FILES {
+                break;
+            }
+            if staged_count > 0
+                && staged_bytes.saturating_add(cand.size_bytes) > MAX_STAGED_MOUNT_BYTES
+            {
+                continue;
+            }
+            let folder = &self.ledger.folders[idx];
+            let key = format!(
+                "{}:{}:{}:{}",
+                folder.id, cand.rel_path, cand.mtime_ns, now_ms
+            );
+            let stage_file_name = format!("{}.bin", &sha256_hex(key.as_bytes())[..32]);
+            let Some(stage_path) = stage_path_for(&self.state_dir, &folder.id, &stage_file_name)
+            else {
+                continue;
+            };
+            staged_count += 1;
+            staged_bytes = staged_bytes.saturating_add(cand.size_bytes);
+            items.push(MountReadItem {
+                folder_id: folder.id.clone(),
+                folder_root: folder.path.clone(),
+                stage_file_name,
+                stage_path,
+                max_bytes: self.supported.max_content_bytes,
+                candidate: cand.clone(),
+            });
+        }
+
+        MountReadPlan {
+            items,
+            next_delay_ms,
+        }
+    }
+
+    /// Commit one successfully staged remote-mount file into the folder queue.
+    /// Deletes the staged file immediately for notes (carried inline) and for
+    /// files whose contents classify as details-only or ignored.
+    pub fn record_mount_read_success(
+        &mut self,
+        folder_id: &str,
+        candidate: &MountCandidate,
+        stage_file_name: String,
+        staged_path: &Path,
+        staged: StagedRead,
+    ) -> bool {
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
+            let _ = fs::remove_file(staged_path);
+            return false;
+        };
+        if !self.ledger.folders[idx].reads_mount_contents()
+            || self.ledger.folders[idx].mode != FolderMode::On
+        {
+            let _ = fs::remove_file(staged_path);
+            return false;
+        }
+        let ext = candidate.metadata.extension.as_deref();
+        let actual_size = staged.size_bytes;
+        let is_screenshot = candidate.is_screenshot_from_recents || staged.is_gnome_screenshot;
+        let note_bytes = if classification_limit(ext, &self.supported)
+            .map(|lim| lim.min(self.supported.max_content_bytes))
+            .is_some_and(|lim| actual_size <= lim)
+        {
+            match fs::read(staged_path) {
+                Ok(bytes) => Some(bytes),
+                Err(_) => {
+                    let _ = fs::remove_file(staged_path);
+                    return false;
+                }
+            }
+        } else {
+            None
+        };
+
+        let now_ms = self.clock.now_ms();
+        let kinds = self.ledger.folders[idx].kinds;
+        self.ledger.folders[idx]
+            .mount_candidates
+            .retain(|c| c.rel_path != candidate.rel_path);
+        self.ledger.folders[idx]
+            .mount_file_set_aside
+            .remove(&candidate.rel_path);
+        self.ledger.folders[idx].mount_backoff_until_ms = None;
+        refresh_mount_waiting(&mut self.ledger.folders[idx]);
+
+        let (kind, delivery) = classify_file(
+            ext,
+            actual_size,
+            is_screenshot,
+            note_bytes.as_deref(),
+            kinds,
+            &self.supported,
+        );
+        let mut metadata = candidate.metadata.clone();
+        metadata.size_bytes = actual_size;
+
+        if delivery == DeliveryMode::Ignore {
+            let _ = fs::remove_file(staged_path);
+            if let Some(tracked) = self.ledger.folders[idx]
+                .files
+                .get_mut(&candidate.rel_path)
+                .filter(|t| t.delivered_to_journal)
+            {
+                tracked.inode = candidate.inode;
+                tracked.size_bytes = actual_size;
+                tracked.mtime_ns = staged.mtime_ns;
+            } else {
+                self.ledger.folders[idx].files.insert(
+                    candidate.rel_path.clone(),
+                    TrackedFile {
+                        rel_path: candidate.rel_path.clone(),
+                        inode: candidate.inode,
+                        size_bytes: actual_size,
+                        mtime_ns: staged.mtime_ns,
+                        content_hash: None,
+                        kind,
+                        delivery: DeliveryMode::Ignore,
+                        delivered_to_journal: false,
+                        excluded_before_span: false,
+                        last_sent_hash: None,
+                        last_note_text: None,
+                        pending_revision_save_ms: None,
+                        pending_revision_hash: None,
+                    },
+                );
+            }
+            maybe_clear_backfill(&mut self.ledger.folders[idx]);
+            let _ = self.save();
+            return true;
+        }
+
+        let ev_ms = metadata.modified_ms.min(now_ms);
+        let ev_stamp = self.clock.stamp_at(ev_ms);
+        let ev_window = ev_stamp.window();
+        let ev_window_end = ev_stamp.window_end_ms();
+
+        if delivery == DeliveryMode::MetadataOnly {
+            let _ = fs::remove_file(staged_path);
+            let existing_delivered = self.ledger.folders[idx]
+                .files
+                .get(&candidate.rel_path)
+                .is_some_and(|t| t.delivered_to_journal);
+            let verb = if existing_delivered {
+                ActivityVerb::Edited
+            } else {
+                ActivityVerb::Added
+            };
+            self.ledger.folders[idx].pending.retain(|ev| {
+                if ev.rel_path == candidate.rel_path && ev.window == ev_window {
+                    cleanup_stage_file(&self.state_dir, folder_id, ev.staged_file.as_deref());
+                    false
+                } else {
+                    true
+                }
+            });
+            self.ledger.folders[idx].pending.push(PendingEvent {
+                id: event_id_for(folder_id, &candidate.rel_path, verb, ev_ms),
+                rel_path: candidate.rel_path.clone(),
+                previous_path: None,
+                verb,
+                kind,
+                delivery: DeliveryMode::MetadataOnly,
+                event_ms: ev_ms,
+                observed_ms: now_ms,
+                offset_s: ev_stamp.offset_s,
+                window: ev_window,
+                window_end_ms: ev_window_end,
+                metadata,
+                content_hash: None,
+                note_payload: None,
+                note_is_diff: false,
+                is_revision: false,
+                backfill: candidate.is_backfill,
+                retry_at_ms: None,
+                tries: 0,
+                staged_file: None,
+                from_mount_read: false,
+            });
+            let entry = self.ledger.folders[idx]
+                .files
+                .entry(candidate.rel_path.clone())
+                .or_insert_with(|| TrackedFile {
+                    rel_path: candidate.rel_path.clone(),
+                    inode: candidate.inode,
+                    size_bytes: actual_size,
+                    mtime_ns: staged.mtime_ns,
+                    content_hash: None,
+                    kind,
+                    delivery: DeliveryMode::MetadataOnly,
+                    delivered_to_journal: false,
+                    excluded_before_span: false,
+                    last_sent_hash: None,
+                    last_note_text: None,
+                    pending_revision_save_ms: None,
+                    pending_revision_hash: None,
+                });
+            entry.inode = candidate.inode;
+            entry.size_bytes = actual_size;
+            entry.mtime_ns = staged.mtime_ns;
+            entry.kind = kind;
+            entry.delivery = DeliveryMode::MetadataOnly;
+            entry.content_hash = None;
+            entry.excluded_before_span = false;
+            let _ = self.save();
+            return true;
+        }
+
+        let new_hash = Some(staged.content_hash);
+        let prev_hash = self.ledger.folders[idx]
+            .files
+            .get(&candidate.rel_path)
+            .and_then(|t| t.content_hash.clone());
+        let prev_last_sent = self.ledger.folders[idx]
+            .files
+            .get(&candidate.rel_path)
+            .and_then(|t| t.last_sent_hash.clone());
+        let prev_note_text = self.ledger.folders[idx]
+            .files
+            .get(&candidate.rel_path)
+            .and_then(|t| t.last_note_text.clone());
+        let already_delivered = self.ledger.folders[idx]
+            .files
+            .get(&candidate.rel_path)
+            .is_some_and(|t| t.delivered_to_journal);
+
+        if new_hash.is_some() && new_hash == prev_hash {
+            let _ = fs::remove_file(staged_path);
+            if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&candidate.rel_path) {
+                tracked.inode = candidate.inode;
+                tracked.size_bytes = actual_size;
+                tracked.mtime_ns = staged.mtime_ns;
+            }
+            maybe_clear_backfill(&mut self.ledger.folders[idx]);
+            let _ = self.save();
+            return true;
+        }
+
+        if kind == FileKind::Note {
+            // Note text is carried inline in `note_payload`, so delete staged copy at once.
+            let _ = fs::remove_file(staged_path);
+            let current_text = note_bytes
+                .as_deref()
+                .and_then(|b| std::str::from_utf8(b).ok())
+                .map(str::to_owned);
+            let (verb, note_payload, note_is_diff) =
+                match (prev_note_text.as_deref(), current_text.as_deref()) {
+                    (Some(baseline), Some(after)) => {
+                        if net_line_diff(baseline, after).is_none() {
+                            self.ledger.folders[idx].pending.retain(|ev| {
+                                if ev.rel_path == candidate.rel_path && ev.window == ev_window {
+                                    cleanup_stage_file(
+                                        &self.state_dir,
+                                        folder_id,
+                                        ev.staged_file.as_deref(),
+                                    );
+                                    false
+                                } else {
+                                    true
+                                }
+                            });
+                            if let Some(tracked) =
+                                self.ledger.folders[idx].files.get_mut(&candidate.rel_path)
+                            {
+                                tracked.inode = candidate.inode;
+                                tracked.size_bytes = actual_size;
+                                tracked.mtime_ns = staged.mtime_ns;
+                                tracked.content_hash = new_hash;
+                            }
+                            maybe_clear_backfill(&mut self.ledger.folders[idx]);
+                            let _ = self.save();
+                            return true;
+                        }
+                        (ActivityVerb::Edited, Some(after.to_owned()), false)
+                    }
+                    (_, Some(whole)) => (ActivityVerb::Added, Some(whole.to_owned()), false),
+                    _ => (ActivityVerb::Edited, None, false),
+                };
+            self.ledger.folders[idx].pending.retain(|ev| {
+                if ev.rel_path == candidate.rel_path && ev.window == ev_window {
+                    cleanup_stage_file(&self.state_dir, folder_id, ev.staged_file.as_deref());
+                    false
+                } else {
+                    true
+                }
+            });
+            self.ledger.folders[idx].pending.push(PendingEvent {
+                id: event_id_for(folder_id, &candidate.rel_path, verb, ev_ms),
+                rel_path: candidate.rel_path.clone(),
+                previous_path: None,
+                verb,
+                kind: FileKind::Note,
+                delivery: DeliveryMode::Content,
+                event_ms: ev_ms,
+                observed_ms: now_ms,
+                offset_s: ev_stamp.offset_s,
+                window: ev_window,
+                window_end_ms: ev_window_end,
+                metadata,
+                content_hash: new_hash.clone(),
+                note_payload,
+                note_is_diff,
+                is_revision: false,
+                backfill: candidate.is_backfill,
+                retry_at_ms: None,
+                tries: 0,
+                staged_file: None,
+                from_mount_read: true,
+            });
+        } else if (candidate.is_revision
+            || matches!(kind, FileKind::Document | FileKind::Transcript))
+            && already_delivered
+        {
+            if new_hash == prev_last_sent {
+                let _ = fs::remove_file(staged_path);
+                if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&candidate.rel_path) {
+                    tracked.inode = candidate.inode;
+                    tracked.size_bytes = actual_size;
+                    tracked.mtime_ns = staged.mtime_ns;
+                    tracked.content_hash = new_hash;
+                }
+                maybe_clear_backfill(&mut self.ledger.folders[idx]);
+                let _ = self.save();
+                return true;
+            }
+            self.ledger.folders[idx].pending.retain(|ev| {
+                if ev.rel_path == candidate.rel_path && ev.is_revision {
+                    cleanup_stage_file(&self.state_dir, folder_id, ev.staged_file.as_deref());
+                    false
+                } else {
+                    true
+                }
+            });
+            self.ledger.folders[idx].pending.push(PendingEvent {
+                id: event_id_for(folder_id, &candidate.rel_path, ActivityVerb::Revised, ev_ms),
+                rel_path: candidate.rel_path.clone(),
+                previous_path: None,
+                verb: ActivityVerb::Revised,
+                kind,
+                delivery: DeliveryMode::Content,
+                event_ms: ev_ms,
+                observed_ms: now_ms,
+                offset_s: ev_stamp.offset_s,
+                window: ev_window,
+                window_end_ms: ev_window_end,
+                metadata,
+                content_hash: new_hash.clone(),
+                note_payload: None,
+                note_is_diff: false,
+                is_revision: true,
+                backfill: false,
+                retry_at_ms: None,
+                tries: 0,
+                staged_file: Some(stage_file_name),
+                from_mount_read: true,
+            });
+        } else {
+            self.ledger.folders[idx].pending.retain(|ev| {
+                if ev.rel_path == candidate.rel_path {
+                    cleanup_stage_file(&self.state_dir, folder_id, ev.staged_file.as_deref());
+                    false
+                } else {
+                    true
+                }
+            });
+            self.ledger.folders[idx].pending.push(PendingEvent {
+                id: event_id_for(folder_id, &candidate.rel_path, ActivityVerb::Added, ev_ms),
+                rel_path: candidate.rel_path.clone(),
+                previous_path: None,
+                verb: ActivityVerb::Added,
+                kind,
+                delivery: DeliveryMode::Content,
+                event_ms: ev_ms,
+                observed_ms: now_ms,
+                offset_s: ev_stamp.offset_s,
+                window: ev_window,
+                window_end_ms: ev_window_end,
+                metadata,
+                content_hash: new_hash.clone(),
+                note_payload: None,
+                note_is_diff: false,
+                is_revision: false,
+                backfill: candidate.is_backfill,
+                retry_at_ms: None,
+                tries: 0,
+                staged_file: Some(stage_file_name),
+                from_mount_read: true,
+            });
+        }
+
+        let entry = self.ledger.folders[idx]
+            .files
+            .entry(candidate.rel_path.clone())
+            .or_insert_with(|| TrackedFile {
+                rel_path: candidate.rel_path.clone(),
+                inode: candidate.inode,
+                size_bytes: actual_size,
+                mtime_ns: staged.mtime_ns,
+                content_hash: new_hash.clone(),
+                kind,
+                delivery: DeliveryMode::Content,
+                delivered_to_journal: false,
+                excluded_before_span: false,
+                last_sent_hash: None,
+                last_note_text: None,
+                pending_revision_save_ms: None,
+                pending_revision_hash: None,
+            });
+        entry.inode = candidate.inode;
+        entry.size_bytes = actual_size;
+        entry.mtime_ns = staged.mtime_ns;
+        entry.kind = kind;
+        entry.delivery = DeliveryMode::Content;
+        entry.content_hash = new_hash;
+        entry.excluded_before_span = false;
+
+        let _ = self.save();
+        true
+    }
+
+    /// Set one failing remote file aside for 30 minutes and optionally back off
+    /// the folder for 2 minutes so a bad file or flailing mount cannot stall progress.
+    pub fn record_mount_read_failure(&mut self, folder_id: &str, rel_path: &str, backoff: bool) {
+        let now_ms = self.clock.now_ms();
+        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+            return;
+        };
+        folder.mount_file_set_aside.insert(
+            rel_path.to_owned(),
+            now_ms.saturating_add(MOUNT_FILE_SET_ASIDE_MS),
+        );
+        if backoff {
+            folder.mount_backoff_until_ms = Some(now_ms.saturating_add(MOUNT_FAILURE_BACKOFF_MS));
+        }
+    }
+
+    /// Record completion of a mount-read batch so remaining files pace at
+    /// `MOUNT_BATCH_CADENCE_MS` instead of hammering the mount continuously.
+    pub fn mark_mount_batch_finished(&mut self, folder_ids: &[String]) {
+        let now_ms = self.clock.now_ms();
+        for id in folder_ids {
+            if let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == *id) {
+                if folder.mount_candidates.is_empty() {
+                    folder.last_mount_batch_ms = None;
+                } else {
+                    folder.last_mount_batch_ms = Some(now_ms);
+                }
+            }
+        }
+    }
+
+    /// Inspect which folder/window is next due for delivery and which paths
+    /// need a pre-delivery existence check outside the engine lock.
+    #[must_use]
+    pub fn peek_delivery_check(&self, computer_paused: bool) -> Option<DeliveryCheckPlan> {
         if computer_paused {
             return None;
         }
@@ -1638,7 +3206,60 @@ impl Engine {
         }
 
         let (idx, window) = best_key?;
+        let folder = &self.ledger.folders[idx];
+        let mut events: Vec<&PendingEvent> = folder
+            .pending
+            .iter()
+            .filter(|ev| {
+                ev.window == window
+                    && ev.window_end_ms <= now_ms
+                    && ev.retry_at_ms.is_none_or(|at| at <= now_ms)
+            })
+            .collect();
+        events.sort_by(|a, b| {
+            a.event_ms
+                .cmp(&b.event_ms)
+                .then_with(|| a.rel_path.cmp(&b.rel_path))
+        });
+
+        let mut seen = BTreeSet::new();
+        let mut paths = Vec::new();
+        for ev in events.into_iter().take(500) {
+            if ev.verb != ActivityVerb::Removed && seen.insert(ev.rel_path.clone()) {
+                paths.push(ev.rel_path.clone());
+            }
+        }
+
+        Some(DeliveryCheckPlan {
+            folder_id: folder.id.clone(),
+            folder_root: folder.path.clone(),
+            window,
+            paths,
+        })
+    }
+
+    /// Build a `SegmentDelivery` using pre-computed metadata checks performed
+    /// outside the engine lock.
+    pub fn build_delivery_with_checks(
+        &mut self,
+        computer_paused: bool,
+        folder_id: &str,
+        window: Window,
+        checks: &HashMap<String, FileCheck>,
+    ) -> Option<SegmentDelivery> {
+        if computer_paused {
+            return None;
+        }
+        let now_ms = self.clock.now_ms();
+        let idx = self.ledger.folders.iter().position(|f| f.id == folder_id)?;
         let folder = &mut self.ledger.folders[idx];
+        if !(folder.mode == FolderMode::On
+            || (folder.mode == FolderMode::SettingUp && !folder.pause_during_setup))
+            || folder.attention.is_some()
+        {
+            return None;
+        }
+
         let mut events: Vec<PendingEvent> = folder
             .pending
             .iter()
@@ -1655,40 +3276,41 @@ impl Engine {
                 .then_with(|| a.rel_path.cmp(&b.rel_path))
         });
 
-        // Re-check local existence right before send (delete-before-send guard),
-        // and cap companion content parts at `MAX_UPLOAD_CONTENT_PARTS` (63 parts
-        // + 1 activity JSONL = 64 files max per upload).
         let mut dropped_ids: BTreeSet<String> = BTreeSet::new();
+        let mut reset_untracked_paths: Vec<String> = Vec::new();
         let mut selected_events: Vec<PendingEvent> = Vec::with_capacity(events.len());
         let mut staged_files = Vec::new();
+        let mut dirty = false;
+
         for mut ev in events {
-            // Bound the JSONL part as well as the number of content parts.
             if selected_events.len() >= 500 {
                 break;
             }
             if ev.verb != ActivityVerb::Removed {
-                match local::object(&folder.path, Path::new(&ev.rel_path))
-                    .and_then(|fd| Ok((fd.metadata()?, local::content_available(&fd))))
+                match checks
+                    .get(&ev.rel_path)
+                    .copied()
+                    .unwrap_or(FileCheck::Unavailable)
                 {
-                    Ok((meta, resident)) if meta.is_file() => {
-                        if !resident {
+                    FileCheck::File { resident } => {
+                        if !resident && !ev.from_mount_read {
                             ev.delivery = DeliveryMode::MetadataOnly;
                             ev.content_hash = None;
                             ev.note_payload = None;
+                            ev.staged_file = None;
                         }
                     }
-                    Ok(_) => {
+                    FileCheck::Missing => {
+                        cleanup_stage_file(&self.state_dir, folder_id, ev.staged_file.as_deref());
                         dropped_ids.insert(ev.id);
+                        reset_untracked_paths.push(ev.rel_path);
                         continue;
                     }
-                    Err(err) if err.kind() == io::ErrorKind::NotFound => {
-                        dropped_ids.insert(ev.id);
-                        continue;
-                    }
-                    Err(_) => {
+                    FileCheck::Unavailable => {
                         if let Some(held) = folder.pending.iter_mut().find(|held| held.id == ev.id)
                         {
                             held.retry_at_ms = Some(now_ms.saturating_add(RETRY_MS[0]));
+                            dirty = true;
                         }
                         continue;
                     }
@@ -1701,6 +3323,24 @@ impl Engine {
             if staged_files.len() >= MAX_UPLOAD_CONTENT_PARTS {
                 continue;
             }
+            let staged_path = if ev.from_mount_read && ev.kind != FileKind::Note {
+                let candidate_path = ev
+                    .staged_file
+                    .as_deref()
+                    .and_then(|name| stage_path_for(&self.state_dir, folder_id, name));
+                match candidate_path {
+                    Some(path) if path.is_file() => Some(path),
+                    _ => {
+                        // Staged remote copy disappeared before upload: drop event and let
+                        // the next walk re-queue if the owner still wants mount reads.
+                        dropped_ids.insert(ev.id);
+                        reset_untracked_paths.push(ev.rel_path);
+                        continue;
+                    }
+                }
+            } else {
+                None
+            };
             let ext = ev.metadata.extension.as_deref().unwrap_or("");
             let needs_image_convert = matches!(ev.kind, FileKind::Screenshot | FileKind::Photo)
                 && self.supported.convertible_image_extensions.contains(ext);
@@ -1713,11 +3353,12 @@ impl Engine {
                 note_is_diff: ev.note_is_diff,
                 is_revision: ev.is_revision,
                 needs_image_convert,
+                staged_path,
             });
             selected_events.push(ev);
         }
 
-        let folder_id = folder.id.clone();
+        let folder_id_owned = folder.id.clone();
         let folder_name = folder.name.clone();
         let folder_root = folder.path.clone();
         let facet = folder.facet.as_ref().map(|f| f.name.clone());
@@ -1725,6 +3366,19 @@ impl Engine {
 
         if !dropped_ids.is_empty() {
             folder.pending.retain(|ev| !dropped_ids.contains(&ev.id));
+            for rel in reset_untracked_paths {
+                if folder
+                    .files
+                    .get(&rel)
+                    .is_some_and(|t| !t.delivered_to_journal)
+                {
+                    folder.files.remove(&rel);
+                }
+            }
+            maybe_clear_backfill(folder);
+            dirty = true;
+        }
+        if dirty {
             let _ = self.save();
         }
         if selected_events.is_empty() {
@@ -1732,7 +3386,7 @@ impl Engine {
         }
 
         Some(SegmentDelivery {
-            folder_id,
+            folder_id: folder_id_owned,
             folder_name,
             folder_root,
             facet,
@@ -1741,6 +3395,25 @@ impl Engine {
             events: selected_events,
             content_files: staged_files,
         })
+    }
+
+    /// Pick the next ready five-minute segment across all `On` folders
+    /// (newest window first, honoring Band 4 newest-first backfill ordering).
+    /// Returns `None` while paused by the computer or when no window is closed/due.
+    pub fn next_delivery(&mut self, computer_paused: bool) -> Option<SegmentDelivery> {
+        let plan = self.peek_delivery_check(computer_paused)?;
+        let fs_impl = local::SystemFolderFs;
+        let checks: HashMap<String, FileCheck> = plan
+            .paths
+            .iter()
+            .map(|rel| {
+                (
+                    rel.clone(),
+                    local::FolderFs::check_file(&fs_impl, &plan.folder_root, rel),
+                )
+            })
+            .collect();
+        self.build_delivery_with_checks(computer_paused, &plan.folder_id, plan.window, &checks)
     }
 
     /// Record the journal's reply for a delivered segment.
@@ -1754,6 +3427,7 @@ impl Engine {
         else {
             return;
         };
+        let folder_id = folder.id.clone();
         let ids: BTreeSet<&str> = delivery.events.iter().map(|e| e.id.as_str()).collect();
 
         match outcome {
@@ -1770,6 +3444,7 @@ impl Engine {
                 let mut completed_backfill = 0u64;
                 let mut fallback_events: Vec<PendingEvent> = Vec::new();
                 for ev in &delivery.events {
+                    cleanup_stage_file(&self.state_dir, &folder_id, ev.staged_file.as_deref());
                     if refused_set.contains(ev.rel_path.as_str())
                         && ev.delivery == DeliveryMode::Content
                     {
@@ -1778,6 +3453,8 @@ impl Engine {
                         meta_only.delivery = DeliveryMode::MetadataOnly;
                         meta_only.content_hash = None;
                         meta_only.note_payload = None;
+                        meta_only.staged_file = None;
+                        meta_only.from_mount_read = false;
                         meta_only.retry_at_ms = None;
                         fallback_events.push(meta_only);
                         continue;
@@ -1807,12 +3484,8 @@ impl Engine {
                 folder.pending.extend(fallback_events);
                 if completed_backfill > 0 {
                     folder.backfill_done = folder.backfill_done.saturating_add(completed_backfill);
-                    let remaining_backfill = folder.pending.iter().any(|ev| ev.backfill);
-                    if !remaining_backfill {
-                        folder.backfill_total = 0;
-                        folder.backfill_done = 0;
-                    }
                 }
+                maybe_clear_backfill(folder);
             }
             DeliveryOutcome::AllFilesRefused(refused) => {
                 let refused_set: BTreeSet<&str> = refused.iter().map(String::as_str).collect();
@@ -1824,9 +3497,12 @@ impl Engine {
                     if ev.delivery == DeliveryMode::Content
                         && (refused_set.is_empty() || refused_set.contains(ev.rel_path.as_str()))
                     {
+                        cleanup_stage_file(&self.state_dir, &folder_id, ev.staged_file.as_deref());
                         ev.delivery = DeliveryMode::MetadataOnly;
                         ev.content_hash = None;
                         ev.note_payload = None;
+                        ev.staged_file = None;
+                        ev.from_mount_read = false;
                         ev.retry_at_ms = None;
                         converted += 1;
                     }
@@ -1836,11 +3512,31 @@ impl Engine {
                         folder.fallback_to_details.saturating_add(converted);
                 } else {
                     // Already metadata-only and still refused: drop to avoid looping.
-                    folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
+                    folder.pending.retain(|ev| {
+                        if ids.contains(ev.id.as_str()) {
+                            cleanup_stage_file(
+                                &self.state_dir,
+                                &folder_id,
+                                ev.staged_file.as_deref(),
+                            );
+                            false
+                        } else {
+                            true
+                        }
+                    });
                 }
+                maybe_clear_backfill(folder);
             }
             DeliveryOutcome::InvalidPermanent => {
-                folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
+                folder.pending.retain(|ev| {
+                    if ids.contains(ev.id.as_str()) {
+                        cleanup_stage_file(&self.state_dir, &folder_id, ev.staged_file.as_deref());
+                        false
+                    } else {
+                        true
+                    }
+                });
+                maybe_clear_backfill(folder);
             }
             DeliveryOutcome::Hold => {
                 for ev in &mut folder.pending {
@@ -1855,9 +3551,10 @@ impl Engine {
         let _ = self.save();
     }
 
-    /// Build the D-Bus / UI / CLI status snapshot.
+    /// Build the D-Bus / UI / CLI status snapshot including active mount-read hold state.
     #[must_use]
-    pub fn document(
+    #[allow(clippy::too_many_arguments)]
+    pub fn document_with_conditions(
         &self,
         facets: Vec<FacetOption>,
         facets_state: super::types::FacetsAvailability,
@@ -1865,7 +3562,9 @@ impl Engine {
         paired: bool,
         offline: bool,
         journal_lists: Option<bool>,
+        conditions: HostReadConditions,
     ) -> FoldersDocument {
+        let now_ms = self.clock.now_ms();
         let folders = self
             .ledger
             .folders
@@ -1873,6 +3572,30 @@ impl Engine {
             .map(|f| {
                 let progress = if f.backfill_total > 0 && f.backfill_done < f.backfill_total {
                     Some([f.backfill_done, f.backfill_total])
+                } else {
+                    None
+                };
+                let mount_hold = if f.reads_mount_contents()
+                    && f.mount_waiting > 0
+                    && f.mode == FolderMode::On
+                    && f.attention.is_none()
+                    && !computer_paused
+                {
+                    let all_set_aside = !f.mount_candidates.is_empty()
+                        && f.mount_candidates.iter().all(|cand| {
+                            f.mount_file_set_aside
+                                .get(&cand.rel_path)
+                                .is_some_and(|&until| until > now_ms)
+                        });
+                    if let Some(reason) = conditions.hold_reason() {
+                        Some(reason)
+                    } else if f.mount_backoff_until_ms.is_some_and(|until| until > now_ms)
+                        || all_set_aside
+                    {
+                        Some(MountHoldReason::Backoff)
+                    } else {
+                        None
+                    }
                 } else {
                     None
                 };
@@ -1895,6 +3618,10 @@ impl Engine {
                     last_checked_ms: f.last_checked_ms,
                     cant_read: f.cant_read,
                     limited_mount: f.limited_mount,
+                    read_mount_contents: f.reads_mount_contents(),
+                    mount_waiting: f.mount_waiting,
+                    mount_waiting_bytes: f.mount_waiting_bytes,
+                    mount_hold,
                     fallback_to_details: f.fallback_to_details,
                     journal_lists,
                     paused_by_computer: computer_paused && f.mode == FolderMode::On,
@@ -1913,7 +3640,30 @@ impl Engine {
         }
     }
 
-    fn load_recents(&self) -> Recents {
+    /// Build the D-Bus / UI / CLI status snapshot.
+    #[must_use]
+    pub fn document(
+        &self,
+        facets: Vec<FacetOption>,
+        facets_state: super::types::FacetsAvailability,
+        computer_paused: bool,
+        paired: bool,
+        offline: bool,
+        journal_lists: Option<bool>,
+    ) -> FoldersDocument {
+        self.document_with_conditions(
+            facets,
+            facets_state,
+            computer_paused,
+            paired,
+            offline,
+            journal_lists,
+            HostReadConditions::default(),
+        )
+    }
+
+    #[must_use]
+    pub(crate) fn load_recents(&self) -> Recents {
         let Some(ref path) = self.recents_path else {
             return Recents::default();
         };
@@ -2023,9 +3773,20 @@ fn event_id_for(folder_id: &str, rel_path: &str, verb: ActivityVerb, event_ms: i
 }
 
 /// Recursively walk `root`, honoring placeholder skips, partial download skips,
-/// junk/hidden skips, and symlink confinement. Only `complete == true` permits
-/// deletion reconciliation.
-fn walk_folder(root: &Path, recents: &Recents) -> Result<WalkOutcome, ListingError> {
+/// junk/hidden skips, mountpoint identity, cooperative cancellation, and symlink
+/// confinement. Never reads file contents or xattrs from non-local mounts.
+/// Only `complete == true` permits deletion reconciliation.
+pub(crate) fn walk_folder_system(
+    root: &Path,
+    recents: &Recents,
+    cancel: &AtomicBool,
+) -> Result<WalkOutcome, ListingError> {
+    if cancel.load(Ordering::Relaxed) {
+        return Err(ListingError::Incomplete(io::Error::new(
+            io::ErrorKind::TimedOut,
+            "folder walk cancelled",
+        )));
+    }
     let root_object = local::object(root, Path::new(".")).map_err(|err| {
         if err.kind() == io::ErrorKind::NotFound {
             ListingError::Missing
@@ -2033,22 +3794,59 @@ fn walk_folder(root: &Path, recents: &Recents) -> Result<WalkOutcome, ListingErr
             ListingError::Incomplete(err)
         }
     })?;
+    let root_meta = root_object.metadata().map_err(ListingError::Incomplete)?;
+    let root_fs_type = local::fs_type(&root_object);
+    let root_resident = local::content_available(&root_object);
+    let root_is_mountpoint = local::is_mountpoint(root, &root_object);
     let mut out = WalkOutcome {
+        limited_mount: !root_resident,
+        root_is_mountpoint,
+        root_fs_type,
+        root_resident,
+        seen_dirs: BTreeSet::new(),
+        mounted_subdirs: BTreeSet::new(),
         files: Vec::new(),
-        limited_mount: !local::content_available(&root_object),
         unreadable: 0,
         deferred_partials: 0,
         complete: true,
     };
-    let root_meta = root_object.metadata().map_err(ListingError::Incomplete)?;
     let mut stack = vec![String::new()];
     let mut visited_dirs = BTreeSet::from([(root_meta.dev(), root_meta.ino())]);
 
     while let Some(prefix) = stack.pop() {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(ListingError::Incomplete(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "folder walk cancelled",
+            )));
+        }
         let relative = if prefix.is_empty() { "." } else { &prefix };
-        let directory =
-            local::object(root, Path::new(relative)).map_err(ListingError::Incomplete)?;
+        let directory = match local::object(root, Path::new(relative)) {
+            Ok(dir) => dir,
+            Err(err) if prefix.is_empty() => return Err(ListingError::Incomplete(err)),
+            Err(_) => {
+                out.unreadable += 1;
+                out.complete = false;
+                continue;
+            }
+        };
+        let dir_meta = match directory.metadata() {
+            Ok(meta) => meta,
+            Err(err) if prefix.is_empty() => return Err(ListingError::Incomplete(err)),
+            Err(_) => {
+                out.unreadable += 1;
+                out.complete = false;
+                continue;
+            }
+        };
+        let dir_dev = dir_meta.dev();
         let result = visit_directory(&local::fd_path(&directory), |entry| {
+            if cancel.load(Ordering::Relaxed) {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "folder walk cancelled",
+                ));
+            }
             let name_os = entry.file_name();
             let Some(name) = name_os.to_str() else {
                 return Ok(());
@@ -2087,6 +3885,11 @@ fn walk_folder(root: &Path, recents: &Recents) -> Result<WalkOutcome, ListingErr
                 return Ok(());
             }
             if meta.is_dir() {
+                out.seen_dirs.insert(rel_path.clone());
+                if local::is_submount(&directory, dir_dev, &object, meta.dev()) {
+                    out.mounted_subdirs.insert(rel_path.clone());
+                    out.limited_mount |= !local::content_available(&object);
+                }
                 if visited_dirs.insert((meta.dev(), meta.ino())) {
                     stack.push(rel_path);
                 }
@@ -2099,7 +3902,11 @@ fn walk_folder(root: &Path, recents: &Recents) -> Result<WalkOutcome, ListingErr
             out.limited_mount |= !resident;
             let physical = local::fd_path(&object);
             let logical = root.join(&rel_path);
-            let platform_meta = collect_metadata(&logical, &physical, &meta);
+            let platform_meta = if resident {
+                collect_metadata(&logical, &physical, &meta)
+            } else {
+                collect_metadata_without_xattrs(&logical, &meta)
+            };
             let is_screenshot = recents.saved_ms(&logical).is_some()
                 || (resident
                     && platform_meta.extension.as_deref() == Some("png")
@@ -2126,7 +3933,9 @@ fn walk_folder(root: &Path, recents: &Recents) -> Result<WalkOutcome, ListingErr
             Err(ListingError::Missing) if prefix.is_empty() => {
                 return Err(ListingError::Missing);
             }
-            Err(ListingError::Incomplete(err)) if prefix.is_empty() => {
+            Err(ListingError::Incomplete(err))
+                if prefix.is_empty() || cancel.load(Ordering::Relaxed) =>
+            {
                 return Err(ListingError::Incomplete(err));
             }
             Err(_) => {
@@ -2691,5 +4500,985 @@ mod tests {
         assert_eq!(retry_seg.events.len(), 1);
         assert_eq!(retry_seg.events[0].delivery, DeliveryMode::MetadataOnly);
         assert!(retry_seg.content_files.is_empty());
+    }
+
+    #[test]
+    fn unmounted_fuse_mountpoint_does_not_emit_removed_for_tracked_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mountpoint = tmp.path().join("CloudDrive");
+        fs::create_dir_all(&mountpoint).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mountpoint, None).unwrap();
+        engine.confirm_folder(&id, Span::Today).unwrap();
+
+        let doc = mountpoint.join("report.pdf");
+        fs::write(&doc, b"%PDF-1.4 sample").unwrap();
+        set_mtime_ms(&doc, t0 + 1_000);
+        engine.scan_all();
+        clock.advance_ms(310_000);
+        let seg = engine.next_delivery(false).unwrap();
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+
+        // Simulate a pre-upgrade ledger entry from a mounted FUSE filesystem
+        // (recorded with `limited_mount = true` before mountpoint identity fields
+        // existed), then cleanly unmounted so the mountpoint directory is now
+        // empty on the local parent filesystem.
+        engine.ledger.folders[0].limited_mount = true;
+        engine.ledger.folders[0].root_is_mountpoint = None;
+        engine.ledger.folders[0].root_fs_type = None;
+        fs::remove_file(&doc).unwrap();
+
+        clock.advance_ms(10_000);
+        engine.scan_all();
+        clock.advance_ms(310_000);
+
+        assert!(
+            engine.next_delivery(false).is_none(),
+            "cleanly unmounted mountpoint must not emit Removed for tracked files"
+        );
+        assert!(
+            engine.ledger.folders[0].files.contains_key("report.pdf"),
+            "tracked file must remain in ledger while mount is down"
+        );
+        assert_eq!(
+            engine.ledger.folders[0].attention,
+            Some(FolderAttention::Unmounted)
+        );
+    }
+
+    fn synthetic_walk_file(
+        rel_path: &str,
+        size_bytes: u64,
+        modified_ms: i64,
+        resident: bool,
+        ino: u64,
+    ) -> WalkedFile {
+        WalkedFile {
+            resident,
+            rel_path: rel_path.to_owned(),
+            inode: Some((if resident { 38 } else { 125 }, ino)),
+            size_bytes,
+            mtime_ns: i128::from(modified_ms) * 1_000_000,
+            metadata: PlatformMetadata {
+                size_bytes,
+                modified_ms,
+                created_ms: None,
+                extension: extension_lower(Path::new(rel_path)),
+                mime: None,
+                origin_url: None,
+                referrer_url: None,
+                origin_domain: None,
+            },
+            is_screenshot: false,
+        }
+    }
+
+    fn fuse_walk(files: Vec<WalkedFile>, root_is_mountpoint: bool) -> WalkOutcome {
+        WalkOutcome {
+            limited_mount: true,
+            root_is_mountpoint,
+            root_fs_type: Some(0x6573_5546),
+            root_resident: false,
+            seen_dirs: BTreeSet::new(),
+            mounted_subdirs: BTreeSet::new(),
+            files,
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        }
+    }
+
+    #[test]
+    fn mounted_root_unmount_sets_unmounted_preserves_files_and_recovers_on_remount() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mount = tmp.path().join("GDrive");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mount, None).unwrap();
+
+        let files = vec![synthetic_walk_file(
+            "archive.bin",
+            128,
+            t0 + 1_000,
+            false,
+            11,
+        )];
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, fuse_walk(files.clone(), true))
+            .unwrap();
+        clock.advance_ms(310_000);
+        let mut checks = HashMap::new();
+        checks.insert("archive.bin".into(), FileCheck::File { resident: false });
+        let plan = engine.peek_delivery_check(false).unwrap();
+        let seg = engine
+            .build_delivery_with_checks(false, &plan.folder_id, plan.window, &checks)
+            .unwrap();
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+
+        // Clean unmount: directory still exists on parent btrfs, empty, not a mountpoint.
+        let unmounted = WalkOutcome {
+            limited_mount: false,
+            root_is_mountpoint: false,
+            root_fs_type: Some(0x9123_683e),
+            root_resident: true,
+            seen_dirs: BTreeSet::new(),
+            mounted_subdirs: BTreeSet::new(),
+            files: Vec::new(),
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        };
+        clock.advance_ms(10_000);
+        engine.apply_walk(&id, Ok(unmounted.clone()));
+        assert_eq!(
+            engine.folders()[0].attention,
+            Some(FolderAttention::Unmounted)
+        );
+        assert!(engine.folders()[0].files.contains_key("archive.bin"));
+        assert!(engine.folders()[0].pending.is_empty());
+        assert_eq!(engine.folders()[0].root_is_mountpoint, Some(true));
+        assert_eq!(engine.folders()[0].root_fs_type, Some(0x6573_5546));
+
+        // Second scan while still unmounted keeps protection intact.
+        clock.advance_ms(10_000);
+        engine.apply_walk(&id, Ok(unmounted));
+        assert_eq!(
+            engine.folders()[0].attention,
+            Some(FolderAttention::Unmounted)
+        );
+        assert!(engine.folders()[0].files.contains_key("archive.bin"));
+        assert!(engine.folders()[0].pending.is_empty());
+
+        // Remounted cleanly: clears attention without spurious re-uploads.
+        clock.advance_ms(10_000);
+        engine.apply_walk(&id, Ok(fuse_walk(files, true)));
+        assert_eq!(engine.folders()[0].attention, None);
+        assert!(engine.folders()[0].files.contains_key("archive.bin"));
+        assert!(engine.folders()[0].pending.is_empty());
+
+        // Also protect a subfolder inside a FUSE mount (`root_is_mountpoint == false`,
+        // `root_fs_type == FUSE`) if the parent mount drops to a local empty dir.
+        let sub = tmp.path().join("SubInMount");
+        fs::create_dir_all(&sub).unwrap();
+        let sub_id = engine.begin_setup(&sub, None).unwrap();
+        engine
+            .confirm_folder_from_walk(
+                &sub_id,
+                Span::Today,
+                fuse_walk(
+                    vec![synthetic_walk_file("data.bin", 64, t0 + 1_000, false, 22)],
+                    false,
+                ),
+            )
+            .unwrap();
+        engine.apply_walk(
+            &sub_id,
+            Ok(WalkOutcome {
+                limited_mount: false,
+                root_is_mountpoint: false,
+                root_fs_type: Some(0x9123_683e),
+                root_resident: true,
+                seen_dirs: BTreeSet::new(),
+                mounted_subdirs: BTreeSet::new(),
+                files: Vec::new(),
+                unreadable: 0,
+                deferred_partials: 0,
+                complete: true,
+            }),
+        );
+        let sub_folder = engine.folders().iter().find(|f| f.id == sub_id).unwrap();
+        assert_eq!(sub_folder.attention, Some(FolderAttention::Unmounted));
+        assert!(sub_folder.files.contains_key("data.bin"));
+    }
+
+    #[test]
+    fn unmounted_submount_preserves_submount_files_without_affecting_local_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Work");
+        fs::create_dir_all(root.join("Drive")).unwrap();
+        let local_file = root.join("local.md");
+        fs::write(&local_file, "local note").unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        set_mtime_ms(&local_file, t0 + 1_000);
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+
+        let initial_walk = WalkOutcome {
+            limited_mount: true,
+            root_is_mountpoint: false,
+            root_fs_type: Some(0xef53),
+            root_resident: true,
+            seen_dirs: BTreeSet::from(["Drive".to_owned()]),
+            mounted_subdirs: BTreeSet::from(["Drive".to_owned()]),
+            files: vec![
+                synthetic_walk_file("local.md", 10, t0 + 1_000, true, 1),
+                synthetic_walk_file("Drive/remote.bin", 50, t0 + 1_000, false, 2),
+            ],
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        };
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, initial_walk)
+            .unwrap();
+        clock.advance_ms(310_000);
+        let plan = engine.peek_delivery_check(false).unwrap();
+        let mut checks = HashMap::new();
+        checks.insert("local.md".into(), FileCheck::File { resident: true });
+        checks.insert(
+            "Drive/remote.bin".into(),
+            FileCheck::File { resident: false },
+        );
+        let seg = engine
+            .build_delivery_with_checks(false, &plan.folder_id, plan.window, &checks)
+            .unwrap();
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+
+        // Submount `Drive` cleanly unmounts while a new local file is added.
+        let local_two = root.join("local2.md");
+        fs::write(&local_two, "second note").unwrap();
+        set_mtime_ms(&local_two, clock.now_ms() - 5_000);
+        let after_unmount = WalkOutcome {
+            limited_mount: false,
+            root_is_mountpoint: false,
+            root_fs_type: Some(0xef53),
+            root_resident: true,
+            seen_dirs: BTreeSet::from(["Drive".to_owned()]),
+            mounted_subdirs: BTreeSet::new(),
+            files: vec![
+                synthetic_walk_file("local.md", 10, t0 + 1_000, true, 1),
+                synthetic_walk_file("local2.md", 11, clock.now_ms() - 5_000, true, 3),
+            ],
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        };
+        engine.apply_walk(&id, Ok(after_unmount));
+        let folder = &engine.folders()[0];
+        assert_eq!(folder.attention, None);
+        assert!(folder.files.contains_key("Drive/remote.bin"));
+        assert!(folder.mounted_subdirs.contains("Drive"));
+        assert!(
+            folder
+                .pending
+                .iter()
+                .all(|e| e.verb != ActivityVerb::Removed)
+        );
+        assert!(folder.pending.iter().any(|e| e.rel_path == "local2.md"));
+    }
+
+    #[test]
+    fn remote_mount_default_off_never_plans_reads_and_reports_waiting_counts() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mount, None).unwrap();
+
+        let walk = fuse_walk(
+            vec![
+                synthetic_walk_file("note.md", 1_000, t0 + 2_000, false, 1),
+                synthetic_walk_file("doc.pdf", 4_000, t0 + 4_000, false, 2),
+                synthetic_walk_file("old.pdf", 2_000, t0 - 2 * DAY_MS, false, 3),
+                synthetic_walk_file(
+                    "huge.pdf",
+                    super::super::types::MAX_CONTENT_BYTES + 1,
+                    t0 + 3_000,
+                    false,
+                    4,
+                ),
+                synthetic_walk_file("archive.bin", 10_000, t0 + 3_000, false, 5),
+            ],
+            true,
+        );
+
+        // Default OFF: preview separates waiting mount content from immediate details-only.
+        let (preview_off, items_off) = engine
+            .preview_from_walk(&id, Span::Today, Ok(walk.clone()))
+            .unwrap();
+        assert_eq!(preview_off.mount_content_items, 2);
+        assert_eq!(preview_off.mount_content_bytes, 5_000);
+        assert_eq!(preview_off.content_items, 0);
+        assert_eq!(preview_off.metadata_only_items, 2);
+        assert_eq!(preview_off.total_items, 2);
+        assert!(items_off.iter().all(|i| !i.has_content));
+
+        // Confirm while OFF: details-only queue immediately; eligible content waits with 0 reads.
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, walk.clone())
+            .unwrap();
+        assert_eq!(engine.folders()[0].mount_waiting, 2);
+        assert_eq!(engine.folders()[0].mount_waiting_bytes, 5_000);
+        assert!(engine.folders()[0].files["old.pdf"].excluded_before_span);
+        assert!(
+            engine.folders()[0]
+                .pending
+                .iter()
+                .any(|e| e.rel_path == "archive.bin")
+        );
+        assert!(
+            engine.folders()[0]
+                .pending
+                .iter()
+                .any(|e| e.rel_path == "huge.pdf")
+        );
+        assert!(
+            engine
+                .plan_mount_reads(false, HostReadConditions::default())
+                .items
+                .is_empty(),
+            "must never plan reads while owner choice is off"
+        );
+
+        // Turn ON: preview includes them, and plan schedules ONLY eligible files newest first.
+        assert!(engine.set_read_mount_contents(&id, true));
+        let (preview_on, _) = engine
+            .preview_from_walk(&id, Span::Today, Ok(walk))
+            .unwrap();
+        assert_eq!(preview_on.mount_content_items, 2);
+        assert_eq!(preview_on.content_items, 2);
+        assert_eq!(preview_on.content_bytes, 5_000);
+
+        let plan = engine.plan_mount_reads(false, HostReadConditions::default());
+        let planned_paths: Vec<&str> = plan
+            .items
+            .iter()
+            .map(|i| i.candidate.rel_path.as_str())
+            .collect();
+        assert_eq!(planned_paths, vec!["doc.pdf", "note.md"]);
+    }
+
+    #[test]
+    fn remote_mount_respects_kinds_and_holds_and_deletes_staged_copy_after_delivery() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_read_mount_contents(&id, true);
+
+        let walk = fuse_walk(
+            vec![
+                synthetic_walk_file("doc.pdf", 16, t0 + 3_000, false, 1),
+                synthetic_walk_file("note.md", 11, t0 + 2_000, false, 2),
+                synthetic_walk_file("data.json", 14, t0 + 1_000, false, 3),
+            ],
+            true,
+        );
+        let mut sup = SupportedList::default();
+        sup.transcript_extensions.insert("json".into());
+        engine.set_supported_list(sup);
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, walk)
+            .unwrap();
+
+        // Pause, sleep, metered, power saver all hold mount reads cleanly.
+        assert!(
+            engine
+                .plan_mount_reads(true, HostReadConditions::default())
+                .items
+                .is_empty()
+        );
+        for (cond, expected) in [
+            (
+                HostReadConditions {
+                    sleeping: true,
+                    ..Default::default()
+                },
+                MountHoldReason::Sleeping,
+            ),
+            (
+                HostReadConditions {
+                    metered: true,
+                    ..Default::default()
+                },
+                MountHoldReason::Metered,
+            ),
+            (
+                HostReadConditions {
+                    power_saver: true,
+                    ..Default::default()
+                },
+                MountHoldReason::PowerSaver,
+            ),
+        ] {
+            assert!(engine.plan_mount_reads(false, cond).items.is_empty());
+            let doc = engine.document_with_conditions(
+                Vec::new(),
+                super::super::types::FacetsAvailability::Ready,
+                false,
+                true,
+                false,
+                Some(true),
+                cond,
+            );
+            assert_eq!(doc.folders[0].mount_hold, Some(expected));
+        }
+
+        // Folder pause also holds reads.
+        assert!(engine.pause_folder(&id));
+        assert!(
+            engine
+                .plan_mount_reads(false, HostReadConditions::default())
+                .items
+                .is_empty()
+        );
+        assert!(engine.resume_folder(&id));
+
+        // Execute staged reads for doc.pdf, note.md, and ordinary data.json.
+        let plan = engine.plan_mount_reads(false, HostReadConditions::default());
+        assert_eq!(plan.items.len(), 3);
+        let mut pdf_stage = None;
+        for item in plan.items {
+            fs::create_dir_all(item.stage_path.parent().unwrap()).unwrap();
+            let bytes: &[u8] = match item.candidate.rel_path.as_str() {
+                "doc.pdf" => b"%PDF-1.4 payload",
+                "note.md" => b"hello world",
+                _ => br#"{"plain":true}"#,
+            };
+            fs::write(&item.stage_path, bytes).unwrap();
+            let staged = StagedRead {
+                size_bytes: bytes.len() as u64,
+                mtime_ns: item.candidate.mtime_ns,
+                content_hash: sha256_hex(bytes),
+                is_gnome_screenshot: false,
+            };
+            if item.candidate.rel_path == "doc.pdf" {
+                pdf_stage = Some(item.stage_path.clone());
+            }
+            assert!(engine.record_mount_read_success(
+                &item.folder_id,
+                &item.candidate,
+                item.stage_file_name,
+                &item.stage_path,
+                staged,
+            ));
+            if item.candidate.rel_path != "doc.pdf" {
+                assert!(
+                    !item.stage_path.exists(),
+                    "notes and non-content files must delete staged copy immediately"
+                );
+            }
+        }
+        let pdf_stage = pdf_stage.unwrap();
+        assert!(pdf_stage.exists());
+
+        // Deliver segment with non-resident file checks: content preserved via staged_path,
+        // and staged copy deleted immediately on journal acknowledgment.
+        clock.advance_ms(310_000);
+        let check_plan = engine.peek_delivery_check(false).unwrap();
+        let checks: HashMap<String, FileCheck> = check_plan
+            .paths
+            .iter()
+            .map(|p| (p.clone(), FileCheck::File { resident: false }))
+            .collect();
+        let seg = engine
+            .build_delivery_with_checks(false, &check_plan.folder_id, check_plan.window, &checks)
+            .unwrap();
+        let pdf_part = seg
+            .content_files
+            .iter()
+            .find(|c| c.rel_path == "doc.pdf")
+            .unwrap();
+        assert_eq!(pdf_part.staged_path.as_deref(), Some(pdf_stage.as_path()));
+        let note_part = seg
+            .content_files
+            .iter()
+            .find(|c| c.rel_path == "note.md")
+            .unwrap();
+        assert_eq!(note_part.note_payload.as_deref(), Some("hello world"));
+        assert!(note_part.staged_path.is_none());
+
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+        assert!(
+            !pdf_stage.exists(),
+            "staged copy must be removed as soon as journal acknowledges delivery"
+        );
+
+        // Turning off a kind immediately drops matching candidates.
+        let kinds = FolderKinds {
+            documents: false,
+            ..Default::default()
+        };
+        let next_walk = fuse_walk(
+            vec![synthetic_walk_file(
+                "later.pdf",
+                20,
+                clock.now_ms() - 5_000,
+                false,
+                9,
+            )],
+            true,
+        );
+        engine.apply_walk(&id, Ok(next_walk));
+        assert_eq!(engine.folders()[0].mount_waiting, 1);
+        engine.set_kinds(&id, kinds);
+        assert_eq!(engine.folders()[0].mount_waiting, 0);
+    }
+
+    #[test]
+    fn remote_mount_batches_newest_first_with_cadence_and_failure_set_aside() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 60_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_read_mount_contents(&id, true);
+
+        let files: Vec<WalkedFile> = (1..=20u64)
+            .map(|i| {
+                synthetic_walk_file(
+                    &format!("doc-{i:02}.pdf"),
+                    1_024,
+                    t0 + (i as i64) * 1_000,
+                    false,
+                    i,
+                )
+            })
+            .collect();
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, fuse_walk(files, true))
+            .unwrap();
+
+        // Batch 1 capped at MAX_MOUNT_READS_PER_CHECK (16), newest first.
+        let batch1 = engine.plan_mount_reads(false, HostReadConditions::default());
+        assert_eq!(batch1.items.len(), MAX_MOUNT_READS_PER_CHECK);
+        assert_eq!(batch1.items[0].candidate.rel_path, "doc-20.pdf");
+        assert_eq!(batch1.items[15].candidate.rel_path, "doc-05.pdf");
+
+        // Record failure on doc-20.pdf: folder backs off 2 min, file set aside 30 min.
+        engine.record_mount_read_failure(&id, "doc-20.pdf", true);
+        let backed_off = engine.plan_mount_reads(false, HostReadConditions::default());
+        assert!(backed_off.items.is_empty());
+        assert_eq!(backed_off.next_delay_ms, Some(MOUNT_FAILURE_BACKOFF_MS));
+
+        // After 2-min backoff elapses, doc-19..doc-04 plan while doc-20 stays set aside.
+        clock.advance_ms(MOUNT_FAILURE_BACKOFF_MS);
+        let after_backoff = engine.plan_mount_reads(false, HostReadConditions::default());
+        assert_eq!(after_backoff.items.len(), MAX_MOUNT_READS_PER_CHECK);
+        assert_eq!(after_backoff.items[0].candidate.rel_path, "doc-19.pdf");
+        assert!(
+            after_backoff
+                .items
+                .iter()
+                .all(|i| i.candidate.rel_path != "doc-20.pdf")
+        );
+
+        // Completing a batch imposes the 10 s cadence before the next batch.
+        engine.mark_mount_batch_finished(std::slice::from_ref(&id));
+        let paced = engine.plan_mount_reads(false, HostReadConditions::default());
+        assert!(paced.items.is_empty());
+        assert_eq!(paced.next_delay_ms, Some(MOUNT_BATCH_CADENCE_MS));
+
+        // After 30-min set-aside elapses, doc-20 becomes eligible again.
+        clock.advance_ms(MOUNT_FILE_SET_ASIDE_MS);
+        let retry_bad = engine.plan_mount_reads(false, HostReadConditions::default());
+        assert_eq!(retry_bad.items[0].candidate.rel_path, "doc-20.pdf");
+    }
+
+    #[test]
+    fn remote_mount_document_revision_waits_for_one_hour_cooldown_before_reading() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_read_mount_contents(&id, true);
+
+        engine
+            .confirm_folder_from_walk(
+                &id,
+                Span::Today,
+                fuse_walk(
+                    vec![synthetic_walk_file("spec.pdf", 12, t0 + 1_000, false, 1)],
+                    true,
+                ),
+            )
+            .unwrap();
+        let item = engine
+            .plan_mount_reads(false, HostReadConditions::default())
+            .items
+            .remove(0);
+        fs::create_dir_all(item.stage_path.parent().unwrap()).unwrap();
+        fs::write(&item.stage_path, b"%PDF-1.4 v01").unwrap();
+        engine.record_mount_read_success(
+            &item.folder_id,
+            &item.candidate,
+            item.stage_file_name,
+            &item.stage_path,
+            StagedRead {
+                size_bytes: 12,
+                mtime_ns: item.candidate.mtime_ns,
+                content_hash: sha256_hex(b"%PDF-1.4 v01"),
+                is_gnome_screenshot: false,
+            },
+        );
+        clock.advance_ms(310_000);
+        let plan = engine.peek_delivery_check(false).unwrap();
+        let checks = HashMap::from([("spec.pdf".into(), FileCheck::File { resident: false })]);
+        let seg = engine
+            .build_delivery_with_checks(false, &plan.folder_id, plan.window, &checks)
+            .unwrap();
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+
+        // Modified at t_edit; 10 minutes later, cooldown has NOT elapsed so 0 reads planned.
+        let t_edit = clock.now_ms();
+        clock.advance_ms(10 * 60 * 1_000);
+        let edited_walk = fuse_walk(
+            vec![synthetic_walk_file("spec.pdf", 18, t_edit, false, 1)],
+            true,
+        );
+        engine.apply_walk(&id, Ok(edited_walk.clone()));
+        assert_eq!(engine.folders()[0].mount_waiting, 0);
+
+        // After 61 minutes, cooldown has elapsed so revision candidate queues for read.
+        clock.advance_ms(51 * 60 * 1_000);
+        engine.apply_walk(&id, Ok(edited_walk));
+        assert_eq!(engine.folders()[0].mount_waiting, 1);
+        assert!(engine.folders()[0].mount_candidates[0].is_revision);
+    }
+
+    #[test]
+    fn confirm_folder_from_walk_preserves_downed_submount_identity() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("HomeDocs");
+        fs::create_dir_all(&root).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+
+        let mounted_walk = WalkOutcome {
+            limited_mount: true,
+            root_is_mountpoint: false,
+            root_fs_type: Some(0xef53),
+            root_resident: true,
+            seen_dirs: BTreeSet::from(["cloud".to_owned()]),
+            mounted_subdirs: BTreeSet::from(["cloud".to_owned()]),
+            files: vec![synthetic_walk_file(
+                "cloud/notes.bin",
+                16,
+                t0 + 1_000,
+                false,
+                1,
+            )],
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        };
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, mounted_walk)
+            .unwrap();
+        clock.advance_ms(310_000);
+        let plan = engine.peek_delivery_check(false).unwrap();
+        let checks = HashMap::from([(
+            "cloud/notes.bin".into(),
+            FileCheck::File { resident: false },
+        )]);
+        let seg = engine
+            .build_delivery_with_checks(false, &plan.folder_id, plan.window, &checks)
+            .unwrap();
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+
+        // Bring in older files while submount `cloud` is temporarily unmounted (empty dir).
+        let unmounted_walk = WalkOutcome {
+            limited_mount: false,
+            root_is_mountpoint: false,
+            root_fs_type: Some(0xef53),
+            root_resident: true,
+            seen_dirs: BTreeSet::from(["cloud".to_owned()]),
+            mounted_subdirs: BTreeSet::new(),
+            files: Vec::new(),
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        };
+        engine
+            .confirm_folder_from_walk(&id, Span::Last30Days, unmounted_walk.clone())
+            .unwrap();
+        assert!(engine.folders()[0].mounted_subdirs.contains("cloud"));
+        assert!(engine.folders()[0].limited_mount);
+
+        // Subsequent walk while still unmounted must NOT emit Removed for cloud/notes.bin.
+        engine.apply_walk(&id, Ok(unmounted_walk));
+        assert!(
+            engine.folders()[0]
+                .pending
+                .iter()
+                .all(|ev| ev.verb != ActivityVerb::Removed),
+            "downed submount must remain protected after bring-in-older confirm"
+        );
+        assert!(engine.folders()[0].files.contains_key("cloud/notes.bin"));
+    }
+
+    #[test]
+    fn modified_delivered_remote_file_reclassified_ignore_does_not_reread_loop() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: true,
+                documents: false,
+                transcripts: false,
+                screenshots: false,
+                photos: false,
+                other: false,
+            },
+        );
+        engine.set_read_mount_contents(&id, true);
+
+        engine
+            .confirm_folder_from_walk(
+                &id,
+                Span::Today,
+                fuse_walk(
+                    vec![synthetic_walk_file("draft.txt", 11, t0 + 1_000, false, 1)],
+                    true,
+                ),
+            )
+            .unwrap();
+        let item = engine
+            .plan_mount_reads(false, HostReadConditions::default())
+            .items
+            .remove(0);
+        fs::create_dir_all(item.stage_path.parent().unwrap()).unwrap();
+        fs::write(&item.stage_path, b"short prose").unwrap();
+        engine.record_mount_read_success(
+            &item.folder_id,
+            &item.candidate,
+            item.stage_file_name,
+            &item.stage_path,
+            StagedRead {
+                size_bytes: 11,
+                mtime_ns: item.candidate.mtime_ns,
+                content_hash: sha256_hex(b"short prose"),
+                is_gnome_screenshot: false,
+            },
+        );
+        clock.advance_ms(310_000);
+        let plan = engine.peek_delivery_check(false).unwrap();
+        let checks = HashMap::from([("draft.txt".into(), FileCheck::File { resident: false })]);
+        let seg = engine
+            .build_delivery_with_checks(false, &plan.folder_id, plan.window, &checks)
+            .unwrap();
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+
+        // File becomes binary (invalid UTF-8) under max_note_bytes: could_be_content
+        // still returns true for .txt, then classify_file classifies it as Other -> Ignore.
+        let t_edit = clock.now_ms();
+        clock.advance_ms(5_000);
+        let bin_bytes = vec![0xFFu8, 0xFE, 0x00, 0x01, 0x80, 0x90, 0xA0, 0xB0];
+        let bin_size = bin_bytes.len() as u64;
+        let edited = fuse_walk(
+            vec![synthetic_walk_file("draft.txt", bin_size, t_edit, false, 1)],
+            true,
+        );
+        engine.apply_walk(&id, Ok(edited.clone()));
+        let item2 = engine
+            .plan_mount_reads(false, HostReadConditions::default())
+            .items
+            .remove(0);
+        fs::create_dir_all(item2.stage_path.parent().unwrap()).unwrap();
+        fs::write(&item2.stage_path, &bin_bytes).unwrap();
+        engine.record_mount_read_success(
+            &item2.folder_id,
+            &item2.candidate,
+            item2.stage_file_name,
+            &item2.stage_path,
+            StagedRead {
+                size_bytes: bin_size,
+                mtime_ns: item2.candidate.mtime_ns,
+                content_hash: sha256_hex(&bin_bytes),
+                is_gnome_screenshot: false,
+            },
+        );
+        assert!(engine.folders()[0].files["draft.txt"].delivered_to_journal);
+        assert_eq!(engine.folders()[0].files["draft.txt"].size_bytes, bin_size);
+
+        // Next walk with identical (size, mtime) must NOT re-queue draft.txt.
+        engine.apply_walk(&id, Ok(edited));
+        assert_eq!(engine.folders()[0].mount_waiting, 0);
+    }
+
+    #[test]
+    fn delivered_remote_photo_does_not_reread_and_md_document_honors_cooldown() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_read_mount_contents(&id, true);
+
+        let large_md = engine.supported_list().max_note_bytes + 1;
+        engine
+            .confirm_folder_from_walk(
+                &id,
+                Span::Today,
+                fuse_walk(
+                    vec![
+                        synthetic_walk_file("pic.jpg", 20, t0 + 1_000, false, 1),
+                        synthetic_walk_file("book.md", large_md, t0 + 2_000, false, 2),
+                    ],
+                    true,
+                ),
+            )
+            .unwrap();
+        for item in engine
+            .plan_mount_reads(false, HostReadConditions::default())
+            .items
+        {
+            fs::create_dir_all(item.stage_path.parent().unwrap()).unwrap();
+            let bytes = if item.candidate.rel_path == "pic.jpg" {
+                b"jpeg-bytes-v1-000000".to_vec()
+            } else {
+                vec![b'x'; large_md as usize]
+            };
+            fs::write(&item.stage_path, &bytes).unwrap();
+            engine.record_mount_read_success(
+                &item.folder_id,
+                &item.candidate,
+                item.stage_file_name,
+                &item.stage_path,
+                StagedRead {
+                    size_bytes: bytes.len() as u64,
+                    mtime_ns: item.candidate.mtime_ns,
+                    content_hash: sha256_hex(&bytes),
+                    is_gnome_screenshot: false,
+                },
+            );
+        }
+        clock.advance_ms(310_000);
+        let plan = engine.peek_delivery_check(false).unwrap();
+        let checks = HashMap::from([
+            ("pic.jpg".into(), FileCheck::File { resident: false }),
+            ("book.md".into(), FileCheck::File { resident: false }),
+        ]);
+        let seg = engine
+            .build_delivery_with_checks(false, &plan.folder_id, plan.window, &checks)
+            .unwrap();
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+        assert_eq!(engine.folders()[0].files["pic.jpg"].kind, FileKind::Photo);
+        assert_eq!(
+            engine.folders()[0].files["book.md"].kind,
+            FileKind::Document
+        );
+
+        // Both files touched; 10 min later pic.jpg is skipped (mode: once) and
+        // book.md (now shrunk to 10 KB) STILL honors 1-hour Document cooldown!
+        let t_edit = clock.now_ms();
+        clock.advance_ms(10 * 60 * 1_000);
+        let edited = fuse_walk(
+            vec![
+                synthetic_walk_file("pic.jpg", 24, t_edit, false, 1),
+                synthetic_walk_file("book.md", 10_000, t_edit, false, 2),
+            ],
+            true,
+        );
+        engine.apply_walk(&id, Ok(edited.clone()));
+        assert_eq!(engine.folders()[0].mount_waiting, 0);
+        assert_eq!(engine.folders()[0].files["pic.jpg"].size_bytes, 24);
+
+        // After 61 minutes, only book.md queues as a revision; pic.jpg never re-reads.
+        clock.advance_ms(51 * 60 * 1_000);
+        engine.apply_walk(&id, Ok(edited));
+        assert_eq!(engine.folders()[0].mount_waiting, 1);
+        assert_eq!(engine.folders()[0].mount_candidates[0].rel_path, "book.md");
+        assert!(engine.folders()[0].mount_candidates[0].is_revision);
+    }
+
+    #[test]
+    fn all_set_aside_mount_candidates_surface_backoff_hold() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_read_mount_contents(&id, true);
+        engine
+            .confirm_folder_from_walk(
+                &id,
+                Span::Today,
+                fuse_walk(
+                    vec![synthetic_walk_file("bad.pdf", 20, t0 + 1_000, false, 1)],
+                    true,
+                ),
+            )
+            .unwrap();
+        engine.record_mount_read_failure(&id, "bad.pdf", true);
+
+        // After 2-min folder backoff expires, the lone file is still set aside for 28 min.
+        clock.advance_ms(MOUNT_FAILURE_BACKOFF_MS + 1_000);
+        let doc = engine.document_with_conditions(
+            Vec::new(),
+            super::super::types::FacetsAvailability::Ready,
+            false,
+            true,
+            false,
+            Some(true),
+            HostReadConditions::default(),
+        );
+        assert_eq!(doc.folders[0].mount_hold, Some(MountHoldReason::Backoff));
+    }
+
+    #[test]
+    fn open_readonly_preserves_in_flight_mount_stage_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let stage_dir = state.join("mount_stage").join("folder-a");
+        fs::create_dir_all(&stage_dir).unwrap();
+        let in_flight = stage_dir.join("in-flight.bin");
+        fs::write(&in_flight, b"partial-copy").unwrap();
+
+        let clock = TestClock::new(1_795_689_600_000, 0);
+        let _ro = Engine::open_readonly(state.clone(), tmp.path().to_path_buf(), clock);
+        assert!(
+            in_flight.exists(),
+            "read-only open must not sweep in-flight mount_stage files"
+        );
     }
 }

@@ -1,0 +1,17 @@
+{
+  "description": "Heading of the inline confirmation card for reading mounted-drive files.",
+  "context": "Shown inline when the owner tries to turn on reading files from a mounted drive.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 75,
+  "source_revision": "d9da1f16f789dfe3bd4a0ce9c7656d819f25a81b7d61d7e4ea5c4d862311fcaa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

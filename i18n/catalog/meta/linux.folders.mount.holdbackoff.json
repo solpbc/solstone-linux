@@ -1,0 +1,35 @@
+{
+  "description": "Status line when mounted-drive reads pause briefly after a read error.",
+  "context": "Shown during the temporary retry backoff after a mount read error.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "formatted",
+      "type": "string"
+    },
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 140,
+  "source_revision": "feac21c56145d0f430519ad247fa87c1aeda6cf2a07b0dcb3a6a46741ea4a867",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

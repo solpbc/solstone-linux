@@ -1,0 +1,35 @@
+{
+  "description": "Status line when mounted-drive reads wait until the computer wakes.",
+  "context": "Shown while the system is preparing to sleep or asleep.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "formatted",
+      "type": "string"
+    },
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 130,
+  "source_revision": "3ea2e1473100a3d38082e554d0d1ad0e6693d5c29d14e44f9d368994ae5b359a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

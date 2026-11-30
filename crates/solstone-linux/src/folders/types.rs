@@ -206,6 +206,17 @@ pub enum FolderMode {
 pub enum FolderAttention {
     Missing,
     Unreadable,
+    Unmounted,
+}
+
+/// Why reading contents from a cloud or userspace mount is currently held.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MountHoldReason {
+    Metered,
+    PowerSaver,
+    Sleeping,
+    Backoff,
 }
 
 /// Existing source that overlaps a candidate folder path.
@@ -309,6 +320,10 @@ pub struct PreviewSummary {
     pub newest_ms: Option<i64>,
     pub unreadable: u64,
     pub failed: bool,
+    #[serde(default)]
+    pub mount_content_items: u64,
+    #[serde(default)]
+    pub mount_content_bytes: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub estimate: Option<BackfillEstimate>,
 }
@@ -404,6 +419,14 @@ pub struct FolderSummary {
     pub cant_read: u64,
     #[serde(default)]
     pub limited_mount: bool,
+    #[serde(default)]
+    pub read_mount_contents: bool,
+    #[serde(default)]
+    pub mount_waiting: u64,
+    #[serde(default)]
+    pub mount_waiting_bytes: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mount_hold: Option<MountHoldReason>,
     pub fallback_to_details: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journal_lists: Option<bool>,

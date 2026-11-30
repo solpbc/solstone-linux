@@ -1,0 +1,17 @@
+{
+  "description": "Switch label to opt into reading file contents from a mounted drive.",
+  "context": "Per-folder switch label; off by default.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 70,
+  "source_revision": "d5732100cd3ed6db64a3f266a8597787e21c362de8ddea35349b72887b41f6fa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

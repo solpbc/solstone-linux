@@ -1537,9 +1537,6 @@ pub mod folders {
     pub fn scope_note() -> &'static str {
         text!("linux.folders.scopenote")
     }
-    pub fn mount_details() -> &'static str {
-        text!("linux.folders.mountdetails")
-    }
     pub fn nothing_until_confirm() -> &'static str {
         text!("linux.folders.nothinguntilconfirm")
     }
@@ -1568,8 +1565,104 @@ pub mod folders {
     pub fn e1(folder: &str) -> String {
         message!("linux.folders.missing", "folder" => folder)
     }
+    pub fn e_unmounted(folder: &str) -> String {
+        message!("linux.folders.unmounted", "folder" => folder)
+    }
     pub fn e2(folder: &str) -> String {
         message!("linux.folders.unreadable", "folder" => folder)
+    }
+    pub fn mount_heading() -> &'static str {
+        text!("linux.folders.mount.heading")
+    }
+    pub fn mount_toggle() -> &'static str {
+        text!("linux.folders.mount.toggle")
+    }
+    pub fn mount_off_note() -> &'static str {
+        text!("linux.folders.mount.offnote")
+    }
+    pub fn mount_on_note() -> &'static str {
+        text!("linux.folders.mount.onnote")
+    }
+    pub fn mount_waiting_off(count: u64, size: &str) -> String {
+        let formatted = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.mount.waitingoff",
+            count.min(i64::MAX as u64) as i64,
+            &[
+                ("formatted", solstone_i18n::Value::String(&formatted)),
+                ("size", solstone_i18n::Value::String(size)),
+            ],
+        )
+    }
+    pub fn mount_reading(count: u64, size: &str) -> String {
+        let formatted = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.mount.reading",
+            count.min(i64::MAX as u64) as i64,
+            &[
+                ("formatted", solstone_i18n::Value::String(&formatted)),
+                ("size", solstone_i18n::Value::String(size)),
+            ],
+        )
+    }
+    pub fn mount_hold(reason: crate::folders::MountHoldReason, count: u64, size: &str) -> String {
+        let formatted = crate::screenshots::group(count);
+        let id = match reason {
+            crate::folders::MountHoldReason::Metered => "linux.folders.mount.holdmetered",
+            crate::folders::MountHoldReason::PowerSaver => "linux.folders.mount.holdpowersaver",
+            crate::folders::MountHoldReason::Sleeping => "linux.folders.mount.holdsleeping",
+            crate::folders::MountHoldReason::Backoff => "linux.folders.mount.holdbackoff",
+        };
+        solstone_i18n::cardinal(
+            id,
+            count.min(i64::MAX as u64) as i64,
+            &[
+                ("formatted", solstone_i18n::Value::String(&formatted)),
+                ("size", solstone_i18n::Value::String(size)),
+            ],
+        )
+    }
+    pub fn mount_preview_off(count: u64, size: &str) -> String {
+        let formatted = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.mount.previewoff",
+            count.min(i64::MAX as u64) as i64,
+            &[
+                ("formatted", solstone_i18n::Value::String(&formatted)),
+                ("size", solstone_i18n::Value::String(size)),
+            ],
+        )
+    }
+    pub fn mount_preview_on(count: u64, size: &str) -> String {
+        let formatted = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.mount.previewon",
+            count.min(i64::MAX as u64) as i64,
+            &[
+                ("formatted", solstone_i18n::Value::String(&formatted)),
+                ("size", solstone_i18n::Value::String(size)),
+            ],
+        )
+    }
+    pub fn mount_confirm_title() -> &'static str {
+        text!("linux.folders.mount.confirmtitle")
+    }
+    pub fn mount_confirm_body(count: u64, size: &str) -> String {
+        if count == 0 {
+            return text!("linux.folders.mount.confirmempty").to_owned();
+        }
+        let formatted = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.mount.confirmsize",
+            count.min(i64::MAX as u64) as i64,
+            &[
+                ("formatted", solstone_i18n::Value::String(&formatted)),
+                ("size", solstone_i18n::Value::String(size)),
+            ],
+        )
+    }
+    pub fn mount_confirm_action() -> &'static str {
+        text!("linux.folders.mount.confirmaction")
     }
     pub fn cant_read(count: u64) -> String {
         if count == 1 {

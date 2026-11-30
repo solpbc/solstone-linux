@@ -1072,6 +1072,7 @@ linux.folders.previewfailed = couldn't read this folder to count what's inside.
 linux.folders.bringinolder = bring in older files
 linux.folders.backfillstatus = older days are processed behind recent days. follow progress on status in your journal.
 linux.folders.missing = { $folder } isn't on this computer anymore.
+linux.folders.unmounted = { $folder } isn't mounted right now.
 linux.folders.unreadable = can't read { $folder }.
 linux.folders.cantreadone = couldn't read 1 file.
 linux.folders.cantreadmany = couldn't read { $count } files.
@@ -1080,5 +1081,46 @@ linux.folders.fallbackmany = { $count } files' contents couldn't be added, so on
 linux.folders.refused = the solstone app can't open this folder. choose another folder.
 linux.folders.allfolders = all folders
 linux.folders.cli = folders: { $state }
-
-linux.folders.mountdetails = for any part of this folder where your computer can't reliably tell which files are already downloaded, only file names and details go into your journal.
+linux.folders.mount.heading = files on this mounted drive
+linux.folders.mount.toggle = read files from this mounted drive
+linux.folders.mount.offnote = reading a file on a mounted drive may download it over the network, so the solstone app holds off on reading files from the mount until you turn this on.
+linux.folders.mount.onnote = only files that could match the kinds and range you chose are read, a few at a time. any copy the mount caches itself stays until the mount clears it.
+linux.folders.mount.waitingoff = { $count ->
+    [one] { $formatted } file ({ $size }) is waiting because reading from this mounted drive is off.
+   *[other] { $formatted } files ({ $size }) are waiting because reading from this mounted drive is off.
+}
+linux.folders.mount.reading = { $count ->
+    [one] reading { $formatted } file ({ $size }) from this mounted drive.
+   *[other] reading { $formatted } files ({ $size }) from this mounted drive.
+}
+linux.folders.mount.holdmetered = { $count ->
+    [one] { $formatted } file ({ $size }) waiting for an unmetered connection.
+   *[other] { $formatted } files ({ $size }) waiting for an unmetered connection.
+}
+linux.folders.mount.holdpowersaver = { $count ->
+    [one] { $formatted } file ({ $size }) waiting until power saver is off.
+   *[other] { $formatted } files ({ $size }) waiting until power saver is off.
+}
+linux.folders.mount.holdsleeping = { $count ->
+    [one] { $formatted } file ({ $size }) waiting until this computer wakes up.
+   *[other] { $formatted } files ({ $size }) waiting until this computer wakes up.
+}
+linux.folders.mount.holdbackoff = { $count ->
+    [one] { $formatted } file ({ $size }) waiting to try again after a read error.
+   *[other] { $formatted } files ({ $size }) waiting to try again after a read error.
+}
+linux.folders.mount.previewoff = { $count ->
+    [one] { $formatted } file ({ $size }) on this mounted drive can't come in yet because reading from it is off.
+   *[other] { $formatted } files ({ $size }) on this mounted drive can't come in yet because reading from it is off.
+}
+linux.folders.mount.previewon = { $count ->
+    [one] includes { $formatted } file ({ $size }) to read from this mounted drive.
+   *[other] includes { $formatted } files ({ $size }) to read from this mounted drive.
+}
+linux.folders.mount.confirmtitle = read files from this mounted drive?
+linux.folders.mount.confirmsize = { $count ->
+    [one] this lets the solstone app read { $formatted } file (about { $size }) from this mounted drive, which may download it over the network, and add it to your journal if it matches. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes its temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
+   *[other] this lets the solstone app read { $formatted } files (about { $size }) from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
+}
+linux.folders.mount.confirmempty = this lets the solstone app read files in this folder that could match your choices from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
+linux.folders.mount.confirmaction = read from this mount

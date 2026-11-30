@@ -6,7 +6,13 @@ and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- folders on cloud drives and mounts like Google Drive through GNOME Online Accounts, rclone, or sshfs now have a per-folder switch, off by default, to let the solstone app read matching file contents into your journal. turning it on asks you to confirm before anything starts, showing how many files and roughly how much data are waiting when there are files to read, and turning it off stops further reads right away. while it's on, the app reads only files that could match the kinds and date range you chose, a few files at a time. it holds off while paused, sleeping, on a metered connection, or in power saver mode, and removes each temporary copy as soon as the file is in your journal (any copy the mount caches itself stays until the mount clears it).
+
 ### Fixed
+
+- unmounting a mounted drive cleanly no longer reports the folder's files as removed in your journal. a mounted folder or a folder on a cloud drive shows as unmounted until the drive comes back, and a stalled mount times out without holding up your other folders.
 
 - while a folder is sending files to your journal, its progress updates as each group of files arrives.
 

@@ -1,0 +1,35 @@
+{
+  "description": "Status line while reading matching files from a mounted drive.",
+  "context": "Shown on an active folder detail page when mounted-drive reads are running.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "formatted",
+      "type": "string"
+    },
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 130,
+  "source_revision": "0e0545b7de602993bf6e8fedd0aeda2074f94273d0625f269d42076a09f2e1d2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

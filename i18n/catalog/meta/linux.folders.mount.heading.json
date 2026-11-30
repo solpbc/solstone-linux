@@ -1,0 +1,17 @@
+{
+  "description": "Section heading for the mounted-drive content-read switch.",
+  "context": "Section heading on a folder detail or setup page when the folder is on or contains a non-local mount.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "f6ed956504f321371512f0eb1c54a79dc539ad1106a366be753ba2fb0eedb25c",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

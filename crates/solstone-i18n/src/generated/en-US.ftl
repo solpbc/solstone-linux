@@ -969,7 +969,64 @@ m6c696e75782e666f6c646572732e6d616e79 = { $count } folders
 
 m6c696e75782e666f6c646572732e6d697373696e67 = { $folder } isn't on this computer anymore.
 
-m6c696e75782e666f6c646572732e6d6f756e7464657461696c73 = for any part of this folder where your computer can't reliably tell which files are already downloaded, only file names and details go into your journal.
+m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d616374696f6e = read from this mount
+
+m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d656d707479 = this lets the solstone app read files in this folder that could match your choices from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
+
+m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d73697a65 = { $i18nCategory ->
+    [one] this lets the solstone app read { $formatted } file (about { $size }) from this mounted drive, which may download it over the network, and add it to your journal if it matches. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes its temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
+   *[other] this lets the solstone app read { $formatted } files (about { $size }) from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d7469746c65 = read files from this mounted drive?
+
+m6c696e75782e666f6c646572732e6d6f756e742e68656164696e67 = files on this mounted drive
+
+m6c696e75782e666f6c646572732e6d6f756e742e686f6c646261636b6f6666 = { $i18nCategory ->
+    [one] { $formatted } file ({ $size }) waiting to try again after a read error.
+   *[other] { $formatted } files ({ $size }) waiting to try again after a read error.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e686f6c646d657465726564 = { $i18nCategory ->
+    [one] { $formatted } file ({ $size }) waiting for an unmetered connection.
+   *[other] { $formatted } files ({ $size }) waiting for an unmetered connection.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e686f6c64706f7765727361766572 = { $i18nCategory ->
+    [one] { $formatted } file ({ $size }) waiting until power saver is off.
+   *[other] { $formatted } files ({ $size }) waiting until power saver is off.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e686f6c64736c656570696e67 = { $i18nCategory ->
+    [one] { $formatted } file ({ $size }) waiting until this computer wakes up.
+   *[other] { $formatted } files ({ $size }) waiting until this computer wakes up.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e6f66666e6f7465 = reading a file on a mounted drive may download it over the network, so the solstone app holds off on reading files from the mount until you turn this on.
+
+m6c696e75782e666f6c646572732e6d6f756e742e6f6e6e6f7465 = only files that could match the kinds and range you chose are read, a few at a time. any copy the mount caches itself stays until the mount clears it.
+
+m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6666 = { $i18nCategory ->
+    [one] { $formatted } file ({ $size }) on this mounted drive can't come in yet because reading from it is off.
+   *[other] { $formatted } files ({ $size }) on this mounted drive can't come in yet because reading from it is off.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6e = { $i18nCategory ->
+    [one] includes { $formatted } file ({ $size }) to read from this mounted drive.
+   *[other] includes { $formatted } files ({ $size }) to read from this mounted drive.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e72656164696e67 = { $i18nCategory ->
+    [one] reading { $formatted } file ({ $size }) from this mounted drive.
+   *[other] reading { $formatted } files ({ $size }) from this mounted drive.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e746f67676c65 = read files from this mounted drive
+
+m6c696e75782e666f6c646572732e6d6f756e742e77616974696e676f6666 = { $i18nCategory ->
+    [one] { $formatted } file ({ $size }) is waiting because reading from this mounted drive is off.
+   *[other] { $formatted } files ({ $size }) are waiting because reading from this mounted drive is off.
+}
 
 m6c696e75782e666f6c646572732e6e656564617474656e74696f6e6d616e79 = { $count } folders need attention
 
@@ -1044,6 +1101,8 @@ m6c696e75782e666f6c646572732e7374617973 = what's already in your journal stays i
 m6c696e75782e666f6c646572732e74696c6570726f6772657373 = { $folder } · { $done } of { $total } in your journal
 
 m6c696e75782e666f6c646572732e74776f = { $first }, { $second }
+
+m6c696e75782e666f6c646572732e756e6d6f756e746564 = { $folder } isn't mounted right now.
 
 m6c696e75782e666f6c646572732e756e706169726564 = changes wait on this computer until you connect a journal.
 

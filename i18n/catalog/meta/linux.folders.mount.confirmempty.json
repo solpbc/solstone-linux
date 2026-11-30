@@ -1,0 +1,17 @@
+{
+  "description": "Confirmation body when turning on mounted-drive reads with no files waiting yet.",
+  "context": "Shown inside the inline confirmation card when zero files are currently waiting.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 480,
+  "source_revision": "b6511ad79c912c44cfc76bf5251f240cc36288716223f9b6ae06801ed26a28da",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

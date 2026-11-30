@@ -140,6 +140,7 @@ pub(crate) struct Inner {
     cancellation: CancellationToken,
     retry_delays: Vec<i64>,
     immediate_attempts: usize,
+    folder_io: crate::folders::local::FolderIoGate,
 }
 
 #[derive(Clone)]
@@ -186,6 +187,7 @@ impl UploadClient {
             immediate_attempts: config
                 .sync_max_retries
                 .clamp(1, MAX_IMMEDIATE_ATTEMPTS as i64) as usize,
+            folder_io: crate::folders::local::FolderIoGate::default(),
         });
         Self { inner }
     }
@@ -425,27 +427,52 @@ impl UploadClient {
         delivery: &crate::folders::SegmentDelivery,
     ) -> UploadResult {
         use std::os::unix::fs::PermissionsExt;
+        let delivery_pre = delivery.clone();
+        let pre_ok = self
+            .inner
+            .folder_io
+            .run(
+                delivery.folder_root.clone(),
+                std::time::Duration::from_secs(15),
+                move |_cancel| verify_delivery_paths(&delivery_pre),
+            )
+            .await;
+        if !matches!(pre_ok, Ok(true)) {
+            return UploadResult::failure(Some(ErrorType::Transient), None, None);
+        }
+
         let Ok(stage) = tempfile::Builder::new()
             .prefix("solstone-folder-")
             .permissions(std::fs::Permissions::from_mode(0o700))
             .tempdir()
+            .map(Arc::new)
         else {
             return UploadResult::failure(Some(ErrorType::Transient), None, None);
         };
-        let Ok(files) = stage_folder_segment(delivery, stage.path()) else {
+        let stage_for_io = Arc::clone(&stage);
+        let delivery_stage = delivery.clone();
+        let staged = tokio::task::spawn_blocking(move || {
+            stage_folder_segment(&delivery_stage, stage_for_io.path())
+        })
+        .await;
+        let Ok(Ok(files)) = staged else {
             return UploadResult::failure(Some(ErrorType::Transient), None, None);
         };
-        if delivery.events.iter().any(|event| {
-            event.verb != crate::folders::ActivityVerb::Removed
-                && !crate::folders::local::object(&delivery.folder_root, Path::new(&event.rel_path))
-                    .is_ok_and(|file| {
-                        file.metadata().is_ok_and(|m| m.is_file())
-                            && (event.delivery != crate::folders::DeliveryMode::Content
-                                || crate::folders::local::content_available(&file))
-                    })
-        }) {
+
+        let delivery_post = delivery.clone();
+        let post_ok = self
+            .inner
+            .folder_io
+            .run(
+                delivery.folder_root.clone(),
+                std::time::Duration::from_secs(15),
+                move |_cancel| verify_delivery_paths(&delivery_post),
+            )
+            .await;
+        if !matches!(post_ok, Ok(true)) {
             return UploadResult::failure(Some(ErrorType::Transient), None, None);
         }
+
         let meta = FolderEnvelopeMeta {
             v: 1,
             id: delivery.folder_id.clone(),
@@ -453,14 +480,17 @@ impl UploadClient {
             facet: delivery.facet.clone(),
             kinds: delivery.kinds.enabled_names(),
         };
-        self.upload_described(
-            &delivery.window.day,
-            &delivery.window.segment,
-            &files,
-            Some(EnvelopeMeta::Folder { folder: &meta }),
-            Some(crate::folders::SOURCE),
-        )
-        .await
+        let result = self
+            .upload_described(
+                &delivery.window.day,
+                &delivery.window.segment,
+                &files,
+                Some(EnvelopeMeta::Folder { folder: &meta }),
+                Some(crate::folders::SOURCE),
+            )
+            .await;
+        drop(stage);
+        result
     }
 
     async fn upload_described(
@@ -984,6 +1014,19 @@ fn convert_folder_image(source: &Path, target: &Path, kind: crate::folders::File
     )
 }
 
+fn verify_delivery_paths(delivery: &crate::folders::SegmentDelivery) -> bool {
+    delivery.events.iter().all(|event| {
+        event.verb == crate::folders::ActivityVerb::Removed
+            || crate::folders::local::object(&delivery.folder_root, Path::new(&event.rel_path))
+                .is_ok_and(|file| {
+                    file.metadata().is_ok_and(|m| m.is_file())
+                        && (event.delivery != crate::folders::DeliveryMode::Content
+                            || event.from_mount_read
+                            || crate::folders::local::content_available(&file))
+                })
+    })
+}
+
 /// Stage companion content parts (`c_01.<ext>`, ...) and the SHA-256-named
 /// activity log (`folder_<sha256>.jsonl`) for one five-minute folder segment.
 pub(crate) fn stage_folder_segment(
@@ -1009,18 +1052,29 @@ pub(crate) fn stage_folder_segment(
         let mut dest = stage_dir.join(&part_name);
         let mut part_name = part_name;
         if let Some(ref note_text) = content.note_payload {
-            let current = crate::folders::local::object(&delivery.folder_root, relative)?;
-            if !current.metadata()?.is_file() {
-                return Err(std::io::Error::other("waiting note is unavailable"));
+            let from_mount_read = delivery
+                .events
+                .iter()
+                .find(|ev| ev.id == content.event_id)
+                .is_some_and(|ev| ev.from_mount_read);
+            if !from_mount_read {
+                let current = crate::folders::local::object(&delivery.folder_root, relative)?;
+                if !current.metadata()?.is_file() {
+                    return Err(std::io::Error::other("waiting note is unavailable"));
+                }
             }
             std::fs::write(&dest, note_text.as_bytes())?;
         } else {
-            crate::folders::local::copy_file(
-                &delivery.folder_root,
-                relative,
-                crate::folders::types::MAX_CONTENT_BYTES,
-                &mut std::fs::File::create(&dest)?,
-            )?;
+            if let Some(ref staged_local) = content.staged_path {
+                std::fs::copy(staged_local, &dest)?;
+            } else {
+                crate::folders::local::copy_file(
+                    &delivery.folder_root,
+                    relative,
+                    crate::folders::types::MAX_CONTENT_BYTES,
+                    &mut std::fs::File::create(&dest)?,
+                )?;
+            }
             let hash = solstone_folder_sync::files::hash_local_file(&dest)?;
             if content
                 .content_hash
@@ -2811,6 +2865,8 @@ mod tests {
                     backfill: false,
                     retry_at_ms: None,
                     tries: 0,
+                    staged_file: None,
+                    from_mount_read: false,
                 },
                 PendingEvent {
                     id: "ev2".into(),
@@ -2841,6 +2897,8 @@ mod tests {
                     backfill: false,
                     retry_at_ms: None,
                     tries: 0,
+                    staged_file: None,
+                    from_mount_read: false,
                 },
                 PendingEvent {
                     id: "ev3".into(),
@@ -2871,6 +2929,8 @@ mod tests {
                     backfill: false,
                     retry_at_ms: None,
                     tries: 0,
+                    staged_file: None,
+                    from_mount_read: false,
                 },
             ],
             content_files: vec![
@@ -2883,6 +2943,7 @@ mod tests {
                     note_is_diff: false,
                     is_revision: false,
                     needs_image_convert: false,
+                    staged_path: None,
                 },
                 StagedContentFile {
                     event_id: "ev2".into(),
@@ -2893,6 +2954,7 @@ mod tests {
                     note_is_diff: false,
                     is_revision: false,
                     needs_image_convert: false,
+                    staged_path: None,
                 },
             ],
         };
@@ -2976,5 +3038,90 @@ mod tests {
                 "other"
             ])
         );
+    }
+
+    #[test]
+    fn stage_folder_segment_uses_staged_path_for_mount_read_without_rereading_source() {
+        use crate::folders::engine::{PendingEvent, SegmentDelivery, StagedContentFile};
+        use crate::folders::{ActivityVerb, DeliveryMode, FileKind, FolderKinds, PlatformMetadata};
+
+        let tmp = TempDir::new().unwrap();
+        let mount_root = tmp.path().join("mount");
+        let staged_copy = tmp.path().join("staged_doc.pdf");
+        let stage = tmp.path().join("stage");
+        std::fs::create_dir_all(&mount_root).unwrap();
+        std::fs::create_dir_all(&stage).unwrap();
+
+        let payload = b"%PDF-1.4 read once from remote mount";
+        std::fs::write(&staged_copy, payload).unwrap();
+        let expected_hash = solstone_folder_sync::files::sha256_hex(payload);
+
+        // Deliberately do NOT create `mount_root/doc.pdf` so any attempt to read
+        // from `folder_root` instead of `staged_path` would fail immediately.
+        let t_ms = 1_795_689_670_000i64;
+        let window = solstone_vault::Stamp::new(t_ms, 0).window();
+        let delivery = SegmentDelivery {
+            folder_id: "cloud-12345678".into(),
+            folder_name: "Cloud".into(),
+            folder_root: mount_root,
+            facet: None,
+            kinds: FolderKinds::default(),
+            window: window.clone(),
+            events: vec![PendingEvent {
+                id: "ev-mount".into(),
+                rel_path: "doc.pdf".into(),
+                previous_path: None,
+                verb: ActivityVerb::Added,
+                kind: FileKind::Document,
+                delivery: DeliveryMode::Content,
+                event_ms: t_ms,
+                observed_ms: t_ms + 1_000,
+                offset_s: 0,
+                window,
+                window_end_ms: t_ms + 230_000,
+                metadata: PlatformMetadata {
+                    size_bytes: payload.len() as u64,
+                    modified_ms: t_ms,
+                    created_ms: None,
+                    extension: Some("pdf".into()),
+                    mime: Some("application/pdf".into()),
+                    origin_url: None,
+                    referrer_url: None,
+                    origin_domain: None,
+                },
+                content_hash: Some(expected_hash.clone()),
+                note_payload: None,
+                note_is_diff: false,
+                is_revision: false,
+                backfill: false,
+                retry_at_ms: None,
+                tries: 0,
+                staged_file: Some("staged_doc.pdf".into()),
+                from_mount_read: true,
+            }],
+            content_files: vec![StagedContentFile {
+                event_id: "ev-mount".into(),
+                rel_path: "doc.pdf".into(),
+                kind: FileKind::Document,
+                content_hash: Some(expected_hash.clone()),
+                note_payload: None,
+                note_is_diff: false,
+                is_revision: false,
+                needs_image_convert: false,
+                staged_path: Some(staged_copy),
+            }],
+        };
+
+        let files = stage_folder_segment(&delivery, &stage).unwrap();
+        assert_eq!(files.len(), 2);
+        assert_eq!(std::fs::read(&files[1]).unwrap(), payload);
+        let jsonl: Value = serde_json::from_str(
+            std::str::from_utf8(&std::fs::read(&files[0]).unwrap())
+                .unwrap()
+                .trim(),
+        )
+        .unwrap();
+        assert_eq!(jsonl["part"], "c_01.pdf");
+        assert_eq!(jsonl["content_hash"], expected_hash);
     }
 }

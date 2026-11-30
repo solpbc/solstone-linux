@@ -1,0 +1,17 @@
+{
+  "description": "Quiet note shown under the mounted-drive switch when it is off.",
+  "context": "Explains that reading files from a mounted drive may download them over the network and matching files wait until turned on.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "06e2ae9a6ed42581c304890d080fad2bfac222c8d1145a14b53cca822ca1e579",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -367,6 +367,7 @@ fn run_capture(
             self.sleep.release_all();
         }
     }
+    let folder_sleep_rx = sleep_inhibit.subscribe();
     let _sleep_watch_guard = SleepWatchGuard {
         sleep: sleep_inhibit.clone(),
         task: runtime.spawn(crate::sleep_inhibit::watch(
@@ -467,6 +468,7 @@ fn run_capture(
                     screenshots: shots,
                 }
             }),
+            folder_sleep_rx,
         )
     };
     {

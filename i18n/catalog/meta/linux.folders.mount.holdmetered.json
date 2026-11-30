@@ -1,0 +1,35 @@
+{
+  "description": "Status line when mounted-drive reads wait for an unmetered network.",
+  "context": "Shown when NetworkManager reports a metered connection.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "formatted",
+      "type": "string"
+    },
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 130,
+  "source_revision": "adc6634f1a5c253e36a93ad6771a5b0bb48b6e6827bf54a851e3547e9af22f73",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

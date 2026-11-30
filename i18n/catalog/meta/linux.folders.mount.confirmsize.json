@@ -1,0 +1,35 @@
+{
+  "description": "Confirmation body naming the file count, approximate size, journal destination, and cache handling.",
+  "context": "Shown inside the inline confirmation card when matching files are known.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "formatted",
+      "type": "string"
+    },
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 500,
+  "source_revision": "6cd3976692e4e50c90b218be467dd36633ba5c361f70a4d40eef9b279d0cb109",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

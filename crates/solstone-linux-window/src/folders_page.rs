@@ -109,7 +109,16 @@ pub struct FoldersSection {
     cant_read_label: gtk::Label,
     cant_read_retry: gtk::Button,
     fallback_label: gtk::Label,
-    mount_notice: gtk::Label,
+
+    // Mounted-drive content reads
+    mount_box: gtk::Box,
+    mount_switch: gtk::Switch,
+    mount_status_label: gtk::Label,
+    mount_note_label: gtk::Label,
+    mount_confirm_card: gtk::Box,
+    mount_confirm_body: gtk::Label,
+    mount_confirm_btn: gtk::Button,
+    mount_cancel_btn: gtk::Button,
 
     // Kind checkboxes
     kind_checks: [gtk::CheckButton; 6],
@@ -125,6 +134,7 @@ pub struct FoldersSection {
     span_radios: Vec<gtk::CheckButton>,
     preview_status: gtk::Label,
     preview_split: gtk::Label,
+    preview_mount: gtk::Label,
     preview_est_heading: gtk::Label,
     preview_est_values: gtk::Label,
     preview_est_gloss: gtk::Label,
@@ -163,6 +173,7 @@ pub struct FoldersSection {
     pending_check: RefCell<Option<PathCheckResult>>,
     span: Cell<Span>,
     backfill_open: Cell<bool>,
+    mount_confirm_open: Cell<bool>,
     remove_confirm_open: Cell<bool>,
     busy: Cell<bool>,
     painting: Cell<bool>,
@@ -193,7 +204,7 @@ impl FoldersSection {
         let check_card = gtk::Box::new(gtk::Orientation::Vertical, 6);
         check_card.add_css_class("sol-remote-card");
         check_card.set_visible(false);
-        let check_heading = ink(note_label(None));
+        let check_heading = ink(note_label(Some("")));
         check_heading.add_css_class("sol-state");
         let check_body = note_label(None);
         let check_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -265,7 +276,7 @@ impl FoldersSection {
 
         let banner_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
         banner_box.set_visible(false);
-        let banner_text = ink(note_label(None));
+        let banner_text = ink(note_label(Some("")));
         let banner_btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let banner_primary = action(shots_copy::choose_folder());
         let banner_secondary = action(shots_copy::s12_action());
@@ -281,16 +292,11 @@ impl FoldersSection {
 
         let cant_read_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
         cant_read_box.set_visible(false);
-        let cant_read_label = ink(note_label(None));
+        let cant_read_label = ink(note_label(Some("")));
         let cant_read_retry = action(shots_copy::s12_action());
         cant_read_box.append(&cant_read_label);
         cant_read_box.append(&cant_read_retry);
         detail_box.append(&cant_read_box);
-
-        let mount_notice = note_label(Some(copy::mount_details()));
-        mount_notice.add_css_class("sol-quiet");
-        mount_notice.set_visible(false);
-        detail_box.append(&mount_notice);
 
         let fallback_label = note_label(None);
         fallback_label.add_css_class("sol-quiet");
@@ -339,6 +345,44 @@ impl FoldersSection {
         kinds_box.append(&kinds_note);
         detail_box.append(&kinds_box);
 
+        // Mounted-drive content reads section (only shown for non-local mounts)
+        let mount_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        mount_box.set_visible(false);
+        let mount_heading = section_label(copy::mount_heading());
+        mount_heading.add_css_class("sol-rule");
+        mount_box.append(&mount_heading);
+        let mount_toggle_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let mount_toggle_label = ink(note_label(Some(copy::mount_toggle())));
+        mount_toggle_label.set_hexpand(true);
+        let mount_switch = gtk::Switch::new();
+        mount_switch.add_css_class("sol-switch");
+        mount_switch.set_valign(gtk::Align::Center);
+        mount_toggle_row.append(&mount_toggle_label);
+        mount_toggle_row.append(&mount_switch);
+        mount_box.append(&mount_toggle_row);
+        let mount_status_label = ink(note_label(None));
+        mount_status_label.set_visible(false);
+        mount_box.append(&mount_status_label);
+        let mount_confirm_card = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        mount_confirm_card.add_css_class("sol-remote-card");
+        mount_confirm_card.set_visible(false);
+        let mount_confirm_heading = ink(note_label(Some(copy::mount_confirm_title())));
+        mount_confirm_heading.add_css_class("sol-state");
+        let mount_confirm_body = note_label(Some(""));
+        let mount_confirm_btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let mount_confirm_btn = action(copy::mount_confirm_action());
+        let mount_cancel_btn = action(solstone_linux::copy::obsidian_cancel());
+        mount_confirm_btns.append(&mount_confirm_btn);
+        mount_confirm_btns.append(&mount_cancel_btn);
+        mount_confirm_card.append(&mount_confirm_heading);
+        mount_confirm_card.append(&mount_confirm_body);
+        mount_confirm_card.append(&mount_confirm_btns);
+        mount_box.append(&mount_confirm_card);
+        let mount_note_label = note_label(Some(copy::mount_off_note()));
+        mount_note_label.add_css_class("sol-quiet");
+        mount_box.append(&mount_note_label);
+        detail_box.append(&mount_box);
+
         // Facet section
         let facet_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
         let facet_heading = section_label(copy::facet_heading());
@@ -377,6 +421,9 @@ impl FoldersSection {
         let preview_head = section_label(copy::preview_heading());
         let preview_status = ink(note_label(Some(copy::checking_folder())));
         let preview_split = note_label(None);
+        let preview_mount = note_label(None);
+        preview_mount.add_css_class("sol-quiet");
+        preview_mount.set_visible(false);
         let preview_est_heading = section_label(copy::est_heading());
         preview_est_heading.set_margin_top(4);
         let preview_est_values = ink(note_label(None));
@@ -389,6 +436,7 @@ impl FoldersSection {
         preview_card.append(&preview_head);
         preview_card.append(&preview_status);
         preview_card.append(&preview_split);
+        preview_card.append(&preview_mount);
         preview_card.append(&preview_est_heading);
         preview_card.append(&preview_est_values);
         preview_card.append(&preview_est_gloss);
@@ -450,9 +498,9 @@ impl FoldersSection {
         let remove_card = gtk::Box::new(gtk::Orientation::Vertical, 6);
         remove_card.add_css_class("sol-remote-card");
         remove_card.set_visible(false);
-        let remove_heading = ink(note_label(None));
+        let remove_heading = ink(note_label(Some("")));
         remove_heading.add_css_class("sol-state");
-        let remove_body = note_label(None);
+        let remove_body = note_label(Some(""));
         let remove_btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let remove_confirm_btn = action(copy::f22());
         let remove_cancel_btn = action(solstone_linux::copy::obsidian_cancel());
@@ -499,7 +547,14 @@ impl FoldersSection {
             cant_read_label,
             cant_read_retry,
             fallback_label,
-            mount_notice,
+            mount_box,
+            mount_switch,
+            mount_status_label,
+            mount_note_label,
+            mount_confirm_card,
+            mount_confirm_body,
+            mount_confirm_btn,
+            mount_cancel_btn,
             kind_checks,
             kinds_error,
             kinds_note,
@@ -509,6 +564,7 @@ impl FoldersSection {
             span_radios,
             preview_status,
             preview_split,
+            preview_mount,
             preview_est_heading,
             preview_est_values,
             preview_est_gloss,
@@ -540,6 +596,7 @@ impl FoldersSection {
             pending_check: RefCell::new(None),
             span: Cell::new(Span::Last30Days),
             backfill_open: Cell::new(false),
+            mount_confirm_open: Cell::new(false),
             remove_confirm_open: Cell::new(false),
             busy: Cell::new(false),
             painting: Cell::new(false),
@@ -616,7 +673,60 @@ impl FoldersSection {
                 if let Some(s) = weak.upgrade() {
                     *s.selected_id.borrow_mut() = None;
                     s.backfill_open.set(false);
+                    s.mount_confirm_open.set(false);
                     s.remove_confirm_open.set(false);
+                    s.repaint_from_cached();
+                }
+            });
+        }
+
+        // Mounted-drive content-read switch + inline confirmation
+        {
+            let weak = Rc::downgrade(self);
+            self.mount_switch.connect_state_set(move |sw, on| {
+                let Some(s) = weak.upgrade() else {
+                    return glib::Propagation::Proceed;
+                };
+                if s.painting.get() {
+                    return glib::Propagation::Proceed;
+                }
+                if on {
+                    s.mount_confirm_open.set(true);
+                    s.painting.set(true);
+                    sw.set_active(false);
+                    s.painting.set(false);
+                    s.repaint_from_cached();
+                    return glib::Propagation::Stop;
+                }
+                s.mount_confirm_open.set(false);
+                if let Some(id) = s.selected_id.borrow().clone() {
+                    s.run_action(
+                        FolderActionRequest::SetReadMountContents { id, enabled: false },
+                        false,
+                    );
+                }
+                glib::Propagation::Proceed
+            });
+        }
+        {
+            let weak = Rc::downgrade(self);
+            self.mount_confirm_btn.connect_clicked(move |_| {
+                if let Some(s) = weak.upgrade()
+                    && let Some(id) = s.selected_id.borrow().clone()
+                {
+                    s.mount_confirm_open.set(false);
+                    s.run_action(
+                        FolderActionRequest::SetReadMountContents { id, enabled: true },
+                        false,
+                    );
+                }
+            });
+        }
+        {
+            let weak = Rc::downgrade(self);
+            self.mount_cancel_btn.connect_clicked(move |_| {
+                if let Some(s) = weak.upgrade() {
+                    s.mount_confirm_open.set(false);
                     s.repaint_from_cached();
                 }
             });
@@ -864,6 +974,7 @@ impl FoldersSection {
                     && let Some(id) = s.selected_id.borrow().clone()
                 {
                     s.remove_confirm_open.set(false);
+                    s.mount_confirm_open.set(false);
                     *s.selected_id.borrow_mut() = None;
                     s.backfill_open.set(false);
                     s.run_action(FolderActionRequest::Remove { id }, false);
@@ -885,6 +996,7 @@ impl FoldersSection {
     fn open_detail(self: &Rc<Self>, id: String) {
         *self.selected_id.borrow_mut() = Some(id);
         self.backfill_open.set(false);
+        self.mount_confirm_open.set(false);
         self.remove_confirm_open.set(false);
         self.repaint_from_cached();
         self.maybe_request_preview();
@@ -992,6 +1104,7 @@ impl FoldersSection {
                 {
                     *section.selected_id.borrow_mut() = Some(added.id.clone());
                     section.backfill_open.set(false);
+                    section.mount_confirm_open.set(false);
                     section.remove_confirm_open.set(false);
                 }
                 crate::deck::take_folders(doc);
@@ -1037,6 +1150,8 @@ impl FoldersSection {
         self.resume_button.set_sensitive(!busy);
         self.change_folder_button.set_sensitive(!busy);
         self.bring_older_button.set_sensitive(!busy);
+        self.mount_switch.set_sensitive(!busy);
+        self.mount_confirm_btn.set_sensitive(!busy);
         self.remove_confirm_btn.set_sensitive(!busy);
         for radio in &self.span_radios {
             radio.set_sensitive(!busy);
@@ -1066,6 +1181,7 @@ impl FoldersSection {
         if active_folder.is_none() && self.selected_id.borrow().is_some() {
             *self.selected_id.borrow_mut() = None;
             self.backfill_open.set(false);
+            self.mount_confirm_open.set(false);
             self.remove_confirm_open.set(false);
         }
 
@@ -1270,6 +1386,7 @@ impl FoldersSection {
         // Attention / Pause / Pairing / Journal capability banner
         let (banner, show_pick, show_retry) = match folder.attention {
             Some(FolderAttention::Missing) => (Some(copy::e1(&folder.name)), true, false),
+            Some(FolderAttention::Unmounted) => (Some(copy::e_unmounted(&folder.name)), true, true),
             Some(FolderAttention::Unreadable) => (Some(copy::e2(&folder.name)), true, true),
             None if folder.mode == FolderMode::Paused => {
                 (Some(copy::f15().to_owned()), false, false)
@@ -1307,7 +1424,6 @@ impl FoldersSection {
         }
 
         // Non-fatal unreadable files & content fallback notices
-        self.mount_notice.set_visible(folder.limited_mount);
         if folder.cant_read > 0 {
             self.cant_read_label
                 .set_text(&copy::cant_read(folder.cant_read));
@@ -1339,6 +1455,73 @@ impl FoldersSection {
         }
         self.kinds_error.set_visible(!folder.kinds.any_selected());
         self.kinds_note.set_visible(!setting_up);
+
+        // Mounted-drive content reads section
+        let show_mount_section =
+            folder.limited_mount || folder.read_mount_contents || folder.mount_waiting > 0;
+        self.mount_box.set_visible(show_mount_section);
+        if show_mount_section {
+            if folder.read_mount_contents {
+                self.mount_confirm_open.set(false);
+            }
+            if self.mount_switch.is_active() != folder.read_mount_contents {
+                self.mount_switch.set_active(folder.read_mount_contents);
+            }
+            self.mount_note_label
+                .set_text(if folder.read_mount_contents {
+                    copy::mount_on_note()
+                } else {
+                    copy::mount_off_note()
+                });
+
+            let status_line = if !setting_up && folder.mount_waiting > 0 {
+                let size = format_bytes(folder.mount_waiting_bytes);
+                if !folder.read_mount_contents {
+                    Some(copy::mount_waiting_off(folder.mount_waiting, &size))
+                } else if let Some(reason) = folder.mount_hold {
+                    Some(copy::mount_hold(reason, folder.mount_waiting, &size))
+                } else if folder.mode == FolderMode::On
+                    && !folder.paused_by_computer
+                    && folder.attention.is_none()
+                    && doc.paired
+                    && !doc.offline
+                    && doc.journal_lists != Some(false)
+                {
+                    Some(copy::mount_reading(folder.mount_waiting, &size))
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            if let Some(line) = status_line {
+                self.mount_status_label.set_text(&line);
+                self.mount_status_label.set_visible(true);
+            } else {
+                self.mount_status_label.set_visible(false);
+            }
+
+            let confirming_mount = self.mount_confirm_open.get() && !folder.read_mount_contents;
+            self.mount_confirm_card.set_visible(confirming_mount);
+            if confirming_mount {
+                let span = self.span.get();
+                let (count, bytes) = if setting_up || self.backfill_open.get() {
+                    folder
+                        .preview
+                        .as_ref()
+                        .filter(|p| p.span == Some(span) && !p.failed)
+                        .map(|p| (p.mount_content_items, p.mount_content_bytes))
+                        .unwrap_or((folder.mount_waiting, folder.mount_waiting_bytes))
+                } else {
+                    (folder.mount_waiting, folder.mount_waiting_bytes)
+                };
+                self.mount_confirm_body
+                    .set_text(&copy::mount_confirm_body(count, &format_bytes(bytes)));
+            }
+        } else {
+            self.mount_confirm_open.set(false);
+            self.mount_confirm_card.set_visible(false);
+        }
 
         // Facet dropdown
         let mut facet_sig: Vec<String> = vec![copy::facet_none().to_owned()];
@@ -1392,6 +1575,7 @@ impl FoldersSection {
                 None => {
                     self.preview_status.set_text(copy::checking_folder());
                     self.preview_split.set_visible(false);
+                    self.preview_mount.set_visible(false);
                     self.preview_est_heading.set_visible(false);
                     self.preview_est_values.set_visible(false);
                     self.preview_est_gloss.set_visible(false);
@@ -1403,6 +1587,7 @@ impl FoldersSection {
                 Some(p) if p.failed => {
                     self.preview_status.set_text(copy::preview_failed());
                     self.preview_split.set_visible(false);
+                    self.preview_mount.set_visible(false);
                     self.preview_est_heading.set_visible(false);
                     self.preview_est_values.set_visible(false);
                     self.preview_est_gloss.set_visible(false);
@@ -1426,6 +1611,19 @@ impl FoldersSection {
                         _ => copy::preview_count(&group(p.total_items)),
                     };
                     self.preview_status.set_text(&status_line);
+
+                    if p.mount_content_items > 0 {
+                        let size = format_bytes(p.mount_content_bytes);
+                        let line = if folder.read_mount_contents {
+                            copy::mount_preview_on(p.mount_content_items, &size)
+                        } else {
+                            copy::mount_preview_off(p.mount_content_items, &size)
+                        };
+                        self.preview_mount.set_text(&line);
+                        self.preview_mount.set_visible(true);
+                    } else {
+                        self.preview_mount.set_visible(false);
+                    }
 
                     if p.total_items == 0 {
                         self.preview_split.set_visible(false);

@@ -15510,26 +15510,656 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.mountdetails\u0004m6c696e75782e666f6c646572732e6d6f756e7464657461696c73",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e7464657461696c73_plural",
+        "gettext_lookup_key": "linux.folders.mount.confirmaction\u0004m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d616374696f6e",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d616374696f6e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "en-US",
-        "message_id": "linux.folders.mountdetails",
-        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e7464657461696c73",
+        "message_id": "linux.folders.mount.confirmaction",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d616374696f6e",
         "signed_quantity": null
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "for any part of this folder where your computer can't reliably tell which files are already downloaded, only file names and details go into your journal.",
+      "expected": "read from this mount",
       "folder": null,
       "inputs": {},
       "locale": "en-US",
-      "logical_expected": "for any part of this folder where your computer can't reliably tell which files are already downloaded, only file names and details go into your journal.",
-      "message_id": "linux.folders.mountdetails",
+      "logical_expected": "read from this mount",
+      "message_id": "linux.folders.mount.confirmaction",
       "own_reader": "rust-api",
-      "own_reader_call": "render(\"en-US\", \"linux.folders.mountdetails\", &[])",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.confirmaction\", &[])",
       "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e7464657461696c73",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d616374696f6e",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.confirmempty\u0004m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d656d707479",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d656d707479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.confirmempty",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d656d707479",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "this lets the solstone app read files in this folder that could match your choices from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "this lets the solstone app read files in this folder that could match your choices from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.",
+      "message_id": "linux.folders.mount.confirmempty",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.confirmempty\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d656d707479",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.confirmsize\u0004m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d73697a65",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d73697a65_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.confirmsize",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d73697a65",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "this lets the solstone app read ⁨sample⁩ files (about ⁨sample⁩) from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "this lets the solstone app read ⁨sample⁩ files (about ⁨sample⁩) from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.",
+      "message_id": "linux.folders.mount.confirmsize",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.confirmsize\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d73697a65",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.confirmtitle\u0004m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d7469746c65",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.confirmtitle",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "read files from this mounted drive?",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "read files from this mounted drive?",
+      "message_id": "linux.folders.mount.confirmtitle",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.confirmtitle\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d7469746c65",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.heading\u0004m6c696e75782e666f6c646572732e6d6f756e742e68656164696e67",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e68656164696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.heading",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e68656164696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "files on this mounted drive",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "files on this mounted drive",
+      "message_id": "linux.folders.mount.heading",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.heading\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e68656164696e67",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.holdbackoff\u0004m6c696e75782e666f6c646572732e6d6f756e742e686f6c646261636b6f6666",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c646261636b6f6666_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.holdbackoff",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c646261636b6f6666",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ files (⁨sample⁩) waiting to try again after a read error.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ files (⁨sample⁩) waiting to try again after a read error.",
+      "message_id": "linux.folders.mount.holdbackoff",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.holdbackoff\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c646261636b6f6666",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.holdmetered\u0004m6c696e75782e666f6c646572732e6d6f756e742e686f6c646d657465726564",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c646d657465726564_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.holdmetered",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c646d657465726564",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ files (⁨sample⁩) waiting for an unmetered connection.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ files (⁨sample⁩) waiting for an unmetered connection.",
+      "message_id": "linux.folders.mount.holdmetered",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.holdmetered\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c646d657465726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.holdpowersaver\u0004m6c696e75782e666f6c646572732e6d6f756e742e686f6c64706f7765727361766572",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c64706f7765727361766572_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.holdpowersaver",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c64706f7765727361766572",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ files (⁨sample⁩) waiting until power saver is off.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ files (⁨sample⁩) waiting until power saver is off.",
+      "message_id": "linux.folders.mount.holdpowersaver",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.holdpowersaver\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c64706f7765727361766572",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.holdsleeping\u0004m6c696e75782e666f6c646572732e6d6f756e742e686f6c64736c656570696e67",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c64736c656570696e67_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.holdsleeping",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c64736c656570696e67",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ files (⁨sample⁩) waiting until this computer wakes up.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ files (⁨sample⁩) waiting until this computer wakes up.",
+      "message_id": "linux.folders.mount.holdsleeping",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.holdsleeping\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e686f6c64736c656570696e67",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.offnote\u0004m6c696e75782e666f6c646572732e6d6f756e742e6f66666e6f7465",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e6f66666e6f7465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.offnote",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e6f66666e6f7465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "reading a file on a mounted drive may download it over the network, so the solstone app holds off on reading files from the mount until you turn this on.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "reading a file on a mounted drive may download it over the network, so the solstone app holds off on reading files from the mount until you turn this on.",
+      "message_id": "linux.folders.mount.offnote",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.offnote\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e6f66666e6f7465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.onnote\u0004m6c696e75782e666f6c646572732e6d6f756e742e6f6e6e6f7465",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e6f6e6e6f7465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.onnote",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e6f6e6e6f7465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "only files that could match the kinds and range you chose are read, a few at a time. any copy the mount caches itself stays until the mount clears it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "only files that could match the kinds and range you chose are read, a few at a time. any copy the mount caches itself stays until the mount clears it.",
+      "message_id": "linux.folders.mount.onnote",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.onnote\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e6f6e6e6f7465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.previewoff\u0004m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6666",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6666_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.previewoff",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6666",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ files (⁨sample⁩) on this mounted drive can't come in yet because reading from it is off.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ files (⁨sample⁩) on this mounted drive can't come in yet because reading from it is off.",
+      "message_id": "linux.folders.mount.previewoff",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.previewoff\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6666",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.previewon\u0004m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6e",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6e_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.previewon",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6e",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "includes ⁨sample⁩ files (⁨sample⁩) to read from this mounted drive.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "includes ⁨sample⁩ files (⁨sample⁩) to read from this mounted drive.",
+      "message_id": "linux.folders.mount.previewon",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.previewon\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6e",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.reading\u0004m6c696e75782e666f6c646572732e6d6f756e742e72656164696e67",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e72656164696e67_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.reading",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e72656164696e67",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "reading ⁨sample⁩ files (⁨sample⁩) from this mounted drive.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "reading ⁨sample⁩ files (⁨sample⁩) from this mounted drive.",
+      "message_id": "linux.folders.mount.reading",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.reading\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e72656164696e67",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.toggle\u0004m6c696e75782e666f6c646572732e6d6f756e742e746f67676c65",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e746f67676c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.toggle",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e746f67676c65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "read files from this mounted drive",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "read files from this mounted drive",
+      "message_id": "linux.folders.mount.toggle",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.toggle\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e746f67676c65",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          },
+          {
+            "name": "formatted",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.mount.waitingoff\u0004m6c696e75782e666f6c646572732e6d6f756e742e77616974696e676f6666",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e6d6f756e742e77616974696e676f6666_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.folders.mount.waitingoff",
+        "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e77616974696e676f6666",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ files (⁨sample⁩) are waiting because reading from this mounted drive is off.",
+      "folder": null,
+      "inputs": {
+        "count": 0,
+        "formatted": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ files (⁨sample⁩) are waiting because reading from this mounted drive is off.",
+      "message_id": "linux.folders.mount.waitingoff",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.mount.waitingoff\", &[(\"count\", Value::Cardinal(0)), (\"formatted\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e6d6f756e742e77616974696e676f6666",
       "target": "rust"
     },
     {
@@ -16852,6 +17482,44 @@
       "own_reader_call": "render(\"en-US\", \"linux.folders.two\", &[(\"first\", Value::String(\"sample\")), (\"second\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e666f6c646572732e74776f",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.folders.unmounted\u0004m6c696e75782e666f6c646572732e756e6d6f756e746564",
+        "gettext_plural_key": "m6c696e75782e666f6c646572732e756e6d6f756e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.folders.unmounted",
+        "resource_key": "m6c696e75782e666f6c646572732e756e6d6f756e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ isn't mounted right now.",
+      "folder": null,
+      "inputs": {
+        "folder": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ isn't mounted right now.",
+      "message_id": "linux.folders.unmounted",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.folders.unmounted\", &[(\"folder\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e666f6c646572732e756e6d6f756e746564",
       "target": "rust"
     },
     {

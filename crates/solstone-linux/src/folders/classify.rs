@@ -329,6 +329,116 @@ pub fn classify_file(
     (file_kind, delivery)
 }
 
+/// Whether a file on a non-local mount could come in as content once read,
+/// decided from extension, size, recents-only screenshot hint, enabled kinds,
+/// and the journal's supported list before reading any byte.
+#[must_use]
+pub fn could_be_content(
+    extension: Option<&str>,
+    size_bytes: u64,
+    is_screenshot_from_recents: bool,
+    kinds: FolderKinds,
+    supported: &SupportedList,
+) -> bool {
+    if size_bytes > supported.max_content_bytes {
+        return false;
+    }
+    let ext = extension.map(str::to_ascii_lowercase);
+    let ext_str = ext.as_deref().unwrap_or("");
+
+    let is_image = supported.accepted_image_extensions.contains(ext_str)
+        || supported.convertible_image_extensions.contains(ext_str);
+    if is_image {
+        if is_screenshot_from_recents {
+            return kinds.screenshots;
+        }
+        if ext_str == "png" {
+            return kinds.photos || kinds.screenshots;
+        }
+        return kinds.photos;
+    }
+
+    if supported.transcript_extensions.contains(ext_str) {
+        let within_transcript_cap = if matches!(ext_str, "vtt" | "srt") {
+            true
+        } else if matches!(ext_str, "json" | "csv" | "tsv" | "html") {
+            size_bytes <= super::structured_exports::MAX_STRUCTURED_EXPORT_BYTES as u64
+        } else if matches!(ext_str, "md" | "markdown" | "txt" | "log") {
+            size_bytes <= supported.max_note_bytes
+        } else {
+            false
+        };
+        if within_transcript_cap && kinds.transcripts {
+            return true;
+        }
+    }
+
+    if supported.note_extensions.contains(ext_str) {
+        if size_bytes > supported.max_note_bytes {
+            return kinds.documents;
+        }
+        if kinds.notes || kinds.documents {
+            return true;
+        }
+    }
+
+    if supported.document_extensions.contains(ext_str) && kinds.documents {
+        return true;
+    }
+
+    false
+}
+
+/// Best metadata-only estimate of the kind a not-yet-read mount file will
+/// classify as, for preview counts without opening file contents.
+#[must_use]
+pub fn expected_mount_kind(
+    extension: Option<&str>,
+    size_bytes: u64,
+    is_screenshot_from_recents: bool,
+    kinds: FolderKinds,
+    supported: &SupportedList,
+) -> FileKind {
+    let ext = extension.map(str::to_ascii_lowercase);
+    let ext_str = ext.as_deref().unwrap_or("");
+    let is_image = supported.accepted_image_extensions.contains(ext_str)
+        || supported.convertible_image_extensions.contains(ext_str);
+    if is_image {
+        if is_screenshot_from_recents {
+            return FileKind::Screenshot;
+        }
+        return if kinds.photos || !kinds.screenshots {
+            FileKind::Photo
+        } else {
+            FileKind::Screenshot
+        };
+    }
+    if supported.transcript_extensions.contains(ext_str)
+        && matches!(ext_str, "vtt" | "srt" | "json" | "csv" | "tsv" | "html")
+        && kinds.transcripts
+    {
+        return FileKind::Transcript;
+    }
+    if supported.note_extensions.contains(ext_str) {
+        if size_bytes > supported.max_note_bytes {
+            return FileKind::Document;
+        }
+        if kinds.notes {
+            return FileKind::Note;
+        }
+        if kinds.documents {
+            return FileKind::Document;
+        }
+        if supported.transcript_extensions.contains(ext_str) && kinds.transcripts {
+            return FileKind::Transcript;
+        }
+    }
+    if supported.document_extensions.contains(ext_str) {
+        return FileKind::Document;
+    }
+    FileKind::Other
+}
+
 /// Whether two canonical paths overlap (equal, ancestor, or descendant).
 #[must_use]
 pub fn paths_overlap(a: &Path, b: &Path) -> bool {
@@ -343,6 +453,46 @@ pub enum OverlapOutcome {
     Overlap(OverlapTarget),
 }
 
+/// Pure overlap check over already-normalized paths (zero filesystem syscalls,
+/// safe to run inside the folder worker state lock even if a mount is stalled).
+#[must_use]
+pub fn detect_overlap_canonical(
+    canonical: &Path,
+    obsidian: Option<(&Path, &str)>,
+    screenshots: Option<(&Path, &str)>,
+    existing_folders: &[(&str, &Path, &str)],
+) -> OverlapOutcome {
+    for (id, path, name) in existing_folders {
+        if canonical == *path {
+            return OverlapOutcome::AlreadyAdded {
+                id: (*id).to_owned(),
+                name: (*name).to_owned(),
+            };
+        }
+        if paths_overlap(canonical, path) {
+            return OverlapOutcome::Overlap(OverlapTarget::Folder {
+                id: (*id).to_owned(),
+                name: (*name).to_owned(),
+            });
+        }
+    }
+    if let Some((path, name)) = obsidian
+        && paths_overlap(canonical, path)
+    {
+        return OverlapOutcome::Overlap(OverlapTarget::Obsidian {
+            name: name.to_owned(),
+        });
+    }
+    if let Some((path, name)) = screenshots
+        && paths_overlap(canonical, path)
+    {
+        return OverlapOutcome::Overlap(OverlapTarget::Screenshots {
+            name: name.to_owned(),
+        });
+    }
+    OverlapOutcome::None
+}
+
 #[must_use]
 pub fn detect_overlap(
     candidate: &Path,
@@ -352,37 +502,22 @@ pub fn detect_overlap(
 ) -> OverlapOutcome {
     let canonical = std::fs::canonicalize(candidate).unwrap_or_else(|_| candidate.to_path_buf());
     let norm = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-
-    for (id, path, name) in existing_folders {
-        let existing = norm(path);
-        if canonical == existing {
-            return OverlapOutcome::AlreadyAdded {
-                id: (*id).to_owned(),
-                name: (*name).to_owned(),
-            };
-        }
-        if paths_overlap(&canonical, &existing) {
-            return OverlapOutcome::Overlap(OverlapTarget::Folder {
-                id: (*id).to_owned(),
-                name: (*name).to_owned(),
-            });
-        }
-    }
-    if let Some((path, name)) = obsidian
-        && paths_overlap(&canonical, &norm(path))
-    {
-        return OverlapOutcome::Overlap(OverlapTarget::Obsidian {
-            name: name.to_owned(),
-        });
-    }
-    if let Some((path, name)) = screenshots
-        && paths_overlap(&canonical, &norm(path))
-    {
-        return OverlapOutcome::Overlap(OverlapTarget::Screenshots {
-            name: name.to_owned(),
-        });
-    }
-    OverlapOutcome::None
+    let existing_norm: Vec<(&str, PathBuf, &str)> = existing_folders
+        .iter()
+        .map(|(id, path, name)| (*id, norm(path), *name))
+        .collect();
+    let existing_refs: Vec<(&str, &Path, &str)> = existing_norm
+        .iter()
+        .map(|(id, path, name)| (*id, path.as_path(), *name))
+        .collect();
+    let obs_norm = obsidian.map(|(p, n)| (norm(p), n));
+    let shots_norm = screenshots.map(|(p, n)| (norm(p), n));
+    detect_overlap_canonical(
+        &canonical,
+        obs_norm.as_ref().map(|(p, n)| (p.as_path(), *n)),
+        shots_norm.as_ref().map(|(p, n)| (p.as_path(), *n)),
+        &existing_refs,
+    )
 }
 
 /// Friendly folder label relative to `home` using ` › ` separators.
@@ -590,6 +725,222 @@ mod tests {
         let canon_root = std::fs::canonicalize(&root).unwrap();
         assert!(!symlink_stays_inside(&canon_root, &esc_link));
         assert!(symlink_stays_inside(&canon_root, &ok_link));
+    }
+
+    #[test]
+    fn could_be_content_decides_from_extension_size_and_kinds_without_reading() {
+        let mut supported = SupportedList::default();
+        supported
+            .transcript_extensions
+            .extend(["json".into(), "csv".into(), "md".into()]);
+        let all_on = FolderKinds::default();
+
+        // Eligible supported kinds under limit.
+        assert!(could_be_content(Some("md"), 512, false, all_on, &supported));
+        assert!(could_be_content(
+            Some("pdf"),
+            10_000,
+            false,
+            all_on,
+            &supported
+        ));
+        assert!(could_be_content(
+            Some("vtt"),
+            2_000,
+            false,
+            all_on,
+            &supported
+        ));
+        assert!(could_be_content(
+            Some("jpg"),
+            50_000,
+            false,
+            all_on,
+            &supported
+        ));
+        assert!(could_be_content(
+            Some("heic"),
+            50_000,
+            false,
+            all_on,
+            &supported
+        ));
+        assert!(could_be_content(
+            Some("json"),
+            10_000,
+            false,
+            all_on,
+            &supported
+        ));
+
+        // Details-only / unsupported extensions never read.
+        assert!(!could_be_content(
+            Some("bin"),
+            100,
+            false,
+            all_on,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("mp4"),
+            100,
+            false,
+            all_on,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("dmg"),
+            100,
+            false,
+            all_on,
+            &supported
+        ));
+        assert!(!could_be_content(None, 100, false, all_on, &supported));
+
+        // Over content size limit never reads.
+        assert!(!could_be_content(
+            Some("pdf"),
+            supported.max_content_bytes + 1,
+            false,
+            all_on,
+            &supported
+        ));
+        // Structured export over 32 MiB never reads.
+        assert!(!could_be_content(
+            Some("json"),
+            super::super::structured_exports::MAX_STRUCTURED_EXPORT_BYTES as u64 + 1,
+            false,
+            all_on,
+            &supported
+        ));
+
+        // Kind switches gate eligibility precisely.
+        let mut only_docs = FolderKinds {
+            notes: false,
+            documents: true,
+            transcripts: false,
+            screenshots: false,
+            photos: false,
+            other: true,
+        };
+        assert!(could_be_content(
+            Some("pdf"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+        // Markdown can promote to Document via prose thresholds or size > max_note_bytes.
+        assert!(could_be_content(
+            Some("md"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+        assert!(could_be_content(
+            Some("md"),
+            supported.max_note_bytes + 1,
+            false,
+            only_docs,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("vtt"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("json"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("jpg"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("png"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+
+        // Screenshots-only: PNG could carry GNOME mark; JPG cannot unless in recents.
+        only_docs.documents = false;
+        only_docs.screenshots = true;
+        assert!(could_be_content(
+            Some("png"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("jpg"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+        assert!(could_be_content(
+            Some("jpg"),
+            1_000,
+            true,
+            only_docs,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("md"),
+            1_000,
+            false,
+            only_docs,
+            &supported
+        ));
+
+        // Transcripts-only: > max_note_bytes .md cannot be read for transcript layout.
+        let transcripts_only = FolderKinds {
+            notes: false,
+            documents: false,
+            transcripts: true,
+            screenshots: false,
+            photos: false,
+            other: true,
+        };
+        assert!(could_be_content(
+            Some("md"),
+            1_000,
+            false,
+            transcripts_only,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("md"),
+            supported.max_note_bytes + 1,
+            false,
+            transcripts_only,
+            &supported
+        ));
+        assert_eq!(
+            expected_mount_kind(Some("pdf"), 1_000, false, all_on, &supported),
+            FileKind::Document
+        );
+        assert_eq!(
+            expected_mount_kind(Some("png"), 1_000, false, only_docs, &supported),
+            FileKind::Screenshot
+        );
+        assert_eq!(
+            expected_mount_kind(Some("md"), 1_000, false, transcripts_only, &supported),
+            FileKind::Transcript
+        );
     }
 }
 

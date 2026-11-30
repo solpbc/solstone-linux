@@ -153,22 +153,33 @@ pub fn collect_metadata(
     attrs_path: &Path,
     fs_meta: &fs::Metadata,
 ) -> PlatformMetadata {
+    let mut meta = collect_metadata_without_xattrs(path, fs_meta);
+    let origin_url = read_xdg_origin_url(attrs_path);
+    let referrer_url = read_xdg_referrer_url(attrs_path);
+    let origin_domain = origin_url.as_deref().and_then(origin_domain);
+    meta.origin_url = origin_url;
+    meta.referrer_url = referrer_url;
+    meta.origin_domain = origin_domain;
+    meta
+}
+
+/// Collect platform metadata from `stat` and path alone without issuing
+/// `getxattr` calls (used for non-local mounts during listing).
+#[must_use]
+pub fn collect_metadata_without_xattrs(path: &Path, fs_meta: &fs::Metadata) -> PlatformMetadata {
     let modified_ms = fs_meta.modified().map(system_time_ms).unwrap_or(0);
     let created_ms = fs_meta.created().ok().map(system_time_ms);
     let extension = extension_lower(path);
     let mime = guess_mime(extension.as_deref());
-    let origin_url = read_xdg_origin_url(attrs_path);
-    let referrer_url = read_xdg_referrer_url(attrs_path);
-    let origin_domain = origin_url.as_deref().and_then(origin_domain);
     PlatformMetadata {
         size_bytes: fs_meta.len(),
         modified_ms,
         created_ms,
         extension,
         mime,
-        origin_url,
-        referrer_url,
-        origin_domain,
+        origin_url: None,
+        referrer_url: None,
+        origin_domain: None,
     }
 }
 
