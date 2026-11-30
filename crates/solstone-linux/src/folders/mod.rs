@@ -482,15 +482,28 @@ async fn run_worker(
                     let reply = folder_worker::deliver(&*transport, &delivery, None)
                         .await
                         .flatten();
+                    if wake.restart_pending() {
+                        break;
+                    }
                     let outcome = reply.unwrap_or(DeliveryOutcome::Hold);
                     let held = matches!(outcome, DeliveryOutcome::Hold);
                     let _ = folder_worker::with_state(&mut state, move |eng| {
                         eng.record_outcome(&delivery, outcome);
                     })
                     .await;
-                    if held {
+                    if held || !commands.is_empty() || commands.is_closed() {
                         break;
                     }
+                    publish_snapshot(
+                        &mut state,
+                        &doc_slot,
+                        &facets,
+                        facets_state,
+                        paused_now,
+                        &*transport,
+                        cap_cache.listed(),
+                    )
+                    .await;
                 }
             }
             schedule.defer(LOOK_EVERY);
@@ -682,6 +695,110 @@ pub fn read_disk_document(state_dir: &Path, home: PathBuf, paired: bool) -> Fold
 mod tests {
     use super::*;
     use crate::copy::folders as copy;
+
+    struct ReceiptTransport(mpsc::UnboundedSender<oneshot::Sender<()>>);
+
+    use solstone_folder_sync::worker::{BoxFuture, Capability, Journal};
+
+    impl Journal for ReceiptTransport {
+        type Upload = SegmentDelivery;
+        type Reply = Option<DeliveryOutcome>;
+
+        fn capability(&self) -> BoxFuture<'_, Capability> {
+            Box::pin(async { Capability::Supported })
+        }
+        fn pairing_unchanged(&self) -> BoxFuture<'_, bool> {
+            Box::pin(async { true })
+        }
+        fn deliver<'a>(&'a self, upload: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
+            Box::pin(async move {
+                assert_eq!(upload.content_files[0].kind, FileKind::Photo);
+                let (send, receive) = oneshot::channel();
+                self.0.send(send).unwrap();
+                receive.await.unwrap();
+                Some(DeliveryOutcome::Delivered)
+            })
+        }
+    }
+
+    impl FolderTransport for ReceiptTransport {
+        fn is_paired(&self) -> bool {
+            true
+        }
+        fn is_offline(&self) -> bool {
+            false
+        }
+        fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
+            Box::pin(async { Some(SupportedList::default()) })
+        }
+        fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)> {
+            Box::pin(async { (FacetsAvailability::Ready, Vec::new()) })
+        }
+        fn fetch_estimate(
+            &self,
+            _: String,
+            _: Vec<EstimateItem>,
+        ) -> BoxFuture<'_, Option<BackfillEstimate>> {
+            Box::pin(async { None })
+        }
+    }
+
+    #[tokio::test]
+    async fn folder_backfill_publishes_each_receipt_and_services_pause_before_next_send() {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            let dir = tempfile::tempdir().unwrap();
+            let home = dir.path();
+            let photos = home.join("photos");
+            std::fs::create_dir(&photos).unwrap();
+            for i in 1..=3 {
+                let file = std::fs::File::create(photos.join(format!("{i}.jpg"))).unwrap();
+                file.set_len(20).unwrap();
+                file.set_modified(std::time::SystemTime::now() - Duration::from_secs(i * 600))
+                    .unwrap();
+            }
+            let state = home.join("state");
+            let mut engine = Engine::open(state.clone(), home.to_owned(), Arc::new(SystemClock));
+            let id = engine.begin_setup(&photos, None).unwrap();
+            engine.confirm_folder(&id, Span::All).unwrap();
+            drop(engine);
+
+            let (send, mut receipts) = mpsc::unbounded_channel();
+            let (handle, task) = start_with(
+                Arc::new(ReceiptTransport(send)),
+                state,
+                home.to_owned(),
+                home.join("intake"),
+                Arc::new(SystemClock),
+                Arc::new(OverlapContext::default),
+            );
+            let first = receipts.recv().await.unwrap();
+            first.send(()).unwrap();
+            let second = receipts.recv().await.unwrap();
+            let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+            assert_eq!(doc.folders[0].progress, Some([1, 3]));
+
+            let (reply, recv) = oneshot::channel();
+            handle
+                .inner
+                .as_ref()
+                .unwrap()
+                .commands
+                .send(Command::Action {
+                    req: FolderActionRequest::Pause { id },
+                    reply,
+                })
+                .await
+                .unwrap();
+            second.send(()).unwrap();
+            let paused = recv.await.unwrap();
+            assert_eq!(paused.folders[0].mode, FolderMode::Paused);
+            assert_eq!(paused.folders[0].progress, Some([2, 3]));
+            assert!(receipts.try_recv().is_err());
+            handle.shutdown(task.unwrap()).await;
+        })
+        .await
+        .expect("folder worker stalled while processing a receipt or pause");
+    }
 
     #[test]
     fn a_journal_that_answers_without_listing_folders_needs_an_update() {
