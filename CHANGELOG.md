@@ -18,6 +18,8 @@ and this project adheres to Semantic Versioning.
 
 - in your journal's window, exporting service logs and saving your backup recovery key to a file now open a save dialog. before, clicking them did nothing.
 
+- pairing with your journal after the pairing window has closed now tells you the window closed, instead of saying pairing didn't go through in the app or that the app couldn't connect to your journal on the command line.
+
 ## [2.0.57] - 2026-11-29
 
 ### Fixed

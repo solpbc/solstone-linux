@@ -1805,6 +1805,20 @@ impl WindowControlSupervisor {
 
         let credential = match pair_result {
             Some(Ok(cred)) => cred,
+            Some(Err(PrivateStateError::PairWindowClosed)) => {
+                {
+                    let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                    phase.pending_instance_id = None;
+                    phase.attempt = Some(AttemptDocument {
+                        id: attempt_id,
+                        pairing_id: String::new(),
+                        state: "expired".into(),
+                        mark: None,
+                    });
+                    phase.fault = None;
+                }
+                return self.assemble_current(None);
+            }
             Some(Err(_)) => {
                 {
                     let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
@@ -2857,13 +2871,16 @@ mod tests {
             self.calls.fetch_add(1, Ordering::SeqCst);
             let hang = self.hang.load(Ordering::SeqCst);
             let cred = self.result.lock().unwrap().clone();
-            let is_err = self.error.lock().unwrap().is_some();
+            let err = self.error.lock().unwrap().as_ref().map(|e| match e {
+                PrivateStateError::PairWindowClosed => PrivateStateError::PairWindowClosed,
+                _ => PrivateStateError::PairingFailed,
+            });
             Box::pin(async move {
                 if hang {
                     std::future::pending::<()>().await;
                 }
-                if is_err {
-                    return Err(PrivateStateError::PairingFailed);
+                if let Some(err) = err {
+                    return Err(err);
                 }
                 cred.ok_or(PrivateStateError::PairingFailed)
             })
@@ -5660,5 +5677,39 @@ mod tests {
         assert_eq!(start.state, "missing_elements");
         assert_eq!(start.missing_elements, vec!["pipewiresrc".to_string()]);
         assert!(start.pipewire);
+    }
+
+    #[tokio::test]
+    async fn pair_window_closed_sets_expired_attempt_and_clears_prior_fault() {
+        let pairer = Arc::new(FakePairer {
+            result: Arc::new(Mutex::new(None)),
+            error: Arc::new(Mutex::new(Some(PrivateStateError::PairingFailed))),
+            calls: Arc::new(AtomicUsize::new(0)),
+            hang: Arc::new(AtomicBool::new(false)),
+        });
+        let starter = Arc::new(FakeOwnerStarter::default());
+        let harness =
+            TestHarness::new(None, false, pairer.clone(), starter, Arc::new(NoWriteFault)).await;
+
+        let first = harness
+            .handler
+            .begin_pairing(TEST_PAIR_LINK.to_string())
+            .await;
+        let first_model = decode_control_str(&first).unwrap();
+        assert_eq!(first_model.fault, Some("pair-failed".into()));
+
+        *pairer.error.lock().unwrap() = Some(PrivateStateError::PairWindowClosed);
+        let second = harness
+            .handler
+            .begin_pairing(TEST_PAIR_LINK.to_string())
+            .await;
+        let second_model = decode_control_str(&second).unwrap();
+        assert_eq!(second_model.fault, None);
+        assert_eq!(
+            second_model.attempt.as_ref().map(|a| a.state.as_str()),
+            Some("expired")
+        );
+
+        harness.shutdown().await;
     }
 }

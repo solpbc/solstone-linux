@@ -1089,6 +1089,10 @@ pub(crate) fn render_setup_result(
             let _ = write_line(errors, crate::journal_mark::setup_bad_link_line());
             1
         }
+        Err(PrivateStateError::PairWindowClosed) => {
+            let _ = write_line(errors, crate::copy::pairing_expired());
+            1
+        }
         Err(PrivateStateError::PairingFailed) => {
             let _ = write_line(errors, text!("linux.cli.setupconnectionfailed"));
             1
@@ -4458,5 +4462,57 @@ mod tests {
                 path: "/tmp/diag".into()
             }
         );
+    }
+
+    #[tokio::test]
+    async fn setup_pair_window_closed_writes_expired_guidance() {
+        struct ClosedWindowPairer;
+        impl crate::private_link::Pairer for ClosedWindowPairer {
+            fn pair<'a>(
+                &'a self,
+                _link: &'a str,
+                _device_label: &'a str,
+                _additional_fields: &'a serde_json::Map<String, serde_json::Value>,
+            ) -> std::pin::Pin<
+                Box<
+                    dyn std::future::Future<
+                            Output = Result<
+                                spl_transport::credential::Credential,
+                                crate::private_link::PrivateStateError,
+                            >,
+                        > + Send
+                        + 'a,
+                >,
+            > {
+                Box::pin(async { Err(crate::private_link::PrivateStateError::PairWindowClosed) })
+            }
+        }
+
+        let temp = tempfile::tempdir().unwrap();
+        let config_dir = temp.path().join("config");
+        let state_dir = temp.path().join("state");
+        fs::create_dir_all(&config_dir).unwrap();
+        fs::create_dir_all(&state_dir).unwrap();
+        let input = std::io::Cursor::new(
+            crate::private_link::DIRECT_PAIR_LINK_FOR_TEST
+                .as_bytes()
+                .to_vec(),
+        );
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        let status = dispatch_setup_with_pairer_for_test(
+            &ClosedWindowPairer,
+            &config_dir,
+            &state_dir,
+            "desktop",
+            Some("hundredth aspirin"),
+            input,
+            &mut out,
+            &mut err,
+        )
+        .await;
+        assert_eq!(status, 1);
+        let err_text = String::from_utf8(err).unwrap();
+        assert_eq!(err_text.trim(), crate::copy::pairing_expired());
     }
 }

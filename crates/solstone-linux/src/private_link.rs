@@ -122,6 +122,7 @@ pub(crate) enum PrivateStateError {
     LockContended,
     CaptureRootInUse,
     PairInputInvalid,
+    PairWindowClosed,
     PairingFailed,
     BridgeUnavailable,
     BootstrapFailed,
@@ -144,6 +145,7 @@ impl fmt::Display for PrivateStateError {
             Self::LockContended => formatter.write_str("LockContended"),
             Self::CaptureRootInUse => formatter.write_str("CaptureRootInUse"),
             Self::PairInputInvalid => formatter.write_str("PairInputInvalid"),
+            Self::PairWindowClosed => formatter.write_str("PairWindowClosed"),
             Self::PairingFailed => formatter.write_str("PairingFailed"),
             Self::BridgeUnavailable => formatter.write_str("BridgeUnavailable"),
             Self::BootstrapFailed => formatter.write_str("BootstrapFailed"),
@@ -692,6 +694,17 @@ fn pairing_ceremony_identity(device_label: &str) -> serde_json::Map<String, serd
     fields
 }
 
+pub(crate) fn map_pair_transport_error(error: &spl_transport::TransportError) -> PrivateStateError {
+    match error {
+        spl_transport::TransportError::PairWindowClosed
+        | spl_transport::TransportError::Relay(spl_transport::RelayError::PairWindowClosed)
+        | spl_transport::TransportError::Rejected { status: 410, .. } => {
+            PrivateStateError::PairWindowClosed
+        }
+        _ => PrivateStateError::PairingFailed,
+    }
+}
+
 impl Pairer for SplPairer {
     fn pair<'a>(
         &'a self,
@@ -702,7 +715,7 @@ impl Pairer for SplPairer {
         Box::pin(async move {
             spl_transport::pairing::pair_from_link(link, device_label, additional_fields)
                 .await
-                .map_err(|_| PrivateStateError::PairingFailed)
+                .map_err(|error| map_pair_transport_error(&error))
         })
     }
 }
@@ -8859,5 +8872,43 @@ pub(crate) mod tests {
         facts.note_unknown_journals(vec![sighting("a:1", Some(jid))]);
         assert_eq!(facts.snapshot().unknown_marks, vec![Some(derived)]);
         assert_eq!(crate::mark_cache::derivations(jid), 1);
+    }
+
+    #[test]
+    fn map_pair_transport_error_classifies_closed_window_distinctly() {
+        assert!(matches!(
+            map_pair_transport_error(&TransportError::PairWindowClosed),
+            PrivateStateError::PairWindowClosed
+        ));
+        assert!(matches!(
+            map_pair_transport_error(&TransportError::Relay(
+                spl_transport::RelayError::PairWindowClosed
+            )),
+            PrivateStateError::PairWindowClosed
+        ));
+        assert!(matches!(
+            map_pair_transport_error(&TransportError::Rejected {
+                status: 410,
+                body: String::new(),
+            }),
+            PrivateStateError::PairWindowClosed
+        ));
+        for other in [
+            TransportError::Io(io::Error::from(io::ErrorKind::ConnectionRefused)),
+            TransportError::Tls("handshake".into()),
+            TransportError::Rejected {
+                status: 403,
+                body: String::new(),
+            },
+            TransportError::NoEndpoint,
+        ] {
+            assert!(
+                matches!(
+                    map_pair_transport_error(&other),
+                    PrivateStateError::PairingFailed
+                ),
+                "unexpected classification for {other:?}"
+            );
+        }
     }
 }
