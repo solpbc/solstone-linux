@@ -290,6 +290,7 @@ pub(crate) fn linked_fixture_capability(origin: &str) -> Option<PrivateLinkCapab
 pub(crate) struct LinkedMockServer {
     peer: PrivateLinkPeer,
     session: PrivateLinkSession,
+    _state: tempfile::TempDir,
 }
 
 impl LinkedMockServer {
@@ -311,15 +312,20 @@ impl LinkedMockServer {
         for (status, body) in responses {
             peer.enqueue_response(status, body.to_string().into_bytes());
         }
+        let state = tempfile::tempdir().unwrap();
         let session = crate::private_link::start_private_link_session_with_facts(
-            &tempfile::tempdir().unwrap().keep(),
+            state.path(),
             peer.credential(),
             "desktop",
             facts,
         )
         .await
         .unwrap();
-        Self { peer, session }
+        Self {
+            peer,
+            session,
+            _state: state,
+        }
     }
 
     pub(crate) async fn new_raw(responses: Vec<(u16, Vec<u8>)>) -> Self {
@@ -327,14 +333,15 @@ impl LinkedMockServer {
         for (status, body) in responses {
             peer.enqueue_response(status, body);
         }
-        let session = start_private_link_session(
-            &tempfile::tempdir().unwrap().keep(),
-            peer.credential(),
-            "desktop",
-        )
-        .await
-        .unwrap();
-        Self { peer, session }
+        let state = tempfile::tempdir().unwrap();
+        let session = start_private_link_session(state.path(), peer.credential(), "desktop")
+            .await
+            .unwrap();
+        Self {
+            peer,
+            session,
+            _state: state,
+        }
     }
 
     pub(crate) fn capability(&self) -> PrivateLinkCapability {

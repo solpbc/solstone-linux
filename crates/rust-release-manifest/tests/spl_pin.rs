@@ -48,6 +48,9 @@ fn fixture(mutate: impl FnOnce(&Path)) -> Fixture {
     mutate(temp.path());
     for args in [
         &["init", "-q"][..],
+        // Committing the workspace is enough for `git commit` to start a
+        // detached `gc --auto`, which races the temporary directory's removal.
+        &["config", "gc.auto", "0"][..],
         &["config", "user.email", "spl-pin-fixture@invalid.example"][..],
         &["config", "user.name", "SPL Pin Fixture"][..],
         &["add", "--all"][..],

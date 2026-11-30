@@ -279,6 +279,11 @@ pub(super) fn fixture() -> TestRepo {
     fs::write(temp.path().join(TRANSPARENCY_HEAD_LOG), b"").unwrap();
     for args in [
         &["init", "-q"][..],
+        // The fixture commits the whole workspace, enough loose objects for
+        // `git commit` to start a detached `gc --auto`. That gc keeps writing
+        // pack files while the temporary directory is removed, so the removal
+        // fails and the fixture is left behind.
+        &["config", "gc.auto", "0"][..],
         &["config", "user.email", "release-fixture@invalid.example"][..],
         &["config", "user.name", "Release Fixture"][..],
         &["add", "--all"][..],
@@ -381,6 +386,8 @@ pub(super) fn sha256_fixture() -> TestRepo {
             .success()
     );
     for args in [
+        // No detached `gc --auto`: see `fixture()`.
+        &["config", "gc.auto", "0"][..],
         &["config", "user.email", "release-fixture@invalid.example"][..],
         &["config", "user.name", "Release Fixture"][..],
         &["add", "--all"][..],
