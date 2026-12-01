@@ -141,9 +141,9 @@ linux.cli.pairthisdevicewithyourjournal = ఈ పరికరాన్ని మ
 
 linux.cli.pairthisdevicewithyourjournalexitcodes0pair = ఈ పరికరాన్ని మీ జర్నల్‌తో పెయిర్ చేయండి.{ $ws1 }ఎగ్జిట్ కోడ్‌లు:{ $ws2 }0{ $ws3 }పెయిర్ అయి నిర్ధారించబడింది, లేదా ఇప్పటికే నిర్ధారించబడింది{ $ws4 }1{ $ws5 }పెయిర్ కాలేదు, ఏమీ మారలేదు, లేదా టర్మినల్ లేదు{ $ws6 }2{ $ws7 }వాడక లోపం{ $ws8 }5{ $ws9 }నిలిచి ఉంది
 
-linux.cli.pauseintake = తీసుకోలు పాజ్ చేయండి
+linux.cli.pauseintake = స్వీకరణ పాజ్ చేయండి
 
-linux.cli.resumeintake = తీసుకోలు కొనసాగించండి
+linux.cli.resumeintake = స్వీకరణ కొనసాగించండి
 
 linux.cli.screenaudiodesktopactivityoff = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం: ఆన్ లేదా ఆఫ్
 
@@ -254,13 +254,13 @@ linux.copy.attentioncount = { $count ->
 
 linux.copy.audio = ఆడియో
 
-linux.copy.audiointakecancontinue = ఆడియో తీసుకోలు కొనసాగవచ్చు.
+linux.copy.audiointakecancontinue = ఆడియో స్వీకరణ కొనసాగవచ్చు.
 
-linux.copy.availablelogsareshownbelowcheckthenotesforg = అందుబాటులో ఉన్న లాగ్‌లు కింద చూపబడ్డాయి. కాపీ సేవ్ చేయడానికి ముందు, ఖాళీల కోసం నోట్‌లు సరిచూడండి.
+linux.copy.availablelogsareshownbelowcheckthenotesforg = అందుబాటులో ఉన్న లాగ్‌లు కింద ఉన్నాయి. కాపీని సేవ్ చేసే ముందు, ఏమైనా లాగ్‌లు లేవేమో నోట్స్‌లో చూడండి.
 
 linux.copy.cancelpairing = పెయిరింగ్ రద్దు చేయండి
 
-linux.copy.checkingstatus = స్థితి సరిచూస్తోంది…
+linux.copy.checkingstatus = స్థితిని సరిచూస్తోంది…
 
 linux.copy.checkstatus = స్థితిని సరిచూడండి
 
@@ -288,9 +288,9 @@ linux.copy.copysaved = కాపీ సేవ్ అయింది.
 
 linux.copy.couldntcheckwhetherallyoursettingsweresaved = మీ సెట్టింగ్‌లన్నీ సేవ్ అయ్యాయో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు వాటిని మళ్ళీ చదవండి.
 
-linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = తీసుకోలు పాజ్ అయిందో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని సరిచూడండి.
+linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = స్వీకరణ పాజ్ అయిందో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని సరిచూడండి.
 
-linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = తీసుకోలు కొనసాగిందో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని సరిచూడండి.
+linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = స్వీకరణ కొనసాగిందో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని సరిచూడండి.
 
 linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = పెయిరింగ్ పూర్తయిందో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని సరిచూడండి.
 
@@ -302,11 +302,11 @@ linux.copy.couldntopenthesolstonewindowopenxfordetails = solstone విండ�
 
 linux.copy.couldntopenyourbrowsertryagainoropenyourjo = మీ బ్రౌజర్‌ను తెరవలేకపోయింది. మళ్ళీ ప్రయత్నించండి, లేదా మీ జర్నల్‌ను దాని మామూలు చిరునామా నుండి తెరవండి.
 
-linux.copy.couldntpauseintaketryagain = తీసుకోలు పాజ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+linux.copy.couldntpauseintaketryagain = స్వీకరణ పాజ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.couldntreadthelogfilestryagain = లాగ్ ఫైల్‌లు చదవలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+linux.copy.couldntreadthelogfilestryagain = లాగ్ ఫైళ్లను చదవడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.couldntreadthelogstryagain = లాగ్‌లు చదవలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+linux.copy.couldntreadthelogstryagain = లాగ్‌లను చదవడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
 linux.copy.couldntreadthesolstoneappsstatuscheckwhethe = solstone యాప్ స్థితిని చదవలేకపోయింది. అది నడుస్తోందో సరిచూసి, మళ్ళీ ప్రయత్నించండి.
 
@@ -314,13 +314,13 @@ linux.copy.couldntreadyoursettingstryagainbeforemaking = మీ సెట్ట�
 
 linux.copy.couldntrestartthesolstoneappcheckthedetails = solstone యాప్‌ను రీస్టార్ట్ చేయలేకపోయింది. వివరాలు సరిచూసి, మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.couldntresumeintaketryagain = తీసుకోలు కొనసాగించలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+linux.copy.couldntresumeintaketryagain = స్వీకరణ కొనసాగించలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.couldntsaveactivityintaketryagain = కార్యకలాపాల తీసుకోలు సెట్టింగ్‌ను సేవ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+linux.copy.couldntsaveactivityintaketryagain = కార్యకలాపాల స్వీకరణ సెట్టింగ్‌ను సేవ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
 linux.copy.couldntsaveallyoursettingsyoureditsarestill = మీ సెట్టింగ్‌లన్నీ సేవ్ చేయలేకపోయింది. మీ మార్పులు ఇక్కడే ఉన్నాయి. మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.couldntsavethecopytrysavingtoanotherfolder = కాపీ సేవ్ చేయలేకపోయింది. ఇంకో ఫోల్డర్‌కు సేవ్ చేయండి.
+linux.copy.couldntsavethecopytrysavingtoanotherfolder = కాపీని సేవ్ చేయడం సాధ్యం కాలేదు. వేరే ఫోల్డర్‌లో సేవ్ చేసి చూడండి.
 
 linux.copy.couldntsaveyouranswertryagain = మీ సమాధానాన్ని సేవ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
@@ -330,7 +330,7 @@ linux.copy.couldntstartthesolstoneappcheckthedetailsth = solstone యాప్�
 
 linux.copy.couldntverify = ధృవీకరించలేకపోయింది
 
-linux.copy.couldntverifyjournalso = మీ జర్నల్‌ను ధృవీకరించలేకపోయింది, కాబట్టి ఏదీ కనెక్ట్ కాలేదు. మళ్ళీ ప్రయత్నించండి, లేదా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
+linux.copy.couldntverifyjournalso = మీ జర్నల్‌ను ధృవీకరించడం సాధ్యం కాలేదు, కాబట్టి ఏదీ కనెక్ట్ కాలేదు. మళ్ళీ ప్రయత్నించండి లేదా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
 
 linux.copy.couldntworkoutthismarksotheresnothingtoco = ఈ మార్క్‌ను గుర్తించలేకపోయింది. పోల్చడానికి ఏమీ లేదు. మీ ప్రస్తుత పెయిరింగ్ వాడుకలోనే ఉంటుంది.
 
@@ -372,13 +372,13 @@ linux.copy.help = సహాయం
 
 linux.copy.helpreport = సమస్యను నివేదించండి
 
-linux.copy.intake = తీసుకోలు
+linux.copy.intake = స్వీకరణ
 
-linux.copy.intakeisntrunning = తీసుకోలు నడవడం లేదు.
+linux.copy.intakeisntrunning = స్వీకరణ నడవడం లేదు.
 
-linux.copy.intakeispauseduntilyouresume = మీరు కొనసాగించే వరకు తీసుకోలు పాజ్ అయి ఉంది.
+linux.copy.intakeispauseduntilyouresume = మీరు కొనసాగించే వరకు స్వీకరణ పాజ్ అయి ఉంది.
 
-linux.copy.intakeisrunning = తీసుకోలు నడుస్తోంది.
+linux.copy.intakeisrunning = స్వీకరణ నడుస్తోంది.
 
 linux.copy.journal = జర్నల్
 
@@ -390,7 +390,7 @@ linux.copy.journallinkinvalidbody = మీ చాట్ నుండి పూ�
 
 linux.copy.journallinkinvalidtitle = ఈ జర్నల్ లింక్ చెల్లదు.
 
-linux.copy.journalneedsupdatebeforeit = ఈ నోట్‌లు స్వీకరించడానికి ముందు మీ జర్నల్‌కు అప్‌డేట్ కావాలి. అవి ఈ కంప్యూటర్‌లో వేచి ఉన్నాయి.
+linux.copy.journalneedsupdatebeforeit = ఈ నోట్‌లను స్వీకరించాలంటే ముందుగా మీ జర్నల్‌ను అప్‌డేట్ చేయాలి. అప్పటివరకు అవి ఈ కంప్యూటర్‌లోనే వేచి ఉంటాయి.
 
 linux.copy.journalsetupaction = ఈ కంప్యూటర్‌లో జర్నల్ సెటప్ చేయండి
 
@@ -442,7 +442,7 @@ linux.copy.not = మార్క్
 
 linux.copy.nothingthiscomputerhaskept = ఈ లింక్ ద్వారా, ఈ కంప్యూటర్ ఉంచినది ఏదీ ఆ జర్నల్‌కు వెళ్ళలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని మళ్ళీ ప్రయత్నించండి, లేదా ఇమెయిల్ పంపండి: { $literal1 }. మేము సహాయం చేస్తాము.
 
-linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = మీరు చేసే వరకు వేచి ఉన్నది ఏదీ మీ జర్నల్‌లోకి వెళ్లదు.
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = మీరు నిర్ధారించే వరకు వేచి ఉన్నది ఏదీ మీ జర్నల్‌లోకి వెళ్లదు.
 
 linux.copy.notpaired = పెయిర్ కాలేదు
 
@@ -495,7 +495,7 @@ linux.copy.pairingdidntgothroughgetanewpairinglinkfro = పెయిరింగ
 
 linux.copy.pairinglink = పెయిరింగ్ లింక్
 
-linux.copy.partthisvaultcant = ఈ వాల్ట్‌లో కొంత భాగం చదవలేకపోయింది. దాని లోపలి ఫోల్డర్‌ల అనుమతులు సరిచూడండి. వాల్ట్ మిగతా భాగం మీ జర్నల్‌లోకి వెళ్తూనే ఉంటుంది.
+linux.copy.partthisvaultcant = ఈ వాల్ట్‌లో కొంత భాగం చదవడం సాధ్యం కాదు. దానిలోని ఫోల్డర్‌ల అనుమతులు సరిచూడండి. వాల్ట్‌లో మిగతాది మీ జర్నల్‌లోకి వెళ్తూనే ఉంటుంది.
 
 linux.copy.pasteapairinglinkfromyourjournal = మీ జర్నల్ నుండి పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
 
@@ -521,7 +521,7 @@ linux.copy.readsettingsagain = సెట్టింగ్‌లు మళ్ళ
 
 linux.copy.readthelogsbelowthenchoosewhethertosaveaco = కింద లాగ్‌లు చదవండి, తర్వాత కాపీ సేవ్ చేయాలా అని ఎంచుకోండి.
 
-linux.copy.readthesolstoneappsrecentlogsbeforesavinga = సపోర్ట్ నివేదిక కోసం కాపీ సేవ్ చేయడానికి ముందు, solstone యాప్ ఇటీవలి లాగ్‌లు చదవండి. ఇక్కడి నుండి ఏమీ పంపబడదు.
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = సపోర్ట్ నివేదిక కోసం కాపీని సేవ్ చేసే ముందు solstone యాప్‌లోని ఇటీవలి లాగ్‌లను చదవండి. ఇక్కడి నుంచి ఏమీ పంపబడదు.
 
 linux.copy.recentlogs = ఇటీవలి లాగ్‌లు
 
@@ -541,7 +541,7 @@ linux.copy.s10counting = సరిచూస్తోంది…
 
 linux.copy.s10today = ఈ రోజు నుండి ప్రారంభించండి
 
-linux.copy.s11 = ఎంత వెనక్కి మొదలు పెట్టాలో ఎంచుకుని, వాటిని తీసుకురండి.
+linux.copy.s11 = ఏ తేదీ నుంచి మొదలుపెట్టాలో ఎంచుకుని, స్క్రీన్‌షాట్‌లను చేర్చండి.
 
 linux.copy.s12 = మీ స్క్రీన్‌షాట్‌లను లెక్కించలేకపోయింది.
 
@@ -551,7 +551,7 @@ linux.copy.s15 = మీరు పాజ్ చేసినా, లేదా ద�
 
 linux.copy.s16computer = పాజ్‌లో ఉన్నప్పుడు మీరు తీసే స్క్రీన్‌షాట్‌లను యాప్ స్వీకరించదు.
 
-linux.copy.s17 = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ తీసుకురాబడవు.
+linux.copy.s17 = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ చేరవు.
 
 linux.copy.s19 = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
 
@@ -563,7 +563,7 @@ linux.copy.s23 = స్క్రీన్‌షాట్‌లుగా గు�
 
 linux.copy.s7 = నేటికి ముందు
 
-linux.copy.s9 = ఏవీ లోపలికి రాకముందే, స్క్రీన్‌షాట్‌లు ఎన్ని ఉన్నాయో మీరు చూస్తారు.
+linux.copy.s9 = స్క్రీన్‌షాట్‌లు చేరకముందే అవి ఎన్ని ఉన్నాయో మీరు చూస్తారు.
 
 linux.copy.saveacopy = కాపీని సేవ్ చేయండి…
 
@@ -583,7 +583,7 @@ linux.copy.screenandaudiostillpausedesktopactivitykeeps = స్క్రీన�
 
 linux.copy.screenaudiodesktopactivity = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం
 
-linux.copy.screenintakeiswaiting = స్క్రీన్ తీసుకోలు వేచి ఉంది
+linux.copy.screenintakeiswaiting = స్క్రీన్ స్వీకరణ వేచి ఉంది
 
 linux.copy.screenshotslookback76 = గత 30 రోజులు
 
@@ -593,7 +593,7 @@ linux.copy.screenshotslookback78 = గత సంవత్సరం
 
 linux.copy.screenshotslookback79 = అంతా
 
-linux.copy.screenshotslookback80 = ఈ రోజుకు ముందు నుండి ఏమీ లేదు
+linux.copy.screenshotslookback80 = ఈ రోజుకు ముందువి ఏమీ లేవు
 
 linux.copy.seconds = సెకన్లు
 
@@ -607,15 +607,15 @@ linux.copy.settingsactivityonlyhelp = డెస్క్‌టాప్ కా�
 
 linux.copy.settingssaved = సెట్టింగ్‌లు సేవ్ అయ్యాయి.
 
-linux.copy.solstoneappcantread = solstone యాప్ ఈ వాల్ట్‌ను చదవలేకపోతోంది. దాని ఫోల్డర్ ఉందో, ఆ డ్రైవ్ కనెక్ట్ అయిందో సరిచూడండి. వాల్ట్ అందుబాటులో లేనంత వరకు మీ జర్నల్‌లో ఏమీ మారదు.
+linux.copy.solstoneappcantread = solstone యాప్ ఈ వాల్ట్‌ను చదవలేకపోతోంది. దాని ఫోల్డర్ ఉందో, అది ఉన్న డ్రైవ్ కనెక్ట్ అయి ఉందో సరిచూడండి. వాల్ట్ అందుబాటులో లేనంతవరకు మీ జర్నల్‌లో ఏమీ మారదు.
 
-linux.copy.solstoneappcouldntsave = ఈ వాల్ట్‌లో ఎంతవరకు పని అయిందో solstone యాప్ సేవ్ చేయలేకపోయింది. ఈ కంప్యూటర్‌లో ఖాళీ ఉందో సరిచూడండి.
+linux.copy.solstoneappcouldntsave = solstone యాప్ ఈ వాల్ట్‌తో ఎంత వరకు పని చేసిందో సేవ్ చేయలేకపోయింది. ఈ కంప్యూటర్‌లో ఖాళీ చోటు ఉందో సరిచూడండి.
 
 linux.copy.solstoneappdidntfind = solstone యాప్‌కు ఈ కంప్యూటర్‌లో వాల్ట్ దొరకలేదు. బదులుగా దాని ఫోల్డర్‌ను ఎంచుకోండి.
 
 linux.copy.solstoneapptakesnotesone = solstone యాప్ ఈ కంప్యూటర్‌లోని ఒక వాల్ట్ నుంచి నోట్‌లను స్వీకరిస్తుంది. మొదట అన్నీ, తర్వాత మారిన నోట్‌లూ మీ జర్నల్‌లోకి వెళ్తాయి. మీ వాల్ట్ ఉన్నట్టే ఉంటుంది.
 
-linux.copy.somenotescouldntgo = కొన్ని నోట్‌లు మీ జర్నల్‌లోకి వెళ్ళలేకపోయాయి. solstone యాప్ తర్వాత స్టార్ట్ అయినప్పుడు వాటిని మళ్ళీ ప్రయత్నిస్తుంది.
+linux.copy.somenotescouldntgo = కొన్ని నోట్‌లు మీ జర్నల్‌కు చేరలేదు. solstone యాప్ మళ్ళీ స్టార్ట్ అయినప్పుడు మరోసారి ప్రయత్నిస్తుంది.
 
 linux.copy.somethingansweredinsteadjournal = మీ జర్నల్ బదులు ఏదో సమాధానం ఇచ్చింది
 
@@ -637,11 +637,11 @@ linux.copy.takestmuxsessionsallit = మీ { $literal1 } సెషన్‌ల�
 
 linux.copy.terminal = టర్మినల్
 
-linux.copy.thatdoesntmatch = అది సరిపోదు
+linux.copy.thatdoesntmatch = అది సరిపోలడం లేదు
 
 linux.copy.thatfolderisntobsidian = ఆ ఫోల్డర్ { $literal1 } వాల్ట్ కాదు, కాబట్టి solstone యాప్ దాన్ని చేర్చలేదు. వాల్ట్ సొంత ఫోల్డర్‌ను ఎంచుకోండి.
 
-linux.copy.thatfoldersnamecan = ఆ ఫోల్డర్ పేరును మీ జర్నల్‌లో వాల్ట్ పేరుగా వాడలేరు. పేరు మార్చి మళ్ళీ ప్రయత్నించండి.
+linux.copy.thatfoldersnamecan = ఆ ఫోల్డర్ పేరును మీ జర్నల్‌లో వాల్ట్ పేరుగా వాడలేరు. ఫోల్డర్ పేరు మార్చి మళ్ళీ ప్రయత్నించండి.
 
 linux.copy.thatpairinglinkisntonethesolstoneappcanrea = ఆ పెయిరింగ్ లింక్ solstone యాప్ చదవగలిగేది కాదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తెచ్చుకుని మళ్ళీ ప్రయత్నించండి.
 
@@ -671,7 +671,7 @@ linux.copy.thisisjournal = ఇది మీ జర్నల్
 
 linux.copy.thismovessolstonetmuxinto = { $literal1 } కోసం solstone ఈ యాప్‌లోకి మారుతుంది. పాత యాప్ ఇక నడవదు. వేచి ఉన్నవి ఈ యాప్ ద్వారా మీ జర్నల్‌కు వెళ్తాయి. పంపలేనివి ఈ కంప్యూటర్‌లోనే ఉంటాయి. ఈ యాప్ ఇంకా పెయిర్ కాలేదంటే, { $literal1 } కోసం solstone వాడే జర్నల్‌తో పెయిర్ అవుతుంది.
 
-linux.copy.thisstartsthesolstoneappnowandatsigninopen = ఇది solstone యాప్‌ను ఇప్పుడూ, సైన్-ఇన్ చేసినప్పుడూ ప్రారంభిస్తుంది. ఈ విండో తెరవడం వల్ల మాత్రమే తీసుకోలు మొదలవదు.
+linux.copy.thisstartsthesolstoneappnowandatsigninopen = ఇది solstone యాప్‌ను ఇప్పుడూ, సైన్-ఇన్ చేసినప్పుడూ ప్రారంభిస్తుంది. ఈ విండో తెరవడం వల్ల మాత్రమే స్వీకరణ మొదలవదు.
 
 linux.copy.toolargebring = తీసుకురావడానికి చాలా పెద్దది
 
@@ -1051,19 +1051,19 @@ linux.import.delivered = మీ జర్నల్‌లో.
 
 linux.import.expired = గడువు అయింది
 
-linux.import.explanation = మీరు ఇక్కడ ఎంచుకున్నా, ఈ విండోపై డ్రాప్ చేసినా, ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
+linux.import.explanation = మీరు ఇక్కడ ఎంచుకునే లేదా ఈ విండోపైకి లాగి వదిలే ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
 linux.import.explanationnodrop = మీరు ఇక్కడ ఎంచుకున్న ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
-linux.import.filekind = మీ జర్నల్ ఈ రకం ఫైల్‌ను స్వీకరించలేదు
+linux.import.filekind = మీ జర్నల్ ఈ రకం ఫైల్‌ను స్వీకరించలేకపోతోంది
 
 linux.import.filemissing = ఈ పరికరంలోని కాపీ లేదు
 
 linux.import.filenotread = దీన్ని చదవలేకపోయింది. మళ్ళీ చేర్చండి
 
-linux.import.filetoolarge = మీ జర్నల్ స్వీకరించగల పరిమాణం కంటే ఈ ఫైల్ పెద్దది
+linux.import.filetoolarge = మీ జర్నల్ స్వీకరించగల పరిమాణం కంటే ఇది పెద్దది
 
-linux.import.held = ప్రస్తుతం ఇవి మీ జర్నల్‌కు వెళ్లవు. కారణం ఒక్కో ఫైల్ పక్కన కనిపిస్తుంది.
+linux.import.held = ప్రస్తుతం ఇవి మీ జర్నల్‌కు వెళ్లడం లేదు. ఒక్కో దాని పక్కన కారణం కనిపిస్తుంది.
 
 linux.import.inyourjournalrel = మీ జర్నల్‌లో · { $when }
 
@@ -1077,7 +1077,7 @@ linux.import.namedrefusal = { $name }: { $reason }
 
 linux.import.nfiles = { $count } ఫైల్‌లు
 
-linux.import.noroom = ఈ పరికరంలో తగినంత చోటు లేదు
+linux.import.noroom = ఈ పరికరంలో చోటు సరిపోదు
 
 linux.import.nothingwassaved = ఈ పరికరంలో ఏమీ సేవ్ కాలేదు.
 
@@ -1105,7 +1105,7 @@ linux.import.reviewdetail = మీ జర్నల్‌లో సేవ్ అ�
 
 linux.import.reviewdetailhour = మీ జర్నల్‌లో సేవ్ అయింది. వేచి ఉన్న కాపీని మీ జర్నల్ తీసివేసే ముందు ఒక గంటలోపు సమీక్షించండి.
 
-linux.import.reviewexpireddetail = మీ జర్నల్‌లో వేచి ఉన్న కాపీకి గడువు అయింది. ఫైల్ ఇంకా ఈ పరికరంలో ఉంది.
+linux.import.reviewexpireddetail = మీ జర్నల్‌లో వేచి ఉన్న కాపీ గడువు అయింది. ఈ పరికరం ఫైల్‌ను ఇంకా ఉంచుకుంటోంది.
 
 linux.import.reviewinjournal = మీ జర్నల్‌లో సమీక్షించండి
 
@@ -1125,7 +1125,7 @@ linux.import.sendingellipsis = మీ జర్నల్‌కు పంపి�
 
 linux.import.sendingtojournal = మీ జర్నల్‌కు పంపుతోంది.
 
-linux.import.statusneedsyou = కొన్ని ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
+linux.import.statusneedsyou = ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
 
 linux.import.statusneedsyousub = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
 
@@ -1212,9 +1212,9 @@ linux.metadata.service = linux కోసం solstone యాప్
 
 linux.notification.copied = కాపీ అయింది
 
-linux.notification.screenelementsmissing = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } { $literal2 }, good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, స్క్రీన్ పేజీలో మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.notification.screenelementsmissing = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } { $literal2 }, good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, స్క్రీన్ పేజీలో మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
-linux.notification.screenelementsmissingx11 = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, స్క్రీన్ పేజీలో మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.notification.screenelementsmissingx11 = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, స్క్రీన్ పేజీలో మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
 linux.pair.cancel = రద్దు చేయండి
 
@@ -1342,7 +1342,7 @@ linux.screenshots.unreadablecount = { $count ->
    *[other] { $formatted } స్క్రీన్‌షాట్‌లు చదవలేకపోయింది.
 }
 
-linux.service.currentexecutablehasnoparentdirectory = ప్రస్తుత ఎగ్జిక్యూటబుల్‌కు పేరెంట్ డైరెక్టరీ లేదు
+linux.service.currentexecutablehasnoparentdirectory = ప్రస్తుత ఎగ్జిక్యూటబుల్‌కు పై డైరెక్టరీ లేదు
 
 linux.service.errorremovingxx = { $value1 } తీసివేయడంలో లోపం: { $error }
 
@@ -1416,7 +1416,7 @@ linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = మీ జర్
 
 linux.shared.tray.offline = ఆఫ్‌లైన్
 
-linux.sharedsources.also = వీటిలో కూడా
+linux.sharedsources.also = ఇతర పరికరాల్లో కూడా
 
 linux.sharedsources.cli = Obsidian: { $state }
 
@@ -1434,7 +1434,7 @@ linux.shell.amountsince = { $date } నుండి { $total }
 
 linux.shell.attention = శ్రద్ధ కావాలి
 
-linux.shell.browserunavailable = ప్రస్తుతం బ్రౌజర్ పేజీల స్వీకరణను మొదలుపెట్టడం సాధ్యం కాదు.
+linux.shell.browserunavailable = ప్రస్తుతం బ్రౌజర్ పేజీలను స్వీకరించడం మొదలుపెట్టడం సాధ్యం కాదు.
 
 linux.shell.checking = సరిచూస్తోంది…
 
@@ -1494,7 +1494,7 @@ linux.shell.month.september = సెప్టెంబర్
 
 linux.shell.monthday = { $day } { $month }
 
-linux.shell.monthdayyear = { $day } { $month } { $year }
+linux.shell.monthdayyear = { $day } { $month }, { $year }
 
 linux.shell.morning = శుభోదయం
 
@@ -1521,7 +1521,7 @@ linux.shell.screenshotcount = { $count ->
    *[other] { $display } స్క్రీన్‌షాట్‌లు
 }
 
-linux.shell.screenstartfailed = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేకపోయింది.
+linux.shell.screenstartfailed = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేకపోయింది.
 
 linux.shell.settingup = సెటప్ చేస్తోంది
 
@@ -1683,7 +1683,7 @@ linux.tray.cantcheckwhichsessionisinfront = స్క్రీన్‌పై �
 
 linux.tray.cantreachyourdesktop = మీ డెస్క్‌టాప్‌ను చేరలేకపోయింది
 
-linux.tray.connectedallcaughtup = కనెక్ట్ అయి ఉంది · అన్నీ తాజాగా ఉన్నాయి
+linux.tray.connectedallcaughtup = కనెక్ట్ అయి ఉంది · తాజాగా ఉంది
 
 linux.tray.idlescreeninactive = పని లేకుండా (స్క్రీన్ యాక్టివ్ కాదు)
 
@@ -1717,9 +1717,9 @@ linux.tray.resumexmremaining = { $count ->
    *[other] కొనసాగించండి ({ $count } నిమిషాలు మిగిలి ఉంది)
 }
 
-linux.tray.screenintakecantstart = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేదు
+linux.tray.screenintakecantstart = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేదు
 
-linux.tray.screenintakecouldntstart = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేకపోయింది
+linux.tray.screenintakecouldntstart = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేకపోయింది
 
 linux.tray.screenneedsattention = స్క్రీన్‌కు శ్రద్ధ కావాలి
 
@@ -1729,7 +1729,7 @@ linux.tray.tooltip = { $status }{ $break }{ $health }
 
 linux.tray.untiliresume = నేను కొనసాగించే వరకు
 
-linux.tray.waitingforscreenintake = స్క్రీన్ తీసుకోలు కోసం వేచి ఉంది
+linux.tray.waitingforscreenintake = స్క్రీన్ స్వీకరణ కోసం వేచి ఉంది
 
 linux.tray.waitingforyourdesktop = మీ డెస్క్‌టాప్ కోసం వేచి ఉంది
 
@@ -1741,13 +1741,13 @@ linux.ui.terminalterminalstatus = టర్మినల్: { $terminal-status }
 
 linux.window.addmore = మరిన్ని చేర్చండి
 
-linux.window.allcaughtup = అన్నీ తాజాగా ఉన్నాయి
+linux.window.allcaughtup = తాజాగా ఉంది
 
 linux.window.brightharbor = bright · harbor
 
 linux.window.browsers = బ్రౌజర్‌లు
 
-linux.window.browsersbreath = మీరు అనుమతించిన సైట్‌లలో solstone ఎక్స్‌టెన్షన్ పేజీ వచనాన్ని, పేజీ లేఅవుట్‌ను సుమారుగా స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+linux.window.browsersbreath = మీరు అనుమతించిన సైట్‌లలో solstone ఎక్స్‌టెన్షన్ పేజీ వచనాన్ని, సుమారు లేఅవుట్‌ను స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
 linux.window.browsersgap = పేజీలు solstone ఎక్స్‌టెన్షన్ నుండి వస్తాయి. దానికి ఇక్కడ స్విచ్ లేదు.
 
@@ -1787,7 +1787,7 @@ linux.window.keptonthiscomputer = ఈ కంప్యూటర్‌లో ఉ�
 
 linux.window.kilobytes = { $size } KB
 
-linux.window.lastreached = చివరిసారి కనెక్ట్ అయింది
+linux.window.lastreached = చివరి కనెక్షన్
 
 linux.window.lasttakenin = చివరి స్వీకరణ
 
@@ -1827,17 +1827,17 @@ linux.window.screenbreath = ఇది ఆన్‌లో ఉన్నప్ప�
 
 linux.window.screenloginunavailable = స్క్రీన్‌పై ఏ సెషన్ ఉందో సరిచూడలేకపోయింది.
 
-linux.window.screenmissingelements = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } { $literal2 }, good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.screenmissingelements = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } { $literal2 }, good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
-linux.window.screenmissingelementsx11 = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.screenmissingelementsx11 = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
-linux.window.screenretrying = స్క్రీన్ తీసుకోలు మొదటి ప్రయత్నంలో స్టార్ట్ కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నిస్తుంది.
+linux.window.screenretrying = స్క్రీన్ స్వీకరణ మొదటి ప్రయత్నంలో స్టార్ట్ కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నిస్తుంది.
 
 linux.window.screensharingnotallowed = స్క్రీన్ షేర్ చేయడానికి అనుమతి లేదు. మీ స్క్రీన్‌ను షేర్ చేయడానికి మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
 linux.window.screensound = ధ్వనిలో మీ మైక్రోఫోన్ నుంచి వచ్చేదీ, ఈ కంప్యూటర్ ప్లే చేసేదీ ఉంటాయి. మైక్రోఫోన్ లేకపోతే రెండూ స్వీకరించబడవు.
 
-linux.window.screenstartfailed = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేకపోయింది.
+linux.window.screenstartfailed = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేకపోయింది.
 
 linux.window.screenunreachable = మీ డెస్క్‌టాప్‌ను చేరలేకపోయింది.
 
@@ -1847,7 +1847,7 @@ linux.window.sidebar = సైడ్‌బార్
 
 linux.window.sofar = ఇప్పటి వరకు
 
-linux.window.somethingyouwereaddingdidntfinish = మీరు చేరుస్తున్న ఒక అంశం పూర్తిగా సేవ్ కాలేదు. దాన్ని మళ్ళీ చేర్చండి.
+linux.window.somethingyouwereaddingdidntfinish = మీరు చేర్చుతున్నది పూర్తిగా సేవ్ కాలేదు. మళ్ళీ చేర్చండి.
 
 linux.window.sources = మూలాలు
 
