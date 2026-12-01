@@ -1,57 +1,3 @@
-linux.about.ageday = { $count ->
-    [one] hace { $formatted } día
-    [many] hace { $formatted } días
-   *[other] hace { $formatted } días
-}
-
-linux.about.agehour = { $count ->
-    [one] hace { $formatted } hora
-    [many] hace { $formatted } horas
-   *[other] hace { $formatted } horas
-}
-
-linux.about.ageminute = { $count ->
-    [one] hace { $formatted } minuto
-    [many] hace { $formatted } minutos
-   *[other] hace { $formatted } minutos
-}
-
-linux.about.app = app de escritorio para linux
-
-linux.about.block = { $app }{ $break }{ $journal }
-
-linux.about.journal = diario
-
-linux.about.lastseen = { $journal } · visto por última vez { $age }
-
-linux.about.now = justo ahora
-
-linux.about.unknown = sin versión del diario
-
-linux.about.version = { $name } { $version }
-
-linux.about.versionarch = { $name } { $version } · { $arch }
-
-linux.about.versionbuild = { $name } { $version } ({ $build })
-
-linux.about.versionbuildarch = { $name } { $version } ({ $build }) · { $arch }
-
-linux.about.versionbuildos = { $name } { $version } ({ $build }) · { $os }
-
-linux.about.versionbuildosarch = { $name } { $version } ({ $build }) · { $os } · { $arch }
-
-linux.about.versionbuildosversion = { $name } { $version } ({ $build }) · { $os } { $osversion }
-
-linux.about.versionbuildosversionarch = { $name } { $version } ({ $build }) · { $os } { $osversion } · { $arch }
-
-linux.about.versionos = { $name } { $version } · { $os }
-
-linux.about.versionosarch = { $name } { $version } · { $os } · { $arch }
-
-linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
-
-linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
-
 linux.bin.solstoneterminal.couldnotinstallsiginthandler = no se pudo instalar el manejador de { $literal1 }: { $err }
 
 linux.bin.solstoneterminal.couldnotinstallsigtermhandler = no se pudo instalar el manejador de { $literal1 }: { $err }
@@ -61,20 +7,6 @@ linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: el ejecutable
 linux.bin.solstoneterminal.nothinghere = { $value1 }: no hay nada aquí
 
 linux.bin.solstoneterminal.stillrunning = { $value1 }: sigue en ejecución
-
-linux.browser.status.browserconnected = navegadores conectados: { $value1 }
-
-linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }páginas del navegador en esta computadora pendientes de ir a tu diario: { $value1 }
-
-linux.browser.status.chromeedge = Chrome o Edge
-
-linux.browser.status.ifyouhaventyet = { $ws1 }si todavía no lo hiciste, agrega la extensión de solstone a { $served }: { $url }
-
-linux.browser.status.n0kb = { $value1 } KB
-
-linux.browser.status.n1mb = { $value1 } MB
-
-linux.cli.agreewithoutbeingasked = aceptar sin que te pregunten
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = Ya se ejecuta otra instancia de la app de solstone en esta sesión. Detén esa instancia y vuelve a intentarlo.
 
@@ -92,8 +24,6 @@ linux.cli.configupdateerrorx = error al actualizar la configuración: { $error }
 
 linux.cli.configx = configuración: { $value1 }
 
-linux.cli.confirmyourjournalsmarkexitcodes0pairedand = confirmar la marca de tu diario.{ $ws1 }Códigos de salida:{ $ws2 }0{ $ws3 }se vinculó y se confirmó, o ya se había confirmado{ $ws4 }1{ $ws5 }sin vincular, nada cambió, o no hay terminal{ $ws6 }2{ $ws7 }error de uso{ $ws8 }5{ $ws9 }retenido
-
 linux.cli.couldnotdiscardthebrowserpagesx = no se pudo descartar las páginas del navegador: { $error }
 
 linux.cli.couldnotstartx = no se pudo iniciar: { $error }
@@ -102,15 +32,9 @@ linux.cli.couldntkeepthatlinkforthe = no se pudo guardar ese enlace para la vent
 
 linux.cli.credentialabsent = credencial ausente
 
-linux.cli.discardfailed = no se pudo descartar
-
 linux.cli.discardreplytoolarge = respuesta de descarte demasiado grande
 
-linux.cli.discardwaitingbrowserpages = descartar las páginas del navegador en espera
-
 linux.cli.drawcursor = Dibujar el cursor
-
-linux.cli.editsettings = editar la configuración
 
 linux.cli.enterapositiveinteger = Ingresa un número entero positivo.
 
@@ -120,12 +44,6 @@ linux.cli.erroreditingsettingsx = Error al editar la configuración: { $error }
 
 linux.cli.errorx = Error: { $error }
 
-linux.cli.howmanyminutestopausefordefaultuntilyouresu = ¿Cuántos minutos pausar (predeterminado: hasta que reanudes)?
-
-linux.cli.installgnomeandkwinactivityhelperassets = instalar los recursos auxiliares de actividad de { $command1 } y { $command2 }
-
-linux.cli.installsystemduserservice = Instalar el servicio de usuario de systemd
-
 linux.cli.invaliddiscardreply = respuesta de descarte no válida
 
 linux.cli.journalversionx = versión del diario: { $version-str }
@@ -134,49 +52,17 @@ linux.cli.linkedprivatestateisalreadyinuse = El estado privado enlazado ya está
 
 linux.cli.missingexecutabledirectory = falta el directorio del ejecutable
 
-linux.cli.moveexistingsolstonetmuxinto = mover un solstone para { $command0 } que ya existe a esta app
-
 linux.cli.nosessionbussothereisnodesktoptosetupx = no hay bus de sesión, así que no hay un escritorio que configurar: { $error }
 
 linux.cli.notset = (sin establecer)
-
-linux.cli.pairthisdevicewithyourjournal = vincular este dispositivo con tu diario
-
-linux.cli.pairthisdevicewithyourjournalexitcodes0pair = vincular este dispositivo con tu diario.{ $ws1 }Códigos de salida:{ $ws2 }0{ $ws3 }se vinculó y se confirmó, o ya se había confirmado{ $ws4 }1{ $ws5 }sin vincular, nada cambió, o no hay terminal{ $ws6 }2{ $ws7 }error de uso{ $ws8 }5{ $ws9 }retenido
-
-linux.cli.pauseintake = pausar la recepción
-
-linux.cli.resumeintake = reanudar la recepción
-
-linux.cli.screenaudiodesktopactivityoff = pantalla, audio y actividad del escritorio: activado o desactivado
-
-linux.cli.segmentdurationinsecondsdefault300 = Duración del segmento en segundos (predeterminado: 300)
 
 linux.cli.segmentintervalseconds = Intervalo del segmento en segundos
 
 linux.cli.servicex = { $ws1 }servicio: { $value1 }
 
-linux.cli.settingsboolprompt = { $label } [{ $answer }]:{ $ws1 }
-
-linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
-
 linux.cli.settingssavedtox = { $ws1 }Configuración guardada en { $value1 }
 
-linux.cli.setupappalreadyrunning = la app de solstone está abierta. ciérrala y reintenta la configuración. no se leyó ninguna entrada ni cambiaron el estado de la app, la configuración o el estado privado.
-
-linux.cli.setupconfigfailed = la configuración inicial falló antes de la vinculación porque la app de solstone no pudo actualizar su configuración de forma segura.
-
-linux.cli.setupconnectionfailed = la configuración inicial falló: la app de solstone no pudo conectarse con tu diario.
-
 linux.cli.setupfailedx = la configuración inicial falló: { $error }
-
-linux.cli.setupthegnomepaneliconwherepauseandresumel = configurar el icono del panel de { $command1 }, donde se pausa y se reanuda
-
-linux.cli.showstatus = mostrar el estado
-
-linux.cli.showwhetherterminaliswhat = mostrar si la terminal está activada y qué está haciendo
-
-linux.cli.showyourappandjournalversions = mostrar las versiones de tu app y de tu diario
 
 linux.cli.startpaused = Iniciar en pausa
 
@@ -184,37 +70,15 @@ linux.cli.startupcouldnotcontinuebecausethesolstoneapp = La app de solstone no p
 
 linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = La app de solstone no pudo iniciar: no pudo preparar sus datos locales de forma segura. comprueba que pueda escribirlos y reintenta.
 
-linux.cli.streamnamedefaultstohostnamederived = Nombre del flujo (predeterminado: derivado del nombre del host)
-
 linux.cli.streamx = flujo: { $stream }
 
-linux.cli.terminaloffstatus = terminal: { $command3 } o estado
-
 linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Los cambios se aplican al volver a iniciar la app de solstone.
-
-linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = la app de solstone para linux recibe lo que compartes con ella, y todo va a tu diario. parte de solstone.
-
-linux.cli.turnterminal = activar la terminal
-
-linux.cli.turnterminaloff = desactivar la terminal
-
-linux.cli.uninstallsystemduserservice = Desinstalar el servicio de usuario de systemd
-
-linux.cli.verifyinstallprerequisites = Verificar los requisitos previos de la instalación
 
 linux.cli.windowscopeexitedx = el ámbito de la ventana terminó: { $status }
 
 linux.cli.xincompletesegments = { $ws1 }{ $value1 } segmento(s) incompleto(s)
 
 linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } segmentos en { $value2 } día(s), { $value3 } MB
-
-linux.clipboard.agentinstructions = app de solstone para linux (repositorio: { $repo })
-    Fuente: { $repository }
-    Lee INSTALL.md en { $install } para la configuración y la arquitectura.
-    Configuración: { $config_path }
-    Segmentos: { $captures_dir }
-    Registros: { $logs }
-    Servicio: { $service }
 
 linux.control.screenandaudioneedyourdesktopsession = pantalla y audio: necesitan tu sesión de escritorio, y no hay ninguna en ejecución
 
@@ -249,12 +113,6 @@ linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = todo lo que está en es
 linux.copy.appsleftoutofdesktopactivity = aplicaciones excluidas de la actividad del escritorio
 
 linux.copy.appversion = versión de la app
-
-linux.copy.attentioncount = { $count ->
-    [one] { $formatted } necesita atención
-    [many] { $formatted } necesitan atención
-   *[other] { $formatted } necesitan atención
-}
 
 linux.copy.audio = audio
 
@@ -416,8 +274,6 @@ linux.copy.lastchecked = última revisión
 
 linux.copy.lastdelivery = última entrega
 
-linux.copy.lastdeliveryvalue = última entrega: { $value }
-
 linux.copy.linuxdoesnotclassifyprivatewindows = linux no clasifica las ventanas privadas.
 
 linux.copy.mark = marca
@@ -458,14 +314,6 @@ linux.copy.notyet = todavía no
 
 linux.copy.obsidian = { $literal1 }
 
-linux.copy.obsidianwarning = tu diario ya tiene una bóveda llamada { $vault } de otro dispositivo. si continúas, los cambios de ambos dispositivos van a tu diario.
-
-linux.copy.obsidianwarningdate = tu diario ya tiene una bóveda llamada { $vault } de otro dispositivo, actualizada por última vez el { $date }. si continúas, los cambios de ambos dispositivos van a tu diario.
-
-linux.copy.obsidianwarningdevice = tu diario ya tiene una bóveda llamada { $vault } de { $device }. si continúas, los cambios de ambos dispositivos van a tu diario.
-
-linux.copy.obsidianwarningdevicedate = tu diario ya tiene una bóveda llamada { $vault } de { $device }, actualizada por última vez el { $date }. si continúas, los cambios de ambos dispositivos van a tu diario.
-
 linux.copy.off = desactivado
 
 linux.copy.offmeansnonethreegoes = desactivado significa que ninguno de los tres va a tu diario, haga lo que haga tu escritorio.
@@ -473,12 +321,6 @@ linux.copy.offmeansnonethreegoes = desactivado significa que ninguno de los tres
 linux.copy.ofinyourjournal = { $done } de { $total } en tu diario
 
 linux.copy.ofscreenshotsinyourjournal = { $done } de { $total } capturas de pantalla en tu diario
-
-linux.copy.omittedbytes = { $count ->
-    [one] { $break }[omitido { $formatted } byte]{ $break }
-    [many] { $break }[omitidos { $formatted } bytes]{ $break }
-   *[other] { $break }[omitidos { $formatted } bytes]{ $break }
-}
 
 linux.copy.on = activado
 
@@ -700,8 +542,6 @@ linux.copy.vaultsthiscomputer = bóvedas en esta computadora
 
 linux.copy.vaultwiththisnameis = ya hay una bóveda con este nombre en tu diario
 
-linux.copy.versionvalue = versión de la app: { $value }
-
 linux.copy.viewdetails = ver detalles
 
 linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = en espera de que la app de solstone responda. si tu escritorio pregunta qué compartir, elige ahí.
@@ -713,8 +553,6 @@ linux.copy.waitingjournalupdate = en espera de una actualización del diario
 linux.copy.waitingreachjournal = en espera de conectar con tu diario
 
 linux.copy.waitingtosync = en espera de sincronizar
-
-linux.copy.waitingvalue = en espera de sincronizar: { $value }
 
 linux.copy.webaddressesturnsondesktopaccessibility = direcciones web (activa la accesibilidad del escritorio)
 
@@ -778,32 +616,6 @@ linux.doctor.gstreamerelementsxmissinginstallthepipewirea = de { $literal1 } fal
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = falló la inicialización de { $literal1 }: { $error }; instala { $literal1 } 1.x
 
-linux.doctor.label.desktopsession = sesión de escritorio
-
-linux.doctor.label.fail = fallo
-
-linux.doctor.label.gstreamer = gstreamer
-
-linux.doctor.label.na = n/a
-
-linux.doctor.label.ok = ok
-
-linux.doctor.label.panelicon = icono del panel
-
-linux.doctor.label.portal = xdg-desktop-portal
-
-linux.doctor.label.pulse = pipewire (pulse)
-
-linux.doctor.label.sessiontype = tipo de sesión
-
-linux.doctor.label.synchealth = estado de sincronización
-
-linux.doctor.label.systemduser = systemd --user
-
-linux.doctor.label.warn = aviso
-
-linux.doctor.label.x11capture = captura x11
-
 linux.doctor.nodesktopsessionofyoursonthis = no tienes una sesión de escritorio en esta computadora. la pantalla y el audio necesitan una
 
 linux.doctor.nodesktopsessionofyoursonthiscomputernothing = no tienes una sesión de escritorio en esta computadora. la pantalla y el audio esperan a que inicies sesión aquí (las sesiones remotas no cuentan)
@@ -815,12 +627,6 @@ linux.doctor.notapplicablenox11display = no aplica (sin pantalla { $literal1 })
 linux.doctor.notapplicablewaylandsession = no aplica (sesión wayland)
 
 linux.doctor.notregisterednotneededonx11usingximagesrc = sin registrar — no hace falta en { $literal1 } (se usa { $literal2 })
-
-linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ok{ $ws1 }registro en navegadores{ $ws2 }Chrome, Chromium, Edge y Firefox
-
-linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = ok{ $ws1 }Firefox (snap){ $ws2 }con permiso para iniciar la app de solstone
-
-linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }Firefox (snap){ $ws2 }te pide una vez que le permitas iniciar la app de solstone
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } sin registrar en el bus de sesión; instala o inicia { $literal2 }
 
@@ -855,16 +661,6 @@ linux.doctor.thisdesktopcanshowthepanelicon = este escritorio puede mostrar el i
 linux.doctor.timedoutafter2schecktheuserdbussessionand = se agotó el tiempo tras 2 s. revisa la sesión D-Bus del usuario y { $literal1 }
 
 linux.doctor.unrecognizedsessiontypexwaylandorx11required = tipo de sesión no reconocido '{ $value }'; se requiere { $literal1 } o { $literal2 }
-
-linux.doctor.warnbrowserregistrationmissingoroutofdatefor = aviso{ $ws1 }registro en navegadores{ $ws2 }faltan registros para { $value1 } o están desactualizados. inicia la app de solstone para volver a generarlos
-
-linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = aviso{ $ws1 }Chromium (snap){ $ws2 }no se puede conectar con la app de solstone; un snap de Chromium no tiene forma de iniciarla. usa Chrome, Edge o Firefox
-
-linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = aviso{ $ws1 }Firefox (snap){ $ws2 }te pide una vez que le permitas iniciar la app de solstone; doctor no pudo leer lo que respondiste
-
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = aviso{ $ws1 }Firefox (snap){ $ws2 }le dijiste a tu escritorio que no permitiera que Firefox iniciara la app de solstone, así que no se recibe nada desde Firefox. para que te vuelva a preguntar, ejecuta:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
-linux.doctor.warnxcantreachthesolstoneappfrominsideafl = aviso{ $ws1 }{ $id }{ $ws1 }no se puede conectar con la app de solstone desde dentro de un flatpak; usa Chrome, Edge o Firefox instalados fuera de flatpak
 
 linux.doctor.wayland = wayland
 
@@ -912,10 +708,6 @@ linux.health.idlesyncuptodate = en reposo, sincronización al día
 
 linux.health.idleupdaterequired = en reposo, actualización requerida
 
-linux.health.journalmark = tu diario:{ $ws1 }{ $paired }
-
-linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
-
 linux.health.markclaimed = declarado, no verificado
 
 linux.health.n0pending = 0 pendientes
@@ -954,8 +746,6 @@ linux.health.onupdaterequired = activado, actualización requerida
 
 linux.health.pendingunconfirmed = pendiente sin confirmar
 
-linux.health.sighting = { $header }:{ $ws1 }qué respondió:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
-
 linux.health.syncconfirmingwithyourjournal = sincronización: verificando con tu diario
 
 linux.health.syncconnecteduptodate = sincronización: conectado; al día
@@ -990,8 +780,6 @@ linux.health.synchealthwaitwhilethisdeviceconfirmswithyou = estado de sincroniza
 
 linux.health.synchealthyourjournalisreceivingnotconfirmed = estado de sincronización: sincronizando; todavía sin confirmación de tu diario
 
-linux.health.syncingfallback = sincronizando...
-
 linux.health.syncnostatus = sincronización: sin estado
 
 linux.health.syncnostatusfromthesolstoneapprightnow = sincronización: sin estado de la app de solstone en este momento
@@ -1022,8 +810,6 @@ linux.health.syncpairthisdevicewithyourjournal = sincronización: vincula este d
 
 linux.health.syncpairthisdevicewithyourjournalagain = sincronización: vuelve a vincular este dispositivo con tu diario
 
-linux.health.syncprogress = sincronización: { $progress }
-
 linux.health.syncsyncingyourjournalisreceivingnotconfirmed = sincronización: sincronizando; todavía sin confirmación de tu diario
 
 linux.health.syncupdaterequiredupdatethesolstoneapp = sincronización: actualización requerida; actualiza la app de solstone
@@ -1042,133 +828,7 @@ linux.health.unknownjournalseenatx = se detectó un diario desconocido en { $add
 
 linux.health.unknownjournalseenthroughtherelay = diario desconocido detectado a través del servidor de retransmisión
 
-linux.health.uptodateat = estado de sincronización: al día ({ $timestamp })
-
 linux.health.waitingforyoutoconfirmyourjournalsmarknothi = en espera de que confirmes la marca de tu diario. nada de lo que está en espera llega a tu diario hasta que la confirmes.{ $ws1 }cuando puedas confirmar, ejecuta: { $literal2 }
-
-linux.import.allhistory = todo el historial de importación en tu diario
-
-linux.import.attention = necesita atención
-
-linux.import.cannotconvert = este dispositivo no puede convertir esta foto
-
-linux.import.delivered = en tu diario.
-
-linux.import.expired = venció
-
-linux.import.explanation = agrega cualquier archivo que elijas aquí o sueltes en esta ventana. tu diario averigua qué es.
-
-linux.import.explanationnodrop = agrega cualquier archivo que elijas aquí. tu diario identifica qué tipo de archivo es.
-
-linux.import.filekind = tu diario no puede recibir este tipo de archivo
-
-linux.import.filemissing = falta la copia en este dispositivo
-
-linux.import.filenotread = no se pudo leer esto. agrégalo de nuevo
-
-linux.import.filetoolarge = supera el tamaño que admite tu diario
-
-linux.import.held = por ahora no van a tu diario. cada uno dice por qué.
-
-linux.import.inyourjournalrel = en tu diario · { $when }
-
-linux.import.journalrefusal = tu diario no pudo aceptar esto.
-
-linux.import.moreimports = más importaciones
-
-linux.import.moreimportssub = guías, opciones y el historial de importación en tu diario
-
-linux.import.namedrefusal = { $name }: { $reason }
-
-linux.import.nfiles = { $count } archivos
-
-linux.import.noroom = no hay suficiente espacio en este dispositivo
-
-linux.import.nothingwassaved = no se guardó nada en este dispositivo.
-
-linux.import.nothingyet = todavía no hay nada.
-
-linux.import.nreadyinjournal = listos en tu diario: { $count }
-
-linux.import.nwaiting = { $count } en espera
-
-linux.import.pairagain = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
-
-linux.import.readytoreview = listo para revisar
-
-linux.import.readytoreviewcount = por revisar: { $count }
-
-linux.import.recentrow.a11y = { $name }, en tu diario, { $when }. abrir en tu diario.
-
-linux.import.remove.a11y = quitar { $name }
-
-linux.import.removeerror = no se pudo quitar esto. vuelve a intentarlo.
-
-linux.import.removereadytoreview = esto quita la copia de este dispositivo. la copia en espera en tu diario se queda ahí hasta que la descartes o venza.
-
-linux.import.reviewdetail = se guardó en tu diario. previsualiza y confirma para empezar.
-
-linux.import.reviewdetailhour = se guardó en tu diario. revisa en menos de una hora, antes de que tu diario quite la copia en espera.
-
-linux.import.reviewexpireddetail = la copia en espera en tu diario venció. este dispositivo todavía guarda el archivo.
-
-linux.import.reviewinjournal = revisar en tu diario
-
-linux.import.reviewinjournal.a11y = revisar { $name } en tu diario
-
-linux.import.saved = guardados en este dispositivo: { $count }
-
-linux.import.saving = guardando en este dispositivo: { $saved } de { $total }
-
-linux.import.sendagain = enviar de nuevo para revisar
-
-linux.import.sendagain.a11y = enviar { $name } de nuevo para revisar
-
-linux.import.sending = enviando
-
-linux.import.sendingellipsis = enviando a tu diario…
-
-linux.import.sendingtojournal = enviando a tu diario.
-
-linux.import.statusneedsyou = hay importaciones que requieren tu atención
-
-linux.import.statusneedsyousub = abre la importación para ver por qué.
-
-linux.import.statusreadytoreview = { $count ->
-    [one] { $display } importación lista para revisar
-    [many] { $display } importaciones listas para revisar
-   *[other] { $display } importaciones listas para revisar
-}
-
-linux.import.statusreadytoreviewsub = abre la importación para revisar y empezar.
-
-linux.import.statusrow.a11y = importación, { $detail }.
-
-linux.import.steperror = no se pudo terminar este paso. vuelve a intentarlo.
-
-linux.import.storeerror = no se pudieron leer las importaciones en este dispositivo. no se quitó nada. reinicia la app de solstone para volver a intentarlo.
-
-linux.import.tile.a11y = importación, { $state }. { $detail }.
-
-linux.import.trynow.a11y = intentar { $name } ahora
-
-linux.import.waitforjournal = las importaciones esperan en este dispositivo hasta que conectes un diario.
-
-linux.import.waitformark = las importaciones esperan hasta que confirmes la marca de tu diario.
-
-linux.import.waitforupdate = las importaciones esperan hasta que tu diario se actualice.
-
-linux.import.waiting = en espera
-
-linux.import.waitingdetail = en espera de envío a tu diario
-
-linux.import.waitingforjournal = en espera de envío a tu diario.
-
-linux.import.waitingforjournalshort = en espera de tu diario
-
-linux.import.waitingforyourreview = en espera de tu revisión
-
-linux.import.waitingreconnect = en espera de que tu diario vuelva a conectarse.
 
 linux.journalmark.journal = diario: { $value1 }·{ $value2 }
 
@@ -1195,32 +855,6 @@ linux.journalmark.pastepairinglinkfromjournal = pega el enlace de vinculación d
 linux.journalmark.setupfailedpairinglinkwas = la configuración inicial falló: el enlace de vinculación no era válido.
 
 linux.journalmark.yousaidthismarkdoesn = dijiste que esta marca no coincide con la que muestra tu diario, así que esta computadora no está vinculada. puede que hayas pegado el enlace equivocado, o que algo no esté bien. obtén un nuevo enlace de vinculación de tu diario y vincula de nuevo, o escribe a { $literal1 } y te ayudamos.
-
-linux.metadata.autostartcomment = la app de solstone recibe lo que compartes con ella, y todo va a tu diario
-
-linux.metadata.autostartname = app de solstone
-
-linux.metadata.gnomedescription = auxiliar de actividad del escritorio para { $command }
-
-linux.metadata.gnomename = auxiliar de actividad de solstone
-
-linux.metadata.kwindescription = Auxiliar de actividad de KWin para { $command }
-
-linux.metadata.kwinname = auxiliar de actividad de solstone
-
-linux.metadata.name = solstone
-
-linux.metadata.packagedescription = la app de solstone para linux. recibe la pantalla y el audio que compartes con ella, y todo va a tu diario.
-
-linux.metadata.packagesummary = la app de solstone para linux: lo que compartes va a tu diario
-
-linux.metadata.service = app de solstone para linux
-
-linux.notification.copied = copiado
-
-linux.notification.screenelementsmissing = no se puede iniciar la recepción de pantalla: faltan { $elements } en { $literal1 }. instala los complementos { $literal2 }, good y base de { $literal1 } con tu gestor de paquetes. luego elige reintentar en la página de pantalla.
-
-linux.notification.screenelementsmissingx11 = no se puede iniciar la recepción de pantalla: faltan { $elements } en { $literal1 }. instala los complementos good y base de { $literal1 } con tu gestor de paquetes. luego elige reintentar en la página de pantalla.
 
 linux.pair.cancel = cancelar
 
@@ -1294,8 +928,6 @@ linux.panel.nothingtosetuphere = nada que configurar aquí.
 
 linux.panel.notnow = ahora no
 
-linux.panel.notrunning = la app de solstone no está en ejecución, así que no hay nada que pausar o reanudar.
-
 linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = en pausa por { $minutes } min. ejecuta { $literal1 } resume para reanudar antes.
 
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = en pausa. ejecuta { $literal1 } resume cuando quieras reanudar.
@@ -1327,30 +959,6 @@ linux.panel.thesolstoneappisnotrunningsothereisnothing = la app de solstone no e
 linux.panel.thisdesktopdoesnotallowextensionstobeinstall = este escritorio no permite instalar extensiones
 
 linux.panelicon.resumed = reanudado.
-
-linux.screenshots.bringcount = { $count ->
-    [one] recibir 1 captura de pantalla
-    [many] recibir { $formatted } capturas de pantalla
-   *[other] recibir { $formatted } capturas de pantalla
-}
-
-linux.screenshots.refusedcount = { $count ->
-    [one] 1 captura de pantalla no se puede recibir, así que se queda en la carpeta.
-    [many] { $formatted } capturas de pantalla no se pueden recibir, así que se quedan en la carpeta.
-   *[other] { $formatted } capturas de pantalla no se pueden recibir, así que se quedan en la carpeta.
-}
-
-linux.screenshots.total = { $count ->
-    [one] 1 captura de pantalla
-    [many] { $formatted } capturas de pantalla
-   *[other] { $formatted } capturas de pantalla
-}
-
-linux.screenshots.unreadablecount = { $count ->
-    [one] no se pudo leer 1 captura de pantalla.
-    [many] no se pudieron leer { $formatted } capturas de pantalla.
-   *[other] no se pudieron leer { $formatted } capturas de pantalla.
-}
 
 linux.service.currentexecutablehasnoparentdirectory = el ejecutable actual no tiene directorio padre
 
@@ -1426,134 +1034,6 @@ linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = la marca de tu d
 
 linux.shared.tray.offline = sin conexión
 
-linux.sharedsources.also = también en
-
-linux.sharedsources.cli = Obsidian: { $state }
-
-linux.sharedsources.many = de otros { $count } dispositivos
-
-linux.sharedsources.one = desde otro dispositivo
-
-linux.sharedsources.pair = { $first } · { $second }
-
-linux.shell.activitystillon = la actividad sigue activada.
-
-linux.shell.afternoon = buenas tardes
-
-linux.shell.amountsince = { $total }, desde { $date }
-
-linux.shell.attention = necesita atención
-
-linux.shell.browserunavailable = por ahora no se pueden empezar a recibir páginas del navegador.
-
-linux.shell.checking = revisando…
-
-linux.shell.evening = buenas noches
-
-linux.shell.hourcount = { $count ->
-    [one] { $display } hora
-    [many] { $display } horas
-   *[other] { $display } horas
-}
-
-linux.shell.hoursago = { $count ->
-    [one] hace { $display } hora
-    [many] hace { $display } horas
-   *[other] hace { $display } horas
-}
-
-linux.shell.intakeunreadable = no se pudo leer el registro de cuánto se ha recibido.
-
-linux.shell.itemcount = { $count ->
-    [one] { $display } elemento
-    [many] { $display } elementos
-   *[other] { $display } elementos
-}
-
-linux.shell.lessthanminute = menos de un minuto
-
-linux.shell.lessthanminuteleft = en pausa, queda menos de un minuto
-
-linux.shell.minutecount = { $count ->
-    [one] { $display } minuto
-    [many] { $display } minutos
-   *[other] { $display } minutos
-}
-
-linux.shell.minutesago = hace { $minutes } min
-
-linux.shell.month.april = abril
-
-linux.shell.month.august = agosto
-
-linux.shell.month.december = diciembre
-
-linux.shell.month.february = febrero
-
-linux.shell.month.january = enero
-
-linux.shell.month.july = julio
-
-linux.shell.month.june = junio
-
-linux.shell.month.march = marzo
-
-linux.shell.month.may = mayo
-
-linux.shell.month.november = noviembre
-
-linux.shell.month.october = octubre
-
-linux.shell.month.september = septiembre
-
-linux.shell.monthday = { $day } de { $month }
-
-linux.shell.monthdayyear = { $day } de { $month } de { $year }
-
-linux.shell.morning = buenos días
-
-linux.shell.notecount = { $count ->
-    [one] { $display } nota
-    [many] { $display } notas
-   *[other] { $display } notas
-}
-
-linux.shell.pagecount = { $count ->
-    [one] { $display } página
-    [many] { $display } páginas
-   *[other] { $display } páginas
-}
-
-linux.shell.pauseleft = en pausa, quedan { $minutes } min
-
-linux.shell.readytosetup = listo para configurar
-
-linux.shell.screenmissingplugin = falta un complemento de { $literal1 }.
-
-linux.shell.screensharingnotallowed = no se permitió compartir la pantalla.
-
-linux.shell.screenshotcount = { $count ->
-    [one] { $display } captura de pantalla
-    [many] { $display } capturas de pantalla
-   *[other] { $display } capturas de pantalla
-}
-
-linux.shell.screenstartfailed = no se pudo iniciar la recepción de pantalla.
-
-linux.shell.settingup = configurando
-
-linux.shell.terminalunavailable = las sesiones de terminal no pueden iniciarse en este momento.
-
-linux.shell.tileneedsattention = { $source } necesita atención
-
-linux.shell.untilresume = en pausa hasta que reanudes
-
-linux.shell.withaudio = con audio
-
-linux.shell.withaudioactivity = con audio y actividad
-
-linux.shell.yesterday = ayer
-
 linux.state.stoppedbyanerrorrestarting = se detuvo por un error. reiniciando
 
 linux.state.terminalisoff = la terminal está desactivada
@@ -1562,27 +1042,13 @@ linux.state.tmuxnotfound = no se encontró { $literal1 }
 
 linux.state.waitingsolstonefortmuxisstillinstalled = en espera: solstone para { $literal1 } sigue instalado. activa la terminal en la app, o ejecuta `{ $literal2 } terminal on`, para incorporarlo
 
-linux.status.browsernobrowserconnected = navegador: ningún navegador conectado
-
-linux.status.browserthesolstoneappisnotrunning = navegador: la app de solstone no está en ejecución
-
 linux.status.heldxsegmentsnotsent = Segmentos retenidos sin enviar: { $value1 }
 
 linux.status.heldxsegmentsnotsentoldestxd = Segmentos retenidos sin enviar: { $value1 }. el más antiguo: { $value2 } d
 
-linux.status.pausedsononewpagesaretaken = { $ws1 }en pausa, así que no se reciben páginas nuevas
-
-linux.status.theroomforbrowserpagesonthis = { $ws1 }ya no hay espacio para páginas del navegador en esta computadora. no se reciben páginas nuevas hasta que algunas lleguen a tu diario
-
 linux.sync.checkingjournal = revisando el diario...
 
 linux.sync.checkingx = revisando { $day }...
-
-linux.sync.probefailednextinxs = { $count ->
-        [one] el sondeo falló, el siguiente en { $count } segundo
-        [many] el sondeo falló, el siguiente en { $count } segundos
-       *[other] el sondeo falló, el siguiente en { $count } segundos
-    }
 
 linux.sync.probingjournal = sondeando el diario...
 
@@ -1590,17 +1056,9 @@ linux.sync.syncing = sincronizando...
 
 linux.sync.uploadingx = subiendo { $segment-key }
 
-linux.sync.xsuntilprobe = { $count ->
-        [one] { $count } segundo hasta el sondeo
-        [many] { $count } segundos hasta el sondeo
-       *[other] { $count } segundos hasta el sondeo
-    }
-
 linux.synchealth.ifyourecentlyresetjournal = si restableciste tu diario hace poco, vincula este dispositivo de nuevo.
 
 linux.synchealth.thisislesscertainthan = esto ofrece menos certeza que una conexión directa.
-
-linux.terminal.control.bringold = trasladando lo que está en espera
 
 linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } la app de solstone no está en ejecución; esto aplica cuando se inicie.
 
@@ -1616,13 +1074,7 @@ linux.terminal.control.couldntuseproblem = { $ws1 }no se pudo usar { $value1 }: 
 
 linux.terminal.control.ignoredsettingkey = { $ws1 }configuración ignorada: { $key }
 
-linux.terminal.control.isoff = la terminal está desactivada.
-
-linux.terminal.control.ison = la terminal está activada.
-
 linux.terminal.control.morethanoneoldpairing = { $ws1 }más de una vinculación antigua: { $value1 }
-
-linux.terminal.control.moving = incorporando solstone para tmux.
 
 linux.terminal.control.movingsolstonetmuxneedsok = para incorporar solstone para { $literal1 } hace falta tu confirmación. ejecútalo en una terminal o agrega --yes a `terminal adopt-{ $literal1 }`.
 
@@ -1639,12 +1091,6 @@ linux.terminal.control.problem = { $ws1 }problema: { $value1 }
 linux.terminal.control.recordmovingsolstonetmuxcan = no se puede leer el registro de la incorporación de solstone para { $literal1 }: { $value1 }. contacta a soporte, por favor, y no lo elimines.
 
 linux.terminal.control.screenaudiorestartappafter = pantalla y audio: reinicia la app después de iniciar sesión en tu escritorio aquí
-
-linux.terminal.control.screenisoff = la pantalla, el audio y la actividad del escritorio están desactivados.
-
-linux.terminal.control.screenison = la pantalla, el audio y la actividad del escritorio están activados.
-
-linux.terminal.control.screenoffstatus = pantalla, audio y actividad del escritorio: desactivados
 
 linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }segmentos de solstone para { $literal2 } pendientes de subir: { $value1 }
 
@@ -1670,8 +1116,6 @@ linux.terminal.control.solstonetmuxhasmovedsolstone = solstone para { $literal1 
 
 linux.terminal.control.solstonetmuxisstillinstalled = solstone para { $literal1 } sigue instalado en esta computadora, así que la terminal se queda desactivada por ahora
 
-linux.terminal.control.stopold = deteniendo la app anterior
-
 linux.terminal.control.thismovessolstonetmuxinto = esto incorpora solstone para { $literal1 } en esta app, y ese solstone se detiene de forma definitiva. lo que todavía tiene en espera pasa a tu diario a través de esta app, y lo que no pueda pasar se queda en esta computadora. si esta app todavía no está vinculada, se vincula con el diario que usa solstone para { $literal1 }. ¿lo incorporas ahora? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
@@ -1691,8 +1135,6 @@ linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } no es el servicio
 linux.terminal.takeoverrunner.couldnotsaveterminalsettings = no se pudo guardar la configuración de la terminal: { $error }
 
 linux.terminal.takeoverrunner.couldnotturnterminalerror = no se pudo activar la terminal: { $error }
-
-linux.terminal.warning = advertencia: { $detail }
 
 linux.tray.aboutsolstone = acerca de solstone
 
@@ -1722,21 +1164,9 @@ linux.tray.openjournal = abrir el diario
 
 linux.tray.opensettings = abrir configuración
 
-linux.tray.pausedxmremaining = { $count ->
-        [one] en pausa ({ $count } minuto restante)
-        [many] en pausa ({ $count } minutos restantes)
-       *[other] en pausa ({ $count } minutos restantes)
-    }
-
 linux.tray.quitsolstone = salir de solstone
 
 linux.tray.resume = reanudar
-
-linux.tray.resumexmremaining = { $count ->
-        [one] reanudar ({ $count } minuto restante)
-        [many] reanudar ({ $count } minutos restantes)
-       *[other] reanudar ({ $count } minutos restantes)
-    }
 
 linux.tray.screenintakecantstart = no se puede iniciar la recepción de pantalla
 
@@ -1745,8 +1175,6 @@ linux.tray.screenintakecouldntstart = no se pudo iniciar la recepción de pantal
 linux.tray.screenneedsattention = la pantalla necesita atención
 
 linux.tray.screensharingnotallowed = no se permitió compartir la pantalla
-
-linux.tray.tooltip = { $status }{ $break }{ $health }
 
 linux.tray.untiliresume = hasta que yo reanude
 
@@ -1778,8 +1206,6 @@ linux.window.checkingyourjournal = revisando tu diario.
 
 linux.window.choosefiles = elegir archivos…
 
-linux.window.choosenewdownloadname = elige un nombre nuevo para conservar el archivo existente
-
 linux.window.close = cerrar
 
 linux.window.connectajournal = conectar un diario
@@ -1787,8 +1213,6 @@ linux.window.connectajournal = conectar un diario
 linux.window.connected = conectado
 
 linux.window.connection = conexión
-
-linux.window.everythinginyourjournal = todo está en tu diario
 
 linux.window.files = archivos
 
@@ -1806,15 +1230,11 @@ linux.window.import = importación
 
 linux.window.keptonthiscomputer = se conserva en esta computadora
 
-linux.window.kilobytes = { $size } KB
-
 linux.window.lastreached = última conexión
 
 linux.window.lasttakenin = última recepción
 
 linux.window.leftout = exclusiones
-
-linux.window.megabytes = { $size } MB
 
 linux.window.nothingyet = todavía no hay nada
 
@@ -1899,3 +1319,867 @@ linux.window.updates = actualizaciones
 linux.window.yourjournal = tu diario
 
 linux.window.yourjournal.vc43fd4d5 = tu · diario
+
+linux.about.ageday = { $count ->
+    [one] hace { $formatted } día
+    [many] hace { $formatted } días
+   *[other] hace { $formatted } días
+}
+
+linux.about.agehour = { $count ->
+    [one] hace { $formatted } hora
+    [many] hace { $formatted } horas
+   *[other] hace { $formatted } horas
+}
+
+linux.about.ageminute = { $count ->
+    [one] hace { $formatted } minuto
+    [many] hace { $formatted } minutos
+   *[other] hace { $formatted } minutos
+}
+
+linux.about.app = app de escritorio para linux
+
+linux.about.block = { $app }{ $break }{ $journal }
+
+linux.about.journal = diario
+
+linux.about.lastseen = { $journal } · visto por última vez { $age }
+
+linux.about.now = justo ahora
+
+linux.about.unknown = sin versión del diario
+
+linux.about.version = { $name } { $version }
+
+linux.about.versionarch = { $name } { $version } · { $arch }
+
+linux.about.versionbuild = { $name } { $version } ({ $build })
+
+linux.about.versionbuildarch = { $name } { $version } ({ $build }) · { $arch }
+
+linux.about.versionbuildos = { $name } { $version } ({ $build }) · { $os }
+
+linux.about.versionbuildosarch = { $name } { $version } ({ $build }) · { $os } · { $arch }
+
+linux.about.versionbuildosversion = { $name } { $version } ({ $build }) · { $os } { $osversion }
+
+linux.about.versionbuildosversionarch = { $name } { $version } ({ $build }) · { $os } { $osversion } · { $arch }
+
+linux.about.versionos = { $name } { $version } · { $os }
+
+linux.about.versionosarch = { $name } { $version } · { $os } · { $arch }
+
+linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
+
+linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
+
+linux.copy.attentioncount = { $count ->
+    [one] { $formatted } necesita atención
+    [many] { $formatted } necesitan atención
+   *[other] { $formatted } necesitan atención
+}
+
+linux.copy.lastdeliveryvalue = última entrega: { $value }
+
+linux.copy.omittedbytes = { $count ->
+    [one] { $break }[omitido { $formatted } byte]{ $break }
+    [many] { $break }[omitidos { $formatted } bytes]{ $break }
+   *[other] { $break }[omitidos { $formatted } bytes]{ $break }
+}
+
+linux.copy.versionvalue = versión de la app: { $value }
+
+linux.copy.waitingvalue = en espera de sincronizar: { $value }
+
+linux.doctor.label.desktopsession = sesión de escritorio
+
+linux.doctor.label.fail = fallo
+
+linux.doctor.label.gstreamer = gstreamer
+
+linux.doctor.label.na = n/a
+
+linux.doctor.label.ok = ok
+
+linux.doctor.label.panelicon = icono del panel
+
+linux.doctor.label.portal = xdg-desktop-portal
+
+linux.doctor.label.pulse = pipewire (pulse)
+
+linux.doctor.label.sessiontype = tipo de sesión
+
+linux.doctor.label.synchealth = estado de sincronización
+
+linux.doctor.label.systemduser = systemd --user
+
+linux.doctor.label.warn = aviso
+
+linux.doctor.label.x11capture = captura x11
+
+linux.health.syncingfallback = sincronizando...
+
+linux.health.syncprogress = sincronización: { $progress }
+
+linux.health.uptodateat = estado de sincronización: al día ({ $timestamp })
+
+linux.metadata.autostartcomment = la app de solstone recibe lo que compartes con ella, y todo va a tu diario
+
+linux.metadata.autostartname = app de solstone
+
+linux.metadata.gnomedescription = auxiliar de actividad del escritorio para { $command }
+
+linux.metadata.gnomename = auxiliar de actividad de solstone
+
+linux.metadata.kwindescription = Auxiliar de actividad de KWin para { $command }
+
+linux.metadata.kwinname = auxiliar de actividad de solstone
+
+linux.metadata.name = solstone
+
+linux.metadata.service = app de solstone para linux
+
+linux.screenshots.bringcount = { $count ->
+    [one] recibir 1 captura de pantalla
+    [many] recibir { $formatted } capturas de pantalla
+   *[other] recibir { $formatted } capturas de pantalla
+}
+
+linux.screenshots.refusedcount = { $count ->
+    [one] 1 captura de pantalla no se puede recibir, así que se queda en la carpeta.
+    [many] { $formatted } capturas de pantalla no se pueden recibir, así que se quedan en la carpeta.
+   *[other] { $formatted } capturas de pantalla no se pueden recibir, así que se quedan en la carpeta.
+}
+
+linux.screenshots.total = { $count ->
+    [one] 1 captura de pantalla
+    [many] { $formatted } capturas de pantalla
+   *[other] { $formatted } capturas de pantalla
+}
+
+linux.screenshots.unreadablecount = { $count ->
+    [one] no se pudo leer 1 captura de pantalla.
+    [many] no se pudieron leer { $formatted } capturas de pantalla.
+   *[other] no se pudieron leer { $formatted } capturas de pantalla.
+}
+
+linux.sync.probefailednextinxs = { $count ->
+        [one] el sondeo falló, el siguiente en { $count } segundo
+        [many] el sondeo falló, el siguiente en { $count } segundos
+       *[other] el sondeo falló, el siguiente en { $count } segundos
+    }
+
+linux.sync.xsuntilprobe = { $count ->
+        [one] { $count } segundo hasta el sondeo
+        [many] { $count } segundos hasta el sondeo
+       *[other] { $count } segundos hasta el sondeo
+    }
+
+linux.tray.pausedxmremaining = { $count ->
+        [one] en pausa ({ $count } minuto restante)
+        [many] en pausa ({ $count } minutos restantes)
+       *[other] en pausa ({ $count } minutos restantes)
+    }
+
+linux.tray.resumexmremaining = { $count ->
+        [one] reanudar ({ $count } minuto restante)
+        [many] reanudar ({ $count } minutos restantes)
+       *[other] reanudar ({ $count } minutos restantes)
+    }
+
+linux.tray.tooltip = { $status }{ $break }{ $health }
+
+linux.metadata.packagesummary = la app de solstone para linux: lo que compartes va a tu diario
+
+linux.metadata.packagedescription = la app de solstone para linux. recibe la pantalla y el audio que compartes con ella, y todo va a tu diario.
+
+linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = la app de solstone para linux recibe lo que compartes con ella, y todo va a tu diario. parte de solstone.
+
+linux.cli.segmentdurationinsecondsdefault300 = Duración del segmento en segundos (predeterminado: 300)
+
+linux.cli.pairthisdevicewithyourjournal = vincular este dispositivo con tu diario
+
+linux.cli.pairthisdevicewithyourjournalexitcodes0pair = vincular este dispositivo con tu diario.{ $ws1 }Códigos de salida:{ $ws2 }0{ $ws3 }se vinculó y se confirmó, o ya se había confirmado{ $ws4 }1{ $ws5 }sin vincular, nada cambió, o no hay terminal{ $ws6 }2{ $ws7 }error de uso{ $ws8 }5{ $ws9 }retenido
+
+linux.cli.streamnamedefaultstohostnamederived = Nombre del flujo (predeterminado: derivado del nombre del host)
+
+linux.cli.confirmyourjournalsmarkexitcodes0pairedand = confirmar la marca de tu diario.{ $ws1 }Códigos de salida:{ $ws2 }0{ $ws3 }se vinculó y se confirmó, o ya se había confirmado{ $ws4 }1{ $ws5 }sin vincular, nada cambió, o no hay terminal{ $ws6 }2{ $ws7 }error de uso{ $ws8 }5{ $ws9 }retenido
+
+linux.cli.verifyinstallprerequisites = Verificar los requisitos previos de la instalación
+
+linux.cli.editsettings = editar la configuración
+
+linux.cli.installsystemduserservice = Instalar el servicio de usuario de systemd
+
+linux.cli.uninstallsystemduserservice = Desinstalar el servicio de usuario de systemd
+
+linux.cli.showstatus = mostrar el estado
+
+linux.cli.showyourappandjournalversions = mostrar las versiones de tu app y de tu diario
+
+linux.cli.setupthegnomepaneliconwherepauseandresumel = configurar el icono del panel de { $command1 }, donde se pausa y se reanuda
+
+linux.cli.installgnomeandkwinactivityhelperassets = instalar los recursos auxiliares de actividad de { $command1 } y { $command2 }
+
+linux.cli.pauseintake = pausar la recepción
+
+linux.cli.howmanyminutestopausefordefaultuntilyouresu = ¿Cuántos minutos pausar (predeterminado: hasta que reanudes)?
+
+linux.cli.resumeintake = reanudar la recepción
+
+linux.cli.terminaloffstatus = terminal: { $command3 } o estado
+
+linux.cli.screenaudiodesktopactivityoff = pantalla, audio y actividad del escritorio: activado o desactivado
+
+linux.cli.discardwaitingbrowserpages = descartar las páginas del navegador en espera
+
+linux.cli.showwhetherterminaliswhat = mostrar si la terminal está activada y qué está haciendo
+
+linux.cli.turnterminal = activar la terminal
+
+linux.cli.turnterminaloff = desactivar la terminal
+
+linux.cli.moveexistingsolstonetmuxinto = mover un solstone para { $command0 } que ya existe a esta app
+
+linux.cli.agreewithoutbeingasked = aceptar sin que te pregunten
+
+linux.notification.copied = copiado
+
+linux.notification.screenelementsmissing = no se puede iniciar la recepción de pantalla: faltan { $elements } en { $literal1 }. instala los complementos { $literal2 }, good y base de { $literal1 } con tu gestor de paquetes. luego elige reintentar en la página de pantalla.
+
+linux.notification.screenelementsmissingx11 = no se puede iniciar la recepción de pantalla: faltan { $elements } en { $literal1 }. instala los complementos good y base de { $literal1 } con tu gestor de paquetes. luego elige reintentar en la página de pantalla.
+
+linux.window.everythinginyourjournal = todo está en tu diario
+
+linux.window.kilobytes = { $size } KB
+
+linux.window.megabytes = { $size } MB
+
+linux.terminal.warning = advertencia: { $detail }
+
+linux.shell.browserunavailable = por ahora no se pueden empezar a recibir páginas del navegador.
+
+linux.shell.terminalunavailable = las sesiones de terminal no pueden iniciarse en este momento.
+
+linux.shell.screenmissingplugin = falta un complemento de { $literal1 }.
+
+linux.shell.screensharingnotallowed = no se permitió compartir la pantalla.
+
+linux.shell.screenstartfailed = no se pudo iniciar la recepción de pantalla.
+
+linux.shell.attention = necesita atención
+
+linux.shell.settingup = configurando
+
+linux.shell.readytosetup = listo para configurar
+
+linux.shell.checking = revisando…
+
+linux.shell.withaudioactivity = con audio y actividad
+
+linux.shell.withaudio = con audio
+
+linux.shell.activitystillon = la actividad sigue activada.
+
+linux.shell.morning = buenos días
+
+linux.shell.afternoon = buenas tardes
+
+linux.shell.evening = buenas noches
+
+linux.shell.untilresume = en pausa hasta que reanudes
+
+linux.shell.lessthanminuteleft = en pausa, queda menos de un minuto
+
+linux.shell.lessthanminute = menos de un minuto
+
+linux.shell.yesterday = ayer
+
+linux.shell.intakeunreadable = no se pudo leer el registro de cuánto se ha recibido.
+
+linux.shell.tileneedsattention = { $source } necesita atención
+
+linux.shell.pauseleft = en pausa, quedan { $minutes } min
+
+linux.shell.amountsince = { $total }, desde { $date }
+
+linux.shell.monthday = { $day } de { $month }
+
+linux.shell.monthdayyear = { $day } de { $month } de { $year }
+
+linux.shell.minutesago = hace { $minutes } min
+
+linux.shell.pagecount = { $count ->
+    [one] { $display } página
+    [many] { $display } páginas
+   *[other] { $display } páginas
+}
+
+linux.shell.notecount = { $count ->
+    [one] { $display } nota
+    [many] { $display } notas
+   *[other] { $display } notas
+}
+
+linux.shell.screenshotcount = { $count ->
+    [one] { $display } captura de pantalla
+    [many] { $display } capturas de pantalla
+   *[other] { $display } capturas de pantalla
+}
+
+linux.shell.hourcount = { $count ->
+    [one] { $display } hora
+    [many] { $display } horas
+   *[other] { $display } horas
+}
+
+linux.shell.minutecount = { $count ->
+    [one] { $display } minuto
+    [many] { $display } minutos
+   *[other] { $display } minutos
+}
+
+linux.shell.hoursago = { $count ->
+    [one] hace { $display } hora
+    [many] hace { $display } horas
+   *[other] hace { $display } horas
+}
+
+linux.shell.month.january = enero
+
+linux.shell.month.february = febrero
+
+linux.shell.month.march = marzo
+
+linux.shell.month.april = abril
+
+linux.shell.month.may = mayo
+
+linux.shell.month.june = junio
+
+linux.shell.month.july = julio
+
+linux.shell.month.august = agosto
+
+linux.shell.month.september = septiembre
+
+linux.shell.month.october = octubre
+
+linux.shell.month.november = noviembre
+
+linux.shell.month.december = diciembre
+
+linux.import.explanation = agrega cualquier archivo que elijas aquí o sueltes en esta ventana. tu diario averigua qué es.
+
+linux.import.storeerror = no se pudieron leer las importaciones en este dispositivo. no se quitó nada. reinicia la app de solstone para volver a intentarlo.
+
+linux.import.steperror = no se pudo terminar este paso. vuelve a intentarlo.
+
+linux.import.removeerror = no se pudo quitar esto. vuelve a intentarlo.
+
+linux.import.nothingyet = todavía no hay nada.
+
+linux.import.nothingwassaved = no se guardó nada en este dispositivo.
+
+linux.import.waitforjournal = las importaciones esperan en este dispositivo hasta que conectes un diario.
+
+linux.import.waitformark = las importaciones esperan hasta que confirmes la marca de tu diario.
+
+linux.import.pairagain = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
+
+linux.import.waitforupdate = las importaciones esperan hasta que tu diario se actualice.
+
+linux.import.sendingtojournal = enviando a tu diario.
+
+linux.import.waitingforjournal = en espera de envío a tu diario.
+
+linux.import.held = por ahora no van a tu diario. cada uno dice por qué.
+
+linux.import.delivered = en tu diario.
+
+linux.import.journalrefusal = tu diario no pudo aceptar esto.
+
+linux.import.namedrefusal = { $name }: { $reason }
+
+linux.import.saving = guardando en este dispositivo: { $saved } de { $total }
+
+linux.import.saved = guardados en este dispositivo: { $count }
+
+linux.import.filekind = tu diario no puede recibir este tipo de archivo
+
+linux.import.cannotconvert = este dispositivo no puede convertir esta foto
+
+linux.import.filetoolarge = supera el tamaño que admite tu diario
+
+linux.import.noroom = no hay suficiente espacio en este dispositivo
+
+linux.import.sending = enviando
+
+linux.import.waiting = en espera
+
+linux.import.attention = necesita atención
+
+linux.import.filenotread = no se pudo leer esto. agrégalo de nuevo
+
+linux.import.filemissing = falta la copia en este dispositivo
+
+linux.cli.setupconnectionfailed = la configuración inicial falló: la app de solstone no pudo conectarse con tu diario.
+
+linux.cli.setupappalreadyrunning = la app de solstone está abierta. ciérrala y reintenta la configuración. no se leyó ninguna entrada ni cambiaron el estado de la app, la configuración o el estado privado.
+
+linux.cli.setupconfigfailed = la configuración inicial falló antes de la vinculación porque la app de solstone no pudo actualizar su configuración de forma segura.
+
+linux.terminal.control.ison = la terminal está activada.
+
+linux.terminal.control.isoff = la terminal está desactivada.
+
+linux.terminal.control.screenison = la pantalla, el audio y la actividad del escritorio están activados.
+
+linux.terminal.control.screenisoff = la pantalla, el audio y la actividad del escritorio están desactivados.
+
+linux.terminal.control.stopold = deteniendo la app anterior
+
+linux.terminal.control.bringold = trasladando lo que está en espera
+
+linux.terminal.control.screenoffstatus = pantalla, audio y actividad del escritorio: desactivados
+
+linux.terminal.control.moving = incorporando solstone para tmux.
+
+linux.panel.notrunning = la app de solstone no está en ejecución, así que no hay nada que pausar o reanudar.
+
+linux.health.journalmark = tu diario:{ $ws1 }{ $paired }
+
+linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
+
+linux.health.sighting = { $header }:{ $ws1 }qué respondió:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+
+linux.copy.obsidianwarning = tu diario ya tiene una bóveda llamada { $vault } de otro dispositivo. si continúas, los cambios de ambos dispositivos van a tu diario.
+
+linux.copy.obsidianwarningdevice = tu diario ya tiene una bóveda llamada { $vault } de { $device }. si continúas, los cambios de ambos dispositivos van a tu diario.
+
+linux.copy.obsidianwarningdate = tu diario ya tiene una bóveda llamada { $vault } de otro dispositivo, actualizada por última vez el { $date }. si continúas, los cambios de ambos dispositivos van a tu diario.
+
+linux.copy.obsidianwarningdevicedate = tu diario ya tiene una bóveda llamada { $vault } de { $device }, actualizada por última vez el { $date }. si continúas, los cambios de ambos dispositivos van a tu diario.
+
+linux.cli.settingsboolprompt = { $label } [{ $answer }]:{ $ws1 }
+
+linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
+
+linux.browser.status.browserconnected = navegadores conectados: { $value1 }
+
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }páginas del navegador en esta computadora pendientes de ir a tu diario: { $value1 }
+
+linux.browser.status.ifyouhaventyet = { $ws1 }si todavía no lo hiciste, agrega la extensión de solstone a { $served }: { $url }
+
+linux.browser.status.n0kb = { $value1 } KB
+
+linux.browser.status.n1mb = { $value1 } MB
+
+linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ok{ $ws1 }registro en navegadores{ $ws2 }Chrome, Chromium, Edge y Firefox
+
+linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = ok{ $ws1 }Firefox (snap){ $ws2 }con permiso para iniciar la app de solstone
+
+linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }Firefox (snap){ $ws2 }te pide una vez que le permitas iniciar la app de solstone
+
+linux.doctor.warnbrowserregistrationmissingoroutofdatefor = aviso{ $ws1 }registro en navegadores{ $ws2 }faltan registros para { $value1 } o están desactualizados. inicia la app de solstone para volver a generarlos
+
+linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = aviso{ $ws1 }Chromium (snap){ $ws2 }no se puede conectar con la app de solstone; un snap de Chromium no tiene forma de iniciarla. usa Chrome, Edge o Firefox
+
+linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = aviso{ $ws1 }Firefox (snap){ $ws2 }te pide una vez que le permitas iniciar la app de solstone; doctor no pudo leer lo que respondiste
+
+linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = aviso{ $ws1 }Firefox (snap){ $ws2 }le dijiste a tu escritorio que no permitiera que Firefox iniciara la app de solstone, así que no se recibe nada desde Firefox. para que te vuelva a preguntar, ejecuta:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+
+linux.doctor.warnxcantreachthesolstoneappfrominsideafl = aviso{ $ws1 }{ $id }{ $ws1 }no se puede conectar con la app de solstone desde dentro de un flatpak; usa Chrome, Edge o Firefox instalados fuera de flatpak
+
+linux.status.browsernobrowserconnected = navegador: ningún navegador conectado
+
+linux.status.browserthesolstoneappisnotrunning = navegador: la app de solstone no está en ejecución
+
+linux.status.pausedsononewpagesaretaken = { $ws1 }en pausa, así que no se reciben páginas nuevas
+
+linux.status.theroomforbrowserpagesonthis = { $ws1 }ya no hay espacio para páginas del navegador en esta computadora. no se reciben páginas nuevas hasta que algunas lleguen a tu diario
+
+linux.cli.discardfailed = no se pudo descartar
+
+linux.browser.status.chromeedge = Chrome o Edge
+
+linux.clipboard.agentinstructions = app de solstone para linux (repositorio: { $repo })
+    Fuente: { $repository }
+    Lee INSTALL.md en { $install } para la configuración y la arquitectura.
+    Configuración: { $config_path }
+    Segmentos: { $captures_dir }
+    Registros: { $logs }
+    Servicio: { $service }
+
+linux.window.choosenewdownloadname = elige un nombre nuevo para conservar el archivo existente
+
+linux.sharedsources.one = desde otro dispositivo
+
+linux.sharedsources.many = de otros { $count } dispositivos
+
+linux.sharedsources.also = también en
+
+linux.sharedsources.pair = { $first } · { $second }
+
+linux.sharedsources.cli = Obsidian: { $state }
+
+linux.import.moreimports = más importaciones
+
+linux.import.explanationnodrop = agrega cualquier archivo que elijas aquí. tu diario identifica qué tipo de archivo es.
+
+linux.import.moreimportssub = guías, opciones y el historial de importación en tu diario
+
+linux.import.waitingforyourreview = en espera de tu revisión
+
+linux.import.readytoreview = listo para revisar
+
+linux.import.expired = venció
+
+linux.import.reviewdetail = se guardó en tu diario. previsualiza y confirma para empezar.
+
+linux.import.reviewdetailhour = se guardó en tu diario. revisa en menos de una hora, antes de que tu diario quite la copia en espera.
+
+linux.import.reviewexpireddetail = la copia en espera en tu diario venció. este dispositivo todavía guarda el archivo.
+
+linux.import.reviewinjournal = revisar en tu diario
+
+linux.import.reviewinjournal.a11y = revisar { $name } en tu diario
+
+linux.import.sendagain = enviar de nuevo para revisar
+
+linux.import.sendagain.a11y = enviar { $name } de nuevo para revisar
+
+linux.import.remove.a11y = quitar { $name }
+
+linux.import.trynow.a11y = intentar { $name } ahora
+
+linux.import.removereadytoreview = esto quita la copia de este dispositivo. la copia en espera en tu diario se queda ahí hasta que la descartes o venza.
+
+linux.import.waitingreconnect = en espera de que tu diario vuelva a conectarse.
+
+linux.import.sendingellipsis = enviando a tu diario…
+
+linux.import.waitingdetail = en espera de envío a tu diario
+
+linux.import.waitingforjournalshort = en espera de tu diario
+
+linux.import.inyourjournalrel = en tu diario · { $when }
+
+linux.import.recentrow.a11y = { $name }, en tu diario, { $when }. abrir en tu diario.
+
+linux.import.allhistory = todo el historial de importación en tu diario
+
+linux.import.readytoreviewcount = por revisar: { $count }
+
+linux.import.statusreadytoreview = { $count ->
+    [one] { $display } importación lista para revisar
+    [many] { $display } importaciones listas para revisar
+   *[other] { $display } importaciones listas para revisar
+}
+
+linux.import.statusreadytoreviewsub = abre la importación para revisar y empezar.
+
+linux.import.statusneedsyou = hay importaciones que requieren tu atención
+
+linux.import.statusneedsyousub = abre la importación para ver por qué.
+
+linux.import.nwaiting = { $count } en espera
+
+linux.import.nfiles = { $count } archivos
+
+linux.import.nreadyinjournal = listos en tu diario: { $count }
+
+linux.import.tile.a11y = importación, { $state }. { $detail }.
+
+linux.import.statusrow.a11y = importación, { $detail }.
+
+linux.import.sizebytes = { $size } B
+
+linux.import.sizekb = { $size } KB
+
+linux.import.sizemb = { $size } MB
+
+linux.import.sizegb = { $size } GB
+
+linux.import.paused = en pausa
+
+linux.import.checkingfile = revisando el archivo
+
+linux.import.progressof = { $sent } de { $total }
+
+linux.import.progressofmore = { $sent } de { $total } · { $queued } más en espera
+
+linux.import.progresspercent = { $sent } de { $total } ({ $percent } %)
+
+linux.import.checkingdetail = revisando el archivo completo
+
+linux.import.pauseddetail = en pausa en { $sent } de { $total }. se reanudará desde aquí cuando tu diario esté listo.
+
+linux.import.resumingfrom = reanudando desde { $sent } de { $total }
+
+linux.import.nospacejournal = ahora no hay espacio suficiente para este archivo de { $total }. libera espacio donde está tu diario o cancela las importaciones sin terminar y vuelve a intentarlo.
+
+linux.import.integritymismatch = el archivo no llegó intacto. intenta enviarlo de nuevo.
+
+linux.import.uploadexpired = tu diario ya no tiene esta importación sin terminar. vuelve a intentarlo para empezar de nuevo.
+
+linux.import.fileunreadable = ya no se puede leer la copia en este dispositivo. quítala y vuelve a elegir el archivo.
+
+linux.import.cancel.a11y = cancelar { $name }
+
+linux.shell.itemcount = { $count ->
+    [one] { $display } elemento
+    [many] { $display } elementos
+   *[other] { $display } elementos
+}
+
+linux.export.savingfromjournal = guardando una copia de tu diario.
+
+linux.folders.label = carpetas
+
+linux.folders.addfolder = agregar una carpeta
+
+linux.folders.addfolderplus = + agregar una carpeta
+
+linux.folders.choosefolder = elegir una carpeta
+
+linux.folders.intro = mientras esta fuente está activada, la app de solstone recibe los cambios de las carpetas que elijas y los agrega a tu diario en segmentos de cinco minutos.
+
+linux.folders.oneintro = mientras esta fuente está activada, la app de solstone recibe los cambios de { $folder } y los agrega a tu diario en segmentos de cinco minutos.
+
+linux.folders.two = { $first }, { $second }
+
+linux.folders.many = { $count } carpetas
+
+linux.folders.split = { $on } activadas · { $paused } en pausa
+
+linux.folders.tileprogress = { $folder } · { $done } de { $total } en tu diario
+
+linux.folders.pageprogress = { $done } de { $total } elementos en tu diario
+
+linux.folders.waiting = { $count } en espera de sincronizarse
+
+linux.folders.unpaired = los cambios se quedan en esta computadora hasta que conectes un diario.
+
+linux.folders.journalupdate = en espera de una actualización del diario. los cambios se quedan en esta computadora.
+
+linux.folders.finishsetup = termina de configurar { $folder }.
+
+linux.folders.pausedfolder = pausaste la sincronización de esta carpeta. los cambios se quedan en esta computadora hasta que la reanudes.
+
+linux.folders.pausedcomputer = los cambios se quedan en esta computadora.
+
+linux.folders.off = esta carpeta está desactivada. lo que ya está en tu diario se queda.
+
+linux.folders.stays = lo que ya está en tu diario se queda si eliminas un archivo de la carpeta, pausas o desactivas esta fuente.
+
+linux.folders.otheron = de los archivos de tipos que no elegiste, incluso los de tipos no reconocidos, solo se agregan los nombres y detalles a tu diario. de los tipos que sí elegiste, también se agregan solo los nombres y detalles si los archivos son demasiado grandes o no se pueden leer.
+
+linux.folders.otheroff = solo los tipos que elijas se agregan a tu diario. si uno de esos archivos es demasiado grande o no se puede leer, solo se agregan su nombre y detalles.
+
+linux.folders.needattentionmany = { $count } carpetas requieren atención
+
+linux.folders.alreadyadded = { $folder } ya está agregada.
+
+linux.folders.openfolder = abrir { $folder }
+
+linux.folders.remove = quitar carpeta
+
+linux.folders.removeheading = ¿quitar { $folder } de la app de solstone?
+
+linux.folders.removebody = no se agregará nada más de esta carpeta a tu diario. lo que ya está en tu diario se queda y nada cambia en { $folder }.
+
+linux.folders.overlapheading = esta carpeta se superpone con { $other }.
+
+linux.folders.overlapbody = los archivos que estén en ambos lugares podrían llegar dos veces a tu diario. puedes elegir otra carpeta o usar esta de todos modos.
+
+linux.folders.overlapchoose = elegir otra carpeta
+
+linux.folders.overlapoverride = usar esta carpeta de todos modos
+
+linux.folders.overlapfact = se superpone con { $other }.
+
+linux.folders.overlapobsidian = tu bóveda de Obsidian ({ $name })
+
+linux.folders.overlapscreenshots = tu carpeta de capturas de pantalla ({ $name })
+
+linux.folders.overlapfolder = tu carpeta { $name }
+
+linux.folders.whatcomesin = qué se recibe
+
+linux.folders.kind.notes = notas
+
+linux.folders.kind.notes.desc = notas en markdown y texto. los cambios se reciben a medida que editas.
+
+linux.folders.kind.documents = documentos
+
+linux.folders.kind.documents.desc = archivos PDF y documentos más largos. las revisiones se reciben después de una hora sin guardar cambios.
+
+linux.folders.kind.transcripts = transcripciones
+
+linux.folders.kind.transcripts.desc = subtítulos y transcripciones guardadas.
+
+linux.folders.kind.screenshots = capturas de pantalla
+
+linux.folders.kind.screenshots.desc = capturas de pantalla guardadas en esta carpeta.
+
+linux.folders.kind.photos = fotos
+
+linux.folders.kind.photos.desc = fotos y otras imágenes.
+
+linux.folders.kind.other = otros archivos (solo nombres y detalles)
+
+linux.folders.kind.other.desc = instaladores, audio, video y otros archivos. solo se reciben los nombres, tamaños y detalles de los archivos, nunca su contenido.
+
+linux.folders.chooseatleastone = elige al menos un tipo para agregar.
+
+linux.folders.kindsgoingforward = los cambios en estos tipos se aplican de ahora en adelante. lo que ya está en tu diario se queda.
+
+linux.folders.facetheading = faceta (opcional)
+
+linux.folders.facetnone = ninguna
+
+linux.folders.facethelpnone = elige una faceta para agregarla a cada segmento de esta carpeta.
+
+linux.folders.facethelpsetup = cada segmento de esta carpeta se agrega a { $facet }.
+
+linux.folders.facethelpactive = los segmentos nuevos de esta carpeta se agregan a { $facet }.
+
+linux.folders.facetunpaired = conecta un diario para elegir una faceta.
+
+linux.folders.facetjournalupdate = actualiza tu diario para elegir una faceta.
+
+linux.folders.facetoffline = las facetas no están disponibles mientras tu diario esté sin conexión.
+
+linux.folders.preview = vista previa
+
+linux.folders.checkingfolder = revisando esta carpeta…
+
+linux.folders.previewspan = { $count } elementos · del { $start } al { $end }
+
+linux.folders.previewcount = { $count } elementos
+
+linux.folders.previewzero = 0 elementos existentes seleccionados
+
+linux.folders.previewboth = { $content } archivos con contenido ({ $size }) · { $meta } archivos más (solo detalles)
+
+linux.folders.previewcontentonly = { $content } archivos con contenido ({ $size })
+
+linux.folders.previewmetaonly = { $meta } archivos más (solo detalles)
+
+linux.folders.estheading = trabajo estimado en tu diario
+
+linux.folders.estvalues = ~{ $segments } segmentos · { $days } días · ~{ $thoughts } pensamientos
+
+linux.folders.estgloss = los archivos que se modifican en un intervalo de 5 minutos comparten un segmento. los archivos de los que solo se guardan detalles no requieren pensamientos.
+
+linux.folders.estunpaired = conecta un diario para ver un estimado. puedes confirmar de todos modos y los archivos se quedarán en esta computadora.
+
+linux.folders.estoffline = el estimado no está disponible mientras tu diario esté sin conexión. puedes confirmar de todos modos y los archivos se quedarán en esta computadora.
+
+linux.folders.scopenote = incluye las subcarpetas. los archivos esperan a que se complete la descarga y se omiten los archivos ocultos.
+
+linux.folders.nothinguntilconfirm = no se agrega nada de esta carpeta hasta que confirmes.
+
+linux.folders.norepeat = los elementos que ya están en tu diario no se vuelven a agregar.
+
+linux.folders.bringinone = agregar 1 elemento
+
+linux.folders.bringinmany = agregar { $count } elementos
+
+linux.folders.startfromtoday = empezar desde hoy
+
+linux.folders.previewfailed = no se pudo leer esta carpeta para contar lo que contiene.
+
+linux.folders.bringinolder = agregar archivos anteriores
+
+linux.folders.backfillstatus = los días más antiguos se procesan después de los recientes. sigue el progreso en la página de estado de tu diario.
+
+linux.folders.missing = { $folder } ya no está en esta computadora.
+
+linux.folders.unmounted = { $folder } no está montada en este momento.
+
+linux.folders.unreadable = no se puede leer { $folder }.
+
+linux.folders.cantreadone = no se pudo leer 1 archivo.
+
+linux.folders.cantreadmany = no se pudieron leer { $count } archivos.
+
+linux.folders.fallbackone = no se pudo agregar el contenido de 1 archivo, así que solo se agregaron sus detalles.
+
+linux.folders.fallbackmany = no se pudo agregar el contenido de { $count } archivos, así que solo se agregaron sus detalles.
+
+linux.folders.refused = la app de solstone no puede abrir esta carpeta. elige otra.
+
+linux.folders.allfolders = todas las carpetas
+
+linux.folders.cli = carpetas: { $state }
+
+linux.folders.mount.heading = archivos de esta unidad montada
+
+linux.folders.mount.toggle = leer archivos de esta unidad montada
+
+linux.folders.mount.offnote = leer un archivo de una unidad montada puede descargarlo por la red. la app de solstone espera a que actives esta opción para leer los archivos de la unidad.
+
+linux.folders.mount.onnote = solo se leen los archivos que podrían coincidir con los tipos y el período que elegiste, unos pocos a la vez. las copias que la unidad guarde en caché se quedan ahí hasta que la unidad las elimine.
+
+linux.folders.mount.waitingoff = { $count ->
+    [one] { $formatted } archivo ({ $size }) está en espera porque la lectura de esta unidad montada está desactivada.
+    [many] { $formatted } archivos ({ $size }) están en espera porque la lectura de esta unidad montada está desactivada.
+   *[other] { $formatted } archivos ({ $size }) están en espera porque la lectura de esta unidad montada está desactivada.
+}
+
+linux.folders.mount.reading = { $count ->
+    [one] leyendo { $formatted } archivo ({ $size }) de esta unidad montada.
+    [many] leyendo { $formatted } archivos ({ $size }) de esta unidad montada.
+   *[other] leyendo { $formatted } archivos ({ $size }) de esta unidad montada.
+}
+
+linux.folders.mount.holdmetered = { $count ->
+    [one] { $formatted } archivo ({ $size }) en espera de una conexión de uso ilimitado.
+    [many] { $formatted } archivos ({ $size }) en espera de una conexión de uso ilimitado.
+   *[other] { $formatted } archivos ({ $size }) en espera de una conexión de uso ilimitado.
+}
+
+linux.folders.mount.holdpowersaver = { $count ->
+    [one] { $formatted } archivo ({ $size }) en espera hasta que se desactive el ahorro de energía.
+    [many] { $formatted } archivos ({ $size }) en espera hasta que se desactive el ahorro de energía.
+   *[other] { $formatted } archivos ({ $size }) en espera hasta que se desactive el ahorro de energía.
+}
+
+linux.folders.mount.holdsleeping = { $count ->
+    [one] { $formatted } archivo ({ $size }) en espera hasta que esta computadora salga de la suspensión.
+    [many] { $formatted } archivos ({ $size }) en espera hasta que esta computadora salga de la suspensión.
+   *[other] { $formatted } archivos ({ $size }) en espera hasta que esta computadora salga de la suspensión.
+}
+
+linux.folders.mount.holdbackoff = { $count ->
+    [one] { $formatted } archivo ({ $size }) en espera de un reintento tras un error de lectura.
+    [many] { $formatted } archivos ({ $size }) en espera de un reintento tras un error de lectura.
+   *[other] { $formatted } archivos ({ $size }) en espera de un reintento tras un error de lectura.
+}
+
+linux.folders.mount.previewoff = { $count ->
+    [one] { $formatted } archivo ({ $size }) de esta unidad montada todavía no se puede agregar porque la lectura está desactivada.
+    [many] { $formatted } archivos ({ $size }) de esta unidad montada todavía no se pueden agregar porque la lectura está desactivada.
+   *[other] { $formatted } archivos ({ $size }) de esta unidad montada todavía no se pueden agregar porque la lectura está desactivada.
+}
+
+linux.folders.mount.previewon = { $count ->
+    [one] incluye { $formatted } archivo ({ $size }) para leer de esta unidad montada.
+    [many] incluye { $formatted } archivos ({ $size }) para leer de esta unidad montada.
+   *[other] incluye { $formatted } archivos ({ $size }) para leer de esta unidad montada.
+}
+
+linux.folders.mount.confirmtitle = ¿leer archivos de esta unidad montada?
+
+linux.folders.mount.confirmsize = { $count ->
+    [one] esto permite que la app de solstone lea { $formatted } archivo (aprox. { $size }) de esta unidad montada, lo que puede descargarlo por la red, y que lo agregue a tu diario si coincide. solo se leen los archivos que podrían coincidir con los tipos y el período que elegiste, unos pocos a la vez. la app de solstone quita su copia temporal en cuanto el archivo está en tu diario. las copias que la unidad guarde en caché se quedan ahí hasta que la unidad las elimine.
+    [many] esto permite que la app de solstone lea { $formatted } archivos (aprox. { $size }) de esta unidad montada, lo que puede descargarlos por la red, y que agregue a tu diario los que coincidan. solo se leen los archivos que podrían coincidir con los tipos y el período que elegiste, unos pocos a la vez. la app de solstone quita cada copia temporal en cuanto el archivo está en tu diario. las copias que la unidad guarde en caché se quedan ahí hasta que la unidad las elimine.
+   *[other] esto permite que la app de solstone lea { $formatted } archivos (aprox. { $size }) de esta unidad montada, lo que puede descargarlos por la red, y que agregue a tu diario los que coincidan. solo se leen los archivos que podrían coincidir con los tipos y el período que elegiste, unos pocos a la vez. la app de solstone quita cada copia temporal en cuanto el archivo está en tu diario. las copias que la unidad guarde en caché se quedan ahí hasta que la unidad las elimine.
+}
+
+linux.folders.mount.confirmempty = esto permite que la app de solstone lea archivos de esta carpeta en esta unidad montada que podrían coincidir con lo que elegiste, lo que puede descargarlos por la red, y que agregue a tu diario los que coincidan. solo se leen los archivos que podrían coincidir con los tipos y el período que elegiste, unos pocos a la vez. la app de solstone quita cada copia temporal en cuanto el archivo está en tu diario. las copias que la unidad guarde en caché se quedan ahí hasta que la unidad las elimine.
+
+linux.folders.mount.confirmaction = leer de esta unidad montada
