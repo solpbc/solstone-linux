@@ -20,13 +20,13 @@ linux.about.app = app de escritorio para linux
 
 linux.about.block = { $app }{ $break }{ $journal }
 
-linux.about.journal = journal
+linux.about.journal = diario
 
 linux.about.lastseen = { $journal } · visto por última vez { $age }
 
 linux.about.now = justo ahora
 
-linux.about.unknown = diario desconocido
+linux.about.unknown = sin versión del diario
 
 linux.about.version = { $name } { $version }
 
@@ -62,9 +62,9 @@ linux.bin.solstoneterminal.nothinghere = { $value1 }: no hay nada aquí
 
 linux.bin.solstoneterminal.stillrunning = { $value1 }: sigue en ejecución
 
-linux.browser.status.browserconnected = navegador: { $value1 } conectado
+linux.browser.status.browserconnected = navegadores conectados: { $value1 }
 
-linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }{ $value1 } páginas del navegador en esta computadora, en espera de ir a tu diario
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }páginas del navegador en esta computadora pendientes de ir a tu diario: { $value1 }
 
 linux.browser.status.chromeedge = Chrome o Edge
 
@@ -76,7 +76,7 @@ linux.browser.status.n1mb = { $value1 } MB
 
 linux.cli.agreewithoutbeingasked = aceptar sin que te pregunten
 
-linux.cli.anothercopyofthesolstoneappisalreadyrunning = Otra copia de la app de solstone ya se está ejecutando para este inicio de sesión, así que esta no se inició. Detén la otra copia y luego vuelve a intentarlo.
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = Ya se ejecuta otra instancia de la app de solstone en esta sesión. Detén esa instancia y vuelve a intentarlo.
 
 linux.cli.browserendpointisnottrusted = el endpoint del navegador no es de confianza
 
@@ -162,7 +162,7 @@ linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
 
 linux.cli.settingssavedtox = { $ws1 }Configuración guardada en { $value1 }
 
-linux.cli.setupappalreadyrunning = no se pudo iniciar la configuración inicial porque la app de solstone se está ejecutando. detén la app de solstone primero y vuelve a intentarlo. no se consumió ninguna entrada; el estado de la app, la configuración y el estado privado no cambiaron.
+linux.cli.setupappalreadyrunning = la app de solstone está abierta. ciérrala y reintenta la configuración. no se leyó ninguna entrada ni cambiaron el estado de la app, la configuración o el estado privado.
 
 linux.cli.setupconfigfailed = la configuración inicial falló antes de la vinculación porque la app de solstone no pudo actualizar su configuración de forma segura.
 
@@ -180,9 +180,9 @@ linux.cli.showyourappandjournalversions = mostrar las versiones de tu app y de t
 
 linux.cli.startpaused = Iniciar en pausa
 
-linux.cli.startupcouldnotcontinuebecausethesolstoneapp = No se pudo continuar el inicio porque la app de solstone no pudo limpiar el estado de sincronización de la ejecución anterior. Asegúrate de que la app de solstone pueda escribir sus datos locales y luego vuelve a intentarlo.
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp = La app de solstone no pudo iniciar porque no pudo borrar el estado de sincronización anterior. comprueba que pueda escribir sus datos locales y reintenta.
 
-linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = No se pudo continuar el inicio porque la app de solstone no pudo preparar sus datos locales de forma segura. Asegúrate de que la app de solstone pueda escribir sus datos locales y luego vuelve a intentarlo.
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = La app de solstone no pudo iniciar: no pudo preparar sus datos locales de forma segura. comprueba que pueda escribirlos y reintenta.
 
 linux.cli.streamnamedefaultstohostnamederived = Nombre del flujo (predeterminado: derivado del nombre del host)
 
@@ -190,7 +190,7 @@ linux.cli.streamx = flujo: { $stream }
 
 linux.cli.terminaloffstatus = terminal: { $command3 } o estado
 
-linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Estos se aplican la próxima vez que se inicie la app de solstone.
+linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Los cambios se aplican al volver a iniciar la app de solstone.
 
 linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = la app de solstone para linux recibe lo que compartes con ella, y todo va a tu diario. parte de solstone.
 
@@ -224,7 +224,7 @@ linux.control.terminalhistorycontinued = { $ws1 }historial de la terminal: conti
 
 linux.control.terminalhistorycontinuedundertheoldpairing = { $ws1 }historial de la terminal: continuado, bajo la vinculación anterior
 
-linux.control.thesolstoneappdidnotanswerin = la app de solstone no respondió a tiempo; vuelve a intentarlo en un momento.
+linux.control.thesolstoneappdidnotanswerin = la app de solstone no respondió a tiempo. reintenta en un momento.
 
 linux.control.thesolstoneappisntrunning = { $ws1 }la app de solstone no se está ejecutando
 
@@ -290,7 +290,7 @@ linux.copy.connectjournal = conectar con tu diario
 
 linux.copy.copysaved = copia guardada.
 
-linux.copy.couldntcheckwhetherallyoursettingsweresaved = no se pudo revisar si se guardó toda tu configuración. vuelve a leerla antes de volver a intentarlo.
+linux.copy.couldntcheckwhetherallyoursettingsweresaved = no se pudo comprobar si se guardó todo. revisa tu configuración antes de reintentar.
 
 linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = no se pudo revisar si la recepción se pausó. revisa el estado antes de volver a intentarlo.
 
@@ -304,7 +304,7 @@ linux.copy.couldntopenthesolstonewindow = no se pudo abrir la ventana de solston
 
 linux.copy.couldntopenthesolstonewindowopenxfordetails = no se pudo abrir la ventana de solstone. abre { $path } para ver los detalles.
 
-linux.copy.couldntopenyourbrowsertryagainoropenyourjo = no se pudo abrir tu navegador. vuelve a intentarlo, o abre tu diario desde su dirección habitual.
+linux.copy.couldntopenyourbrowsertryagainoropenyourjo = no se pudo abrir tu navegador. reintenta o abre tu diario en su dirección habitual.
 
 linux.copy.couldntpauseintaketryagain = no se pudo pausar la recepción. vuelve a intentarlo.
 
@@ -312,7 +312,7 @@ linux.copy.couldntreadthelogfilestryagain = no se pudieron leer los archivos de 
 
 linux.copy.couldntreadthelogstryagain = no se pudieron leer los registros. vuelve a intentarlo.
 
-linux.copy.couldntreadthesolstoneappsstatuscheckwhethe = no se pudo leer el estado de la app de solstone. revisa si se está ejecutando y luego vuelve a intentarlo.
+linux.copy.couldntreadthesolstoneappsstatuscheckwhethe = no se pudo leer el estado de la app de solstone. comprueba que esté activa y reintenta.
 
 linux.copy.couldntreadyoursettingstryagainbeforemaking = no se pudo leer tu configuración. vuelve a intentarlo antes de hacer cambios.
 
@@ -334,15 +334,15 @@ linux.copy.couldntstartthesolstoneappcheckthedetailsth = no se pudo iniciar la a
 
 linux.copy.couldntverify = no se pudo verificar
 
-linux.copy.couldntverifyjournalso = no se pudo verificar tu diario, así que no se conectó nada. vuelve a intentarlo, o pega un enlace de vinculación.
+linux.copy.couldntverifyjournalso = no se pudo verificar tu diario. no hubo conexión. reintenta o pega un enlace de vinculación.
 
-linux.copy.couldntworkoutthismarksotheresnothingtoco = no se pudo determinar esta marca, así que no hay nada que comparar. tu vinculación actual se queda en uso.
+linux.copy.couldntworkoutthismarksotheresnothingtoco = no se pudo determinar esta marca. no hay nada que comparar. tu vinculación sigue activa.
 
 linux.copy.couldntworkoutyourjournalsmarksotheresnot = no se pudo determinar la marca de ese diario, así que no hay nada que comparar. obtén un nuevo enlace de vinculación de tu diario y luego vuelve a intentarlo.
 
 linux.copy.countwaitingsync = { $count } en espera de sincronizarse
 
-linux.copy.d1 = mientras esto está activado, la app de solstone recibe las capturas de pantalla que tomas en esta computadora, y tu diario guarda cada una en el minuto en que la tomaste.
+linux.copy.d1 = si está activado, la app de solstone recibe tus capturas de esta computadora. tu diario guarda cada captura en el minuto en que la tomaste.
 
 linux.copy.d10 = algunas herramientas de capturas de pantalla solo guardan cuando se lo pides, y una captura de pantalla que no se guardó no entra.
 
@@ -378,13 +378,13 @@ linux.copy.helpreport = informar un problema
 
 linux.copy.intake = recepción
 
-linux.copy.intakeisntrunning = la recepción no se está ejecutando.
+linux.copy.intakeisntrunning = la recepción está inactiva.
 
 linux.copy.intakeispauseduntilyouresume = la recepción está en pausa hasta que reanudes.
 
-linux.copy.intakeisrunning = la recepción se está ejecutando.
+linux.copy.intakeisrunning = la recepción está activa.
 
-linux.copy.journal = journal
+linux.copy.journal = diario
 
 linux.copy.journal3 = tu diario
 
@@ -436,7 +436,7 @@ linux.copy.needsattention = necesita atención
 
 linux.copy.newpairingcancelled = nueva vinculación cancelada
 
-linux.copy.newpairingcancelledyourcurrentpairingstaysin = nueva vinculación cancelada. tu vinculación actual se queda en uso.
+linux.copy.newpairingcancelledyourcurrentpairingstaysin = nueva vinculación cancelada. la anterior sigue activa.
 
 linux.copy.nologfilesareavailableyettryagainafterusing = todavía no hay archivos de registro disponibles. vuelve a intentarlo después de usar la app.
 
@@ -444,9 +444,9 @@ linux.copy.norecentlogsareavailableyettryagainafterusi = todavía no hay registr
 
 linux.copy.not = no
 
-linux.copy.nothingthiscomputerhaskept = nada de lo que esta computadora ha guardado llegó a ese diario por este enlace. puede que hayas pegado el enlace equivocado, o que algo no esté bien. obtén un nuevo enlace de vinculación de tu diario y vuelve a intentarlo, o escribe a { $literal1 } y te ayudamos.
+linux.copy.nothingthiscomputerhaskept = por este enlace no llegó nada de lo que guardó esta computadora a ese diario. puede que el enlace sea incorrecto o haya otro problema. consigue un enlace de vinculación nuevo de tu diario y reintenta, o escríbenos a { $literal1 } para ayudarte.
 
-linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = nada en espera entra a tu diario hasta que lo hagas.
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = nada en espera llegará a tu diario hasta que lo hagas.
 
 linux.copy.notpaired = sin vincular
 
@@ -526,7 +526,7 @@ linux.copy.readsettingsagain = volver a leer la configuración
 
 linux.copy.readthelogsbelowthenchoosewhethertosaveaco = lee los registros de abajo y luego elige si guardar una copia.
 
-linux.copy.readthesolstoneappsrecentlogsbeforesavinga = lee los registros recientes de la app de solstone antes de guardar una copia para un reporte de soporte. no se envía nada desde aquí.
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = lee los registros recientes de la app de solstone antes de guardar una copia para soporte. aquí no se envía nada.
 
 linux.copy.recentlogs = registros recientes
 
@@ -546,7 +546,7 @@ linux.copy.s10counting = revisando…
 
 linux.copy.s10today = empezar desde hoy
 
-linux.copy.s11 = elige qué tan atrás empezar y luego tráelas.
+linux.copy.s11 = elige desde cuándo incluir las capturas de pantalla y luego agrégalas.
 
 linux.copy.s12 = no se pudieron contar tus capturas de pantalla.
 
@@ -554,9 +554,9 @@ linux.copy.s14 = una captura de pantalla que ya está en tu diario se queda ahí
 
 linux.copy.s15 = lo que ya está en tu diario se queda cuando pausas o desactivas esto.
 
-linux.copy.s16computer = las capturas de pantalla que tomas mientras está en pausa no entran.
+linux.copy.s16computer = no se reciben las capturas de pantalla que tomas durante la pausa.
 
-linux.copy.s17 = las capturas de pantalla que ya están en tu diario no se vuelven a traer.
+linux.copy.s17 = no se vuelven a recibir las capturas de pantalla que ya están en tu diario.
 
 linux.copy.s19 = en espera de ir a tu diario
 
@@ -578,7 +578,7 @@ linux.copy.saving = guardando…
 
 linux.copy.savingcopy = guardando la copia…
 
-linux.copy.savingwritesexactlythepreviewabove = al guardar se escribe exactamente la vista previa de arriba.
+linux.copy.savingwritesexactlythepreviewabove = se guarda exactamente lo que ves arriba.
 
 linux.copy.screen = pantalla
 
@@ -612,9 +612,9 @@ linux.copy.settingsactivityonlyhelp = solo actividad del escritorio, con la pant
 
 linux.copy.settingssaved = configuración guardada.
 
-linux.copy.solstoneappcantread = la app de solstone no puede leer esta bóveda. revisa que su carpeta esté ahí y que la unidad donde está esté conectada. nada cambia en tu diario mientras está fuera de alcance.
+linux.copy.solstoneappcantread = la app de solstone no puede leer esta bóveda. revisa que la carpeta exista y que su unidad esté conectada. mientras la bóveda no esté disponible, nada cambia en tu diario.
 
-linux.copy.solstoneappcouldntsave = no se pudo guardar la posición de la app de solstone para esta bóveda. revisa que esta computadora tenga espacio libre.
+linux.copy.solstoneappcouldntsave = la app de solstone no pudo guardar el avance de esta bóveda. revisa si hay espacio libre en esta computadora.
 
 linux.copy.solstoneappdidntfind = la app de solstone no encontró una bóveda en esta computadora. elige su carpeta en su lugar.
 
@@ -648,7 +648,7 @@ linux.copy.thatfolderisntobsidian = esa carpeta no es una bóveda de { $literal1
 
 linux.copy.thatfoldersnamecan = el nombre de esa carpeta no puede ser el nombre de una bóveda en tu diario. cambia el nombre de la carpeta y vuelve a intentarlo.
 
-linux.copy.thatpairinglinkisntonethesolstoneappcanrea = ese enlace de vinculación no es uno que la app de solstone pueda leer. obtén un enlace de vinculación nuevo de tu diario y vuelve a intentarlo.
+linux.copy.thatpairinglinkisntonethesolstoneappcanrea = la app de solstone no puede leer ese enlace de vinculación. consigue uno nuevo de tu diario y reintenta.
 
 linux.copy.thefolderisntonthiscomputer = la carpeta { $folder } ya no está en esta computadora.
 
@@ -658,7 +658,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = la vinculación cambi�
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = la ventana de vinculación se cerró. obtén un enlace de vinculación nuevo de tu diario y luego vuelve a intentarlo.
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = esto entra en vigor la próxima vez que se inicie la app de solstone.
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = los cambios se aplican al volver a iniciar la app de solstone.
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = la app de solstone ya puede conectarse con tu diario.
 
@@ -674,7 +674,7 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = la ventana necesita { $lit
 
 linux.copy.thisisjournal = este es tu diario
 
-linux.copy.thismovessolstonetmuxinto = esto mueve solstone para { $literal1 } a esta app, y se detiene para siempre. lo que todavía tiene en espera va a tu diario a través de esta app, y lo que no pueda ir se queda en esta computadora. si esta app todavía no está vinculada, se vincula con el diario que usa solstone para { $literal1 }.
+linux.copy.thismovessolstonetmuxinto = la app integra solstone para { $literal1 }, que deja de ejecutarse definitivamente. lo pendiente pasa por esta app a tu diario. lo que no pueda enviarse queda en esta computadora. si la app aún no está vinculada, se vincula al diario que usa solstone para { $literal1 }.
 
 linux.copy.thisstartsthesolstoneappnowandatsigninopen = esto inicia la app de solstone ahora y al iniciar sesión. solo abrir esta ventana no inicia la recepción.
 
@@ -760,7 +760,7 @@ linux.doctor.cantreachyourdesktopxlogoutandbackintore = no se puede conectar con
 
 linux.doctor.couldnotreachthesessionbustocheckthepaneli = no se pudo conectar con el bus de sesión para revisar el icono del panel
 
-linux.doctor.couldnotreadloginsessionsx = no se pudo leer las sesiones de inicio: { $error }
+linux.doctor.couldnotreadloginsessionsx = no se pudieron leer las sesiones de inicio de sesión: { $error }
 
 linux.doctor.couldnotstarttheprobex = no se pudo iniciar el sondeo: { $error }
 
