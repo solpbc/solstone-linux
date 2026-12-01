@@ -561,7 +561,7 @@ linux.copy.s22 = ఫోల్డర్
 
 linux.copy.s23 = స్క్రీన్‌షాట్‌లుగా గుర్తించిన వాటినే solstone యాప్ స్వీకరిస్తుంది.
 
-linux.copy.s7 = నేటికి ముందు
+linux.copy.s7 = ఈ రోజుకు ముందు
 
 linux.copy.s9 = స్క్రీన్‌షాట్‌లు చేరకముందే అవి ఎన్ని ఉన్నాయో మీరు చూస్తారు.
 
@@ -637,7 +637,7 @@ linux.copy.takestmuxsessionsallit = మీ { $literal1 } సెషన్‌ల�
 
 linux.copy.terminal = టర్మినల్
 
-linux.copy.thatdoesntmatch = అది సరిపోలడం లేదు
+linux.copy.thatdoesntmatch = ఇది సరిపోలలేదు
 
 linux.copy.thatfolderisntobsidian = ఆ ఫోల్డర్ { $literal1 } వాల్ట్ కాదు, కాబట్టి solstone యాప్ దాన్ని చేర్చలేదు. వాల్ట్ సొంత ఫోల్డర్‌ను ఎంచుకోండి.
 
@@ -1342,7 +1342,7 @@ linux.screenshots.unreadablecount = { $count ->
    *[other] { $formatted } స్క్రీన్‌షాట్‌లు చదవలేకపోయింది.
 }
 
-linux.service.currentexecutablehasnoparentdirectory = ప్రస్తుత ఎగ్జిక్యూటబుల్‌కు పై డైరెక్టరీ లేదు
+linux.service.currentexecutablehasnoparentdirectory = ప్రస్తుత ఎగ్జిక్యూటబుల్‌కు పేరెంట్ డైరెక్టరీ లేదు
 
 linux.service.errorremovingxx = { $value1 } తీసివేయడంలో లోపం: { $error }
 
@@ -1683,7 +1683,7 @@ linux.tray.cantcheckwhichsessionisinfront = స్క్రీన్‌పై �
 
 linux.tray.cantreachyourdesktop = మీ డెస్క్‌టాప్‌ను చేరలేకపోయింది
 
-linux.tray.connectedallcaughtup = కనెక్ట్ అయి ఉంది · తాజాగా ఉంది
+linux.tray.connectedallcaughtup = కనెక్ట్ అయి ఉంది · అన్నీ తాజాగా ఉన్నాయి
 
 linux.tray.idlescreeninactive = పని లేకుండా (స్క్రీన్ యాక్టివ్ కాదు)
 
@@ -1741,7 +1741,7 @@ linux.ui.terminalterminalstatus = టర్మినల్: { $terminal-status }
 
 linux.window.addmore = మరిన్ని చేర్చండి
 
-linux.window.allcaughtup = తాజాగా ఉంది
+linux.window.allcaughtup = అన్నీ తాజాగా ఉన్నాయి
 
 linux.window.brightharbor = bright · harbor
 
