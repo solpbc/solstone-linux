@@ -799,11 +799,11 @@ linux.doctor.label.warn = హెచ్చరిక
 
 linux.doctor.label.x11capture = x11 క్యాప్చర్
 
-linux.doctor.nodesktopsessionofyoursonthis = ఈ కంప్యూటర్‌లో మీ డెస్క్‌టాప్ సెషన్ లేదు. స్క్రీన్ మరియు ఆడియోకు ఒకటి కావాలి.
+linux.doctor.nodesktopsessionofyoursonthis = ఈ కంప్యూటర్‌లో మీ డెస్క్‌టాప్ సెషన్ లేదు. స్క్రీన్, ఆడియో కోసం డెస్క్‌టాప్ సెషన్ కావాలి.
 
-linux.doctor.nodesktopsessionofyoursonthiscomputernothing = ఈ కంప్యూటర్‌లో మీ డెస్క్‌టాప్ సెషన్ లేదు. మీరు ఇక్కడ లాగిన్ చేసే వరకు స్క్రీన్ మరియు ఆడియో వేచి ఉంటాయి (మీరు రిమోట్‌గా లాగిన్ చేసే సెషన్ లెక్కలోకి రాదు).
+linux.doctor.nodesktopsessionofyoursonthiscomputernothing = ఈ కంప్యూటర్‌లో మీ డెస్క్‌టాప్ సెషన్ లేదు. మీరు ఇక్కడ లాగిన్ అయ్యే వరకు స్క్రీన్, ఆడియో వేచి ఉంటాయి (రిమోట్ సెషన్‌లు లెక్కలోకి రావు).
 
-linux.doctor.notapplicablenognomeshellonthesessionbus = వర్తించదు (సెషన్ బస్ పై { $literal1 } Shell లేదు)
+linux.doctor.notapplicablenognomeshellonthesessionbus = వర్తించదు (సెషన్ బస్‌లో { $literal1 } Shell లేదు)
 
 linux.doctor.notapplicablenox11display = వర్తించదు ({ $literal1 } display లేదు)
 
@@ -817,27 +817,27 @@ linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = ok{ $ws1 }firefox (snap
 
 linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }firefox (snap){ $ws2 }solstone యాప్‌ను స్టార్ట్ చేయడానికి ఒకసారి అడుగుతుంది
 
-linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } సెషన్ బస్ పై రిజిస్టర్ కాలేదు. { $literal2 } ఇన్‌స్టాల్ చేసి స్టార్ట్ చేయండి.
+linux.doctor.orgfreedesktopportaldesktopnotregisteredon = సెషన్ బస్‌లో { $literal1 } రిజిస్టర్ కాలేదు. { $literal2 } ఇన్‌స్టాల్ లేదా స్టార్ట్ చేయండి.
 
-linux.doctor.orgfreedesktopportaldesktopregisteredonsession = { $literal1 } సెషన్ బస్ పై రిజిస్టర్ అయి ఉంది
+linux.doctor.orgfreedesktopportaldesktopregisteredonsession = సెషన్ బస్‌లో { $literal1 } రిజిస్టర్ అయి ఉంది
 
-linux.doctor.pipewiresrcvp8encandwebmmuxavailable = pipewiresrc, vp8enc, మరియు webmmux అందుబాటులో ఉన్నాయి
+linux.doctor.pipewiresrcvp8encandwebmmuxavailable = pipewiresrc, vp8enc మరియు webmmux అందుబాటులో ఉన్నాయి
 
-linux.doctor.probepanickedinspectservicelogsandretry = ప్రోబ్ పానిక్ అయింది. సర్వీస్ లాగ్‌లు పరిశీలించి మళ్ళీ ప్రయత్నించండి.
+linux.doctor.probepanickedinspectservicelogsandretry = ప్రోబ్‌లో పానిక్ వచ్చింది. సర్వీస్ లాగ్‌లు పరిశీలించి మళ్ళీ ప్రయత్నించండి.
 
-linux.doctor.pulseaudiocompatibleserverreachable = { $literal1 } తో అనుకూలమైన సర్వర్ చేరగలదు
+linux.doctor.pulseaudiocompatibleserverreachable = { $literal1 }కు అనుకూలమైన సర్వర్‌ను చేరవచ్చు
 
-linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = { $literal1 } తో అనుకూలమైన సర్వర్ చేరడం లేదు: { $error }. { $literal2 } Pulse లేదా { $literal1 } స్టార్ట్ చేయండి.
+linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = { $literal1 }కు అనుకూలమైన సర్వర్‌ను చేరుకోలేకపోయింది: { $error }. { $literal2 } Pulse లేదా { $literal1 } స్టార్ట్ చేయండి.
 
 linux.doctor.screenaudioanddesktopactivityareoff = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం ఆఫ్‌లో ఉన్నాయి
 
 linux.doctor.sessionbusprobefailedxstartagraphicalsession = సెషన్ బస్ ప్రోబ్ విఫలమైంది: { $error }. గ్రాఫికల్ సెషన్ స్టార్ట్ చేసి, { $literal1 } ఇన్‌స్టాల్ అయి ఉందో సరిచూడండి.
 
-linux.doctor.sessionbusunreachablexstartagraphicalsession = సెషన్ బస్ చేరడం లేదు: { $error }. గ్రాఫికల్ సెషన్ స్టార్ట్ చేసి, { $literal1 } ఇన్‌స్టాల్ అయి ఉందో సరిచూడండి.
+linux.doctor.sessionbusunreachablexstartagraphicalsession = సెషన్ బస్‌ను చేరుకోలేకపోయింది: { $error }. గ్రాఫికల్ సెషన్ స్టార్ట్ చేసి, { $literal1 } ఇన్‌స్టాల్ అయి ఉందో సరిచూడండి.
 
-linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } చేరడం లేదు. systemd యూజర్ సెషన్ లోపల రన్ చేయండి.
+linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 }ను చేరుకోలేకపోయింది. systemd యూజర్ సెషన్‌లో రన్ చేయండి.
 
-linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 } చేరడం లేదు: { $error }. systemd యూజర్ సెషన్ లోపల రన్ చేయండి.
+linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 }ను చేరుకోలేకపోయింది: { $error }. systemd యూజర్ సెషన్‌లో రన్ చేయండి.
 
 linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = { $literal1 } ఎక్స్‌టెన్షన్ ఇన్‌స్టాల్ అయి ఉంది, కానీ ఆఫ్‌లో ఉంది. { $literal2 } రన్ చేయండి.
 
@@ -847,19 +847,19 @@ linux.doctor.thepaneliconextensionisinstalledlogoutandba = ప్యానెల
 
 linux.doctor.thisdesktopcanshowthepanelicon = ఈ డెస్క్‌టాప్ ప్యానెల్ ఐకాన్‌ను చూపగలదు
 
-linux.doctor.timedoutafter2schecktheuserdbussessionand = 2s తర్వాత టైమ్‌అవుట్ అయింది. యూజర్ D-Bus సెషన్‌ను సరిచూడండి, మరియు { $literal1 } కూడా.
+linux.doctor.timedoutafter2schecktheuserdbussessionand = 2 సె తర్వాత టైమ్‌అవుట్ అయింది. యూజర్ D-Bus సెషన్‌ను, { $literal1 }ను సరిచూడండి.
 
 linux.doctor.unrecognizedsessiontypexwaylandorx11required = గుర్తుపట్టని సెషన్ రకం '{ $value }'. { $literal1 } లేదా { $literal2 } కావాలి.
 
 linux.doctor.warnbrowserregistrationmissingoroutofdatefor = హెచ్చరిక{ $ws1 }బ్రౌజర్ రిజిస్ట్రేషన్{ $ws2 }{ $value1 } కోసం లేదు, లేదా పాతబడింది. వాటిని మళ్ళీ రాయడానికి solstone యాప్‌ను స్టార్ట్ చేయండి.
 
-linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = హెచ్చరిక{ $ws1 }chromium (snap){ $ws2 }solstone యాప్‌ను చేరలేదు. chromium యొక్క snap దాన్ని స్టార్ట్ చేసే దారి లేదు. chrome, edge లేదా firefox వాడండి.
+linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = హెచ్చరిక{ $ws1 }chromium (snap){ $ws2 }solstone యాప్‌తో కనెక్ట్ కాలేదు. snap ద్వారా ఇన్‌స్టాల్ చేసిన chromium ఆ యాప్‌ను స్టార్ట్ చేయలేదు. chrome, edge లేదా firefox వాడండి.
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = హెచ్చరిక{ $ws1 }firefox (snap){ $ws2 }solstone యాప్‌ను స్టార్ట్ చేయడానికి ఒకసారి అడుగుతుంది. మీరు ఏమి సమాధానం ఇచ్చారో doctor చదవలేకపోయింది.
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = హెచ్చరిక{ $ws1 }firefox (snap){ $ws2 }firefox solstone యాప్‌ను స్టార్ట్ చేయకూడదని మీరు మీ డెస్క్‌టాప్‌కు చెప్పారు, కాబట్టి దాని నుండి ఏమీ స్వీకరించబడదు. మళ్ళీ అడగాలంటే, ఇది రన్ చేయండి:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = హెచ్చరిక{ $ws1 }firefox (snap){ $ws2 }solstone యాప్‌ను స్టార్ట్ చేయడానికి firefoxకు మీరు డెస్క్‌టాప్‌లో అనుమతి ఇవ్వలేదు. అందుకే firefox నుంచి ఏదీ స్వీకరించబడదు. అనుమతి కోసం మళ్ళీ అడగాలంటే ఇది రన్ చేయండి:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
 
-linux.doctor.warnxcantreachthesolstoneappfrominsideafl = హెచ్చరిక{ $ws1 }{ $id }{ $ws1 }flatpak లోపల నుండి solstone యాప్‌ను చేరలేదు. flatpak బయట ఇన్‌స్టాల్ చేసిన chrome, edge లేదా firefox వాడండి.
+linux.doctor.warnxcantreachthesolstoneappfrominsideafl = హెచ్చరిక{ $ws1 }{ $id }{ $ws1 }flatpak లోపలి నుంచి solstone యాప్‌తో కనెక్ట్ కాలేదు. flatpak బయట ఇన్‌స్టాల్ చేసిన chrome, edge లేదా firefox వాడండి.
 
 linux.doctor.wayland = wayland
 
@@ -875,7 +875,7 @@ linux.doctor.xdgsessiontypenotsetwaylandor = { $literal1 } పెట్టలే
 
 linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = { $literal1 } లేదు. { $literal2 } good ప్లగిన్ ప్యాకేజీని ఇన్‌స్టాల్ చేయండి.
 
-linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = మీ డెస్క్‌టాప్ సెషన్ స్క్రీన్ ముందు ఉన్నది కాదు. అది ముందు వచ్చే వరకు స్క్రీన్ మరియు ఆడియో వేచి ఉంటాయి.
+linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = స్క్రీన్‌పై ఇప్పుడు మీ డెస్క్‌టాప్ సెషన్ లేదు. మీ సెషన్ స్క్రీన్‌పైకి వచ్చే వరకు స్క్రీన్, ఆడియో వేచి ఉంటాయి.
 
 linux.health.idleconfirmingwithyourjournal = పని లేకుండా, మీ జర్నల్‌తో నిర్ధారిస్తోంది
 
@@ -883,15 +883,15 @@ linux.health.idleconnected = పని లేకుండా, కనెక్ట
 
 linux.health.idleconnecting = పని లేకుండా, కనెక్ట్ అవుతోంది
 
-linux.health.idleconnectionunavailableheldonthisdevice = పని లేకుండా, కనెక్షన్ అందుబాటులో లేదు (ఈ పరికరం‌లో నిలిచి ఉంది)
+linux.health.idleconnectionunavailableheldonthisdevice = పని లేకుండా, కనెక్షన్ అందుబాటులో లేదు (ఈ పరికరంలో నిలిచి ఉంది)
 
-linux.health.idleconnectionunavailableheldonthisdevice2 = పని లేకుండా, కనెక్షన్ అందుబాటులో లేదు, ఈ పరికరం‌లో నిలిచి ఉంది
+linux.health.idleconnectionunavailableheldonthisdevice2 = పని లేకుండా, కనెక్షన్ అందుబాటులో లేదు, ఈ పరికరంలో నిలిచి ఉంది
 
 linux.health.idlenostatus = పని లేకుండా, స్థితి లేదు
 
-linux.health.idleofflineheldonthisdevice = పని లేకుండా, ఆఫ్‌లైన్ (ఈ పరికరం‌లో నిలిచి ఉంది)
+linux.health.idleofflineheldonthisdevice = పని లేకుండా, ఆఫ్‌లైన్ (ఈ పరికరంలో నిలిచి ఉంది)
 
-linux.health.idleofflineheldonthisdevice2 = పని లేకుండా, ఆఫ్‌లైన్, ఈ పరికరం‌లో నిలిచి ఉంది
+linux.health.idleofflineheldonthisdevice2 = పని లేకుండా, ఆఫ్‌లైన్, ఈ పరికరంలో నిలిచి ఉంది
 
 linux.health.idlepairagain = పని లేకుండా, మళ్ళీ పెయిర్ చేయండి
 
@@ -923,15 +923,15 @@ linux.health.onconnected = ఆన్, కనెక్ట్ అయి ఉంద�
 
 linux.health.onconnecting = ఆన్, కనెక్ట్ అవుతోంది
 
-linux.health.onconnectionunavailableheldonthisdevice = ఆన్, కనెక్షన్ అందుబాటులో లేదు (ఈ పరికరం‌లో నిలిచి ఉంది)
+linux.health.onconnectionunavailableheldonthisdevice = ఆన్, కనెక్షన్ అందుబాటులో లేదు (ఈ పరికరంలో నిలిచి ఉంది)
 
-linux.health.onconnectionunavailableheldonthisdevice2 = ఆన్, కనెక్షన్ అందుబాటులో లేదు, ఈ పరికరం‌లో నిలిచి ఉంది
+linux.health.onconnectionunavailableheldonthisdevice2 = ఆన్, కనెక్షన్ అందుబాటులో లేదు, ఈ పరికరంలో నిలిచి ఉంది
 
 linux.health.onnostatus = ఆన్, స్థితి లేదు
 
-linux.health.onofflineheldonthisdevice = ఆన్, ఆఫ్‌లైన్ (ఈ పరికరం‌లో నిలిచి ఉంది)
+linux.health.onofflineheldonthisdevice = ఆన్, ఆఫ్‌లైన్ (ఈ పరికరంలో నిలిచి ఉంది)
 
-linux.health.onofflineheldonthisdevice2 = ఆన్, ఆఫ్‌లైన్, ఈ పరికరం‌లో నిలిచి ఉంది
+linux.health.onofflineheldonthisdevice2 = ఆన్, ఆఫ్‌లైన్, ఈ పరికరంలో నిలిచి ఉంది
 
 linux.health.onpairagain = ఆన్, మళ్ళీ పెయిర్ చేయండి
 
@@ -949,7 +949,7 @@ linux.health.onupdaterequired = ఆన్, అప్‌డేట్ కావా
 
 linux.health.pendingunconfirmed = వేచి ఉంది, నిర్ధారించబడలేదు
 
-linux.health.sighting = { $header }:{ $ws1 }ఏమి సమాధానం ఇచ్చింది:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+linux.health.sighting = { $header }:{ $ws1 }ఏది సమాధానం ఇచ్చింది:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
 
 linux.health.syncconfirmingwithyourjournal = సింక్: మీ జర్నల్‌తో నిర్ధారిస్తోంది
 
@@ -959,9 +959,9 @@ linux.health.syncconnecting = సింక్: కనెక్ట్ అవు�
 
 linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = సింక్: కనెక్ట్ అవుతోంది. ఈ పరికరం మీ జర్నల్‌కు కనెక్ట్ అయే వరకు వేచి ఉండండి.
 
-linux.health.syncconnectionunavailableheldonthisdevice = సింక్: కనెక్షన్ అందుబాటులో లేదు. ఈ పరికరం‌లో నిలిచి ఉంది.
+linux.health.syncconnectionunavailableheldonthisdevice = సింక్: కనెక్షన్ అందుబాటులో లేదు. ఈ పరికరంలో నిలిచి ఉంది.
 
-linux.health.syncconnectionunavailableheldonthisdevicerest = సింక్: కనెక్షన్ అందుబాటులో లేదు. ఈ పరికరం‌లో నిలిచి ఉంది. solstone యాప్‌ను రీస్టార్ట్ చేయండి. ఇది కొనసాగితే, ఈ పరికరాన్ని మళ్ళీ పెయిర్ చేయండి.
+linux.health.syncconnectionunavailableheldonthisdevicerest = సింక్: కనెక్షన్ అందుబాటులో లేదు. ఈ పరికరంలో నిలిచి ఉంది. solstone యాప్‌ను రీస్టార్ట్ చేయండి. ఇది కొనసాగితే, ఈ పరికరాన్ని మళ్ళీ పెయిర్ చేయండి.
 
 linux.health.syncconnectionunavailablerestartthesolstoneapp = సింక్: కనెక్షన్ అందుబాటులో లేదు. solstone యాప్‌ను రీస్టార్ట్ చేయండి. ఇది కొనసాగితే, ఈ పరికరాన్ని మళ్ళీ పెయిర్ చేయండి.
 
@@ -969,7 +969,7 @@ linux.health.synchealthconnectingwaitwhilethisdeviceconnec = సింక్ స
 
 linux.health.synchealthconnectionunavailablerestartthesolst = సింక్ స్థితి: కనెక్షన్ అందుబాటులో లేదు. solstone యాప్‌ను రీస్టార్ట్ చేయండి. ఇది కొనసాగితే, ఈ పరికరాన్ని మళ్ళీ పెయిర్ చేయండి.
 
-linux.health.synchealthofflineheldonthisdevicewillretry = సింక్ స్థితి: ఆఫ్‌లైన్. ఈ పరికరం‌లో నిలిచి ఉంది. మళ్ళీ ప్రయత్నిస్తుంది.
+linux.health.synchealthofflineheldonthisdevicewillretry = సింక్ స్థితి: ఆఫ్‌లైన్. ఈ పరికరంలో నిలిచి ఉంది. మళ్ళీ ప్రయత్నిస్తుంది.
 
 linux.health.synchealthpairingnotsavedfixthisdevicespair = సింక్ స్థితి: పెయిరింగ్ సేవ్ కాలేదు. ఈ పరికరం పెయిరింగ్ అనుమతులు సరిచేసి, solstone యాప్‌ను రీస్టార్ట్ చేయండి.
 
@@ -993,7 +993,7 @@ linux.health.syncnostatusfromthesolstoneapprightnow = సింక్: ఇప్
 
 linux.health.syncnostatusthesolstoneappisnotrunningorha = సింక్: స్థితి లేదు. solstone యాప్ నడవడం లేదు, లేదా ఇంకా స్థితి లేదు.
 
-linux.health.syncofflineheldonthisdevicewillretry = సింక్: ఆఫ్‌లైన్. ఈ పరికరం‌లో నిలిచి ఉంది. మళ్ళీ ప్రయత్నిస్తుంది.
+linux.health.syncofflineheldonthisdevicewillretry = సింక్: ఆఫ్‌లైన్. ఈ పరికరంలో నిలిచి ఉంది. మళ్ళీ ప్రయత్నిస్తుంది.
 
 linux.health.syncofflinewillretry = సింక్: ఆఫ్‌లైన్. మళ్ళీ ప్రయత్నిస్తుంది.
 
@@ -1037,9 +1037,9 @@ linux.health.unknownjournalseenatx = { $address } వద్ద తెలియ�
 
 linux.health.unknownjournalseenthroughtherelay = రిలే ద్వారా తెలియని జర్నల్ కనిపించింది
 
-linux.health.uptodateat = సింక్ స్థితి: { $timestamp } వద్ద తాజాగా ఉంది
+linux.health.uptodateat = సింక్ స్థితి: తాజాగా ఉంది ({ $timestamp })
 
-linux.health.waitingforyoutoconfirmyourjournalsmarknothi = మీ జర్నల్ మార్క్‌ను మీరు నిర్ధారించేందుకు వేచి ఉంది. వేచి ఉన్నది ఏదీ, మీరు నిర్ధారించే వరకు, మీ జర్నల్‌లోకి వెళ్ళదు.{ $ws1 }మీరు సిద్ధంగా ఉన్నప్పుడు ఇది రన్ చేయండి: { $literal2 }
+linux.health.waitingforyoutoconfirmyourjournalsmarknothi = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించడానికి వేచి ఉంది. మీరు నిర్ధారించే వరకు, వేచి ఉన్నది ఏదీ మీ జర్నల్‌లోకి వెళ్లదు.{ $ws1 }మీరు సిద్ధంగా ఉన్నప్పుడు ఇది రన్ చేయండి: { $literal2 }
 
 linux.import.allhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
 
@@ -1051,19 +1051,19 @@ linux.import.delivered = మీ జర్నల్‌లో.
 
 linux.import.expired = గడువు అయింది
 
-linux.import.explanation = మీరు ఇక్కడ ఎంచుకునే లేదా ఈ విండోపై డ్రాప్ చేసే ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏమిటో మీ జర్నల్ తేల్చుతుంది.
+linux.import.explanation = మీరు ఇక్కడ ఎంచుకున్నా, ఈ విండోపై డ్రాప్ చేసినా, ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
-linux.import.explanationnodrop = ఇక్కడ మీరు ఎంచుకునే ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏమిటో మీ జర్నల్ తేల్చుకుంటుంది.
+linux.import.explanationnodrop = మీరు ఇక్కడ ఎంచుకున్న ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
-linux.import.filekind = మీ జర్నల్ ఈ రకం ఫైల్‌ను స్వీకరించలేకపోతోంది
+linux.import.filekind = మీ జర్నల్ ఈ రకం ఫైల్‌ను స్వీకరించలేదు
 
 linux.import.filemissing = ఈ పరికరంలోని కాపీ లేదు
 
 linux.import.filenotread = దీన్ని చదవలేకపోయింది. మళ్ళీ చేర్చండి
 
-linux.import.filetoolarge = ఇది మీ జర్నల్ స్వీకరించే దానికంటే పెద్దది
+linux.import.filetoolarge = మీ జర్నల్ స్వీకరించగల పరిమాణం కంటే ఈ ఫైల్ పెద్దది
 
-linux.import.held = ఇప్పుడు మీ జర్నల్‌కు వెళ్లడం లేదు. ప్రతి ఒక్కటీ ఎందుకో చెబుతుంది.
+linux.import.held = ప్రస్తుతం ఇవి మీ జర్నల్‌కు వెళ్లవు. కారణం ఒక్కో ఫైల్ పక్కన కనిపిస్తుంది.
 
 linux.import.inyourjournalrel = మీ జర్నల్‌లో · { $when }
 
@@ -1077,7 +1077,7 @@ linux.import.namedrefusal = { $name }: { $reason }
 
 linux.import.nfiles = { $count } ఫైల్‌లు
 
-linux.import.noroom = ఈ పరికరంలో చోటు సరిపోదు
+linux.import.noroom = ఈ పరికరంలో తగినంత చోటు లేదు
 
 linux.import.nothingwassaved = ఈ పరికరంలో ఏమీ సేవ్ కాలేదు.
 
@@ -1099,21 +1099,21 @@ linux.import.remove.a11y = { $name } తీసివేయండి
 
 linux.import.removeerror = దీన్ని తీసివేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
-linux.import.removereadytoreview = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీ, మీరు దాన్ని వదిలే వరకు లేదా అది గడువు అయే వరకు, అక్కడే ఉంటుంది.
+linux.import.removereadytoreview = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీని మీరు వదిలే వరకు లేదా దాని గడువు అయ్యే వరకు అది అక్కడే ఉంటుంది.
 
 linux.import.reviewdetail = మీ జర్నల్‌లో సేవ్ అయింది. ప్రారంభించడానికి ప్రివ్యూ చూసి నిర్ధారించండి.
 
 linux.import.reviewdetailhour = మీ జర్నల్‌లో సేవ్ అయింది. వేచి ఉన్న కాపీని మీ జర్నల్ తీసివేసే ముందు ఒక గంటలోపు సమీక్షించండి.
 
-linux.import.reviewexpireddetail = మీ జర్నల్‌లో వేచి ఉన్న కాపీ గడువు అయింది. ఈ పరికరం ఫైల్‌ను ఇంకా ఉంచుకుంటోంది.
+linux.import.reviewexpireddetail = మీ జర్నల్‌లో వేచి ఉన్న కాపీకి గడువు అయింది. ఫైల్ ఇంకా ఈ పరికరంలో ఉంది.
 
 linux.import.reviewinjournal = మీ జర్నల్‌లో సమీక్షించండి
 
 linux.import.reviewinjournal.a11y = మీ జర్నల్‌లో { $name } సమీక్షించండి
 
-linux.import.saved = ఈ పరికరం‌లో సేవ్ అయింది: { $count }
+linux.import.saved = ఈ పరికరంలో సేవ్ అయింది: { $count }
 
-linux.import.saving = ఈ పరికరం‌లో సేవ్ అవుతోంది: { $total }లో { $saved }
+linux.import.saving = ఈ పరికరంలో సేవ్ అవుతోంది: { $total }లో { $saved }
 
 linux.import.sendagain = సమీక్షకు మళ్ళీ పంపండి
 
@@ -1125,7 +1125,7 @@ linux.import.sendingellipsis = మీ జర్నల్‌కు పంపి�
 
 linux.import.sendingtojournal = మీ జర్నల్‌కు పంపుతోంది.
 
-linux.import.statusneedsyou = ఇంపోర్ట్‌లకు మీరు కావాలి
+linux.import.statusneedsyou = కొన్ని ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
 
 linux.import.statusneedsyousub = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
 
@@ -1138,7 +1138,7 @@ linux.import.statusreadytoreviewsub = సమీక్షించి ప్ర�
 
 linux.import.statusrow.a11y = ఇంపోర్ట్, { $detail }.
 
-linux.import.steperror = ఈ అడుగు పూర్తి కాలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+linux.import.steperror = ఈ దశ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
 linux.import.storeerror = ఈ పరికరంలోని ఇంపోర్ట్‌లను చదవలేకపోయింది. ఏమీ తీసివేయబడలేదు. మళ్ళీ ప్రయత్నించడానికి solstone యాప్‌ను రీస్టార్ట్ చేయండి.
 
@@ -1164,11 +1164,11 @@ linux.import.waitingforyourreview = మీ సమీక్ష కోసం వ�
 
 linux.import.waitingreconnect = మీ జర్నల్ మళ్ళీ కనెక్ట్ అవ్వడానికి వేచి ఉంది.
 
-linux.journalmark.journal = journal: { $value1 }·{ $value2 }
+linux.journalmark.journal = జర్నల్: { $value1 }·{ $value2 }
 
-linux.journalmark.journaljournal = journal: మీ జర్నల్
+linux.journalmark.journaljournal = జర్నల్: మీ జర్నల్
 
-linux.journalmark.journalnotpaired = journal: పెయిర్ కాలేదు
+linux.journalmark.journalnotpaired = జర్నల్: పెయిర్ కాలేదు
 
 linux.journalmark.journalsmarkunavailableright = మీ జర్నల్ మార్క్: ఇప్పుడు అందుబాటులో లేదు
 
@@ -1176,7 +1176,7 @@ linux.journalmark.markwordsyougavedon = మీరు ఇచ్చిన మా�
 
 linux.journalmark.markwordsyougavedon2 = మీరు ఇచ్చిన మార్క్ పదాలు జర్నల్ మార్క్‌తో సరిపోలేదు.
 
-linux.journalmark.notchangedcurrentpairingstays = మారలేదు. మీ ప్రస్తుత పెయిరింగ్ అలాగే వాడుకలో ఉంటుంది. ఈ లింక్ ద్వారా, ఈ కంప్యూటర్ ఉంచినది ఏదీ ఆ journal కు వెళ్ళలేదు.
+linux.journalmark.notchangedcurrentpairingstays = మార్పు లేదు. మీ ప్రస్తుత పెయిరింగ్ అలాగే ఉంటుంది. ఈ కంప్యూటర్ ఉంచినది ఏదీ ఈ లింక్ ద్వారా ఆ జర్నల్‌కు చేరలేదు.
 
 linux.journalmark.notpairedgetfreshpairing = పెయిర్ కాలేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని ఈ కంప్యూటర్‌ను పెయిర్ చేయండి.
 
@@ -1194,7 +1194,7 @@ linux.metadata.autostartcomment = మీరు పంచుకున్నదా
 
 linux.metadata.autostartname = solstone యాప్
 
-linux.metadata.gnomedescription = { $command } కోసం డెస్క్‌టాప్ కార్యకలాప సహాయకం
+linux.metadata.gnomedescription = { $command } కోసం డెస్క్‌టాప్ కార్యకలాపాల సహాయకం
 
 linux.metadata.gnomename = solstone కార్యకలాప సహాయకం
 
@@ -1224,17 +1224,17 @@ linux.pair.onemorestepcheckyourjournalsmarkyourjournal = ఇంకో అడు�
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = ఇంకో అడుగు: మీ జర్నల్ మార్క్‌ను సరిచూడండి.{ $ws1 }{ $ws2 }మీ జర్నల్ మార్క్: ఇప్పుడు అందుబాటులో లేదు{ $ws1 }{ $ws1 }ధృవీకరించలేకపోయింది.{ $ws1 }ఈ కంప్యూటర్ మీ జర్నల్ మార్క్‌ను తేల్చలేకపోయింది, కాబట్టి పోల్చడానికి ఏమీ లేదు. లింక్ మీ జర్నల్ నుండి వచ్చిందని మీకు ఖచ్చితంగా తెలిస్తేనే { $literal3 }.{ $ws1 }అయినా పెయిర్ చేయడానికి { $literal3 } టైప్ చేయండి, లేదా ఆపడానికి { $literal4 }:{ $ws1 }
 
-linux.pair.pairingcancellednothingthiscomputerhaskeptwen = పెయిరింగ్ రద్దు అయింది. ఈ లింక్ ద్వారా, ఈ కంప్యూటర్ ఉంచినది ఏదీ ఆ journal కు వెళ్ళలేదు. మీరు సిద్ధంగా ఉన్నప్పుడు మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని సెటప్ మళ్ళీ రన్ చేయండి.
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = పెయిరింగ్ రద్దు అయింది. ఈ కంప్యూటర్ ఉంచినది ఏదీ ఈ లింక్ ద్వారా ఆ జర్నల్‌కు చేరలేదు. మీరు సిద్ధంగా ఉన్నప్పుడు మీ జర్నల్ నుంచి కొత్త పెయిరింగ్ లింక్ తీసుకొని సెటప్ మళ్ళీ రన్ చేయండి.
 
-linux.pair.themarkwordsyougavedontmatchthejournalsma = మీరు ఇచ్చిన మార్క్ పదాలు జర్నల్ మార్క్‌తో సరిపోలేదు, కాబట్టి ఈ కంప్యూటర్ పెయిర్ కాలేదు, మరియు ఈ లింక్ ద్వారా అది ఉంచినది ఏదీ ఆ journal కు వెళ్ళలేదు. పదాలు సరిచూసి, మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని సెటప్ మళ్ళీ రన్ చేయండి.
+linux.pair.themarkwordsyougavedontmatchthejournalsma = మీరు ఇచ్చిన మార్క్ పదాలు జర్నల్ మార్క్‌తో సరిపోలలేదు. అందుకే ఈ కంప్యూటర్ పెయిర్ కాలేదు. ఇది ఉంచినది ఏదీ ఈ లింక్ ద్వారా ఆ జర్నల్‌కు చేరలేదు. పదాలు సరిచూసి, మీ జర్నల్ నుంచి కొత్త పెయిరింగ్ లింక్ తీసుకొని సెటప్ మళ్ళీ రన్ చేయండి.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks = ఈ కంప్యూటర్ జర్నల్ మార్క్‌ను తేల్చలేకపోయింది, కాబట్టి మీరు ఇచ్చిన పదాలు సరిపోలవు. ఈ కంప్యూటర్ పెయిర్ కాలేదు, మరియు ఈ లింక్ ద్వారా అది ఉంచినది ఏదీ ఆ journal కు వెళ్ళలేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని, మీరే నిర్ణయించడానికి టర్మినల్ లో సెటప్ రన్ చేయండి.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks = ఈ కంప్యూటర్ జర్నల్ మార్క్‌ను గుర్తించలేకపోయింది. అందుకే మీరు ఇచ్చిన పదాలను పోల్చడం సాధ్యం కాలేదు. ఈ కంప్యూటర్ పెయిర్ కాలేదు. ఇది ఉంచినది ఏదీ ఈ లింక్ ద్వారా ఆ జర్నల్‌కు చేరలేదు. మీ జర్నల్ నుంచి కొత్త పెయిరింగ్ లింక్ తీసుకొని, మీరే నిర్ణయించడానికి టర్మినల్‌లో సెటప్ రన్ చేయండి.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = ఈ కంప్యూటర్ జర్నల్ మార్క్‌ను తేల్చలేకపోయింది, కాబట్టి మీరు ఇచ్చిన పదాలు సరిపోలవు. మీ జర్నల్ మార్క్‌ను మీరు నిర్ధారించేందుకు వేచి ఉంది. వేచి ఉన్నది ఏదీ, మీరు నిర్ధారించే వరకు, మీ జర్నల్‌లోకి వెళ్ళదు. మీరే నిర్ణయించడానికి టర్మినల్ లో { $literal1 } రన్ చేయండి.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = ఈ కంప్యూటర్ జర్నల్ మార్క్‌ను గుర్తించలేకపోయింది. అందుకే మీరు ఇచ్చిన పదాలను పోల్చడం సాధ్యం కాలేదు. మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు వేచి ఉంది. అప్పటివరకు వేచి ఉన్నది ఏదీ మీ జర్నల్‌లోకి వెళ్లదు. మీరే నిర్ణయించడానికి టర్మినల్‌లో { $literal1 } రన్ చేయండి.
 
 linux.pair.whenyourereadyrunsolstonelinuxconfirm = మీరు సిద్ధంగా ఉన్నప్పుడు ఇది రన్ చేయండి: { $literal1 }
 
-linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = ఈ మార్క్ మీ జర్నల్ చూపించేదానితో సరిపోలేదని మీరు చెప్పారు, కాబట్టి ఈ కంప్యూటర్ పెయిర్ కాలేదు, మరియు ఈ లింక్ ద్వారా అది ఉంచినది ఏదీ ఆ journal కు వెళ్ళలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని సెటప్ మళ్ళీ రన్ చేయండి, లేదా ఇమెయిల్ పంపండి: { $literal1 }. మేము సహాయం చేస్తాము.
+linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = ఈ మార్క్ మీ జర్నల్ చూపించే మార్క్‌తో సరిపోలడం లేదని మీరు చెప్పారు. అందుకే ఈ కంప్యూటర్ పెయిర్ కాలేదు. ఇది ఉంచినది ఏదీ ఈ లింక్ ద్వారా ఆ జర్నల్‌కు చేరలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుంచి కొత్త పెయిరింగ్ లింక్ తీసుకొని సెటప్ మళ్ళీ రన్ చేయండి. లేదా { $literal1 }కు ఈమెయిల్ పంపండి, మేము సహాయం చేస్తాం.
 
 linux.panel.couldnotreachthedesktoptocheckwhatitneeds = దానికి ఏమి కావాలో సరిచూడటానికి డెస్క్‌టాప్‌ను చేరలేకపోయింది
 
@@ -1260,11 +1260,11 @@ linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } ఎక�
 
 linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } ఎక్స్‌టెన్షన్‌లు లోడ్ చేయకూడదని సెట్ అయి ఉంది, కాబట్టి ప్యానెల్ ఐకాన్ ఈ దారిన తిరిగి రాలేదు
 
-linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = ప్యానెల్ ఐకాన్ కనిపించే ముందు { $literal1 } కు ఒక ఎక్స్‌టెన్షన్ కావాలి. పాజ్ మరియు కొనసాగించండి అక్కడ ఉంటాయి.
+linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = ప్యానెల్ ఐకాన్ కనిపించాలంటే { $literal1 }కు ఒక ఎక్స్‌టెన్షన్ కావాలి. ఆ ఐకాన్ నుంచి పాజ్ చేయవచ్చు, కొనసాగించవచ్చు.
 
-linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } ఎక్స్‌టెన్షన్‌ను తీసుకుంది, కానీ ప్యానెల్ ఐకాన్ కనిపించలేదు. అది ఎక్కడికి వెళ్ళిందో చూడటానికి { $literal2 } doctor రన్ చేయండి.
+linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } ఎక్స్‌టెన్షన్‌ను అంగీకరించింది, కానీ ప్యానెల్ ఐకాన్ కనిపించలేదు. స్థితి తెలుసుకోవడానికి { $literal2 } doctor రన్ చేయండి.
 
-linux.panel.gnometooktheextensionbutthepaneliconhasnot2 = { $literal1 } ఎక్స్‌టెన్షన్‌ను తీసుకుంది, కానీ ప్యానెల్ ఐకాన్ ఇంకా కనిపించలేదు. ఒక క్షణం ఇచ్చి, తర్వాత ఇది రన్ చేయండి: { $literal2 } doctor
+linux.panel.gnometooktheextensionbutthepaneliconhasnot2 = { $literal1 } ఎక్స్‌టెన్షన్‌ను అంగీకరించింది, కానీ ప్యానెల్ ఐకాన్ ఇంకా కనిపించలేదు. కాసేపు వేచి ఉండి, తర్వాత ఇది రన్ చేయండి: { $literal2 } doctor
 
 linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } నిర్ధారించమని అడుగుతుంది. ప్యానెల్ ఐకాన్ ఎక్స్‌టెన్షన్‌ను చేర్చడానికి దాన్ని అంగీకరించండి.
 
@@ -1280,7 +1280,7 @@ linux.panel.noinstalledappindicatorextensiontoturnon = ఆన్ చేయడా
 
 linux.panel.noteyoumustexplicitlyenabletheextensionorscr = గమనిక: మీ డెస్క్‌టాప్ సెషన్‌లో ఎక్స్‌టెన్షన్‌ను లేదా స్క్రిప్ట్‌ను మీరే ఎనేబుల్ చేయాలి.
 
-linux.panel.nothingherecansetupapanelicononthisdesktop = ఈ డెస్క్‌టాప్‌లో ప్యానెల్ ఐకాన్‌ను సెటప్ చేయగలిగేది ఇక్కడ ఏమీ లేదు.
+linux.panel.nothingherecansetupapanelicononthisdesktop = ఈ డెస్క్‌టాప్‌లో ప్యానెల్ ఐకాన్‌ను సెటప్ చేసే మార్గం ఇక్కడ లేదు.
 
 linux.panel.nothingtodo = చేయాల్సింది ఏమీ లేదు.
 
@@ -1290,9 +1290,9 @@ linux.panel.notnow = ఇప్పుడు కాదు
 
 linux.panel.notrunning = solstone యాప్ నడవడం లేదు, కాబట్టి పాజ్ చేయడానికి లేదా కొనసాగించడానికి ఏమీ లేదు.
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = { $minutes } నిమిషం(లు) పాజ్ అయి ఉంది. ముందే ఆపడానికి { $literal1 } resume రన్ చేయండి.
+linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = { $minutes } ని పాటు పాజ్ అయి ఉంది. ముందే కొనసాగించడానికి { $literal1 } resume రన్ చేయండి.
 
-linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = పాజ్ అయి ఉంది. తిరిగి కావాలంటే { $literal1 } resume రన్ చేయండి.
+linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = పాజ్ అయి ఉంది. మళ్ళీ కొనసాగించాలనుకున్నప్పుడు { $literal1 } resume రన్ చేయండి.
 
 linux.panel.setitup = దీన్ని సెటప్ చేయండి
 
@@ -1314,7 +1314,7 @@ linux.panel.thepaneliconisalreadyavailableonthisdesktop = ప్యానెల�
 
 linux.panel.thepaneliconisnotsetupx = ప్యానెల్ ఐకాన్ సెటప్ కాలేదు: { $reason }
 
-linux.panel.thepaneliconisreadypauseandresumeareinthe = ప్యానెల్ ఐకాన్ సిద్ధంగా ఉంది. పాజ్ మరియు కొనసాగించండి ఇప్పుడు ప్యానెల్‌లో ఉన్నాయి.
+linux.panel.thepaneliconisreadypauseandresumeareinthe = ప్యానెల్ ఐకాన్ సిద్ధంగా ఉంది. ఇప్పుడు ప్యానెల్ నుంచి పాజ్ చేయవచ్చు, కొనసాగించవచ్చు.
 
 linux.panel.thesolstoneappisnotrunningsothereisnothing = solstone యాప్ నడవడం లేదు, కాబట్టి పాజ్ చేయడానికి లేదా కొనసాగించడానికి ఏమీ లేదు.
 
@@ -1362,13 +1362,13 @@ linux.service.systemctlcouldnotrestartsolstonelinuxservicex = systemctl { $liter
 
 linux.service.systemctlnotfound = systemctl దొరకలేదు
 
-linux.service.systemctlstopfailed = systemctl ఆపడం విఫలమైంది
+linux.service.systemctlstopfailed = systemctl stop విఫలమైంది
 
 linux.service.warningcouldnotremoveerror = హెచ్చరిక: { $value1 } తీసివేయలేకపోయింది: { $error }
 
-linux.service.warningcouldnotremoveeverybrowserregistration = హెచ్చరిక: ప్రతి బ్రౌజర్ రిజిస్ట్రేషన్‌ను తీసివేయలేకపోయింది: { $error }
+linux.service.warningcouldnotremoveeverybrowserregistration = హెచ్చరిక: బ్రౌజర్ రిజిస్ట్రేషన్‌లన్నింటినీ తీసివేయలేకపోయింది: { $error }
 
-linux.service.warningcouldnotwriteeverybrowserregistrationx = హెచ్చరిక: ప్రతి బ్రౌజర్ రిజిస్ట్రేషన్‌ను రాయలేకపోయింది: { $error }
+linux.service.warningcouldnotwriteeverybrowserregistrationx = హెచ్చరిక: బ్రౌజర్ రిజిస్ట్రేషన్‌లన్నింటినీ రాయలేకపోయింది: { $error }
 
 linux.service.warningsystemctlenablenowfailedrunsystemctlus = హెచ్చరిక: systemctl enable --now విఫలమైంది; లోపం పరిశీలించడానికి '{ $literal1 }' రన్ చేయండి
 
@@ -1394,23 +1394,23 @@ linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = మీ జర్
 
 linux.shared.health.unknown = తెలియదు
 
-linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేదు. టర్మినల్ లో దీన్ని రన్ చేయండి, లేదా --mark "word word" తో మార్క్ యొక్క రెండు పదాలు ఇవ్వండి.
+linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేదు. దీన్ని టర్మినల్‌లో రన్ చేయండి లేదా --mark "word word"తో మార్క్‌లోని రెండు పదాలను ఇవ్వండి.
 
 linux.shared.pair.couldntverify = ధృవీకరించలేకపోయింది.
 
 linux.shared.pair.doesthismatchyourjournaltypeyesorno = ఇది మీ జర్నల్‌తో సరిపోతుందా? { $literal1 } లేదా { $literal2 } టైప్ చేయండి:{ $ws3 }
 
-linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = మీ జర్నల్ మార్క్ యొక్క రెండు పదాలు ఇవ్వండి, { $literal1 } లాగా.
+linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = మీ జర్నల్ మార్క్‌లోని రెండు పదాలను ఇవ్వండి. ఉదాహరణ: { $literal1 }.
 
 linux.shared.pair.notpaired = పెయిర్ కాలేదు.
 
-linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేదు. టర్మినల్ లో దీన్ని రన్ చేయండి, లేదా --mark "word word" తో మార్క్ యొక్క రెండు పదాలు ఇవ్వండి.
+linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేదు. దీన్ని టర్మినల్‌లో రన్ చేయండి లేదా --mark "word word"తో మార్క్‌లోని రెండు పదాలను ఇవ్వండి.
 
 linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = మీ జర్నల్ నెట్‌వర్క్ యాప్ చూపించే మార్క్ యొక్క రెండు పదాలు. అడగడానికి టర్మినల్ లేనప్పుడు ఇది కావాలి.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = అయినా పెయిర్ చేయడానికి { $literal1 } టైప్ చేయండి, లేదా ఆపడానికి { $literal2 }:{ $ws3 }
 
-linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = మీ జర్నల్ మార్క్‌ను మీరు నిర్ధారించేందుకు వేచి ఉంది. వేచి ఉన్నది ఏదీ, మీరు నిర్ధారించే వరకు, మీ జర్నల్‌లోకి వెళ్ళదు.
+linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించడానికి వేచి ఉంది. అప్పటివరకు వేచి ఉన్నది ఏదీ మీ జర్నల్‌లోకి వెళ్లదు.
 
 linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = మీ జర్నల్ మార్క్ ఇప్పటికే నిర్ధారించబడింది. చేయాల్సింది ఏమీ లేదు.
 
@@ -1426,7 +1426,7 @@ linux.sharedsources.one = మరో పరికరం నుండి
 
 linux.sharedsources.pair = { $first } · { $second }
 
-linux.shell.activitystillon = కార్యకలాపం ఇంకా ఆన్‌లో ఉంది.
+linux.shell.activitystillon = స్క్రీన్ కార్యకలాపం ఇంకా ఆన్‌లో ఉంది.
 
 linux.shell.afternoon = శుభ మధ్యాహ్నం
 
@@ -1434,7 +1434,7 @@ linux.shell.amountsince = { $date } నుండి { $total }
 
 linux.shell.attention = శ్రద్ధ కావాలి
 
-linux.shell.browserunavailable = బ్రౌజర్ పేజీలు ఇప్పుడు స్టార్ట్ అవ్వలేవు.
+linux.shell.browserunavailable = ప్రస్తుతం బ్రౌజర్ పేజీల స్వీకరణను మొదలుపెట్టడం సాధ్యం కాదు.
 
 linux.shell.checking = సరిచూస్తోంది…
 
@@ -1450,7 +1450,7 @@ linux.shell.hoursago = { $count ->
    *[other] { $display } గంటల క్రితం
 }
 
-linux.shell.intakeunreadable = ఎంత తీసుకోలు అయిందో దాని నమోదు చదవలేకపోయింది.
+linux.shell.intakeunreadable = ఎంత స్వీకరించారో తెలిపే నమోదును చదవలేకపోయింది.
 
 linux.shell.itemcount = { $count ->
     [one] { $display } అంశం
@@ -1466,7 +1466,7 @@ linux.shell.minutecount = { $count ->
    *[other] { $display } నిమిషాలు
 }
 
-linux.shell.minutesago = { $minutes } నిమిషాల క్రితం
+linux.shell.minutesago = { $minutes } ని క్రితం
 
 linux.shell.month.april = ఏప్రిల్
 
@@ -1494,7 +1494,7 @@ linux.shell.month.september = సెప్టెంబర్
 
 linux.shell.monthday = { $day } { $month }
 
-linux.shell.monthdayyear = { $day } { $month }, { $year }
+linux.shell.monthdayyear = { $day } { $month } { $year }
 
 linux.shell.morning = శుభోదయం
 
@@ -1514,7 +1514,7 @@ linux.shell.readytosetup = సెటప్ చేయడానికి సిద
 
 linux.shell.screenmissingplugin = { $literal1 } ప్లగిన్ లేదు.
 
-linux.shell.screensharingnotallowed = స్క్రీన్ షేరింగ్ అనుమతించబడలేదు.
+linux.shell.screensharingnotallowed = స్క్రీన్ షేర్ చేయడానికి అనుమతి లేదు.
 
 linux.shell.screenshotcount = { $count ->
     [one] { $display } స్క్రీన్‌షాట్
@@ -1525,7 +1525,7 @@ linux.shell.screenstartfailed = స్క్రీన్ తీసుకోల�
 
 linux.shell.settingup = సెటప్ చేస్తోంది
 
-linux.shell.terminalunavailable = టర్మినల్ సెషన్‌లు ఇప్పుడు స్టార్ట్ కాలేదు.
+linux.shell.terminalunavailable = ప్రస్తుతం టర్మినల్ సెషన్‌లు స్టార్ట్ కాలేవు.
 
 linux.shell.tileneedsattention = { $source } కు శ్రద్ధ కావాలి
 
@@ -1533,7 +1533,7 @@ linux.shell.untilresume = మీరు కొనసాగించే వరక�
 
 linux.shell.withaudio = ఆడియోతో
 
-linux.shell.withaudioactivity = ఆడియో మరియు కార్యకలాపంతో
+linux.shell.withaudioactivity = ఆడియో, స్క్రీన్ కార్యకలాపంతో
 
 linux.shell.yesterday = నిన్న
 
@@ -1543,30 +1543,30 @@ linux.state.terminalisoff = టర్మినల్ ఆఫ్‌లో ఉం�
 
 linux.state.tmuxnotfound = { $literal1 } దొరకలేదు
 
-linux.state.waitingsolstonefortmuxisstillinstalled = వేచి ఉంది: solstone for { $literal1 } ఇంకా ఇన్‌స్టాల్ అయి ఉంది. యాప్‌లో టర్మినల్ ఆన్ చేయండి, లేదా దీన్ని ఇక్కడికి తరలించడానికి `{ $literal2 } terminal on` రన్ చేయండి
+linux.state.waitingsolstonefortmuxisstillinstalled = వేచి ఉంది: { $literal1 } కోసం solstone ఇంకా ఇన్‌స్టాల్ అయి ఉంది. దాన్ని ఈ యాప్‌కు తరలించడానికి టర్మినల్‌ను ఆన్ చేయండి లేదా `{ $literal2 } terminal on` రన్ చేయండి
 
 linux.status.browsernobrowserconnected = బ్రౌజర్: ఏ బ్రౌజర్ కనెక్ట్ కాలేదు
 
 linux.status.browserthesolstoneappisnotrunning = బ్రౌజర్: solstone యాప్ నడవడం లేదు
 
-linux.status.heldxsegmentsnotsent = నిలిచి ఉంది: { $value1 } సెగ్మెంట్(లు) పంపబడలేదు
+linux.status.heldxsegmentsnotsent = నిలిచి ఉన్న సెగ్మెంట్‌లు పంపలేదు: { $value1 }
 
-linux.status.heldxsegmentsnotsentoldestxd = నిలిచి ఉంది: { $value1 } సెగ్మెంట్(లు) పంపబడలేదు, పాతది { $value2 }d
+linux.status.heldxsegmentsnotsentoldestxd = నిలిచి ఉన్న సెగ్మెంట్‌లు పంపలేదు: { $value1 }. పాతదాని వయసు: { $value2 } రోజులు
 
-linux.status.pausedsononewpagesaretaken = { $ws1 }పాజ్ అయి ఉంది, కాబట్టి కొత్త పేజీలు లోపలికి రావు
+linux.status.pausedsononewpagesaretaken = { $ws1 }పాజ్ అయి ఉంది కాబట్టి కొత్త పేజీలను స్వీకరించదు
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీలకు చోటు నిండింది, కాబట్టి కొన్ని మీ జర్నల్‌లోకి వెళ్ళే వరకు కొత్త పేజీలు లోపలికి రావు
+linux.status.theroomforbrowserpagesonthis = { $ws1 }ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీలకు చోటు లేదు. వాటిలో కొన్ని మీ జర్నల్‌కు చేరే వరకు కొత్త పేజీలను స్వీకరించదు
 
-linux.sync.checkingjournal = journal సరిచూస్తోంది...
+linux.sync.checkingjournal = జర్నల్‌ను సరిచూస్తోంది...
 
 linux.sync.checkingx = { $day } సరిచూస్తోంది...
 
 linux.sync.probefailednextinxs = { $count ->
-    [one] ప్రోబ్ విఫలమైంది, తర్వాత { $count } సెకనులో
-   *[other] ప్రోబ్ విఫలమైంది, తర్వాత { $count } సెకన్లలో
+    [one] ప్రోబ్ విఫలమైంది, మరో { $count } సెకనులో మళ్ళీ ప్రయత్నిస్తుంది
+   *[other] ప్రోబ్ విఫలమైంది, మరో { $count } సెకన్లలో మళ్ళీ ప్రయత్నిస్తుంది
 }
 
-linux.sync.probingjournal = journal ప్రోబ్ చేస్తోంది...
+linux.sync.probingjournal = జర్నల్‌ను ప్రోబ్ చేస్తోంది...
 
 linux.sync.syncing = సింక్ అవుతోంది...
 
@@ -1579,13 +1579,13 @@ linux.sync.xsuntilprobe = { $count ->
 
 linux.synchealth.ifyourecentlyresetjournal = మీరు ఇటీవల మీ జర్నల్‌ను రీసెట్ చేసి ఉంటే, ఈ పరికరాన్ని మళ్ళీ పెయిర్ చేయండి.
 
-linux.synchealth.thisislesscertainthan = ఇది ప్రత్యక్ష కనెక్షన్ కంటే తక్కువ ఖచ్చితం.
+linux.synchealth.thisislesscertainthan = ప్రత్యక్ష కనెక్షన్‌తో పోలిస్తే దీని గురించి అంత కచ్చితంగా చెప్పలేం.
 
-linux.terminal.control.bringold = వేచి ఉన్నది తెస్తోంది
+linux.terminal.control.bringold = వేచి ఉన్న వాటిని తరలిస్తోంది
 
 linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } solstone యాప్ నడవడం లేదు; అది స్టార్ట్ అయినప్పుడు ఇది అమలు అవుతుంది.
 
-linux.terminal.control.couldnotmovesolstonetmux = solstone for { $literal1 } లోపలికి తరలించలేకపోయింది: { $error }
+linux.terminal.control.couldnotmovesolstonetmux = { $literal1 } కోసం solstoneను ఈ యాప్‌కు తరలించలేకపోయింది: { $error }
 
 linux.terminal.control.couldnotreachsolstoneapp = solstone యాప్‌ను చేరలేకపోయింది: { $error }
 
@@ -1603,21 +1603,21 @@ linux.terminal.control.ison = టర్మినల్ ఆన్‌లో ఉం
 
 linux.terminal.control.morethanoneoldpairing = { $ws1 }ఒకటి కంటే ఎక్కువ పాత పెయిరింగ్: { $value1 }
 
-linux.terminal.control.moving = solstone for tmux లోపలికి తరలుతోంది.
+linux.terminal.control.moving = tmux కోసం solstoneను ఈ యాప్‌కు తరలిస్తోంది.
 
-linux.terminal.control.movingsolstonetmuxneedsok = solstone for { $literal1 } లోపలికి తరలడానికి మీ ok కావాలి. టర్మినల్ లో దీన్ని రన్ చేయండి, లేదా `terminal adopt-{ $literal1 }` కు --yes చేర్చండి.
+linux.terminal.control.movingsolstonetmuxneedsok = { $literal1 } కోసం solstoneను ఈ యాప్‌కు తరలించడానికి మీ నిర్ధారణ కావాలి. దీన్ని టర్మినల్‌లో రన్ చేయండి లేదా `terminal adopt-{ $literal1 }`కు --yes చేర్చండి.
 
-linux.terminal.control.movingsolstonetmuxphase = { $ws1 }solstone for { $literal2 } లోపలికి తరలుతోంది: { $phase }
+linux.terminal.control.movingsolstonetmuxphase = { $ws1 }{ $literal2 } కోసం solstoneను ఈ యాప్‌కు తరలిస్తోంది: { $phase }
 
 linux.terminal.control.newterminalhistoryfromhere = { $ws1 }ఇక్కడి నుండి కొత్త టర్మినల్ చరిత్ర, మరియు మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అక్కడే ఉంటుంది ({ $reason })
 
-linux.terminal.control.nosolstonetmuxmove = లోపలికి తరలించడానికి solstone for { $literal1 } లేదు.
+linux.terminal.control.nosolstonetmuxmove = ఈ యాప్‌కు తరలించడానికి { $literal1 } కోసం solstone లేదు.
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }{ $value1 } పాత సెగ్మెంట్(లు) నిలిచి ఉన్నాయి
+linux.terminal.control.oldsegmentsheldback = { $ws1 }నిలిచి ఉన్న పాత సెగ్మెంట్‌లు: { $value1 }
 
 linux.terminal.control.problem = { $ws1 }సమస్య: { $value1 }
 
-linux.terminal.control.recordmovingsolstonetmuxcan = solstone for { $literal1 } తరలింపు నమోదు చదవలేదు: { $value1 }. దయచేసి సపోర్ట్‌ను సంప్రదించండి, దాన్ని తొలగించకండి.
+linux.terminal.control.recordmovingsolstonetmuxcan = { $literal1 } కోసం solstone తరలింపు నమోదును చదవలేకపోయింది: { $value1 }. దయచేసి సపోర్ట్‌ను సంప్రదించండి. దాన్ని తొలగించకండి.
 
 linux.terminal.control.screenaudiorestartappafter = స్క్రీన్ మరియు ఆడియో: ఇక్కడ మీ డెస్క్‌టాప్‌లో లాగిన్ చేసిన తర్వాత యాప్‌ను రీస్టార్ట్ చేయండి
 
@@ -1627,11 +1627,11 @@ linux.terminal.control.screenison = స్క్రీన్, ఆడియో �
 
 linux.terminal.control.screenoffstatus = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం: ఆఫ్
 
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }solstone for { $literal2 } నుండి { $value1 } సెగ్మెంట్(లు) అప్‌లోడ్ కావడానికి వేచి ఉన్నాయి
+linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $literal2 } కోసం solstone నుంచి అప్‌లోడ్‌కు వేచి ఉన్న సెగ్మెంట్‌లు: { $value1 }
 
-linux.terminal.control.segmentsheld = { $ws1 }{ $value1 } సెగ్మెంట్(లు) నిలిచి ఉన్నాయి
+linux.terminal.control.segmentsheld = { $ws1 }నిలిచి ఉన్న సెగ్మెంట్‌లు: { $value1 }
 
-linux.terminal.control.segmentswaitingupload = { $ws1 }{ $value1 } సెగ్మెంట్(లు) అప్‌లోడ్ కావడానికి వేచి ఉన్నాయి
+linux.terminal.control.segmentswaitingupload = { $ws1 }అప్‌లోడ్ కోసం వేచి ఉన్న సెగ్మెంట్‌లు: { $value1 }
 
 linux.terminal.control.solstoneappdidnotanswer = solstone యాప్ సమయానికి సమాధానం ఇవ్వలేదు; ఒక క్షణం తర్వాత మళ్ళీ ప్రయత్నించండి
 
@@ -1639,35 +1639,35 @@ linux.terminal.control.solstoneappdidnotanswer2 = solstone యాప్ సమ�
 
 linux.terminal.control.solstoneappisstartingtry = solstone యాప్ స్టార్ట్ అవుతోంది; ఒక క్షణం తర్వాత మళ్ళీ ప్రయత్నించండి.
 
-linux.terminal.control.solstoneappisstillmoving = solstone యాప్ ఇంకా solstone for { $literal1 } లోపలికి తరలిస్తోంది; అది దానంతట అదే పూర్తి అవుతుంది.
+linux.terminal.control.solstoneappisstillmoving = solstone యాప్ ఇంకా { $literal1 } కోసం solstoneను తరలిస్తోంది. అది తనంతట తానే పూర్తవుతుంది.
 
-linux.terminal.control.solstoneappneedsrestartingbefore = solstone for { $literal1 } లోపలికి తరలించే ముందు solstone యాప్‌ను రీస్టార్ట్ చేయాలి.
+linux.terminal.control.solstoneappneedsrestartingbefore = { $literal1 } కోసం solstoneను ఈ యాప్‌కు తరలించాలంటే ముందుగా solstone యాప్‌ను రీస్టార్ట్ చేయాలి.
 
-linux.terminal.control.solstonetmuxhasalreadymoved = solstone for { $literal1 } ఇప్పటికే లోపలికి తరలింది.
+linux.terminal.control.solstonetmuxhasalreadymoved = { $literal1 } కోసం solstone ఇప్పటికే ఈ యాప్‌కు తరలింది.
 
-linux.terminal.control.solstonetmuxhasmoved = solstone for { $literal1 } లోపలికి తరలింది.
+linux.terminal.control.solstonetmuxhasmoved = { $literal1 } కోసం solstone ఈ యాప్‌కు తరలింది.
 
-linux.terminal.control.solstonetmuxhasmovedsolstone = solstone for { $literal1 } లోపలికి తరలింది. solstone యాప్ స్టార్ట్ అయినప్పుడు మిగతాది పూర్తి చేస్తుంది.
+linux.terminal.control.solstonetmuxhasmovedsolstone = { $literal1 } కోసం solstone ఈ యాప్‌కు తరలింది. solstone యాప్ స్టార్ట్ అయ్యాక మిగతాది పూర్తి చేస్తుంది.
 
-linux.terminal.control.solstonetmuxisstillinstalled = solstone for { $literal1 } ఈ కంప్యూటర్‌లో ఇంకా ఇన్‌స్టాల్ అయి ఉంది, కాబట్టి టర్మినల్ ఇప్పటికీ ఆఫ్‌లోనే ఉంటుంది
+linux.terminal.control.solstonetmuxisstillinstalled = { $literal1 } కోసం solstone ఈ కంప్యూటర్‌లో ఇంకా ఇన్‌స్టాల్ అయి ఉంది. కాబట్టి ప్రస్తుతానికి టర్మినల్ ఆఫ్‌లోనే ఉంటుంది
 
 linux.terminal.control.stopold = పాత యాప్ ఆగుతోంది
 
-linux.terminal.control.thismovessolstonetmuxinto = solstone for { $literal1 } ఈ యాప్‌లోకి తరలుతుంది, అది శాశ్వతంగా ఆగుతుంది. వేచి ఉన్నది ఈ యాప్ ద్వారా మీ జర్నల్‌లోకి వెళ్తుంది, వెళ్ళలేనిది ఈ కంప్యూటర్‌లోనే ఉంటుంది. ఈ యాప్ ఇంకా పెయిర్ కాకపోతే, solstone for { $literal1 } వాడే journalతో పెయిర్ అవుతుంది. ఇప్పుడు తరలించాలా? [y/N]
+linux.terminal.control.thismovessolstonetmuxinto = ఇది { $literal1 } కోసం solstoneను ఈ యాప్‌కు తరలిస్తుంది. పాత యాప్ శాశ్వతంగా ఆగిపోతుంది. అందులో వేచి ఉన్నది ఈ యాప్ ద్వారా మీ జర్నల్‌కు చేరుతుంది. చేరలేనిది ఈ కంప్యూటర్‌లోనే ఉంటుంది. ఈ యాప్ ఇంకా పెయిర్ కాకపోతే, { $literal1 } కోసం solstone వాడే జర్నల్‌తో పెయిర్ అవుతుంది. ఇప్పుడు తరలించాలా? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
 
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }{ $value1 } పూర్తి కాని సెగ్మెంట్(లు) టర్మినల్ మళ్ళీ నడిచే వరకు వేచి ఉన్నాయి
+linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }టర్మినల్ మళ్ళీ నడిచే వరకు వేచి ఉన్న అసంపూర్ణ సెగ్మెంట్‌లు: { $value1 }
 
 linux.terminal.control.waitinganswer = { $ws1 }వేచి ఉంది: { $answer }
 
-linux.terminal.malformedcommand = ఆకృతి తప్పు అయిన కమాండ్
+linux.terminal.malformedcommand = కమాండ్ ఆకృతి తప్పు
 
 linux.terminal.state.stoppedbyerrorrestartingerror = లోపం వల్ల ఆగింది, రీస్టార్ట్ అవుతోంది: { $error }
 
 linux.terminal.takeover.couldnotremoveerror = { $value1 } తీసివేయలేకపోయింది: { $error }
 
-linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } solstone for { $literal1 } సర్వీస్ కాదు, కాబట్టి ఏమీ మారలేదు.
+linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } అనేది { $literal1 } కోసం solstone సర్వీస్ కాదు. అందుకే ఏమీ మారలేదు.
 
 linux.terminal.takeoverrunner.couldnotsaveterminalsettings = టర్మినల్ సెట్టింగ్‌లు సేవ్ కాలేదు: { $error }
 
@@ -1679,11 +1679,11 @@ linux.tray.aboutsolstone = solstone గురించి
 
 linux.tray.cachexmb = కాష్: { $value1 } MB
 
-linux.tray.cantcheckwhichsessionisinfront = ఏ సెషన్ ముందు ఉందో సరిచూడలేకపోయింది
+linux.tray.cantcheckwhichsessionisinfront = స్క్రీన్‌పై ఏ సెషన్ ఉందో సరిచూడలేకపోయింది
 
 linux.tray.cantreachyourdesktop = మీ డెస్క్‌టాప్‌ను చేరలేకపోయింది
 
-linux.tray.connectedallcaughtup = కనెక్ట్ అయి ఉంది · తాజాగా ఉంది
+linux.tray.connectedallcaughtup = కనెక్ట్ అయి ఉంది · అన్నీ తాజాగా ఉన్నాయి
 
 linux.tray.idlescreeninactive = పని లేకుండా (స్క్రీన్ యాక్టివ్ కాదు)
 
@@ -1723,7 +1723,7 @@ linux.tray.screenintakecouldntstart = స్క్రీన్ తీసుక�
 
 linux.tray.screenneedsattention = స్క్రీన్‌కు శ్రద్ధ కావాలి
 
-linux.tray.screensharingnotallowed = స్క్రీన్ షేరింగ్ అనుమతించబడలేదు
+linux.tray.screensharingnotallowed = స్క్రీన్ షేర్ చేయడానికి అనుమతి లేదు
 
 linux.tray.tooltip = { $status }{ $break }{ $health }
 
@@ -1733,21 +1733,21 @@ linux.tray.waitingforscreenintake = స్క్రీన్ తీసుకో�
 
 linux.tray.waitingforyourdesktop = మీ డెస్క్‌టాప్ కోసం వేచి ఉంది
 
-linux.tray.waitingnoneofyoursessionsisinfront = వేచి ఉంది (మీ సెషన్‌లలో ఏదీ ముందు లేదు)
+linux.tray.waitingnoneofyoursessionsisinfront = వేచి ఉంది (స్క్రీన్‌పై మీ సెషన్ ఏదీ లేదు)
 
-linux.tray.waitingyoursessionisntinfront = వేచి ఉంది (మీ సెషన్ ముందు లేదు)
+linux.tray.waitingyoursessionisntinfront = వేచి ఉంది (మీ సెషన్ స్క్రీన్‌పై లేదు)
 
 linux.ui.terminalterminalstatus = టర్మినల్: { $terminal-status }
 
 linux.window.addmore = మరిన్ని చేర్చండి
 
-linux.window.allcaughtup = తాజాగా ఉంది
+linux.window.allcaughtup = అన్నీ తాజాగా ఉన్నాయి
 
 linux.window.brightharbor = bright · harbor
 
 linux.window.browsers = బ్రౌజర్‌లు
 
-linux.window.browsersbreath = మీరు అనుమతించిన సైట్‌లలో, solstone ఎక్స్‌టెన్షన్ పేజీ వచనాన్ని మరియు సుమారు లేఅవుట్‌ను స్వీకరిస్తుంది, మరియు అంతా మీ జర్నల్‌లోకి వెళుతుంది.
+linux.window.browsersbreath = మీరు అనుమతించిన సైట్‌లలో solstone ఎక్స్‌టెన్షన్ పేజీ వచనాన్ని, పేజీ లేఅవుట్‌ను సుమారుగా స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
 linux.window.browsersgap = పేజీలు solstone ఎక్స్‌టెన్షన్ నుండి వస్తాయి. దానికి ఇక్కడ స్విచ్ లేదు.
 
@@ -1771,9 +1771,9 @@ linux.window.everythinginyourjournal = అంతా మీ జర్నల్‌
 
 linux.window.files = ఫైల్‌లు
 
-linux.window.foregroundtitleurlidle = { $route }; ఫోర్‌గ్రౌండ్ { $foreground }; శీర్షిక { $title }; లింక్ { $url }; పని లేకుండా { $idle }
+linux.window.foregroundtitleurlidle = { $route }; ఫోర్‌గ్రౌండ్ { $foreground }; శీర్షిక { $title }; URL { $url }; నిష్క్రియ { $idle }
 
-linux.window.goesalongwithit = దానితో పాటు వస్తుంది
+linux.window.goesalongwithit = స్క్రీన్‌తో పాటు
 
 linux.window.help = సహాయం
 
@@ -1787,11 +1787,11 @@ linux.window.keptonthiscomputer = ఈ కంప్యూటర్‌లో ఉ�
 
 linux.window.kilobytes = { $size } KB
 
-linux.window.lastreached = చివరిసారి చేరింది
+linux.window.lastreached = చివరిసారి కనెక్ట్ అయింది
 
 linux.window.lasttakenin = చివరి స్వీకరణ
 
-linux.window.leftout = మినహాయించబడింది
+linux.window.leftout = మినహాయింపులు
 
 linux.window.megabytes = { $size } MB
 
@@ -1819,35 +1819,35 @@ linux.window.resume = కొనసాగించండి
 
 linux.window.screen = స్క్రీన్
 
-linux.window.screenaudioandactivitystillon = ఆడియో మరియు కార్యకలాపం ఇంకా ఆన్‌లో ఉన్నాయి.
+linux.window.screenaudioandactivitystillon = ఆడియో, స్క్రీన్ కార్యకలాపం ఇంకా ఆన్‌లో ఉన్నాయి.
 
 linux.window.screenaudiostillon = ఆడియో ఇంకా ఆన్‌లో ఉంది.
 
-linux.window.screenbreath = ఇది ఆన్‌లో ఉన్నప్పుడు, మీ స్క్రీన్‌లో ఉన్నది, ధ్వని, మరియు మీరు వాడుతున్న యాప్‌లు మరియు విండోలు solstone యాప్ స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+linux.window.screenbreath = ఇది ఆన్‌లో ఉన్నప్పుడు స్క్రీన్‌పై ఉన్నదాన్నీ, ఆడియోనూ, మీరు ఏ యాప్‌లు, విండోలు వాడుతున్నారనే సమాచారాన్నీ solstone యాప్ స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
-linux.window.screenloginunavailable = ఏ సెషన్ ముందు ఉందో సరిచూడలేకపోయింది.
+linux.window.screenloginunavailable = స్క్రీన్‌పై ఏ సెషన్ ఉందో సరిచూడలేకపోయింది.
 
 linux.window.screenmissingelements = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } { $literal2 }, good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
 linux.window.screenmissingelementsx11 = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
-linux.window.screenretrying = స్క్రీన్ తీసుకోలు మొదటి ప్రయత్నంలో స్టార్ట్ కాలేదు. ఒక క్షణం తర్వాత మళ్ళీ ప్రయత్నిస్తోంది.
+linux.window.screenretrying = స్క్రీన్ తీసుకోలు మొదటి ప్రయత్నంలో స్టార్ట్ కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నిస్తుంది.
 
-linux.window.screensharingnotallowed = స్క్రీన్ షేరింగ్ అనుమతించబడలేదు. మీ స్క్రీన్‌ను పంచుకోవడానికి మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.screensharingnotallowed = స్క్రీన్ షేర్ చేయడానికి అనుమతి లేదు. మీ స్క్రీన్‌ను షేర్ చేయడానికి మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
-linux.window.screensound = ధ్వనిలో మీ మైక్రోఫోన్, మరియు ఈ కంప్యూటర్ ప్లే చేసేది, ఉంటాయి. మైక్రోఫోన్ లేకపోతే రెండూ లోపలికి రావు.
+linux.window.screensound = ధ్వనిలో మీ మైక్రోఫోన్ నుంచి వచ్చేదీ, ఈ కంప్యూటర్ ప్లే చేసేదీ ఉంటాయి. మైక్రోఫోన్ లేకపోతే రెండూ స్వీకరించబడవు.
 
 linux.window.screenstartfailed = స్క్రీన్ తీసుకోలు స్టార్ట్ కాలేకపోయింది.
 
 linux.window.screenunreachable = మీ డెస్క్‌టాప్‌ను చేరలేకపోయింది.
 
-linux.window.screenwaiting = స్క్రీన్‌ను తీసుకోవడానికి వేచి ఉంది.
+linux.window.screenwaiting = స్క్రీన్‌పై ఉన్నదాన్ని స్వీకరించడానికి వేచి ఉంది.
 
 linux.window.sidebar = సైడ్‌బార్
 
 linux.window.sofar = ఇప్పటి వరకు
 
-linux.window.somethingyouwereaddingdidntfinish = మీరు చేర్చేది సేవ్ అయిపోలేదు. మళ్ళీ చేర్చండి.
+linux.window.somethingyouwereaddingdidntfinish = మీరు చేరుస్తున్న ఒక అంశం పూర్తిగా సేవ్ కాలేదు. దాన్ని మళ్ళీ చేర్చండి.
 
 linux.window.sources = మూలాలు
 
@@ -1859,13 +1859,13 @@ linux.window.technicaldetails = సాంకేతిక వివరాలు
 
 linux.window.terminal = టర్మినల్
 
-linux.window.terminalbreath = మీ { $literal1 } సెషన్‌లను solstone యాప్ స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది. ఈ కంప్యూటర్‌లో { $literal1 } కావాలి. మీరు ఈ కంప్యూటర్‌లోకి { $literal2 } చేస్తున్నప్పుడు కూడా, ఏ టర్మినల్ సెషన్‌లోనైనా ఇది పని చేస్తుంది.
+linux.window.terminalbreath = మీ { $literal1 } సెషన్‌లను solstone యాప్ స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది. ఈ కంప్యూటర్‌లో { $literal1 } కావాలి. { $literal2 } ద్వారా ఈ కంప్యూటర్‌కు కనెక్ట్ అయినప్పుడు కూడా, ఏ టర్మినల్ సెషన్‌లోనైనా ఇది పని చేస్తుంది.
 
 linux.window.thecopyisalreadygonesothis = కాపీ ఇప్పటికే పోయింది, కాబట్టి ఇది దాన్ని ఇక్కడి నుండి మాత్రమే తీసివేస్తుంది.
 
 linux.window.thiscomputer = ఈ కంప్యూటర్
 
-linux.window.thisremovesthecopyonthisdevice = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో ఇప్పటికే ఉన్న కాపీని అది ఇంకా తీసుకురావచ్చు.
+linux.window.thisremovesthecopyonthisdevice = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్ తన దగ్గర ఇప్పటికే ఉన్న కాపీని ఇంకా ఇంపోర్ట్ చేయవచ్చు.
 
 linux.window.thisremovesthecopyonthisdevice.v558a0c4f = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది, కాబట్టి అది మీ జర్నల్‌కు చేరదు.
 
