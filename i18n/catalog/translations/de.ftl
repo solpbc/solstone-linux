@@ -17,13 +17,13 @@ linux.about.app = Linux-Desktop-App
 
 linux.about.block = { $app }{ $break }{ $journal }
 
-linux.about.journal = journal
+linux.about.journal = Journal
 
 linux.about.lastseen = { $journal } · zuletzt gesehen { $age }
 
-linux.about.now = gerade eben
+linux.about.now = soeben
 
-linux.about.unknown = Journal unbekannt
+linux.about.unknown = Journalversion unbekannt
 
 linux.about.version = { $name } { $version }
 
@@ -53,15 +53,15 @@ linux.bin.solstoneterminal.couldnotinstallsiginthandler = konnte den { $literal1
 
 linux.bin.solstoneterminal.couldnotinstallsigtermhandler = konnte den { $literal1 }-Handler nicht installieren: { $err }
 
-linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: die Programmdatei muss absolut sein
+linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: Pfad zur Programmdatei muss absolut sein
 
 linux.bin.solstoneterminal.nothinghere = { $value1 }: hier ist nichts
 
 linux.bin.solstoneterminal.stillrunning = { $value1 }: läuft noch
 
-linux.browser.status.browserconnected = Browser: { $value1 } verbunden
+linux.browser.status.browserconnected = Browser verbunden: { $value1 }
 
-linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }{ $value1 } Browserseiten auf diesem Computer warten darauf, in dein Journal zu gehen
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }Browserseiten auf diesem Computer warten auf die Übertragung in dein Journal: { $value1 }
 
 linux.browser.status.chromeedge = Chrome oder Edge
 
@@ -73,7 +73,7 @@ linux.browser.status.n1mb = { $value1 } MB
 
 linux.cli.agreewithoutbeingasked = zustimmen, ohne gefragt zu werden
 
-linux.cli.anothercopyofthesolstoneappisalreadyrunning = Eine weitere Kopie der solstone-App läuft schon für diese Anmeldung, deshalb ist diese nicht gestartet. Beende die andere Kopie und versuch es noch einmal.
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = In dieser Anmeldung läuft bereits eine Instanz der solstone-App. Beende sie und versuch es erneut.
 
 linux.cli.browserendpointisnottrusted = Browser-endpoint ist nicht vertrauenswürdig
 
@@ -95,7 +95,7 @@ linux.cli.couldnotdiscardthebrowserpagesx = konnte die Browserseiten nicht verwe
 
 linux.cli.couldnotstartx = konnte nicht starten: { $error }
 
-linux.cli.couldntkeepthatlinkforthe = konnte diesen Link nicht für das Fenster behalten: { $error }
+linux.cli.couldntkeepthatlinkforthe = dieser Link konnte nicht für das Fenster gespeichert werden: { $error }
 
 linux.cli.credentialabsent = Zugangsdaten fehlen
 
@@ -117,7 +117,7 @@ linux.cli.erroreditingsettingsx = Fehler beim Bearbeiten der Einstellungen: { $e
 
 linux.cli.errorx = Fehler: { $error }
 
-linux.cli.howmanyminutestopausefordefaultuntilyouresu = Wie viele Minuten pausiert werden (Standard: bis du fortsetzt)
+linux.cli.howmanyminutestopausefordefaultuntilyouresu = Wie viele Minuten pausieren? (Standard: bis du fortsetzt)
 
 linux.cli.installgnomeandkwinactivityhelperassets = { $command1 }- und { $command2 }-Helfer für Aktivität installieren
 
@@ -125,7 +125,7 @@ linux.cli.installsystemduserservice = systemd-Benutzerdienst installieren
 
 linux.cli.invaliddiscardreply = ungültige Antwort aufs Verwerfen
 
-linux.cli.journalversionx = journal-Version: { $version-str }
+linux.cli.journalversionx = Journalversion: { $version-str }
 
 linux.cli.linkedprivatestateisalreadyinuse = Verknüpfter privater Zustand ist schon in Verwendung
 
@@ -133,7 +133,7 @@ linux.cli.missingexecutabledirectory = Verzeichnis der Programmdatei fehlt
 
 linux.cli.moveexistingsolstonetmuxinto = ein vorhandenes solstone für { $command0 } in diese App verschieben
 
-linux.cli.nosessionbussothereisnodesktoptosetupx = kein Session-Bus, deshalb kein Desktop zum Einrichten: { $error }
+linux.cli.nosessionbussothereisnodesktoptosetupx = kein Session-Bus, daher kein Schreibtisch zum Einrichten: { $error }
 
 linux.cli.notset = (nicht gesetzt)
 
@@ -145,7 +145,7 @@ linux.cli.pauseintake = Annahme pausieren
 
 linux.cli.resumeintake = Annahme fortsetzen
 
-linux.cli.screenaudiodesktopactivityoff = Bildschirm, Audio und Desktop-Aktivität: an oder aus
+linux.cli.screenaudiodesktopactivityoff = Bildschirm, Audio und Schreibtisch-Aktivität: an oder aus
 
 linux.cli.segmentdurationinsecondsdefault300 = Segmentdauer in Sekunden (Standard: 300)
 
@@ -167,7 +167,7 @@ linux.cli.setupconnectionfailed = Ersteinrichtung fehlgeschlagen: die solstone-A
 
 linux.cli.setupfailedx = Ersteinrichtung fehlgeschlagen: { $error }
 
-linux.cli.setupthegnomepaneliconwherepauseandresumel = das { $command1 }-Panel-Symbol einrichten, wo Pausieren und Fortsetzen liegen
+linux.cli.setupthegnomepaneliconwherepauseandresumel = { $command1 }-Panel-Symbol einrichten, über das du pausieren und fortsetzen kannst
 
 linux.cli.showstatus = Status anzeigen
 
@@ -177,7 +177,7 @@ linux.cli.showyourappandjournalversions = zeige die Versionen deiner App und des
 
 linux.cli.startpaused = Pausiert starten
 
-linux.cli.startupcouldnotcontinuebecausethesolstoneapp = Der Start konnte nicht weitergehen, weil die solstone-App den Status des Abgleichs vom vorherigen Lauf nicht löschen konnte. Sieh nach, dass die solstone-App ihre lokalen Daten schreiben kann, und versuch es noch einmal.
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp = Die solstone-App konnte den Abgleichstatus vom letzten Start nicht löschen. Prüfe, ob sie ihre lokalen Daten schreiben kann, und versuch es erneut.
 
 linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = Der Start konnte nicht weitergehen, weil die solstone-App ihre lokalen Daten nicht sicher vorbereiten konnte. Sieh nach, dass die solstone-App ihre lokalen Daten schreiben kann, und versuch es noch einmal.
 
@@ -201,9 +201,9 @@ linux.cli.verifyinstallprerequisites = Installationsvoraussetzungen überprüfen
 
 linux.cli.windowscopeexitedx = Fenster-Scope beendet: { $status }
 
-linux.cli.xincompletesegments = { $ws1 }{ $value1 } unvollständige Segmente
+linux.cli.xincompletesegments = { $ws1 }{ $value1 } unvollständige(s) Segment(e)
 
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } Segmente über { $value2 } Tag(e), { $value3 } MB
+linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } Segmente in { $value2 } Tag(en), { $value3 } MB
 
 linux.clipboard.agentinstructions = solstone-App für Linux (Repository: { $repo })
     Quelle: { $repository }
@@ -213,7 +213,7 @@ linux.clipboard.agentinstructions = solstone-App für Linux (Repository: { $repo
     Protokolle: { $logs }
     Dienst: { $service }
 
-linux.control.screenandaudioneedyourdesktopsession = Bildschirm und Audio brauchen deine Desktop-Sitzung, und keine läuft
+linux.control.screenandaudioneedyourdesktopsession = Bildschirm und Audio brauchen eine Schreibtisch-Sitzung. es läuft keine.
 
 linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone für { $literal2 } war beendet, deshalb bleibt das Terminal aus
 
@@ -235,15 +235,15 @@ linux.copy.aboutheading = über solstone
 
 linux.copy.aboutmadeby = von { $literal1 }.
 
-linux.copy.activityonly = nur Bildschirmaktivität
+linux.copy.activityonly = nur Aktivität
 
-linux.copy.activityroute = Route der Bildschirmaktivität
+linux.copy.activityroute = Route für Aktivität
 
 linux.copy.anythingwaitingsyncstaysthis = alles, was auf den Abgleich wartet, bleibt auf diesem Computer. um zu sehen, was zu tun ist, führe aus: { $literal1 }
 
 linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = alles, was auf den Abgleich wartet, bleibt auf diesem Computer. die solstone-App versucht es noch einmal, wenn dein Journal erreichbar ist.
 
-linux.copy.appsleftoutofdesktopactivity = Apps, die bei der Desktop-Aktivität ausgelassen sind
+linux.copy.appsleftoutofdesktopactivity = von der Schreibtisch-Aktivität ausgeschlossene Apps
 
 linux.copy.appversion = App-Version
 
@@ -288,11 +288,11 @@ linux.copy.copysaved = Kopie gespeichert.
 
 linux.copy.couldntcheckwhetherallyoursettingsweresaved = ob alle deine Einstellungen gespeichert wurden, war nicht zu prüfen. lies sie erneut, bevor du es noch einmal versuchst.
 
-linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = ob die Annahme pausiert hat, war nicht zu prüfen. prüfe den Status, bevor du es noch einmal versuchst.
+linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = ob die Annahme pausiert wurde, ließ sich nicht prüfen. prüfe den Status, bevor du es erneut versuchst.
 
 linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = ob die Annahme fortgesetzt wurde, war nicht zu prüfen. prüfe den Status, bevor du es noch einmal versuchst.
 
-linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = ob die Kopplung fertig wurde, war nicht zu prüfen. prüfe den Status, bevor du es noch einmal versuchst.
+linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = ob die Kopplung abgeschlossen wurde, ließ sich nicht prüfen. prüfe den Status, bevor du es erneut versuchst.
 
 linux.copy.couldntopenthatlinkvisitsupportsolstoneappo = dieser Link konnte nicht geöffnet werden. besuche { $literal1 } oder schreib an { $literal2 }.
 
@@ -336,11 +336,11 @@ linux.copy.couldntworkoutthismarksotheresnothingtoco = diese mark war nicht zu e
 
 linux.copy.couldntworkoutyourjournalsmarksotheresnot = die mark dieses Journals war nicht zu erkennen, deshalb gibt es nichts zum Vergleichen. hol einen neuen Kopplungslink aus deinem Journal und versuch es noch einmal.
 
-linux.copy.countwaitingsync = warten auf den Abgleich: { $count }
+linux.copy.countwaitingsync = wartet auf den Abgleich: { $count }
 
 linux.copy.d1 = solange das an ist, nimmt die solstone-App die Bildschirmfotos entgegen, die du auf diesem Computer machst, und dein Journal behält jedes mit der Minute, in der du es gemacht hast.
 
-linux.copy.d10 = manche Werkzeuge speichern ein Bildschirmfoto nur, wenn du sie dazu aufforderst, und ein Bildschirmfoto, das nicht gespeichert ist, kommt nicht herein.
+linux.copy.d10 = manche Werkzeuge speichern Bildschirmfotos nur auf Anforderung. was nicht gespeichert ist, wird nicht entgegengenommen.
 
 linux.copy.d15 = mehr dazu
 
@@ -348,9 +348,9 @@ linux.copy.d8 = konnte auf diesem Computer keinen Ordner Screenshots finden. wä
 
 linux.copy.d8pickertitle = den Ordner wählen, in dem deine Bildschirmfotos gespeichert werden
 
-linux.copy.desktopactivity = Desktop-Aktivität
+linux.copy.desktopactivity = Schreibtisch-Aktivität
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = Desktop-Aktivität ist an, wann immer die solstone-App deinen Bildschirm entgegennimmt, und Pausieren pausiert beides. die solstone-App nimmt die App, den Fenstertitel, Webadressen und die Zeit aktiv oder im Leerlauf entgegen, die du mit ihr teilst, und alles davon geht in dein Journal.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = Schreibtisch-Aktivität läuft immer mit der Bildschirmaufnahme. pausieren hält beides an. die solstone-App nimmt die verwendete App, den Fenstertitel, Webadressen sowie aktive Zeit und Leerlaufzeit entgegen, die du teilst. alles geht in dein Journal.
 
 linux.copy.doesthismatchyourjournal = stimmt das mit deinem Journal überein?
 
@@ -380,7 +380,7 @@ linux.copy.intakeispauseduntilyouresume = die Annahme ist pausiert, bis du forts
 
 linux.copy.intakeisrunning = die Annahme läuft.
 
-linux.copy.journal = journal
+linux.copy.journal = Journal
 
 linux.copy.journal3 = dein Journal
 
@@ -406,7 +406,7 @@ linux.copy.journalsetupopenfailed = dein Journal ist vorbereitet, aber der Brows
 
 linux.copy.journalsetuppreparing = dein Journal wird vorbereitet…
 
-linux.copy.keepdesktopactivityonwhilepaused = Desktop-Aktivität beim Pausieren an lassen
+linux.copy.keepdesktopactivityonwhilepaused = Schreibtisch-Aktivität bei Pause an lassen
 
 linux.copy.lastchecked = zuletzt geprüft
 
@@ -464,7 +464,7 @@ linux.copy.obsidianwarningdevicedate = dein Journal hat schon einen Tresor namen
 
 linux.copy.off = aus
 
-linux.copy.offmeansnonethreegoes = aus heißt, dass keines der drei in dein Journal geht, was auch immer dein Desktop tut.
+linux.copy.offmeansnonethreegoes = aus heißt, dass nichts davon in dein Journal geht, egal was auf deinem Schreibtisch passiert.
 
 linux.copy.ofinyourjournal = { $done } von { $total } in deinem Journal
 
@@ -487,15 +487,15 @@ linux.copy.pairadevice = Gerät koppeln
 
 linux.copy.pairagain = erneut koppeln
 
-linux.copy.pairing = koppelt…
+linux.copy.pairing = wird gekoppelt…
 
-linux.copy.pairingcancelledgetafreshpairinglinkfromyour = Kopplung abgebrochen. hol einen neuen Kopplungslink aus deinem Journal, wenn du soweit bist.
+linux.copy.pairingcancelledgetafreshpairinglinkfromyour = Kopplung abgebrochen. hol einen neuen Kopplungslink aus deinem Journal, wenn du so weit bist.
 
 linux.copy.pairingdidntgothroughgetanewpairinglinkfro = die Kopplung ist nicht zustande gekommen. hol einen neuen Kopplungslink aus deinem Journal und versuch es noch einmal.
 
 linux.copy.pairinglink = Kopplungslink
 
-linux.copy.partthisvaultcant = ein Teil dieses Tresors kann nicht gelesen werden. prüfe die Berechtigungen der Ordner darin. der Rest des Tresors geht weiter in dein Journal.
+linux.copy.partthisvaultcant = ein Teil dieses Tresors lässt sich nicht lesen. prüfe die Berechtigungen der Ordner darin. der Rest geht weiter in dein Journal.
 
 linux.copy.pasteapairinglinkfromyourjournal = füge einen Kopplungslink aus deinem Journal ein.
 
@@ -505,7 +505,7 @@ linux.copy.pause = pausieren
 
 linux.copy.paused = pausiert
 
-linux.copy.pausing = pausiert…
+linux.copy.pausing = wird pausiert…
 
 linux.copy.presented = vorgelegt
 
@@ -513,7 +513,7 @@ linux.copy.quit = solstone beenden
 
 linux.copy.quitfailed = die solstone-App konnte nicht beendet werden. versuch es noch einmal.
 
-linux.copy.readinglogs = liest Protokolle…
+linux.copy.readinglogs = Protokolle werden gelesen…
 
 linux.copy.readrecentlogs = neuere Protokolle lesen
 
@@ -521,11 +521,11 @@ linux.copy.readsettingsagain = Einstellungen erneut lesen
 
 linux.copy.readthelogsbelowthenchoosewhethertosaveaco = lies die Protokolle unten und wähle dann, ob du eine Kopie speicherst.
 
-linux.copy.readthesolstoneappsrecentlogsbeforesavinga = lies die neueren Protokolle der solstone-App, bevor du eine Kopie für einen Support-Bericht speicherst. von hier wird nichts gesendet.
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = lies die letzten Protokolle der solstone-App, bevor du eine Kopie für den Support speicherst. von hier wird nichts gesendet.
 
 linux.copy.recentlogs = letzte Protokolle
 
-linux.copy.restarting = startet neu…
+linux.copy.restarting = wird neu gestartet…
 
 linux.copy.restartneeded = Neustart nötig
 
@@ -533,7 +533,7 @@ linux.copy.restartthesolstoneapp = die solstone-App neu starten
 
 linux.copy.resume = fortsetzen
 
-linux.copy.resuming = setzt fort…
+linux.copy.resuming = wird fortgesetzt…
 
 linux.copy.s1 = Bildschirmfotos
 
@@ -541,7 +541,7 @@ linux.copy.s10counting = wird geprüft…
 
 linux.copy.s10today = ab heute starten
 
-linux.copy.s11 = wähle, wie weit zurück es anfangen soll, und hole sie dann herein.
+linux.copy.s11 = wähle den Zeitraum und hole die Bildschirmfotos dann herein.
 
 linux.copy.s12 = deine Bildschirmfotos konnten nicht gezählt werden.
 
@@ -561,7 +561,7 @@ linux.copy.s22 = Ordner
 
 linux.copy.s23 = es kommt nur herein, was die solstone-App als Bildschirmfoto erkennt.
 
-linux.copy.s7 = von vor heute
+linux.copy.s7 = vor dem heutigen Tag
 
 linux.copy.s9 = du siehst, wie viele Bildschirmfotos es gibt, bevor welche hereinkommen.
 
@@ -569,19 +569,19 @@ linux.copy.saveacopy = Kopie speichern…
 
 linux.copy.savesettings = Einstellungen speichern
 
-linux.copy.saving = speichert…
+linux.copy.saving = wird gespeichert…
 
-linux.copy.savingcopy = speichert die Kopie…
+linux.copy.savingcopy = Kopie wird gespeichert…
 
-linux.copy.savingwritesexactlythepreviewabove = speichern schreibt genau die Vorschau oben.
+linux.copy.savingwritesexactlythepreviewabove = gespeichert wird genau das, was du oben siehst.
 
 linux.copy.screen = Bildschirm
 
-linux.copy.screenandaudioarepauseduntilyouresumedesktop = Bildschirm und Audio sind pausiert, bis du fortsetzt. die Desktop-Aktivität läuft weiter.
+linux.copy.screenandaudioarepauseduntilyouresumedesktop = Bildschirm und Audio sind pausiert, bis du fortsetzt. Schreibtisch-Aktivität läuft weiter.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = Bildschirm und Audio pausieren weiter. die Desktop-Aktivität läuft weiter.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = Bildschirm und Audio pausieren weiterhin. Schreibtisch-Aktivität läuft weiter.
 
-linux.copy.screenaudiodesktopactivity = Bildschirm, Audio und Desktop-Aktivität
+linux.copy.screenaudiodesktopactivity = Bildschirm, Audio und Schreibtisch-Aktivität
 
 linux.copy.screenintakeiswaiting = Bildschirm-Annahme wartet
 
@@ -603,17 +603,17 @@ linux.copy.sentfoundnotesjournal = { $sent } von { $found } Notizen in deinem Jo
 
 linux.copy.settings = Einstellungen
 
-linux.copy.settingsactivityonlyhelp = nur Desktop-Aktivität, mit Bildschirm und Ton aus.
+linux.copy.settingsactivityonlyhelp = nur Schreibtisch-Aktivität. Bildschirm und Ton sind aus.
 
 linux.copy.settingssaved = Einstellungen gespeichert.
 
 linux.copy.solstoneappcantread = die solstone-App kann diesen Tresor nicht lesen. prüfe, dass sein Ordner da ist und dass das Laufwerk, auf dem er liegt, verbunden ist. in deinem Journal ändert sich nichts, solange er nicht erreichbar ist.
 
-linux.copy.solstoneappcouldntsave = die solstone-App konnte ihre Stelle für diesen Tresor nicht speichern. prüfe, dass auf diesem Computer Platz frei ist.
+linux.copy.solstoneappcouldntsave = die solstone-App konnte den Stand für diesen Tresor nicht speichern. prüfe, ob auf diesem Computer Platz frei ist.
 
 linux.copy.solstoneappdidntfind = die solstone-App hat auf diesem Computer keinen Tresor gefunden. wähle stattdessen seinen Ordner.
 
-linux.copy.solstoneapptakesnotesone = die solstone-App nimmt die Notizen in einem Tresor auf diesem Computer entgegen. alle gehen in dein Journal, und danach jede, sobald sie sich ändert. dein Tresor bleibt, wie er ist.
+linux.copy.solstoneapptakesnotesone = die solstone-App nimmt Notizen aus einem Tresor auf diesem Computer entgegen. zuerst gehen alle in dein Journal, danach jede geänderte Notiz. dein Tresor bleibt, wie er ist.
 
 linux.copy.somenotescouldntgo = einige Notizen haben es nicht in dein Journal geschafft. die solstone-App versucht sie beim nächsten Start erneut.
 
@@ -621,7 +621,7 @@ linux.copy.somethingansweredinsteadjournal = etwas hat statt deines Journals gea
 
 linux.copy.somethingansweredthiscomputerat = unter { $address } hat etwas diesem Computer geantwortet, und es ist nicht das Journal, mit dem dieser Computer gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, wenn seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" zu der passt, die dein Journal jetzt zeigt, kopple diesen Computer erneut.
 
-linux.copy.somethingansweredthiscomputerthrough = etwas hat diesem Computer über das Relay geantwortet, und es ist nicht das Journal, mit dem dieser Computer gekoppelt ist. das ist weniger gewiss als eine direkte Verbindung.
+linux.copy.somethingansweredthiscomputerthrough = dieser Computer hat über das Relay eine Antwort erhalten. sie kam nicht vom gekoppelten Journal. bei einer direkten Verbindung wäre das eindeutiger.
 
 linux.copy.starting = wird gestartet…
 
@@ -633,7 +633,7 @@ linux.copy.statusunavailable = Status nicht verfügbar
 
 linux.copy.syncingjournal = wird mit deinem Journal abgeglichen…
 
-linux.copy.takestmuxsessionsallit = nimmt deine { $literal1 }-Sitzungen entgegen, und alles davon geht in dein Journal. braucht { $literal1 } auf diesem Computer und funktioniert über { $literal2 } und ohne Desktop.
+linux.copy.takestmuxsessionsallit = nimmt deine { $literal1 }-Sitzungen entgegen. alles geht in dein Journal. braucht { $literal1 } auf diesem Computer und funktioniert über { $literal2 } ohne Schreibtisch.
 
 linux.copy.terminal = Terminal
 
@@ -641,7 +641,7 @@ linux.copy.thatdoesntmatch = das stimmt nicht überein
 
 linux.copy.thatfolderisntobsidian = dieser Ordner ist kein { $literal1 }-Tresor, deshalb hat die solstone-App ihn nicht hinzugefügt. wähle den eigenen Ordner des Tresors.
 
-linux.copy.thatfoldersnamecan = der Name dieses Ordners kann in deinem Journal kein Tresorname sein. benenne den Ordner um und versuch es noch einmal.
+linux.copy.thatfoldersnamecan = dieser Ordnername ist in deinem Journal als Tresorname nicht zulässig. benenne den Ordner um und versuch es erneut.
 
 linux.copy.thatpairinglinkisntonethesolstoneappcanrea = diesen Kopplungslink kann die solstone-App nicht lesen. hol einen neuen Kopplungslink aus deinem Journal und versuch es noch einmal.
 
@@ -657,7 +657,7 @@ linux.copy.thesetakeeffectthenexttimethesolstoneappsta = das gilt beim nächsten
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = die solstone-App kann sich jetzt mit deinem Journal verbinden.
 
-linux.copy.thesolstoneapphasntansweredyetcheckforades = die solstone-App hat noch nicht geantwortet. sieh nach einer Desktop-Freigabe und prüfe dann den Status.
+linux.copy.thesolstoneapphasntansweredyetcheckforades = die solstone-App hat noch nicht geantwortet. prüfe, ob der Schreibtisch zur Freigabe auffordert, und sieh dann nach dem Status.
 
 linux.copy.thesolstoneapprestartedwithyoursavedsettings = die solstone-App ist mit deinen gespeicherten Einstellungen neu gestartet.
 
@@ -665,7 +665,7 @@ linux.copy.thewindowcouldntstartopenxfordetails = das Fenster konnte nicht start
 
 linux.copy.thewindowcouldntstarttryopeningitagain = das Fenster konnte nicht starten. versuch, es erneut zu öffnen.
 
-linux.copy.thewindowneedsgtk46ornewercouldntloadits = das Fenster braucht { $literal1 } 4.6 oder neuer. seine Desktop-Bibliotheken konnten nicht geladen werden. öffne { $path } für Details.
+linux.copy.thewindowneedsgtk46ornewercouldntloadits = das Fenster braucht { $literal1 } ab 4.6. Schreibtisch-Bibliotheken konnten nicht geladen werden. öffne { $path } für Details.
 
 linux.copy.thisisjournal = das ist dein Journal
 
@@ -699,7 +699,7 @@ linux.copy.versionvalue = App-Version: { $value }
 
 linux.copy.viewdetails = Details anzeigen
 
-linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = wartet auf die Antwort der solstone-App. wenn dein Desktop fragt, was du teilst, triff die Wahl dort.
+linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = wartet auf die solstone-App. wenn der Schreibtisch fragt, was du freigibst, wähle es dort aus.
 
 linux.copy.waitingforyoutoconfirmyourjournalsmark = wartet darauf, dass du die mark deines Journals bestätigst
 
@@ -711,13 +711,13 @@ linux.copy.waitingtosync = wartet auf den Abgleich
 
 linux.copy.waitingvalue = wartet auf den Abgleich: { $value }
 
-linux.copy.webaddressesturnsondesktopaccessibility = Webadressen (schaltet die Desktop-Barrierefreiheit ein)
+linux.copy.webaddressesturnsondesktopaccessibility = Webadressen (schaltet Barrierefreiheit am Schreibtisch ein)
 
 linux.copy.whatanswered = was geantwortet hat
 
 linux.copy.windowtitles = Fenstertitel
 
-linux.copy.windowtitlesleftoutofdesktopactivity = Fenstertitel, die bei der Desktop-Aktivität ausgelassen sind
+linux.copy.windowtitlesleftoutofdesktopactivity = von der Schreibtisch-Aktivität ausgeschlossene Fenstertitel
 
 linux.copy.yesthisismyjournal = ja, das ist mein Journal
 
@@ -751,7 +751,7 @@ linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = ohne { $value1 } ist 
 
 linux.desktop.observercommandmustberoutedbytherunloopowne = der Observer-Befehl muss vom Eigentümer der Run-Loop geleitet werden
 
-linux.doctor.cantreachyourdesktopxlogoutandbackintore = dein Desktop ist nicht erreichbar ({ $value1 }). melde dich ab und wieder an, um ihn wiederherzustellen
+linux.doctor.cantreachyourdesktopxlogoutandbackintore = dein Schreibtisch ist nicht erreichbar ({ $value1 }). melde dich ab und wieder an.
 
 linux.doctor.couldnotreachthesessionbustocheckthepaneli = der Session-Bus war nicht erreichbar, um das Panel-Symbol zu prüfen
 
@@ -769,11 +769,11 @@ linux.doctor.followingsessionxx11onx = folgt der Sitzung { $session } (x11 auf {
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } braucht eine Erweiterung. führe { $literal2 } aus
 
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 }-Element(e) { $value1 } fehlen. installiere die Pakete { $literal2 } und good/base
+linux.doctor.gstreamerelementsxmissinginstallthepipewirea = fehlende { $literal1 }-Elemente: { $value1 }. installiere die Plugin-Pakete { $literal2 } und good/base
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 }-Initialisierung fehlgeschlagen: { $error }. installiere { $literal1 } 1.x
 
-linux.doctor.label.desktopsession = Desktop-Sitzung
+linux.doctor.label.desktopsession = Schreibtisch-Sitzung
 
 linux.doctor.label.fail = fail
 
