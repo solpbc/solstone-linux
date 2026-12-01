@@ -334,7 +334,7 @@ linux.copy.couldntstartthesolstoneappcheckthedetailsth = no se pudo iniciar la a
 
 linux.copy.couldntverify = no se pudo verificar
 
-linux.copy.couldntverifyjournalso = no se pudo verificar tu diario. no hubo conexión. reintenta o pega un enlace de vinculación.
+linux.copy.couldntverifyjournalso = no se pudo verificar tu diario. no hubo conexión. vuelve a intentarlo o pega un enlace de vinculación.
 
 linux.copy.couldntworkoutthismarksotheresnothingtoco = no se pudo determinar esta marca. no hay nada que comparar. tu vinculación sigue activa.
 
@@ -446,7 +446,7 @@ linux.copy.not = no
 
 linux.copy.nothingthiscomputerhaskept = por este enlace no llegó nada de lo que guardó esta computadora a ese diario. puede que el enlace sea incorrecto o haya otro problema. consigue un enlace de vinculación nuevo de tu diario y reintenta, o escríbenos a { $literal1 } para ayudarte.
 
-linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = nada en espera llegará a tu diario hasta que lo hagas.
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = nada en espera va a tu diario hasta que confirmes la marca.
 
 linux.copy.notpaired = sin vincular
 
@@ -526,7 +526,7 @@ linux.copy.readsettingsagain = volver a leer la configuración
 
 linux.copy.readthelogsbelowthenchoosewhethertosaveaco = lee los registros de abajo y luego elige si guardar una copia.
 
-linux.copy.readthesolstoneappsrecentlogsbeforesavinga = lee los registros recientes de la app de solstone antes de guardar una copia para soporte. aquí no se envía nada.
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = lee los registros recientes de la app de solstone antes de guardar una copia para un reporte de soporte. no se envía nada desde aquí.
 
 linux.copy.recentlogs = registros recientes
 
@@ -556,15 +556,15 @@ linux.copy.s15 = lo que ya está en tu diario se queda cuando pausas o desactiva
 
 linux.copy.s16computer = no se reciben las capturas de pantalla que tomas durante la pausa.
 
-linux.copy.s17 = no se vuelven a recibir las capturas de pantalla que ya están en tu diario.
+linux.copy.s17 = las capturas de pantalla que ya están en tu diario no se vuelven a importar.
 
-linux.copy.s19 = en espera de ir a tu diario
+linux.copy.s19 = en espera de envío a tu diario
 
 linux.copy.s21 = en espera de una actualización del diario. tus capturas de pantalla esperan en esta computadora.
 
 linux.copy.s22 = carpeta
 
-linux.copy.s23 = solo entra lo que la app de solstone puede reconocer como captura de pantalla.
+linux.copy.s23 = a tu diario solo va lo que la app de solstone puede reconocer como captura de pantalla.
 
 linux.copy.s7 = de antes de hoy
 
@@ -612,15 +612,15 @@ linux.copy.settingsactivityonlyhelp = solo actividad del escritorio, con la pant
 
 linux.copy.settingssaved = configuración guardada.
 
-linux.copy.solstoneappcantread = la app de solstone no puede leer esta bóveda. revisa que la carpeta exista y que su unidad esté conectada. mientras la bóveda no esté disponible, nada cambia en tu diario.
+linux.copy.solstoneappcantread = la app de solstone no puede leer esta bóveda. revisa que la carpeta siga ahí y que la unidad donde está esté conectada. nada cambia en tu diario mientras no se pueda acceder a la bóveda.
 
-linux.copy.solstoneappcouldntsave = la app de solstone no pudo guardar el avance de esta bóveda. revisa si hay espacio libre en esta computadora.
+linux.copy.solstoneappcouldntsave = la app de solstone no pudo guardar su avance con esta bóveda. revisa que esta computadora tenga espacio libre.
 
 linux.copy.solstoneappdidntfind = la app de solstone no encontró una bóveda en esta computadora. elige su carpeta en su lugar.
 
-linux.copy.solstoneapptakesnotesone = la app de solstone recibe las notas de una bóveda en esta computadora. todas van a tu diario, y luego cada una cuando cambia. tu bóveda se queda como está.
+linux.copy.solstoneapptakesnotesone = la app de solstone recibe las notas de una bóveda en esta computadora. todas van a tu diario, y cada cambio de una nota también. tu bóveda queda tal como está.
 
-linux.copy.somenotescouldntgo = algunas notas no pudieron ir a tu diario. la app de solstone las intenta de nuevo la próxima vez que se inicia.
+linux.copy.somenotescouldntgo = algunas notas no pudieron llegar a tu diario. la app de solstone vuelve a intentarlo la próxima vez que se abre.
 
 linux.copy.somethingansweredinsteadjournal = algo respondió en lugar de tu diario
 
@@ -646,9 +646,9 @@ linux.copy.thatdoesntmatch = eso no coincide
 
 linux.copy.thatfolderisntobsidian = esa carpeta no es una bóveda de { $literal1 }, así que la app de solstone no la agregó. elige la carpeta propia de la bóveda.
 
-linux.copy.thatfoldersnamecan = el nombre de esa carpeta no puede ser el nombre de una bóveda en tu diario. cambia el nombre de la carpeta y vuelve a intentarlo.
+linux.copy.thatfoldersnamecan = no puedes usar el nombre de esa carpeta para una bóveda en tu diario. cambia el nombre de la carpeta y vuelve a intentarlo.
 
-linux.copy.thatpairinglinkisntonethesolstoneappcanrea = la app de solstone no puede leer ese enlace de vinculación. consigue uno nuevo de tu diario y reintenta.
+linux.copy.thatpairinglinkisntonethesolstoneappcanrea = la app de solstone no puede leer ese enlace de vinculación. consigue uno nuevo en tu diario y vuelve a intentarlo.
 
 linux.copy.thefolderisntonthiscomputer = la carpeta { $folder } ya no está en esta computadora.
 
@@ -1040,7 +1040,7 @@ linux.health.thesolstoneappisnotrunningorhasnostatusyet = la app de solstone no 
 
 linux.health.unknownjournalseenatx = se detectó un diario desconocido en { $address }
 
-linux.health.unknownjournalseenthroughtherelay = se detectó un diario desconocido a través del servidor de retransmisión
+linux.health.unknownjournalseenthroughtherelay = diario desconocido detectado a través del servidor de retransmisión
 
 linux.health.uptodateat = estado de sincronización: al día ({ $timestamp })
 
@@ -1056,7 +1056,7 @@ linux.import.delivered = en tu diario.
 
 linux.import.expired = venció
 
-linux.import.explanation = agrega cualquier archivo que elijas aquí o arrastres a esta ventana. tu diario identifica qué tipo de archivo es.
+linux.import.explanation = agrega cualquier archivo que elijas aquí o sueltes en esta ventana. tu diario averigua qué es.
 
 linux.import.explanationnodrop = agrega cualquier archivo que elijas aquí. tu diario identifica qué tipo de archivo es.
 
@@ -1068,7 +1068,7 @@ linux.import.filenotread = no se pudo leer esto. agrégalo de nuevo
 
 linux.import.filetoolarge = supera el tamaño que admite tu diario
 
-linux.import.held = por ahora no van a tu diario. cada elemento indica el motivo.
+linux.import.held = por ahora no van a tu diario. cada uno dice por qué.
 
 linux.import.inyourjournalrel = en tu diario · { $when }
 
@@ -1092,7 +1092,7 @@ linux.import.nreadyinjournal = listos en tu diario: { $count }
 
 linux.import.nwaiting = { $count } en espera
 
-linux.import.pairagain = tu diario dejó de aceptar este dispositivo. las importaciones quedan en espera aquí hasta que vuelvas a vincularlo.
+linux.import.pairagain = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
 
 linux.import.readytoreview = listo para revisar
 
@@ -1160,9 +1160,9 @@ linux.import.waitforupdate = las importaciones esperan hasta que tu diario se ac
 
 linux.import.waiting = en espera
 
-linux.import.waitingdetail = en espera de llegar a tu diario
+linux.import.waitingdetail = en espera de envío a tu diario
 
-linux.import.waitingforjournal = en espera de llegar a tu diario.
+linux.import.waitingforjournal = en espera de envío a tu diario.
 
 linux.import.waitingforjournalshort = en espera de tu diario
 
@@ -1352,7 +1352,7 @@ linux.screenshots.unreadablecount = { $count ->
    *[other] no se pudieron leer { $formatted } capturas de pantalla.
 }
 
-linux.service.currentexecutablehasnoparentdirectory = el ejecutable no tiene directorio padre
+linux.service.currentexecutablehasnoparentdirectory = el ejecutable actual no tiene directorio padre
 
 linux.service.errorremovingxx = Error al quitar { $value1 }: { $error }
 
@@ -1400,7 +1400,7 @@ linux.shared.copy.connected = conectado
 
 linux.shared.copy.status = estado
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = tu diario muestra la misma marca en su app de red. debe coincidir exactamente.
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = tu diario muestra esta misma marca en su app de red. debe coincidir exactamente.
 
 linux.shared.health.unknown = desconocido
 
@@ -1748,7 +1748,7 @@ linux.tray.screensharingnotallowed = no se permitió compartir la pantalla
 
 linux.tray.tooltip = { $status }{ $break }{ $health }
 
-linux.tray.untiliresume = hasta que reanude
+linux.tray.untiliresume = hasta que yo reanude
 
 linux.tray.waitingforscreenintake = en espera de la recepción de pantalla
 
@@ -1886,7 +1886,7 @@ linux.window.thecopyisalreadygonesothis = la copia ya no está, así que esto so
 
 linux.window.thiscomputer = esta computadora
 
-linux.window.thisremovesthecopyonthisdevice = esto quita la copia de este dispositivo. tu diario todavía puede recibir la copia que ya tiene.
+linux.window.thisremovesthecopyonthisdevice = esto quita la copia de este dispositivo. tu diario aún puede incorporar la copia que ya tiene.
 
 linux.window.thisremovesthecopyonthisdevice.v558a0c4f = esto quita la copia de este dispositivo, así que no llegará a tu diario.
 
