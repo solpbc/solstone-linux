@@ -1899,3 +1899,287 @@ linux.window.updates = aggiornamenti
 linux.window.yourjournal = il tuo diario
 
 linux.window.yourjournal.vc43fd4d5 = tuo · diario
+
+linux.import.sizebytes = { $size } B
+
+linux.import.sizekb = { $size } KB
+
+linux.import.sizemb = { $size } MB
+
+linux.import.sizegb = { $size } GB
+
+linux.import.paused = in pausa
+
+linux.import.checkingfile = controllo del file
+
+linux.import.progressof = { $sent } su { $total }
+
+linux.import.progressofmore = { $sent } su { $total } · { $queued } ancora in attesa
+
+linux.import.progresspercent = { $sent } su { $total } ({ $percent }%)
+
+linux.import.checkingdetail = controllo del file completo
+
+linux.import.pauseddetail = in pausa a { $sent } su { $total }. riprenderà da qui appena il tuo diario sarà pronto.
+
+linux.import.resumingfrom = ripresa da { $sent } su { $total }
+
+linux.import.nospacejournal = al momento non c'è spazio per questo file da { $total }. libera spazio dove tieni il diario o annulla le importazioni incomplete, poi riprova.
+
+linux.import.integritymismatch = il file non è arrivato integro. prova a inviarlo di nuovo.
+
+linux.import.uploadexpired = il tuo diario non ha più questa importazione incompleta. riprova per ricominciare.
+
+linux.import.fileunreadable = non è più possibile leggere la copia su questo dispositivo. rimuovila e scegli di nuovo il file.
+
+linux.import.cancel.a11y = annulla { $name }
+
+linux.export.savingfromjournal = salvataggio di una copia dal tuo diario.
+
+linux.folders.label = cartelle
+
+linux.folders.addfolder = aggiungi una cartella
+
+linux.folders.addfolderplus = + aggiungi una cartella
+
+linux.folders.choosefolder = scegli una cartella
+
+linux.folders.intro = mentre questa fonte è attiva, l'app di solstone prende le modifiche dalle cartelle che scegli e le aggiunge al tuo diario in segmenti di cinque minuti.
+
+linux.folders.oneintro = mentre è attiva, l'app di solstone prende le modifiche da { $folder } e le aggiunge al tuo diario in segmenti di cinque minuti.
+
+linux.folders.two = { $first }, { $second }
+
+linux.folders.many = { $count } cartelle
+
+linux.folders.split = { $on } attive · { $paused } in pausa
+
+linux.folders.tileprogress = { $folder } · { $done } su { $total } nel tuo diario
+
+linux.folders.pageprogress = { $done } elementi su { $total } nel tuo diario
+
+linux.folders.waiting = { $count } in attesa di sincronizzazione
+
+linux.folders.unpaired = le modifiche restano in attesa su questo computer finché non connetti un diario.
+
+linux.folders.journalupdate = in attesa di un aggiornamento del diario. le modifiche restano in attesa su questo computer.
+
+linux.folders.finishsetup = completa la configurazione di { $folder }.
+
+linux.folders.pausedfolder = hai messo in pausa la sincronizzazione di questa cartella. le modifiche restano in attesa su questo computer finché non riprendi.
+
+linux.folders.pausedcomputer = le modifiche restano in attesa su questo computer.
+
+linux.folders.off = questa cartella è disattiva. quello che è già nel tuo diario resta.
+
+linux.folders.stays = quello che è già nel tuo diario resta se elimini un file dalla cartella, metti in pausa o disattivi questa fonte.
+
+linux.folders.otheron = per i file dei tipi che non scegli, anche quelli non riconosciuti, nel tuo diario arrivano solo il nome e i dettagli. lo stesso vale per i file dei tipi scelti troppo grandi o illeggibili.
+
+linux.folders.otheroff = nel tuo diario arrivano solo i tipi che scegli. se un file è troppo grande o illeggibile, arrivano solo il nome e i dettagli.
+
+linux.folders.needattentionmany = { $count } cartelle richiedono attenzione
+
+linux.folders.alreadyadded = { $folder } è già tra le cartelle aggiunte.
+
+linux.folders.openfolder = apri { $folder }
+
+linux.folders.remove = rimuovi cartella
+
+linux.folders.removeheading = vuoi rimuovere { $folder } dall'app di solstone?
+
+linux.folders.removebody = da questa cartella non arriverà più niente nel tuo diario. quello che c'è già nel tuo diario resta e in { $folder } non cambia niente.
+
+linux.folders.overlapheading = questa cartella si sovrappone a { $other }.
+
+linux.folders.overlapbody = i file presenti in entrambe le cartelle potrebbero arrivare due volte nel tuo diario. scegli un'altra cartella o usa comunque questa.
+
+linux.folders.overlapchoose = scegli un'altra cartella
+
+linux.folders.overlapoverride = usa comunque questa cartella
+
+linux.folders.overlapfact = si sovrappone a { $other }.
+
+linux.folders.overlapobsidian = il tuo vault di Obsidian ({ $name })
+
+linux.folders.overlapscreenshots = la tua cartella degli screenshot ({ $name })
+
+linux.folders.overlapfolder = la tua cartella { $name }
+
+linux.folders.whatcomesin = cosa arriva
+
+linux.folders.kind.notes = note
+
+linux.folders.kind.notes.desc = note markdown e di testo. le modifiche arrivano mentre le fai.
+
+linux.folders.kind.documents = documenti
+
+linux.folders.kind.documents.desc = PDF e documenti più lunghi. le revisioni arrivano dopo un'ora senza salvataggi.
+
+linux.folders.kind.transcripts = trascrizioni
+
+linux.folders.kind.transcripts.desc = sottotitoli e trascrizioni salvate.
+
+linux.folders.kind.screenshots = screenshot
+
+linux.folders.kind.screenshots.desc = screenshot salvati in questa cartella.
+
+linux.folders.kind.photos = foto
+
+linux.folders.kind.photos.desc = foto e altre immagini.
+
+linux.folders.kind.other = altri file (solo nomi e dettagli)
+
+linux.folders.kind.other.desc = programmi di installazione, audio, video e altri file. arrivano solo nomi, dimensioni e dettagli, mai il contenuto dei file.
+
+linux.folders.chooseatleastone = scegli almeno un tipo da importare.
+
+linux.folders.kindsgoingforward = le modifiche ai tipi valgono da ora in poi. quello che è già nel tuo diario resta.
+
+linux.folders.facetheading = faccetta (facoltativa)
+
+linux.folders.facetnone = nessuna
+
+linux.folders.facethelpnone = scegli una faccetta da associare a ogni segmento di questa cartella.
+
+linux.folders.facethelpsetup = ogni segmento di questa cartella va in { $facet }.
+
+linux.folders.facethelpactive = i nuovi segmenti di questa cartella vanno in { $facet }.
+
+linux.folders.facetunpaired = connetti un diario per scegliere una faccetta.
+
+linux.folders.facetjournalupdate = aggiorna il tuo diario per scegliere una faccetta.
+
+linux.folders.facetoffline = faccette non disponibili mentre il tuo diario è non in linea.
+
+linux.folders.preview = anteprima
+
+linux.folders.checkingfolder = controllo della cartella…
+
+linux.folders.previewspan = { $count } elementi · da { $start } a { $end }
+
+linux.folders.previewcount = { $count } elementi
+
+linux.folders.previewzero = 0 elementi esistenti selezionati
+
+linux.folders.previewboth = { $content } file con contenuto ({ $size }) · { $meta } altri file (solo dettagli)
+
+linux.folders.previewcontentonly = { $content } file con contenuto ({ $size })
+
+linux.folders.previewmetaonly = { $meta } altri file (solo dettagli)
+
+linux.folders.estheading = stima del lavoro nel tuo diario
+
+linux.folders.estvalues = ~{ $segments } segmenti · { $days } giorni · ~{ $thoughts } ragionamenti
+
+linux.folders.estgloss = i file modificati entro 5 minuti condividono un segmento. i file di cui arrivano solo i dettagli non richiedono ragionamenti.
+
+linux.folders.estunpaired = connetti un diario per vedere una stima. puoi comunque confermare e i file resteranno in attesa su questo computer.
+
+linux.folders.estoffline = la stima non è disponibile mentre il tuo diario è non in linea. puoi comunque confermare e i file resteranno in attesa su questo computer.
+
+linux.folders.scopenote = include le sottocartelle. i download in corso aspettano di finire e i file nascosti vengono ignorati.
+
+linux.folders.nothinguntilconfirm = da questa cartella non arriva niente finché non confermi.
+
+linux.folders.norepeat = gli elementi già nel tuo diario non vengono importati di nuovo.
+
+linux.folders.bringinone = importa 1 elemento
+
+linux.folders.bringinmany = importa { $count } elementi
+
+linux.folders.startfromtoday = inizia da oggi
+
+linux.folders.previewfailed = impossibile leggere questa cartella per contare gli elementi.
+
+linux.folders.bringinolder = importa i file meno recenti
+
+linux.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nello stato del tuo diario.
+
+linux.folders.missing = { $folder } non è più su questo computer.
+
+linux.folders.unmounted = { $folder } non è montata al momento.
+
+linux.folders.unreadable = impossibile leggere { $folder }.
+
+linux.folders.cantreadone = impossibile leggere 1 file.
+
+linux.folders.cantreadmany = impossibile leggere { $count } file.
+
+linux.folders.fallbackone = impossibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli.
+
+linux.folders.fallbackmany = impossibile aggiungere il contenuto di { $count } file. sono arrivati solo i loro dettagli.
+
+linux.folders.refused = l'app di solstone non può aprire questa cartella. scegline un'altra.
+
+linux.folders.allfolders = tutte le cartelle
+
+linux.folders.cli = cartelle: { $state }
+
+linux.folders.mount.heading = file su questa unità montata
+
+linux.folders.mount.toggle = leggi i file da questa unità montata
+
+linux.folders.mount.offnote = leggere un file da un'unità montata può scaricarlo via rete. l'app di solstone aspetta che attivi questa opzione prima di leggere i file dall'unità.
+
+linux.folders.mount.onnote = vengono letti pochi file alla volta, solo se possono rientrare nei tipi e nell'intervallo scelti. le copie nella cache dell'unità restano finché l'unità non le elimina.
+
+linux.folders.mount.waitingoff = { $count ->
+    [one] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
+    [many] { $formatted } di file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
+   *[other] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
+    }
+
+linux.folders.mount.reading = { $count ->
+    [one] lettura di { $formatted } file ({ $size }) da questa unità montata.
+    [many] lettura di { $formatted } di file ({ $size }) da questa unità montata.
+   *[other] lettura di { $formatted } file ({ $size }) da questa unità montata.
+    }
+
+linux.folders.mount.holdmetered = { $count ->
+    [one] { $formatted } file ({ $size }) in attesa di una connessione senza limiti di consumo.
+    [many] { $formatted } di file ({ $size }) in attesa di una connessione senza limiti di consumo.
+   *[other] { $formatted } file ({ $size }) in attesa di una connessione senza limiti di consumo.
+    }
+
+linux.folders.mount.holdpowersaver = { $count ->
+    [one] { $formatted } file ({ $size }) in attesa che il risparmio energetico sia disattivato.
+    [many] { $formatted } di file ({ $size }) in attesa che il risparmio energetico sia disattivato.
+   *[other] { $formatted } file ({ $size }) in attesa che il risparmio energetico sia disattivato.
+    }
+
+linux.folders.mount.holdsleeping = { $count ->
+    [one] { $formatted } file ({ $size }) in attesa che questo computer esca dalla sospensione.
+    [many] { $formatted } di file ({ $size }) in attesa che questo computer esca dalla sospensione.
+   *[other] { $formatted } file ({ $size }) in attesa che questo computer esca dalla sospensione.
+    }
+
+linux.folders.mount.holdbackoff = { $count ->
+    [one] { $formatted } file ({ $size }) in attesa di un nuovo tentativo dopo un errore di lettura.
+    [many] { $formatted } di file ({ $size }) in attesa di un nuovo tentativo dopo un errore di lettura.
+   *[other] { $formatted } file ({ $size }) in attesa di un nuovo tentativo dopo un errore di lettura.
+    }
+
+linux.folders.mount.previewoff = { $count ->
+    [one] { $formatted } file ({ $size }) non può ancora arrivare perché la lettura da questa unità montata è disattiva.
+    [many] { $formatted } di file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattiva.
+   *[other] { $formatted } file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattiva.
+    }
+
+linux.folders.mount.previewon = { $count ->
+    [one] include { $formatted } file ({ $size }) da leggere da questa unità montata.
+    [many] include { $formatted } di file ({ $size }) da leggere da questa unità montata.
+   *[other] include { $formatted } file ({ $size }) da leggere da questa unità montata.
+    }
+
+linux.folders.mount.confirmtitle = vuoi leggere i file da questa unità montata?
+
+linux.folders.mount.confirmsize = { $count ->
+    [one] consenti all'app di solstone di leggere { $formatted } file (circa { $size }) da questa unità montata e aggiungerlo al tuo diario se corrisponde. la lettura può scaricarlo via rete. vengono letti pochi file alla volta, solo se rientrano nei tipi e nell'intervallo scelti. l'app di solstone elimina la sua copia temporanea quando il file è nel tuo diario. le copie nella cache dell'unità restano finché l'unità non le elimina.
+    [many] consenti all'app di solstone di leggere { $formatted } di file (circa { $size }) da questa unità montata e aggiungere quelli corrispondenti al tuo diario. la lettura può scaricarli via rete. vengono letti pochi file alla volta, solo se rientrano nei tipi e nell'intervallo scelti. l'app di solstone elimina la sua copia temporanea quando il file è nel tuo diario. le copie nella cache dell'unità restano finché l'unità non le elimina.
+   *[other] consenti all'app di solstone di leggere { $formatted } file (circa { $size }) da questa unità montata e aggiungere quelli corrispondenti al tuo diario. la lettura può scaricarli via rete. vengono letti pochi file alla volta, solo se rientrano nei tipi e nell'intervallo scelti. l'app di solstone elimina la sua copia temporanea quando il file è nel tuo diario. le copie nella cache dell'unità restano finché l'unità non le elimina.
+    }
+
+linux.folders.mount.confirmempty = consenti all'app di solstone di leggere da questa unità montata i file della cartella che potrebbero corrispondere alle tue scelte e di aggiungere quelli corrispondenti al tuo diario. la lettura può scaricarli via rete. l'app legge pochi file alla volta, solo dei tipi e dell'intervallo scelti, ed elimina ogni copia temporanea appena il file è nel diario. le copie nella cache dell'unità restano finché l'unità non le elimina.
+
+linux.folders.mount.confirmaction = leggi da questa unità montata
