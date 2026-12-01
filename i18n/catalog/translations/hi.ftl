@@ -23,7 +23,7 @@ linux.about.lastseen = { $journal } · आखिरी बार { $age } दि
 
 linux.about.now = अभी-अभी
 
-linux.about.unknown = जर्नल की पहचान पता नहीं
+linux.about.unknown = जर्नल की जानकारी नहीं है
 
 linux.about.version = { $name } { $version }
 
@@ -103,7 +103,7 @@ linux.cli.discardfailed = हटाया नहीं जा सका
 
 linux.cli.discardreplytoolarge = हटाने का जवाब बहुत बड़ा है
 
-linux.cli.discardwaitingbrowserpages = इंतज़ार में मौजूद ब्राउज़र पेज हटाएँ
+linux.cli.discardwaitingbrowserpages = भेजने की प्रतीक्षा वाले ब्राउज़र पेज हटाएँ
 
 linux.cli.drawcursor = कर्सर दिखाएँ
 
@@ -245,7 +245,7 @@ linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = सिंक की प
 
 linux.copy.appsleftoutofdesktopactivity = डेस्कटॉप गतिविधि में शामिल न किए गए ऐप
 
-linux.copy.appversion = ऐप का संस्करण
+linux.copy.appversion = ऐप का वर्शन
 
 linux.copy.attentioncount = { $count ->
     [one] { $formatted } पर ध्यान देने की ज़रूरत
@@ -256,7 +256,7 @@ linux.copy.audio = ऑडियो
 
 linux.copy.audiointakecancontinue = ऑडियो लेना जारी रह सकता है।
 
-linux.copy.availablelogsareshownbelowcheckthenotesforg = उपलब्ध लॉग नीचे हैं। कॉपी सहेजने से पहले नोट में देखें कि कहीं कुछ छूटा तो नहीं है।
+linux.copy.availablelogsareshownbelowcheckthenotesforg = उपलब्ध लॉग नीचे दिए गए हैं। कॉपी सहेजने से पहले देखें कि नोट में कहीं कुछ छूटा हुआ तो नहीं बताया गया है।
 
 linux.copy.cancelpairing = जोड़ी बनाना रद्द करें
 
@@ -336,7 +336,7 @@ linux.copy.couldntworkoutthismarksotheresnothingtoco = यह निशान �
 
 linux.copy.couldntworkoutyourjournalsmarksotheresnot = उस जर्नल का निशान पता नहीं चल सका, इसलिए तुलना के लिए कुछ नहीं है। अपने जर्नल से जोड़ी बनाने का नया लिंक लें, फिर कोशिश करें।
 
-linux.copy.countwaitingsync = { $count } सिंक के इंतज़ार में
+linux.copy.countwaitingsync = { $count } सिंक की प्रतीक्षा में
 
 linux.copy.d1 = इसके चालू रहने पर आप इस कंप्यूटर पर जो स्क्रीनशॉट लेते हैं, उन्हें solstone ऐप लेता है। आपका जर्नल हर स्क्रीनशॉट को उसी मिनट के साथ रखता है जिस मिनट वह लिया गया था।
 
@@ -346,7 +346,7 @@ linux.copy.d15 = इसके बारे में और जानें
 
 linux.copy.d8 = इस कंप्यूटर पर Screenshots फ़ोल्डर नहीं मिला। वह फ़ोल्डर चुनें जहाँ आपके स्क्रीनशॉट सहेजे जाते हैं।
 
-linux.copy.d8pickertitle = वह फ़ोल्डर चुनें जहाँ स्क्रीनशॉट सहेजे जाते हैं
+linux.copy.d8pickertitle = वह फ़ोल्डर चुनें जहाँ आपके स्क्रीनशॉट सहेजे जाते हैं
 
 linux.copy.desktopactivity = डेस्कटॉप गतिविधि
 
@@ -364,7 +364,7 @@ linux.copy.from = { $folder } से
 
 linux.copy.getafreshlink = नया लिंक लें
 
-linux.copy.gethelp = मदद पाएँ
+linux.copy.gethelp = मदद लें
 
 linux.copy.healthdetails = सिस्टम की स्थिति का विवरण
 
@@ -386,11 +386,11 @@ linux.copy.journal3 = आपका जर्नल
 
 linux.copy.journaldetails = जर्नल का विवरण
 
-linux.copy.journallinkinvalidbody = अपनी चैट से पूरा लिंक कॉपी करें और फिर खोलें।
+linux.copy.journallinkinvalidbody = अपनी चैट से पूरा लिंक कॉपी करें और उसे फिर खोलें।
 
 linux.copy.journallinkinvalidtitle = जर्नल का यह लिंक मान्य नहीं है।
 
-linux.copy.journalneedsupdatebeforeit = आपका जर्नल इन नोट को ले सके, इसके लिए उसे अपडेट करना होगा। नोट इसी कंप्यूटर पर इंतज़ार में हैं।
+linux.copy.journalneedsupdatebeforeit = इन नोटों को लेने से पहले आपके जर्नल को अपडेट करना होगा। तब तक ये इसी कंप्यूटर पर हैं।
 
 linux.copy.journalsetupaction = इस कंप्यूटर पर जर्नल सेट अप करें
 
@@ -408,7 +408,7 @@ linux.copy.journalsetuppreparing = आपका जर्नल तैयार 
 
 linux.copy.keepdesktopactivityonwhilepaused = रोकने पर भी डेस्कटॉप गतिविधि चालू रखें
 
-linux.copy.lastchecked = आखिरी जाँच
+linux.copy.lastchecked = आख़िरी जाँच
 
 linux.copy.lastdelivery = पिछली बार भेजा गया
 
@@ -424,7 +424,7 @@ linux.copy.moveit = इसे ले आएँ
 
 linux.copy.movesolstonetmux = { $literal1 } के लिए solstone को यहाँ ले आएँ?
 
-linux.copy.needahandreachahumanwerehappytohelp = मदद चाहिए? हमसे संपर्क करें। हमें मदद करके खुशी होगी।
+linux.copy.needahandreachahumanwerehappytohelp = मदद चाहिए? हमसे संपर्क करें। हमें मदद करने में खुशी होगी।
 
 linux.copy.needattention = ध्यान देने की ज़रूरत
 
@@ -448,19 +448,19 @@ linux.copy.notpaired = जोड़ी नहीं बनी
 
 linux.copy.notreachingyourjournalrightnow = अभी आपके जर्नल तक नहीं पहुँच रहा
 
-linux.copy.notthisdevice = इस डिवाइस पर नहीं है
+linux.copy.notthisdevice = इस डिवाइस पर नहीं
 
 linux.copy.notyet = अभी तक नहीं
 
 linux.copy.obsidian = { $literal1 }
 
-linux.copy.obsidianwarning = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइस के बदलाव आपके जर्नल में जाएँगे।
+linux.copy.obsidianwarning = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
-linux.copy.obsidianwarningdate = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। उसका आखिरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइस के बदलाव आपके जर्नल में जाएँगे।
+linux.copy.obsidianwarningdate = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। उसका आख़िरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
-linux.copy.obsidianwarningdevice = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइस के बदलाव आपके जर्नल में जाएँगे।
+linux.copy.obsidianwarningdevice = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
-linux.copy.obsidianwarningdevicedate = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। उसका आखिरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइस के बदलाव आपके जर्नल में जाएँगे।
+linux.copy.obsidianwarningdevicedate = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। उसका आख़िरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
 linux.copy.off = बंद
 
@@ -485,7 +485,7 @@ linux.copy.otherfilesinstaywheretheyare = { $folder } की दूसरी फ
 
 linux.copy.pairadevice = डिवाइस की जोड़ी बनाएँ
 
-linux.copy.pairagain = फिर से जोड़ी बनाएँ
+linux.copy.pairagain = फिर जोड़ी बनाएँ
 
 linux.copy.pairing = जोड़ी बन रही है…
 
@@ -495,7 +495,7 @@ linux.copy.pairingdidntgothroughgetanewpairinglinkfro = जोड़ी नह�
 
 linux.copy.pairinglink = जोड़ी बनाने का लिंक
 
-linux.copy.partthisvaultcant = इस वॉल्ट का कुछ हिस्सा पढ़ा नहीं जा सका। उसके अंदर के फ़ोल्डर की अनुमतियाँ जाँचें। वॉल्ट का बाकी हिस्सा आपके जर्नल में जाता रहेगा।
+linux.copy.partthisvaultcant = इस वॉल्ट का कुछ हिस्सा पढ़ा नहीं जा सकता। इसके अंदर के फ़ोल्डरों की अनुमतियाँ जाँचें। वॉल्ट का बाकी हिस्सा आपके जर्नल में जाता रहेगा।
 
 linux.copy.pasteapairinglinkfromyourjournal = अपने जर्नल से मिला जोड़ी बनाने का लिंक पेस्ट करें।
 
@@ -503,7 +503,7 @@ linux.copy.pastepairinglink = जोड़ी बनाने का लिं�
 
 linux.copy.pause = रोकें
 
-linux.copy.paused = रुका हुआ
+linux.copy.paused = रुका है
 
 linux.copy.pausing = रुक रहा है…
 
@@ -519,7 +519,7 @@ linux.copy.readrecentlogs = हाल के लॉग पढ़ें
 
 linux.copy.readsettingsagain = सेटिंग दोबारा पढ़ें
 
-linux.copy.readthelogsbelowthenchoosewhethertosaveaco = नीचे दिए लॉग पढ़ें, फिर चुनें कि कॉपी सहेजनी है या नहीं।
+linux.copy.readthelogsbelowthenchoosewhethertosaveaco = नीचे दिए गए लॉग पढ़ें, फिर तय करें कि कॉपी सहेजनी है या नहीं।
 
 linux.copy.readthesolstoneappsrecentlogsbeforesavinga = सहायता रिपोर्ट के लिए कॉपी सहेजने से पहले solstone ऐप के हाल के लॉग पढ़ें। यहाँ से कुछ नहीं भेजा जाता।
 
@@ -531,7 +531,7 @@ linux.copy.restartneeded = रीस्टार्ट ज़रूरी है
 
 linux.copy.restartthesolstoneapp = solstone ऐप रीस्टार्ट करें
 
-linux.copy.resume = फिर चालू करें
+linux.copy.resume = फिर शुरू करें
 
 linux.copy.resuming = फिर शुरू हो रहा है…
 
@@ -541,7 +541,7 @@ linux.copy.s10counting = जाँच जारी है…
 
 linux.copy.s10today = आज से शुरू करें
 
-linux.copy.s11 = चुनें कि कितने पुराने स्क्रीनशॉट से शुरू करना है, फिर उन्हें जोड़ें।
+linux.copy.s11 = कितने पुराने स्क्रीनशॉट चाहिए, यह चुनें और फिर उन्हें जोड़ें।
 
 linux.copy.s12 = आपके स्क्रीनशॉट की गिनती नहीं हो सकी।
 
@@ -559,7 +559,7 @@ linux.copy.s21 = जर्नल अपडेट का इंतज़ार �
 
 linux.copy.s22 = फ़ोल्डर
 
-linux.copy.s23 = solstone ऐप सिर्फ़ वही लेता है जिसे वह स्क्रीनशॉट पहचान पाता है।
+linux.copy.s23 = सिर्फ़ वे फ़ाइलें आती हैं जिन्हें solstone ऐप स्क्रीनशॉट के तौर पर पहचान पाता है।
 
 linux.copy.s7 = आज से पहले के
 
@@ -601,13 +601,13 @@ linux.copy.segmentinterval = खंड का अंतराल
 
 linux.copy.sentfoundnotesjournal = { $found } में से { $sent } नोट आपके जर्नल में
 
-linux.copy.settings = सेटिंग
+linux.copy.settings = सेटिंग्स
 
 linux.copy.settingsactivityonlyhelp = सिर्फ़ डेस्कटॉप गतिविधि, स्क्रीन और आवाज़ बंद।
 
 linux.copy.settingssaved = सेटिंग सहेजी गई।
 
-linux.copy.solstoneappcantread = solstone ऐप यह वॉल्ट नहीं पढ़ सकता। देखें कि उसका फ़ोल्डर मौजूद है और जिस ड्राइव पर वह है वह कनेक्ट है। वॉल्ट तक पहुँच न होने पर आपके जर्नल में कुछ नहीं बदलता।
+linux.copy.solstoneappcantread = solstone ऐप यह वॉल्ट नहीं पढ़ सकता। देखें कि उसका फ़ोल्डर मौजूद है और जिस ड्राइव पर वह है, वह जुड़ी है। वॉल्ट तक पहुँच न होने के दौरान आपके जर्नल में कुछ नहीं बदलता।
 
 linux.copy.solstoneappcouldntsave = solstone ऐप इस वॉल्ट में अपनी मौजूदा स्थिति सहेज नहीं सका। देखें कि इस कंप्यूटर पर खाली जगह है।
 
@@ -615,7 +615,7 @@ linux.copy.solstoneappdidntfind = solstone ऐप को इस कंप्य�
 
 linux.copy.solstoneapptakesnotesone = solstone ऐप इस कंप्यूटर पर एक वॉल्ट के नोट लेता है। पहले सभी नोट आपके जर्नल में जाते हैं, फिर हर नोट में बदलाव होने पर वह जाता है। आपका वॉल्ट जस का तस रहता है।
 
-linux.copy.somenotescouldntgo = कुछ नोट आपके जर्नल में नहीं जा सके। solstone ऐप अगली बार शुरू होने पर फिर कोशिश करेगा।
+linux.copy.somenotescouldntgo = कुछ नोट आपके जर्नल में नहीं जा सके। अगली बार शुरू होने पर solstone ऐप उन्हें फिर भेजने की कोशिश करेगा।
 
 linux.copy.somethingansweredinsteadjournal = आपके जर्नल की जगह कहीं और से जवाब मिला
 
@@ -685,7 +685,7 @@ linux.copy.unavailable = उपलब्ध नहीं
 
 linux.copy.updateshow = अपने आप अपडेट चालू होने पर ऐप आपके जर्नल के साथ अपडेट होता है, अगर solstone इंस्टॉलर ने इसी कंप्यूटर पर दोनों सेट अप किए थे। वरना solstone इंस्टॉलर को --upgrade के साथ फिर चलाएँ।
 
-linux.copy.updatesjournalversion = जर्नल का संस्करण
+linux.copy.updatesjournalversion = जर्नल का वर्शन
 
 linux.copy.usethisvault = इस वॉल्ट का इस्तेमाल करें
 
@@ -703,7 +703,7 @@ linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = solstone ऐप के 
 
 linux.copy.waitingforyoutoconfirmyourjournalsmark = आपके जर्नल के निशान की पुष्टि का इंतज़ार है
 
-linux.copy.waitingjournalupdate = जर्नल अपडेट का इंतज़ार
+linux.copy.waitingjournalupdate = जर्नल के अपडेट की प्रतीक्षा
 
 linux.copy.waitingreachjournal = आपके जर्नल तक पहुँचने की प्रतीक्षा
 
@@ -713,7 +713,7 @@ linux.copy.waitingvalue = सिंक होने की प्रतीक्
 
 linux.copy.webaddressesturnsondesktopaccessibility = वेब पते (डेस्कटॉप की सुलभता चालू करता है)
 
-linux.copy.whatanswered = जवाब किसने दिया
+linux.copy.whatanswered = किससे जवाब मिला
 
 linux.copy.windowtitles = विंडो के शीर्षक
 
@@ -725,13 +725,13 @@ linux.copy.your = आपका
 
 linux.copy.yourcurrentpairingstaysinuseuntilyouconfirm = इस निशान की पुष्टि होने तक आपकी मौजूदा जोड़ी इस्तेमाल में रहती है।
 
-linux.copy.yourjournalnotsetupyet = आपका जर्नल, अभी सेट अप नहीं है
+linux.copy.yourjournalnotsetupyet = आपका जर्नल, सेटअप अभी बाकी है
 
 linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap = आपके जर्नल के निशान की पुष्टि हो गई, लेकिन solstone ऐप रीस्टार्ट नहीं हो सका। फिर कोशिश करें।
 
 linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap2 = आपके जर्नल के निशान की पुष्टि हो गई, लेकिन solstone ऐप पर ध्यान देने की ज़रूरत है। विवरण देखें, फिर कोशिश करें।
 
-linux.copy.yourjournalsmarkunavailablerightnow = आपके जर्नल का निशान, अभी उपलब्ध नहीं है
+linux.copy.yourjournalsmarkunavailablerightnow = आपके जर्नल का निशान, अभी उपलब्ध नहीं
 
 linux.copy.yoursettingsaresavedbutthesolstoneappcouldn = आपकी सेटिंग सहेज ली गई हैं, लेकिन solstone ऐप रीस्टार्ट नहीं हो सका। फिर कोशिश करें।
 
@@ -901,13 +901,13 @@ linux.folders.cantreadone = 1 फ़ाइल पढ़ी नहीं जा �
 
 linux.folders.checkingfolder = इस फ़ोल्डर की जाँच जारी है…
 
-linux.folders.chooseatleastone = लेने के लिए कम से कम एक प्रकार चुनें।
+linux.folders.chooseatleastone = शामिल करने के लिए कम से कम एक प्रकार चुनें।
 
 linux.folders.choosefolder = फ़ोल्डर चुनें
 
 linux.folders.cli = फ़ोल्डर: { $state }
 
-linux.folders.estgloss = 5 मिनट के भीतर इस्तेमाल हुई फ़ाइलें एक ही खंड में आती हैं। सिर्फ़ विवरण वाली फ़ाइलों के लिए कोई विश्लेषण चरण नहीं लगता।
+linux.folders.estgloss = जिन फ़ाइलों के बदलाव का समय एक ही 5 मिनट की अवधि में है, वे उसी खंड में जाती हैं। सिर्फ़ विवरण वाली फ़ाइलों को विश्लेषण की ज़रूरत नहीं होती।
 
 linux.folders.estheading = आपके जर्नल में काम का अनुमान
 
@@ -939,7 +939,7 @@ linux.folders.fallbackone = 1 फ़ाइल की सामग्री न�
 
 linux.folders.finishsetup = { $folder } का सेटअप पूरा करें।
 
-linux.folders.intro = इसके चालू रहने पर solstone ऐप आपके चुने फ़ोल्डर के बदलाव लेता है और उन्हें पाँच-पाँच मिनट के खंडों में आपके जर्नल में जोड़ता है।
+linux.folders.intro = इसके चालू रहने पर solstone ऐप आपके चुने हुए फ़ोल्डरों से बदलाव लेता है और उन्हें 5 मिनट के खंडों में आपके जर्नल में जोड़ता है।
 
 linux.folders.journalupdate = जर्नल अपडेट का इंतज़ार है। बदलाव इसी कंप्यूटर पर इंतज़ार में हैं।
 
@@ -949,11 +949,11 @@ linux.folders.kind.documents.desc = PDF और लंबे दस्ताव�
 
 linux.folders.kind.notes = नोट
 
-linux.folders.kind.notes.desc = Markdown और टेक्स्ट नोट। उनमें बदलाव करने पर वे बदलाव आते हैं।
+linux.folders.kind.notes.desc = Markdown और टेक्स्ट नोट। बदलाव आपके संपादन के साथ आते हैं।
 
 linux.folders.kind.other = दूसरी फ़ाइलें (सिर्फ़ नाम और विवरण)
 
-linux.folders.kind.other.desc = इंस्टॉलर, ऑडियो, वीडियो और दूसरी फ़ाइलें। सिर्फ़ नाम, आकार और फ़ाइल का विवरण आते हैं, फ़ाइल की सामग्री कभी नहीं।
+linux.folders.kind.other.desc = इंस्टॉलर, ऑडियो, वीडियो और दूसरी फ़ाइलें। सिर्फ़ नाम, आकार और फ़ाइल का विवरण आता है। फ़ाइल की सामग्री कभी नहीं आती।
 
 linux.folders.kind.photos = फ़ोटो
 
@@ -1034,27 +1034,27 @@ linux.folders.mount.waitingoff = { $count ->
    *[other] इस माउंट की गई ड्राइव से पढ़ना बंद है। { $formatted } फ़ाइलें ({ $size }) इंतज़ार में हैं।
     }
 
-linux.folders.needattentionmany = { $count } फ़ोल्डर पर ध्यान देने की ज़रूरत है
+linux.folders.needattentionmany = { $count } फ़ोल्डरों पर ध्यान देने की ज़रूरत
 
 linux.folders.norepeat = आपके जर्नल में पहले से मौजूद आइटम दोबारा नहीं लिए जाते।
 
-linux.folders.nothinguntilconfirm = आपकी पुष्टि तक इस फ़ोल्डर से कुछ नहीं आता।
+linux.folders.nothinguntilconfirm = आपकी पुष्टि तक इस फ़ोल्डर से कुछ भी नहीं आता।
 
 linux.folders.off = यह फ़ोल्डर बंद है। आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
 
-linux.folders.oneintro = इसके चालू रहने पर solstone ऐप { $folder } के बदलाव लेता है और उन्हें पाँच-पाँच मिनट के खंडों में आपके जर्नल में जोड़ता है।
+linux.folders.oneintro = इसके चालू रहने पर solstone ऐप { $folder } से बदलाव लेता है और उन्हें 5 मिनट के खंडों में आपके जर्नल में जोड़ता है।
 
 linux.folders.openfolder = { $folder } खोलें
 
-linux.folders.otheroff = आपके जर्नल में सिर्फ़ चुने हुए प्रकारों की फ़ाइलें जाती हैं। उनमें से कोई बहुत बड़ी हो या पढ़ी न जा सके, तो सिर्फ़ उसका नाम और विवरण जाता है।
+linux.folders.otheroff = सिर्फ़ आपके चुने प्रकारों की फ़ाइलें आपके जर्नल में जाती हैं। उनमें कोई फ़ाइल बहुत बड़ी हो या पढ़ी न जा सके, तो सिर्फ़ उसका नाम और विवरण जाता है।
 
-linux.folders.otheron = चुने हुए प्रकारों से बाहर की फ़ाइलों के सिर्फ़ नाम और विवरण आपके जर्नल में जाते हैं। इसमें वे फ़ाइलें भी हैं जिनका प्रकार पहचाना नहीं गया। चुने हुए प्रकार की फ़ाइल बहुत बड़ी हो या पढ़ी न जा सके, तो उसका भी सिर्फ़ नाम और विवरण आता है।
+linux.folders.otheron = आपके चुने प्रकारों से बाहर की फ़ाइलों के सिर्फ़ नाम और विवरण आपके जर्नल में जाते हैं। इनमें ऐसे प्रकार भी शामिल हैं जिनकी पहचान नहीं हुई। चुने प्रकार की जो फ़ाइल बहुत बड़ी हो या पढ़ी न जा सके, उसका भी सिर्फ़ नाम और विवरण आता है।
 
-linux.folders.overlapbody = दोनों जगहों की फ़ाइलें आपके जर्नल में दो बार आ सकती हैं। कोई दूसरा फ़ोल्डर चुनें या इसी का इस्तेमाल करें।
+linux.folders.overlapbody = दोनों जगह मौजूद फ़ाइलें आपके जर्नल में दो बार आ सकती हैं। कोई दूसरा फ़ोल्डर चुनें या यही फ़ोल्डर इस्तेमाल करें।
 
 linux.folders.overlapchoose = दूसरा फ़ोल्डर चुनें
 
-linux.folders.overlapfact = कुछ हिस्सा { $other } के साथ साझा है।
+linux.folders.overlapfact = { $other } से कुछ हिस्सा साझा है।
 
 linux.folders.overlapfolder = आपका { $name } फ़ोल्डर
 
@@ -1062,7 +1062,7 @@ linux.folders.overlapheading = इस फ़ोल्डर और { $other } �
 
 linux.folders.overlapobsidian = आपका Obsidian वॉल्ट ({ $name })
 
-linux.folders.overlapoverride = फिर भी इसी फ़ोल्डर का इस्तेमाल करें
+linux.folders.overlapoverride = फिर भी यह फ़ोल्डर इस्तेमाल करें
 
 linux.folders.overlapscreenshots = आपका स्क्रीनशॉट फ़ोल्डर ({ $name })
 
@@ -1072,7 +1072,7 @@ linux.folders.pausedcomputer = बदलाव इसी कंप्यूट�
 
 linux.folders.pausedfolder = आपने इस फ़ोल्डर का सिंक रोक दिया है। आपके फिर शुरू करने तक बदलाव इसी कंप्यूटर पर इंतज़ार में रहते हैं।
 
-linux.folders.preview = पूर्वावलोकन
+linux.folders.preview = प्रीव्यू
 
 linux.folders.previewboth = सामग्री के साथ { $content } फ़ाइलें ({ $size }) · { $meta } दूसरी फ़ाइलें (सिर्फ़ विवरण)
 
@@ -1080,7 +1080,7 @@ linux.folders.previewcontentonly = सामग्री के साथ { $con
 
 linux.folders.previewcount = { $count } आइटम
 
-linux.folders.previewfailed = अंदर के आइटम गिनने के लिए इस फ़ोल्डर को पढ़ा नहीं जा सका।
+linux.folders.previewfailed = अंदर के आइटम गिनने के लिए यह फ़ोल्डर पढ़ा नहीं जा सका।
 
 linux.folders.previewmetaonly = { $meta } दूसरी फ़ाइलें (सिर्फ़ विवरण)
 
@@ -1088,7 +1088,7 @@ linux.folders.previewspan = { $count } आइटम · { $start } से { $end 
 
 linux.folders.previewzero = मौजूदा आइटम में से 0 चुने गए
 
-linux.folders.refused = solstone ऐप यह फ़ोल्डर नहीं खोल सकता। दूसरा फ़ोल्डर चुनें।
+linux.folders.refused = solstone ऐप यह फ़ोल्डर नहीं खोल सकता। कोई दूसरा फ़ोल्डर चुनें।
 
 linux.folders.remove = फ़ोल्डर हटाएँ
 
@@ -1096,9 +1096,9 @@ linux.folders.removebody = इस फ़ोल्डर से अब आपक�
 
 linux.folders.removeheading = { $folder } को solstone ऐप से हटाएँ?
 
-linux.folders.scopenote = सबफ़ोल्डर भी शामिल हैं। अधूरे डाउनलोड पूरे होने तक इंतज़ार में रहते हैं और छिपी हुई फ़ाइलें छोड़ दी जाती हैं।
+linux.folders.scopenote = सबफ़ोल्डर शामिल हैं। अधूरे डाउनलोड पूरे होने तक प्रतीक्षा में रहते हैं। छिपी हुई फ़ाइलें छोड़ दी जाती हैं।
 
-linux.folders.split = { $on } चालू · { $paused } रुके हुए
+linux.folders.split = { $on } चालू · { $paused } रुके
 
 linux.folders.startfromtoday = आज से शुरू करें
 
@@ -1112,9 +1112,9 @@ linux.folders.unmounted = { $folder } अभी माउंट नहीं ह
 
 linux.folders.unpaired = जर्नल से कनेक्ट करने तक बदलाव इसी कंप्यूटर पर इंतज़ार में रहते हैं।
 
-linux.folders.unreadable = { $folder } पढ़ा नहीं जा सका।
+linux.folders.unreadable = { $folder } पढ़ा नहीं जा सकता।
 
-linux.folders.waiting = { $count } सिंक के इंतज़ार में
+linux.folders.waiting = { $count } सिंक की प्रतीक्षा में
 
 linux.folders.whatcomesin = क्या आता है
 
@@ -1160,7 +1160,7 @@ linux.health.noidentitypresented = पहचान नहीं दिखाई 
 
 linux.health.onconfirmingwithyourjournal = चालू, आपके जर्नल से पुष्टि जारी
 
-linux.health.onconnected = चालू, जुड़ा हुआ
+linux.health.onconnected = चालू, कनेक्ट है
 
 linux.health.onconnecting = चालू, कनेक्शन बन रहा है
 
@@ -1276,7 +1276,7 @@ linux.health.thesolstoneappisnotrunningorhasnostatusyet = solstone ऐप नह
 
 linux.health.unknownjournalseenatx = { $address } पर अनजान जर्नल दिखा
 
-linux.health.unknownjournalseenthroughtherelay = रिले से अनजान जर्नल दिखा
+linux.health.unknownjournalseenthroughtherelay = रिले के ज़रिए अनजान जर्नल दिखा
 
 linux.health.uptodateat = सिंक की स्थिति: { $timestamp } पर सिंक पूरा था
 
@@ -1296,7 +1296,7 @@ linux.import.checkingfile = फ़ाइल की जाँच जारी ह
 
 linux.import.delivered = आपके जर्नल में।
 
-linux.import.expired = समय सीमा खत्म
+linux.import.expired = समय सीमा पूरी
 
 linux.import.explanation = आप यहाँ जो भी फ़ाइल चुनें या इस विंडो में छोड़ें, वह जुड़ जाती है। आपका जर्नल पहचानता है कि वह किस तरह की फ़ाइल है।
 
@@ -1306,9 +1306,9 @@ linux.import.filekind = आपका जर्नल इस तरह की फ
 
 linux.import.filemissing = इस डिवाइस पर कॉपी मौजूद नहीं है
 
-linux.import.filenotread = इसे पढ़ा नहीं जा सका। इसे फिर जोड़ें
+linux.import.filenotread = इसे पढ़ा नहीं जा सका। फिर जोड़ें।
 
-linux.import.filetoolarge = यह आपके जर्नल की स्वीकार की जाने वाली सीमा से बड़ा है
+linux.import.filetoolarge = इसका आकार आपके जर्नल की सीमा से बड़ा है
 
 linux.import.fileunreadable = इस डिवाइस पर कॉपी अब पढ़ी नहीं जा सकी। उसे हटाएँ और फ़ाइल फिर चुनें।
 
@@ -1340,9 +1340,9 @@ linux.import.nreadyinjournal = आपके जर्नल में { $count }
 
 linux.import.nwaiting = { $count } इंतज़ार में
 
-linux.import.pairagain = आपके जर्नल ने इस डिवाइस से लेना बंद कर दिया है। फिर से जोड़ी बनाने तक इंपोर्ट यहीं इंतज़ार में रहेंगे।
+linux.import.pairagain = आपके जर्नल ने इस डिवाइस को स्वीकार करना बंद कर दिया। फिर से जोड़ी बनाने तक इंपोर्ट यहीं रहते हैं।
 
-linux.import.paused = रुका हुआ
+linux.import.paused = रुका है
 
 linux.import.pauseddetail = { $total } में से { $sent } पर रुका है। आपका जर्नल तैयार होने पर यहीं से फिर शुरू होगा।
 
@@ -1362,15 +1362,15 @@ linux.import.remove.a11y = { $name } हटाएँ
 
 linux.import.removeerror = इसे हटाया नहीं जा सका। फिर कोशिश करें।
 
-linux.import.removereadytoreview = इससे इस डिवाइस की कॉपी हटेगी। आपके जर्नल की कॉपी रद्द करने या उसकी समय सीमा खत्म होने तक वहीं रहेगी।
+linux.import.removereadytoreview = इससे इस डिवाइस की कॉपी हट जाएगी। आपके जर्नल में प्रतीक्षा कर रही कॉपी तब तक वहीं रहेगी, जब तक आप उसे हटाएँ या उसकी समय सीमा पूरी हो जाए।
 
-linux.import.resumingfrom = { $total } में से { $sent } से फिर शुरू हो रहा है
+linux.import.resumingfrom = { $total } में से { $sent } पर फिर शुरू हो रहा है
 
 linux.import.reviewdetail = आपके जर्नल में सहेजा गया है। शुरू करने के लिए पूर्वावलोकन देखें और पुष्टि करें।
 
-linux.import.reviewdetailhour = आपके जर्नल में सहेजा गया है। एक घंटे के अंदर समीक्षा करें, वरना आपका जर्नल इंतज़ार में रखी कॉपी हटा देगा।
+linux.import.reviewdetailhour = आपके जर्नल में सहेजा गया। एक घंटे के भीतर समीक्षा करें, उसके बाद आपका जर्नल प्रतीक्षा में रखी कॉपी हटा देगा।
 
-linux.import.reviewexpireddetail = आपके जर्नल में इंतज़ार कर रही कॉपी की समय सीमा खत्म हो गई है। फ़ाइल अब भी इस डिवाइस पर है।
+linux.import.reviewexpireddetail = आपके जर्नल में प्रतीक्षा में रखी कॉपी की समय सीमा पूरी हो गई। इस डिवाइस पर फ़ाइल अब भी है।
 
 linux.import.reviewinjournal = अपने जर्नल में समीक्षा करें
 
@@ -1400,20 +1400,20 @@ linux.import.sizemb = { $size } MB
 
 linux.import.statusneedsyou = इंपोर्ट पर ध्यान देने की ज़रूरत
 
-linux.import.statusneedsyousub = वजह देखने के लिए इंपोर्ट खोलें।
+linux.import.statusneedsyousub = वजह देखने के लिए "इंपोर्ट" खोलें।
 
 linux.import.statusreadytoreview = { $count ->
     [one] { $display } इंपोर्ट समीक्षा के लिए तैयार
    *[other] { $display } इंपोर्ट समीक्षा के लिए तैयार
     }
 
-linux.import.statusreadytoreviewsub = समीक्षा करके शुरू करने के लिए इंपोर्ट खोलें।
+linux.import.statusreadytoreviewsub = समीक्षा करके शुरू करने के लिए "इंपोर्ट" खोलें।
 
 linux.import.statusrow.a11y = इंपोर्ट, { $detail }।
 
 linux.import.steperror = यह चरण पूरा नहीं हो सका। फिर कोशिश करें।
 
-linux.import.storeerror = इस डिवाइस पर इंपोर्ट पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया है। फिर कोशिश करने के लिए solstone ऐप रीस्टार्ट करें।
+linux.import.storeerror = इस डिवाइस पर इंपोर्ट पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया है। फिर कोशिश करने के लिए solstone ऐप दोबारा शुरू करें।
 
 linux.import.tile.a11y = इंपोर्ट, { $state }। { $detail }।
 
@@ -1421,23 +1421,23 @@ linux.import.trynow.a11y = { $name } के लिए अभी कोशिश 
 
 linux.import.uploadexpired = यह अधूरा इंपोर्ट अब आपके जर्नल में नहीं है। शुरू से करने के लिए फिर कोशिश करें।
 
-linux.import.waitforjournal = जर्नल से कनेक्ट करने तक इंपोर्ट इसी डिवाइस पर इंतज़ार में रहेंगे।
+linux.import.waitforjournal = इंपोर्ट इस डिवाइस पर तब तक रहते हैं जब तक आप किसी जर्नल से कनेक्ट नहीं करते।
 
 linux.import.waitformark = आपके जर्नल के निशान की पुष्टि होने तक इंपोर्ट इंतज़ार में रहेंगे।
 
 linux.import.waitforupdate = आपका जर्नल अपडेट होने तक इंपोर्ट इंतज़ार में रहेंगे।
 
-linux.import.waiting = इंतज़ार में
+linux.import.waiting = प्रतीक्षा में
 
 linux.import.waitingdetail = आपके जर्नल में भेजने की प्रतीक्षा
 
 linux.import.waitingforjournal = आपके जर्नल में भेजने की प्रतीक्षा है।
 
-linux.import.waitingforjournalshort = आपके जर्नल का इंतज़ार
+linux.import.waitingforjournalshort = आपके जर्नल की प्रतीक्षा
 
-linux.import.waitingforyourreview = आपकी समीक्षा का इंतज़ार
+linux.import.waitingforyourreview = आपकी समीक्षा की प्रतीक्षा
 
-linux.import.waitingreconnect = आपके जर्नल के फिर से कनेक्ट होने का इंतज़ार है।
+linux.import.waitingreconnect = आपके जर्नल से फिर कनेक्शन बनने की प्रतीक्षा है।
 
 linux.journalmark.journal = जर्नल: { $value1 }·{ $value2 }
 
@@ -1661,13 +1661,13 @@ linux.service.wrotex = { $value1 } लिखा गया
 
 linux.shared.cli.versionlastknown = { $value1 } (आखिरी ज्ञात संस्करण)
 
-linux.shared.copy.connected = जुड़ा हुआ
+linux.shared.copy.connected = कनेक्शन है
 
 linux.shared.copy.status = स्थिति
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = आपका जर्नल अपने नेटवर्क ऐप में यही निशान दिखाता है। दोनों बिल्कुल एक जैसे होने चाहिए।
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = आपका जर्नल अपने नेटवर्क ऐप में यही निशान दिखाता है। दोनों निशान बिल्कुल एक जैसे होने चाहिए।
 
-linux.shared.health.unknown = पता नहीं
+linux.shared.health.unknown = मालूम नहीं
 
 linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm यहाँ आपके जर्नल के निशान के बारे में नहीं पूछ सकता। उसे टर्मिनल में चलाएँ या --mark "word word" के साथ निशान के दोनों शब्द दें।
 
@@ -1695,13 +1695,13 @@ linux.sharedsources.also = इन पर भी
 
 linux.sharedsources.cli = Obsidian: { $state }
 
-linux.sharedsources.many = { $count } दूसरे डिवाइस से
+linux.sharedsources.many = { $count } दूसरे डिवाइसों से
 
-linux.sharedsources.one = किसी दूसरे डिवाइस से
+linux.sharedsources.one = दूसरे डिवाइस से
 
 linux.sharedsources.pair = { $first } · { $second }
 
-linux.shell.activitystillon = गतिविधि अब भी चालू है।
+linux.shell.activitystillon = स्क्रीन गतिविधि अब भी चालू है।
 
 linux.shell.afternoon = शुभ दोपहर
 
@@ -1709,7 +1709,7 @@ linux.shell.amountsince = { $total }, { $date } से
 
 linux.shell.attention = ध्यान देने की ज़रूरत
 
-linux.shell.browserunavailable = ब्राउज़र पेज अभी शुरू नहीं हो सकते।
+linux.shell.browserunavailable = ब्राउज़र पेज लेना अभी शुरू नहीं हो सकता।
 
 linux.shell.checking = जाँच जारी है…
 
@@ -1734,7 +1734,7 @@ linux.shell.itemcount = { $count ->
 
 linux.shell.lessthanminute = एक मिनट से कम
 
-linux.shell.lessthanminuteleft = रुका हुआ, एक मिनट से कम बाकी
+linux.shell.lessthanminuteleft = रुका है, एक मिनट से कम बाकी
 
 linux.shell.minutecount = { $count ->
     [one] { $display } मिनट
@@ -1783,7 +1783,7 @@ linux.shell.pagecount = { $count ->
    *[other] { $display } पेज
     }
 
-linux.shell.pauseleft = रुका हुआ, { $minutes } मिनट बाकी
+linux.shell.pauseleft = रुका है, { $minutes } मिनट बाकी
 
 linux.shell.readytosetup = सेटअप के लिए तैयार
 
@@ -1804,7 +1804,7 @@ linux.shell.terminalunavailable = टर्मिनल सत्र अभी �
 
 linux.shell.tileneedsattention = { $source } पर ध्यान देने की ज़रूरत
 
-linux.shell.untilresume = आपके फिर चालू करने तक रुका हुआ
+linux.shell.untilresume = आपके फिर शुरू करने तक रुका है
 
 linux.shell.withaudio = ऑडियो के साथ
 
@@ -1958,7 +1958,7 @@ linux.tray.cantcheckwhichsessionisinfront = यह जाँच नहीं ह
 
 linux.tray.cantreachyourdesktop = आपके डेस्कटॉप तक पहुँच नहीं है
 
-linux.tray.connectedallcaughtup = जुड़ा हुआ · सिंक पूरा है
+linux.tray.connectedallcaughtup = कनेक्ट है · सिंक पूरा है
 
 linux.tray.idlescreeninactive = निष्क्रिय (स्क्रीन बंद है)
 
@@ -1970,13 +1970,13 @@ linux.tray.n30minutes = 30 मिनट
 
 linux.tray.notpaired = जोड़ी नहीं बनी
 
-linux.tray.notrunning = नहीं चल रहा
+linux.tray.notrunning = चल नहीं रहा है
 
 linux.tray.offlinewaiting = ऑफ़लाइन · { $count } इंतज़ार में
 
 linux.tray.openjournal = जर्नल खोलें
 
-linux.tray.opensettings = सेटिंग खोलें
+linux.tray.opensettings = सेटिंग्स खोलें
 
 linux.tray.pausedxmremaining = { $count ->
     [one] रुका हुआ ({ $count } मिनट बाकी)
@@ -1985,7 +1985,7 @@ linux.tray.pausedxmremaining = { $count ->
 
 linux.tray.quitsolstone = solstone बंद करें
 
-linux.tray.resume = फिर चालू करें
+linux.tray.resume = फिर शुरू करें
 
 linux.tray.resumexmremaining = { $count ->
     [one] फिर चालू करें ({ $count } मिनट बाकी)
@@ -2002,7 +2002,7 @@ linux.tray.screensharingnotallowed = स्क्रीन साझा कर�
 
 linux.tray.tooltip = { $status }{ $break }{ $health }
 
-linux.tray.untiliresume = मेरे फिर चालू करने तक
+linux.tray.untiliresume = मेरे फिर शुरू करने तक
 
 linux.tray.waitingforscreenintake = स्क्रीन लेना शुरू होने का इंतज़ार
 
@@ -2038,7 +2038,7 @@ linux.window.close = बंद करें
 
 linux.window.connectajournal = जर्नल से कनेक्ट करें
 
-linux.window.connected = जुड़ा हुआ
+linux.window.connected = कनेक्शन है
 
 linux.window.connection = कनेक्शन
 
@@ -2048,7 +2048,7 @@ linux.window.files = फ़ाइलें
 
 linux.window.foregroundtitleurlidle = { $route }; सामने { $foreground }; शीर्षक { $title }; URL { $url }; निष्क्रिय { $idle }
 
-linux.window.goesalongwithit = उसके साथ जाता है
+linux.window.goesalongwithit = इसके साथ जाता है
 
 linux.window.help = मदद
 
@@ -2062,15 +2062,15 @@ linux.window.keptonthiscomputer = इस कंप्यूटर पर रख�
 
 linux.window.kilobytes = { $size } KB
 
-linux.window.lastreached = आखिरी बार पहुँचा
+linux.window.lastreached = आख़िरी संपर्क
 
-linux.window.lasttakenin = आखिरी बार लिया गया
+linux.window.lasttakenin = आख़िरी बार लिया गया
 
 linux.window.leftout = शामिल नहीं है
 
 linux.window.megabytes = { $size } MB
 
-linux.window.nothingyet = अभी तक कुछ नहीं
+linux.window.nothingyet = अभी कुछ नहीं
 
 linux.window.notpaired = जोड़ी नहीं बनी
 
@@ -2090,7 +2090,7 @@ linux.window.remove = हटाएँ
 
 linux.window.remove.vf022f0fa = { $value1 } हटाएँ?
 
-linux.window.resume = फिर चालू करें
+linux.window.resume = फिर शुरू करें
 
 linux.window.screen = स्क्रीन
 
@@ -2122,7 +2122,7 @@ linux.window.sidebar = साइडबार
 
 linux.window.sofar = अब तक
 
-linux.window.somethingyouwereaddingdidntfinish = जोड़ने के दौरान कुछ पूरा सहेजा नहीं जा सका। उसे फिर जोड़ें।
+linux.window.somethingyouwereaddingdidntfinish = आप जो जोड़ रहे थे, उसमें से कुछ पूरी तरह सहेजा नहीं गया। उसे फिर जोड़ें।
 
 linux.window.sources = डेटा स्रोत
 
@@ -2140,9 +2140,9 @@ linux.window.thecopyisalreadygonesothis = कॉपी पहले ही ह�
 
 linux.window.thiscomputer = यह कंप्यूटर
 
-linux.window.thisremovesthecopyonthisdevice = इससे इस डिवाइस की कॉपी हटेगी। आपका जर्नल अपने पास की कॉपी अब भी ले सकता है।
+linux.window.thisremovesthecopyonthisdevice = इससे इस डिवाइस की कॉपी हटती है। आपके जर्नल के पास जो कॉपी पहले से है, उसे वह फिर भी इंपोर्ट कर सकता है।
 
-linux.window.thisremovesthecopyonthisdevice.v558a0c4f = इससे इस डिवाइस की कॉपी हटेगी, इसलिए वह आपके जर्नल तक नहीं पहुँचेगी।
+linux.window.thisremovesthecopyonthisdevice.v558a0c4f = इससे इस डिवाइस पर रखी कॉपी हट जाती है, इसलिए यह आपके जर्नल तक नहीं पहुँचेगी।
 
 linux.window.trying = कोशिश जारी है…
 
