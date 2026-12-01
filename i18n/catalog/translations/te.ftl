@@ -17,13 +17,13 @@ linux.about.app = linux డెస్క్‌టాప్ యాప్
 
 linux.about.block = { $app }{ $break }{ $journal }
 
-linux.about.journal = journal
+linux.about.journal = జర్నల్
 
 linux.about.lastseen = { $journal } · చివరిసారి కనిపించింది { $age }
 
 linux.about.now = ఇప్పుడే
 
-linux.about.unknown = జర్నల్ తెలియదు
+linux.about.unknown = జర్నల్ వెర్షన్ తెలియదు
 
 linux.about.version = { $name } { $version }
 
@@ -53,15 +53,15 @@ linux.bin.solstoneterminal.couldnotinstallsiginthandler = { $literal1 } హ్�
 
 linux.bin.solstoneterminal.couldnotinstallsigtermhandler = { $literal1 } హ్యాండ్లర్‌ను ఇన్‌స్టాల్ చేయలేకపోయింది: { $err }
 
-linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: ఎగ్జిక్యూటబుల్ సంపూర్ణంగా ఉండాలి
+linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: ఎగ్జిక్యూటబుల్‌కు సంపూర్ణ పాత్ కావాలి
 
 linux.bin.solstoneterminal.nothinghere = { $value1 }: ఇక్కడ ఏమీ లేదు
 
 linux.bin.solstoneterminal.stillrunning = { $value1 }: ఇంకా నడుస్తోంది
 
-linux.browser.status.browserconnected = బ్రౌజర్: { $value1 } కనెక్ట్ అయి ఉంది
+linux.browser.status.browserconnected = కనెక్ట్ అయిన బ్రౌజర్‌లు: { $value1 }
 
-linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }ఈ కంప్యూటర్‌లోని బ్రౌజర్ పేజీలలో { $value1 }, మీ జర్నల్‌లోకి వెళ్ళడానికి వేచి ఉంది
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }ఈ కంప్యూటర్‌లో మీ జర్నల్‌కు పంపాల్సిన బ్రౌజర్ పేజీల పరిమాణం: { $value1 }
 
 linux.browser.status.chromeedge = Chrome లేదా Edge
 
@@ -73,7 +73,7 @@ linux.browser.status.n1mb = { $value1 } MB
 
 linux.cli.agreewithoutbeingasked = అడగకుండా అంగీకరించడం
 
-linux.cli.anothercopyofthesolstoneappisalreadyrunning = ఈ లాగిన్ కోసం solstone యాప్ యొక్క మరో కాపీ ఇప్పటికే నడుస్తోంది, కాబట్టి ఇది స్టార్ట్ కాలేదు. ఆ మరో కాపీని ఆపండి, తర్వాత మళ్ళీ ప్రయత్నించండి.
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = ఈ లాగిన్‌లో solstone యాప్ కాపీ ఒకటి ఇప్పటికే నడుస్తోంది. అందుకే ఇది మొదలవలేదు. ఆ కాపీని ఆపి మళ్ళీ ప్రయత్నించండి.
 
 linux.cli.browserendpointisnottrusted = బ్రౌజర్ endpoint నమ్మదగినది కాదు
 
@@ -99,9 +99,9 @@ linux.cli.couldntkeepthatlinkforthe = ఆ విండో లింక్‌న�
 
 linux.cli.credentialabsent = క్రెడెన్షియల్ లేదు
 
-linux.cli.discardfailed = వదలడం విఫలమైంది
+linux.cli.discardfailed = వదలలేకపోయింది
 
-linux.cli.discardreplytoolarge = వదిలే సమాధానం చాలా పెద్దది
+linux.cli.discardreplytoolarge = వదిలే అభ్యర్థనకు వచ్చిన సమాధానం చాలా పెద్దది
 
 linux.cli.discardwaitingbrowserpages = వేచి ఉన్న బ్రౌజర్ పేజీలను వదలండి
 
@@ -119,19 +119,19 @@ linux.cli.errorx = లోపం: { $error }
 
 linux.cli.howmanyminutestopausefordefaultuntilyouresu = ఎన్ని నిమిషాలు పాజ్ చేయాలి (డిఫాల్ట్: మీరు కొనసాగించే వరకు)
 
-linux.cli.installgnomeandkwinactivityhelperassets = { $command1 } మరియు { $command2 } కార్యకలాప సహాయకం assets ఇన్‌స్టాల్ చేయండి
+linux.cli.installgnomeandkwinactivityhelperassets = { $command1 }, { $command2 } కార్యకలాప సహాయక ఫైల్‌లను ఇన్‌స్టాల్ చేయండి
 
 linux.cli.installsystemduserservice = systemd యూజర్ సర్వీస్ ఇన్‌స్టాల్ చేయండి
 
-linux.cli.invaliddiscardreply = సరైనది కాని వదిలే సమాధానం
+linux.cli.invaliddiscardreply = వదిలే అభ్యర్థనకు చెల్లని సమాధానం
 
-linux.cli.journalversionx = journal వెర్షన్: { $version-str }
+linux.cli.journalversionx = జర్నల్ వెర్షన్: { $version-str }
 
 linux.cli.linkedprivatestateisalreadyinuse = లింక్ అయిన ప్రైవేట్ స్థితి ఇప్పటికే వాడుకలో ఉంది
 
 linux.cli.missingexecutabledirectory = ఎగ్జిక్యూటబుల్ డైరెక్టరీ లేదు
 
-linux.cli.moveexistingsolstonetmuxinto = ఈ యాప్‌లోకి ఉన్న solstone for { $command0 } తరలించండి
+linux.cli.moveexistingsolstonetmuxinto = ఇప్పటికే ఉన్న { $command0 } కోసం solstoneను ఈ యాప్‌లోకి తరలించండి
 
 linux.cli.nosessionbussothereisnodesktoptosetupx = సెషన్ బస్ లేదు, కాబట్టి సెటప్ చేసే డెస్క్‌టాప్ లేదు: { $error }
 
@@ -149,7 +149,7 @@ linux.cli.screenaudiodesktopactivityoff = స్క్రీన్, ఆడియ
 
 linux.cli.segmentdurationinsecondsdefault300 = సెగ్మెంట్ వ్యవధి సెకన్లలో (డిఫాల్ట్: 300)
 
-linux.cli.segmentintervalseconds = సెగ్మెంట్ విరామం సెకన్లు
+linux.cli.segmentintervalseconds = సెగ్మెంట్ విరామం (సెకన్లలో)
 
 linux.cli.servicex = { $ws1 }సర్వీస్: { $value1 }
 
@@ -159,7 +159,7 @@ linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
 
 linux.cli.settingssavedtox = { $ws1 }సెట్టింగ్‌లు ఇక్కడ సేవ్ అయ్యాయి: { $value1 }
 
-linux.cli.setupappalreadyrunning = solstone యాప్ నడుస్తోంది కాబట్టి సెటప్ స్టార్ట్ కాలేదు. ముందు solstone యాప్‌ను ఆపి మళ్ళీ ప్రయత్నించండి. ఇన్‌పుట్ ఏదీ తీసుకోలేదు. యాప్ స్థితి, కాన్ఫిగ్, ప్రైవేట్ స్థితి మారలేదు.
+linux.cli.setupappalreadyrunning = solstone యాప్ నడుస్తోంది కాబట్టి సెటప్ మొదలవలేదు. దాన్ని ఆపి మళ్ళీ ప్రయత్నించండి. ఇన్‌పుట్ ఏదీ తీసుకోలేదు. యాప్ స్థితి, కాన్ఫిగ్, ప్రైవేట్ స్థితి మారలేదు.
 
 linux.cli.setupconfigfailed = పెయిరింగ్‌కు ముందే సెటప్ సాధ్యం కాలేదు, ఎందుకంటే solstone యాప్ తన కాన్ఫిగ్‌ను సురక్షితంగా అప్‌డేట్ చేయలేకపోయింది.
 
@@ -167,13 +167,13 @@ linux.cli.setupconnectionfailed = సెటప్ సాధ్యం కాల�
 
 linux.cli.setupfailedx = సెటప్ సాధ్యం కాలేదు: { $error }
 
-linux.cli.setupthegnomepaneliconwherepauseandresumel = { $command1 } ప్యానెల్ ఐకాన్‌ను సెటప్ చేయండి. పాజ్ మరియు కొనసాగించండి అక్కడ ఉంటాయి.
+linux.cli.setupthegnomepaneliconwherepauseandresumel = పాజ్ చేయడానికి, కొనసాగించడానికి { $command1 } ప్యానెల్ ఐకాన్‌ను సెటప్ చేయండి
 
 linux.cli.showstatus = స్థితి చూపండి
 
 linux.cli.showwhetherterminaliswhat = టర్మినల్ ఆన్‌లో ఉందా, ఏమి చేస్తోందో చూపండి
 
-linux.cli.showyourappandjournalversions = మీ యాప్ మరియు journal వెర్షన్‌లు చూపండి
+linux.cli.showyourappandjournalversions = మీ యాప్, జర్నల్ వెర్షన్‌లను చూపండి
 
 linux.cli.startpaused = పాజ్‌తో ప్రారంభించండి
 
@@ -215,11 +215,11 @@ linux.clipboard.agentinstructions = linux కోసం solstone యాప్ (re
 
 linux.control.screenandaudioneedyourdesktopsession = స్క్రీన్ మరియు ఆడియో: మీ డెస్క్‌టాప్ సెషన్ కావాలి, ఏదీ నడవడం లేదు
 
-linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone for { $literal2 } ఆగిపోయి ఉంది, కాబట్టి టర్మినల్ ఆఫ్‌లోనే ఉంటుంది
+linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }{ $literal2 } కోసం solstone ఆపి ఉంది. అందుకే టర్మినల్ ఆఫ్‌లోనే ఉంటుంది
 
 linux.control.terminalhistorycontinued = { $ws1 }టర్మినల్ చరిత్ర: కొనసాగింది
 
-linux.control.terminalhistorycontinuedundertheoldpairing = { $ws1 }టర్మినల్ చరిత్ర: కొనసాగింది, పాత పెయిరింగ్ కింద
+linux.control.terminalhistorycontinuedundertheoldpairing = { $ws1 }టర్మినల్ చరిత్ర: పాత పెయిరింగ్‌తో కొనసాగింది
 
 linux.control.thesolstoneappdidnotanswerin = solstone యాప్ సమయానికి సమాధానం ఇవ్వలేదు. ఒక క్షణం తర్వాత మళ్ళీ ప్రయత్నించండి.
 
@@ -316,7 +316,7 @@ linux.copy.couldntrestartthesolstoneappcheckthedetails = solstone యాప్�
 
 linux.copy.couldntresumeintaketryagain = తీసుకోలు కొనసాగించలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.couldntsaveactivityintaketryagain = కార్యకలాపం తీసుకోలును సేవ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+linux.copy.couldntsaveactivityintaketryagain = కార్యకలాపాల తీసుకోలు సెట్టింగ్‌ను సేవ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
 linux.copy.couldntsaveallyoursettingsyoureditsarestill = మీ సెట్టింగ్‌లన్నీ సేవ్ చేయలేకపోయింది. మీ మార్పులు ఇక్కడే ఉన్నాయి. మళ్ళీ ప్రయత్నించండి.
 
@@ -332,15 +332,15 @@ linux.copy.couldntverify = ధృవీకరించలేకపోయిం�
 
 linux.copy.couldntverifyjournalso = మీ జర్నల్‌ను ధృవీకరించలేకపోయింది, కాబట్టి ఏదీ కనెక్ట్ కాలేదు. మళ్ళీ ప్రయత్నించండి, లేదా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
 
-linux.copy.couldntworkoutthismarksotheresnothingtoco = ఈ మార్క్‌ను అర్థం చేసుకోలేకపోయింది, కాబట్టి పోల్చడానికి ఏమీ లేదు. మీ ప్రస్తుత పెయిరింగ్ వాడుకలోనే ఉంటుంది.
+linux.copy.couldntworkoutthismarksotheresnothingtoco = ఈ మార్క్‌ను గుర్తించలేకపోయింది. పోల్చడానికి ఏమీ లేదు. మీ ప్రస్తుత పెయిరింగ్ వాడుకలోనే ఉంటుంది.
 
-linux.copy.couldntworkoutyourjournalsmarksotheresnot = ఆ జర్నల్ మార్క్‌ను అర్థం చేసుకోలేకపోయింది, కాబట్టి పోల్చడానికి ఏమీ లేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని, మళ్ళీ ప్రయత్నించండి.
+linux.copy.couldntworkoutyourjournalsmarksotheresnot = ఆ జర్నల్ మార్క్‌ను గుర్తించలేకపోయింది. పోల్చడానికి ఏమీ లేదు. మీ జర్నల్ నుంచి కొత్త పెయిరింగ్ లింక్ తీసుకుని మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.countwaitingsync = { $count } సింక్ కోసం వేచి ఉంది
+linux.copy.countwaitingsync = సింక్ కోసం వేచి ఉన్నవి: { $count }
 
 linux.copy.d1 = ఇది ఆన్‌లో ఉన్నప్పుడు, ఈ కంప్యూటర్‌లో మీరు తీసే స్క్రీన్‌షాట్‌లను solstone యాప్ స్వీకరిస్తుంది, మీరు తీసిన నిమిషానికి మీ జర్నల్ ఒక్కోదాన్ని ఉంచుతుంది.
 
-linux.copy.d10 = కొన్ని స్క్రీన్‌షాట్ టూల్స్ మీరు అడిగినప్పుడే సేవ్ చేస్తాయి, సేవ్ కాని స్క్రీన్‌షాట్ లోపలికి రాదు.
+linux.copy.d10 = కొన్ని స్క్రీన్‌షాట్ టూల్స్ మీరు అడిగితేనే సేవ్ చేస్తాయి. సేవ్ చేయని స్క్రీన్‌షాట్‌ను యాప్ స్వీకరించదు.
 
 linux.copy.d15 = దీని గురించి మరింత
 
@@ -350,7 +350,7 @@ linux.copy.d8pickertitle = మీ స్క్రీన్‌షాట్‌ల�
 
 linux.copy.desktopactivity = డెస్క్‌టాప్ కార్యకలాపం
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = మీ స్క్రీన్‌ను solstone యాప్ స్వీకరించినప్పుడల్లా డెస్క్‌టాప్ కార్యకలాపం ఆన్‌లో ఉంటుంది, పాజ్ చేస్తే రెండూ పాజ్ అవుతాయి. మీరు పంచుకున్న యాప్, విండో శీర్షిక, వెబ్ చిరునామాలు, మరియు యాక్టివ్‌గా ఉన్న లేదా పని లేని సమయం solstone యాప్ స్వీకరిస్తుంది, అంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone యాప్ మీ స్క్రీన్‌ను స్వీకరిస్తున్నప్పుడు డెస్క్‌టాప్ కార్యకలాపం కూడా ఆన్‌లో ఉంటుంది. పాజ్ చేస్తే రెండూ ఆగుతాయి. మీరు పంచుకునే యాప్, విండో శీర్షిక, వెబ్ చిరునామాలు, యాక్టివ్‌గా లేదా నిష్క్రియంగా ఉన్న సమయాన్ని solstone యాప్ స్వీకరిస్తుంది. అవన్నీ మీ జర్నల్‌లోకి వెళ్తాయి.
 
 linux.copy.doesthismatchyourjournal = ఇది మీ జర్నల్‌తో సరిపోతుందా?
 
@@ -380,7 +380,7 @@ linux.copy.intakeispauseduntilyouresume = మీరు కొనసాగిం�
 
 linux.copy.intakeisrunning = తీసుకోలు నడుస్తోంది.
 
-linux.copy.journal = journal
+linux.copy.journal = జర్నల్
 
 linux.copy.journal3 = మీ జర్నల్
 
@@ -392,15 +392,15 @@ linux.copy.journallinkinvalidtitle = ఈ జర్నల్ లింక్ చ�
 
 linux.copy.journalneedsupdatebeforeit = ఈ నోట్‌లు స్వీకరించడానికి ముందు మీ జర్నల్‌కు అప్‌డేట్ కావాలి. అవి ఈ కంప్యూటర్‌లో వేచి ఉన్నాయి.
 
-linux.copy.journalsetupaction = ఈ కంప్యూటర్‌లో ఒక journal సెటప్ చేయండి
+linux.copy.journalsetupaction = ఈ కంప్యూటర్‌లో జర్నల్ సెటప్ చేయండి
 
 linux.copy.journalsetupfailed = మీ జర్నల్‌ను సిద్ధం చేయలేకపోయింది. టర్మినల్ లో ఇది రన్ చేయండి: { $literal1 }. దేనికి శ్రద్ధ కావాలో అది చూపిస్తుంది.
 
 linux.copy.journalsetupinbrowser = మీ బ్రౌజర్‌లో సెటప్ పూర్తి చేయండి.
 
-linux.copy.journalsetupinstall = journal ఇన్‌స్టాల్ చేయండి
+linux.copy.journalsetupinstall = జర్నల్ ఇన్‌స్టాల్ చేయండి
 
-linux.copy.journalsetupnotinstalled = ఈ కంప్యూటర్‌లో journal ఇంకా ఇన్‌స్టాల్ కాలేదు.
+linux.copy.journalsetupnotinstalled = ఈ కంప్యూటర్‌లో జర్నల్ ఇంకా ఇన్‌స్టాల్ కాలేదు.
 
 linux.copy.journalsetupopenfailed = మీ జర్నల్ సిద్ధంగా ఉంది, కానీ బ్రౌజర్ తెరవలేదు. సెటప్ పూర్తి చేయడానికి టర్మినల్ లో ఇది రన్ చేయండి: { $literal1 }
 
@@ -422,7 +422,7 @@ linux.copy.markunavailable = మార్క్ అందుబాటులో �
 
 linux.copy.moveit = దీన్ని తరలించండి
 
-linux.copy.movesolstonetmux = solstone for { $literal1 } లోపలికి తరలించాలా?
+linux.copy.movesolstonetmux = { $literal1 } కోసం solstoneను ఈ యాప్‌లోకి తరలించాలా?
 
 linux.copy.needahandreachahumanwerehappytohelp = సహాయం కావాలా? మమ్మల్ని సంప్రదించండి. సహాయం చేయడానికి సంతోషంగా ఉన్నాం.
 
@@ -438,7 +438,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = ఇంకా లాగ�
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = ఇటీవలి లాగ్‌లు ఇంకా అందుబాటులో లేవు. యాప్ వాడిన తర్వాత మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.not = కాదు
+linux.copy.not = మార్క్
 
 linux.copy.nothingthiscomputerhaskept = ఈ లింక్ ద్వారా, ఈ కంప్యూటర్ ఉంచినది ఏదీ ఆ జర్నల్‌కు వెళ్ళలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని మళ్ళీ ప్రయత్నించండి, లేదా ఇమెయిల్ పంపండి: { $literal1 }. మేము సహాయం చేస్తాము.
 
@@ -446,7 +446,7 @@ linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = మీరు చేస�
 
 linux.copy.notpaired = పెయిర్ కాలేదు
 
-linux.copy.notreachingyourjournalrightnow = ఇప్పుడు మీ జర్నల్‌కు చేరడం లేదు
+linux.copy.notreachingyourjournalrightnow = ప్రస్తుతం మీ జర్నల్‌కు కనెక్ట్ కావడం లేదు
 
 linux.copy.notthisdevice = ఈ పరికరంలో లేదు
 
@@ -507,7 +507,7 @@ linux.copy.paused = పాజ్ అయి ఉంది
 
 linux.copy.pausing = పాజ్ అవుతోంది…
 
-linux.copy.presented = చూపించబడింది
+linux.copy.presented = చూపలేదు
 
 linux.copy.quit = solstone నుండి నిష్క్రమించండి
 
@@ -549,19 +549,19 @@ linux.copy.s14 = మీరు ఫోల్డర్ నుండి తొలగ
 
 linux.copy.s15 = మీరు పాజ్ చేసినా, లేదా దీన్ని ఆఫ్ చేసినా, మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అలాగే ఉంటుంది.
 
-linux.copy.s16computer = ఇది పాజ్ అయి ఉన్నప్పుడు మీరు తీసే స్క్రీన్‌షాట్‌లు లోపలికి రావు.
+linux.copy.s16computer = పాజ్‌లో ఉన్నప్పుడు మీరు తీసే స్క్రీన్‌షాట్‌లను యాప్ స్వీకరించదు.
 
 linux.copy.s17 = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ తీసుకురాబడవు.
 
 linux.copy.s19 = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
 
-linux.copy.s21 = journal అప్‌డేట్ కోసం వేచి ఉంది. మీ స్క్రీన్‌షాట్‌లు ఈ కంప్యూటర్‌లో వేచి ఉన్నాయి.
+linux.copy.s21 = జర్నల్ అప్‌డేట్ కోసం వేచి ఉంది. మీ స్క్రీన్‌షాట్‌లు ఈ కంప్యూటర్‌లోనే ఉన్నాయి.
 
 linux.copy.s22 = ఫోల్డర్
 
-linux.copy.s23 = solstone యాప్ స్క్రీన్‌షాట్ అని గుర్తించగలిగింది మాత్రమే లోపలికి వస్తుంది.
+linux.copy.s23 = స్క్రీన్‌షాట్‌లుగా గుర్తించిన వాటినే solstone యాప్ స్వీకరిస్తుంది.
 
-linux.copy.s7 = ఈ రోజుకు ముందు నుండి
+linux.copy.s7 = నేటికి ముందు
 
 linux.copy.s9 = ఏవీ లోపలికి రాకముందే, స్క్రీన్‌షాట్‌లు ఎన్ని ఉన్నాయో మీరు చూస్తారు.
 
@@ -573,7 +573,7 @@ linux.copy.saving = సేవ్ అవుతోంది…
 
 linux.copy.savingcopy = కాపీ సేవ్ అవుతోంది…
 
-linux.copy.savingwritesexactlythepreviewabove = సేవ్ చేయడం పైన ఉన్న ప్రివ్యూ‌ను ఉన్నది ఉన్నట్లు రాస్తుంది.
+linux.copy.savingwritesexactlythepreviewabove = పైన కనిపించే ప్రివ్యూ ఉన్నట్టుగానే సేవ్ అవుతుంది.
 
 linux.copy.screen = స్క్రీన్
 
@@ -607,21 +607,21 @@ linux.copy.settingsactivityonlyhelp = డెస్క్‌టాప్ కా�
 
 linux.copy.settingssaved = సెట్టింగ్‌లు సేవ్ అయ్యాయి.
 
-linux.copy.solstoneappcantread = solstone యాప్ ఈ వాల్ట్ చదవలేకపోయింది. దాని ఫోల్డర్ ఉందో, అది ఉన్న డ్రైవ్ కనెక్ట్ అయి ఉందో సరిచూడండి. అది కనెక్ట్ కానంతవరకు మీ జర్నల్‌లో ఏమీ మారదు.
+linux.copy.solstoneappcantread = solstone యాప్ ఈ వాల్ట్‌ను చదవలేకపోతోంది. దాని ఫోల్డర్ ఉందో, ఆ డ్రైవ్ కనెక్ట్ అయిందో సరిచూడండి. వాల్ట్ అందుబాటులో లేనంత వరకు మీ జర్నల్‌లో ఏమీ మారదు.
 
-linux.copy.solstoneappcouldntsave = solstone యాప్ ఈ వాల్ట్ స్థానం సేవ్ చేయలేకపోయింది. ఈ కంప్యూటర్‌లో ఖాళీ చోటు ఉందో సరిచూడండి.
+linux.copy.solstoneappcouldntsave = ఈ వాల్ట్‌లో ఎంతవరకు పని అయిందో solstone యాప్ సేవ్ చేయలేకపోయింది. ఈ కంప్యూటర్‌లో ఖాళీ ఉందో సరిచూడండి.
 
-linux.copy.solstoneappdidntfind = solstone యాప్ ఈ కంప్యూటర్‌లో వాల్ట్ దొరకలేదు. బదులుగా దాని ఫోల్డర్ ఎంచుకోండి.
+linux.copy.solstoneappdidntfind = solstone యాప్‌కు ఈ కంప్యూటర్‌లో వాల్ట్ దొరకలేదు. బదులుగా దాని ఫోల్డర్‌ను ఎంచుకోండి.
 
-linux.copy.solstoneapptakesnotesone = solstone యాప్ ఈ కంప్యూటర్‌లోని ఒక వాల్ట్ నోట్‌లను స్వీకరిస్తుంది. అన్నీ మీ జర్నల్‌లోకి వెళ్తాయి, తర్వాత ఒక్కోటి మారినప్పుడు. మీ వాల్ట్ ఉన్నట్టే ఉంటుంది.
+linux.copy.solstoneapptakesnotesone = solstone యాప్ ఈ కంప్యూటర్‌లోని ఒక వాల్ట్ నుంచి నోట్‌లను స్వీకరిస్తుంది. మొదట అన్నీ, తర్వాత మారిన నోట్‌లూ మీ జర్నల్‌లోకి వెళ్తాయి. మీ వాల్ట్ ఉన్నట్టే ఉంటుంది.
 
 linux.copy.somenotescouldntgo = కొన్ని నోట్‌లు మీ జర్నల్‌లోకి వెళ్ళలేకపోయాయి. solstone యాప్ తర్వాత స్టార్ట్ అయినప్పుడు వాటిని మళ్ళీ ప్రయత్నిస్తుంది.
 
 linux.copy.somethingansweredinsteadjournal = మీ జర్నల్ బదులు ఏదో సమాధానం ఇచ్చింది
 
-linux.copy.somethingansweredthiscomputerat = { $address } వద్ద ఈ కంప్యూటర్‌కు ఏదో సమాధానం ఇచ్చింది, అది ఈ కంప్యూటర్ పెయిర్ అయిన journal కాదు. ఆ చిరునామాను ఇప్పుడు మరో పరికరం వాడుతూ ఉండవచ్చు, లేదా మీ జర్నల్, దాని గుర్తింపు రీసెట్ అయి ఉంటే. "ఏమి సమాధానం ఇచ్చింది" కింద ఉన్న మార్క్, మీ జర్నల్ ఇప్పుడు చూపే మార్క్‌తో సరిపోతే, ఈ కంప్యూటర్‌ను మళ్ళీ పెయిర్ చేయండి.
+linux.copy.somethingansweredthiscomputerat = { $address } వద్ద ఈ కంప్యూటర్‌కు ఏదో సమాధానం ఇచ్చింది. అది ఈ కంప్యూటర్ పెయిర్ అయిన జర్నల్ కాదు. ఆ చిరునామాను ఇప్పుడు మరో పరికరం వాడుతుండవచ్చు. గుర్తింపు రీసెట్ అయి ఉంటే అది మీ జర్నల్ కూడా కావచ్చు. "ఏది సమాధానం ఇచ్చింది" కింద ఉన్న మార్క్ మీ జర్నల్ ఇప్పుడు చూపే మార్క్‌తో సరిపోతే, ఈ కంప్యూటర్‌ను మళ్ళీ పెయిరింగ్ చేయండి.
 
-linux.copy.somethingansweredthiscomputerthrough = రిలే ద్వారా ఈ కంప్యూటర్‌కు ఏదో సమాధానం ఇచ్చింది, అది ఈ కంప్యూటర్ పెయిర్ అయిన journal కాదు. ఇది ప్రత్యక్ష కనెక్షన్ కంటే తక్కువ ఖచ్చితం.
+linux.copy.somethingansweredthiscomputerthrough = రిలే ద్వారా ఈ కంప్యూటర్‌కు ఏదో సమాధానం ఇచ్చింది. అది ఈ కంప్యూటర్ పెయిర్ అయిన జర్నల్ కాదు. నేరుగా కనెక్ట్ అయితే మరింత స్పష్టంగా తెలిసేది.
 
 linux.copy.starting = స్టార్ట్ అవుతోంది…
 
@@ -641,7 +641,7 @@ linux.copy.thatdoesntmatch = అది సరిపోదు
 
 linux.copy.thatfolderisntobsidian = ఆ ఫోల్డర్ { $literal1 } వాల్ట్ కాదు, కాబట్టి solstone యాప్ దాన్ని చేర్చలేదు. వాల్ట్ సొంత ఫోల్డర్‌ను ఎంచుకోండి.
 
-linux.copy.thatfoldersnamecan = ఆ ఫోల్డర్ పేరు మీ జర్నల్‌లో వాల్ట్ పేరు కాదు. ఫోల్డర్ పేరు మార్చి మళ్ళీ ప్రయత్నించండి.
+linux.copy.thatfoldersnamecan = ఆ ఫోల్డర్ పేరును మీ జర్నల్‌లో వాల్ట్ పేరుగా వాడలేరు. పేరు మార్చి మళ్ళీ ప్రయత్నించండి.
 
 linux.copy.thatpairinglinkisntonethesolstoneappcanrea = ఆ పెయిరింగ్ లింక్ solstone యాప్ చదవగలిగేది కాదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తెచ్చుకుని మళ్ళీ ప్రయత్నించండి.
 
@@ -669,9 +669,9 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = విండోకు { $l
 
 linux.copy.thisisjournal = ఇది మీ జర్నల్
 
-linux.copy.thismovessolstonetmuxinto = solstone for { $literal1 } ఈ యాప్‌లోకి తరలుతుంది, అది శాశ్వతంగా ఆగుతుంది. వేచి ఉన్నది ఈ యాప్ ద్వారా మీ జర్నల్‌లోకి వెళ్తుంది, వెళ్ళలేనిది ఈ కంప్యూటర్‌లోనే ఉంటుంది. ఈ యాప్ ఇంకా పెయిర్ కాకపోతే, solstone for { $literal1 } వాడే journalతో పెయిర్ అవుతుంది.
+linux.copy.thismovessolstonetmuxinto = { $literal1 } కోసం solstone ఈ యాప్‌లోకి మారుతుంది. పాత యాప్ ఇక నడవదు. వేచి ఉన్నవి ఈ యాప్ ద్వారా మీ జర్నల్‌కు వెళ్తాయి. పంపలేనివి ఈ కంప్యూటర్‌లోనే ఉంటాయి. ఈ యాప్ ఇంకా పెయిర్ కాలేదంటే, { $literal1 } కోసం solstone వాడే జర్నల్‌తో పెయిర్ అవుతుంది.
 
-linux.copy.thisstartsthesolstoneappnowandatsigninopen = ఇది solstone యాప్‌ను ఇప్పుడు, మరియు సైన్-ఇన్ వద్ద, స్టార్ట్ చేస్తుంది. ఈ విండో తెరవడం వల్ల తీసుకోలు స్టార్ట్ కాదు.
+linux.copy.thisstartsthesolstoneappnowandatsigninopen = ఇది solstone యాప్‌ను ఇప్పుడూ, సైన్-ఇన్ చేసినప్పుడూ ప్రారంభిస్తుంది. ఈ విండో తెరవడం వల్ల మాత్రమే తీసుకోలు మొదలవదు.
 
 linux.copy.toolargebring = తీసుకురావడానికి చాలా పెద్దది
 
@@ -705,7 +705,7 @@ linux.copy.waitingforyoutoconfirmyourjournalsmark = మీ జర్నల్ �
 
 linux.copy.waitingjournalupdate = జర్నల్ అప్‌డేట్ కోసం వేచి ఉంది
 
-linux.copy.waitingreachjournal = మీ జర్నల్‌కు చేరడానికి వేచి ఉంది
+linux.copy.waitingreachjournal = మీ జర్నల్‌కు కనెక్ట్ కావడానికి వేచి ఉంది
 
 linux.copy.waitingtosync = సింక్ కోసం వేచి ఉంది
 
@@ -749,7 +749,7 @@ linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = కాపీ చే�
 
 linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = { $value1 } లేకుండా కాపీ చేయలేకపోయింది. దాన్ని ఇన్‌స్టాల్ చేయండి, లేదా మీ వెర్షన్‌లను ఎంచుకుని కాపీ చేయడానికి `{ $literal1 } about` రన్ చేయండి.
 
-linux.desktop.observercommandmustberoutedbytherunloopowne = observer కమాండ్‌ను రన్-లూప్ యజమాని దారి మళ్ళించాలి
+linux.desktop.observercommandmustberoutedbytherunloopowne = observer కమాండ్‌ను రన్-లూప్‌ను నిర్వహించే భాగం పంపాలి
 
 linux.doctor.cantreachyourdesktopxlogoutandbackintore = మీ డెస్క్‌టాప్‌ను చేరలేకపోయింది ({ $value1 }). దాన్ని రీస్టోర్ చేయడానికి లాగ్ అవుట్ చేసి మళ్ళీ లాగిన్ చేయండి.
 
@@ -761,7 +761,7 @@ linux.doctor.couldnotstarttheprobex = ప్రోబ్‌ను స్టా�
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } పెట్టలేదు. { $literal3 } గ్రాఫికల్ సెషన్ నుండి { $literal2 } స్టార్ట్ చేయండి.
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: 9 సరిచూపులు, { $failures } విఫలమైనవి, { $warnings } హెచ్చరికలు
+linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: 9 తనిఖీలు, { $failures } విఫలం, { $warnings } హెచ్చరికలు
 
 linux.doctor.followingsessionxwayland = అనుసరిస్తున్న సెషన్ { $session } (wayland)
 
@@ -775,7 +775,7 @@ linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 } ప�
 
 linux.doctor.label.desktopsession = డెస్క్‌టాప్ సెషన్
 
-linux.doctor.label.fail =fail
+linux.doctor.label.fail = విఫలం
 
 linux.doctor.label.gstreamer = gstreamer
 
