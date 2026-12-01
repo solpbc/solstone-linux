@@ -24,7 +24,7 @@ linux.about.journal = diario
 
 linux.about.lastseen = { $journal } · visto l'ultima volta { $age }
 
-linux.about.now = appena ora
+linux.about.now = proprio ora
 
 linux.about.unknown = versione del diario sconosciuta
 
@@ -92,7 +92,7 @@ linux.cli.configupdateerrorx = errore di aggiornamento della config: { $error }
 
 linux.cli.configx = config: { $value1 }
 
-linux.cli.confirmyourjournalsmarkexitcodes0pairedand = conferma la marca del tuo diario.{ $ws1 }Codici di uscita:{ $ws2 }0{ $ws3 }accoppiato e confermato, o già confermato{ $ws4 }1{ $ws5 }non accoppiato, niente è cambiato, o nessun terminale{ $ws6 }2{ $ws7 }errore di utilizzo{ $ws8 }5{ $ws9 }trattenuto
+linux.cli.confirmyourjournalsmarkexitcodes0pairedand = conferma la marca del tuo diario.{ $ws1 }Codici di uscita:{ $ws2 }0{ $ws3 }abbinato e confermato, o già confermato{ $ws4 }1{ $ws5 }non abbinato, niente è cambiato, o nessun terminale{ $ws6 }2{ $ws7 }errore di utilizzo{ $ws8 }5{ $ws9 }trattenuto
 
 linux.cli.couldnotdiscardthebrowserpagesx = non è stato possibile scartare le pagine del browser: { $error }
 
@@ -140,13 +140,13 @@ linux.cli.nosessionbussothereisnodesktoptosetupx = nessun bus di sessione, quind
 
 linux.cli.notset = (non impostato)
 
-linux.cli.pairthisdevicewithyourjournal = accoppia questo dispositivo con il tuo diario
+linux.cli.pairthisdevicewithyourjournal = abbina questo dispositivo con il tuo diario
 
-linux.cli.pairthisdevicewithyourjournalexitcodes0pair = accoppia questo dispositivo con il tuo diario.{ $ws1 }Codici di uscita:{ $ws2 }0{ $ws3 }accoppiato e confermato, o già confermato{ $ws4 }1{ $ws5 }non accoppiato, niente è cambiato, o nessun terminale{ $ws6 }2{ $ws7 }errore di utilizzo{ $ws8 }5{ $ws9 }trattenuto
+linux.cli.pairthisdevicewithyourjournalexitcodes0pair = abbina questo dispositivo con il tuo diario.{ $ws1 }Codici di uscita:{ $ws2 }0{ $ws3 }abbinato e confermato, o già confermato{ $ws4 }1{ $ws5 }non abbinato, niente è cambiato, o nessun terminale{ $ws6 }2{ $ws7 }errore di utilizzo{ $ws8 }5{ $ws9 }trattenuto
 
-linux.cli.pauseintake = metti in pausa l'ingresso
+linux.cli.pauseintake = metti in pausa la ricezione
 
-linux.cli.resumeintake = riprendi l'ingresso
+linux.cli.resumeintake = riprendi la ricezione
 
 linux.cli.screenaudiodesktopactivityoff = schermo, audio e attività del desktop: attivo o disattivo
 
@@ -164,7 +164,7 @@ linux.cli.settingssavedtox = { $ws1 }Impostazioni salvate in { $value1 }
 
 linux.cli.setupappalreadyrunning = la configurazione iniziale non è partita perché l'app di solstone è in esecuzione. chiudila e riprova. nessun input è stato elaborato. lo stato dell'app, la configurazione e lo stato privato sono invariati.
 
-linux.cli.setupconfigfailed = configurazione iniziale non riuscita prima dell'accoppiamento perché l'app di solstone non ha potuto aggiornare in modo sicuro la sua config.
+linux.cli.setupconfigfailed = configurazione iniziale non riuscita prima dell'abbinamento perché l'app di solstone non ha potuto aggiornare in modo sicuro la sua config.
 
 linux.cli.setupconnectionfailed = configurazione iniziale non riuscita: l'app di solstone non è riuscita a connettersi al tuo diario.
 
@@ -222,7 +222,7 @@ linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone per { $literal2
 
 linux.control.terminalhistorycontinued = { $ws1 }cronologia del terminale: continuata
 
-linux.control.terminalhistorycontinuedundertheoldpairing = { $ws1 }cronologia del terminale: continuata, sotto il vecchio accoppiamento
+linux.control.terminalhistorycontinuedundertheoldpairing = { $ws1 }cronologia del terminale: continuata, sotto il vecchio abbinamento
 
 linux.control.thesolstoneappdidnotanswerin = l'app di solstone non ha risposto in tempo; riprova tra un momento.
 
@@ -258,11 +258,11 @@ linux.copy.attentioncount = { $count ->
 
 linux.copy.audio = audio
 
-linux.copy.audiointakecancontinue = l'ingresso audio può continuare.
+linux.copy.audiointakecancontinue = la ricezione audio può continuare.
 
-linux.copy.availablelogsareshownbelowcheckthenotesforg = qui sotto trovi i registri disponibili. controlla se le note indicano lacune prima di salvare una copia.
+linux.copy.availablelogsareshownbelowcheckthenotesforg = qui sotto trovi i registri disponibili. controlla nelle note se manca qualcosa prima di salvare una copia.
 
-linux.copy.cancelpairing = annulla l'accoppiamento
+linux.copy.cancelpairing = annulla l'abbinamento
 
 linux.copy.checkingstatus = controllo dello stato in corso…
 
@@ -292,11 +292,11 @@ linux.copy.copysaved = copia salvata.
 
 linux.copy.couldntcheckwhetherallyoursettingsweresaved = non è stato possibile controllare se tutte le tue impostazioni sono state salvate. leggile di nuovo prima di riprovare.
 
-linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = non è stato possibile controllare se l'ingresso è stato messo in pausa. controlla lo stato prima di riprovare.
+linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = non è stato possibile controllare se la ricezione è stata messa in pausa. controlla lo stato prima di riprovare.
 
-linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = non è stato possibile controllare se l'ingresso è stato ripreso. controlla lo stato prima di riprovare.
+linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = non è stato possibile controllare se la ricezione è stata ripresa. controlla lo stato prima di riprovare.
 
-linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = non è stato possibile controllare se l'accoppiamento è terminato. controlla lo stato prima di riprovare.
+linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = non è stato possibile controllare se l'abbinamento è terminato. controlla lo stato prima di riprovare.
 
 linux.copy.couldntopenthatlinkvisitsupportsolstoneappo = non è stato possibile aprire quel link. visita { $literal1 } o scrivi a { $literal2 }.
 
@@ -306,7 +306,7 @@ linux.copy.couldntopenthesolstonewindowopenxfordetails = non è stato possibile 
 
 linux.copy.couldntopenyourbrowsertryagainoropenyourjo = non è stato possibile aprire il tuo browser. riprova, o apri il tuo diario dal suo indirizzo abituale.
 
-linux.copy.couldntpauseintaketryagain = non è stato possibile mettere in pausa l'ingresso. riprova.
+linux.copy.couldntpauseintaketryagain = non è stato possibile mettere in pausa la ricezione. riprova.
 
 linux.copy.couldntreadthelogfilestryagain = non è stato possibile leggere i file di registro. riprova.
 
@@ -318,9 +318,9 @@ linux.copy.couldntreadyoursettingstryagainbeforemaking = non è stato possibile 
 
 linux.copy.couldntrestartthesolstoneappcheckthedetails = non è stato possibile riavviare l'app di solstone. controlla i dettagli, poi riprova.
 
-linux.copy.couldntresumeintaketryagain = non è stato possibile riprendere l'ingresso. riprova.
+linux.copy.couldntresumeintaketryagain = non è stato possibile riprendere la ricezione. riprova.
 
-linux.copy.couldntsaveactivityintaketryagain = non è stato possibile salvare l'ingresso dell'attività. riprova.
+linux.copy.couldntsaveactivityintaketryagain = non è stato possibile salvare la ricezione dell'attività. riprova.
 
 linux.copy.couldntsaveallyoursettingsyoureditsarestill = non è stato possibile salvare tutte le tue impostazioni. le tue modifiche sono ancora qui. riprova.
 
@@ -334,11 +334,11 @@ linux.copy.couldntstartthesolstoneappcheckthedetailsth = non è stato possibile 
 
 linux.copy.couldntverify = non è stato possibile verificare
 
-linux.copy.couldntverifyjournalso = impossibile verificare il tuo diario. non è stata stabilita alcuna connessione. riprova o incolla un link di accoppiamento.
+linux.copy.couldntverifyjournalso = impossibile verificare il tuo diario. non è stata stabilita alcuna connessione. riprova o incolla un link di abbinamento.
 
-linux.copy.couldntworkoutthismarksotheresnothingtoco = non è stato possibile determinare questa marca, quindi non c'è niente da confrontare. il tuo accoppiamento attuale resta in uso.
+linux.copy.couldntworkoutthismarksotheresnothingtoco = non è stato possibile determinare questa marca, quindi non c'è niente da confrontare. il tuo abbinamento attuale resta in uso.
 
-linux.copy.couldntworkoutyourjournalsmarksotheresnot = non è stato possibile determinare la marca di quel diario, quindi non c'è niente da confrontare. ottieni un nuovo link di accoppiamento dal tuo diario, poi riprova.
+linux.copy.couldntworkoutyourjournalsmarksotheresnot = non è stato possibile determinare la marca di quel diario, quindi non c'è niente da confrontare. ottieni un nuovo link di abbinamento dal tuo diario, poi riprova.
 
 linux.copy.countwaitingsync = { $count } in attesa di sincronizzazione
 
@@ -366,7 +366,7 @@ linux.copy.foundjournalthiscomputer = trovato il tuo diario su questo computer
 
 linux.copy.from = da { $folder }
 
-linux.copy.getafreshlink = ottieni un link nuovo
+linux.copy.getafreshlink = ottieni un nuovo link
 
 linux.copy.gethelp = ottieni aiuto
 
@@ -376,13 +376,13 @@ linux.copy.help = aiuto
 
 linux.copy.helpreport = segnala un problema
 
-linux.copy.intake = ingresso
+linux.copy.intake = ricezione
 
-linux.copy.intakeisntrunning = l'ingresso è inattivo.
+linux.copy.intakeisntrunning = la ricezione è inattiva.
 
-linux.copy.intakeispauseduntilyouresume = l'ingresso è in pausa finché non riprendi.
+linux.copy.intakeispauseduntilyouresume = la ricezione è in pausa finché non riprendi.
 
-linux.copy.intakeisrunning = l'ingresso è attivo.
+linux.copy.intakeisrunning = la ricezione è attiva.
 
 linux.copy.journal = diario
 
@@ -394,7 +394,7 @@ linux.copy.journallinkinvalidbody = copia il link completo dalla tua chat e apri
 
 linux.copy.journallinkinvalidtitle = questo link del diario non è valido.
 
-linux.copy.journalneedsupdatebeforeit = il tuo diario ha bisogno di un aggiornamento prima di poter prendere queste note. sono in attesa su questo computer.
+linux.copy.journalneedsupdatebeforeit = il tuo diario deve essere aggiornato per poter ricevere queste note. sono in attesa su questo computer.
 
 linux.copy.journalsetupaction = configura un diario su questo computer
 
@@ -434,9 +434,9 @@ linux.copy.needattention = richiedono attenzione
 
 linux.copy.needsattention = richiede attenzione
 
-linux.copy.newpairingcancelled = nuovo accoppiamento annullato
+linux.copy.newpairingcancelled = nuovo abbinamento annullato
 
-linux.copy.newpairingcancelledyourcurrentpairingstaysin = nuovo accoppiamento annullato. il tuo accoppiamento attuale resta in uso.
+linux.copy.newpairingcancelledyourcurrentpairingstaysin = nuovo abbinamento annullato. il tuo abbinamento attuale resta in uso.
 
 linux.copy.nologfilesareavailableyettryagainafterusing = non ci sono ancora file di registro. riprova dopo aver usato l'app.
 
@@ -444,11 +444,11 @@ linux.copy.norecentlogsareavailableyettryagainafterusi = non ci sono ancora regi
 
 linux.copy.not = non
 
-linux.copy.nothingthiscomputerhaskept = niente di ciò che questo computer ha tenuto è andato a quel diario tramite questo link. potresti aver incollato il link sbagliato, o qualcosa non va. ottieni un nuovo link di accoppiamento dal tuo diario e riprova, o scrivi a { $literal1 } e ti aiuteremo.
+linux.copy.nothingthiscomputerhaskept = niente di ciò che questo computer ha tenuto è andato a quel diario tramite questo link. potresti aver incollato il link sbagliato, o qualcosa non va. ottieni un nuovo link di abbinamento dal tuo diario e riprova, o scrivi a { $literal1 } e ti aiuteremo.
 
-linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = niente in attesa va nel tuo diario finché non lo fai.
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = finché non confermi, niente di ciò che è in attesa va nel tuo diario.
 
-linux.copy.notpaired = non accoppiato
+linux.copy.notpaired = non abbinato
 
 linux.copy.notreachingyourjournalrightnow = non si connette al tuo diario in questo momento
 
@@ -482,29 +482,29 @@ linux.copy.omittedbytes = { $count ->
 
 linux.copy.on = attivo
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = apri l'app della rete nel tuo diario e ottieni un link di accoppiamento.
+linux.copy.openthenetworkappinyourjournalandgetapairi = apri l'app della rete nel tuo diario e ottieni un link di abbinamento.
 
 linux.copy.openyourjournal = apri il tuo diario
 
 linux.copy.otherfilesinstaywheretheyare = gli altri file in { $folder } restano dove sono.
 
-linux.copy.pairadevice = accoppia un dispositivo
+linux.copy.pairadevice = abbina un dispositivo
 
-linux.copy.pairagain = accoppia di nuovo
+linux.copy.pairagain = abbina di nuovo
 
-linux.copy.pairing = accoppiamento in corso…
+linux.copy.pairing = abbinamento in corso…
 
-linux.copy.pairingcancelledgetafreshpairinglinkfromyour = accoppiamento annullato. ottieni un nuovo link di accoppiamento dal tuo diario quando vuoi.
+linux.copy.pairingcancelledgetafreshpairinglinkfromyour = abbinamento annullato. ottieni un nuovo link di abbinamento dal tuo diario quando vuoi.
 
-linux.copy.pairingdidntgothroughgetanewpairinglinkfro = l'accoppiamento non è riuscito. ottieni un nuovo link di accoppiamento dal tuo diario e riprova.
+linux.copy.pairingdidntgothroughgetanewpairinglinkfro = l'abbinamento non è riuscito. ottieni un nuovo link di abbinamento dal tuo diario e riprova.
 
-linux.copy.pairinglink = link di accoppiamento
+linux.copy.pairinglink = link di abbinamento
 
 linux.copy.partthisvaultcant = una parte di questo vault non si può leggere. controlla i permessi delle cartelle al suo interno. il resto del vault continua ad andare nel tuo diario.
 
-linux.copy.pasteapairinglinkfromyourjournal = incolla un link di accoppiamento dal tuo diario.
+linux.copy.pasteapairinglinkfromyourjournal = incolla un link di abbinamento dal tuo diario.
 
-linux.copy.pastepairinglink = incolla il link di accoppiamento
+linux.copy.pastepairinglink = incolla il link di abbinamento
 
 linux.copy.pause = pausa
 
@@ -546,7 +546,7 @@ linux.copy.s10counting = controllo in corso…
 
 linux.copy.s10today = inizia da oggi
 
-linux.copy.s11 = scegli da quando partire, poi importa gli screenshot.
+linux.copy.s11 = scegli da quando iniziare, poi importa gli screenshot.
 
 linux.copy.s12 = non è stato possibile contare i tuoi screenshot.
 
@@ -554,17 +554,17 @@ linux.copy.s14 = uno screenshot già nel tuo diario resta lì se lo elimini dall
 
 linux.copy.s15 = ciò che è già nel tuo diario resta quando metti in pausa o disattivi questo.
 
-linux.copy.s16computer = gli screenshot che fai durante la pausa non vengono presi.
+linux.copy.s16computer = gli screenshot che fai durante la pausa non arrivano nel tuo diario.
 
-linux.copy.s17 = gli screenshot già nel tuo diario non vengono presi di nuovo.
+linux.copy.s17 = gli screenshot già nel tuo diario non vengono importati di nuovo.
 
-linux.copy.s19 = in attesa di arrivare nel tuo diario
+linux.copy.s19 = in attesa di invio al tuo diario
 
 linux.copy.s21 = in attesa di un aggiornamento del diario. i tuoi screenshot aspettano su questo computer.
 
 linux.copy.s22 = cartella
 
-linux.copy.s23 = arriva solo ciò che l'app di solstone può riconoscere come uno screenshot.
+linux.copy.s23 = arriva solo ciò che l'app di solstone riconosce come screenshot.
 
 linux.copy.s7 = da prima di oggi
 
@@ -588,7 +588,7 @@ linux.copy.screenandaudiostillpausedesktopactivitykeeps = schermo e audio vanno 
 
 linux.copy.screenaudiodesktopactivity = lo schermo, l'audio e l'attività sul desktop
 
-linux.copy.screenintakeiswaiting = l'ingresso dello schermo è in attesa
+linux.copy.screenintakeiswaiting = la ricezione dei contenuti dello schermo è in attesa
 
 linux.copy.screenshotslookback76 = gli ultimi 30 giorni
 
@@ -624,9 +624,9 @@ linux.copy.somenotescouldntgo = alcune note non sono arrivate nel tuo diario. l'
 
 linux.copy.somethingansweredinsteadjournal = qualcosa ha risposto al posto del tuo diario
 
-linux.copy.somethingansweredthiscomputerat = qualcosa ha risposto a questo computer a { $address }, e non è il diario con cui questo computer è accoppiato. potrebbe essere un altro dispositivo che ora usa quell'indirizzo, o il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, accoppia di nuovo questo computer.
+linux.copy.somethingansweredthiscomputerat = qualcosa ha risposto a questo computer a { $address }, e non è il diario con cui questo computer è abbinato. potrebbe essere un altro dispositivo che ora usa quell'indirizzo, o il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, abbina di nuovo questo computer.
 
-linux.copy.somethingansweredthiscomputerthrough = qualcosa ha risposto tramite il relay. non è il diario accoppiato con questo computer. con una connessione diretta sarebbe più chiaro.
+linux.copy.somethingansweredthiscomputerthrough = qualcosa ha risposto tramite il relay. non è il diario abbinato con questo computer. con una connessione diretta sarebbe più chiaro.
 
 linux.copy.starting = avvio in corso…
 
@@ -636,7 +636,7 @@ linux.copy.startthesolstoneapp = avvia l'app di solstone
 
 linux.copy.statusunavailable = stato non disponibile
 
-linux.copy.syncingjournal = sincronizzazione in corso con il tuo diario…
+linux.copy.syncingjournal = sincronizzazione con il tuo diario in corso…
 
 linux.copy.takestmuxsessionsallit = prende le tue sessioni { $literal1 }, e tutto va nel tuo diario. richiede { $literal1 } su questo computer, e funziona tramite { $literal2 } e senza desktop.
 
@@ -648,15 +648,15 @@ linux.copy.thatfolderisntobsidian = quella cartella non è un vault { $literal1 
 
 linux.copy.thatfoldersnamecan = il nome di quella cartella non può essere il nome di un vault nel tuo diario. rinomina la cartella e riprova.
 
-linux.copy.thatpairinglinkisntonethesolstoneappcanrea = l'app di solstone non riesce a leggere quel link di accoppiamento. prendine uno nuovo dal tuo diario e riprova.
+linux.copy.thatpairinglinkisntonethesolstoneappcanrea = l'app di solstone non riesce a leggere quel link di abbinamento. prendine uno nuovo dal tuo diario e riprova.
 
 linux.copy.thefolderisntonthiscomputer = la cartella { $folder } non è più su questo computer.
 
 linux.copy.thelogpreviewwaslimitedmorelogtextmaybeava = { $ws1 }[l'anteprima del registro è stata limitata; altro testo del registro potrebbe essere disponibile]{ $ws1 }
 
-linux.copy.thepairingchangedwhileyouwerecheckingitsmark = l'accoppiamento è cambiato mentre controllavi la sua marca. controlla la marca attuale prima di confermare.
+linux.copy.thepairingchangedwhileyouwerecheckingitsmark = l'abbinamento è cambiato mentre controllavi la sua marca. controlla la marca attuale prima di confermare.
 
-linux.copy.thepairingwindowclosedgetanewpairinglinkfro = la finestra di accoppiamento si è chiusa. ottieni un nuovo link di accoppiamento dal tuo diario, poi riprova.
+linux.copy.thepairingwindowclosedgetanewpairinglinkfro = la finestra di abbinamento si è chiusa. ottieni un nuovo link di abbinamento dal tuo diario, poi riprova.
 
 linux.copy.thesetakeeffectthenexttimethesolstoneappsta = hanno effetto la prossima volta che l'app di solstone si avvia.
 
@@ -674,11 +674,11 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = la finestra richiede { $li
 
 linux.copy.thisisjournal = questo è il tuo diario
 
-linux.copy.thismovessolstonetmuxinto = questa app integra solstone per { $literal1 }, che si ferma definitivamente. il materiale in attesa va nel tuo diario tramite questa app. ciò che non passa resta su questo computer. se questa app non è accoppiata, si accoppia al diario usato da solstone per { $literal1 }.
+linux.copy.thismovessolstonetmuxinto = questa app integra solstone per { $literal1 }, che si ferma definitivamente. il materiale in attesa va nel tuo diario tramite questa app. ciò che non passa resta su questo computer. se questa app non è abbinata, si abbina al diario usato da solstone per { $literal1 }.
 
-linux.copy.thisstartsthesolstoneappnowandatsigninopen = questo avvia l'app di solstone ora e all'accesso. solo aprire questa finestra non avvia l'ingresso.
+linux.copy.thisstartsthesolstoneappnowandatsigninopen = questo avvia l'app di solstone ora e all'accesso. solo aprire questa finestra non avvia la ricezione.
 
-linux.copy.toolargebring = troppo grande da prendere
+linux.copy.toolargebring = troppo grande per l'importazione
 
 linux.copy.tryagain = riprova
 
@@ -718,7 +718,7 @@ linux.copy.waitingvalue = in attesa di sincronizzazione: { $value }
 
 linux.copy.webaddressesturnsondesktopaccessibility = indirizzi web (attiva l'accessibilità del desktop)
 
-linux.copy.whatanswered = cosa ha risposto
+linux.copy.whatanswered = che cosa ha risposto
 
 linux.copy.windowtitles = titoli delle finestre
 
@@ -728,7 +728,7 @@ linux.copy.yesthisismyjournal = sì, questo è il mio diario
 
 linux.copy.your = tuo
 
-linux.copy.yourcurrentpairingstaysinuseuntilyouconfirm = il tuo accoppiamento attuale resta in uso finché non confermi questa marca.
+linux.copy.yourcurrentpairingstaysinuseuntilyouconfirm = il tuo abbinamento attuale resta in uso finché non confermi questa marca.
 
 linux.copy.yourjournalnotsetupyet = il tuo diario, non ancora configurato
 
@@ -744,7 +744,7 @@ linux.copy.yoursettingsaresavedrestartthesolstoneappto = le tue impostazioni son
 
 linux.copy.yoursettingschangedoutsidethiswindowreadthem = le impostazioni sono cambiate al di fuori di questa finestra. rileggile prima di salvare.
 
-linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = hai detto che questa marca non corrisponde a quella che mostra il tuo diario. il tuo accoppiamento attuale resta in uso. ottieni un nuovo link di accoppiamento dal tuo diario, oppure manda un'email a { $literal1 } e ti aiutiamo.
+linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = hai detto che questa marca non corrisponde a quella che mostra il tuo diario. il tuo abbinamento attuale resta in uso. ottieni un nuovo link di abbinamento dal tuo diario, oppure manda un'email a { $literal1 } e ti aiutiamo.
 
 linux.desktop.clipboardcommandexitedunsuccessfully = il comando degli appunti è terminato senza successo
 
@@ -898,13 +898,13 @@ linux.health.idleofflineheldonthisdevice = inattivo, non in linea (trattenuto su
 
 linux.health.idleofflineheldonthisdevice2 = inattivo, non in linea, trattenuto su questo dispositivo
 
-linux.health.idlepairagain = inattivo, accoppia di nuovo
+linux.health.idlepairagain = inattivo, abbina di nuovo
 
-linux.health.idlepairingnotsaved = inattivo, accoppiamento non salvato
+linux.health.idlepairingnotsaved = inattivo, abbinamento non salvato
 
-linux.health.idlepairingrequired = inattivo, accoppiamento richiesto
+linux.health.idlepairingrequired = inattivo, abbinamento richiesto
 
-linux.health.idlepairingunsafe = inattivo, accoppiamento non sicuro
+linux.health.idlepairingunsafe = inattivo, abbinamento non sicuro
 
 linux.health.idlesyncing = inattivo, sincronizzazione in corso
 
@@ -938,13 +938,13 @@ linux.health.onofflineheldonthisdevice = attivo, non in linea (trattenuto su que
 
 linux.health.onofflineheldonthisdevice2 = attivo, non in linea, trattenuto su questo dispositivo
 
-linux.health.onpairagain = attivo, accoppia di nuovo
+linux.health.onpairagain = attivo, abbina di nuovo
 
-linux.health.onpairingnotsaved = attivo, accoppiamento non salvato
+linux.health.onpairingnotsaved = attivo, abbinamento non salvato
 
-linux.health.onpairingrequired = attivo, accoppiamento richiesto
+linux.health.onpairingrequired = attivo, abbinamento richiesto
 
-linux.health.onpairingunsafe = attivo, accoppiamento non sicuro
+linux.health.onpairingunsafe = attivo, abbinamento non sicuro
 
 linux.health.onsyncing = attivo, sincronizzazione in corso
 
@@ -966,23 +966,23 @@ linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = sincronizzazione: co
 
 linux.health.syncconnectionunavailableheldonthisdevice = sincronizzazione: connessione non disponibile; trattenuto su questo dispositivo
 
-linux.health.syncconnectionunavailableheldonthisdevicerest = sincronizzazione: connessione non disponibile; trattenuto su questo dispositivo; riavvia l'app di solstone; se continua, accoppia di nuovo questo dispositivo
+linux.health.syncconnectionunavailableheldonthisdevicerest = sincronizzazione: connessione non disponibile; trattenuto su questo dispositivo; riavvia l'app di solstone; se continua, abbina di nuovo questo dispositivo
 
-linux.health.syncconnectionunavailablerestartthesolstoneapp = sincronizzazione: connessione non disponibile; riavvia l'app di solstone; se continua, accoppia di nuovo questo dispositivo
+linux.health.syncconnectionunavailablerestartthesolstoneapp = sincronizzazione: connessione non disponibile; riavvia l'app di solstone; se continua, abbina di nuovo questo dispositivo
 
 linux.health.synchealthconnectingwaitwhilethisdeviceconnec = stato della sincronizzazione: connessione in corso. attendi che il dispositivo si connetta al tuo diario
 
-linux.health.synchealthconnectionunavailablerestartthesolst = stato della sincronizzazione: connessione non disponibile; riavvia l'app di solstone; se continua, accoppia di nuovo questo dispositivo
+linux.health.synchealthconnectionunavailablerestartthesolst = stato della sincronizzazione: connessione non disponibile; riavvia l'app di solstone; se continua, abbina di nuovo questo dispositivo
 
 linux.health.synchealthofflineheldonthisdevicewillretry = stato della sincronizzazione: non in linea; trattenuto su questo dispositivo; riproverà
 
-linux.health.synchealthpairingnotsavedfixthisdevicespair = stato della sincronizzazione: accoppiamento non salvato; sistema i permessi di accoppiamento di questo dispositivo, poi riavvia l'app di solstone
+linux.health.synchealthpairingnotsavedfixthisdevicespair = stato della sincronizzazione: abbinamento non salvato; sistema i permessi di abbinamento di questo dispositivo, poi riavvia l'app di solstone
 
-linux.health.synchealthpairingunsaferepairthisdevicespair = stato della sincronizzazione: accoppiamento non sicuro; ripara l'accoppiamento di questo dispositivo e riavvia l'app di solstone
+linux.health.synchealthpairingunsaferepairthisdevicespair = stato della sincronizzazione: abbinamento non sicuro; ripara l'abbinamento di questo dispositivo e riavvia l'app di solstone
 
-linux.health.synchealthpairthisdevicewithyourjournal = stato della sincronizzazione: accoppia questo dispositivo con il tuo diario
+linux.health.synchealthpairthisdevicewithyourjournal = stato della sincronizzazione: abbina questo dispositivo con il tuo diario
 
-linux.health.synchealthpairthisdevicewithyourjournalagain = stato della sincronizzazione: accoppia di nuovo questo dispositivo con il tuo diario
+linux.health.synchealthpairthisdevicewithyourjournalagain = stato della sincronizzazione: abbina di nuovo questo dispositivo con il tuo diario
 
 linux.health.synchealthupdaterequiredupdatethesolstoneapp = stato della sincronizzazione: aggiornamento richiesto; aggiorna l'app di solstone
 
@@ -1002,25 +1002,25 @@ linux.health.syncofflineheldonthisdevicewillretry = sincronizzazione: non in lin
 
 linux.health.syncofflinewillretry = sincronizzazione: non in linea; riproverà
 
-linux.health.syncpairagain = sincronizzazione: accoppia di nuovo
+linux.health.syncpairagain = sincronizzazione: abbina di nuovo
 
-linux.health.syncpairagainpairthisdevicewithyourjournala = sincronizzazione: accoppia di nuovo; accoppia di nuovo questo dispositivo con il tuo diario
+linux.health.syncpairagainpairthisdevicewithyourjournala = sincronizzazione: abbina di nuovo; abbina di nuovo questo dispositivo con il tuo diario
 
-linux.health.syncpairingnotsaved = sincronizzazione: accoppiamento non salvato
+linux.health.syncpairingnotsaved = sincronizzazione: abbinamento non salvato
 
-linux.health.syncpairingnotsavedfixthisdevicespairingper = sincronizzazione: accoppiamento non salvato; sistema i permessi di accoppiamento di questo dispositivo, poi riavvia l'app di solstone
+linux.health.syncpairingnotsavedfixthisdevicespairingper = sincronizzazione: abbinamento non salvato; sistema i permessi di abbinamento di questo dispositivo, poi riavvia l'app di solstone
 
-linux.health.syncpairingrequired = sincronizzazione: accoppiamento richiesto
+linux.health.syncpairingrequired = sincronizzazione: abbinamento richiesto
 
-linux.health.syncpairingrequiredpairthisdevicewithyourjou = sincronizzazione: accoppiamento richiesto; accoppia questo dispositivo con il tuo diario
+linux.health.syncpairingrequiredpairthisdevicewithyourjou = sincronizzazione: abbinamento richiesto; abbina questo dispositivo con il tuo diario
 
-linux.health.syncpairingunsafe = sincronizzazione: accoppiamento non sicuro
+linux.health.syncpairingunsafe = sincronizzazione: abbinamento non sicuro
 
-linux.health.syncpairingunsaferepairthisdevicespairingand = sincronizzazione: accoppiamento non sicuro; ripara l'accoppiamento di questo dispositivo e riavvia l'app di solstone
+linux.health.syncpairingunsaferepairthisdevicespairingand = sincronizzazione: abbinamento non sicuro; ripara l'abbinamento di questo dispositivo e riavvia l'app di solstone
 
-linux.health.syncpairthisdevicewithyourjournal = sincronizzazione: accoppia questo dispositivo con il tuo diario
+linux.health.syncpairthisdevicewithyourjournal = sincronizzazione: abbina questo dispositivo con il tuo diario
 
-linux.health.syncpairthisdevicewithyourjournalagain = sincronizzazione: accoppia di nuovo questo dispositivo con il tuo diario
+linux.health.syncpairthisdevicewithyourjournalagain = sincronizzazione: abbina di nuovo questo dispositivo con il tuo diario
 
 linux.health.syncprogress = sincronizzazione: { $progress }
 
@@ -1040,7 +1040,7 @@ linux.health.thesolstoneappisnotrunningorhasnostatusyet = l'app di solstone non 
 
 linux.health.unknownjournalseenatx = rilevato un diario sconosciuto all'indirizzo { $address }
 
-linux.health.unknownjournalseenthroughtherelay = rilevato un diario sconosciuto tramite il relay
+linux.health.unknownjournalseenthroughtherelay = diario sconosciuto rilevato tramite il relay
 
 linux.health.uptodateat = stato della sincronizzazione: aggiornato ({ $timestamp })
 
@@ -1056,11 +1056,11 @@ linux.import.delivered = nel tuo diario.
 
 linux.import.expired = scaduta
 
-linux.import.explanation = aggiunge qualsiasi file che scegli qui o trascini in questa finestra. il tuo diario riconosce il tipo di file.
+linux.import.explanation = aggiunge qualsiasi file che scegli qui o rilasci su questa finestra. il tuo diario capisce che cos'è.
 
 linux.import.explanationnodrop = aggiunge qualsiasi file che scegli qui. il tuo diario riconosce il tipo di file.
 
-linux.import.filekind = il tuo diario non può prendere questo tipo di file
+linux.import.filekind = il tuo diario non può accettare questo tipo di file
 
 linux.import.filemissing = manca la copia su questo dispositivo
 
@@ -1072,7 +1072,7 @@ linux.import.held = per ora questi file non vanno nel tuo diario. il motivo è i
 
 linux.import.inyourjournalrel = nel tuo diario · { $when }
 
-linux.import.journalrefusal = il tuo diario non ha potuto accettare questo file.
+linux.import.journalrefusal = il tuo diario non ha potuto accettarlo.
 
 linux.import.moreimports = altre importazioni
 
@@ -1092,11 +1092,11 @@ linux.import.nreadyinjournal = nel tuo diario, in attesa di revisione: { $count 
 
 linux.import.nwaiting = { $count } in attesa
 
-linux.import.pairagain = il tuo diario ha smesso di accettare questo dispositivo. le importazioni restano in attesa qui finché non lo accoppi di nuovo.
+linux.import.pairagain = il tuo diario ha smesso di accettare questo dispositivo. le importazioni restano in attesa qui finché non lo abbini di nuovo.
 
-linux.import.readytoreview = pronto per rivedere
+linux.import.readytoreview = pronto da rivedere
 
-linux.import.readytoreviewcount = in attesa di revisione: { $count }
+linux.import.readytoreviewcount = { $count } da rivedere
 
 linux.import.recentrow.a11y = { $name }, nel tuo diario, { $when }. apri nel tuo diario.
 
@@ -1122,7 +1122,7 @@ linux.import.saving = salvataggio in corso su questo dispositivo: { $saved } di 
 
 linux.import.sendagain = invia di nuovo per rivedere
 
-linux.import.sendagain.a11y = invia di nuovo { $name } per rivedere
+linux.import.sendagain.a11y = invia di nuovo { $name } per rivederlo
 
 linux.import.sending = invio in corso
 
@@ -1135,16 +1135,16 @@ linux.import.statusneedsyou = le importazioni richiedono la tua attenzione
 linux.import.statusneedsyousub = apri l'importazione per vedere perché.
 
 linux.import.statusreadytoreview = { $count ->
-    [one] { $display } importazione pronta per rivedere
-    [many] { $display } importazioni pronte per rivedere
-   *[other] { $display } importazioni pronte per rivedere
+    [one] { $display } importazione pronta da rivedere
+    [many] { $display } importazioni pronte da rivedere
+   *[other] { $display } importazioni pronte da rivedere
     }
 
 linux.import.statusreadytoreviewsub = apri l'importazione per rivedere e iniziare.
 
 linux.import.statusrow.a11y = importazione, { $detail }.
 
-linux.import.steperror = non è stato possibile finire questo passaggio. riprova.
+linux.import.steperror = non è stato possibile completare questo passaggio. riprova.
 
 linux.import.storeerror = non è stato possibile leggere le importazioni su questo dispositivo. non è stato rimosso niente. riavvia l'app di solstone per riprovare.
 
@@ -1160,9 +1160,9 @@ linux.import.waitforupdate = le importazioni restano in attesa finché il tuo di
 
 linux.import.waiting = in attesa
 
-linux.import.waitingdetail = in attesa di arrivare nel tuo diario
+linux.import.waitingdetail = in attesa di invio al tuo diario
 
-linux.import.waitingforjournal = in attesa di arrivare nel tuo diario.
+linux.import.waitingforjournal = in attesa di invio al tuo diario.
 
 linux.import.waitingforjournalshort = in attesa del tuo diario
 
@@ -1174,27 +1174,27 @@ linux.journalmark.journal = diario: { $value1 }·{ $value2 }
 
 linux.journalmark.journaljournal = diario: il tuo diario
 
-linux.journalmark.journalnotpaired = diario: non accoppiato
+linux.journalmark.journalnotpaired = diario: non abbinato
 
 linux.journalmark.journalsmarkunavailableright = marca del tuo diario: non disponibile ora
 
-linux.journalmark.markwordsyougavedon = le parole della marca che hai indicato non corrispondono alla marca del diario, quindi questo computer non è accoppiato. controlla le parole, prendi un nuovo link di accoppiamento dal tuo diario e accoppia di nuovo.
+linux.journalmark.markwordsyougavedon = le parole della marca che hai indicato non corrispondono alla marca del diario, quindi questo computer non è abbinato. controlla le parole, prendi un nuovo link di abbinamento dal tuo diario e abbina di nuovo.
 
 linux.journalmark.markwordsyougavedon2 = le parole della marca che hai dato non corrispondono alla marca del diario.
 
-linux.journalmark.notchangedcurrentpairingstays = non è cambiato. l'accoppiamento attuale resta in uso. niente di ciò che questo computer ha conservato è andato a quel diario tramite questo link.
+linux.journalmark.notchangedcurrentpairingstays = non è cambiato. l'abbinamento attuale resta in uso. niente di ciò che questo computer ha conservato è andato a quel diario tramite questo link.
 
-linux.journalmark.notpairedgetfreshpairing = non accoppiato. prendi un nuovo link di accoppiamento dal tuo diario e accoppia questo computer.
+linux.journalmark.notpairedgetfreshpairing = non abbinato. prendi un nuovo link di abbinamento dal tuo diario e abbina questo computer.
 
-linux.journalmark.pairingcancelledcurrentpairingstays = accoppiamento annullato. l'accoppiamento attuale resta in uso.
+linux.journalmark.pairingcancelledcurrentpairingstays = abbinamento annullato. l'abbinamento attuale resta in uso.
 
-linux.journalmark.pairingcancelledgetfreshpairing = accoppiamento annullato. prendi un nuovo link di accoppiamento dal tuo diario e accoppia di nuovo quando vuoi.
+linux.journalmark.pairingcancelledgetfreshpairing = abbinamento annullato. prendi un nuovo link di abbinamento dal tuo diario e abbina di nuovo quando vuoi.
 
-linux.journalmark.pastepairinglinkfromjournal = incolla il link di accoppiamento dal tuo diario, poi premi invio:{ $ws1 }
+linux.journalmark.pastepairinglinkfromjournal = incolla il link di abbinamento dal tuo diario, poi premi invio:{ $ws1 }
 
-linux.journalmark.setupfailedpairinglinkwas = configurazione iniziale non riuscita: il link di accoppiamento non era valido.
+linux.journalmark.setupfailedpairinglinkwas = configurazione iniziale non riuscita: il link di abbinamento non era valido.
 
-linux.journalmark.yousaidthismarkdoesn = hai detto che questa marca non corrisponde a quella che mostra il tuo diario, quindi questo computer non è accoppiato. potresti aver incollato il link sbagliato, o qualcosa non va. prendi un nuovo link di accoppiamento dal tuo diario e accoppia di nuovo, oppure scrivi a { $literal1 } e ti aiuteremo.
+linux.journalmark.yousaidthismarkdoesn = hai detto che questa marca non corrisponde a quella che mostra il tuo diario, quindi questo computer non è abbinato. potresti aver incollato il link sbagliato, o qualcosa non va. prendi un nuovo link di abbinamento dal tuo diario e abbina di nuovo, oppure scrivi a { $literal1 } e ti aiuteremo.
 
 linux.metadata.autostartcomment = l'app di solstone prende ciò che condividi con lei, e tutto va nel tuo diario
 
@@ -1218,9 +1218,9 @@ linux.metadata.service = app di solstone per linux
 
 linux.notification.copied = copiato
 
-linux.notification.screenelementsmissing = l'ingresso dello schermo non può iniziare: { $literal1 } non ha { $elements }. installa i plugin { $literal2 }, good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova nella pagina dello schermo.
+linux.notification.screenelementsmissing = la ricezione dei contenuti dello schermo non può iniziare: { $literal1 } non ha { $elements }. installa i plugin { $literal2 }, good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova nella pagina dello schermo.
 
-linux.notification.screenelementsmissingx11 = l'ingresso dello schermo non può iniziare: { $literal1 } non ha { $elements }. installa i plugin good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova nella pagina dello schermo.
+linux.notification.screenelementsmissingx11 = la ricezione dei contenuti dello schermo non può iniziare: { $literal1 } non ha { $elements }. installa i plugin good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova nella pagina dello schermo.
 
 linux.pair.cancel = annulla
 
@@ -1228,19 +1228,19 @@ linux.pair.continue = continua
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal = ancora un passaggio: controlla la marca del tuo diario.{ $ws1 }{ $ws2 }marca del tuo diario: { $spoken }{ $ws1 }{ $ws1 }il tuo diario mostra la stessa marca nella sua app di rete. deve corrispondere esattamente.{ $ws1 }corrisponde al tuo diario? digita { $literal3 } o { $literal4 }:{ $ws1 }
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = ancora un passaggio: controlla la marca del tuo diario.{ $ws1 }{ $ws2 }marca del tuo diario: non disponibile ora{ $ws1 }{ $ws1 }non è stato possibile verificare.{ $ws1 }questo computer non ha potuto determinare la marca del tuo diario, quindi non c'è niente da confrontare. { $literal3 } solo se hai la certezza che il link provenga dal tuo diario.{ $ws1 }digita { $literal3 } per accoppiare comunque, o { $literal4 } per fermarti:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = ancora un passaggio: controlla la marca del tuo diario.{ $ws1 }{ $ws2 }marca del tuo diario: non disponibile ora{ $ws1 }{ $ws1 }non è stato possibile verificare.{ $ws1 }questo computer non ha potuto determinare la marca del tuo diario, quindi non c'è niente da confrontare. { $literal3 } solo se hai la certezza che il link provenga dal tuo diario.{ $ws1 }digita { $literal3 } per abbinare comunque, o { $literal4 } per fermarti:{ $ws1 }
 
-linux.pair.pairingcancellednothingthiscomputerhaskeptwen = accoppiamento annullato. niente di ciò che questo computer ha conservato è andato a quel diario tramite questo link. prendi un nuovo link di accoppiamento dal tuo diario e ripeti la configurazione iniziale quando vuoi.
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = abbinamento annullato. niente di ciò che questo computer ha conservato è andato a quel diario tramite questo link. prendi un nuovo link di abbinamento dal tuo diario e ripeti la configurazione iniziale quando vuoi.
 
-linux.pair.themarkwordsyougavedontmatchthejournalsma = le parole della marca che hai dato non corrispondono alla marca del diario, quindi questo computer non è accoppiato, e niente di ciò che ha conservato è andato a quel diario tramite questo link. controlla le parole, ottieni un nuovo link di accoppiamento dal tuo diario ed esegui di nuovo la configurazione iniziale.
+linux.pair.themarkwordsyougavedontmatchthejournalsma = le parole della marca che hai dato non corrispondono alla marca del diario, quindi questo computer non è abbinato, e niente di ciò che ha conservato è andato a quel diario tramite questo link. controlla le parole, ottieni un nuovo link di abbinamento dal tuo diario ed esegui di nuovo la configurazione iniziale.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks = questo computer non ha potuto determinare la marca del diario, quindi le parole che hai dato non si possono confrontare. questo computer non è accoppiato, e niente di ciò che ha conservato è andato a quel diario tramite questo link. ottieni un nuovo link di accoppiamento dal tuo diario ed esegui la configurazione iniziale in un terminale per decidere da te.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks = questo computer non ha potuto determinare la marca del diario, quindi le parole che hai dato non si possono confrontare. questo computer non è abbinato, e niente di ciò che ha conservato è andato a quel diario tramite questo link. ottieni un nuovo link di abbinamento dal tuo diario ed esegui la configurazione iniziale in un terminale per decidere da te.
 
 linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = questo computer non ha potuto determinare la marca del diario, quindi le parole che hai dato non si possono confrontare. in attesa che tu confermi la marca del tuo diario. niente di ciò che è in attesa va nel tuo diario finché non lo fai. esegui { $literal1 } in un terminale per decidere da te.
 
 linux.pair.whenyourereadyrunsolstonelinuxconfirm = quando vuoi, esegui: { $literal1 }
 
-linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = hai detto che questa marca non corrisponde a quella che mostra il tuo diario, quindi questo computer non è accoppiato, e niente di ciò che ha conservato è andato a quel diario tramite questo link. potresti aver incollato il link sbagliato, o qualcosa non va. prendi un nuovo link di accoppiamento dal tuo diario ed esegui di nuovo la configurazione iniziale, oppure scrivi a { $literal1 } e ti aiuteremo.
+linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = hai detto che questa marca non corrisponde a quella che mostra il tuo diario, quindi questo computer non è abbinato, e niente di ciò che ha conservato è andato a quel diario tramite questo link. potresti aver incollato il link sbagliato, o qualcosa non va. prendi un nuovo link di abbinamento dal tuo diario ed esegui di nuovo la configurazione iniziale, oppure scrivi a { $literal1 } e ti aiuteremo.
 
 linux.panel.couldnotreachthedesktoptocheckwhatitneeds = non è stato possibile connettersi al desktop per controllare che cosa gli serve
 
@@ -1352,7 +1352,7 @@ linux.screenshots.unreadablecount = { $count ->
    *[other] non è stato possibile leggere { $formatted } screenshot.
 }
 
-linux.service.currentexecutablehasnoparentdirectory = l'eseguibile attuale non ha una directory superiore
+linux.service.currentexecutablehasnoparentdirectory = l'eseguibile attuale non ha una cartella superiore
 
 linux.service.errorremovingxx = Errore nella rimozione di { $value1 }: { $error }
 
@@ -1412,13 +1412,13 @@ linux.shared.pair.doesthismatchyourjournaltypeyesorno = corrisponde al tuo diari
 
 linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = dai le due parole della marca del tuo diario, come { $literal1 }.
 
-linux.shared.pair.notpaired = non accoppiato.
+linux.shared.pair.notpaired = non abbinato.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = qui setup non può chiederti la marca del tuo diario. eseguilo in un terminale oppure indica le due parole della marca con --mark "word word".
 
 linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = le due parole della marca mostrate nell'app di rete del tuo diario. servono quando non si può chiederti di inserirle in un terminale.
 
-linux.shared.pair.typecontinuetopairanywayorcanceltostop = digita { $literal1 } per accoppiare comunque, o { $literal2 } per fermarti:{ $ws3 }
+linux.shared.pair.typecontinuetopairanywayorcanceltostop = digita { $literal1 } per abbinare comunque, o { $literal2 } per fermarti:{ $ws3 }
 
 linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = in attesa che tu confermi la marca del tuo diario. niente di ciò che è in attesa va nel tuo diario finché non lo fai.
 
@@ -1444,7 +1444,7 @@ linux.shell.amountsince = { $total }, da { $date }
 
 linux.shell.attention = richiede attenzione
 
-linux.shell.browserunavailable = al momento non è possibile avviare l'ingresso delle pagine del browser.
+linux.shell.browserunavailable = per ora non parte la ricezione delle pagine del browser.
 
 linux.shell.checking = controllo in corso…
 
@@ -1538,7 +1538,7 @@ linux.shell.screenshotcount = { $count ->
    *[other] { $display } screenshot
     }
 
-linux.shell.screenstartfailed = non è stato possibile avviare l'ingresso dello schermo.
+linux.shell.screenstartfailed = non è stato possibile avviare la ricezione dei contenuti dello schermo.
 
 linux.shell.settingup = configurazione in corso
 
@@ -1596,7 +1596,7 @@ linux.sync.xsuntilprobe = { $count ->
    *[other] { $count } secondi al prossimo controllo
 }
 
-linux.synchealth.ifyourecentlyresetjournal = se hai reimpostato il tuo diario di recente, accoppia di nuovo questo dispositivo.
+linux.synchealth.ifyourecentlyresetjournal = se hai reimpostato il tuo diario di recente, abbina di nuovo questo dispositivo.
 
 linux.synchealth.thisislesscertainthan = questo riscontro è meno certo di quello di una connessione diretta.
 
@@ -1620,7 +1620,7 @@ linux.terminal.control.isoff = il terminale è disattivo.
 
 linux.terminal.control.ison = il terminale è attivo.
 
-linux.terminal.control.morethanoneoldpairing = { $ws1 }più di un vecchio accoppiamento: { $value1 }
+linux.terminal.control.morethanoneoldpairing = { $ws1 }più di un vecchio abbinamento: { $value1 }
 
 linux.terminal.control.moving = trasferimento di solstone per tmux in corso.
 
@@ -1672,7 +1672,7 @@ linux.terminal.control.solstonetmuxisstillinstalled = solstone per { $literal1 }
 
 linux.terminal.control.stopold = arresto della vecchia app in corso
 
-linux.terminal.control.thismovessolstonetmuxinto = questa operazione trasferisce solstone per { $literal1 } in questa app e arresta definitivamente la vecchia app. ciò che è ancora in attesa arriva nel tuo diario tramite questa app. ciò che non può arrivare resta su questo computer. se questa app non è ancora accoppiata, si accoppia con il diario usato da solstone per { $literal1 }. vuoi trasferirlo ora? [y/N]
+linux.terminal.control.thismovessolstonetmuxinto = questa operazione trasferisce solstone per { $literal1 } in questa app e arresta definitivamente la vecchia app. ciò che è ancora in attesa arriva nel tuo diario tramite questa app. ciò che non può arrivare resta su questo computer. se questa app non è ancora abbinata, si abbina con il diario usato da solstone per { $literal1 }. vuoi trasferirlo ora? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
 
@@ -1712,7 +1712,7 @@ linux.tray.n1hour = 1 ora
 
 linux.tray.n30minutes = 30 minuti
 
-linux.tray.notpaired = non accoppiato
+linux.tray.notpaired = non abbinato
 
 linux.tray.notrunning = non in esecuzione
 
@@ -1738,9 +1738,9 @@ linux.tray.resumexmremaining = { $count ->
    *[other] riprendi ({ $count } minuti rimanenti)
     }
 
-linux.tray.screenintakecantstart = l'ingresso dello schermo non può avviarsi
+linux.tray.screenintakecantstart = la ricezione dei contenuti dello schermo non può avviarsi
 
-linux.tray.screenintakecouldntstart = non è stato possibile avviare l'ingresso dello schermo
+linux.tray.screenintakecouldntstart = non è stato possibile avviare la ricezione dei contenuti dello schermo
 
 linux.tray.screenneedsattention = lo schermo richiede attenzione
 
@@ -1750,7 +1750,7 @@ linux.tray.tooltip = { $status }{ $break }{ $health }
 
 linux.tray.untiliresume = finché non riprendo
 
-linux.tray.waitingforscreenintake = in attesa dell'ingresso dello schermo
+linux.tray.waitingforscreenintake = in attesa della ricezione dei contenuti dello schermo
 
 linux.tray.waitingforyourdesktop = in attesa del tuo desktop
 
@@ -1768,7 +1768,7 @@ linux.window.brightharbor = bright · harbor
 
 linux.window.browsers = browser
 
-linux.window.browsersbreath = sui siti che consenti, l'estensione di solstone prende il testo e la struttura approssimativa della pagina, e tutto va nel tuo diario.
+linux.window.browsersbreath = sui siti che consenti, l'estensione di solstone prende il testo della pagina e la disposizione approssimativa, e tutto va nel tuo diario.
 
 linux.window.browsersgap = le pagine arrivano dall'estensione di solstone. qui non puoi attivarla o disattivarla.
 
@@ -1818,7 +1818,7 @@ linux.window.megabytes = { $size } MB
 
 linux.window.nothingyet = ancora niente
 
-linux.window.notpaired = non accoppiato
+linux.window.notpaired = non abbinato
 
 linux.window.obsidian = { $literal1 }
 
@@ -1848,17 +1848,17 @@ linux.window.screenbreath = quando è attivo, l'app di solstone prende ciò che 
 
 linux.window.screenloginunavailable = non è stato possibile controllare quale sessione è in primo piano.
 
-linux.window.screenmissingelements = l'ingresso dello schermo non può avviarsi: in { $literal1 } mancano questi elementi: { $elements }. installa i plugin { $literal2 }, good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova.
+linux.window.screenmissingelements = la ricezione dei contenuti dello schermo non può avviarsi: in { $literal1 } mancano questi elementi: { $elements }. installa i plugin { $literal2 }, good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova.
 
-linux.window.screenmissingelementsx11 = l'ingresso dello schermo non può avviarsi: in { $literal1 } mancano questi elementi: { $elements }. installa i plugin good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova.
+linux.window.screenmissingelementsx11 = la ricezione dei contenuti dello schermo non può avviarsi: in { $literal1 } mancano questi elementi: { $elements }. installa i plugin good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova.
 
-linux.window.screenretrying = l'ingresso dello schermo non si è avviato al primo tentativo. si riprova tra un momento.
+linux.window.screenretrying = la ricezione dei contenuti dello schermo non si è avviata al primo tentativo. si riprova tra un momento.
 
 linux.window.screensharingnotallowed = condivisione dello schermo non consentita. scegli riprova per condividere il tuo schermo.
 
 linux.window.screensound = l'audio comprende ciò che arriva dal microfono e ciò che riproduce questo computer. se manca il microfono, non viene preso nessuno dei due.
 
-linux.window.screenstartfailed = non è stato possibile avviare l'ingresso dello schermo.
+linux.window.screenstartfailed = non è stato possibile avviare la ricezione dei contenuti dello schermo.
 
 linux.window.screenunreachable = non è stato possibile connettersi al tuo desktop.
 
@@ -1868,7 +1868,7 @@ linux.window.sidebar = barra laterale
 
 linux.window.sofar = finora
 
-linux.window.somethingyouwereaddingdidntfinish = il salvataggio di un elemento che stavi aggiungendo non è stato completato. aggiungilo di nuovo.
+linux.window.somethingyouwereaddingdidntfinish = qualcosa che stavi aggiungendo non è stato salvato del tutto. aggiungilo di nuovo.
 
 linux.window.sources = fonti
 
@@ -1882,7 +1882,7 @@ linux.window.terminal = terminale
 
 linux.window.terminalbreath = l'app di solstone prende le tue sessioni di { $literal1 }, e tutto va nel tuo diario. richiede { $literal1 } su questo computer, e funziona in qualsiasi sessione del terminale, anche quando entri in questo computer con { $literal2 }.
 
-linux.window.thecopyisalreadygonesothis = la copia non c'è più. questa azione rimuove solo la voce da qui.
+linux.window.thecopyisalreadygonesothis = la copia non c'è più. questa azione la rimuove solo da qui.
 
 linux.window.thiscomputer = questo computer
 
