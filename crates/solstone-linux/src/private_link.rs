@@ -1833,6 +1833,22 @@ pub(crate) fn is_export_download_path(path: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
+// Both the embedded window and its external browser fallback use this bridge.
+// Use the app's chosen language for browser requests. Background API traffic
+// and clients that supplied their own journal language keep their headers.
+fn journal_language_headers(head: &RequestHead, language: &str) -> Vec<(String, String)> {
+    let has = |name: &str| {
+        head.headers
+            .iter()
+            .any(|(key, _)| key.eq_ignore_ascii_case(name))
+    };
+    if language != "en-US" && has("Accept-Language") && !has("X-Solstone-Locale") {
+        vec![("X-Solstone-Locale".into(), language.into())]
+    } else {
+        Vec::new()
+    }
+}
+
 fn streams_journal_response(request: &RequestHead) -> bool {
     (request.method == "POST"
         && matches!(
@@ -4240,7 +4256,9 @@ async fn start_private_link_session_inner(
         bootstrap_mode: BootstrapMode::OneTimeToken,
         stream_response: Arc::new(streams_journal_response),
         local_response: Arc::new(|_, _| None),
-        attribution_headers: Arc::new(|_| Vec::new()),
+        attribution_headers: Arc::new(|head| {
+            journal_language_headers(head, solstone_i18n::locale())
+        }),
         max_request_body_bytes: MAX_REQUEST_BODY_BYTES as usize,
     };
     // This private bridge gives optional requests an actual dial source. The pinned
@@ -5903,6 +5921,25 @@ pub(crate) mod tests {
         assert!(peer.requests().is_empty());
         session.shutdown().await.unwrap();
         peer.shutdown().await;
+    }
+
+    #[test]
+    fn browser_requests_carry_the_app_language_through_the_journal_bridge() {
+        let mut head = RequestHead {
+            method: "GET".into(),
+            target: "/".into(),
+            headers: vec![],
+        };
+        assert!(journal_language_headers(&head, "es-419").is_empty());
+        head.headers
+            .push(("accept-language".into(), "es-MX".into()));
+        assert!(journal_language_headers(&head, "en-US").is_empty());
+        assert_eq!(
+            journal_language_headers(&head, "de"),
+            vec![("X-Solstone-Locale".into(), "de".into())]
+        );
+        head.headers.push(("x-solstone-locale".into(), "it".into()));
+        assert!(journal_language_headers(&head, "de").is_empty());
     }
 
     #[tokio::test]
