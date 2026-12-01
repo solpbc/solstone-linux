@@ -791,7 +791,7 @@ linux.doctor.label.pulse = pipewire (pulse)
 
 linux.doctor.label.sessiontype = Sitzungstyp
 
-linux.doctor.label.synchealth = Abgleich-Zustand
+linux.doctor.label.synchealth = Zustand des Abgleichs
 
 linux.doctor.label.systemduser = systemd --user
 
@@ -799,9 +799,9 @@ linux.doctor.label.warn = warn
 
 linux.doctor.label.x11capture = x11-Aufnahme
 
-linux.doctor.nodesktopsessionofyoursonthis = keine Desktop-Sitzung von dir auf diesem Computer. Bildschirm und Audio brauchen eine
+linux.doctor.nodesktopsessionofyoursonthis = du hast auf diesem Computer keine Schreibtisch-Sitzung. Bildschirm und Audio brauchen eine
 
-linux.doctor.nodesktopsessionofyoursonthiscomputernothing = keine Desktop-Sitzung von dir auf diesem Computer. Bildschirm und Audio warten, bis du dich hier anmeldest (eine Sitzung, bei der du dich aus der Ferne anmeldest, zählt nicht)
+linux.doctor.nodesktopsessionofyoursonthiscomputernothing = du hast auf diesem Computer keine Schreibtisch-Sitzung. Bildschirm und Audio warten, bis du dich hier anmeldest (Remote-Sitzungen zählen nicht)
 
 linux.doctor.notapplicablenognomeshellonthesessionbus = nicht zutreffend (keine { $literal1 }-Shell am Session-Bus)
 
@@ -823,13 +823,13 @@ linux.doctor.orgfreedesktopportaldesktopregisteredonsession = { $literal1 } am S
 
 linux.doctor.pipewiresrcvp8encandwebmmuxavailable = pipewiresrc, vp8enc und webmmux verfügbar
 
-linux.doctor.probepanickedinspectservicelogsandretry = Probe-Panic. sieh in die Dienstprotokolle und versuch es erneut
+linux.doctor.probepanickedinspectservicelogsandretry = die Prüfung ist abgestürzt. sieh in die Dienstprotokolle und versuch es erneut
 
 linux.doctor.pulseaudiocompatibleserverreachable = { $literal1 }-kompatibler Server erreichbar
 
 linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = { $literal1 }-kompatibler Server nicht erreichbar: { $error }. starte { $literal2 } Pulse oder { $literal1 }
 
-linux.doctor.screenaudioanddesktopactivityareoff = Bildschirm, Audio und Desktop-Aktivität sind aus
+linux.doctor.screenaudioanddesktopactivityareoff = Bildschirm, Audio und Schreibtisch-Aktivität sind aus
 
 linux.doctor.sessionbusprobefailedxstartagraphicalsession = Session-Bus-Probe fehlgeschlagen: { $error }. starte eine grafische Sitzung und sieh nach, dass { $literal1 } installiert ist
 
@@ -839,25 +839,25 @@ linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } nicht 
 
 linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 } nicht erreichbar: { $error }. führe es in einer systemd-Benutzersitzung aus
 
-linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = die Erweiterung { $literal1 } ist installiert, aber aus. führe { $literal2 } aus
+linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = die { $literal1 }-Erweiterung ist installiert, aber aus. führe { $literal2 } aus
 
-linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = die Erweiterung { $literal1 } ist an, aber noch kein Panel-Symbol. melde dich ab und wieder an, wenn es so bleibt
+linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = die { $literal1 }-Erweiterung ist an, aber das Panel-Symbol fehlt noch. wenn das so bleibt, melde dich ab und wieder an
 
 linux.doctor.thepaneliconextensionisinstalledlogoutandba = die Panel-Symbol-Erweiterung ist installiert. melde dich ab und wieder an, um abzuschließen
 
-linux.doctor.thisdesktopcanshowthepanelicon = dieser Desktop kann das Panel-Symbol zeigen
+linux.doctor.thisdesktopcanshowthepanelicon = dieser Schreibtisch kann das Panel-Symbol anzeigen
 
 linux.doctor.timedoutafter2schecktheuserdbussessionand = Zeitüberschreitung nach 2 s. prüfe die D-Bus-Benutzersitzung und { $literal1 }
 
 linux.doctor.unrecognizedsessiontypexwaylandorx11required = Sitzungstyp '{ $value }' nicht erkannt. { $literal1 } oder { $literal2 } nötig
 
-linux.doctor.warnbrowserregistrationmissingoroutofdatefor = warn{ $ws1 }Browser-Registrierung{ $ws2 }fehlt oder ist veraltet für { $value1 }. starte die solstone-App, um sie erneut zu schreiben
+linux.doctor.warnbrowserregistrationmissingoroutofdatefor = warn{ $ws1 }Browser-Registrierung{ $ws2 }für { $value1 } fehlen Einträge oder sie sind veraltet. starte die solstone-App, um die Einträge neu zu schreiben
 
 linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = warn{ $ws1 }Chromium (snap){ $ws2 }erreicht die solstone-App nicht. ein snap von Chromium kann sie nicht starten. nimm Chrome, Edge oder Firefox
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = warn{ $ws1 }Firefox (snap){ $ws2 }fragt dich einmal, ob es die solstone-App starten darf. doctor konnte nicht lesen, was du geantwortet hast
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = warn{ $ws1 }Firefox (snap){ $ws2 }du hast deinem Desktop gesagt, Firefox die solstone-App nicht starten zu lassen, deshalb wird von dort nichts entgegengenommen. um erneut gefragt zu werden, führe aus:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = warn{ $ws1 }Firefox (snap){ $ws2 }du hast Firefox auf deinem Schreibtisch nicht erlaubt, die solstone-App zu starten. deshalb wird von Firefox nichts entgegengenommen. um erneut gefragt zu werden, führe aus:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
 
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = warn{ $ws1 }{ $id }{ $ws1 }erreicht die solstone-App aus einem flatpak nicht. nimm Chrome, Edge oder Firefox, außerhalb von flatpak installiert
 
@@ -875,13 +875,13 @@ linux.doctor.xdgsessiontypenotsetwaylandor = { $literal1 } nicht gesetzt. { $lit
 
 linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = { $literal1 } fehlt. installiere das Paket { $literal2 } good plugins
 
-linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = deine Desktop-Sitzung ist nicht die vor dem Bildschirm. Bildschirm und Audio warten, bis sie es ist
+linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = deine Schreibtisch-Sitzung ist nicht am Bildschirm aktiv. Bildschirm und Audio warten, bis sie aktiv ist
 
-linux.health.idleconfirmingwithyourjournal = Leerlauf, bestätigt mit deinem Journal
+linux.health.idleconfirmingwithyourjournal = Leerlauf, Bestätigung mit deinem Journal läuft
 
 linux.health.idleconnected = Leerlauf, verbunden
 
-linux.health.idleconnecting = Leerlauf, verbindet
+linux.health.idleconnecting = Leerlauf, wird verbunden
 
 linux.health.idleconnectionunavailableheldonthisdevice = Leerlauf, Verbindung nicht verfügbar (auf diesem Gerät zurückgehalten)
 
@@ -901,7 +901,7 @@ linux.health.idlepairingrequired = Leerlauf, Kopplung nötig
 
 linux.health.idlepairingunsafe = Leerlauf, Kopplung unsicher
 
-linux.health.idlesyncing = Leerlauf, Abgleich
+linux.health.idlesyncing = Leerlauf, wird abgeglichen
 
 linux.health.idlesyncuptodate = Leerlauf, Abgleich auf dem neuesten Stand
 
@@ -915,13 +915,13 @@ linux.health.markclaimed = behauptet, nicht überprüft
 
 linux.health.n0pending = 0 ausstehend
 
-linux.health.noidentitypresented = keine Identität vorgelegt
+linux.health.noidentitypresented = keine Identität angegeben
 
-linux.health.onconfirmingwithyourjournal = an, bestätigt mit deinem Journal
+linux.health.onconfirmingwithyourjournal = an, Bestätigung mit deinem Journal läuft
 
 linux.health.onconnected = an, verbunden
 
-linux.health.onconnecting = an, verbindet
+linux.health.onconnecting = an, wird verbunden
 
 linux.health.onconnectionunavailableheldonthisdevice = an, Verbindung nicht verfügbar (auf diesem Gerät zurückgehalten)
 
@@ -941,7 +941,7 @@ linux.health.onpairingrequired = an, Kopplung nötig
 
 linux.health.onpairingunsafe = an, Kopplung unsicher
 
-linux.health.onsyncing = an, Abgleich
+linux.health.onsyncing = an, wird abgeglichen
 
 linux.health.onsyncuptodate = an, Abgleich auf dem neuesten Stand
 
@@ -951,13 +951,13 @@ linux.health.pendingunconfirmed = ausstehend, unbestätigt
 
 linux.health.sighting = { $header }:{ $ws1 }was geantwortet hat:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
 
-linux.health.syncconfirmingwithyourjournal = Abgleich: bestätigt mit deinem Journal
+linux.health.syncconfirmingwithyourjournal = Abgleich: Bestätigung mit deinem Journal läuft
 
 linux.health.syncconnecteduptodate = Abgleich: verbunden; auf dem neuesten Stand
 
-linux.health.syncconnecting = Abgleich: verbindet
+linux.health.syncconnecting = Abgleich: wird verbunden
 
-linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = Abgleich: verbindet; warte, während dieses Gerät sich mit deinem Journal verbindet
+linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = Abgleich: wird verbunden. warte, bis sich dieses Gerät mit deinem Journal verbunden hat
 
 linux.health.syncconnectionunavailableheldonthisdevice = Abgleich: Verbindung nicht verfügbar; auf diesem Gerät zurückgehalten
 
@@ -965,27 +965,27 @@ linux.health.syncconnectionunavailableheldonthisdevicerest = Abgleich: Verbindun
 
 linux.health.syncconnectionunavailablerestartthesolstoneapp = Abgleich: Verbindung nicht verfügbar; starte die solstone-App neu; wenn das so bleibt, kopple dieses Gerät erneut
 
-linux.health.synchealthconnectingwaitwhilethisdeviceconnec = Abgleich-Zustand: verbindet; warte, während dieses Gerät sich mit deinem Journal verbindet
+linux.health.synchealthconnectingwaitwhilethisdeviceconnec = Zustand des Abgleichs: wird verbunden. warte, bis sich dieses Gerät mit deinem Journal verbunden hat
 
-linux.health.synchealthconnectionunavailablerestartthesolst = Abgleich-Zustand: Verbindung nicht verfügbar; starte die solstone-App neu; wenn das so bleibt, kopple dieses Gerät erneut
+linux.health.synchealthconnectionunavailablerestartthesolst = Zustand des Abgleichs: Verbindung nicht verfügbar; starte die solstone-App neu; wenn das so bleibt, kopple dieses Gerät erneut
 
-linux.health.synchealthofflineheldonthisdevicewillretry = Abgleich-Zustand: offline; auf diesem Gerät zurückgehalten; wird erneut versucht
+linux.health.synchealthofflineheldonthisdevicewillretry = Zustand des Abgleichs: offline; auf diesem Gerät zurückgehalten; wird erneut versucht
 
-linux.health.synchealthpairingnotsavedfixthisdevicespair = Abgleich-Zustand: Kopplung nicht gespeichert; korrigiere die Kopplungsberechtigungen dieses Geräts und starte dann die solstone-App neu
+linux.health.synchealthpairingnotsavedfixthisdevicespair = Zustand des Abgleichs: Kopplung nicht gespeichert; korrigiere die Kopplungsberechtigungen dieses Geräts und starte dann die solstone-App neu
 
-linux.health.synchealthpairingunsaferepairthisdevicespair = Abgleich-Zustand: Kopplung unsicher; stelle die Kopplung dieses Geräts wieder her und starte die solstone-App neu
+linux.health.synchealthpairingunsaferepairthisdevicespair = Zustand des Abgleichs: Kopplung unsicher; stelle die Kopplung dieses Geräts wieder her und starte die solstone-App neu
 
-linux.health.synchealthpairthisdevicewithyourjournal = Abgleich-Zustand: kopple dieses Gerät mit deinem Journal
+linux.health.synchealthpairthisdevicewithyourjournal = Zustand des Abgleichs: kopple dieses Gerät mit deinem Journal
 
-linux.health.synchealthpairthisdevicewithyourjournalagain = Abgleich-Zustand: kopple dieses Gerät erneut mit deinem Journal
+linux.health.synchealthpairthisdevicewithyourjournalagain = Zustand des Abgleichs: kopple dieses Gerät erneut mit deinem Journal
 
-linux.health.synchealthupdaterequiredupdatethesolstoneapp = Abgleich-Zustand: Aktualisierung nötig; aktualisiere die solstone-App
+linux.health.synchealthupdaterequiredupdatethesolstoneapp = Zustand des Abgleichs: Aktualisierung nötig; aktualisiere die solstone-App
 
-linux.health.synchealthwaitwhilethisdeviceconfirmswithyou = Abgleich-Zustand: warte, während dieses Gerät mit deinem Journal bestätigt
+linux.health.synchealthwaitwhilethisdeviceconfirmswithyou = Zustand des Abgleichs: warte, bis dieses Gerät und dein Journal die Bestätigung abgeschlossen haben
 
-linux.health.synchealthyourjournalisreceivingnotconfirmed = Abgleich-Zustand: Abgleich; von deinem Journal noch nicht bestätigt
+linux.health.synchealthyourjournalisreceivingnotconfirmed = Zustand des Abgleichs: wird abgeglichen. von deinem Journal noch nicht bestätigt
 
-linux.health.syncingfallback = Abgleich...
+linux.health.syncingfallback = wird abgeglichen...
 
 linux.health.syncnostatus = Abgleich: kein Status
 
@@ -1019,7 +1019,7 @@ linux.health.syncpairthisdevicewithyourjournalagain = Abgleich: kopple dieses Ge
 
 linux.health.syncprogress = Abgleich: { $progress }
 
-linux.health.syncsyncingyourjournalisreceivingnotconfirmed = Abgleich: Abgleich; von deinem Journal noch nicht bestätigt
+linux.health.syncsyncingyourjournalisreceivingnotconfirmed = Abgleich: läuft. von deinem Journal noch nicht bestätigt
 
 linux.health.syncupdaterequiredupdatethesolstoneapp = Abgleich: Aktualisierung nötig; aktualisiere die solstone-App
 
@@ -1027,19 +1027,19 @@ linux.health.syncupdatethesolstoneapp = Abgleich: aktualisiere die solstone-App
 
 linux.health.syncuptodate = Abgleich: auf dem neuesten Stand
 
-linux.health.syncwaitwhilethisdeviceconfirmswithyourjourn = Abgleich: warte, während dieses Gerät mit deinem Journal bestätigt
+linux.health.syncwaitwhilethisdeviceconfirmswithyourjourn = Abgleich: warte, bis dieses Gerät und dein Journal die Bestätigung abgeschlossen haben
 
-linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = Abgleich: warte, während dieses Gerät sich mit deinem Journal verbindet
+linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = Abgleich: warte, bis sich dieses Gerät mit deinem Journal verbunden hat
 
 linux.health.thesolstoneappisnotrunningorhasnostatusyet = die solstone-App läuft nicht, oder hat noch keinen Status
 
-linux.health.unknownjournalseenatx = unbekanntes Journal gesehen bei { $address }
+linux.health.unknownjournalseenatx = unbekanntes Journal unter { $address } entdeckt
 
-linux.health.unknownjournalseenthroughtherelay = unbekanntes Journal über das Relay gesehen
+linux.health.unknownjournalseenthroughtherelay = unbekanntes Journal über das Relay entdeckt
 
-linux.health.uptodateat = Abgleich-Zustand: auf dem neuesten Stand um { $timestamp }
+linux.health.uptodateat = Zustand des Abgleichs: auf dem neuesten Stand ({ $timestamp })
 
-linux.health.waitingforyoutoconfirmyourjournalsmarknothi = warte auf deine Bestätigung der mark deines Journals. nichts, was wartet, geht in dein Journal, bevor du es tust.{ $ws1 }wenn du soweit bist, führe aus: { $literal2 }
+linux.health.waitingforyoutoconfirmyourjournalsmarknothi = warte auf deine Bestätigung der mark deines Journals. bis dahin kommt nichts von dem, was noch wartet, in dein Journal.{ $ws1 }wenn du so weit bist, führe aus: { $literal2 }
 
 linux.import.allhistory = der gesamte Importverlauf in deinem Journal
 
@@ -1051,7 +1051,7 @@ linux.import.delivered = in deinem Journal.
 
 linux.import.expired = abgelaufen
 
-linux.import.explanation = fügt jede Datei hinzu, die du hier wählst oder auf dieses Fenster ablegst. dein Journal findet heraus, was es ist.
+linux.import.explanation = fügt jede Datei hinzu, die du hier auswählst oder auf diesem Fenster ablegst. dein Journal erkennt den Dateityp.
 
 linux.import.explanationnodrop = fügt jede Datei hinzu, die du hier wählst. dein Journal erkennt, was es ist.
 
@@ -1061,9 +1061,9 @@ linux.import.filemissing = die Kopie auf diesem Gerät fehlt
 
 linux.import.filenotread = das konnte nicht gelesen werden. füge es erneut hinzu
 
-linux.import.filetoolarge = es ist größer, als dein Journal entgegennimmt
+linux.import.filetoolarge = die Datei ist zu groß für dein Journal
 
-linux.import.held = geht gerade nicht in dein Journal. jedes sagt, warum.
+linux.import.held = diese Dateien gehen gerade nicht in dein Journal. der Grund steht bei jeder Datei.
 
 linux.import.inyourjournalrel = in deinem Journal · { $when }
 
@@ -1087,7 +1087,7 @@ linux.import.nreadyinjournal = in deinem Journal bereit: { $count }
 
 linux.import.nwaiting = wartend: { $count }
 
-linux.import.pairagain = dein Journal nimmt dieses Gerät nicht mehr an. Importe warten hier, bis du erneut koppelst.
+linux.import.pairagain = dein Journal akzeptiert dieses Gerät nicht mehr. die Importe bleiben hier, bis du das Gerät erneut koppelst.
 
 linux.import.readytoreview = bereit zum Prüfen
 
@@ -1113,19 +1113,19 @@ linux.import.reviewinjournal.a11y = { $name } in deinem Journal prüfen
 
 linux.import.saved = auf diesem Gerät gespeichert: { $count }
 
-linux.import.saving = speichert auf diesem Gerät: { $saved } von { $total }
+linux.import.saving = wird auf diesem Gerät gespeichert: { $saved } von { $total }
 
 linux.import.sendagain = erneut zum Prüfen senden
 
 linux.import.sendagain.a11y = { $name } erneut zum Prüfen senden
 
-linux.import.sending = sendet
+linux.import.sending = wird gesendet
 
 linux.import.sendingellipsis = wird an dein Journal gesendet…
 
-linux.import.sendingtojournal = sendet an dein Journal.
+linux.import.sendingtojournal = wird an dein Journal gesendet.
 
-linux.import.statusneedsyou = Importe brauchen dich
+linux.import.statusneedsyou = Importe brauchen deine Aufmerksamkeit
 
 linux.import.statusneedsyousub = öffne den Import, um zu sehen, warum.
 
@@ -1138,7 +1138,7 @@ linux.import.statusreadytoreviewsub = öffne den Import, um zu prüfen und zu st
 
 linux.import.statusrow.a11y = Import, { $detail }.
 
-linux.import.steperror = dieser Schritt konnte nicht fertig werden. versuch es noch einmal.
+linux.import.steperror = dieser Schritt konnte nicht abgeschlossen werden. versuch es noch einmal.
 
 linux.import.storeerror = die Importe auf diesem Gerät konnten nicht gelesen werden. nichts wurde entfernt. starte die solstone-App neu, um es noch einmal zu versuchen.
 
@@ -1164,11 +1164,11 @@ linux.import.waitingforyourreview = wartet auf deine Prüfung
 
 linux.import.waitingreconnect = wartet, bis dein Journal wieder verbunden ist.
 
-linux.journalmark.journal = journal: { $value1 }·{ $value2 }
+linux.journalmark.journal = Journal: { $value1 }·{ $value2 }
 
-linux.journalmark.journaljournal = journal: dein Journal
+linux.journalmark.journaljournal = Journal: dein Journal
 
-linux.journalmark.journalnotpaired = journal: nicht gekoppelt
+linux.journalmark.journalnotpaired = Journal: nicht gekoppelt
 
 linux.journalmark.journalsmarkunavailableright = mark deines Journals: gerade nicht verfügbar
 
@@ -1176,13 +1176,13 @@ linux.journalmark.markwordsyougavedon = die Wörter der mark, die du angegeben h
 
 linux.journalmark.markwordsyougavedon2 = die Wörter der mark, die du angegeben hast, stimmen nicht mit der mark des Journals überein.
 
-linux.journalmark.notchangedcurrentpairingstays = nicht geändert. deine aktuelle Kopplung bleibt in Verwendung. nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen.
+linux.journalmark.notchangedcurrentpairingstays = unverändert. deine aktuelle Kopplung bleibt bestehen. nichts, was dieser Computer behalten hat, ist über diesen Link bei jenem Journal angekommen.
 
 linux.journalmark.notpairedgetfreshpairing = nicht gekoppelt. hol einen neuen Kopplungslink aus deinem Journal und kopple diesen Computer.
 
-linux.journalmark.pairingcancelledcurrentpairingstays = Kopplung abgebrochen. deine aktuelle Kopplung bleibt in Verwendung.
+linux.journalmark.pairingcancelledcurrentpairingstays = Kopplung abgebrochen. deine aktuelle Kopplung bleibt bestehen.
 
-linux.journalmark.pairingcancelledgetfreshpairing = Kopplung abgebrochen. hol einen neuen Kopplungslink aus deinem Journal und kopple erneut, wenn du soweit bist.
+linux.journalmark.pairingcancelledgetfreshpairing = Kopplung abgebrochen. hol einen neuen Kopplungslink aus deinem Journal und kopple erneut, wenn du so weit bist.
 
 linux.journalmark.pastepairinglinkfromjournal = füge den Kopplungslink aus deinem Journal ein und drücke dann Enter:{ $ws1 }
 
@@ -1190,11 +1190,11 @@ linux.journalmark.setupfailedpairinglinkwas = Ersteinrichtung fehlgeschlagen: de
 
 linux.journalmark.yousaidthismarkdoesn = du hast gesagt, diese mark stimmt nicht mit der überein, die dein Journal zeigt, deshalb ist dieser Computer nicht gekoppelt. du hast vielleicht den falschen Link eingefügt, oder etwas stimmt nicht. hol einen neuen Kopplungslink aus deinem Journal und kopple erneut, oder schreib an { $literal1 }, und wir helfen.
 
-linux.metadata.autostartcomment = die solstone-App nimmt entgegen, was du mit ihr teilst, und alles davon geht in dein Journal
+linux.metadata.autostartcomment = die solstone-App nimmt entgegen, was du mit ihr teilst, und das alles geht in dein Journal
 
 linux.metadata.autostartname = solstone-App
 
-linux.metadata.gnomedescription = Helfer für Desktop-Aktivität für { $command }
+linux.metadata.gnomedescription = Helfer für Schreibtisch-Aktivität für { $command }
 
 linux.metadata.gnomename = solstone-Helfer für Aktivität
 
@@ -1204,7 +1204,7 @@ linux.metadata.kwinname = solstone-Helfer für Aktivität
 
 linux.metadata.name = solstone
 
-linux.metadata.packagedescription = die solstone-App für Linux. sie nimmt den Bildschirm und den Ton entgegen, den du mit ihr teilst, und alles davon geht in dein Journal.
+linux.metadata.packagedescription = die solstone-App für Linux. sie nimmt Bildschirm und Audio entgegen, die du mit ihr teilst, und das alles geht in dein Journal.
 
 linux.metadata.packagesummary = die solstone-App für Linux: was du teilst, geht in dein Journal
 
@@ -1212,9 +1212,9 @@ linux.metadata.service = solstone-App für Linux
 
 linux.notification.copied = kopiert
 
-linux.notification.screenelementsmissing = Bildschirm-Annahme kann nicht starten: { $literal1 } fehlt { $elements }. installiere { $literal1 } { $literal2 }, die good- und base-Plugins, mit deinem Paketmanager und wähle dann auf der Bildschirmseite erneut versuchen.
+linux.notification.screenelementsmissing = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die { $literal2 }-, good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann auf der Bildschirmseite erneut versuchen.
 
-linux.notification.screenelementsmissingx11 = Bildschirm-Annahme kann nicht starten: { $literal1 } fehlt { $elements }. installiere die good- und base-Plugins von { $literal1 } mit deinem Paketmanager und wähle dann auf der Bildschirmseite erneut versuchen.
+linux.notification.screenelementsmissingx11 = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann auf der Bildschirmseite erneut versuchen.
 
 linux.pair.cancel = abbrechen
 
@@ -1232,27 +1232,27 @@ linux.pair.thiscomputercouldntworkoutthejournalsmarks = dieser Computer konnte d
 
 linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = dieser Computer konnte die mark des Journals nicht erkennen, deshalb können die Wörter, die du angegeben hast, nicht verglichen werden. warte auf deine Bestätigung der mark deines Journals. nichts, was wartet, geht in dein Journal, bevor du es tust. führe { $literal1 } in einem Terminal aus, um selbst zu entscheiden.
 
-linux.pair.whenyourereadyrunsolstonelinuxconfirm = wenn du soweit bist, führe aus: { $literal1 }
+linux.pair.whenyourereadyrunsolstonelinuxconfirm = wenn du so weit bist, führe aus: { $literal1 }
 
 linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = du hast gesagt, diese mark stimmt nicht mit der überein, die dein Journal zeigt, deshalb ist dieser Computer nicht gekoppelt, und nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. du hast vielleicht den falschen Link eingefügt, oder etwas stimmt nicht. hol einen neuen Kopplungslink aus deinem Journal und führe die Ersteinrichtung erneut aus, oder schreib an { $literal1 }, und wir helfen.
 
-linux.panel.couldnotreachthedesktoptocheckwhatitneeds = der Desktop war nicht erreichbar, um zu prüfen, was er braucht
+linux.panel.couldnotreachthedesktoptocheckwhatitneeds = der Schreibtisch war nicht erreichbar. deshalb ließ sich nicht prüfen, was er braucht
 
 linux.panel.couldnotreachthesolstoneappx = die solstone-App war nicht erreichbar: { $reason }
 
-linux.panel.couldnotreachthisdesktoptofindoutwhatitnee = dieser Desktop war nicht erreichbar, um herauszufinden, was er braucht.
+linux.panel.couldnotreachthisdesktoptofindoutwhatitnee = dieser Schreibtisch war nicht erreichbar. deshalb ließ sich nicht feststellen, was er braucht.
 
 linux.panel.donethepaneliconisinyourpanelnow = fertig. das Panel-Symbol ist jetzt in deinem Panel.
 
 linux.panel.dontaskagain = nicht mehr fragen
 
-linux.panel.erroractivityhelperassetsdirectorynotfound = Fehler: Verzeichnis der Helfer für Aktivität nicht gefunden
+linux.panel.erroractivityhelperassetsdirectorynotfound = Fehler: Verzeichnis mit Dateien des Aktivitätshelfers nicht gefunden
 
 linux.panel.errorfailedtocopygnomeactivityhelperx = Fehler: { $literal1 }-Helfer für Aktivität konnte nicht kopiert werden: { $err }
 
 linux.panel.errorfailedtocopykwinactivityhelperx = Fehler: { $literal1 }-Helfer für Aktivität konnte nicht kopiert werden: { $err }
 
-linux.panel.errornoactivityhelperassetsfoundinx = Fehler: keine Helfer für Aktivität in { $source } gefunden
+linux.panel.errornoactivityhelperassetsfoundinx = Fehler: in { $source } wurden keine Dateien des Aktivitätshelfers gefunden
 
 linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } hat eine Antwort gegeben, die wir nicht kennen: { $other }
 
@@ -1260,17 +1260,17 @@ linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } hat die 
 
 linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } ist so eingestellt, dass es keine Erweiterungen lädt, deshalb kann das Panel-Symbol auf diesem Weg nicht zurückkommen
 
-linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } braucht eine Erweiterung, bevor das Panel-Symbol erscheinen kann. dort liegen Pausieren und Fortsetzen.
+linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } braucht eine Erweiterung, damit das Panel-Symbol erscheint. darüber kannst du pausieren und fortsetzen.
 
-linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } hat die Erweiterung genommen, aber das Panel-Symbol ist nicht erschienen. führe { $literal2 } doctor aus, um zu sehen, wo es geblieben ist.
+linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } hat die Erweiterung übernommen, aber das Panel-Symbol ist nicht erschienen. führe { $literal2 } doctor aus, um den Status zu prüfen.
 
-linux.panel.gnometooktheextensionbutthepaneliconhasnot2 = { $literal1 } hat die Erweiterung genommen, aber das Panel-Symbol ist noch nicht erschienen. warte einen Moment und führe dann aus: { $literal2 } doctor
+linux.panel.gnometooktheextensionbutthepaneliconhasnot2 = { $literal1 } hat die Erweiterung übernommen, aber das Panel-Symbol ist noch nicht erschienen. warte kurz und führe dann aus: { $literal2 } doctor
 
-linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } fragt dich nach einer Bestätigung. nimm sie an, um die Panel-Symbol-Erweiterung hinzuzufügen.
+linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } fragt dich nach einer Bestätigung. bestätige, um die Panel-Symbol-Erweiterung hinzuzufügen.
 
 linux.panel.gnomewouldnotturntheextensionon = { $literal1 } hat die Erweiterung nicht eingeschaltet
 
-linux.panel.installedactivityhelperassetstouserdatadirect = Helfer für Aktivität in die privaten Datenverzeichnisse installiert.
+linux.panel.installedactivityhelperassetstouserdatadirect = Dateien des Aktivitätshelfers in den Benutzerdatenverzeichnissen installiert.
 
 linux.panel.logoutandbackinthenrunthisagain = melde dich ab und wieder an und führe das dann erneut aus.
 
@@ -1278,9 +1278,9 @@ linux.panel.nochangeyoucanrunthisagainanytime = keine Änderung. du kannst das j
 
 linux.panel.noinstalledappindicatorextensiontoturnon = keine installierte appindicator-Erweiterung zum Einschalten
 
-linux.panel.noteyoumustexplicitlyenabletheextensionorscr = Hinweis: du musst die Erweiterung oder das Skript in deiner Desktop-Sitzung ausdrücklich einschalten.
+linux.panel.noteyoumustexplicitlyenabletheextensionorscr = Hinweis: du musst die Erweiterung oder das Skript in deiner Schreibtisch-Sitzung ausdrücklich aktivieren.
 
-linux.panel.nothingherecansetupapanelicononthisdesktop = hier kann nichts ein Panel-Symbol auf diesem Desktop einrichten.
+linux.panel.nothingherecansetupapanelicononthisdesktop = hier lässt sich auf diesem Schreibtisch kein Panel-Symbol einrichten.
 
 linux.panel.nothingtodo = nichts zu tun.
 
@@ -1290,9 +1290,9 @@ linux.panel.notnow = nicht jetzt
 
 linux.panel.notrunning = die solstone-App läuft nicht, deshalb gibt es nichts zu pausieren oder fortzusetzen.
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = pausiert für { $minutes } Minute(n). führe { $literal1 } resume aus, um es früher zu beenden.
+linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = pausiert für { $minutes } min. mit { $literal1 } resume kannst du früher fortsetzen.
 
-linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = pausiert. führe { $literal1 } resume aus, wenn du es zurück willst.
+linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = pausiert. führe { $literal1 } resume aus, wenn du fortsetzen willst.
 
 linux.panel.setitup = einrichten
 
@@ -1302,15 +1302,15 @@ linux.panel.thedownloadedextensioncouldnotbeunpacked = die heruntergeladene Erwe
 
 linux.panel.theextensioncouldnotbedownloadedcheckthenetw = die Erweiterung konnte nicht heruntergeladen werden; prüfe die Netzwerkverbindung
 
-linux.panel.thegnomeextensionisalreadyonifthepanelicon = die Erweiterung { $literal1 } ist schon an. wenn das Panel-Symbol noch fehlt, melde dich ab und wieder an.
+linux.panel.thegnomeextensionisalreadyonifthepanelicon = die { $literal1 }-Erweiterung ist schon an. wenn das Panel-Symbol noch fehlt, melde dich ab und wieder an.
 
-linux.panel.thegnomeextensionisinstalledbutturnedoffturn = die Erweiterung { $literal1 } ist installiert, aber aus. sie wird jetzt eingeschaltet.
+linux.panel.thegnomeextensionisinstalledbutturnedoffturn = die { $literal1 }-Erweiterung ist installiert, aber aus. sie wird jetzt eingeschaltet.
 
 linux.panel.thepaneliconextensionisinstalledbutgnomehas = die Panel-Symbol-Erweiterung ist installiert, aber { $literal1 } hat sie noch nicht übernommen.
 
 linux.panel.thepaneliconextensionisinstalledlogoutandba = die Panel-Symbol-Erweiterung ist installiert. melde dich ab und wieder an und führe dann { $literal1 } erneut aus.
 
-linux.panel.thepaneliconisalreadyavailableonthisdesktop = das Panel-Symbol ist auf diesem Desktop schon verfügbar.
+linux.panel.thepaneliconisalreadyavailableonthisdesktop = das Panel-Symbol ist auf diesem Schreibtisch schon verfügbar.
 
 linux.panel.thepaneliconisnotsetupx = das Panel-Symbol ist nicht eingerichtet: { $reason }
 
@@ -1318,7 +1318,7 @@ linux.panel.thepaneliconisreadypauseandresumeareinthe = das Panel-Symbol ist ber
 
 linux.panel.thesolstoneappisnotrunningsothereisnothing = die solstone-App läuft nicht, deshalb gibt es nichts zu pausieren oder fortzusetzen.
 
-linux.panel.thisdesktopdoesnotallowextensionstobeinstall = dieser Desktop erlaubt nicht, Erweiterungen zu installieren
+linux.panel.thisdesktopdoesnotallowextensionstobeinstall = auf diesem Schreibtisch lassen sich keine Erweiterungen installieren
 
 linux.panelicon.resumed = fortgesetzt.
 
@@ -1348,11 +1348,11 @@ linux.service.errorremovingxx = Fehler beim Entfernen von { $value1 }: { $error 
 
 linux.service.errorwritingservicefilesx = Fehler beim Schreiben der Dienstdateien: { $error }
 
-linux.service.homeisnotsetcannotlocateuserservicefiles = HOME ist nicht gesetzt; die Dienstdateien für diese Anmeldung sind nicht zu finden
+linux.service.homeisnotsetcannotlocateuserservicefiles = HOME ist nicht gesetzt. die Dateien des Benutzerdienstes sind nicht zu finden
 
 linux.service.invalidservicepid = ungültige Dienst-PID
 
-linux.service.removed = Entfernt { $value1 }
+linux.service.removed = Entfernt: { $value1 }
 
 linux.service.servicepidunavailable = Dienst-PID nicht verfügbar
 
@@ -1400,17 +1400,17 @@ linux.shared.pair.couldntverify = das konnte nicht überprüft werden.
 
 linux.shared.pair.doesthismatchyourjournaltypeyesorno = stimmt das mit deinem Journal überein? gib { $literal1 } oder { $literal2 } ein:{ $ws3 }
 
-linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = gib die zwei Wörter der mark deines Journals an, wie { $literal1 }.
+linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = gib die zwei Wörter der mark deines Journals an, zum Beispiel so: { $literal1 }.
 
 linux.shared.pair.notpaired = nicht gekoppelt.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup kann dich hier nicht nach der mark deines Journals fragen. führe es in einem Terminal aus oder gib die zwei Wörter der mark mit --mark "word word" an.
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = die zwei Wörter der mark, die die Netzwerk-App deines Journals zeigt. nötig, wenn kein Terminal da ist, das dich fragen kann.
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = die zwei Wörter der mark, die die Netzwerk-App deines Journals zeigt. nötig, wenn die Abfrage im Terminal nicht möglich ist.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = gib { $literal1 } ein, um trotzdem zu koppeln, oder { $literal2 }, um aufzuhören:{ $ws3 }
 
-linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = warte auf deine Bestätigung der mark deines Journals. nichts, was wartet, geht in dein Journal, bevor du es tust.
+linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = warte auf deine Bestätigung der mark deines Journals. bis dahin kommt nichts von dem, was noch wartet, in dein Journal.
 
 linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = die mark deines Journals ist schon bestätigt. nichts zu tun.
 
@@ -1420,21 +1420,21 @@ linux.sharedsources.also = auch auf
 
 linux.sharedsources.cli = Obsidian: { $state }
 
-linux.sharedsources.many = von anderen Geräten: { $count }
+linux.sharedsources.many = von { $count } anderen Geräten
 
 linux.sharedsources.one = von einem anderen Gerät
 
 linux.sharedsources.pair = { $first } · { $second }
 
-linux.shell.activitystillon = Aktivität ist noch an.
+linux.shell.activitystillon = Schreibtisch-Aktivität ist noch an.
 
-linux.shell.afternoon = guten Nachmittag
+linux.shell.afternoon = guten Tag
 
 linux.shell.amountsince = { $total }, seit { $date }
 
 linux.shell.attention = braucht Aufmerksamkeit
 
-linux.shell.browserunavailable = Browserseiten können gerade nicht starten.
+linux.shell.browserunavailable = die Annahme von Browserseiten kann gerade nicht starten.
 
 linux.shell.checking = wird geprüft…
 
@@ -1450,7 +1450,7 @@ linux.shell.hoursago = { $count ->
    *[other] vor { $display } Stunden
 }
 
-linux.shell.intakeunreadable = die Aufzeichnung, wie viel entgegengenommen wurde, konnte nicht gelesen werden.
+linux.shell.intakeunreadable = die Angabe, wie viel entgegengenommen wurde, konnte nicht gelesen werden.
 
 linux.shell.itemcount = { $count ->
     [one] { $display } Element
@@ -1533,11 +1533,11 @@ linux.shell.untilresume = pausiert, bis du fortsetzt
 
 linux.shell.withaudio = mit Ton
 
-linux.shell.withaudioactivity = mit Ton und Aktivität
+linux.shell.withaudioactivity = mit Ton und Schreibtisch-Aktivität
 
 linux.shell.yesterday = gestern
 
-linux.state.stoppedbyanerrorrestarting = durch einen Fehler gestoppt, startet neu
+linux.state.stoppedbyanerrorrestarting = durch einen Fehler gestoppt, wird neu gestartet
 
 linux.state.terminalisoff = Terminal ist aus
 
@@ -1549,28 +1549,28 @@ linux.status.browsernobrowserconnected = Browser: kein Browser verbunden
 
 linux.status.browserthesolstoneappisnotrunning = Browser: die solstone-App läuft nicht
 
-linux.status.heldxsegmentsnotsent = Zurückgehalten: { $value1 } Segment(e) nicht gesendet
+linux.status.heldxsegmentsnotsent = Zurückgehaltene Segmente, nicht gesendet: { $value1 }
 
-linux.status.heldxsegmentsnotsentoldestxd = Zurückgehalten: { $value1 } Segment(e) nicht gesendet, ältestes { $value2 } d
+linux.status.heldxsegmentsnotsentoldestxd = Zurückgehaltene Segmente, nicht gesendet: { $value1 }. ältestes: { $value2 } d
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }pausiert, deshalb werden keine neuen Seiten entgegengenommen
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }der Platz für Browserseiten auf diesem Computer ist voll, deshalb werden keine neuen Seiten entgegengenommen, bis welche in dein Journal gehen
+linux.status.theroomforbrowserpagesonthis = { $ws1 }auf diesem Computer ist der Platz für Browserseiten voll. neue Seiten werden erst entgegengenommen, wenn einige in deinem Journal angekommen sind
 
-linux.sync.checkingjournal = prüft das Journal...
+linux.sync.checkingjournal = Journal wird geprüft...
 
-linux.sync.checkingx = prüft { $day }...
+linux.sync.checkingx = { $day } wird geprüft...
 
 linux.sync.probefailednextinxs = { $count ->
     [one] Prüfung fehlgeschlagen, nächste in { $count } Sekunde
    *[other] Prüfung fehlgeschlagen, nächste in { $count } Sekunden
 }
 
-linux.sync.probingjournal = Journal-Prüfung...
+linux.sync.probingjournal = Journal wird geprüft...
 
-linux.sync.syncing = Abgleich...
+linux.sync.syncing = wird abgeglichen...
 
-linux.sync.uploadingx = lädt { $segment-key } hoch
+linux.sync.uploadingx = { $segment-key } wird hochgeladen
 
 linux.sync.xsuntilprobe = { $count ->
     [one] { $count } Sekunde bis zur Prüfung
@@ -1579,7 +1579,7 @@ linux.sync.xsuntilprobe = { $count ->
 
 linux.synchealth.ifyourecentlyresetjournal = wenn du dein Journal kürzlich zurückgesetzt hast, kopple dieses Gerät erneut.
 
-linux.synchealth.thisislesscertainthan = das ist weniger gewiss als eine direkte Verbindung.
+linux.synchealth.thisislesscertainthan = das gibt weniger Sicherheit als eine direkte Verbindung.
 
 linux.terminal.control.bringold = holt herüber, was wartet
 
@@ -1613,25 +1613,25 @@ linux.terminal.control.newterminalhistoryfromhere = { $ws1 }neue Terminal-Histor
 
 linux.terminal.control.nosolstonetmuxmove = kein solstone für { $literal1 } zum Hereinholen.
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }{ $value1 } alte Segment(e) zurückgehalten
+linux.terminal.control.oldsegmentsheldback = { $ws1 }zurückgehaltene alte Segmente: { $value1 }
 
 linux.terminal.control.problem = { $ws1 }Problem: { $value1 }
 
 linux.terminal.control.recordmovingsolstonetmuxcan = die Aufzeichnung des Verschiebens von solstone für { $literal1 } kann nicht gelesen werden: { $value1 }. bitte wende dich an den Support, und lösche sie nicht.
 
-linux.terminal.control.screenaudiorestartappafter = Bildschirm und Ton: starte die App neu, nachdem du dich hier an deinem Desktop angemeldet hast
+linux.terminal.control.screenaudiorestartappafter = Bildschirm und Ton: starte die App neu, nachdem du dich hier am Schreibtisch angemeldet hast
 
-linux.terminal.control.screenisoff = Bildschirm, Audio und Desktop-Aktivität sind aus.
+linux.terminal.control.screenisoff = Bildschirm, Audio und Schreibtisch-Aktivität sind aus.
 
-linux.terminal.control.screenison = Bildschirm, Audio und Desktop-Aktivität sind an.
+linux.terminal.control.screenison = Bildschirm, Audio und Schreibtisch-Aktivität sind an.
 
-linux.terminal.control.screenoffstatus = Bildschirm, Audio und Desktop-Aktivität: aus
+linux.terminal.control.screenoffstatus = Bildschirm, Audio und Schreibtisch-Aktivität: aus
 
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $value1 } Segment(e) von solstone für { $literal2 } warten auf den Upload
+linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }Segmente von solstone für { $literal2 }, die auf den Upload warten: { $value1 }
 
-linux.terminal.control.segmentsheld = { $ws1 }{ $value1 } Segment(e) zurückgehalten
+linux.terminal.control.segmentsheld = { $ws1 }zurückgehaltene Segmente: { $value1 }
 
-linux.terminal.control.segmentswaitingupload = { $ws1 }{ $value1 } Segment(e) warten auf den Upload
+linux.terminal.control.segmentswaitingupload = { $ws1 }Segmente, die auf den Upload warten: { $value1 }
 
 linux.terminal.control.solstoneappdidnotanswer = die solstone-App hat nicht rechtzeitig geantwortet; versuch es gleich noch einmal
 
@@ -1651,19 +1651,19 @@ linux.terminal.control.solstonetmuxhasmovedsolstone = solstone für { $literal1 
 
 linux.terminal.control.solstonetmuxisstillinstalled = solstone für { $literal1 } ist auf diesem Computer noch installiert, deshalb bleibt das Terminal vorerst aus
 
-linux.terminal.control.stopold = beendet die alte App
+linux.terminal.control.stopold = alte App wird beendet
 
-linux.terminal.control.thismovessolstonetmuxinto = das verschiebt solstone für { $literal1 } in diese App, und es endet endgültig. was noch wartet, geht über diese App in dein Journal, und was nicht gehen kann, bleibt auf diesem Computer. wenn diese App noch nicht gekoppelt ist, koppelt sie mit dem Journal, das solstone für { $literal1 } nutzt. jetzt verschieben? [y/N]
+linux.terminal.control.thismovessolstonetmuxinto = das übernimmt solstone für { $literal1 } in diese App. die bisherige App wird dauerhaft beendet. was dort noch wartet, geht über diese App in dein Journal. was nicht übertragen werden kann, bleibt auf diesem Computer. falls diese App noch nicht gekoppelt ist, koppelt sie sich mit dem Journal, das solstone für { $literal1 } nutzt. jetzt übernehmen? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
 
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }{ $value1 } unfertige Segment(e) warten, bis das Terminal wieder läuft
+linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }unfertige Segmente, die warten, bis das Terminal wieder läuft: { $value1 }
 
 linux.terminal.control.waitinganswer = { $ws1 }wartet: { $answer }
 
 linux.terminal.malformedcommand = fehlerhafter Befehl
 
-linux.terminal.state.stoppedbyerrorrestartingerror = durch einen Fehler gestoppt, startet neu: { $error }
+linux.terminal.state.stoppedbyerrorrestartingerror = durch einen Fehler gestoppt, wird neu gestartet: { $error }
 
 linux.terminal.takeover.couldnotremoveerror = konnte { $value1 } nicht entfernen: { $error }
 
@@ -1679,11 +1679,11 @@ linux.tray.aboutsolstone = über solstone
 
 linux.tray.cachexmb = Cache: { $value1 } MB
 
-linux.tray.cantcheckwhichsessionisinfront = kann nicht prüfen, welche Sitzung vorn ist
+linux.tray.cantcheckwhichsessionisinfront = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist
 
-linux.tray.cantreachyourdesktop = dein Desktop ist nicht erreichbar
+linux.tray.cantreachyourdesktop = dein Schreibtisch ist nicht erreichbar
 
-linux.tray.connectedallcaughtup = verbunden · alles aufgeholt
+linux.tray.connectedallcaughtup = verbunden · alles auf dem neuesten Stand
 
 linux.tray.idlescreeninactive = Leerlauf (Bildschirm inaktiv)
 
@@ -1697,7 +1697,7 @@ linux.tray.notpaired = nicht gekoppelt
 
 linux.tray.notrunning = läuft nicht
 
-linux.tray.offlinewaiting = offline · wartend: { $count }
+linux.tray.offlinewaiting = offline · ausstehend: { $count }
 
 linux.tray.openjournal = Journal öffnen
 
@@ -1731,11 +1731,11 @@ linux.tray.untiliresume = bis ich fortsetze
 
 linux.tray.waitingforscreenintake = wartet auf die Bildschirm-Annahme
 
-linux.tray.waitingforyourdesktop = wartet auf deinen Desktop
+linux.tray.waitingforyourdesktop = wartet auf deinen Schreibtisch
 
-linux.tray.waitingnoneofyoursessionsisinfront = wartet (keine deiner Sitzungen ist vorn)
+linux.tray.waitingnoneofyoursessionsisinfront = wartet (keine deiner Sitzungen ist am Bildschirm aktiv)
 
-linux.tray.waitingyoursessionisntinfront = wartet (deine Sitzung ist nicht vorn)
+linux.tray.waitingyoursessionisntinfront = wartet (deine Sitzung ist nicht am Bildschirm aktiv)
 
 linux.ui.terminalterminalstatus = Terminal: { $terminal-status }
 
@@ -1753,7 +1753,7 @@ linux.window.browsersgap = Seiten kommen von der solstone-Erweiterung. hier gibt
 
 linux.window.cancel = abbrechen
 
-linux.window.checkingyourjournal = prüft dein Journal.
+linux.window.checkingyourjournal = dein Journal wird geprüft.
 
 linux.window.choosefiles = Dateien wählen…
 
@@ -1773,7 +1773,7 @@ linux.window.files = Dateien
 
 linux.window.foregroundtitleurlidle = { $route }; Vordergrund { $foreground }; Titel { $title }; Adresse { $url }; Leerlauf { $idle }
 
-linux.window.goesalongwithit = geht damit einher
+linux.window.goesalongwithit = gehört zum Bildschirm
 
 linux.window.help = Hilfe
 
@@ -1803,13 +1803,13 @@ linux.window.obsidian = { $literal1 }
 
 linux.window.offsub = schalte es jederzeit ein.
 
-linux.window.ok = ok
+linux.window.ok = OK
 
 linux.window.onthisdevice = auf diesem Gerät
 
 linux.window.pause = pausieren ▾
 
-linux.window.recent = neuere
+linux.window.recent = kürzlich hinzugefügt
 
 linux.window.remove = entfernen
 
@@ -1819,27 +1819,27 @@ linux.window.resume = fortsetzen
 
 linux.window.screen = Bildschirm
 
-linux.window.screenaudioandactivitystillon = Ton und Aktivität sind noch an.
+linux.window.screenaudioandactivitystillon = Ton und Schreibtisch-Aktivität sind noch an.
 
 linux.window.screenaudiostillon = Ton ist noch an.
 
-linux.window.screenbreath = solange das an ist, nimmt die solstone-App entgegen, was auf deinem Bildschirm ist, den Ton und welche Apps und Fenster du nutzt, und alles davon geht in dein Journal.
+linux.window.screenbreath = solange das an ist, nimmt die solstone-App den Inhalt deines Bildschirms, den Ton und die Information darüber entgegen, welche Apps und Fenster du nutzt. das alles geht in dein Journal.
 
-linux.window.screenloginunavailable = kann nicht prüfen, welche Sitzung vorn ist.
+linux.window.screenloginunavailable = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist.
 
-linux.window.screenmissingelements = Bildschirm-Annahme kann nicht starten: { $literal1 } fehlt { $elements }. installiere { $literal1 } { $literal2 }, die good- und base-Plugins, mit deinem Paketmanager und wähle dann erneut versuchen.
+linux.window.screenmissingelements = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die { $literal2 }-, good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann erneut versuchen.
 
-linux.window.screenmissingelementsx11 = Bildschirm-Annahme kann nicht starten: { $literal1 } fehlt { $elements }. installiere die good- und base-Plugins von { $literal1 } mit deinem Paketmanager und wähle dann erneut versuchen.
+linux.window.screenmissingelementsx11 = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann erneut versuchen.
 
-linux.window.screenretrying = die Bildschirm-Annahme ist beim ersten Versuch nicht gestartet. versucht es gleich noch einmal.
+linux.window.screenretrying = die Bildschirm-Annahme ist beim ersten Versuch nicht gestartet. der Versuch wird gleich wiederholt.
 
 linux.window.screensharingnotallowed = Bildschirmfreigabe war nicht erlaubt. wähle erneut versuchen, um deinen Bildschirm zu teilen.
 
-linux.window.screensound = der Ton umfasst dein Mikrofon und was dieser Computer abspielt. wenn kein Mikrofon da ist, kommt beides nicht herein.
+linux.window.screensound = zum Ton gehört, was dein Mikrofon liefert und was dieser Computer abspielt. ohne Mikrofon wird beides nicht entgegengenommen.
 
 linux.window.screenstartfailed = Bildschirm-Annahme konnte nicht starten.
 
-linux.window.screenunreachable = dein Desktop ist nicht erreichbar.
+linux.window.screenunreachable = dein Schreibtisch ist nicht erreichbar.
 
 linux.window.screenwaiting = wartet darauf, den Bildschirm entgegenzunehmen.
 
@@ -1847,7 +1847,7 @@ linux.window.sidebar = Seitenleiste
 
 linux.window.sofar = bisher
 
-linux.window.somethingyouwereaddingdidntfinish = etwas, das du hinzugefügt hast, wurde nicht fertig gespeichert. füge es noch einmal hinzu.
+linux.window.somethingyouwereaddingdidntfinish = etwas, das du gerade hinzugefügt hast, konnte nicht vollständig gespeichert werden. füge es noch einmal hinzu.
 
 linux.window.sources = Quellen
 
@@ -1859,13 +1859,13 @@ linux.window.technicaldetails = technische Details
 
 linux.window.terminal = Terminal
 
-linux.window.terminalbreath = die solstone-App nimmt deine { $literal1 }-Sitzungen entgegen, und alles davon geht in dein Journal. braucht { $literal1 } auf diesem Computer und funktioniert in jeder Terminal-Sitzung, auch wenn du per { $literal2 } auf diesen Computer kommst.
+linux.window.terminalbreath = die solstone-App nimmt deine { $literal1 }-Sitzungen entgegen, und das alles geht in dein Journal. sie braucht { $literal1 } auf diesem Computer und funktioniert in jeder Terminal-Sitzung, auch bei einer Verbindung zu diesem Computer per { $literal2 }.
 
 linux.window.thecopyisalreadygonesothis = die Kopie ist schon weg, also wird sie nur von hier entfernt.
 
 linux.window.thiscomputer = dieser Computer
 
-linux.window.thisremovesthecopyonthisdevice = das entfernt die Kopie auf diesem Gerät. dein Journal kann die Kopie, die es schon hat, weiterhin hereinholen.
+linux.window.thisremovesthecopyonthisdevice = das entfernt die Kopie auf diesem Gerät. dein Journal kann die Kopie, die es bereits hat, noch importieren.
 
 linux.window.thisremovesthecopyonthisdevice.v558a0c4f = das entfernt die Kopie auf diesem Gerät, also erreicht sie dein Journal nicht.
 
