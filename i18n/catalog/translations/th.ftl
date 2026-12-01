@@ -1,0 +1,2125 @@
+linux.about.ageday = { $count ->
+       *[other] { $formatted } วันที่แล้ว
+    }
+
+linux.about.agehour = { $count ->
+       *[other] { $formatted } ชั่วโมงที่แล้ว
+    }
+
+linux.about.ageminute = { $count ->
+       *[other] { $formatted } นาทีที่แล้ว
+    }
+
+linux.about.app = แอปเดสก์ท็อป linux
+
+linux.about.block = { $app }{ $break }{ $journal }
+
+linux.about.journal = journal
+
+linux.about.lastseen = { $journal } · พบล่าสุด { $age }
+
+linux.about.now = เมื่อสักครู่
+
+linux.about.unknown = ไม่ทราบว่าเป็น journal ใด
+
+linux.about.version = { $name } { $version }
+
+linux.about.versionarch = { $name } { $version } · { $arch }
+
+linux.about.versionbuild = { $name } { $version } ({ $build })
+
+linux.about.versionbuildarch = { $name } { $version } ({ $build }) · { $arch }
+
+linux.about.versionbuildos = { $name } { $version } ({ $build }) · { $os }
+
+linux.about.versionbuildosarch = { $name } { $version } ({ $build }) · { $os } · { $arch }
+
+linux.about.versionbuildosversion = { $name } { $version } ({ $build }) · { $os } { $osversion }
+
+linux.about.versionbuildosversionarch = { $name } { $version } ({ $build }) · { $os } { $osversion } · { $arch }
+
+linux.about.versionos = { $name } { $version } · { $os }
+
+linux.about.versionosarch = { $name } { $version } · { $os } · { $arch }
+
+linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
+
+linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
+
+linux.bin.solstoneterminal.couldnotinstallsiginthandler = ติดตั้งตัวจัดการ { $literal1 } ไม่ได้: { $err }
+
+linux.bin.solstoneterminal.couldnotinstallsigtermhandler = ติดตั้งตัวจัดการ { $literal1 } ไม่ได้: { $err }
+
+linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: ต้องระบุพาธแบบสัมบูรณ์ของไฟล์ที่เรียกใช้
+
+linux.bin.solstoneterminal.nothinghere = { $value1 }: ไม่มีรายการที่นี่
+
+linux.bin.solstoneterminal.stillrunning = { $value1 }: ยังทำงานอยู่
+
+linux.browser.status.browserconnected = เบราว์เซอร์: { $value1 } เชื่อมต่อแล้ว
+
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }หน้าเว็บจากเบราว์เซอร์ขนาด { $value1 } อยู่บนคอมพิวเตอร์นี้ รอเข้า journal ของคุณ
+
+linux.browser.status.chromeedge = Chrome หรือ Edge
+
+linux.browser.status.ifyouhaventyet = { $ws1 }หากยังไม่ได้ติดตั้ง ให้เพิ่มส่วนขยาย solstone ใน { $served }: { $url }
+
+linux.browser.status.n0kb = { $value1 } KB
+
+linux.browser.status.n1mb = { $value1 } MB
+
+linux.cli.agreewithoutbeingasked = ยืนยันโดยไม่ต้องถาม
+
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = แอป solstone อีกชุดกำลังทำงานอยู่ในเซสชันที่ลงชื่อเข้าใช้นี้ แอปชุดนี้จึงไม่ได้เริ่ม หยุดอีกชุดหนึ่งแล้วลองอีกครั้ง
+
+linux.cli.browserendpointisnottrusted = ปลายทางเบราว์เซอร์ไม่น่าเชื่อถือ
+
+linux.cli.cachex = แคช:{ $ws1 }{ $value1 }
+
+linux.cli.cachexnotcreatedyet = แคช:{ $ws1 }{ $value1 } (ยังไม่ได้สร้าง)
+
+linux.cli.commandoutputexceededitsbound = ผลลัพธ์ของคำสั่งเกินขีดจำกัด
+
+linux.cli.commandtimedout = คำสั่งหมดเวลา
+
+linux.cli.configupdateerrorx = อัปเดตการกำหนดค่าไม่ได้: { $error }
+
+linux.cli.configx = การกำหนดค่า: { $value1 }
+
+linux.cli.confirmyourjournalsmarkexitcodes0pairedand = ยืนยันเครื่องหมายของ journal ของคุณ{ $ws1 }รหัสจบการทำงาน:{ $ws2 }0{ $ws3 }จับคู่และยืนยันแล้ว หรือเคยยืนยันแล้ว{ $ws4 }1{ $ws5 }ไม่ได้จับคู่ ไม่มีการเปลี่ยนแปลง หรือไม่มีเทอร์มินัล{ $ws6 }2{ $ws7 }ใช้คำสั่งไม่ถูกต้อง{ $ws8 }5{ $ws9 }พักไว้
+
+linux.cli.couldnotdiscardthebrowserpagesx = ทิ้งหน้าเว็บจากเบราว์เซอร์ไม่ได้: { $error }
+
+linux.cli.couldnotstartx = เริ่มไม่ได้: { $error }
+
+linux.cli.couldntkeepthatlinkforthe = เก็บลิงก์นั้นไว้สำหรับหน้าต่างไม่ได้: { $error }
+
+linux.cli.credentialabsent = ไม่มีข้อมูลยืนยันตัวตน
+
+linux.cli.discardfailed = ทิ้งข้อมูลไม่สำเร็จ
+
+linux.cli.discardreplytoolarge = คำตอบการทิ้งข้อมูลใหญ่เกินไป
+
+linux.cli.discardwaitingbrowserpages = ทิ้งหน้าเว็บจากเบราว์เซอร์ที่รออยู่
+
+linux.cli.drawcursor = แสดงเคอร์เซอร์
+
+linux.cli.editsettings = แก้ไขการตั้งค่า
+
+linux.cli.enterapositiveinteger = ป้อนจำนวนเต็มบวก
+
+linux.cli.enteryorn = ป้อน { $literal1 } หรือ { $literal2 }
+
+linux.cli.erroreditingsettingsx = แก้ไขการตั้งค่าไม่ได้: { $error }
+
+linux.cli.errorx = ข้อผิดพลาด: { $error }
+
+linux.cli.howmanyminutestopausefordefaultuntilyouresu = ระยะเวลาที่พักเป็นนาที (ค่าเริ่มต้น: จนกว่าคุณจะให้ทำต่อ)
+
+linux.cli.installgnomeandkwinactivityhelperassets = ติดตั้งไฟล์ของตัวช่วยกิจกรรมสำหรับ { $command1 } และ { $command2 }
+
+linux.cli.installsystemduserservice = ติดตั้งบริการ systemd สำหรับผู้ใช้
+
+linux.cli.invaliddiscardreply = คำตอบการทิ้งข้อมูลไม่ถูกต้อง
+
+linux.cli.journalversionx = เวอร์ชันของ journal: { $version-str }
+
+linux.cli.linkedprivatestateisalreadyinuse = กำลังใช้สถานะส่วนตัวที่เชื่อมไว้อยู่แล้ว
+
+linux.cli.missingexecutabledirectory = ไม่พบไดเรกทอรีของไฟล์ที่เรียกใช้
+
+linux.cli.moveexistingsolstonetmuxinto = ย้าย solstone สำหรับ { $command0 } ที่มีอยู่เข้ามาในแอปนี้
+
+linux.cli.nosessionbussothereisnodesktoptosetupx = ไม่มีบัสเซสชัน จึงตั้งค่าเดสก์ท็อปไม่ได้: { $error }
+
+linux.cli.notset = (ยังไม่ได้ตั้ง)
+
+linux.cli.pairthisdevicewithyourjournal = จับคู่อุปกรณ์นี้กับ journal ของคุณ
+
+linux.cli.pairthisdevicewithyourjournalexitcodes0pair = จับคู่อุปกรณ์นี้กับ journal ของคุณ{ $ws1 }รหัสจบการทำงาน:{ $ws2 }0{ $ws3 }จับคู่และยืนยันแล้ว หรือเคยยืนยันแล้ว{ $ws4 }1{ $ws5 }ไม่ได้จับคู่ ไม่มีการเปลี่ยนแปลง หรือไม่มีเทอร์มินัล{ $ws6 }2{ $ws7 }ใช้คำสั่งไม่ถูกต้อง{ $ws8 }5{ $ws9 }พักไว้
+
+linux.cli.pauseintake = พักการรับข้อมูล
+
+linux.cli.resumeintake = รับข้อมูลต่อ
+
+linux.cli.screenaudiodesktopactivityoff = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป: on หรือ off
+
+linux.cli.segmentdurationinsecondsdefault300 = ระยะเวลาต่อช่วงเป็นวินาที (ค่าเริ่มต้น: 300)
+
+linux.cli.segmentintervalseconds = ระยะเวลาต่อช่วง (วินาที)
+
+linux.cli.servicex = { $ws1 }บริการ: { $value1 }
+
+linux.cli.settingsboolprompt = { $label } [{ $answer }]:{ $ws1 }
+
+linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
+
+linux.cli.settingssavedtox = { $ws1 }บันทึกการตั้งค่าที่ { $value1 } แล้ว
+
+linux.cli.setupappalreadyrunning = เริ่มตั้งค่าไม่ได้เพราะแอป solstone กำลังทำงาน หยุดแอป solstone ก่อนแล้วลองอีกครั้ง ไม่มีการอ่านข้อมูลที่ป้อน สถานะแอป การกำหนดค่า และสถานะส่วนตัวยังคงเดิม
+
+linux.cli.setupconfigfailed = ตั้งค่าไม่สำเร็จก่อนจับคู่ เพราะแอป solstone อัปเดตการกำหนดค่าอย่างปลอดภัยไม่ได้
+
+linux.cli.setupconnectionfailed = ตั้งค่าไม่สำเร็จ แอป solstone เชื่อมต่อกับ journal ของคุณไม่ได้
+
+linux.cli.setupfailedx = ตั้งค่าไม่สำเร็จ: { $error }
+
+linux.cli.setupthegnomepaneliconwherepauseandresumel = ตั้งค่าไอคอนบนแผงของ { $command1 } เพื่อใช้พักและทำต่อ
+
+linux.cli.showstatus = แสดงสถานะ
+
+linux.cli.showwhetherterminaliswhat = แสดงว่าการรับข้อมูลจากเทอร์มินัลเปิดอยู่หรือไม่และกำลังทำอะไร
+
+linux.cli.showyourappandjournalversions = แสดงเวอร์ชันแอปและ journal ของคุณ
+
+linux.cli.startpaused = เริ่มในสถานะพัก
+
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp = เริ่มทำงานต่อไม่ได้เพราะแอป solstone ล้างสถานะการซิงก์จากการทำงานครั้งก่อนไม่ได้ ตรวจว่าแอป solstone เขียนข้อมูลบนเครื่องได้ แล้วลองอีกครั้ง
+
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = เริ่มทำงานต่อไม่ได้เพราะแอป solstone เตรียมข้อมูลบนเครื่องอย่างปลอดภัยไม่ได้ ตรวจว่าแอป solstone เขียนข้อมูลบนเครื่องได้ แล้วลองอีกครั้ง
+
+linux.cli.streamnamedefaultstohostnamederived = ชื่อสตรีมข้อมูล (ค่าเริ่มต้นมาจากชื่อโฮสต์)
+
+linux.cli.streamx = สตรีมข้อมูล: { $stream }
+
+linux.cli.terminaloffstatus = เทอร์มินัล: { $command3 } หรือ status
+
+linux.cli.thesetakeeffectthenexttimethesolstoneappsta = การตั้งค่าเหล่านี้จะมีผลเมื่อแอป solstone เริ่มทำงานครั้งถัดไป
+
+linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = แอป solstone สำหรับ linux รับสิ่งที่คุณแชร์กับแอป และทั้งหมดจะไปยัง journal ของคุณ เป็นส่วนหนึ่งของ solstone
+
+linux.cli.turnterminal = เปิดการรับข้อมูลจากเทอร์มินัล
+
+linux.cli.turnterminaloff = ปิดการรับข้อมูลจากเทอร์มินัล
+
+linux.cli.uninstallsystemduserservice = ถอนการติดตั้งบริการ systemd สำหรับผู้ใช้
+
+linux.cli.verifyinstallprerequisites = ตรวจข้อกำหนดก่อนติดตั้ง
+
+linux.cli.windowscopeexitedx = สโคปของหน้าต่างสิ้นสุดแล้ว: { $status }
+
+linux.cli.xincompletesegments = { $ws1 }ช่วงที่ไม่สมบูรณ์ { $value1 } ช่วง
+
+linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } ช่วงใน { $value2 } วัน, { $value3 } MB
+
+linux.clipboard.agentinstructions = แอป solstone สำหรับ linux (ที่เก็บซอร์ส: { $repo })
+    ซอร์ส: { $repository }
+    อ่าน INSTALL.md ที่ { $install } สำหรับการตั้งค่าและสถาปัตยกรรม
+    การกำหนดค่า: { $config_path }
+    ช่วงข้อมูล: { $captures_dir }
+    บันทึกระบบ: { $logs }
+    บริการ: { $service }
+
+linux.control.screenandaudioneedyourdesktopsession = หน้าจอและเสียง: ต้องใช้เดสก์ท็อปเซสชันของคุณ แต่ไม่มีเซสชันที่กำลังทำงาน
+
+linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone สำหรับ { $literal2 } ถูกหยุดไว้ การรับข้อมูลจากเทอร์มินัลจึงยังปิดอยู่
+
+linux.control.terminalhistorycontinued = { $ws1 }ประวัติเทอร์มินัล: รับต่อแล้ว
+
+linux.control.terminalhistorycontinuedundertheoldpairing = { $ws1 }ประวัติเทอร์มินัล: รับต่อแล้วภายใต้การจับคู่เดิม
+
+linux.control.thesolstoneappdidnotanswerin = แอป solstone ตอบไม่ทันเวลา รอสักครู่แล้วลองอีกครั้ง
+
+linux.control.thesolstoneappisntrunning = { $ws1 }แอป solstone ไม่ได้ทำงานอยู่
+
+linux.control.thesolstoneappisntrunningstart = แอป solstone ไม่ได้ทำงานอยู่ เปิดแอปแล้วลองอีกครั้ง
+
+linux.control.thesolstoneappisstartingtryagain = แอป solstone กำลังเริ่มทำงาน รอสักครู่แล้วลองอีกครั้ง
+
+linux.control.thisneedsattentionpleasecontactsupport = { $ws1 }ต้องตรวจสอบ: ติดต่อฝ่ายสนับสนุน
+
+linux.copy.aboutheading = เกี่ยวกับ solstone
+
+linux.copy.aboutmadeby = จัดทำโดย { $literal1 }
+
+linux.copy.activityonly = เฉพาะกิจกรรม
+
+linux.copy.activityroute = เส้นทางข้อมูลกิจกรรม
+
+linux.copy.anythingwaitingsyncstaysthis = สิ่งที่รอซิงก์จะอยู่บนคอมพิวเตอร์นี้ เรียกใช้ { $literal1 } เพื่อดูว่าต้องทำอะไร
+
+linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = สิ่งที่รอซิงก์จะอยู่บนคอมพิวเตอร์นี้ แอป solstone จะลองอีกครั้งเมื่อติดต่อ journal ของคุณได้
+
+linux.copy.appsleftoutofdesktopactivity = แอปที่เว้นไว้จากกิจกรรมบนเดสก์ท็อป
+
+linux.copy.appversion = เวอร์ชันแอป
+
+linux.copy.attentioncount = { $count ->
+       *[other] ต้องตรวจสอบ { $formatted } รายการ
+    }
+
+linux.copy.audio = เสียง
+
+linux.copy.audiointakecancontinue = รับเสียงต่อได้
+
+linux.copy.availablelogsareshownbelowcheckthenotesforg = บันทึกระบบที่มีอยู่แสดงด้านล่าง ตรวจหมายเหตุว่ามีช่วงที่ขาดหรือไม่ก่อนบันทึกสำเนา
+
+linux.copy.cancelpairing = ยกเลิกการจับคู่
+
+linux.copy.checkingstatus = กำลังตรวจสอบสถานะ…
+
+linux.copy.checkstatus = ตรวจสอบสถานะ
+
+linux.copy.choose = เลือก
+
+linux.copy.choosefolder = เลือกโฟลเดอร์
+
+linux.copy.choosefolder.v4cba918b = เลือกโฟลเดอร์…
+
+linux.copy.chooseobsidianvault = เลือก vault ของ { $literal1 } ของคุณ
+
+linux.copy.configfile = ไฟล์การกำหนดค่า
+
+linux.copy.confirming = กำลังยืนยัน…
+
+linux.copy.confirmyourjournalsmark = ยืนยันเครื่องหมายของ journal ของคุณ
+
+linux.copy.connected = เชื่อมต่อกับ
+
+linux.copy.connecting = กำลังเชื่อมต่อ…
+
+linux.copy.connectjournal = เชื่อมต่อกับ journal ของคุณ
+
+linux.copy.copysaved = บันทึกสำเนาแล้ว
+
+linux.copy.couldntcheckwhetherallyoursettingsweresaved = ตรวจไม่ได้ว่าบันทึกการตั้งค่าทั้งหมดแล้วหรือไม่ อ่านการตั้งค่าอีกครั้งก่อนลองใหม่
+
+linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = ตรวจไม่ได้ว่าพักการรับข้อมูลแล้วหรือไม่ ตรวจสอบสถานะก่อนลองอีกครั้ง
+
+linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = ตรวจไม่ได้ว่ากลับมารับข้อมูลแล้วหรือไม่ ตรวจสอบสถานะก่อนลองอีกครั้ง
+
+linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = ตรวจไม่ได้ว่าจับคู่สำเร็จหรือไม่ ตรวจสอบสถานะก่อนลองอีกครั้ง
+
+linux.copy.couldntopenthatlinkvisitsupportsolstoneappo = เปิดลิงก์นั้นไม่ได้ ไปที่ { $literal1 } หรือส่งอีเมลไปที่ { $literal2 }
+
+linux.copy.couldntopenthesolstonewindow = เปิดหน้าต่าง solstone ไม่ได้
+
+linux.copy.couldntopenthesolstonewindowopenxfordetails = เปิดหน้าต่าง solstone ไม่ได้ เปิด { $path } เพื่อดูรายละเอียด
+
+linux.copy.couldntopenyourbrowsertryagainoropenyourjo = เปิดเบราว์เซอร์ไม่ได้ ลองอีกครั้งหรือเปิด journal ของคุณจากที่อยู่เดิม
+
+linux.copy.couldntpauseintaketryagain = พักการรับข้อมูลไม่ได้ ลองอีกครั้ง
+
+linux.copy.couldntreadthelogfilestryagain = อ่านไฟล์บันทึกระบบไม่ได้ ลองอีกครั้ง
+
+linux.copy.couldntreadthelogstryagain = อ่านบันทึกระบบไม่ได้ ลองอีกครั้ง
+
+linux.copy.couldntreadthesolstoneappsstatuscheckwhethe = อ่านสถานะของแอป solstone ไม่ได้ ตรวจว่าแอปกำลังทำงานหรือไม่ แล้วลองอีกครั้ง
+
+linux.copy.couldntreadyoursettingstryagainbeforemaking = อ่านการตั้งค่าของคุณไม่ได้ ลองอีกครั้งก่อนเปลี่ยนการตั้งค่า
+
+linux.copy.couldntrestartthesolstoneappcheckthedetails = เริ่มแอป solstone ใหม่ไม่ได้ ตรวจรายละเอียดแล้วลองอีกครั้ง
+
+linux.copy.couldntresumeintaketryagain = รับข้อมูลต่อไม่ได้ ลองอีกครั้ง
+
+linux.copy.couldntsaveactivityintaketryagain = บันทึกการตั้งค่าการรับข้อมูลกิจกรรมไม่ได้ ลองอีกครั้ง
+
+linux.copy.couldntsaveallyoursettingsyoureditsarestill = บันทึกการตั้งค่าทั้งหมดไม่ได้ การแก้ไขของคุณยังอยู่ที่นี่ ลองอีกครั้ง
+
+linux.copy.couldntsavethecopytrysavingtoanotherfolder = บันทึกสำเนาไม่ได้ ลองบันทึกในโฟลเดอร์อื่น
+
+linux.copy.couldntsaveyouranswertryagain = บันทึกคำตอบของคุณไม่ได้ ลองอีกครั้ง
+
+linux.copy.couldntsaveyoursettingscheckthedetailsthent = บันทึกการตั้งค่าของคุณไม่ได้ ตรวจรายละเอียดแล้วลองอีกครั้ง
+
+linux.copy.couldntstartthesolstoneappcheckthedetailsth = เริ่มแอป solstone ไม่ได้ ตรวจรายละเอียดแล้วลองอีกครั้ง
+
+linux.copy.couldntverify = ตรวจสอบไม่ได้
+
+linux.copy.couldntverifyjournalso = ยืนยัน journal ของคุณไม่ได้ จึงไม่ได้เชื่อมต่อ ลองอีกครั้งหรือวางลิงก์จับคู่
+
+linux.copy.couldntworkoutthismarksotheresnothingtoco = ระบุเครื่องหมายนี้ไม่ได้ จึงไม่มีเครื่องหมายให้เทียบ ระบบยังใช้การจับคู่ปัจจุบัน
+
+linux.copy.couldntworkoutyourjournalsmarksotheresnot = ระบุเครื่องหมายของ journal นั้นไม่ได้ จึงไม่มีเครื่องหมายให้เทียบ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณ แล้วลองอีกครั้ง
+
+linux.copy.countwaitingsync = รอซิงก์ { $count } รายการ
+
+linux.copy.d1 = เมื่อเปิดใช้ แอป solstone จะรับภาพหน้าจอที่คุณถ่ายบนคอมพิวเตอร์นี้ และ journal ของคุณจะเก็บแต่ละภาพตามนาทีที่คุณถ่าย
+
+linux.copy.d10 = เครื่องมือถ่ายภาพหน้าจอบางตัวบันทึกเมื่อคุณสั่งเท่านั้น ภาพหน้าจอที่ไม่ได้บันทึกจะไม่เข้ามา
+
+linux.copy.d15 = เพิ่มเติมเกี่ยวกับเรื่องนี้
+
+linux.copy.d8 = ไม่พบโฟลเดอร์ Screenshots บนคอมพิวเตอร์นี้ เลือกโฟลเดอร์ที่ใช้เก็บภาพหน้าจอ
+
+linux.copy.d8pickertitle = เลือกโฟลเดอร์ที่ใช้เก็บภาพหน้าจอ
+
+linux.copy.desktopactivity = กิจกรรมบนเดสก์ท็อป
+
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = กิจกรรมบนเดสก์ท็อปเปิดอยู่เมื่อแอป solstone รับข้อมูลหน้าจอของคุณ และเมื่อพักจะพักทั้งสองอย่าง แอป solstone รับข้อมูลแอป ชื่อหน้าต่าง ที่อยู่เว็บ และเวลาที่ใช้งานหรือไม่ได้ใช้งานตามที่คุณแชร์ และทั้งหมดจะไปยัง journal ของคุณ
+
+linux.copy.doesthismatchyourjournal = ตรงกับ journal ของคุณไหม?
+
+linux.copy.drawcursor = แสดงเคอร์เซอร์
+
+linux.copy.enterawholenumbergreaterthan0 = ป้อนจำนวนเต็มที่มากกว่า 0
+
+linux.copy.foundjournalthiscomputer = พบ journal ของคุณบนคอมพิวเตอร์นี้
+
+linux.copy.from = จาก { $folder }
+
+linux.copy.getafreshlink = รับลิงก์ใหม่
+
+linux.copy.gethelp = ขอความช่วยเหลือ
+
+linux.copy.healthdetails = รายละเอียดสถานะระบบ
+
+linux.copy.help = ความช่วยเหลือ
+
+linux.copy.helpreport = รายงานปัญหา
+
+linux.copy.intake = การรับข้อมูล
+
+linux.copy.intakeisntrunning = การรับข้อมูลไม่ได้ทำงานอยู่
+
+linux.copy.intakeispauseduntilyouresume = การรับข้อมูลพักอยู่จนกว่าคุณจะให้ทำต่อ
+
+linux.copy.intakeisrunning = กำลังรับข้อมูล
+
+linux.copy.journal = journal
+
+linux.copy.journal3 = journal ของคุณ
+
+linux.copy.journaldetails = รายละเอียด journal
+
+linux.copy.journallinkinvalidbody = คัดลอกลิงก์แบบเต็มจากแชตแล้วเปิดอีกครั้ง
+
+linux.copy.journallinkinvalidtitle = ลิงก์ journal นี้ใช้ไม่ได้
+
+linux.copy.journalneedsupdatebeforeit = ต้องอัปเดต journal ของคุณก่อนจึงจะรับโน้ตเหล่านี้ได้ โน้ตจะรออยู่บนคอมพิวเตอร์นี้
+
+linux.copy.journalsetupaction = ตั้งค่า journal บนคอมพิวเตอร์นี้
+
+linux.copy.journalsetupfailed = เตรียม journal ของคุณไม่ได้ เรียกใช้ { $literal1 } ในเทอร์มินัลเพื่อดูสิ่งที่ต้องตรวจสอบ
+
+linux.copy.journalsetupinbrowser = ตั้งค่าให้เสร็จในเบราว์เซอร์
+
+linux.copy.journalsetupinstall = ติดตั้ง journal
+
+linux.copy.journalsetupnotinstalled = ยังไม่ได้ติดตั้ง journal บนคอมพิวเตอร์นี้
+
+linux.copy.journalsetupopenfailed = เตรียม journal ของคุณแล้ว แต่เบราว์เซอร์ไม่เปิด เรียกใช้ { $literal1 } ในเทอร์มินัลเพื่อตั้งค่าให้เสร็จ
+
+linux.copy.journalsetuppreparing = กำลังเตรียม journal ของคุณ…
+
+linux.copy.keepdesktopactivityonwhilepaused = ให้กิจกรรมบนเดสก์ท็อปทำงานต่อขณะพัก
+
+linux.copy.lastchecked = ตรวจล่าสุด
+
+linux.copy.lastdelivery = ส่งล่าสุด
+
+linux.copy.lastdeliveryvalue = ส่งล่าสุด: { $value }
+
+linux.copy.linuxdoesnotclassifyprivatewindows = linux ไม่จำแนกหน้าต่างส่วนตัว
+
+linux.copy.mark = เครื่องหมาย
+
+linux.copy.markunavailable = ดูเครื่องหมายไม่ได้
+
+linux.copy.moveit = ย้ายเข้ามา
+
+linux.copy.movesolstonetmux = ย้าย solstone สำหรับ { $literal1 } เข้ามาไหม?
+
+linux.copy.needahandreachahumanwerehappytohelp = ต้องการความช่วยเหลือไหม? ติดต่อเรา เรายินดีช่วย
+
+linux.copy.needattention = ต้องตรวจสอบ
+
+linux.copy.needsattention = ต้องตรวจสอบ
+
+linux.copy.newpairingcancelled = ยกเลิกการจับคู่ใหม่แล้ว
+
+linux.copy.newpairingcancelledyourcurrentpairingstaysin = ยกเลิกการจับคู่ใหม่แล้ว ระบบยังใช้การจับคู่ปัจจุบัน
+
+linux.copy.nologfilesareavailableyettryagainafterusing = ยังไม่มีไฟล์บันทึกระบบ ลองอีกครั้งหลังใช้แอป
+
+linux.copy.norecentlogsareavailableyettryagainafterusi = ยังไม่มีบันทึกระบบล่าสุด ลองอีกครั้งหลังใช้แอป
+
+linux.copy.not = ไม่ได้
+
+linux.copy.nothingthiscomputerhaskept = ไม่มีข้อมูลที่คอมพิวเตอร์นี้เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ คุณอาจวางลิงก์ผิดหรือมีบางอย่างผิดปกติ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง หรือส่งอีเมลถึงเราที่ { $literal1 } เพื่อขอความช่วยเหลือ
+
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = สิ่งที่รอจะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน
+
+linux.copy.notpaired = ยังไม่ได้จับคู่
+
+linux.copy.notreachingyourjournalrightnow = ตอนนี้ยังส่งไม่ถึง journal ของคุณ
+
+linux.copy.notthisdevice = ไม่ได้อยู่บนอุปกรณ์นี้
+
+linux.copy.notyet = ยังไม่
+
+linux.copy.obsidian = { $literal1 }
+
+linux.copy.obsidianwarning = journal ของคุณมี vault ชื่อ { $vault } จากอุปกรณ์อื่นแล้ว หากทำต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะเข้า journal ของคุณ
+
+linux.copy.obsidianwarningdate = journal ของคุณมี vault ชื่อ { $vault } จากอุปกรณ์อื่นแล้ว อัปเดตล่าสุด { $date } หากทำต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะเข้า journal ของคุณ
+
+linux.copy.obsidianwarningdevice = journal ของคุณมี vault ชื่อ { $vault } จาก { $device } แล้ว หากทำต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะเข้า journal ของคุณ
+
+linux.copy.obsidianwarningdevicedate = journal ของคุณมี vault ชื่อ { $vault } จาก { $device } แล้ว อัปเดตล่าสุด { $date } หากทำต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะเข้า journal ของคุณ
+
+linux.copy.off = ปิด
+
+linux.copy.offmeansnonethreegoes = เมื่อปิด ทั้ง 3 อย่างจะไม่เข้า journal ของคุณ ไม่ว่าเดสก์ท็อปจะทำอะไรอยู่
+
+linux.copy.ofinyourjournal = อยู่ใน journal ของคุณแล้ว { $done } จาก { $total } รายการ
+
+linux.copy.ofscreenshotsinyourjournal = ภาพหน้าจออยู่ใน journal ของคุณแล้ว { $done } จาก { $total } ภาพ
+
+linux.copy.omittedbytes = { $count ->
+       *[other] { $break }[ละไว้ { $formatted } ไบต์]{ $break }
+    }
+
+linux.copy.on = เปิด
+
+linux.copy.openthenetworkappinyourjournalandgetapairi = เปิดแอปเครือข่ายใน journal ของคุณและรับลิงก์จับคู่
+
+linux.copy.openyourjournal = เปิด journal ของคุณ
+
+linux.copy.otherfilesinstaywheretheyare = ไฟล์อื่นใน { $folder } จะอยู่ที่เดิม
+
+linux.copy.pairadevice = จับคู่อุปกรณ์
+
+linux.copy.pairagain = จับคู่อีกครั้ง
+
+linux.copy.pairing = กำลังจับคู่…
+
+linux.copy.pairingcancelledgetafreshpairinglinkfromyour = ยกเลิกการจับคู่แล้ว รับลิงก์จับคู่ใหม่จาก journal ของคุณเมื่อพร้อม
+
+linux.copy.pairingdidntgothroughgetanewpairinglinkfro = จับคู่ไม่สำเร็จ รับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง
+
+linux.copy.pairinglink = ลิงก์จับคู่
+
+linux.copy.partthisvaultcant = อ่าน vault นี้บางส่วนไม่ได้ ตรวจสิทธิ์ของโฟลเดอร์ภายใน ส่วนที่เหลือจะเข้า journal ของคุณต่อไป
+
+linux.copy.pasteapairinglinkfromyourjournal = วางลิงก์จับคู่จาก journal ของคุณ
+
+linux.copy.pastepairinglink = วางลิงก์จับคู่
+
+linux.copy.pause = พัก
+
+linux.copy.paused = พักอยู่
+
+linux.copy.pausing = กำลังพัก…
+
+linux.copy.presented = แสดง
+
+linux.copy.quit = ออกจาก solstone
+
+linux.copy.quitfailed = หยุดแอป solstone ไม่ได้ ลองอีกครั้ง
+
+linux.copy.readinglogs = กำลังอ่านบันทึกระบบ…
+
+linux.copy.readrecentlogs = อ่านบันทึกระบบล่าสุด
+
+linux.copy.readsettingsagain = อ่านการตั้งค่าอีกครั้ง
+
+linux.copy.readthelogsbelowthenchoosewhethertosaveaco = อ่านบันทึกระบบด้านล่าง แล้วเลือกว่าจะบันทึกสำเนาหรือไม่
+
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = อ่านบันทึกระบบล่าสุดของแอป solstone ก่อนบันทึกสำเนาเพื่อรายงานปัญหา ระบบจะไม่ส่งอะไรจากที่นี่
+
+linux.copy.recentlogs = บันทึกระบบล่าสุด
+
+linux.copy.restarting = กำลังเริ่มใหม่…
+
+linux.copy.restartneeded = ต้องเริ่มใหม่
+
+linux.copy.restartthesolstoneapp = เริ่มแอป solstone ใหม่
+
+linux.copy.resume = ทำต่อ
+
+linux.copy.resuming = กำลังทำต่อ…
+
+linux.copy.s1 = ภาพหน้าจอ
+
+linux.copy.s10counting = กำลังตรวจสอบ…
+
+linux.copy.s10today = เริ่มตั้งแต่วันนี้
+
+linux.copy.s11 = เลือกว่าจะเริ่มย้อนหลังไปเท่าไร แล้วนำเข้า
+
+linux.copy.s12 = นับภาพหน้าจอของคุณไม่ได้
+
+linux.copy.s14 = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบจากโฟลเดอร์
+
+linux.copy.s15 = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดการตั้งค่านี้
+
+linux.copy.s16computer = ภาพหน้าจอที่คุณถ่ายระหว่างพักจะไม่ถูกนำเข้า
+
+linux.copy.s17 = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
+
+linux.copy.s19 = รอส่งไปยัง journal ของคุณ
+
+linux.copy.s21 = กำลังรอการอัปเดต journal ภาพหน้าจอของคุณยังรออยู่บนคอมพิวเตอร์นี้
+
+linux.copy.s22 = โฟลเดอร์
+
+linux.copy.s23 = ระบบรับเฉพาะภาพที่แอป solstone ระบุได้ว่าเป็นภาพหน้าจอ
+
+linux.copy.s7 = จากก่อนวันนี้
+
+linux.copy.s9 = คุณจะเห็นจำนวนภาพหน้าจอก่อนนำเข้า
+
+linux.copy.saveacopy = บันทึกสำเนา…
+
+linux.copy.savesettings = บันทึกการตั้งค่า
+
+linux.copy.saving = กำลังบันทึก…
+
+linux.copy.savingcopy = กำลังบันทึกสำเนา…
+
+linux.copy.savingwritesexactlythepreviewabove = ระบบจะบันทึกตรงตามตัวอย่างด้านบน
+
+linux.copy.screen = หน้าจอ
+
+linux.copy.screenandaudioarepauseduntilyouresumedesktop = การรับหน้าจอและเสียงพักอยู่จนกว่าคุณจะให้ทำต่อ กิจกรรมบนเดสก์ท็อปยังดำเนินต่อ
+
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = การรับหน้าจอและเสียงยังคงพักอยู่ กิจกรรมบนเดสก์ท็อปยังดำเนินต่อ
+
+linux.copy.screenaudiodesktopactivity = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป
+
+linux.copy.screenintakeiswaiting = กำลังรอรับข้อมูลหน้าจอ
+
+linux.copy.screenshotslookback76 = 30 วันที่ผ่านมา
+
+linux.copy.screenshotslookback77 = 6 เดือนที่ผ่านมา
+
+linux.copy.screenshotslookback78 = ปีที่ผ่านมา
+
+linux.copy.screenshotslookback79 = ทั้งหมด
+
+linux.copy.screenshotslookback80 = ไม่มีรายการจากก่อนวันนี้
+
+linux.copy.seconds = วินาที
+
+linux.copy.segmentinterval = ระยะเวลาต่อช่วง
+
+linux.copy.sentfoundnotesjournal = โน้ตอยู่ใน journal ของคุณแล้ว { $sent } จาก { $found } รายการ
+
+linux.copy.settings = การตั้งค่า
+
+linux.copy.settingsactivityonlyhelp = เฉพาะกิจกรรมบนเดสก์ท็อป ปิดการรับหน้าจอและเสียง
+
+linux.copy.settingssaved = บันทึกการตั้งค่าแล้ว
+
+linux.copy.solstoneappcantread = แอป solstone อ่าน vault นี้ไม่ได้ ตรวจว่ามีโฟลเดอร์อยู่และไดรฟ์ที่เก็บโฟลเดอร์เชื่อมต่ออยู่ ขณะที่เข้าถึงไม่ได้ จะไม่มีอะไรเปลี่ยนใน journal ของคุณ
+
+linux.copy.solstoneappcouldntsave = แอป solstone บันทึกจุดที่ทำค้างไว้สำหรับ vault นี้ไม่ได้ ตรวจว่าคอมพิวเตอร์นี้มีพื้นที่ว่าง
+
+linux.copy.solstoneappdidntfind = แอป solstone ไม่พบ vault บนคอมพิวเตอร์นี้ ให้เลือกโฟลเดอร์ของ vault
+
+linux.copy.solstoneapptakesnotesone = แอป solstone รับโน้ตใน vault หนึ่งรายการบนคอมพิวเตอร์นี้ โน้ตทั้งหมดจะเข้า journal ของคุณ แล้วจึงรับแต่ละโน้ตเมื่อมีการเปลี่ยนแปลง vault ของคุณจะคงเดิม
+
+linux.copy.somenotescouldntgo = โน้ตบางรายการเข้า journal ของคุณไม่ได้ แอป solstone จะลองอีกครั้งเมื่อเริ่มทำงานครั้งถัดไป
+
+linux.copy.somethingansweredinsteadjournal = มีการตอบกลับจากสิ่งอื่นแทน journal ของคุณ
+
+linux.copy.somethingansweredthiscomputerat = มีการตอบกลับมายังคอมพิวเตอร์นี้จาก { $address } แต่ไม่ใช่ journal ที่จับคู่ไว้ อาจเป็นอุปกรณ์อื่นที่ใช้ที่อยู่นั้นอยู่ หรือเป็น journal ของคุณที่รีเซ็ตข้อมูลระบุตัวตนแล้ว หากเครื่องหมายใต้ "สิ่งที่ตอบกลับ" ตรงกับที่ journal ของคุณแสดงตอนนี้ ให้จับคู่คอมพิวเตอร์นี้อีกครั้ง
+
+linux.copy.somethingansweredthiscomputerthrough = มีการตอบกลับมายังคอมพิวเตอร์นี้ผ่านรีเลย์ แต่ไม่ใช่ journal ที่จับคู่ไว้ กรณีนี้ยืนยันได้ไม่แน่ชัดเท่าการเชื่อมต่อโดยตรง
+
+linux.copy.starting = กำลังเริ่ม…
+
+linux.copy.startpaused = เริ่มในสถานะพัก
+
+linux.copy.startthesolstoneapp = เปิดแอป solstone
+
+linux.copy.statusunavailable = ดูสถานะไม่ได้
+
+linux.copy.syncingjournal = กำลังซิงก์ไปยัง journal ของคุณ…
+
+linux.copy.takestmuxsessionsallit = รับข้อมูลจากเซสชัน { $literal1 } ของคุณ และทั้งหมดจะไปยัง journal ของคุณ ต้องมี { $literal1 } บนคอมพิวเตอร์นี้ ใช้ผ่าน { $literal2 } ได้แม้ไม่มีเดสก์ท็อป
+
+linux.copy.terminal = เทอร์มินัล
+
+linux.copy.thatdoesntmatch = ไม่ตรงกัน
+
+linux.copy.thatfolderisntobsidian = โฟลเดอร์นั้นไม่ใช่ vault ของ { $literal1 } แอป solstone จึงไม่ได้เพิ่ม เลือกโฟลเดอร์ของ vault
+
+linux.copy.thatfoldersnamecan = ใช้ชื่อโฟลเดอร์นั้นเป็นชื่อ vault ใน journal ของคุณไม่ได้ เปลี่ยนชื่อโฟลเดอร์แล้วลองอีกครั้ง
+
+linux.copy.thatpairinglinkisntonethesolstoneappcanrea = แอป solstone อ่านลิงก์จับคู่นั้นไม่ได้ รับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง
+
+linux.copy.thefolderisntonthiscomputer = โฟลเดอร์ { $folder } ไม่อยู่บนคอมพิวเตอร์นี้แล้ว
+
+linux.copy.thelogpreviewwaslimitedmorelogtextmaybeava = { $ws1 }[ตัวอย่างบันทึกระบบถูกจำกัด อาจมีข้อความเพิ่มเติม]{ $ws1 }
+
+linux.copy.thepairingchangedwhileyouwerecheckingitsmark = การจับคู่เปลี่ยนไประหว่างตรวจเครื่องหมาย ตรวจเครื่องหมายปัจจุบันก่อนยืนยัน
+
+linux.copy.thepairingwindowclosedgetanewpairinglinkfro = หน้าต่างจับคู่ปิดแล้ว รับลิงก์จับคู่ใหม่จาก journal ของคุณ แล้วลองอีกครั้ง
+
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = การตั้งค่าเหล่านี้จะมีผลเมื่อแอป solstone เริ่มทำงานครั้งถัดไป
+
+linux.copy.thesolstoneappcannowconnecttoyourjournal = แอป solstone เชื่อมต่อกับ journal ของคุณได้แล้ว
+
+linux.copy.thesolstoneapphasntansweredyetcheckforades = แอป solstone ยังไม่ตอบ ตรวจว่ามีข้อความถามให้แชร์เดสก์ท็อปหรือไม่ แล้วตรวจสอบสถานะ
+
+linux.copy.thesolstoneapprestartedwithyoursavedsettings = แอป solstone เริ่มใหม่โดยใช้การตั้งค่าที่บันทึกแล้ว
+
+linux.copy.thewindowcouldntstartopenxfordetails = เปิดหน้าต่างไม่สำเร็จ เปิด { $path } เพื่อดูรายละเอียด
+
+linux.copy.thewindowcouldntstarttryopeningitagain = เปิดหน้าต่างไม่สำเร็จ ลองเปิดอีกครั้ง
+
+linux.copy.thewindowneedsgtk46ornewercouldntloadits = หน้าต่างต้องใช้ { $literal1 } 4.6 ขึ้นไป โหลดไลบรารีเดสก์ท็อปไม่ได้ เปิด { $path } เพื่อดูรายละเอียด
+
+linux.copy.thisisjournal = นี่คือ journal ของคุณ
+
+linux.copy.thismovessolstonetmuxinto = การดำเนินการนี้จะย้าย solstone สำหรับ { $literal1 } เข้ามาในแอปนี้และหยุดแอปเดิมถาวร สิ่งที่ยังรอจะเข้า journal ของคุณผ่านแอปนี้ สิ่งที่ส่งไม่ได้จะอยู่บนคอมพิวเตอร์นี้ หากแอปนี้ยังไม่ได้จับคู่ แอปจะจับคู่กับ journal ที่ solstone สำหรับ { $literal1 } ใช้อยู่
+
+linux.copy.thisstartsthesolstoneappnowandatsigninopen = แอป solstone จะเริ่มทำงานตอนนี้และเมื่อคุณลงชื่อเข้าใช้ การเปิดหน้าต่างนี้อย่างเดียวจะไม่เริ่มรับข้อมูล
+
+linux.copy.toolargebring = ใหญ่เกินกว่าจะนำเข้าได้
+
+linux.copy.tryagain = ลองอีกครั้ง
+
+linux.copy.turningthisoffstopsbringing = การปิดจะหยุดรับการเปลี่ยนแปลง สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ สิ่งที่รอจะอยู่บนคอมพิวเตอร์นี้จนกว่าคุณจะเปิดอีกครั้ง
+
+linux.copy.turnoff = ปิด
+
+linux.copy.unavailable = ใช้งานไม่ได้
+
+linux.copy.updateshow = เมื่อเปิดอัปเดตอัตโนมัติ แอปจะอัปเดตพร้อม journal ของคุณหากตัวติดตั้ง solstone ตั้งค่าทั้งสองอย่างบนคอมพิวเตอร์นี้ มิฉะนั้นให้เรียกใช้ตัวติดตั้ง solstone อีกครั้งด้วย --upgrade
+
+linux.copy.updatesjournalversion = เวอร์ชันของ journal
+
+linux.copy.usethisvault = ใช้ vault นี้
+
+linux.copy.vault = vault
+
+linux.copy.vaultsthiscomputer = vault บนคอมพิวเตอร์นี้
+
+linux.copy.vaultwiththisnameis = มี vault ชื่อนี้ใน journal ของคุณแล้ว
+
+linux.copy.versionvalue = เวอร์ชันแอป: { $value }
+
+linux.copy.viewdetails = ดูรายละเอียด
+
+linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = กำลังรอให้แอป solstone ตอบ หากเดสก์ท็อปถามว่าต้องการแชร์อะไร ให้เลือกที่นั่น
+
+linux.copy.waitingforyoutoconfirmyourjournalsmark = กำลังรอให้คุณยืนยันเครื่องหมายของ journal ของคุณ
+
+linux.copy.waitingjournalupdate = กำลังรอการอัปเดต journal
+
+linux.copy.waitingreachjournal = รอส่งถึง journal ของคุณ
+
+linux.copy.waitingtosync = รอซิงก์
+
+linux.copy.waitingvalue = รอซิงก์: { $value }
+
+linux.copy.webaddressesturnsondesktopaccessibility = ที่อยู่เว็บ (เปิดการช่วยการเข้าถึงบนเดสก์ท็อป)
+
+linux.copy.whatanswered = สิ่งที่ตอบกลับ
+
+linux.copy.windowtitles = ชื่อหน้าต่าง
+
+linux.copy.windowtitlesleftoutofdesktopactivity = ชื่อหน้าต่างที่เว้นไว้จากกิจกรรมบนเดสก์ท็อป
+
+linux.copy.yesthisismyjournal = ใช่ นี่คือ journal ของฉัน
+
+linux.copy.your = ของคุณ
+
+linux.copy.yourcurrentpairingstaysinuseuntilyouconfirm = ระบบจะใช้การจับคู่ปัจจุบันจนกว่าคุณจะยืนยันเครื่องหมายนี้
+
+linux.copy.yourjournalnotsetupyet = journal ของคุณ ยังไม่ได้ตั้งค่า
+
+linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap = ยืนยันเครื่องหมายของ journal ของคุณแล้ว แต่เริ่มแอป solstone ใหม่ไม่ได้ ลองอีกครั้ง
+
+linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap2 = ยืนยันเครื่องหมายของ journal ของคุณแล้ว แต่แอป solstone ต้องตรวจสอบ ดูรายละเอียดแล้วลองอีกครั้ง
+
+linux.copy.yourjournalsmarkunavailablerightnow = ตอนนี้ยังแสดงเครื่องหมายของ journal ของคุณไม่ได้
+
+linux.copy.yoursettingsaresavedbutthesolstoneappcouldn = บันทึกการตั้งค่าแล้ว แต่เริ่มแอป solstone ใหม่ไม่ได้ ลองอีกครั้ง
+
+linux.copy.yoursettingsaresavedrestartthesolstoneappto = บันทึกการตั้งค่าแล้ว เริ่มแอป solstone ใหม่เพื่อใช้การตั้งค่าตอนนี้
+
+linux.copy.yoursettingschangedoutsidethiswindowreadthem = การตั้งค่าเปลี่ยนจากนอกหน้าต่างนี้ อ่านอีกครั้งก่อนบันทึก
+
+linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = คุณระบุว่าเครื่องหมายนี้ไม่ตรงกับที่ journal ของคุณแสดง ระบบยังใช้การจับคู่ปัจจุบัน ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณ หรือส่งอีเมลถึงเราที่ { $literal1 } เพื่อขอความช่วยเหลือ
+
+linux.desktop.clipboardcommandexitedunsuccessfully = คำสั่งคลิปบอร์ดจบลงโดยไม่สำเร็จ
+
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = เปิด journal ของคุณไม่ได้ รอให้แอป solstone เชื่อมต่อใหม่แล้วลองอีกครั้ง
+
+linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = คัดลอกไม่ได้ เรียกใช้ `{ $literal1 } about` เพื่อเลือกและคัดลอกข้อมูลเวอร์ชัน
+
+linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = คัดลอกไม่ได้หากไม่มี { $value1 } ติดตั้งโปรแกรมนั้น หรือเรียกใช้ `{ $literal1 } about` เพื่อเลือกและคัดลอกข้อมูลเวอร์ชัน
+
+linux.desktop.observercommandmustberoutedbytherunloopowne = คำสั่งตัวรับข้อมูลต้องส่งผ่านตัวควบคุมลูปการทำงาน
+
+linux.doctor.cantreachyourdesktopxlogoutandbackintore = ติดต่อเดสก์ท็อปของคุณไม่ได้ ({ $value1 }) ลงชื่อออกแล้วเข้าใหม่เพื่อกู้คืน
+
+linux.doctor.couldnotreachthesessionbustocheckthepaneli = ติดต่อบัสเซสชันเพื่อตรวจสอบไอคอนบนแผงไม่ได้
+
+linux.doctor.couldnotreadloginsessionsx = อ่านเซสชันการลงชื่อเข้าใช้ไม่ได้: { $error }
+
+linux.doctor.couldnotstarttheprobex = เริ่มการตรวจไม่ได้: { $error }
+
+linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = ยังไม่ได้ตั้งค่า { $literal1 } เริ่ม { $literal2 } จากเซสชันกราฟิก { $literal3 }
+
+linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: ตรวจ 9 รายการ ไม่ผ่าน { $failures } รายการ คำเตือน { $warnings } รายการ
+
+linux.doctor.followingsessionxwayland = กำลังใช้เซสชัน { $session } (wayland)
+
+linux.doctor.followingsessionxx11onx = กำลังใช้เซสชัน { $session } (x11 บน { $display })
+
+linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } ต้องใช้ส่วนขยาย เรียกใช้ { $literal2 }
+
+linux.doctor.gstreamerelementsxmissinginstallthepipewirea = ไม่พบองค์ประกอบ { $literal1 } ชื่อ { $value1 } ติดตั้ง { $literal2 } และแพ็กเกจปลั๊กอิน good/base
+
+linux.doctor.gstreamerinitializationfailedxinstallgstreamer = เริ่มต้น { $literal1 } ไม่สำเร็จ: { $error } ติดตั้ง { $literal1 } 1.x
+
+linux.doctor.label.desktopsession = เดสก์ท็อปเซสชัน
+
+linux.doctor.label.fail = ไม่ผ่าน
+
+linux.doctor.label.gstreamer = gstreamer
+
+linux.doctor.label.na = ไม่เกี่ยวข้อง
+
+linux.doctor.label.ok = ผ่าน
+
+linux.doctor.label.panelicon = ไอคอนบนแผง
+
+linux.doctor.label.portal = xdg-desktop-portal
+
+linux.doctor.label.pulse = pipewire (pulse)
+
+linux.doctor.label.sessiontype = ประเภทเซสชัน
+
+linux.doctor.label.synchealth = สถานะการซิงก์
+
+linux.doctor.label.systemduser = systemd --user
+
+linux.doctor.label.warn = เตือน
+
+linux.doctor.label.x11capture = การรับข้อมูลผ่าน x11
+
+linux.doctor.nodesktopsessionofyoursonthis = ไม่มีเดสก์ท็อปเซสชันของคุณบนคอมพิวเตอร์นี้ การรับหน้าจอและเสียงต้องใช้เซสชันนี้
+
+linux.doctor.nodesktopsessionofyoursonthiscomputernothing = ไม่มีเดสก์ท็อปเซสชันของคุณบนคอมพิวเตอร์นี้ การรับหน้าจอและเสียงจะรอให้คุณลงชื่อเข้าใช้ที่เครื่องนี้ (การลงชื่อเข้าใช้จากระยะไกลไม่นับ)
+
+linux.doctor.notapplicablenognomeshellonthesessionbus = ไม่เกี่ยวข้อง (ไม่มี { $literal1 } Shell บนบัสเซสชัน)
+
+linux.doctor.notapplicablenox11display = ไม่เกี่ยวข้อง (ไม่มีจอแสดงผล { $literal1 })
+
+linux.doctor.notapplicablewaylandsession = ไม่เกี่ยวข้อง (เซสชัน wayland)
+
+linux.doctor.notregisterednotneededonx11usingximagesrc = ยังไม่ได้ลงทะเบียน แต่ไม่จำเป็นบน { $literal1 } (ใช้ { $literal2 })
+
+linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ผ่าน{ $ws1 }การลงทะเบียนเบราว์เซอร์{ $ws2 }chrome, chromium, edge และ firefox
+
+linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = ผ่าน{ $ws1 }firefox (snap){ $ws2 }ได้รับอนุญาตให้เปิดแอป solstone
+
+linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ผ่าน{ $ws1 }firefox (snap){ $ws2 }จะขอให้คุณอนุญาตให้เปิดแอป solstone หนึ่งครั้ง
+
+linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } ยังไม่ได้ลงทะเบียนบนบัสเซสชัน ติดตั้งหรือเริ่ม { $literal2 }
+
+linux.doctor.orgfreedesktopportaldesktopregisteredonsession = { $literal1 } ลงทะเบียนบนบัสเซสชันแล้ว
+
+linux.doctor.pipewiresrcvp8encandwebmmuxavailable = ใช้ pipewiresrc, vp8enc และ webmmux ได้
+
+linux.doctor.probepanickedinspectservicelogsandretry = การตรวจหยุดเพราะข้อผิดพลาดร้ายแรง ตรวจบันทึกระบบของบริการแล้วลองอีกครั้ง
+
+linux.doctor.pulseaudiocompatibleserverreachable = ติดต่อเซิร์ฟเวอร์ที่รองรับ { $literal1 } ได้
+
+linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = ติดต่อเซิร์ฟเวอร์ที่รองรับ { $literal1 } ไม่ได้: { $error } เริ่ม { $literal2 } Pulse หรือ { $literal1 }
+
+linux.doctor.screenaudioanddesktopactivityareoff = การรับหน้าจอ เสียง และกิจกรรมบนเดสก์ท็อปปิดอยู่
+
+linux.doctor.sessionbusprobefailedxstartagraphicalsession = ตรวจบัสเซสชันไม่สำเร็จ: { $error } เริ่มเซสชันกราฟิกและตรวจว่าติดตั้ง { $literal1 } แล้ว
+
+linux.doctor.sessionbusunreachablexstartagraphicalsession = ติดต่อบัสเซสชันไม่ได้: { $error } เริ่มเซสชันกราฟิกและตรวจว่าติดตั้ง { $literal1 } แล้ว
+
+linux.doctor.systemctlusernotreachableruninsideasystemdus = ติดต่อ { $literal1 } ไม่ได้ ให้เรียกใช้จากเซสชันผู้ใช้ systemd
+
+linux.doctor.systemctlusernotreachablexruninsideasystemd = ติดต่อ { $literal1 } ไม่ได้: { $error } ให้เรียกใช้จากเซสชันผู้ใช้ systemd
+
+linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = ติดตั้งส่วนขยาย { $literal1 } แล้วแต่ยังปิดอยู่ เรียกใช้ { $literal2 }
+
+linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = ส่วนขยาย { $literal1 } เปิดอยู่แต่ยังไม่มีไอคอนบนแผง หากยังไม่ขึ้น ให้ลงชื่อออกแล้วเข้าใหม่
+
+linux.doctor.thepaneliconextensionisinstalledlogoutandba = ติดตั้งส่วนขยายไอคอนบนแผงแล้ว ลงชื่อออกแล้วเข้าใหม่เพื่อให้เสร็จ
+
+linux.doctor.thisdesktopcanshowthepanelicon = เดสก์ท็อปนี้แสดงไอคอนบนแผงได้
+
+linux.doctor.timedoutafter2schecktheuserdbussessionand = หมดเวลาหลัง 2 วินาที ตรวจเซสชัน D-Bus ของผู้ใช้และ { $literal1 }
+
+linux.doctor.unrecognizedsessiontypexwaylandorx11required = ไม่รู้จักเซสชันประเภท "{ $value }" ต้องใช้ { $literal1 } หรือ { $literal2 }
+
+linux.doctor.warnbrowserregistrationmissingoroutofdatefor = เตือน{ $ws1 }การลงทะเบียนเบราว์เซอร์{ $ws2 }ไม่มีหรือล้าสมัยสำหรับ { $value1 } เปิดแอป solstone เพื่อเขียนการลงทะเบียนใหม่
+
+linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = เตือน{ $ws1 }chromium (snap){ $ws2 }ติดต่อแอป solstone ไม่ได้ เพราะ chromium แบบ snap เปิดแอปไม่ได้ ให้ใช้ chrome, edge หรือ firefox
+
+linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = เตือน{ $ws1 }firefox (snap){ $ws2 }จะขอให้คุณอนุญาตให้เปิดแอป solstone หนึ่งครั้ง doctor อ่านคำตอบของคุณไม่ได้
+
+linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = เตือน{ $ws1 }firefox (snap){ $ws2 }คุณไม่อนุญาตให้ firefox เปิดแอป solstone บนเดสก์ท็อป จึงไม่มีการรับข้อมูลจาก firefox หากต้องการให้ถามอีกครั้ง ให้เรียกใช้:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+
+linux.doctor.warnxcantreachthesolstoneappfrominsideafl = เตือน{ $ws1 }{ $id }{ $ws1 }ติดต่อแอป solstone จากใน flatpak ไม่ได้ ให้ใช้ chrome, edge หรือ firefox ที่ติดตั้งนอก flatpak
+
+linux.doctor.wayland = wayland
+
+linux.doctor.x11randrandximagesrcavailable = ใช้ { $literal1 } RandR และ { $literal2 } ได้
+
+linux.doctor.x11randrunavailablexcheckdisplayandxserverr = ใช้ { $literal1 } RandR ไม่ได้: { $error } ตรวจ { $literal2 } และการรองรับ RandR ของเซิร์ฟเวอร์ X
+
+linux.doctor.x11usingximagesrccapture = x11 (รับข้อมูลผ่าน { $literal1 })
+
+linux.doctor.xcheckthatsystemdlogindisrunning = { $value1 } ตรวจว่า { $literal1 } กำลังทำงาน
+
+linux.doctor.xdgsessiontypenotsetwaylandor = ยังไม่ได้ตั้งค่า { $literal1 } ต้องใช้ { $literal2 } หรือ { $literal3 }
+
+linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = ไม่พบ { $literal1 } ติดตั้งแพ็กเกจปลั๊กอิน good ของ { $literal2 }
+
+linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = เดสก์ท็อปเซสชันของคุณไม่ได้อยู่หน้าจอในขณะนี้ การรับหน้าจอและเสียงจะรอจนกว่าเซสชันนั้นจะแสดงที่หน้าจอ
+
+linux.export.savingfromjournal = กำลังบันทึกสำเนาจาก journal ของคุณ
+
+linux.folders.addfolder = เพิ่มโฟลเดอร์
+
+linux.folders.addfolderplus = + เพิ่มโฟลเดอร์
+
+linux.folders.allfolders = โฟลเดอร์ทั้งหมด
+
+linux.folders.alreadyadded = เพิ่ม { $folder } แล้ว
+
+linux.folders.backfillstatus = วันที่เก่ากว่าจะประมวลผลหลังวันที่ล่าสุด ดูความคืบหน้าในหน้าสถานะของ journal ของคุณ
+
+linux.folders.bringinmany = นำเข้า { $count } รายการ
+
+linux.folders.bringinolder = นำเข้าไฟล์เก่า
+
+linux.folders.bringinone = นำเข้า 1 รายการ
+
+linux.folders.cantreadmany = อ่านไฟล์ { $count } ไฟล์ไม่ได้
+
+linux.folders.cantreadone = อ่านไฟล์ 1 ไฟล์ไม่ได้
+
+linux.folders.checkingfolder = กำลังตรวจสอบโฟลเดอร์นี้…
+
+linux.folders.chooseatleastone = เลือกอย่างน้อย 1 ประเภทที่จะนำเข้า
+
+linux.folders.choosefolder = เลือกโฟลเดอร์
+
+linux.folders.cli = โฟลเดอร์: { $state }
+
+linux.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่มีเฉพาะรายละเอียดไม่ต้องใช้การคิด
+
+linux.folders.estheading = งานโดยประมาณใน journal ของคุณ
+
+linux.folders.estoffline = ดูการประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
+
+linux.folders.estunpaired = เชื่อมต่อ journal เพื่อดูการประมาณ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
+
+linux.folders.estvalues = ~{ $segments } ช่วง · { $days } วัน · ~{ $thoughts } งานคิด
+
+linux.folders.facetheading = facet (ไม่บังคับ)
+
+linux.folders.facethelpactive = ช่วงใหม่จากโฟลเดอร์นี้จะเข้า { $facet }
+
+linux.folders.facethelpnone = เลือก facet เพื่อเพิ่มให้ทุกช่วงจากโฟลเดอร์นี้
+
+linux.folders.facethelpsetup = ทุกช่วงจากโฟลเดอร์นี้จะเข้า { $facet }
+
+linux.folders.facetjournalupdate = อัปเดต journal ของคุณเพื่อเลือก facet
+
+linux.folders.facetnone = ไม่มี
+
+linux.folders.facetoffline = ใช้ facet ไม่ได้ขณะที่ journal ของคุณออฟไลน์
+
+linux.folders.facetunpaired = เชื่อมต่อ journal เพื่อเลือก facet
+
+linux.folders.fallbackmany = เพิ่มเนื้อหาของไฟล์ { $count } ไฟล์ไม่ได้ จึงนำเข้าเฉพาะรายละเอียด
+
+linux.folders.fallbackone = เพิ่มเนื้อหาของไฟล์ 1 ไฟล์ไม่ได้ จึงนำเข้าเฉพาะรายละเอียด
+
+linux.folders.finishsetup = ตั้งค่า { $folder } ให้เสร็จ
+
+linux.folders.intro = เมื่อเปิดใช้ แอป solstone จะรับการเปลี่ยนแปลงจากโฟลเดอร์ที่คุณเลือกและเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
+
+linux.folders.journalupdate = กำลังรอการอัปเดต journal การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้
+
+linux.folders.kind.documents = เอกสาร
+
+linux.folders.kind.documents.desc = PDF และเอกสารขนาดยาวกว่า ฉบับแก้ไขจะเข้ามาเมื่อไม่มีการบันทึกเป็นเวลา 1 ชั่วโมง
+
+linux.folders.kind.notes = โน้ต
+
+linux.folders.kind.notes.desc = โน้ต markdown และข้อความธรรมดา ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
+
+linux.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
+
+linux.folders.kind.other.desc = ตัวติดตั้ง เสียง วิดีโอ และไฟล์อื่น ระบบรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
+
+linux.folders.kind.photos = รูปภาพ
+
+linux.folders.kind.photos.desc = รูปถ่ายและภาพอื่น ๆ
+
+linux.folders.kind.screenshots = ภาพหน้าจอ
+
+linux.folders.kind.screenshots.desc = ภาพหน้าจอที่เก็บไว้ในโฟลเดอร์นี้
+
+linux.folders.kind.transcripts = ข้อความถอดเสียง
+
+linux.folders.kind.transcripts.desc = คำบรรยายและข้อความถอดเสียงที่เก็บไว้
+
+linux.folders.kindsgoingforward = การเปลี่ยนประเภทไฟล์จะมีผลต่อจากนี้ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+
+linux.folders.label = โฟลเดอร์
+
+linux.folders.many = โฟลเดอร์ { $count } รายการ
+
+linux.folders.missing = { $folder } ไม่อยู่บนคอมพิวเตอร์นี้แล้ว
+
+linux.folders.mount.confirmaction = อ่านจากไดรฟ์ที่เมานต์นี้
+
+linux.folders.mount.confirmempty = การเปิดใช้ให้แอป solstone อ่านไฟล์ในโฟลเดอร์นี้จากไดรฟ์ที่เมานต์นี้ตามตัวเลือกของคุณ ซึ่งอาจดาวน์โหลดไฟล์ผ่านเครือข่าย แล้วเพิ่มไฟล์ที่ตรงเงื่อนไขลงใน journal ของคุณ แอปจะอ่านเฉพาะไฟล์ที่อาจตรงกับประเภทและช่วงเวลาที่คุณเลือก โดยอ่านทีละไม่กี่ไฟล์ แอป solstone จะนำสำเนาชั่วคราวแต่ละไฟล์ออกทันทีที่ไฟล์อยู่ใน journal ของคุณ สำเนาที่ระบบเมานต์แคชไว้จะยังอยู่จนกว่าระบบนั้นจะล้างแคช
+
+linux.folders.mount.confirmsize = { $count ->
+       *[other] การเปิดใช้ให้แอป solstone อ่านไฟล์ { $formatted } ไฟล์ (ประมาณ { $size }) จากไดรฟ์ที่เมานต์นี้ ซึ่งอาจดาวน์โหลดไฟล์ผ่านเครือข่าย แล้วเพิ่มไฟล์ที่ตรงเงื่อนไขลงใน journal ของคุณ แอปจะอ่านเฉพาะไฟล์ที่อาจตรงกับประเภทและช่วงเวลาที่คุณเลือก โดยอ่านทีละไม่กี่ไฟล์ แอป solstone จะนำสำเนาชั่วคราวแต่ละไฟล์ออกทันทีที่ไฟล์อยู่ใน journal ของคุณ สำเนาที่ระบบเมานต์แคชไว้จะยังอยู่จนกว่าระบบนั้นจะล้างแคช
+    }
+
+linux.folders.mount.confirmtitle = อ่านไฟล์จากไดรฟ์ที่เมานต์นี้ไหม?
+
+linux.folders.mount.heading = ไฟล์บนไดรฟ์ที่เมานต์นี้
+
+linux.folders.mount.holdbackoff = { $count ->
+       *[other] ไฟล์ { $formatted } ไฟล์ ({ $size }) กำลังรอลองอีกครั้งหลังเกิดข้อผิดพลาดในการอ่าน
+    }
+
+linux.folders.mount.holdmetered = { $count ->
+       *[other] ไฟล์ { $formatted } ไฟล์ ({ $size }) กำลังรอการเชื่อมต่อที่ไม่คิดค่าบริการตามปริมาณข้อมูล
+    }
+
+linux.folders.mount.holdpowersaver = { $count ->
+       *[other] ไฟล์ { $formatted } ไฟล์ ({ $size }) กำลังรอจนกว่าจะปิดโหมดประหยัดพลังงาน
+    }
+
+linux.folders.mount.holdsleeping = { $count ->
+       *[other] ไฟล์ { $formatted } ไฟล์ ({ $size }) กำลังรอจนกว่าคอมพิวเตอร์นี้จะตื่นจากโหมดพัก
+    }
+
+linux.folders.mount.offnote = การอ่านไฟล์จากไดรฟ์ที่เมานต์อาจดาวน์โหลดไฟล์ผ่านเครือข่าย แอป solstone จึงยังไม่อ่านไฟล์จากไดรฟ์นี้จนกว่าคุณจะเปิดใช้
+
+linux.folders.mount.onnote = ระบบจะอ่านเฉพาะไฟล์ที่อาจตรงกับประเภทและช่วงเวลาที่คุณเลือก โดยอ่านทีละไม่กี่ไฟล์ สำเนาที่ระบบเมานต์แคชไว้จะยังอยู่จนกว่าระบบนั้นจะล้างแคช
+
+linux.folders.mount.previewoff = { $count ->
+       *[other] ไฟล์ { $formatted } ไฟล์ ({ $size }) บนไดรฟ์ที่เมานต์นี้ยังนำเข้าไม่ได้ เพราะปิดการอ่านจากไดรฟ์นี้อยู่
+    }
+
+linux.folders.mount.previewon = { $count ->
+       *[other] รวมไฟล์ { $formatted } ไฟล์ ({ $size }) ที่จะอ่านจากไดรฟ์ที่เมานต์นี้
+    }
+
+linux.folders.mount.reading = { $count ->
+       *[other] กำลังอ่านไฟล์ { $formatted } ไฟล์ ({ $size }) จากไดรฟ์ที่เมานต์นี้
+    }
+
+linux.folders.mount.toggle = อ่านไฟล์จากไดรฟ์ที่เมานต์นี้
+
+linux.folders.mount.waitingoff = { $count ->
+       *[other] ไฟล์ { $formatted } ไฟล์ ({ $size }) กำลังรอเพราะปิดการอ่านจากไดรฟ์ที่เมานต์นี้อยู่
+    }
+
+linux.folders.needattentionmany = โฟลเดอร์ที่ต้องตรวจสอบ { $count } รายการ
+
+linux.folders.norepeat = รายการที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
+
+linux.folders.nothinguntilconfirm = ระบบจะยังไม่รับอะไรจากโฟลเดอร์นี้จนกว่าคุณจะยืนยัน
+
+linux.folders.off = โฟลเดอร์นี้ปิดอยู่ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+
+linux.folders.oneintro = เมื่อเปิดใช้ แอป solstone จะรับการเปลี่ยนแปลงจาก { $folder } และเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
+
+linux.folders.openfolder = เปิด { $folder }
+
+linux.folders.otheroff = เฉพาะไฟล์ประเภทที่คุณเลือกจะเข้า journal ของคุณ หากไฟล์ใหญ่เกินไปหรืออ่านไม่ได้ จะมีเพียงชื่อและรายละเอียดที่เข้าไป
+
+linux.folders.otheron = สำหรับไฟล์นอกประเภทที่คุณเลือก รวมถึงไฟล์ที่ไม่รู้จักประเภท journal ของคุณจะรับเฉพาะชื่อและรายละเอียด รวมถึงไฟล์ประเภทที่เลือกแต่ใหญ่เกินไปหรืออ่านไม่ได้
+
+linux.folders.overlapbody = ไฟล์ในทั้งสองตำแหน่งอาจเข้า journal ของคุณซ้ำ คุณเลือกโฟลเดอร์อื่นหรือใช้โฟลเดอร์นี้ต่อได้
+
+linux.folders.overlapchoose = เลือกโฟลเดอร์อื่น
+
+linux.folders.overlapfact = ทับซ้อนกับ { $other }
+
+linux.folders.overlapfolder = โฟลเดอร์ { $name } ของคุณ
+
+linux.folders.overlapheading = โฟลเดอร์นี้ทับซ้อนกับ { $other }
+
+linux.folders.overlapobsidian = vault ของ Obsidian ของคุณ ({ $name })
+
+linux.folders.overlapoverride = ใช้โฟลเดอร์นี้ต่อ
+
+linux.folders.overlapscreenshots = โฟลเดอร์ภาพหน้าจอของคุณ ({ $name })
+
+linux.folders.pageprogress = อยู่ใน journal ของคุณแล้ว { $done } จาก { $total } รายการ
+
+linux.folders.pausedcomputer = การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้
+
+linux.folders.pausedfolder = คุณพักการซิงก์โฟลเดอร์นี้ไว้ การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้จนกว่าคุณจะให้ซิงก์ต่อ
+
+linux.folders.preview = ตัวอย่าง
+
+linux.folders.previewboth = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size }) · ไฟล์อื่น { $meta } ไฟล์ (เฉพาะรายละเอียด)
+
+linux.folders.previewcontentonly = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size })
+
+linux.folders.previewcount = { $count } รายการ
+
+linux.folders.previewfailed = อ่านโฟลเดอร์นี้เพื่อนับรายการข้างในไม่ได้
+
+linux.folders.previewmetaonly = ไฟล์อื่น { $meta } ไฟล์ (เฉพาะรายละเอียด)
+
+linux.folders.previewspan = { $count } รายการ · { $start } ถึง { $end }
+
+linux.folders.previewzero = เลือกรายการที่มีอยู่ 0 รายการ
+
+linux.folders.refused = แอป solstone เปิดโฟลเดอร์นี้ไม่ได้ เลือกโฟลเดอร์อื่น
+
+linux.folders.remove = นำโฟลเดอร์ออก
+
+linux.folders.removebody = จะไม่มีอะไรจากโฟลเดอร์นี้เข้า journal ของคุณอีก สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ และจะไม่มีอะไรใน { $folder } เปลี่ยนแปลง
+
+linux.folders.removeheading = นำ { $folder } ออกจากแอป solstone ไหม?
+
+linux.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่กำลังดาวน์โหลดจะรอให้เสร็จ ระบบจะข้ามไฟล์ที่ซ่อนไว้
+
+linux.folders.split = เปิด { $on } · พักอยู่ { $paused }
+
+linux.folders.startfromtoday = เริ่มตั้งแต่วันนี้
+
+linux.folders.stays = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
+
+linux.folders.tileprogress = { $folder } · อยู่ใน journal ของคุณแล้ว { $done } จาก { $total } รายการ
+
+linux.folders.two = { $first }, { $second }
+
+linux.folders.unmounted = { $folder } ไม่ได้เมานต์อยู่ในขณะนี้
+
+linux.folders.unpaired = การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้จนกว่าคุณจะเชื่อมต่อ journal
+
+linux.folders.unreadable = อ่าน { $folder } ไม่ได้
+
+linux.folders.waiting = รอซิงก์ { $count } รายการ
+
+linux.folders.whatcomesin = สิ่งที่จะนำเข้า
+
+linux.health.idleconfirmingwithyourjournal = ไม่ทำงาน · กำลังยืนยันกับ journal ของคุณ
+
+linux.health.idleconnected = ไม่ทำงาน · เชื่อมต่อแล้ว
+
+linux.health.idleconnecting = ไม่ทำงาน · กำลังเชื่อมต่อ
+
+linux.health.idleconnectionunavailableheldonthisdevice = ไม่ทำงาน · เชื่อมต่อไม่ได้ (เก็บไว้บนอุปกรณ์นี้)
+
+linux.health.idleconnectionunavailableheldonthisdevice2 = ไม่ทำงาน · เชื่อมต่อไม่ได้ เก็บไว้บนอุปกรณ์นี้
+
+linux.health.idlenostatus = ไม่ทำงาน · ไม่มีสถานะ
+
+linux.health.idleofflineheldonthisdevice = ไม่ทำงาน · ออฟไลน์ (เก็บไว้บนอุปกรณ์นี้)
+
+linux.health.idleofflineheldonthisdevice2 = ไม่ทำงาน · ออฟไลน์ เก็บไว้บนอุปกรณ์นี้
+
+linux.health.idlepairagain = ไม่ทำงาน · จับคู่อีกครั้ง
+
+linux.health.idlepairingnotsaved = ไม่ทำงาน · ไม่ได้บันทึกการจับคู่
+
+linux.health.idlepairingrequired = ไม่ทำงาน · ต้องจับคู่
+
+linux.health.idlepairingunsafe = ไม่ทำงาน · การจับคู่ไม่ปลอดภัย
+
+linux.health.idlesyncing = ไม่ทำงาน · กำลังซิงก์
+
+linux.health.idlesyncuptodate = ไม่ทำงาน · ซิงก์ครบแล้ว
+
+linux.health.idleupdaterequired = ไม่ทำงาน · ต้องอัปเดต
+
+linux.health.journalmark = journal ของคุณ:{ $ws1 }{ $paired }
+
+linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
+
+linux.health.markclaimed = อ้างว่าใช่ ยังไม่ได้ตรวจสอบ
+
+linux.health.n0pending = รออยู่ 0 รายการ
+
+linux.health.noidentitypresented = ไม่ได้แสดงข้อมูลระบุตัวตน
+
+linux.health.onconfirmingwithyourjournal = เปิดอยู่ · กำลังยืนยันกับ journal ของคุณ
+
+linux.health.onconnected = เปิดอยู่ · เชื่อมต่อแล้ว
+
+linux.health.onconnecting = เปิดอยู่ · กำลังเชื่อมต่อ
+
+linux.health.onconnectionunavailableheldonthisdevice = เปิดอยู่ · เชื่อมต่อไม่ได้ (เก็บไว้บนอุปกรณ์นี้)
+
+linux.health.onconnectionunavailableheldonthisdevice2 = เปิดอยู่ · เชื่อมต่อไม่ได้ เก็บไว้บนอุปกรณ์นี้
+
+linux.health.onnostatus = เปิดอยู่ · ไม่มีสถานะ
+
+linux.health.onofflineheldonthisdevice = เปิดอยู่ · ออฟไลน์ (เก็บไว้บนอุปกรณ์นี้)
+
+linux.health.onofflineheldonthisdevice2 = เปิดอยู่ · ออฟไลน์ เก็บไว้บนอุปกรณ์นี้
+
+linux.health.onpairagain = เปิดอยู่ · จับคู่อีกครั้ง
+
+linux.health.onpairingnotsaved = เปิดอยู่ · ไม่ได้บันทึกการจับคู่
+
+linux.health.onpairingrequired = เปิดอยู่ · ต้องจับคู่
+
+linux.health.onpairingunsafe = เปิดอยู่ · การจับคู่ไม่ปลอดภัย
+
+linux.health.onsyncing = เปิดอยู่ · กำลังซิงก์
+
+linux.health.onsyncuptodate = เปิดอยู่ · ซิงก์ครบแล้ว
+
+linux.health.onupdaterequired = เปิดอยู่ · ต้องอัปเดต
+
+linux.health.pendingunconfirmed = รายการที่รอยังไม่ยืนยัน
+
+linux.health.sighting = { $header }:{ $ws1 }สิ่งที่ตอบกลับ:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+
+linux.health.syncconfirmingwithyourjournal = ซิงก์: กำลังยืนยันกับ journal ของคุณ
+
+linux.health.syncconnecteduptodate = ซิงก์: เชื่อมต่อและซิงก์ครบแล้ว
+
+linux.health.syncconnecting = ซิงก์: กำลังเชื่อมต่อ
+
+linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = ซิงก์: กำลังเชื่อมต่อ รอให้อุปกรณ์นี้เชื่อมต่อกับ journal ของคุณ
+
+linux.health.syncconnectionunavailableheldonthisdevice = ซิงก์: เชื่อมต่อไม่ได้ เก็บไว้บนอุปกรณ์นี้
+
+linux.health.syncconnectionunavailableheldonthisdevicerest = ซิงก์: เชื่อมต่อไม่ได้ ข้อมูลยังอยู่บนอุปกรณ์นี้ เริ่มแอป solstone ใหม่ หากยังเป็นอยู่ ให้จับคู่อุปกรณ์นี้อีกครั้ง
+
+linux.health.syncconnectionunavailablerestartthesolstoneapp = ซิงก์: เชื่อมต่อไม่ได้ เริ่มแอป solstone ใหม่ หากยังเป็นอยู่ ให้จับคู่อุปกรณ์นี้อีกครั้ง
+
+linux.health.synchealthconnectingwaitwhilethisdeviceconnec = สถานะการซิงก์: กำลังเชื่อมต่อ รอให้อุปกรณ์นี้เชื่อมต่อกับ journal ของคุณ
+
+linux.health.synchealthconnectionunavailablerestartthesolst = สถานะการซิงก์: เชื่อมต่อไม่ได้ เริ่มแอป solstone ใหม่ หากยังเป็นอยู่ ให้จับคู่อุปกรณ์นี้อีกครั้ง
+
+linux.health.synchealthofflineheldonthisdevicewillretry = สถานะการซิงก์: ออฟไลน์ ข้อมูลยังอยู่บนอุปกรณ์นี้ ระบบจะลองอีกครั้ง
+
+linux.health.synchealthpairingnotsavedfixthisdevicespair = สถานะการซิงก์: ไม่ได้บันทึกการจับคู่ แก้สิทธิ์การจับคู่ของอุปกรณ์นี้ แล้วเริ่มแอป solstone ใหม่
+
+linux.health.synchealthpairingunsaferepairthisdevicespair = สถานะการซิงก์: การจับคู่ไม่ปลอดภัย แก้การจับคู่ของอุปกรณ์นี้แล้วเริ่มแอป solstone ใหม่
+
+linux.health.synchealthpairthisdevicewithyourjournal = สถานะการซิงก์: จับคู่อุปกรณ์นี้กับ journal ของคุณ
+
+linux.health.synchealthpairthisdevicewithyourjournalagain = สถานะการซิงก์: จับคู่อุปกรณ์นี้กับ journal ของคุณอีกครั้ง
+
+linux.health.synchealthupdaterequiredupdatethesolstoneapp = สถานะการซิงก์: ต้องอัปเดตแอป solstone
+
+linux.health.synchealthwaitwhilethisdeviceconfirmswithyou = สถานะการซิงก์: รอให้อุปกรณ์นี้ยืนยันกับ journal ของคุณ
+
+linux.health.synchealthyourjournalisreceivingnotconfirmed = สถานะการซิงก์: กำลังซิงก์ journal ของคุณยังไม่ได้ยืนยัน
+
+linux.health.syncingfallback = กำลังซิงก์…
+
+linux.health.syncnostatus = ซิงก์: ไม่มีสถานะ
+
+linux.health.syncnostatusfromthesolstoneapprightnow = ซิงก์: ตอนนี้ไม่มีสถานะจากแอป solstone
+
+linux.health.syncnostatusthesolstoneappisnotrunningorha = ซิงก์: ไม่มีสถานะ แอป solstone ไม่ได้ทำงานหรือยังไม่มีสถานะ
+
+linux.health.syncofflineheldonthisdevicewillretry = ซิงก์: ออฟไลน์ ข้อมูลยังอยู่บนอุปกรณ์นี้ ระบบจะลองอีกครั้ง
+
+linux.health.syncofflinewillretry = ซิงก์: ออฟไลน์ ระบบจะลองอีกครั้ง
+
+linux.health.syncpairagain = ซิงก์: จับคู่อีกครั้ง
+
+linux.health.syncpairagainpairthisdevicewithyourjournala = ซิงก์: จับคู่อีกครั้ง จับคู่อุปกรณ์นี้กับ journal ของคุณอีกครั้ง
+
+linux.health.syncpairingnotsaved = ซิงก์: ไม่ได้บันทึกการจับคู่
+
+linux.health.syncpairingnotsavedfixthisdevicespairingper = ซิงก์: ไม่ได้บันทึกการจับคู่ แก้สิทธิ์การจับคู่ของอุปกรณ์นี้ แล้วเริ่มแอป solstone ใหม่
+
+linux.health.syncpairingrequired = ซิงก์: ต้องจับคู่
+
+linux.health.syncpairingrequiredpairthisdevicewithyourjou = ซิงก์: ต้องจับคู่ จับคู่อุปกรณ์นี้กับ journal ของคุณ
+
+linux.health.syncpairingunsafe = ซิงก์: การจับคู่ไม่ปลอดภัย
+
+linux.health.syncpairingunsaferepairthisdevicespairingand = ซิงก์: การจับคู่ไม่ปลอดภัย แก้การจับคู่ของอุปกรณ์นี้แล้วเริ่มแอป solstone ใหม่
+
+linux.health.syncpairthisdevicewithyourjournal = ซิงก์: จับคู่อุปกรณ์นี้กับ journal ของคุณ
+
+linux.health.syncpairthisdevicewithyourjournalagain = ซิงก์: จับคู่อุปกรณ์นี้กับ journal ของคุณอีกครั้ง
+
+linux.health.syncprogress = ซิงก์: { $progress }
+
+linux.health.syncsyncingyourjournalisreceivingnotconfirmed = ซิงก์: กำลังซิงก์ journal ของคุณยังไม่ได้ยืนยัน
+
+linux.health.syncupdaterequiredupdatethesolstoneapp = ซิงก์: ต้องอัปเดตแอป solstone
+
+linux.health.syncupdatethesolstoneapp = ซิงก์: อัปเดตแอป solstone
+
+linux.health.syncuptodate = ซิงก์: ซิงก์ครบแล้ว
+
+linux.health.syncwaitwhilethisdeviceconfirmswithyourjourn = ซิงก์: รอให้อุปกรณ์นี้ยืนยันกับ journal ของคุณ
+
+linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = ซิงก์: รอให้อุปกรณ์นี้เชื่อมต่อกับ journal ของคุณ
+
+linux.health.thesolstoneappisnotrunningorhasnostatusyet = แอป solstone ไม่ได้ทำงานหรือยังไม่มีสถานะ
+
+linux.health.unknownjournalseenatx = พบ journal ที่ไม่รู้จักที่ { $address }
+
+linux.health.unknownjournalseenthroughtherelay = พบ journal ที่ไม่รู้จักผ่านรีเลย์
+
+linux.health.uptodateat = สถานะการซิงก์: ซิงก์ครบแล้วเมื่อ { $timestamp }
+
+linux.health.waitingforyoutoconfirmyourjournalsmarknothi = กำลังรอให้คุณยืนยันเครื่องหมายของ journal ของคุณ สิ่งที่รอจะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน{ $ws1 }เมื่อพร้อม ให้เรียกใช้: { $literal2 }
+
+linux.import.allhistory = ประวัติการนำเข้าทั้งหมดใน journal ของคุณ
+
+linux.import.attention = ต้องตรวจสอบ
+
+linux.import.cancel.a11y = ยกเลิก { $name }
+
+linux.import.cannotconvert = อุปกรณ์นี้แปลงรูปภาพนี้ไม่ได้
+
+linux.import.checkingdetail = กำลังตรวจสอบไฟล์ที่ส่งครบแล้ว
+
+linux.import.checkingfile = กำลังตรวจสอบไฟล์
+
+linux.import.delivered = อยู่ใน journal ของคุณ
+
+linux.import.expired = หมดอายุ
+
+linux.import.explanation = เพิ่มไฟล์ที่คุณเลือกที่นี่หรือลากมาวางบนหน้าต่างนี้ journal ของคุณจะระบุว่าเป็นไฟล์อะไร
+
+linux.import.explanationnodrop = เพิ่มไฟล์ที่คุณเลือกที่นี่ journal ของคุณจะระบุว่าเป็นไฟล์อะไร
+
+linux.import.filekind = journal ของคุณรับไฟล์ประเภทนี้ไม่ได้
+
+linux.import.filemissing = ไม่พบสำเนาบนอุปกรณ์นี้
+
+linux.import.filenotread = อ่านรายการนี้ไม่ได้ เพิ่มอีกครั้ง
+
+linux.import.filetoolarge = ขนาดใหญ่เกินกว่าที่ journal ของคุณจะรับได้
+
+linux.import.fileunreadable = อ่านสำเนาบนอุปกรณ์นี้ไม่ได้แล้ว นำออกแล้วเลือกไฟล์อีกครั้ง
+
+linux.import.held = ยังไม่ส่งไปยัง journal ของคุณ แต่ละรายการระบุเหตุผลไว้
+
+linux.import.integritymismatch = ไฟล์ส่งไปถึงไม่สมบูรณ์ ลองส่งอีกครั้ง
+
+linux.import.inyourjournalrel = อยู่ใน journal ของคุณ · { $when }
+
+linux.import.journalrefusal = journal ของคุณรับรายการนี้ไม่ได้
+
+linux.import.moreimports = นำเข้าเพิ่มเติม
+
+linux.import.moreimportssub = คู่มือ ตัวเลือก และประวัติการนำเข้าใน journal ของคุณ
+
+linux.import.namedrefusal = { $name }: { $reason }
+
+linux.import.nfiles = ไฟล์ { $count } ไฟล์
+
+linux.import.noroom = พื้นที่บนอุปกรณ์นี้ไม่พอ
+
+linux.import.nospacejournal = ตอนนี้พื้นที่ไม่พอสำหรับไฟล์ขนาด { $total } เพิ่มพื้นที่ว่างในที่จัดเก็บ journal ของคุณหรือยกเลิกรายการนำเข้าที่ยังไม่เสร็จ แล้วลองอีกครั้ง
+
+linux.import.nothingwassaved = ไม่มีการเก็บข้อมูลบนอุปกรณ์นี้
+
+linux.import.nothingyet = ยังไม่มีรายการ
+
+linux.import.nreadyinjournal = พร้อมใน journal ของคุณ { $count } รายการ
+
+linux.import.nwaiting = รออยู่ { $count } รายการ
+
+linux.import.pairagain = journal ของคุณไม่รับข้อมูลจากอุปกรณ์นี้แล้ว รายการนำเข้าจะรออยู่ที่นี่จนกว่าคุณจะจับคู่อีกครั้ง
+
+linux.import.paused = พักอยู่
+
+linux.import.pauseddetail = พักที่ { $sent } จาก { $total } จะทำต่อจากจุดนี้เมื่อ journal ของคุณพร้อม
+
+linux.import.progressof = { $sent } จาก { $total }
+
+linux.import.progressofmore = { $sent } จาก { $total } · รออีก { $queued } รายการ
+
+linux.import.progresspercent = { $sent } จาก { $total } ({ $percent }%)
+
+linux.import.readytoreview = พร้อมให้ตรวจทาน
+
+linux.import.readytoreviewcount = พร้อมให้ตรวจทาน { $count } รายการ
+
+linux.import.recentrow.a11y = { $name } อยู่ใน journal ของคุณ { $when } เปิดใน journal ของคุณ
+
+linux.import.remove.a11y = นำ { $name } ออก
+
+linux.import.removeerror = นำรายการนี้ออกไม่ได้ ลองอีกครั้ง
+
+linux.import.removereadytoreview = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก สำเนาที่รอใน journal ของคุณจะยังอยู่จนกว่าคุณจะทิ้งหรือสำเนาจะหมดอายุ
+
+linux.import.resumingfrom = กำลังทำต่อจาก { $sent } จากทั้งหมด { $total }
+
+linux.import.reviewdetail = เก็บไว้ใน journal ของคุณแล้ว ดูตัวอย่างและยืนยันเพื่อเริ่ม
+
+linux.import.reviewdetailhour = เก็บไว้ใน journal ของคุณแล้ว ตรวจทานภายใน 1 ชั่วโมงก่อนที่ journal ของคุณจะนำสำเนาที่รออยู่ออก
+
+linux.import.reviewexpireddetail = สำเนาที่รอใน journal ของคุณหมดอายุแล้ว อุปกรณ์นี้ยังเก็บไฟล์อยู่
+
+linux.import.reviewinjournal = ตรวจทานใน journal ของคุณ
+
+linux.import.reviewinjournal.a11y = ตรวจทาน { $name } ใน journal ของคุณ
+
+linux.import.saved = เก็บไว้บนอุปกรณ์นี้แล้ว { $count } รายการ
+
+linux.import.saving = กำลังเก็บไว้บนอุปกรณ์นี้: { $saved } จาก { $total }
+
+linux.import.sendagain = ส่งอีกครั้งเพื่อตรวจทาน
+
+linux.import.sendagain.a11y = ส่ง { $name } อีกครั้งเพื่อตรวจทาน
+
+linux.import.sending = กำลังส่ง
+
+linux.import.sendingellipsis = กำลังส่งไปยัง journal ของคุณ…
+
+linux.import.sendingtojournal = กำลังส่งไปยัง journal ของคุณ
+
+linux.import.sizebytes = { $size } B
+
+linux.import.sizegb = { $size } GB
+
+linux.import.sizekb = { $size } KB
+
+linux.import.sizemb = { $size } MB
+
+linux.import.statusneedsyou = รายการนำเข้าต้องตรวจสอบ
+
+linux.import.statusneedsyousub = เปิดหน้านำเข้าเพื่อดูเหตุผล
+
+linux.import.statusreadytoreview = { $count ->
+       *[other] รายการนำเข้าพร้อมให้ตรวจทาน { $display } รายการ
+    }
+
+linux.import.statusreadytoreviewsub = เปิดหน้านำเข้าเพื่อตรวจทานและเริ่ม
+
+linux.import.statusrow.a11y = นำเข้า { $detail }
+
+linux.import.steperror = ขั้นตอนนี้ไม่เสร็จ ลองอีกครั้ง
+
+linux.import.storeerror = อ่านรายการนำเข้าบนอุปกรณ์นี้ไม่ได้ ไม่มีอะไรถูกนำออก เริ่มแอป solstone ใหม่เพื่อลองอีกครั้ง
+
+linux.import.tile.a11y = นำเข้า { $state }: { $detail }
+
+linux.import.trynow.a11y = ลอง { $name } ตอนนี้
+
+linux.import.uploadexpired = journal ของคุณไม่มีรายการนำเข้าที่ยังไม่เสร็จรายการนี้แล้ว ลองอีกครั้งเพื่อเริ่มใหม่
+
+linux.import.waitforjournal = รายการนำเข้าจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal
+
+linux.import.waitformark = รายการนำเข้าจะรอจนกว่าคุณจะยืนยันเครื่องหมายของ journal ของคุณ
+
+linux.import.waitforupdate = รายการนำเข้าจะรอจนกว่า journal ของคุณจะได้รับการอัปเดต
+
+linux.import.waiting = กำลังรอ
+
+linux.import.waitingdetail = รอส่งไปยัง journal ของคุณ
+
+linux.import.waitingforjournal = รอส่งไปยัง journal ของคุณ
+
+linux.import.waitingforjournalshort = กำลังรอ journal ของคุณ
+
+linux.import.waitingforyourreview = รอให้คุณตรวจทาน
+
+linux.import.waitingreconnect = กำลังรอ journal ของคุณเชื่อมต่ออีกครั้ง
+
+linux.journalmark.journal = journal: { $value1 }·{ $value2 }
+
+linux.journalmark.journaljournal = journal: journal ของคุณ
+
+linux.journalmark.journalnotpaired = journal: ยังไม่ได้จับคู่
+
+linux.journalmark.journalsmarkunavailableright = เครื่องหมายของ journal ของคุณ: ตอนนี้ยังแสดงไม่ได้
+
+linux.journalmark.markwordsyougavedon = คำที่คุณป้อนไม่ตรงกับเครื่องหมายของ journal จึงไม่ได้จับคู่คอมพิวเตอร์นี้ ตรวจคำ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณ แล้วจับคู่อีกครั้ง
+
+linux.journalmark.markwordsyougavedon2 = คำที่คุณป้อนไม่ตรงกับเครื่องหมายของ journal
+
+linux.journalmark.notchangedcurrentpairingstays = ไม่มีการเปลี่ยนแปลง ระบบยังใช้การจับคู่ปัจจุบัน ไม่มีข้อมูลที่คอมพิวเตอร์นี้เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้
+
+linux.journalmark.notpairedgetfreshpairing = ยังไม่ได้จับคู่ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วจับคู่คอมพิวเตอร์นี้
+
+linux.journalmark.pairingcancelledcurrentpairingstays = ยกเลิกการจับคู่แล้ว ระบบยังใช้การจับคู่ปัจจุบัน
+
+linux.journalmark.pairingcancelledgetfreshpairing = ยกเลิกการจับคู่แล้ว ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณและจับคู่อีกครั้งเมื่อพร้อม
+
+linux.journalmark.pastepairinglinkfromjournal = วางลิงก์จับคู่จาก journal ของคุณ แล้วกด Enter:{ $ws1 }
+
+linux.journalmark.setupfailedpairinglinkwas = ตั้งค่าไม่สำเร็จ ลิงก์จับคู่ใช้ไม่ได้
+
+linux.journalmark.yousaidthismarkdoesn = คุณระบุว่าเครื่องหมายนี้ไม่ตรงกับที่ journal ของคุณแสดง คอมพิวเตอร์นี้จึงไม่ได้จับคู่ คุณอาจวางลิงก์ผิดหรือมีบางอย่างผิดปกติ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วจับคู่อีกครั้ง หรือส่งอีเมลถึงเราที่ { $literal1 } เพื่อขอความช่วยเหลือ
+
+linux.metadata.autostartcomment = แอป solstone รับสิ่งที่คุณแชร์กับแอป และทั้งหมดจะไปยัง journal ของคุณ
+
+linux.metadata.autostartname = แอป solstone
+
+linux.metadata.gnomedescription = ตัวช่วยกิจกรรมบนเดสก์ท็อปสำหรับ { $command }
+
+linux.metadata.gnomename = ตัวช่วยกิจกรรมของ solstone
+
+linux.metadata.kwindescription = ตัวช่วยกิจกรรม KWin สำหรับ { $command }
+
+linux.metadata.kwinname = ตัวช่วยกิจกรรมของ solstone
+
+linux.metadata.name = solstone
+
+linux.metadata.packagedescription = แอป solstone สำหรับ linux รับหน้าจอและเสียงที่คุณแชร์กับแอป และทั้งหมดจะไปยัง journal ของคุณ
+
+linux.metadata.packagesummary = แอป solstone สำหรับ linux: สิ่งที่คุณแชร์จะไปยัง journal ของคุณ
+
+linux.metadata.service = แอป solstone สำหรับ linux
+
+linux.notification.copied = คัดลอกแล้ว
+
+linux.notification.screenelementsmissing = เริ่มรับข้อมูลหน้าจอไม่ได้: { $literal1 } ไม่มี { $elements } ติดตั้งปลั๊กอิน { $literal2 }, good และ base ของ { $literal1 } ผ่านตัวจัดการแพ็กเกจ แล้วเลือก "ลองอีกครั้ง" ในหน้าหน้าจอ
+
+linux.notification.screenelementsmissingx11 = เริ่มรับข้อมูลหน้าจอไม่ได้: { $literal1 } ไม่มี { $elements } ติดตั้งปลั๊กอิน good และ base ของ { $literal1 } ผ่านตัวจัดการแพ็กเกจ แล้วเลือก "ลองอีกครั้ง" ในหน้าหน้าจอ
+
+linux.pair.cancel = ยกเลิก
+
+linux.pair.continue = ทำต่อ
+
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal ของคุณ: { $spoken }{ $ws1 }{ $ws1 }journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายควรตรงกันทุกประการ{ $ws1 }ตรงกับ journal ของคุณไหม? พิมพ์ { $literal3 } หรือ { $literal4 }:{ $ws1 }
+
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal ของคุณ: ตอนนี้ยังแสดงไม่ได้{ $ws1 }{ $ws1 }ตรวจสอบไม่ได้{ $ws1 }คอมพิวเตอร์นี้ระบุเครื่องหมายของ journal ของคุณไม่ได้ จึงไม่มีเครื่องหมายให้เทียบ เลือก { $literal3 } เฉพาะเมื่อแน่ใจว่าลิงก์มาจาก journal ของคุณ{ $ws1 }พิมพ์ { $literal3 } เพื่อจับคู่ต่อ หรือ { $literal4 } เพื่อหยุด:{ $ws1 }
+
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = ยกเลิกการจับคู่แล้ว ไม่มีข้อมูลที่คอมพิวเตอร์นี้เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วตั้งค่าอีกครั้งเมื่อพร้อม
+
+linux.pair.themarkwordsyougavedontmatchthejournalsma = คำที่คุณป้อนไม่ตรงกับเครื่องหมายของ journal คอมพิวเตอร์นี้จึงไม่ได้จับคู่ และไม่มีข้อมูลที่เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ ตรวจคำ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณ แล้วตั้งค่าอีกครั้ง
+
+linux.pair.thiscomputercouldntworkoutthejournalsmarks = คอมพิวเตอร์นี้ระบุเครื่องหมายของ journal ไม่ได้ จึงเทียบคำที่คุณป้อนไม่ได้ คอมพิวเตอร์นี้ยังไม่ได้จับคู่ และไม่มีข้อมูลที่เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วตั้งค่าในเทอร์มินัลเพื่อตัดสินใจเอง
+
+linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = คอมพิวเตอร์นี้ระบุเครื่องหมายของ journal ไม่ได้ จึงเทียบคำที่คุณป้อนไม่ได้ กำลังรอให้คุณยืนยันเครื่องหมายของ journal ของคุณ สิ่งที่รอจะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน เรียกใช้ { $literal1 } ในเทอร์มินัลเพื่อตัดสินใจเอง
+
+linux.pair.whenyourereadyrunsolstonelinuxconfirm = เมื่อพร้อม ให้เรียกใช้: { $literal1 }
+
+linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = คุณระบุว่าเครื่องหมายนี้ไม่ตรงกับที่ journal ของคุณแสดง คอมพิวเตอร์นี้จึงไม่ได้จับคู่ และไม่มีข้อมูลที่เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ คุณอาจวางลิงก์ผิดหรือมีบางอย่างผิดปกติ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วตั้งค่าอีกครั้ง หรือส่งอีเมลถึงเราที่ { $literal1 } เพื่อขอความช่วยเหลือ
+
+linux.panel.couldnotreachthedesktoptocheckwhatitneeds = ติดต่อเดสก์ท็อปเพื่อตรวจว่าต้องใช้อะไรไม่ได้
+
+linux.panel.couldnotreachthesolstoneappx = ติดต่อแอป solstone ไม่ได้: { $reason }
+
+linux.panel.couldnotreachthisdesktoptofindoutwhatitnee = ติดต่อเดสก์ท็อปนี้เพื่อตรวจว่าต้องใช้อะไรไม่ได้
+
+linux.panel.donethepaneliconisinyourpanelnow = เสร็จแล้ว ตอนนี้ไอคอนอยู่ในแผงของคุณ
+
+linux.panel.dontaskagain = ไม่ต้องถามอีก
+
+linux.panel.erroractivityhelperassetsdirectorynotfound = ข้อผิดพลาด: ไม่พบไดเรกทอรีไฟล์ของตัวช่วยกิจกรรม
+
+linux.panel.errorfailedtocopygnomeactivityhelperx = ข้อผิดพลาด: คัดลอกตัวช่วยกิจกรรมของ { $literal1 } ไม่สำเร็จ: { $err }
+
+linux.panel.errorfailedtocopykwinactivityhelperx = ข้อผิดพลาด: คัดลอกตัวช่วยกิจกรรมของ { $literal1 } ไม่สำเร็จ: { $err }
+
+linux.panel.errornoactivityhelperassetsfoundinx = ข้อผิดพลาด: ไม่พบไฟล์ของตัวช่วยกิจกรรมใน { $source }
+
+linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } ตอบกลับด้วยค่าที่ไม่รู้จัก: { $other }
+
+linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } ติดตั้งส่วนขยายแล้วแต่เปิดใช้ไม่ได้
+
+linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } ถูกตั้งค่าไม่ให้โหลดส่วนขยาย จึงเรียกไอคอนบนแผงกลับมาด้วยวิธีนี้ไม่ได้
+
+linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } ต้องใช้ส่วนขยายหนึ่งตัวเพื่อแสดงไอคอนบนแผง ใช้ไอคอนนั้นเพื่อพักและทำต่อ
+
+linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } รับส่วนขยายแล้วแต่ไอคอนบนแผงยังไม่ปรากฏ เรียกใช้ { $literal2 } doctor เพื่อดูความคืบหน้า
+
+linux.panel.gnometooktheextensionbutthepaneliconhasnot2 = { $literal1 } รับส่วนขยายแล้วแต่ไอคอนบนแผงยังไม่ปรากฏ รอสักครู่ จากนั้นเรียกใช้: { $literal2 } doctor
+
+linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } จะขอให้คุณยืนยัน ให้ตอบรับเพื่อเพิ่มส่วนขยายไอคอนบนแผง
+
+linux.panel.gnomewouldnotturntheextensionon = { $literal1 } ไม่ยอมเปิดใช้ส่วนขยาย
+
+linux.panel.installedactivityhelperassetstouserdatadirect = ติดตั้งไฟล์ของตัวช่วยกิจกรรมในไดเรกทอรีข้อมูลของผู้ใช้แล้ว
+
+linux.panel.logoutandbackinthenrunthisagain = ลงชื่อออกแล้วเข้าใหม่ จากนั้นเรียกใช้คำสั่งนี้อีกครั้ง
+
+linux.panel.nochangeyoucanrunthisagainanytime = ไม่มีการเปลี่ยนแปลง คุณเรียกใช้คำสั่งนี้อีกครั้งได้ทุกเมื่อ
+
+linux.panel.noinstalledappindicatorextensiontoturnon = ไม่มีส่วนขยาย appindicator ที่ติดตั้งไว้ให้เปิดใช้
+
+linux.panel.noteyoumustexplicitlyenabletheextensionorscr = หมายเหตุ: คุณต้องเปิดใช้ส่วนขยายหรือสคริปต์ในเดสก์ท็อปเซสชันเอง
+
+linux.panel.nothingherecansetupapanelicononthisdesktop = ไม่มีเครื่องมือที่ตั้งค่าไอคอนบนแผงของเดสก์ท็อปนี้ได้
+
+linux.panel.nothingtodo = ไม่มีสิ่งที่ต้องทำ
+
+linux.panel.nothingtosetuphere = ไม่มีสิ่งที่ต้องตั้งค่าที่นี่
+
+linux.panel.notnow = ไว้ก่อน
+
+linux.panel.notrunning = แอป solstone ไม่ได้ทำงานอยู่ จึงไม่มีงานให้พักหรือทำต่อ
+
+linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = พักเป็นเวลา { $minutes } นาที เรียกใช้ { $literal1 } resume เพื่อจบการพักก่อนกำหนด
+
+linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = พักอยู่ เรียกใช้ { $literal1 } resume เมื่อต้องการทำต่อ
+
+linux.panel.setitup = ตั้งค่า
+
+linux.panel.solstoneapp = แอป solstone
+
+linux.panel.thedownloadedextensioncouldnotbeunpacked = แตกไฟล์ส่วนขยายที่ดาวน์โหลดมาไม่ได้
+
+linux.panel.theextensioncouldnotbedownloadedcheckthenetw = ดาวน์โหลดส่วนขยายไม่ได้ ตรวจสอบการเชื่อมต่อเครือข่าย
+
+linux.panel.thegnomeextensionisalreadyonifthepanelicon = ส่วนขยาย { $literal1 } เปิดอยู่แล้ว หากยังไม่เห็นไอคอนบนแผง ให้ลงชื่อออกแล้วเข้าใหม่
+
+linux.panel.thegnomeextensionisinstalledbutturnedoffturn = ติดตั้งส่วนขยาย { $literal1 } แล้วแต่ยังปิดอยู่ กำลังเปิดใช้
+
+linux.panel.thepaneliconextensionisinstalledbutgnomehas = ติดตั้งส่วนขยายไอคอนบนแผงแล้ว แต่ { $literal1 } ยังไม่โหลด
+
+linux.panel.thepaneliconextensionisinstalledlogoutandba = ติดตั้งส่วนขยายไอคอนบนแผงแล้ว ลงชื่อออกแล้วเข้าใหม่ จากนั้นเรียกใช้ { $literal1 } อีกครั้ง
+
+linux.panel.thepaneliconisalreadyavailableonthisdesktop = ไอคอนบนแผงพร้อมใช้งานบนเดสก์ท็อปนี้แล้ว
+
+linux.panel.thepaneliconisnotsetupx = ยังไม่ได้ตั้งค่าไอคอนบนแผง: { $reason }
+
+linux.panel.thepaneliconisreadypauseandresumeareinthe = ไอคอนบนแผงพร้อมแล้ว คุณพักหรือทำต่อได้จากแผง
+
+linux.panel.thesolstoneappisnotrunningsothereisnothing = แอป solstone ไม่ได้ทำงานอยู่ จึงไม่มีงานให้พักหรือทำต่อ
+
+linux.panel.thisdesktopdoesnotallowextensionstobeinstall = เดสก์ท็อปนี้ไม่อนุญาตให้ติดตั้งส่วนขยาย
+
+linux.panelicon.resumed = ทำต่อแล้ว
+
+linux.screenshots.bringcount = { $count ->
+       *[other] นำเข้าภาพหน้าจอ { $formatted } ภาพ
+    }
+
+linux.screenshots.refusedcount = { $count ->
+       *[other] นำเข้าภาพหน้าจอ { $formatted } ภาพไม่ได้ จึงยังอยู่ในโฟลเดอร์
+    }
+
+linux.screenshots.total = { $count ->
+       *[other] ภาพหน้าจอ { $formatted } ภาพ
+    }
+
+linux.screenshots.unreadablecount = { $count ->
+       *[other] อ่านภาพหน้าจอ { $formatted } ภาพไม่ได้
+    }
+
+linux.service.currentexecutablehasnoparentdirectory = ไฟล์ที่เรียกใช้อยู่ไม่มีไดเรกทอรีระดับบน
+
+linux.service.errorremovingxx = นำ { $value1 } ออกไม่ได้: { $error }
+
+linux.service.errorwritingservicefilesx = เขียนไฟล์บริการไม่ได้: { $error }
+
+linux.service.homeisnotsetcannotlocateuserservicefiles = ยังไม่ได้ตั้งค่า HOME จึงหาไฟล์บริการของผู้ใช้ไม่ได้
+
+linux.service.invalidservicepid = PID ของบริการไม่ถูกต้อง
+
+linux.service.removed = นำ { $value1 } ออกแล้ว
+
+linux.service.servicepidunavailable = ไม่มี PID ของบริการ
+
+linux.service.servicerestartfailedx = เริ่มบริการใหม่ไม่สำเร็จ: { $error }
+
+linux.service.systemctlcouldnotrestartsolstonelinuxservicex = systemctl เริ่ม { $literal1 }.service ใหม่ไม่ได้:{ $ws2 }{ $value1 }
+
+linux.service.systemctlnotfound = ไม่พบ systemctl
+
+linux.service.systemctlstopfailed = systemctl stop ไม่สำเร็จ
+
+linux.service.warningcouldnotremoveerror = คำเตือน: นำ { $value1 } ออกไม่ได้: { $error }
+
+linux.service.warningcouldnotremoveeverybrowserregistration = คำเตือน: นำการลงทะเบียนเบราว์เซอร์ออกไม่ครบ: { $error }
+
+linux.service.warningcouldnotwriteeverybrowserregistrationx = คำเตือน: เขียนการลงทะเบียนเบราว์เซอร์ไม่ครบ: { $error }
+
+linux.service.warningsystemctlenablenowfailedrunsystemctlus = คำเตือน: systemctl enable --now ไม่สำเร็จ เรียกใช้ "{ $literal1 }" เพื่อตรวจข้อผิดพลาด
+
+linux.service.warningsystemctlenablenowfailedxrunsystemctl = คำเตือน: systemctl enable --now ไม่สำเร็จ: { $error } เรียกใช้ "{ $literal1 }" เมื่อ systemd พร้อมใช้งาน
+
+linux.service.warningsystemctlstartfailedrunsystemctluserst = คำเตือน: systemctl start ไม่สำเร็จ เรียกใช้ "{ $literal1 }" เพื่อตรวจข้อผิดพลาด
+
+linux.service.warningsystemctlstartfailedxrunsystemctluser = คำเตือน: systemctl start ไม่สำเร็จ: { $error } เรียกใช้ "{ $literal1 }" เมื่อ systemd พร้อมใช้งาน
+
+linux.service.warningsystemctlxfailedrunsystemctluserxtoi = คำเตือน: systemctl { $operation } ไม่สำเร็จ เรียกใช้ "{ $literal1 } { $operation }" เพื่อตรวจข้อผิดพลาด
+
+linux.service.warningsystemctlxfailedxrunsystemctluserxaf = คำเตือน: systemctl { $operation } ไม่สำเร็จ: { $error } เรียกใช้ "{ $literal1 } { $operation }" เมื่อ systemd พร้อมใช้งาน
+
+linux.service.wrotex = เขียน { $value1 } แล้ว
+
+linux.shared.cli.versionlastknown = { $value1 } (ข้อมูลล่าสุดที่ทราบ)
+
+linux.shared.copy.connected = เชื่อมต่อแล้ว
+
+linux.shared.copy.status = สถานะ
+
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายควรตรงกันทุกประการ
+
+linux.shared.health.unknown = ไม่ทราบ
+
+linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm ถามคุณเรื่องเครื่องหมายของ journal ที่นี่ไม่ได้ เรียกใช้ในเทอร์มินัล หรือระบุคำทั้งสองในเครื่องหมายด้วย --mark "word word"
+
+linux.shared.pair.couldntverify = ตรวจสอบไม่ได้
+
+linux.shared.pair.doesthismatchyourjournaltypeyesorno = ตรงกับ journal ของคุณไหม? พิมพ์ { $literal1 } หรือ { $literal2 }:{ $ws3 }
+
+linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = ระบุคำทั้งสองในเครื่องหมายของ journal ของคุณ เช่น { $literal1 }
+
+linux.shared.pair.notpaired = ยังไม่ได้จับคู่
+
+linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ถามคุณเรื่องเครื่องหมายของ journal ที่นี่ไม่ได้ เรียกใช้ในเทอร์มินัล หรือระบุคำทั้งสองในเครื่องหมายด้วย --mark "word word"
+
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = คำทั้งสองในเครื่องหมายที่แอปเครือข่ายใน journal ของคุณแสดง ต้องระบุเมื่อไม่มีเทอร์มินัลให้ถาม
+
+linux.shared.pair.typecontinuetopairanywayorcanceltostop = พิมพ์ { $literal1 } เพื่อจับคู่ต่อ หรือ { $literal2 } เพื่อหยุด:{ $ws3 }
+
+linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = กำลังรอให้คุณยืนยันเครื่องหมายของ journal ของคุณ สิ่งที่รอจะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน
+
+linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = ยืนยันเครื่องหมายของ journal ของคุณแล้ว ไม่ต้องดำเนินการ
+
+linux.shared.tray.offline = ออฟไลน์
+
+linux.sharedsources.also = ใช้บนอุปกรณ์เหล่านี้ด้วย
+
+linux.sharedsources.cli = Obsidian: { $state }
+
+linux.sharedsources.many = จากอุปกรณ์อื่น { $count } เครื่อง
+
+linux.sharedsources.one = จากอุปกรณ์อีกเครื่อง
+
+linux.sharedsources.pair = { $first } · { $second }
+
+linux.shell.activitystillon = กิจกรรมยังเปิดอยู่
+
+linux.shell.afternoon = สวัสดีตอนบ่าย
+
+linux.shell.amountsince = { $total } ตั้งแต่ { $date }
+
+linux.shell.attention = ต้องตรวจสอบ
+
+linux.shell.browserunavailable = เริ่มรับหน้าเว็บจากเบราว์เซอร์ไม่ได้ในตอนนี้
+
+linux.shell.checking = กำลังตรวจสอบ…
+
+linux.shell.evening = สวัสดีตอนเย็น
+
+linux.shell.hourcount = { $count ->
+       *[other] { $display } ชั่วโมง
+    }
+
+linux.shell.hoursago = { $count ->
+       *[other] { $display } ชั่วโมงที่แล้ว
+    }
+
+linux.shell.intakeunreadable = อ่านบันทึกปริมาณข้อมูลที่รับเข้าไม่ได้
+
+linux.shell.itemcount = { $count ->
+       *[other] { $display } รายการ
+    }
+
+linux.shell.lessthanminute = ไม่ถึง 1 นาที
+
+linux.shell.lessthanminuteleft = พักอยู่ เหลือไม่ถึง 1 นาที
+
+linux.shell.minutecount = { $count ->
+       *[other] { $display } นาที
+    }
+
+linux.shell.minutesago = { $minutes } นาทีที่แล้ว
+
+linux.shell.month.april = เมษายน
+
+linux.shell.month.august = สิงหาคม
+
+linux.shell.month.december = ธันวาคม
+
+linux.shell.month.february = กุมภาพันธ์
+
+linux.shell.month.january = มกราคม
+
+linux.shell.month.july = กรกฎาคม
+
+linux.shell.month.june = มิถุนายน
+
+linux.shell.month.march = มีนาคม
+
+linux.shell.month.may = พฤษภาคม
+
+linux.shell.month.november = พฤศจิกายน
+
+linux.shell.month.october = ตุลาคม
+
+linux.shell.month.september = กันยายน
+
+linux.shell.monthday = { $month } { $day }
+
+linux.shell.monthdayyear = { $month } { $day }, { $year }
+
+linux.shell.morning = สวัสดีตอนเช้า
+
+linux.shell.notecount = { $count ->
+       *[other] โน้ต { $display } รายการ
+    }
+
+linux.shell.pagecount = { $count ->
+       *[other] หน้าเว็บ { $display } หน้า
+    }
+
+linux.shell.pauseleft = พักอยู่ เหลือ { $minutes } นาที
+
+linux.shell.readytosetup = พร้อมตั้งค่า
+
+linux.shell.screenmissingplugin = ขาดปลั๊กอิน { $literal1 }
+
+linux.shell.screensharingnotallowed = ไม่ได้รับอนุญาตให้แชร์หน้าจอ
+
+linux.shell.screenshotcount = { $count ->
+       *[other] ภาพหน้าจอ { $display } ภาพ
+    }
+
+linux.shell.screenstartfailed = เริ่มรับข้อมูลหน้าจอไม่สำเร็จ
+
+linux.shell.settingup = กำลังตั้งค่า
+
+linux.shell.terminalunavailable = เริ่มรับเซสชันเทอร์มินัลไม่ได้ในตอนนี้
+
+linux.shell.tileneedsattention = { $source } ต้องตรวจสอบ
+
+linux.shell.untilresume = พักอยู่จนกว่าคุณจะให้ทำต่อ
+
+linux.shell.withaudio = พร้อมเสียง
+
+linux.shell.withaudioactivity = พร้อมเสียงและกิจกรรม
+
+linux.shell.yesterday = เมื่อวาน
+
+linux.state.stoppedbyanerrorrestarting = หยุดเพราะข้อผิดพลาด กำลังเริ่มใหม่
+
+linux.state.terminalisoff = การรับข้อมูลจากเทอร์มินัลปิดอยู่
+
+linux.state.tmuxnotfound = ไม่พบ { $literal1 }
+
+linux.state.waitingsolstonefortmuxisstillinstalled = กำลังรอ: ยังติดตั้ง solstone สำหรับ { $literal1 } อยู่ เปิดการรับข้อมูลจากเทอร์มินัลในแอป หรือเรียกใช้ `{ $literal2 } terminal on` เพื่อย้ายเข้ามา
+
+linux.status.browsernobrowserconnected = เบราว์เซอร์: ยังไม่มีเบราว์เซอร์เชื่อมต่อ
+
+linux.status.browserthesolstoneappisnotrunning = เบราว์เซอร์: แอป solstone ไม่ได้ทำงานอยู่
+
+linux.status.heldxsegmentsnotsent = เก็บไว้: ยังไม่ได้ส่ง { $value1 } ช่วง
+
+linux.status.heldxsegmentsnotsentoldestxd = เก็บไว้: ยังไม่ได้ส่ง { $value1 } ช่วง เก่าสุด { $value2 } วัน
+
+linux.status.pausedsononewpagesaretaken = { $ws1 }พักอยู่ จึงไม่รับหน้าเว็บใหม่
+
+linux.status.theroomforbrowserpagesonthis = { $ws1 }พื้นที่เก็บหน้าเว็บบนคอมพิวเตอร์นี้เต็ม จึงไม่รับหน้าเว็บใหม่จนกว่าบางหน้าจะเข้า journal ของคุณ
+
+linux.sync.checkingjournal = กำลังตรวจสอบ journal…
+
+linux.sync.checkingx = กำลังตรวจสอบ { $day }…
+
+linux.sync.probefailednextinxs = { $count ->
+       *[other] ทดสอบการเชื่อมต่อไม่สำเร็จ จะทดสอบอีกครั้งใน { $count } วินาที
+    }
+
+linux.sync.probingjournal = กำลังทดสอบการเชื่อมต่อ journal…
+
+linux.sync.syncing = กำลังซิงก์…
+
+linux.sync.uploadingx = กำลังอัปโหลด { $segment-key }
+
+linux.sync.xsuntilprobe = { $count ->
+       *[other] อีก { $count } วินาทีจะทดสอบการเชื่อมต่อ
+    }
+
+linux.synchealth.ifyourecentlyresetjournal = หากเพิ่งรีเซ็ต journal ของคุณ ให้จับคู่อุปกรณ์นี้อีกครั้ง
+
+linux.synchealth.thisislesscertainthan = กรณีนี้ยืนยันได้ไม่แน่ชัดเท่าการเชื่อมต่อโดยตรง
+
+linux.terminal.control.bringold = กำลังย้ายสิ่งที่รออยู่
+
+linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } แอป solstone ไม่ได้ทำงานอยู่ การเปลี่ยนแปลงนี้จะมีผลเมื่อแอปเริ่ม
+
+linux.terminal.control.couldnotmovesolstonetmux = ย้าย solstone สำหรับ { $literal1 } เข้ามาไม่ได้: { $error }
+
+linux.terminal.control.couldnotreachsolstoneapp = ติดต่อแอป solstone ไม่ได้: { $error }
+
+linux.terminal.control.couldnotrecordmoveyet = ยังบันทึกการย้ายไม่ได้: { $error }
+
+linux.terminal.control.couldnotsavethaterror = บันทึกไม่ได้: { $error }
+
+linux.terminal.control.couldntuseproblem = { $ws1 }ใช้ { $value1 } ไม่ได้: { $problem }
+
+linux.terminal.control.ignoredsettingkey = { $ws1 }ข้ามการตั้งค่า: { $key }
+
+linux.terminal.control.isoff = การรับข้อมูลจากเทอร์มินัลปิดอยู่
+
+linux.terminal.control.ison = การรับข้อมูลจากเทอร์มินัลเปิดอยู่
+
+linux.terminal.control.morethanoneoldpairing = { $ws1 }มีการจับคู่เดิมมากกว่า 1 รายการ: { $value1 }
+
+linux.terminal.control.moving = กำลังย้าย solstone สำหรับ tmux เข้ามา
+
+linux.terminal.control.movingsolstonetmuxneedsok = ต้องได้รับการยืนยันจากคุณก่อนย้าย solstone สำหรับ { $literal1 } เรียกใช้ในเทอร์มินัล หรือเพิ่ม --yes ใน `terminal adopt-{ $literal1 }`
+
+linux.terminal.control.movingsolstonetmuxphase = { $ws1 }กำลังย้าย solstone สำหรับ { $literal2 } เข้ามา: { $phase }
+
+linux.terminal.control.newterminalhistoryfromhere = { $ws1 }จะรับประวัติเทอร์มินัลใหม่จากนี้ และสิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ ({ $reason })
+
+linux.terminal.control.nosolstonetmuxmove = ไม่มี solstone สำหรับ { $literal1 } ให้ย้ายเข้ามา
+
+linux.terminal.control.oldsegmentsheldback = { $ws1 }ช่วงเก่าที่เก็บไว้ { $value1 } ช่วง
+
+linux.terminal.control.problem = { $ws1 }ปัญหา: { $value1 }
+
+linux.terminal.control.recordmovingsolstonetmuxcan = อ่านบันทึกการย้าย solstone สำหรับ { $literal1 } ไม่ได้: { $value1 } ติดต่อฝ่ายสนับสนุนและอย่าลบบันทึกนี้
+
+linux.terminal.control.screenaudiorestartappafter = หน้าจอและเสียง: เริ่มแอปใหม่หลังลงชื่อเข้าใช้เดสก์ท็อปที่เครื่องนี้
+
+linux.terminal.control.screenisoff = การรับหน้าจอ เสียง และกิจกรรมบนเดสก์ท็อปปิดอยู่
+
+linux.terminal.control.screenison = การรับหน้าจอ เสียง และกิจกรรมบนเดสก์ท็อปเปิดอยู่
+
+linux.terminal.control.screenoffstatus = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป: ปิด
+
+linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }ช่วงจาก solstone สำหรับ { $literal2 } รออัปโหลด { $value1 } ช่วง
+
+linux.terminal.control.segmentsheld = { $ws1 }เก็บไว้ { $value1 } ช่วง
+
+linux.terminal.control.segmentswaitingupload = { $ws1 }รออัปโหลด { $value1 } ช่วง
+
+linux.terminal.control.solstoneappdidnotanswer = แอป solstone ตอบไม่ทันเวลา รอสักครู่แล้วลองอีกครั้ง
+
+linux.terminal.control.solstoneappdidnotanswer2 = แอป solstone ไม่ตอบ จึงไม่มีอะไรเปลี่ยนแปลง รอสักครู่แล้วลองอีกครั้ง
+
+linux.terminal.control.solstoneappisstartingtry = แอป solstone กำลังเริ่มทำงาน รอสักครู่แล้วลองอีกครั้ง
+
+linux.terminal.control.solstoneappisstillmoving = แอป solstone ยังย้าย solstone สำหรับ { $literal1 } อยู่ ระบบจะทำต่อจนเสร็จเอง
+
+linux.terminal.control.solstoneappneedsrestartingbefore = ต้องเริ่มแอป solstone ใหม่ก่อนจึงจะย้าย solstone สำหรับ { $literal1 } เข้ามาได้
+
+linux.terminal.control.solstonetmuxhasalreadymoved = ย้าย solstone สำหรับ { $literal1 } เข้ามาแล้ว
+
+linux.terminal.control.solstonetmuxhasmoved = ย้าย solstone สำหรับ { $literal1 } เข้ามาแล้ว
+
+linux.terminal.control.solstonetmuxhasmovedsolstone = ย้าย solstone สำหรับ { $literal1 } เข้ามาแล้ว แอป solstone จะทำส่วนที่เหลือให้เสร็จเมื่อเริ่มทำงาน
+
+linux.terminal.control.solstonetmuxisstillinstalled = ยังติดตั้ง solstone สำหรับ { $literal1 } อยู่บนคอมพิวเตอร์นี้ การรับข้อมูลจากเทอร์มินัลจึงยังปิดอยู่
+
+linux.terminal.control.stopold = กำลังหยุดแอปเดิม
+
+linux.terminal.control.thismovessolstonetmuxinto = การดำเนินการนี้จะย้าย solstone สำหรับ { $literal1 } เข้ามาในแอปนี้และหยุดแอปเดิมถาวร สิ่งที่ยังรอจะเข้า journal ของคุณผ่านแอปนี้ สิ่งที่ส่งไม่ได้จะอยู่บนคอมพิวเตอร์นี้ หากแอปนี้ยังไม่ได้จับคู่ แอปจะจับคู่กับ journal ที่ solstone สำหรับ { $literal1 } ใช้อยู่ ย้ายตอนนี้ไหม? [y/N]
+
+linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
+
+linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }ช่วงที่ยังไม่เสร็จ { $value1 } ช่วง กำลังรอให้เทอร์มินัลทำงานอีกครั้ง
+
+linux.terminal.control.waitinganswer = { $ws1 }กำลังรอ: { $answer }
+
+linux.terminal.malformedcommand = คำสั่งมีรูปแบบไม่ถูกต้อง
+
+linux.terminal.state.stoppedbyerrorrestartingerror = หยุดเพราะข้อผิดพลาด กำลังเริ่มใหม่: { $error }
+
+linux.terminal.takeover.couldnotremoveerror = นำ { $value1 } ออกไม่ได้: { $error }
+
+linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } ไม่ใช่บริการ solstone สำหรับ { $literal1 } จึงไม่มีอะไรเปลี่ยนแปลง
+
+linux.terminal.takeoverrunner.couldnotsaveterminalsettings = บันทึกการตั้งค่าเทอร์มินัลไม่ได้: { $error }
+
+linux.terminal.takeoverrunner.couldnotturnterminalerror = เปิดการรับข้อมูลจากเทอร์มินัลไม่ได้: { $error }
+
+linux.terminal.warning = คำเตือน: { $detail }
+
+linux.tray.aboutsolstone = เกี่ยวกับ solstone
+
+linux.tray.cachexmb = แคช: { $value1 } MB
+
+linux.tray.cantcheckwhichsessionisinfront = ตรวจไม่ได้ว่าเซสชันใดอยู่หน้าจอ
+
+linux.tray.cantreachyourdesktop = ติดต่อเดสก์ท็อปของคุณไม่ได้
+
+linux.tray.connectedallcaughtup = เชื่อมต่อแล้ว · ซิงก์ครบแล้ว
+
+linux.tray.idlescreeninactive = ไม่ได้ใช้งาน (หน้าจอไม่ทำงาน)
+
+linux.tray.n15minutes = 15 นาที
+
+linux.tray.n1hour = 1 ชั่วโมง
+
+linux.tray.n30minutes = 30 นาที
+
+linux.tray.notpaired = ยังไม่ได้จับคู่
+
+linux.tray.notrunning = ไม่ได้ทำงาน
+
+linux.tray.offlinewaiting = ออฟไลน์ · รออยู่ { $count } รายการ
+
+linux.tray.openjournal = เปิด journal
+
+linux.tray.opensettings = เปิดการตั้งค่า
+
+linux.tray.pausedxmremaining = { $count ->
+       *[other] พักอยู่ (เหลือ { $count } นาที)
+    }
+
+linux.tray.quitsolstone = ออกจาก solstone
+
+linux.tray.resume = ทำต่อ
+
+linux.tray.resumexmremaining = { $count ->
+       *[other] ทำต่อ (เหลือ { $count } นาที)
+    }
+
+linux.tray.screenintakecantstart = เริ่มรับข้อมูลหน้าจอไม่ได้
+
+linux.tray.screenintakecouldntstart = เริ่มรับข้อมูลหน้าจอไม่สำเร็จ
+
+linux.tray.screenneedsattention = หน้าจอต้องตรวจสอบ
+
+linux.tray.screensharingnotallowed = ไม่ได้รับอนุญาตให้แชร์หน้าจอ
+
+linux.tray.tooltip = { $status }{ $break }{ $health }
+
+linux.tray.untiliresume = จนกว่าฉันจะให้ทำต่อ
+
+linux.tray.waitingforscreenintake = กำลังรอรับข้อมูลหน้าจอ
+
+linux.tray.waitingforyourdesktop = กำลังรอเดสก์ท็อปของคุณ
+
+linux.tray.waitingnoneofyoursessionsisinfront = กำลังรอ (ไม่มีเซสชันของคุณอยู่หน้าจอ)
+
+linux.tray.waitingyoursessionisntinfront = กำลังรอ (เซสชันของคุณไม่ได้อยู่หน้าจอ)
+
+linux.ui.terminalterminalstatus = เทอร์มินัล: { $terminal-status }
+
+linux.window.addmore = เพิ่มเติม
+
+linux.window.allcaughtup = ซิงก์ครบแล้ว
+
+linux.window.brightharbor = สว่าง · ท่าเรือ
+
+linux.window.browsers = เบราว์เซอร์
+
+linux.window.browsersbreath = ในเว็บไซต์ที่คุณอนุญาต ส่วนขยาย solstone รับข้อความและเค้าโครงคร่าว ๆ ของหน้าเว็บ และทั้งหมดจะไปยัง journal ของคุณ
+
+linux.window.browsersgap = หน้าเว็บมาจากส่วนขยาย solstone ไม่มีสวิตช์สำหรับส่วนขยายที่นี่
+
+linux.window.cancel = ยกเลิก
+
+linux.window.checkingyourjournal = กำลังตรวจสอบ journal ของคุณ
+
+linux.window.choosefiles = เลือกไฟล์…
+
+linux.window.choosenewdownloadname = เลือกชื่อใหม่เพื่อเก็บไฟล์เดิมไว้
+
+linux.window.close = ปิด
+
+linux.window.connectajournal = เชื่อมต่อ journal
+
+linux.window.connected = เชื่อมต่อแล้ว
+
+linux.window.connection = การเชื่อมต่อ
+
+linux.window.everythinginyourjournal = ทุกอย่างอยู่ใน journal ของคุณ
+
+linux.window.files = ไฟล์
+
+linux.window.foregroundtitleurlidle = { $route }; แอปด้านหน้า { $foreground }; ชื่อหน้าต่าง { $title }; url { $url }; ไม่ได้ใช้งาน { $idle }
+
+linux.window.goesalongwithit = มาพร้อมกัน
+
+linux.window.help = ความช่วยเหลือ
+
+linux.window.home = ‹ หน้าแรก
+
+linux.window.home.vcb176487 = หน้าแรก
+
+linux.window.import = นำเข้า
+
+linux.window.keptonthiscomputer = เก็บไว้บนคอมพิวเตอร์นี้
+
+linux.window.kilobytes = { $size } KB
+
+linux.window.lastreached = ติดต่อได้ล่าสุด
+
+linux.window.lasttakenin = รับล่าสุด
+
+linux.window.leftout = เว้นไว้แล้ว
+
+linux.window.megabytes = { $size } MB
+
+linux.window.nothingyet = ยังไม่มีรายการ
+
+linux.window.notpaired = ยังไม่ได้จับคู่
+
+linux.window.obsidian = { $literal1 }
+
+linux.window.offsub = คุณเปิดใช้ได้ทุกเมื่อ
+
+linux.window.ok = ตกลง
+
+linux.window.onthisdevice = บนอุปกรณ์นี้
+
+linux.window.pause = พัก ▾
+
+linux.window.recent = ล่าสุด
+
+linux.window.remove = นำออก
+
+linux.window.remove.vf022f0fa = นำ { $value1 } ออกไหม?
+
+linux.window.resume = ทำต่อ
+
+linux.window.screen = หน้าจอ
+
+linux.window.screenaudioandactivitystillon = การรับเสียงและกิจกรรมยังเปิดอยู่
+
+linux.window.screenaudiostillon = การรับเสียงยังเปิดอยู่
+
+linux.window.screenbreath = เมื่อเปิดใช้ แอป solstone จะรับสิ่งที่อยู่บนหน้าจอ เสียง และข้อมูลว่าคุณกำลังใช้แอปและหน้าต่างใด ทั้งหมดจะไปยัง journal ของคุณ
+
+linux.window.screenloginunavailable = ตรวจไม่ได้ว่าเซสชันใดอยู่หน้าจอ
+
+linux.window.screenmissingelements = เริ่มรับข้อมูลหน้าจอไม่ได้: { $literal1 } ไม่มี { $elements } ติดตั้งปลั๊กอิน { $literal2 }, good และ base ของ { $literal1 } ผ่านตัวจัดการแพ็กเกจ แล้วเลือก "ลองอีกครั้ง"
+
+linux.window.screenmissingelementsx11 = เริ่มรับข้อมูลหน้าจอไม่ได้: { $literal1 } ไม่มี { $elements } ติดตั้งปลั๊กอิน good และ base ของ { $literal1 } ผ่านตัวจัดการแพ็กเกจ แล้วเลือก "ลองอีกครั้ง"
+
+linux.window.screenretrying = การรับข้อมูลหน้าจอไม่เริ่มในการลองครั้งแรก จะลองอีกครั้งในอีกสักครู่
+
+linux.window.screensharingnotallowed = ไม่ได้รับอนุญาตให้แชร์หน้าจอ เลือก "ลองอีกครั้ง" เพื่อแชร์หน้าจอ
+
+linux.window.screensound = เสียงรวมทั้งเสียงจากไมโครโฟนและเสียงที่คอมพิวเตอร์นี้เล่น หากไม่มีไมโครโฟน จะไม่รับเสียงทั้งสองอย่าง
+
+linux.window.screenstartfailed = เริ่มรับข้อมูลหน้าจอไม่สำเร็จ
+
+linux.window.screenunreachable = ติดต่อเดสก์ท็อปของคุณไม่ได้
+
+linux.window.screenwaiting = กำลังรอรับข้อมูลหน้าจอ
+
+linux.window.sidebar = แถบด้านข้าง
+
+linux.window.sofar = จนถึงตอนนี้
+
+linux.window.somethingyouwereaddingdidntfinish = เก็บบางรายการที่คุณกำลังเพิ่มไม่เสร็จ เพิ่มอีกครั้ง
+
+linux.window.sources = แหล่งข้อมูล
+
+linux.window.status = สถานะ
+
+linux.window.status.vaff1290e = ‹ สถานะ
+
+linux.window.technicaldetails = รายละเอียดทางเทคนิค
+
+linux.window.terminal = เทอร์มินัล
+
+linux.window.terminalbreath = แอป solstone รับข้อมูลจากเซสชัน { $literal1 } ของคุณ และทั้งหมดจะไปยัง journal ของคุณ ต้องมี { $literal1 } บนคอมพิวเตอร์นี้ และใช้ได้ในทุกเซสชันเทอร์มินัล รวมถึงเมื่อคุณเชื่อมต่อมายังคอมพิวเตอร์นี้ผ่าน { $literal2 }
+
+linux.window.thecopyisalreadygonesothis = สำเนาหายไปแล้ว การดำเนินการนี้เพียงนำรายการออกจากที่นี่
+
+linux.window.thiscomputer = คอมพิวเตอร์นี้
+
+linux.window.thisremovesthecopyonthisdevice = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก journal ของคุณอาจยังนำเข้าสำเนาที่มีอยู่แล้ว
+
+linux.window.thisremovesthecopyonthisdevice.v558a0c4f = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก จึงส่งไปไม่ถึง journal ของคุณ
+
+linux.window.trying = กำลังลอง…
+
+linux.window.trynow = ลองตอนนี้
+
+linux.window.updates = การอัปเดต
+
+linux.window.yourjournal = journal ของคุณ
+
+linux.window.yourjournal.vc43fd4d5 = journal · ของคุณ
