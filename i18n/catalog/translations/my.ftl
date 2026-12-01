@@ -1,0 +1,2125 @@
+linux.about.ageday = { $count ->
+    *[other] လွန်ခဲ့သည့် { $formatted } ရက်
+}
+
+linux.about.agehour = { $count ->
+    *[other] လွန်ခဲ့သည့် { $formatted } နာရီ
+}
+
+linux.about.ageminute = { $count ->
+    *[other] လွန်ခဲ့သည့် { $formatted } မိနစ်
+}
+
+linux.about.app = linux ဒက်စတော့အက်ပ်
+
+linux.about.block = { $app }{ $break }{ $journal }
+
+linux.about.journal = ဂျာနယ်
+
+linux.about.lastseen = { $journal } · နောက်ဆုံး တွေ့ရချိန် { $age }
+
+linux.about.now = ခုနက
+
+linux.about.unknown = ဂျာနယ် မသိရပါ
+
+linux.about.version = { $name } { $version }
+
+linux.about.versionarch = { $name } { $version } · { $arch }
+
+linux.about.versionbuild = { $name } { $version } ({ $build })
+
+linux.about.versionbuildarch = { $name } { $version } ({ $build }) · { $arch }
+
+linux.about.versionbuildos = { $name } { $version } ({ $build }) · { $os }
+
+linux.about.versionbuildosarch = { $name } { $version } ({ $build }) · { $os } · { $arch }
+
+linux.about.versionbuildosversion = { $name } { $version } ({ $build }) · { $os } { $osversion }
+
+linux.about.versionbuildosversionarch = { $name } { $version } ({ $build }) · { $os } { $osversion } · { $arch }
+
+linux.about.versionos = { $name } { $version } · { $os }
+
+linux.about.versionosarch = { $name } { $version } · { $os } · { $arch }
+
+linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
+
+linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
+
+linux.bin.solstoneterminal.couldnotinstallsiginthandler = { $literal1 } ကို ကိုင်တွယ်မည့် လုပ်ဆောင်ချက် ထည့်မရပါ: { $err }
+
+linux.bin.solstoneterminal.couldnotinstallsigtermhandler = { $literal1 } ကို ကိုင်တွယ်မည့် လုပ်ဆောင်ချက် ထည့်မရပါ: { $err }
+
+linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: ပရိုဂရမ်ဖိုင်အတွက် လမ်းကြောင်းအပြည့်အစုံ လိုသည်
+
+linux.bin.solstoneterminal.nothinghere = { $value1 }: ဒီမှာ ဘာမှမရှိပါ
+
+linux.bin.solstoneterminal.stillrunning = { $value1 }: လုပ်ဆောင်နေဆဲ
+
+linux.browser.status.browserconnected = ဘရောက်ဇာ: { $value1 } ချိတ်ဆက်ထားသည်
+
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }ဒီကွန်ပျူတာမှာ ဘရောက်ဇာစာမျက်နှာ { $value1 } ပမာဏ ဂျာနယ်ထဲ ဝင်ရန် စောင့်နေသည်
+
+linux.browser.status.chromeedge = Chrome သို့မဟုတ် Edge
+
+linux.browser.status.ifyouhaventyet = { $ws1 }မထည့်ရသေးလျှင် { $served } မှာ solstone အက်ပ်တိုးချဲ့ချက် ထည့်ပါ: { $url }
+
+linux.browser.status.n0kb = { $value1 } KB
+
+linux.browser.status.n1mb = { $value1 } MB
+
+linux.cli.agreewithoutbeingasked = မမေးဘဲ သဘောတူ
+
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = ဒီဝင်ရောက်မှုမှာ solstone အက်ပ်ရဲ့ နောက်ထပ်မိတ္တူ အလုပ်လုပ်နေပြီးသားဖြစ်လို့ ဒီတစ်ခု မစတင်ခဲ့ပါ။ အခြားမိတ္တူကို ရပ်ပြီး ထပ်စမ်းပါ။
+
+linux.cli.browserendpointisnottrusted = ဘရောက်ဇာ ဆက်သွယ်ရာလိပ်စာကို ယုံကြည်မထားပါ
+
+linux.cli.cachex = ကက်ရှ်:{ $ws1 }{ $value1 }
+
+linux.cli.cachexnotcreatedyet = ကက်ရှ်:{ $ws1 }{ $value1 } (မဖန်တီးရသေးပါ)
+
+linux.cli.commandoutputexceededitsbound = အမိန့် အထွက်က သတ်မှတ်ပမာဏ ကျော်သွားသည်
+
+linux.cli.commandtimedout = အမိန့် အချိန်ကုန်သွားသည်
+
+linux.cli.configupdateerrorx = ဖွဲ့စည်းပုံ အပ်ဒိတ် အမှား: { $error }
+
+linux.cli.configx = ဖွဲ့စည်းပုံ: { $value1 }
+
+linux.cli.confirmyourjournalsmarkexitcodes0pairedand = ဂျာနယ်အမှတ်အသားကို အတည်ပြုပါ။{ $ws1 }ထွက်ကုဒ်များ:{ $ws2 }0{ $ws3 }တွဲချိတ်ပြီး အတည်ပြုပြီ သို့မဟုတ် အတည်ပြုထားပြီးသား{ $ws4 }1{ $ws5 }မတွဲချိတ်ထားပါ၊ ဘာမှ မပြောင်းပါ၊ သို့မဟုတ် တာမီနယ် မရှိပါ{ $ws6 }2{ $ws7 }သုံးပုံ အမှား{ $ws8 }5{ $ws9 }ဆိုင်းထားသည်
+
+linux.cli.couldnotdiscardthebrowserpagesx = ဘရောက်ဇာ စာမျက်နှာများကို စွန့်မပစ်နိုင်ခဲ့ပါ: { $error }
+
+linux.cli.couldnotstartx = စတင်မရပါ: { $error }
+
+linux.cli.couldntkeepthatlinkforthe = ဝင်းဒိုးအတွက် အဲဒီလင့်ခ်ကို သိမ်းမထားနိုင်ခဲ့ပါ: { $error }
+
+linux.cli.credentialabsent = ဝင်သုံးခွင့် အထောက်အထား မရှိပါ
+
+linux.cli.discardfailed = စွန့်ပစ်၍ မရခဲ့ပါ
+
+linux.cli.discardreplytoolarge = စွန့်ပစ်မှု အကြောင်းပြန်ချက် ကြီးလွန်းသည်
+
+linux.cli.discardwaitingbrowserpages = စောင့်နေသည့် ဘရောက်ဇာ စာမျက်နှာများ စွန့်ပစ်
+
+linux.cli.drawcursor = ညွှန်တံ ရေးဆွဲ
+
+linux.cli.editsettings = ဆက်တင်များ တည်းဖြတ်
+
+linux.cli.enterapositiveinteger = သုညထက်ကြီးသည့် ကိန်းပြည့် ထည့်ပါ။
+
+linux.cli.enteryorn = { $literal1 } သို့မဟုတ် { $literal2 } ထည့်ပါ။
+
+linux.cli.erroreditingsettingsx = ဆက်တင်များ တည်းဖြတ်ရာတွင် အမှား: { $error }
+
+linux.cli.errorx = အမှား: { $error }
+
+linux.cli.howmanyminutestopausefordefaultuntilyouresu = ခဏရပ်မည့် မိနစ်အရေအတွက် (မူလအားဖြင့် ပြန်မစမချင်း)
+
+linux.cli.installgnomeandkwinactivityhelperassets = { $command1 } နဲ့ { $command2 } လုပ်ဆောင်ချက် အကူပရိုဂရမ် ဖိုင်များ ထည့်သွင်း
+
+linux.cli.installsystemduserservice = systemd အသုံးပြုသူ ဝန်ဆောင်မှု ထည့်သွင်း
+
+linux.cli.invaliddiscardreply = စွန့်ပစ်မှု အကြောင်းပြန်ချက် မမှန်ပါ
+
+linux.cli.journalversionx = ဂျာနယ် ဗားရှင်း: { $version-str }
+
+linux.cli.linkedprivatestateisalreadyinuse = ချိတ်ထားသည့် သီးသန့် အခြေအနေဒေတာကို သုံးနေပြီးသား
+
+linux.cli.missingexecutabledirectory = ပရိုဂရမ်ဖိုင် လမ်းညွှန် မရှိပါ
+
+linux.cli.moveexistingsolstonetmuxinto = ရှိပြီးသား { $command0 } အတွက် solstone ကို ဒီအက်ပ်ထဲ ရွှေ့ထည့်
+
+linux.cli.nosessionbussothereisnodesktoptosetupx = ဆက်ရှင် ဘတ်စ် မရှိလို့ စီစဉ်သတ်မှတ်ရန် ဒက်စတော့ မရှိပါ: { $error }
+
+linux.cli.notset = (မသတ်မှတ်ရသေးပါ)
+
+linux.cli.pairthisdevicewithyourjournal = ဒီစက်ကို ဂျာနယ်နဲ့ တွဲချိတ်
+
+linux.cli.pairthisdevicewithyourjournalexitcodes0pair = ဒီစက်ကို ဂျာနယ်နဲ့ တွဲချိတ်ပါ။{ $ws1 }ထွက်ကုဒ်များ:{ $ws2 }0{ $ws3 }တွဲချိတ်ပြီး အတည်ပြုပြီ သို့မဟုတ် အတည်ပြုထားပြီးသား{ $ws4 }1{ $ws5 }မတွဲချိတ်ထားပါ၊ ဘာမှ မပြောင်းပါ၊ သို့မဟုတ် တာမီနယ် မရှိပါ{ $ws6 }2{ $ws7 }သုံးပုံ အမှား{ $ws8 }5{ $ws9 }ဆိုင်းထားသည်
+
+linux.cli.pauseintake = လက်ခံမှု ခဏရပ်
+
+linux.cli.resumeintake = ပြန်လက်ခံ
+
+linux.cli.screenaudiodesktopactivityoff = မျက်နှာပြင်၊ အသံနဲ့ မျက်နှာပြင်အသုံးပြုမှု: on သို့မဟုတ် off
+
+linux.cli.segmentdurationinsecondsdefault300 = အပိုင်းကြာချိန် စက္ကန့်ဖြင့် (မူလတန်ဖိုး: 300)
+
+linux.cli.segmentintervalseconds = အပိုင်းကြားချိန် (စက္ကန့်)
+
+linux.cli.servicex = { $ws1 }ဝန်ဆောင်မှု: { $value1 }
+
+linux.cli.settingsboolprompt = { $label } [{ $answer }]:{ $ws1 }
+
+linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
+
+linux.cli.settingssavedtox = { $ws1 }ဆက်တင်များကို { $value1 } မှာ သိမ်းပြီး
+
+linux.cli.setupappalreadyrunning = solstone အက်ပ် အလုပ်လုပ်နေသဖြင့် ကနဦး စီစဉ်သတ်မှတ်မှု မစတင်နိုင်ခဲ့ပါ။ solstone အက်ပ်ကို အရင်ရပ်ပြီး ထပ်စမ်းပါ။ ထည့်သွင်းချက် မဖတ်ရသေးပါ။ အက်ပ်အခြေအနေ၊ ဖွဲ့စည်းပုံနဲ့ သီးသန့် အခြေအနေဒေတာ မပြောင်းလဲပါ။
+
+linux.cli.setupconfigfailed = solstone အက်ပ်က ဖွဲ့စည်းပုံကို လုံခြုံစွာ အပ်ဒိတ်မလုပ်နိုင်ခဲ့လို့ တွဲမချိတ်မီ ကနဦး စီစဉ်သတ်မှတ်မှု မအောင်မြင်ခဲ့ပါ။
+
+linux.cli.setupconnectionfailed = ကနဦး စီစဉ်သတ်မှတ်မှု မအောင်မြင်ပါ။ solstone အက်ပ်က ဂျာနယ်ဆီ ချိတ်ဆက်မရခဲ့ပါ။
+
+linux.cli.setupfailedx = ကနဦး စီစဉ်သတ်မှတ်မှု မအောင်မြင်ပါ: { $error }
+
+linux.cli.setupthegnomepaneliconwherepauseandresumel = ခဏရပ်ခြင်းနဲ့ ဆက်လုပ်ခြင်း ပါသည့် { $command1 } အကန့် အိုင်ကွန်ကို စီစဉ်သတ်မှတ်
+
+linux.cli.showstatus = အခြေအနေ ပြ
+
+linux.cli.showwhetherterminaliswhat = တာမီနယ် ဖွင့်ထားသလား၊ ဘာလုပ်နေသလဲ ပြ
+
+linux.cli.showyourappandjournalversions = အက်ပ်နဲ့ ဂျာနယ် ဗားရှင်းများ ပြ
+
+linux.cli.startpaused = ခဏရပ်ထားပြီး စတင်
+
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp = ယခင်အကြိမ်က ထပ်တူညှိမှု အခြေအနေကို solstone အက်ပ် မရှင်းနိုင်လို့ ဆက်မစတင်နိုင်ပါ။ solstone အက်ပ်က စက်တွင်းဒေတာ ရေးနိုင်ကြောင်း စစ်ပြီး ထပ်စမ်းပါ။
+
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = စက်တွင်းဒေတာကို solstone အက်ပ် လုံခြုံစွာ မပြင်ဆင်နိုင်လို့ ဆက်မစတင်နိုင်ပါ။ solstone အက်ပ်က စက်တွင်းဒေတာ ရေးနိုင်ကြောင်း စစ်ပြီး ထပ်စမ်းပါ။
+
+linux.cli.streamnamedefaultstohostnamederived = ဆက်တိုက်ဝင်လာသည့် ဒေတာအမည် (မူလအားဖြင့် လက်ခံစက်အမည်မှ ယူသည်)
+
+linux.cli.streamx = ဆက်တိုက်ဝင်လာသည့် ဒေတာ: { $stream }
+
+linux.cli.terminaloffstatus = တာမီနယ်: { $command3 } သို့မဟုတ် status
+
+linux.cli.thesetakeeffectthenexttimethesolstoneappsta = နောက်တစ်ကြိမ် solstone အက်ပ် စတင်ချိန်တွင် ဒါတွေ သက်ရောက်မည်။
+
+linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = linux အတွက် solstone အက်ပ်က မျှဝေသမျှကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။ solstone ရဲ့ အစိတ်အပိုင်းတစ်ခု ဖြစ်သည်။
+
+linux.cli.turnterminal = တာမီနယ် ဖွင့်
+
+linux.cli.turnterminaloff = တာမီနယ် ပိတ်
+
+linux.cli.uninstallsystemduserservice = systemd အသုံးပြုသူ ဝန်ဆောင်မှု ဖြုတ်
+
+linux.cli.verifyinstallprerequisites = မထည့်သွင်းမီ လိုအပ်ချက်များ စစ်
+
+linux.cli.windowscopeexitedx = ဝင်းဒိုး အကျုံးဝင်နယ်ပယ်မှ ထွက်သွားသည်: { $status }
+
+linux.cli.xincompletesegments = { $ws1 }မပြီးသေးသည့် အပိုင်း { $value1 } ပိုင်း
+
+linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value2 } ရက်အတွင်း အပိုင်း { $value1 } ပိုင်း၊ { $value3 } MB
+
+linux.clipboard.agentinstructions = linux အတွက် solstone အက်ပ် (ကုဒ်သိုလှောင်ရာ: { $repo })
+    မူရင်းကုဒ်: { $repository }
+    စီစဉ်သတ်မှတ်ပုံနဲ့ ဖွဲ့စည်းပုံအတွက် { $install } မှာ INSTALL.md ကို ဖတ်ပါ။
+    ဖွဲ့စည်းပုံ: { $config_path }
+    အပိုင်းများ: { $captures_dir }
+    လုပ်ဆောင်မှုမှတ်တမ်းများ: { $logs }
+    ဝန်ဆောင်မှု: { $service }
+
+linux.control.screenandaudioneedyourdesktopsession = မျက်နှာပြင်နဲ့ အသံအတွက် ဒက်စတော့ ဆက်ရှင်လိုသည်။ တစ်ခုမှ အလုပ်မလုပ်နေပါ။
+
+linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }{ $literal2 } အတွက် solstone ကို ရပ်ထားခဲ့လို့ တာမီနယ် ပိတ်ထားဆဲဖြစ်သည်
+
+linux.control.terminalhistorycontinued = { $ws1 }တာမီနယ် မှတ်တမ်း: ဆက်သိမ်းသည်
+
+linux.control.terminalhistorycontinuedundertheoldpairing = { $ws1 }တာမီနယ် မှတ်တမ်း: ယခင်တွဲချိတ်မှုနဲ့ ဆက်သိမ်းသည်
+
+linux.control.thesolstoneappdidnotanswerin = solstone အက်ပ် အချိန်မီ မတုံ့ပြန်ပါ။ ခဏနေရင် ထပ်စမ်းပါ။
+
+linux.control.thesolstoneappisntrunning = { $ws1 }solstone အက်ပ် အလုပ်မလုပ်နေပါ
+
+linux.control.thesolstoneappisntrunningstart = solstone အက်ပ် အလုပ်မလုပ်နေပါ။ စတင်ပြီး ထပ်စမ်းပါ။
+
+linux.control.thesolstoneappisstartingtryagain = solstone အက်ပ် စတင်နေသည်။ ခဏနေရင် ထပ်စမ်းပါ။
+
+linux.control.thisneedsattentionpleasecontactsupport = { $ws1 }ဒါကို စစ်ဆေးရန်လိုသည်။ အကူအညီအဖွဲ့ကို ဆက်သွယ်ပါ။
+
+linux.copy.aboutheading = solstone အကြောင်း
+
+linux.copy.aboutmadeby = { $literal1 } က ဖန်တီးထားသည်။
+
+linux.copy.activityonly = မျက်နှာပြင်အသုံးပြုမှုသာ
+
+linux.copy.activityroute = လုပ်ဆောင်ချက်လမ်းကြောင်း
+
+linux.copy.anythingwaitingsyncstaysthis = ထပ်တူညှိရန် စောင့်နေသမျှ ဒီကွန်ပျူတာမှာပဲ ရှိနေမည်။ ဘာလုပ်ရမလဲ ကြည့်ရန် ဒါကို လုပ်ဆောင်ပါ: { $literal1 }
+
+linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = ထပ်တူညှိရန် စောင့်နေသမျှ ဒီကွန်ပျူတာမှာပဲ ရှိနေမည်။ ဂျာနယ်ဆီ ချိတ်ဆက်လို့ရမှ solstone အက်ပ်က ထပ်ကြိုးစားမည်။
+
+linux.copy.appsleftoutofdesktopactivity = မျက်နှာပြင်အသုံးပြုမှုမှ ချန်ထားသည့် အက်ပ်များ
+
+linux.copy.appversion = အက်ပ် ဗားရှင်း
+
+linux.copy.attentioncount = { $count ->
+    *[other] { $formatted } ခု စစ်ဆေးရန်လိုသည်
+}
+
+linux.copy.audio = အသံ
+
+linux.copy.audiointakecancontinue = အသံ ဆက်လက်ခံနိုင်သည်။
+
+linux.copy.availablelogsareshownbelowcheckthenotesforg = ရနိုင်သည့် မှတ်တမ်းများကို အောက်တွင် ပြထားသည်။ မိတ္တူ မသိမ်းမီ လစ်နေသည့် အချိန်ပိုင်းများအတွက် မှတ်ချက်တွေကို စစ်ပါ။
+
+linux.copy.cancelpairing = တွဲချိတ်မှု ရပ်
+
+linux.copy.checkingstatus = အခြေအနေ စစ်နေသည်…
+
+linux.copy.checkstatus = အခြေအနေ စစ်
+
+linux.copy.choose = ရွေး
+
+linux.copy.choosefolder = ဖိုင်တွဲတစ်ခု ရွေး
+
+linux.copy.choosefolder.v4cba918b = ဖိုင်တွဲတစ်ခု ရွေး…
+
+linux.copy.chooseobsidianvault = { $literal1 } vault ကို ရွေး
+
+linux.copy.configfile = ဖွဲ့စည်းပုံ ဖိုင်
+
+linux.copy.confirming = အတည်ပြုနေသည်…
+
+linux.copy.confirmyourjournalsmark = ဂျာနယ်အမှတ်အသားကို အတည်ပြု
+
+linux.copy.connected = ချိတ်ဆက်ထားသည်
+
+linux.copy.connecting = ချိတ်ဆက်နေသည်…
+
+linux.copy.connectjournal = ဂျာနယ်ဆီ ချိတ်ဆက်
+
+linux.copy.copysaved = မိတ္တူ သိမ်းပြီး။
+
+linux.copy.couldntcheckwhetherallyoursettingsweresaved = ဆက်တင်များ အားလုံး သိမ်းခဲ့သလား မစစ်ဆေးနိုင်ခဲ့ပါ။ ထပ်မစမ်းမီ ပြန်ဖတ်ပါ။
+
+linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = လက်ခံမှု ခဏရပ်ခဲ့သလား မစစ်ဆေးနိုင်ခဲ့ပါ။ ထပ်မစမ်းမီ အခြေအနေကို စစ်ပါ။
+
+linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = လက်ခံမှု ပြန်စခဲ့သလား မစစ်ဆေးနိုင်ခဲ့ပါ။ ထပ်မစမ်းမီ အခြေအနေကို စစ်ပါ။
+
+linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = တွဲချိတ်မှု ပြီးခဲ့သလား မစစ်ဆေးနိုင်ခဲ့ပါ။ ထပ်မစမ်းမီ အခြေအနေကို စစ်ပါ။
+
+linux.copy.couldntopenthatlinkvisitsupportsolstoneappo = အဲဒီလင့်ခ်ကို ဖွင့်မရခဲ့ပါ။ { $literal1 } ကို ဖွင့်ပါ သို့မဟုတ် { $literal2 } ဆီ အီးမေးလ်ပို့ပါ။
+
+linux.copy.couldntopenthesolstonewindow = solstone ဝင်းဒိုးကို ဖွင့်မရခဲ့ပါ
+
+linux.copy.couldntopenthesolstonewindowopenxfordetails = solstone ဝင်းဒိုးကို ဖွင့်မရခဲ့ပါ။ အသေးစိတ်အတွက် { $path } ကို ဖွင့်ပါ။
+
+linux.copy.couldntopenyourbrowsertryagainoropenyourjo = ဘရောက်ဇာကို ဖွင့်မရခဲ့ပါ။ ထပ်စမ်းပါ သို့မဟုတ် ပုံမှန်လိပ်စာကနေ ဂျာနယ်ကို ဖွင့်ပါ။
+
+linux.copy.couldntpauseintaketryagain = လက်ခံမှုကို ခဏရပ်မရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.couldntreadthelogfilestryagain = လုပ်ဆောင်မှုမှတ်တမ်း ဖိုင်များကို ဖတ်မရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.couldntreadthelogstryagain = လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်မရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.couldntreadthesolstoneappsstatuscheckwhethe = solstone အက်ပ်ရဲ့ အခြေအနေကို ဖတ်မရခဲ့ပါ။ အက်ပ် အလုပ်လုပ်နေသလား စစ်ပြီး ထပ်စမ်းပါ။
+
+linux.copy.couldntreadyoursettingstryagainbeforemaking = ဆက်တင်များကို ဖတ်မရခဲ့ပါ။ မပြောင်းလဲမီ ထပ်စမ်းပါ။
+
+linux.copy.couldntrestartthesolstoneappcheckthedetails = solstone အက်ပ်ကို ပြန်စတင်၍ မရခဲ့ပါ။ အသေးစိတ်ကို စစ်ပြီး ထပ်စမ်းပါ။
+
+linux.copy.couldntresumeintaketryagain = ပြန်လက်ခံ၍ မရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.couldntsaveactivityintaketryagain = မျက်နှာပြင်အသုံးပြုမှု လက်ခံရေးကို မသိမ်းနိုင်ခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.couldntsaveallyoursettingsyoureditsarestill = ဆက်တင်အားလုံးကို မသိမ်းနိုင်ခဲ့ပါ။ ပြင်ထားတာတွေ ဒီမှာ ရှိနေဆဲပါ။ ထပ်စမ်းပါ။
+
+linux.copy.couldntsavethecopytrysavingtoanotherfolder = မိတ္တူကို မသိမ်းနိုင်ခဲ့ပါ။ အခြားဖိုင်တွဲမှာ သိမ်းကြည့်ပါ။
+
+linux.copy.couldntsaveyouranswertryagain = အဖြေကို မသိမ်းနိုင်ခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.couldntsaveyoursettingscheckthedetailsthent = ဆက်တင်များကို မသိမ်းနိုင်ခဲ့ပါ။ အသေးစိတ်ကို စစ်ပြီး ထပ်စမ်းပါ။
+
+linux.copy.couldntstartthesolstoneappcheckthedetailsth = solstone အက်ပ်ကို စတင်၍ မရခဲ့ပါ။ အသေးစိတ်ကို စစ်ပြီး ထပ်စမ်းပါ။
+
+linux.copy.couldntverify = အတည်မပြုနိုင်ခဲ့ပါ
+
+linux.copy.couldntverifyjournalso = ဂျာနယ်ကို အတည်မပြုနိုင်ခဲ့လို့ ဘာမှ မချိတ်ဆက်ခဲ့ပါ။ ထပ်စမ်းပါ သို့မဟုတ် တွဲချိတ်လင့်ခ်တစ်ခု ကူးထည့်ပါ။
+
+linux.copy.couldntworkoutthismarksotheresnothingtoco = ဒီအမှတ်အသားကို မဖော်ထုတ်နိုင်ခဲ့လို့ နှိုင်းယှဉ်စရာ မရှိပါ။ လက်ရှိတွဲချိတ်မှုကို ဆက်သုံးနေသည်။
+
+linux.copy.couldntworkoutyourjournalsmarksotheresnot = အဲဒီဂျာနယ်ရဲ့ အမှတ်အသားကို မဖော်ထုတ်နိုင်ခဲ့လို့ နှိုင်းယှဉ်စရာ မရှိပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ။
+
+linux.copy.countwaitingsync = { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
+
+linux.copy.d1 = ဖွင့်ထားစဉ် ဒီကွန်ပျူတာမှာ ရိုက်ထားသည့် မျက်နှာပြင်ပုံများကို solstone အက်ပ်က လက်ခံသည်။ ဂျာနယ်က ပုံတစ်ပုံစီကို ရိုက်ခဲ့သည့် မိနစ်မှာ သိမ်းထားသည်။
+
+linux.copy.d10 = အချို့ မျက်နှာပြင်ပုံ ကိရိယာများက သိမ်းခိုင်းမှ သိမ်းသည်။ မသိမ်းထားသည့် မျက်နှာပြင်ပုံ ဝင်မလာပါ။
+
+linux.copy.d15 = ဒီအကြောင်း ထပ်ဖတ်
+
+linux.copy.d8 = ဒီကွန်ပျူတာမှာ Screenshots ဖိုင်တွဲကို ရှာမတွေ့ခဲ့ပါ။ မျက်နှာပြင်ပုံများ သိမ်းသည့် ဖိုင်တွဲကို ရွေးပါ။
+
+linux.copy.d8pickertitle = မျက်နှာပြင်ပုံများ သိမ်းသည့် ဖိုင်တွဲကို ရွေး
+
+linux.copy.desktopactivity = မျက်နှာပြင်အသုံးပြုမှု
+
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone အက်ပ်က မျက်နှာပြင်ကို လက်ခံတိုင်း မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားသည်။ ခဏရပ်လျှင် နှစ်ခုလုံး ရပ်သည်။ မျှဝေသည့် အက်ပ်၊ ဝင်းဒိုးခေါင်းစဉ်၊ ဝက်ဘ်လိပ်စာများနဲ့ အသုံးပြုနေချိန် သို့မဟုတ် ဘာမှ မလုပ်ချိန်ကို solstone အက်ပ်က လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
+
+linux.copy.doesthismatchyourjournal = ဒါက ဂျာနယ်နဲ့ ကိုက်ညီပါသလား။
+
+linux.copy.drawcursor = ညွှန်တံ ရေးဆွဲ
+
+linux.copy.enterawholenumbergreaterthan0 = 0 ထက်ကြီးသည့် ကိန်းပြည့် ထည့်ပါ။
+
+linux.copy.foundjournalthiscomputer = ဒီကွန်ပျူတာမှာ ဂျာနယ်ကို တွေ့သည်
+
+linux.copy.from = { $folder } မှ
+
+linux.copy.getafreshlink = လင့်ခ်အသစ် ရယူ
+
+linux.copy.gethelp = အကူအညီ ရယူ
+
+linux.copy.healthdetails = စနစ်ကျန်းမာရေး အသေးစိတ်
+
+linux.copy.help = အကူအညီ
+
+linux.copy.helpreport = ပြဿနာတစ်ခု တင်ပြ
+
+linux.copy.intake = လက်ခံရရှိမှု
+
+linux.copy.intakeisntrunning = လက်ခံမှု အလုပ်မလုပ်နေပါ။
+
+linux.copy.intakeispauseduntilyouresume = ပြန်မစမချင်း လက်ခံမှု ခဏရပ်ထားသည်။
+
+linux.copy.intakeisrunning = လက်ခံနေသည်။
+
+linux.copy.journal = ဂျာနယ်
+
+linux.copy.journal3 = သင့်ဂျာနယ်
+
+linux.copy.journaldetails = ဂျာနယ် အသေးစိတ်
+
+linux.copy.journallinkinvalidbody = စကားဝိုင်းထဲက လင့်ခ်အပြည့်အစုံကို ကူးယူပြီး ပြန်ဖွင့်ပါ။
+
+linux.copy.journallinkinvalidtitle = ဒီဂျာနယ်လင့်ခ် မမှန်ပါ။
+
+linux.copy.journalneedsupdatebeforeit = ဒီမှတ်စုတွေ လက်ခံနိုင်ရန် ဂျာနယ်ကို အပ်ဒိတ်လုပ်ရမည်။ အခု ဒီကွန်ပျူတာမှာ စောင့်နေသည်။
+
+linux.copy.journalsetupaction = ဒီကွန်ပျူတာမှာ ဂျာနယ်တစ်ခု စီစဉ်သတ်မှတ်
+
+linux.copy.journalsetupfailed = ဂျာနယ်ကို မပြင်ဆင်နိုင်ခဲ့ပါ။ ဘာကို စစ်ဆေးဖို့လိုသလဲ သိရန် တာမီနယ်မှာ { $literal1 } ကို လုပ်ဆောင်ပါ။
+
+linux.copy.journalsetupinbrowser = ဘရောက်ဇာမှာ စီစဉ်သတ်မှတ်တာ အပြီးလုပ်ပါ။
+
+linux.copy.journalsetupinstall = ဂျာနယ် ထည့်သွင်း
+
+linux.copy.journalsetupnotinstalled = ဒီကွန်ပျူတာမှာ ဂျာနယ် မထည့်သွင်းရသေးပါ။
+
+linux.copy.journalsetupopenfailed = ဂျာနယ် အသင့်ဖြစ်ပြီ။ ဘရောက်ဇာ မပွင့်ခဲ့ပါ။ စီစဉ်သတ်မှတ်တာ အပြီးလုပ်ရန် တာမီနယ်မှာ { $literal1 } ကို လုပ်ဆောင်ပါ။
+
+linux.copy.journalsetuppreparing = ဂျာနယ် ပြင်ဆင်နေသည်…
+
+linux.copy.keepdesktopactivityonwhilepaused = ခဏရပ်ထားစဉ် မျက်နှာပြင်အသုံးပြုမှုကို ဖွင့်ထား
+
+linux.copy.lastchecked = နောက်ဆုံး စစ်ဆေးချိန်
+
+linux.copy.lastdelivery = နောက်ဆုံး ပို့ခဲ့ချိန်
+
+linux.copy.lastdeliveryvalue = နောက်ဆုံး ပို့ခဲ့ချိန်: { $value }
+
+linux.copy.linuxdoesnotclassifyprivatewindows = linux က သီးသန့်ဝင်းဒိုးများကို အမျိုးအစား မခွဲပါ။
+
+linux.copy.mark = အမှတ်အသား
+
+linux.copy.markunavailable = အမှတ်အသား မရနိုင်ပါ
+
+linux.copy.moveit = ရွှေ့
+
+linux.copy.movesolstonetmux = { $literal1 } အတွက် solstone ကို ဒီထဲ ရွှေ့မလား။
+
+linux.copy.needahandreachahumanwerehappytohelp = အကူအညီ လိုပါသလား။ ဆက်သွယ်ပါ။ ကူညီပေးနိုင်ဖို့ အသင့်ရှိပါသည်။
+
+linux.copy.needattention = စစ်ဆေးရန်လိုသည်
+
+linux.copy.needsattention = စစ်ဆေးရန်လိုသည်
+
+linux.copy.newpairingcancelled = တွဲချိတ်မှုအသစ် ပယ်ဖျက်ပြီး
+
+linux.copy.newpairingcancelledyourcurrentpairingstaysin = တွဲချိတ်မှုအသစ် ပယ်ဖျက်ပြီး။ လက်ရှိတွဲချိတ်မှုကို ဆက်သုံးနေသည်။
+
+linux.copy.nologfilesareavailableyettryagainafterusing = လုပ်ဆောင်မှုမှတ်တမ်း ဖိုင်မရှိသေးပါ။ အက်ပ်ကို သုံးပြီးမှ ထပ်စမ်းပါ။
+
+linux.copy.norecentlogsareavailableyettryagainafterusi = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်း မရှိသေးပါ။ အက်ပ်ကို သုံးပြီးမှ ထပ်စမ်းပါ။
+
+linux.copy.not = မ
+
+linux.copy.nothingthiscomputerhaskept = ဒီကွန်ပျူတာက သိမ်းထားတာ တစ်ခုမှ ဒီလင့်ခ်ကတစ်ဆင့် အဲဒီဂျာနယ်ဆီ မရောက်ခဲ့ပါ။ လင့်ခ်မှား ကူးထည့်မိနိုင်သည် သို့မဟုတ် တစ်ခုခု မမှန်ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ၊ သို့မဟုတ် { $literal1 } ဆီ အီးမေးလ်ပို့ပြီး အကူအညီရယူပါ။
+
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = အဲဒီလို မလုပ်မချင်း စောင့်နေသည့်အရာ တစ်ခုမှ ဂျာနယ်ထဲ မဝင်ပါ။
+
+linux.copy.notpaired = မတွဲချိတ်ထားပါ
+
+linux.copy.notreachingyourjournalrightnow = လောလောဆယ် ဂျာနယ်ဆီ မရောက်ပါ
+
+linux.copy.notthisdevice = ဒီစက်ပေါ်မှာ မရှိပါ
+
+linux.copy.notyet = မရသေးပါ
+
+linux.copy.obsidian = { $literal1 }
+
+linux.copy.obsidianwarning = ဂျာနယ်ထဲမှာ အခြားစက်မှ { $vault } အမည်နဲ့ vault တစ်ခု ရှိပြီးသားပါ။ ဆက်လုပ်လျှင် စက်နှစ်လုံးရဲ့ ပြောင်းလဲမှုတွေ ဂျာနယ်ထဲ ရောက်မည်။
+
+linux.copy.obsidianwarningdate = ဂျာနယ်ထဲမှာ အခြားစက်မှ { $vault } အမည်နဲ့ vault တစ်ခု ရှိပြီးသားပါ။ နောက်ဆုံး အပ်ဒိတ်လုပ်ချိန် { $date }။ ဆက်လုပ်လျှင် စက်နှစ်လုံးရဲ့ ပြောင်းလဲမှုတွေ ဂျာနယ်ထဲ ရောက်မည်။
+
+linux.copy.obsidianwarningdevice = ဂျာနယ်ထဲမှာ { $device } မှ { $vault } အမည်နဲ့ vault တစ်ခု ရှိပြီးသားပါ။ ဆက်လုပ်လျှင် စက်နှစ်လုံးရဲ့ ပြောင်းလဲမှုတွေ ဂျာနယ်ထဲ ရောက်မည်။
+
+linux.copy.obsidianwarningdevicedate = ဂျာနယ်ထဲမှာ { $device } မှ { $vault } အမည်နဲ့ vault တစ်ခု ရှိပြီးသားပါ။ နောက်ဆုံး အပ်ဒိတ်လုပ်ချိန် { $date }။ ဆက်လုပ်လျှင် စက်နှစ်လုံးရဲ့ ပြောင်းလဲမှုတွေ ဂျာနယ်ထဲ ရောက်မည်။
+
+linux.copy.off = ပိတ်
+
+linux.copy.offmeansnonethreegoes = ပိတ်ထားလျှင် ဒက်စတော့မှာ ဘာလုပ်နေသည်ဖြစ်စေ သုံးမျိုးထဲက ဘာမှ ဂျာနယ်ထဲ မဝင်ပါ။
+
+linux.copy.ofinyourjournal = { $total } ခုအနက် { $done } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+
+linux.copy.ofscreenshotsinyourjournal = မျက်နှာပြင်ပုံ { $total } ပုံအနက် { $done } ပုံ ဂျာနယ်ထဲမှာ ရှိသည်
+
+linux.copy.omittedbytes = { $count ->
+    *[other] { $break }[ချန်ထားသည် { $formatted } ဘိုက်]{ $break }
+}
+
+linux.copy.on = ဖွင့်
+
+linux.copy.openthenetworkappinyourjournalandgetapairi = ဂျာနယ်ထဲက ကွန်ရက်အက်ပ်ကို ဖွင့်ပြီး တွဲချိတ်လင့်ခ် ရယူပါ။
+
+linux.copy.openyourjournal = ဂျာနယ် ဖွင့်
+
+linux.copy.otherfilesinstaywheretheyare = { $folder } ထဲက အခြားဖိုင်တွေ နေရာမပြောင်းပါ။
+
+linux.copy.pairadevice = စက် တွဲချိတ်
+
+linux.copy.pairagain = ပြန်တွဲချိတ်
+
+linux.copy.pairing = တွဲချိတ်နေသည်…
+
+linux.copy.pairingcancelledgetafreshpairinglinkfromyour = တွဲချိတ်မှု ပယ်ဖျက်ပြီး။ အသင့်ဖြစ်တဲ့အခါ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပါ။
+
+linux.copy.pairingdidntgothroughgetanewpairinglinkfro = တွဲချိတ်မှု မအောင်မြင်ခဲ့ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ။
+
+linux.copy.pairinglink = တွဲချိတ်လင့်ခ်
+
+linux.copy.partthisvaultcant = ဒီ vault ရဲ့ တစ်စိတ်တစ်ပိုင်းကို ဖတ်မရပါ။ အထဲက ဖိုင်တွဲတွေရဲ့ ခွင့်ပြုချက်ကို စစ်ပါ။ vault ရဲ့ ကျန်တာတွေ ဂျာနယ်ထဲ ဆက်ဝင်နေသည်။
+
+linux.copy.pasteapairinglinkfromyourjournal = ဂျာနယ်မှ တွဲချိတ်လင့်ခ်တစ်ခု ကူးထည့်ပါ။
+
+linux.copy.pastepairinglink = တွဲချိတ်လင့်ခ် ကူးထည့်
+
+linux.copy.pause = ခဏရပ်
+
+linux.copy.paused = ခဏရပ်ထားသည်
+
+linux.copy.pausing = ခဏရပ်နေသည်…
+
+linux.copy.presented = ပြထား
+
+linux.copy.quit = solstone မှ ထွက်
+
+linux.copy.quitfailed = solstone အက်ပ်ကို ရပ်မရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.readinglogs = လုပ်ဆောင်မှုမှတ်တမ်းများ ဖတ်နေသည်…
+
+linux.copy.readrecentlogs = မကြာသေးသည့် လုပ်ဆောင်မှုမှတ်တမ်းများ ဖတ်
+
+linux.copy.readsettingsagain = ဆက်တင်များ ပြန်ဖတ်
+
+linux.copy.readthelogsbelowthenchoosewhethertosaveaco = အောက်က လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပြီး မိတ္တူ သိမ်းမသိမ်း ရွေးပါ။
+
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = ပံ့ပိုးကူညီမှုအတွက် မိတ္တူ မသိမ်းမီ solstone အက်ပ်ရဲ့ မကြာသေးသည့် လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ဒီကနေ ဘာမှ မပို့ပါ။
+
+linux.copy.recentlogs = မကြာသေးသည့် လုပ်ဆောင်မှုမှတ်တမ်းများ
+
+linux.copy.restarting = ပြန်စတင်နေသည်…
+
+linux.copy.restartneeded = ပြန်စတင်ရန် လိုသည်
+
+linux.copy.restartthesolstoneapp = solstone အက်ပ်ကို ပြန်စတင်
+
+linux.copy.resume = ဆက်လုပ်
+
+linux.copy.resuming = ဆက်လုပ်နေသည်…
+
+linux.copy.s1 = မျက်နှာပြင်ပုံများ
+
+linux.copy.s10counting = စစ်ဆေးနေသည်…
+
+linux.copy.s10today = ဒီနေ့ကနေ စတင်
+
+linux.copy.s11 = ဘယ်လောက် နောက်ပြန်ယူမလဲ ရွေးပြီး ထည့်ပါ။
+
+linux.copy.s12 = မျက်နှာပြင်ပုံများကို မရေတွက်နိုင်ခဲ့ပါ။
+
+linux.copy.s14 = ဖိုင်တွဲကနေ ဖျက်လိုက်ရင်လည်း ဂျာနယ်ထဲ ရှိပြီးသား မျက်နှာပြင်ပုံ ဆက်ရှိနေမည်။
+
+linux.copy.s15 = ခဏရပ်လျှင် သို့မဟုတ် ဒါကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+
+linux.copy.s16computer = ခဏရပ်ထားစဉ် ရိုက်သည့် မျက်နှာပြင်ပုံများ ဝင်မလာပါ။
+
+linux.copy.s17 = ဂျာနယ်ထဲ ရှိပြီးသား မျက်နှာပြင်ပုံများကို ထပ်မထည့်ပါ။
+
+linux.copy.s19 = ဂျာနယ်ဆီ ပို့ရန် စောင့်နေသည်
+
+linux.copy.s21 = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ မျက်နှာပြင်ပုံများ ဒီကွန်ပျူတာမှာ စောင့်နေမည်။
+
+linux.copy.s22 = ဖိုင်တွဲ
+
+linux.copy.s23 = solstone အက်ပ်က မျက်နှာပြင်ပုံဟု သိရှိနိုင်သည့်အရာများသာ ဝင်လာသည်။
+
+linux.copy.s7 = ဒီနေ့မတိုင်ခင်က
+
+linux.copy.s9 = မျက်နှာပြင်ပုံတစ်ပုံမှ မဝင်မီ အရေအတွက်ကို မြင်ရမည်။
+
+linux.copy.saveacopy = မိတ္တူ သိမ်း…
+
+linux.copy.savesettings = ဆက်တင်များ သိမ်း
+
+linux.copy.saving = သိမ်းနေသည်…
+
+linux.copy.savingcopy = မိတ္တူ သိမ်းနေသည်…
+
+linux.copy.savingwritesexactlythepreviewabove = သိမ်းလိုက်လျှင် အထက်က အစမ်းပြထားသည့်အတိုင်း အတိအကျ ရေးမည်။
+
+linux.copy.screen = မျက်နှာပြင်
+
+linux.copy.screenandaudioarepauseduntilyouresumedesktop = ပြန်မစမချင်း မျက်နှာပြင်နဲ့ အသံ ခဏရပ်ထားသည်။ မျက်နှာပြင်အသုံးပြုမှု ဆက်လုပ်နေသည်။
+
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = မျက်နှာပြင်နဲ့ အသံကို ခဏရပ်ထားဆဲပါ။ မျက်နှာပြင်အသုံးပြုမှု ဆက်လုပ်နေသည်။
+
+linux.copy.screenaudiodesktopactivity = မျက်နှာပြင်၊ အသံနဲ့ မျက်နှာပြင်အသုံးပြုမှု
+
+linux.copy.screenintakeiswaiting = မျက်နှာပြင် လက်ခံရန် စောင့်နေသည်
+
+linux.copy.screenshotslookback76 = လွန်ခဲ့သည့် 30 ရက်
+
+linux.copy.screenshotslookback77 = လွန်ခဲ့သည့် 6 လ
+
+linux.copy.screenshotslookback78 = လွန်ခဲ့သည့် တစ်နှစ်
+
+linux.copy.screenshotslookback79 = အားလုံး
+
+linux.copy.screenshotslookback80 = ဒီနေ့မတိုင်ခင်က ဘာမှ မပါ
+
+linux.copy.seconds = စက္ကန့်
+
+linux.copy.segmentinterval = အပိုင်းကြားချိန်
+
+linux.copy.sentfoundnotesjournal = မှတ်စု { $found } ခုအနက် { $sent } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+
+linux.copy.settings = ဆက်တင်များ
+
+linux.copy.settingsactivityonlyhelp = မျက်နှာပြင်အသုံးပြုမှုသာ ဖွင့်ပြီး မျက်နှာပြင်နဲ့ အသံ ပိတ်ထားသည်။
+
+linux.copy.settingssaved = ဆက်တင်များ သိမ်းပြီး။
+
+linux.copy.solstoneappcantread = solstone အက်ပ်က ဒီ vault ကို ဖတ်မရပါ။ ဖိုင်တွဲရှိကြောင်းနဲ့ ဖိုင်တွဲရှိရာ ဒရိုက်ဗ် ချိတ်ဆက်ထားကြောင်း စစ်ပါ။ အဲဒီဖိုင်တွဲဆီ မရောက်နိုင်သေးသရွေ့ ဂျာနယ်ထဲ ဘာမှ မပြောင်းလဲပါ။
+
+linux.copy.solstoneappcouldntsave = ဒီ vault ကို ဘယ်အထိ လုပ်ခဲ့ကြောင်း solstone အက်ပ်က မသိမ်းနိုင်ခဲ့ပါ။ ဒီကွန်ပျူတာမှာ နေရာလွတ် ရှိမရှိ စစ်ပါ။
+
+linux.copy.solstoneappdidntfind = solstone အက်ပ်က ဒီကွန်ပျူတာမှာ vault တစ်ခုမှ ရှာမတွေ့ပါ။ vault ရှိရာ ဖိုင်တွဲကို ရွေးပါ။
+
+linux.copy.solstoneapptakesnotesone = ဒီကွန်ပျူတာပေါ်က vault တစ်ခုထဲရှိ မှတ်စုတွေကို solstone အက်ပ်က လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ရောက်ပြီး နောက်ပိုင်းမှာ ပြောင်းလဲသည့် မှတ်စုတစ်ခုစီ ရောက်သည်။ vault က မူလအတိုင်း ရှိနေမည်။
+
+linux.copy.somenotescouldntgo = အချို့ မှတ်စုတွေ ဂျာနယ်ထဲ မရောက်နိုင်ခဲ့ပါ။ နောက်တစ်ကြိမ် solstone အက်ပ် စတင်ချိန်မှာ ထပ်ကြိုးစားမည်။
+
+linux.copy.somethingansweredinsteadjournal = သင့်ဂျာနယ်အစား တစ်ခုခုက တုံ့ပြန်ခဲ့သည်
+
+linux.copy.somethingansweredthiscomputerat = { $address } မှာ ဒီကွန်ပျူတာကို တစ်ခုခုက တုံ့ပြန်ခဲ့သည်။ ဒီကွန်ပျူတာနဲ့ တွဲချိတ်ထားသည့် ဂျာနယ် မဟုတ်ပါ။ အဲဒီလိပ်စာကို အခုသုံးနေသည့် အခြားစက်တစ်ခု ဖြစ်နိုင်သလို အထောက်အထား ပြန်သတ်မှတ်ထားလျှင် သင့်ဂျာနယ်လည်း ဖြစ်နိုင်သည်။ "တုံ့ပြန်ခဲ့သည့်အရာ" အောက်က အမှတ်အသားက ဂျာနယ်မှာ အခုပြထားသည့် အမှတ်အသားနဲ့ ကိုက်ညီလျှင် ဒီကွန်ပျူတာကို ပြန်တွဲချိတ်ပါ။
+
+linux.copy.somethingansweredthiscomputerthrough = ရီလေးမှတစ်ဆင့် ဒီကွန်ပျူတာကို တစ်ခုခုက တုံ့ပြန်ခဲ့သည်။ ဒီကွန်ပျူတာနဲ့ တွဲချိတ်ထားသည့် ဂျာနယ် မဟုတ်ပါ။ ဒါက တိုက်ရိုက်ချိတ်ဆက်မှုလောက် မသေချာပါ။
+
+linux.copy.starting = စတင်နေသည်…
+
+linux.copy.startpaused = ခဏရပ်ထားပြီး စတင်
+
+linux.copy.startthesolstoneapp = solstone အက်ပ်ကို စတင်
+
+linux.copy.statusunavailable = အခြေအနေ မရနိုင်ပါ
+
+linux.copy.syncingjournal = ဂျာနယ်နဲ့ ထပ်တူညှိနေသည်…
+
+linux.copy.takestmuxsessionsallit = { $literal1 } ဆက်ရှင်များကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။ ဒီကွန်ပျူတာမှာ { $literal1 } လိုသည်။ { $literal2 } မှတစ်ဆင့် အလုပ်လုပ်ပြီး ဒက်စတော့ မရှိလည်း အလုပ်လုပ်သည်။
+
+linux.copy.terminal = တာမီနယ်
+
+linux.copy.thatdoesntmatch = ဒါ မကိုက်ညီပါ
+
+linux.copy.thatfolderisntobsidian = အဲဒီဖိုင်တွဲက { $literal1 } vault မဟုတ်လို့ solstone အက်ပ်က မထည့်ခဲ့ပါ။ vault ရှိရာ ဖိုင်တွဲကို ရွေးပါ။
+
+linux.copy.thatfoldersnamecan = အဲဒီဖိုင်တွဲအမည်ကို ဂျာနယ်ထဲက vault အမည်အဖြစ် သုံးလို့မရပါ။ ဖိုင်တွဲအမည် ပြောင်းပြီး ထပ်စမ်းပါ။
+
+linux.copy.thatpairinglinkisntonethesolstoneappcanrea = အဲဒီ တွဲချိတ်လင့်ခ်ကို solstone အက်ပ်က ဖတ်လို့မရပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ။
+
+linux.copy.thefolderisntonthiscomputer = { $folder } ဖိုင်တွဲ ဒီကွန်ပျူတာမှာ မရှိတော့ပါ။
+
+linux.copy.thelogpreviewwaslimitedmorelogtextmaybeava = { $ws1 }[လုပ်ဆောင်မှုမှတ်တမ်း အစမ်းပြချက်ကို ကန့်သတ်ထားသည်။ နောက်ထပ် စာသား ရှိနိုင်သည်]{ $ws1 }
+
+linux.copy.thepairingchangedwhileyouwerecheckingitsmark = အမှတ်အသားကို စစ်နေစဉ် တွဲချိတ်မှု ပြောင်းသွားသည်။ အတည်မပြုမီ လက်ရှိ အမှတ်အသားကို စစ်ပါ။
+
+linux.copy.thepairingwindowclosedgetanewpairinglinkfro = တွဲချိတ်နိုင်သည့်ကာလ ပြီးသွားသည်။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ။
+
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = နောက်တစ်ကြိမ် solstone အက်ပ် စတင်ချိန်တွင် ဒါတွေ သက်ရောက်မည်။
+
+linux.copy.thesolstoneappcannowconnecttoyourjournal = solstone အက်ပ်က အခု ဂျာနယ်ဆီ ချိတ်ဆက်နိုင်ပါပြီ။
+
+linux.copy.thesolstoneapphasntansweredyetcheckforades = solstone အက်ပ် မတုံ့ပြန်သေးပါ။ ဒက်စတော့ မျှဝေမှုအတွက် တောင်းဆိုချက် ရှိမရှိ စစ်ပြီးမှ အခြေအနေကို စစ်ပါ။
+
+linux.copy.thesolstoneapprestartedwithyoursavedsettings = solstone အက်ပ်က သိမ်းထားသည့် ဆက်တင်များနဲ့ ပြန်စတင်ခဲ့သည်။
+
+linux.copy.thewindowcouldntstartopenxfordetails = ဝင်းဒိုး စတင်မရခဲ့ပါ။ အသေးစိတ်အတွက် { $path } ကို ဖွင့်ပါ။
+
+linux.copy.thewindowcouldntstarttryopeningitagain = ဝင်းဒိုး စတင်မရခဲ့ပါ။ ပြန်ဖွင့်ကြည့်ပါ။
+
+linux.copy.thewindowneedsgtk46ornewercouldntloadits = ဝင်းဒိုးအတွက် { $literal1 } 4.6 သို့မဟုတ် ပိုသစ်သော ဗားရှင်း လိုသည်။ ဒက်စတော့ လိုင်ဘရီများကို ဖွင့်မရခဲ့ပါ။ အသေးစိတ်အတွက် { $path } ကို ဖွင့်ပါ။
+
+linux.copy.thisisjournal = ဒါ သင့်ဂျာနယ်ပါ
+
+linux.copy.thismovessolstonetmuxinto = ဒါက { $literal1 } အတွက် solstone ကို ဒီအက်ပ်ထဲ ရွှေ့ထည့်မည်။ အဲဒီပရိုဂရမ် အပြီးရပ်မည်။ အဲဒီမှာ စောင့်နေသမျှ ဒီအက်ပ်မှတစ်ဆင့် ဂျာနယ်ထဲ ရောက်မည်။ မရောက်နိုင်သည့်အရာတွေ ဒီကွန်ပျူတာမှာ ဆက်ရှိမည်။ ဒီအက်ပ် မတွဲချိတ်ရသေးလျှင် { $literal1 } အတွက် solstone သုံးသည့် ဂျာနယ်နဲ့ တွဲချိတ်မည်။
+
+linux.copy.thisstartsthesolstoneappnowandatsigninopen = ဒါက solstone အက်ပ်ကို အခုရော စနစ်ထဲဝင်ချိန်မှာပါ စတင်ပေးသည်။ ဒီဝင်းဒိုးကို ဖွင့်ရုံနဲ့ လက်ခံမှု မစပါ။
+
+linux.copy.toolargebring = လက်ခံရန် ကြီးလွန်းသည်
+
+linux.copy.tryagain = ထပ်စမ်းပါ
+
+linux.copy.turningthisoffstopsbringing = ဒါကို ပိတ်လျှင် ပြောင်းလဲမှုများ ဝင်လာခြင်း ရပ်မည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာ အဲဒီမှာ ဆက်ရှိနေမည်။ ပြန်မဖွင့်မချင်း စောင့်နေသည့်အရာ ဒီကွန်ပျူတာမှာပဲ ရှိနေမည်။
+
+linux.copy.turnoff = ပိတ်
+
+linux.copy.unavailable = မရနိုင်ပါ
+
+linux.copy.updateshow = အလိုအလျောက် အပ်ဒိတ်များ ဖွင့်ထားပြီး solstone ထည့်သွင်းရေးပရိုဂရမ်က ဒီကွန်ပျူတာမှာ နှစ်ခုလုံး စီစဉ်သတ်မှတ်ခဲ့လျှင် အက်ပ်နဲ့ ဂျာနယ် အတူ အပ်ဒိတ်လုပ်သည်။ မဟုတ်လျှင် solstone ထည့်သွင်းရေးပရိုဂရမ်ကို --upgrade နဲ့ ထပ်လုပ်ဆောင်ပါ။
+
+linux.copy.updatesjournalversion = ဂျာနယ် ဗားရှင်း
+
+linux.copy.usethisvault = ဒီ vault ကို သုံး
+
+linux.copy.vault = vault
+
+linux.copy.vaultsthiscomputer = ဒီကွန်ပျူတာပေါ်က vault များ
+
+linux.copy.vaultwiththisnameis = ဒီအမည်နဲ့ vault တစ်ခု ဂျာနယ်ထဲ ရှိပြီးသားပါ
+
+linux.copy.versionvalue = အက်ပ် ဗားရှင်း: { $value }
+
+linux.copy.viewdetails = အသေးစိတ် ကြည့်
+
+linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = solstone အက်ပ် တုံ့ပြန်ရန် စောင့်နေသည်။ ဒက်စတော့က ဘာမျှဝေမလဲ မေးလျှင် အဲဒီမှာ ရွေးပါ။
+
+linux.copy.waitingforyoutoconfirmyourjournalsmark = ဂျာနယ်အမှတ်အသား အတည်ပြုရန် စောင့်နေသည်
+
+linux.copy.waitingjournalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်
+
+linux.copy.waitingreachjournal = ဂျာနယ်ဆီ ရောက်ရန် စောင့်နေသည်
+
+linux.copy.waitingtosync = ထပ်တူညှိရန် စောင့်နေသည်
+
+linux.copy.waitingvalue = ထပ်တူညှိရန် စောင့်နေသည်: { $value }
+
+linux.copy.webaddressesturnsondesktopaccessibility = ဝက်ဘ်လိပ်စာများ (ဒက်စတော့ အသုံးပြုနိုင်မှု အထောက်အကူကို ဖွင့်ပေးသည်)
+
+linux.copy.whatanswered = တုံ့ပြန်ခဲ့သည့်အရာ
+
+linux.copy.windowtitles = ဝင်းဒိုးခေါင်းစဉ်များ
+
+linux.copy.windowtitlesleftoutofdesktopactivity = မျက်နှာပြင်အသုံးပြုမှုမှ ချန်ထားသည့် ဝင်းဒိုးခေါင်းစဉ်များ
+
+linux.copy.yesthisismyjournal = ဟုတ်ပါသည်၊ ဒါ ကိုယ့်ဂျာနယ်ပါ
+
+linux.copy.your = သင့်
+
+linux.copy.yourcurrentpairingstaysinuseuntilyouconfirm = ဒီအမှတ်အသားကို အတည်မပြုမချင်း လက်ရှိတွဲချိတ်မှုကို ဆက်သုံးနေမည်။
+
+linux.copy.yourjournalnotsetupyet = ဂျာနယ်၊ စီစဉ်သတ်မှတ်မထားသေးပါ
+
+linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap = ဂျာနယ်အမှတ်အသား အတည်ပြုပြီးပါပြီ။ solstone အက်ပ်ကို ပြန်စတင်၍ မရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap2 = ဂျာနယ်အမှတ်အသား အတည်ပြုပြီးပါပြီ။ solstone အက်ပ်ကို စစ်ဆေးရန်လိုသည်။ အသေးစိတ်ကို စစ်ပြီး ထပ်စမ်းပါ။
+
+linux.copy.yourjournalsmarkunavailablerightnow = ဂျာနယ်အမှတ်အသား၊ ယခု မရနိုင်ပါ
+
+linux.copy.yoursettingsaresavedbutthesolstoneappcouldn = ဆက်တင်များကို သိမ်းထားပြီးပါပြီ။ solstone အက်ပ်ကို ပြန်စတင်၍ မရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.copy.yoursettingsaresavedrestartthesolstoneappto = ဆက်တင်များကို သိမ်းထားပြီးပါပြီ။ အခု သုံးရန် solstone အက်ပ်ကို ပြန်စတင်ပါ။
+
+linux.copy.yoursettingschangedoutsidethiswindowreadthem = ဒီဝင်းဒိုးအပြင်ဘက်မှာ ဆက်တင်များ ပြောင်းသွားသည်။ မသိမ်းမီ ပြန်ဖတ်ပါ။
+
+linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = ဒီအမှတ်အသားက ဂျာနယ်မှာ ပြထားတာနဲ့ မကိုက်ညီဟု ဖြေထားသည်။ လက်ရှိတွဲချိတ်မှုကို ဆက်သုံးနေသည်။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပါ၊ သို့မဟုတ် { $literal1 } ဆီ အီးမေးလ်ပို့ပြီး အကူအညီ ရယူပါ။
+
+linux.desktop.clipboardcommandexitedunsuccessfully = ကလစ်ဘုတ် ကွန်မန်း မအောင်မြင်ဘဲ ပြီးဆုံးသွားသည်
+
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = ဂျာနယ်ကို ဖွင့်မရခဲ့ပါ။ solstone အက်ပ် ပြန်ချိတ်ဆက်မချင်း စောင့်ပြီး ထပ်စမ်းပါ။
+
+linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = မကူးယူနိုင်ခဲ့ပါ။ ဗားရှင်းများကို ရွေးပြီး ကူးယူရန် `{ $literal1 } about` ကို လုပ်ဆောင်ပါ။
+
+linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = { $value1 } မရှိဘဲ မကူးယူနိုင်ပါ။ ထည့်သွင်းပါ၊ သို့မဟုတ် ဗားရှင်းများကို ရွေးပြီး ကူးယူရန် `{ $literal1 } about` ကို လုပ်ဆောင်ပါ။
+
+linux.desktop.observercommandmustberoutedbytherunloopowne = observer ကွန်မန်းကို လုပ်ဆောင်မှုကွင်းဆက် ပိုင်ရှင်က လမ်းကြောင်းပေးရမည်
+
+linux.doctor.cantreachyourdesktopxlogoutandbackintore = ဒက်စတော့ဆီ ချိတ်ဆက်မရပါ ({ $value1 })။ ပြန်ရရန် စနစ်မှ ထွက်ပြီး ပြန်ဝင်ပါ။
+
+linux.doctor.couldnotreachthesessionbustocheckthepaneli = အကန့် အိုင်ကွန် စစ်ရန် ဆက်ရှင် ဘတ်စ်ကို ချိတ်ဆက်မရခဲ့ပါ
+
+linux.doctor.couldnotreadloginsessionsx = စနစ်ဝင် ဆက်ရှင်များကို ဖတ်မရခဲ့ပါ: { $error }
+
+linux.doctor.couldnotstarttheprobex = စမ်းသပ်စစ်ဆေးမှု စတင်မရခဲ့ပါ: { $error }
+
+linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } မသတ်မှတ်ထားပါ။ { $literal3 } ရုပ်ပုံပြ ဆက်ရှင်ကနေ { $literal2 } ကို စတင်ပါ။
+
+linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }စနစ်စစ်ဆေးမှု: 9 ခု စစ်ပြီး၊ { $failures } ခု မအောင်မြင်၊ သတိပေးချက် { $warnings } ခု
+
+linux.doctor.followingsessionxwayland = ဆက်ရှင် { $session } ကို လိုက်နေသည် (wayland)
+
+linux.doctor.followingsessionxx11onx = ဆက်ရှင် { $session } ကို လိုက်နေသည် ({ $display } ပေါ်က x11)
+
+linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } မှာ အက်ပ်တိုးချဲ့ချက် လိုသည်။ { $literal2 } ကို လုပ်ဆောင်ပါ။
+
+linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 } အစိတ်အပိုင်း { $value1 } မရှိပါ။ { $literal2 } နဲ့ good/base ပလပ်အင်ပက်ကေ့ချ်များကို ထည့်သွင်းပါ။
+
+linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 } အစပြုမှု မအောင်မြင်ပါ: { $error }။ { $literal1 } 1.x ထည့်သွင်းပါ။
+
+linux.doctor.label.desktopsession = ဒက်စတော့ ဆက်ရှင်
+
+linux.doctor.label.fail = မအောင်မြင်
+
+linux.doctor.label.gstreamer = gstreamer
+
+linux.doctor.label.na = အကျုံးမဝင်
+
+linux.doctor.label.ok = အိုကေ
+
+linux.doctor.label.panelicon = အကန့် အိုင်ကွန်
+
+linux.doctor.label.portal = xdg-desktop-portal
+
+linux.doctor.label.pulse = pipewire (pulse)
+
+linux.doctor.label.sessiontype = ဆက်ရှင်အမျိုးအစား
+
+linux.doctor.label.synchealth = ထပ်တူညှိမှု အခြေအနေ
+
+linux.doctor.label.systemduser = systemd --user
+
+linux.doctor.label.warn = သတိပေး
+
+linux.doctor.label.x11capture = x11 မှ လက်ခံမှု
+
+linux.doctor.nodesktopsessionofyoursonthis = ဒီကွန်ပျူတာမှာ ကိုယ်ပိုင် ဒက်စတော့ ဆက်ရှင် မရှိပါ။ မျက်နှာပြင်နဲ့ အသံအတွက် လိုသည်။
+
+linux.doctor.nodesktopsessionofyoursonthiscomputernothing = ဒီကွန်ပျူတာမှာ ကိုယ်ပိုင် ဒက်စတော့ ဆက်ရှင် မရှိပါ။ ဒီမှာ စနစ်ထဲ ဝင်သည်အထိ မျက်နှာပြင်နဲ့ အသံ စောင့်နေမည်။ အဝေးမှ ဝင်ထားသည့် ဆက်ရှင် အကျုံးမဝင်ပါ။
+
+linux.doctor.notapplicablenognomeshellonthesessionbus = အကျုံးမဝင်ပါ (ဆက်ရှင် ဘတ်စ်မှာ { $literal1 } Shell မရှိပါ)
+
+linux.doctor.notapplicablenox11display = အကျုံးမဝင်ပါ ({ $literal1 } မျက်နှာပြင် မရှိပါ)
+
+linux.doctor.notapplicablewaylandsession = အကျုံးမဝင်ပါ (wayland ဆက်ရှင်)
+
+linux.doctor.notregisterednotneededonx11usingximagesrc = မှတ်ပုံမတင်ထားပါ။ { $literal1 } မှာ မလိုပါ ({ $literal2 } သုံးနေသည်)
+
+linux.doctor.okbrowserregistrationchromechromiumedgeandfir = အိုကေ{ $ws1 }ဘရောက်ဇာ မှတ်ပုံတင်မှု{ $ws2 }chrome၊ chromium၊ edge နဲ့ firefox
+
+linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = အိုကေ{ $ws1 }firefox (snap){ $ws2 }solstone အက်ပ်ကို စတင်ခွင့် ရှိသည်
+
+linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = အိုကေ{ $ws1 }firefox (snap){ $ws2 }solstone အက်ပ်ကို စတင်ခွင့် တစ်ကြိမ် မေးမည်
+
+linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } ကို ဆက်ရှင် ဘတ်စ်မှာ မှတ်ပုံမတင်ထားပါ။ { $literal2 } ကို ထည့်သွင်းပါ သို့မဟုတ် စတင်ပါ။
+
+linux.doctor.orgfreedesktopportaldesktopregisteredonsession = { $literal1 } ကို ဆက်ရှင် ဘတ်စ်မှာ မှတ်ပုံတင်ထားသည်
+
+linux.doctor.pipewiresrcvp8encandwebmmuxavailable = pipewiresrc၊ vp8enc နဲ့ webmmux သုံးနိုင်သည်
+
+linux.doctor.probepanickedinspectservicelogsandretry = စမ်းသပ်စစ်ဆေးမှု ရုတ်တရက် ရပ်သွားသည်။ ဝန်ဆောင်မှု လုပ်ဆောင်မှုမှတ်တမ်းများကို စစ်ပြီး ထပ်စမ်းပါ။
+
+linux.doctor.pulseaudiocompatibleserverreachable = { $literal1 } နဲ့ ကိုက်ညီသည့် ဆာဗာဆီ ချိတ်ဆက်နိုင်သည်
+
+linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = { $literal1 } နဲ့ ကိုက်ညီသည့် ဆာဗာဆီ ချိတ်ဆက်မရပါ: { $error }။ { $literal2 } Pulse သို့မဟုတ် { $literal1 } ကို စတင်ပါ။
+
+linux.doctor.screenaudioanddesktopactivityareoff = မျက်နှာပြင်၊ အသံနဲ့ မျက်နှာပြင်အသုံးပြုမှု ပိတ်ထားသည်
+
+linux.doctor.sessionbusprobefailedxstartagraphicalsession = ဆက်ရှင် ဘတ်စ် စမ်းသပ်စစ်ဆေးမှု မအောင်မြင်ပါ: { $error }။ ရုပ်ပုံပြ ဆက်ရှင် စတင်ပြီး { $literal1 } ထည့်သွင်းထားကြောင်း စစ်ပါ။
+
+linux.doctor.sessionbusunreachablexstartagraphicalsession = ဆက်ရှင် ဘတ်စ်ဆီ ချိတ်ဆက်မရပါ: { $error }။ ရုပ်ပုံပြ ဆက်ရှင် စတင်ပြီး { $literal1 } ထည့်သွင်းထားကြောင်း စစ်ပါ။
+
+linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } ဆီ ချိတ်ဆက်မရပါ။ systemd အသုံးပြုသူ ဆက်ရှင်ထဲမှာ လုပ်ဆောင်ပါ။
+
+linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 } ဆီ ချိတ်ဆက်မရပါ: { $error }။ systemd အသုံးပြုသူ ဆက်ရှင်ထဲမှာ လုပ်ဆောင်ပါ။
+
+linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = { $literal1 } အက်ပ်တိုးချဲ့ချက် ထည့်သွင်းထားပြီး ပိတ်ထားသည်။ { $literal2 } ကို လုပ်ဆောင်ပါ။
+
+linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = { $literal1 } အက်ပ်တိုးချဲ့ချက် ဖွင့်ထားပေမဲ့ အကန့် အိုင်ကွန် မရှိသေးပါ။ ဒီအတိုင်း ရှိနေလျှင် စနစ်မှ ထွက်ပြီး ပြန်ဝင်ပါ။
+
+linux.doctor.thepaneliconextensionisinstalledlogoutandba = အကန့် အိုင်ကွန် အက်ပ်တိုးချဲ့ချက် ထည့်ပြီးပြီ။ အပြီးသတ်ရန် စနစ်မှ ထွက်ပြီး ပြန်ဝင်ပါ။
+
+linux.doctor.thisdesktopcanshowthepanelicon = ဒီဒက်စတော့မှာ အကန့် အိုင်ကွန် ပြနိုင်သည်
+
+linux.doctor.timedoutafter2schecktheuserdbussessionand = 2 စက္ကန့်မှာ အချိန်ကုန်သွားသည်။ အသုံးပြုသူရဲ့ D-Bus ဆက်ရှင်နဲ့ { $literal1 } ကို စစ်ပါ။
+
+linux.doctor.unrecognizedsessiontypexwaylandorx11required = ဆက်ရှင်အမျိုးအစား '{ $value }' ကို မသိပါ။ { $literal1 } သို့မဟုတ် { $literal2 } လိုသည်။
+
+linux.doctor.warnbrowserregistrationmissingoroutofdatefor = သတိပေး{ $ws1 }ဘရောက်ဇာ မှတ်ပုံတင်မှု{ $ws2 }{ $value1 } အတွက် မရှိပါ သို့မဟုတ် ခေတ်မမီပါ။ ပြန်ရေးရန် solstone အက်ပ်ကို စတင်ပါ။
+
+linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = သတိပေး{ $ws1 }chromium (snap){ $ws2 }solstone အက်ပ်ဆီ ချိတ်ဆက်မရပါ။ chromium ရဲ့ snap က အက်ပ်ကို စတင်ပေးနိုင်သည့် နည်းလမ်း မရှိပါ။ chrome၊ edge သို့မဟုတ် firefox သုံးပါ။
+
+linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = သတိပေး{ $ws1 }firefox (snap){ $ws2 }solstone အက်ပ်ကို စတင်ခွင့် တစ်ကြိမ် မေးမည်။ စနစ်စစ်ဆေးမှုက ဖြေထားချက်ကို မဖတ်နိုင်ခဲ့ပါ။
+
+linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = သတိပေး{ $ws1 }firefox (snap){ $ws2 }firefox က solstone အက်ပ်ကို စတင်တာ ခွင့်မပြုရန် ဒက်စတော့မှာ ရွေးထားလို့ ဘာမှ လက်မခံပါ။ ပြန်မေးစေရန် ဒါကို လုပ်ဆောင်ပါ:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+
+linux.doctor.warnxcantreachthesolstoneappfrominsideafl = သတိပေး{ $ws1 }{ $id }{ $ws1 }flatpak ထဲကနေ solstone အက်ပ်ဆီ ချိတ်ဆက်မရပါ။ flatpak အပြင်မှာ ထည့်ထားသည့် chrome၊ edge သို့မဟုတ် firefox သုံးပါ။
+
+linux.doctor.wayland = wayland
+
+linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandR နဲ့ { $literal2 } သုံးနိုင်သည်
+
+linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandR မရနိုင်ပါ: { $error }။ { $literal2 } နဲ့ X ဆာဗာရဲ့ RandR ပံ့ပိုးမှုကို စစ်ပါ။
+
+linux.doctor.x11usingximagesrccapture = x11 ({ $literal1 } မှ မျက်နှာပြင်ကို လက်ခံသည်)
+
+linux.doctor.xcheckthatsystemdlogindisrunning = { $value1 }။ { $literal1 } အလုပ်လုပ်နေသလား စစ်ပါ။
+
+linux.doctor.xdgsessiontypenotsetwaylandor = { $literal1 } မသတ်မှတ်ထားပါ။ { $literal2 } သို့မဟုတ် { $literal3 } လိုသည်။
+
+linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = { $literal1 } မရှိပါ။ { $literal2 } good ပလပ်အင်ပက်ကေ့ချ်ကို ထည့်သွင်းပါ။
+
+linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = မျက်နှာပြင်ပေါ်မှာ ကိုယ်ပိုင် ဒက်စတော့ ဆက်ရှင် မပြထားပါ။ ပြသည်အထိ မျက်နှာပြင်နဲ့ အသံ စောင့်နေမည်။
+
+linux.export.savingfromjournal = ဂျာနယ်မှ မိတ္တူ သိမ်းနေသည်။
+
+linux.folders.addfolder = ဖိုင်တွဲတစ်ခု ထည့်
+
+linux.folders.addfolderplus = + ဖိုင်တွဲတစ်ခု ထည့်
+
+linux.folders.allfolders = ဖိုင်တွဲအားလုံး
+
+linux.folders.alreadyadded = { $folder } ကို ထည့်ပြီးသားပါ။
+
+linux.folders.backfillstatus = မကြာသေးသည့် ရက်များပြီးမှ ရက်ဟောင်းများကို စီမံလုပ်ဆောင်သည်။ ဂျာနယ် အခြေအနေမှာ တိုးတက်မှုကို ကြည့်ပါ။
+
+linux.folders.bringinmany = { $count } ခု ထည့်
+
+linux.folders.bringinolder = ဖိုင်အဟောင်းများ ထည့်
+
+linux.folders.bringinone = 1 ခု ထည့်
+
+linux.folders.cantreadmany = ဖိုင် { $count } ခု ဖတ်မရခဲ့ပါ။
+
+linux.folders.cantreadone = ဖိုင် 1 ခု ဖတ်မရခဲ့ပါ။
+
+linux.folders.checkingfolder = ဒီဖိုင်တွဲကို စစ်ဆေးနေသည်…
+
+linux.folders.chooseatleastone = ထည့်သွင်းရန် အနည်းဆုံး အမျိုးအစားတစ်ခု ရွေးပါ။
+
+linux.folders.choosefolder = ဖိုင်တွဲတစ်ခု ရွေး
+
+linux.folders.cli = ဖိုင်တွဲများ: { $state }
+
+linux.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များက အပိုင်းတစ်ခုထဲမှာ အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားမှု မလိုပါ။
+
+linux.folders.estheading = ဂျာနယ်မှာ ခန့်မှန်းထားသည့် လုပ်ဆောင်မှု
+
+linux.folders.estoffline = ဂျာနယ် ကွန်ရက်မဲ့နေစဉ် ခန့်မှန်းချက် မရနိုင်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဒီကွန်ပျူတာမှာ စောင့်နေမည်။
+
+linux.folders.estunpaired = ခန့်မှန်းချက် ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဒီကွန်ပျူတာမှာ စောင့်နေမည်။
+
+linux.folders.estvalues = အပိုင်း { $segments } ပိုင်းခန့် · { $days } ရက် · စဉ်းစားမှု { $thoughts } ကြိမ်ခန့်
+
+linux.folders.facetheading = ကဏ္ဍ (မရွေးလည်းရသည်)
+
+linux.folders.facethelpactive = ဒီဖိုင်တွဲမှ အပိုင်းအသစ်များ { $facet } ထဲ ရောက်မည်။
+
+linux.folders.facethelpnone = ဒီဖိုင်တွဲမှ အပိုင်းတိုင်းကို ထည့်မည့် ကဏ္ဍကို ရွေးပါ။
+
+linux.folders.facethelpsetup = ဒီဖိုင်တွဲမှ အပိုင်းတိုင်း { $facet } ထဲ ရောက်မည်။
+
+linux.folders.facetjournalupdate = ကဏ္ဍ ရွေးရန် ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပါ။
+
+linux.folders.facetnone = မရှိပါ
+
+linux.folders.facetoffline = ဂျာနယ် ကွန်ရက်မဲ့နေစဉ် ကဏ္ဍများ မရနိုင်ပါ။
+
+linux.folders.facetunpaired = ကဏ္ဍ ရွေးရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။
+
+linux.folders.fallbackmany = ဖိုင် { $count } ခုရဲ့ အကြောင်းအရာကို မထည့်နိုင်ခဲ့ပါ။ ၎င်းတို့ရဲ့ အသေးစိတ်သာ ဝင်လာသည်။
+
+linux.folders.fallbackone = ဖိုင် 1 ခုရဲ့ အကြောင်းအရာကို မထည့်နိုင်ခဲ့ပါ။ ၎င်းရဲ့ အသေးစိတ်သာ ဝင်လာသည်။
+
+linux.folders.finishsetup = { $folder } ကို စီစဉ်သတ်မှတ်တာ အပြီးလုပ်ပါ။
+
+linux.folders.intro = ဖွင့်ထားစဉ် solstone အက်ပ်က ရွေးထားသည့် ဖိုင်တွဲများမှ ပြောင်းလဲမှုတွေကို လက်ခံပြီး 5 မိနစ်စီ အပိုင်းများအဖြစ် ဂျာနယ်ထဲ ထည့်သည်။
+
+linux.folders.journalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ ပြောင်းလဲမှုများ ဒီကွန်ပျူတာမှာ စောင့်နေမည်။
+
+linux.folders.kind.documents = စာရွက်စာတမ်းများ
+
+linux.folders.kind.documents.desc = PDF ဖိုင်များနဲ့ ပိုရှည်သော စာရွက်စာတမ်းများ။ တစ်နာရီကြာ မသိမ်းတော့မှ ပြင်ဆင်ချက်တွေ ဝင်လာသည်။
+
+linux.folders.kind.notes = မှတ်စုများ
+
+linux.folders.kind.notes.desc = Markdown နဲ့ စာသားမှတ်စုများ။ တည်းဖြတ်နေစဉ် ပြောင်းလဲမှုများ ဝင်လာသည်။
+
+linux.folders.kind.other = အခြားဖိုင်များ (အမည်နဲ့ အသေးစိတ်သာ)
+
+linux.folders.kind.other.desc = ထည့်သွင်းရေးပရိုဂရမ်များ၊ အသံဖိုင်များ၊ ဗီဒီယိုများနဲ့ အခြားဖိုင်များ။ အမည်၊ အရွယ်အစားနဲ့ ဖိုင်အသေးစိတ်သာ ဝင်လာသည်။ ဖိုင်အကြောင်းအရာ မပါပါ။
+
+linux.folders.kind.photos = ဓာတ်ပုံများ
+
+linux.folders.kind.photos.desc = ဓာတ်ပုံများနဲ့ အခြားပုံများ။
+
+linux.folders.kind.screenshots = မျက်နှာပြင်ပုံများ
+
+linux.folders.kind.screenshots.desc = ဒီဖိုင်တွဲမှာ သိမ်းထားသော မျက်နှာပြင်ပုံများ။
+
+linux.folders.kind.transcripts = အသံမှ ကူးထားသည့်စာများ
+
+linux.folders.kind.transcripts.desc = စာတန်းထိုးများနဲ့ သိမ်းထားသော အသံမှ ကူးထားသည့်စာများ။
+
+linux.folders.kindsgoingforward = အမျိုးအစား ပြောင်းလဲမှုများက နောက်ပိုင်းအတွက် သက်ရောက်သည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+
+linux.folders.label = ဖိုင်တွဲများ
+
+linux.folders.many = ဖိုင်တွဲ { $count } ခု
+
+linux.folders.missing = { $folder } ဒီကွန်ပျူတာမှာ မရှိတော့ပါ။
+
+linux.folders.mount.confirmaction = ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖတ်
+
+linux.folders.mount.confirmempty = ဒါကို ခွင့်ပြုလျှင် solstone အက်ပ်က ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်ပေါ်က ဒီဖိုင်တွဲမှာ ရွေးထားတာနဲ့ ကိုက်ညီနိုင်သည့် ဖိုင်များကို ဖတ်နိုင်မည်။ ကွန်ရက်မှ ဒေါင်းလုဒ်လုပ်ရနိုင်ပြီး ကိုက်ညီသည့် ဖိုင်တွေကို ဂျာနယ်ထဲ ထည့်မည်။ ရွေးထားသည့် အမျိုးအစားနဲ့ အပိုင်းအခြား ကိုက်ညီနိုင်သည့် ဖိုင်များကိုသာ တစ်ကြိမ်လျှင် အနည်းငယ်စီ ဖတ်သည်။ ဖိုင် ဂျာနယ်ထဲ ရောက်သည်နှင့် solstone အက်ပ်က ၎င်းရဲ့ ယာယီမိတ္တူကို ဖယ်ရှားသည်။ ဒရိုက်ဗ်က ကိုယ်တိုင် ကက်ရှ်ထဲ သိမ်းထားသည့် မိတ္တူက ဒရိုက်ဗ် မရှင်းမချင်း ရှိနေမည်။
+
+linux.folders.mount.confirmsize = { $count ->
+    *[other] ဒါကို ခွင့်ပြုလျှင် solstone အက်ပ်က ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖိုင် { $formatted } ခု ({ $size } ခန့်) ကို ဖတ်နိုင်မည်။ ကွန်ရက်မှ ဒေါင်းလုဒ်လုပ်ရနိုင်ပြီး ကိုက်ညီသည့် ဖိုင်တွေကို ဂျာနယ်ထဲ ထည့်မည်။ ရွေးထားသည့် အမျိုးအစားနဲ့ အပိုင်းအခြား ကိုက်ညီနိုင်သည့် ဖိုင်များကိုသာ တစ်ကြိမ်လျှင် အနည်းငယ်စီ ဖတ်သည်။ ဖိုင် ဂျာနယ်ထဲ ရောက်သည်နှင့် solstone အက်ပ်က ၎င်းရဲ့ ယာယီမိတ္တူကို ဖယ်ရှားသည်။ ဒရိုက်ဗ်က ကိုယ်တိုင် ကက်ရှ်ထဲ သိမ်းထားသည့် မိတ္တူက ဒရိုက်ဗ် မရှင်းမချင်း ရှိနေမည်။
+}
+
+linux.folders.mount.confirmtitle = ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖိုင်များ ဖတ်မလား။
+
+linux.folders.mount.heading = ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်ပေါ်က ဖိုင်များ
+
+linux.folders.mount.holdbackoff = { $count ->
+    *[other] ဖိုင် { $formatted } ခု ({ $size }) က ဖတ်ရာတွင် အမှားဖြစ်ပြီးနောက် ထပ်စမ်းရန် စောင့်နေသည်။
+}
+
+linux.folders.mount.holdmetered = { $count ->
+    *[other] ဖိုင် { $formatted } ခု ({ $size }) က ဒေတာသုံးစွဲမှု မတိုင်းတာသည့် ချိတ်ဆက်မှုကို စောင့်နေသည်။
+}
+
+linux.folders.mount.holdpowersaver = { $count ->
+    *[other] ဖိုင် { $formatted } ခု ({ $size }) က စွမ်းအင်ချွေတာမှု ပိတ်သည်အထိ စောင့်နေသည်။
+}
+
+linux.folders.mount.holdsleeping = { $count ->
+    *[other] ဖိုင် { $formatted } ခု ({ $size }) က ဒီကွန်ပျူတာ အိပ်စက်မှုမှ ပြန်နိုးသည်အထိ စောင့်နေသည်။
+}
+
+linux.folders.mount.offnote = ချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖိုင်တစ်ခု ဖတ်ရာတွင် ကွန်ရက်မှ ဒေါင်းလုဒ်လုပ်ရနိုင်သည်။ ဒါကို မဖွင့်မချင်း solstone အက်ပ်က ဒီဒရိုက်ဗ်မှ ဖိုင်များ မဖတ်သေးပါ။
+
+linux.folders.mount.onnote = ရွေးထားသည့် အမျိုးအစားနဲ့ အပိုင်းအခြား ကိုက်ညီနိုင်သည့် ဖိုင်များကိုသာ တစ်ကြိမ်လျှင် အနည်းငယ်စီ ဖတ်သည်။ ဒရိုက်ဗ်က ကိုယ်တိုင် ကက်ရှ်ထဲ သိမ်းထားသည့် မိတ္တူက ဒရိုက်ဗ် မရှင်းမချင်း ရှိနေမည်။
+
+linux.folders.mount.previewoff = { $count ->
+    *[other] ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖတ်ခြင်း ပိတ်ထားလို့ အဲဒီပေါ်က ဖိုင် { $formatted } ခု ({ $size }) ဝင်မလာနိုင်သေးပါ။
+}
+
+linux.folders.mount.previewon = { $count ->
+    *[other] ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖတ်မည့် ဖိုင် { $formatted } ခု ({ $size }) ပါဝင်သည်။
+}
+
+linux.folders.mount.reading = { $count ->
+    *[other] ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖိုင် { $formatted } ခု ({ $size }) ဖတ်နေသည်။
+}
+
+linux.folders.mount.toggle = ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖိုင်များ ဖတ်
+
+linux.folders.mount.waitingoff = { $count ->
+    *[other] ဒီချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖတ်ခြင်း ပိတ်ထားလို့ ဖိုင် { $formatted } ခု ({ $size }) စောင့်နေသည်။
+}
+
+linux.folders.needattentionmany = ဖိုင်တွဲ { $count } ခု စစ်ဆေးရန်လိုသည်
+
+linux.folders.norepeat = ဂျာနယ်ထဲ ရှိပြီးသားအရာများကို ထပ်မထည့်ပါ။
+
+linux.folders.nothinguntilconfirm = အတည်မပြုမချင်း ဒီဖိုင်တွဲမှ ဘာမှ ဝင်မလာပါ။
+
+linux.folders.off = ဒီဖိုင်တွဲကို ပိတ်ထားသည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+
+linux.folders.oneintro = ဖွင့်ထားစဉ် solstone အက်ပ်က { $folder } မှ ပြောင်းလဲမှုတွေကို လက်ခံပြီး 5 မိနစ်စီ အပိုင်းများအဖြစ် ဂျာနယ်ထဲ ထည့်သည်။
+
+linux.folders.openfolder = { $folder } ဖွင့်
+
+linux.folders.otheroff = ရွေးထားသည့် အမျိုးအစားများသာ ဂျာနယ်ထဲ ရောက်သည်။ ထိုဖိုင်တစ်ခု ကြီးလွန်းလျှင် သို့မဟုတ် ဖတ်မရလျှင် အမည်နဲ့ အသေးစိတ်သာ ရောက်သည်။
+
+linux.folders.otheron = ရွေးထားသည့် အမျိုးအစားများအပြင် အခြားဖိုင်များနဲ့ အမျိုးအစား မသိရသောဖိုင်များအတွက် အမည်နဲ့ အသေးစိတ်သာ ဂျာနယ်ထဲ ရောက်သည်။ ရွေးထားသည့် အမျိုးအစားဖြစ်ပေမဲ့ ကြီးလွန်းသည့် ဖိုင်များ သို့မဟုတ် မဖတ်နိုင်သည့် ဖိုင်များအတွက်လည်း အမည်နဲ့ အသေးစိတ်သာ ရောက်သည်။
+
+linux.folders.overlapbody = နေရာနှစ်ခုလုံးမှာ ရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ဝင်နိုင်သည်။ အခြားဖိုင်တွဲ ရွေးနိုင်သလို ဒီဖိုင်တွဲကိုပဲ ဆက်သုံးနိုင်သည်။
+
+linux.folders.overlapchoose = အခြား ဖိုင်တွဲ ရွေး
+
+linux.folders.overlapfact = { $other } နဲ့ ထပ်နေသည်။
+
+linux.folders.overlapfolder = { $name } ဖိုင်တွဲ
+
+linux.folders.overlapheading = ဒီဖိုင်တွဲနဲ့ { $other } ထပ်နေသည်။
+
+linux.folders.overlapobsidian = Obsidian ရဲ့ vault ({ $name })
+
+linux.folders.overlapoverride = ဒီဖိုင်တွဲကိုပဲ ဆက်သုံး
+
+linux.folders.overlapscreenshots = မျက်နှာပြင်ပုံ ဖိုင်တွဲ ({ $name })
+
+linux.folders.pageprogress = { $total } ခုအနက် { $done } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+
+linux.folders.pausedcomputer = ပြောင်းလဲမှုများ ဒီကွန်ပျူတာမှာ စောင့်နေမည်။
+
+linux.folders.pausedfolder = ဒီဖိုင်တွဲအတွက် ထပ်တူညှိမှုကို ခဏရပ်ထားသည်။ ပြန်မစမချင်း ပြောင်းလဲမှုများ ဒီကွန်ပျူတာမှာ စောင့်နေမည်။
+
+linux.folders.preview = အစမ်းကြည့်
+
+linux.folders.previewboth = အကြောင်းအရာပါ ဖိုင် { $content } ခု ({ $size }) · အခြားဖိုင် { $meta } ခု (အသေးစိတ်သာ)
+
+linux.folders.previewcontentonly = အကြောင်းအရာပါ ဖိုင် { $content } ခု ({ $size })
+
+linux.folders.previewcount = { $count } ခု
+
+linux.folders.previewfailed = အထဲမှာ ရှိတာတွေ ရေတွက်ရန် ဒီဖိုင်တွဲကို ဖတ်မရခဲ့ပါ။
+
+linux.folders.previewmetaonly = အခြားဖိုင် { $meta } ခု (အသေးစိတ်သာ)
+
+linux.folders.previewspan = { $count } ခု · { $start } မှ { $end } အထိ
+
+linux.folders.previewzero = ရှိပြီးသားအရာထဲက 0 ခု ရွေးထားသည်
+
+linux.folders.refused = solstone အက်ပ်က ဒီဖိုင်တွဲကို ဖွင့်မရပါ။ အခြားဖိုင်တွဲ ရွေးပါ။
+
+linux.folders.remove = ဖိုင်တွဲ ဖယ်ရှား
+
+linux.folders.removebody = ဒီဖိုင်တွဲမှ ဘာမှ ဂျာနယ်ထဲ ထပ်မရောက်တော့ပါ။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။ { $folder } ထဲမှာ ဘာမှ မပြောင်းလဲပါ။
+
+linux.folders.removeheading = solstone အက်ပ်မှ { $folder } ကို ဖယ်ရှားမလား။
+
+linux.folders.scopenote = ဖိုင်တွဲခွဲများ ပါဝင်သည်။ မပြီးသေးသည့် ဒေါင်းလုဒ်များ ပြီးသည်အထိ စောင့်သည်။ ဝှက်ထားသည့် ဖိုင်များကို ကျော်သွားသည်။
+
+linux.folders.split = { $on } ခု ဖွင့်ထား · { $paused } ခု ခဏရပ်ထား
+
+linux.folders.startfromtoday = ဒီနေ့ကနေ စတင်
+
+linux.folders.stays = ဖိုင်တွဲမှ ဖိုင်တစ်ခု ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ဒါကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+
+linux.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+
+linux.folders.two = { $first }၊ { $second }
+
+linux.folders.unmounted = { $folder } ကို လောလောဆယ် ချိတ်တင်မထားပါ။
+
+linux.folders.unpaired = ဂျာနယ်တစ်ခု ချိတ်ဆက်မချင်း ပြောင်းလဲမှုများ ဒီကွန်ပျူတာမှာ စောင့်နေမည်။
+
+linux.folders.unreadable = { $folder } ကို ဖတ်မရပါ။
+
+linux.folders.waiting = { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
+
+linux.folders.whatcomesin = ဝင်လာမည့် အရာများ
+
+linux.health.idleconfirmingwithyourjournal = အားနေသည်၊ ဂျာနယ်နဲ့ အတည်ပြုနေသည်
+
+linux.health.idleconnected = အားနေသည်၊ ချိတ်ဆက်ထားသည်
+
+linux.health.idleconnecting = အားနေသည်၊ ချိတ်ဆက်နေသည်
+
+linux.health.idleconnectionunavailableheldonthisdevice = အားနေသည်၊ ချိတ်ဆက်မရပါ (ဒီစက်မှာ သိမ်းထားသည်)
+
+linux.health.idleconnectionunavailableheldonthisdevice2 = အားနေသည်၊ ချိတ်ဆက်မရပါ၊ ဒီစက်မှာ သိမ်းထားသည်
+
+linux.health.idlenostatus = အားနေသည်၊ အခြေအနေ မရပါ
+
+linux.health.idleofflineheldonthisdevice = အားနေသည်၊ ကွန်ရက်မဲ့ (ဒီစက်မှာ သိမ်းထားသည်)
+
+linux.health.idleofflineheldonthisdevice2 = အားနေသည်၊ ကွန်ရက်မဲ့၊ ဒီစက်မှာ သိမ်းထားသည်
+
+linux.health.idlepairagain = အားနေသည်၊ ပြန်တွဲချိတ်ပါ
+
+linux.health.idlepairingnotsaved = အားနေသည်၊ တွဲချိတ်မှု မသိမ်းထားပါ
+
+linux.health.idlepairingrequired = အားနေသည်၊ တွဲချိတ်ရန် လိုသည်
+
+linux.health.idlepairingunsafe = အားနေသည်၊ တွဲချိတ်မှု မလုံခြုံပါ
+
+linux.health.idlesyncing = အားနေသည်၊ ထပ်တူညှိနေသည်
+
+linux.health.idlesyncuptodate = အားနေသည်၊ နောက်ဆုံးအခြေအနေအထိ ထပ်တူညှိပြီး
+
+linux.health.idleupdaterequired = အားနေသည်၊ အပ်ဒိတ်လုပ်ရန် လိုသည်
+
+linux.health.journalmark = သင့်ဂျာနယ်:{ $ws1 }{ $paired }
+
+linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
+
+linux.health.markclaimed = ပြောထားချက်သာ၊ အတည်မပြုရသေးပါ
+
+linux.health.n0pending = စောင့်နေသည် 0 ခု
+
+linux.health.noidentitypresented = အထောက်အထား မပြထားပါ
+
+linux.health.onconfirmingwithyourjournal = ဖွင့်ထားသည်၊ ဂျာနယ်နဲ့ အတည်ပြုနေသည်
+
+linux.health.onconnected = ဖွင့်ထားသည်၊ ချိတ်ဆက်ထားသည်
+
+linux.health.onconnecting = ဖွင့်ထားသည်၊ ချိတ်ဆက်နေသည်
+
+linux.health.onconnectionunavailableheldonthisdevice = ဖွင့်ထားသည်၊ ချိတ်ဆက်မရပါ (ဒီစက်မှာ သိမ်းထားသည်)
+
+linux.health.onconnectionunavailableheldonthisdevice2 = ဖွင့်ထားသည်၊ ချိတ်ဆက်မရပါ၊ ဒီစက်မှာ သိမ်းထားသည်
+
+linux.health.onnostatus = ဖွင့်ထားသည်၊ အခြေအနေ မရပါ
+
+linux.health.onofflineheldonthisdevice = ဖွင့်ထားသည်၊ ကွန်ရက်မဲ့ (ဒီစက်မှာ သိမ်းထားသည်)
+
+linux.health.onofflineheldonthisdevice2 = ဖွင့်ထားသည်၊ ကွန်ရက်မဲ့၊ ဒီစက်မှာ သိမ်းထားသည်
+
+linux.health.onpairagain = ဖွင့်ထားသည်၊ ပြန်တွဲချိတ်ပါ
+
+linux.health.onpairingnotsaved = ဖွင့်ထားသည်၊ တွဲချိတ်မှု မသိမ်းထားပါ
+
+linux.health.onpairingrequired = ဖွင့်ထားသည်၊ တွဲချိတ်ရန် လိုသည်
+
+linux.health.onpairingunsafe = ဖွင့်ထားသည်၊ တွဲချိတ်မှု မလုံခြုံပါ
+
+linux.health.onsyncing = ဖွင့်ထားသည်၊ ထပ်တူညှိနေသည်
+
+linux.health.onsyncuptodate = ဖွင့်ထားသည်၊ နောက်ဆုံးအခြေအနေအထိ ထပ်တူညှိပြီး
+
+linux.health.onupdaterequired = ဖွင့်ထားသည်၊ အပ်ဒိတ်လုပ်ရန် လိုသည်
+
+linux.health.pendingunconfirmed = အတည်မပြုရသေးဘဲ စောင့်နေသည်
+
+linux.health.sighting = { $header }:{ $ws1 }တုံ့ပြန်ခဲ့သည့်အရာ:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+
+linux.health.syncconfirmingwithyourjournal = ထပ်တူညှိမှု: ဂျာနယ်နဲ့ အတည်ပြုနေသည်
+
+linux.health.syncconnecteduptodate = ထပ်တူညှိမှု: ချိတ်ဆက်ထားသည်၊ နောက်ဆုံးအခြေအနေအထိ ပြီးပြီ
+
+linux.health.syncconnecting = ထပ်တူညှိမှု: ချိတ်ဆက်နေသည်
+
+linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = ထပ်တူညှိမှု: ချိတ်ဆက်နေသည်။ ဒီစက်က ဂျာနယ်ဆီ ချိတ်ဆက်သည်အထိ စောင့်ပါ။
+
+linux.health.syncconnectionunavailableheldonthisdevice = ထပ်တူညှိမှု: ချိတ်ဆက်မရပါ။ ဒီစက်မှာ သိမ်းထားသည်။
+
+linux.health.syncconnectionunavailableheldonthisdevicerest = ထပ်တူညှိမှု: ချိတ်ဆက်မရပါ။ ဒီစက်မှာ သိမ်းထားသည်။ solstone အက်ပ်ကို ပြန်စတင်ပါ။ ဆက်ဖြစ်နေလျှင် ဒီစက်ကို ပြန်တွဲချိတ်ပါ။
+
+linux.health.syncconnectionunavailablerestartthesolstoneapp = ထပ်တူညှိမှု: ချိတ်ဆက်မရပါ။ solstone အက်ပ်ကို ပြန်စတင်ပါ။ ဆက်ဖြစ်နေလျှင် ဒီစက်ကို ပြန်တွဲချိတ်ပါ။
+
+linux.health.synchealthconnectingwaitwhilethisdeviceconnec = ထပ်တူညှိမှု အခြေအနေ: ချိတ်ဆက်နေသည်။ ဒီစက်က ဂျာနယ်ဆီ ချိတ်ဆက်သည်အထိ စောင့်ပါ။
+
+linux.health.synchealthconnectionunavailablerestartthesolst = ထပ်တူညှိမှု အခြေအနေ: ချိတ်ဆက်မရပါ။ solstone အက်ပ်ကို ပြန်စတင်ပါ။ ဆက်ဖြစ်နေလျှင် ဒီစက်ကို ပြန်တွဲချိတ်ပါ။
+
+linux.health.synchealthofflineheldonthisdevicewillretry = ထပ်တူညှိမှု အခြေအနေ: ကွန်ရက်မဲ့။ ဒီစက်မှာ သိမ်းထားသည်။ ထပ်ကြိုးစားမည်။
+
+linux.health.synchealthpairingnotsavedfixthisdevicespair = ထပ်တူညှိမှု အခြေအနေ: တွဲချိတ်မှု မသိမ်းထားပါ။ ဒီစက်ရဲ့ တွဲချိတ်ခွင့်များကို ပြင်ပြီး solstone အက်ပ် ပြန်စတင်ပါ။
+
+linux.health.synchealthpairingunsaferepairthisdevicespair = ထပ်တူညှိမှု အခြေအနေ: တွဲချိတ်မှု မလုံခြုံပါ။ ဒီစက်ရဲ့ တွဲချိတ်မှုကို ပြင်ပြီး solstone အက်ပ် ပြန်စတင်ပါ။
+
+linux.health.synchealthpairthisdevicewithyourjournal = ထပ်တူညှိမှု အခြေအနေ: ဒီစက်ကို ဂျာနယ်နဲ့ တွဲချိတ်ပါ။
+
+linux.health.synchealthpairthisdevicewithyourjournalagain = ထပ်တူညှိမှု အခြေအနေ: ဒီစက်ကို ဂျာနယ်နဲ့ ပြန်တွဲချိတ်ပါ။
+
+linux.health.synchealthupdaterequiredupdatethesolstoneapp = ထပ်တူညှိမှု အခြေအနေ: အပ်ဒိတ်လုပ်ရန် လိုသည်။ solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပါ။
+
+linux.health.synchealthwaitwhilethisdeviceconfirmswithyou = ထပ်တူညှိမှု အခြေအနေ: ဒီစက်က ဂျာနယ်နဲ့ အတည်ပြုနေစဉ် စောင့်ပါ။
+
+linux.health.synchealthyourjournalisreceivingnotconfirmed = ထပ်တူညှိမှု အခြေအနေ: ထပ်တူညှိနေသည်။ ဂျာနယ်က အတည်မပြုရသေးပါ။
+
+linux.health.syncingfallback = ထပ်တူညှိနေသည်...
+
+linux.health.syncnostatus = ထပ်တူညှိမှု: အခြေအနေ မရပါ
+
+linux.health.syncnostatusfromthesolstoneapprightnow = ထပ်တူညှိမှု: solstone အက်ပ်မှ အခြေအနေ ယခု မရပါ
+
+linux.health.syncnostatusthesolstoneappisnotrunningorha = ထပ်တူညှိမှု: အခြေအနေ မရပါ။ solstone အက်ပ် အလုပ်မလုပ်နေပါ သို့မဟုတ် အခြေအနေ မရှိသေးပါ။
+
+linux.health.syncofflineheldonthisdevicewillretry = ထပ်တူညှိမှု: ကွန်ရက်မဲ့။ ဒီစက်မှာ သိမ်းထားသည်။ ထပ်ကြိုးစားမည်။
+
+linux.health.syncofflinewillretry = ထပ်တူညှိမှု: ကွန်ရက်မဲ့။ ထပ်ကြိုးစားမည်။
+
+linux.health.syncpairagain = ထပ်တူညှိမှု: ပြန်တွဲချိတ်ပါ
+
+linux.health.syncpairagainpairthisdevicewithyourjournala = ထပ်တူညှိမှု: ပြန်တွဲချိတ်ရန် လိုသည်။ ဒီစက်ကို ဂျာနယ်နဲ့ ပြန်တွဲချိတ်ပါ။
+
+linux.health.syncpairingnotsaved = ထပ်တူညှိမှု: တွဲချိတ်မှု မသိမ်းထားပါ
+
+linux.health.syncpairingnotsavedfixthisdevicespairingper = ထပ်တူညှိမှု: တွဲချိတ်မှု မသိမ်းထားပါ။ ဒီစက်ရဲ့ တွဲချိတ်ခွင့်များကို ပြင်ပြီး solstone အက်ပ် ပြန်စတင်ပါ။
+
+linux.health.syncpairingrequired = ထပ်တူညှိမှု: တွဲချိတ်ရန် လိုသည်
+
+linux.health.syncpairingrequiredpairthisdevicewithyourjou = ထပ်တူညှိမှု: တွဲချိတ်ရန် လိုသည်။ ဒီစက်ကို ဂျာနယ်နဲ့ တွဲချိတ်ပါ။
+
+linux.health.syncpairingunsafe = ထပ်တူညှိမှု: တွဲချိတ်မှု မလုံခြုံပါ
+
+linux.health.syncpairingunsaferepairthisdevicespairingand = ထပ်တူညှိမှု: တွဲချိတ်မှု မလုံခြုံပါ။ ဒီစက်ရဲ့ တွဲချိတ်မှုကို ပြင်ပြီး solstone အက်ပ် ပြန်စတင်ပါ။
+
+linux.health.syncpairthisdevicewithyourjournal = ထပ်တူညှိမှု: ဒီစက်ကို ဂျာနယ်နဲ့ တွဲချိတ်ပါ။
+
+linux.health.syncpairthisdevicewithyourjournalagain = ထပ်တူညှိမှု: ဒီစက်ကို ဂျာနယ်နဲ့ ပြန်တွဲချိတ်ပါ။
+
+linux.health.syncprogress = ထပ်တူညှိမှု: { $progress }
+
+linux.health.syncsyncingyourjournalisreceivingnotconfirmed = ထပ်တူညှိမှု: ထပ်တူညှိနေသည်။ ဂျာနယ်က အတည်မပြုရသေးပါ။
+
+linux.health.syncupdaterequiredupdatethesolstoneapp = ထပ်တူညှိမှု: အပ်ဒိတ်လုပ်ရန် လိုသည်။ solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပါ။
+
+linux.health.syncupdatethesolstoneapp = ထပ်တူညှိမှု: solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပါ
+
+linux.health.syncuptodate = ထပ်တူညှိမှု: နောက်ဆုံးအခြေအနေအထိ ပြီးပြီ
+
+linux.health.syncwaitwhilethisdeviceconfirmswithyourjourn = ထပ်တူညှိမှု: ဒီစက်က ဂျာနယ်နဲ့ အတည်ပြုနေစဉ် စောင့်ပါ။
+
+linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = ထပ်တူညှိမှု: ဒီစက်က ဂျာနယ်ဆီ ချိတ်ဆက်သည်အထိ စောင့်ပါ။
+
+linux.health.thesolstoneappisnotrunningorhasnostatusyet = solstone အက်ပ် အလုပ်မလုပ်နေပါ သို့မဟုတ် အခြေအနေ မရှိသေးပါ
+
+linux.health.unknownjournalseenatx = { $address } မှာ အမည်မသိ ဂျာနယ် တွေ့ခဲ့သည်
+
+linux.health.unknownjournalseenthroughtherelay = ရီလေးမှတစ်ဆင့် အမည်မသိ ဂျာနယ် တွေ့ခဲ့သည်
+
+linux.health.uptodateat = ထပ်တူညှိမှု အခြေအနေ: { $timestamp } အထိ ပြီးပြီ
+
+linux.health.waitingforyoutoconfirmyourjournalsmarknothi = ဂျာနယ်အမှတ်အသား အတည်ပြုရန် စောင့်နေသည်။ အဲဒီလို မလုပ်မချင်း စောင့်နေသည့်အရာ တစ်ခုမှ ဂျာနယ်ထဲ မဝင်ပါ။{ $ws1 }အသင့်ဖြစ်လျှင် ဒါကို လုပ်ဆောင်ပါ: { $literal2 }
+
+linux.import.allhistory = ဂျာနယ်ထဲက ထည့်သွင်းမှု မှတ်တမ်းအပြည့်အစုံ
+
+linux.import.attention = စစ်ဆေးရန်လိုသည်
+
+linux.import.cancel.a11y = { $name } ကို ပယ်ဖျက်
+
+linux.import.cannotconvert = ဒီစက်မှာ ဒီဓာတ်ပုံကို ပုံစံပြောင်း၍ မရပါ
+
+linux.import.checkingdetail = ဖိုင်အပြည့်အစုံကို စစ်ဆေးနေသည်
+
+linux.import.checkingfile = ဖိုင် စစ်ဆေးနေသည်
+
+linux.import.delivered = ဂျာနယ်ထဲမှာ ရှိသည်။
+
+linux.import.expired = သက်တမ်းကုန်
+
+linux.import.explanation = ဒီမှာ ရွေးသည့်ဖိုင်ဖြစ်စေ၊ ဒီဝင်းဒိုးထဲ ဆွဲထည့်သည့်ဖိုင်ဖြစ်စေ ထည့်နိုင်သည်။ ဂျာနယ်က ဖိုင်အမျိုးအစားကို သိရှိအောင် လုပ်သည်။
+
+linux.import.explanationnodrop = ဒီမှာ ရွေးသည့် ဖိုင်တိုင်းကို ထည့်နိုင်သည်။ ဂျာနယ်က ဖိုင်အမျိုးအစားကို သိရှိအောင် လုပ်သည်။
+
+linux.import.filekind = ဒီဖိုင်အမျိုးအစားကို ဂျာနယ်က လက်မခံနိုင်ပါ
+
+linux.import.filemissing = ဒီစက်ပေါ်က မိတ္တူ မရှိတော့ပါ
+
+linux.import.filenotread = ဒါကို ဖတ်မရခဲ့ပါ။ ပြန်ထည့်ပါ။
+
+linux.import.filetoolarge = ဂျာနယ် လက်ခံနိုင်သည့် အရွယ်အစားထက် ကြီးနေသည်
+
+linux.import.fileunreadable = ဒီစက်ပေါ်က မိတ္တူကို ဖတ်လို့မရတော့ပါ။ ဖယ်ရှားပြီး ဖိုင်ကို ပြန်ရွေးပါ။
+
+linux.import.held = လောလောဆယ် ဂျာနယ်ထဲ မရောက်နိုင်ပါ။ အကြောင်းရင်းကို တစ်ခုစီမှာ ဖော်ပြထားသည်။
+
+linux.import.integritymismatch = ဖိုင် အပြည့်အစုံ မရောက်ပါ။ ထပ်ပို့ကြည့်ပါ။
+
+linux.import.inyourjournalrel = ဂျာနယ်ထဲမှာ ရှိသည် · { $when }
+
+linux.import.journalrefusal = ဒါကို ဂျာနယ်က လက်မခံနိုင်ခဲ့ပါ။
+
+linux.import.moreimports = နောက်ထပ် ထည့်သွင်းမှုများ
+
+linux.import.moreimportssub = ဂျာနယ်ထဲရှိ လမ်းညွှန်များ၊ ရွေးချယ်စရာများနဲ့ ထည့်သွင်းမှု မှတ်တမ်း
+
+linux.import.namedrefusal = { $name }: { $reason }
+
+linux.import.nfiles = ဖိုင် { $count } ခု
+
+linux.import.noroom = ဒီစက်ပေါ်မှာ နေရာလွတ်မလောက်ပါ
+
+linux.import.nospacejournal = { $total } ရှိသည့် ဒီဖိုင်အတွက် အခု နေရာလွတ်မလောက်ပါ။ ဂျာနယ်ရှိရာမှာ နေရာလွတ်အောင်လုပ်ပါ သို့မဟုတ် မပြီးသေးသည့် ထည့်သွင်းမှုများကို ပယ်ဖျက်ပါ။ ပြီးလျှင် ထပ်စမ်းပါ။
+
+linux.import.nothingwassaved = ဒီစက်မှာ ဘာမှ မသိမ်းခဲ့ပါ။
+
+linux.import.nothingyet = မရှိသေးပါ။
+
+linux.import.nreadyinjournal = ဂျာနယ်ထဲမှာ { $count } ခု အသင့်ရှိသည်
+
+linux.import.nwaiting = { $count } ခု စောင့်နေသည်
+
+linux.import.pairagain = ဂျာနယ်က ဒီစက်ကို လက်မခံတော့ပါ။ ပြန်တွဲမချိတ်မချင်း ထည့်သွင်းထားသည့်အရာများ ဒီမှာ စောင့်နေမည်။
+
+linux.import.paused = ခဏရပ်ထားသည်
+
+linux.import.pauseddetail = { $total } အနက် { $sent } တွင် ခဏရပ်ထားသည်။ ဂျာနယ် အသင့်ဖြစ်လျှင် ဒီနေရာကနေ ပြန်စမည်။
+
+linux.import.progressof = { $total } အနက် { $sent }
+
+linux.import.progressofmore = { $total } အနက် { $sent } · နောက်ထပ် { $queued } ခု စောင့်နေသည်
+
+linux.import.progresspercent = { $total } အနက် { $sent } ({ $percent }%)
+
+linux.import.readytoreview = ပြန်စစ်လို့ရပြီ
+
+linux.import.readytoreviewcount = { $count } ခု ပြန်စစ်လို့ရပြီ
+
+linux.import.recentrow.a11y = { $name }၊ ဂျာနယ်ထဲမှာ ရှိသည်၊ { $when }။ ဂျာနယ်ထဲမှာ ဖွင့်ပါ။
+
+linux.import.remove.a11y = { $name } ကို ဖယ်ရှား
+
+linux.import.removeerror = ဒါကို ဖယ်ရှားမရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.import.removereadytoreview = ဒီစက်ပေါ်က မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်ထဲမှာ စောင့်နေသည့် မိတ္တူက စွန့်ပစ်သည်အထိ သို့မဟုတ် သက်တမ်းကုန်သည်အထိ အဲဒီမှာပဲ ရှိနေမည်။
+
+linux.import.resumingfrom = { $total } အနက် { $sent } ကနေ ပြန်စနေသည်
+
+linux.import.reviewdetail = ဂျာနယ်ထဲမှာ သိမ်းထားသည်။ စတင်ရန် အစမ်းကြည့်ပြီး အတည်ပြုပါ။
+
+linux.import.reviewdetailhour = ဂျာနယ်ထဲမှာ သိမ်းထားသည်။ စောင့်နေသည့် မိတ္တူကို ဂျာနယ်က မဖယ်ရှားမီ တစ်နာရီအတွင်း ပြန်စစ်ပါ။
+
+linux.import.reviewexpireddetail = ဂျာနယ်ထဲမှာ စောင့်နေသည့် မိတ္တူ သက်တမ်းကုန်သွားပါပြီ။ ဒီစက်မှာ ဖိုင်ရှိနေဆဲပါ။
+
+linux.import.reviewinjournal = ဂျာနယ်ထဲမှာ ပြန်စစ်
+
+linux.import.reviewinjournal.a11y = { $name } ကို ဂျာနယ်ထဲမှာ ပြန်စစ်
+
+linux.import.saved = ဒီစက်မှာ သိမ်းပြီးသား: { $count } ခု
+
+linux.import.saving = ဒီစက်မှာ သိမ်းနေသည်: { $total } ခုအနက် { $saved } ခု
+
+linux.import.sendagain = ပြန်စစ်ဖို့ ထပ်ပို့
+
+linux.import.sendagain.a11y = ပြန်စစ်ဖို့ { $name } ကို ထပ်ပို့
+
+linux.import.sending = ပို့နေသည်
+
+linux.import.sendingellipsis = ဂျာနယ်ဆီ ပို့နေသည်…
+
+linux.import.sendingtojournal = ဂျာနယ်ဆီ ပို့နေသည်။
+
+linux.import.sizebytes = { $size } B
+
+linux.import.sizegb = { $size } GB
+
+linux.import.sizekb = { $size } KB
+
+linux.import.sizemb = { $size } MB
+
+linux.import.statusneedsyou = ထည့်သွင်းမှုများ စစ်ဆေးရန်လိုသည်
+
+linux.import.statusneedsyousub = အကြောင်းရင်း ကြည့်ရန် ထည့်သွင်းမှု ဖွင့်ပါ။
+
+linux.import.statusreadytoreview = { $count ->
+    *[other] ထည့်သွင်းမှု { $display } ခု ပြန်စစ်လို့ရပြီ
+}
+
+linux.import.statusreadytoreviewsub = ပြန်စစ်ပြီး စတင်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
+
+linux.import.statusrow.a11y = ထည့်သွင်းမှု၊ { $detail }။
+
+linux.import.steperror = ဒီအဆင့် မပြီးခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.import.storeerror = ဒီစက်ပေါ်က ထည့်သွင်းထားသည့်အရာများကို ဖတ်မရခဲ့ပါ။ ဘာမှ မဖယ်ရှားထားပါ။ ထပ်စမ်းရန် solstone အက်ပ်ကို ပြန်စတင်ပါ။
+
+linux.import.tile.a11y = ထည့်သွင်းမှု၊ { $state }။ { $detail }။
+
+linux.import.trynow.a11y = { $name } ကို အခု စမ်းပါ
+
+linux.import.uploadexpired = ဂျာနယ်မှာ ဒီမပြီးသေးသည့် ထည့်သွင်းမှု မရှိတော့ပါ။ အစကနေ ထပ်စမ်းပါ။
+
+linux.import.waitforjournal = ဂျာနယ်တစ်ခု ချိတ်ဆက်မချင်း ထည့်သွင်းထားသည့်အရာများ ဒီစက်မှာ စောင့်နေမည်။
+
+linux.import.waitformark = ဂျာနယ်အမှတ်အသားကို အတည်မပြုမချင်း ထည့်သွင်းထားသည့်အရာများ စောင့်နေမည်။
+
+linux.import.waitforupdate = ဂျာနယ်ကို အပ်ဒိတ်မလုပ်မချင်း ထည့်သွင်းထားသည့်အရာများ စောင့်နေမည်။
+
+linux.import.waiting = စောင့်နေသည်
+
+linux.import.waitingdetail = ဂျာနယ်ဆီ ပို့ရန် စောင့်နေသည်
+
+linux.import.waitingforjournal = ဂျာနယ်ဆီ ပို့ရန် စောင့်နေသည်။
+
+linux.import.waitingforjournalshort = ဂျာနယ်ကို စောင့်နေသည်
+
+linux.import.waitingforyourreview = ပြန်စစ်ရန် စောင့်နေသည်
+
+linux.import.waitingreconnect = ဂျာနယ် ပြန်ချိတ်ဆက်ရန် စောင့်နေသည်။
+
+linux.journalmark.journal = ဂျာနယ်: { $value1 }·{ $value2 }
+
+linux.journalmark.journaljournal = ဂျာနယ်: သင့်ဂျာနယ်
+
+linux.journalmark.journalnotpaired = ဂျာနယ်: မတွဲချိတ်ထားပါ
+
+linux.journalmark.journalsmarkunavailableright = ဂျာနယ်အမှတ်အသား: ယခု မရနိုင်ပါ
+
+linux.journalmark.markwordsyougavedon = ထည့်ခဲ့သည့် အမှတ်အသား စကားလုံးများက ဂျာနယ်အမှတ်အသားနဲ့ မကိုက်ညီလို့ ဒီကွန်ပျူတာကို မတွဲချိတ်ထားပါ။ စကားလုံးများကို စစ်ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ပြန်တွဲချိတ်ပါ။
+
+linux.journalmark.markwordsyougavedon2 = ထည့်ခဲ့သည့် အမှတ်အသား စကားလုံးများက ဂျာနယ်အမှတ်အသားနဲ့ မကိုက်ညီပါ။
+
+linux.journalmark.notchangedcurrentpairingstays = မပြောင်းလဲခဲ့ပါ။ လက်ရှိတွဲချိတ်မှုကို ဆက်သုံးနေသည်။ ဒီကွန်ပျူတာက သိမ်းထားတာ တစ်ခုမှ ဒီလင့်ခ်ကနေ အဲဒီဂျာနယ်ဆီ မရောက်ခဲ့ပါ။
+
+linux.journalmark.notpairedgetfreshpairing = မတွဲချိတ်ထားပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ဒီကွန်ပျူတာကို တွဲချိတ်ပါ။
+
+linux.journalmark.pairingcancelledcurrentpairingstays = တွဲချိတ်မှု ပယ်ဖျက်ပြီး။ လက်ရှိတွဲချိတ်မှုကို ဆက်သုံးနေသည်။
+
+linux.journalmark.pairingcancelledgetfreshpairing = တွဲချိတ်မှု ပယ်ဖျက်ပြီး။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး အသင့်ဖြစ်လျှင် ပြန်တွဲချိတ်ပါ။
+
+linux.journalmark.pastepairinglinkfromjournal = ဂျာနယ်မှ တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပြီး enter နှိပ်ပါ:{ $ws1 }
+
+linux.journalmark.setupfailedpairinglinkwas = ကနဦး စီစဉ်သတ်မှတ်မှု မအောင်မြင်ပါ: တွဲချိတ်လင့်ခ် မမှန်ပါ။
+
+linux.journalmark.yousaidthismarkdoesn = ဒီအမှတ်အသားက ဂျာနယ်မှာ ပြထားတာနဲ့ မကိုက်ညီဟု ဖြေထားလို့ ဒီကွန်ပျူတာကို မတွဲချိတ်ထားပါ။ လင့်ခ်မှား ကူးထည့်မိနိုင်သည် သို့မဟုတ် တစ်ခုခု မမှန်ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ပြန်တွဲချိတ်ပါ၊ သို့မဟုတ် { $literal1 } ဆီ အီးမေးလ်ပို့ပြီး အကူအညီ ရယူပါ။
+
+linux.metadata.autostartcomment = မျှဝေသမျှကို solstone အက်ပ်က လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်
+
+linux.metadata.autostartname = solstone အက်ပ်
+
+linux.metadata.gnomedescription = { $command } အတွက် မျက်နှာပြင်အသုံးပြုမှု အကူပရိုဂရမ်
+
+linux.metadata.gnomename = solstone လုပ်ဆောင်ချက် အကူပရိုဂရမ်
+
+linux.metadata.kwindescription = { $command } အတွက် KWin လုပ်ဆောင်ချက် အကူပရိုဂရမ်
+
+linux.metadata.kwinname = solstone လုပ်ဆောင်ချက် အကူပရိုဂရမ်
+
+linux.metadata.name = solstone
+
+linux.metadata.packagedescription = linux အတွက် solstone အက်ပ်။ မျှဝေသည့် မျက်နှာပြင်နဲ့ အသံကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
+
+linux.metadata.packagesummary = linux အတွက် solstone အက်ပ်။ မျှဝေသည့်အရာ ဂျာနယ်ထဲ ရောက်သည်
+
+linux.metadata.service = linux အတွက် solstone အက်ပ်
+
+linux.notification.copied = ကူးယူပြီး
+
+linux.notification.screenelementsmissing = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရပါ: { $literal1 } မှာ { $elements } မရှိပါ။ ပက်ကေ့ချ် စီမံကိရိယာနဲ့ { $literal1 } { $literal2 }၊ good နဲ့ base ပလပ်အင်များကို ထည့်သွင်းပြီး မျက်နှာပြင်စာမျက်နှာမှာ "ထပ်စမ်းပါ" ကို ရွေးပါ။
+
+linux.notification.screenelementsmissingx11 = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရပါ: { $literal1 } မှာ { $elements } မရှိပါ။ ပက်ကေ့ချ် စီမံကိရိယာနဲ့ { $literal1 } good နဲ့ base ပလပ်အင်များကို ထည့်သွင်းပြီး မျက်နှာပြင်စာမျက်နှာမှာ "ထပ်စမ်းပါ" ကို ရွေးပါ။
+
+linux.pair.cancel = ပယ်ဖျက်
+
+linux.pair.continue = ဆက်လုပ်
+
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = နောက်တစ်ဆင့်: ဂျာနယ်အမှတ်အသားကို စစ်ပါ။{ $ws1 }{ $ws2 }ဂျာနယ်အမှတ်အသား: { $spoken }{ $ws1 }{ $ws1 }ဂျာနယ်ရဲ့ ကွန်ရက်အက်ပ်မှာ ဒီအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။{ $ws1 }ဒါက ဂျာနယ်နဲ့ ကိုက်ညီပါသလား။ { $literal3 } သို့မဟုတ် { $literal4 } ရိုက်ထည့်ပါ:{ $ws1 }
+
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = နောက်တစ်ဆင့်: ဂျာနယ်အမှတ်အသားကို စစ်ပါ။{ $ws1 }{ $ws2 }ဂျာနယ်အမှတ်အသား: ယခု မရနိုင်ပါ{ $ws1 }{ $ws1 }အတည်မပြုနိုင်ခဲ့ပါ။{ $ws1 }ဒီကွန်ပျူတာက ဂျာနယ်အမှတ်အသားကို မဖော်ထုတ်နိုင်ခဲ့လို့ နှိုင်းယှဉ်စရာ မရှိပါ။ လင့်ခ်က ဂျာနယ်မှ လာကြောင်း သေချာမှသာ { $literal3 } လုပ်ပါ။{ $ws1 }ဆက်တွဲချိတ်ရန် { $literal3 } သို့မဟုတ် ရပ်ရန် { $literal4 } ရိုက်ထည့်ပါ:{ $ws1 }
+
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = တွဲချိတ်မှု ပယ်ဖျက်ပြီး။ ဒီကွန်ပျူတာက သိမ်းထားတာ တစ်ခုမှ ဒီလင့်ခ်ကနေ အဲဒီဂျာနယ်ဆီ မရောက်ခဲ့ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး အသင့်ဖြစ်လျှင် ကနဦး စီစဉ်သတ်မှတ်မှုကို ထပ်လုပ်ပါ။
+
+linux.pair.themarkwordsyougavedontmatchthejournalsma = ထည့်ခဲ့သည့် အမှတ်အသား စကားလုံးများက ဂျာနယ်အမှတ်အသားနဲ့ မကိုက်ညီပါ။ ဒီကွန်ပျူတာကို မတွဲချိတ်ထားပါ၊ သိမ်းထားတာ တစ်ခုမှ ဒီလင့်ခ်ကနေ အဲဒီဂျာနယ်ဆီ မရောက်ခဲ့ပါ။ စကားလုံးများကို စစ်ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ကနဦး စီစဉ်သတ်မှတ်မှုကို ထပ်လုပ်ပါ။
+
+linux.pair.thiscomputercouldntworkoutthejournalsmarks = ဒီကွန်ပျူတာက ဂျာနယ်အမှတ်အသားကို မဖော်ထုတ်နိုင်ခဲ့လို့ ထည့်ခဲ့သည့် စကားလုံးများကို မတိုက်ဆိုင်စစ်နိုင်ပါ။ ဒီကွန်ပျူတာကို မတွဲချိတ်ထားပါ၊ သိမ်းထားတာ တစ်ခုမှ ဒီလင့်ခ်ကနေ အဲဒီဂျာနယ်ဆီ မရောက်ခဲ့ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ကိုယ်တိုင် ဆုံးဖြတ်ရန် တာမီနယ်မှာ ကနဦး စီစဉ်သတ်မှတ်မှုကို လုပ်ပါ။
+
+linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = ဒီကွန်ပျူတာက ဂျာနယ်အမှတ်အသားကို မဖော်ထုတ်နိုင်ခဲ့လို့ ထည့်ခဲ့သည့် စကားလုံးများကို မတိုက်ဆိုင်စစ်နိုင်ပါ။ ဂျာနယ်အမှတ်အသား အတည်ပြုရန် စောင့်နေသည်။ အဲဒီလို မလုပ်မချင်း စောင့်နေသည့်အရာ တစ်ခုမှ ဂျာနယ်ထဲ မဝင်ပါ။ ကိုယ်တိုင် ဆုံးဖြတ်ရန် တာမီနယ်မှာ { $literal1 } ကို လုပ်ဆောင်ပါ။
+
+linux.pair.whenyourereadyrunsolstonelinuxconfirm = အသင့်ဖြစ်လျှင် ဒါကို လုပ်ဆောင်ပါ: { $literal1 }
+
+linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = ဒီအမှတ်အသားက ဂျာနယ်မှာ ပြထားတာနဲ့ မကိုက်ညီဟု ဖြေထားလို့ ဒီကွန်ပျူတာကို မတွဲချိတ်ထားပါ။ သိမ်းထားတာ တစ်ခုမှ ဒီလင့်ခ်ကနေ အဲဒီဂျာနယ်ဆီ မရောက်ခဲ့ပါ။ လင့်ခ်မှား ကူးထည့်မိနိုင်သည် သို့မဟုတ် တစ်ခုခု မမှန်ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ကနဦး စီစဉ်သတ်မှတ်မှုကို ထပ်လုပ်ပါ၊ သို့မဟုတ် { $literal1 } ဆီ အီးမေးလ်ပို့ပြီး အကူအညီ ရယူပါ။
+
+linux.panel.couldnotreachthedesktoptocheckwhatitneeds = ဒက်စတော့မှာ ဘာလိုသလဲ စစ်ရန် ချိတ်ဆက်မရခဲ့ပါ
+
+linux.panel.couldnotreachthesolstoneappx = solstone အက်ပ်ဆီ ချိတ်ဆက်မရခဲ့ပါ: { $reason }
+
+linux.panel.couldnotreachthisdesktoptofindoutwhatitnee = ဒီဒက်စတော့မှာ ဘာလိုသလဲ သိရန် ချိတ်ဆက်မရခဲ့ပါ။
+
+linux.panel.donethepaneliconisinyourpanelnow = ပြီးပြီ။ အကန့် အိုင်ကွန် အကန့်မှာ ပေါ်နေပါပြီ။
+
+linux.panel.dontaskagain = ထပ်မမေးပါနဲ့
+
+linux.panel.erroractivityhelperassetsdirectorynotfound = အမှား: လုပ်ဆောင်ချက် အကူပရိုဂရမ် ဖိုင်များရှိရာ ဖိုင်လမ်းညွှန် မတွေ့ပါ
+
+linux.panel.errorfailedtocopygnomeactivityhelperx = အမှား: { $literal1 } လုပ်ဆောင်ချက် အကူပရိုဂရမ်ကို မကူးယူနိုင်ခဲ့ပါ: { $err }
+
+linux.panel.errorfailedtocopykwinactivityhelperx = အမှား: { $literal1 } လုပ်ဆောင်ချက် အကူပရိုဂရမ်ကို မကူးယူနိုင်ခဲ့ပါ: { $err }
+
+linux.panel.errornoactivityhelperassetsfoundinx = အမှား: { $source } မှာ လုပ်ဆောင်ချက် အကူပရိုဂရမ် ဖိုင်များ မတွေ့ပါ
+
+linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } က မသိသည့် အဖြေ ပြန်ပို့သည်: { $other }
+
+linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } က အက်ပ်တိုးချဲ့ချက်ကို ထည့်သွင်းပြီး ဖွင့်မရခဲ့ပါ
+
+linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } မှာ အက်ပ်တိုးချဲ့ချက်များ မဖွင့်ရန် သတ်မှတ်ထားလို့ အကန့် အိုင်ကွန် ဒီနည်းနဲ့ ပြန်မပေါ်နိုင်ပါ
+
+linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = အကန့် အိုင်ကွန် ပေါ်ရန် { $literal1 } အတွက် အက်ပ်တိုးချဲ့ချက်တစ်ခု လိုသည်။ အဲဒီအိုင်ကွန်မှာ ခဏရပ်နိုင်၊ ဆက်လုပ်နိုင်သည်။
+
+linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } က အက်ပ်တိုးချဲ့ချက်ကို လက်ခံခဲ့ပေမဲ့ အကန့် အိုင်ကွန် မပေါ်သေးပါ။ ဘယ်အထိ ရောက်သလဲ သိရန် { $literal2 } doctor ကို လုပ်ဆောင်ပါ။
+
+linux.panel.gnometooktheextensionbutthepaneliconhasnot2 = { $literal1 } က အက်ပ်တိုးချဲ့ချက်ကို လက်ခံခဲ့ပေမဲ့ အကန့် အိုင်ကွန် မပေါ်သေးပါ။ ခဏစောင့်ပြီး ဒါကို လုပ်ဆောင်ပါ: { $literal2 } doctor
+
+linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } က အတည်ပြုရန် တောင်းမည်။ အကန့် အိုင်ကွန် အက်ပ်တိုးချဲ့ချက် ထည့်ရန် အဲဒီတောင်းဆိုချက်ကို လက်ခံပါ။
+
+linux.panel.gnomewouldnotturntheextensionon = { $literal1 } က အက်ပ်တိုးချဲ့ချက်ကို မဖွင့်ခဲ့ပါ
+
+linux.panel.installedactivityhelperassetstouserdatadirect = လုပ်ဆောင်ချက် အကူပရိုဂရမ် ဖိုင်များကို အသုံးပြုသူဒေတာ ဖိုင်လမ်းညွှန်တွေမှာ ထည့်သွင်းပြီး။
+
+linux.panel.logoutandbackinthenrunthisagain = စနစ်မှ ထွက်ပြီး ပြန်ဝင်ပါ။ ပြီးလျှင် ဒါကို ထပ်လုပ်ဆောင်ပါ။
+
+linux.panel.nochangeyoucanrunthisagainanytime = ဘာမှ မပြောင်းလဲပါ။ ဒါကို အချိန်မရွေး ထပ်လုပ်ဆောင်နိုင်သည်။
+
+linux.panel.noinstalledappindicatorextensiontoturnon = ဖွင့်ရန် ထည့်သွင်းထားသည့် appindicator အက်ပ်တိုးချဲ့ချက် မရှိပါ
+
+linux.panel.noteyoumustexplicitlyenabletheextensionorscr = မှတ်ချက်: ဒက်စတော့ ဆက်ရှင်ထဲမှာ အက်ပ်တိုးချဲ့ချက် သို့မဟုတ် စခရစ်ကို သီးသန့် ဖွင့်သုံးရမည်။
+
+linux.panel.nothingherecansetupapanelicononthisdesktop = ဒီဒက်စတော့မှာ အကန့် အိုင်ကွန် စီစဉ်သတ်မှတ်ပေးနိုင်သည့် အရာ ဒီမှာ မရှိပါ။
+
+linux.panel.nothingtodo = လုပ်ရန် ဘာမှ မရှိပါ။
+
+linux.panel.nothingtosetuphere = ဒီမှာ စီစဉ်သတ်မှတ်ရန် ဘာမှ မရှိပါ။
+
+linux.panel.notnow = ယခုမလုပ်သေးပါ
+
+linux.panel.notrunning = solstone အက်ပ် အလုပ်မလုပ်နေပါ။ ခဏရပ်ရန် သို့မဟုတ် ဆက်လုပ်ရန် ဘာမှ မရှိပါ။
+
+linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = { $minutes } မိနစ် ခဏရပ်ထားသည်။ စောစော ပြန်စရန် { $literal1 } resume ကို လုပ်ဆောင်ပါ။
+
+linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = ခဏရပ်ထားသည်။ ပြန်စလိုသည့်အခါ { $literal1 } resume ကို လုပ်ဆောင်ပါ။
+
+linux.panel.setitup = စီစဉ်သတ်မှတ်
+
+linux.panel.solstoneapp = solstone အက်ပ်
+
+linux.panel.thedownloadedextensioncouldnotbeunpacked = ဒေါင်းလုဒ်လုပ်ထားသည့် အက်ပ်တိုးချဲ့ချက်ကို ဖြည်မရခဲ့ပါ
+
+linux.panel.theextensioncouldnotbedownloadedcheckthenetw = အက်ပ်တိုးချဲ့ချက် ဒေါင်းလုဒ်လုပ်မရခဲ့ပါ။ ကွန်ရက် ချိတ်ဆက်မှုကို စစ်ပါ။
+
+linux.panel.thegnomeextensionisalreadyonifthepanelicon = { $literal1 } အက်ပ်တိုးချဲ့ချက် ဖွင့်ထားပြီးသားပါ။ အကန့် အိုင်ကွန် မပေါ်သေးလျှင် စနစ်မှ ထွက်ပြီး ပြန်ဝင်ပါ။
+
+linux.panel.thegnomeextensionisinstalledbutturnedoffturn = { $literal1 } အက်ပ်တိုးချဲ့ချက် ထည့်သွင်းထားပြီး ပိတ်ထားသည်။ အခု ဖွင့်နေသည်။
+
+linux.panel.thepaneliconextensionisinstalledbutgnomehas = အကန့် အိုင်ကွန် အက်ပ်တိုးချဲ့ချက် ထည့်သွင်းထားပါပြီ။ { $literal1 } က မဖွင့်ရသေးပါ။
+
+linux.panel.thepaneliconextensionisinstalledlogoutandba = အကန့် အိုင်ကွန် အက်ပ်တိုးချဲ့ချက် ထည့်သွင်းထားပါပြီ။ စနစ်မှ ထွက်ပြီး ပြန်ဝင်ပါ။ ပြီးလျှင် { $literal1 } ကို ထပ်လုပ်ဆောင်ပါ။
+
+linux.panel.thepaneliconisalreadyavailableonthisdesktop = ဒီဒက်စတော့မှာ အကန့် အိုင်ကွန် ရှိပြီးသားပါ။
+
+linux.panel.thepaneliconisnotsetupx = အကန့် အိုင်ကွန် မစီစဉ်သတ်မှတ်ရသေးပါ: { $reason }
+
+linux.panel.thepaneliconisreadypauseandresumeareinthe = အကန့် အိုင်ကွန် အသင့်ဖြစ်ပြီ။ ခဏရပ်ခြင်းနဲ့ ဆက်လုပ်ခြင်းကို အကန့်မှာ သုံးနိုင်ပြီ။
+
+linux.panel.thesolstoneappisnotrunningsothereisnothing = solstone အက်ပ် အလုပ်မလုပ်နေပါ။ ခဏရပ်ရန် သို့မဟုတ် ဆက်လုပ်ရန် ဘာမှ မရှိပါ။
+
+linux.panel.thisdesktopdoesnotallowextensionstobeinstall = ဒီဒက်စတော့က အက်ပ်တိုးချဲ့ချက်များ ထည့်သွင်းခွင့် မပြုပါ။
+
+linux.panelicon.resumed = ပြန်စပြီး။
+
+linux.screenshots.bringcount = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $formatted } ပုံ ထည့်
+}
+
+linux.screenshots.refusedcount = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $formatted } ပုံ ဝင်မလာနိုင်လို့ ဖိုင်တွဲထဲမှာပဲ ရှိနေသည်။
+}
+
+linux.screenshots.total = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $formatted } ပုံ
+}
+
+linux.screenshots.unreadablecount = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $formatted } ပုံ ဖတ်မရခဲ့ပါ။
+}
+
+linux.service.currentexecutablehasnoparentdirectory = လက်ရှိ ပရိုဂရမ်ဖိုင်မှာ အထက်ဖိုင်လမ်းညွှန် မရှိပါ
+
+linux.service.errorremovingxx = { $value1 } ဖယ်ရှားရာတွင် အမှား: { $error }
+
+linux.service.errorwritingservicefilesx = ဝန်ဆောင်မှုဖိုင်များ ရေးရာတွင် အမှား: { $error }
+
+linux.service.homeisnotsetcannotlocateuserservicefiles = HOME သတ်မှတ်မထားပါ။ အသုံးပြုသူ ဝန်ဆောင်မှုဖိုင်များ ရှာမတွေ့ပါ
+
+linux.service.invalidservicepid = ဝန်ဆောင်မှု PID မမှန်ပါ
+
+linux.service.removed = { $value1 } ဖယ်ရှားပြီး
+
+linux.service.servicepidunavailable = ဝန်ဆောင်မှု PID မရနိုင်ပါ
+
+linux.service.servicerestartfailedx = ဝန်ဆောင်မှု ပြန်စတင်မှု မအောင်မြင်ပါ: { $error }
+
+linux.service.systemctlcouldnotrestartsolstonelinuxservicex = systemctl က { $literal1 }.service ကို ပြန်မစတင်နိုင်ခဲ့ပါ:{ $ws2 }{ $value1 }
+
+linux.service.systemctlnotfound = systemctl မတွေ့ပါ
+
+linux.service.systemctlstopfailed = systemctl stop မအောင်မြင်ပါ
+
+linux.service.warningcouldnotremoveerror = သတိပေးချက်: { $value1 } ကို ဖယ်ရှားမရခဲ့ပါ: { $error }
+
+linux.service.warningcouldnotremoveeverybrowserregistration = သတိပေးချက်: ဘရောက်ဇာ မှတ်ပုံတင်မှု အားလုံး မဖယ်ရှားနိုင်ခဲ့ပါ: { $error }
+
+linux.service.warningcouldnotwriteeverybrowserregistrationx = သတိပေးချက်: ဘရောက်ဇာ မှတ်ပုံတင်မှု အားလုံး မရေးနိုင်ခဲ့ပါ: { $error }
+
+linux.service.warningsystemctlenablenowfailedrunsystemctlus = သတိပေးချက်: systemctl enable --now မအောင်မြင်ပါ။ အမှားစစ်ရန် '{ $literal1 }' ကို လုပ်ဆောင်ပါ။
+
+linux.service.warningsystemctlenablenowfailedxrunsystemctl = သတိပေးချက်: systemctl enable --now မအောင်မြင်ပါ: { $error }။ systemd ရလာမှ '{ $literal1 }' ကို လုပ်ဆောင်ပါ။
+
+linux.service.warningsystemctlstartfailedrunsystemctluserst = သတိပေးချက်: systemctl start မအောင်မြင်ပါ။ အမှားစစ်ရန် '{ $literal1 }' ကို လုပ်ဆောင်ပါ။
+
+linux.service.warningsystemctlstartfailedxrunsystemctluser = သတိပေးချက်: systemctl start မအောင်မြင်ပါ: { $error }။ systemd ရလာမှ '{ $literal1 }' ကို လုပ်ဆောင်ပါ။
+
+linux.service.warningsystemctlxfailedrunsystemctluserxtoi = သတိပေးချက်: systemctl { $operation } မအောင်မြင်ပါ။ အမှားစစ်ရန် '{ $literal1 } { $operation }' ကို လုပ်ဆောင်ပါ။
+
+linux.service.warningsystemctlxfailedxrunsystemctluserxaf = သတိပေးချက်: systemctl { $operation } မအောင်မြင်ပါ: { $error }။ systemd ရလာမှ '{ $literal1 } { $operation }' ကို လုပ်ဆောင်ပါ။
+
+linux.service.wrotex = { $value1 } ရေးပြီး
+
+linux.shared.cli.versionlastknown = { $value1 } (နောက်ဆုံး သိထားသည့် ဗားရှင်း)
+
+linux.shared.copy.connected = ချိတ်ဆက်ထားသည်
+
+linux.shared.copy.status = အခြေအနေ
+
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = ဂျာနယ်ရဲ့ ကွန်ရက်အက်ပ်မှာ ဒီအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။
+
+linux.shared.health.unknown = မသိရပါ
+
+linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm က ဂျာနယ်အမှတ်အသားအကြောင်း ဒီမှာ မမေးနိုင်ပါ။ တာမီနယ်မှာ လုပ်ဆောင်ပါ၊ သို့မဟုတ် --mark "word word" နဲ့ အမှတ်အသား စကားလုံးနှစ်လုံးကို ထည့်ပါ။
+
+linux.shared.pair.couldntverify = အတည်မပြုနိုင်ခဲ့ပါ။
+
+linux.shared.pair.doesthismatchyourjournaltypeyesorno = ဒါက ဂျာနယ်နဲ့ ကိုက်ညီပါသလား။ { $literal1 } သို့မဟုတ် { $literal2 } ရိုက်ထည့်ပါ:{ $ws3 }
+
+linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = ဂျာနယ်အမှတ်အသား စကားလုံးနှစ်လုံးကို { $literal1 } ပုံစံအတိုင်း ထည့်ပါ။
+
+linux.shared.pair.notpaired = မတွဲချိတ်ထားပါ။
+
+linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup က ဂျာနယ်အမှတ်အသားအကြောင်း ဒီမှာ မမေးနိုင်ပါ။ တာမီနယ်မှာ လုပ်ဆောင်ပါ၊ သို့မဟုတ် --mark "word word" နဲ့ အမှတ်အသား စကားလုံးနှစ်လုံးကို ထည့်ပါ။
+
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = ဂျာနယ်ရဲ့ ကွန်ရက်အက်ပ်မှာ ပြထားသည့် အမှတ်အသား စကားလုံးနှစ်လုံး။ မေးစရာ တာမီနယ် မရှိလျှင် လိုအပ်သည်။
+
+linux.shared.pair.typecontinuetopairanywayorcanceltostop = ဆက်တွဲချိတ်ရန် { $literal1 } သို့မဟုတ် ရပ်ရန် { $literal2 } ရိုက်ထည့်ပါ:{ $ws3 }
+
+linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = ဂျာနယ်အမှတ်အသား အတည်ပြုရန် စောင့်နေသည်။ အဲဒီလို မလုပ်မချင်း စောင့်နေသည့်အရာ တစ်ခုမှ ဂျာနယ်ထဲ မဝင်ပါ။
+
+linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = ဂျာနယ်အမှတ်အသား အတည်ပြုပြီးသားပါ။ လုပ်ရန် ဘာမှ မရှိပါ။
+
+linux.shared.tray.offline = ကွန်ရက်မဲ့
+
+linux.sharedsources.also = ဒီနေရာတွေမှာလည်း ရှိသည်
+
+linux.sharedsources.cli = Obsidian: { $state }
+
+linux.sharedsources.many = အခြားစက် { $count } လုံးမှ
+
+linux.sharedsources.one = အခြားစက်တစ်လုံးမှ
+
+linux.sharedsources.pair = { $first } · { $second }
+
+linux.shell.activitystillon = မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားဆဲပါ။
+
+linux.shell.afternoon = ကောင်းသော နေ့လယ်ခင်းပါ
+
+linux.shell.amountsince = { $date } ကတည်းက { $total }
+
+linux.shell.attention = စစ်ဆေးရန်လိုသည်
+
+linux.shell.browserunavailable = ဘရောက်ဇာစာမျက်နှာများကို အခု စတင်၍ မရပါ။
+
+linux.shell.checking = စစ်ဆေးနေသည်…
+
+linux.shell.evening = ကောင်းသော ညနေခင်းပါ
+
+linux.shell.hourcount = { $count ->
+    *[other] { $display } နာရီ
+}
+
+linux.shell.hoursago = { $count ->
+    *[other] လွန်ခဲ့သည့် { $display } နာရီ
+}
+
+linux.shell.intakeunreadable = ဘယ်လောက် လက်ခံခဲ့ကြောင်း မှတ်တမ်းကို ဖတ်မရခဲ့ပါ။
+
+linux.shell.itemcount = { $count ->
+    *[other] { $display } ခု
+}
+
+linux.shell.lessthanminute = တစ်မိနစ် မပြည့်ပါ
+
+linux.shell.lessthanminuteleft = ခဏရပ်ထားသည်၊ တစ်မိနစ် မပြည့်တော့ပါ
+
+linux.shell.minutecount = { $count ->
+    *[other] { $display } မိနစ်
+}
+
+linux.shell.minutesago = လွန်ခဲ့သည့် { $minutes } မိနစ်
+
+linux.shell.month.april = ဧပြီ
+
+linux.shell.month.august = ဩဂုတ်
+
+linux.shell.month.december = ဒီဇင်ဘာ
+
+linux.shell.month.february = ဖေဖော်ဝါရီ
+
+linux.shell.month.january = ဇန်နဝါရီ
+
+linux.shell.month.july = ဇူလိုင်
+
+linux.shell.month.june = ဇွန်
+
+linux.shell.month.march = မတ်
+
+linux.shell.month.may = မေ
+
+linux.shell.month.november = နိုဝင်ဘာ
+
+linux.shell.month.october = အောက်တိုဘာ
+
+linux.shell.month.september = စက်တင်ဘာ
+
+linux.shell.monthday = { $month } { $day } ရက်
+
+linux.shell.monthdayyear = { $year } ခုနှစ် { $month } { $day } ရက်
+
+linux.shell.morning = မင်္ဂလာနံနက်ခင်းပါ
+
+linux.shell.notecount = { $count ->
+    *[other] မှတ်စု { $display } ခု
+}
+
+linux.shell.pagecount = { $count ->
+    *[other] စာမျက်နှာ { $display } ခု
+}
+
+linux.shell.pauseleft = ခဏရပ်ထားသည်၊ { $minutes } မိနစ် ကျန်သည်
+
+linux.shell.readytosetup = စီစဉ်သတ်မှတ်လို့ရပြီ
+
+linux.shell.screenmissingplugin = { $literal1 } ပလပ်အင်တစ်ခု မရှိပါ။
+
+linux.shell.screensharingnotallowed = မျက်နှာပြင် မျှဝေခွင့် မပြုခဲ့ပါ။
+
+linux.shell.screenshotcount = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $display } ပုံ
+}
+
+linux.shell.screenstartfailed = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရခဲ့ပါ။
+
+linux.shell.settingup = စီစဉ်သတ်မှတ်နေသည်
+
+linux.shell.terminalunavailable = တာမီနယ် ဆက်ရှင်များကို အခု စတင်၍ မရပါ။
+
+linux.shell.tileneedsattention = { $source } စစ်ဆေးရန်လိုသည်
+
+linux.shell.untilresume = ပြန်မစမချင်း ခဏရပ်ထားသည်
+
+linux.shell.withaudio = အသံ ပါသည်
+
+linux.shell.withaudioactivity = အသံနဲ့ မျက်နှာပြင်အသုံးပြုမှု ပါသည်
+
+linux.shell.yesterday = မနေ့က
+
+linux.state.stoppedbyanerrorrestarting = အမှားကြောင့် ရပ်သွားသည်၊ ပြန်စတင်နေသည်
+
+linux.state.terminalisoff = တာမီနယ် ပိတ်ထားသည်
+
+linux.state.tmuxnotfound = { $literal1 } မတွေ့ပါ
+
+linux.state.waitingsolstonefortmuxisstillinstalled = စောင့်နေသည်: { $literal1 } အတွက် solstone ထည့်သွင်းထားဆဲပါ။ ရွှေ့ယူရန် အက်ပ်ထဲမှာ တာမီနယ်ကို ဖွင့်ပါ၊ သို့မဟုတ် `{ $literal2 } terminal on` ကို လုပ်ဆောင်ပါ။
+
+linux.status.browsernobrowserconnected = ဘရောက်ဇာ: ဘရောက်ဇာတစ်ခုမှ မချိတ်ဆက်ထားပါ
+
+linux.status.browserthesolstoneappisnotrunning = ဘရောက်ဇာ: solstone အက်ပ် အလုပ်မလုပ်နေပါ
+
+linux.status.heldxsegmentsnotsent = သိမ်းထားသည်: အပိုင်း { $value1 } ပိုင်း မပို့ရသေးပါ
+
+linux.status.heldxsegmentsnotsentoldestxd = သိမ်းထားသည်: အပိုင်း { $value1 } ပိုင်း မပို့ရသေးပါ၊ အဟောင်းဆုံးမှာ { $value2 } ရက်က ဖြစ်သည်
+
+linux.status.pausedsononewpagesaretaken = { $ws1 }ခဏရပ်ထားသဖြင့် စာမျက်နှာအသစ်များကို လက်မခံပါ
+
+linux.status.theroomforbrowserpagesonthis = { $ws1 }ဒီကွန်ပျူတာမှာ ဘရောက်ဇာစာမျက်နှာများအတွက် နေရာပြည့်နေသည်။ အချို့ ဂျာနယ်ထဲ မဝင်မချင်း စာမျက်နှာအသစ်များကို လက်မခံပါ။
+
+linux.sync.checkingjournal = ဂျာနယ် စစ်ဆေးနေသည်...
+
+linux.sync.checkingx = { $day } ကို စစ်ဆေးနေသည်...
+
+linux.sync.probefailednextinxs = { $count ->
+    *[other] စမ်းသပ်စစ်ဆေးမှု မအောင်မြင်ပါ၊ { $count } စက္ကန့်ကြာလျှင် ထပ်စစ်မည်
+}
+
+linux.sync.probingjournal = ဂျာနယ်ကို စမ်းသပ်စစ်ဆေးနေသည်...
+
+linux.sync.syncing = ထပ်တူညှိနေသည်...
+
+linux.sync.uploadingx = { $segment-key } ကို အပ်လုဒ်လုပ်နေသည်
+
+linux.sync.xsuntilprobe = { $count ->
+    *[other] စမ်းသပ်စစ်ဆေးရန် { $count } စက္ကန့်
+}
+
+linux.synchealth.ifyourecentlyresetjournal = မကြာသေးမီက ဂျာနယ်ကို ပြန်သတ်မှတ်ခဲ့လျှင် ဒီစက်ကို ပြန်တွဲချိတ်ပါ။
+
+linux.synchealth.thisislesscertainthan = ဒါက တိုက်ရိုက်ချိတ်ဆက်မှုလောက် မသေချာပါ။
+
+linux.terminal.control.bringold = စောင့်နေသည့်အရာတွေကို ရွှေ့ယူနေသည်
+
+linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } solstone အက်ပ် အလုပ်မလုပ်နေပါ။ စတင်မှ ဒါ သက်ရောက်မည်။
+
+linux.terminal.control.couldnotmovesolstonetmux = { $literal1 } အတွက် solstone ကို ရွှေ့ထည့်မရခဲ့ပါ: { $error }
+
+linux.terminal.control.couldnotreachsolstoneapp = solstone အက်ပ်ဆီ ချိတ်ဆက်မရခဲ့ပါ: { $error }
+
+linux.terminal.control.couldnotrecordmoveyet = ရွှေ့ထားကြောင်း မသိမ်းနိုင်သေးပါ: { $error }
+
+linux.terminal.control.couldnotsavethaterror = ဒါကို မသိမ်းနိုင်ခဲ့ပါ: { $error }
+
+linux.terminal.control.couldntuseproblem = { $ws1 }{ $value1 } ကို သုံးမရခဲ့ပါ: { $problem }
+
+linux.terminal.control.ignoredsettingkey = { $ws1 }ကျော်ထားသည့် ဆက်တင်: { $key }
+
+linux.terminal.control.isoff = တာမီနယ် ပိတ်ထားသည်။
+
+linux.terminal.control.ison = တာမီနယ် ဖွင့်ထားသည်။
+
+linux.terminal.control.morethanoneoldpairing = { $ws1 }ယခင်တွဲချိတ်မှု တစ်ခုထက်ပိုသည်: { $value1 }
+
+linux.terminal.control.moving = tmux အတွက် solstone ကို ရွှေ့ထည့်နေသည်။
+
+linux.terminal.control.movingsolstonetmuxneedsok = { $literal1 } အတွက် solstone ကို ရွှေ့ယူရန် အတည်ပြုချက် လိုသည်။ တာမီနယ်မှာ လုပ်ဆောင်ပါ၊ သို့မဟုတ် `terminal adopt-{ $literal1 }` မှာ --yes ထည့်ပါ။
+
+linux.terminal.control.movingsolstonetmuxphase = { $ws1 }{ $literal2 } အတွက် solstone ကို ရွှေ့ထည့်နေသည်: { $phase }
+
+linux.terminal.control.newterminalhistoryfromhere = { $ws1 }ဒီကနေ တာမီနယ် မှတ်တမ်းအသစ် စပြီး ဂျာနယ်ထဲ ရှိပြီးသားအရာ ဆက်ရှိမည် ({ $reason })
+
+linux.terminal.control.nosolstonetmuxmove = ရွှေ့ထည့်ရန် { $literal1 } အတွက် solstone မရှိပါ။
+
+linux.terminal.control.oldsegmentsheldback = { $ws1 }အပိုင်းဟောင်း { $value1 } ပိုင်း ကျန်နေသည်
+
+linux.terminal.control.problem = { $ws1 }ပြဿနာ: { $value1 }
+
+linux.terminal.control.recordmovingsolstonetmuxcan = { $literal1 } အတွက် solstone ရွှေ့ထားသည့် မှတ်တမ်းကို ဖတ်မရပါ: { $value1 }။ ပံ့ပိုးကူညီမှုအဖွဲ့ကို ဆက်သွယ်ပါ။ အဲဒီမှတ်တမ်းကို မဖျက်ပါနဲ့။
+
+linux.terminal.control.screenaudiorestartappafter = မျက်နှာပြင်နဲ့ အသံ: ဒီမှာ ဒက်စတော့ထဲ ဝင်ပြီးမှ အက်ပ်ကို ပြန်စတင်ပါ
+
+linux.terminal.control.screenisoff = မျက်နှာပြင်၊ အသံနဲ့ မျက်နှာပြင်အသုံးပြုမှု ပိတ်ထားသည်။
+
+linux.terminal.control.screenison = မျက်နှာပြင်၊ အသံနဲ့ မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားသည်။
+
+linux.terminal.control.screenoffstatus = မျက်နှာပြင်၊ အသံနဲ့ မျက်နှာပြင်အသုံးပြုမှု: ပိတ်
+
+linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $literal2 } အတွက် solstone မှ အပိုင်း { $value1 } ပိုင်း အပ်လုဒ်လုပ်ရန် စောင့်နေသည်
+
+linux.terminal.control.segmentsheld = { $ws1 }အပိုင်း { $value1 } ပိုင်း သိမ်းထားသည်
+
+linux.terminal.control.segmentswaitingupload = { $ws1 }အပိုင်း { $value1 } ပိုင်း အပ်လုဒ်လုပ်ရန် စောင့်နေသည်
+
+linux.terminal.control.solstoneappdidnotanswer = solstone အက်ပ် အချိန်မီ မတုံ့ပြန်ပါ။ ခဏနေရင် ထပ်စမ်းပါ။
+
+linux.terminal.control.solstoneappdidnotanswer2 = solstone အက်ပ် မတုံ့ပြန်လို့ ဘာမှ မပြောင်းလဲခဲ့ပါ။ ခဏနေရင် ထပ်စမ်းပါ။
+
+linux.terminal.control.solstoneappisstartingtry = solstone အက်ပ် စတင်နေသည်။ ခဏနေရင် ထပ်စမ်းပါ။
+
+linux.terminal.control.solstoneappisstillmoving = solstone အက်ပ်က { $literal1 } အတွက် solstone ကို ရွှေ့ထည့်နေဆဲပါ။ အလိုအလျောက် ပြီးဆုံးမည်။
+
+linux.terminal.control.solstoneappneedsrestartingbefore = { $literal1 } အတွက် solstone ကို ရွှေ့ထည့်နိုင်ရန် solstone အက်ပ်ကို ပြန်စတင်ရမည်။
+
+linux.terminal.control.solstonetmuxhasalreadymoved = { $literal1 } အတွက် solstone ကို ရွှေ့ထည့်ပြီးသားပါ။
+
+linux.terminal.control.solstonetmuxhasmoved = { $literal1 } အတွက် solstone ကို ရွှေ့ထည့်ပြီးပါပြီ။
+
+linux.terminal.control.solstonetmuxhasmovedsolstone = { $literal1 } အတွက် solstone ကို ရွှေ့ထည့်ပြီးပါပြီ။ solstone အက်ပ် စတင်တဲ့အခါ ကျန်တာကို အပြီးလုပ်မည်။
+
+linux.terminal.control.solstonetmuxisstillinstalled = ဒီကွန်ပျူတာမှာ { $literal1 } အတွက် solstone ထည့်သွင်းထားဆဲဖြစ်လို့ တာမီနယ်ကို လောလောဆယ် ပိတ်ထားဆဲပါ
+
+linux.terminal.control.stopold = အက်ပ်အဟောင်းကို ရပ်နေသည်
+
+linux.terminal.control.thismovessolstonetmuxinto = ဒါက { $literal1 } အတွက် solstone ကို ဒီအက်ပ်ထဲ ရွှေ့ထည့်မည်။ အဲဒီပရိုဂရမ် အပြီးရပ်မည်။ အဲဒီမှာ စောင့်နေသမျှ ဒီအက်ပ်မှတစ်ဆင့် ဂျာနယ်ထဲ ရောက်မည်။ မရောက်နိုင်သည့်အရာတွေ ဒီကွန်ပျူတာမှာ ဆက်ရှိမည်။ ဒီအက်ပ် မတွဲချိတ်ရသေးလျှင် { $literal1 } အတွက် solstone သုံးသည့် ဂျာနယ်နဲ့ တွဲချိတ်မည်။ အခု ရွှေ့မလား။ [y/N]
+
+linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
+
+linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }မပြီးသေးသည့် အပိုင်း { $value1 } ပိုင်း တာမီနယ် ပြန်အလုပ်လုပ်ရန် စောင့်နေသည်
+
+linux.terminal.control.waitinganswer = { $ws1 }စောင့်နေသည်: { $answer }
+
+linux.terminal.malformedcommand = ကွန်မန်း ပုံစံမမှန်ပါ
+
+linux.terminal.state.stoppedbyerrorrestartingerror = အမှားကြောင့် ရပ်သွားသည်၊ ပြန်စတင်နေသည်: { $error }
+
+linux.terminal.takeover.couldnotremoveerror = { $value1 } ဖယ်ရှားမရခဲ့ပါ: { $error }
+
+linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } က { $literal1 } အတွက် solstone ဝန်ဆောင်မှု မဟုတ်လို့ ဘာမှ မပြောင်းလဲခဲ့ပါ။
+
+linux.terminal.takeoverrunner.couldnotsaveterminalsettings = တာမီနယ် ဆက်တင်များကို မသိမ်းနိုင်ခဲ့ပါ: { $error }
+
+linux.terminal.takeoverrunner.couldnotturnterminalerror = တာမီနယ်ကို ဖွင့်မရခဲ့ပါ: { $error }
+
+linux.terminal.warning = သတိပေးချက်: { $detail }
+
+linux.tray.aboutsolstone = solstone အကြောင်း
+
+linux.tray.cachexmb = ကက်ရှ်: { $value1 } MB
+
+linux.tray.cantcheckwhichsessionisinfront = ဘယ်ဆက်ရှင် ရှေ့ဆုံးမှာ ရှိသလဲ မစစ်ဆေးနိုင်ပါ
+
+linux.tray.cantreachyourdesktop = ဒက်စတော့ဆီ ချိတ်ဆက်မရပါ
+
+linux.tray.connectedallcaughtup = ချိတ်ဆက်ထားသည် · အားလုံး ရောက်ပြီး
+
+linux.tray.idlescreeninactive = အားနေသည် (မျက်နှာပြင် မလှုပ်ရှားပါ)
+
+linux.tray.n15minutes = 15 မိနစ်
+
+linux.tray.n1hour = 1 နာရီ
+
+linux.tray.n30minutes = 30 မိနစ်
+
+linux.tray.notpaired = မတွဲချိတ်ထားပါ
+
+linux.tray.notrunning = အလုပ်မလုပ်နေပါ
+
+linux.tray.offlinewaiting = ကွန်ရက်မဲ့ · { $count } ခု စောင့်နေသည်
+
+linux.tray.openjournal = ဂျာနယ် ဖွင့်
+
+linux.tray.opensettings = ဆက်တင်များ ဖွင့်
+
+linux.tray.pausedxmremaining = { $count ->
+    *[other] ခဏရပ်ထားသည် ({ $count } မိနစ် ကျန်သည်)
+}
+
+linux.tray.quitsolstone = solstone မှ ထွက်
+
+linux.tray.resume = ဆက်လုပ်
+
+linux.tray.resumexmremaining = { $count ->
+    *[other] ဆက်လုပ် ({ $count } မိနစ် ကျန်သည်)
+}
+
+linux.tray.screenintakecantstart = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရပါ
+
+linux.tray.screenintakecouldntstart = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရခဲ့ပါ
+
+linux.tray.screenneedsattention = မျက်နှာပြင် စစ်ဆေးရန်လိုသည်
+
+linux.tray.screensharingnotallowed = မျက်နှာပြင် မျှဝေခွင့် မပြုခဲ့ပါ
+
+linux.tray.tooltip = { $status }{ $break }{ $health }
+
+linux.tray.untiliresume = ပြန်မစမချင်း
+
+linux.tray.waitingforscreenintake = မျက်နှာပြင် လက်ခံရန် စောင့်နေသည်
+
+linux.tray.waitingforyourdesktop = ဒက်စတော့ကို စောင့်နေသည်
+
+linux.tray.waitingnoneofyoursessionsisinfront = စောင့်နေသည် (ကိုယ်ပိုင် ဆက်ရှင် တစ်ခုမှ ရှေ့ဆုံးမှာ မရှိပါ)
+
+linux.tray.waitingyoursessionisntinfront = စောင့်နေသည် (ကိုယ်ပိုင် ဆက်ရှင် ရှေ့ဆုံးမှာ မရှိပါ)
+
+linux.ui.terminalterminalstatus = တာမီနယ်: { $terminal-status }
+
+linux.window.addmore = ထပ်ထည့်
+
+linux.window.allcaughtup = အားလုံး ရောက်ပြီး
+
+linux.window.brightharbor = bright · harbor
+
+linux.window.browsers = ဘရောက်ဇာများ
+
+linux.window.browsersbreath = ခွင့်ပြုထားသည့် ဆိုက်များမှာ solstone အက်ပ်တိုးချဲ့ချက်က စာမျက်နှာစာသားနဲ့ အကြမ်းဖျဉ်း ဖွဲ့စည်းပုံကို လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
+
+linux.window.browsersgap = စာမျက်နှာများက solstone အက်ပ်တိုးချဲ့ချက်မှ ဝင်လာသည်။ ဒီမှာ အဖွင့်အပိတ်ခလုတ် မရှိပါ။
+
+linux.window.cancel = ပယ်ဖျက်
+
+linux.window.checkingyourjournal = ဂျာနယ်ကို စစ်ဆေးနေသည်။
+
+linux.window.choosefiles = ဖိုင်များ ရွေး…
+
+linux.window.choosenewdownloadname = ရှိပြီးသားဖိုင်ကို ဆက်ထားရန် အမည်အသစ် ရွေးပါ
+
+linux.window.close = ပိတ်
+
+linux.window.connectajournal = ဂျာနယ်တစ်ခု ချိတ်ဆက်
+
+linux.window.connected = ချိတ်ဆက်ထားသည်
+
+linux.window.connection = ချိတ်ဆက်မှု
+
+linux.window.everythinginyourjournal = အားလုံး ဂျာနယ်ထဲမှာ ရှိသည်
+
+linux.window.files = ဖိုင်များ
+
+linux.window.foregroundtitleurlidle = { $route }; ရှေ့ဆုံးအက်ပ် { $foreground }; ခေါင်းစဉ် { $title }; url { $url }; အားနေချိန် { $idle }
+
+linux.window.goesalongwithit = ၎င်းနဲ့အတူ ပါလာသည်
+
+linux.window.help = အကူအညီ
+
+linux.window.home = ‹ ပင်မစာမျက်နှာ
+
+linux.window.home.vcb176487 = ပင်မစာမျက်နှာ
+
+linux.window.import = ထည့်သွင်း
+
+linux.window.keptonthiscomputer = ဒီကွန်ပျူတာမှာ သိမ်းထားသည်
+
+linux.window.kilobytes = { $size } KB
+
+linux.window.lastreached = နောက်ဆုံး ရောက်ခဲ့ချိန်
+
+linux.window.lasttakenin = နောက်ဆုံး လက်ခံခဲ့ချိန်
+
+linux.window.leftout = ချန်ထားသည်
+
+linux.window.megabytes = { $size } MB
+
+linux.window.nothingyet = မရှိသေးပါ
+
+linux.window.notpaired = မတွဲချိတ်ထားပါ
+
+linux.window.obsidian = { $literal1 }
+
+linux.window.offsub = အချိန်မရွေး ဖွင့်နိုင်ပါတယ်။
+
+linux.window.ok = အိုကေ
+
+linux.window.onthisdevice = ဒီစက်ပေါ်မှာ
+
+linux.window.pause = ခဏရပ် ▾
+
+linux.window.recent = မကြာသေးမီက
+
+linux.window.remove = ဖယ်ရှား
+
+linux.window.remove.vf022f0fa = { $value1 } ကို ဖယ်ရှားမလား။
+
+linux.window.resume = ဆက်လုပ်
+
+linux.window.screen = မျက်နှာပြင်
+
+linux.window.screenaudioandactivitystillon = အသံနဲ့ မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားဆဲပါ။
+
+linux.window.screenaudiostillon = အသံ ဖွင့်ထားဆဲပါ။
+
+linux.window.screenbreath = ဖွင့်ထားစဉ် solstone အက်ပ်က မျက်နှာပြင်ပေါ်က အရာများ၊ အသံနဲ့ သုံးနေသည့် အက်ပ်များ၊ ဝင်းဒိုးများကို လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
+
+linux.window.screenloginunavailable = ဘယ်ဆက်ရှင် ရှေ့ဆုံးမှာ ရှိသလဲ မစစ်ဆေးနိုင်ပါ။
+
+linux.window.screenmissingelements = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရပါ: { $literal1 } မှာ { $elements } မရှိပါ။ ပက်ကေ့ချ် စီမံကိရိယာနဲ့ { $literal1 } { $literal2 }၊ good နဲ့ base ပလပ်အင်များကို ထည့်သွင်းပြီး "ထပ်စမ်းပါ" ကို ရွေးပါ။
+
+linux.window.screenmissingelementsx11 = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရပါ: { $literal1 } မှာ { $elements } မရှိပါ။ ပက်ကေ့ချ် စီမံကိရိယာနဲ့ { $literal1 } good နဲ့ base ပလပ်အင်များကို ထည့်သွင်းပြီး "ထပ်စမ်းပါ" ကို ရွေးပါ။
+
+linux.window.screenretrying = ပထမအကြိမ်မှာ မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရခဲ့ပါ။ ခဏနေရင် ထပ်ကြိုးစားမည်။
+
+linux.window.screensharingnotallowed = မျက်နှာပြင် မျှဝေခွင့် မပြုခဲ့ပါ။ မျက်နှာပြင် မျှဝေရန် "ထပ်စမ်းပါ" ကို ရွေးပါ။
+
+linux.window.screensound = အသံမှာ မိုက်ခရိုဖုန်းအသံနဲ့ ဒီကွန်ပျူတာ ထုတ်သည့်အသံ ပါသည်။ မိုက်ခရိုဖုန်း မရှိလျှင် နှစ်မျိုးလုံး ဝင်မလာပါ။
+
+linux.window.screenstartfailed = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရခဲ့ပါ။
+
+linux.window.screenunreachable = ဒက်စတော့ဆီ ချိတ်ဆက်မရပါ။
+
+linux.window.screenwaiting = မျက်နှာပြင် လက်ခံရန် စောင့်နေသည်။
+
+linux.window.sidebar = ဘေးဘက်အကန့်
+
+linux.window.sofar = ယခုအထိ
+
+linux.window.somethingyouwereaddingdidntfinish = ထည့်နေသည့်အရာတစ်ခု သိမ်းလို့ မပြီးခဲ့ပါ။ ပြန်ထည့်ပါ။
+
+linux.window.sources = ရင်းမြစ်များ
+
+linux.window.status = အခြေအနေ
+
+linux.window.status.vaff1290e = ‹ အခြေအနေ
+
+linux.window.technicaldetails = နည်းပညာ အသေးစိတ်
+
+linux.window.terminal = တာမီနယ်
+
+linux.window.terminalbreath = solstone အက်ပ်က { $literal1 } ဆက်ရှင်များကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။ ဒီကွန်ပျူတာမှာ { $literal1 } လိုသည်။ ဒီကွန်ပျူတာဆီ { $literal2 } နဲ့ ဝင်ချိန်အပါအဝင် မည်သည့် တာမီနယ် ဆက်ရှင်မှာမဆို အလုပ်လုပ်သည်။
+
+linux.window.thecopyisalreadygonesothis = မိတ္တူ မရှိတော့ပါ။ ဒါကို ဒီနေရာကနေပဲ ရှင်းပေးမည်။
+
+linux.window.thiscomputer = ဒီကွန်ပျူတာ
+
+linux.window.thisremovesthecopyonthisdevice = ဒီစက်ပေါ်က မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်က ၎င်းမှာ ရှိပြီးသား မိတ္တူကို ဆက်လက်ခံနိုင်သေးသည်။
+
+linux.window.thisremovesthecopyonthisdevice.v558a0c4f = ဒီစက်ပေါ်က မိတ္တူကို ဖယ်ရှားမည်။ ဒါကြောင့် ဂျာနယ်ဆီ မရောက်နိုင်တော့ပါ။
+
+linux.window.trying = ကြိုးစားနေသည်…
+
+linux.window.trynow = အခု စမ်းပါ
+
+linux.window.updates = အပ်ဒိတ်များ
+
+linux.window.yourjournal = သင့်ဂျာနယ်
+
+linux.window.yourjournal.vc43fd4d5 = သင့် · ဂျာနယ်
