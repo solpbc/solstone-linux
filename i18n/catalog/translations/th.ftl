@@ -100,7 +100,7 @@ linux.cli.discardfailed = ทิ้งข้อมูลไม่สำเร็
 
 linux.cli.discardreplytoolarge = คำตอบการทิ้งข้อมูลใหญ่เกินไป
 
-linux.cli.discardwaitingbrowserpages = ทิ้งหน้าเว็บจากเบราว์เซอร์ที่รออยู่
+linux.cli.discardwaitingbrowserpages = ละทิ้งหน้าเว็บที่รอส่ง
 
 linux.cli.drawcursor = แสดงเคอร์เซอร์
 
@@ -252,7 +252,7 @@ linux.copy.audio = เสียง
 
 linux.copy.audiointakecancontinue = รับเสียงต่อได้
 
-linux.copy.availablelogsareshownbelowcheckthenotesforg = บันทึกระบบที่มีอยู่แสดงด้านล่าง ตรวจหมายเหตุว่ามีช่วงที่ขาดหรือไม่ก่อนบันทึกสำเนา
+linux.copy.availablelogsareshownbelowcheckthenotesforg = บันทึกระบบที่มีแสดงอยู่ด้านล่าง ตรวจดูหมายเหตุว่ามีช่วงที่ขาดหายหรือไม่ก่อนบันทึกสำเนา
 
 linux.copy.cancelpairing = ยกเลิกการจับคู่
 
@@ -324,7 +324,7 @@ linux.copy.couldntsaveyoursettingscheckthedetailsthent = บันทึกก�
 
 linux.copy.couldntstartthesolstoneappcheckthedetailsth = เริ่มแอป solstone ไม่ได้ ตรวจรายละเอียดแล้วลองอีกครั้ง
 
-linux.copy.couldntverify = ตรวจสอบไม่ได้
+linux.copy.couldntverify = ยืนยันไม่ได้
 
 linux.copy.couldntverifyjournalso = ยืนยัน journal ของคุณไม่ได้ จึงไม่ได้เชื่อมต่อ ลองอีกครั้งหรือวางลิงก์จับคู่
 
@@ -338,11 +338,11 @@ linux.copy.d1 = เมื่อเปิดใช้ แอป solstone จะ�
 
 linux.copy.d10 = เครื่องมือถ่ายภาพหน้าจอบางตัวบันทึกเมื่อคุณสั่งเท่านั้น ภาพหน้าจอที่ไม่ได้บันทึกจะไม่เข้ามา
 
-linux.copy.d15 = เพิ่มเติมเกี่ยวกับเรื่องนี้
+linux.copy.d15 = ข้อมูลเพิ่มเติม
 
 linux.copy.d8 = ไม่พบโฟลเดอร์ Screenshots บนคอมพิวเตอร์นี้ เลือกโฟลเดอร์ที่ใช้เก็บภาพหน้าจอ
 
-linux.copy.d8pickertitle = เลือกโฟลเดอร์ที่ใช้เก็บภาพหน้าจอ
+linux.copy.d8pickertitle = เลือกโฟลเดอร์ที่ใช้บันทึกภาพหน้าจอ
 
 linux.copy.desktopactivity = กิจกรรมบนเดสก์ท็อป
 
@@ -384,7 +384,7 @@ linux.copy.journaldetails = รายละเอียด journal
 
 linux.copy.journallinkinvalidbody = คัดลอกลิงก์แบบเต็มจากแชตแล้วเปิดอีกครั้ง
 
-linux.copy.journallinkinvalidtitle = ลิงก์ journal นี้ใช้ไม่ได้
+linux.copy.journallinkinvalidtitle = ลิงก์ journal นี้ไม่ถูกต้อง
 
 linux.copy.journalneedsupdatebeforeit = ต้องอัปเดต journal ของคุณก่อนจึงจะรับโน้ตเหล่านี้ได้ โน้ตจะรออยู่บนคอมพิวเตอร์นี้
 
@@ -404,7 +404,7 @@ linux.copy.journalsetuppreparing = กำลังเตรียม journal ข
 
 linux.copy.keepdesktopactivityonwhilepaused = ให้กิจกรรมบนเดสก์ท็อปทำงานต่อขณะพัก
 
-linux.copy.lastchecked = ตรวจล่าสุด
+linux.copy.lastchecked = ตรวจสอบล่าสุด
 
 linux.copy.lastdelivery = ส่งล่าสุด
 
@@ -416,11 +416,11 @@ linux.copy.mark = เครื่องหมาย
 
 linux.copy.markunavailable = ดูเครื่องหมายไม่ได้
 
-linux.copy.moveit = ย้ายเข้ามา
+linux.copy.moveit = ย้าย
 
 linux.copy.movesolstonetmux = ย้าย solstone สำหรับ { $literal1 } เข้ามาไหม?
 
-linux.copy.needahandreachahumanwerehappytohelp = ต้องการความช่วยเหลือไหม? ติดต่อเรา เรายินดีช่วย
+linux.copy.needahandreachahumanwerehappytohelp = ต้องการความช่วยเหลือไหม? ติดต่อเราได้ เรายินดีช่วย
 
 linux.copy.needattention = ต้องตรวจสอบ
 
@@ -438,33 +438,33 @@ linux.copy.not = ไม่ได้
 
 linux.copy.nothingthiscomputerhaskept = ไม่มีข้อมูลที่คอมพิวเตอร์นี้เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ คุณอาจวางลิงก์ผิดหรือมีบางอย่างผิดปกติ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง หรือส่งอีเมลถึงเราที่ { $literal1 } เพื่อขอความช่วยเหลือ
 
-linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = สิ่งที่รอจะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = ข้อมูลที่รออยู่จะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน
 
 linux.copy.notpaired = ยังไม่ได้จับคู่
 
 linux.copy.notreachingyourjournalrightnow = ตอนนี้ยังส่งไม่ถึง journal ของคุณ
 
-linux.copy.notthisdevice = ไม่ได้อยู่บนอุปกรณ์นี้
+linux.copy.notthisdevice = ไม่อยู่บนอุปกรณ์นี้
 
 linux.copy.notyet = ยังไม่
 
 linux.copy.obsidian = { $literal1 }
 
-linux.copy.obsidianwarning = journal ของคุณมี vault ชื่อ { $vault } จากอุปกรณ์อื่นแล้ว หากทำต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะเข้า journal ของคุณ
+linux.copy.obsidianwarning = journal ของคุณมี vault ชื่อ { $vault } จากอุปกรณ์อีกเครื่องอยู่แล้ว หากดำเนินการต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะไปยัง journal ของคุณ
 
-linux.copy.obsidianwarningdate = journal ของคุณมี vault ชื่อ { $vault } จากอุปกรณ์อื่นแล้ว อัปเดตล่าสุด { $date } หากทำต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะเข้า journal ของคุณ
+linux.copy.obsidianwarningdate = journal ของคุณมี vault ชื่อ { $vault } จากอุปกรณ์อีกเครื่องอยู่แล้ว อัปเดตล่าสุด { $date } หากดำเนินการต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะไปยัง journal ของคุณ
 
-linux.copy.obsidianwarningdevice = journal ของคุณมี vault ชื่อ { $vault } จาก { $device } แล้ว หากทำต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะเข้า journal ของคุณ
+linux.copy.obsidianwarningdevice = journal ของคุณมี vault ชื่อ { $vault } จาก { $device } อยู่แล้ว หากดำเนินการต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะไปยัง journal ของคุณ
 
-linux.copy.obsidianwarningdevicedate = journal ของคุณมี vault ชื่อ { $vault } จาก { $device } แล้ว อัปเดตล่าสุด { $date } หากทำต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะเข้า journal ของคุณ
+linux.copy.obsidianwarningdevicedate = journal ของคุณมี vault ชื่อ { $vault } จาก { $device } อยู่แล้ว อัปเดตล่าสุด { $date } หากดำเนินการต่อ การเปลี่ยนแปลงจากทั้งสองอุปกรณ์จะไปยัง journal ของคุณ
 
 linux.copy.off = ปิด
 
 linux.copy.offmeansnonethreegoes = เมื่อปิด ทั้ง 3 อย่างจะไม่เข้า journal ของคุณ ไม่ว่าเดสก์ท็อปจะทำอะไรอยู่
 
-linux.copy.ofinyourjournal = อยู่ใน journal ของคุณแล้ว { $done } จาก { $total } รายการ
+linux.copy.ofinyourjournal = { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
-linux.copy.ofscreenshotsinyourjournal = ภาพหน้าจออยู่ใน journal ของคุณแล้ว { $done } จาก { $total } ภาพ
+linux.copy.ofscreenshotsinyourjournal = ภาพหน้าจอ { $done } จาก { $total } รูปอยู่ใน journal ของคุณ
 
 linux.copy.omittedbytes = { $count ->
        *[other] { $break }[ละไว้ { $formatted } ไบต์]{ $break }
@@ -490,7 +490,7 @@ linux.copy.pairingdidntgothroughgetanewpairinglinkfro = จับคู่ไม
 
 linux.copy.pairinglink = ลิงก์จับคู่
 
-linux.copy.partthisvaultcant = อ่าน vault นี้บางส่วนไม่ได้ ตรวจสิทธิ์ของโฟลเดอร์ภายใน ส่วนที่เหลือจะเข้า journal ของคุณต่อไป
+linux.copy.partthisvaultcant = อ่าน vault นี้บางส่วนไม่ได้ ตรวจสอบสิทธิ์ของโฟลเดอร์ภายใน ส่วนที่เหลือจะยังส่งไปยัง journal ของคุณ
 
 linux.copy.pasteapairinglinkfromyourjournal = วางลิงก์จับคู่จาก journal ของคุณ
 
@@ -516,7 +516,7 @@ linux.copy.readsettingsagain = อ่านการตั้งค่าอี�
 
 linux.copy.readthelogsbelowthenchoosewhethertosaveaco = อ่านบันทึกระบบด้านล่าง แล้วเลือกว่าจะบันทึกสำเนาหรือไม่
 
-linux.copy.readthesolstoneappsrecentlogsbeforesavinga = อ่านบันทึกระบบล่าสุดของแอป solstone ก่อนบันทึกสำเนาเพื่อรายงานปัญหา ระบบจะไม่ส่งอะไรจากที่นี่
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = อ่านบันทึกระบบล่าสุดของแอป solstone ก่อนบันทึกสำเนาเพื่อรายงานปัญหา จะไม่มีการส่งข้อมูลจากหน้านี้
 
 linux.copy.recentlogs = บันทึกระบบล่าสุด
 
@@ -542,21 +542,21 @@ linux.copy.s12 = นับภาพหน้าจอของคุณไม่
 
 linux.copy.s14 = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบจากโฟลเดอร์
 
-linux.copy.s15 = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดการตั้งค่านี้
+linux.copy.s15 = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดตัวเลือกนี้
 
-linux.copy.s16computer = ภาพหน้าจอที่คุณถ่ายระหว่างพักจะไม่ถูกนำเข้า
+linux.copy.s16computer = ภาพหน้าจอที่คุณถ่ายขณะพักจะไม่ถูกนำเข้า
 
 linux.copy.s17 = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
-linux.copy.s19 = รอส่งไปยัง journal ของคุณ
+linux.copy.s19 = รอส่งเข้า journal ของคุณ
 
 linux.copy.s21 = กำลังรอการอัปเดต journal ภาพหน้าจอของคุณยังรออยู่บนคอมพิวเตอร์นี้
 
 linux.copy.s22 = โฟลเดอร์
 
-linux.copy.s23 = ระบบรับเฉพาะภาพที่แอป solstone ระบุได้ว่าเป็นภาพหน้าจอ
+linux.copy.s23 = แอป solstone จะรับเฉพาะไฟล์ที่ระบุได้ว่าเป็นภาพหน้าจอ
 
-linux.copy.s7 = จากก่อนวันนี้
+linux.copy.s7 = ก่อนวันนี้
 
 linux.copy.s9 = คุณจะเห็นจำนวนภาพหน้าจอก่อนนำเข้า
 
@@ -588,13 +588,13 @@ linux.copy.screenshotslookback78 = ปีที่ผ่านมา
 
 linux.copy.screenshotslookback79 = ทั้งหมด
 
-linux.copy.screenshotslookback80 = ไม่มีรายการจากก่อนวันนี้
+linux.copy.screenshotslookback80 = ไม่รวมข้อมูลก่อนวันนี้
 
 linux.copy.seconds = วินาที
 
 linux.copy.segmentinterval = ระยะเวลาต่อช่วง
 
-linux.copy.sentfoundnotesjournal = โน้ตอยู่ใน journal ของคุณแล้ว { $sent } จาก { $found } รายการ
+linux.copy.sentfoundnotesjournal = โน้ต { $sent } จาก { $found } รายการอยู่ใน journal ของคุณ
 
 linux.copy.settings = การตั้งค่า
 
@@ -602,17 +602,17 @@ linux.copy.settingsactivityonlyhelp = เฉพาะกิจกรรมบน
 
 linux.copy.settingssaved = บันทึกการตั้งค่าแล้ว
 
-linux.copy.solstoneappcantread = แอป solstone อ่าน vault นี้ไม่ได้ ตรวจว่ามีโฟลเดอร์อยู่และไดรฟ์ที่เก็บโฟลเดอร์เชื่อมต่ออยู่ ขณะที่เข้าถึงไม่ได้ จะไม่มีอะไรเปลี่ยนใน journal ของคุณ
+linux.copy.solstoneappcantread = แอป solstone อ่าน vault นี้ไม่ได้ ตรวจสอบว่าโฟลเดอร์ยังอยู่และไดรฟ์ที่เก็บโฟลเดอร์ยังเชื่อมต่ออยู่ ระหว่างที่เข้าถึงไม่ได้ จะไม่มีอะไรเปลี่ยนใน journal ของคุณ
 
-linux.copy.solstoneappcouldntsave = แอป solstone บันทึกจุดที่ทำค้างไว้สำหรับ vault นี้ไม่ได้ ตรวจว่าคอมพิวเตอร์นี้มีพื้นที่ว่าง
+linux.copy.solstoneappcouldntsave = แอป solstone บันทึกตำแหน่งที่ทำค้างไว้สำหรับ vault นี้ไม่ได้ ตรวจสอบว่าเครื่องนี้มีพื้นที่ว่าง
 
-linux.copy.solstoneappdidntfind = แอป solstone ไม่พบ vault บนคอมพิวเตอร์นี้ ให้เลือกโฟลเดอร์ของ vault
+linux.copy.solstoneappdidntfind = แอป solstone ไม่พบ vault บนเครื่องนี้ ให้เลือกโฟลเดอร์ของ vault แทน
 
-linux.copy.solstoneapptakesnotesone = แอป solstone รับโน้ตใน vault หนึ่งรายการบนคอมพิวเตอร์นี้ โน้ตทั้งหมดจะเข้า journal ของคุณ แล้วจึงรับแต่ละโน้ตเมื่อมีการเปลี่ยนแปลง vault ของคุณจะคงเดิม
+linux.copy.solstoneapptakesnotesone = แอป solstone รับโน้ตจาก vault หนึ่งแห่งบนเครื่องนี้ โน้ตทั้งหมดจะเข้า journal ของคุณ จากนั้นจะส่งแต่ละโน้ตเมื่อมีการเปลี่ยนแปลง vault ของคุณจะคงเดิม
 
-linux.copy.somenotescouldntgo = โน้ตบางรายการเข้า journal ของคุณไม่ได้ แอป solstone จะลองอีกครั้งเมื่อเริ่มทำงานครั้งถัดไป
+linux.copy.somenotescouldntgo = ส่งโน้ตบางรายการไปยัง journal ของคุณไม่ได้ แอป solstone จะลองส่งอีกครั้งเมื่อเริ่มทำงานครั้งถัดไป
 
-linux.copy.somethingansweredinsteadjournal = มีการตอบกลับจากสิ่งอื่นแทน journal ของคุณ
+linux.copy.somethingansweredinsteadjournal = มีบางอย่างตอบกลับแทน journal ของคุณ
 
 linux.copy.somethingansweredthiscomputerat = มีการตอบกลับมายังคอมพิวเตอร์นี้จาก { $address } แต่ไม่ใช่ journal ที่จับคู่ไว้ อาจเป็นอุปกรณ์อื่นที่ใช้ที่อยู่นั้นอยู่ หรือเป็น journal ของคุณที่รีเซ็ตข้อมูลระบุตัวตนแล้ว หากเครื่องหมายใต้ "สิ่งที่ตอบกลับ" ตรงกับที่ journal ของคุณแสดงตอนนี้ ให้จับคู่คอมพิวเตอร์นี้อีกครั้ง
 
@@ -624,7 +624,7 @@ linux.copy.startpaused = เริ่มในสถานะพัก
 
 linux.copy.startthesolstoneapp = เปิดแอป solstone
 
-linux.copy.statusunavailable = ดูสถานะไม่ได้
+linux.copy.statusunavailable = ไม่มีข้อมูลสถานะ
 
 linux.copy.syncingjournal = กำลังซิงก์ไปยัง journal ของคุณ…
 
@@ -646,7 +646,7 @@ linux.copy.thelogpreviewwaslimitedmorelogtextmaybeava = { $ws1 }[ตัวอย
 
 linux.copy.thepairingchangedwhileyouwerecheckingitsmark = การจับคู่เปลี่ยนไประหว่างตรวจเครื่องหมาย ตรวจเครื่องหมายปัจจุบันก่อนยืนยัน
 
-linux.copy.thepairingwindowclosedgetanewpairinglinkfro = หน้าต่างจับคู่ปิดแล้ว รับลิงก์จับคู่ใหม่จาก journal ของคุณ แล้วลองอีกครั้ง
+linux.copy.thepairingwindowclosedgetanewpairinglinkfro = ช่วงเวลาจับคู่สิ้นสุดแล้ว รับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง
 
 linux.copy.thesetakeeffectthenexttimethesolstoneappsta = การตั้งค่าเหล่านี้จะมีผลเมื่อแอป solstone เริ่มทำงานครั้งถัดไป
 
@@ -672,7 +672,7 @@ linux.copy.toolargebring = ใหญ่เกินกว่าจะนำเ�
 
 linux.copy.tryagain = ลองอีกครั้ง
 
-linux.copy.turningthisoffstopsbringing = การปิดจะหยุดรับการเปลี่ยนแปลง สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ สิ่งที่รอจะอยู่บนคอมพิวเตอร์นี้จนกว่าคุณจะเปิดอีกครั้ง
+linux.copy.turningthisoffstopsbringing = เมื่อปิดแล้ว ระบบจะหยุดรับการเปลี่ยนแปลง สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ ส่วนที่รอส่งจะอยู่บนเครื่องนี้จนกว่าคุณจะเปิดอีกครั้ง
 
 linux.copy.turnoff = ปิด
 
@@ -686,9 +686,9 @@ linux.copy.usethisvault = ใช้ vault นี้
 
 linux.copy.vault = vault
 
-linux.copy.vaultsthiscomputer = vault บนคอมพิวเตอร์นี้
+linux.copy.vaultsthiscomputer = vault บนเครื่องนี้
 
-linux.copy.vaultwiththisnameis = มี vault ชื่อนี้ใน journal ของคุณแล้ว
+linux.copy.vaultwiththisnameis = มี vault ชื่อนี้อยู่ใน journal ของคุณแล้ว
 
 linux.copy.versionvalue = เวอร์ชันแอป: { $value }
 
@@ -696,11 +696,11 @@ linux.copy.viewdetails = ดูรายละเอียด
 
 linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = กำลังรอให้แอป solstone ตอบ หากเดสก์ท็อปถามว่าต้องการแชร์อะไร ให้เลือกที่นั่น
 
-linux.copy.waitingforyoutoconfirmyourjournalsmark = กำลังรอให้คุณยืนยันเครื่องหมายของ journal ของคุณ
+linux.copy.waitingforyoutoconfirmyourjournalsmark = รอให้คุณยืนยันเครื่องหมายของ journal ของคุณ
 
 linux.copy.waitingjournalupdate = กำลังรอการอัปเดต journal
 
-linux.copy.waitingreachjournal = รอส่งถึง journal ของคุณ
+linux.copy.waitingreachjournal = รอเชื่อมต่อกับ journal ของคุณ
 
 linux.copy.waitingtosync = รอซิงก์
 
@@ -720,7 +720,7 @@ linux.copy.your = ของคุณ
 
 linux.copy.yourcurrentpairingstaysinuseuntilyouconfirm = ระบบจะใช้การจับคู่ปัจจุบันจนกว่าคุณจะยืนยันเครื่องหมายนี้
 
-linux.copy.yourjournalnotsetupyet = journal ของคุณ ยังไม่ได้ตั้งค่า
+linux.copy.yourjournalnotsetupyet = journal ของคุณยังไม่ได้ตั้งค่า
 
 linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap = ยืนยันเครื่องหมายของ journal ของคุณแล้ว แต่เริ่มแอป solstone ใหม่ไม่ได้ ลองอีกครั้ง
 
@@ -882,11 +882,11 @@ linux.folders.allfolders = โฟลเดอร์ทั้งหมด
 
 linux.folders.alreadyadded = เพิ่ม { $folder } แล้ว
 
-linux.folders.backfillstatus = วันที่เก่ากว่าจะประมวลผลหลังวันที่ล่าสุด ดูความคืบหน้าในหน้าสถานะของ journal ของคุณ
+linux.folders.backfillstatus = ระบบจะประมวลผลวันเก่าหลังจากวันล่าสุด ดูความคืบหน้าได้ใน "สถานะระบบ" ใน journal ของคุณ
 
 linux.folders.bringinmany = นำเข้า { $count } รายการ
 
-linux.folders.bringinolder = นำเข้าไฟล์เก่า
+linux.folders.bringinolder = นำเข้าไฟล์ก่อนหน้านี้
 
 linux.folders.bringinone = นำเข้า 1 รายการ
 
@@ -902,9 +902,9 @@ linux.folders.choosefolder = เลือกโฟลเดอร์
 
 linux.folders.cli = โฟลเดอร์: { $state }
 
-linux.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่มีเฉพาะรายละเอียดไม่ต้องใช้การคิด
+linux.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ต้องใช้การคิด
 
-linux.folders.estheading = งานโดยประมาณใน journal ของคุณ
+linux.folders.estheading = ปริมาณงานโดยประมาณใน journal ของคุณ
 
 linux.folders.estoffline = ดูการประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
 
@@ -916,7 +916,7 @@ linux.folders.facetheading = facet (ไม่บังคับ)
 
 linux.folders.facethelpactive = ช่วงใหม่จากโฟลเดอร์นี้จะเข้า { $facet }
 
-linux.folders.facethelpnone = เลือก facet เพื่อเพิ่มให้ทุกช่วงจากโฟลเดอร์นี้
+linux.folders.facethelpnone = เลือก facet เพื่อให้ทุกช่วงจากโฟลเดอร์นี้เข้า facet นั้น
 
 linux.folders.facethelpsetup = ทุกช่วงจากโฟลเดอร์นี้จะเข้า { $facet }
 
@@ -926,11 +926,11 @@ linux.folders.facetnone = ไม่มี
 
 linux.folders.facetoffline = ใช้ facet ไม่ได้ขณะที่ journal ของคุณออฟไลน์
 
-linux.folders.facetunpaired = เชื่อมต่อ journal เพื่อเลือก facet
+linux.folders.facetunpaired = เชื่อมต่อกับ journal เพื่อเลือก facet
 
-linux.folders.fallbackmany = เพิ่มเนื้อหาของไฟล์ { $count } ไฟล์ไม่ได้ จึงนำเข้าเฉพาะรายละเอียด
+linux.folders.fallbackmany = เพิ่มเนื้อหาจากไฟล์ { $count } ไฟล์ไม่ได้ จึงรับเฉพาะรายละเอียด
 
-linux.folders.fallbackone = เพิ่มเนื้อหาของไฟล์ 1 ไฟล์ไม่ได้ จึงนำเข้าเฉพาะรายละเอียด
+linux.folders.fallbackone = เพิ่มเนื้อหาจากไฟล์ 1 ไฟล์ไม่ได้ จึงรับเฉพาะรายละเอียด
 
 linux.folders.finishsetup = ตั้งค่า { $folder } ให้เสร็จ
 
@@ -940,33 +940,33 @@ linux.folders.journalupdate = กำลังรอการอัปเดต j
 
 linux.folders.kind.documents = เอกสาร
 
-linux.folders.kind.documents.desc = PDF และเอกสารขนาดยาวกว่า ฉบับแก้ไขจะเข้ามาเมื่อไม่มีการบันทึกเป็นเวลา 1 ชั่วโมง
+linux.folders.kind.documents.desc = PDF และเอกสารขนาดยาว ฉบับแก้ไขจะเข้ามาเมื่อไม่มีการบันทึกเป็นเวลา 1 ชั่วโมง
 
 linux.folders.kind.notes = โน้ต
 
-linux.folders.kind.notes.desc = โน้ต markdown และข้อความธรรมดา ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
+linux.folders.kind.notes.desc = โน้ต markdown และโน้ตข้อความ ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
 
 linux.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
 
-linux.folders.kind.other.desc = ตัวติดตั้ง เสียง วิดีโอ และไฟล์อื่น ระบบรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
+linux.folders.kind.other.desc = ตัวติดตั้ง ไฟล์เสียง วิดีโอ และไฟล์อื่น ๆ ระบบจะรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
 
 linux.folders.kind.photos = รูปภาพ
 
-linux.folders.kind.photos.desc = รูปถ่ายและภาพอื่น ๆ
+linux.folders.kind.photos.desc = ภาพถ่ายและรูปภาพอื่น ๆ
 
 linux.folders.kind.screenshots = ภาพหน้าจอ
 
-linux.folders.kind.screenshots.desc = ภาพหน้าจอที่เก็บไว้ในโฟลเดอร์นี้
+linux.folders.kind.screenshots.desc = ภาพหน้าจอที่บันทึกไว้ในโฟลเดอร์นี้
 
 linux.folders.kind.transcripts = ข้อความถอดเสียง
 
-linux.folders.kind.transcripts.desc = คำบรรยายและข้อความถอดเสียงที่เก็บไว้
+linux.folders.kind.transcripts.desc = คำบรรยายและข้อความถอดเสียงที่บันทึกไว้
 
 linux.folders.kindsgoingforward = การเปลี่ยนประเภทไฟล์จะมีผลต่อจากนี้ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 linux.folders.label = โฟลเดอร์
 
-linux.folders.many = โฟลเดอร์ { $count } รายการ
+linux.folders.many = { $count } โฟลเดอร์
 
 linux.folders.missing = { $folder } ไม่อยู่บนคอมพิวเตอร์นี้แล้ว
 
@@ -1020,11 +1020,11 @@ linux.folders.mount.waitingoff = { $count ->
        *[other] ไฟล์ { $formatted } ไฟล์ ({ $size }) กำลังรอเพราะปิดการอ่านจากไดรฟ์ที่เมานต์นี้อยู่
     }
 
-linux.folders.needattentionmany = โฟลเดอร์ที่ต้องตรวจสอบ { $count } รายการ
+linux.folders.needattentionmany = ต้องตรวจสอบ { $count } โฟลเดอร์
 
 linux.folders.norepeat = รายการที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
-linux.folders.nothinguntilconfirm = ระบบจะยังไม่รับอะไรจากโฟลเดอร์นี้จนกว่าคุณจะยืนยัน
+linux.folders.nothinguntilconfirm = แอปจะไม่รับข้อมูลจากโฟลเดอร์นี้จนกว่าคุณจะยืนยัน
 
 linux.folders.off = โฟลเดอร์นี้ปิดอยู่ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
@@ -1032,9 +1032,9 @@ linux.folders.oneintro = เมื่อเปิดใช้ แอป solstone
 
 linux.folders.openfolder = เปิด { $folder }
 
-linux.folders.otheroff = เฉพาะไฟล์ประเภทที่คุณเลือกจะเข้า journal ของคุณ หากไฟล์ใหญ่เกินไปหรืออ่านไม่ได้ จะมีเพียงชื่อและรายละเอียดที่เข้าไป
+linux.folders.otheroff = ไฟล์จะเข้า journal ของคุณเฉพาะประเภทที่เลือก หากไฟล์ประเภทนั้นใหญ่เกินไปหรืออ่านไม่ได้ จะส่งเฉพาะชื่อและรายละเอียด
 
-linux.folders.otheron = สำหรับไฟล์นอกประเภทที่คุณเลือก รวมถึงไฟล์ที่ไม่รู้จักประเภท journal ของคุณจะรับเฉพาะชื่อและรายละเอียด รวมถึงไฟล์ประเภทที่เลือกแต่ใหญ่เกินไปหรืออ่านไม่ได้
+linux.folders.otheron = ไฟล์นอกประเภทที่คุณเลือก รวมถึงไฟล์ประเภทที่ไม่รู้จัก จะส่งเฉพาะชื่อและรายละเอียดเข้า journal ของคุณ ไฟล์ประเภทที่เลือกแต่มีขนาดใหญ่เกินไปหรืออ่านไม่ได้ ก็จะส่งเฉพาะชื่อและรายละเอียดเช่นกัน
 
 linux.folders.overlapbody = ไฟล์ในทั้งสองตำแหน่งอาจเข้า journal ของคุณซ้ำ คุณเลือกโฟลเดอร์อื่นหรือใช้โฟลเดอร์นี้ต่อได้
 
@@ -1052,7 +1052,7 @@ linux.folders.overlapoverride = ใช้โฟลเดอร์นี้ต่
 
 linux.folders.overlapscreenshots = โฟลเดอร์ภาพหน้าจอของคุณ ({ $name })
 
-linux.folders.pageprogress = อยู่ใน journal ของคุณแล้ว { $done } จาก { $total } รายการ
+linux.folders.pageprogress = { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
 linux.folders.pausedcomputer = การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้
 
@@ -1062,7 +1062,7 @@ linux.folders.preview = ตัวอย่าง
 
 linux.folders.previewboth = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size }) · ไฟล์อื่น { $meta } ไฟล์ (เฉพาะรายละเอียด)
 
-linux.folders.previewcontentonly = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size })
+linux.folders.previewcontentonly = ไฟล์ที่รับเนื้อหา { $content } ไฟล์ ({ $size })
 
 linux.folders.previewcount = { $count } รายการ
 
@@ -1082,7 +1082,7 @@ linux.folders.removebody = จะไม่มีอะไรจากโฟล�
 
 linux.folders.removeheading = นำ { $folder } ออกจากแอป solstone ไหม?
 
-linux.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่กำลังดาวน์โหลดจะรอให้เสร็จ ระบบจะข้ามไฟล์ที่ซ่อนไว้
+linux.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่ยังดาวน์โหลดไม่เสร็จจะรอจนกว่าจะดาวน์โหลดเสร็จ ระบบจะข้ามไฟล์ที่ซ่อนอยู่
 
 linux.folders.split = เปิด { $on } · พักอยู่ { $paused }
 
@@ -1090,7 +1090,7 @@ linux.folders.startfromtoday = เริ่มตั้งแต่วันน�
 
 linux.folders.stays = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
 
-linux.folders.tileprogress = { $folder } · อยู่ใน journal ของคุณแล้ว { $done } จาก { $total } รายการ
+linux.folders.tileprogress = { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
 linux.folders.two = { $first }, { $second }
 
@@ -1102,7 +1102,7 @@ linux.folders.unreadable = อ่าน { $folder } ไม่ได้
 
 linux.folders.waiting = รอซิงก์ { $count } รายการ
 
-linux.folders.whatcomesin = สิ่งที่จะนำเข้า
+linux.folders.whatcomesin = ข้อมูลที่จะรับ
 
 linux.health.idleconfirmingwithyourjournal = ไม่ทำงาน · กำลังยืนยันกับ journal ของคุณ
 
@@ -1138,7 +1138,7 @@ linux.health.journalmark = journal ของคุณ:{ $ws1 }{ $paired }
 
 linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
 
-linux.health.markclaimed = อ้างว่าใช่ ยังไม่ได้ตรวจสอบ
+linux.health.markclaimed = อีกฝั่งระบุมา แต่ยังไม่ได้ยืนยัน
 
 linux.health.n0pending = รออยู่ 0 รายการ
 
@@ -1284,7 +1284,7 @@ linux.import.delivered = อยู่ใน journal ของคุณ
 
 linux.import.expired = หมดอายุ
 
-linux.import.explanation = เพิ่มไฟล์ที่คุณเลือกที่นี่หรือลากมาวางบนหน้าต่างนี้ journal ของคุณจะระบุว่าเป็นไฟล์อะไร
+linux.import.explanation = เพิ่มไฟล์ที่คุณเลือกที่นี่หรือลากมาวางบนหน้าต่างนี้ journal ของคุณจะระบุชนิดไฟล์
 
 linux.import.explanationnodrop = เพิ่มไฟล์ที่คุณเลือกที่นี่ journal ของคุณจะระบุว่าเป็นไฟล์อะไร
 
@@ -1294,13 +1294,13 @@ linux.import.filemissing = ไม่พบสำเนาบนอุปกร�
 
 linux.import.filenotread = อ่านรายการนี้ไม่ได้ เพิ่มอีกครั้ง
 
-linux.import.filetoolarge = ขนาดใหญ่เกินกว่าที่ journal ของคุณจะรับได้
+linux.import.filetoolarge = ไฟล์ใหญ่เกินกว่าที่ journal ของคุณจะรับได้
 
 linux.import.fileunreadable = อ่านสำเนาบนอุปกรณ์นี้ไม่ได้แล้ว นำออกแล้วเลือกไฟล์อีกครั้ง
 
-linux.import.held = ยังไม่ส่งไปยัง journal ของคุณ แต่ละรายการระบุเหตุผลไว้
+linux.import.held = ตอนนี้ยังไม่ส่งเข้า journal ของคุณ ดูเหตุผลได้ในแต่ละรายการ
 
-linux.import.integritymismatch = ไฟล์ส่งไปถึงไม่สมบูรณ์ ลองส่งอีกครั้ง
+linux.import.integritymismatch = ไฟล์ที่ได้รับไม่สมบูรณ์ ลองส่งอีกครั้ง
 
 linux.import.inyourjournalrel = อยู่ใน journal ของคุณ · { $when }
 
@@ -1318,7 +1318,7 @@ linux.import.noroom = พื้นที่บนอุปกรณ์นี้�
 
 linux.import.nospacejournal = ตอนนี้พื้นที่ไม่พอสำหรับไฟล์ขนาด { $total } เพิ่มพื้นที่ว่างในที่จัดเก็บ journal ของคุณหรือยกเลิกรายการนำเข้าที่ยังไม่เสร็จ แล้วลองอีกครั้ง
 
-linux.import.nothingwassaved = ไม่มีการเก็บข้อมูลบนอุปกรณ์นี้
+linux.import.nothingwassaved = ไม่ได้บันทึกอะไรบนอุปกรณ์นี้
 
 linux.import.nothingyet = ยังไม่มีรายการ
 
@@ -1326,7 +1326,7 @@ linux.import.nreadyinjournal = พร้อมใน journal ของคุณ 
 
 linux.import.nwaiting = รออยู่ { $count } รายการ
 
-linux.import.pairagain = journal ของคุณไม่รับข้อมูลจากอุปกรณ์นี้แล้ว รายการนำเข้าจะรออยู่ที่นี่จนกว่าคุณจะจับคู่อีกครั้ง
+linux.import.pairagain = journal ของคุณหยุดรับข้อมูลจากอุปกรณ์นี้ รายการนำเข้าจะรอที่นี่จนกว่าจะจับคู่อีกครั้ง
 
 linux.import.paused = พักอยู่
 
@@ -1348,15 +1348,15 @@ linux.import.remove.a11y = นำ { $name } ออก
 
 linux.import.removeerror = นำรายการนี้ออกไม่ได้ ลองอีกครั้ง
 
-linux.import.removereadytoreview = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก สำเนาที่รอใน journal ของคุณจะยังอยู่จนกว่าคุณจะทิ้งหรือสำเนาจะหมดอายุ
+linux.import.removereadytoreview = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก สำเนาที่รออยู่ใน journal ของคุณจะยังอยู่จนกว่าคุณจะละทิ้งหรือจนกว่าจะหมดอายุ
 
-linux.import.resumingfrom = กำลังทำต่อจาก { $sent } จากทั้งหมด { $total }
+linux.import.resumingfrom = กำลังส่งต่อ จุดที่ส่งแล้วคือ { $sent } จาก { $total }
 
 linux.import.reviewdetail = เก็บไว้ใน journal ของคุณแล้ว ดูตัวอย่างและยืนยันเพื่อเริ่ม
 
 linux.import.reviewdetailhour = เก็บไว้ใน journal ของคุณแล้ว ตรวจทานภายใน 1 ชั่วโมงก่อนที่ journal ของคุณจะนำสำเนาที่รออยู่ออก
 
-linux.import.reviewexpireddetail = สำเนาที่รอใน journal ของคุณหมดอายุแล้ว อุปกรณ์นี้ยังเก็บไฟล์อยู่
+linux.import.reviewexpireddetail = สำเนาที่รออยู่ใน journal ของคุณหมดอายุแล้ว อุปกรณ์นี้ยังเก็บไฟล์ไว้
 
 linux.import.reviewinjournal = ตรวจทานใน journal ของคุณ
 
@@ -1372,7 +1372,7 @@ linux.import.sendagain.a11y = ส่ง { $name } อีกครั้งเพ
 
 linux.import.sending = กำลังส่ง
 
-linux.import.sendingellipsis = กำลังส่งไปยัง journal ของคุณ…
+linux.import.sendingellipsis = กำลังส่งเข้า journal ของคุณ…
 
 linux.import.sendingtojournal = กำลังส่งไปยัง journal ของคุณ
 
@@ -1384,21 +1384,21 @@ linux.import.sizekb = { $size } KB
 
 linux.import.sizemb = { $size } MB
 
-linux.import.statusneedsyou = รายการนำเข้าต้องตรวจสอบ
+linux.import.statusneedsyou = ต้องตรวจสอบรายการนำเข้า
 
-linux.import.statusneedsyousub = เปิดหน้านำเข้าเพื่อดูเหตุผล
+linux.import.statusneedsyousub = เปิด "นำเข้า" เพื่อดูเหตุผล
 
 linux.import.statusreadytoreview = { $count ->
        *[other] รายการนำเข้าพร้อมให้ตรวจทาน { $display } รายการ
     }
 
-linux.import.statusreadytoreviewsub = เปิดหน้านำเข้าเพื่อตรวจทานและเริ่ม
+linux.import.statusreadytoreviewsub = เปิด "นำเข้า" เพื่อตรวจทานและเริ่ม
 
 linux.import.statusrow.a11y = นำเข้า { $detail }
 
-linux.import.steperror = ขั้นตอนนี้ไม่เสร็จ ลองอีกครั้ง
+linux.import.steperror = ทำขั้นตอนนี้ไม่สำเร็จ ลองอีกครั้ง
 
-linux.import.storeerror = อ่านรายการนำเข้าบนอุปกรณ์นี้ไม่ได้ ไม่มีอะไรถูกนำออก เริ่มแอป solstone ใหม่เพื่อลองอีกครั้ง
+linux.import.storeerror = อ่านรายการนำเข้าบนอุปกรณ์นี้ไม่ได้ ยังไม่มีรายการใดถูกนำออก เริ่มแอป solstone ใหม่เพื่อลองอีกครั้ง
 
 linux.import.tile.a11y = นำเข้า { $state }: { $detail }
 
@@ -1406,7 +1406,7 @@ linux.import.trynow.a11y = ลอง { $name } ตอนนี้
 
 linux.import.uploadexpired = journal ของคุณไม่มีรายการนำเข้าที่ยังไม่เสร็จรายการนี้แล้ว ลองอีกครั้งเพื่อเริ่มใหม่
 
-linux.import.waitforjournal = รายการนำเข้าจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal
+linux.import.waitforjournal = รายการนำเข้าจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal
 
 linux.import.waitformark = รายการนำเข้าจะรอจนกว่าคุณจะยืนยันเครื่องหมายของ journal ของคุณ
 
@@ -1414,7 +1414,7 @@ linux.import.waitforupdate = รายการนำเข้าจะรอจ
 
 linux.import.waiting = กำลังรอ
 
-linux.import.waitingdetail = รอส่งไปยัง journal ของคุณ
+linux.import.waitingdetail = รอส่งเข้า journal ของคุณ
 
 linux.import.waitingforjournal = รอส่งไปยัง journal ของคุณ
 
@@ -1422,7 +1422,7 @@ linux.import.waitingforjournalshort = กำลังรอ journal ของค
 
 linux.import.waitingforyourreview = รอให้คุณตรวจทาน
 
-linux.import.waitingreconnect = กำลังรอ journal ของคุณเชื่อมต่ออีกครั้ง
+linux.import.waitingreconnect = กำลังรอให้ journal ของคุณเชื่อมต่ออีกครั้ง
 
 linux.journalmark.journal = journal: { $value1 }·{ $value2 }
 
@@ -1478,7 +1478,7 @@ linux.notification.screenelementsmissingx11 = เริ่มรับข้อ�
 
 linux.pair.cancel = ยกเลิก
 
-linux.pair.continue = ทำต่อ
+linux.pair.continue = ดำเนินการต่อ
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal ของคุณ: { $spoken }{ $ws1 }{ $ws1 }journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายควรตรงกันทุกประการ{ $ws1 }ตรงกับ journal ของคุณไหม? พิมพ์ { $literal3 } หรือ { $literal4 }:{ $ws1 }
 
@@ -1546,7 +1546,7 @@ linux.panel.nothingtodo = ไม่มีสิ่งที่ต้องทำ
 
 linux.panel.nothingtosetuphere = ไม่มีสิ่งที่ต้องตั้งค่าที่นี่
 
-linux.panel.notnow = ไว้ก่อน
+linux.panel.notnow = ไว้ทีหลัง
 
 linux.panel.notrunning = แอป solstone ไม่ได้ทำงานอยู่ จึงไม่มีงานให้พักหรือทำต่อ
 
@@ -1598,7 +1598,7 @@ linux.screenshots.unreadablecount = { $count ->
        *[other] อ่านภาพหน้าจอ { $formatted } ภาพไม่ได้
     }
 
-linux.service.currentexecutablehasnoparentdirectory = ไฟล์ที่เรียกใช้อยู่ไม่มีไดเรกทอรีระดับบน
+linux.service.currentexecutablehasnoparentdirectory = ไฟล์ที่เรียกใช้อยู่ไม่มีไดเรกทอรีแม่
 
 linux.service.errorremovingxx = นำ { $value1 } ออกไม่ได้: { $error }
 
@@ -1646,7 +1646,7 @@ linux.shared.copy.connected = เชื่อมต่อแล้ว
 
 linux.shared.copy.status = สถานะ
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายควรตรงกันทุกประการ
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายต้องตรงกันทุกประการ
 
 linux.shared.health.unknown = ไม่ทราบ
 
@@ -1672,7 +1672,7 @@ linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = ยืนยั�
 
 linux.shared.tray.offline = ออฟไลน์
 
-linux.sharedsources.also = ใช้บนอุปกรณ์เหล่านี้ด้วย
+linux.sharedsources.also = มีบนอุปกรณ์อื่นด้วย
 
 linux.sharedsources.cli = Obsidian: { $state }
 
@@ -1682,7 +1682,7 @@ linux.sharedsources.one = จากอุปกรณ์อีกเครื่
 
 linux.sharedsources.pair = { $first } · { $second }
 
-linux.shell.activitystillon = กิจกรรมยังเปิดอยู่
+linux.shell.activitystillon = กิจกรรมบนหน้าจอยังเปิดอยู่
 
 linux.shell.afternoon = สวัสดีตอนบ่าย
 
@@ -1736,7 +1736,7 @@ linux.shell.month.june = มิถุนายน
 
 linux.shell.month.march = มีนาคม
 
-linux.shell.month.may = พฤษภาคม
+linux.shell.month.may = พ.ค.
 
 linux.shell.month.november = พฤศจิกายน
 
@@ -1744,9 +1744,9 @@ linux.shell.month.october = ตุลาคม
 
 linux.shell.month.september = กันยายน
 
-linux.shell.monthday = { $month } { $day }
+linux.shell.monthday = { $day } { $month }
 
-linux.shell.monthdayyear = { $month } { $day }, { $year }
+linux.shell.monthdayyear = { $day } { $month } { $year }
 
 linux.shell.morning = สวัสดีตอนเช้า
 
@@ -1778,7 +1778,7 @@ linux.shell.terminalunavailable = เริ่มรับเซสชันเ�
 
 linux.shell.tileneedsattention = { $source } ต้องตรวจสอบ
 
-linux.shell.untilresume = พักอยู่จนกว่าคุณจะให้ทำต่อ
+linux.shell.untilresume = พักอยู่จนกว่าคุณจะทำต่อ
 
 linux.shell.withaudio = พร้อมเสียง
 
@@ -1936,7 +1936,7 @@ linux.tray.idlescreeninactive = ไม่ได้ใช้งาน (หน้�
 
 linux.tray.n15minutes = 15 นาที
 
-linux.tray.n1hour = 1 ชั่วโมง
+linux.tray.n1hour = 1 ชม.
 
 linux.tray.n30minutes = 30 นาที
 
@@ -1972,7 +1972,7 @@ linux.tray.screensharingnotallowed = ไม่ได้รับอนุญา�
 
 linux.tray.tooltip = { $status }{ $break }{ $health }
 
-linux.tray.untiliresume = จนกว่าฉันจะให้ทำต่อ
+linux.tray.untiliresume = จนกว่าฉันจะทำต่อ
 
 linux.tray.waitingforscreenintake = กำลังรอรับข้อมูลหน้าจอ
 
@@ -1984,7 +1984,7 @@ linux.tray.waitingyoursessionisntinfront = กำลังรอ (เซสช�
 
 linux.ui.terminalterminalstatus = เทอร์มินัล: { $terminal-status }
 
-linux.window.addmore = เพิ่มเติม
+linux.window.addmore = เพิ่มอีก
 
 linux.window.allcaughtup = ซิงก์ครบแล้ว
 
@@ -1992,7 +1992,7 @@ linux.window.brightharbor = สว่าง · ท่าเรือ
 
 linux.window.browsers = เบราว์เซอร์
 
-linux.window.browsersbreath = ในเว็บไซต์ที่คุณอนุญาต ส่วนขยาย solstone รับข้อความและเค้าโครงคร่าว ๆ ของหน้าเว็บ และทั้งหมดจะไปยัง journal ของคุณ
+linux.window.browsersbreath = บนเว็บไซต์ที่คุณอนุญาต ส่วนขยาย solstone จะรับข้อความและเค้าโครงคร่าว ๆ ของหน้าเว็บ แล้วทั้งหมดจะเข้าสู่ journal ของคุณ
 
 linux.window.browsersgap = หน้าเว็บมาจากส่วนขยาย solstone ไม่มีสวิตช์สำหรับส่วนขยายที่นี่
 
@@ -2006,7 +2006,7 @@ linux.window.choosenewdownloadname = เลือกชื่อใหม่เ�
 
 linux.window.close = ปิด
 
-linux.window.connectajournal = เชื่อมต่อ journal
+linux.window.connectajournal = เชื่อมต่อกับ journal
 
 linux.window.connected = เชื่อมต่อแล้ว
 
@@ -2022,9 +2022,9 @@ linux.window.goesalongwithit = มาพร้อมกัน
 
 linux.window.help = ความช่วยเหลือ
 
-linux.window.home = ‹ หน้าแรก
+linux.window.home = ‹ หน้าหลัก
 
-linux.window.home.vcb176487 = หน้าแรก
+linux.window.home.vcb176487 = หน้าหลัก
 
 linux.window.import = นำเข้า
 
@@ -2032,9 +2032,9 @@ linux.window.keptonthiscomputer = เก็บไว้บนคอมพิว�
 
 linux.window.kilobytes = { $size } KB
 
-linux.window.lastreached = ติดต่อได้ล่าสุด
+linux.window.lastreached = เชื่อมต่อได้ล่าสุด
 
-linux.window.lasttakenin = รับล่าสุด
+linux.window.lasttakenin = รับข้อมูลล่าสุด
 
 linux.window.leftout = เว้นไว้แล้ว
 
@@ -2106,13 +2106,13 @@ linux.window.terminal = เทอร์มินัล
 
 linux.window.terminalbreath = แอป solstone รับข้อมูลจากเซสชัน { $literal1 } ของคุณ และทั้งหมดจะไปยัง journal ของคุณ ต้องมี { $literal1 } บนคอมพิวเตอร์นี้ และใช้ได้ในทุกเซสชันเทอร์มินัล รวมถึงเมื่อคุณเชื่อมต่อมายังคอมพิวเตอร์นี้ผ่าน { $literal2 }
 
-linux.window.thecopyisalreadygonesothis = สำเนาหายไปแล้ว การดำเนินการนี้เพียงนำรายการออกจากที่นี่
+linux.window.thecopyisalreadygonesothis = สำเนาไม่มีอยู่แล้ว การดำเนินการนี้เพียงนำรายการออกจากที่นี่
 
-linux.window.thiscomputer = คอมพิวเตอร์นี้
+linux.window.thiscomputer = คอมพิวเตอร์เครื่องนี้
 
 linux.window.thisremovesthecopyonthisdevice = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก journal ของคุณอาจยังนำเข้าสำเนาที่มีอยู่แล้ว
 
-linux.window.thisremovesthecopyonthisdevice.v558a0c4f = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก จึงส่งไปไม่ถึง journal ของคุณ
+linux.window.thisremovesthecopyonthisdevice.v558a0c4f = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก รายการจึงจะส่งไม่ถึง journal ของคุณ
 
 linux.window.trying = กำลังลอง…
 
