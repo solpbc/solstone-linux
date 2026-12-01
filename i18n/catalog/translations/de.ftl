@@ -877,6 +877,256 @@ linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = { $literal1 } fehl
 
 linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = deine Desktop-Sitzung ist nicht am Bildschirm aktiv. Bildschirm und Audio warten, bis sie aktiv ist
 
+linux.export.savingfromjournal = Kopie aus deinem Journal wird gespeichert.
+
+linux.folders.addfolder = Ordner hinzufügen
+
+linux.folders.addfolderplus = + Ordner hinzufügen
+
+linux.folders.allfolders = alle Ordner
+
+linux.folders.alreadyadded = { $folder } wurde bereits hinzugefügt.
+
+linux.folders.backfillstatus = ältere Tage werden nach den neueren verarbeitet. Den Fortschritt siehst du unter Status in deinem Journal.
+
+linux.folders.bringinmany = { $count } Elemente übernehmen
+
+linux.folders.bringinolder = ältere Dateien übernehmen
+
+linux.folders.bringinone = 1 Element übernehmen
+
+linux.folders.cantreadmany = { $count } Dateien konnten nicht gelesen werden.
+
+linux.folders.cantreadone = 1 Datei konnte nicht gelesen werden.
+
+linux.folders.checkingfolder = dieser Ordner wird geprüft …
+
+linux.folders.chooseatleastone = wähle mindestens einen Typ zur Übernahme aus.
+
+linux.folders.choosefolder = Ordner wählen
+
+linux.folders.cli = Ordner: { $state }
+
+linux.folders.estgloss = Dateien, die innerhalb von 5 Minuten bearbeitet wurden, teilen sich ein Segment. Dateien, von denen nur Details übernommen werden, brauchen keine Gedanken.
+
+linux.folders.estheading = geschätzter Aufwand in deinem Journal
+
+linux.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
+
+linux.folders.estunpaired = verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
+
+linux.folders.estvalues = ~{ $segments } Segmente · { $days } Tage · ~{ $thoughts } Gedanken
+
+linux.folders.facetheading = Facette (optional)
+
+linux.folders.facethelpactive = neue Segmente aus diesem Ordner werden { $facet } zugeordnet.
+
+linux.folders.facethelpnone = wähle eine Facette für alle Segmente aus diesem Ordner.
+
+linux.folders.facethelpsetup = jedes Segment aus diesem Ordner wird { $facet } zugeordnet.
+
+linux.folders.facetjournalupdate = aktualisiere dein Journal, um eine Facette zu wählen.
+
+linux.folders.facetnone = keine
+
+linux.folders.facetoffline = Facetten sind nicht verfügbar, solange dein Journal offline ist.
+
+linux.folders.facetunpaired = verbinde ein Journal, um eine Facette zu wählen.
+
+linux.folders.fallbackmany = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+
+linux.folders.fallbackone = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+
+linux.folders.finishsetup = schließe die Einrichtung von { $folder } ab.
+
+linux.folders.intro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus den gewählten Ordnern entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
+
+linux.folders.journalupdate = wartet auf eine Aktualisierung des Journals. Änderungen warten auf diesem Computer.
+
+linux.folders.kind.documents = Dokumente
+
+linux.folders.kind.documents.desc = PDFs und längere Dokumente. Änderungen werden übernommen, wenn eine Stunde lang nicht gespeichert wurde.
+
+linux.folders.kind.notes = Notizen
+
+linux.folders.kind.notes.desc = Markdown- und Textnotizen. Änderungen werden übernommen, während du sie bearbeitest.
+
+linux.folders.kind.other = andere Dateien (nur Namen und Details)
+
+linux.folders.kind.other.desc = Installationsprogramme, Audio- und Videodateien und andere Dateien. Übernommen werden nur Namen, Größen und Dateidetails. Die Dateiinhalte bleiben außen vor.
+
+linux.folders.kind.photos = Fotos
+
+linux.folders.kind.photos.desc = Fotos und andere Bilder.
+
+linux.folders.kind.screenshots = Bildschirmfotos
+
+linux.folders.kind.screenshots.desc = Bildschirmfotos in diesem Ordner.
+
+linux.folders.kind.transcripts = Transkripte
+
+linux.folders.kind.transcripts.desc = Untertitel und gespeicherte Transkripte.
+
+linux.folders.kindsgoingforward = Änderungen an dieser Auswahl gelten ab jetzt. Was schon in deinem Journal ist, bleibt dort.
+
+linux.folders.label = Ordner
+
+linux.folders.many = { $count } Ordner
+
+linux.folders.missing = { $folder } ist nicht mehr auf diesem Computer.
+
+linux.folders.mount.confirmaction = von diesem Laufwerk lesen
+
+linux.folders.mount.confirmempty = damit darf die solstone-App Dateien in diesem Ordner vom eingebundenen Laufwerk lesen, die zu deiner Auswahl passen könnten. Dabei werden sie unter Umständen über das Netzwerk heruntergeladen. Passende Dateien gelangen in dein Journal. Gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. Sobald eine Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. Speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
+
+linux.folders.mount.confirmsize =
+    { $count ->
+        [one] damit darf die solstone-App { $formatted } Datei (etwa { $size }) von diesem eingebundenen Laufwerk lesen. Dabei wird sie unter Umständen über das Netzwerk heruntergeladen. Wenn sie passt, gelangt sie in dein Journal. Gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. Sobald die Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. Speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
+       *[other] damit darf die solstone-App { $formatted } Dateien (etwa { $size }) von diesem eingebundenen Laufwerk lesen. Dabei werden sie unter Umständen über das Netzwerk heruntergeladen. Passende Dateien gelangen in dein Journal. Gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. Sobald eine Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. Speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
+    }
+
+linux.folders.mount.confirmtitle = Dateien von diesem eingebundenen Laufwerk lesen?
+
+linux.folders.mount.heading = Dateien auf diesem eingebundenen Laufwerk
+
+linux.folders.mount.holdbackoff =
+    { $count ->
+        [one] { $formatted } Datei ({ $size }) wartet nach einem Lesefehler auf einen neuen Versuch.
+       *[other] { $formatted } Dateien ({ $size }) warten nach einem Lesefehler auf einen neuen Versuch.
+    }
+
+linux.folders.mount.holdmetered =
+    { $count ->
+        [one] { $formatted } Datei ({ $size }) wartet auf eine ungetaktete Verbindung.
+       *[other] { $formatted } Dateien ({ $size }) warten auf eine ungetaktete Verbindung.
+    }
+
+linux.folders.mount.holdpowersaver =
+    { $count ->
+        [one] { $formatted } Datei ({ $size }) wartet, bis der Energiesparmodus ausgeschaltet ist.
+       *[other] { $formatted } Dateien ({ $size }) warten, bis der Energiesparmodus ausgeschaltet ist.
+    }
+
+linux.folders.mount.holdsleeping =
+    { $count ->
+        [one] { $formatted } Datei ({ $size }) wartet, bis dieser Computer aus dem Ruhezustand aufwacht.
+       *[other] { $formatted } Dateien ({ $size }) warten, bis dieser Computer aus dem Ruhezustand aufwacht.
+    }
+
+linux.folders.mount.offnote = beim Lesen einer Datei auf einem eingebundenen Laufwerk kann sie über das Netzwerk heruntergeladen werden. Die solstone-App liest deshalb erst Dateien von diesem Laufwerk, wenn du die Option einschaltest.
+
+linux.folders.mount.onnote = es werden nur Dateien gelesen, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. Speichert das eingebundene Laufwerk eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
+
+linux.folders.mount.previewoff =
+    { $count ->
+        [one] { $formatted } Datei ({ $size }) kann noch nicht übernommen werden, weil das Lesen von diesem eingebundenen Laufwerk ausgeschaltet ist.
+       *[other] { $formatted } Dateien ({ $size }) können noch nicht übernommen werden, weil das Lesen von diesem eingebundenen Laufwerk ausgeschaltet ist.
+    }
+
+linux.folders.mount.previewon =
+    { $count ->
+        [one] davon wird { $formatted } Datei ({ $size }) von diesem eingebundenen Laufwerk gelesen.
+       *[other] davon werden { $formatted } Dateien ({ $size }) von diesem eingebundenen Laufwerk gelesen.
+    }
+
+linux.folders.mount.reading =
+    { $count ->
+        [one] { $formatted } Datei ({ $size }) wird von diesem eingebundenen Laufwerk gelesen.
+       *[other] { $formatted } Dateien ({ $size }) werden von diesem eingebundenen Laufwerk gelesen.
+    }
+
+linux.folders.mount.toggle = Dateien von diesem eingebundenen Laufwerk lesen
+
+linux.folders.mount.waitingoff =
+    { $count ->
+        [one] { $formatted } Datei ({ $size }) wartet, weil das Lesen von diesem eingebundenen Laufwerk ausgeschaltet ist.
+       *[other] { $formatted } Dateien ({ $size }) warten, weil das Lesen von diesem eingebundenen Laufwerk ausgeschaltet ist.
+    }
+
+linux.folders.needattentionmany = { $count } Ordner brauchen Aufmerksamkeit
+
+linux.folders.norepeat = Elemente, die schon in deinem Journal sind, werden nicht erneut übernommen.
+
+linux.folders.nothinguntilconfirm = aus diesem Ordner wird erst etwas übernommen, wenn du bestätigst.
+
+linux.folders.off = dieser Ordner ist ausgeschaltet. Was schon in deinem Journal ist, bleibt dort.
+
+linux.folders.oneintro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus { $folder } entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
+
+linux.folders.openfolder = { $folder } öffnen
+
+linux.folders.otheroff = nur Dateien der gewählten Typen gelangen in dein Journal. Ist eine davon zu groß oder kann sie nicht gelesen werden, gelangen nur ihr Name und ihre Details hinein.
+
+linux.folders.otheron = bei Dateien anderer oder unbekannter Typen gelangen nur Namen und Details in dein Journal. Das gilt auch für Dateien der gewählten Typen, die zu groß sind oder nicht gelesen werden können.
+
+linux.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. Du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
+
+linux.folders.overlapchoose = anderen Ordner wählen
+
+linux.folders.overlapfact = überschneidet sich mit { $other }.
+
+linux.folders.overlapfolder = deinem Ordner { $name }
+
+linux.folders.overlapheading = dieser Ordner überschneidet sich mit { $other }.
+
+linux.folders.overlapobsidian = deinem Obsidian-Vault ({ $name })
+
+linux.folders.overlapoverride = diesen Ordner trotzdem verwenden
+
+linux.folders.overlapscreenshots = deinem Ordner für Bildschirmfotos ({ $name })
+
+linux.folders.pageprogress = { $done } von { $total } Elementen in deinem Journal
+
+linux.folders.pausedcomputer = Änderungen warten auf diesem Computer.
+
+linux.folders.pausedfolder = du hast den Abgleich für diesen Ordner pausiert. Änderungen warten auf diesem Computer, bis du den Abgleich fortsetzt.
+
+linux.folders.preview = Vorschau
+
+linux.folders.previewboth = { $content } Dateien mit Inhalt ({ $size }) · { $meta } andere Dateien (nur Details)
+
+linux.folders.previewcontentonly = { $content } Dateien mit Inhalt ({ $size })
+
+linux.folders.previewcount = { $count } Elemente
+
+linux.folders.previewfailed = dieser Ordner konnte nicht gelesen werden, um seinen Inhalt zu zählen.
+
+linux.folders.previewmetaonly = { $meta } andere Dateien (nur Details)
+
+linux.folders.previewspan = { $count } Elemente · { $start } bis { $end }
+
+linux.folders.previewzero = 0 vorhandene Elemente ausgewählt
+
+linux.folders.refused = die solstone-App kann diesen Ordner nicht öffnen. Wähle einen anderen Ordner.
+
+linux.folders.remove = Ordner entfernen
+
+linux.folders.removebody = aus diesem Ordner gelangt nichts mehr in dein Journal. Was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
+
+linux.folders.removeheading = { $folder } aus der solstone-App entfernen?
+
+linux.folders.scopenote = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen.
+
+linux.folders.split = { $on } an · { $paused } pausiert
+
+linux.folders.startfromtoday = ab heute beginnen
+
+linux.folders.stays = was schon in deinem Journal ist, bleibt dort, wenn du eine Datei aus dem Ordner löschst, pausierst oder die Quelle ausschaltest.
+
+linux.folders.tileprogress = { $folder } · { $done } von { $total } in deinem Journal
+
+linux.folders.two = { $first }, { $second }
+
+linux.folders.unmounted = { $folder } ist gerade nicht eingebunden.
+
+linux.folders.unpaired = Änderungen warten auf diesem Computer, bis du ein Journal verbindest.
+
+linux.folders.unreadable = { $folder } kann nicht gelesen werden.
+
+linux.folders.waiting = { $count } auf den Abgleich wartend
+
+linux.folders.whatcomesin = was übernommen wird
+
 linux.health.idleconfirmingwithyourjournal = Leerlauf, Bestätigung mit deinem Journal läuft
 
 linux.health.idleconnected = Leerlauf, verbunden
@@ -1045,7 +1295,13 @@ linux.import.allhistory = der gesamte Importverlauf in deinem Journal
 
 linux.import.attention = braucht Aufmerksamkeit
 
+linux.import.cancel.a11y = { $name } abbrechen
+
 linux.import.cannotconvert = dieses Gerät kann dieses Foto nicht umwandeln
+
+linux.import.checkingdetail = die vollständige Datei wird geprüft
+
+linux.import.checkingfile = Datei wird geprüft
 
 linux.import.delivered = in deinem Journal.
 
@@ -1063,7 +1319,11 @@ linux.import.filenotread = das konnte nicht gelesen werden. füge es erneut hinz
 
 linux.import.filetoolarge = zu groß für dein Journal
 
+linux.import.fileunreadable = die Kopie auf diesem Gerät konnte nicht mehr gelesen werden. Entferne sie und wähle die Datei erneut aus.
+
 linux.import.held = geht gerade nicht ins Journal. der Grund steht dabei.
+
+linux.import.integritymismatch = die Datei ist nicht unversehrt angekommen. Versuche, sie erneut zu senden.
 
 linux.import.inyourjournalrel = in deinem Journal · { $when }
 
@@ -1079,6 +1339,8 @@ linux.import.nfiles = Dateien: { $count }
 
 linux.import.noroom = auf diesem Gerät ist nicht genug Platz
 
+linux.import.nospacejournal = für diese Datei mit { $total } reicht der Platz gerade nicht aus. Gib am Speicherort deines Journals Platz frei oder brich unvollständige Importe ab. Versuchs dann erneut.
+
 linux.import.nothingwassaved = nichts wurde auf diesem Gerät gespeichert.
 
 linux.import.nothingyet = noch nichts.
@@ -1088,6 +1350,16 @@ linux.import.nreadyinjournal = in deinem Journal bereit: { $count }
 linux.import.nwaiting = wartend: { $count }
 
 linux.import.pairagain = dein Journal akzeptiert das Gerät nicht mehr. Importe warten hier bis zur neuen Kopplung.
+
+linux.import.paused = pausiert
+
+linux.import.pauseddetail = bei { $sent } von { $total } pausiert. Sobald dein Journal bereit ist, geht es hier weiter.
+
+linux.import.progressof = { $sent } von { $total }
+
+linux.import.progressofmore = { $sent } von { $total } · { $queued } weitere ausstehend
+
+linux.import.progresspercent = { $sent } von { $total } ({ $percent } %)
 
 linux.import.readytoreview = bereit zum Prüfen
 
@@ -1100,6 +1372,8 @@ linux.import.remove.a11y = { $name } entfernen
 linux.import.removeerror = dies konnte nicht entfernt werden. versuch es noch einmal.
 
 linux.import.removereadytoreview = das entfernt die Kopie auf diesem Gerät. die wartende Kopie in deinem Journal bleibt dort, bis du sie verwirfst oder sie abläuft.
+
+linux.import.resumingfrom = weiter ab { $sent } von { $total }
 
 linux.import.reviewdetail = in deinem Journal gespeichert. Vorschau anzeigen und bestätigen, um zu starten.
 
@@ -1125,6 +1399,14 @@ linux.import.sendingellipsis = wird an dein Journal gesendet…
 
 linux.import.sendingtojournal = wird an dein Journal gesendet.
 
+linux.import.sizebytes = { $size } B
+
+linux.import.sizegb = { $size } GB
+
+linux.import.sizekb = { $size } KB
+
+linux.import.sizemb = { $size } MB
+
 linux.import.statusneedsyou = Importe brauchen deine Aufmerksamkeit
 
 linux.import.statusneedsyousub = öffne den Import, um zu sehen, warum.
@@ -1145,6 +1427,8 @@ linux.import.storeerror = die Importe auf diesem Gerät konnten nicht gelesen we
 linux.import.tile.a11y = Import, { $state }. { $detail }.
 
 linux.import.trynow.a11y = { $name } jetzt versuchen
+
+linux.import.uploadexpired = dieser unvollständige Import ist nicht mehr in deinem Journal. Versuchs erneut, um von vorn zu beginnen.
 
 linux.import.waitforjournal = Importe warten auf diesem Gerät, bis du ein Journal verbindest.
 
