@@ -24,9 +24,9 @@ linux.about.journal = diario
 
 linux.about.lastseen = { $journal } · visto l'ultima volta { $age }
 
-linux.about.now = proprio ora
+linux.about.now = appena ora
 
-linux.about.unknown = diario sconosciuto
+linux.about.unknown = versione del diario sconosciuta
 
 linux.about.version = { $name } { $version }
 
@@ -56,15 +56,15 @@ linux.bin.solstoneterminal.couldnotinstallsiginthandler = non è stato possibile
 
 linux.bin.solstoneterminal.couldnotinstallsigtermhandler = non è stato possibile installare il gestore di { $literal1 }: { $err }
 
-linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: l'eseguibile deve essere assoluto
+linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: serve un percorso assoluto per l'eseguibile
 
 linux.bin.solstoneterminal.nothinghere = { $value1 }: niente qui
 
 linux.bin.solstoneterminal.stillrunning = { $value1 }: ancora in esecuzione
 
-linux.browser.status.browserconnected = browser: { $value1 } connesso
+linux.browser.status.browserconnected = browser connessi: { $value1 }
 
-linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }{ $value1 } pagine del browser su questo computer, in attesa di arrivare nel tuo diario
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }pagine del browser su questo computer, in attesa di arrivare nel tuo diario: { $value1 }
 
 linux.browser.status.chromeedge = Chrome o Edge
 
@@ -86,7 +86,7 @@ linux.cli.cachexnotcreatedyet = cache:{ $ws1 }{ $value1 } (non ancora creata)
 
 linux.cli.commandoutputexceededitsbound = l'output del comando ha superato il suo limite
 
-linux.cli.commandtimedout = tempo del comando scaduto
+linux.cli.commandtimedout = tempo scaduto per il comando
 
 linux.cli.configupdateerrorx = errore di aggiornamento della config: { $error }
 
@@ -98,13 +98,13 @@ linux.cli.couldnotdiscardthebrowserpagesx = non è stato possibile scartare le p
 
 linux.cli.couldnotstartx = non è stato possibile avviare: { $error }
 
-linux.cli.couldntkeepthatlinkforthe = non è stato possibile tenere quel link per la finestra: { $error }
+linux.cli.couldntkeepthatlinkforthe = non è stato possibile salvare quel link per la finestra: { $error }
 
 linux.cli.credentialabsent = credenziale assente
 
 linux.cli.discardfailed = non è stato possibile scartare
 
-linux.cli.discardreplytoolarge = risposta di scarto troppo grande
+linux.cli.discardreplytoolarge = risposta allo scarto troppo grande
 
 linux.cli.discardwaitingbrowserpages = scarta le pagine del browser in attesa
 
@@ -122,7 +122,7 @@ linux.cli.errorx = Errore: { $error }
 
 linux.cli.howmanyminutestopausefordefaultuntilyouresu = Per quanti minuti mettere in pausa (predefinito: finché non riprendi)
 
-linux.cli.installgnomeandkwinactivityhelperassets = installa le risorse degli ausiliari dell'attività di { $command1 } e { $command2 }
+linux.cli.installgnomeandkwinactivityhelperassets = installa i file dei componenti ausiliari per l'attività di { $command1 } e { $command2 }
 
 linux.cli.installsystemduserservice = Installa il servizio utente di systemd
 
@@ -162,7 +162,7 @@ linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
 
 linux.cli.settingssavedtox = { $ws1 }Impostazioni salvate in { $value1 }
 
-linux.cli.setupappalreadyrunning = non è stato possibile avviare la configurazione iniziale perché l'app di solstone è in esecuzione. ferma prima l'app di solstone e riprova. nessun input è stato consumato; lo stato dell'app, la config e lo stato privato sono invariati.
+linux.cli.setupappalreadyrunning = la configurazione iniziale non è partita perché l'app di solstone è in esecuzione. chiudila e riprova. nessun input è stato elaborato. lo stato dell'app, la configurazione e lo stato privato sono invariati.
 
 linux.cli.setupconfigfailed = configurazione iniziale non riuscita prima dell'accoppiamento perché l'app di solstone non ha potuto aggiornare in modo sicuro la sua config.
 
@@ -202,11 +202,11 @@ linux.cli.uninstallsystemduserservice = Disinstalla il servizio utente di system
 
 linux.cli.verifyinstallprerequisites = Verifica i prerequisiti di installazione
 
-linux.cli.windowscopeexitedx = ambito della finestra uscito: { $status }
+linux.cli.windowscopeexitedx = ambito della finestra terminato: { $status }
 
-linux.cli.xincompletesegments = { $ws1 }{ $value1 } segmenti incompleti
+linux.cli.xincompletesegments = { $ws1 }segmenti incompleti: { $value1 }
 
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } segmenti su { $value2 } giorni, { $value3 } MB
+linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } segmenti in { $value2 } giorno/i, { $value3 } MB
 
 linux.clipboard.agentinstructions = l'app di solstone per linux (repository: { $repo })
     Fonte: { $repository }
@@ -244,7 +244,7 @@ linux.copy.activityroute = percorso dell'attività
 
 linux.copy.anythingwaitingsyncstaysthis = tutto ciò che è in attesa di sincronizzazione resta su questo computer. per vedere cosa fare, esegui: { $literal1 }
 
-linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = tutto ciò che è in attesa di sincronizzazione resta su questo computer. l'app di solstone riproverà quando ci si può connettere al tuo diario.
+linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = ciò che è in attesa di sincronizzazione resta su questo computer. l'app di solstone riproverà quando potrà connettersi al tuo diario.
 
 linux.copy.appsleftoutofdesktopactivity = app lasciate fuori dall'attività del desktop
 
@@ -260,11 +260,11 @@ linux.copy.audio = audio
 
 linux.copy.audiointakecancontinue = l'ingresso audio può continuare.
 
-linux.copy.availablelogsareshownbelowcheckthenotesforg = i registri disponibili sono sotto. controlla le note per i vuoti prima di salvare una copia.
+linux.copy.availablelogsareshownbelowcheckthenotesforg = qui sotto trovi i registri disponibili. controlla se le note indicano lacune prima di salvare una copia.
 
 linux.copy.cancelpairing = annulla l'accoppiamento
 
-linux.copy.checkingstatus = controllo dello stato…
+linux.copy.checkingstatus = controllo dello stato in corso…
 
 linux.copy.checkstatus = controlla lo stato
 
@@ -324,7 +324,7 @@ linux.copy.couldntsaveactivityintaketryagain = non è stato possibile salvare l'
 
 linux.copy.couldntsaveallyoursettingsyoureditsarestill = non è stato possibile salvare tutte le tue impostazioni. le tue modifiche sono ancora qui. riprova.
 
-linux.copy.couldntsavethecopytrysavingtoanotherfolder = non è stato possibile salvare la copia. prova a salvare in un'altra cartella.
+linux.copy.couldntsavethecopytrysavingtoanotherfolder = non è stato possibile salvare la copia. prova a salvarla in un'altra cartella.
 
 linux.copy.couldntsaveyouranswertryagain = non è stato possibile salvare la tua risposta. riprova.
 
@@ -334,7 +334,7 @@ linux.copy.couldntstartthesolstoneappcheckthedetailsth = non è stato possibile 
 
 linux.copy.couldntverify = non è stato possibile verificare
 
-linux.copy.couldntverifyjournalso = non è stato possibile verificare il tuo diario, quindi non si è connesso niente. riprova, o incolla un link di accoppiamento.
+linux.copy.couldntverifyjournalso = impossibile verificare il tuo diario. non è stata stabilita alcuna connessione. riprova o incolla un link di accoppiamento.
 
 linux.copy.couldntworkoutthismarksotheresnothingtoco = non è stato possibile determinare questa marca, quindi non c'è niente da confrontare. il tuo accoppiamento attuale resta in uso.
 
@@ -342,7 +342,7 @@ linux.copy.couldntworkoutyourjournalsmarksotheresnot = non è stato possibile de
 
 linux.copy.countwaitingsync = { $count } in attesa di sincronizzazione
 
-linux.copy.d1 = mentre questo è attivo, l'app di solstone prende gli screenshot che fai su questo computer, e il tuo diario tiene ciascuno al minuto in cui l'hai fatto.
+linux.copy.d1 = quando è attivo, l'app di solstone prende gli screenshot che fai su questo computer. il tuo diario conserva ciascuno con il minuto in cui l'hai fatto.
 
 linux.copy.d10 = alcuni strumenti per gli screenshot salvano solo quando glielo chiedi, e uno screenshot che non è salvato non entra.
 
@@ -354,7 +354,7 @@ linux.copy.d8pickertitle = scegli la cartella in cui si salvano i tuoi screensho
 
 linux.copy.desktopactivity = attività sul desktop
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = l'attività sul desktop è attiva ogni volta che l'app di solstone prende il tuo schermo, e la pausa mette in pausa entrambi. l'app di solstone prende l'app, il titolo della finestra, gli indirizzi web e il tempo attivo o inattivo che condividi con lei, e tutto va nel tuo diario.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = l'attività sul desktop è attiva mentre l'app di solstone prende lo schermo. la pausa vale per entrambi. l'app di solstone prende l'app usata, il titolo della finestra, gli indirizzi web e il tempo di attività o inattività che condividi. tutto va nel tuo diario.
 
 linux.copy.doesthismatchyourjournal = corrisponde al tuo diario?
 
@@ -378,11 +378,11 @@ linux.copy.helpreport = segnala un problema
 
 linux.copy.intake = ingresso
 
-linux.copy.intakeisntrunning = l'ingresso non è in esecuzione.
+linux.copy.intakeisntrunning = l'ingresso è inattivo.
 
 linux.copy.intakeispauseduntilyouresume = l'ingresso è in pausa finché non riprendi.
 
-linux.copy.intakeisrunning = l'ingresso è in esecuzione.
+linux.copy.intakeisrunning = l'ingresso è attivo.
 
 linux.copy.journal = diario
 
@@ -408,7 +408,7 @@ linux.copy.journalsetupnotinstalled = il diario non è ancora installato su ques
 
 linux.copy.journalsetupopenfailed = il tuo diario è stato preparato, ma il browser non si è aperto. esegui { $literal1 } in un terminale per terminare la configurazione iniziale.
 
-linux.copy.journalsetuppreparing = preparazione del tuo diario…
+linux.copy.journalsetuppreparing = preparazione del tuo diario in corso…
 
 linux.copy.keepdesktopactivityonwhilepaused = tieni l'attività sul desktop attiva durante la pausa
 
@@ -426,7 +426,7 @@ linux.copy.markunavailable = marca non disponibile
 
 linux.copy.moveit = spostalo
 
-linux.copy.movesolstonetmux = spostare solstone dentro per { $literal1 }?
+linux.copy.movesolstonetmux = spostare solstone per { $literal1 } in questa app?
 
 linux.copy.needahandreachahumanwerehappytohelp = ti serve una mano? contattaci. siamo felici di aiutarti.
 
@@ -518,7 +518,7 @@ linux.copy.quit = esci da solstone
 
 linux.copy.quitfailed = non è stato possibile fermare l'app di solstone. riprova.
 
-linux.copy.readinglogs = lettura dei registri…
+linux.copy.readinglogs = lettura dei registri in corso…
 
 linux.copy.readrecentlogs = leggi i registri recenti
 
@@ -542,11 +542,11 @@ linux.copy.resuming = ripresa in corso…
 
 linux.copy.s1 = screenshot
 
-linux.copy.s10counting = controllo…
+linux.copy.s10counting = controllo in corso…
 
 linux.copy.s10today = inizia da oggi
 
-linux.copy.s11 = scegli da quanto indietro iniziare, poi portali.
+linux.copy.s11 = scegli da quando partire, poi importa gli screenshot.
 
 linux.copy.s12 = non è stato possibile contare i tuoi screenshot.
 
@@ -554,11 +554,11 @@ linux.copy.s14 = uno screenshot già nel tuo diario resta lì se lo elimini dall
 
 linux.copy.s15 = ciò che è già nel tuo diario resta quando metti in pausa o disattivi questo.
 
-linux.copy.s16computer = gli screenshot che fai mentre è in pausa non entrano.
+linux.copy.s16computer = gli screenshot che fai durante la pausa non vengono presi.
 
 linux.copy.s17 = gli screenshot già nel tuo diario non vengono presi di nuovo.
 
-linux.copy.s19 = in attesa di andare nel tuo diario
+linux.copy.s19 = in attesa di arrivare nel tuo diario
 
 linux.copy.s21 = in attesa di un aggiornamento del diario. i tuoi screenshot aspettano su questo computer.
 
@@ -574,17 +574,17 @@ linux.copy.saveacopy = salva una copia…
 
 linux.copy.savesettings = salva le impostazioni
 
-linux.copy.saving = salvataggio…
+linux.copy.saving = salvataggio in corso…
 
-linux.copy.savingcopy = salvataggio della copia…
+linux.copy.savingcopy = salvataggio della copia in corso…
 
-linux.copy.savingwritesexactlythepreviewabove = il salvataggio scrive esattamente l'anteprima sopra.
+linux.copy.savingwritesexactlythepreviewabove = verrà salvato esattamente ciò che vedi qui sopra.
 
 linux.copy.screen = schermo
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = lo schermo e l'audio sono in pausa finché non riprendi. l'attività sul desktop continua.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = lo schermo e l'audio si mettono ancora in pausa. l'attività sul desktop continua.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = schermo e audio vanno comunque in pausa. l'attività sul desktop continua.
 
 linux.copy.screenaudiodesktopactivity = lo schermo, l'audio e l'attività sul desktop
 
@@ -614,19 +614,19 @@ linux.copy.settingssaved = impostazioni salvate.
 
 linux.copy.solstoneappcantread = l'app di solstone non può leggere questo vault. controlla che la sua cartella ci sia e che l'unità su cui si trova sia connessa. niente cambia nel tuo diario mentre non è raggiungibile.
 
-linux.copy.solstoneappcouldntsave = non è stato possibile salvare la posizione dell'app di solstone per questo vault. controlla che questo computer abbia spazio libero.
+linux.copy.solstoneappcouldntsave = l'app di solstone non ha potuto salvare il punto a cui era arrivata nel vault. controlla lo spazio libero su questo computer.
 
 linux.copy.solstoneappdidntfind = l'app di solstone non ha trovato un vault su questo computer. scegli invece la sua cartella.
 
 linux.copy.solstoneapptakesnotesone = l'app di solstone prende le note di un vault su questo computer. tutte vanno nel tuo diario, poi ognuna quando cambia. il tuo vault resta com'è.
 
-linux.copy.somenotescouldntgo = non è stato possibile far entrare alcune note nel tuo diario. l'app di solstone le riprova la prossima volta che si avvia.
+linux.copy.somenotescouldntgo = alcune note non sono arrivate nel tuo diario. l'app di solstone riproverà al prossimo avvio.
 
 linux.copy.somethingansweredinsteadjournal = qualcosa ha risposto al posto del tuo diario
 
 linux.copy.somethingansweredthiscomputerat = qualcosa ha risposto a questo computer a { $address }, e non è il diario con cui questo computer è accoppiato. potrebbe essere un altro dispositivo che ora usa quell'indirizzo, o il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, accoppia di nuovo questo computer.
 
-linux.copy.somethingansweredthiscomputerthrough = qualcosa ha risposto a questo computer tramite il relay, e non è il diario con cui questo computer è accoppiato. questo è meno certo di una connessione diretta.
+linux.copy.somethingansweredthiscomputerthrough = qualcosa ha risposto tramite il relay. non è il diario accoppiato con questo computer. con una connessione diretta sarebbe più chiaro.
 
 linux.copy.starting = avvio in corso…
 
@@ -636,7 +636,7 @@ linux.copy.startthesolstoneapp = avvia l'app di solstone
 
 linux.copy.statusunavailable = stato non disponibile
 
-linux.copy.syncingjournal = sincronizzazione verso il tuo diario…
+linux.copy.syncingjournal = sincronizzazione in corso con il tuo diario…
 
 linux.copy.takestmuxsessionsallit = prende le tue sessioni { $literal1 }, e tutto va nel tuo diario. richiede { $literal1 } su questo computer, e funziona tramite { $literal2 } e senza desktop.
 
@@ -648,7 +648,7 @@ linux.copy.thatfolderisntobsidian = quella cartella non è un vault { $literal1 
 
 linux.copy.thatfoldersnamecan = il nome di quella cartella non può essere il nome di un vault nel tuo diario. rinomina la cartella e riprova.
 
-linux.copy.thatpairinglinkisntonethesolstoneappcanrea = quel link di accoppiamento non è uno che l'app di solstone può leggere. ottieni un nuovo link di accoppiamento dal tuo diario e riprova.
+linux.copy.thatpairinglinkisntonethesolstoneappcanrea = l'app di solstone non riesce a leggere quel link di accoppiamento. prendine uno nuovo dal tuo diario e riprova.
 
 linux.copy.thefolderisntonthiscomputer = la cartella { $folder } non è più su questo computer.
 
@@ -674,7 +674,7 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = la finestra richiede { $li
 
 linux.copy.thisisjournal = questo è il tuo diario
 
-linux.copy.thismovessolstonetmuxinto = questo sposta solstone per { $literal1 } in questa app, e si ferma per sempre. ciò che ha ancora in attesa arriva nel tuo diario attraverso questa app, e ciò che non può arrivare resta su questo computer. se questa app non è ancora accoppiata, si accoppia con il diario che usa solstone per { $literal1 }.
+linux.copy.thismovessolstonetmuxinto = questa app integra solstone per { $literal1 }, che si ferma definitivamente. il materiale in attesa va nel tuo diario tramite questa app. ciò che non passa resta su questo computer. se questa app non è accoppiata, si accoppia al diario usato da solstone per { $literal1 }.
 
 linux.copy.thisstartsthesolstoneappnowandatsigninopen = questo avvia l'app di solstone ora e all'accesso. solo aprire questa finestra non avvia l'ingresso.
 
@@ -682,7 +682,7 @@ linux.copy.toolargebring = troppo grande da prendere
 
 linux.copy.tryagain = riprova
 
-linux.copy.turningthisoffstopsbringing = disattivare questo smette di portare le modifiche. ciò che è già nel tuo diario resta lì, e ciò che è in attesa resta su questo computer finché non lo attivi di nuovo.
+linux.copy.turningthisoffstopsbringing = se lo disattivi, le modifiche non vengono più prese. ciò che è già nel tuo diario resta lì. ciò che è in attesa resta su questo computer finché non lo riattivi.
 
 linux.copy.turnoff = disattiva
 
@@ -742,7 +742,7 @@ linux.copy.yoursettingsaresavedbutthesolstoneappcouldn = le tue impostazioni son
 
 linux.copy.yoursettingsaresavedrestartthesolstoneappto = le tue impostazioni sono salvate. riavvia l'app di solstone per usarle ora.
 
-linux.copy.yoursettingschangedoutsidethiswindowreadthem = le tue impostazioni sono cambiate fuori da questa finestra. leggile di nuovo prima di salvare.
+linux.copy.yoursettingschangedoutsidethiswindowreadthem = le impostazioni sono cambiate al di fuori di questa finestra. rileggile prima di salvare.
 
 linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = hai detto che questa marca non corrisponde a quella che mostra il tuo diario. il tuo accoppiamento attuale resta in uso. ottieni un nuovo link di accoppiamento dal tuo diario, oppure manda un'email a { $literal1 } e ti aiutiamo.
 
@@ -754,7 +754,7 @@ linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = non è stato possibi
 
 linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = non è stato possibile copiare senza { $value1 }. installalo, oppure esegui `{ $literal1 } about` per selezionare e copiare le tue versioni.
 
-linux.desktop.observercommandmustberoutedbytherunloopowne = il comando dell'osservatore deve essere instradato da chi possiede il run-loop
+linux.desktop.observercommandmustberoutedbytherunloopowne = il comando dell'osservatore va instradato dal componente che gestisce il run loop
 
 linux.doctor.cantreachyourdesktopxlogoutandbackintore = non è stato possibile connettersi al tuo desktop ({ $value1 }); esci e rientra per ripristinarlo
 
@@ -774,7 +774,7 @@ linux.doctor.followingsessionxx11onx = sessione seguita { $session } (x11 su { $
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } ha bisogno di un'estensione; esegui { $literal2 }
 
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 } elementi { $value1 } mancanti; installa i pacchetti dei plugin { $literal2 } e good/base
+linux.doctor.gstreamerelementsxmissinginstallthepipewirea = elementi { $literal1 } mancanti: { $value1 }. installa i pacchetti dei plugin { $literal2 } e good/base
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = non è stato possibile inizializzare { $literal1 }: { $error }; installa { $literal1 } 1.x
 
