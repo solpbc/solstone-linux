@@ -39,6 +39,20 @@ fn action(text: &str) -> gtk::Button {
     button
 }
 
+/// The remove confirmation: take the selected folder, close the detail's open
+/// panels, and return the request. The selection is taken rather than borrowed,
+/// so no borrow of it is alive while the detail state changes.
+fn take_remove_request(
+    selected_id: &RefCell<Option<String>>,
+    open_panels: &[&Cell<bool>],
+) -> Option<FolderActionRequest> {
+    let id = selected_id.take()?;
+    for panel in open_panels {
+        panel.set(false);
+    }
+    Some(FolderActionRequest::Remove { id })
+}
+
 fn ink(label: gtk::Label) -> gtk::Label {
     label.remove_css_class("sol-faint");
     label.add_css_class("sol-ink");
@@ -699,7 +713,7 @@ impl FoldersSection {
                     return glib::Propagation::Stop;
                 }
                 s.mount_confirm_open.set(false);
-                if let Some(id) = s.selected_id.borrow().clone() {
+                if let Some(id) = s.selected() {
                     s.run_action(
                         FolderActionRequest::SetReadMountContents { id, enabled: false },
                         false,
@@ -712,7 +726,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.mount_confirm_btn.connect_clicked(move |_| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.mount_confirm_open.set(false);
                     s.run_action(
@@ -742,7 +756,7 @@ impl FoldersSection {
                 if s.painting.get() {
                     return glib::Propagation::Proceed;
                 }
-                if let Some(id) = s.selected_id.borrow().clone() {
+                if let Some(id) = s.selected() {
                     let req = if on {
                         FolderActionRequest::TurnOn { id }
                     } else {
@@ -759,7 +773,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.pause_button.connect_clicked(move |_| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.run_action(FolderActionRequest::Pause { id }, false);
                 }
@@ -769,7 +783,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.resume_button.connect_clicked(move |_| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.run_action(FolderActionRequest::Resume { id }, false);
                 }
@@ -781,7 +795,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.banner_primary.connect_clicked(move |btn| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.pick_folder(btn, Some(id));
                 }
@@ -791,7 +805,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.banner_secondary.connect_clicked(move |_| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.run_action(FolderActionRequest::Retry { id }, false);
                 }
@@ -801,7 +815,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.cant_read_retry.connect_clicked(move |_| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.run_action(FolderActionRequest::Retry { id }, false);
                 }
@@ -811,7 +825,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.change_folder_button.connect_clicked(move |btn| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.pick_folder(btn, Some(id));
                 }
@@ -828,7 +842,7 @@ impl FoldersSection {
                 if s.painting.get() {
                     return;
                 }
-                let Some(id) = s.selected_id.borrow().clone() else {
+                let Some(id) = s.selected() else {
                     return;
                 };
                 let kinds = s.read_kinds();
@@ -850,7 +864,7 @@ impl FoldersSection {
                 if s.painting.get() {
                     return;
                 }
-                let Some(id) = s.selected_id.borrow().clone() else {
+                let Some(id) = s.selected() else {
                     return;
                 };
                 let idx = dd.selected() as usize;
@@ -875,7 +889,7 @@ impl FoldersSection {
                 };
                 if btn.is_active() && !s.painting.get() {
                     s.span.set(span);
-                    if let Some(id) = s.selected_id.borrow().clone() {
+                    if let Some(id) = s.selected() {
                         s.run_action(FolderActionRequest::Preview { id, span }, false);
                     }
                 }
@@ -887,7 +901,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.preview_retry.connect_clicked(move |_| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.run_action(
                         FolderActionRequest::Preview {
@@ -907,7 +921,7 @@ impl FoldersSection {
                 let Some(s) = weak.upgrade() else {
                     return;
                 };
-                let Some(id) = s.selected_id.borrow().clone() else {
+                let Some(id) = s.selected() else {
                     return;
                 };
                 if !s.read_kinds().any_selected() {
@@ -924,7 +938,7 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.bring_older_button.connect_clicked(move |_| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(id) = s.selected()
                 {
                     s.backfill_open.set(true);
                     s.repaint_from_cached();
@@ -971,13 +985,16 @@ impl FoldersSection {
             let weak = Rc::downgrade(self);
             self.remove_confirm_btn.connect_clicked(move |_| {
                 if let Some(s) = weak.upgrade()
-                    && let Some(id) = s.selected_id.borrow().clone()
+                    && let Some(req) = take_remove_request(
+                        &s.selected_id,
+                        &[
+                            &s.remove_confirm_open,
+                            &s.mount_confirm_open,
+                            &s.backfill_open,
+                        ],
+                    )
                 {
-                    s.remove_confirm_open.set(false);
-                    s.mount_confirm_open.set(false);
-                    *s.selected_id.borrow_mut() = None;
-                    s.backfill_open.set(false);
-                    s.run_action(FolderActionRequest::Remove { id }, false);
+                    s.run_action(req, false);
                 }
             });
         }
@@ -991,6 +1008,12 @@ impl FoldersSection {
             }
             self.maybe_request_preview();
         }
+    }
+
+    /// The selected folder's id, as an owned copy. Read it through here so an
+    /// `if let` never keeps the selection borrowed while its body runs.
+    fn selected(&self) -> Option<String> {
+        self.selected_id.borrow().clone()
     }
 
     fn open_detail(self: &Rc<Self>, id: String) {
@@ -1119,7 +1142,7 @@ impl FoldersSection {
         if !self.shown.get() || self.busy.get() {
             return;
         }
-        let Some(id) = self.selected_id.borrow().clone() else {
+        let Some(id) = self.selected() else {
             return;
         };
         let needs = self.doc.borrow().as_ref().is_some_and(|doc| {
@@ -1175,7 +1198,7 @@ impl FoldersSection {
 
         // If selected folder disappeared, fall back to list.
         let active_folder: Option<FolderSummary> = {
-            let sel = self.selected_id.borrow().clone();
+            let sel = self.selected();
             sel.and_then(|id| doc.folders.iter().find(|f| f.id == id).cloned())
         };
         if active_folder.is_none() && self.selected_id.borrow().is_some() {
@@ -1749,4 +1772,33 @@ async fn send_action_dbus(req: &FolderActionRequest) -> Option<String> {
         .ok()?;
     let payload = serde_json::to_string(req).ok()?;
     client.folders_action(&payload).await.ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remove_confirm_takes_the_selection_and_closes_the_detail() {
+        let selected = RefCell::new(Some("folder-1".to_owned()));
+        let remove_open = Cell::new(true);
+        let mount_open = Cell::new(true);
+        let backfill_open = Cell::new(true);
+
+        let req = take_remove_request(&selected, &[&remove_open, &mount_open, &backfill_open]);
+
+        assert!(matches!(req, Some(FolderActionRequest::Remove { ref id }) if id == "folder-1"));
+        assert!(selected.try_borrow_mut().is_ok());
+        assert!(selected.borrow().is_none());
+        assert!(!remove_open.get() && !mount_open.get() && !backfill_open.get());
+    }
+
+    #[test]
+    fn remove_confirm_with_nothing_selected_sends_nothing() {
+        let selected = RefCell::new(None);
+        let remove_open = Cell::new(true);
+
+        assert!(take_remove_request(&selected, &[&remove_open]).is_none());
+        assert!(remove_open.get());
+    }
 }

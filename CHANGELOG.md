@@ -6,6 +6,10 @@ and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- removing a folder now takes it out of the solstone app. before, confirming the removal closed the app's window and left the folder in place, still sending new files to your journal.
+
 ## [2.0.60] - 2026-12-02
 
 ## [2.0.59] - 2026-12-01
