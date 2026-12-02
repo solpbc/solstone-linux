@@ -200,9 +200,9 @@ linux.cli.windowscopeexitedx = สโคปของหน้าต่างส�
 
 linux.cli.xincompletesegments = { $ws1 }ช่วงที่ไม่สมบูรณ์ { $value1 } ช่วง
 
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } ช่วงใน { $value2 } วัน, { $value3 } MB
+linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } ช่วงใน { $value2 } วัน · { $value3 } MB
 
-linux.clipboard.agentinstructions = แอป solstone สำหรับ linux (ที่เก็บซอร์ส: { $repo })
+linux.clipboard.agentinstructions = แอป solstone สำหรับ linux (ที่เก็บโค้ด: { $repo })
     ซอร์ส: { $repository }
     อ่าน INSTALL.md ที่ { $install } สำหรับการตั้งค่าและสถาปัตยกรรม
     การกำหนดค่า: { $config_path }
@@ -226,7 +226,7 @@ linux.control.thesolstoneappisntrunningstart = แอป solstone ไม่ไ�
 
 linux.control.thesolstoneappisstartingtryagain = แอป solstone กำลังเริ่มทำงาน รอสักครู่แล้วลองอีกครั้ง
 
-linux.control.thisneedsattentionpleasecontactsupport = { $ws1 }ต้องตรวจสอบ: ติดต่อฝ่ายสนับสนุน
+linux.control.thisneedsattentionpleasecontactsupport = { $ws1 }ต้องตรวจสอบ: ติดต่อฝ่ายช่วยเหลือ
 
 linux.copy.aboutheading = เกี่ยวกับ solstone
 
@@ -336,7 +336,7 @@ linux.copy.countwaitingsync = รอซิงก์ { $count } รายกา�
 
 linux.copy.d1 = เมื่อเปิดใช้ แอป solstone จะรับภาพหน้าจอที่คุณถ่ายบนคอมพิวเตอร์นี้ และ journal ของคุณจะเก็บแต่ละภาพตามนาทีที่คุณถ่าย
 
-linux.copy.d10 = เครื่องมือถ่ายภาพหน้าจอบางตัวบันทึกเมื่อคุณสั่งเท่านั้น ภาพหน้าจอที่ไม่ได้บันทึกจะไม่เข้ามา
+linux.copy.d10 = เครื่องมือถ่ายภาพหน้าจอบางโปรแกรมบันทึกเมื่อคุณสั่งเท่านั้น ภาพหน้าจอที่ไม่ได้บันทึกจะไม่เข้ามา
 
 linux.copy.d15 = ข้อมูลเพิ่มเติม
 
@@ -614,7 +614,7 @@ linux.copy.somenotescouldntgo = ส่งโน้ตบางรายการ
 
 linux.copy.somethingansweredinsteadjournal = มีบางอย่างตอบกลับแทน journal ของคุณ
 
-linux.copy.somethingansweredthiscomputerat = มีการตอบกลับมายังคอมพิวเตอร์นี้จาก { $address } แต่ไม่ใช่ journal ที่จับคู่ไว้ อาจเป็นอุปกรณ์อื่นที่ใช้ที่อยู่นั้นอยู่ หรือเป็น journal ของคุณที่รีเซ็ตข้อมูลระบุตัวตนแล้ว หากเครื่องหมายใต้ "สิ่งที่ตอบกลับ" ตรงกับที่ journal ของคุณแสดงตอนนี้ ให้จับคู่คอมพิวเตอร์นี้อีกครั้ง
+linux.copy.somethingansweredthiscomputerat = มีการตอบกลับมายังคอมพิวเตอร์นี้จาก { $address } แต่ไม่ใช่ journal ที่จับคู่ไว้ อาจเป็นอุปกรณ์อื่นที่ใช้ที่อยู่นั้นอยู่ หรือเป็น journal ของคุณ หากรีเซ็ตข้อมูลระบุตัวตนแล้ว หากเครื่องหมายใต้ "สิ่งที่ตอบกลับ" ตรงกับที่ journal ของคุณแสดงตอนนี้ ให้จับคู่คอมพิวเตอร์นี้อีกครั้ง
 
 linux.copy.somethingansweredthiscomputerthrough = มีการตอบกลับมายังคอมพิวเตอร์นี้ผ่านรีเลย์ แต่ไม่ใช่ journal ที่จับคู่ไว้ กรณีนี้ยืนยันได้ไม่แน่ชัดเท่าการเชื่อมต่อโดยตรง
 
@@ -732,7 +732,7 @@ linux.copy.yoursettingsaresavedbutthesolstoneappcouldn = บันทึกก�
 
 linux.copy.yoursettingsaresavedrestartthesolstoneappto = บันทึกการตั้งค่าแล้ว เริ่มแอป solstone ใหม่เพื่อใช้การตั้งค่าตอนนี้
 
-linux.copy.yoursettingschangedoutsidethiswindowreadthem = การตั้งค่าเปลี่ยนจากนอกหน้าต่างนี้ อ่านอีกครั้งก่อนบันทึก
+linux.copy.yoursettingschangedoutsidethiswindowreadthem = การตั้งค่าเปลี่ยนจากนอกหน้าต่างนี้ อ่านการตั้งค่าอีกครั้งก่อนบันทึก
 
 linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = คุณระบุว่าเครื่องหมายนี้ไม่ตรงกับที่ journal ของคุณแสดง ระบบยังใช้การจับคู่ปัจจุบัน ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณ หรือส่งอีเมลถึงเราที่ { $literal1 } เพื่อขอความช่วยเหลือ
 
@@ -906,9 +906,9 @@ linux.folders.estgloss = ไฟล์ที่มีการเปลี่ย�
 
 linux.folders.estheading = ปริมาณงานโดยประมาณใน journal ของคุณ
 
-linux.folders.estoffline = ดูการประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
+linux.folders.estoffline = ดูค่าประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
 
-linux.folders.estunpaired = เชื่อมต่อ journal เพื่อดูการประมาณ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
+linux.folders.estunpaired = เชื่อมต่อกับ journal เพื่อดูค่าประมาณ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
 
 linux.folders.estvalues = ~{ $segments } ช่วง · { $days } วัน · ~{ $thoughts } งานคิด
 
@@ -972,10 +972,10 @@ linux.folders.missing = { $folder } ไม่อยู่บนคอมพิ�
 
 linux.folders.mount.confirmaction = อ่านจากไดรฟ์ที่เมานต์นี้
 
-linux.folders.mount.confirmempty = การเปิดใช้ให้แอป solstone อ่านไฟล์ในโฟลเดอร์นี้จากไดรฟ์ที่เมานต์นี้ตามตัวเลือกของคุณ ซึ่งอาจดาวน์โหลดไฟล์ผ่านเครือข่าย แล้วเพิ่มไฟล์ที่ตรงเงื่อนไขลงใน journal ของคุณ แอปจะอ่านเฉพาะไฟล์ที่อาจตรงกับประเภทและช่วงเวลาที่คุณเลือก โดยอ่านทีละไม่กี่ไฟล์ แอป solstone จะนำสำเนาชั่วคราวแต่ละไฟล์ออกทันทีที่ไฟล์อยู่ใน journal ของคุณ สำเนาที่ระบบเมานต์แคชไว้จะยังอยู่จนกว่าระบบนั้นจะล้างแคช
+linux.folders.mount.confirmempty = ตัวเลือกนี้จะให้แอป solstone อ่านไฟล์ในโฟลเดอร์นี้จากไดรฟ์ที่เมานต์นี้ตามตัวเลือกของคุณ ซึ่งอาจดาวน์โหลดไฟล์ผ่านเครือข่าย แล้วเพิ่มไฟล์ที่ตรงเงื่อนไขลงใน journal ของคุณ แอปจะอ่านเฉพาะไฟล์ที่อาจตรงกับประเภทและช่วงเวลาที่คุณเลือก โดยอ่านทีละไม่กี่ไฟล์ แอป solstone จะนำสำเนาชั่วคราวแต่ละไฟล์ออกทันทีที่ไฟล์อยู่ใน journal ของคุณ สำเนาที่ระบบเมานต์แคชไว้จะยังอยู่จนกว่าระบบนั้นจะล้างแคช
 
 linux.folders.mount.confirmsize = { $count ->
-       *[other] การเปิดใช้ให้แอป solstone อ่านไฟล์ { $formatted } ไฟล์ (ประมาณ { $size }) จากไดรฟ์ที่เมานต์นี้ ซึ่งอาจดาวน์โหลดไฟล์ผ่านเครือข่าย แล้วเพิ่มไฟล์ที่ตรงเงื่อนไขลงใน journal ของคุณ แอปจะอ่านเฉพาะไฟล์ที่อาจตรงกับประเภทและช่วงเวลาที่คุณเลือก โดยอ่านทีละไม่กี่ไฟล์ แอป solstone จะนำสำเนาชั่วคราวแต่ละไฟล์ออกทันทีที่ไฟล์อยู่ใน journal ของคุณ สำเนาที่ระบบเมานต์แคชไว้จะยังอยู่จนกว่าระบบนั้นจะล้างแคช
+       *[other] ตัวเลือกนี้จะให้แอป solstone อ่านไฟล์ { $formatted } ไฟล์ (ประมาณ { $size }) จากไดรฟ์ที่เมานต์นี้ ซึ่งอาจดาวน์โหลดไฟล์ผ่านเครือข่าย แล้วเพิ่มไฟล์ที่ตรงเงื่อนไขลงใน journal ของคุณ แอปจะอ่านเฉพาะไฟล์ที่อาจตรงกับประเภทและช่วงเวลาที่คุณเลือก โดยอ่านทีละไม่กี่ไฟล์ แอป solstone จะนำสำเนาชั่วคราวแต่ละไฟล์ออกทันทีที่ไฟล์อยู่ใน journal ของคุณ สำเนาที่ระบบเมานต์แคชไว้จะยังอยู่จนกว่าระบบนั้นจะล้างแคช
     }
 
 linux.folders.mount.confirmtitle = อ่านไฟล์จากไดรฟ์ที่เมานต์นี้ไหม?
@@ -1062,7 +1062,7 @@ linux.folders.preview = ตัวอย่าง
 
 linux.folders.previewboth = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size }) · ไฟล์อื่น { $meta } ไฟล์ (เฉพาะรายละเอียด)
 
-linux.folders.previewcontentonly = ไฟล์ที่รับเนื้อหา { $content } ไฟล์ ({ $size })
+linux.folders.previewcontentonly = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size })
 
 linux.folders.previewcount = { $count } รายการ
 
@@ -1104,35 +1104,35 @@ linux.folders.waiting = รอซิงก์ { $count } รายการ
 
 linux.folders.whatcomesin = ข้อมูลที่จะรับ
 
-linux.health.idleconfirmingwithyourjournal = ไม่ทำงาน · กำลังยืนยันกับ journal ของคุณ
+linux.health.idleconfirmingwithyourjournal = ไม่ได้ใช้งาน · กำลังยืนยันกับ journal ของคุณ
 
-linux.health.idleconnected = ไม่ทำงาน · เชื่อมต่อแล้ว
+linux.health.idleconnected = ไม่ได้ใช้งาน · เชื่อมต่อแล้ว
 
-linux.health.idleconnecting = ไม่ทำงาน · กำลังเชื่อมต่อ
+linux.health.idleconnecting = ไม่ได้ใช้งาน · กำลังเชื่อมต่อ
 
-linux.health.idleconnectionunavailableheldonthisdevice = ไม่ทำงาน · เชื่อมต่อไม่ได้ (เก็บไว้บนอุปกรณ์นี้)
+linux.health.idleconnectionunavailableheldonthisdevice = ไม่ได้ใช้งาน · เชื่อมต่อไม่ได้ (เก็บไว้บนอุปกรณ์นี้)
 
-linux.health.idleconnectionunavailableheldonthisdevice2 = ไม่ทำงาน · เชื่อมต่อไม่ได้ เก็บไว้บนอุปกรณ์นี้
+linux.health.idleconnectionunavailableheldonthisdevice2 = ไม่ได้ใช้งาน · เชื่อมต่อไม่ได้ เก็บไว้บนอุปกรณ์นี้
 
-linux.health.idlenostatus = ไม่ทำงาน · ไม่มีสถานะ
+linux.health.idlenostatus = ไม่ได้ใช้งาน · ไม่มีสถานะ
 
-linux.health.idleofflineheldonthisdevice = ไม่ทำงาน · ออฟไลน์ (เก็บไว้บนอุปกรณ์นี้)
+linux.health.idleofflineheldonthisdevice = ไม่ได้ใช้งาน · ออฟไลน์ (เก็บไว้บนอุปกรณ์นี้)
 
-linux.health.idleofflineheldonthisdevice2 = ไม่ทำงาน · ออฟไลน์ เก็บไว้บนอุปกรณ์นี้
+linux.health.idleofflineheldonthisdevice2 = ไม่ได้ใช้งาน · ออฟไลน์ เก็บไว้บนอุปกรณ์นี้
 
-linux.health.idlepairagain = ไม่ทำงาน · จับคู่อีกครั้ง
+linux.health.idlepairagain = ไม่ได้ใช้งาน · จับคู่อีกครั้ง
 
-linux.health.idlepairingnotsaved = ไม่ทำงาน · ไม่ได้บันทึกการจับคู่
+linux.health.idlepairingnotsaved = ไม่ได้ใช้งาน · ไม่ได้บันทึกการจับคู่
 
-linux.health.idlepairingrequired = ไม่ทำงาน · ต้องจับคู่
+linux.health.idlepairingrequired = ไม่ได้ใช้งาน · ต้องจับคู่
 
-linux.health.idlepairingunsafe = ไม่ทำงาน · การจับคู่ไม่ปลอดภัย
+linux.health.idlepairingunsafe = ไม่ได้ใช้งาน · การจับคู่ไม่ปลอดภัย
 
-linux.health.idlesyncing = ไม่ทำงาน · กำลังซิงก์
+linux.health.idlesyncing = ไม่ได้ใช้งาน · กำลังซิงก์
 
-linux.health.idlesyncuptodate = ไม่ทำงาน · ซิงก์ครบแล้ว
+linux.health.idlesyncuptodate = ไม่ได้ใช้งาน · ซิงก์ครบแล้ว
 
-linux.health.idleupdaterequired = ไม่ทำงาน · ต้องอัปเดต
+linux.health.idleupdaterequired = ไม่ได้ใช้งาน · ต้องอัปเดต
 
 linux.health.journalmark = journal ของคุณ:{ $ws1 }{ $paired }
 
@@ -1482,7 +1482,7 @@ linux.pair.continue = ดำเนินการต่อ
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal ของคุณ: { $spoken }{ $ws1 }{ $ws1 }journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายควรตรงกันทุกประการ{ $ws1 }ตรงกับ journal ของคุณไหม? พิมพ์ { $literal3 } หรือ { $literal4 }:{ $ws1 }
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal ของคุณ: ตอนนี้ยังแสดงไม่ได้{ $ws1 }{ $ws1 }ตรวจสอบไม่ได้{ $ws1 }คอมพิวเตอร์นี้ระบุเครื่องหมายของ journal ของคุณไม่ได้ จึงไม่มีเครื่องหมายให้เทียบ เลือก { $literal3 } เฉพาะเมื่อแน่ใจว่าลิงก์มาจาก journal ของคุณ{ $ws1 }พิมพ์ { $literal3 } เพื่อจับคู่ต่อ หรือ { $literal4 } เพื่อหยุด:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal ของคุณ: ตอนนี้ยังแสดงไม่ได้{ $ws1 }{ $ws1 }ตรวจสอบไม่ได้{ $ws1 }คอมพิวเตอร์นี้ระบุเครื่องหมายของ journal ของคุณไม่ได้ จึงไม่มีเครื่องหมายให้เทียบ พิมพ์ { $literal3 } เฉพาะเมื่อแน่ใจว่าลิงก์มาจาก journal ของคุณ{ $ws1 }พิมพ์ { $literal3 } เพื่อจับคู่ต่อแม้ยังไม่ได้ยืนยัน หรือ { $literal4 } เพื่อหยุด:{ $ws1 }
 
 linux.pair.pairingcancellednothingthiscomputerhaskeptwen = ยกเลิกการจับคู่แล้ว ไม่มีข้อมูลที่คอมพิวเตอร์นี้เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วตั้งค่าอีกครั้งเมื่อพร้อม
 
@@ -1520,7 +1520,7 @@ linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } ติ�
 
 linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } ถูกตั้งค่าไม่ให้โหลดส่วนขยาย จึงเรียกไอคอนบนแผงกลับมาด้วยวิธีนี้ไม่ได้
 
-linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } ต้องใช้ส่วนขยายหนึ่งตัวเพื่อแสดงไอคอนบนแผง ใช้ไอคอนนั้นเพื่อพักและทำต่อ
+linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } ต้องใช้ส่วนขยาย 1 รายการเพื่อแสดงไอคอนบนแผง ใช้ไอคอนนั้นเพื่อพักและทำต่อ
 
 linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } รับส่วนขยายแล้วแต่ไอคอนบนแผงยังไม่ปรากฏ เรียกใช้ { $literal2 } doctor เพื่อดูความคืบหน้า
 
@@ -1664,7 +1664,7 @@ linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ถามค
 
 linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = คำทั้งสองในเครื่องหมายที่แอปเครือข่ายใน journal ของคุณแสดง ต้องระบุเมื่อไม่มีเทอร์มินัลให้ถาม
 
-linux.shared.pair.typecontinuetopairanywayorcanceltostop = พิมพ์ { $literal1 } เพื่อจับคู่ต่อ หรือ { $literal2 } เพื่อหยุด:{ $ws3 }
+linux.shared.pair.typecontinuetopairanywayorcanceltostop = พิมพ์ { $literal1 } เพื่อจับคู่ต่อแม้ยังไม่ได้ยืนยัน หรือ { $literal2 } เพื่อหยุด:{ $ws3 }
 
 linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = กำลังรอให้คุณยืนยันเครื่องหมายของ journal ของคุณ สิ่งที่รอจะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน
 
@@ -1736,7 +1736,7 @@ linux.shell.month.june = มิถุนายน
 
 linux.shell.month.march = มีนาคม
 
-linux.shell.month.may = พ.ค.
+linux.shell.month.may = พฤษภาคม
 
 linux.shell.month.november = พฤศจิกายน
 
@@ -1864,7 +1864,7 @@ linux.terminal.control.oldsegmentsheldback = { $ws1 }ช่วงเก่าท
 
 linux.terminal.control.problem = { $ws1 }ปัญหา: { $value1 }
 
-linux.terminal.control.recordmovingsolstonetmuxcan = อ่านบันทึกการย้าย solstone สำหรับ { $literal1 } ไม่ได้: { $value1 } ติดต่อฝ่ายสนับสนุนและอย่าลบบันทึกนี้
+linux.terminal.control.recordmovingsolstonetmuxcan = อ่านบันทึกการย้าย solstone สำหรับ { $literal1 } ไม่ได้: { $value1 } ติดต่อฝ่ายช่วยเหลือและอย่าลบบันทึกนี้
 
 linux.terminal.control.screenaudiorestartappafter = หน้าจอและเสียง: เริ่มแอปใหม่หลังลงชื่อเข้าใช้เดสก์ท็อปที่เครื่องนี้
 
@@ -2110,7 +2110,7 @@ linux.window.thecopyisalreadygonesothis = สำเนาไม่มีอย�
 
 linux.window.thiscomputer = คอมพิวเตอร์เครื่องนี้
 
-linux.window.thisremovesthecopyonthisdevice = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก journal ของคุณอาจยังนำเข้าสำเนาที่มีอยู่แล้ว
+linux.window.thisremovesthecopyonthisdevice = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก journal ของคุณอาจยังนำเข้าสำเนาที่มีอยู่แล้ว
 
 linux.window.thisremovesthecopyonthisdevice.v558a0c4f = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก รายการจึงจะส่งไม่ถึง journal ของคุณ
 
