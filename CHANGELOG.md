@@ -6,6 +6,8 @@ and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.0.60] - 2026-12-02
+
 ## [2.0.59] - 2026-12-01
 
 ### Fixed
