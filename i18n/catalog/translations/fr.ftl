@@ -106,7 +106,7 @@ linux.cli.discardfailed = échec de la suppression
 
 linux.cli.discardreplytoolarge = réponse à la suppression trop volumineuse
 
-linux.cli.discardwaitingbrowserpages = supprimer les pages du navigateur en attente
+linux.cli.discardwaitingbrowserpages = supprimer les pages web en attente
 
 linux.cli.drawcursor = Afficher le curseur
 
@@ -308,7 +308,7 @@ linux.copy.couldntopenyourbrowsertryagainoropenyourjo = impossible d’ouvrir to
 
 linux.copy.couldntpauseintaketryagain = impossible de mettre la réception en pause. réessaie.
 
-linux.copy.couldntreadthelogfilestryagain = impossible de lire les fichiers de log. réessaie.
+linux.copy.couldntreadthelogfilestryagain = impossible de lire les fichiers de logs. réessaie.
 
 linux.copy.couldntreadthelogstryagain = impossible de lire les logs. réessaie.
 
@@ -324,7 +324,7 @@ linux.copy.couldntsaveactivityintaketryagain = impossible d’enregistrer la ré
 
 linux.copy.couldntsaveallyoursettingsyoureditsarestill = tous tes paramètres n’ont pas pu être enregistrés. tes modifications sont toujours ici. réessaie.
 
-linux.copy.couldntsavethecopytrysavingtoanotherfolder = impossible d’enregistrer la copie. essaie un autre dossier.
+linux.copy.couldntsavethecopytrysavingtoanotherfolder = impossible d’enregistrer la copie. essaie dans un autre dossier.
 
 linux.copy.couldntsaveyouranswertryagain = impossible d’enregistrer ta réponse. réessaie.
 
@@ -334,7 +334,7 @@ linux.copy.couldntstartthesolstoneappcheckthedetailsth = impossible de démarrer
 
 linux.copy.couldntverify = vérification impossible
 
-linux.copy.couldntverifyjournalso = impossible de vérifier ton journal, donc rien ne s’est connecté. réessaie ou colle un lien d’association.
+linux.copy.couldntverifyjournalso = impossible de vérifier ton journal. aucune connexion n’a été établie. réessaie ou colle un lien d’association.
 
 linux.copy.couldntworkoutthismarksotheresnothingtoco = impossible de déterminer cette marque, donc rien à comparer. ton association actuelle reste utilisée.
 
@@ -390,9 +390,9 @@ linux.copy.journal3 = ton journal
 
 linux.copy.journaldetails = détails du journal
 
-linux.copy.journallinkinvalidbody = copie le lien complet depuis ta conversation et ouvre-le à nouveau.
+linux.copy.journallinkinvalidbody = copie le lien complet de ta conversation et rouvre-le.
 
-linux.copy.journallinkinvalidtitle = ce lien de journal n’est pas valide.
+linux.copy.journallinkinvalidtitle = ce lien vers le journal est invalide.
 
 linux.copy.journalneedsupdatebeforeit = ton journal doit être mis à jour avant de pouvoir recevoir ces notes. elles restent en attente sur cet ordinateur.
 
@@ -428,7 +428,7 @@ linux.copy.moveit = transférer
 
 linux.copy.movesolstonetmux = transférer solstone pour { $literal1 } ?
 
-linux.copy.needahandreachahumanwerehappytohelp = besoin d’aide ? contacte-nous. on t’aidera avec plaisir.
+linux.copy.needahandreachahumanwerehappytohelp = besoin d’aide ? contacte-nous. on est là pour t’aider.
 
 linux.copy.needattention = à vérifier
 
@@ -438,7 +438,7 @@ linux.copy.newpairingcancelled = nouvelle association annulée
 
 linux.copy.newpairingcancelledyourcurrentpairingstaysin = nouvelle association annulée. ton association actuelle reste utilisée.
 
-linux.copy.nologfilesareavailableyettryagainafterusing = aucun fichier de log pour l’instant. réessaie après avoir utilisé l’app.
+linux.copy.nologfilesareavailableyettryagainafterusing = aucun fichier de logs pour l’instant. réessaie après avoir utilisé l’app.
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = aucun log récent pour l’instant. réessaie après avoir utilisé l’app.
 
@@ -490,13 +490,13 @@ linux.copy.otherfilesinstaywheretheyare = les autres fichiers de { $folder } res
 
 linux.copy.pairadevice = associer un appareil
 
-linux.copy.pairagain = associer à nouveau
+linux.copy.pairagain = associer de nouveau
 
 linux.copy.pairing = association en cours…
 
 linux.copy.pairingcancelledgetafreshpairinglinkfromyour = association annulée. prends un nouveau lien d’association dans ton journal quand tu veux réessayer.
 
-linux.copy.pairingdidntgothroughgetanewpairinglinkfro = l’association n’a pas abouti. obtiens un nouveau lien d’association dans ton journal, puis réessaie.
+linux.copy.pairingdidntgothroughgetanewpairinglinkfro = l’association a échoué. récupère un nouveau lien d’association dans ton journal, puis réessaie.
 
 linux.copy.pairinglink = lien d’association
 
@@ -526,7 +526,7 @@ linux.copy.readsettingsagain = relire les paramètres
 
 linux.copy.readthelogsbelowthenchoosewhethertosaveaco = lis les logs ci-dessous, puis choisis si tu veux enregistrer une copie.
 
-linux.copy.readthesolstoneappsrecentlogsbeforesavinga = lis les logs récents de l’app solstone avant d’en enregistrer une copie pour un rapport d’assistance. rien n’est envoyé d’ici.
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = lis les logs récents de l’app solstone avant d’en enregistrer une copie pour un signalement à l’assistance. rien n’est envoyé d’ici.
 
 linux.copy.recentlogs = logs récents
 
@@ -546,15 +546,15 @@ linux.copy.s10counting = vérification en cours…
 
 linux.copy.s10today = commencer à partir d’aujourd’hui
 
-linux.copy.s11 = choisis jusqu’où remonter, puis importe-les.
+linux.copy.s11 = choisis jusqu’où remonter, puis importe les captures d’écran.
 
 linux.copy.s12 = impossible de compter tes captures d’écran.
 
 linux.copy.s14 = une capture d’écran déjà dans ton journal y reste si tu la supprimes du dossier.
 
-linux.copy.s15 = ton journal garde son contenu si tu mets cette source en pause ou la désactives.
+linux.copy.s15 = ce qui est déjà dans ton journal y reste quand tu mets cette source en pause ou que tu la désactives.
 
-linux.copy.s16computer = les captures d’écran faites pendant la pause ne sont pas importées.
+linux.copy.s16computer = l’app ne reçoit pas les captures d’écran que tu prends pendant la pause.
 
 linux.copy.s17 = les captures d’écran déjà dans ton journal ne sont pas réimportées.
 
@@ -564,7 +564,7 @@ linux.copy.s21 = en attente d’une mise à jour du journal. tes captures d’é
 
 linux.copy.s22 = dossier
 
-linux.copy.s23 = seules les images que l’app solstone reconnaît comme captures d’écran sont importées.
+linux.copy.s23 = l’app solstone ne reçoit que ce qu’elle reconnaît comme une capture d’écran.
 
 linux.copy.s7 = d’avant aujourd’hui
 
@@ -596,7 +596,7 @@ linux.copy.screenshotslookback77 = les 6 derniers mois
 
 linux.copy.screenshotslookback78 = les 12 derniers mois
 
-linux.copy.screenshotslookback79 = la totalité
+linux.copy.screenshotslookback79 = tout
 
 linux.copy.screenshotslookback80 = rien d’avant aujourd’hui
 
@@ -612,15 +612,15 @@ linux.copy.settingsactivityonlyhelp = activité du bureau seulement, sans écran
 
 linux.copy.settingssaved = paramètres enregistrés.
 
-linux.copy.solstoneappcantread = l’app solstone ne peut pas lire ce coffre. vérifie que son dossier existe et que le lecteur est connecté. rien ne change dans ton journal tant que le coffre est inaccessible.
+linux.copy.solstoneappcantread = l’app solstone ne peut pas lire ce coffre. vérifie que son dossier existe et que le lecteur qui le contient est connecté. rien ne change dans ton journal tant que le coffre est inaccessible.
 
-linux.copy.solstoneappcouldntsave = l’app solstone n’a pas pu enregistrer sa progression dans ce coffre. vérifie l’espace disponible sur cet ordinateur.
+linux.copy.solstoneappcouldntsave = l’app solstone n’a pas pu enregistrer où elle en était dans ce coffre. vérifie qu’il y a de la place sur cet ordinateur.
 
 linux.copy.solstoneappdidntfind = l’app solstone n’a pas trouvé de coffre sur cet ordinateur. choisis plutôt son dossier.
 
-linux.copy.solstoneapptakesnotesone = l’app solstone reçoit les notes d’un coffre sur cet ordinateur. elles vont toutes dans ton journal, puis chacune à mesure qu’elle change. ton coffre reste intact.
+linux.copy.solstoneapptakesnotesone = l’app solstone reçoit les notes d’un seul coffre sur cet ordinateur. elles vont toutes dans ton journal, puis chaque note à mesure qu’elle change. ton coffre reste tel quel.
 
-linux.copy.somenotescouldntgo = certaines notes n’ont pas pu atteindre ton journal. l’app solstone réessaiera à son prochain démarrage.
+linux.copy.somenotescouldntgo = certaines notes n’ont pas pu être ajoutées à ton journal. l’app solstone réessaiera à son prochain démarrage.
 
 linux.copy.somethingansweredinsteadjournal = quelque chose a répondu à la place de ton journal
 
@@ -646,7 +646,7 @@ linux.copy.thatdoesntmatch = ça ne correspond pas
 
 linux.copy.thatfolderisntobsidian = ce dossier n’est pas un coffre { $literal1 }. l’app solstone ne l’a donc pas ajouté. choisis le dossier du coffre.
 
-linux.copy.thatfoldersnamecan = ce nom de dossier ne peut pas servir de nom de coffre dans ton journal. renomme le dossier, puis réessaie.
+linux.copy.thatfoldersnamecan = le nom de ce dossier ne peut pas servir de nom de coffre dans ton journal. renomme le dossier et réessaie.
 
 linux.copy.thatpairinglinkisntonethesolstoneappcanrea = l’app solstone ne peut pas lire ce lien d’association. obtiens un nouveau lien dans ton journal, puis réessaie.
 
@@ -706,11 +706,11 @@ linux.copy.viewdetails = voir les détails
 
 linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = en attente d’une réponse de l’app solstone. si ton bureau te demande quoi partager, fais ton choix à cet endroit.
 
-linux.copy.waitingforyoutoconfirmyourjournalsmark = en attente de la confirmation de la marque de ton journal
+linux.copy.waitingforyoutoconfirmyourjournalsmark = en attente de ta confirmation de la marque de ton journal
 
 linux.copy.waitingjournalupdate = en attente d’une mise à jour du journal
 
-linux.copy.waitingreachjournal = en attente de pouvoir joindre ton journal
+linux.copy.waitingreachjournal = en attente de transfert dans ton journal
 
 linux.copy.waitingtosync = en attente de synchronisation
 
@@ -784,7 +784,7 @@ linux.doctor.label.fail = éch.
 
 linux.doctor.label.gstreamer = gstreamer
 
-linux.doctor.label.na = s.o.
+linux.doctor.label.na = sans objet
 
 linux.doctor.label.ok = ok
 
@@ -882,7 +882,7 @@ linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = { $literal1 } manq
 
 linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = ta session graphique n’est pas active devant l’écran. l’écran et l’audio attendent qu’elle le soit
 
-linux.export.savingfromjournal = enregistrement d’une copie de ton journal.
+linux.export.savingfromjournal = enregistrement d’une copie de ton journal en cours.
 
 linux.folders.addfolder = ajouter un dossier
 
@@ -890,17 +890,17 @@ linux.folders.addfolderplus = + ajouter un dossier
 
 linux.folders.allfolders = tous les dossiers
 
-linux.folders.alreadyadded = { $folder } a déjà été ajouté.
+linux.folders.alreadyadded = le dossier { $folder } a déjà été ajouté.
 
-linux.folders.backfillstatus = les jours plus anciens sont traités après les jours récents. suis la progression dans l’état de ton journal.
+linux.folders.backfillstatus = les jours anciens sont traités après les jours récents. suis la progression dans "état" dans ton journal.
 
-linux.folders.bringinmany = importer les éléments sélectionnés ({ $count })
+linux.folders.bringinmany = importer { $count } éléments
 
 linux.folders.bringinolder = importer les fichiers plus anciens
 
 linux.folders.bringinone = importer 1 élément
 
-linux.folders.cantreadmany = impossible de lire les fichiers ({ $count }).
+linux.folders.cantreadmany = impossible de lire { $count } fichiers.
 
 linux.folders.cantreadone = impossible de lire 1 fichier.
 
@@ -912,7 +912,7 @@ linux.folders.choosefolder = choisir un dossier
 
 linux.folders.cli = dossiers : { $state }
 
-linux.folders.estgloss = les fichiers modifiés dans un intervalle de 5 minutes partagent un segment. les fichiers sans contenu importé ne demandent aucune réflexion.
+linux.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune unité de réflexion.
 
 linux.folders.estheading = travail estimé dans ton journal
 
@@ -938,27 +938,27 @@ linux.folders.facetoffline = les facettes sont indisponibles tant que ton journa
 
 linux.folders.facetunpaired = connecte un journal pour choisir une facette.
 
-linux.folders.fallbackmany = impossible d’ajouter le contenu des fichiers ({ $count }). seuls leurs détails ont été importés.
+linux.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été ajoutés.
 
-linux.folders.fallbackone = impossible d’ajouter le contenu de 1 fichier. seuls ses détails ont été importés.
+linux.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été ajoutés.
 
-linux.folders.finishsetup = termine la configuration de { $folder }.
+linux.folders.finishsetup = termine de configurer { $folder }.
 
-linux.folders.intro = tant que cette source est activée, l’app solstone reçoit les modifications des dossiers choisis et les ajoute à ton journal par segments de cinq minutes.
+linux.folders.intro = tant que cette source est activée, l’app solstone reçoit les modifications des dossiers que tu choisis et les ajoute à ton journal par segments de cinq minutes.
 
 linux.folders.journalupdate = en attente d’une mise à jour du journal. les modifications restent sur cet ordinateur.
 
 linux.folders.kind.documents = documents
 
-linux.folders.kind.documents.desc = fichiers PDF et documents longs. les révisions sont importées après une heure sans enregistrement.
+linux.folders.kind.documents.desc = fichiers PDF et documents plus longs. les modifications sont ajoutées après une heure sans enregistrement.
 
 linux.folders.kind.notes = notes
 
-linux.folders.kind.notes.desc = notes markdown et texte brut. les modifications sont importées à mesure que tu les fais.
+linux.folders.kind.notes.desc = notes en markdown et en texte brut. l’app reçoit les modifications à mesure que tu les fais.
 
 linux.folders.kind.other = autres fichiers (noms et détails seulement)
 
-linux.folders.kind.other.desc = programmes d’installation, audio, vidéo et autres fichiers. seuls les noms, tailles et détails sont importés, jamais le contenu.
+linux.folders.kind.other.desc = programmes d’installation, fichiers audio et vidéo, et autres fichiers. l’app ne reçoit que les noms, les tailles et les détails des fichiers. jamais leur contenu.
 
 linux.folders.kind.photos = photos
 
@@ -972,7 +972,7 @@ linux.folders.kind.transcripts = transcriptions
 
 linux.folders.kind.transcripts.desc = sous-titres et transcriptions enregistrées.
 
-linux.folders.kindsgoingforward = les changements de types s’appliquent aux prochains fichiers. ton journal garde ce qu’il contient déjà.
+linux.folders.kindsgoingforward = les nouveaux choix de types s’appliquent à partir de maintenant. ce qui est déjà dans ton journal y reste.
 
 linux.folders.label = dossiers
 
@@ -1052,19 +1052,19 @@ linux.folders.needattentionmany = dossiers à vérifier : { $count }
 
 linux.folders.norepeat = les éléments déjà dans ton journal ne sont pas réimportés.
 
-linux.folders.nothinguntilconfirm = rien de ce dossier n’est importé avant ta confirmation.
+linux.folders.nothinguntilconfirm = l’app ne reçoit rien de ce dossier tant que tu ne confirmes pas.
 
-linux.folders.off = ce dossier est désactivé. ton journal garde ce qu’il contient déjà.
+linux.folders.off = ce dossier est désactivé. ce qui est déjà dans ton journal y reste.
 
-linux.folders.oneintro = tant que cette source est activée, l’app solstone reçoit les modifications dans { $folder } et les ajoute à ton journal par segments de cinq minutes.
+linux.folders.oneintro = tant que cette source est activée, l’app solstone reçoit les modifications du dossier { $folder } et les ajoute à ton journal par segments de cinq minutes.
 
 linux.folders.openfolder = ouvrir { $folder }
 
-linux.folders.otheroff = seuls les types de fichiers choisis vont dans ton journal. si un fichier est trop volumineux ou illisible, seuls son nom et ses détails y vont.
+linux.folders.otheroff = seuls les fichiers des types que tu choisis vont dans ton journal. si l’un de ces fichiers est trop volumineux ou illisible, seuls son nom et ses détails y vont.
 
-linux.folders.otheron = pour les types non choisis, y compris ceux non reconnus, seuls les noms et détails vont dans ton journal. c’est aussi le cas des fichiers des types choisis qui sont trop volumineux ou illisibles.
+linux.folders.otheron = pour les fichiers hors des types que tu choisis, y compris les types non reconnus, seuls les noms et les détails vont dans ton journal. pour les types choisis, il en va de même si un fichier est trop volumineux ou illisible.
 
-linux.folders.overlapbody = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou garder celui-ci.
+linux.folders.overlapbody = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou utiliser celui-ci quand même.
 
 linux.folders.overlapchoose = choisir un autre dossier
 
@@ -1094,15 +1094,15 @@ linux.folders.previewcontentonly = fichiers avec contenu : { $content } ({ $siz
 
 linux.folders.previewcount = éléments : { $count }
 
-linux.folders.previewfailed = impossible de lire ce dossier pour compter ses éléments.
+linux.folders.previewfailed = impossible de lire ce dossier pour compter les éléments qu’il contient.
 
 linux.folders.previewmetaonly = autres fichiers (détails seuls) : { $meta }
 
 linux.folders.previewspan = éléments : { $count } · du { $start } au { $end }
 
-linux.folders.previewzero = aucun élément existant sélectionné
+linux.folders.previewzero = 0 élément existant sélectionné
 
-linux.folders.refused = l’app solstone ne peut pas ouvrir ce dossier. choisis un autre dossier.
+linux.folders.refused = l’app solstone ne peut pas ouvrir ce dossier. choisis-en un autre.
 
 linux.folders.remove = retirer le dossier
 
@@ -1110,13 +1110,13 @@ linux.folders.removebody = plus rien de ce dossier n’ira dans ton journal. ton
 
 linux.folders.removeheading = retirer { $folder } de l’app solstone ?
 
-linux.folders.scopenote = les sous-dossiers sont inclus. les téléchargements attendent d’être terminés. les fichiers masqués sont ignorés.
+linux.folders.scopenote = les sous-dossiers sont inclus. l’app attend la fin des téléchargements en cours et ignore les fichiers masqués.
 
-linux.folders.split = { $on } en service · { $paused } en pause
+linux.folders.split = actifs : { $on } · en pause : { $paused }
 
 linux.folders.startfromtoday = commencer à partir d’aujourd’hui
 
-linux.folders.stays = ton journal garde ce qu’il contient déjà si tu supprimes un fichier du dossier, mets la source en pause ou la désactives.
+linux.folders.stays = ce qui est déjà dans ton journal y reste si tu supprimes un fichier du dossier, si tu mets cette source en pause ou si tu la désactives.
 
 linux.folders.tileprogress = { $folder } · { $done } sur { $total } dans ton journal
 
@@ -1130,7 +1130,7 @@ linux.folders.unreadable = impossible de lire { $folder }.
 
 linux.folders.waiting = { $count } en attente de synchronisation
 
-linux.folders.whatcomesin = ce qui est importé
+linux.folders.whatcomesin = ce qui entre dans ton journal
 
 linux.health.idleconfirmingwithyourjournal = inactif, confirmation auprès de ton journal
 
@@ -1166,7 +1166,7 @@ linux.health.journalmark = ton journal :{ $ws1 }{ $paired }
 
 linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
 
-linux.health.markclaimed = déclaré, non vérifié
+linux.health.markclaimed = identité déclarée, non vérifiée
 
 linux.health.n0pending = 0 en attente
 
@@ -1174,7 +1174,7 @@ linux.health.noidentitypresented = aucune identité présentée
 
 linux.health.onconfirmingwithyourjournal = activé, confirmation auprès de ton journal
 
-linux.health.onconnected = activé, connecté
+linux.health.onconnected = activé, connexion établie
 
 linux.health.onconnecting = activé, connexion en cours
 
@@ -1288,7 +1288,7 @@ linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = synchronisation : a
 
 linux.health.thesolstoneappisnotrunningorhasnostatusyet = l’app solstone est arrêtée ou n’a pas encore d’état
 
-linux.health.unknownjournalseenatx = journal inconnu détecté à { $address }
+linux.health.unknownjournalseenatx = journal inconnu détecté à l’adresse { $address }
 
 linux.health.unknownjournalseenthroughtherelay = journal inconnu détecté via le relais
 
@@ -1296,7 +1296,7 @@ linux.health.uptodateat = état de la synchronisation : à jour à { $timestamp
 
 linux.health.waitingforyoutoconfirmyourjournalsmarknothi = en attente de la confirmation de la marque de ton journal. rien de ce qui est en attente n’y arrive avant ta confirmation.{ $ws1 }quand tu veux continuer, exécute : { $literal2 }
 
-linux.import.allhistory = tout l’historique des importations dans ton journal
+linux.import.allhistory = historique complet des importations dans ton journal
 
 linux.import.attention = à vérifier
 
@@ -1312,7 +1312,7 @@ linux.import.delivered = dans ton journal.
 
 linux.import.expired = expiré
 
-linux.import.explanation = ajoute les fichiers choisis ici ou glissés dans cette fenêtre. ton journal détermine leur type.
+linux.import.explanation = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
 
 linux.import.explanationnodrop = ajoute les fichiers choisis ici. ton journal détermine leur type.
 
@@ -1320,7 +1320,7 @@ linux.import.filekind = ton journal ne peut pas recevoir ce type de fichier
 
 linux.import.filemissing = la copie sur cet appareil est introuvable
 
-linux.import.filenotread = lecture impossible. ajoute-le à nouveau
+linux.import.filenotread = impossible de lire cet élément. ajoute-le à nouveau
 
 linux.import.filetoolarge = cet élément dépasse la taille acceptée par ton journal
 
@@ -1328,7 +1328,7 @@ linux.import.fileunreadable = impossible de lire la copie sur cet appareil. reti
 
 linux.import.held = ces éléments ne vont pas dans ton journal pour l’instant. chacun indique pourquoi.
 
-linux.import.integritymismatch = le fichier n’est pas arrivé intact. essaie de le renvoyer.
+linux.import.integritymismatch = le fichier n’est pas arrivé intact. réessaie de l’envoyer.
 
 linux.import.inyourjournalrel = dans ton journal · { $when }
 
@@ -1354,7 +1354,7 @@ linux.import.nreadyinjournal = { $count } à vérifier dans ton journal
 
 linux.import.nwaiting = { $count } en attente
 
-linux.import.pairagain = ton journal n’accepte plus cet appareil. les importations restent ici jusqu’à une nouvelle association.
+linux.import.pairagain = ton journal n’accepte plus cet appareil. les importations restent en attente ici jusqu’à ce que tu associes de nouveau cet appareil.
 
 linux.import.paused = en pause
 
@@ -1364,7 +1364,7 @@ linux.import.progressof = { $sent } sur { $total }
 
 linux.import.progressofmore = { $sent } sur { $total } · { $queued } de plus en attente
 
-linux.import.progresspercent = { $sent } sur { $total } ({ $percent } %)
+linux.import.progresspercent = { $sent } sur { $total } ({ $percent } %)
 
 linux.import.readytoreview = à vérifier
 
@@ -1376,13 +1376,13 @@ linux.import.remove.a11y = retirer { $name }
 
 linux.import.removeerror = impossible de retirer cet élément. réessaie.
 
-linux.import.removereadytoreview = la copie sur cet appareil est supprimée. celle en attente dans ton journal y reste jusqu’à ce que tu la supprimes ou qu’elle expire.
+linux.import.removereadytoreview = cette action supprime la copie sur cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu la supprimes ou qu’elle expire.
 
 linux.import.resumingfrom = reprise à { $sent } sur { $total }
 
 linux.import.reviewdetail = enregistré dans ton journal. consulte l’aperçu et confirme pour commencer.
 
-linux.import.reviewdetailhour = enregistré dans ton journal. vérifie sous une heure avant que ton journal supprime la copie en attente.
+linux.import.reviewdetailhour = enregistré dans ton journal. vérifie dans l’heure qui suit, avant que ton journal ne supprime la copie en attente.
 
 linux.import.reviewexpireddetail = la copie en attente dans ton journal a expiré. cet appareil conserve encore le fichier.
 
@@ -1400,9 +1400,9 @@ linux.import.sendagain.a11y = renvoyer { $name } pour vérification
 
 linux.import.sending = envoi en cours
 
-linux.import.sendingellipsis = envoi vers ton journal…
+linux.import.sendingellipsis = envoi vers ton journal en cours…
 
-linux.import.sendingtojournal = envoi vers ton journal.
+linux.import.sendingtojournal = envoi vers ton journal en cours.
 
 linux.import.sizebytes = { $size } o
 
@@ -1410,11 +1410,11 @@ linux.import.sizegb = { $size } Go
 
 linux.import.sizekb = { $size } Ko
 
-linux.import.sizemb = { $size } Mo
+linux.import.sizemb = { $size } Mo
 
 linux.import.statusneedsyou = importations à vérifier
 
-linux.import.statusneedsyousub = ouvre les importations pour voir pourquoi.
+linux.import.statusneedsyousub = ouvre "importation" pour voir pourquoi.
 
 linux.import.statusreadytoreview = { $count ->
     [one] { $display } importation à vérifier
@@ -1422,7 +1422,7 @@ linux.import.statusreadytoreview = { $count ->
     *[other] { $display } importations à vérifier
 }
 
-linux.import.statusreadytoreviewsub = ouvre les importations pour vérifier et démarrer.
+linux.import.statusreadytoreviewsub = ouvre "importation" pour vérifier et commencer.
 
 linux.import.statusrow.a11y = importation, { $detail }.
 
@@ -1436,11 +1436,11 @@ linux.import.trynow.a11y = réessayer maintenant pour { $name }
 
 linux.import.uploadexpired = ton journal n’a plus cette importation inachevée. réessaie pour recommencer.
 
-linux.import.waitforjournal = les importations restent sur cet appareil jusqu’à ce que tu connectes un journal.
+linux.import.waitforjournal = les importations restent en attente sur cet appareil jusqu’à ce que tu connectes un journal.
 
-linux.import.waitformark = les importations attendent que tu confirmes la marque de ton journal.
+linux.import.waitformark = les importations restent en attente jusqu’à ce que tu confirmes la marque de ton journal.
 
-linux.import.waitforupdate = les importations attendent la mise à jour de ton journal.
+linux.import.waitforupdate = les importations restent en attente jusqu’à la mise à jour de ton journal.
 
 linux.import.waiting = en attente
 
@@ -1722,7 +1722,7 @@ linux.sharedsources.pair = { $first } · { $second }
 
 linux.shell.activitystillon = l’activité est toujours activée.
 
-linux.shell.afternoon = bon après-midi
+linux.shell.afternoon = bonjour
 
 linux.shell.amountsince = { $total }, depuis le { $date }
 
@@ -1808,9 +1808,9 @@ linux.shell.pagecount = { $count ->
     *[other] { $display } pages
 }
 
-linux.shell.pauseleft = en pause, { $minutes } min restantes
+linux.shell.pauseleft = en pause, encore { $minutes } min
 
-linux.shell.readytosetup = prêt à configurer
+linux.shell.readytosetup = à configurer
 
 linux.shell.screenmissingplugin = un plugin { $literal1 } est manquant.
 
@@ -1830,7 +1830,7 @@ linux.shell.terminalunavailable = la réception des sessions de terminal ne peut
 
 linux.shell.tileneedsattention = { $source } à vérifier
 
-linux.shell.untilresume = en pause jusqu’à la reprise
+linux.shell.untilresume = en pause jusqu’à ce que tu reprennes
 
 linux.shell.withaudio = avec audio
 
@@ -1998,7 +1998,7 @@ linux.tray.n30minutes = 30 minutes
 
 linux.tray.notpaired = non associé
 
-linux.tray.notrunning = arrêté
+linux.tray.notrunning = à l’arrêt
 
 linux.tray.offlinewaiting = hors ligne · { $count } en attente
 
@@ -2078,7 +2078,7 @@ linux.window.files = fichiers
 
 linux.window.foregroundtitleurlidle = { $route } ; premier plan { $foreground } ; titre { $title } ; url { $url } ; inactivité { $idle }
 
-linux.window.goesalongwithit = va avec
+linux.window.goesalongwithit = l’accompagne
 
 linux.window.help = aide
 
@@ -2098,7 +2098,7 @@ linux.window.lasttakenin = dernière réception
 
 linux.window.leftout = exclu
 
-linux.window.megabytes = { $size } Mo
+linux.window.megabytes = { $size } Mo
 
 linux.window.nothingyet = rien pour l’instant
 
@@ -2152,7 +2152,7 @@ linux.window.sidebar = barre latérale
 
 linux.window.sofar = jusqu’ici
 
-linux.window.somethingyouwereaddingdidntfinish = un élément que tu ajoutais n’a pas été enregistré jusqu’au bout. ajoute-le de nouveau.
+linux.window.somethingyouwereaddingdidntfinish = l’enregistrement d’un élément que tu ajoutais ne s’est pas terminé. ajoute-le à nouveau.
 
 linux.window.sources = sources
 
@@ -2166,15 +2166,15 @@ linux.window.terminal = terminal
 
 linux.window.terminalbreath = l’app solstone reçoit tes sessions { $literal1 }, et tout va dans ton journal. elle nécessite { $literal1 } sur cet ordinateur et fonctionne dans toute session de terminal, y compris si tu t’y connectes via { $literal2 }.
 
-linux.window.thecopyisalreadygonesothis = la copie a déjà disparu. cette action la retire seulement d’ici.
+linux.window.thecopyisalreadygonesothis = la copie a déjà disparu. cela retire seulement l’élément de cette liste.
 
 linux.window.thiscomputer = cet ordinateur
 
 linux.window.thisremovesthecopyonthisdevice = la copie sur cet appareil est supprimée. ton journal peut encore importer celle qu’il a déjà.
 
-linux.window.thisremovesthecopyonthisdevice.v558a0c4f = la copie sur cet appareil est supprimée. elle n’arrivera donc pas dans ton journal.
+linux.window.thisremovesthecopyonthisdevice.v558a0c4f = cette action supprime la copie sur cet appareil. elle n’arrivera donc pas dans ton journal.
 
-linux.window.trying = nouvel essai en cours…
+linux.window.trying = tentative en cours…
 
 linux.window.trynow = essayer maintenant
 
