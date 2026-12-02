@@ -19,7 +19,7 @@ linux.about.block = { $app }{ $break }{ $journal }
 
 linux.about.journal = जर्नल
 
-linux.about.lastseen = { $journal } · आखिरी बार { $age } दिखा
+linux.about.lastseen = { $journal } · आख़िरी बार { $age } दिखा
 
 linux.about.now = अभी-अभी
 
@@ -117,7 +117,7 @@ linux.cli.erroreditingsettingsx = सेटिंग बदलने में �
 
 linux.cli.errorx = गड़बड़ी: { $error }
 
-linux.cli.howmanyminutestopausefordefaultuntilyouresu = कितने मिनट के लिए रोकें (डिफ़ॉल्ट: आपके फिर चालू करने तक)
+linux.cli.howmanyminutestopausefordefaultuntilyouresu = कितने मिनट के लिए रोकें (डिफ़ॉल्ट: आपके फिर शुरू करने तक)
 
 linux.cli.installgnomeandkwinactivityhelperassets = { $command1 } और { $command2 } के गतिविधि सहायकों के संसाधन इंस्टॉल करें
 
@@ -125,7 +125,7 @@ linux.cli.installsystemduserservice = systemd उपयोगकर्ता स
 
 linux.cli.invaliddiscardreply = हटाने का जवाब मान्य नहीं है
 
-linux.cli.journalversionx = जर्नल का संस्करण: { $version-str }
+linux.cli.journalversionx = जर्नल का वर्शन: { $version-str }
 
 linux.cli.linkedprivatestateisalreadyinuse = जुड़ी हुई निजी स्थिति पहले से इस्तेमाल में है
 
@@ -167,13 +167,13 @@ linux.cli.setupconnectionfailed = सेटअप पूरा नहीं ह�
 
 linux.cli.setupfailedx = सेटअप पूरा नहीं हुआ: { $error }
 
-linux.cli.setupthegnomepaneliconwherepauseandresumel = { $command1 } पैनल आइकन सेट अप करें, जहाँ रोकने और फिर चालू करने के विकल्प मिलते हैं
+linux.cli.setupthegnomepaneliconwherepauseandresumel = { $command1 } पैनल आइकन सेट अप करें, जहाँ रोकने और फिर शुरू करने के विकल्प मिलते हैं
 
 linux.cli.showstatus = स्थिति दिखाएँ
 
 linux.cli.showwhetherterminaliswhat = दिखाएँ कि टर्मिनल चालू है या नहीं और क्या कर रहा है
 
-linux.cli.showyourappandjournalversions = अपने ऐप और जर्नल के संस्करण दिखाएँ
+linux.cli.showyourappandjournalversions = अपने ऐप और जर्नल के वर्शन दिखाएँ
 
 linux.cli.startpaused = रुकी हुई स्थिति में शुरू करें
 
@@ -376,7 +376,7 @@ linux.copy.intake = डेटा लेना
 
 linux.copy.intakeisntrunning = डेटा लेना चालू नहीं है।
 
-linux.copy.intakeispauseduntilyouresume = आपके फिर चालू करने तक डेटा लेना रुका है।
+linux.copy.intakeispauseduntilyouresume = आपके फिर शुरू करने तक डेटा लेना रुका है।
 
 linux.copy.intakeisrunning = डेटा लेना चालू है।
 
@@ -573,11 +573,11 @@ linux.copy.saving = सहेजा जा रहा है…
 
 linux.copy.savingcopy = कॉपी सहेजी जा रही है…
 
-linux.copy.savingwritesexactlythepreviewabove = सहेजने पर ठीक वही लिखा जाता है जो ऊपर पूर्वावलोकन में है।
+linux.copy.savingwritesexactlythepreviewabove = सहेजने पर ठीक वही लिखा जाता है जो ऊपर प्रीव्यू में है।
 
 linux.copy.screen = स्क्रीन
 
-linux.copy.screenandaudioarepauseduntilyouresumedesktop = आपके फिर चालू करने तक स्क्रीन और ऑडियो रुके हैं। डेस्कटॉप गतिविधि जारी है।
+linux.copy.screenandaudioarepauseduntilyouresumedesktop = आपके फिर शुरू करने तक स्क्रीन और ऑडियो रुके हैं। डेस्कटॉप गतिविधि जारी है।
 
 linux.copy.screenandaudiostillpausedesktopactivitykeeps = स्क्रीन और ऑडियो फिर भी रुकते हैं। डेस्कटॉप गतिविधि जारी रहती है।
 
@@ -619,7 +619,7 @@ linux.copy.somenotescouldntgo = कुछ नोट आपके जर्नल
 
 linux.copy.somethingansweredinsteadjournal = आपके जर्नल की जगह कहीं और से जवाब मिला
 
-linux.copy.somethingansweredthiscomputerat = { $address } पर इस कंप्यूटर को जवाब मिला, लेकिन उस जर्नल से नहीं जिससे इसकी जोड़ी बनी है। हो सकता है अब कोई और डिवाइस इस पते का इस्तेमाल कर रहा हो, या आपके जर्नल की पहचान रीसेट हो गई हो। अगर "जवाब किसने दिया" के नीचे का निशान आपके जर्नल पर अभी दिख रहे निशान से मेल खाता है, तो इस कंप्यूटर की जोड़ी फिर बनाएँ।
+linux.copy.somethingansweredthiscomputerat = { $address } पर इस कंप्यूटर को जवाब मिला, लेकिन उस जर्नल से नहीं जिससे इसकी जोड़ी बनी है। हो सकता है अब कोई और डिवाइस इस पते का इस्तेमाल कर रहा हो, या आपके जर्नल की पहचान रीसेट हो गई हो। अगर "किससे जवाब मिला" के नीचे का निशान आपके जर्नल पर अभी दिख रहे निशान से मेल खाता है, तो इस कंप्यूटर की जोड़ी फिर बनाएँ।
 
 linux.copy.somethingansweredthiscomputerthrough = रिले से इस कंप्यूटर को जवाब मिला, लेकिन उस जर्नल से नहीं जिससे इसकी जोड़ी बनी है। सीधे कनेक्शन की तुलना में इस जवाब पर कम यक़ीन है।
 
@@ -647,7 +647,7 @@ linux.copy.thatpairinglinkisntonethesolstoneappcanrea = solstone ऐप जो�
 
 linux.copy.thefolderisntonthiscomputer = { $folder } फ़ोल्डर अब इस कंप्यूटर पर नहीं है।
 
-linux.copy.thelogpreviewwaslimitedmorelogtextmaybeava = { $ws1 }[लॉग का पूर्वावलोकन सीमित था। लॉग का और टेक्स्ट उपलब्ध हो सकता है।]{ $ws1 }
+linux.copy.thelogpreviewwaslimitedmorelogtextmaybeava = { $ws1 }[लॉग का प्रीव्यू सीमित था। लॉग का और टेक्स्ट उपलब्ध हो सकता है।]{ $ws1 }
 
 linux.copy.thepairingchangedwhileyouwerecheckingitsmark = निशान की जाँच के दौरान जोड़ी बदल गई। पुष्टि करने से पहले मौजूदा निशान जाँचें।
 
@@ -665,7 +665,7 @@ linux.copy.thewindowcouldntstartopenxfordetails = विंडो शुरू �
 
 linux.copy.thewindowcouldntstarttryopeningitagain = विंडो शुरू नहीं हो सकी। उसे फिर खोलने की कोशिश करें।
 
-linux.copy.thewindowneedsgtk46ornewercouldntloadits = विंडो को { $literal1 } 4.6 या नया संस्करण चाहिए। इसकी डेस्कटॉप लाइब्रेरी लोड नहीं हो सकीं। विवरण के लिए { $path } खोलें।
+linux.copy.thewindowneedsgtk46ornewercouldntloadits = विंडो को { $literal1 } 4.6 या नया वर्शन चाहिए। इसकी डेस्कटॉप लाइब्रेरी लोड नहीं हो सकीं। विवरण के लिए { $path } खोलें।
 
 linux.copy.thisisjournal = यह आपका जर्नल है
 
@@ -695,7 +695,7 @@ linux.copy.vaultsthiscomputer = इस कंप्यूटर के वॉल
 
 linux.copy.vaultwiththisnameis = इस नाम का वॉल्ट आपके जर्नल में पहले से है
 
-linux.copy.versionvalue = ऐप का संस्करण: { $value }
+linux.copy.versionvalue = ऐप का वर्शन: { $value }
 
 linux.copy.viewdetails = विवरण देखें
 
@@ -745,9 +745,9 @@ linux.desktop.clipboardcommandexitedunsuccessfully = क्लिपबोर्
 
 linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = आपका जर्नल नहीं खुल सका। solstone ऐप के फिर कनेक्ट होने का इंतज़ार करें, फिर कोशिश करें।
 
-linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = कॉपी नहीं हो सकी। संस्करण चुनकर कॉपी करने के लिए `{ $literal1 } about` चलाएँ।
+linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = कॉपी नहीं हो सकी। वर्शन चुनकर कॉपी करने के लिए `{ $literal1 } about` चलाएँ।
 
-linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = { $value1 } के बिना कॉपी नहीं हो सकी। उसे इंस्टॉल करें, या अपने संस्करण चुनकर कॉपी करने के लिए `{ $literal1 } about` चलाएँ।
+linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = { $value1 } के बिना कॉपी नहीं हो सकी। उसे इंस्टॉल करें, या अपने वर्शन चुनकर कॉपी करने के लिए `{ $literal1 } about` चलाएँ।
 
 linux.desktop.observercommandmustberoutedbytherunloopowne = ऑब्ज़र्वर कमांड को रन लूप का स्वामी आगे भेजे
 
@@ -865,7 +865,7 @@ linux.doctor.wayland = wayland
 
 linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandR और { $literal2 } उपलब्ध हैं
 
-linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandR उपलब्ध नहीं: { $error }। { $literal2 } और X सर्वर में RandR समर्थन जाँचें
+linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandR उपलब्ध नहीं: { $error }। { $literal2 } और X सर्वर में RandR सपोर्ट जाँचें
 
 linux.doctor.x11usingximagesrccapture = x11 ({ $literal1 } से स्क्रीन लेना)
 
@@ -1190,7 +1190,7 @@ linux.health.onupdaterequired = चालू, अपडेट ज़रूरी
 
 linux.health.pendingunconfirmed = बाकी है, पुष्टि नहीं हुई
 
-linux.health.sighting = { $header }:{ $ws1 }जवाब किसने दिया:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+linux.health.sighting = { $header }:{ $ws1 }किससे जवाब मिला:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
 
 linux.health.syncconfirmingwithyourjournal = सिंक: आपके जर्नल से पुष्टि जारी है
 
@@ -1366,7 +1366,7 @@ linux.import.removereadytoreview = इससे इस डिवाइस की
 
 linux.import.resumingfrom = { $total } में से { $sent } पर फिर शुरू हो रहा है
 
-linux.import.reviewdetail = आपके जर्नल में सहेजा गया है। शुरू करने के लिए पूर्वावलोकन देखें और पुष्टि करें।
+linux.import.reviewdetail = आपके जर्नल में सहेजा गया है। शुरू करने के लिए प्रीव्यू देखें और पुष्टि करें।
 
 linux.import.reviewdetailhour = आपके जर्नल में सहेजा गया। एक घंटे के भीतर समीक्षा करें, उसके बाद आपका जर्नल प्रतीक्षा में रखी कॉपी हटा देगा।
 
@@ -1535,7 +1535,7 @@ linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } ने �
 
 linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } की सेटिंग एक्सटेंशन लोड नहीं करने देती, इसलिए पैनल आइकन इस तरह वापस नहीं आ सकता
 
-linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = पैनल आइकन दिखाने के लिए { $literal1 } को एक एक्सटेंशन चाहिए। उसी आइकन से रोक सकते हैं और फिर चालू कर सकते हैं।
+linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = पैनल आइकन दिखाने के लिए { $literal1 } को एक एक्सटेंशन चाहिए। उसी आइकन से रोक सकते हैं और फिर शुरू कर सकते हैं।
 
 linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } ने एक्सटेंशन लिया, लेकिन पैनल आइकन नहीं दिखा। स्थिति देखने के लिए { $literal2 } doctor चलाएँ।
 
@@ -1563,11 +1563,11 @@ linux.panel.nothingtosetuphere = यहाँ सेट अप करने क�
 
 linux.panel.notnow = अभी नहीं
 
-linux.panel.notrunning = solstone ऐप नहीं चल रहा है, इसलिए रोकने या फिर चालू करने को कुछ नहीं है।
+linux.panel.notrunning = solstone ऐप नहीं चल रहा है, इसलिए रोकने या फिर शुरू करने को कुछ नहीं है।
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = { $minutes } मिनट के लिए रुका है। जल्दी फिर चालू करने के लिए { $literal1 } resume चलाएँ।
+linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = { $minutes } मिनट के लिए रुका है। जल्दी फिर शुरू करने के लिए { $literal1 } resume चलाएँ।
 
-linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = रुका हुआ है। फिर चालू करने के लिए { $literal1 } resume चलाएँ।
+linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = रुका है। फिर शुरू करने के लिए { $literal1 } resume चलाएँ।
 
 linux.panel.setitup = सेट अप करें
 
@@ -1589,13 +1589,13 @@ linux.panel.thepaneliconisalreadyavailableonthisdesktop = पैनल आइक
 
 linux.panel.thepaneliconisnotsetupx = पैनल आइकन सेट अप नहीं है: { $reason }
 
-linux.panel.thepaneliconisreadypauseandresumeareinthe = पैनल आइकन तैयार है। रोकने और फिर चालू करने के विकल्प अब पैनल में हैं।
+linux.panel.thepaneliconisreadypauseandresumeareinthe = पैनल आइकन तैयार है। रोकने और फिर शुरू करने के विकल्प अब पैनल में हैं।
 
-linux.panel.thesolstoneappisnotrunningsothereisnothing = solstone ऐप नहीं चल रहा है, इसलिए रोकने या फिर चालू करने को कुछ नहीं है।
+linux.panel.thesolstoneappisnotrunningsothereisnothing = solstone ऐप नहीं चल रहा है, इसलिए रोकने या फिर शुरू करने को कुछ नहीं है।
 
 linux.panel.thisdesktopdoesnotallowextensionstobeinstall = यह डेस्कटॉप एक्सटेंशन इंस्टॉल करने की अनुमति नहीं देता
 
-linux.panelicon.resumed = फिर चालू हो गया।
+linux.panelicon.resumed = फिर शुरू हो गया।
 
 linux.screenshots.bringcount = { $count ->
     [one] 1 स्क्रीनशॉट जोड़ें
@@ -1608,7 +1608,7 @@ linux.screenshots.refusedcount = { $count ->
     }
 
 linux.screenshots.total = { $count ->
-    [one] 1 स्क्रीनशॉट
+    [one] { $formatted } स्क्रीनशॉट
    *[other] { $formatted } स्क्रीनशॉट
     }
 
@@ -1659,7 +1659,7 @@ linux.service.warningsystemctlxfailedxrunsystemctluserxaf = चेतावन�
 
 linux.service.wrotex = { $value1 } लिखा गया
 
-linux.shared.cli.versionlastknown = { $value1 } (आखिरी ज्ञात संस्करण)
+linux.shared.cli.versionlastknown = { $value1 } (आख़िरी ज्ञात वर्शन)
 
 linux.shared.copy.connected = कनेक्शन है
 
@@ -1828,7 +1828,7 @@ linux.status.heldxsegmentsnotsent = सहेजे गए: { $value1 } खं�
 
 linux.status.heldxsegmentsnotsentoldestxd = सहेजे गए: { $value1 } खंड भेजे नहीं गए, सबसे पुराना { $value2 } दिन पहले का
 
-linux.status.pausedsononewpagesaretaken = { $ws1 }रुका हुआ, इसलिए नए पेज नहीं लिए जाते
+linux.status.pausedsononewpagesaretaken = { $ws1 }रुका है, इसलिए नए पेज नहीं लिए जाते
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }इस कंप्यूटर पर ब्राउज़र पेज की जगह भर गई है। कुछ पेज आपके जर्नल में जाने तक नए पेज नहीं लिए जाएँगे
 
@@ -1979,8 +1979,8 @@ linux.tray.openjournal = जर्नल खोलें
 linux.tray.opensettings = सेटिंग्स खोलें
 
 linux.tray.pausedxmremaining = { $count ->
-    [one] रुका हुआ ({ $count } मिनट बाकी)
-   *[other] रुका हुआ ({ $count } मिनट बाकी)
+    [one] रुका है ({ $count } मिनट बाकी)
+   *[other] रुका है ({ $count } मिनट बाकी)
     }
 
 linux.tray.quitsolstone = solstone बंद करें
@@ -1988,8 +1988,8 @@ linux.tray.quitsolstone = solstone बंद करें
 linux.tray.resume = फिर शुरू करें
 
 linux.tray.resumexmremaining = { $count ->
-    [one] फिर चालू करें ({ $count } मिनट बाकी)
-   *[other] फिर चालू करें ({ $count } मिनट बाकी)
+    [one] फिर शुरू करें ({ $count } मिनट बाकी)
+   *[other] फिर शुरू करें ({ $count } मिनट बाकी)
     }
 
 linux.tray.screenintakecantstart = स्क्रीन लेना शुरू नहीं हो सकता
