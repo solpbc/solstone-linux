@@ -17,7 +17,7 @@ use std::time::Duration;
 use serde_json::{Map, Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{Mutex, Notify, Semaphore, oneshot};
+use tokio::sync::{Mutex, Notify, Semaphore, watch};
 
 pub const MAX_ID_BYTES: usize = 128;
 pub const MAX_PREFERENCES: usize = 16;
@@ -477,8 +477,9 @@ struct Session {
     bound_port: u16,
     state: Mutex<SessionState>,
     outcome_notify: Notify,
-    stop_notify: Notify,
-    listener_dropped: Mutex<Option<oneshot::Receiver<()>>>,
+    stop_tx: watch::Sender<bool>,
+    dropped_rx: watch::Receiver<bool>,
+    accept_abort: std::sync::OnceLock<tokio::task::AbortHandle>,
 }
 
 impl Session {
@@ -494,10 +495,22 @@ impl Session {
     }
 
     async fn stop_listener(&self) {
-        self.stop_notify.notify_waiters();
-        let rx = self.listener_dropped.lock().await.take();
-        if let Some(rx) = rx {
-            let _ = tokio::time::timeout(Duration::from_secs(2), rx).await;
+        self.stop_tx.send_replace(true);
+        let mut rx = self.dropped_rx.clone();
+        let timed_out =
+            tokio::time::timeout(Duration::from_secs(10), rx.wait_for(|&dropped| dropped))
+                .await
+                .is_err();
+        if timed_out {
+            tracing::warn!(
+                bound_port = self.bound_port,
+                "auth_broker listener stop timed out after 10s; aborting accept task"
+            );
+            if let Some(abort) = self.accept_abort.get() {
+                abort.abort();
+            }
+            let _ =
+                tokio::time::timeout(Duration::from_secs(2), rx.wait_for(|&dropped| dropped)).await;
         }
     }
 }
@@ -509,6 +522,19 @@ struct Inner {
     open_url: OpenUrlFn,
     idle_timeout: Duration,
     active: Mutex<Option<Arc<Session>>>,
+    /// Serializes `prepare` across teardown, bind, and installation so two
+    /// concurrent prepares cannot race or leak a displaced listener.
+    prepare_gate: Mutex<()>,
+    /// Tracks sessions removed from `active` whose listener teardown is still
+    /// in flight, so a concurrent `prepare` / `tear_down` waits until their
+    /// `TcpListener` is actually dropped before attempting a fixed-port bind.
+    retiring: Mutex<Vec<Arc<Session>>>,
+    /// Most recently retired loopback port and completion time. On Linux, a
+    /// concurrent `fork()`/`execve()` child inside the same process can briefly
+    /// retain a just-closed `SOCK_CLOEXEC` listening socket until `execve()`
+    /// runs, causing a short transient `EADDRINUSE` when immediately rebinding
+    /// the same fixed port.
+    last_retired_port: Mutex<Option<(u16, std::time::Instant)>>,
 }
 
 /// Shareable handle to the daemon's single-session OAuth loopback broker.
@@ -543,6 +569,9 @@ impl AuthHandle {
                 open_url: Arc::new(open_url),
                 idle_timeout,
                 active: Mutex::new(None),
+                prepare_gate: Mutex::new(()),
+                retiring: Mutex::new(Vec::new()),
+                last_retired_port: Mutex::new(None),
             }),
         }
     }
@@ -565,13 +594,84 @@ impl AuthHandle {
         Ok((id, obj))
     }
 
-    async fn clear_if_same(&self, session: &Arc<Session>) {
-        let mut active = self.inner.active.lock().await;
-        if active
-            .as_ref()
-            .is_some_and(|current| Arc::ptr_eq(current, session))
+    async fn record_retired_port(&self, port: u16) {
+        *self.inner.last_retired_port.lock().await = Some((port, std::time::Instant::now()));
+    }
+
+    async fn recently_retired_port(&self, port: u16) -> bool {
+        self.inner
+            .last_retired_port
+            .lock()
+            .await
+            .is_some_and(|(last, at)| last == port && at.elapsed() < Duration::from_secs(2))
+    }
+
+    async fn finish_retiring(&self, session: &Arc<Session>) {
+        self.record_retired_port(session.bound_port).await;
+        let mut retiring = self.inner.retiring.lock().await;
+        retiring.retain(|entry| !Arc::ptr_eq(entry, session));
+    }
+
+    async fn await_retiring(&self) {
+        let snapshot = self.inner.retiring.lock().await.clone();
+        for session in snapshot {
+            session.stop_listener().await;
+            self.record_retired_port(session.bound_port).await;
+        }
+    }
+
+    async fn bind_loopback(&self, port: u16) -> std::io::Result<TcpListener> {
+        let mut last_err = match TcpListener::bind(("127.0.0.1", port)).await {
+            Ok(listener) => return Ok(listener),
+            Err(err) => err,
+        };
+        if port == 0
+            || last_err.kind() != std::io::ErrorKind::AddrInUse
+            || !self.recently_retired_port(port).await
         {
-            *active = None;
+            return Err(last_err);
+        }
+        // Only retry when we just closed our own listener on this exact port:
+        // a concurrent fork()/execve() child in this process can transiently
+        // hold the inherited SOCK_CLOEXEC listener fd until execve() closes it.
+        const BACKOFF_MS: &[u64] = &[5, 10, 20, 40, 80, 100, 100, 100];
+        for (attempt, &delay_ms) in BACKOFF_MS.iter().enumerate() {
+            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+            match TcpListener::bind(("127.0.0.1", port)).await {
+                Ok(listener) => {
+                    tracing::debug!(
+                        port,
+                        attempt = attempt + 1,
+                        "auth_broker fixed-port rebind succeeded after transient EADDRINUSE"
+                    );
+                    return Ok(listener);
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::AddrInUse => {
+                    last_err = err;
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        Err(last_err)
+    }
+
+    async fn retire_if_same(&self, session: &Arc<Session>) {
+        let removed = {
+            let mut active = self.inner.active.lock().await;
+            if active
+                .as_ref()
+                .is_some_and(|current| Arc::ptr_eq(current, session))
+            {
+                self.inner.retiring.lock().await.push(Arc::clone(session));
+                *active = None;
+                true
+            } else {
+                false
+            }
+        };
+        session.stop_listener().await;
+        if removed {
+            self.finish_retiring(session).await;
         }
     }
 
@@ -581,7 +681,9 @@ impl AuthHandle {
         let taken = {
             let mut active = self.inner.active.lock().await;
             if active.as_ref().is_some_and(|s| s.owner == owner) {
-                active.take()
+                let session = active.take().expect("checked is_some");
+                self.inner.retiring.lock().await.push(Arc::clone(&session));
+                Some(session)
             } else {
                 None
             }
@@ -589,16 +691,28 @@ impl AuthHandle {
         if let Some(session) = taken {
             session.settle(SessionOutcome::Cancelled).await;
             session.stop_listener().await;
+            self.finish_retiring(&session).await;
         }
     }
 
-    /// Tears down any active session unconditionally.
+    /// Tears down any active session unconditionally and waits for any prior
+    /// in-flight listener teardown to drop its socket.
     pub async fn tear_down(&self) {
-        let taken = self.inner.active.lock().await.take();
+        let taken = {
+            let mut active = self.inner.active.lock().await;
+            if let Some(session) = active.take() {
+                self.inner.retiring.lock().await.push(Arc::clone(&session));
+                Some(session)
+            } else {
+                None
+            }
+        };
         if let Some(session) = taken {
             session.settle(SessionOutcome::Cancelled).await;
             session.stop_listener().await;
+            self.finish_retiring(&session).await;
         }
+        self.await_retiring().await;
     }
 
     pub async fn prepare(&self, owner: &str, payload: &str) -> (String, Option<String>) {
@@ -622,9 +736,10 @@ impl AuthHandle {
             }
         };
 
-        // Single active session: tear down any prior session before binding so
-        // an earlier `auth.authorize` settles as `cancelled` and any fixed port
-        // is freed before re-binding.
+        // Serialize prepare across teardown, bind, and installation so two
+        // concurrent prepares cannot leak a displaced listener, and wait for
+        // any in-flight teardown to drop its socket before binding a fixed port.
+        let _prepare_gate = self.inner.prepare_gate.lock().await;
         self.tear_down().await;
 
         let mut saw_unavailable = false;
@@ -632,7 +747,7 @@ impl AuthHandle {
             let AuthPreference::Loopback { host, path, port } = pref else {
                 continue;
             };
-            let listener = match TcpListener::bind(("127.0.0.1", port)).await {
+            let listener = match self.bind_loopback(port).await {
                 Ok(listener) => listener,
                 Err(_) => {
                     saw_unavailable = true;
@@ -646,7 +761,8 @@ impl AuthHandle {
             let bound_port = bound_addr.port();
             let session_id = random_session_id();
             let redirect_uri = format!("http://{host}:{bound_port}{path}");
-            let (drop_tx, drop_rx) = oneshot::channel();
+            let (stop_tx, stop_rx) = watch::channel(false);
+            let (dropped_tx, dropped_rx) = watch::channel(false);
             let session = Arc::new(Session {
                 session_id: session_id.clone(),
                 owner: owner.to_owned(),
@@ -659,14 +775,16 @@ impl AuthHandle {
                     outcome: None,
                 }),
                 outcome_notify: Notify::new(),
-                stop_notify: Notify::new(),
-                listener_dropped: Mutex::new(Some(drop_rx)),
+                stop_tx,
+                dropped_rx,
+                accept_abort: std::sync::OnceLock::new(),
             });
 
             let accept_session = Arc::clone(&session);
-            tokio::spawn(async move {
-                run_accept_loop(listener, accept_session, drop_tx).await;
+            let accept_handle = tokio::spawn(async move {
+                run_accept_loop(listener, accept_session, stop_rx, dropped_tx).await;
             });
+            let _ = session.accept_abort.set(accept_handle.abort_handle());
 
             *self.inner.active.lock().await = Some(Arc::clone(&session));
 
@@ -698,8 +816,7 @@ impl AuthHandle {
                                 guard.outcome = Some(SessionOutcome::Timeout);
                                 drop(guard);
                                 idle_session.outcome_notify.notify_waiters();
-                                handle.clear_if_same(&idle_session).await;
-                                idle_session.stop_listener().await;
+                                handle.retire_if_same(&idle_session).await;
                             }
                             return;
                         }
@@ -800,8 +917,7 @@ impl AuthHandle {
             session
                 .settle(SessionOutcome::Error("browser_open_failed"))
                 .await;
-            self.clear_if_same(&session).await;
-            session.stop_listener().await;
+            self.retire_if_same(&session).await;
             return json!({
                 "type": self.inner.contract.result,
                 "id": id,
@@ -838,8 +954,7 @@ impl AuthHandle {
             }
         };
 
-        self.clear_if_same(&session).await;
-        session.stop_listener().await;
+        self.retire_if_same(&session).await;
 
         match outcome {
             SessionOutcome::Callback(callback_url) => json!({
@@ -898,12 +1013,19 @@ impl AuthHandle {
                 }
                 (None, _) => false,
             };
-            if should_cancel { active.take() } else { None }
+            if should_cancel {
+                let session = active.take().expect("checked is_some");
+                self.inner.retiring.lock().await.push(Arc::clone(&session));
+                Some(session)
+            } else {
+                None
+            }
         };
 
         if let Some(session) = cancelled {
             session.settle(SessionOutcome::Cancelled).await;
             session.stop_listener().await;
+            self.finish_retiring(&session).await;
         }
 
         json!({
@@ -938,23 +1060,34 @@ fn random_session_id() -> String {
 async fn run_accept_loop(
     listener: TcpListener,
     session: Arc<Session>,
-    drop_tx: oneshot::Sender<()>,
+    mut stop_rx: watch::Receiver<bool>,
+    dropped_tx: watch::Sender<bool>,
 ) {
     let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CALLBACK_HANDLERS));
     loop {
+        if *stop_rx.borrow() {
+            break;
+        }
         tokio::select! {
             biased;
-            () = session.stop_notify.notified() => break,
+            changed = stop_rx.changed() => {
+                if changed.is_err() || *stop_rx.borrow() {
+                    break;
+                }
+            }
             accepted = listener.accept() => {
                 let Ok((mut stream, _peer)) = accepted else {
                     tokio::time::sleep(Duration::from_millis(5)).await;
                     continue;
                 };
                 let Ok(permit) = Arc::clone(&permits).try_acquire_owned() else {
-                    let _ = tokio::time::timeout(
-                        SOCKET_IO_TIMEOUT,
-                        write_http_response(&mut stream, 400, "Bad Request", "invalid request"),
-                    ).await;
+                    // Reject off-loop so a stalled client cannot block listener shutdown.
+                    tokio::spawn(async move {
+                        let _ = tokio::time::timeout(
+                            SOCKET_IO_TIMEOUT,
+                            write_http_response(&mut stream, 400, "Bad Request", "invalid request"),
+                        ).await;
+                    });
                     continue;
                 };
                 let handler_session = Arc::clone(&session);
@@ -966,7 +1099,7 @@ async fn run_accept_loop(
         }
     }
     drop(listener);
-    let _ = drop_tx.send(());
+    let _ = dropped_tx.send(true);
 }
 
 async fn handle_connection(mut stream: TcpStream, session: &Session) {
@@ -1010,7 +1143,7 @@ async fn handle_connection(mut stream: TcpStream, session: &Session) {
                     write_http_response(&mut stream, 200, "OK", SUCCESS_BODY),
                 )
                 .await;
-                session.stop_notify.notify_waiters();
+                session.stop_tx.send_replace(true);
             } else {
                 let _ = tokio::time::timeout(
                     SOCKET_IO_TIMEOUT,
@@ -1169,8 +1302,91 @@ mod tests {
 
     #[cfg(feature = "full-tests")]
     mod socket_tests {
+        use std::sync::OnceLock;
+        use std::time::Instant;
+
         use super::*;
         use url::Url;
+
+        static FIXED_PORT_TEST_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+        static PORT_CURSOR: AtomicU64 = AtomicU64::new(0);
+
+        fn non_ephemeral_port_range() -> (u16, u16) {
+            let ephemeral_low = std::fs::read_to_string("/proc/sys/net/ipv4/ip_local_port_range")
+                .ok()
+                .and_then(|s| s.split_whitespace().next()?.parse::<u16>().ok())
+                .unwrap_or(32_768);
+            // Linux assigns `bind(:0)` strictly from `[ephemeral_low, ephemeral_high]`.
+            // Picking from `[20_000, ephemeral_low)` avoids both registered low ports
+            // (including `5015` bound by sibling tests) and parallel `:0` ephemeral binds.
+            if ephemeral_low > 20_000 {
+                (20_000, ephemeral_low)
+            } else if ephemeral_low > 1024 {
+                (1024, ephemeral_low)
+            } else {
+                (1024, u16::MAX)
+            }
+        }
+
+        /// Claim a free fixed port strictly outside Linux's ephemeral `:0` range
+        /// directly through `AuthHandle::prepare` (avoiding probe-drop-rebind TOCTOU).
+        async fn prepare_fixed_port(
+            handle: &AuthHandle,
+            owner: &str,
+            id: &str,
+            host: &str,
+            path: &str,
+            extra_leading_pref: Option<Value>,
+        ) -> (Value, String, u16) {
+            let (low, high) = non_ephemeral_port_range();
+            let span = usize::from(high - low).max(1);
+            let seed = usize::try_from(std::process::id())
+                .unwrap_or(1)
+                .wrapping_mul(131)
+                .wrapping_add(
+                    usize::try_from(PORT_CURSOR.fetch_add(17, Ordering::Relaxed)).unwrap_or(0),
+                );
+            let attempts = span.min(256);
+            for step in 0..attempts {
+                let port = low + u16::try_from((seed + step) % span).unwrap_or(0);
+                let mut prefs = Vec::new();
+                if let Some(pref) = extra_leading_pref.clone() {
+                    prefs.push(pref);
+                }
+                prefs.push(json!({
+                    "mode": "loopback",
+                    "host": host,
+                    "path": path,
+                    "port": port,
+                }));
+                let (prep_str, sid) = handle
+                    .prepare(
+                        owner,
+                        &json!({
+                            "type": "auth.prepare",
+                            "id": id,
+                            "preferences": prefs,
+                        })
+                        .to_string(),
+                    )
+                    .await;
+                let prep: Value = serde_json::from_str(&prep_str).unwrap();
+                if prep["outcome"] == "ready" {
+                    let sid = sid.expect("ready prepare returns session_id");
+                    let bound = Url::parse(prep["redirect_uri"].as_str().unwrap())
+                        .unwrap()
+                        .port()
+                        .unwrap();
+                    assert_eq!(bound, port);
+                    return (prep, sid, port);
+                }
+                assert_eq!(
+                    prep["outcome"], "unavailable",
+                    "unexpected prepare outcome on port {port}: {prep}"
+                );
+            }
+            panic!("could not claim a non-ephemeral fixed port in {low}..{high}");
+        }
 
         async fn send_raw_http(port: u16, request: &str) -> String {
             let mut stream = TcpStream::connect(("127.0.0.1", port))
@@ -1184,6 +1400,10 @@ mod tests {
 
         #[tokio::test]
         async fn happy_path_non_consuming_refusals_and_single_use_close() {
+            let _fixed_guard = FIXED_PORT_TEST_LOCK
+                .get_or_init(|| Mutex::new(()))
+                .lock()
+                .await;
             let opened = Arc::new(Notify::new());
             let opened_url = Arc::new(Mutex::new(None::<String>));
             let opened_cb = Arc::clone(&opened);
@@ -1199,12 +1419,13 @@ mod tests {
                 Duration::from_secs(60),
             );
 
-            let (prep_str, sid) = handle
+            // Preserve explicit `"port": 0` preference branch coverage alongside omitted port.
+            let (ephemeral_str, ephemeral_sid) = handle
                 .prepare(
                     ":1.42",
                     &json!({
                         "type": "auth.prepare",
-                        "id": "p1",
+                        "id": "p0",
                         "preferences": [
                             {"mode": "custom_scheme", "uri": "solstone://oauth/callback"},
                             {"mode": "loopback", "host": "localhost", "path": "/oauth/cb", "port": 0}
@@ -1213,14 +1434,32 @@ mod tests {
                     .to_string(),
                 )
                 .await;
-            let prep: Value = serde_json::from_str(&prep_str).unwrap();
+            let ephemeral: Value = serde_json::from_str(&ephemeral_str).unwrap();
+            assert_eq!(ephemeral["outcome"], "ready");
+            assert!(ephemeral_sid.is_some());
+            assert!(
+                Url::parse(ephemeral["redirect_uri"].as_str().unwrap())
+                    .unwrap()
+                    .port()
+                    .unwrap()
+                    > 0
+            );
+            handle.tear_down().await;
+
+            // Claim a non-ephemeral fixed port so post-close connect check cannot
+            // collide with parallel `:0` test binds in the same binary.
+            let (prep, sid, port) = prepare_fixed_port(
+                &handle,
+                ":1.42",
+                "p1",
+                "localhost",
+                "/oauth/cb",
+                Some(json!({"mode": "custom_scheme", "uri": "solstone://oauth/callback"})),
+            )
+            .await;
             assert_eq!(prep["type"], "auth.prepared");
             assert_eq!(prep["outcome"], "ready");
             assert_eq!(prep["mode"], "loopback");
-            let sid = sid.unwrap();
-            let redirect_uri = prep["redirect_uri"].as_str().unwrap().to_owned();
-            let parsed = Url::parse(&redirect_uri).unwrap();
-            let port = parsed.port().unwrap();
 
             let auth_handle = handle.clone();
             let sid_auth = sid.clone();
@@ -1378,6 +1617,10 @@ mod tests {
 
             // 2. Superseding prepare settles prior in-flight authorize and frees fixed port
             {
+                let _fixed_guard = FIXED_PORT_TEST_LOCK
+                    .get_or_init(|| Mutex::new(()))
+                    .lock()
+                    .await;
                 let opened = Arc::new(Notify::new());
                 let opened_cb = Arc::clone(&opened);
                 let handle = AuthHandle::with_opener(
@@ -1387,22 +1630,8 @@ mod tests {
                     },
                     Duration::from_secs(60),
                 );
-                let (p1_str, sid1) = handle
-                    .prepare(
-                        ":1.11",
-                        &json!({
-                            "type": "auth.prepare", "id": "p2",
-                            "preferences": [{"mode": "loopback", "host": "127.0.0.1", "path": "/cb"}]
-                        })
-                        .to_string(),
-                    )
-                    .await;
-                let p1: Value = serde_json::from_str(&p1_str).unwrap();
-                let port1 = Url::parse(p1["redirect_uri"].as_str().unwrap())
-                    .unwrap()
-                    .port()
-                    .unwrap();
-                let sid1 = sid1.unwrap();
+                let (_, sid1, port1) =
+                    prepare_fixed_port(&handle, ":1.11", "p2", "127.0.0.1", "/cb", None).await;
                 let h = handle.clone();
                 let task = tokio::spawn(async move {
                     h.authorize(
@@ -1549,6 +1778,233 @@ mod tests {
                     json!({"type": "auth.result", "id": "a5", "outcome": "timeout"})
                 );
             }
+        }
+
+        #[tokio::test]
+        async fn immediate_teardown_and_cancel_after_prepare_close_listener_without_timeout() {
+            let _fixed_guard = FIXED_PORT_TEST_LOCK
+                .get_or_init(|| Mutex::new(()))
+                .lock()
+                .await;
+            let handle = AuthHandle::with_opener(|_| Ok(()), Duration::from_secs(60));
+
+            // 1. Immediate tear_down before the spawned accept loop has polled on current_thread.
+            let (_, _, port) =
+                prepare_fixed_port(&handle, ":1.20", "imm-p1", "127.0.0.1", "/cb", None).await;
+            let started = Instant::now();
+            handle.tear_down().await;
+            assert!(
+                started.elapsed() < Duration::from_millis(500),
+                "immediate tear_down stalled ({:?}) instead of stopping listener cleanly",
+                started.elapsed()
+            );
+            assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
+
+            // 2. Immediate cancel on the same fixed port also completes without hitting 2s timeout.
+            let (p2_str, sid2) = handle
+                .prepare(
+                    ":1.20",
+                    &json!({
+                        "type": "auth.prepare",
+                        "id": "imm-p2",
+                        "preferences": [{"mode": "loopback", "host": "127.0.0.1", "path": "/cb", "port": port}]
+                    })
+                    .to_string(),
+                )
+                .await;
+            let p2: Value = serde_json::from_str(&p2_str).unwrap();
+            assert_eq!(p2["outcome"], "ready");
+            let sid2 = sid2.unwrap();
+            let started = Instant::now();
+            let cancel_reply: Value = serde_json::from_str(
+                &handle
+                    .cancel(
+                        ":1.20",
+                        &json!({"type": "auth.cancel", "id": "imm-c2", "session_id": sid2})
+                            .to_string(),
+                    )
+                    .await,
+            )
+            .unwrap();
+            assert_eq!(cancel_reply["outcome"], "cancelled");
+            assert!(
+                started.elapsed() < Duration::from_millis(500),
+                "immediate cancel stalled ({:?}) instead of stopping listener cleanly",
+                started.elapsed()
+            );
+            assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
+        }
+
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn concurrent_authorize_cancel_and_supersede_always_rebinds_fixed_port() {
+            let _fixed_guard = FIXED_PORT_TEST_LOCK
+                .get_or_init(|| Mutex::new(()))
+                .lock()
+                .await;
+            let opened = Arc::new(Notify::new());
+            let opened_cb = Arc::clone(&opened);
+            let handle = AuthHandle::with_opener(
+                move |_| {
+                    opened_cb.notify_one();
+                    Ok(())
+                },
+                Duration::from_secs(60),
+            );
+
+            let (_, mut sid, port) =
+                prepare_fixed_port(&handle, ":1.30", "sup-0", "127.0.0.1", "/cb", None).await;
+
+            for i in 1..=20 {
+                let h_auth = handle.clone();
+                let sid_auth = sid.clone();
+                let auth_task = tokio::spawn(async move {
+                    h_auth
+                        .authorize(
+                            ":1.30",
+                            &json!({
+                                "type": "auth.authorize",
+                                "id": format!("sup-a-{i}"),
+                                "session_id": sid_auth,
+                                "authorize_url": "https://provider.example/auth",
+                                "expected_state": format!("st-{i}"),
+                            })
+                            .to_string(),
+                        )
+                        .await
+                });
+                opened.notified().await;
+
+                // Race explicit cancel alongside superseding prepare on the same fixed port.
+                let h_cancel = handle.clone();
+                let sid_cancel = sid.clone();
+                let cancel_task = tokio::spawn(async move {
+                    h_cancel
+                        .cancel(
+                            ":1.30",
+                            &json!({
+                                "type": "auth.cancel",
+                                "id": format!("sup-c-{i}"),
+                                "session_id": sid_cancel,
+                            })
+                            .to_string(),
+                        )
+                        .await
+                });
+                let (next_str, next_sid) = handle
+                    .prepare(
+                        ":1.30",
+                        &json!({
+                            "type": "auth.prepare",
+                            "id": format!("sup-p-{i}"),
+                            "preferences": [{"mode": "loopback", "host": "127.0.0.1", "path": "/cb", "port": port}]
+                        })
+                        .to_string(),
+                    )
+                    .await;
+                let _ = cancel_task.await.unwrap();
+                let next: Value = serde_json::from_str(&next_str).unwrap();
+                assert_eq!(
+                    next["outcome"], "ready",
+                    "iteration {i} port={port}: {next}"
+                );
+                assert_eq!(next["redirect_uri"], format!("http://127.0.0.1:{port}/cb"));
+                let prior: Value = serde_json::from_str(&auth_task.await.unwrap()).unwrap();
+                assert_eq!(prior["outcome"], "cancelled", "iteration {i}: {prior}");
+                sid = next_sid.expect("next session_id");
+            }
+            handle.tear_down().await;
+            assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
+        }
+
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn concurrent_prepares_leave_single_active_session_and_close_displaced_listener() {
+            let _fixed_guard = FIXED_PORT_TEST_LOCK
+                .get_or_init(|| Mutex::new(()))
+                .lock()
+                .await;
+            let handle = AuthHandle::with_opener(|_| Ok(()), Duration::from_secs(60));
+            let (_, _, port_a) =
+                prepare_fixed_port(&handle, ":1.40", "seed-a", "127.0.0.1", "/cb", None).await;
+            let (_, _, port_b) =
+                prepare_fixed_port(&handle, ":1.40", "seed-b", "127.0.0.1", "/cb", None).await;
+            assert_ne!(port_a, port_b);
+            handle.tear_down().await;
+
+            let h1 = handle.clone();
+            let h2 = handle.clone();
+            let t1 = tokio::spawn(async move {
+                h1.prepare(
+                    ":1.40",
+                    &json!({
+                        "type": "auth.prepare",
+                        "id": "conc-1",
+                        "preferences": [{"mode": "loopback", "host": "127.0.0.1", "path": "/cb", "port": port_a}]
+                    })
+                    .to_string(),
+                )
+                .await
+            });
+            let t2 = tokio::spawn(async move {
+                h2.prepare(
+                    ":1.40",
+                    &json!({
+                        "type": "auth.prepare",
+                        "id": "conc-2",
+                        "preferences": [{"mode": "loopback", "host": "127.0.0.1", "path": "/cb", "port": port_b}]
+                    })
+                    .to_string(),
+                )
+                .await
+            });
+            let (res1, res2) = tokio::join!(t1, t2);
+            let (r1, sid1) = res1.unwrap();
+            let (r2, sid2) = res2.unwrap();
+            let r1: Value = serde_json::from_str(&r1).unwrap();
+            let r2: Value = serde_json::from_str(&r2).unwrap();
+            assert_eq!(r1["outcome"], "ready");
+            assert_eq!(r2["outcome"], "ready");
+            let sid1 = sid1.unwrap();
+            let sid2 = sid2.unwrap();
+
+            // Exactly one session remains active; the displaced listener must already be closed.
+            let active_port = handle
+                .inner
+                .active
+                .lock()
+                .await
+                .as_ref()
+                .unwrap()
+                .bound_port;
+            let (displaced_port, active_sid) = if active_port == port_a {
+                (port_b, sid1)
+            } else {
+                assert_eq!(active_port, port_b);
+                (port_a, sid2)
+            };
+            assert!(
+                TcpStream::connect(("127.0.0.1", displaced_port))
+                    .await
+                    .is_err(),
+                "displaced concurrent prepare leaked listener on port {displaced_port}"
+            );
+            assert!(TcpStream::connect(("127.0.0.1", active_port)).await.is_ok());
+
+            let cancel: Value = serde_json::from_str(
+                &handle
+                    .cancel(
+                        ":1.40",
+                        &json!({"type": "auth.cancel", "id": "conc-c", "session_id": active_sid})
+                            .to_string(),
+                    )
+                    .await,
+            )
+            .unwrap();
+            assert_eq!(cancel["outcome"], "cancelled");
+            assert!(
+                TcpStream::connect(("127.0.0.1", active_port))
+                    .await
+                    .is_err()
+            );
         }
     }
 }
