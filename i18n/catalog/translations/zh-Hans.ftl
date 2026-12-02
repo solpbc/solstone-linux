@@ -277,7 +277,7 @@ linux.copy.configfile = 配置文件
 
 linux.copy.confirming = 正在确认…
 
-linux.copy.confirmyourjournalsmark = 确认你的 journal 标记
+linux.copy.confirmyourjournalsmark = 确认你的 journal 的标记
 
 linux.copy.connected = 已连接到
 
@@ -323,7 +323,7 @@ linux.copy.couldntsaveallyoursettingsyoureditsarestill = 无法保存你的全�
 
 linux.copy.couldntsavethecopytrysavingtoanotherfolder = 无法保存副本。试着保存到另一个文件夹。
 
-linux.copy.couldntsaveyouranswertryagain = 未能保存你的回答。再试一次。
+linux.copy.couldntsaveyouranswertryagain = 无法保存你的答案。重试。
 
 linux.copy.couldntsaveyoursettingscheckthedetailsthent = 无法保存你的设置。查看详细信息，然后重试。
 
@@ -331,7 +331,7 @@ linux.copy.couldntstartthesolstoneappcheckthedetailsth = 无法启动 solstone �
 
 linux.copy.couldntverify = 无法验证
 
-linux.copy.couldntverifyjournalso = 无法验证你的 journal，所以没有连上。重试，或粘贴配对链接。
+linux.copy.couldntverifyjournalso = 无法验证你的 journal，因此没有连上。再试一次，或粘贴一条配对链接。
 
 linux.copy.couldntworkoutthismarksotheresnothingtoco = 无法弄清这个标记，所以无从比较。当前配对继续使用。
 
@@ -343,7 +343,7 @@ linux.copy.d1 = 这项开启时，solstone 应用会收下你在这台电脑上�
 
 linux.copy.d10 = 有些截图工具只在你要求时才保存，没有保存的截图不会进来。
 
-linux.copy.d15 = 关于此项的更多内容
+linux.copy.d15 = 更多说明
 
 linux.copy.d8 = 无法在这台电脑上找到 Screenshots 文件夹。选择截图保存到的文件夹。
 
@@ -391,7 +391,7 @@ linux.copy.journallinkinvalidbody = 从你的聊天里复制完整链接，然�
 
 linux.copy.journallinkinvalidtitle = 这个 journal 链接无效。
 
-linux.copy.journalneedsupdatebeforeit = 你的 journal 需要更新后才能接收这些笔记。它们正在这台电脑上等待。
+linux.copy.journalneedsupdatebeforeit = 你的 journal 需要更新后才能收下这些笔记。它们正在这台电脑上等待。
 
 linux.copy.journalsetupaction = 在这台电脑上设置 journal
 
@@ -492,7 +492,7 @@ linux.copy.pairing = 正在配对…
 
 linux.copy.pairingcancelledgetafreshpairinglinkfromyour = 配对已取消。准备好后，从你的 journal 获取新的配对链接。
 
-linux.copy.pairingdidntgothroughgetanewpairinglinkfro = 配对没有完成。从你的 journal 获取新的配对链接，然后重试。
+linux.copy.pairingdidntgothroughgetanewpairinglinkfro = 配对没有成功。从你的 journal 获取一条新的配对链接，然后重试。
 
 linux.copy.pairinglink = 配对链接
 
@@ -516,7 +516,7 @@ linux.copy.quitfailed = 无法停止 solstone 应用。重试。
 
 linux.copy.readinglogs = 正在读取日志…
 
-linux.copy.readrecentlogs = 读取近期日志
+linux.copy.readrecentlogs = 阅读最近的日志
 
 linux.copy.readsettingsagain = 重新读取设置
 
@@ -524,7 +524,7 @@ linux.copy.readthelogsbelowthenchoosewhethertosaveaco = 阅读下方的日志，
 
 linux.copy.readthesolstoneappsrecentlogsbeforesavinga = 在为支持报告保存副本之前，阅读 solstone 应用的最近日志。这里不会发送任何内容。
 
-linux.copy.recentlogs = 最近日志
+linux.copy.recentlogs = 最近的日志
 
 linux.copy.restarting = 正在重启…
 
@@ -542,7 +542,7 @@ linux.copy.s10counting = 正在检查…
 
 linux.copy.s10today = 从今天开始
 
-linux.copy.s11 = 选择从多久以前开始，然后迁入。
+linux.copy.s11 = 选择从多久以前开始，然后把它们迁入。
 
 linux.copy.s12 = 无法统计你的截图。
 
@@ -550,9 +550,9 @@ linux.copy.s14 = 已经在你的 journal 里的截图，即使你从文件夹中
 
 linux.copy.s15 = 暂停或关闭此项时，已经在你的 journal 里的内容会留着。
 
-linux.copy.s16computer = 暂停期间，你截下的截图不会进来。
+linux.copy.s16computer = 暂停时你截取的截图不会进来。
 
-linux.copy.s17 = 已经在你的 journal 里的截图不会再次进来。
+linux.copy.s17 = 已在你的 journal 里的截图不会再次迁入。
 
 linux.copy.s19 = 等待进入你的 journal
 
@@ -564,7 +564,7 @@ linux.copy.s23 = 只有 solstone 应用能判断为截图的才会进来。
 
 linux.copy.s7 = 今天之前
 
-linux.copy.s9 = 在任何截图进来之前，你会看到有多少张。
+linux.copy.s9 = 在任何截图进来之前，你会看到有多少张截图。
 
 linux.copy.saveacopy = 保存副本…
 
@@ -594,7 +594,7 @@ linux.copy.screenshotslookback78 = 过去一年
 
 linux.copy.screenshotslookback79 = 全部
 
-linux.copy.screenshotslookback80 = 不含今天之前的
+linux.copy.screenshotslookback80 = 没有今天之前的内容
 
 linux.copy.seconds = 秒
 
@@ -614,7 +614,7 @@ linux.copy.solstoneappcouldntsave = solstone 应用无法为这个仓库保存�
 
 linux.copy.solstoneappdidntfind = solstone 应用没有在这台电脑上找到仓库。改为选择它的文件夹。
 
-linux.copy.solstoneapptakesnotesone = solstone 应用会收下这台电脑上一个仓库里的笔记。它们全部进入你的 journal，此后每一条在变更时再进入。你的仓库保持原样。
+linux.copy.solstoneapptakesnotesone = solstone 应用会收下这台电脑上一个仓库中的笔记。它们会全部进入你的 journal，之后每一条有变化时也会进入。你的仓库保持原样。
 
 linux.copy.somenotescouldntgo = 有些笔记未能进入你的 journal。solstone 应用会在下次启动时再试。
 
@@ -644,7 +644,7 @@ linux.copy.thatfolderisntobsidian = 那个文件夹不是 { $literal1 } 仓库�
 
 linux.copy.thatfoldersnamecan = 那个文件夹的名称不能作为你的 journal 里的仓库名。重命名该文件夹并重试。
 
-linux.copy.thatpairinglinkisntonethesolstoneappcanrea = 那个配对链接不是 solstone 应用能读取的。从你的 journal 获取新的配对链接，然后重试。
+linux.copy.thatpairinglinkisntonethesolstoneappcanrea = 这条配对链接不是 solstone 应用能读取的。从你的 journal 获取一条新的配对链接，然后重试。
 
 linux.copy.thefolderisntonthiscomputer = { $folder } 文件夹已不在这台电脑上。
 
@@ -678,7 +678,7 @@ linux.copy.toolargebring = 太大，无法迁入
 
 linux.copy.tryagain = 重试
 
-linux.copy.turningthisoffstopsbringing = 关闭此项会停止迁入变更。已经在你的 journal 里的内容会留在那里，正在等待的内容会留在这台电脑上，直到你再次打开。
+linux.copy.turningthisoffstopsbringing = 关闭后就不再收下变化。已经在你的 journal 里的会留在那里，等待中的会留在这台电脑上，直到你再次打开。
 
 linux.copy.turnoff = 关闭
 
@@ -702,7 +702,7 @@ linux.copy.viewdetails = 查看详细信息
 
 linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = 正在等待 solstone 应用应答。如果桌面询问要共享什么，就在那里选择。
 
-linux.copy.waitingforyoutoconfirmyourjournalsmark = 等待你确认你的 journal 标记
+linux.copy.waitingforyoutoconfirmyourjournalsmark = 正在等你确认你的 journal 的标记
 
 linux.copy.waitingjournalupdate = 等待 journal 更新
 
@@ -732,7 +732,7 @@ linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap = 你的 journal 标记�
 
 linux.copy.yourjournalsmarkisconfirmedbutthesolstoneap2 = 你的 journal 标记已确认，但 solstone 应用需要处理。查看详细信息，然后重试。
 
-linux.copy.yourjournalsmarkunavailablerightnow = 你的 journal 标记目前不可用
+linux.copy.yourjournalsmarkunavailablerightnow = 你的 journal 的标记，目前不可用
 
 linux.copy.yoursettingsaresavedbutthesolstoneappcouldn = 你的设置已保存，但 solstone 应用未能重启。重试。
 
@@ -878,7 +878,7 @@ linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = { $literal1 } 缺�
 
 linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = 你的桌面会话不是前台那个；屏幕和音频会等到它在前台
 
-linux.export.savingfromjournal = 正在从你的 journal 保存副本。
+linux.export.savingfromjournal = 正在从你的 journal 保存一份副本。
 
 linux.folders.addfolder = 添加文件夹
 
@@ -888,7 +888,7 @@ linux.folders.allfolders = 全部文件夹
 
 linux.folders.alreadyadded = { $folder } 已添加。
 
-linux.folders.backfillstatus = 较早的日期会在最近的日期之后处理。在你的 journal 的状态里查看进度。
+linux.folders.backfillstatus = 较早的日期会排在最近的日期之后处理。在你的 journal 的状态里查看进度。
 
 linux.folders.bringinmany = 迁入 { $count } 项
 
@@ -902,15 +902,15 @@ linux.folders.cantreadone = 无法读取 1 个文件。
 
 linux.folders.checkingfolder = 正在检查这个文件夹…
 
-linux.folders.chooseatleastone = 至少选择一个种类来迁入。
+linux.folders.chooseatleastone = 至少选择一种要迁入的种类。
 
 linux.folders.choosefolder = 选择文件夹
 
 linux.folders.cli = 文件夹: { $state }
 
-linux.folders.estgloss = 5 分钟内改动过的文件共用一段。仅含详细信息的文件不产生思考。
+linux.folders.estgloss = 5 分钟内有改动的文件共用一段。仅详细信息的文件不消耗思考。
 
-linux.folders.estheading = 你的 journal 里的预计工作
+linux.folders.estheading = 你的 journal 里的预估工作量
 
 linux.folders.estoffline = 你的 journal 离线时，journal 估算不可用。你仍可以确认，文件会在这台电脑上等待。
 
@@ -946,7 +946,7 @@ linux.folders.journalupdate = 等待 journal 更新。变更在这台电脑上�
 
 linux.folders.kind.documents = 文档
 
-linux.folders.kind.documents.desc = PDF 和较长的文档。连续一小时没有保存后，修订才会进来。
+linux.folders.kind.documents.desc = PDF 和较长的文档。连续 1 小时没有保存后，修订会进来。
 
 linux.folders.kind.notes = 笔记
 
@@ -958,7 +958,7 @@ linux.folders.kind.other.desc = 安装程序、音频、视频和其他文件。
 
 linux.folders.kind.photos = 照片
 
-linux.folders.kind.photos.desc = 照片和其他图像。
+linux.folders.kind.photos.desc = 照片和其他图片。
 
 linux.folders.kind.screenshots = 截图
 
@@ -1093,7 +1093,7 @@ linux.folders.refused = solstone 应用无法打开这个文件夹。选择另�
 
 linux.folders.remove = 移除文件夹
 
-linux.folders.removebody = 这个文件夹不会再有内容进入你的 journal。已经在你的 journal 里的内容会留着，{ $folder } 里也不会有任何改变。
+linux.folders.removebody = 这个文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留下，{ $folder } 里的内容也不会改变。
 
 linux.folders.removeheading = 从 solstone 应用移除 { $folder }？
 
@@ -1115,7 +1115,7 @@ linux.folders.unpaired = 更改在这台电脑上等待，直到你连接 journa
 
 linux.folders.unreadable = 无法读取 { $folder }。
 
-linux.folders.waiting = { $count } 个等待同步
+linux.folders.waiting = { $count } 项等待同步
 
 linux.folders.whatcomesin = 会进来的内容
 
@@ -1161,7 +1161,7 @@ linux.health.noidentitypresented = 未出示身份
 
 linux.health.onconfirmingwithyourjournal = 开，正在与你的 journal 确认
 
-linux.health.onconnected = 开，已连接
+linux.health.onconnected = 已开启，已连接
 
 linux.health.onconnecting = 开，正在连接
 
@@ -1275,9 +1275,9 @@ linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = 同步: 等待这台
 
 linux.health.thesolstoneappisnotrunningorhasnostatusyet = solstone 应用未在运行，或尚无状态
 
-linux.health.unknownjournalseenatx = 未知 journal 出现在 { $address }
+linux.health.unknownjournalseenatx = 在 { $address } 看到未知 journal
 
-linux.health.unknownjournalseenthroughtherelay = 未知 journal 通过中继出现
+linux.health.unknownjournalseenthroughtherelay = 通过中继看到未知 journal
 
 linux.health.uptodateat = 同步运行状况: 已是最新，时间 { $timestamp }
 
@@ -1299,7 +1299,7 @@ linux.import.delivered = 在你的 journal 里。
 
 linux.import.expired = 已过期
 
-linux.import.explanation = 添加你在这里选择的任何文件，或拖放到这个窗口的任何文件。你的 journal 会判断它是什么。
+linux.import.explanation = 会添加你在这里选择或拖到此窗口的任何文件。你的 journal 会判断它是什么。
 
 linux.import.explanationnodrop = 添加你在这里选择的任何文件。你的 journal 会判断它是什么。
 
@@ -1315,7 +1315,7 @@ linux.import.fileunreadable = 这台设备上的副本已无法读取。移除�
 
 linux.import.held = 现在不会进入你的 journal。每一项都说明了原因。
 
-linux.import.integritymismatch = 文件没有完整送达。再次发送。
+linux.import.integritymismatch = 文件没有完整送达。再发送一次。
 
 linux.import.inyourjournalrel = 在你的 journal 里 · { $when }
 
@@ -1331,7 +1331,7 @@ linux.import.nfiles = { $count } 个文件
 
 linux.import.noroom = 这台设备上的可用空间不足
 
-linux.import.nospacejournal = 目前没有足够空间存放这个 { $total } 文件。在你的 journal 所在位置腾出空间，或取消未完成的导入，然后重试。
+linux.import.nospacejournal = 现在没有足够空间存放这个 { $total } 的文件。在你的 journal 所在的位置腾出空间，或取消未完成的导入，然后重试。
 
 linux.import.nothingwassaved = 这台设备上没有保存任何内容。
 
@@ -1369,7 +1369,7 @@ linux.import.resumingfrom = 正在从 { $sent } / { $total } 继续
 
 linux.import.reviewdetail = 已保存在你的 journal 里。预览并确认以开始。
 
-linux.import.reviewdetailhour = 已保存在你的 journal 里。在你的 journal 移除等待中的副本之前，于一小时内检查。
+linux.import.reviewdetailhour = 已保存在你的 journal 里。在一小时内检查，赶在你的 journal 移除等待中的副本之前。
 
 linux.import.reviewexpireddetail = 你的 journal 里等待中的副本已过期。这台设备仍留着这个文件。
 
@@ -1414,7 +1414,7 @@ linux.import.statusrow.a11y = 导入，{ $detail }。
 
 linux.import.steperror = 这一步未能完成。重试。
 
-linux.import.storeerror = 无法读取这台设备上的导入。没有移除任何内容。重新启动 solstone 应用以重试。
+linux.import.storeerror = 无法读取这台设备上的导入。没有任何内容被移除。重启 solstone 应用后再重试。
 
 linux.import.tile.a11y = 导入，{ $state }。{ $detail }。
 
@@ -1424,7 +1424,7 @@ linux.import.uploadexpired = 你的 journal 里已没有这个未完成的导入
 
 linux.import.waitforjournal = 导入会在这台设备上等待，直到你连接 journal。
 
-linux.import.waitformark = 导入会等待，直到你确认你的 journal 标记。
+linux.import.waitformark = 导入会等待，直到你确认你的 journal 的标记。
 
 linux.import.waitforupdate = 导入会等待，直到你的 journal 已更新。
 
@@ -1570,7 +1570,7 @@ linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = 已暂停 { $minutes } 
 
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = 已暂停。想让它回来时，运行 { $literal1 } resume。
 
-linux.panel.setitup = 去设置
+linux.panel.setitup = 设置
 
 linux.panel.solstoneapp = solstone 应用
 
@@ -1692,7 +1692,7 @@ linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = 你的 journal �
 
 linux.shared.tray.offline = 离线
 
-linux.sharedsources.also = 也已开启
+linux.sharedsources.also = 也在
 
 linux.sharedsources.cli = Obsidian: { $state }
 
@@ -1702,7 +1702,7 @@ linux.sharedsources.one = 来自另一台设备
 
 linux.sharedsources.pair = { $first } · { $second }
 
-linux.shell.activitystillon = 桌面活动仍开启。
+linux.shell.activitystillon = 屏幕活动仍已开启。
 
 linux.shell.afternoon = 下午好
 
@@ -1710,7 +1710,7 @@ linux.shell.amountsince = { $total }，自 { $date } 起
 
 linux.shell.attention = 需要处理
 
-linux.shell.browserunavailable = 浏览器页面现在无法开始。
+linux.shell.browserunavailable = 浏览器页面现在无法启动。
 
 linux.shell.checking = 正在检查…
 
@@ -1770,7 +1770,7 @@ linux.shell.month.september = 9月
 
 linux.shell.monthday = { $month }{ $day }日
 
-linux.shell.monthdayyear = { $month }{ $day }日{ $year }年
+linux.shell.monthdayyear = { $year }年{ $month }{ $day }日
 
 linux.shell.morning = 早上好
 
@@ -1784,7 +1784,7 @@ linux.shell.pagecount =
    *[other] { $display } 页
     }
 
-linux.shell.pauseleft = 已暂停，{ $minutes } 分钟剩余
+linux.shell.pauseleft = 已暂停，还剩 { $minutes } 分钟
 
 linux.shell.readytosetup = 可以开始设置了
 
@@ -1971,7 +1971,7 @@ linux.tray.n30minutes = 30 分钟
 
 linux.tray.notpaired = 未配对
 
-linux.tray.notrunning = 未运行
+linux.tray.notrunning = 未在运行
 
 linux.tray.offlinewaiting = 离线 · { $count } 项等待
 
@@ -2023,7 +2023,7 @@ linux.window.brightharbor = bright · harbor
 
 linux.window.browsers = 浏览器
 
-linux.window.browsersbreath = 在你允许的网站上，solstone 扩展收下页面的文字和大致布局，并且全部进入你的 journal。
+linux.window.browsersbreath = 在你允许的网站上，solstone 扩展收下页面的文本和大致布局，全部进入你的 journal。
 
 linux.window.browsersgap = 页面从 solstone 扩展进来。这里没有它的开关。
 
@@ -2063,7 +2063,7 @@ linux.window.keptonthiscomputer = 留在这台电脑上
 
 linux.window.kilobytes = { $size } KB
 
-linux.window.lastreached = 最近连上
+linux.window.lastreached = 上次连上
 
 linux.window.lasttakenin = 最近收下
 
@@ -2121,7 +2121,7 @@ linux.window.screenwaiting = 等待收下屏幕。
 
 linux.window.sidebar = 边栏
 
-linux.window.sofar = 到目前为止
+linux.window.sofar = 至今
 
 linux.window.somethingyouwereaddingdidntfinish = 你正在添加的内容没有保存完。再添加一次。
 
