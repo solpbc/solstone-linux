@@ -578,8 +578,8 @@ fn run_capture(
             linked_state_lock,
             linked_upload,
             crate::config::ConfigPaths {
+                base_dir: Some(config.base_dir.clone()),
                 config_dir: Some(linked_root.clone()),
-                ..Default::default()
             },
             linked_stream,
             transport_enabled,

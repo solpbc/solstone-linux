@@ -226,6 +226,20 @@ pub enum StartActionKind {
     Start,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeldInviteFeedback {
+    StillNeedsUpdate,
+    StillNotReady,
+    Unreachable,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeldInviteRequestKind {
+    Initial,
+    Retry,
+    Discard,
+}
+
 /// A later link survives the completion of an earlier browser request.
 /// Deliberately has no Debug implementation.
 #[derive(Default)]
@@ -242,6 +256,11 @@ impl PendingJournalLink {
 
     pub fn current(&self) -> Option<(u64, String)> {
         self.target.clone()
+    }
+
+    pub fn clear(&mut self) {
+        self.generation += 1;
+        self.target = None;
     }
 
     pub fn finish(&mut self, generation: u64, opened: bool) -> bool {
@@ -267,6 +286,9 @@ pub struct Controller {
     pub restart_expected: Option<(String, u32, Option<SettingsModel>, std::time::Instant)>,
     pub restart_verified: bool,
     pub pending_journal_link: PendingJournalLink,
+    pub pending_social_join: PendingJournalLink,
+    pub held_invite_request: Option<InFlight<HeldInviteRequestKind>>,
+    pub held_invite_feedback: Option<HeldInviteFeedback>,
     pub browser_error: Option<solstone_linux::copy::CopyKey>,
     pub browser_request: Option<InFlight<()>>,
     pub bus_owner: Option<String>,
@@ -317,6 +339,9 @@ impl Controller {
             restart_expected: None,
             restart_verified: false,
             pending_journal_link: PendingJournalLink::default(),
+            pending_social_join: PendingJournalLink::default(),
+            held_invite_request: None,
+            held_invite_feedback: None,
             browser_error: None,
             browser_request: None,
             bus_owner: None,
@@ -362,6 +387,8 @@ impl Controller {
             self.restart_verified = false;
             self.browser_error = None;
             self.browser_request = None;
+            self.held_invite_request = None;
+            self.held_invite_feedback = None;
             self.document = ControlModel::unknown();
             self.last_status_id = 0;
             self.settings_draft.saved_verified = false;
@@ -534,6 +561,162 @@ impl Controller {
         id
     }
 
+    pub fn start_held_invite_request(
+        &mut self,
+        bus_owner: &str,
+        kind: HeldInviteRequestKind,
+    ) -> Option<u64> {
+        if self.held_invite_request.is_some() || self.browser_request.is_some() {
+            return None;
+        }
+        let id = self.alloc_id();
+        self.browser_error = None;
+        if matches!(kind, HeldInviteRequestKind::Retry) {
+            self.held_invite_feedback = None;
+        }
+        self.held_invite_request = Some(InFlight {
+            id,
+            bus_owner: bus_owner.to_string(),
+            payload: kind,
+        });
+        Some(id)
+    }
+
+    pub fn apply_held_invite_reply(
+        &mut self,
+        id: u64,
+        reply_owner: &str,
+        social_generation: Option<u64>,
+        reply: Result<String, ControlClientError>,
+    ) {
+        if self.bus_owner.as_deref() != Some(reply_owner) {
+            return;
+        }
+        let Some(request) = self.held_invite_request.as_ref() else {
+            return;
+        };
+        if request.id != id {
+            return;
+        }
+        let kind = request.payload;
+        self.held_invite_request = None;
+
+        if let Some(generation) = social_generation {
+            self.pending_social_join.finish(generation, true);
+        }
+
+        match kind {
+            HeldInviteRequestKind::Discard => match reply {
+                Ok(json) => {
+                    if let Ok(model) = decode_control_str(&json)
+                        && model.view != SessionView::Unknown
+                    {
+                        self.last_status_id = self.alloc_id();
+                        self.document = model;
+                    }
+                    self.pending_social_join.clear();
+                    self.held_invite_feedback = None;
+                    self.browser_error = None;
+                }
+                Err(_) => {
+                    self.held_invite_feedback = Some(HeldInviteFeedback::Unreachable);
+                }
+            },
+            HeldInviteRequestKind::Initial | HeldInviteRequestKind::Retry => match reply {
+                Ok(json) => {
+                    let Ok(model) = decode_control_str(&json) else {
+                        self.held_invite_feedback = Some(HeldInviteFeedback::Unreachable);
+                        return;
+                    };
+                    let outcome = model.open_journal.clone();
+                    if model.view != SessionView::Unknown {
+                        self.last_status_id = self.alloc_id();
+                        self.document = model;
+                    }
+                    match outcome.as_deref() {
+                        Some("opened") | None => {
+                            self.held_invite_feedback = None;
+                            self.browser_error = None;
+                        }
+                        Some("social-needs-update") => {
+                            self.browser_error = None;
+                            self.held_invite_feedback = if kind == HeldInviteRequestKind::Retry {
+                                Some(HeldInviteFeedback::StillNeedsUpdate)
+                            } else {
+                                None
+                            };
+                        }
+                        Some("social-not-ready") => {
+                            self.browser_error = None;
+                            self.held_invite_feedback = if kind == HeldInviteRequestKind::Retry {
+                                Some(HeldInviteFeedback::StillNotReady)
+                            } else {
+                                None
+                            };
+                        }
+                        Some("social-unreachable") => {
+                            self.browser_error = None;
+                            self.held_invite_feedback = Some(HeldInviteFeedback::Unreachable);
+                        }
+                        Some("unavailable") => {
+                            self.held_invite_feedback = None;
+                            self.browser_error =
+                                Some(solstone_linux::copy::CopyKey::BrowserOpenFailed);
+                        }
+                        _ => {
+                            self.held_invite_feedback = Some(HeldInviteFeedback::Unreachable);
+                        }
+                    }
+                }
+                Err(_) => {
+                    self.held_invite_feedback = Some(HeldInviteFeedback::Unreachable);
+                }
+            },
+        }
+    }
+
+    pub fn apply_open_journal_reply(
+        &mut self,
+        id: u64,
+        reply_owner: &str,
+        target: Option<u64>,
+        reply: Result<String, ControlClientError>,
+    ) {
+        if self.bus_owner.as_deref() != Some(reply_owner)
+            || !self
+                .browser_request
+                .as_ref()
+                .is_some_and(|request| request.id == id)
+        {
+            return;
+        }
+        self.browser_request = None;
+        let error = match reply {
+            Ok(json) => {
+                if let Ok(model) = decode_control_str(&json)
+                    && model.view != SessionView::Unknown
+                {
+                    self.last_status_id = self.alloc_id();
+                    self.document = model;
+                    if self.document.held_social_join.is_none() {
+                        self.held_invite_feedback = None;
+                    }
+                }
+                crate::copy_map::map_open_journal_outcome(&json)
+            }
+            Err(_) => Some(solstone_linux::copy::CopyKey::BrowserOpenFailed),
+        };
+        let applies = match target {
+            Some(generation) => self
+                .pending_journal_link
+                .finish(generation, error.is_none()),
+            None => self.pending_journal_link.current().is_none(),
+        };
+        if applies {
+            self.browser_error = error;
+        }
+    }
+
     pub fn start_service_start(&mut self, bus_owner: &str) -> u64 {
         let id = self.alloc_id();
         self.start = Some(InFlight {
@@ -614,6 +797,9 @@ impl Controller {
 
         self.older_daemon = older_daemon;
         self.document = model;
+        if self.document.held_social_join.is_none() {
+            self.held_invite_feedback = None;
+        }
         if self.document.view == SessionView::Unknown
             || !self.document.saved_available
             || self.document.effective.as_ref() != Some(&self.document.settings)
@@ -1947,5 +2133,163 @@ mod journal_link_tests {
         assert_eq!(pending.current().unwrap().1, path);
         assert!(pending.finish(second, true));
         assert!(pending.current().is_none());
+    }
+
+    #[test]
+    fn held_invite_controller_transitions_and_isolation_from_open_links() {
+        use super::{Controller, HeldInviteFeedback, HeldInviteRequestKind};
+        use solstone_linux::copy::CopyKey;
+        use solstone_linux::dbus_client::ControlClientError;
+
+        let doc = |open_journal: Option<&str>, held: Option<&str>| {
+            serde_json::json!({
+                "v": 1,
+                "durable": "confirmed",
+                "owner": "running",
+                "attempt": null,
+                "health": "connected",
+                "capture": "idle",
+                "settings": {"draw_cursor": true, "start_paused": false, "segment_interval": 300},
+                "restart_required": null,
+                "open_journal": open_journal,
+                "fault": null,
+                "held_social_join": held
+            })
+            .to_string()
+        };
+
+        let mut c = Controller::new();
+        c.set_bus_owner(Some(":1.1".into()));
+
+        // Initial social join returning needs-update shows State A with NO re-probe feedback.
+        c.pending_social_join
+            .replace("/app/experiences/?join=encoded".into());
+        let (generation, _) = c.pending_social_join.current().unwrap();
+        let id = c
+            .start_held_invite_request(":1.1", HeldInviteRequestKind::Initial)
+            .unwrap();
+        c.apply_held_invite_reply(
+            id,
+            ":1.1",
+            Some(generation),
+            Ok(doc(Some("social-needs-update"), Some("needs-update"))),
+        );
+        assert!(c.pending_social_join.current().is_none());
+        assert_eq!(c.document.held_social_join.as_deref(), Some("needs-update"));
+        assert_eq!(c.held_invite_feedback, None);
+        assert_eq!(c.browser_error, None);
+
+        // Retry returning still 404/501 sets StillNeedsUpdate feedback.
+        let id = c
+            .start_held_invite_request(":1.1", HeldInviteRequestKind::Retry)
+            .unwrap();
+        c.apply_held_invite_reply(
+            id,
+            ":1.1",
+            None,
+            Ok(doc(Some("social-needs-update"), Some("needs-update"))),
+        );
+        assert_eq!(
+            c.held_invite_feedback,
+            Some(HeldInviteFeedback::StillNeedsUpdate)
+        );
+
+        // Retry returning 302 updates card to not-ready and sets StillNotReady feedback.
+        let id = c
+            .start_held_invite_request(":1.1", HeldInviteRequestKind::Retry)
+            .unwrap();
+        c.apply_held_invite_reply(
+            id,
+            ":1.1",
+            None,
+            Ok(doc(Some("social-not-ready"), Some("not-ready"))),
+        );
+        assert_eq!(c.document.held_social_join.as_deref(), Some("not-ready"));
+        assert_eq!(
+            c.held_invite_feedback,
+            Some(HeldInviteFeedback::StillNotReady)
+        );
+
+        // Retry returning unreachable keeps card state and sets Unreachable feedback.
+        let id = c
+            .start_held_invite_request(":1.1", HeldInviteRequestKind::Retry)
+            .unwrap();
+        c.apply_held_invite_reply(
+            id,
+            ":1.1",
+            None,
+            Ok(doc(Some("social-unreachable"), Some("not-ready"))),
+        );
+        assert_eq!(c.document.held_social_join.as_deref(), Some("not-ready"));
+        assert_eq!(
+            c.held_invite_feedback,
+            Some(HeldInviteFeedback::Unreachable)
+        );
+
+        // Retry hitting D-Bus error sets Unreachable feedback without dropping card.
+        let id = c
+            .start_held_invite_request(":1.1", HeldInviteRequestKind::Retry)
+            .unwrap();
+        c.apply_held_invite_reply(id, ":1.1", None, Err(ControlClientError::Timeout));
+        assert_eq!(c.document.held_social_join.as_deref(), Some("not-ready"));
+        assert_eq!(
+            c.held_invite_feedback,
+            Some(HeldInviteFeedback::Unreachable)
+        );
+
+        // Normal /app/open/... link does not disturb held_social_join or held_invite_feedback.
+        c.pending_journal_link.replace("/app/open/opaque".into());
+        let (open_gen, _) = c.pending_journal_link.current().unwrap();
+        let open_id = c.alloc_id();
+        c.browser_request = Some(super::InFlight {
+            id: open_id,
+            bus_owner: ":1.1".into(),
+            payload: (),
+        });
+        c.apply_open_journal_reply(
+            open_id,
+            ":1.1",
+            Some(open_gen),
+            Ok(doc(Some("opened"), Some("not-ready"))),
+        );
+        assert!(c.pending_journal_link.current().is_none());
+        assert_eq!(c.document.held_social_join.as_deref(), Some("not-ready"));
+        assert_eq!(c.browser_error, None);
+
+        // Normal `open journal` auto-replaying on 200 clears held_social_join and feedback.
+        let open_id = c.alloc_id();
+        c.browser_request = Some(super::InFlight {
+            id: open_id,
+            bus_owner: ":1.1".into(),
+            payload: (),
+        });
+        c.apply_open_journal_reply(open_id, ":1.1", None, Ok(doc(Some("opened"), None)));
+        assert_eq!(c.document.held_social_join, None);
+        assert_eq!(c.held_invite_feedback, None);
+        assert_eq!(c.browser_error, None);
+
+        // Discard clears pending_social_join, held_social_join, and feedback.
+        c.pending_social_join
+            .replace("/app/experiences/?join=encoded".into());
+        let id = c
+            .start_held_invite_request(":1.1", HeldInviteRequestKind::Discard)
+            .unwrap();
+        c.apply_held_invite_reply(id, ":1.1", None, Ok(doc(None, None)));
+        assert!(c.pending_social_join.current().is_none());
+        assert_eq!(c.document.held_social_join, None);
+        assert_eq!(c.held_invite_feedback, None);
+
+        // Retry returning `unavailable` (probe 200, browser launch failed) surfaces BrowserOpenFailed.
+        let id = c
+            .start_held_invite_request(":1.1", HeldInviteRequestKind::Retry)
+            .unwrap();
+        c.apply_held_invite_reply(
+            id,
+            ":1.1",
+            None,
+            Ok(doc(Some("unavailable"), Some("needs-update"))),
+        );
+        assert_eq!(c.browser_error, Some(CopyKey::BrowserOpenFailed));
+        assert_eq!(c.held_invite_feedback, None);
     }
 }

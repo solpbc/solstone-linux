@@ -319,12 +319,22 @@ fn open_window_with_argument(argument: &std::ffi::OsStr) -> i32 {
     if let Some(link) = argument
         .to_str()
         .and_then(crate::pending_link::clicked_link)
-        && let Err(error) = crate::pending_link::store(&crate::pending_link::default_path(), &link)
     {
-        eprintln!(
-            "{}",
-            message!("linux.cli.couldntkeepthatlinkforthe", "error" => error)
-        );
+        if let crate::journal_link::Incoming::Open(path) = crate::journal_link::classify(&link)
+            && let Some(space_ref) = crate::journal_link::social_join_space_ref(&path)
+        {
+            let _ = crate::held_social_join::store_preserving_same(
+                &crate::held_social_join::default_state_dir(),
+                &space_ref,
+            );
+        }
+        if let Err(error) = crate::pending_link::store(&crate::pending_link::default_path(), &link)
+        {
+            eprintln!(
+                "{}",
+                message!("linux.cli.couldntkeepthatlinkforthe", "error" => error)
+            );
+        }
     }
     let Ok(current) = crate::service::current_executable() else {
         return launch_window(false, None, &[]);

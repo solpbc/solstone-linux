@@ -1087,6 +1087,15 @@ pub enum CopyKey {
     StatusStartFailed,
     LaunchFailureTitle,
     LaunchFailedWithoutDiagnostic,
+    HeldInviteNeedsUpdateTitle,
+    HeldInviteNeedsUpdateBody,
+    HeldInviteNotReadyTitle,
+    HeldInviteNotReadyBody,
+    HeldInviteChecking,
+    HeldInviteDiscard,
+    HeldInviteStillNeedsUpdate,
+    HeldInviteStillNotReady,
+    HeldInviteUnreachable,
 }
 
 impl CopyKey {
@@ -1288,6 +1297,15 @@ impl CopyKey {
             Self::StatusStartFailed => status_start_failed(),
             Self::LaunchFailureTitle => launch_failure_title(),
             Self::LaunchFailedWithoutDiagnostic => launch_failed_without_diagnostic(),
+            Self::HeldInviteNeedsUpdateTitle => text!("linux.copy.heldinviteneedsupdatetitle"),
+            Self::HeldInviteNeedsUpdateBody => text!("linux.copy.heldinviteneedsupdatebody"),
+            Self::HeldInviteNotReadyTitle => text!("linux.copy.heldinvitenotreadytitle"),
+            Self::HeldInviteNotReadyBody => text!("linux.copy.heldinvitenotreadybody"),
+            Self::HeldInviteChecking => text!("linux.copy.heldinvitechecking"),
+            Self::HeldInviteDiscard => text!("linux.copy.heldinvitediscard"),
+            Self::HeldInviteStillNeedsUpdate => text!("linux.copy.heldinvitestillneedsupdate"),
+            Self::HeldInviteStillNotReady => text!("linux.copy.heldinvitestillnotready"),
+            Self::HeldInviteUnreachable => text!("linux.copy.heldinviteunreachable"),
         }
     }
 }

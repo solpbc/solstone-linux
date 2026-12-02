@@ -6,6 +6,8 @@ use zbus::Connection;
 
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(5);
 pub const PAIRING_TIMEOUT: Duration = crate::window_control::PAIR_BOUND;
+// Covers a social-capability probe over a LAN-then-relay dial plus browser launch.
+const OPEN_JOURNAL_TIMEOUT: Duration = Duration::from_secs(20);
 // The pair itself, plus the journal's mint and the app's own proof around it.
 const CONNECT_LOCAL_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -247,11 +249,22 @@ impl ControlClient {
     }
 
     pub async fn open_journal(&self) -> Result<String, ControlClientError> {
-        self.call_method("OpenJournal", &(), DEFAULT_TIMEOUT).await
+        self.call_method("OpenJournal", &(), OPEN_JOURNAL_TIMEOUT)
+            .await
     }
 
     pub async fn open_journal_at_path(&self, path: &str) -> Result<String, ControlClientError> {
-        self.call_method("OpenJournalAtPath", &(path,), DEFAULT_TIMEOUT)
+        self.call_method("OpenJournalAtPath", &(path,), OPEN_JOURNAL_TIMEOUT)
+            .await
+    }
+
+    pub async fn retry_held_invite(&self) -> Result<String, ControlClientError> {
+        self.call_method("RetryHeldInvite", &(), OPEN_JOURNAL_TIMEOUT)
+            .await
+    }
+
+    pub async fn discard_held_invite(&self) -> Result<String, ControlClientError> {
+        self.call_method("DiscardHeldInvite", &(), DEFAULT_TIMEOUT)
             .await
     }
 

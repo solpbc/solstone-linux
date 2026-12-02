@@ -30,6 +30,7 @@ pub mod doctor;
 pub mod encoding;
 pub mod export_transfer;
 pub mod folders;
+pub mod held_social_join;
 pub mod import;
 pub mod journal_link;
 mod journal_mark;

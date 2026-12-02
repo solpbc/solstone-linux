@@ -14,12 +14,13 @@ use solstone_linux::copy::CopyKey;
 use solstone_linux::dbus_client::ControlClient;
 
 use crate::controller::{
-    Controller, IntakeCommand, PairingCommand, SettingsDraft, SettingsWriteOutcome,
+    Controller, HeldInviteRequestKind, IntakeCommand, PairingCommand, SettingsDraft,
+    SettingsWriteOutcome,
 };
 use crate::copy_map::{
-    ServicePresenceKind, map_fault, map_intake, map_journal_health, map_obsidian,
-    map_obsidian_refusal, map_open_journal_outcome, map_pairing, map_service_start,
-    map_settings_state, validate_pairing_link, validate_settings_changes,
+    ServicePresenceKind, map_fault, map_held_invite, map_intake, map_journal_health, map_obsidian,
+    map_obsidian_refusal, map_pairing, map_service_start, map_settings_state,
+    validate_pairing_link, validate_settings_changes,
 };
 use crate::format::{format_date, format_integer, format_timestamp, parse_integer};
 use crate::logs::{collect_recent_logs, save_frozen_log};
@@ -150,13 +151,24 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
     let link_changed = Rc::clone(&changed);
     let link_window = window.clone();
     SHOW_CLICKED_LINK.set(Some(Rc::new(move |link: &str| {
-        use solstone_linux::journal_link::{Incoming, classify};
+        use solstone_linux::journal_link::{Incoming, classify, social_join_space_ref};
         match classify(link) {
             Incoming::Other => link_entry.set_text(link),
             Incoming::Open(path) => {
-                let mut c = link_controller.borrow_mut();
-                c.pending_journal_link.replace(path);
-                c.browser_error = None;
+                if let Some(space_ref) = social_join_space_ref(&path) {
+                    let _ = solstone_linux::held_social_join::store_preserving_same(
+                        &solstone_linux::held_social_join::default_state_dir(),
+                        &space_ref,
+                    );
+                    let mut c = link_controller.borrow_mut();
+                    c.pending_social_join.replace(path);
+                    c.held_invite_feedback = None;
+                    c.browser_error = None;
+                } else {
+                    let mut c = link_controller.borrow_mut();
+                    c.pending_journal_link.replace(path);
+                    c.browser_error = None;
+                }
             }
             Incoming::Invalid => {
                 let notice = gtk::MessageDialog::builder()
@@ -209,6 +221,14 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
                 )
             {
                 begin_open_journal(Rc::clone(&ctrl), Rc::clone(&changed));
+            }
+            if ctrl.borrow().pending_social_join.current().is_some()
+                && ctrl.borrow().held_invite_request.is_none()
+                && ctrl.borrow().browser_request.is_none()
+                && ctrl.borrow().bus_owner.is_some()
+                && ctrl.borrow().document.durable == "confirmed"
+            {
+                begin_social_join(Rc::clone(&ctrl), Rc::clone(&changed));
             }
         })
     };
@@ -499,7 +519,9 @@ fn connect_open_journal(
 }
 
 fn begin_open_journal(controller: Rc<RefCell<Controller>>, changed: Changed) {
-    if controller.borrow().browser_request.is_some() {
+    if controller.borrow().browser_request.is_some()
+        || controller.borrow().held_invite_request.is_some()
+    {
         return;
     }
     let Some(owner) = controller.borrow().bus_owner.clone() else {
@@ -531,29 +553,97 @@ fn begin_open_journal(controller: Rc<RefCell<Controller>>, changed: Changed) {
             }
             Err(error) => Err(error),
         };
-        if ctrl.borrow().bus_owner.as_deref() == Some(owner.as_str())
-            && ctrl
-                .borrow()
-                .browser_request
-                .as_ref()
-                .is_some_and(|request| request.id == id)
-        {
-            ctrl.borrow_mut().browser_request = None;
-            let error = match result {
-                Ok(json) => map_open_journal_outcome(&json),
-                Err(_) => Some(CopyKey::BrowserOpenFailed),
-            };
-            let applies = match target {
-                Some((generation, _)) => ctrl
-                    .borrow_mut()
-                    .pending_journal_link
-                    .finish(generation, error.is_none()),
-                None => ctrl.borrow().pending_journal_link.current().is_none(),
-            };
-            if applies {
-                ctrl.borrow_mut().browser_error = error;
+        ctrl.borrow_mut().apply_open_journal_reply(
+            id,
+            &owner,
+            target.map(|(generation, _)| generation),
+            result,
+        );
+        notify(&changed);
+    });
+}
+
+fn begin_social_join(controller: Rc<RefCell<Controller>>, changed: Changed) {
+    let Some(owner) = controller.borrow().bus_owner.clone() else {
+        return;
+    };
+    let Some((generation, path)) = controller.borrow().pending_social_join.current() else {
+        return;
+    };
+    let Some(id) = controller
+        .borrow_mut()
+        .start_held_invite_request(&owner, HeldInviteRequestKind::Initial)
+    else {
+        return;
+    };
+    notify(&changed);
+    let ctrl = Rc::clone(&controller);
+    let changed = Rc::clone(&changed);
+    glib::MainContext::default().spawn_local(async move {
+        let result = match ControlClient::session().await {
+            Ok(client) => {
+                client
+                    .expect_owner(owner.clone())
+                    .open_journal_at_path(&path)
+                    .await
             }
-        }
+            Err(error) => Err(error),
+        };
+        ctrl.borrow_mut()
+            .apply_held_invite_reply(id, &owner, Some(generation), result);
+        notify(&changed);
+    });
+}
+
+fn begin_retry_held_invite(controller: Rc<RefCell<Controller>>, changed: Changed) {
+    let Some(owner) = controller.borrow().bus_owner.clone() else {
+        return;
+    };
+    let Some(id) = controller
+        .borrow_mut()
+        .start_held_invite_request(&owner, HeldInviteRequestKind::Retry)
+    else {
+        return;
+    };
+    notify(&changed);
+    let ctrl = Rc::clone(&controller);
+    let changed = Rc::clone(&changed);
+    glib::MainContext::default().spawn_local(async move {
+        let result = match ControlClient::session().await {
+            Ok(client) => client.expect_owner(owner.clone()).retry_held_invite().await,
+            Err(error) => Err(error),
+        };
+        ctrl.borrow_mut()
+            .apply_held_invite_reply(id, &owner, None, result);
+        notify(&changed);
+    });
+}
+
+fn begin_discard_held_invite(controller: Rc<RefCell<Controller>>, changed: Changed) {
+    let Some(owner) = controller.borrow().bus_owner.clone() else {
+        return;
+    };
+    let Some(id) = controller
+        .borrow_mut()
+        .start_held_invite_request(&owner, HeldInviteRequestKind::Discard)
+    else {
+        return;
+    };
+    notify(&changed);
+    let ctrl = Rc::clone(&controller);
+    let changed = Rc::clone(&changed);
+    glib::MainContext::default().spawn_local(async move {
+        let result = match ControlClient::session().await {
+            Ok(client) => {
+                client
+                    .expect_owner(owner.clone())
+                    .discard_held_invite()
+                    .await
+            }
+            Err(error) => Err(error),
+        };
+        ctrl.borrow_mut()
+            .apply_held_invite_reply(id, &owner, None, result);
         notify(&changed);
     });
 }
@@ -752,7 +842,8 @@ fn create_status_page(
                 );
             }
             action_button.set_sensitive(c.intake_command.is_none() && c.bus_owner.is_some());
-            open_button.set_sensitive(c.browser_request.is_none());
+            open_button
+                .set_sensitive(c.browser_request.is_none() && c.held_invite_request.is_none());
             open_button.set_visible(map_journal_health(&c.document).action_open.is_some());
             let notice = c.browser_error.or(c.intake_error_key).or(start_keys.status);
             service_notice.set_text(notice.map_or("", |key| key.as_str()));
@@ -962,6 +1053,36 @@ fn create_journal_page(
     open_button.set_halign(gtk::Align::Start);
     open_button.set_visible(false);
 
+    let held_invite_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    held_invite_box.set_margin_top(4);
+    held_invite_box.set_margin_bottom(4);
+    let held_invite_title = crate::mark_card::semibold_label("");
+    held_invite_title.set_halign(gtk::Align::Start);
+    held_invite_title.set_xalign(0.0);
+    held_invite_title.set_wrap(true);
+    let held_invite_body = gtk::Label::new(None);
+    held_invite_body.set_halign(gtk::Align::Start);
+    held_invite_body.set_xalign(0.0);
+    held_invite_body.set_wrap(true);
+    let held_invite_feedback = gtk::Label::new(None);
+    held_invite_feedback.set_halign(gtk::Align::Start);
+    held_invite_feedback.set_xalign(0.0);
+    held_invite_feedback.set_wrap(true);
+    held_invite_feedback.set_visible(false);
+    let held_invite_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    held_invite_actions.set_halign(gtk::Align::Start);
+    let held_invite_retry = gtk::Button::with_label(CopyKey::ActionRetry.as_str());
+    held_invite_retry.add_css_class("suggested-action");
+    let held_invite_discard = gtk::Button::with_label(CopyKey::HeldInviteDiscard.as_str());
+    held_invite_discard.add_css_class("flat");
+    held_invite_actions.append(&held_invite_retry);
+    held_invite_actions.append(&held_invite_discard);
+    held_invite_box.append(&held_invite_title);
+    held_invite_box.append(&held_invite_body);
+    held_invite_box.append(&held_invite_feedback);
+    held_invite_box.append(&held_invite_actions);
+    held_invite_box.set_visible(false);
+
     let check_button = gtk::Button::with_label(CopyKey::PairingCheckStatus.as_str());
     check_button.set_halign(gtk::Align::Start);
     connect_refresh(&check_button, Rc::clone(&controller), Rc::clone(&changed));
@@ -1084,6 +1205,7 @@ fn create_journal_page(
     container.append(&status_label);
     container.append(&detail_label);
     container.append(&open_button);
+    container.append(&held_invite_box);
     container.append(&unknown_journals_box);
     container.append(&mark_container);
     container.append(&local_connect_button);
@@ -1094,6 +1216,21 @@ fn create_journal_page(
     scrolled.set_child(Some(&container));
 
     connect_open_journal(&open_button, Rc::clone(&controller), Rc::clone(&changed));
+
+    {
+        let ctrl = Rc::clone(&controller);
+        let changed = Rc::clone(&changed);
+        held_invite_retry.connect_clicked(move |_| {
+            begin_retry_held_invite(Rc::clone(&ctrl), Rc::clone(&changed));
+        });
+    }
+    {
+        let ctrl = Rc::clone(&controller);
+        let changed = Rc::clone(&changed);
+        held_invite_discard.connect_clicked(move |_| {
+            begin_discard_held_invite(Rc::clone(&ctrl), Rc::clone(&changed));
+        });
+    }
 
     {
         let ctrl = Rc::clone(&controller);
@@ -1330,8 +1467,47 @@ fn create_journal_page(
                 detail_label.set_visible(false);
             }
 
-            open_button.set_sensitive(c.browser_request.is_none());
+            open_button
+                .set_sensitive(c.browser_request.is_none() && c.held_invite_request.is_none());
             open_button.set_visible(journal_keys.action_open.is_some());
+
+            let held_keys = map_held_invite(
+                &c.document,
+                c.held_invite_feedback,
+                c.held_invite_request
+                    .as_ref()
+                    .map(|request| request.payload),
+                c.browser_request.is_some(),
+                c.bus_owner.is_some(),
+            );
+            held_invite_box.set_visible(held_keys.visible);
+            if let Some(title) = held_keys.title {
+                held_invite_title.set_text(title.as_str());
+                held_invite_title.set_visible(true);
+            } else {
+                held_invite_title.set_visible(false);
+            }
+            if let Some(body) = held_keys.body {
+                held_invite_body.set_text(body.as_str());
+                held_invite_body.set_visible(true);
+            } else {
+                held_invite_body.set_visible(false);
+            }
+            if let Some(feedback) = held_keys.feedback {
+                held_invite_feedback.set_text(feedback.as_str());
+                if held_keys.body.is_some() {
+                    held_invite_feedback.add_css_class("dim-label");
+                } else {
+                    held_invite_feedback.remove_css_class("dim-label");
+                }
+                held_invite_feedback.set_visible(true);
+            } else {
+                held_invite_feedback.set_visible(false);
+            }
+            held_invite_retry.set_label(held_keys.retry_label.as_str());
+            held_invite_retry.set_sensitive(held_keys.retry_sensitive);
+            held_invite_discard.set_label(held_keys.discard_label.as_str());
+            held_invite_discard.set_sensitive(held_keys.discard_sensitive);
 
             // Unknown journals: rebuilt only when what they show changes, so a row
             // stays open across polls, and across another sighting coming or going.

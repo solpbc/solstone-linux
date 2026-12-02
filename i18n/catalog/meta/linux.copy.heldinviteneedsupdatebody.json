@@ -1,0 +1,17 @@
+{
+  "description": "Body of the saved-invite card when the paired journal needs an update to support sharing.",
+  "context": "Shown inside the saved-invite card on the journal page when the journal does not yet support opening a shared space invite.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 182,
+  "source_revision": "9b906b6bc7e5a594bc58531cb6b9279b384d77289dff349425151ce8d1ae0bc6",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

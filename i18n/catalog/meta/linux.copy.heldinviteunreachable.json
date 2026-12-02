@@ -1,0 +1,17 @@
+{
+  "description": "Status feedback when checking the journal for a saved invite fails due to a connection or server error.",
+  "context": "Shown inside the saved-invite card on the journal page when the journal could not be reached to check invite support.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 103,
+  "source_revision": "23b7fb38da4ba974b5f7b8d8cadad8aba09de571d85cc27d9e969e43815164a1",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

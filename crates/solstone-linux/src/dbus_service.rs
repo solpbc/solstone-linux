@@ -363,6 +363,12 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     async fn open_journal_at_path(&self, path: String) -> String {
         self.window_control.open_journal_at_path(&path).await
     }
+    async fn retry_held_invite(&self) -> String {
+        self.window_control.retry_held_invite().await
+    }
+    async fn discard_held_invite(&self) -> String {
+        self.window_control.discard_held_invite().await
+    }
     fn refresh_known_sources(&self, detail: bool) -> String {
         self.shared.request(detail);
         "ok".into()

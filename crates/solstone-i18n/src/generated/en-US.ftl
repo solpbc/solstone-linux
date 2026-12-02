@@ -362,6 +362,24 @@ m6c696e75782e636f70792e67657468656c70 = get help
 
 m6c696e75782e636f70792e6865616c746864657461696c73 = health details
 
+m6c696e75782e636f70792e68656c64696e76697465636865636b696e67 = checking…
+
+m6c696e75782e636f70792e68656c64696e7669746564697363617264 = discard invite
+
+m6c696e75782e636f70792e68656c64696e766974656e65656473757064617465626f6479 = this invite needs a newer version of your journal that supports sharing. the invite stays saved on this device, so you won't need it re-sent. once your journal is updated, try again.
+
+m6c696e75782e636f70792e68656c64696e766974656e656564737570646174657469746c65 = your journal can't open this invite yet
+
+m6c696e75782e636f70792e68656c64696e766974656e6f747265616479626f6479 = your journal is still being set up or restored. the invite stays saved on this device, so you won't need it re-sent. finish in your journal, then try again.
+
+m6c696e75782e636f70792e68656c64696e766974656e6f7472656164797469746c65 = your journal isn't ready yet
+
+m6c696e75782e636f70792e68656c64696e766974657374696c6c6e65656473757064617465 = checked just now. your journal still can't open this invite.
+
+m6c696e75782e636f70792e68656c64696e766974657374696c6c6e6f747265616479 = checked just now. your journal is still being set up or restored.
+
+m6c696e75782e636f70792e68656c64696e76697465756e726561636861626c65 = couldn't check your journal right now. the invite is still saved on this device. try again in a moment.
+
 m6c696e75782e636f70792e68656c70 = help
 
 m6c696e75782e636f70792e68656c707265706f7274 = report a problem

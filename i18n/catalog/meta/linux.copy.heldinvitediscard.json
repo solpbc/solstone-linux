@@ -1,0 +1,17 @@
+{
+  "description": "Quiet action button that clears a saved space invite from this device.",
+  "context": "Shown beside the retry button inside the saved-invite card on the journal page.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 14,
+  "source_revision": "8c85a60eaa4decb9a47c3b5ea2fea3043a683a2d3aec9639dec7114090d144d7",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

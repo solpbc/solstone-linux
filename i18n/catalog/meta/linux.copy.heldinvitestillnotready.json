@@ -1,0 +1,17 @@
+{
+  "description": "Status feedback after retrying a saved invite when the journal is still being set up or restored.",
+  "context": "Shown inside the saved-invite card on the journal page immediately after retrying and getting the same not-ready result.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 65,
+  "source_revision": "7ffe0f4a42aad328d476b50d473233a1a05e609bbb72d3a206d0fc454d8472aa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

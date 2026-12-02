@@ -108,14 +108,29 @@ fn classify_social(rest: &str) -> Option<Incoming> {
 }
 
 pub fn valid_path(path: &str) -> bool {
-    path.strip_prefix("/app/open/").is_some_and(valid_token) || valid_join_path(path)
+    path.strip_prefix("/app/open/").is_some_and(valid_token) || valid_social_join_path(path)
 }
 
-fn valid_join_path(path: &str) -> bool {
-    path.strip_prefix(JOIN_PATH).is_some_and(|encoded| {
-        percent_decode(encoded)
-            .is_some_and(|space| valid_space(&space) && encode_component(&space) == encoded)
-    })
+/// Whether `path` is a canonical social space join path (`/app/experiences/?join=...`).
+pub fn valid_social_join_path(path: &str) -> bool {
+    social_join_space_ref(path).is_some()
+}
+
+/// Whether `space` is a valid shared-space reference.
+pub fn valid_space_ref(space: &str) -> bool {
+    valid_space(space)
+}
+
+/// Extracts and validates the decoded space reference from a canonical social join path.
+pub fn social_join_space_ref(path: &str) -> Option<String> {
+    let encoded = path.strip_prefix(JOIN_PATH)?;
+    let space = percent_decode(encoded)?;
+    (valid_space(&space) && encode_component(&space) == encoded).then_some(space)
+}
+
+/// Builds the canonical journal join path for a validated space reference.
+pub fn social_join_path(space: &str) -> Option<String> {
+    valid_space(space).then(|| format!("{JOIN_PATH}{}", encode_component(space)))
 }
 
 /// `at:space/<did>/app.solstone.memory.shared/<record key>`.
@@ -284,6 +299,22 @@ mod tests {
         for link in ["solstone://social#abc", "solstone://social/join#abc"] {
             assert!(matches!(classify(link), Incoming::Invalid));
         }
+    }
+
+    #[test]
+    fn social_join_helpers_round_trip_valid_space_refs_and_reject_others() {
+        let space =
+            "at:space/did:plc:abcdefghijklmnopqrstuvwx/app.solstone.memory.shared/3lbtb5mvqxk2c";
+        assert!(valid_space_ref(space));
+        let path = social_join_path(space).unwrap();
+        assert!(valid_social_join_path(&path));
+        assert_eq!(social_join_space_ref(&path).as_deref(), Some(space));
+        assert!(!valid_social_join_path("/app/open/opaque~090020"));
+        assert_eq!(social_join_space_ref("/app/open/opaque~090020"), None);
+        assert!(!valid_space_ref(
+            "at:space/did:plc:short/app.solstone.memory.shared/3l"
+        ));
+        assert_eq!(social_join_path("not-a-space"), None);
     }
 
     #[test]

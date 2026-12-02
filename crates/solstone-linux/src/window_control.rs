@@ -194,6 +194,8 @@ pub struct ControlDocument {
     pub daemon_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_social_join: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -328,6 +330,7 @@ pub struct ControlModel {
     pub last_delivery: Option<SampledInstantDocument>,
     pub daemon_version: Option<String>,
     pub config_path: Option<String>,
+    pub held_social_join: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -416,6 +419,7 @@ impl ControlModel {
             last_delivery: None,
             daemon_version: None,
             config_path: None,
+            held_social_join: None,
         }
     }
 }
@@ -506,6 +510,7 @@ pub fn decode_control<E: std::fmt::Display>(
         last_delivery: doc.last_delivery,
         daemon_version: doc.daemon_version,
         config_path: doc.config_path,
+        held_social_join: doc.held_social_join,
     })
 }
 
@@ -739,6 +744,13 @@ pub(crate) enum SupervisorCommand {
         opener: Option<CustomOpener>,
         responder: oneshot::Sender<String>,
     },
+    RetryHeldInvite {
+        opener: Option<CustomOpener>,
+        responder: oneshot::Sender<String>,
+    },
+    DiscardHeldInvite {
+        responder: oneshot::Sender<String>,
+    },
 }
 
 pub(crate) fn resolve_config_dir(paths: &ConfigPaths) -> PathBuf {
@@ -747,6 +759,22 @@ pub(crate) fn resolve_config_dir(paths: &ConfigPaths) -> PathBuf {
 
 pub(crate) fn resolve_config_file(paths: &ConfigPaths) -> PathBuf {
     crate::config::resolve_config_paths(paths).config_path()
+}
+
+fn resolve_state_dir(paths: &ConfigPaths) -> PathBuf {
+    crate::config::resolve_config_paths(paths).state_dir()
+}
+
+fn held_social_join_status(config_paths: &ConfigPaths) -> Option<String> {
+    let held = crate::held_social_join::load(&resolve_state_dir(config_paths))?;
+    Some(
+        held.state
+            .map_or(
+                "pending",
+                crate::held_social_join::HeldSocialJoinState::as_str,
+            )
+            .to_owned(),
+    )
 }
 
 pub fn default_settings_doc() -> SettingsDocument {
@@ -1061,6 +1089,7 @@ pub(crate) fn assemble_document(
         last_delivery,
         daemon_version: Some(env!("CARGO_PKG_VERSION").to_string()),
         config_path: Some(resolve_config_file(config_paths).display().to_string()),
+        held_social_join: held_social_join_status(config_paths),
     };
     serde_json::to_string(&doc).unwrap_or_else(|_| {
         r#"{"v":1,"durable":"unavailable","owner":"absent","health":"not-reported","capture":"","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":false}"#.into()
@@ -1306,6 +1335,8 @@ pub struct WindowControlSupervisor {
     /// Told when the owner has just paired a journal, so each source starts its
     /// first setup again for it.
     new_pairing: Option<Arc<dyn Fn() + Send + Sync>>,
+    #[cfg(test)]
+    social_probe_override: Option<Arc<Mutex<Option<crate::private_link::SocialStatusProbe>>>>,
 }
 
 impl WindowControlSupervisor {
@@ -1398,8 +1429,18 @@ impl WindowControlSupervisor {
             local_journal,
             cmd_rx,
             new_pairing: None,
+            #[cfg(test)]
+            social_probe_override: None,
         };
         (supervisor, handler)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_social_probe_override(
+        &mut self,
+        override_slot: Arc<Mutex<Option<crate::private_link::SocialStatusProbe>>>,
+    ) {
+        self.social_probe_override = Some(override_slot);
     }
 
     pub(crate) fn attach_new_pairing(&mut self, hook: Arc<dyn Fn() + Send + Sync>) {
@@ -1740,6 +1781,14 @@ impl WindowControlSupervisor {
                 responder,
             } => {
                 let doc = self.handle_open_journal(&path, opener).await;
+                let _ = responder.send(doc);
+            }
+            SupervisorCommand::RetryHeldInvite { opener, responder } => {
+                let doc = self.handle_retry_held_invite(opener).await;
+                let _ = responder.send(doc);
+            }
+            SupervisorCommand::DiscardHeldInvite { responder } => {
+                let doc = self.handle_discard_held_invite().await;
                 let _ = responder.send(doc);
             }
         }
@@ -2281,7 +2330,122 @@ impl WindowControlSupervisor {
         }
     }
 
+    async fn probe_social_status(&mut self) -> crate::private_link::SocialStatusProbe {
+        #[cfg(test)]
+        if let Some(ref slot) = self.social_probe_override
+            && let Some(probe) = *slot.lock().unwrap_or_else(|p| p.into_inner())
+        {
+            return probe;
+        }
+        let Some(capability) = self.upload.capability() else {
+            return crate::private_link::SocialStatusProbe::Unreachable;
+        };
+        capability.social_status_probe().await
+    }
+
+    async fn open_browser_at_path(
+        &mut self,
+        path: &str,
+        opener: Option<CustomOpener>,
+    ) -> Result<(), ()> {
+        // The loopback server runs on Tokio. On a single worker, waiting for
+        // the renderer here would prevent it from receiving its first page.
+        let capability = self.open_journal.snapshot();
+        let path = path.to_owned();
+        tokio::task::spawn_blocking(move || {
+            let capability = capability?;
+            match opener {
+                Some(opener) => capability.open_inner(&path, |url| opener(url)),
+                None => capability.open_at_path(&path),
+            }
+        })
+        .await
+        .unwrap_or(Err(()))
+    }
+
+    async fn probe_and_open_held_social_join(
+        &mut self,
+        state_dir: &std::path::Path,
+        space_ref: &str,
+        prior_state: Option<crate::held_social_join::HeldSocialJoinState>,
+        opener: Option<CustomOpener>,
+    ) -> String {
+        use crate::held_social_join::HeldSocialJoinState;
+        use crate::private_link::SocialStatusProbe;
+
+        let outcome = match self.probe_social_status().await {
+            SocialStatusProbe::Supported => {
+                let Some(join_path) = crate::journal_link::social_join_path(space_ref) else {
+                    return self.assemble_current(None);
+                };
+                if self.open_browser_at_path(&join_path, opener).await.is_ok() {
+                    let _ = crate::held_social_join::clear(state_dir);
+                    "opened"
+                } else {
+                    "unavailable"
+                }
+            }
+            SocialStatusProbe::NeedsUpdate => {
+                let _ = crate::held_social_join::store(
+                    state_dir,
+                    space_ref,
+                    Some(HeldSocialJoinState::NeedsUpdate),
+                );
+                "social-needs-update"
+            }
+            SocialStatusProbe::NotReady => {
+                let _ = crate::held_social_join::store(
+                    state_dir,
+                    space_ref,
+                    Some(HeldSocialJoinState::NotReady),
+                );
+                "social-not-ready"
+            }
+            SocialStatusProbe::Unreachable => {
+                let kept_state = match prior_state {
+                    Some(HeldSocialJoinState::NeedsUpdate | HeldSocialJoinState::NotReady) => {
+                        prior_state
+                    }
+                    _ => Some(HeldSocialJoinState::Unreachable),
+                };
+                let _ = crate::held_social_join::store(state_dir, space_ref, kept_state);
+                "social-unreachable"
+            }
+        };
+        {
+            let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+            phase.open_journal = Some(outcome.into());
+        }
+        self.assemble_current(None)
+    }
+
     async fn handle_open_journal(&mut self, path: &str, opener: Option<CustomOpener>) -> String {
+        use crate::held_social_join::HeldSocialJoinState;
+        use crate::private_link::SocialStatusProbe;
+
+        let state_dir = resolve_state_dir(&self.config_paths);
+
+        if let Some(space_ref) = crate::journal_link::social_join_space_ref(path) {
+            let prior_state = crate::held_social_join::load(&state_dir)
+                .filter(|held| held.space_ref() == space_ref)
+                .and_then(|held| held.state);
+            let _ = crate::held_social_join::store(&state_dir, &space_ref, prior_state);
+            let is_confirmed = {
+                let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                phase.durable == "confirmed"
+            };
+            if !is_confirmed {
+                {
+                    let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                    phase.open_journal = Some("not-confirmed".into());
+                }
+                return self.assemble_current(None);
+            }
+            return self
+                .probe_and_open_held_social_join(&state_dir, &space_ref, prior_state, opener)
+                .await;
+        }
+
         let is_confirmed = {
             let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
             phase.durable == "confirmed"
@@ -2293,25 +2457,116 @@ impl WindowControlSupervisor {
             }
             return self.assemble_current(None);
         }
-        // The loopback server runs on Tokio. On a single worker, waiting for
-        // the renderer here would prevent it from receiving its first page.
-        let capability = self.open_journal.snapshot();
-        let path = path.to_owned();
-        let open_result = tokio::task::spawn_blocking(move || {
-            let capability = capability?;
-            match opener {
-                Some(opener) => capability.open_inner(&path, |url| opener(url)),
-                None => capability.open_at_path(&path),
+
+        if path == "/"
+            && let Some(held) = crate::held_social_join::load(&state_dir)
+        {
+            let outcome = match self.probe_social_status().await {
+                SocialStatusProbe::Supported => {
+                    let Some(join_path) = held.join_path() else {
+                        return self.assemble_current(None);
+                    };
+                    if self.open_browser_at_path(&join_path, opener).await.is_ok() {
+                        let _ = crate::held_social_join::clear(&state_dir);
+                        "opened"
+                    } else {
+                        "unavailable"
+                    }
+                }
+                SocialStatusProbe::NeedsUpdate => {
+                    let _ = crate::held_social_join::store(
+                        &state_dir,
+                        held.space_ref(),
+                        Some(HeldSocialJoinState::NeedsUpdate),
+                    );
+                    if self.open_browser_at_path("/", opener).await.is_ok() {
+                        "opened"
+                    } else {
+                        "unavailable"
+                    }
+                }
+                SocialStatusProbe::NotReady => {
+                    let _ = crate::held_social_join::store(
+                        &state_dir,
+                        held.space_ref(),
+                        Some(HeldSocialJoinState::NotReady),
+                    );
+                    if self.open_browser_at_path("/", opener).await.is_ok() {
+                        "opened"
+                    } else {
+                        "unavailable"
+                    }
+                }
+                SocialStatusProbe::Unreachable => {
+                    let kept_state = match held.state {
+                        Some(HeldSocialJoinState::NeedsUpdate | HeldSocialJoinState::NotReady) => {
+                            held.state
+                        }
+                        _ => Some(HeldSocialJoinState::Unreachable),
+                    };
+                    let _ =
+                        crate::held_social_join::store(&state_dir, held.space_ref(), kept_state);
+                    "unavailable"
+                }
+            };
+            {
+                let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                phase.open_journal = Some(outcome.into());
             }
-        })
-        .await
-        .unwrap_or(Err(()));
+            return self.assemble_current(None);
+        }
+
+        let open_result = self.open_browser_at_path(path, opener).await;
         if open_result.is_err() {
             let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
             phase.open_journal = Some("unavailable".into());
         } else {
             let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
             phase.open_journal = Some("opened".into());
+        }
+        self.assemble_current(None)
+    }
+
+    async fn handle_retry_held_invite(&mut self, opener: Option<CustomOpener>) -> String {
+        let is_confirmed = {
+            let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+            phase.durable == "confirmed"
+        };
+        if !is_confirmed {
+            {
+                let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                phase.open_journal = Some("not-confirmed".into());
+            }
+            return self.assemble_current(None);
+        }
+        let state_dir = resolve_state_dir(&self.config_paths);
+        let Some(held) = crate::held_social_join::load(&state_dir) else {
+            {
+                let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                if matches!(
+                    phase.open_journal.as_deref(),
+                    Some("social-needs-update" | "social-not-ready" | "social-unreachable")
+                ) {
+                    phase.open_journal = None;
+                }
+            }
+            return self.assemble_current(None);
+        };
+        self.probe_and_open_held_social_join(&state_dir, held.space_ref(), held.state, opener)
+            .await
+    }
+
+    async fn handle_discard_held_invite(&mut self) -> String {
+        let state_dir = resolve_state_dir(&self.config_paths);
+        let _ = crate::held_social_join::clear(&state_dir);
+        {
+            let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+            if matches!(
+                phase.open_journal.as_deref(),
+                Some("social-needs-update" | "social-not-ready" | "social-unreachable")
+            ) {
+                phase.open_journal = None;
+            }
         }
         self.assemble_current(None)
     }
@@ -2634,6 +2889,43 @@ impl WindowControlHandler {
             return self.fallback_unavailable();
         }
         self.request_open_journal(path).await
+    }
+
+    pub async fn retry_held_invite(&self) -> String {
+        let Some(ref tx) = self.inner.tx else {
+            return self.get_control_state();
+        };
+        let (resp_tx, resp_rx) = oneshot::channel();
+        if tx
+            .send(SupervisorCommand::RetryHeldInvite {
+                opener: self.inner.custom_opener.clone(),
+                responder: resp_tx,
+            })
+            .await
+            .is_err()
+        {
+            return self.get_control_state();
+        }
+        resp_rx
+            .await
+            .unwrap_or_else(|_| self.fallback_unavailable())
+    }
+
+    pub async fn discard_held_invite(&self) -> String {
+        let Some(ref tx) = self.inner.tx else {
+            return self.get_control_state();
+        };
+        let (resp_tx, resp_rx) = oneshot::channel();
+        if tx
+            .send(SupervisorCommand::DiscardHeldInvite { responder: resp_tx })
+            .await
+            .is_err()
+        {
+            return self.get_control_state();
+        }
+        resp_rx
+            .await
+            .unwrap_or_else(|_| self.fallback_unavailable())
     }
 
     async fn request_open_journal(&self, path: &str) -> String {
@@ -3094,6 +3386,7 @@ mod tests {
         handler: WindowControlHandler,
         supervisor_task: tokio::task::JoinHandle<Result<(), PrivateStateError>>,
         new_pairings: Arc<AtomicUsize>,
+        social_probe_override: Arc<Mutex<Option<crate::private_link::SocialStatusProbe>>>,
     }
 
     fn count_new_pairings(supervisor: &mut WindowControlSupervisor, count: &Arc<AtomicUsize>) {
@@ -3200,6 +3493,8 @@ mod tests {
 
             let new_pairings = Arc::new(AtomicUsize::new(0));
             count_new_pairings(&mut supervisor, &new_pairings);
+            let social_probe_override = Arc::new(Mutex::new(None));
+            supervisor.set_social_probe_override(Arc::clone(&social_probe_override));
             let supervisor_task = tokio::spawn(supervisor.run());
             tokio::task::yield_now().await;
 
@@ -3225,6 +3520,7 @@ mod tests {
                 handler,
                 supervisor_task,
                 new_pairings,
+                social_probe_override,
             }
         }
 
@@ -3273,6 +3569,7 @@ mod tests {
                 Arc::clone(&self.local_journal) as Arc<dyn LocalJournal>,
             );
             count_new_pairings(&mut supervisor, &self.new_pairings);
+            supervisor.set_social_probe_override(Arc::clone(&self.social_probe_override));
             self.handler = handler;
             self.supervisor_task = tokio::spawn(supervisor.run());
             // Go through the real command channel after startup has reconstructed disk state.
@@ -5708,6 +6005,237 @@ mod tests {
         assert_eq!(
             second_model.attempt.as_ref().map(|a| a.state.as_str()),
             Some("expired")
+        );
+
+        harness.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn held_social_join_probe_open_retry_discard_and_isolation() {
+        use crate::held_social_join::HeldSocialJoinState;
+        use crate::private_link::SocialStatusProbe;
+
+        const SPACE: &str =
+            "at:space/did:plc:abcdefghijklmnopqrstuvwx/app.solstone.memory.shared/3lbtb5mvqxk2c";
+        let join_path = crate::journal_link::social_join_path(SPACE).unwrap();
+
+        let cred = sample_valid_credential("cert-pem-bytes");
+        let pairer = Arc::new(FakePairer::new(cred.clone()));
+        let starter = Arc::new(FakeOwnerStarter::default());
+        let mut harness =
+            TestHarness::new(Some(cred), true, pairer, starter, Arc::new(NoWriteFault)).await;
+
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let opened_copy = Arc::clone(&opened);
+        let fail_open = Arc::new(AtomicBool::new(false));
+        let fail_copy = Arc::clone(&fail_open);
+        let make_handler = |base: &WindowControlHandler| {
+            let opened_copy = Arc::clone(&opened_copy);
+            let fail_copy = Arc::clone(&fail_copy);
+            base.with_custom_opener(Arc::new(move |target| {
+                opened_copy.lock().unwrap().push(target.to_owned());
+                if fail_copy.load(Ordering::Relaxed) {
+                    Err(())
+                } else {
+                    Ok(())
+                }
+            }))
+        };
+        let (_target, cap) = open_journal_fixture("https://journal.example");
+        harness.open_journal.install(cap);
+        let handler = make_handler(&harness.handler);
+
+        // 1. Clicking a social join link when journal returns 404/501 (NeedsUpdate) holds on disk
+        //    and does NOT open /app/experiences/?join=..., and never leaks space_ref in ControlDocument.
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::NeedsUpdate);
+        let doc = handler.open_journal_at_path(&join_path).await;
+        let model = decode_control_str(&doc).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("social-needs-update"));
+        assert_eq!(model.held_social_join.as_deref(), Some("needs-update"));
+        assert!(opened.lock().unwrap().is_empty());
+        assert!(!doc.contains("abcdefghijklmnopqrstuvwx"));
+        assert!(!doc.contains("3lbtb5mvqxk2c"));
+        assert!(!format!("{model:?}").contains("abcdefghijklmnopqrstuvwx"));
+        assert_eq!(
+            crate::held_social_join::load(&harness.state_dir)
+                .unwrap()
+                .state,
+            Some(HeldSocialJoinState::NeedsUpdate)
+        );
+
+        // 2. Normal /app/open/... link opens normally and leaves held social invite completely untouched.
+        let open_doc = handler
+            .open_journal_at_path("/app/open/opaque~090020")
+            .await;
+        let open_model = decode_control_str(&open_doc).unwrap();
+        assert_eq!(open_model.open_journal.as_deref(), Some("opened"));
+        assert_eq!(open_model.held_social_join.as_deref(), Some("needs-update"));
+        assert_eq!(
+            opened.lock().unwrap().last().map(String::as_str),
+            Some("https://journal.example/app/open/opaque~090020")
+        );
+        assert!(crate::held_social_join::load(&harness.state_dir).is_some());
+
+        // 3. Normal `open_journal` ("open journal" button) on NeedsUpdate preserves held invite AND opens `/`.
+        let doc = handler.open_journal().await;
+        let model = decode_control_str(&doc).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("opened"));
+        assert_eq!(model.held_social_join.as_deref(), Some("needs-update"));
+        assert_eq!(
+            opened.lock().unwrap().last().map(String::as_str),
+            Some("https://journal.example")
+        );
+        assert!(crate::held_social_join::load(&harness.state_dir).is_some());
+
+        // 4. Normal `open_journal` on 302 (NotReady) preserves held invite (updated to not-ready) AND opens `/`.
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::NotReady);
+        let doc = handler.open_journal().await;
+        let model = decode_control_str(&doc).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("opened"));
+        assert_eq!(model.held_social_join.as_deref(), Some("not-ready"));
+        assert_eq!(
+            opened.lock().unwrap().last().map(String::as_str),
+            Some("https://journal.example")
+        );
+        assert_eq!(
+            crate::held_social_join::load(&harness.state_dir)
+                .unwrap()
+                .state,
+            Some(HeldSocialJoinState::NotReady)
+        );
+
+        // 5. `retry_held_invite` on Unreachable keeps prior `not-ready` state on disk and reports `social-unreachable`.
+        let count_before = opened.lock().unwrap().len();
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::Unreachable);
+        let doc = handler.retry_held_invite().await;
+        let model = decode_control_str(&doc).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("social-unreachable"));
+        assert_eq!(model.held_social_join.as_deref(), Some("not-ready"));
+        assert_eq!(opened.lock().unwrap().len(), count_before);
+
+        // 6. Normal `open_journal` on Unreachable preserves held invite and returns `unavailable`.
+        let doc = handler.open_journal().await;
+        let model = decode_control_str(&doc).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("unavailable"));
+        assert_eq!(model.held_social_join.as_deref(), Some("not-ready"));
+        assert_eq!(opened.lock().unwrap().len(), count_before);
+
+        // 7. Held invite survives daemon restart.
+        harness.restart().await;
+        let (_target2, cap2) = open_journal_fixture("https://journal.example");
+        harness.open_journal.install(cap2);
+        let handler = make_handler(&harness.handler);
+        let after_restart = decode_control_str(&handler.get_control_state()).unwrap();
+        assert_eq!(after_restart.held_social_join.as_deref(), Some("not-ready"));
+
+        // 8. Normal `open_journal` on 200 (Supported) when browser launch fails keeps held invite on disk.
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::Supported);
+        fail_open.store(true, Ordering::Relaxed);
+        let doc = handler.open_journal().await;
+        let model = decode_control_str(&doc).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("unavailable"));
+        assert!(crate::held_social_join::load(&harness.state_dir).is_some());
+
+        // 9. Normal `open_journal` on 200 (Supported) auto-replays `/app/experiences/?join=...` and clears disk!
+        fail_open.store(false, Ordering::Relaxed);
+        let doc = handler.open_journal().await;
+        let model = decode_control_str(&doc).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("opened"));
+        assert_eq!(model.held_social_join, None);
+        assert_eq!(
+            opened.lock().unwrap().last().map(String::as_str),
+            Some(format!("https://journal.example{join_path}").as_str())
+        );
+        assert_eq!(crate::held_social_join::load(&harness.state_dir), None);
+
+        // 10. `discard_held_invite` clears persisted held invite and state.
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::NotReady);
+        let held_doc = handler.open_journal_at_path(&join_path).await;
+        assert_eq!(
+            decode_control_str(&held_doc)
+                .unwrap()
+                .held_social_join
+                .as_deref(),
+            Some("not-ready")
+        );
+        assert!(crate::held_social_join::load(&harness.state_dir).is_some());
+
+        let discarded = handler.discard_held_invite().await;
+        let discarded_model = decode_control_str(&discarded).unwrap();
+        assert_eq!(discarded_model.held_social_join, None);
+        assert_eq!(discarded_model.open_journal, None);
+        assert_eq!(crate::held_social_join::load(&harness.state_dir), None);
+
+        // 11. `retry_held_invite` replays and clears when journal updates to 200.
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::NeedsUpdate);
+        let _ = handler.open_journal_at_path(&join_path).await;
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::Supported);
+        let retried = handler.retry_held_invite().await;
+        let retried_model = decode_control_str(&retried).unwrap();
+        assert_eq!(retried_model.open_journal.as_deref(), Some("opened"));
+        assert_eq!(retried_model.held_social_join, None);
+        assert_eq!(crate::held_social_join::load(&harness.state_dir), None);
+        assert_eq!(
+            opened.lock().unwrap().last().map(String::as_str),
+            Some(format!("https://journal.example{join_path}").as_str())
+        );
+
+        harness.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn social_join_while_unpaired_persists_until_paired_and_replayed() {
+        use crate::private_link::SocialStatusProbe;
+
+        const SPACE: &str =
+            "at:space/did:plc:abcdefghijklmnopqrstuvwx/app.solstone.memory.shared/3lbtb5mvqxk2e";
+        let join_path = crate::journal_link::social_join_path(SPACE).unwrap();
+
+        let cred = sample_valid_credential("cert-pem-bytes");
+        let pairer = Arc::new(FakePairer::new(cred));
+        let starter = Arc::new(FakeOwnerStarter::default());
+        let harness = TestHarness::new(None, false, pairer, starter, Arc::new(NoWriteFault)).await;
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let opened_copy = Arc::clone(&opened);
+        let handler = harness.handler.with_custom_opener(Arc::new(move |target| {
+            opened_copy.lock().unwrap().push(target.to_owned());
+            Ok(())
+        }));
+
+        // Unpaired click persists invite on disk as "pending" and returns not-confirmed.
+        let doc = handler.open_journal_at_path(&join_path).await;
+        let model = decode_control_str(&doc).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("not-confirmed"));
+        assert_eq!(model.held_social_join.as_deref(), Some("pending"));
+        assert!(opened.lock().unwrap().is_empty());
+        assert!(crate::held_social_join::load(&harness.state_dir).is_some());
+
+        // Pair and confirm; held invite survives pairing.
+        let pairing = handler.begin_pairing(TEST_PAIR_LINK.to_owned()).await;
+        let attempt = decode_control_str(&pairing).unwrap().attempt.unwrap();
+        let confirmed = handler
+            .answer_pairing(attempt.id, attempt.pairing_id, true)
+            .await;
+        assert_eq!(
+            decode_control_str(&confirmed)
+                .unwrap()
+                .held_social_join
+                .as_deref(),
+            Some("pending")
+        );
+
+        // Once paired, `open_journal` probes and replays on 200.
+        let (_target, cap) = open_journal_fixture("https://journal.example");
+        harness.open_journal.install(cap);
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::Supported);
+        let replayed = handler.open_journal().await;
+        let replayed_model = decode_control_str(&replayed).unwrap();
+        assert_eq!(replayed_model.open_journal.as_deref(), Some("opened"));
+        assert_eq!(replayed_model.held_social_join, None);
+        assert_eq!(crate::held_social_join::load(&harness.state_dir), None);
+        assert_eq!(
+            opened.lock().unwrap().as_slice(),
+            [format!("https://journal.example{join_path}")]
         );
 
         harness.shutdown().await;

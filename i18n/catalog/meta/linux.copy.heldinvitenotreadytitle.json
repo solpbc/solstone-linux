@@ -1,0 +1,17 @@
+{
+  "description": "Heading of the saved-invite card when the paired journal is still being set up or restored.",
+  "context": "Shown inside the saved-invite card on the journal page when the journal is not ready to open a shared space invite yet.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 28,
+  "source_revision": "19dea560907e3cf5dd4f30c383f5cf352911a95723dda39eb4aca8882c58d19b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

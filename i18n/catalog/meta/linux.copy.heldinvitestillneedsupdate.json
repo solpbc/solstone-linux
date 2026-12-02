@@ -1,0 +1,17 @@
+{
+  "description": "Status feedback after retrying a saved invite when the journal still cannot open it.",
+  "context": "Shown inside the saved-invite card on the journal page immediately after retrying and getting the same unsupported result.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "4a5a68cc65e8af946baa148b96c4ffd85796943f5422b99a50828ef2684f1675",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

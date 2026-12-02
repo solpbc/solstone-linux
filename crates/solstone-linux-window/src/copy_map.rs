@@ -363,6 +363,89 @@ pub fn map_open_journal_outcome(result: &str) -> Option<CopyKey> {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldInviteKeys {
+    pub visible: bool,
+    pub title: Option<CopyKey>,
+    pub body: Option<CopyKey>,
+    pub feedback: Option<CopyKey>,
+    pub retry_label: CopyKey,
+    pub retry_sensitive: bool,
+    pub discard_label: CopyKey,
+    pub discard_sensitive: bool,
+}
+
+pub fn map_held_invite(
+    model: &ControlModel,
+    feedback: Option<crate::controller::HeldInviteFeedback>,
+    request: Option<crate::controller::HeldInviteRequestKind>,
+    browser_busy: bool,
+    bus_connected: bool,
+) -> HeldInviteKeys {
+    use crate::controller::{HeldInviteFeedback, HeldInviteRequestKind};
+    let feedback_key = feedback.map(|item| match item {
+        HeldInviteFeedback::StillNeedsUpdate => CopyKey::HeldInviteStillNeedsUpdate,
+        HeldInviteFeedback::StillNotReady => CopyKey::HeldInviteStillNotReady,
+        HeldInviteFeedback::Unreachable => CopyKey::HeldInviteUnreachable,
+    });
+    let probing = matches!(
+        request,
+        Some(HeldInviteRequestKind::Initial | HeldInviteRequestKind::Retry)
+    );
+    let busy = request.is_some() || browser_busy;
+    let retry_label = if probing {
+        CopyKey::HeldInviteChecking
+    } else {
+        CopyKey::ActionRetry
+    };
+    let hidden = HeldInviteKeys {
+        visible: false,
+        title: None,
+        body: None,
+        feedback: None,
+        retry_label,
+        retry_sensitive: false,
+        discard_label: CopyKey::HeldInviteDiscard,
+        discard_sensitive: false,
+    };
+    if model.durable != "confirmed"
+        || model.view == solstone_linux::window_control::SessionView::Unknown
+    {
+        return hidden;
+    }
+    let (title, body, resolved_feedback) = match model.held_social_join.as_deref() {
+        Some("needs-update") => (
+            Some(CopyKey::HeldInviteNeedsUpdateTitle),
+            Some(CopyKey::HeldInviteNeedsUpdateBody),
+            feedback_key,
+        ),
+        Some("not-ready") => (
+            Some(CopyKey::HeldInviteNotReadyTitle),
+            Some(CopyKey::HeldInviteNotReadyBody),
+            feedback_key,
+        ),
+        Some("unreachable") => (
+            None,
+            None,
+            Some(feedback_key.unwrap_or(CopyKey::HeldInviteUnreachable)),
+        ),
+        Some("pending") if feedback == Some(HeldInviteFeedback::Unreachable) => {
+            (None, None, Some(CopyKey::HeldInviteUnreachable))
+        }
+        _ => return hidden,
+    };
+    HeldInviteKeys {
+        visible: true,
+        title,
+        body,
+        feedback: resolved_feedback,
+        retry_label,
+        retry_sensitive: !busy && bus_connected,
+        discard_label: CopyKey::HeldInviteDiscard,
+        discard_sensitive: !busy && bus_connected,
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PairingKeys {
     pub title: Option<CopyKey>,
@@ -1344,5 +1427,105 @@ mod tests {
             mark_heading_after_connect(&doc("offline")),
             Some(CopyKey::JournalMarkHeading)
         );
+    }
+
+    #[test]
+    fn held_invite_mapping_covers_states_feedback_and_probing() {
+        use crate::controller::{HeldInviteFeedback, HeldInviteRequestKind};
+        use solstone_linux::window_control::decode_control_str;
+
+        let make_model = |durable: &str, held: Option<&str>| {
+            let mut val = serde_json::json!({
+                "v": 1,
+                "durable": durable,
+                "owner": "running",
+                "health": "connected",
+                "capture": "idle",
+                "settings": {"draw_cursor": true, "start_paused": false, "segment_interval": 300},
+                "saved_available": true,
+            });
+            if let Some(h) = held {
+                val["held_social_join"] = h.into();
+            }
+            decode_control_str(&val.to_string()).unwrap()
+        };
+
+        // Hidden when no held invite or when unpaired.
+        assert!(!map_held_invite(&make_model("confirmed", None), None, None, false, true).visible);
+        assert!(
+            !map_held_invite(
+                &make_model("unpaired", Some("needs-update")),
+                None,
+                None,
+                false,
+                true,
+            )
+            .visible
+        );
+
+        // State A (404/501) without re-probe feedback.
+        let state_a = map_held_invite(
+            &make_model("confirmed", Some("needs-update")),
+            None,
+            None,
+            false,
+            true,
+        );
+        assert!(state_a.visible);
+        assert_eq!(state_a.title, Some(CopyKey::HeldInviteNeedsUpdateTitle));
+        assert_eq!(state_a.body, Some(CopyKey::HeldInviteNeedsUpdateBody));
+        assert_eq!(state_a.feedback, None);
+        assert_eq!(state_a.retry_label, CopyKey::ActionRetry);
+        assert!(state_a.retry_sensitive);
+        assert_eq!(state_a.discard_label, CopyKey::HeldInviteDiscard);
+        assert!(state_a.discard_sensitive);
+
+        // State A while probing disables buttons and switches label to checking.
+        let probing = map_held_invite(
+            &make_model("confirmed", Some("needs-update")),
+            None,
+            Some(HeldInviteRequestKind::Retry),
+            false,
+            true,
+        );
+        assert_eq!(probing.retry_label, CopyKey::HeldInviteChecking);
+        assert!(!probing.retry_sensitive);
+        assert!(!probing.discard_sensitive);
+
+        // State A with still-needs-update feedback.
+        let still_a = map_held_invite(
+            &make_model("confirmed", Some("needs-update")),
+            Some(HeldInviteFeedback::StillNeedsUpdate),
+            None,
+            false,
+            true,
+        );
+        assert_eq!(still_a.feedback, Some(CopyKey::HeldInviteStillNeedsUpdate));
+
+        // State B (302) with still-not-ready feedback.
+        let state_b = map_held_invite(
+            &make_model("confirmed", Some("not-ready")),
+            Some(HeldInviteFeedback::StillNotReady),
+            None,
+            false,
+            true,
+        );
+        assert!(state_b.visible);
+        assert_eq!(state_b.title, Some(CopyKey::HeldInviteNotReadyTitle));
+        assert_eq!(state_b.body, Some(CopyKey::HeldInviteNotReadyBody));
+        assert_eq!(state_b.feedback, Some(CopyKey::HeldInviteStillNotReady));
+
+        // Unreachable held invite shows unreachable feedback without State A/B title/body.
+        let unreachable = map_held_invite(
+            &make_model("confirmed", Some("unreachable")),
+            None,
+            None,
+            false,
+            true,
+        );
+        assert!(unreachable.visible);
+        assert_eq!(unreachable.title, None);
+        assert_eq!(unreachable.body, None);
+        assert_eq!(unreachable.feedback, Some(CopyKey::HeldInviteUnreachable));
     }
 }

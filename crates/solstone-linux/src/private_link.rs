@@ -78,6 +78,8 @@ pub(crate) const SYSTEM_STATUS_TIMEOUT: Duration =
 // go through the bridge; it keeps its own short bound.
 pub(crate) const RETIRE_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 const SYSTEM_STATUS_PATH: &str = "/api/system/status";
+const SOCIAL_STATUS_PATH: &str = "/app/experiences/api/social/status";
+const MAX_SOCIAL_STATUS_RESPONSE_BYTES: usize = 64 * 1024;
 pub(crate) const OBSERVER_HEADER_NAME: &str = "x-solstone-observer";
 pub(crate) const PROTOCOL_VERSION_HEADER_NAME: &str = "x-solstone-protocol-version";
 const ROUTE_CLASS_MARKER_HEADER_NAME: &str = "x-solstone-linux-route-class";
@@ -2106,6 +2108,40 @@ impl OpenJournalAccess {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SocialStatusProbe {
+    Supported,
+    NeedsUpdate,
+    NotReady,
+    Unreachable,
+}
+
+pub(crate) fn classify_social_status_response(
+    status: StatusCode,
+    refused_gateway: bool,
+    body: Option<&[u8]>,
+) -> SocialStatusProbe {
+    if status == StatusCode::FORBIDDEN || refused_gateway {
+        return SocialStatusProbe::Unreachable;
+    }
+    match status {
+        StatusCode::OK => match body {
+            Some(bytes)
+                if matches!(
+                    serde_json::from_slice::<serde_json::Value>(bytes),
+                    Ok(serde_json::Value::Object(_))
+                ) =>
+            {
+                SocialStatusProbe::Supported
+            }
+            _ => SocialStatusProbe::Unreachable,
+        },
+        StatusCode::NOT_FOUND | StatusCode::NOT_IMPLEMENTED => SocialStatusProbe::NeedsUpdate,
+        StatusCode::FOUND => SocialStatusProbe::NotReady,
+        _ => SocialStatusProbe::Unreachable,
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct SystemStatusInfo {
     pub(crate) version: Option<String>,
@@ -3009,6 +3045,48 @@ impl PrivateLinkCapability {
 
     pub(crate) async fn system_status(&self) -> Result<Option<String>, LinkOutcome> {
         self.system_status_info().await.map(|info| info.version)
+    }
+
+    pub(crate) async fn social_status_probe(&self) -> SocialStatusProbe {
+        let Ok(url) = confine_path(&self.inner.origin, SOCIAL_STATUS_PATH) else {
+            return SocialStatusProbe::Unreachable;
+        };
+        let sent = self
+            .inner
+            .client
+            .get(url)
+            .header(reqwest::header::CACHE_CONTROL, "no-cache")
+            .timeout(SYSTEM_STATUS_TIMEOUT)
+            .send()
+            .await;
+        let Ok(mut response) = sent else {
+            return SocialStatusProbe::Unreachable;
+        };
+        let status = response.status();
+        let refused_gateway = self.refused_gateway(status);
+        if status != StatusCode::OK || refused_gateway {
+            return classify_social_status_response(status, refused_gateway, None);
+        }
+        if response
+            .content_length()
+            .is_some_and(|len| len > MAX_SOCIAL_STATUS_RESPONSE_BYTES as u64)
+        {
+            return SocialStatusProbe::Unreachable;
+        }
+        let mut body = Vec::new();
+        loop {
+            match response.chunk().await {
+                Ok(Some(chunk)) => {
+                    if chunk.len() > MAX_SOCIAL_STATUS_RESPONSE_BYTES - body.len() {
+                        return SocialStatusProbe::Unreachable;
+                    }
+                    body.extend_from_slice(&chunk);
+                }
+                Ok(None) => break,
+                Err(_) => return SocialStatusProbe::Unreachable,
+            }
+        }
+        classify_social_status_response(status, false, Some(&body))
     }
 
     pub(crate) async fn system_status_optional(
@@ -8947,5 +9025,142 @@ pub(crate) mod tests {
                 "unexpected classification for {other:?}"
             );
         }
+    }
+
+    #[test]
+    fn classify_social_status_response_maps_all_probe_outcomes() {
+        assert_eq!(
+            classify_social_status_response(StatusCode::OK, false, Some(br#"{"enabled":true}"#)),
+            SocialStatusProbe::Supported
+        );
+        assert_eq!(
+            classify_social_status_response(StatusCode::OK, false, Some(b"{}")),
+            SocialStatusProbe::Supported
+        );
+        // Non-JSON or non-object 200 fails closed as Unreachable.
+        assert_eq!(
+            classify_social_status_response(StatusCode::OK, false, Some(b"<html></html>")),
+            SocialStatusProbe::Unreachable
+        );
+        assert_eq!(
+            classify_social_status_response(StatusCode::OK, false, Some(b"[]")),
+            SocialStatusProbe::Unreachable
+        );
+        assert_eq!(
+            classify_social_status_response(StatusCode::OK, false, Some(b"")),
+            SocialStatusProbe::Unreachable
+        );
+        assert_eq!(
+            classify_social_status_response(StatusCode::OK, false, None),
+            SocialStatusProbe::Unreachable
+        );
+        assert_eq!(
+            classify_social_status_response(StatusCode::NOT_FOUND, false, None),
+            SocialStatusProbe::NeedsUpdate
+        );
+        assert_eq!(
+            classify_social_status_response(StatusCode::NOT_IMPLEMENTED, false, None),
+            SocialStatusProbe::NeedsUpdate
+        );
+        assert_eq!(
+            classify_social_status_response(StatusCode::FOUND, false, None),
+            SocialStatusProbe::NotReady
+        );
+        for status in [
+            StatusCode::INTERNAL_SERVER_ERROR,
+            StatusCode::BAD_GATEWAY,
+            StatusCode::SERVICE_UNAVAILABLE,
+            StatusCode::FORBIDDEN,
+            StatusCode::UNAUTHORIZED,
+            StatusCode::BAD_REQUEST,
+        ] {
+            assert_eq!(
+                classify_social_status_response(status, false, None),
+                SocialStatusProbe::Unreachable,
+                "unexpected classification for {status}"
+            );
+        }
+        assert_eq!(
+            classify_social_status_response(StatusCode::BAD_GATEWAY, true, None),
+            SocialStatusProbe::Unreachable
+        );
+    }
+
+    #[tokio::test]
+    async fn social_status_probe_classifies_live_bridge_responses_without_following_redirects() {
+        let peer = PrivateLinkPeer::start().await;
+        let temp = tempfile::tempdir().unwrap();
+        let session = start_private_link_session(temp.path(), peer.credential(), "stream")
+            .await
+            .unwrap();
+        let capability = session.capability();
+
+        // 200 JSON -> Supported, sends Cache-Control: no-cache.
+        peer.set_route(SOCIAL_STATUS_PATH, 200, br#"{"ready":true}"#.to_vec());
+        assert_eq!(
+            capability.social_status_probe().await,
+            SocialStatusProbe::Supported
+        );
+        let requests = peer.requests();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].method, "GET");
+        assert_eq!(requests[0].path, SOCIAL_STATUS_PATH);
+        assert!(requests[0].headers.iter().any(|(name, value)| {
+            name.eq_ignore_ascii_case("cache-control") && value.eq_ignore_ascii_case("no-cache")
+        }));
+
+        // 404 -> NeedsUpdate.
+        peer.set_route(SOCIAL_STATUS_PATH, 404, b"not found".to_vec());
+        assert_eq!(
+            capability.social_status_probe().await,
+            SocialStatusProbe::NeedsUpdate
+        );
+
+        // 501 -> NeedsUpdate.
+        peer.set_route(SOCIAL_STATUS_PATH, 501, b"not implemented".to_vec());
+        assert_eq!(
+            capability.social_status_probe().await,
+            SocialStatusProbe::NeedsUpdate
+        );
+
+        // 302 -> NotReady; redirects MUST NOT be followed (even if /init returns 200).
+        peer.set_route("/init", 200, br#"{"init":true}"#.to_vec());
+        peer.set_route_headers(
+            SOCIAL_STATUS_PATH,
+            302,
+            vec![("location".into(), "/init".into())],
+            Vec::new(),
+        );
+        let before_redirect = peer.requests().len();
+        assert_eq!(
+            capability.social_status_probe().await,
+            SocialStatusProbe::NotReady
+        );
+        let after_redirect = peer.requests();
+        assert_eq!(after_redirect.len(), before_redirect + 1);
+        assert_eq!(after_redirect.last().unwrap().path, SOCIAL_STATUS_PATH);
+
+        // 500 -> Unreachable.
+        peer.set_route(SOCIAL_STATUS_PATH, 500, b"boom".to_vec());
+        assert_eq!(
+            capability.social_status_probe().await,
+            SocialStatusProbe::Unreachable
+        );
+
+        // 200 non-JSON -> Unreachable.
+        peer.set_route(SOCIAL_STATUS_PATH, 200, b"<html>fallback</html>".to_vec());
+        assert_eq!(
+            capability.social_status_probe().await,
+            SocialStatusProbe::Unreachable
+        );
+
+        // Transport error after peer shuts down -> Unreachable.
+        peer.shutdown().await;
+        assert_eq!(
+            capability.social_status_probe().await,
+            SocialStatusProbe::Unreachable
+        );
+
+        session.shutdown().await.unwrap();
     }
 }
