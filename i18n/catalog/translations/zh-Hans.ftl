@@ -23,7 +23,7 @@ linux.about.lastseen = { $journal } · { $age }看到此版本
 
 linux.about.now = 刚刚
 
-linux.about.unknown = journal 版本未知
+linux.about.unknown = journal 未知
 
 linux.about.version = { $name } { $version }
 
@@ -257,7 +257,7 @@ linux.copy.audio = 音频
 
 linux.copy.audiointakecancontinue = 音频接收可以继续。
 
-linux.copy.availablelogsareshownbelowcheckthenotesforg = 可用日志显示在下方。保存副本前，先看说明里有没有提示日志缺失。
+linux.copy.availablelogsareshownbelowcheckthenotesforg = 可用日志显示在下方。保存副本前，先查看说明里是否指出有日志缺失。
 
 linux.copy.cancelpairing = 取消配对
 
@@ -391,7 +391,7 @@ linux.copy.journallinkinvalidbody = 从你的聊天里复制完整链接，然�
 
 linux.copy.journallinkinvalidtitle = 这个 journal 链接无效。
 
-linux.copy.journalneedsupdatebeforeit = 更新你的 journal 后，它才能收下这些笔记。笔记仍留在这台电脑上。
+linux.copy.journalneedsupdatebeforeit = 更新你的 journal 后，它才能收下这些笔记。它们仍留在这台电脑上。
 
 linux.copy.journalsetupaction = 在这台电脑上设置 journal
 
@@ -415,7 +415,7 @@ linux.copy.lastdelivery = 上次送达
 
 linux.copy.lastdeliveryvalue = 上次送达：{ $value }
 
-linux.copy.linuxdoesnotclassifyprivatewindows = linux 不会对私密窗口分类。
+linux.copy.linuxdoesnotclassifyprivatewindows = linux 不会对隐私窗口分类。
 
 linux.copy.mark = 标记
 
@@ -443,7 +443,7 @@ linux.copy.not = 未
 
 linux.copy.nothingthiscomputerhaskept = 这台电脑留着的内容没有通过这个链接进入那个 journal。你可能粘贴了错误的链接，或者有地方不对。从你的 journal 获取新的配对链接并重试，或给 { $literal1 } 发电子邮件，我们会帮忙。
 
-linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = 确认标记之前，等待发送的内容不会送到你的 journal。
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = 确认标记前，待发送的内容不会进入你的 journal。
 
 linux.copy.notpaired = 未配对
 
@@ -522,7 +522,7 @@ linux.copy.readsettingsagain = 重新读取设置
 
 linux.copy.readthelogsbelowthenchoosewhethertosaveaco = 阅读下方的日志，然后选择是否保存副本。
 
-linux.copy.readthesolstoneappsrecentlogsbeforesavinga = 保存副本用于报告问题前，先查看 solstone 应用的近期日志。这里不会发送任何内容。
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = 保存副本用于支持报告前，先查看 solstone 应用的近期日志。这里不会发送任何内容。
 
 linux.copy.recentlogs = 最近的日志
 
@@ -564,7 +564,7 @@ linux.copy.s23 = 只有 solstone 应用能判断为截图的才会进来。
 
 linux.copy.s7 = 今天之前
 
-linux.copy.s9 = 导入前，你可以先看到有多少张截图。
+linux.copy.s9 = 导入前，你会先看到有多少张截图。
 
 linux.copy.saveacopy = 保存副本…
 
@@ -610,7 +610,7 @@ linux.copy.settingssaved = 设置已保存。
 
 linux.copy.solstoneappcantread = solstone 应用无法读取这个仓库。检查仓库的文件夹是否还在，以及所在驱动器是否已连接。仓库无法读取期间，你的 journal 不会有任何更改。
 
-linux.copy.solstoneappcouldntsave = solstone 应用无法保存此仓库的处理进度。检查这台电脑是否有可用空间。
+linux.copy.solstoneappcouldntsave = solstone 应用无法保存此仓库的读取进度。检查这台电脑是否有可用空间。
 
 linux.copy.solstoneappdidntfind = solstone 应用没有在这台电脑上找到仓库。改为选择它的文件夹。
 
@@ -702,7 +702,7 @@ linux.copy.viewdetails = 查看详细信息
 
 linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = 正在等待 solstone 应用应答。如果桌面询问要共享什么，就在那里选择。
 
-linux.copy.waitingforyoutoconfirmyourjournalsmark = 正在等你确认 journal 标记
+linux.copy.waitingforyoutoconfirmyourjournalsmark = 正在等你确认你的 journal 标记
 
 linux.copy.waitingjournalupdate = 等待 journal 更新
 
@@ -888,7 +888,7 @@ linux.folders.allfolders = 全部文件夹
 
 linux.folders.alreadyadded = { $folder } 已添加。
 
-linux.folders.backfillstatus = 较早日期的文件会在近期文件之后处理。可在你的 journal 的“状态”中查看进度。
+linux.folders.backfillstatus = 较早的日期会排在最近的日期之后处理。在你的 journal 的“状态”中查看进度。
 
 linux.folders.bringinmany = 导入 { $count } 项
 
@@ -906,9 +906,9 @@ linux.folders.chooseatleastone = 至少选择一种要导入的文件类型。
 
 linux.folders.choosefolder = 选择文件夹
 
-linux.folders.cli = 文件夹: { $state }
+linux.folders.cli = 文件夹：{ $state }
 
-linux.folders.estgloss = 5 分钟内有改动的文件共用一段。仅导入详细信息的文件无须思考处理。
+linux.folders.estgloss = 5 分钟内有改动的文件共用一段。仅导入详细信息的文件无需思考。
 
 linux.folders.estheading = 你的 journal 里的预估工作量
 
@@ -920,11 +920,11 @@ linux.folders.estvalues = 约 { $segments } 段 · { $days } 天 · 约 { $thoug
 
 linux.folders.facetheading = 分面（可选）
 
-linux.folders.facethelpactive = 这个文件夹的新段会进入 { $facet }。
+linux.folders.facethelpactive = 这个文件夹的新段都会归入 { $facet }。
 
-linux.folders.facethelpnone = 选择分面后，此文件夹产生的每个内容段都会归入该分面。
+linux.folders.facethelpnone = 选择一个分面，此文件夹的每个内容段都会归入该分面。
 
-linux.folders.facethelpsetup = 这个文件夹的每一段都会进入 { $facet }。
+linux.folders.facethelpsetup = 这个文件夹的每一段都会归入 { $facet }。
 
 linux.folders.facetjournalupdate = 更新你的 journal 以选择分面。
 
@@ -934,13 +934,13 @@ linux.folders.facetoffline = 你的 journal 离线时，分面不可用。
 
 linux.folders.facetunpaired = 连接 journal 以选择分面。
 
-linux.folders.fallbackmany = 无法添加 { $count } 个文件的内容，因此只导入了这些文件的详细信息。
+linux.folders.fallbackmany = { $count } 个文件的内容无法添加，因此只导入了其详细信息。
 
-linux.folders.fallbackone = 无法添加 1 个文件的内容，因此只导入了该文件的详细信息。
+linux.folders.fallbackone = 1 个文件的内容无法添加，因此只导入了其详细信息。
 
 linux.folders.finishsetup = 完成 { $folder } 的设置。
 
-linux.folders.intro = 在这项开启期间，solstone 应用会从你选择的文件夹收下更改，并按五分钟一段加入你的 journal。
+linux.folders.intro = 此项开启时，solstone 应用会从你选择的文件夹收下更改，并按 5 分钟一段加入你的 journal。
 
 linux.folders.journalupdate = 等待 journal 更新。变更在这台电脑上等待。
 
@@ -954,7 +954,7 @@ linux.folders.kind.notes.desc = Markdown 和文本笔记。你编辑时，更改
 
 linux.folders.kind.other = 其他文件（仅名称和详细信息）
 
-linux.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只会导入名称、大小和文件详细信息，绝不会导入文件内容。
+linux.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只导入名称、大小和文件详细信息，绝不导入文件内容。
 
 linux.folders.kind.photos = 照片
 
@@ -1041,9 +1041,9 @@ linux.folders.norepeat = 已在你的 journal 里的项目不会重复导入。
 
 linux.folders.nothinguntilconfirm = 在你确认之前，这个文件夹不会有内容进来。
 
-linux.folders.off = 此文件夹的同步已关闭。已经在你的 journal 里的内容会留着。
+linux.folders.off = 这个文件夹已关闭。已经在你的 journal 里的内容会留着。
 
-linux.folders.oneintro = 在这项开启期间，solstone 应用会从 { $folder } 收下更改，并按五分钟一段加入你的 journal。
+linux.folders.oneintro = 此项开启时，solstone 应用会从 { $folder } 收下更改，并按 5 分钟一段加入你的 journal。
 
 linux.folders.openfolder = 打开 { $folder }
 
@@ -1077,7 +1077,7 @@ linux.folders.preview = 预览
 
 linux.folders.previewboth = { $content } 个将导入内容的文件（{ $size }） · { $meta } 个其他文件（仅详细信息）
 
-linux.folders.previewcontentonly = { $content } 个将导入内容的文件（{ $size }）
+linux.folders.previewcontentonly = { $content } 个包含内容的文件（{ $size }）
 
 linux.folders.previewcount = { $count } 项
 
@@ -1087,17 +1087,17 @@ linux.folders.previewmetaonly = { $meta } 个其他文件（仅详细信息）
 
 linux.folders.previewspan = { $count } 项 · { $start } 至 { $end }
 
-linux.folders.previewzero = 已选择 0 项现有内容
+linux.folders.previewzero = 已选择 0 个现有项
 
 linux.folders.refused = solstone 应用无法打开这个文件夹。选择另一个文件夹。
 
 linux.folders.remove = 移除文件夹
 
-linux.folders.removebody = 这个文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留下，{ $folder } 里的内容也不会改变。
+linux.folders.removebody = 此文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留着，{ $folder } 里的内容也不会改变。
 
 linux.folders.removeheading = 从 solstone 应用移除 { $folder }？
 
-linux.folders.scopenote = 包括子文件夹。未完成的下载会等到完成；隐藏文件会被跳过。
+linux.folders.scopenote = 包括子文件夹。未完成的下载会等到完成后再导入，隐藏文件会跳过。
 
 linux.folders.split = { $on } 个已开启 · { $paused } 个已暂停
 
@@ -1191,7 +1191,7 @@ linux.health.onupdaterequired = 开，需要更新
 
 linux.health.pendingunconfirmed = 待处理，未确认
 
-linux.health.sighting = { $header }:{ $ws1 }应答方:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+linux.health.sighting = { $header }：{ $ws1 }应答方：{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
 
 linux.health.syncconfirmingwithyourjournal = 同步：正在与你的 journal 确认
 
@@ -1309,11 +1309,11 @@ linux.import.filemissing = 这台设备上的副本缺失
 
 linux.import.filenotread = 无法读取，重新添加
 
-linux.import.filetoolarge = 文件大小超过你的 journal 可接收的上限
+linux.import.filetoolarge = 文件大小超出你的 journal 可接收的上限
 
 linux.import.fileunreadable = 这台设备上的副本已无法读取。移除它并重新选择文件。
 
-linux.import.held = 这些项目暂时无法送到你的 journal，每项都注明了原因。
+linux.import.held = 这些项目暂时不会送到你的 journal，每项都说明了原因。
 
 linux.import.integritymismatch = 文件没有完整送达。再发送一次。
 
@@ -1341,7 +1341,7 @@ linux.import.nreadyinjournal = 你的 journal 里有 { $count } 项可以检查�
 
 linux.import.nwaiting = { $count } 项等待
 
-linux.import.pairagain = 你的 journal 已停止接收这台设备发来的内容。重新配对前，待导入内容会留在这里。
+linux.import.pairagain = 你的 journal 已停止接收这台设备。重新配对前，待导入内容会留在这里。
 
 linux.import.paused = 已暂停
 
@@ -1363,15 +1363,15 @@ linux.import.remove.a11y = 移除 { $name }
 
 linux.import.removeerror = 无法移除这个。重试。
 
-linux.import.removereadytoreview = 这会移除这台设备上的副本。等待处理的副本仍留在你的 journal 里，直到你丢弃它或它过期。
+linux.import.removereadytoreview = 这会移除这台设备上的副本。你的 journal 里等待处理的副本会保留，直到你丢弃它或它过期。
 
-linux.import.resumingfrom = 正在继续发送（{ $sent } / { $total }）
+linux.import.resumingfrom = 正在从 { $sent } / { $total } 继续
 
 linux.import.reviewdetail = 已保存在你的 journal 里。预览并确认后即可开始。
 
-linux.import.reviewdetailhour = 已保存在你的 journal 里。在一小时内检查，之后 journal 会移除等待处理的副本。
+linux.import.reviewdetailhour = 已保存在你的 journal 里。请在 1 小时内检查，超时后 journal 会移除等待处理的副本。
 
-linux.import.reviewexpireddetail = 你的 journal 里等待处理的副本已过期。这台设备上仍有这个文件。
+linux.import.reviewexpireddetail = 你的 journal 里等待处理的副本已过期。这台设备仍留着这个文件。
 
 linux.import.reviewinjournal = 在你的 journal 里检查
 
@@ -1424,7 +1424,7 @@ linux.import.uploadexpired = 你的 journal 里已没有这个未完成的导入
 
 linux.import.waitforjournal = 连接 journal 之前，待导入内容会留在这台设备上。
 
-linux.import.waitformark = 确认 journal 标记后，待导入内容才会发送。
+linux.import.waitformark = 确认你的 journal 标记后，待导入内容才会发送。
 
 linux.import.waitforupdate = 更新你的 journal 后，待导入内容才会发送。
 
@@ -1692,11 +1692,11 @@ linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = 你的 journal �
 
 linux.shared.tray.offline = 离线
 
-linux.sharedsources.also = 也在
+linux.sharedsources.also = 也在以下设备上
 
 linux.sharedsources.cli = Obsidian：{ $state }
 
-linux.sharedsources.many = 来自 { $count } 台其他设备
+linux.sharedsources.many = 来自其他 { $count } 台设备
 
 linux.sharedsources.one = 来自另一台设备
 
@@ -1710,7 +1710,7 @@ linux.shell.amountsince = { $total }，自{ $date }起
 
 linux.shell.attention = 需要处理
 
-linux.shell.browserunavailable = 暂时无法接收浏览器页面。
+linux.shell.browserunavailable = 暂时无法开始收下浏览器页面。
 
 linux.shell.checking = 正在检查…
 
@@ -1949,7 +1949,7 @@ linux.terminal.takeoverrunner.couldnotsaveterminalsettings = 无法保存终端�
 
 linux.terminal.takeoverrunner.couldnotturnterminalerror = 无法打开终端：{ $error }
 
-linux.terminal.warning = 警告: { $detail }
+linux.terminal.warning = 警告：{ $detail }
 
 linux.tray.aboutsolstone = 关于 solstone
 
@@ -2137,13 +2137,13 @@ linux.window.terminal = 终端
 
 linux.window.terminalbreath = solstone 应用收下你的 { $literal1 } 会话，全部送到你的 journal。这台电脑上需要安装 { $literal1 }。任何终端会话都能用，包括通过 { $literal2 } 连入这台电脑时。
 
-linux.window.thecopyisalreadygonesothis = 副本已经不在这台设备上了。这次只会从列表中移除该条目。
+linux.window.thecopyisalreadygonesothis = 副本已不在此设备上，因此只会从列表中清除这一项。
 
 linux.window.thiscomputer = 这台电脑
 
-linux.window.thisremovesthecopyonthisdevice = 这会移除这台设备上的副本。你的 journal 可能仍会导入它已有的副本。
+linux.window.thisremovesthecopyonthisdevice = 这会移除这台设备上的副本。你的 journal 仍可能导入它已有的副本。
 
-linux.window.thisremovesthecopyonthisdevice.v558a0c4f = 这会移除这台设备上的副本，因此副本不会送到你的 journal。
+linux.window.thisremovesthecopyonthisdevice.v558a0c4f = 这会移除这台设备上的副本，因此它不会送到你的 journal。
 
 linux.window.trying = 正在尝试…
 
