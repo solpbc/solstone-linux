@@ -474,7 +474,7 @@ linux.copy.on = ဖွင့်
 
 linux.copy.openthenetworkappinyourjournalandgetapairi = ဂျာနယ်ထဲရှိ ကွန်ရက်အက်ပ်ကို ဖွင့်ပြီး တွဲချိတ်လင့်ခ် ရယူပါ။
 
-linux.copy.openyourjournal = ဂျာနယ် ဖွင့်
+linux.copy.openyourjournal = ဂျာနယ်ကို ဖွင့်
 
 linux.copy.otherfilesinstaywheretheyare = { $folder } ထဲရှိ အခြားဖိုင်များ နေရာမပြောင်းပါ။
 
@@ -588,7 +588,7 @@ linux.copy.screenshotslookback78 = လွန်ခဲ့သည့် တစ်�
 
 linux.copy.screenshotslookback79 = အားလုံး
 
-linux.copy.screenshotslookback80 = ယနေ့ မတိုင်မီက ဘာမှမရှိပါ
+linux.copy.screenshotslookback80 = ယနေ့ မတိုင်မီက မည်သည့်အရာမျှ မရှိပါ
 
 linux.copy.seconds = စက္ကန့်
 
@@ -672,7 +672,7 @@ linux.copy.toolargebring = လက်ခံရန် ကြီးလွန်း�
 
 linux.copy.tryagain = ထပ်စမ်းပါ
 
-linux.copy.turningthisoffstopsbringing = ယင်းကို ပိတ်လျှင် ပြောင်းလဲမှုများ ဝင်လာခြင်း ရပ်မည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာ ထိုနေရာတွင် ဆက်ရှိနေမည်။ ပြန်မဖွင့်မချင်း စောင့်နေသည့်အရာ ဤကွန်ပျူတာတွင်သာ ရှိနေမည်။
+linux.copy.turningthisoffstopsbringing = ယင်းကို ပိတ်လျှင် ပြောင်းလဲမှုများ ဝင်လာခြင်း ရပ်မည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာ ထိုနေရာတွင် ဆက်ရှိနေမည်။ ပြန်မဖွင့်မချင်း စောင့်နေသည့်အရာ ဤကွန်ပျူတာတွင် ရှိနေမည်။
 
 linux.copy.turnoff = ပိတ်
 
@@ -1386,7 +1386,7 @@ linux.import.sizemb = { $size } MB
 
 linux.import.statusneedsyou = ထည့်သွင်းမှုများကို စစ်ဆေးရန်လိုသည်
 
-linux.import.statusneedsyousub = အကြောင်းရင်း ကြည့်ရန် ထည့်သွင်းမှု ဖွင့်ပါ။
+linux.import.statusneedsyousub = အကြောင်းရင်းကို ကြည့်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
 
 linux.import.statusreadytoreview = { $count ->
     *[other] ထည့်သွင်းမှု { $display } ခု ပြန်စစ်နိုင်ပြီ
@@ -2040,7 +2040,7 @@ linux.window.leftout = ချန်ထားသည်
 
 linux.window.megabytes = { $size } MB
 
-linux.window.nothingyet = ဘာမှ မရှိသေးပါ
+linux.window.nothingyet = မည်သည့်အရာမျှ မရှိသေးပါ
 
 linux.window.notpaired = မတွဲချိတ်ထားပါ
 
@@ -2110,7 +2110,7 @@ linux.window.thecopyisalreadygonesothis = မိတ္တူ မရှိတေ�
 
 linux.window.thiscomputer = ဤကွန်ပျူတာ
 
-linux.window.thisremovesthecopyonthisdevice = ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်က ၎င်းထံတွင် ရှိပြီးသား မိတ္တူကို ထည့်သွင်းနိုင်သေးသည်။
+linux.window.thisremovesthecopyonthisdevice = ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်က ၎င်းတွင် ရှိပြီးသား မိတ္တူကို ထည့်သွင်းနိုင်သေးသည်။
 
 linux.window.thisremovesthecopyonthisdevice.v558a0c4f = ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ ထို့ကြောင့် ဂျာနယ်ထဲ မရောက်ပါ။
 
