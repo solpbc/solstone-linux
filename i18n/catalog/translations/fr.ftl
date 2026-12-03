@@ -1728,7 +1728,7 @@ linux.shell.amountsince = { $total }, depuis le { $date }
 
 linux.shell.attention = à vérifier
 
-linux.shell.browserunavailable = les pages du navigateur ne peuvent pas démarrer pour l’instant.
+linux.shell.browserunavailable = la réception des pages web ne peut pas démarrer pour l’instant.
 
 linux.shell.checking = vérification en cours…
 
