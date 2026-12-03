@@ -1366,9 +1366,9 @@ linux.import.progressofmore = { $sent } sur { $total } · { $queued } de plus en
 
 linux.import.progresspercent = { $sent } sur { $total } ({ $percent } %)
 
-linux.import.readytoreview = à vérifier
+linux.import.readytoreview = à examiner
 
-linux.import.readytoreviewcount = { $count } à vérifier
+linux.import.readytoreviewcount = { $count } à examiner
 
 linux.import.recentrow.a11y = { $name }, dans ton journal, { $when }. ouvrir dans ton journal.
 
@@ -1417,9 +1417,9 @@ linux.import.statusneedsyou = importations à vérifier
 linux.import.statusneedsyousub = ouvre "importation" pour voir pourquoi.
 
 linux.import.statusreadytoreview = { $count ->
-    [one] { $display } importation à vérifier
-    [many] { $display } d’importations à vérifier
-    *[other] { $display } importations à vérifier
+    [one] { $display } importation prête à examiner
+    [many] { $display } d’importations prêtes à examiner
+    *[other] { $display } importations prêtes à examiner
 }
 
 linux.import.statusreadytoreviewsub = ouvre "importation" pour vérifier et commencer.
