@@ -882,7 +882,7 @@ linux.folders.allfolders = โฟลเดอร์ทั้งหมด
 
 linux.folders.alreadyadded = เพิ่ม { $folder } แล้ว
 
-linux.folders.backfillstatus = ระบบจะประมวลผลวันเก่าหลังจากวันล่าสุด ดูความคืบหน้าได้ใน "สถานะระบบ" ใน journal ของคุณ
+linux.folders.backfillstatus = ระบบจะประมวลผลวันเก่าหลังจากวันล่าสุด ดูความคืบหน้าได้ใน "สถานะ" ใน journal ของคุณ
 
 linux.folders.bringinmany = นำเข้า { $count } รายการ
 
