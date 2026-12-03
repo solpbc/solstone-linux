@@ -5,9 +5,15 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.61] - 2026-12-03
+
+### Added
+
+- when you open an invite link to a shared space and your journal can't open it yet, the invite now stays saved on this computer, so it doesn't need to be sent again. the solstone app shows it on its "your journal" page, with "try again" and "discard invite". once your journal is updated, choosing "open your journal" in the solstone app picks the invite back up.
+
 ### Fixed
 
-- removing a folder now takes it out of the solstone app. before, confirming the removal closed the app's window and left the folder in place, still sending new files to your journal.
+- removing a folder now takes it out of the solstone app. before, confirming the removal closed the app's window and left the folder in place, with new files in it still going into your journal.
 
 ## [2.0.60] - 2026-12-02
 
