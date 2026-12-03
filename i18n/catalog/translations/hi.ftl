@@ -19,7 +19,7 @@ linux.about.block = { $app }{ $break }{ $journal }
 
 linux.about.journal = जर्नल
 
-linux.about.lastseen = { $journal } · आख़िरी बार { $age } दिखा
+linux.about.lastseen = { $journal } · आखिरी बार { $age } दिखा
 
 linux.about.now = अभी-अभी
 
@@ -85,11 +85,11 @@ linux.cli.commandoutputexceededitsbound = कमांड का आउटपु
 
 linux.cli.commandtimedout = कमांड की समय सीमा खत्म
 
-linux.cli.configupdateerrorx = कॉन्फ़िगरेशन अपडेट में गड़बड़ी: { $error }
+linux.cli.configupdateerrorx = कॉन्फ़िगरेशन अपडेट में त्रुटि: { $error }
 
 linux.cli.configx = कॉन्फ़िगरेशन: { $value1 }
 
-linux.cli.confirmyourjournalsmarkexitcodes0pairedand = अपने जर्नल के निशान की पुष्टि करें।{ $ws1 }एग्ज़िट कोड:{ $ws2 }0{ $ws3 }जोड़ी बनी और पुष्टि हुई, या पहले से पुष्टि थी{ $ws4 }1{ $ws5 }जोड़ी नहीं बनी, कुछ नहीं बदला या टर्मिनल नहीं है{ $ws6 }2{ $ws7 }इस्तेमाल में गड़बड़ी{ $ws8 }5{ $ws9 }रोककर रखा गया
+linux.cli.confirmyourjournalsmarkexitcodes0pairedand = अपने जर्नल के निशान की पुष्टि करें।{ $ws1 }एग्ज़िट कोड:{ $ws2 }0{ $ws3 }जोड़ी बनी और पुष्टि हुई, या पहले से पुष्टि थी{ $ws4 }1{ $ws5 }जोड़ी नहीं बनी, कुछ नहीं बदला या टर्मिनल नहीं है{ $ws6 }2{ $ws7 }इस्तेमाल में त्रुटि{ $ws8 }5{ $ws9 }रोककर रखा गया
 
 linux.cli.couldnotdiscardthebrowserpagesx = ब्राउज़र पेज हटाए नहीं जा सके: { $error }
 
@@ -113,9 +113,9 @@ linux.cli.enterapositiveinteger = धनात्मक पूर्णांक
 
 linux.cli.enteryorn = { $literal1 } या { $literal2 } डालें।
 
-linux.cli.erroreditingsettingsx = सेटिंग बदलने में गड़बड़ी: { $error }
+linux.cli.erroreditingsettingsx = सेटिंग बदलने में त्रुटि: { $error }
 
-linux.cli.errorx = गड़बड़ी: { $error }
+linux.cli.errorx = त्रुटि: { $error }
 
 linux.cli.howmanyminutestopausefordefaultuntilyouresu = कितने मिनट के लिए रोकें (डिफ़ॉल्ट: आपके फिर शुरू करने तक)
 
@@ -139,7 +139,7 @@ linux.cli.notset = (सेट नहीं है)
 
 linux.cli.pairthisdevicewithyourjournal = इस डिवाइस की अपने जर्नल से जोड़ी बनाएँ
 
-linux.cli.pairthisdevicewithyourjournalexitcodes0pair = इस डिवाइस की अपने जर्नल से जोड़ी बनाएँ।{ $ws1 }एग्ज़िट कोड:{ $ws2 }0{ $ws3 }जोड़ी बनी और पुष्टि हुई, या पहले से पुष्टि थी{ $ws4 }1{ $ws5 }जोड़ी नहीं बनी, कुछ नहीं बदला या टर्मिनल नहीं है{ $ws6 }2{ $ws7 }इस्तेमाल में गड़बड़ी{ $ws8 }5{ $ws9 }रोककर रखा गया
+linux.cli.pairthisdevicewithyourjournalexitcodes0pair = इस डिवाइस की अपने जर्नल से जोड़ी बनाएँ।{ $ws1 }एग्ज़िट कोड:{ $ws2 }0{ $ws3 }जोड़ी बनी और पुष्टि हुई, या पहले से पुष्टि थी{ $ws4 }1{ $ws5 }जोड़ी नहीं बनी, कुछ नहीं बदला या टर्मिनल नहीं है{ $ws6 }2{ $ws7 }इस्तेमाल में त्रुटि{ $ws8 }5{ $ws9 }रोककर रखा गया
 
 linux.cli.pauseintake = डेटा लेना रोकें
 
@@ -408,7 +408,7 @@ linux.copy.journalsetuppreparing = आपका जर्नल तैयार 
 
 linux.copy.keepdesktopactivityonwhilepaused = रोकने पर भी डेस्कटॉप गतिविधि चालू रखें
 
-linux.copy.lastchecked = आख़िरी जाँच
+linux.copy.lastchecked = आखिरी जाँच
 
 linux.copy.lastdelivery = पिछली बार भेजा गया
 
@@ -456,11 +456,11 @@ linux.copy.obsidian = { $literal1 }
 
 linux.copy.obsidianwarning = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
-linux.copy.obsidianwarningdate = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। उसका आख़िरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
+linux.copy.obsidianwarningdate = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। उसका आखिरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
 linux.copy.obsidianwarningdevice = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
-linux.copy.obsidianwarningdevicedate = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। उसका आख़िरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
+linux.copy.obsidianwarningdevicedate = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। उसका आखिरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
 linux.copy.off = बंद
 
@@ -988,9 +988,10 @@ linux.folders.mount.confirmtitle = इस माउंट की गई ड्�
 
 linux.folders.mount.heading = इस माउंट की गई ड्राइव की फ़ाइलें
 
-linux.folders.mount.holdbackoff = { $count ->
-    [one] पढ़ने में गड़बड़ी के बाद फिर कोशिश की प्रतीक्षा में: { $formatted } फ़ाइल ({ $size })।
-   *[other] पढ़ने में गड़बड़ी के बाद फिर कोशिश की प्रतीक्षा में: { $formatted } फ़ाइलें ({ $size })।
+linux.folders.mount.holdbackoff =
+    { $count ->
+    [one] पढ़ने में त्रुटि के बाद फिर कोशिश की प्रतीक्षा में: { $formatted } फ़ाइल ({ $size })।
+   *[other] पढ़ने में त्रुटि के बाद फिर कोशिश की प्रतीक्षा में: { $formatted } फ़ाइलें ({ $size })।
     }
 
 linux.folders.mount.holdmetered = { $count ->
@@ -1521,13 +1522,13 @@ linux.panel.donethepaneliconisinyourpanelnow = हो गया। पैनल 
 
 linux.panel.dontaskagain = फिर मत पूछें
 
-linux.panel.erroractivityhelperassetsdirectorynotfound = गड़बड़ी: गतिविधि सहायक के संसाधनों की डायरेक्टरी नहीं मिली
+linux.panel.erroractivityhelperassetsdirectorynotfound = त्रुटि: गतिविधि सहायक के संसाधनों की डायरेक्टरी नहीं मिली
 
-linux.panel.errorfailedtocopygnomeactivityhelperx = गड़बड़ी: { $literal1 } का गतिविधि सहायक कॉपी नहीं हो सका: { $err }
+linux.panel.errorfailedtocopygnomeactivityhelperx = त्रुटि: { $literal1 } का गतिविधि सहायक कॉपी नहीं हो सका: { $err }
 
-linux.panel.errorfailedtocopykwinactivityhelperx = गड़बड़ी: { $literal1 } का गतिविधि सहायक कॉपी नहीं हो सका: { $err }
+linux.panel.errorfailedtocopykwinactivityhelperx = त्रुटि: { $literal1 } का गतिविधि सहायक कॉपी नहीं हो सका: { $err }
 
-linux.panel.errornoactivityhelperassetsfoundinx = गड़बड़ी: { $source } में गतिविधि सहायक के संसाधन नहीं मिले
+linux.panel.errornoactivityhelperassetsfoundinx = त्रुटि: { $source } में गतिविधि सहायक के संसाधन नहीं मिले
 
 linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } से ऐसा जवाब मिला जिसे हम नहीं पहचानते: { $other }
 
@@ -1619,9 +1620,9 @@ linux.screenshots.unreadablecount = { $count ->
 
 linux.service.currentexecutablehasnoparentdirectory = मौजूदा चलाने योग्य फ़ाइल की कोई मूल डायरेक्टरी नहीं है
 
-linux.service.errorremovingxx = { $value1 } हटाने में गड़बड़ी: { $error }
+linux.service.errorremovingxx = { $value1 } हटाने में त्रुटि: { $error }
 
-linux.service.errorwritingservicefilesx = सेवा की फ़ाइलें लिखने में गड़बड़ी: { $error }
+linux.service.errorwritingservicefilesx = सेवा की फ़ाइलें लिखने में त्रुटि: { $error }
 
 linux.service.homeisnotsetcannotlocateuserservicefiles = HOME सेट नहीं है। उपयोगकर्ता की सेवा फ़ाइलें नहीं मिल सकीं
 
@@ -1645,21 +1646,21 @@ linux.service.warningcouldnotremoveeverybrowserregistration = चेतावन
 
 linux.service.warningcouldnotwriteeverybrowserregistrationx = चेतावनी: सभी ब्राउज़र रजिस्ट्रेशन लिखे नहीं जा सके: { $error }
 
-linux.service.warningsystemctlenablenowfailedrunsystemctlus = चेतावनी: systemctl enable --now विफल रहा। गड़बड़ी देखने के लिए '{ $literal1 }' चलाएँ
+linux.service.warningsystemctlenablenowfailedrunsystemctlus = चेतावनी: systemctl enable --now विफल रहा। त्रुटि देखने के लिए '{ $literal1 }' चलाएँ
 
 linux.service.warningsystemctlenablenowfailedxrunsystemctl = चेतावनी: systemctl enable --now विफल रहा: { $error }। systemd उपलब्ध होने के बाद '{ $literal1 }' चलाएँ
 
-linux.service.warningsystemctlstartfailedrunsystemctluserst = चेतावनी: systemctl start विफल रहा। गड़बड़ी देखने के लिए '{ $literal1 }' चलाएँ
+linux.service.warningsystemctlstartfailedrunsystemctluserst = चेतावनी: systemctl start विफल रहा। त्रुटि देखने के लिए '{ $literal1 }' चलाएँ
 
 linux.service.warningsystemctlstartfailedxrunsystemctluser = चेतावनी: systemctl start विफल रहा: { $error }। systemd उपलब्ध होने के बाद '{ $literal1 }' चलाएँ
 
-linux.service.warningsystemctlxfailedrunsystemctluserxtoi = चेतावनी: systemctl { $operation } विफल रहा। गड़बड़ी देखने के लिए '{ $literal1 } { $operation }' चलाएँ
+linux.service.warningsystemctlxfailedrunsystemctluserxtoi = चेतावनी: systemctl { $operation } विफल रहा। त्रुटि देखने के लिए '{ $literal1 } { $operation }' चलाएँ
 
 linux.service.warningsystemctlxfailedxrunsystemctluserxaf = चेतावनी: systemctl { $operation } विफल रहा: { $error }। systemd उपलब्ध होने के बाद '{ $literal1 } { $operation }' चलाएँ
 
 linux.service.wrotex = { $value1 } लिखा गया
 
-linux.shared.cli.versionlastknown = { $value1 } (आख़िरी ज्ञात वर्शन)
+linux.shared.cli.versionlastknown = { $value1 } (आखिरी ज्ञात वर्शन)
 
 linux.shared.copy.connected = कनेक्शन है
 
@@ -1812,7 +1813,7 @@ linux.shell.withaudioactivity = ऑडियो और गतिविधि क
 
 linux.shell.yesterday = बीता कल
 
-linux.state.stoppedbyanerrorrestarting = गड़बड़ी के कारण रुका, रीस्टार्ट जारी है
+linux.state.stoppedbyanerrorrestarting = त्रुटि के कारण रुका, रीस्टार्ट जारी है
 
 linux.state.terminalisoff = टर्मिनल बंद है
 
@@ -1938,7 +1939,7 @@ linux.terminal.control.waitinganswer = { $ws1 }इंतज़ार में: 
 
 linux.terminal.malformedcommand = कमांड का फ़ॉर्मैट गलत है
 
-linux.terminal.state.stoppedbyerrorrestartingerror = गड़बड़ी के कारण रुका, रीस्टार्ट जारी है: { $error }
+linux.terminal.state.stoppedbyerrorrestartingerror = त्रुटि के कारण रुका, रीस्टार्ट जारी है: { $error }
 
 linux.terminal.takeover.couldnotremoveerror = { $value1 } हटाया नहीं जा सका: { $error }
 
@@ -2062,9 +2063,9 @@ linux.window.keptonthiscomputer = इस कंप्यूटर पर रख�
 
 linux.window.kilobytes = { $size } KB
 
-linux.window.lastreached = आख़िरी संपर्क
+linux.window.lastreached = आखिरी संपर्क
 
-linux.window.lasttakenin = आख़िरी बार लिया गया
+linux.window.lasttakenin = आखिरी बार लिया गया
 
 linux.window.leftout = शामिल नहीं है
 
