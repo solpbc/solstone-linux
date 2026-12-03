@@ -1,6 +1,6 @@
 {
   "schema": "solstone-linux.rust-dependency-notices.v1",
-  "cargo_lock_sha256": "3a4b4eef96347887e7031fe835be9c4aa9971bfb9e79fc3b94bba37256e6cf37",
+  "cargo_lock_sha256": "b33ff419e2f4cfde5145678d572676692c230b9049f53fe352bed55cb23d6efc",
   "notices_sha256": "673d89ba7d14272715418024fd77afaf945d6bc4175e659b2f4ff030b8d55d7e",
   "population_query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu",
   "root_package": "solstone-linux-window",
@@ -5254,7 +5254,7 @@
     },
     {
       "name": "pin-project-lite",
-      "version": "0.2.17",
+      "version": "0.2.19",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "Apache-2.0 OR MIT",
       "license_election": "Apache-2.0",
