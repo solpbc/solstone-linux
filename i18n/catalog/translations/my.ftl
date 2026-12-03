@@ -278,7 +278,7 @@ linux.copy.connected = ချိတ်ဆက်ထားသည်
 
 linux.copy.connecting = ချိတ်ဆက်နေသည်…
 
-linux.copy.connectjournal = ဂျာနယ်သို့ ချိတ်ဆက်
+linux.copy.connectjournal = ဂျာနယ်နှင့် ချိတ်ဆက်
 
 linux.copy.copysaved = မိတ္တူ သိမ်းပြီး။
 
@@ -344,7 +344,7 @@ linux.copy.d8 = ဤကွန်ပျူတာတွင် Screenshots ဖို
 
 linux.copy.d8pickertitle = မျက်နှာပြင်ပုံများ သိမ်းသည့် ဖိုင်တွဲကို ရွေး
 
-linux.copy.desktopactivity = မျက်နှာပြင်အသုံးပြုမှု
+linux.copy.desktopactivity = ဒက်စတော့ အသုံးပြုမှု
 
 linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone အက်ပ်က မျက်နှာပြင်ကို လက်ခံတိုင်း မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားသည်။ ခဏရပ်လျှင် နှစ်ခုလုံး ရပ်သည်။ မျှဝေသည့် အက်ပ်၊ ဝင်းဒိုးခေါင်းစဉ်၊ ဝဘ်လိပ်စာများနှင့် အသုံးပြုနေချိန် သို့မဟုတ် ဘာမှ မလုပ်ချိန်ကို solstone အက်ပ်က လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
 
@@ -948,7 +948,7 @@ linux.folders.kind.notes.desc = markdown နှင့် စာသား မှ�
 
 linux.folders.kind.other = အခြားဖိုင်များ (အမည်နှင့် အသေးစိတ်အချက်အလက်သာ)
 
-linux.folders.kind.other.desc = ထည့်သွင်းရေးပရိုဂရမ်များ၊ အသံ၊ ဗီဒီယိုနှင့် အခြားဖိုင်များ။ အမည်၊ အရွယ်အစားနှင့် ဖိုင်အသေးစိတ်အချက်အလက်များသာ ရောက်သည်။ ဖိုင်အကြောင်းအရာ ဘယ်တော့မှ မရောက်ပါ။
+linux.folders.kind.other.desc = ထည့်သွင်းရေးပရိုဂရမ်များ၊ အသံ၊ ဗီဒီယိုနှင့် အခြားဖိုင်များ။ အမည်၊ အရွယ်အစားနှင့် ဖိုင်အသေးစိတ်အချက်အလက်များသာ ရောက်သည်။ ဖိုင်အကြောင်းအရာ မည်သည့်အခါမျှ မရောက်ပါ။
 
 linux.folders.kind.photos = ဓာတ်ပုံများ
 
@@ -1282,7 +1282,7 @@ linux.import.checkingfile = ဖိုင်ကို စစ်ဆေးနေသ
 
 linux.import.delivered = သင့်ဂျာနယ်ထဲတွင် ရှိသည်။
 
-linux.import.expired = သက်တမ်းကုန်
+linux.import.expired = သက်တမ်းကုန်ပြီ
 
 linux.import.explanation = ဤနေရာတွင် ရွေးသည့် သို့မဟုတ် ဤဝင်းဒိုးထဲ ဆွဲထည့်သည့် မည်သည့်ဖိုင်မဆို ထည့်ပေးသည်။ ဖိုင်အမျိုးအစားကို ဂျာနယ်က ခွဲခြားသိရှိပေးသည်။
 
