@@ -446,7 +446,7 @@ linux.copy.notreachingyourjournalrightnow = ตอนนี้ยังส่ง
 
 linux.copy.notthisdevice = ไม่อยู่บนอุปกรณ์นี้
 
-linux.copy.notyet = ยังไม่
+linux.copy.notyet = ยังไม่มี
 
 linux.copy.obsidian = { $literal1 }
 
@@ -902,7 +902,7 @@ linux.folders.choosefolder = เลือกโฟลเดอร์
 
 linux.folders.cli = โฟลเดอร์: { $state }
 
-linux.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ต้องใช้การคิด
+linux.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ใช้งานคิด
 
 linux.folders.estheading = ปริมาณงานโดยประมาณใน journal ของคุณ
 
@@ -2040,7 +2040,7 @@ linux.window.leftout = เว้นไว้แล้ว
 
 linux.window.megabytes = { $size } MB
 
-linux.window.nothingyet = ยังไม่มีรายการ
+linux.window.nothingyet = ยังไม่มี
 
 linux.window.notpaired = ยังไม่ได้จับคู่
 
