@@ -1,8 +1,7 @@
 # Changelog
 
 All notable changes to solstone-linux are documented here.
-The format is based on Keep a Changelog (https://keepachangelog.com/),
-and this project adheres to Semantic Versioning.
+The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
