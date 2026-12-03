@@ -892,7 +892,7 @@ linux.folders.allfolders = tous les dossiers
 
 linux.folders.alreadyadded = le dossier { $folder } a déjà été ajouté.
 
-linux.folders.backfillstatus = les jours anciens sont traités après les jours récents. suis la progression dans "état" dans ton journal.
+linux.folders.backfillstatus = les jours plus anciens sont traités après les jours récents. suis la progression dans "état" de ton journal.
 
 linux.folders.bringinmany = importer { $count } éléments
 
@@ -1290,7 +1290,7 @@ linux.health.thesolstoneappisnotrunningorhasnostatusyet = l’app solstone est a
 
 linux.health.unknownjournalseenatx = journal inconnu détecté à l’adresse { $address }
 
-linux.health.unknownjournalseenthroughtherelay = journal inconnu détecté via le relais
+linux.health.unknownjournalseenthroughtherelay = journal inconnu vu via le relais
 
 linux.health.uptodateat = état de la synchronisation : à jour à { $timestamp }
 
@@ -1376,7 +1376,7 @@ linux.import.remove.a11y = retirer { $name }
 
 linux.import.removeerror = impossible de retirer cet élément. réessaie.
 
-linux.import.removereadytoreview = cette action supprime la copie sur cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu l’abandonnes ou qu’elle expire.
+linux.import.removereadytoreview = cette action retire la copie de cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu l’abandonnes ou qu’elle expire.
 
 linux.import.resumingfrom = reprise à { $sent } sur { $total }
 
@@ -2172,7 +2172,7 @@ linux.window.thiscomputer = cet ordinateur
 
 linux.window.thisremovesthecopyonthisdevice = la copie sur cet appareil est supprimée. ton journal peut encore importer celle qu’il a déjà.
 
-linux.window.thisremovesthecopyonthisdevice.v558a0c4f = cette action supprime la copie sur cet appareil. elle n’arrivera donc pas dans ton journal.
+linux.window.thisremovesthecopyonthisdevice.v558a0c4f = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
 
 linux.window.trying = tentative en cours…
 
