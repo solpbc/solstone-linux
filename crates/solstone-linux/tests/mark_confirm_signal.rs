@@ -90,7 +90,7 @@ mod pair_listener {
             let server = server_params.signed_by(&server_key, &ca, &ca_key).unwrap();
 
             let config = ServerConfig::builder_with_provider(Arc::new(
-                rustls::crypto::ring::default_provider(),
+                rustls::crypto::aws_lc_rs::default_provider(),
             ))
             .with_safe_default_protocol_versions()
             .unwrap()

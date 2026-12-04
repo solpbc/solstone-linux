@@ -102,6 +102,7 @@ struct PeerState {
     max_request_staged: Arc<AtomicUsize>,
     request_staged_changed: Arc<Notify>,
     refusal_alert: Arc<AtomicU8>,
+    negotiated_groups: Arc<Mutex<Vec<rustls::NamedGroup>>>,
 }
 
 pub(crate) struct BoundListener {
@@ -128,12 +129,25 @@ pub(crate) struct PrivateLinkPeer {
     extra_tasks: Arc<Mutex<Vec<JoinHandle<()>>>>,
 }
 
+fn classical_x25519_provider() -> Arc<rustls::crypto::CryptoProvider> {
+    let mut provider = rustls::crypto::aws_lc_rs::default_provider();
+    provider.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519];
+    Arc::new(provider)
+}
+
 impl PrivateLinkPeer {
     pub(crate) async fn start() -> Self {
+        Self::start_with_provider(classical_x25519_provider()).await
+    }
+
+    pub(crate) async fn start_with_provider(provider: Arc<rustls::crypto::CryptoProvider>) -> Self {
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
         let refusal_alert = Arc::new(AtomicU8::new(0));
-        let (credential, client_der, acceptor) =
-            credential_and_acceptor(listener.local_addr().unwrap().port(), refusal_alert.clone());
+        let (credential, client_der, acceptor) = credential_and_acceptor(
+            listener.local_addr().unwrap().port(),
+            refusal_alert.clone(),
+            provider,
+        );
         let state = PeerState {
             routes: Arc::new(Mutex::new(std::collections::HashMap::new())),
             handler: Arc::new(Mutex::new(None)),
@@ -147,6 +161,7 @@ impl PrivateLinkPeer {
             max_request_staged: Arc::new(AtomicUsize::new(0)),
             request_staged_changed: Arc::new(Notify::new()),
             refusal_alert,
+            negotiated_groups: Arc::new(Mutex::new(Vec::new())),
         };
         let task_state = state.clone();
         let task_acceptor = acceptor.clone();
@@ -160,7 +175,12 @@ impl PrivateLinkPeer {
                         let acceptor = task_acceptor.clone();
                         let state = task_state.clone();
                         carriers.spawn(async move {
-                            if let Ok(tls) = acceptor.accept(stream).await { let _ = serve_carrier(tls, &state).await; }
+                            if let Ok(tls) = acceptor.accept(stream).await {
+                                if let Some(group) = tls.get_ref().1.negotiated_key_exchange_group() {
+                                    state.negotiated_groups.lock().unwrap().push(group.name());
+                                }
+                                let _ = serve_carrier(tls, &state).await;
+                            }
                         });
                     }
                     _ = carriers.join_next(), if !carriers.is_empty() => {}
@@ -175,6 +195,10 @@ impl PrivateLinkPeer {
             task,
             extra_tasks: Arc::new(Mutex::new(Vec::new())),
         }
+    }
+
+    pub(crate) fn negotiated_groups(&self) -> Vec<rustls::NamedGroup> {
+        self.state.negotiated_groups.lock().unwrap().clone()
     }
 
     pub(crate) fn credential(&self) -> Credential {
@@ -459,6 +483,7 @@ impl ClientCertVerifier for RefusingVerifier {
 fn credential_and_acceptor(
     port: u16,
     refusal: Arc<AtomicU8>,
+    provider: Arc<rustls::crypto::CryptoProvider>,
 ) -> (Credential, Vec<u8>, TlsAcceptor) {
     let ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
     let mut ca_params = CertificateParams::new(Vec::<String>::new()).unwrap();
@@ -484,22 +509,21 @@ fn credential_and_acceptor(
     let ca_der = CertificateDer::from(ca.der().to_vec());
     let mut roots = RootCertStore::empty();
     roots.add(ca_der.clone()).unwrap();
-    let verifier = WebPkiClientVerifier::builder(Arc::new(roots))
+    let verifier = WebPkiClientVerifier::builder_with_provider(Arc::new(roots), provider.clone())
         .build()
         .unwrap();
-    let config =
-        ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_safe_default_protocol_versions()
-            .unwrap()
-            .with_client_cert_verifier(Arc::new(RefusingVerifier {
-                inner: verifier,
-                refusal,
-            }))
-            .with_single_cert(
-                vec![CertificateDer::from(server.der().to_vec()), ca_der.clone()],
-                PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(server_key.serialize_der())),
-            )
-            .unwrap();
+    let config = ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_client_cert_verifier(Arc::new(RefusingVerifier {
+            inner: verifier,
+            refusal,
+        }))
+        .with_single_cert(
+            vec![CertificateDer::from(server.der().to_vec()), ca_der.clone()],
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(server_key.serialize_der())),
+        )
+        .unwrap();
     (
         Credential {
             client_key_pem: client_key.serialize_pem(),
@@ -926,4 +950,336 @@ fn parse_request(raw: &[u8]) -> Option<PeerRequest> {
         headers,
         body: raw[split + 4..].to_vec(),
     })
+}
+
+#[cfg(test)]
+mod hybrid_tls_tests {
+    use super::*;
+    use rustls::pki_types::ServerName;
+    use rustls::pki_types::pem::PemObject;
+    use rustls::{ClientConfig, NamedGroup};
+    use serde::{Deserialize, Serialize};
+    use tokio_rustls::TlsConnector;
+
+    fn hybrid_server_provider() -> Arc<rustls::crypto::CryptoProvider> {
+        let mut provider = rustls::crypto::aws_lc_rs::default_provider();
+        // Order classical X25519 ahead of X25519MLKEM768 so hybrid selection proves
+        // the client's own preference rather than server group order.
+        provider.kx_groups = vec![
+            rustls::crypto::aws_lc_rs::kx_group::X25519,
+            rustls::crypto::aws_lc_rs::kx_group::X25519MLKEM768,
+        ];
+        Arc::new(provider)
+    }
+
+    #[tokio::test]
+    async fn operational_mtls_prefers_hybrid_falls_back_classical_and_rejects_bad_pin() {
+        let hybrid_peer = PrivateLinkPeer::start_with_provider(hybrid_server_provider()).await;
+        hybrid_peer.set_route("/api/system/status", 200, b"{\"ok\":true}".to_vec());
+        let cred = hybrid_peer.credential();
+
+        let client = spl_transport::TransportClient::new(cred.clone(), None).unwrap();
+        let resp = client
+            .request(
+                "GET",
+                "/api/system/status",
+                &[],
+                &[],
+                spl_transport::RequestOptions::default(),
+            )
+            .await
+            .expect("hybrid operational mTLS request must succeed");
+        assert_eq!(resp.response.status, 200);
+        assert_eq!(
+            hybrid_peer.negotiated_groups(),
+            vec![NamedGroup::X25519MLKEM768]
+        );
+
+        // Negative twin: a classical-only (X25519) client against the SAME hybrid-capable
+        // server must negotiate X25519, proving the server genuinely offers both groups.
+        let mut roots = RootCertStore::empty();
+        for ca_pem in &cred.ca_chain_pem {
+            for cert in spl_transport::tls::parse_certs(ca_pem).unwrap() {
+                roots.add(cert).unwrap();
+            }
+        }
+        let client_certs = spl_transport::tls::parse_certs(&cred.client_cert_pem).unwrap();
+        let client_key = PrivateKeyDer::from_pem_slice(cred.client_key_pem.as_bytes()).unwrap();
+        let classical_client_cfg = ClientConfig::builder_with_provider(classical_x25519_provider())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_root_certificates(roots)
+            .with_client_auth_cert(client_certs, client_key)
+            .unwrap();
+        let tcp = TcpStream::connect(("127.0.0.1", cred.endpoints[0].port))
+            .await
+            .unwrap();
+        let server_name = ServerName::try_from("spl.local").unwrap();
+        let tls = TlsConnector::from(Arc::new(classical_client_cfg))
+            .connect(server_name, tcp)
+            .await
+            .expect("classical-only client must complete handshake with hybrid-capable peer");
+        assert_eq!(
+            tls.get_ref()
+                .1
+                .negotiated_key_exchange_group()
+                .map(|g| g.name()),
+            Some(NamedGroup::X25519)
+        );
+        drop(tls);
+
+        // Negative security: a tampered CA fingerprint pin must still fail closed.
+        let mut bad_pin_cred = cred.clone();
+        bad_pin_cred.ca_fp_prefix[0] ^= 0xff;
+        let bad_client = spl_transport::TransportClient::new(bad_pin_cred, None).unwrap();
+        assert!(
+            bad_client
+                .request(
+                    "GET",
+                    "/api/system/status",
+                    &[],
+                    &[],
+                    spl_transport::RequestOptions::default(),
+                )
+                .await
+                .is_err(),
+            "wrong CA fingerprint pin must fail closed"
+        );
+
+        // Classical-only peer: production client must fall back cleanly to X25519.
+        let classical_peer = PrivateLinkPeer::start().await;
+        classical_peer.set_route("/api/system/status", 200, b"{\"ok\":true}".to_vec());
+        let classical_client =
+            spl_transport::TransportClient::new(classical_peer.credential(), None).unwrap();
+        let classical_resp = classical_client
+            .request(
+                "GET",
+                "/api/system/status",
+                &[],
+                &[],
+                spl_transport::RequestOptions::default(),
+            )
+            .await
+            .expect("classical fallback mTLS request must succeed");
+        assert_eq!(classical_resp.response.status, 200);
+        assert_eq!(classical_peer.negotiated_groups(), vec![NamedGroup::X25519]);
+
+        hybrid_peer.shutdown().await;
+        classical_peer.shutdown().await;
+    }
+
+    #[derive(Deserialize)]
+    struct TestPairRequest {
+        csr: String,
+    }
+
+    #[derive(Serialize)]
+    struct TestPairResponse {
+        client_cert: String,
+        ca_chain: Vec<String>,
+        instance_id: String,
+        home_label: String,
+        fingerprint: String,
+    }
+
+    struct PairingPeer {
+        link: String,
+        bad_pin_link: String,
+        groups: Arc<Mutex<Vec<NamedGroup>>>,
+        task: JoinHandle<()>,
+    }
+
+    impl PairingPeer {
+        async fn start(provider: Arc<rustls::crypto::CryptoProvider>) -> Self {
+            let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+
+            let ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
+            let mut ca_params = CertificateParams::new(Vec::<String>::new()).unwrap();
+            ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+            ca_params.key_usages = vec![
+                KeyUsagePurpose::DigitalSignature,
+                KeyUsagePurpose::KeyCertSign,
+            ];
+            let ca = ca_params.self_signed(&ca_key).unwrap();
+            let ca_pem = ca.pem();
+            let ca_der = CertificateDer::from(ca.der().to_vec());
+
+            let server_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
+            let mut server_params = CertificateParams::new(vec!["spl.local".into()]).unwrap();
+            server_params
+                .extended_key_usages
+                .push(ExtendedKeyUsagePurpose::ServerAuth);
+            let server = server_params.signed_by(&server_key, &ca, &ca_key).unwrap();
+
+            let config = ServerConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .with_no_client_auth()
+                .with_single_cert(
+                    vec![CertificateDer::from(server.der().to_vec()), ca_der.clone()],
+                    PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(server_key.serialize_der())),
+                )
+                .unwrap();
+            let acceptor = TlsAcceptor::from(Arc::new(config));
+
+            let mut blob = vec![0x04, 0x01, 127, 0, 0, 1];
+            blob.extend_from_slice(&port.to_be_bytes());
+            blob.extend_from_slice(&[0x22; 16]);
+            let ca_fp = spl_core::ca::sha256(ca_der.as_ref());
+            blob.extend_from_slice(&ca_fp[..16]);
+            let link = spl_core::crockford::encode(&blob);
+
+            let mut bad_blob = blob;
+            let last = bad_blob.len() - 1;
+            bad_blob[last] ^= 0xff;
+            let bad_pin_link = spl_core::crockford::encode(&bad_blob);
+
+            let jid = spl_core::relay_window::jid_from_spki(
+                &spl_core::ca::extract_spki_der(ca_der.as_ref()).unwrap(),
+            )
+            .unwrap();
+            let groups = Arc::new(Mutex::new(Vec::new()));
+            let task_groups = groups.clone();
+            let ca_arc = Arc::new(ca);
+            let ca_key_arc = Arc::new(ca_key);
+
+            let task = tokio::spawn(async move {
+                loop {
+                    let Ok((stream, _)) = listener.accept().await else {
+                        break;
+                    };
+                    let acceptor = acceptor.clone();
+                    let groups = task_groups.clone();
+                    let ca = ca_arc.clone();
+                    let ca_key = ca_key_arc.clone();
+                    let ca_pem = ca_pem.clone();
+                    let jid = jid.clone();
+                    tokio::spawn(async move {
+                        let Ok(mut tls) = acceptor.accept(stream).await else {
+                            return;
+                        };
+                        if let Some(group) = tls.get_ref().1.negotiated_key_exchange_group() {
+                            groups.lock().unwrap().push(group.name());
+                        }
+                        let mut decoder = FrameDecoder::new();
+                        let mut requests: HashMap<u32, Vec<u8>> = HashMap::new();
+                        let mut buf = [0u8; 16 * 1024];
+                        while let Ok(n) = tls.read(&mut buf).await {
+                            if n == 0 {
+                                break;
+                            }
+                            decoder.feed(&buf[..n]);
+                            let Ok(frames) = decoder.drain() else {
+                                break;
+                            };
+                            for frame in frames {
+                                if let Some(pong) = frame.control_pong() {
+                                    let _ = write_frame(&mut tls, pong).await;
+                                    continue;
+                                }
+                                if frame.flags & FLAG_OPEN != 0 {
+                                    requests.entry(frame.stream_id).or_default();
+                                }
+                                if frame.flags & FLAG_DATA != 0 {
+                                    requests
+                                        .entry(frame.stream_id)
+                                        .or_default()
+                                        .extend_from_slice(&frame.payload);
+                                    let _ = write_frame(
+                                        &mut tls,
+                                        Frame::window(frame.stream_id, frame.payload.len() as u32),
+                                    )
+                                    .await;
+                                }
+                                if frame.flags & FLAG_CLOSE != 0 {
+                                    let raw = requests.remove(&frame.stream_id).unwrap_or_default();
+                                    if let Some(req) = parse_request(&raw)
+                                        && req.method == "POST"
+                                        && req.path.starts_with("/app/network/pair")
+                                    {
+                                        let parsed: TestPairRequest =
+                                            serde_json::from_slice(&req.body).unwrap();
+                                        let csr = rcgen::CertificateSigningRequestParams::from_pem(
+                                            &parsed.csr,
+                                        )
+                                        .unwrap();
+                                        let cert = csr.signed_by(&ca, &ca_key).unwrap();
+                                        let cert_der = cert.der().to_vec();
+                                        let body = serde_json::to_vec(&TestPairResponse {
+                                            client_cert: cert.pem(),
+                                            ca_chain: vec![ca_pem.clone()],
+                                            instance_id: jid.clone(),
+                                            home_label: "test home".to_string(),
+                                            fingerprint: format!(
+                                                "sha256:{}",
+                                                spl_core::ca::sha256_hex(&cert_der)
+                                            ),
+                                        })
+                                        .unwrap();
+                                        let mut out = encode_response(plain_response(200, body));
+                                        let _ = flush_response(&mut tls, frame.stream_id, &mut out)
+                                            .await;
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+
+            Self {
+                link,
+                bad_pin_link,
+                groups,
+                task,
+            }
+        }
+
+        fn groups(&self) -> Vec<NamedGroup> {
+            self.groups.lock().unwrap().clone()
+        }
+
+        async fn shutdown(self) {
+            self.task.abort();
+            let _ = self.task.await;
+        }
+    }
+
+    #[tokio::test]
+    async fn pairing_prefers_hybrid_falls_back_classical_and_rejects_wrong_ca_pin() {
+        let extra = serde_json::Map::new();
+
+        let hybrid_peer = PairingPeer::start(hybrid_server_provider()).await;
+        let cred =
+            spl_transport::pairing::pair_from_link(&hybrid_peer.link, "linux-hybrid-test", &extra)
+                .await
+                .expect("hybrid pairing must succeed");
+        assert!(!cred.client_cert_pem.is_empty());
+        assert_eq!(hybrid_peer.groups(), vec![NamedGroup::X25519MLKEM768]);
+
+        assert!(
+            spl_transport::pairing::pair_from_link(
+                &hybrid_peer.bad_pin_link,
+                "linux-bad-pin-test",
+                &extra,
+            )
+            .await
+            .is_err(),
+            "wrong CA fingerprint pin during pairing must fail closed"
+        );
+        hybrid_peer.shutdown().await;
+
+        let classical_peer = PairingPeer::start(classical_x25519_provider()).await;
+        let classical_cred = spl_transport::pairing::pair_from_link(
+            &classical_peer.link,
+            "linux-classical-test",
+            &extra,
+        )
+        .await
+        .expect("classical fallback pairing must succeed");
+        assert!(!classical_cred.client_cert_pem.is_empty());
+        assert_eq!(classical_peer.groups(), vec![NamedGroup::X25519]);
+        classical_peer.shutdown().await;
+    }
 }

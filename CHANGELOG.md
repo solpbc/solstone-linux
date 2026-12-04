@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- when your journal is up to date, the solstone app adds protection against future quantum computers when setting up an encrypted connection to it. older journals still work.
+
 ## [2.0.61] - 2026-12-03
 
 ### Added

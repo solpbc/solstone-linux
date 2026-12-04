@@ -16,6 +16,14 @@
 schema = "solstone-linux.vendored-prebuilts.v1"
 
 [[package]]
+name = "aws-lc-sys"
+version = "0.47.0"
+suffixes = [".obj"]
+# primary license files in crate: LICENSE, aws-lc/LICENSE, aws-lc/third_party/fiat/LICENSE
+# (reproduced in RUST_DEPENDENCY_NOTICES.txt). pregenerated Windows x86_64 NASM objects
+# under builder/prebuilt-nasm/ (unused on Linux).
+
+[[package]]
 name = "ring"
 version = "0.17.14"
 suffixes = [".o"]
