@@ -1,0 +1,17 @@
+{
+  "description": "Accessible label for the search field in the universal add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "098ac8a0ef2f17334d139e2dce61e6a95c655f9a9e166758aeb0ef1fa8fe3164",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Fallback detail line for a journal-staged import when neither preview counts nor a filename is available.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "06f130a4d2f56ad9f26b435ddb7cee372c0d25ccd7129c1858dd69a661222e45",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

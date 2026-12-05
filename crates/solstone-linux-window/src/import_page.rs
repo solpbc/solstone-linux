@@ -8,6 +8,7 @@ use solstone_linux::{
     import::{ImportDocument, ImportRow, RecentReceipt, RemoveConfirmation},
     shell_model,
     source_intake::IntakeFile,
+    sources_catalog::CatalogStagedReview,
 };
 use std::{
     cell::{Cell, RefCell},
@@ -19,6 +20,9 @@ use std::{
 use crate::deck::{MarkKind, apply_mark_kind, fact_row, labeled_button, mark_widget};
 
 const RECENT_DISPLAY_LIMIT: usize = 5;
+
+type JournalOpenedCallback = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+type ImportModelCache = Rc<RefCell<Option<(String, String, bool, u64)>>>;
 
 #[derive(Clone)]
 pub struct ImportPage {
@@ -45,7 +49,9 @@ pub struct ImportPage {
     last: gtk::Label,
     store_down: Rc<Cell<bool>>,
     last_offline: Rc<Cell<bool>>,
-    model: Rc<RefCell<Option<(String, bool, u64)>>>,
+    extra_staged: Rc<RefCell<Vec<CatalogStagedReview>>>,
+    on_journal_opened: JournalOpenedCallback,
+    model: ImportModelCache,
     chooser: Rc<RefCell<Option<gtk::FileChooserNative>>>,
 }
 
@@ -129,6 +135,14 @@ fn review_target_path(row: &ImportRow) -> String {
     match row.import_id.as_deref() {
         Some(id) if solstone_linux::import::valid_import_id(id) => format!("/app/import/{id}"),
         _ => "/app/import/".to_owned(),
+    }
+}
+
+fn staged_review_target_path(review: &CatalogStagedReview) -> String {
+    if solstone_linux::import::valid_import_id(&review.id) {
+        format!("/app/import/{}", review.id)
+    } else {
+        "/app/import/".to_owned()
     }
 }
 
@@ -283,7 +297,10 @@ struct ImportPaneLayout {
     device_count: usize,
 }
 
-fn pane_layout(document: &ImportDocument) -> ImportPaneLayout {
+fn pane_layout(
+    document: &ImportDocument,
+    extra_staged: &[CatalogStagedReview],
+) -> ImportPaneLayout {
     if document.store_error {
         return ImportPaneLayout {
             show_more_imports: false,
@@ -295,8 +312,10 @@ fn pane_layout(document: &ImportDocument) -> ImportPaneLayout {
             device_count: 0,
         };
     }
-    let review_count = document.rows.iter().filter(|r| is_review_row(r)).count();
-    let device_count = document.rows.len().saturating_sub(review_count);
+    let local_review_count = document.rows.iter().filter(|r| is_review_row(r)).count();
+    let extra_review_count = shell_model::merge_staged_reviews(&document.rows, extra_staged).len();
+    let review_count = local_review_count + extra_review_count;
+    let device_count = document.rows.len().saturating_sub(local_review_count);
     ImportPaneLayout {
         show_more_imports: document.paired_confirmed,
         show_review_card: review_count > 0,
@@ -427,6 +446,8 @@ impl ImportPage {
             last,
             store_down: Rc::default(),
             last_offline: Rc::default(),
+            extra_staged: Rc::default(),
+            on_journal_opened: Rc::default(),
             model: Rc::default(),
             chooser: Rc::default(),
         };
@@ -439,38 +460,8 @@ impl ImportPage {
             .connect_clicked(move |_| history_opener.open_journal_path("/app/import/".to_owned()));
 
         let picked = page.clone();
-        page.choose.connect_clicked(move |button| {
-            if picked.chooser.borrow().is_some() {
-                return;
-            }
-            let Some(window) = button.root().and_downcast::<gtk::Window>() else {
-                return;
-            };
-            let chooser = gtk::FileChooserNative::new(
-                Some(text!("linux.window.choosefiles")),
-                Some(&window),
-                gtk::FileChooserAction::Open,
-                Some(text!("linux.window.choosefiles")),
-                Some(text!("linux.window.cancel")),
-            );
-            chooser.set_select_multiple(true);
-            let page = picked.clone();
-            let chooser_for_close = picked.chooser.clone();
-            chooser.connect_response(move |chooser, response| {
-                if response == gtk::ResponseType::Accept {
-                    let files = chooser.files();
-                    let paths = file_paths(
-                        (0..files.n_items())
-                            .filter_map(|i| files.item(i).and_downcast::<gio::File>()),
-                    );
-                    page.add(paths);
-                }
-                chooser.destroy();
-                chooser_for_close.borrow_mut().take();
-            });
-            chooser.show();
-            *picked.chooser.borrow_mut() = Some(chooser);
-        });
+        page.choose
+            .connect_clicked(move |_| picked.open_file_picker());
 
         let page_dismiss = page.clone();
         dismiss.connect_clicked(move |_| {
@@ -496,6 +487,47 @@ impl ImportPage {
         page
     }
 
+    pub fn set_on_journal_opened(&self, cb: Rc<dyn Fn()>) {
+        *self.on_journal_opened.borrow_mut() = Some(cb);
+    }
+
+    pub fn open_file_picker(&self) {
+        if self.store_down.get() || self.chooser.borrow().is_some() {
+            return;
+        }
+        let Some(window) = self
+            .choose
+            .root()
+            .or_else(|| self.widget.root())
+            .and_downcast::<gtk::Window>()
+        else {
+            return;
+        };
+        let chooser = gtk::FileChooserNative::new(
+            Some(text!("linux.window.choosefiles")),
+            Some(&window),
+            gtk::FileChooserAction::Open,
+            Some(text!("linux.window.choosefiles")),
+            Some(text!("linux.window.cancel")),
+        );
+        chooser.set_select_multiple(true);
+        let page = self.clone();
+        let chooser_for_close = self.chooser.clone();
+        chooser.connect_response(move |chooser, response| {
+            if response == gtk::ResponseType::Accept {
+                let files = chooser.files();
+                let paths = file_paths(
+                    (0..files.n_items()).filter_map(|i| files.item(i).and_downcast::<gio::File>()),
+                );
+                page.add(paths);
+            }
+            chooser.destroy();
+            chooser_for_close.borrow_mut().take();
+        });
+        chooser.show();
+        *self.chooser.borrow_mut() = Some(chooser);
+    }
+
     pub fn focus_entry(&self) -> bool {
         if self.choose.is_visible() && self.choose.is_sensitive() {
             self.choose.grab_focus()
@@ -518,7 +550,11 @@ impl ImportPage {
                     }),
                 Err(_) => false,
             };
-            if !opened {
+            if opened {
+                if let Some(cb) = page.on_journal_opened.borrow().as_ref() {
+                    cb();
+                }
+            } else {
                 page.fail(solstone_linux::import::step_error());
             }
         });
@@ -544,7 +580,8 @@ impl ImportPage {
         if let Ok(raw) = client.import_state().await
             && let Ok(document) = serde_json::from_str::<ImportDocument>(&raw)
         {
-            self.refresh_document(&document, self.last_offline.get());
+            let extra = self.extra_staged.borrow().clone();
+            self.refresh_document(&document, &extra, self.last_offline.get());
         }
     }
 
@@ -596,21 +633,34 @@ impl ImportPage {
             .set_visible(!self.store_down.get() && (so_far.is_some() || last.is_some()));
     }
 
-    pub fn refresh(&self, document: &ImportDocument, offline: bool, intake: &IntakeFile) {
-        self.refresh_document(document, offline);
+    pub fn refresh(
+        &self,
+        document: &ImportDocument,
+        extra_staged: &[CatalogStagedReview],
+        offline: bool,
+        intake: &IntakeFile,
+    ) {
+        *self.extra_staged.borrow_mut() = extra_staged.to_vec();
+        self.refresh_document(document, extra_staged, offline);
         self.update_intake(intake);
     }
 
-    fn refresh_document(&self, document: &ImportDocument, offline: bool) {
+    fn refresh_document(
+        &self,
+        document: &ImportDocument,
+        extra_staged: &[CatalogStagedReview],
+        offline: bool,
+    ) {
         self.last_offline.set(offline);
         let encoded = serde_json::to_string(document).expect("import document serializes");
-        let cache_key = (encoded, offline, minute_bucket());
+        let staged_encoded = serde_json::to_string(extra_staged).expect("staged reviews serialize");
+        let cache_key = (encoded, staged_encoded, offline, minute_bucket());
         if self.model.borrow().as_ref() == Some(&cache_key) {
             return;
         }
         *self.model.borrow_mut() = Some(cache_key);
 
-        let layout = pane_layout(document);
+        let layout = pane_layout(document, extra_staged);
         self.choose
             .set_sensitive(!document.adding && !document.store_error);
         self.more_box.set_visible(layout.show_more_imports);
@@ -646,14 +696,23 @@ impl ImportPage {
         self.review_card.set_visible(layout.show_review_card);
         clear_box(&self.review_rows);
         if layout.show_review_card {
-            let review_items: Vec<&ImportRow> =
-                document.rows.iter().filter(|r| is_review_row(r)).collect();
-            for (index, row) in review_items.into_iter().enumerate() {
-                if index > 0 {
+            let mut rendered = 0usize;
+            for row in document.rows.iter().filter(|r| is_review_row(r)) {
+                if rendered > 0 {
                     self.review_rows
                         .append(&gtk::Separator::new(gtk::Orientation::Horizontal));
                 }
                 self.review_rows.append(&self.build_review_row(row));
+                rendered += 1;
+            }
+            for staged in shell_model::merge_staged_reviews(&document.rows, extra_staged) {
+                if rendered > 0 {
+                    self.review_rows
+                        .append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+                }
+                self.review_rows
+                    .append(&self.build_staged_review_row(&staged));
+                rendered += 1;
             }
         }
 
@@ -755,6 +814,41 @@ impl ImportPage {
         remove.connect_clicked(move |_| page.confirm_remove(row_clone.clone()));
         actions.append(&remove);
 
+        box_.append(&actions);
+        box_
+    }
+
+    fn build_staged_review_row(&self, review: &CatalogStagedReview) -> gtk::Box {
+        let title = shell_model::staged_review_title(review);
+        let box_ = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        box_.append(&name_label(title));
+
+        let status = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let mark = mark_widget();
+        apply_mark_kind(&mark, MarkKind::Review);
+        let state_label = label(text!("linux.import.readytoreview"));
+        state_label.add_css_class("sol-state");
+        state_label.add_css_class("sol-review-word");
+        status.append(&mark);
+        status.append(&state_label);
+        box_.append(&status);
+
+        let detail = label(&shell_model::staged_review_detail(review));
+        detail.add_css_class("sol-faint");
+        box_.append(&detail);
+
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        actions.set_margin_top(4);
+        let button = labeled_button(
+            text!("linux.import.reviewinjournal"),
+            &shell_model::import_review_a11y(title),
+        );
+        button.add_css_class("sol-action");
+        button.add_css_class("sol-primary");
+        let page = self.clone();
+        let target = staged_review_target_path(review);
+        button.connect_clicked(move |_| page.open_journal_path(target.clone()));
+        actions.append(&button);
         box_.append(&actions);
         box_
     }
@@ -1076,7 +1170,7 @@ mod tests {
             paired_confirmed: false,
             ..ImportDocument::default()
         };
-        let layout = pane_layout(&unpaired);
+        let layout = pane_layout(&unpaired, &[]);
         assert!(!layout.show_more_imports);
         assert!(!layout.show_all_history);
         assert!(!layout.show_review_card);
@@ -1093,13 +1187,65 @@ mod tests {
             }],
             ..ImportDocument::default()
         };
-        let layout = pane_layout(&paired_with_review_only);
+        let layout = pane_layout(&paired_with_review_only, &[]);
         assert!(layout.show_more_imports);
         assert!(layout.show_all_history);
         assert!(layout.show_review_card);
         assert!(!layout.show_device_section);
         assert_eq!(layout.review_count, 1);
         assert_eq!(layout.device_count, 0);
+    }
+
+    #[test]
+    fn pane_layout_merges_journal_staged_reviews_with_dedup_and_store_error_guard() {
+        let local_doc = ImportDocument {
+            paired_confirmed: true,
+            ready_to_review: 1,
+            rows: vec![
+                ImportRow {
+                    import_id: Some("20261121_181500".into()),
+                    ..sample_row("1", "local.zip", "ready to review")
+                },
+                sample_row("2", "queued.zip", "waiting"),
+            ],
+            ..ImportDocument::default()
+        };
+        let extra = vec![
+            CatalogStagedReview {
+                id: "20261121_181500".into(),
+                source: "day_one".into(),
+                display_name: "Day One".into(),
+                file_name: "local.zip".into(),
+                days: Some(3),
+                thoughts: Some(12),
+                href: "/app/import/20261121_181500".into(),
+            },
+            CatalogStagedReview {
+                id: "20261121_190000".into(),
+                source: "notion".into(),
+                display_name: "Notion".into(),
+                file_name: "remote.zip".into(),
+                days: Some(9),
+                thoughts: Some(45),
+                href: "/app/import/20261121_190000".into(),
+            },
+        ];
+        let layout = pane_layout(&local_doc, &extra);
+        assert!(layout.show_review_card);
+        assert_eq!(layout.review_count, 2);
+        assert_eq!(layout.device_count, 1);
+        assert_eq!(
+            staged_review_target_path(&extra[1]),
+            "/app/import/20261121_190000"
+        );
+
+        let down = ImportDocument {
+            store_error: true,
+            ..local_doc
+        };
+        let down_layout = pane_layout(&down, &extra);
+        assert!(!down_layout.show_review_card);
+        assert_eq!(down_layout.review_count, 0);
     }
 
     #[test]

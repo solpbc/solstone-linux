@@ -1,0 +1,31 @@
+{
+  "description": "Detail line for a journal-staged import showing only a thought count.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 140,
+  "source_revision": "bec4fb4c3019a0caed89a09858cf7f1d1e8dd673e02d5dde2c053ed25e2e9d78",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

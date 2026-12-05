@@ -85,6 +85,59 @@ pub fn found_vaults() -> Vec<FoundVault> {
     solstone_vault::found_vaults(&solstone_vault::linux_candidates(&home))
 }
 
+const DISCOVERY_DISMISSED_FILE: &str = "obsidian-discovery-dismissed.json";
+
+#[derive(Deserialize)]
+struct PersistedSourceState {
+    #[serde(default)]
+    enabled: bool,
+    #[serde(default)]
+    vault_root: Option<String>,
+}
+
+fn read_persisted_source_state(base_dir: &std::path::Path) -> Option<PersistedSourceState> {
+    let bytes = std::fs::read(base_dir.join("obsidian").join("source.json")).ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
+/// Whether Obsidian is enabled on disk (`<base_dir>/obsidian/source.json`),
+/// matching `crate::obsidian::start`. Used while the daemon is not answering.
+#[must_use]
+pub fn configured_on_disk(base_dir: &std::path::Path) -> bool {
+    read_persisted_source_state(base_dir).is_some_and(|state| state.enabled)
+}
+
+/// Whether the owner has ever chosen an Obsidian vault on this computer, even
+/// if Obsidian is currently turned off (since `turn_off` keeps `vault_root`).
+#[must_use]
+pub fn has_chosen_vault_on_disk(base_dir: &std::path::Path) -> bool {
+    read_persisted_source_state(base_dir).is_some_and(|state| {
+        state
+            .vault_root
+            .as_deref()
+            .is_some_and(|root| !root.trim().is_empty())
+    })
+}
+
+/// Whether the owner has dismissed the Home Obsidian discovery card locally.
+#[must_use]
+pub fn discovery_dismissed(state_dir: &std::path::Path) -> bool {
+    std::fs::read(state_dir.join(DISCOVERY_DISMISSED_FILE))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .is_some_and(|val| val["dismissed"] == true)
+}
+
+/// Persist dismissal of the Home Obsidian discovery card atomically.
+pub fn dismiss_discovery(state_dir: &std::path::Path) -> std::io::Result<()> {
+    crate::private_file::ensure_private_directory(state_dir)
+        .map_err(|err| std::io::Error::other(err.to_string()))?;
+    let bytes = serde_json::to_vec(&serde_json::json!({ "v": 1, "dismissed": true }))
+        .map_err(std::io::Error::other)?;
+    crate::private_file::atomic_write_bytes(&state_dir.join(DISCOVERY_DISMISSED_FILE), &bytes)
+        .map_err(|err| std::io::Error::other(err.to_string()))
+}
+
 pub(crate) enum VaultList {
     Listed(Vec<ListedVault>),
     Unavailable,
@@ -1258,5 +1311,43 @@ mod tests {
             // `/api/system/status` is answered by the peer's fixture route.
             assert_eq!(transport.capability().await, Capability::NotListed);
         }
+    }
+
+    #[test]
+    fn disk_probes_match_vault_engine_base_dir_and_distinguish_turned_off_from_fresh() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = crate::config::Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..crate::config::Config::default()
+        };
+        assert!(!configured_on_disk(&config.base_dir));
+        assert!(!has_chosen_vault_on_disk(&config.base_dir));
+
+        let vault_dir = temp.path().join("NotesVault");
+        std::fs::create_dir_all(vault_dir.join(".obsidian")).unwrap();
+        std::fs::write(vault_dir.join("hello.md"), "# Hello\n").unwrap();
+
+        let mut engine = Engine::open(
+            config.base_dir.join("obsidian"),
+            std::sync::Arc::new(SystemClock),
+        )
+        .unwrap();
+        engine.turn_on(&vault_dir).unwrap();
+        assert!(configured_on_disk(&config.base_dir));
+        assert!(has_chosen_vault_on_disk(&config.base_dir));
+        // Wrong dir (`state_dir`) must not claim configured.
+        assert!(!configured_on_disk(&config.state_dir()));
+
+        engine.turn_off().unwrap();
+        assert!(!configured_on_disk(&config.base_dir));
+        assert!(
+            has_chosen_vault_on_disk(&config.base_dir),
+            "turning off preserves vault_root so discovery does not re-nag"
+        );
+
+        assert!(!discovery_dismissed(&config.state_dir()));
+        dismiss_discovery(&config.state_dir()).unwrap();
+        assert!(discovery_dismissed(&config.state_dir()));
     }
 }

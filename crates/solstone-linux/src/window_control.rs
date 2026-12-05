@@ -2954,12 +2954,45 @@ impl WindowControlHandler {
     }
 }
 
+/// Validate canonical 1-hop in-app journal destinations for sources and import flows.
+///
+/// Kept separate from untrusted external `solstone://` / `go.solstone.app` validators
+/// (`crate::journal_link::valid_path`).
+#[must_use]
+pub fn valid_sources_or_import_path(path: &str) -> bool {
+    if matches!(
+        path,
+        "/app/sources/" | "/app/sources/#add" | "/app/import/" | "/app/import/?action=drop"
+    ) {
+        return true;
+    }
+    if let Some(slug) = path.strip_prefix("/app/sources/") {
+        return valid_catalog_slug(slug);
+    }
+    if let Some(slug) = path.strip_prefix("/app/import/#guide/") {
+        return valid_catalog_slug(slug);
+    }
+    if let Some(import_id) = path.strip_prefix("/app/import/") {
+        return crate::import::valid_import_id(import_id);
+    }
+    false
+}
+
+fn valid_catalog_slug(slug: &str) -> bool {
+    let bytes = slug.as_bytes();
+    if bytes.is_empty() || bytes.len() > 64 {
+        return false;
+    }
+    if !matches!(bytes[0], b'a'..=b'z' | b'0'..=b'9') {
+        return false;
+    }
+    bytes
+        .iter()
+        .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_'))
+}
+
 pub fn valid_journal_path(path: &str) -> bool {
-    path == "/app/import/"
-        || path
-            .strip_prefix("/app/import/")
-            .is_some_and(crate::import::valid_import_id)
-        || crate::journal_link::valid_path(path)
+    valid_sources_or_import_path(path) || crate::journal_link::valid_path(path)
 }
 
 #[cfg(test)]
@@ -5106,6 +5139,126 @@ mod tests {
         let doc4 = handler.open_journal().await;
         let m4 = decode_control_str(&doc4).unwrap();
         assert_eq!(m4.open_journal, Some("unavailable".into()));
+
+        harness.shutdown().await;
+    }
+
+    #[test]
+    fn valid_journal_path_admits_canonical_sources_and_import_routes_while_external_link_stays_strict()
+     {
+        for ok in [
+            "/app/sources/",
+            "/app/sources/#add",
+            "/app/sources/email",
+            "/app/sources/google-calendar",
+            "/app/sources/apple_photos",
+            "/app/import/",
+            "/app/import/?action=drop",
+            "/app/import/#guide/day_one",
+            "/app/import/#guide/old_blogs",
+            "/app/import/#guide/apple-notes",
+            "/app/import/20261204_120000",
+        ] {
+            assert!(valid_journal_path(ok), "expected valid_journal_path: {ok}");
+            assert!(
+                valid_sources_or_import_path(ok),
+                "expected valid_sources_or_import_path: {ok}"
+            );
+            assert!(
+                !crate::journal_link::valid_path(ok),
+                "external journal_link::valid_path must reject in-app route: {ok}"
+            );
+        }
+
+        let max_len = format!("/app/sources/{}", "a".repeat(64));
+        let too_long = format!("/app/sources/{}", "a".repeat(65));
+        assert!(valid_journal_path(&max_len));
+
+        for bad in [
+            "",
+            "/",
+            "/app/settings/",
+            "//evil.example/app/sources/",
+            "http://127.0.0.1:9/app/sources/",
+            "/app/sources/../settings",
+            "/app/sources/-bad",
+            "/app/sources/_bad",
+            "/app/sources/Email",
+            "/app/sources/email/",
+            "/app/sources/email?x=1",
+            "/app/sources/email#x",
+            "/app/sources/?add=calendar",
+            "/app/sources/#other",
+            "/app/import/#guide/",
+            "/app/import/#guide/-bad",
+            "/app/import/#guide/day_one/extra",
+            "/app/import/#guide/day%20one",
+            "/app/import/?action=other",
+            "/app/import/?action=drop#frag",
+            "/app/import/20261204_120000#frag",
+            "/app/import/20261204_120000?x=1",
+            "/app/import/not-an-id",
+            "/app/import/\u{0662}\u{0660}\u{0662}\u{0666}\u{0661}\u{0662}\u{0660}\u{0664}_\u{0661}\u{0662}\u{0660}\u{0660}\u{0660}\u{0660}",
+            &too_long,
+        ] {
+            assert!(
+                !valid_journal_path(bad),
+                "expected valid_journal_path to reject: {bad}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn open_journal_at_path_forwards_canonical_sources_and_guide_routes_and_rejects_bad_paths()
+     {
+        let cred = sample_valid_credential("cert-pem-bytes");
+        let pairer = Arc::new(FakePairer::new(cred));
+        let starter = Arc::new(FakeOwnerStarter::default());
+        let harness = TestHarness::new(None, false, pairer, starter, Arc::new(NoWriteFault)).await;
+
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let opened_copy = Arc::clone(&opened);
+        let handler = harness.handler.with_custom_opener(Arc::new(move |target| {
+            opened_copy.lock().unwrap().push(target.to_string());
+            Ok(())
+        }));
+
+        let b = handler.begin_pairing(TEST_PAIR_LINK.to_string()).await;
+        let att = decode_control_str(&b).unwrap().attempt.unwrap();
+        let _ = handler.answer_pairing(att.id, att.pairing_id, true).await;
+
+        let (_target, cap) = open_journal_fixture("https://journal.solstone.app");
+        harness.open_journal.install(cap);
+
+        for path in [
+            "/app/sources/email",
+            "/app/sources/#add",
+            "/app/import/#guide/old_blogs",
+            "/app/import/?action=drop",
+        ] {
+            let reply = handler.open_journal_at_path(path).await;
+            let model = decode_control_str(&reply).unwrap();
+            assert_eq!(model.open_journal.as_deref(), Some("opened"), "{path}");
+        }
+        assert_eq!(
+            opened.lock().unwrap().as_slice(),
+            &[
+                "https://journal.solstone.app/app/sources/email",
+                "https://journal.solstone.app/app/sources/#add",
+                "https://journal.solstone.app/app/import/#guide/old_blogs",
+                "https://journal.solstone.app/app/import/?action=drop",
+            ]
+        );
+
+        let before = opened.lock().unwrap().len();
+        let rejected = handler
+            .open_journal_at_path("/app/sources/../settings")
+            .await;
+        assert_eq!(
+            decode_control_str(&rejected).unwrap().durable,
+            "unavailable"
+        );
+        assert_eq!(opened.lock().unwrap().len(), before);
 
         harness.shutdown().await;
     }

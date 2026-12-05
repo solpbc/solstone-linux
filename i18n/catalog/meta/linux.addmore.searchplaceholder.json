@@ -1,0 +1,17 @@
+{
+  "description": "Placeholder text in the search field of the universal add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "7777efd75f2932d2b45a5e04665595ff487e0582aa63aeb6976c4cae962ab884",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

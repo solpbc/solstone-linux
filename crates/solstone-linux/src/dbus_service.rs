@@ -39,6 +39,7 @@ pub struct Observer1<C: Clock, O: ObserverCommands> {
     pub imports: crate::import::ImportHandle,
     pub exports: crate::export_transfer::ExportTransferHandle,
     pub auth: crate::auth_broker::AuthHandle,
+    pub catalog: crate::sources_catalog::CatalogHandle,
 }
 impl<C: Clock, O: ObserverCommands> Observer1<C, O> {
     fn with_snapshot<R>(&self, f: impl FnOnce(&StateSnapshot) -> R) -> R {
@@ -383,6 +384,9 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
         serde_json::to_string(&crate::shared_sources::visible(&self.config, refused))
             .unwrap_or_default()
     }
+    async fn sources_catalog(&self, locale: String) -> String {
+        self.catalog.fetch(&locale).await
+    }
     fn obsidian_state(&self) -> String {
         self.obsidian.state_json()
     }
@@ -661,6 +665,7 @@ mod tests {
                 imports: crate::import::ImportHandle::default(),
                 exports: crate::export_transfer::ExportTransferHandle::default(),
                 auth: crate::auth_broker::AuthHandle::default(),
+                catalog: crate::sources_catalog::CatalogHandle::default(),
             },
             commands,
             clock,
@@ -758,6 +763,7 @@ mod tests {
             imports: crate::import::ImportHandle::default(),
             exports: crate::export_transfer::ExportTransferHandle::default(),
             auth: crate::auth_broker::AuthHandle::default(),
+            catalog: crate::sources_catalog::CatalogHandle::default(),
         };
         let mut xml = String::new();
         service.introspect_to_writer(&mut xml, 0);
@@ -804,6 +810,7 @@ mod tests {
             imports: crate::import::ImportHandle::default(),
             exports: crate::export_transfer::ExportTransferHandle::default(),
             auth: crate::auth_broker::AuthHandle::default(),
+            catalog: crate::sources_catalog::CatalogHandle::default(),
         };
         let first = service.segment_timer();
         now.store(101, std::sync::atomic::Ordering::Release);

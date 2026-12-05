@@ -1,0 +1,17 @@
+{
+  "description": "Badge shown on importer rows that have an export guide in the journal.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 20,
+  "source_revision": "4f5b1690e4bca32c3c5649343389f08be8352e7d17f5e4ec09a5c682e9e03de6",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

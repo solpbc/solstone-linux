@@ -1,0 +1,22 @@
+{
+  "description": "Hint line shown on an importer row when search matches a family member such as WordPress.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "member",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "e604b10bd4d64a17b4580bbd43d9d589f8361c58885d68f901f3f9ccf19e291e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

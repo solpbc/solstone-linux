@@ -93,6 +93,26 @@ impl Default for WorkerTimeouts {
     }
 }
 
+/// Whether any folder is on, paused, or setting up on disk (`<state_dir>/folders/ledger.json`).
+/// Used while the daemon is not answering so configured tiles keep their place.
+#[must_use]
+pub fn configured_on_disk(state_dir: &Path) -> bool {
+    #[derive(serde::Deserialize)]
+    struct PersistedFolder {
+        #[serde(default)]
+        mode: FolderMode,
+    }
+    #[derive(serde::Deserialize)]
+    struct PersistedLedger {
+        #[serde(default)]
+        folders: Vec<PersistedFolder>,
+    }
+    std::fs::read(state_dir.join("folders").join("ledger.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<PersistedLedger>(&bytes).ok())
+        .is_some_and(|ledger| ledger.folders.iter().any(|f| f.mode != FolderMode::Off))
+}
+
 /// Canonical state word for one configured folder.
 #[must_use]
 pub fn folder_word(folder: &FolderSummary) -> StateWord {
@@ -2047,5 +2067,42 @@ mod tests {
         .expect("staged remote copy must be removed after delivery");
 
         handle.shutdown(task).await;
+    }
+
+    #[test]
+    fn configured_on_disk_reads_folders_ledger_under_state_dir() {
+        let temp = tempfile::tempdir().unwrap();
+        let state_dir = temp.path().join("state");
+        assert!(!configured_on_disk(&state_dir));
+
+        let folders_dir = state_dir.join("folders");
+        std::fs::create_dir_all(&folders_dir).unwrap();
+        std::fs::write(
+            folders_dir.join("ledger.json"),
+            br#"{"v":1,"folders":[{"id":"f1","mode":"off"}]}"#,
+        )
+        .unwrap();
+        assert!(!configured_on_disk(&state_dir));
+
+        std::fs::write(
+            folders_dir.join("ledger.json"),
+            br#"{"v":1,"folders":[{"id":"f1","mode":"on"}]}"#,
+        )
+        .unwrap();
+        assert!(configured_on_disk(&state_dir));
+
+        std::fs::write(
+            folders_dir.join("ledger.json"),
+            br#"{"v":1,"folders":[{"id":"f1","mode":"paused"}]}"#,
+        )
+        .unwrap();
+        assert!(configured_on_disk(&state_dir));
+
+        std::fs::write(
+            folders_dir.join("ledger.json"),
+            br#"{"v":1,"folders":[{"id":"f1","mode":"setting_up"}]}"#,
+        )
+        .unwrap();
+        assert!(configured_on_disk(&state_dir));
     }
 }

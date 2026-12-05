@@ -1,0 +1,22 @@
+{
+  "description": "Detail line for a journal-staged import when preview counts are not yet available.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "file",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 180,
+  "source_revision": "512bd5cd1174f7435d5264840d48b64e5817e78fa130b0559b6e502381d3276c",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

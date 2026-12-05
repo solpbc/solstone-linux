@@ -157,6 +157,7 @@ pub(crate) struct ShellInputs {
     pub folders: crate::folders::FoldersHandle,
     pub imports: crate::import::ImportHandle,
     pub exports: crate::export_transfer::ExportTransferHandle,
+    pub catalog: crate::sources_catalog::CatalogHandle,
 }
 
 pub(crate) struct DesktopShell {
@@ -196,6 +197,7 @@ fn bind_consumers<C: Clock, O: ObserverCommands>(
     folders: crate::folders::FoldersHandle,
     imports: crate::import::ImportHandle,
     exports: crate::export_transfer::ExportTransferHandle,
+    catalog: crate::sources_catalog::CatalogHandle,
 ) -> (Observer1<C, O>, TrayHealth) {
     let tray_health = TrayHealth {
         cell: Arc::clone(&health),
@@ -216,6 +218,7 @@ fn bind_consumers<C: Clock, O: ObserverCommands>(
             imports,
             exports,
             auth: crate::auth_broker::AuthHandle::default(),
+            catalog,
         },
         tray_health,
     )
@@ -255,6 +258,7 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
         inputs.folders,
         inputs.imports,
         inputs.exports,
+        inputs.catalog,
     );
     let signal_sink = with_connection(inputs.connection.as_ref(), |connection| {
         // Setup owns the bus name before recovery. Observer1 is mounted before observer
@@ -878,6 +882,7 @@ mod tests {
             crate::folders::FoldersHandle::default(),
             crate::import::ImportHandle::default(),
             crate::export_transfer::ExportTransferHandle::default(),
+            crate::sources_catalog::CatalogHandle::default(),
         );
         assert!(Arc::ptr_eq(&interface.health, &tray_health.cell));
         assert!(Arc::ptr_eq(&interface.progress, &progress));

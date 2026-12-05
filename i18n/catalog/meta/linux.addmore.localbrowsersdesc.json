@@ -1,0 +1,17 @@
+{
+  "description": "Short description for the browsers source in the add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "516d6c4f5be51887f51990ed25c6177ecb57584f4216b62880e1017d0c910a95",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

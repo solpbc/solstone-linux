@@ -1,0 +1,17 @@
+{
+  "description": "Notice in the other-devices section when the journal's paired-clients ledger could not be read.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "565039bf0d27e236a9a393f53a9f7ba10f81f33bd2afc7e4bde288cdd4e5132f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

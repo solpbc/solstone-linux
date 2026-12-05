@@ -1,0 +1,17 @@
+{
+  "description": "Primary button on the dismissible home Obsidian discovery card.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "96eaf8a9ba2fb038de9774a74247a667d0f842942896a51314767c662d8046f5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

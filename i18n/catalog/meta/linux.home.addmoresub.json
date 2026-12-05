@@ -1,0 +1,17 @@
+{
+  "description": "Subtitle on the add more tile on the home deck.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "1d987af11fddddb673ff5f5b7834afcc5376e2473c649dda355ad7e6beaeb70e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

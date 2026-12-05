@@ -1,0 +1,17 @@
+{
+  "description": "Inline error when opening a 1-hop journal destination from the add more pane fails.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "0e15871c243ffaa4b2a3c2a9f1c5b3ad88e0cbdfa8fc6fd11e481ba0564b40e2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

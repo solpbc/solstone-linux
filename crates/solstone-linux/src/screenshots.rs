@@ -94,6 +94,21 @@ pub fn decode_document(text: &str) -> Option<ScreenshotsDocument> {
         .filter(|doc: &ScreenshotsDocument| doc.v == 1)
 }
 
+/// Whether screenshots are turned on or mid-setup on disk (`<state_dir>/screenshots/ledger.json`).
+/// Used while the daemon is not answering so configured tiles keep their place.
+#[must_use]
+pub fn configured_on_disk(state_dir: &Path) -> bool {
+    #[derive(Deserialize)]
+    struct PersistedLedger {
+        #[serde(default)]
+        mode: Mode,
+    }
+    std::fs::read(state_dir.join("screenshots").join("ledger.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<PersistedLedger>(&bytes).ok())
+        .is_some_and(|ledger| matches!(ledger.mode, Mode::On | Mode::Choosing))
+}
+
 /// The state word the tile and page show.
 #[must_use]
 pub fn word(doc: &ScreenshotsDocument) -> crate::shell_model::StateWord {

@@ -79,7 +79,9 @@ pub(crate) const SYSTEM_STATUS_TIMEOUT: Duration =
 pub(crate) const RETIRE_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 const SYSTEM_STATUS_PATH: &str = "/api/system/status";
 const SOCIAL_STATUS_PATH: &str = "/app/experiences/api/social/status";
+const SOURCES_CATALOG_PATH: &str = "/app/sources/api/catalog";
 const MAX_SOCIAL_STATUS_RESPONSE_BYTES: usize = 64 * 1024;
+const MAX_SOURCES_CATALOG_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 pub(crate) const OBSERVER_HEADER_NAME: &str = "x-solstone-observer";
 pub(crate) const PROTOCOL_VERSION_HEADER_NAME: &str = "x-solstone-protocol-version";
 const ROUTE_CLASS_MARKER_HEADER_NAME: &str = "x-solstone-linux-route-class";
@@ -2355,6 +2357,30 @@ impl PrivateLinkCapability {
             None => self.inner.optional_client.get(url),
         };
         self.send_optional_bounded(request, SYSTEM_STATUS_TIMEOUT, 4 * 1024 * 1024)
+            .await
+    }
+
+    pub(crate) async fn sources_catalog_get(
+        &self,
+        locale: Option<&str>,
+        timeout: Duration,
+    ) -> LinkOutcome {
+        let Ok(url) = confine_path(&self.inner.optional_origin, SOURCES_CATALOG_PATH) else {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        };
+        let mut request = self.inner.optional_client.get(url);
+        if let Some(tag) = locale.map(str::trim).filter(|tag| {
+            !tag.is_empty()
+                && tag.len() <= 64
+                && tag
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+        }) {
+            request = request.header("X-Solstone-Locale", tag);
+        }
+        self.send_optional_bounded(request, timeout, MAX_SOURCES_CATALOG_RESPONSE_BYTES)
             .await
     }
 
@@ -9162,5 +9188,55 @@ pub(crate) mod tests {
         );
 
         session.shutdown().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn open_journal_bootstrap_redirect_preserves_fragments_and_queries() {
+        let peer = PrivateLinkPeer::start().await;
+        let temp = tempfile::tempdir().unwrap();
+        let owner = start_private_link_owner(temp.path(), peer.credential(), "stream")
+            .await
+            .unwrap();
+        let open_cap = owner.open_journal_capability();
+
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+
+        for path in [
+            "/app/import/#guide/day_one",
+            "/app/sources/#add",
+            "/app/import/?action=drop",
+            "/app/sources/email",
+        ] {
+            let mut issued = None;
+            open_cap
+                .open_inner(path, |url| {
+                    issued = Some(url.to_owned());
+                    Ok(())
+                })
+                .expect("valid canonical path issues bootstrap url");
+            let bootstrap_url = issued.expect("bootstrap url issued");
+            assert!(
+                bootstrap_url.contains(spl_core::bridge::BOOTSTRAP_ROUTE),
+                "bootstrap url must target BOOTSTRAP_ROUTE: {bootstrap_url}"
+            );
+            assert!(
+                !bootstrap_url.contains('#'),
+                "bootstrap url itself must not carry a fragment: {bootstrap_url}"
+            );
+            let response = client.get(&bootstrap_url).send().await.unwrap();
+            assert_eq!(response.status(), StatusCode::FOUND);
+            let location = response
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .expect("302 response includes Location header");
+            assert_eq!(location, path);
+        }
+
+        owner.shutdown().await.unwrap();
+        peer.shutdown().await;
     }
 }

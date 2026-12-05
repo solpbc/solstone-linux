@@ -1,0 +1,17 @@
+{
+  "description": "Heading on the dismissible home discovery card when an Obsidian vault is found locally.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "c9ef0115d9e3089eb166956717495a8e1704a849ab0b8e3d00323b3a19c97a8d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

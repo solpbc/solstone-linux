@@ -716,6 +716,7 @@ fn run_capture(
             folders: folders.clone(),
             imports: sync.import_handle(),
             exports,
+            catalog: crate::sources_catalog::CatalogHandle::new(Arc::clone(&upload)),
         },
     );
     let initialized = !stopped.load(Ordering::Acquire);

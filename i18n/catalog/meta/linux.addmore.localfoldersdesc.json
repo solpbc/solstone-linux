@@ -1,0 +1,17 @@
+{
+  "description": "Short description for the folders source in the add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 96,
+  "source_revision": "e64110e19bc935da5aaa1b2bc789b942a4bb416cedb91b81df7f5438c82499f0",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

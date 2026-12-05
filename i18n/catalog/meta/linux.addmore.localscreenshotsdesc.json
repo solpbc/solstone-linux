@@ -1,0 +1,17 @@
+{
+  "description": "Short description for the screenshots source in the add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "62f96c3ea846ddd0c585aae8b81f94229bc58737976b90bcbed631bce18087c7",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Loading indicator in the add more pane while fetching the journal catalog.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "f8c86582baa90596195050412343e8f601363bcb62294e6cb03e3fa96d8274b3",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

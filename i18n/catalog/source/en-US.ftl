@@ -1133,3 +1133,72 @@ linux.folders.mount.confirmsize = { $count ->
 }
 linux.folders.mount.confirmempty = this lets the solstone app read files in this folder that could match your choices from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
 linux.folders.mount.confirmaction = read from this mount
+linux.home.addmoresub = this computer, your journal, imports
+linux.home.runningquietly = running quietly ({ $display })
+linux.home.pausedquietly = paused ({ $display })
+linux.home.runningandpaused = { $runningDisplay } running quietly, { $pausedDisplay } paused
+linux.home.discoveryobsidianheading = found on this computer: Obsidian
+linux.home.discoveryobsidianone = set up Obsidian to bring notes from { $vault } into your journal.
+linux.home.discoveryobsidianmany =
+    { $count ->
+        [one] { $display } vault available. choose one to bring notes into your journal.
+       *[other] { $display } vaults available. choose one to bring notes into your journal.
+    }
+linux.home.discoveryturnon = set up
+linux.home.discoverynotnow = not now
+linux.import.stagedfile = { $file } is ready to review in your journal.
+linux.import.stagedfallback = ready to review in your journal.
+linux.import.stagedthoughts =
+    { $count ->
+        [one] { $display } thought ready to review in your journal.
+       *[other] { $display } thoughts ready to review in your journal.
+    }
+linux.import.stageddays =
+    { $count ->
+        [one] { $display } day ready to review in your journal.
+       *[other] { $display } days ready to review in your journal.
+    }
+linux.import.stagedthoughtsdays =
+    { $thoughts ->
+        [one] { $thoughtsDisplay } thought across { $days ->
+            [one] { $daysDisplay } day
+           *[other] { $daysDisplay } days
+        } ready to review in your journal.
+       *[other] { $thoughtsDisplay } thoughts across { $days ->
+            [one] { $daysDisplay } day
+           *[other] { $daysDisplay } days
+        } ready to review in your journal.
+    }
+linux.addmore.searchplaceholder = search sources, apps, or exports
+linux.addmore.searcharia = search sources, apps, and imports
+linux.addmore.sectionlocal = on this computer
+linux.addmore.sectionlocalactive = already active
+linux.addmore.sectionsyncs = connect to your journal
+linux.addmore.sectionimports = import files or from another app
+linux.addmore.sectionotherdevices = available on your other devices
+linux.addmore.setup = set up
+linux.addmore.localscreendesc = screen, audio, and desktop activity
+linux.addmore.localterminaldesc = tmux sessions on this computer
+linux.addmore.localbrowsersdesc = pages on sites you allow in your browsers
+linux.addmore.localobsidiandesc = markdown notes from a local vault
+linux.addmore.localscreenshotsdesc = screenshots saved on this computer
+linux.addmore.localfoldersdesc = notes, documents, and pictures from chosen folders
+linux.addmore.choosefiles = choose files on this computer
+linux.addmore.choosefilesdesc = PDFs, audio, images, or an app export
+linux.addmore.browseall = browse all importers in your journal
+linux.addmore.browsealldesc = journals, blogs, AI chats, notes, and body
+linux.addmore.guide = guide
+linux.addmore.includesfamily = includes { $member }
+linux.addmore.usedon = used on { $devices }
+linux.addmore.empty = nothing matched "{ $query }".
+linux.addmore.unpairednote = connect a journal to see sources that connect to it, app importers, and sources for your other devices.
+linux.addmore.refusednote = your journal stopped accepting this computer. pair again to see sources that connect to it, app importers, and sources for your other devices.
+linux.addmore.unsupportednote = update your journal to browse journal sources and importers here.
+linux.addmore.offlinenote = couldn't reach your journal right now. sources on this computer and file imports still work.
+linux.addmore.loadingnote = checking your journal…
+linux.addmore.checkingstatusnote = checking status…
+linux.addmore.servicedownnote = the solstone app isn't running or isn't answering right now.
+linux.addmore.devicesunavailable = couldn't load which of your other devices use these sources right now.
+linux.addmore.opensources = open sources in your journal
+linux.addmore.openimports = open imports in your journal
+linux.addmore.openfailed = couldn't open your journal right now. try again.

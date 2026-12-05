@@ -5,6 +5,16 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- "add more" now opens a searchable pane for turning on sources on this computer and choosing files to import. once your journal supports it, the same search also covers sources that connect to your journal and app importers, opening the right page in one click. it also shows sources for your other devices and which devices use them.
+- when Obsidian hasn't been set up on this computer and a local vault is found, the app's home page offers a dismissible card to set it up. if this computer is paired, the card waits until your journal supports it and confirms no other paired device already brings in Obsidian.
+- once your journal supports it, imports waiting for review there also show up in the import pane and tile, with a button to open them in your journal.
+
+### Changed
+
+- the home page now keeps terminal, browsers, Obsidian, screenshots, and folders inside "add more" when they're off or not yet set up. once you have several sources active, any of those five that are on or paused with nothing needing attention tuck under an expandable list. if one needs attention, it moves back onto the home page on its own.
+
 ## [2.0.62] - 2026-12-04
 
 ### Changed

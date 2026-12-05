@@ -1,0 +1,17 @@
+{
+  "description": "Title of the top file-picker row in the import section of the add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "3eee4915ec762a4ff40e12e074abb58c653e93321a0fc36454c7a15072b61636",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

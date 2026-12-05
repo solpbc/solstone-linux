@@ -66,6 +66,7 @@ pub mod shell_model;
 mod sleep_inhibit;
 pub mod source_intake;
 pub mod sources;
+pub mod sources_catalog;
 pub mod streams;
 pub mod subscription;
 pub mod sun_arc;

@@ -1,0 +1,17 @@
+{
+  "description": "Fallback button opening /app/import/ in the journal.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "2a535444aca09ca993585a5fcb40c5d33fed33dfeece168edfd2f2e5bf15f810",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

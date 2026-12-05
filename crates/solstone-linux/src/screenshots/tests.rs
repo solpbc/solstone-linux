@@ -388,3 +388,26 @@ async fn screenshots_wait_for_a_journal_that_lists_them_then_go_once() {
     assert_eq!(sent[0].2, GNOME);
     handle.shutdown(task).await;
 }
+
+#[test]
+fn configured_on_disk_reads_screenshots_ledger_under_state_dir() {
+    let temp = tempfile::tempdir().unwrap();
+    let state_dir = temp.path().join("state");
+    assert!(!configured_on_disk(&state_dir));
+
+    let shots_dir = state_dir.join("screenshots");
+    std::fs::create_dir_all(&shots_dir).unwrap();
+    for (mode, expected) in [
+        ("not_set_up", false),
+        ("off", false),
+        ("choosing", true),
+        ("on", true),
+    ] {
+        std::fs::write(
+            shots_dir.join("ledger.json"),
+            format!(r#"{{"mode":"{mode}"}}"#),
+        )
+        .unwrap();
+        assert_eq!(configured_on_disk(&state_dir), expected, "mode={mode}");
+    }
+}

@@ -1,0 +1,22 @@
+{
+  "description": "Collapsed fold header when all folded steady background sources are running.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "d0f1199059dc072f73d0cf7578203728f133c95cb39f4df9d53518c1c17dcbe9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Section heading for file and app-export importers in the add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "a744ea0ed96856e1a7116880b0cefb9a1f733cb8698704668ac50b00a638b8a1",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

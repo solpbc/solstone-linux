@@ -1,0 +1,17 @@
+{
+  "description": "Fallback note in the add more pane when the journal cannot be reached.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "50cbc0e6d2b4a0e284446eb552ba8f410fd4d059032ec2b4a1dd5b2beb2cbb0b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

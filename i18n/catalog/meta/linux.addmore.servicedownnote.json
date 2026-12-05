@@ -1,0 +1,17 @@
+{
+  "description": "Notice in the add more pane when the local solstone app daemon is stopped or unavailable.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "3531f79e53e31e88b6e4f649114f3b3398c4721c2c763552b8c752b4825813a2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

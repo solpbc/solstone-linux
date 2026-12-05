@@ -275,6 +275,10 @@ impl ControlClient {
         self.call_method("RefreshKnownSources", &(detail,), DEFAULT_TIMEOUT)
             .await
     }
+    pub async fn sources_catalog(&self, locale: &str) -> Result<String, ControlClientError> {
+        self.call_method("SourcesCatalog", &(locale,), OPEN_JOURNAL_TIMEOUT)
+            .await
+    }
     pub async fn obsidian_state(&self) -> Result<String, ControlClientError> {
         self.call_method("ObsidianState", &(), DEFAULT_TIMEOUT)
             .await

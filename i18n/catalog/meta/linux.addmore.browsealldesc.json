@@ -1,0 +1,17 @@
+{
+  "description": "Description of the bottom row opening the journal importer catalog.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "75bf56912da7dd038b41b214efb168c2dc58aba30e29b739c0ed2855ea280688",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Fallback note in the add more pane when the paired journal is too old for the catalog endpoint.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "42999ca800535e08303d6eb2bfc755fb5b745f1358abd3b26c7add7c2938df18",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -5,8 +5,9 @@
 
 use solstone_i18n::{message, text};
 use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use gtk::gio;
 use gtk::glib;
@@ -17,14 +18,21 @@ use solstone_linux::desktop_session::SessionPresence;
 use solstone_linux::pause_hold::{self, HeldPause};
 use solstone_linux::service::ServicePresence;
 use solstone_linux::shell_model::{
-    self, BrowserHost, ImportPillMark, ImportTileModel, ImportTileState, ObsidianFacts, PauseFor,
-    PauseLeft, ScreenSub, StateWord, TileId, WidthClass,
+    self, BackgroundSourceFact, BrowserHost, ImportPillMark, ImportTileModel, ImportTileState,
+    ObsidianDiscoveryInput, ObsidianFacts, PauseFor, PauseLeft, ScreenSub, StateWord, TileId,
+    WidthClass,
 };
 use solstone_linux::source_intake::{self, IntakeFile, IntakeRows};
+use solstone_linux::sources_catalog::{
+    CatalogStagedReview, SourcesCatalogDocument, SourcesCatalogStatus,
+};
 use solstone_linux::terminal::state::{EngineState, TerminalState};
 use solstone_linux::tray_model::{ScreenStartFault, TrayStatus};
 use solstone_linux::window_control::{MarkRenderDocument, ScreenStartDocument};
 
+use crate::add_more_page::{
+    self, AddMoreCallbacks, AddMoreInput, AddMorePage, LocalSourceCandidate,
+};
 use crate::sun_bg::{self, Chrome};
 
 const PANE_WIDTH: i32 = 360;
@@ -62,6 +70,91 @@ enum ShelfRow {
     Computer,
     Updates,
     Help,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SelectedPane {
+    Tile(TileId),
+    AddMore,
+}
+
+#[derive(Default)]
+struct CatalogState {
+    doc: Option<SourcesCatalogDocument>,
+    in_flight: bool,
+    fetched_at: Option<Instant>,
+    dirty_on_focus: bool,
+    generation: u64,
+    last_mark: Option<MarkRenderDocument>,
+    was_confirmed: bool,
+    was_offline: bool,
+    fixture_locked: bool,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct QuietRenderKey {
+    expanded: bool,
+    selected: Option<TileId>,
+    rows: Vec<(TileId, StateWord, Option<String>)>,
+}
+
+#[derive(Clone, Default)]
+struct DeckFixture {
+    paired: Option<bool>,
+    offline: Option<bool>,
+    offline_waiting: Option<i64>,
+    screen_on: Option<bool>,
+    screen: Option<StateWord>,
+    terminal_on: Option<bool>,
+    terminal: Option<StateWord>,
+    browsers_active: Option<bool>,
+    browsers: Option<StateWord>,
+    browsers_sub: Option<String>,
+    obsidian_configured: Option<bool>,
+    obsidian_vault_chosen: Option<bool>,
+    obsidian: Option<StateWord>,
+    obsidian_state: Option<solstone_linux::obsidian::State>,
+    screenshots_configured: Option<bool>,
+    screenshots: Option<StateWord>,
+    screenshots_sub: Option<String>,
+    folders_configured: Option<bool>,
+    folders: Option<StateWord>,
+    folders_sub: Option<String>,
+    quiet_expanded: Option<bool>,
+    add_more_search: Option<String>,
+    discovery_vaults: Option<Vec<String>>,
+    imports: Option<solstone_linux::import::ImportDocument>,
+    others: Option<Vec<solstone_linux::shared_sources::OtherVault>>,
+    catalog: Option<SourcesCatalogDocument>,
+}
+
+struct DeckRuntime {
+    last_active_bg: BTreeSet<TileId>,
+    found_vaults: Vec<solstone_linux::obsidian::FoundVault>,
+    vaults_scan_inflight: bool,
+    browsers_held_custody: bool,
+    browsers_custody_scan_inflight: bool,
+    discovery_dismissed: bool,
+    quiet_expanded: bool,
+    placed_key: Option<(Vec<TileId>, i32)>,
+    placed_visible: Vec<TileId>,
+    quiet_render_key: Option<QuietRenderKey>,
+    quiet_rows_by_id: BTreeMap<TileId, gtk::Button>,
+    last_quiet_ids: Vec<TileId>,
+    deck_fixture: Option<DeckFixture>,
+}
+
+struct DeckState {
+    ui: Rc<Ui>,
+    view: Rc<RefCell<View>>,
+    seen_report: Rc<Cell<bool>>,
+    daemon_up: Rc<Cell<Option<bool>>>,
+    selected: Rc<Cell<Option<SelectedPane>>>,
+    row: Rc<Cell<ShelfRow>>,
+    shelf_open: Rc<Cell<bool>>,
+    page_open: Rc<Cell<bool>>,
+    catalog: Rc<RefCell<CatalogState>>,
+    runtime: Rc<RefCell<DeckRuntime>>,
 }
 
 struct View {
@@ -225,8 +318,48 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     let snap = Rc::new(RefCell::new(ServiceSnap::unread()));
     SERVICE.with(|slot| *slot.borrow_mut() = Some(Rc::clone(&snap)));
     HOST_UP.with(|cell| cell.set(None));
-    let view = Rc::new(RefCell::new(read_view(&seen_report, daemon_up.get())));
-    let selected: Rc<Cell<Option<TileId>>> = Rc::new(Cell::new(None));
+
+    let deck_fixture = load_deck_fixture();
+    let catalog_fixture =
+        load_catalog_fixture().or_else(|| deck_fixture.as_ref().and_then(|fx| fx.catalog.clone()));
+    let initial_catalog = CatalogState {
+        doc: catalog_fixture.clone(),
+        fixture_locked: catalog_fixture.is_some(),
+        ..CatalogState::default()
+    };
+    let config_now = config::load_config(config::ConfigPaths::default()).config;
+    let initial_dismissed = if deck_fixture
+        .as_ref()
+        .is_some_and(|fx| fx.discovery_vaults.is_some())
+    {
+        false
+    } else {
+        solstone_linux::obsidian::discovery_dismissed(&config_now.state_dir())
+    };
+    let initial_quiet_expanded = deck_fixture
+        .as_ref()
+        .and_then(|fx| fx.quiet_expanded)
+        .unwrap_or(false);
+    let initial_found_vaults = deck_fixture
+        .as_ref()
+        .and_then(|fx| fx.discovery_vaults.as_ref())
+        .map(|names| {
+            names
+                .iter()
+                .map(|name| solstone_linux::obsidian::FoundVault {
+                    name: name.clone(),
+                    path: format!("/tmp/{name}"),
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+
+    let view = Rc::new(RefCell::new(read_view(
+        &seen_report,
+        daemon_up.get(),
+        deck_fixture.as_ref(),
+    )));
+    let selected: Rc<Cell<Option<SelectedPane>>> = Rc::new(Cell::new(None));
     let row = Rc::new(Cell::new(ShelfRow::Home));
     let shelf_open = Rc::new(Cell::new(false));
     let page_open = Rc::new(Cell::new(false));
@@ -329,6 +462,71 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         tile_widgets(import, TileId::Import),
     ];
 
+    // Gentle, dismissible local Obsidian discovery card (Home deck only).
+    let discovery_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    discovery_card.add_css_class("sol-discovery-card");
+    discovery_card.set_visible(false);
+    let discovery_head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    discovery_head.append(&glyph_widget_px(GLYPH_OBSIDIAN, 20));
+    let discovery_title = gtk::Label::new(Some(text!("linux.home.discoveryobsidianheading")));
+    discovery_title.add_css_class("sol-ink");
+    discovery_title.add_css_class("sol-import-name");
+    discovery_title.set_halign(gtk::Align::Start);
+    discovery_title.set_xalign(0.0);
+    discovery_title.set_wrap(true);
+    discovery_head.append(&discovery_title);
+    let discovery_body = note_label(None);
+    discovery_body.add_css_class("sol-quiet");
+    discovery_body.set_max_width_chars(60);
+    discovery_body.set_visible(true);
+    let discovery_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let discovery_turn_on = gtk::Button::with_label(text!("linux.home.discoveryturnon"));
+    discovery_turn_on.add_css_class("sol-action");
+    discovery_turn_on.add_css_class("sol-primary");
+    let discovery_not_now = gtk::Button::with_label(text!("linux.home.discoverynotnow"));
+    discovery_not_now.add_css_class("sol-action");
+    discovery_actions.append(&discovery_turn_on);
+    discovery_actions.append(&discovery_not_now);
+    discovery_card.append(&discovery_head);
+    discovery_card.append(&discovery_body);
+    discovery_card.append(&discovery_actions);
+
+    // Collapsible quiet fold for settled healthy background feeders (`settled > 2 || active >= 5`).
+    let quiet_box = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    quiet_box.add_css_class("sol-quiet-fold");
+    quiet_box.set_visible(false);
+    let quiet_toggle = gtk::Button::new();
+    quiet_toggle.add_css_class("sol-quiet-toggle");
+    quiet_toggle.set_has_frame(false);
+    quiet_toggle.set_halign(gtk::Align::Fill);
+    let quiet_toggle_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let quiet_chevron_closed =
+        glyph_widget_px(add_more_page::catalog_icon_paths("chevron-right"), 16);
+    let quiet_chevron_open = glyph_widget_px(add_more_page::catalog_icon_paths("chevron-down"), 16);
+    quiet_chevron_open.set_visible(false);
+    let quiet_label = gtk::Label::new(None);
+    quiet_label.add_css_class("sol-state");
+    quiet_label.add_css_class("sol-faint");
+    quiet_label.set_halign(gtk::Align::Start);
+    quiet_label.set_hexpand(true);
+    quiet_label.set_xalign(0.0);
+    quiet_toggle_row.append(&quiet_chevron_closed);
+    quiet_toggle_row.append(&quiet_chevron_open);
+    quiet_toggle_row.append(&quiet_label);
+    quiet_toggle.set_child(Some(&quiet_toggle_row));
+    let quiet_rows = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    quiet_rows.set_visible(false);
+    quiet_box.append(&quiet_toggle);
+    quiet_box.append(&quiet_rows);
+
+    let deck_content = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    deck_content.add_css_class("sol-deck-content");
+    deck_content.set_hexpand(true);
+    deck_content.set_valign(gtk::Align::Start);
+    deck_content.append(&grid);
+    deck_content.append(&discovery_card);
+    deck_content.append(&quiet_box);
+
     let built = make_pane();
     place_pane(&chrome.body, &built.root);
     let (journal, journal_label, journal_mark) = journal_pill();
@@ -342,7 +540,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     deck_scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
     deck_scroll.set_propagate_natural_height(false);
     deck_scroll.set_vexpand(true);
-    deck_scroll.set_child(Some(&grid));
+    deck_scroll.set_child(Some(&deck_content));
     column.append(&greet_row);
     column.append(&deck_scroll);
     column.append(&journal);
@@ -392,7 +590,17 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         window: window.clone(),
         shelf: chrome.shelf.clone(),
         body: chrome.body.clone(),
+        deck_column: column,
+        deck_content,
         grid: grid.clone(),
+        discovery_card,
+        discovery_body,
+        quiet_box,
+        quiet_toggle: quiet_toggle.clone(),
+        quiet_chevron_closed,
+        quiet_chevron_open,
+        quiet_label,
+        quiet_rows,
         other: other.clone(),
         other_box,
         journal_slot,
@@ -450,32 +658,46 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         journal_mark_shown: RefCell::new(None),
     });
 
+    let state = Rc::new(DeckState {
+        ui: Rc::clone(&ui),
+        view: Rc::clone(&view),
+        seen_report: Rc::clone(&seen_report),
+        daemon_up: Rc::clone(&daemon_up),
+        selected: Rc::clone(&selected),
+        row: Rc::clone(&row),
+        shelf_open: Rc::clone(&shelf_open),
+        page_open: Rc::clone(&page_open),
+        catalog: Rc::new(RefCell::new(initial_catalog)),
+        runtime: Rc::new(RefCell::new(DeckRuntime {
+            last_active_bg: BTreeSet::new(),
+            found_vaults: initial_found_vaults,
+            vaults_scan_inflight: false,
+            browsers_held_custody: false,
+            browsers_custody_scan_inflight: false,
+            discovery_dismissed: initial_dismissed,
+            quiet_expanded: initial_quiet_expanded,
+            placed_key: None,
+            placed_visible: Vec::new(),
+            quiet_render_key: None,
+            quiet_rows_by_id: BTreeMap::new(),
+            last_quiet_ids: Vec::new(),
+            deck_fixture,
+        })),
+    });
+
+    // Notify catalog refresh-on-focus whenever the owner jumps to their journal from Import.
+    {
+        let catalog = Rc::clone(&state.catalog);
+        ui.page.imports.set_on_journal_opened(Rc::new(move || {
+            catalog.borrow_mut().dirty_on_focus = true;
+        }));
+    }
+
+    // Tile click & keyboard activation.
     for tile in &ui.tiles {
         let id = tile.id;
-        let ui = Rc::clone(&ui);
-        let selected = Rc::clone(&selected);
-        let page_open = Rc::clone(&page_open);
-        let row = Rc::clone(&row);
-        let shelf_open = Rc::clone(&shelf_open);
-        let view = Rc::clone(&view);
-        let open: Rc<dyn Fn()> = Rc::new(move || {
-            if id == TileId::Obsidian
-                && current_snap().obsidian == Some(solstone_linux::obsidian::State::Off)
-            {
-                request_source_refresh(true);
-            }
-            if id == TileId::Import {
-                request_import_reconcile();
-            }
-            row.set(ShelfRow::Home);
-            selected.set(Some(id));
-            page_open.set(true);
-            ui.page.show_tile(id, &view.borrow());
-            apply_layout(&ui, &selected, &row, &shelf_open, &page_open);
-            if id == TileId::Import {
-                focus_import_pane(&ui);
-            }
-        });
+        let state_open = Rc::clone(&state);
+        let open: Rc<dyn Fn()> = Rc::new(move || open_tile(&state_open, id));
         let click = gtk::GestureClick::new();
         let open_click = Rc::clone(&open);
         click.connect_released(move |_, _, _, _| open_click());
@@ -495,188 +717,258 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         tile.root.add_controller(keys);
     }
 
+    // Clickable `+ add more` tile.
     {
-        let ui_back = Rc::clone(&ui);
-        let selected_back = Rc::clone(&selected);
-        let page_open = Rc::clone(&page_open);
-        let row = Rc::clone(&row);
-        let shelf_open = Rc::clone(&shelf_open);
-        let back: Rc<dyn Fn()> = Rc::new(move || {
-            row.set(ShelfRow::Home);
-            selected_back.set(None);
-            page_open.set(false);
-            ui_back.page.show_status();
-            apply_layout(&ui_back, &selected_back, &row, &shelf_open, &page_open);
+        let state_click = Rc::clone(&state);
+        let click = gtk::GestureClick::new();
+        click.connect_released(move |_, _, _, _| open_add_more(&state_click));
+        ui.add_more.add_controller(click);
+        let state_key = Rc::clone(&state);
+        let keys = gtk::EventControllerKey::new();
+        keys.connect_key_pressed(move |_, key, _, _| {
+            if matches!(
+                key,
+                gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter | gtk::gdk::Key::space
+            ) {
+                open_add_more(&state_key);
+                glib::Propagation::Stop
+            } else {
+                glib::Propagation::Proceed
+            }
         });
+        ui.add_more.add_controller(keys);
+    }
+
+    // Gentle Obsidian discovery card actions.
+    {
+        let state_on = Rc::clone(&state);
+        discovery_turn_on.connect_clicked(move |_| open_tile(&state_on, TileId::Obsidian));
+        let state_dismiss = Rc::clone(&state);
+        discovery_not_now.connect_clicked(move |_| {
+            state_dismiss.runtime.borrow_mut().discovery_dismissed = true;
+            let dir = state_dir();
+            glib::MainContext::default().spawn_local(async move {
+                let _ = gio::spawn_blocking(move || {
+                    let _ = solstone_linux::obsidian::dismiss_discovery(&dir);
+                })
+                .await;
+            });
+            apply_layout(&state_dismiss);
+        });
+    }
+
+    // Quiet fold toggle.
+    {
+        let state_toggle = Rc::clone(&state);
+        quiet_toggle.connect_clicked(move |_| {
+            {
+                let mut rt = state_toggle.runtime.borrow_mut();
+                rt.quiet_expanded = !rt.quiet_expanded;
+            }
+            apply_layout(&state_toggle);
+        });
+    }
+
+    // Universal `+ add more` pane callbacks.
+    {
+        let state_open_local = Rc::clone(&state);
+        let state_toggle_local = Rc::clone(&state);
+        let state_choose_files = Rc::clone(&state);
+        let state_open_journal = Rc::clone(&state);
+        let state_retry = Rc::clone(&state);
+        let state_journal_shelf = Rc::clone(&state);
+        let state_close = Rc::clone(&state);
+        ui.page.add_more.set_callbacks(AddMoreCallbacks {
+            on_open_local: Rc::new(move |id| open_tile(&state_open_local, id)),
+            on_toggle_local: Rc::new(move |which, on, switch| {
+                switch.set_sensitive(false);
+                let state = Rc::clone(&state_toggle_local);
+                glib::MainContext::default().spawn_local(async move {
+                    let done = save_owner_switch(which, on).await;
+                    switch.set_sensitive(true);
+                    let terminal_on = done && which == OwnerSwitch::Terminal && on;
+                    if terminal_on {
+                        state.daemon_up.set(None);
+                    }
+                    refresh(&state);
+                    if !done {
+                        let saved = owner_switch_value(&state.view.borrow(), which);
+                        state.ui.page.add_more.set_switch_silent(&switch, saved);
+                    }
+                    if terminal_on {
+                        probe_daemon(Rc::clone(&state));
+                    }
+                });
+            }),
+            on_choose_files: Rc::new(move || {
+                open_tile(&state_choose_files, TileId::Import);
+                let imports = state_choose_files.ui.page.imports.clone();
+                glib::idle_add_local_once(move || imports.open_file_picker());
+            }),
+            on_open_journal_path: Rc::new(move |path| {
+                let state = Rc::clone(&state_open_journal);
+                glib::MainContext::default().spawn_local(async move {
+                    let opened =
+                        match solstone_linux::dbus_client::ControlClient::session().await {
+                            Ok(client) => client
+                                .open_journal_at_path(&path)
+                                .await
+                                .ok()
+                                .is_some_and(|reply| {
+                                    crate::copy_map::map_open_journal_outcome(&reply).is_none()
+                                }),
+                            Err(_) => false,
+                        };
+                    if opened {
+                        state.catalog.borrow_mut().dirty_on_focus = true;
+                    } else {
+                        state.ui.page.add_more.show_open_error();
+                    }
+                });
+            }),
+            on_retry_catalog: Rc::new(move || fetch_catalog(&state_retry, true)),
+            on_open_journal_shelf: Rc::new(move || {
+                show_shelf_row(&state_journal_shelf, ShelfRow::Journal)
+            }),
+            on_close: Rc::new(move || close_pane(&state_close, true)),
+        });
+        let state_add_more_home = Rc::clone(&state);
+        ui.page
+            .add_more
+            .home
+            .connect_clicked(move |_| close_pane(&state_add_more_home, true));
+    }
+
+    {
+        let state_back = Rc::clone(&state);
+        let back: Rc<dyn Fn()> = Rc::new(move || close_pane(&state_back, false));
         let back_pill = Rc::clone(&back);
         pill.connect_clicked(move |_| back_pill());
-        let back_close = Rc::clone(&back);
-        let close = ui.page.close.clone();
-        close.connect_clicked(move |_| back_close());
-        let back_home = Rc::clone(&back);
-        let home = ui.page.home.clone();
-        home.connect_clicked(move |_| back_home());
+        let state_close_btn = Rc::clone(&state);
+        ui.page
+            .close
+            .connect_clicked(move |_| close_pane(&state_close_btn, true));
+        let state_home_btn = Rc::clone(&state);
+        ui.page
+            .home
+            .connect_clicked(move |_| close_pane(&state_home_btn, true));
+
         let escape = gtk::EventControllerKey::new();
-        let escape_ui = Rc::clone(&ui);
-        let escape_selected = Rc::clone(&selected);
-        let escape_back = Rc::clone(&back);
+        let state_escape = Rc::clone(&state);
         escape.connect_key_pressed(move |_, key, _, _| {
-            if key == gtk::gdk::Key::Escape && escape_selected.get() == Some(TileId::Import) {
-                escape_back();
-                if let Some(tile) = escape_ui.tiles.iter().find(|t| t.id == TileId::Import) {
-                    tile.root.grab_focus();
-                }
+            if key == gtk::gdk::Key::Escape && state_escape.selected.get().is_some() {
+                close_pane(&state_escape, true);
                 glib::Propagation::Stop
             } else {
                 glib::Propagation::Proceed
             }
         });
         window.add_controller(escape);
-        wire_page_switch(&ui, &view, &seen_report, &daemon_up, &selected);
+        wire_page_switch(&state);
         SHOW_HOME.with(|slot| *slot.borrow_mut() = Some(back));
     }
 
     {
-        let ui_screen = Rc::clone(&ui);
-        let selected_screen = Rc::clone(&selected);
-        let row_screen = Rc::clone(&row);
-        let page_open_screen = Rc::clone(&page_open);
-        let shelf_open_screen = Rc::clone(&shelf_open);
-        let view_screen = Rc::clone(&view);
+        let state_screen = Rc::clone(&state);
         SHOW_SCREEN.with(|slot| {
-            *slot.borrow_mut() = Some(Rc::new(move || {
-                row_screen.set(ShelfRow::Home);
-                selected_screen.set(Some(TileId::Screen));
-                page_open_screen.set(true);
-                ui_screen
-                    .page
-                    .show_tile(TileId::Screen, &view_screen.borrow());
-                apply_layout(
-                    &ui_screen,
-                    &selected_screen,
-                    &row_screen,
-                    &shelf_open_screen,
-                    &page_open_screen,
-                );
-            }));
+            *slot.borrow_mut() = Some(Rc::new(move || open_tile(&state_screen, TileId::Screen)));
         });
     }
 
-    wire_screen_retry(&ui, &view, &seen_report, &daemon_up, &selected);
+    wire_screen_retry(&state);
 
     {
-        let ui_open = ui.clone();
-        let selected = selected.clone();
-        let row = row.clone();
-        let page_open = page_open.clone();
-        let shelf_open = shelf_open.clone();
-        let view = view.clone();
-        let open_import: Rc<dyn Fn()> = Rc::new(move || {
-            request_import_reconcile();
-            row.set(ShelfRow::Home);
-            selected.set(Some(TileId::Import));
-            page_open.set(true);
-            ui_open.page.show_tile(TileId::Import, &view.borrow());
-            apply_layout(&ui_open, &selected, &row, &shelf_open, &page_open);
-            focus_import_pane(&ui_open);
-        });
-        let status_open = open_import.clone();
-        ui.import_attention.connect_clicked(move |_| status_open());
+        let state_open = Rc::clone(&state);
+        ui.import_attention
+            .connect_clicked(move |_| open_tile(&state_open, TileId::Import));
         let target = gtk::DropTarget::new(
             gtk::gdk::FileList::static_type(),
             gtk::gdk::DragAction::COPY,
         );
         target.set_types(&[gtk::gdk::FileList::static_type(), gio::File::static_type()]);
-        let imports = ui.page.imports.clone();
+        let state_drop = Rc::clone(&state);
         target.connect_drop(move |_, value, _, _| {
-            if current_snap().imports.is_none() {
+            if effective_snap(state_drop.runtime.borrow().deck_fixture.as_ref())
+                .imports
+                .is_none()
+            {
                 return false;
             }
             let Some(paths) = crate::import_page::drop_paths(value) else {
                 return false;
             };
-            open_import();
-            imports.add(paths);
+            open_tile(&state_drop, TileId::Import);
+            state_drop.ui.page.imports.add(paths);
             true
         });
         window.add_controller(target);
     }
 
-    let show_row: Rc<dyn Fn(ShelfRow)> = {
-        let ui = Rc::clone(&ui);
-        let row = Rc::clone(&row);
-        let selected = Rc::clone(&selected);
-        let page_open = Rc::clone(&page_open);
-        let shelf_open = Rc::clone(&shelf_open);
-        Rc::new(move |which| {
-            row.set(which);
-            if which == ShelfRow::Home {
-                selected.set(None);
-                page_open.set(false);
-                ui.page.show_status();
-            }
-            if shelf_button_mode(ui.window.width()) {
-                shelf_open.set(false);
-            }
-            apply_layout(&ui, &selected, &row, &shelf_open, &page_open);
-        })
-    };
     for shelf in &ui.shelf_rows {
         let which = shelf.which;
-        let show_row = Rc::clone(&show_row);
-        shelf.button.connect_clicked(move |_| show_row(which));
+        let state_row = Rc::clone(&state);
+        shelf
+            .button
+            .connect_clicked(move |_| show_shelf_row(&state_row, which));
     }
     {
-        let show_row = Rc::clone(&show_row);
+        let state_connect = Rc::clone(&state);
         ui.connect
-            .connect_clicked(move |_| show_row(ShelfRow::Journal));
+            .connect_clicked(move |_| show_shelf_row(&state_connect, ShelfRow::Journal));
     }
-    SHOW_JOURNAL.with(|slot| {
-        *slot.borrow_mut() = Some(Rc::new(move || show_row(ShelfRow::Journal)));
-    });
+    {
+        let state_journal = Rc::clone(&state);
+        SHOW_JOURNAL.with(|slot| {
+            *slot.borrow_mut() = Some(Rc::new(move || {
+                show_shelf_row(&state_journal, ShelfRow::Journal);
+            }));
+        });
+    }
 
     {
-        let ui = Rc::clone(&ui);
-        let shelf_open = Rc::clone(&shelf_open);
-        let selected = Rc::clone(&selected);
-        let row = Rc::clone(&row);
-        let page_open = Rc::clone(&page_open);
+        let state_shelf = Rc::clone(&state);
         shelf_button.connect_clicked(move |_| {
-            shelf_open.set(!shelf_open.get());
-            apply_layout(&ui, &selected, &row, &shelf_open, &page_open);
+            state_shelf.shelf_open.set(!state_shelf.shelf_open.get());
+            apply_layout(&state_shelf);
         });
     }
 
     wire_switch(
         ui.tiles[0].switch.as_ref(),
         OwnerSwitch::Screen,
-        Rc::clone(&view),
-        Rc::clone(&seen_report),
-        Rc::clone(&daemon_up),
-        Rc::clone(&ui),
-        Rc::clone(&selected),
+        Rc::clone(&state),
     );
     wire_switch(
         ui.tiles[1].switch.as_ref(),
         OwnerSwitch::Terminal,
-        Rc::clone(&view),
-        Rc::clone(&seen_report),
-        Rc::clone(&daemon_up),
-        Rc::clone(&ui),
-        Rc::clone(&selected),
+        Rc::clone(&state),
     );
-    wire_pause(&ui, &view, &seen_report, &daemon_up, &selected);
-    wire_activity_save(&ui, &view, &seen_report, &daemon_up, &selected);
-    wire_computer(&ui, &view, &seen_report, &daemon_up, &selected);
+    wire_pause(&state);
+    wire_activity_save(&state);
+    wire_computer(&state);
 
-    apply_view(&ui, &view.borrow());
-    apply_shot_hooks(&ui, &view, &selected, &row, &shelf_open, &page_open);
-    apply_layout(&ui, &selected, &row, &shelf_open, &page_open);
+    apply_view(&state, &state.view.borrow());
+    apply_shot_hooks(&state);
+    apply_layout(&state);
+
     let focus_window = window.clone();
-    focus_window.connect_is_active_notify(|window| {
+    let state_focus = Rc::clone(&state);
+    focus_window.connect_is_active_notify(move |window| {
         if window.is_active() {
             request_source_refresh(false);
             request_import_reconcile();
+            let should_fetch = {
+                let cat = state_focus.catalog.borrow();
+                cat.dirty_on_focus
+                    || cat
+                        .fetched_at
+                        .is_none_or(|at| at.elapsed() >= Duration::from_secs(3))
+            };
+            if should_fetch {
+                fetch_catalog(&state_focus, true);
+            }
+            maybe_scan_obsidian_vaults(&state_focus);
+            maybe_scan_browser_custody(&state_focus);
         }
     });
     focus_window.connect_map(move |window| {
@@ -692,46 +984,27 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     }
 
     {
-        let ui = Rc::clone(&ui);
-        let view = Rc::clone(&view);
-        let seen = Rc::clone(&seen_report);
-        let daemon = Rc::clone(&daemon_up);
-        let selected = Rc::clone(&selected);
+        let state_refresh = Rc::clone(&state);
         REFRESH.with(|slot| {
             *slot.borrow_mut() = Some(Rc::new(move || {
-                refresh(&ui, &view, &seen, &daemon, &selected);
+                refresh(&state_refresh);
             }));
         });
     }
 
-    let view_tick = Rc::clone(&view);
-    let seen_tick = Rc::clone(&seen_report);
-    let daemon_tick = Rc::clone(&daemon_up);
-    let ui_tick = Rc::clone(&ui);
-    let selected_tick = Rc::clone(&selected);
+    let state_tick = Rc::clone(&state);
     glib::timeout_add_local(Duration::from_secs(2), move || {
-        if !crate::sun_bg::shown(&ui_tick.window) {
+        if !crate::sun_bg::shown(&state_tick.ui.window) {
             return glib::ControlFlow::Continue;
         }
-        refresh(
-            &ui_tick,
-            &view_tick,
-            &seen_tick,
-            &daemon_tick,
-            &selected_tick,
-        );
-        apply_layout(&ui_tick, &selected_tick, &row, &shelf_open, &page_open);
+        refresh(&state_tick);
         glib::ControlFlow::Continue
     });
 
-    probe_daemon(
-        Rc::clone(&daemon_up),
-        Rc::clone(&view),
-        Rc::clone(&seen_report),
-        Rc::clone(&ui),
-        Rc::clone(&selected),
-    );
-    watch_service(snap, Rc::clone(&view), seen_report, daemon_up, ui, selected);
+    maybe_scan_obsidian_vaults(&state);
+    maybe_scan_browser_custody(&state);
+    probe_daemon(Rc::clone(&state));
+    watch_service(snap, state);
 }
 
 thread_local! {
@@ -859,7 +1132,17 @@ struct Ui {
     window: gtk::ApplicationWindow,
     shelf: gtk::Box,
     body: gtk::Box,
+    deck_column: gtk::Box,
+    deck_content: gtk::Box,
     grid: gtk::Grid,
+    discovery_card: gtk::Box,
+    discovery_body: gtk::Label,
+    quiet_box: gtk::Box,
+    quiet_toggle: gtk::Button,
+    quiet_chevron_closed: gtk::Widget,
+    quiet_chevron_open: gtk::Widget,
+    quiet_label: gtk::Label,
+    quiet_rows: gtk::Box,
     other: gtk::Label,
     other_box: gtk::Box,
     journal_slot: gtk::Box,
@@ -923,6 +1206,7 @@ struct ShelfWidgets {
 struct Page {
     status: gtk::Box,
     box_: gtk::ScrolledWindow,
+    add_more: AddMorePage,
     home: gtk::Button,
     glyphs: [gtk::Widget; 7],
     verdict: gtk::Box,
@@ -968,7 +1252,15 @@ struct Page {
 impl Page {
     fn show_status(&self) {
         self.box_.set_visible(false);
+        self.add_more.root.set_visible(false);
         self.status.set_visible(true);
+    }
+
+    fn show_add_more(&self, input: AddMoreInput) {
+        self.add_more.update(input);
+        self.status.set_visible(false);
+        self.box_.set_visible(false);
+        self.add_more.root.set_visible(true);
     }
 
     fn show_remote_vaults(&self, id: TileId, snap: &ServiceSnap) {
@@ -1069,7 +1361,13 @@ impl Page {
         }
     }
 
-    fn show_tile(&self, id: TileId, view: &View) {
+    fn show_tile(
+        &self,
+        id: TileId,
+        view: &View,
+        snap: &ServiceSnap,
+        extra_staged: &[CatalogStagedReview],
+    ) {
         let word = view.service.source_word().unwrap_or(match id {
             TileId::Screen => view.screen,
             TileId::Terminal => view.terminal,
@@ -1093,11 +1391,11 @@ impl Page {
         }
         self.title.set_text(shell_model::tile_name(id));
         self.verdict.set_visible(id != TileId::Import);
-        let snap = current_snap();
         let imports_shown = id == TileId::Import && snap.imports.is_some();
         self.imports.widget.set_visible(imports_shown);
         if imports_shown && let Some(imports) = &snap.imports {
-            self.imports.refresh(imports, view.offline, &view.intake);
+            self.imports
+                .refresh(imports, extra_staged, view.offline, &view.intake);
         }
         self.word.set_text(shell_model::state_label(word));
         paint_word(&self.word, word);
@@ -1139,7 +1437,7 @@ impl Page {
         self.screen_extra
             .set_visible(screen && view.service == ServiceReading::Answering);
         self.browsers_extra.set_visible(id == TileId::Browsers);
-        self.show_remote_vaults(id, &snap);
+        self.show_remote_vaults(id, snap);
         self.obsidian_extra
             .set_visible(id == TileId::Obsidian && view.service == ServiceReading::Answering);
         // The screenshots and folders pages lay out their own reason, sentence and facts.
@@ -1212,6 +1510,7 @@ impl Page {
         self.exclude_titles
             .set_text(&count_label(view.exclude_titles));
         self.status.set_visible(false);
+        self.add_more.root.set_visible(false);
         self.box_.set_visible(true);
     }
 }
@@ -1301,14 +1600,12 @@ fn make_tile(
     Option<gtk::Switch>,
     Option<gtk::Label>,
 ) {
-    let (root, a11y) = if dashed {
-        (gtk::Box::new(gtk::Orientation::Vertical, 6), None)
-    } else if name == text!("linux.window.import") {
+    let (root, a11y) = if name == text!("linux.window.import") {
         let (box_, sr) = labelled_box_button();
         (box_, Some(sr))
     } else {
-        // A source tile opens its page, so keyboard and assistive tech reach it
-        // as a button.
+        // Every source tile and `+ add more` opens a pane, so keyboard and
+        // assistive tech reach each one as a button.
         (
             gtk::Box::builder()
                 .orientation(gtk::Orientation::Vertical)
@@ -1360,7 +1657,7 @@ fn make_tile(
         state.set_visible(false);
     }
     let sub = gtk::Label::new(if dashed {
-        Some(text!("linux.window.sources"))
+        Some(text!("linux.home.addmoresub"))
     } else {
         None
     });
@@ -1564,6 +1861,7 @@ fn make_pane() -> BuiltPane {
 
     let page = make_source_page(status);
     pane.append(&page.box_);
+    pane.append(&page.add_more.root);
 
     let facts = [
         facts.remove(0),
@@ -1798,9 +2096,12 @@ fn make_source_page(status: gtk::Box) -> Page {
     scrolled.set_visible(false);
     scrolled.set_child(Some(&page_box));
 
+    let add_more = AddMorePage::new();
+
     Page {
         status,
         box_: scrolled,
+        add_more,
         home,
         glyphs,
         verdict,
@@ -2286,14 +2587,8 @@ fn journal_pill() -> (gtk::Box, gtk::Label, gtk::DrawingArea) {
     (row, label, mark)
 }
 
-fn wire_pause(
-    ui: &Rc<Ui>,
-    view: &Rc<RefCell<View>>,
-    seen: &Rc<Cell<bool>>,
-    daemon: &Rc<Cell<Option<bool>>>,
-    selected: &Rc<Cell<Option<TileId>>>,
-) {
-    let Some(popover) = ui.pause_button.popover() else {
+fn wire_pause(state: &Rc<DeckState>) {
+    let Some(popover) = state.ui.pause_button.popover() else {
         return;
     };
     let Some(menu) = popover
@@ -2314,32 +2609,24 @@ fn wire_pause(
         if button.label().as_deref() != Some(label) {
             continue;
         }
-        let view = Rc::clone(view);
-        let seen = Rc::clone(seen);
-        let daemon = Rc::clone(daemon);
-        let ui = Rc::clone(ui);
-        let selected = Rc::clone(selected);
+        let state = Rc::clone(state);
         let popover = popover.clone();
         button.connect_clicked(move |_| {
             hold_pause(duration);
             tell_service_pause(duration);
             popover.popdown();
-            refresh(&ui, &view, &seen, &daemon, &selected);
+            refresh(&state);
         });
     }
-    let view = Rc::clone(view);
-    let seen = Rc::clone(seen);
-    let daemon = Rc::clone(daemon);
-    let resume_ui = Rc::clone(ui);
-    let selected = Rc::clone(selected);
-    ui.resume_button.connect_clicked(move |_| {
+    let state_resume = Rc::clone(state);
+    state.ui.resume_button.connect_clicked(move |_| {
         let _ = pause_hold::clear(&state_dir());
         glib::MainContext::default().spawn_local(async {
             if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await {
                 let _ = client.resume().await;
             }
         });
-        refresh(&resume_ui, &view, &seen, &daemon, &selected);
+        refresh(&state_resume);
     });
 }
 
@@ -2364,29 +2651,19 @@ fn tell_service_pause(duration: PauseFor) {
     });
 }
 
-fn wire_page_switch(
-    ui: &Rc<Ui>,
-    view: &Rc<RefCell<View>>,
-    seen: &Rc<Cell<bool>>,
-    daemon: &Rc<Cell<Option<bool>>>,
-    selected: &Rc<Cell<Option<TileId>>>,
-) {
-    let painting = Rc::clone(&ui.page.painting);
-    let view = Rc::clone(view);
-    let seen = Rc::clone(seen);
-    let daemon = Rc::clone(daemon);
-    let refresh_ui = Rc::clone(ui);
-    let selected = Rc::clone(selected);
-    let switch = ui.page.switch.clone();
+fn wire_page_switch(state: &Rc<DeckState>) {
+    let painting = Rc::clone(&state.ui.page.painting);
+    let state_cb = Rc::clone(state);
+    let switch = state.ui.page.switch.clone();
     switch.connect_state_set(move |switch, on| {
         if painting.get() {
             return glib::Propagation::Proceed;
         }
-        let which = match selected.get() {
-            Some(TileId::Screen) => Some(OwnerSwitch::Screen),
-            Some(TileId::Terminal) => Some(OwnerSwitch::Terminal),
-            Some(TileId::Screenshots) => {
-                refresh_ui.page.screenshots.set_on(on);
+        let which = match state_cb.selected.get() {
+            Some(SelectedPane::Tile(TileId::Screen)) => Some(OwnerSwitch::Screen),
+            Some(SelectedPane::Tile(TileId::Terminal)) => Some(OwnerSwitch::Terminal),
+            Some(SelectedPane::Tile(TileId::Screenshots)) => {
+                state_cb.ui.page.screenshots.set_on(on);
                 return glib::Propagation::Proceed;
             }
             _ => None,
@@ -2403,20 +2680,23 @@ fn wire_page_switch(
         switch.set_sensitive(false);
         let switch = switch.clone();
         let painting = Rc::clone(&painting);
-        let refresh_ui = Rc::clone(&refresh_ui);
-        let view = Rc::clone(&view);
-        let seen = Rc::clone(&seen);
-        let daemon = Rc::clone(&daemon);
-        let selected = Rc::clone(&selected);
+        let state = Rc::clone(&state_cb);
         glib::MainContext::default().spawn_local(async move {
             let done = save_owner_switch(which, on).await;
             switch.set_sensitive(true);
-            refresh(&refresh_ui, &view, &seen, &daemon, &selected);
+            let terminal_on = done && which == OwnerSwitch::Terminal && on;
+            if terminal_on {
+                state.daemon_up.set(None);
+            }
+            refresh(&state);
             if !done {
-                let saved = owner_switch_value(&view.borrow(), which);
+                let saved = owner_switch_value(&state.view.borrow(), which);
                 painting.set(true);
                 switch.set_active(saved);
                 painting.set(false);
+            }
+            if terminal_on {
+                probe_daemon(Rc::clone(&state));
             }
         });
         glib::Propagation::Proceed
@@ -2425,14 +2705,8 @@ fn wire_page_switch(
 
 /// The screen page's activity switches are a draft until "save settings", which
 /// sends the changed ones to the running app the way the settings form did.
-fn wire_activity_save(
-    ui: &Rc<Ui>,
-    view: &Rc<RefCell<View>>,
-    seen: &Rc<Cell<bool>>,
-    daemon: &Rc<Cell<Option<bool>>>,
-    selected: &Rc<Cell<Option<TileId>>>,
-) {
-    let page = &ui.page;
+fn wire_activity_save(state: &Rc<DeckState>) {
+    let page = &state.ui.page;
     for switch in [
         &page.activity,
         &page.titles,
@@ -2451,14 +2725,10 @@ fn wire_activity_save(
             glib::Propagation::Proceed
         });
     }
-    let ui = Rc::clone(ui);
-    let view = Rc::clone(view);
-    let seen = Rc::clone(seen);
-    let daemon = Rc::clone(daemon);
-    let selected = Rc::clone(selected);
+    let state_save = Rc::clone(state);
     page.save.clone().connect_clicked(move |button| {
-        let page = &ui.page;
-        let saved = view.borrow();
+        let page = &state_save.ui.page;
+        let saved = state_save.view.borrow();
         let mut policy = serde_json::Map::new();
         for (key, switch, was) in [
             ("activity_source", &page.activity, saved.activity_source),
@@ -2492,67 +2762,51 @@ fn wire_activity_save(
         button.set_sensitive(false);
         button.set_label(solstone_linux::copy::settings_saving());
         let button = button.clone();
-        let ui = Rc::clone(&ui);
-        let view = Rc::clone(&view);
-        let seen = Rc::clone(&seen);
-        let daemon = Rc::clone(&daemon);
-        let selected = Rc::clone(&selected);
+        let state = Rc::clone(&state_save);
         glib::MainContext::default().spawn_local(async move {
             let done = write_settings(&writes).await;
             button.set_label(solstone_linux::copy::settings_save());
             button.set_sensitive(true);
-            let note = &ui.page.save_note;
+            let note = &state.ui.page.save_note;
             if done {
-                ui.page.edited.set(false);
+                state.ui.page.edited.set(false);
                 note.set_text(solstone_linux::copy::settings_saved());
             } else {
                 note.set_text(solstone_linux::copy::settings_save_unavailable());
             }
             note.set_visible(true);
-            refresh(&ui, &view, &seen, &daemon, &selected);
+            refresh(&state);
         });
     });
 }
 
 /// The this-computer switches save as they flip, through the running app the way
 /// the settings form did. A write the app does not take repaints the saved value.
-fn wire_computer(
-    ui: &Rc<Ui>,
-    view: &Rc<RefCell<View>>,
-    seen: &Rc<Cell<bool>>,
-    daemon: &Rc<Cell<Option<bool>>>,
-    selected: &Rc<Cell<Option<TileId>>>,
-) {
+fn wire_computer(state: &Rc<DeckState>) {
     for (switch, field) in [
-        (&ui.cursor, "draw_cursor"),
-        (&ui.start_paused, "start_paused"),
+        (&state.ui.cursor, "draw_cursor"),
+        (&state.ui.start_paused, "start_paused"),
     ] {
-        let ui = Rc::clone(ui);
-        let view = Rc::clone(view);
-        let seen = Rc::clone(seen);
-        let daemon = Rc::clone(daemon);
-        let selected = Rc::clone(selected);
+        let state_cb = Rc::clone(state);
         switch.connect_state_set(move |switch, on| {
             // A repaint is not an edit, and a switch already saving waits.
-            if ui.computer_painting.get() || !switch.is_sensitive() {
+            if state_cb.ui.computer_painting.get() || !switch.is_sensitive() {
                 return glib::Propagation::Proceed;
             }
-            ui.computer_note.set_visible(false);
+            state_cb.ui.computer_note.set_visible(false);
             switch.set_sensitive(false);
             let switch = switch.clone();
-            let ui = Rc::clone(&ui);
-            let view = Rc::clone(&view);
-            let seen = Rc::clone(&seen);
-            let daemon = Rc::clone(&daemon);
-            let selected = Rc::clone(&selected);
+            let state = Rc::clone(&state_cb);
             glib::MainContext::default().spawn_local(async move {
                 let done = write_settings(&[(field, on.to_string())]).await;
                 switch.set_sensitive(true);
-                refresh(&ui, &view, &seen, &daemon, &selected);
-                if !done || saved_value(&view.borrow(), field) != on {
-                    ui.computer_note
+                refresh(&state);
+                if !done || saved_value(&state.view.borrow(), field) != on {
+                    state
+                        .ui
+                        .computer_note
                         .set_text(solstone_linux::copy::settings_save_unavailable());
-                    ui.computer_note.set_visible(true);
+                    state.ui.computer_note.set_visible(true);
                 }
             });
             glib::Propagation::Proceed
@@ -2686,39 +2940,29 @@ fn place_shelf_button(body: &gtk::Box, button: &gtk::Button) {
     overlay.add_overlay(button);
 }
 
-fn wire_screen_retry(
-    ui: &Rc<Ui>,
-    view: &Rc<RefCell<View>>,
-    seen: &Rc<Cell<bool>>,
-    daemon: &Rc<Cell<Option<bool>>>,
-    selected: &Rc<Cell<Option<TileId>>>,
-) {
-    let ui_click = Rc::clone(ui);
-    let view = Rc::clone(view);
-    let seen = Rc::clone(seen);
-    let daemon = Rc::clone(daemon);
-    let selected = Rc::clone(selected);
-    ui.page.retry.connect_clicked(move |_| {
-        if ui_click.page.retry_inflight.get().is_some() {
+fn wire_screen_retry(state: &Rc<DeckState>) {
+    let state_click = Rc::clone(state);
+    state.ui.page.retry.connect_clicked(move |_| {
+        if state_click.ui.page.retry_inflight.get().is_some() {
             return;
         }
         let before = current_snap().screen_retry_seq;
-        ui_click.page.retry_inflight.set(Some(before));
-        ui_click.page.retry.set_sensitive(false);
-        ui_click.page.retry.set_label(text!("linux.window.trying"));
-        let ui = Rc::clone(&ui_click);
-        let view = Rc::clone(&view);
-        let seen = Rc::clone(&seen);
-        let daemon = Rc::clone(&daemon);
-        let selected = Rc::clone(&selected);
+        state_click.ui.page.retry_inflight.set(Some(before));
+        state_click.ui.page.retry.set_sensitive(false);
+        state_click
+            .ui
+            .page
+            .retry
+            .set_label(text!("linux.window.trying"));
+        let state = Rc::clone(&state_click);
         glib::MainContext::default().spawn_local(async move {
             let sent = match solstone_linux::dbus_client::ControlClient::session().await {
                 Ok(client) => client.retry_screen().await.is_ok(),
                 Err(_) => false,
             };
             if !sent {
-                ui.page.retry_inflight.set(None);
-                refresh(&ui, &view, &seen, &daemon, &selected);
+                state.ui.page.retry_inflight.set(None);
+                refresh(&state);
                 return;
             }
             if let Ok(mut next) = fetch_service().await {
@@ -2728,58 +2972,40 @@ fn wire_screen_retry(
                         *snap.borrow_mut() = next;
                     }
                 });
-                refresh(&ui, &view, &seen, &daemon, &selected);
+                refresh(&state);
             }
         });
     });
 }
 
-fn wire_switch(
-    switch: Option<&gtk::Switch>,
-    which: OwnerSwitch,
-    view: Rc<RefCell<View>>,
-    seen: Rc<Cell<bool>>,
-    daemon: Rc<Cell<Option<bool>>>,
-    ui: Rc<Ui>,
-    selected: Rc<Cell<Option<TileId>>>,
-) {
+fn wire_switch(switch: Option<&gtk::Switch>, which: OwnerSwitch, state: Rc<DeckState>) {
     let Some(switch) = switch else {
         return;
     };
     switch.connect_state_set(move |switch, on| {
         // A repaint is not an edit, and a switch already saving waits.
-        if ui.tile_painting.get() || !switch.is_sensitive() {
+        if state.ui.tile_painting.get() || !switch.is_sensitive() {
             return glib::Propagation::Proceed;
         }
         switch.set_sensitive(false);
         let switch = switch.clone();
-        let ui = Rc::clone(&ui);
-        let view = Rc::clone(&view);
-        let seen = Rc::clone(&seen);
-        let daemon = Rc::clone(&daemon);
-        let selected = Rc::clone(&selected);
+        let state = Rc::clone(&state);
         glib::MainContext::default().spawn_local(async move {
             let done = save_owner_switch(which, on).await;
             switch.set_sensitive(true);
             let terminal_on = done && which == OwnerSwitch::Terminal && on;
             if terminal_on {
-                daemon.set(None);
+                state.daemon_up.set(None);
             }
-            refresh(&ui, &view, &seen, &daemon, &selected);
+            refresh(&state);
             if !done {
-                let saved = owner_switch_value(&view.borrow(), which);
-                ui.tile_painting.set(true);
+                let saved = owner_switch_value(&state.view.borrow(), which);
+                state.ui.tile_painting.set(true);
                 switch.set_active(saved);
-                ui.tile_painting.set(false);
+                state.ui.tile_painting.set(false);
             }
             if terminal_on {
-                probe_daemon(
-                    Rc::clone(&daemon),
-                    Rc::clone(&view),
-                    Rc::clone(&seen),
-                    Rc::clone(&ui),
-                    Rc::clone(&selected),
-                );
+                probe_daemon(Rc::clone(&state));
             }
         });
         glib::Propagation::Proceed
@@ -2813,17 +3039,11 @@ fn owner_switch_value(view: &View, which: OwnerSwitch) -> bool {
     }
 }
 
-fn probe_daemon(
-    daemon: Rc<Cell<Option<bool>>>,
-    view: Rc<RefCell<View>>,
-    seen: Rc<Cell<bool>>,
-    ui: Rc<Ui>,
-    selected: Rc<Cell<Option<TileId>>>,
-) {
-    if !view.borrow().terminal_on {
+fn probe_daemon(state: Rc<DeckState>) {
+    if !state.view.borrow().terminal_on {
         return;
     }
-    let window = ui.window.clone();
+    let window = state.ui.window.clone();
     glib::MainContext::default().spawn_local(async move {
         let probed = gio::spawn_blocking(|| {
             solstone_linux::service::user_service_pid(&solstone_linux::cli::SystemRunner)
@@ -2832,29 +3052,323 @@ fn probe_daemon(
         })
         .await
         .unwrap_or(false);
-        daemon.set(Some(probed));
+        state.daemon_up.set(Some(probed));
         if window.is_mapped() {
-            refresh(&ui, &view, &seen, &daemon, &selected);
+            refresh(&state);
         }
     });
 }
 
-fn refresh(
-    ui: &Ui,
-    view: &Rc<RefCell<View>>,
-    seen: &Rc<Cell<bool>>,
-    daemon: &Rc<Cell<Option<bool>>>,
-    selected: &Cell<Option<TileId>>,
-) {
-    let next = read_view(seen, daemon.get());
-    apply_view(ui, &next);
-    if let Some(id) = selected.get() {
-        ui.page.show_tile(id, &next);
+fn open_tile(state: &Rc<DeckState>, id: TileId) {
+    let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    if id == TileId::Obsidian && snap.obsidian == Some(solstone_linux::obsidian::State::Off) {
+        request_source_refresh(true);
     }
-    *view.borrow_mut() = next;
+    if id == TileId::Import {
+        request_import_reconcile();
+        fetch_catalog(state, false);
+    }
+    state.row.set(ShelfRow::Home);
+    state.selected.set(Some(SelectedPane::Tile(id)));
+    state.page_open.set(true);
+    let view = state.view.borrow();
+    let extra_staged = current_extra_staged(state, &view, &snap);
+    state.ui.page.show_tile(id, &view, &snap, &extra_staged);
+    drop(view);
+    apply_layout(state);
+    if id == TileId::Import {
+        focus_import_pane(&state.ui);
+    }
 }
 
-fn apply_view(ui: &Ui, view: &View) {
+fn open_add_more(state: &Rc<DeckState>) {
+    state.row.set(ShelfRow::Home);
+    state.selected.set(Some(SelectedPane::AddMore));
+    state.page_open.set(true);
+    state.ui.page.add_more.clear_open_error();
+    let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    let view = state.view.borrow();
+    let input = build_add_more_input(state, &view, &snap);
+    state.ui.page.show_add_more(input);
+    drop(view);
+    apply_layout(state);
+    fetch_catalog(state, false);
+    state.ui.page.add_more.focus_search();
+}
+
+fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
+    let prev = state.selected.get();
+    state.row.set(ShelfRow::Home);
+    state.selected.set(None);
+    state.page_open.set(false);
+    state.ui.page.show_status();
+    apply_layout(state);
+    if !restore_focus {
+        return;
+    }
+    match prev {
+        Some(SelectedPane::AddMore) => {
+            if state.ui.add_more.is_visible() {
+                state.ui.add_more.grab_focus();
+            }
+        }
+        Some(SelectedPane::Tile(id)) => {
+            let rt = state.runtime.borrow();
+            if rt.placed_visible.contains(&id)
+                && let Some(tile) = state.ui.tiles.iter().find(|t| t.id == id)
+                && tile.root.parent().is_some()
+                && tile.root.is_visible()
+            {
+                tile.root.grab_focus();
+                return;
+            }
+            if rt.quiet_expanded
+                && let Some(row_btn) = rt.quiet_rows_by_id.get(&id)
+                && row_btn.is_visible()
+            {
+                row_btn.grab_focus();
+                return;
+            }
+            if rt.last_quiet_ids.contains(&id) && state.ui.quiet_toggle.is_visible() {
+                state.ui.quiet_toggle.grab_focus();
+                return;
+            }
+            if state.ui.add_more.is_visible() {
+                state.ui.add_more.grab_focus();
+            }
+        }
+        None => {}
+    }
+}
+
+fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
+    state.row.set(which);
+    if which == ShelfRow::Home {
+        state.selected.set(None);
+        state.page_open.set(false);
+        state.ui.page.show_status();
+    }
+    if shelf_button_mode(state.ui.window.width()) {
+        state.shelf_open.set(false);
+    }
+    apply_layout(state);
+}
+
+fn reconcile_catalog_lifecycle(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
+    if state.catalog.borrow().fixture_locked {
+        return;
+    }
+    let is_confirmed = snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
+    let is_offline = view.offline;
+    let mut trigger_fetch = false;
+    {
+        let mut cat = state.catalog.borrow_mut();
+        let mark_changed = snap.reading == ServiceReading::Answering
+            && snap.mark != cat.last_mark
+            && (cat.last_mark.is_some() || snap.mark.is_some());
+        if (snap.reading == ServiceReading::Answering && !is_confirmed) || mark_changed {
+            cat.doc = None;
+            cat.fetched_at = None;
+            cat.dirty_on_focus = false;
+            cat.generation = cat.generation.wrapping_add(1);
+            if snap.reading == ServiceReading::Answering {
+                cat.last_mark = snap.mark.clone();
+            }
+        }
+        let became_confirmed = !cat.was_confirmed && is_confirmed;
+        let became_online = cat.was_offline && !is_offline && is_confirmed;
+        let periodic_due = is_confirmed
+            && !is_offline
+            && !cat.in_flight
+            && (cat.doc.is_none()
+                || cat
+                    .fetched_at
+                    .is_none_or(|at| at.elapsed() >= Duration::from_secs(60)));
+        if became_confirmed || became_online || periodic_due {
+            trigger_fetch = true;
+        }
+        cat.was_confirmed = is_confirmed;
+        cat.was_offline = is_offline;
+    }
+    if trigger_fetch {
+        fetch_catalog(state, false);
+    }
+}
+
+fn fetch_catalog(state: &Rc<DeckState>, force: bool) {
+    if state.catalog.borrow().fixture_locked {
+        return;
+    }
+    let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    if snap.reading != ServiceReading::Answering || snap.durable != "confirmed" {
+        return;
+    }
+    let generation = {
+        let mut cat = state.catalog.borrow_mut();
+        if cat.in_flight {
+            return;
+        }
+        let recently_ok = matches!(
+            &cat.doc,
+            Some(SourcesCatalogDocument {
+                status: SourcesCatalogStatus::Ok { .. },
+                ..
+            })
+        ) && cat
+            .fetched_at
+            .is_some_and(|at| at.elapsed() < Duration::from_secs(3));
+        if !force && recently_ok {
+            return;
+        }
+        cat.in_flight = true;
+        cat.dirty_on_focus = false;
+        cat.generation
+    };
+    let state = Rc::clone(state);
+    let locale = solstone_i18n::locale().to_owned();
+    glib::MainContext::default().spawn_local(async move {
+        let decoded = match solstone_linux::dbus_client::ControlClient::session().await {
+            Ok(client) => match client.sources_catalog(&locale).await {
+                Ok(raw) => solstone_linux::sources_catalog::decode_document(&raw),
+                Err(_) => None,
+            },
+            Err(_) => None,
+        }
+        .unwrap_or_else(|| SourcesCatalogDocument::new(SourcesCatalogStatus::Offline, None));
+        let (applied, follow_up) = {
+            let mut cat = state.catalog.borrow_mut();
+            cat.in_flight = false;
+            let live_snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+            let still_confirmed =
+                live_snap.reading == ServiceReading::Answering && live_snap.durable == "confirmed";
+            let follow_up = cat.dirty_on_focus && still_confirmed;
+            if cat.generation == generation && still_confirmed {
+                cat.doc = Some(decoded);
+                cat.fetched_at = Some(Instant::now());
+                (true, follow_up)
+            } else {
+                (false, follow_up)
+            }
+        };
+        if applied && state.ui.window.is_mapped() {
+            refresh(&state);
+        }
+        if follow_up {
+            fetch_catalog(&state, true);
+        }
+    });
+}
+
+fn maybe_scan_browser_custody(state: &Rc<DeckState>) {
+    {
+        let mut rt = state.runtime.borrow_mut();
+        if rt.browsers_custody_scan_inflight
+            || rt.browsers_held_custody
+            || rt
+                .deck_fixture
+                .as_ref()
+                .is_some_and(|fx| fx.browsers_active.is_some())
+        {
+            return;
+        }
+        rt.browsers_custody_scan_inflight = true;
+    }
+    let base_dir = config::load_config(config::ConfigPaths::default())
+        .config
+        .base_dir;
+    let state = Rc::clone(state);
+    glib::MainContext::default().spawn_local(async move {
+        let has_held = gio::spawn_blocking(move || {
+            solstone_linux::browser::custody::held_bytes(
+                &solstone_linux::browser::custody::Layout::new(&base_dir),
+            ) > 0
+        })
+        .await
+        .unwrap_or(false);
+        {
+            let mut rt = state.runtime.borrow_mut();
+            rt.browsers_custody_scan_inflight = false;
+            if has_held {
+                rt.browsers_held_custody = true;
+            }
+        }
+        if has_held && state.ui.window.is_mapped() {
+            apply_layout(&state);
+        }
+    });
+}
+
+fn maybe_scan_obsidian_vaults(state: &Rc<DeckState>) {
+    {
+        let mut rt = state.runtime.borrow_mut();
+        if rt.vaults_scan_inflight
+            || rt.discovery_dismissed
+            || rt
+                .deck_fixture
+                .as_ref()
+                .is_some_and(|fx| fx.discovery_vaults.is_some())
+        {
+            return;
+        }
+        rt.vaults_scan_inflight = true;
+    }
+    let state = Rc::clone(state);
+    glib::MainContext::default().spawn_local(async move {
+        let vaults = gio::spawn_blocking(solstone_linux::obsidian::found_vaults)
+            .await
+            .unwrap_or_default();
+        {
+            let mut rt = state.runtime.borrow_mut();
+            rt.vaults_scan_inflight = false;
+            rt.found_vaults = vaults;
+        }
+        if state.ui.window.is_mapped() {
+            apply_layout(&state);
+        }
+    });
+}
+
+fn current_extra_staged(
+    state: &DeckState,
+    view: &View,
+    snap: &ServiceSnap,
+) -> Vec<CatalogStagedReview> {
+    if view.service != ServiceReading::Answering || snap.durable != "confirmed" {
+        return Vec::new();
+    }
+    let cat = state.catalog.borrow();
+    match &cat.doc {
+        Some(SourcesCatalogDocument {
+            status: SourcesCatalogStatus::Ok { catalog },
+            ..
+        }) => catalog.waiting.staged_reviews.clone(),
+        _ => Vec::new(),
+    }
+}
+
+fn refresh(state: &Rc<DeckState>) {
+    let fixture = state.runtime.borrow().deck_fixture.clone();
+    let next = read_view(&state.seen_report, state.daemon_up.get(), fixture.as_ref());
+    let snap = effective_snap(fixture.as_ref());
+    reconcile_catalog_lifecycle(state, &next, &snap);
+    apply_view(state, &next);
+    let extra_staged = current_extra_staged(state, &next, &snap);
+    match state.selected.get() {
+        Some(SelectedPane::Tile(id)) => {
+            state.ui.page.show_tile(id, &next, &snap, &extra_staged);
+        }
+        Some(SelectedPane::AddMore) => {
+            let input = build_add_more_input(state, &next, &snap);
+            state.ui.page.show_add_more(input);
+        }
+        None => {}
+    }
+    *state.view.borrow_mut() = next;
+    apply_layout(state);
+}
+
+fn apply_view(state: &DeckState, view: &View) {
+    let ui = &state.ui;
     ui.greet.set_text(shell_model::greeting_now());
     let host = HOST_UP.with(|cell| cell.get());
     let show_pause = view.service == ServiceReading::Answering
@@ -2878,15 +3392,18 @@ fn apply_view(ui: &Ui, view: &View) {
             row.set_visible(quit_on_help());
         }
     });
-    paint_pairing(ui, view);
-    let snap = current_snap();
+    let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    let extra_staged = current_extra_staged(state, view, &snap);
+    paint_pairing(ui, view, &snap, &extra_staged);
     if let Some(imports) = &snap.imports {
-        ui.page.imports.refresh(imports, view.offline, &view.intake);
+        ui.page
+            .imports
+            .refresh(imports, &extra_staged, view.offline, &view.intake);
     }
     let import_doc = (view.service == ServiceReading::Answering)
         .then_some(snap.imports.as_ref())
         .flatten();
-    let import_surface = shell_model::import_status_surface(import_doc);
+    let import_surface = shell_model::import_status_surface_with_staged(import_doc, &extra_staged);
     if let Some(sub) = &import_surface.row_sub {
         ui.import_attention_sub.set_text(sub);
         apply_mark_kind(
@@ -2959,7 +3476,8 @@ fn apply_view(ui: &Ui, view: &View) {
         }
     }
     if let Some(import_tile) = ui.tiles.iter().find(|tile| tile.id == TileId::Import) {
-        let model = shell_model::import_tile_model(import_doc, view.offline);
+        let model =
+            shell_model::import_tile_model_with_staged(import_doc, &extra_staged, view.offline);
         paint_import_tile(import_tile, &model);
     }
     let ids = [
@@ -3145,13 +3663,425 @@ fn set_fact(label: &gtk::Label, text: Option<&str>) {
     }
 }
 
-fn apply_layout(
-    ui: &Ui,
-    selected: &Cell<Option<TileId>>,
-    row: &Cell<ShelfRow>,
-    shelf_open: &Cell<bool>,
-    page_open: &Cell<bool>,
+fn tile_glyph(id: TileId) -> &'static str {
+    match id {
+        TileId::Screen => GLYPH_SCREEN,
+        TileId::Terminal => GLYPH_TERMINAL,
+        TileId::Browsers => GLYPH_BROWSERS,
+        TileId::Obsidian => GLYPH_OBSIDIAN,
+        TileId::Screenshots => GLYPH_SCREENSHOTS,
+        TileId::Folders => GLYPH_FOLDERS,
+        TileId::Import => GLYPH_IMPORT,
+    }
+}
+
+fn screen_active(view: &View) -> bool {
+    view.screen_on
+        || view.activity_running
+        || !matches!(view.screen, StateWord::Off | StateWord::ReadyToSetUp)
+}
+
+fn browsers_ever_used(view: &View, held_custody: bool) -> bool {
+    let historical = match &view.intake {
+        IntakeFile::Rows(rows) => rows.browsers.total > 0,
+        IntakeFile::Missing | IntakeFile::Refused => false,
+    };
+    historical || view.browsers_sub.is_some() || held_custody
+}
+
+fn compute_home_partition(
+    state: &DeckState,
+    view: &View,
+    snap: &ServiceSnap,
+) -> shell_model::HomeDeckPartition {
+    let config = config::load_config(config::ConfigPaths::default()).config;
+    let service_answering = view.service == ServiceReading::Answering;
+    let (fixture, mut last_active, held_custody) = {
+        let rt = state.runtime.borrow();
+        (
+            rt.deck_fixture.clone(),
+            rt.last_active_bg.clone(),
+            rt.browsers_held_custody,
+        )
+    };
+
+    let terminal_configured = fixture
+        .as_ref()
+        .and_then(|fx| fx.terminal_on)
+        .unwrap_or(config.terminal);
+    let browsers_active_now = fixture
+        .as_ref()
+        .and_then(|fx| fx.browsers_active)
+        .unwrap_or_else(|| {
+            browsers_ever_used(view, held_custody) || last_active.contains(&TileId::Browsers)
+        });
+    let obsidian_configured = fixture
+        .as_ref()
+        .and_then(|fx| fx.obsidian_configured)
+        .unwrap_or_else(|| solstone_linux::obsidian::configured_on_disk(&config.base_dir));
+    let screenshots_configured = fixture
+        .as_ref()
+        .and_then(|fx| fx.screenshots_configured)
+        .unwrap_or_else(|| solstone_linux::screenshots::configured_on_disk(&config.state_dir()));
+    let folders_configured = fixture
+        .as_ref()
+        .and_then(|fx| fx.folders_configured)
+        .unwrap_or_else(|| solstone_linux::folders::configured_on_disk(&config.state_dir()));
+
+    let bg = [
+        BackgroundSourceFact {
+            id: TileId::Terminal,
+            word: view.terminal,
+            mid_setup: terminal_configured && view.terminal == StateWord::ReadyToSetUp,
+            browsers_active: false,
+            configured_or_was_active: terminal_configured
+                || last_active.contains(&TileId::Terminal),
+        },
+        BackgroundSourceFact {
+            id: TileId::Browsers,
+            word: view.browsers,
+            mid_setup: false,
+            browsers_active: browsers_active_now,
+            configured_or_was_active: browsers_active_now
+                || last_active.contains(&TileId::Browsers),
+        },
+        BackgroundSourceFact {
+            id: TileId::Obsidian,
+            word: view.obsidian,
+            mid_setup: snap.obsidian == Some(solstone_linux::obsidian::State::Confirm),
+            browsers_active: false,
+            configured_or_was_active: obsidian_configured
+                || last_active.contains(&TileId::Obsidian),
+        },
+        BackgroundSourceFact {
+            id: TileId::Screenshots,
+            word: view.screenshots,
+            mid_setup: snap
+                .screenshots
+                .as_ref()
+                .is_some_and(|doc| doc.mode == solstone_linux::screenshots::Mode::Choosing),
+            browsers_active: false,
+            configured_or_was_active: screenshots_configured
+                || last_active.contains(&TileId::Screenshots),
+        },
+        BackgroundSourceFact {
+            id: TileId::Folders,
+            word: view.folders,
+            mid_setup: false,
+            browsers_active: false,
+            configured_or_was_active: folders_configured || last_active.contains(&TileId::Folders),
+        },
+    ];
+
+    let partition = shell_model::partition_home_deck(service_answering, screen_active(view), &bg);
+    if service_answering {
+        last_active.clear();
+        for fact in &bg {
+            if !partition.inactive_background.contains(&fact.id) {
+                last_active.insert(fact.id);
+            }
+        }
+        state.runtime.borrow_mut().last_active_bg = last_active;
+    }
+    partition
+}
+
+fn build_add_more_input(state: &DeckState, view: &View, snap: &ServiceSnap) -> AddMoreInput {
+    let partition = compute_home_partition(state, view, snap);
+    let subs = tile_subs(view);
+    let raw_words = [
+        (
+            TileId::Screen,
+            view.screen,
+            subs[0].clone(),
+            Some(view.screen_on),
+        ),
+        (
+            TileId::Terminal,
+            view.terminal,
+            subs[1].clone(),
+            Some(view.terminal_on),
+        ),
+        (TileId::Browsers, view.browsers, subs[2].clone(), None),
+        (TileId::Obsidian, view.obsidian, subs[3].clone(), None),
+        (TileId::Screenshots, view.screenshots, subs[4].clone(), None),
+        (TileId::Folders, view.folders, subs[5].clone(), None),
+    ];
+
+    let paired_confirmed = snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
+    let catalog_doc = state.catalog.borrow().doc.clone();
+    let catalog_status = add_more_page::project_catalog_status(
+        view.service == ServiceReading::Answering,
+        view.service == ServiceReading::Checking,
+        paired_confirmed,
+        catalog_doc.as_ref(),
+    );
+    let catalog = match &catalog_doc {
+        Some(SourcesCatalogDocument {
+            status: SourcesCatalogStatus::Ok { catalog },
+            ..
+        }) if catalog_status == add_more_page::AddMoreCatalogStatus::Ok => Some(catalog.clone()),
+        _ => None,
+    };
+    let self_cid = catalog_doc.as_ref().and_then(|doc| doc.self_cid.clone());
+
+    let local_sources = raw_words
+        .into_iter()
+        .map(|(id, raw_word, sub, switch_on)| {
+            let word = view.service.source_word().unwrap_or(raw_word);
+            let active = if id == TileId::Screen {
+                screen_active(view)
+            } else {
+                !partition.inactive_background.contains(&id)
+            };
+            let (remote_heading, remote_sub, remote_labels) =
+                if id == TileId::Obsidian && paired_confirmed {
+                    if !snap.others.is_empty() {
+                        (
+                            Some(solstone_linux::shared_sources::heading(&snap.others)),
+                            Some(elsewhere_sub(&snap.others[0])),
+                            snap.others.iter().map(|o| o.device.clone()).collect(),
+                        )
+                    } else if let Some(cat) = &catalog
+                        && shell_model::catalog_has_other_obsidian_device(cat, self_cid.as_deref())
+                    {
+                        let mine = self_cid
+                            .as_deref()
+                            .map(str::trim)
+                            .filter(|cid| !cid.is_empty());
+                        let mut labels = Vec::new();
+                        if let (Some(mine), Some(obs)) = (
+                            mine,
+                            cat.device_sources.iter().find(|s| s.slug == "obsidian"),
+                        ) {
+                            for cid in &obs.active_on {
+                                if cid == mine {
+                                    continue;
+                                }
+                                if let Some(dev) = cat
+                                    .devices
+                                    .iter()
+                                    .find(|d| d.client_id == *cid && !d.label.trim().is_empty())
+                                    && !labels.contains(&dev.label)
+                                {
+                                    labels.push(dev.label.clone());
+                                }
+                            }
+                        }
+                        let heading = if labels.len() > 1 {
+                            message!("linux.sharedsources.many", "count" => labels.len())
+                        } else {
+                            text!("linux.sharedsources.one").to_owned()
+                        };
+                        let sub = (!labels.is_empty()).then(|| labels.join(", "));
+                        (Some(heading), sub, labels)
+                    } else {
+                        (None, None, Vec::new())
+                    }
+                } else {
+                    (None, None, Vec::new())
+                };
+            LocalSourceCandidate {
+                id,
+                name: shell_model::tile_name(id).to_owned(),
+                word,
+                sub,
+                active,
+                switch_on,
+                remote_heading,
+                remote_sub,
+                remote_labels,
+            }
+        })
+        .collect();
+
+    AddMoreInput {
+        query: state.ui.page.add_more.query(),
+        local_sources,
+        catalog_status,
+        catalog,
+        self_cid,
+        paired_confirmed,
+        service_answering: view.service == ServiceReading::Answering,
+    }
+}
+
+fn paint_obsidian_discovery(state: &DeckState, view: &View, snap: &ServiceSnap) {
+    let config = config::load_config(config::ConfigPaths::default()).config;
+    let (vaults, dismissed, fixture_vault_chosen) = {
+        let rt = state.runtime.borrow();
+        (
+            rt.found_vaults.clone(),
+            rt.discovery_dismissed,
+            rt.deck_fixture
+                .as_ref()
+                .and_then(|fx| fx.obsidian_vault_chosen),
+        )
+    };
+    let paired_confirmed = snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
+    let (remotes_verified, catalog_remote_obsidian) = {
+        let cat = state.catalog.borrow();
+        match &cat.doc {
+            Some(SourcesCatalogDocument {
+                status: SourcesCatalogStatus::Ok { catalog },
+                self_cid,
+                ..
+            }) => (
+                !catalog.devices_unavailable,
+                shell_model::catalog_has_other_obsidian_device(catalog, self_cid.as_deref()),
+            ),
+            _ => (false, false),
+        }
+    };
+    let obsidian_vault_ever_chosen = fixture_vault_chosen.unwrap_or_else(|| {
+        snap.obsidian_vault || solstone_linux::obsidian::has_chosen_vault_on_disk(&config.base_dir)
+    });
+    let show = shell_model::should_show_obsidian_discovery(ObsidianDiscoveryInput {
+        service_answering: view.service == ServiceReading::Answering,
+        obsidian_off: snap.obsidian == Some(solstone_linux::obsidian::State::Off)
+            || (view.obsidian == StateWord::Off && snap.obsidian.is_none()),
+        obsidian_vault_ever_chosen,
+        found_vault_count: vaults.len(),
+        paired_confirmed,
+        remotes_verified,
+        remote_obsidian_present: !snap.others.is_empty() || catalog_remote_obsidian,
+        dismissed,
+    });
+    state.ui.discovery_card.set_visible(show);
+    if !show {
+        return;
+    }
+    let vault_names: Vec<&str> = vaults.iter().map(|v| v.name.as_str()).collect();
+    let body = shell_model::obsidian_discovery_body(&vault_names);
+    state.ui.discovery_body.set_text(&body);
+}
+
+fn paint_quiet_fold(
+    state: &Rc<DeckState>,
+    view: &View,
+    partition: &shell_model::HomeDeckPartition,
 ) {
+    let ui = &state.ui;
+    let Some(header) = partition.quiet_header else {
+        ui.quiet_box.set_visible(false);
+        let mut rt = state.runtime.borrow_mut();
+        rt.last_quiet_ids.clear();
+        rt.quiet_render_key = None;
+        rt.quiet_rows_by_id.clear();
+        return;
+    };
+    ui.quiet_box.set_visible(true);
+    ui.quiet_label
+        .set_text(&shell_model::quiet_fold_label(header));
+    let expanded = state.runtime.borrow().quiet_expanded;
+    ui.quiet_chevron_closed.set_visible(!expanded);
+    ui.quiet_chevron_open.set_visible(expanded);
+    ui.quiet_rows.set_visible(expanded);
+
+    let subs = tile_subs(view);
+    let selected_tile = match state.selected.get() {
+        Some(SelectedPane::Tile(id)) if partition.quiet.contains(&id) => Some(id),
+        _ => None,
+    };
+    let rows_meta: Vec<(TileId, StateWord, Option<String>)> = partition
+        .quiet
+        .iter()
+        .copied()
+        .map(|id| {
+            let (raw_word, sub) = match id {
+                TileId::Screen => (view.screen, subs[0].clone()),
+                TileId::Terminal => (view.terminal, subs[1].clone()),
+                TileId::Browsers => (view.browsers, subs[2].clone()),
+                TileId::Obsidian => (view.obsidian, subs[3].clone()),
+                TileId::Screenshots => (view.screenshots, subs[4].clone()),
+                TileId::Folders => (view.folders, subs[5].clone()),
+                TileId::Import => (StateWord::Off, None),
+            };
+            (id, view.service.source_word().unwrap_or(raw_word), sub)
+        })
+        .collect();
+    let key = QuietRenderKey {
+        expanded,
+        selected: selected_tile,
+        rows: rows_meta.clone(),
+    };
+    {
+        let mut rt = state.runtime.borrow_mut();
+        rt.last_quiet_ids = partition.quiet.clone();
+        if rt.quiet_render_key.as_ref() == Some(&key) {
+            return;
+        }
+        rt.quiet_render_key = Some(key);
+        rt.quiet_rows_by_id.clear();
+    }
+
+    while let Some(child) = ui.quiet_rows.first_child() {
+        ui.quiet_rows.remove(&child);
+    }
+    if !expanded {
+        return;
+    }
+    let mut new_buttons = BTreeMap::new();
+    for (id, word, sub) in rows_meta {
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        content.set_hexpand(true);
+        let glyph = glyph_widget_px(tile_glyph(id), 18);
+        glyph.set_valign(gtk::Align::Center);
+        content.append(&glyph);
+
+        let lines = gtk::Box::new(gtk::Orientation::Vertical, 1);
+        lines.set_hexpand(true);
+        let title = gtk::Label::new(Some(shell_model::tile_name(id)));
+        title.add_css_class("sol-ink");
+        title.add_css_class("sol-import-name");
+        title.set_halign(gtk::Align::Start);
+        title.set_xalign(0.0);
+        lines.append(&title);
+        if let Some(sub_text) = sub {
+            let sub_label = gtk::Label::new(Some(&sub_text));
+            sub_label.add_css_class("sol-faint");
+            sub_label.add_css_class("sol-quiet");
+            sub_label.set_halign(gtk::Align::Start);
+            sub_label.set_xalign(0.0);
+            sub_label.set_wrap(true);
+            lines.append(&sub_label);
+        }
+        content.append(&lines);
+
+        let status = gtk::Box::new(gtk::Orientation::Horizontal, 5);
+        status.set_valign(gtk::Align::Center);
+        let mark = mark_widget();
+        paint_mark(&mark, word);
+        let state_word = gtk::Label::new(Some(shell_model::state_label(word)));
+        state_word.add_css_class("sol-state");
+        paint_word(&state_word, word);
+        status.append(&mark);
+        status.append(&state_word);
+        content.append(&status);
+
+        let chevron = gtk::Label::new(Some("›"));
+        chevron.add_css_class("sol-faint");
+        chevron.set_valign(gtk::Align::Center);
+        content.append(&chevron);
+
+        let button = gtk::Button::new();
+        button.add_css_class("sol-quiet-row");
+        if selected_tile == Some(id) {
+            button.add_css_class("sol-selected");
+        }
+        button.set_has_frame(false);
+        button.set_halign(gtk::Align::Fill);
+        button.set_child(Some(&content));
+        let state_click = Rc::clone(state);
+        button.connect_clicked(move |_| open_tile(&state_click, id));
+        ui.quiet_rows.append(&button);
+        new_buttons.insert(id, button);
+    }
+    state.runtime.borrow_mut().quiet_rows_by_id = new_buttons;
+}
+
+fn apply_layout(state: &Rc<DeckState>) {
+    let ui = &state.ui;
     let measured = ui.window.width();
     let width = if measured > 1 {
         measured
@@ -3174,11 +4104,11 @@ fn apply_layout(
     }
     if tuck {
         ui.shelf_button.set_visible(true);
-        ui.shelf.set_visible(shelf_open.get());
+        ui.shelf.set_visible(state.shelf_open.get());
         // The open shelf floats over the deck. Reserving its width pushes the
         // second column under the pane.
         ui.body.set_margin_start(sun_bg::INSET);
-        if shelf_open.get() {
+        if state.shelf_open.get() {
             ui.shelf.add_css_class("sol-shelf-over");
         } else {
             ui.shelf.remove_css_class("sol-shelf-over");
@@ -3190,47 +4120,59 @@ fn apply_layout(
         ui.body
             .set_margin_start(sun_bg::INSET + sun_bg::SHELF_WIDTH + sun_bg::INSET);
     }
+
+    let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    let view = state.view.borrow();
+    let partition = compute_home_partition(state, &view, &snap);
     let cols = i32::from(shell_model::deck_columns(width));
-    place_tiles(&ui.grid, &ui.tiles, &ui.add_more, cols);
-    let home = row.get() == ShelfRow::Home;
-    let computer = row.get() == ShelfRow::Computer;
-    ui.grid.set_visible(home);
-    if let Some(column) = deck_column(&ui.grid) {
-        column.set_visible(home);
-    }
-    let journal = row.get() == ShelfRow::Journal;
+    place_tiles(state, &partition.visible, cols);
+    paint_obsidian_discovery(state, &view, &snap);
+    paint_quiet_fold(state, &view, &partition);
+    drop(view);
+
+    let row = state.row.get();
+    let home = row == ShelfRow::Home;
+    let computer = row == ShelfRow::Computer;
+    ui.deck_column.set_visible(home);
+    let journal = row == ShelfRow::Journal;
     ui.other_box.set_visible(journal);
     ui.journal_slot.set_visible(journal);
-    ui.help_slot.set_visible(row.get() == ShelfRow::Help);
+    ui.help_slot.set_visible(row == ShelfRow::Help);
     ui.computer.set_visible(computer);
-    let updates = row.get() == ShelfRow::Updates;
+    let updates = row == ShelfRow::Updates;
     if updates {
         paint_updates(ui);
     }
     ui.updates.set_visible(updates);
     if !home {
-        ui.other.set_text(shelf_label(row.get()));
+        ui.other.set_text(shelf_label(row));
     }
     for shelf in &ui.shelf_rows {
-        if shelf.which == row.get() {
+        if shelf.which == row {
             shelf.button.add_css_class("sol-selected");
         } else {
             shelf.button.remove_css_class("sol-selected");
         }
     }
+    let selected = state.selected.get();
     for tile in &ui.tiles {
-        if selected.get() == Some(tile.id) {
+        if selected == Some(SelectedPane::Tile(tile.id)) {
             tile.root.add_css_class("sol-selected");
         } else {
             tile.root.remove_css_class("sol-selected");
         }
     }
-    let pane_open = home && (!phone || page_open.get());
-    if phone && home {
-        ui.grid.set_visible(!page_open.get());
-    } else if home {
-        ui.grid.set_visible(true);
+    if selected == Some(SelectedPane::AddMore) {
+        ui.add_more.add_css_class("sol-selected");
+    } else {
+        ui.add_more.remove_css_class("sol-selected");
     }
+
+    let page_open = state.page_open.get();
+    let pane_open = home && (!phone || page_open);
+    // At Phone width, hide the entire deck content (grid + discovery card + quiet fold)
+    // behind an open pane so nothing bleeds beneath.
+    ui.deck_content.set_visible(home && !(phone && page_open));
     ui.pane.set_visible(pane_open && home);
     if pane_open && !phone {
         ui.pane.set_halign(gtk::Align::End);
@@ -3251,18 +4193,22 @@ fn apply_layout(
     } else {
         ui.body.set_margin_end(sun_bg::INSET);
     }
-    let phone_page = phone && page_open.get();
+    let phone_page = phone && page_open;
     // The desktop close sits on this corner. The page's way back is a link.
     ui.page.close.set_visible(false);
-    if page_open.get() {
-        ui.page.home.set_label(if phone_page {
-            text!("linux.window.home")
-        } else {
-            text!("linux.window.status.vaff1290e")
-        });
+    let back_label = if phone_page {
+        text!("linux.window.home")
+    } else {
+        text!("linux.window.status.vaff1290e")
+    };
+    if page_open {
+        ui.page.home.set_label(back_label);
         ui.page.home.set_visible(true);
+        ui.page.add_more.home.set_label(back_label);
+        ui.page.add_more.home.set_visible(true);
     } else {
         ui.page.home.set_visible(false);
+        ui.page.add_more.home.set_visible(false);
     }
     if phone && pane_open {
         ui.pane.add_css_class("sol-flush");
@@ -3271,28 +4217,29 @@ fn apply_layout(
     }
 }
 
-fn deck_column(grid: &gtk::Grid) -> Option<gtk::Widget> {
-    let mut current = grid.parent()?;
-    for _ in 0..6 {
-        if current.has_css_class("sol-deck-column") {
-            return Some(current);
-        }
-        current = current.parent()?;
-    }
-    None
-}
-
-fn place_tiles(grid: &gtk::Grid, tiles: &[TileWidgets], add_more: &gtk::Box, cols: i32) {
+fn place_tiles(state: &DeckState, visible_ids: &[TileId], cols: i32) {
     let cols = cols.max(1);
+    let next_key = (visible_ids.to_vec(), cols);
+    {
+        let mut rt = state.runtime.borrow_mut();
+        if rt.placed_key.as_ref() == Some(&next_key) {
+            return;
+        }
+        rt.placed_key = Some(next_key);
+        rt.placed_visible = visible_ids.to_vec();
+    }
+    let grid = &state.ui.grid;
     while let Some(child) = grid.first_child() {
         grid.remove(&child);
     }
     let mut index = 0i32;
-    for tile in tiles {
-        grid.attach(&tile.root, index % cols, index / cols, 1, 1);
-        index += 1;
+    for id in visible_ids {
+        if let Some(tile) = state.ui.tiles.iter().find(|t| t.id == *id) {
+            grid.attach(&tile.root, index % cols, index / cols, 1, 1);
+            index += 1;
+        }
     }
-    grid.attach(add_more, index % cols, index / cols, 1, 1);
+    grid.attach(&state.ui.add_more, index % cols, index / cols, 1, 1);
 }
 
 fn shelf_label(row: ShelfRow) -> &'static str {
@@ -3310,34 +4257,45 @@ fn shelf_button_mode(width: i32) -> bool {
 }
 
 /// Frame captures set a width, an open shelf, or a source page. Unset does nothing.
-fn apply_shot_hooks(
-    ui: &Ui,
-    view: &Rc<RefCell<View>>,
-    selected: &Cell<Option<TileId>>,
-    row: &Cell<ShelfRow>,
-    shelf_open: &Cell<bool>,
-    page_open: &Cell<bool>,
-) {
+fn apply_shot_hooks(state: &Rc<DeckState>) {
     if let Ok(raw) = std::env::var("SOLSTONE_WINDOW_WIDTH")
         && let Ok(width) = raw.parse::<i32>()
         && (400..4000).contains(&width)
     {
-        ui.window.set_default_width(width);
+        state.ui.window.set_default_width(width);
     }
     if let Ok(raw) = std::env::var("SOLSTONE_WINDOW_HEIGHT")
         && let Ok(height) = raw.parse::<i32>()
         && (480..2000).contains(&height)
     {
-        ui.window.set_default_height(height);
+        state.ui.window.set_default_height(height);
     }
     if std::env::var("SOLSTONE_SHELF_OPEN").ok().as_deref() == Some("1") {
-        shelf_open.set(true);
+        state.shelf_open.set(true);
+    }
+    if let Some(query) = state
+        .runtime
+        .borrow()
+        .deck_fixture
+        .as_ref()
+        .and_then(|fx| fx.add_more_search.clone())
+    {
+        state.ui.page.add_more.set_query(&query);
     }
     let Ok(which) = std::env::var("SOLSTONE_OPEN_PAGE") else {
         return;
     };
     if which == "computer" {
-        row.set(ShelfRow::Computer);
+        state.row.set(ShelfRow::Computer);
+        return;
+    }
+    if which == "add_more" {
+        state.selected.set(Some(SelectedPane::AddMore));
+        state.page_open.set(true);
+        let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+        let view = state.view.borrow();
+        let input = build_add_more_input(state, &view, &snap);
+        state.ui.page.show_add_more(input);
         return;
     }
     let id = match which.as_str() {
@@ -3351,18 +4309,24 @@ fn apply_shot_hooks(
         _ => None,
     };
     if let Some(id) = id {
-        selected.set(Some(id));
-        page_open.set(true);
-        ui.page.show_tile(id, &view.borrow());
+        state.selected.set(Some(SelectedPane::Tile(id)));
+        state.page_open.set(true);
+        let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+        let view = state.view.borrow();
+        let extra = current_extra_staged(state, &view, &snap);
+        state.ui.page.show_tile(id, &view, &snap, &extra);
     }
 }
 
-fn read_view(seen_report: &Cell<bool>, daemon_up: Option<bool>) -> View {
+fn read_view(
+    seen_report: &Cell<bool>,
+    daemon_up: Option<bool>,
+    deck_fixture: Option<&DeckFixture>,
+) -> View {
     let loaded = config::load_config(config::ConfigPaths::default());
     let config = loaded.config;
     let intake = source_intake::read_rows(&config.state_dir().join(source_intake::FILENAME));
-    let mut snap = current_snap();
-    apply_screen_fixture(&mut snap);
+    let snap = effective_snap(deck_fixture);
     let paused = pause_left(&config, &snap);
     let app_paused = paused.is_some();
     let activity_running = if snap.reading == ServiceReading::Answering {
@@ -3421,7 +4385,7 @@ fn read_view(seen_report: &Cell<bool>, daemon_up: Option<bool>) -> View {
         &mut last_reached,
         &mut fixture_mark,
     );
-    View {
+    let mut view = View {
         service: snap.reading,
         screen_on: config.desktop_capture,
         terminal_on: config.terminal,
@@ -3460,7 +4424,64 @@ fn read_view(seen_report: &Cell<bool>, daemon_up: Option<bool>) -> View {
         draw_cursor: config.draw_cursor,
         start_paused: config.start_paused,
         segment_interval: config.segment_interval,
+    };
+    if let Some(fx) = deck_fixture {
+        if let Some(on) = fx.screen_on {
+            view.screen_on = on;
+        }
+        if let Some(word) = fx.screen {
+            view.screen = word;
+        }
+        if let Some(on) = fx.terminal_on {
+            view.terminal_on = on;
+        }
+        if let Some(word) = fx.terminal {
+            view.terminal = word;
+        }
+        if let Some(word) = fx.browsers {
+            view.browsers = word;
+        }
+        if let Some(sub) = &fx.browsers_sub {
+            view.browsers_sub = Some(sub.clone());
+        }
+        if let Some(word) = fx.obsidian {
+            view.obsidian = word;
+        }
+        if let Some(word) = fx.screenshots {
+            view.screenshots = word;
+        }
+        if let Some(sub) = &fx.screenshots_sub {
+            view.screenshots_sub = Some(sub.clone());
+        }
+        if let Some(word) = fx.folders {
+            view.folders = word;
+        }
+        if let Some(sub) = &fx.folders_sub {
+            view.folders_sub = Some(sub.clone());
+        }
+        if let Some(p) = fx.paired {
+            view.paired = p;
+            if p {
+                view.fixture_mark = true;
+                view.connection = Some(
+                    if fx.offline == Some(true) {
+                        solstone_linux::copy::journal_offline()
+                    } else {
+                        solstone_linux::copy::journal_connected()
+                    }
+                    .to_owned(),
+                );
+                view.last_reached = fixture_reached(0);
+            }
+        }
+        if let Some(off) = fx.offline {
+            view.offline = off;
+        }
+        if let Some(waiting) = fx.offline_waiting {
+            view.offline_waiting = Some(waiting);
+        }
     }
+    view
 }
 
 fn current_snap() -> ServiceSnap {
@@ -3469,6 +4490,137 @@ fn current_snap() -> ServiceSnap {
             .as_ref()
             .map(|snap| snap.borrow().clone())
             .unwrap_or_else(ServiceSnap::unread)
+    })
+}
+
+fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
+    let mut snap = current_snap();
+    apply_screen_fixture(&mut snap);
+    if let Some(fx) = deck_fixture {
+        snap.reading = ServiceReading::Answering;
+        if let Some(paired) = fx.paired {
+            snap.durable = if paired { "confirmed" } else { "unpaired" }.into();
+        }
+        if let Some(offline) = fx.offline {
+            snap.health = if offline { "offline" } else { "connected" }.into();
+        }
+        if let Some(state) = fx.obsidian_state {
+            snap.obsidian = Some(state);
+        } else if let Some(word) = fx.obsidian {
+            snap.obsidian = Some(match word {
+                StateWord::On => solstone_linux::obsidian::State::On,
+                StateWord::Paused => solstone_linux::obsidian::State::Paused,
+                StateWord::NeedsAttention => solstone_linux::obsidian::State::NeedsAttention,
+                _ => solstone_linux::obsidian::State::Off,
+            });
+        }
+        if let Some(imports) = &fx.imports {
+            snap.imports = Some(imports.clone());
+        } else if snap.imports.is_none() {
+            snap.imports = Some(solstone_linux::import::ImportDocument {
+                paired_confirmed: snap.durable == "confirmed",
+                ..solstone_linux::import::ImportDocument::default()
+            });
+        }
+        if let Some(others) = &fx.others {
+            snap.others = others.clone();
+        }
+    }
+    snap
+}
+
+fn frame_capture_active() -> bool {
+    std::env::var("SOLSTONE_FRAME_PNG")
+        .ok()
+        .is_some_and(|value| !value.is_empty())
+}
+
+fn load_catalog_fixture() -> Option<SourcesCatalogDocument> {
+    if !frame_capture_active() {
+        return None;
+    }
+    let path = std::env::var("SOLSTONE_CATALOG_FIXTURE").ok()?;
+    let raw = std::fs::read_to_string(path).ok()?;
+    solstone_linux::sources_catalog::decode_document(&raw)
+}
+
+fn parse_state_word(raw: &str) -> Option<StateWord> {
+    match raw {
+        "on" => Some(StateWord::On),
+        "off" => Some(StateWord::Off),
+        "paused" => Some(StateWord::Paused),
+        "checking" => Some(StateWord::Checking),
+        "setting_up" => Some(StateWord::SettingUp),
+        "ready_to_set_up" => Some(StateWord::ReadyToSetUp),
+        "needs_attention" => Some(StateWord::NeedsAttention),
+        "not_running" => Some(StateWord::NotRunning),
+        "unavailable" => Some(StateWord::Unavailable),
+        _ => None,
+    }
+}
+
+fn load_deck_fixture() -> Option<DeckFixture> {
+    if !frame_capture_active() {
+        return None;
+    }
+    let path = std::env::var("SOLSTONE_DECK_FIXTURE").ok()?;
+    let raw = std::fs::read_to_string(path).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    let obj = value.as_object()?;
+    let word = |key: &str| {
+        obj.get(key)
+            .and_then(|v| v.as_str())
+            .and_then(parse_state_word)
+    };
+    let flag = |key: &str| obj.get(key).and_then(|v| v.as_bool());
+    let text_field = |key: &str| obj.get(key).and_then(|v| v.as_str()).map(str::to_owned);
+    let discovery_vaults = obj
+        .get("discovery_vaults")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        });
+    let imports = obj
+        .get("imports")
+        .cloned()
+        .and_then(|v| serde_json::from_value(v).ok());
+    let others = obj
+        .get("others")
+        .cloned()
+        .and_then(|v| serde_json::from_value(v).ok());
+    let catalog = obj
+        .get("catalog")
+        .cloned()
+        .and_then(|v| serde_json::from_value(v).ok());
+    Some(DeckFixture {
+        paired: flag("paired"),
+        offline: flag("offline"),
+        offline_waiting: obj.get("offline_waiting").and_then(|v| v.as_i64()),
+        screen_on: flag("screen_on"),
+        screen: word("screen"),
+        terminal_on: flag("terminal_on"),
+        terminal: word("terminal"),
+        browsers_active: flag("browsers_active"),
+        browsers: word("browsers"),
+        browsers_sub: text_field("browsers_sub"),
+        obsidian_configured: flag("obsidian_configured"),
+        obsidian_vault_chosen: flag("obsidian_vault_chosen"),
+        obsidian: word("obsidian"),
+        obsidian_state: None,
+        screenshots_configured: flag("screenshots_configured"),
+        screenshots: word("screenshots"),
+        screenshots_sub: text_field("screenshots_sub"),
+        folders_configured: flag("folders_configured"),
+        folders: word("folders"),
+        folders_sub: text_field("folders_sub"),
+        quiet_expanded: flag("quiet_expanded"),
+        add_more_search: text_field("add_more_search"),
+        discovery_vaults,
+        imports,
+        others,
+        catalog,
     })
 }
 
@@ -3954,6 +5106,9 @@ window.sol-dark .sol-tile.sol-dash {\
   background-color: transparent;\
   border-color: #A99C86;\
 }\
+.sol-tile.sol-dash.sol-selected, window.sol-dark .sol-tile.sol-dash.sol-selected {\
+  border: 2px dashed #E8913A;\
+}\
 .sol-pane {\
   background-color: #FEFCF8;\
   background-image: none;\
@@ -4269,6 +5424,174 @@ window.sol-dark button.sol-status-import {\
 window.sol-dark button.sol-status-import:hover {\
   background-color: rgba(255, 244, 230, 0.07);\
 }\
+.sol-discovery-card {\
+  background-color: #FEFCF8;\
+  border: 1px solid rgba(232, 145, 58, 0.36);\
+  border-radius: 16px;\
+  padding: 12px 14px;\
+}\
+window.sol-dark .sol-discovery-card {\
+  background-color: #2A221C;\
+  border-color: rgba(232, 145, 58, 0.40);\
+}\
+.sol-quiet-fold {\
+  background-color: rgba(254, 252, 248, 0.72);\
+  border: 1px solid rgba(58, 46, 36, 0.12);\
+  border-radius: 14px;\
+  padding: 4px 10px;\
+}\
+window.sol-dark .sol-quiet-fold {\
+  background-color: rgba(42, 34, 28, 0.78);\
+  border-color: rgba(255, 244, 230, 0.14);\
+}\
+button.sol-quiet-toggle {\
+  background: none;\
+  background-image: none;\
+  border: none;\
+  box-shadow: none;\
+  padding: 6px 2px;\
+  min-height: 0;\
+  min-width: 0;\
+}\
+button.sol-quiet-toggle:hover {\
+  background-color: rgba(58, 46, 36, 0.04);\
+  border-radius: 8px;\
+}\
+window.sol-dark button.sol-quiet-toggle:hover {\
+  background-color: rgba(255, 244, 230, 0.06);\
+}\
+button.sol-quiet-row {\
+  background: none;\
+  background-image: none;\
+  border: none;\
+  border-top: 1px solid rgba(58, 46, 36, 0.10);\
+  border-radius: 8px;\
+  box-shadow: none;\
+  padding: 7px 6px;\
+  min-height: 0;\
+  min-width: 0;\
+}\
+button.sol-quiet-row:hover {\
+  background-color: rgba(58, 46, 36, 0.05);\
+}\
+window.sol-dark button.sol-quiet-row {\
+  border-top-color: rgba(255, 244, 230, 0.12);\
+}\
+window.sol-dark button.sol-quiet-row:hover {\
+  background-color: rgba(255, 244, 230, 0.07);\
+}\
+button.sol-quiet-row.sol-selected, window.sol-dark button.sol-quiet-row.sol-selected {\
+  border: 1.5px solid #E8913A;\
+  background-color: rgba(232, 145, 58, 0.10);\
+}\
+searchentry.sol-addmore-search {\
+  background-color: rgba(58, 46, 36, 0.05);\
+  background-image: none;\
+  border: 1px solid rgba(58, 46, 36, 0.18);\
+  border-radius: 10px;\
+  padding: 4px 8px;\
+  color: #3A2E24;\
+  box-shadow: none;\
+}\
+searchentry.sol-addmore-search:focus-within {\
+  border-color: #E8913A;\
+  outline: 2px solid rgba(232, 145, 58, 0.35);\
+  outline-offset: 1px;\
+}\
+window.sol-dark searchentry.sol-addmore-search {\
+  background-color: rgba(255, 244, 230, 0.08);\
+  border-color: rgba(255, 244, 230, 0.20);\
+  color: #F6EDE3;\
+}\
+.sol-addmore-row {\
+  padding: 8px 6px;\
+  border-bottom: 1px solid rgba(58, 46, 36, 0.10);\
+  border-radius: 8px;\
+}\
+.sol-addmore-row:hover {\
+  background-color: rgba(58, 46, 36, 0.05);\
+}\
+window.sol-dark .sol-addmore-row {\
+  border-bottom-color: rgba(255, 244, 230, 0.12);\
+}\
+window.sol-dark .sol-addmore-row:hover {\
+  background-color: rgba(255, 244, 230, 0.07);\
+}\
+button.sol-addmore-btn {\
+  background: none;\
+  background-image: none;\
+  border: none;\
+  border-bottom: 1px solid rgba(58, 46, 36, 0.10);\
+  border-radius: 8px;\
+  box-shadow: none;\
+  padding: 8px 6px;\
+  min-height: 0;\
+  min-width: 0;\
+}\
+button.sol-addmore-btn:hover {\
+  background-color: rgba(58, 46, 36, 0.05);\
+}\
+window.sol-dark button.sol-addmore-btn {\
+  border-bottom-color: rgba(255, 244, 230, 0.12);\
+}\
+window.sol-dark button.sol-addmore-btn:hover {\
+  background-color: rgba(255, 244, 230, 0.07);\
+}\
+.sol-addmore-readonly {\
+  padding: 8px 4px;\
+  border-bottom: 1px solid rgba(58, 46, 36, 0.08);\
+}\
+window.sol-dark .sol-addmore-readonly {\
+  border-bottom-color: rgba(255, 244, 230, 0.10);\
+}\
+.sol-addmore-badge {\
+  font-size: 11.5px;\
+  font-weight: 600;\
+  padding: 2px 8px;\
+  border-radius: 999px;\
+  background-color: rgba(58, 46, 36, 0.08);\
+  color: #3A2E24;\
+}\
+window.sol-dark .sol-addmore-badge {\
+  background-color: rgba(255, 244, 230, 0.12);\
+  color: #F6EDE3;\
+}\
+.sol-addmore-badge.sol-addmore-badge-good {\
+  background-color: rgba(63, 157, 106, 0.14);\
+  color: #1F6B45;\
+}\
+window.sol-dark .sol-addmore-badge.sol-addmore-badge-good {\
+  background-color: rgba(63, 157, 106, 0.22);\
+  color: #8BE0B2;\
+}\
+.sol-addmore-badge.sol-addmore-badge-attn {\
+  background-color: rgba(159, 45, 45, 0.12);\
+  color: #9F2D2D;\
+}\
+window.sol-dark .sol-addmore-badge.sol-addmore-badge-attn {\
+  background-color: rgba(240, 180, 168, 0.16);\
+  color: #F0B4A8;\
+}\
+.sol-addmore-fallback {\
+  background-color: rgba(58, 46, 36, 0.04);\
+  border: 1px solid rgba(58, 46, 36, 0.12);\
+  border-radius: 12px;\
+  padding: 12px;\
+}\
+window.sol-dark .sol-addmore-fallback {\
+  background-color: rgba(255, 244, 230, 0.06);\
+  border-color: rgba(255, 244, 230, 0.14);\
+}\
+button.sol-quiet-toggle:focus, button.sol-quiet-row:focus,\
+.sol-addmore-row:focus, button.sol-addmore-btn:focus {\
+  outline: none;\
+  box-shadow: none;\
+}\
+button.sol-quiet-toggle:focus-visible, button.sol-quiet-row:focus-visible,\
+.sol-addmore-row:focus-visible, button.sol-addmore-btn:focus-visible {\
+  outline: 2px solid #E8913A;\
+  outline-offset: 2px;\
+}\
 ";
 
 fn install_deck_css(window: &gtk::ApplicationWindow) {
@@ -4342,7 +5665,7 @@ fn glyph_widget(paths: &str) -> gtk::Widget {
     glyph_widget_px(paths, 24)
 }
 
-fn glyph_widget_px(paths: &str, size: i32) -> gtk::Widget {
+pub(crate) fn glyph_widget_px(paths: &str, size: i32) -> gtk::Widget {
     let area = gtk::DrawingArea::new();
     area.set_size_request(size, size);
     area.set_content_width(size);
@@ -4673,7 +5996,7 @@ fn paint_journal_name(ui: &Ui, view: &View) {
     }
 }
 
-fn paint_pairing(ui: &Ui, view: &View) {
+fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[CatalogStagedReview]) {
     paint_journal_facts(ui, view);
     paint_journal_name(ui, view);
     if !view.fixture_mark
@@ -4709,7 +6032,8 @@ fn paint_pairing(ui: &Ui, view: &View) {
         apply_mark_kind(&ui.pill_mark, MarkKind::Ring);
         return;
     }
-    let surface = shell_model::import_status_surface(current_snap().imports.as_ref());
+    let surface =
+        shell_model::import_status_surface_with_staged(snap.imports.as_ref(), extra_staged);
     ui.pill_label.set_text(&surface.pill_label);
     ui.lead.set_text(&surface.lead);
     show_connect(ui, false, surface.soft.as_deref());
@@ -4762,14 +6086,7 @@ fn tile_subs(view: &View) -> [Option<String>; 6] {
     [screen, terminal, browsers, obsidian, screenshots, folders]
 }
 
-fn watch_service(
-    snap: Rc<RefCell<ServiceSnap>>,
-    view: Rc<RefCell<View>>,
-    seen: Rc<Cell<bool>>,
-    daemon: Rc<Cell<Option<bool>>>,
-    ui: Rc<Ui>,
-    selected: Rc<Cell<Option<TileId>>>,
-) {
+fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
     let frame = std::env::var("SOLSTONE_FRAME_PNG").is_ok_and(|path| !path.is_empty());
     // A frame of a page built after the first paint (the Obsidian flow, help) can
     // ask to be taken at a set time instead of at the service's first answer.
@@ -4781,7 +6098,7 @@ fn watch_service(
     if frame {
         sun_bg::set_frame_hold(true);
         let released = Rc::clone(&released);
-        let window = ui.window.clone();
+        let window = state.ui.window.clone();
         let wait = frame_after.map_or(Duration::from_secs(8), Duration::from_millis);
         glib::timeout_add_local_once(wait, move || {
             if frame_after.is_some() {
@@ -4798,20 +6115,21 @@ fn watch_service(
         });
     }
     glib::MainContext::default().spawn_local(async move {
+        let has_deck_fixture = state.runtime.borrow().deck_fixture.is_some();
         loop {
             let host = watcher_present().await;
             HOST_UP.with(|cell| cell.set(host));
             match fetch_service().await {
                 Ok(mut next) => {
-                    ui.start.borrow_mut().presence =
+                    state.ui.start.borrow_mut().presence =
                         Some(solstone_linux::service::ServicePresence::Active);
-                    paint_start(&ui, true);
+                    paint_start(&state.ui, true);
                     next.kept = kept_label().await;
                     *snap.borrow_mut() = next;
-                    refresh(&ui, &view, &seen, &daemon, &selected);
+                    refresh(&state);
                     if frame && !released.get() {
                         released.set(true);
-                        let window = ui.window.clone();
+                        let window = state.ui.window.clone();
                         glib::idle_add_local_once(move || {
                             sun_bg::set_frame_hold(false);
                             sun_bg::try_frame_file(&window);
@@ -4834,10 +6152,12 @@ fn watch_service(
                         None
                     };
                     snap.borrow_mut().withdraw(presence);
-                    ui.start.borrow_mut().presence = presence;
-                    paint_start(&ui, false);
-                    if ui.window.is_mapped() {
-                        refresh(&ui, &view, &seen, &daemon, &selected);
+                    if !has_deck_fixture {
+                        state.ui.start.borrow_mut().presence = presence;
+                        paint_start(&state.ui, false);
+                    }
+                    if state.ui.window.is_mapped() {
+                        refresh(&state);
                     }
                 }
             }

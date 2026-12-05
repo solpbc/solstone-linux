@@ -1,0 +1,17 @@
+{
+  "description": "Sub-heading for already-active local sources in the add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "373e59ac382028c3c737c42586efd69459dcb75c97dd23cadf34c43f5063d1bb",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

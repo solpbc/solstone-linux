@@ -15,7 +15,7 @@ use crate::source_intake::{Counter, IntakeFile, IntakeRows};
 use crate::terminal::state::EngineState;
 use crate::tray_model::{ScreenStartFault, TrayStatus};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TileId {
     Screen,
     Terminal,
@@ -888,6 +888,121 @@ pub fn import_tile_model(
     doc: Option<&crate::import::ImportDocument>,
     offline: bool,
 ) -> ImportTileModel {
+    import_tile_model_with_staged(doc, &[], offline)
+}
+
+#[must_use]
+pub fn is_local_review_row(row: &crate::import::ImportRow) -> bool {
+    row.review_expired || matches!(row.state.as_str(), "ready to review" | "review expired")
+}
+
+/// Return journal-side staged reviews not already represented in this computer's
+/// local review rows, keeping only valid ASCII import IDs and deduplicating by ID.
+#[must_use]
+pub fn merge_staged_reviews(
+    local_rows: &[crate::import::ImportRow],
+    catalog_reviews: &[crate::sources_catalog::CatalogStagedReview],
+) -> Vec<crate::sources_catalog::CatalogStagedReview> {
+    let mut seen_local = std::collections::BTreeSet::new();
+    for row in local_rows {
+        if is_local_review_row(row)
+            && let Some(id) = row.import_id.as_deref()
+            && crate::import::valid_import_id(id)
+        {
+            seen_local.insert(id.to_owned());
+        }
+    }
+    let mut seen_journal = std::collections::BTreeSet::new();
+    let mut extra = Vec::new();
+    for review in catalog_reviews {
+        if !crate::import::valid_import_id(&review.id) {
+            continue;
+        }
+        if seen_local.contains(&review.id) || !seen_journal.insert(review.id.clone()) {
+            continue;
+        }
+        extra.push(review.clone());
+    }
+    extra
+}
+
+#[must_use]
+pub fn staged_review_title(review: &crate::sources_catalog::CatalogStagedReview) -> &str {
+    let display = review.display_name.trim();
+    if !display.is_empty() {
+        return display;
+    }
+    let file = review.file_name.trim();
+    if !file.is_empty() {
+        return file;
+    }
+    review.id.as_str()
+}
+
+#[must_use]
+pub fn staged_review_detail(review: &crate::sources_catalog::CatalogStagedReview) -> String {
+    let thoughts = review.thoughts.filter(|n| *n > 0);
+    let days = review.days.filter(|n| *n > 0);
+    match (thoughts, days) {
+        (Some(t), Some(d)) => {
+            let t_clamped = clamp_cardinal(t);
+            let d_clamped = clamp_cardinal(d);
+            let t_disp = grouped(t);
+            let d_disp = grouped(d);
+            solstone_i18n::render(
+                solstone_i18n::locale(),
+                "linux.import.stagedthoughtsdays",
+                &[
+                    ("thoughts", solstone_i18n::Value::Cardinal(t_clamped)),
+                    ("thoughtsDisplay", solstone_i18n::Value::String(&t_disp)),
+                    ("days", solstone_i18n::Value::Cardinal(d_clamped)),
+                    ("daysDisplay", solstone_i18n::Value::String(&d_disp)),
+                ],
+            )
+        }
+        (Some(t), None) => {
+            let t_disp = grouped(t);
+            solstone_i18n::cardinal(
+                "linux.import.stagedthoughts",
+                clamp_cardinal(t),
+                &[("display", solstone_i18n::Value::String(&t_disp))],
+            )
+        }
+        (None, Some(d)) => {
+            let d_disp = grouped(d);
+            solstone_i18n::cardinal(
+                "linux.import.stageddays",
+                clamp_cardinal(d),
+                &[("display", solstone_i18n::Value::String(&d_disp))],
+            )
+        }
+        (None, None) => {
+            let file = review.file_name.trim();
+            if !file.is_empty() {
+                message!("linux.import.stagedfile", "file" => file)
+            } else {
+                text!("linux.import.stagedfallback").to_owned()
+            }
+        }
+    }
+}
+
+fn clamp_cardinal(count: u64) -> i64 {
+    if count > i32::MAX as u64 {
+        1_000_000 + (count % 1_000_000) as i64
+    } else {
+        count as i64
+    }
+}
+
+/// Same worst-signal-wins rules as [`import_tile_model`], incorporating deduplicated
+/// journal-staged reviews whenever `doc` is available and healthy (`!doc.store_error`).
+#[must_use]
+pub fn import_tile_model_with_staged(
+    doc: Option<&crate::import::ImportDocument>,
+    catalog_reviews: &[crate::sources_catalog::CatalogStagedReview],
+    offline: bool,
+) -> ImportTileModel {
     let files = text!("linux.window.files").to_owned();
     let Some(doc) = doc else {
         return ImportTileModel {
@@ -926,19 +1041,22 @@ pub fn import_tile_model(
         };
     }
 
-    let review_rows: Vec<&crate::import::ImportRow> = doc
-        .rows
-        .iter()
-        .filter(|r| matches!(r.state.as_str(), "ready to review" | "review expired"))
-        .collect();
-    if doc.ready_to_review > 0 || !review_rows.is_empty() {
-        let count = doc.ready_to_review.max(review_rows.len() as u64);
-        let sub_line = if count == 1
-            && let Some(first) = review_rows.first()
-        {
-            first.name.clone()
+    let review_rows: Vec<&crate::import::ImportRow> =
+        doc.rows.iter().filter(|r| is_local_review_row(r)).collect();
+    let extra_staged = merge_staged_reviews(&doc.rows, catalog_reviews);
+    let local_review_count = doc.ready_to_review.max(review_rows.len() as u64);
+    let total_review_count = local_review_count.saturating_add(extra_staged.len() as u64);
+    if total_review_count > 0 {
+        let sub_line = if total_review_count == 1 {
+            if let Some(first) = review_rows.first() {
+                first.name.clone()
+            } else if let Some(first) = extra_staged.first() {
+                staged_review_title(first).to_owned()
+            } else {
+                message!("linux.import.nreadyinjournal", "count" => total_review_count)
+            }
         } else {
-            message!("linux.import.nreadyinjournal", "count" => count)
+            message!("linux.import.nreadyinjournal", "count" => total_review_count)
         };
         let state_label = text!("linux.import.readytoreview");
         return ImportTileModel {
@@ -1126,6 +1244,16 @@ pub enum ImportPillMark {
 /// `sending` > `waiting` > `connected` (green).
 #[must_use]
 pub fn import_status_surface(doc: Option<&crate::import::ImportDocument>) -> ImportStatusSurface {
+    import_status_surface_with_staged(doc, &[])
+}
+
+/// Same precedence as [`import_status_surface`], incorporating deduplicated
+/// journal-staged reviews whenever `doc` is available and healthy (`!doc.store_error`).
+#[must_use]
+pub fn import_status_surface_with_staged(
+    doc: Option<&crate::import::ImportDocument>,
+    catalog_reviews: &[crate::sources_catalog::CatalogStagedReview],
+) -> ImportStatusSurface {
     let Some(doc) = doc else {
         return ImportStatusSurface {
             pill_label: text!("linux.window.connected").to_owned(),
@@ -1151,12 +1279,11 @@ pub fn import_status_surface(doc: Option<&crate::import::ImportDocument>) -> Imp
             row_accessible: Some(row_accessible),
         };
     }
-    let review_count = doc.ready_to_review.max(
-        doc.rows
-            .iter()
-            .filter(|r| matches!(r.state.as_str(), "ready to review" | "review expired"))
-            .count() as u64,
-    );
+    let extra_staged = merge_staged_reviews(&doc.rows, catalog_reviews);
+    let local_review_count = doc
+        .ready_to_review
+        .max(doc.rows.iter().filter(|r| is_local_review_row(r)).count() as u64);
+    let review_count = local_review_count.saturating_add(extra_staged.len() as u64);
     if review_count > 0 && doc.waiting == 0 && !doc.sending {
         let pill_label = message!("linux.import.readytoreviewcount", "count" => review_count);
         let lead = solstone_i18n::cardinal(
@@ -1240,6 +1367,237 @@ pub fn import_cancel_a11y(name: &str) -> String {
 #[must_use]
 pub fn import_recent_row_a11y(name: &str, when: &str) -> String {
     message!("linux.import.recentrow.a11y", "name" => name, "when" => when)
+}
+
+/// One steady background feeder on this computer evaluated for Home deck placement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BackgroundSourceFact {
+    pub id: TileId,
+    pub word: StateWord,
+    /// True when the owner started setup and must finish a step (e.g. tmux move-in,
+    /// Obsidian vault confirmation, screenshots lookback chooser).
+    pub mid_setup: bool,
+    /// Only meaningful for `TileId::Browsers`: true when a browser extension is
+    /// connected, historical browser pages exist, held custody bytes exist, or
+    /// browsers were already active this session.
+    pub browsers_active: bool,
+    /// True when the source is configured on disk or was active before the daemon
+    /// stopped / became unavailable (keeps its place on Home without vanishing).
+    pub configured_or_was_active: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QuietFoldHeader {
+    AllRunning(usize),
+    AllPaused(usize),
+    Mixed { running: usize, paused: usize },
+}
+
+#[must_use]
+pub fn quiet_fold_label(header: QuietFoldHeader) -> String {
+    match header {
+        QuietFoldHeader::AllRunning(count) => {
+            message!("linux.home.runningquietly", "display" => grouped(count as u64))
+        }
+        QuietFoldHeader::AllPaused(count) => {
+            message!("linux.home.pausedquietly", "display" => grouped(count as u64))
+        }
+        QuietFoldHeader::Mixed { running, paused } => message!(
+            "linux.home.runningandpaused",
+            "runningDisplay" => grouped(running as u64),
+            "pausedDisplay" => grouped(paused as u64),
+        ),
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HomeDeckPartition {
+    /// Source tiles (plus `TileId::Import`) shown directly on the visible Home grid.
+    pub visible: Vec<TileId>,
+    /// Settled healthy steady background feeders tucked under the collapsible quiet fold.
+    pub quiet: Vec<TileId>,
+    /// Inactive steady background feeders kept inside `+ add more`.
+    pub inactive_background: Vec<TileId>,
+    /// Total count of active local sources on this computer.
+    pub active_count: usize,
+    pub quiet_header: Option<QuietFoldHeader>,
+}
+
+/// Partition Linux's real source deck for Active-Only Home + Quiet Fold:
+/// - `TileId::Screen` and `TileId::Import` always remain visible on Home.
+/// - While `service_answering == false` (`Checking`/`Stopped`/`Unavailable`), every
+///   configured background feeder stays visible in place (never folded under
+///   "running quietly" and never vanished).
+/// - While `service_answering == true`, unconfigured/`off` steady background feeders
+///   stay inside `+ add more`; once settled healthy background feeders exceed 2 OR
+///   total active sources reach 5+, settled (`on`/`paused`) background feeders tuck
+///   into the collapsible quiet fold while any `needs attention` or mid-setup source
+///   stays promoted on the visible deck.
+#[must_use]
+pub fn partition_home_deck(
+    service_answering: bool,
+    screen_active: bool,
+    background: &[BackgroundSourceFact],
+) -> HomeDeckPartition {
+    if !service_answering {
+        let mut visible = vec![TileId::Screen];
+        let mut inactive_background = Vec::new();
+        for fact in background {
+            if fact.configured_or_was_active {
+                visible.push(fact.id);
+            } else {
+                inactive_background.push(fact.id);
+            }
+        }
+        visible.push(TileId::Import);
+        let active_count = usize::from(screen_active) + visible.len().saturating_sub(2);
+        return HomeDeckPartition {
+            visible,
+            quiet: Vec::new(),
+            inactive_background,
+            active_count,
+            quiet_header: None,
+        };
+    }
+
+    let mut settled = Vec::new();
+    let mut promoted = Vec::new();
+    let mut inactive_background = Vec::new();
+
+    for fact in background {
+        let is_active = if fact.id == TileId::Browsers {
+            fact.word == StateWord::NeedsAttention
+                || (matches!(fact.word, StateWord::On | StateWord::Paused) && fact.browsers_active)
+                || (fact.word == StateWord::Checking && fact.configured_or_was_active)
+        } else {
+            matches!(
+                fact.word,
+                StateWord::On
+                    | StateWord::Paused
+                    | StateWord::SettingUp
+                    | StateWord::NeedsAttention
+            ) || fact.mid_setup
+                || (fact.word == StateWord::Checking && fact.configured_or_was_active)
+        };
+        if !is_active {
+            inactive_background.push(fact.id);
+        } else if matches!(fact.word, StateWord::On | StateWord::Paused) {
+            settled.push(*fact);
+        } else {
+            promoted.push(*fact);
+        }
+    }
+
+    let active_count = usize::from(screen_active) + promoted.len() + settled.len();
+    let should_fold = settled.len() > 2 || (active_count >= 5 && !settled.is_empty());
+
+    let mut visible = vec![TileId::Screen];
+    for fact in background {
+        let in_inactive = inactive_background.contains(&fact.id);
+        let in_quiet = should_fold && settled.iter().any(|s| s.id == fact.id);
+        if !in_inactive && !in_quiet {
+            visible.push(fact.id);
+        }
+    }
+    visible.push(TileId::Import);
+
+    let (quiet, quiet_header) = if should_fold {
+        let running = settled.iter().filter(|f| f.word == StateWord::On).count();
+        let paused = settled
+            .iter()
+            .filter(|f| f.word == StateWord::Paused)
+            .count();
+        let header = if paused == 0 {
+            QuietFoldHeader::AllRunning(running)
+        } else if running == 0 {
+            QuietFoldHeader::AllPaused(paused)
+        } else {
+            QuietFoldHeader::Mixed { running, paused }
+        };
+        (settled.into_iter().map(|f| f.id).collect(), Some(header))
+    } else {
+        (Vec::new(), None)
+    };
+
+    HomeDeckPartition {
+        visible,
+        quiet,
+        inactive_background,
+        active_count,
+        quiet_header,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ObsidianDiscoveryInput {
+    pub service_answering: bool,
+    pub obsidian_off: bool,
+    pub obsidian_vault_ever_chosen: bool,
+    pub found_vault_count: usize,
+    pub paired_confirmed: bool,
+    /// True once remote Obsidian status is verified (catalog returned `Ok` with
+    /// `devices_unavailable == false`). Ignored when unpaired.
+    pub remotes_verified: bool,
+    pub remote_obsidian_present: bool,
+    pub dismissed: bool,
+}
+
+/// Whether `catalog` indicates another paired device feeds Obsidian.
+/// Fails safe (returns `true`) when `obsidian` has any `active_on` entry and `self_cid` is unknown.
+#[must_use]
+pub fn catalog_has_other_obsidian_device(
+    catalog: &crate::sources_catalog::SourcesCatalog,
+    self_cid: Option<&str>,
+) -> bool {
+    let Some(entry) = catalog
+        .device_sources
+        .iter()
+        .find(|source| source.slug == "obsidian")
+    else {
+        return false;
+    };
+    let self_cid = self_cid.map(str::trim).filter(|cid| !cid.is_empty());
+    match self_cid {
+        Some(mine) => entry.active_on.iter().any(|cid| cid != mine),
+        None => !entry.active_on.is_empty(),
+    }
+}
+
+/// Show one calm dismissible Obsidian discovery card on Home only when:
+/// - daemon is answering,
+/// - Obsidian is currently off locally and was never previously configured on this computer,
+/// - at least one local vault was found,
+/// - not dismissed locally, and
+/// - if paired, remote state was verified and confirms no other paired device feeds Obsidian.
+#[must_use]
+pub fn should_show_obsidian_discovery(input: ObsidianDiscoveryInput) -> bool {
+    let remotes_clear = if input.paired_confirmed {
+        input.remotes_verified && !input.remote_obsidian_present
+    } else {
+        true
+    };
+    input.service_answering
+        && input.obsidian_off
+        && !input.obsidian_vault_ever_chosen
+        && input.found_vault_count > 0
+        && remotes_clear
+        && !input.dismissed
+}
+
+/// Body text for the calm Home Obsidian discovery card (1 vault vs N vaults).
+#[must_use]
+pub fn obsidian_discovery_body(vault_names: &[&str]) -> String {
+    if vault_names.len() == 1 {
+        message!("linux.home.discoveryobsidianone", "vault" => vault_names[0])
+    } else {
+        let count = vault_names.len() as u64;
+        let display = grouped(count);
+        solstone_i18n::cardinal(
+            "linux.home.discoveryobsidianmany",
+            clamp_cardinal(count),
+            &[("display", solstone_i18n::Value::String(&display))],
+        )
+    }
 }
 
 #[cfg(test)]
@@ -2267,5 +2625,436 @@ mod tests {
         assert_eq!(deck_columns(400), 2);
         assert!(shelf_button(400));
         assert!(!shelf_button(1180));
+    }
+
+    #[test]
+    fn home_deck_partition_keeps_active_only_folds_healthy_bg_promotes_faults_and_holds_when_stopped()
+     {
+        let make = |id, word, mid_setup, browsers_active, configured| BackgroundSourceFact {
+            id,
+            word,
+            mid_setup,
+            browsers_active,
+            configured_or_was_active: configured,
+        };
+
+        // 0-active install: only Screen and Import stay visible; unused Browsers stays in + add more.
+        let fresh = partition_home_deck(
+            true,
+            false,
+            &[
+                make(TileId::Terminal, StateWord::Off, false, false, false),
+                make(TileId::Browsers, StateWord::On, false, false, false),
+                make(
+                    TileId::Obsidian,
+                    StateWord::ReadyToSetUp,
+                    false,
+                    false,
+                    false,
+                ),
+                make(
+                    TileId::Screenshots,
+                    StateWord::ReadyToSetUp,
+                    false,
+                    false,
+                    false,
+                ),
+                make(
+                    TileId::Folders,
+                    StateWord::ReadyToSetUp,
+                    false,
+                    false,
+                    false,
+                ),
+            ],
+        );
+        assert_eq!(fresh.visible, vec![TileId::Screen, TileId::Import]);
+        assert!(fresh.quiet.is_empty());
+        assert_eq!(fresh.inactive_background.len(), 5);
+        assert_eq!(fresh.active_count, 0);
+
+        // Missing D-Bus sub-doc (Checking) on an unconfigured source does NOT promote it.
+        let missing_doc = partition_home_deck(
+            true,
+            true,
+            &[
+                make(TileId::Terminal, StateWord::Off, false, false, false),
+                make(TileId::Browsers, StateWord::Checking, false, false, false),
+                make(TileId::Obsidian, StateWord::Checking, false, false, false),
+                make(
+                    TileId::Screenshots,
+                    StateWord::Checking,
+                    false,
+                    false,
+                    false,
+                ),
+                make(TileId::Folders, StateWord::Checking, false, false, false),
+            ],
+        );
+        assert_eq!(missing_doc.visible, vec![TileId::Screen, TileId::Import]);
+        assert!(missing_doc.quiet.is_empty());
+
+        // Small active set (Screen + 2 healthy bg = 3 total): flat, no fold.
+        let small = partition_home_deck(
+            true,
+            true,
+            &[
+                make(TileId::Terminal, StateWord::On, false, false, true),
+                make(TileId::Browsers, StateWord::On, false, true, true),
+                make(TileId::Obsidian, StateWord::Off, false, false, false),
+                make(TileId::Screenshots, StateWord::Off, false, false, false),
+                make(
+                    TileId::Folders,
+                    StateWord::ReadyToSetUp,
+                    false,
+                    false,
+                    false,
+                ),
+            ],
+        );
+        assert_eq!(
+            small.visible,
+            vec![
+                TileId::Screen,
+                TileId::Terminal,
+                TileId::Browsers,
+                TileId::Import
+            ]
+        );
+        assert!(small.quiet.is_empty());
+        assert_eq!(small.quiet_header, None);
+
+        // >2 healthy bg feeders -> folds into quiet fold with exact 3-state header.
+        let all_running = partition_home_deck(
+            true,
+            true,
+            &[
+                make(TileId::Terminal, StateWord::On, false, false, true),
+                make(TileId::Browsers, StateWord::On, false, true, true),
+                make(TileId::Obsidian, StateWord::On, false, false, true),
+                make(TileId::Screenshots, StateWord::On, false, false, true),
+                make(TileId::Folders, StateWord::Off, false, false, false),
+            ],
+        );
+        assert_eq!(all_running.visible, vec![TileId::Screen, TileId::Import]);
+        assert_eq!(
+            all_running.quiet,
+            vec![
+                TileId::Terminal,
+                TileId::Browsers,
+                TileId::Obsidian,
+                TileId::Screenshots
+            ]
+        );
+        assert_eq!(
+            all_running.quiet_header,
+            Some(QuietFoldHeader::AllRunning(4))
+        );
+
+        let all_paused = partition_home_deck(
+            true,
+            true,
+            &[
+                make(TileId::Terminal, StateWord::Paused, false, false, true),
+                make(TileId::Browsers, StateWord::Paused, false, true, true),
+                make(TileId::Obsidian, StateWord::Paused, false, false, true),
+                make(TileId::Screenshots, StateWord::Off, false, false, false),
+                make(TileId::Folders, StateWord::Off, false, false, false),
+            ],
+        );
+        assert_eq!(all_paused.quiet_header, Some(QuietFoldHeader::AllPaused(3)));
+
+        let mixed = partition_home_deck(
+            true,
+            true,
+            &[
+                make(TileId::Terminal, StateWord::On, false, false, true),
+                make(TileId::Browsers, StateWord::On, false, true, true),
+                make(TileId::Obsidian, StateWord::Paused, false, false, true),
+                make(
+                    TileId::Screenshots,
+                    StateWord::NeedsAttention,
+                    false,
+                    false,
+                    true,
+                ),
+                make(TileId::Folders, StateWord::Off, false, false, false),
+            ],
+        );
+        // NeedsAttention promotes OUT of the quiet fold onto Home.
+        assert_eq!(
+            mixed.visible,
+            vec![TileId::Screen, TileId::Screenshots, TileId::Import]
+        );
+        assert_eq!(
+            mixed.quiet,
+            vec![TileId::Terminal, TileId::Browsers, TileId::Obsidian]
+        );
+        assert_eq!(
+            mixed.quiet_header,
+            Some(QuietFoldHeader::Mixed {
+                running: 2,
+                paused: 1,
+            })
+        );
+
+        // Mid-setup flows stay promoted on Home, never hidden or folded.
+        let mid_setup = partition_home_deck(
+            true,
+            true,
+            &[
+                make(TileId::Terminal, StateWord::ReadyToSetUp, true, false, true),
+                make(TileId::Browsers, StateWord::On, false, true, true),
+                make(TileId::Obsidian, StateWord::ReadyToSetUp, true, false, true),
+                make(
+                    TileId::Screenshots,
+                    StateWord::ReadyToSetUp,
+                    true,
+                    false,
+                    true,
+                ),
+                make(TileId::Folders, StateWord::On, false, false, true),
+            ],
+        );
+        // Active count = 1 (screen) + 3 (mid_setup) + 2 (settled) = 6 >= 5 -> settled fold, mid_setup stay visible.
+        assert_eq!(
+            mid_setup.visible,
+            vec![
+                TileId::Screen,
+                TileId::Terminal,
+                TileId::Obsidian,
+                TileId::Screenshots,
+                TileId::Import,
+            ]
+        );
+        assert_eq!(mid_setup.quiet, vec![TileId::Browsers, TileId::Folders]);
+
+        // Daemon Stopped/Checking/Unavailable keeps configured feeders visible without folding.
+        let stopped = partition_home_deck(
+            false,
+            false,
+            &[
+                make(TileId::Terminal, StateWord::NotRunning, false, false, true),
+                make(TileId::Browsers, StateWord::NotRunning, false, false, true),
+                make(TileId::Obsidian, StateWord::NotRunning, false, false, true),
+                make(
+                    TileId::Screenshots,
+                    StateWord::NotRunning,
+                    false,
+                    false,
+                    false,
+                ),
+                make(TileId::Folders, StateWord::NotRunning, false, false, false),
+            ],
+        );
+        assert_eq!(
+            stopped.visible,
+            vec![
+                TileId::Screen,
+                TileId::Terminal,
+                TileId::Browsers,
+                TileId::Obsidian,
+                TileId::Import,
+            ]
+        );
+        assert!(stopped.quiet.is_empty());
+        assert_eq!(stopped.quiet_header, None);
+    }
+
+    #[test]
+    fn obsidian_discovery_gates_suppress_previous_setup_dismissal_and_unverified_or_present_remotes()
+     {
+        let base = ObsidianDiscoveryInput {
+            service_answering: true,
+            obsidian_off: true,
+            obsidian_vault_ever_chosen: false,
+            found_vault_count: 1,
+            paired_confirmed: true,
+            remotes_verified: true,
+            remote_obsidian_present: false,
+            dismissed: false,
+        };
+        assert!(should_show_obsidian_discovery(base));
+        assert!(!should_show_obsidian_discovery(ObsidianDiscoveryInput {
+            service_answering: false,
+            ..base
+        }));
+        assert!(!should_show_obsidian_discovery(ObsidianDiscoveryInput {
+            obsidian_off: false,
+            ..base
+        }));
+        assert!(!should_show_obsidian_discovery(ObsidianDiscoveryInput {
+            obsidian_vault_ever_chosen: true,
+            ..base
+        }));
+        assert!(!should_show_obsidian_discovery(ObsidianDiscoveryInput {
+            found_vault_count: 0,
+            ..base
+        }));
+        assert!(!should_show_obsidian_discovery(ObsidianDiscoveryInput {
+            remotes_verified: false,
+            ..base
+        }));
+        assert!(!should_show_obsidian_discovery(ObsidianDiscoveryInput {
+            remote_obsidian_present: true,
+            ..base
+        }));
+        assert!(!should_show_obsidian_discovery(ObsidianDiscoveryInput {
+            dismissed: true,
+            ..base
+        }));
+        // Unpaired computer needs no remote verification.
+        assert!(should_show_obsidian_discovery(ObsidianDiscoveryInput {
+            paired_confirmed: false,
+            remotes_verified: false,
+            remote_obsidian_present: false,
+            ..base
+        }));
+
+        // Catalog helper fails safe when self_cid is unknown.
+        let catalog = crate::sources_catalog::SourcesCatalog {
+            device_sources: vec![crate::sources_catalog::CatalogDeviceSource {
+                slug: "obsidian".into(),
+                active_on: vec!["sha256:other".into()],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        assert!(catalog_has_other_obsidian_device(&catalog, None));
+        assert!(catalog_has_other_obsidian_device(
+            &catalog,
+            Some("sha256:self")
+        ));
+        assert!(!catalog_has_other_obsidian_device(
+            &catalog,
+            Some("sha256:other")
+        ));
+    }
+
+    #[test]
+    fn staged_review_deduplication_and_store_consistency() {
+        use crate::import::{ImportDocument, ImportRow};
+        use crate::sources_catalog::CatalogStagedReview;
+
+        let local = vec![
+            ImportRow {
+                id: "l1".into(),
+                name: "export.zip".into(),
+                state: "ready to review".into(),
+                import_id: Some("20261204_100000".into()),
+                ..Default::default()
+            },
+            ImportRow {
+                id: "l2".into(),
+                name: "expired.zip".into(),
+                state: "waiting".into(),
+                review_expired: true,
+                import_id: Some("20261204_100001".into()),
+                ..Default::default()
+            },
+            ImportRow {
+                id: "l3".into(),
+                name: "sending.zip".into(),
+                state: "sending".into(),
+                import_id: Some("20261204_100002".into()),
+                ..Default::default()
+            },
+        ];
+        let catalog = vec![
+            CatalogStagedReview {
+                id: "20261204_100000".into(),
+                display_name: "Dup local review".into(),
+                ..Default::default()
+            },
+            CatalogStagedReview {
+                id: "20261204_100001".into(),
+                display_name: "Dup expired flag".into(),
+                ..Default::default()
+            },
+            CatalogStagedReview {
+                id: "20261204_100002".into(),
+                display_name: "Journal review while sending".into(),
+                file_name: "other.zip".into(),
+                thoughts: Some(12),
+                days: Some(3),
+                ..Default::default()
+            },
+            CatalogStagedReview {
+                id: "20261204_100002".into(),
+                display_name: "Dup within catalog".into(),
+                ..Default::default()
+            },
+            CatalogStagedReview {
+                id: "../bad".into(),
+                display_name: "Invalid id".into(),
+                ..Default::default()
+            },
+        ];
+
+        let merged = merge_staged_reviews(&local, &catalog);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].id, "20261204_100002");
+
+        // Fallback title when display_name and file_name are empty.
+        assert_eq!(
+            staged_review_title(&CatalogStagedReview {
+                id: "20261204_120000".into(),
+                ..Default::default()
+            }),
+            "20261204_120000"
+        );
+        assert!(!staged_review_detail(&merged[0]).is_empty());
+        assert!(
+            !staged_review_detail(&CatalogStagedReview {
+                id: "20261204_120000".into(),
+                ..Default::default()
+            })
+            .is_empty()
+        );
+
+        // When doc is None or store_error is true, extra_staged never elevates tile or status pill.
+        assert_eq!(
+            import_tile_model_with_staged(None, &merged, false).state,
+            ImportTileState::Idle
+        );
+        assert_eq!(
+            import_status_surface_with_staged(None, &merged).pill_mark,
+            ImportPillMark::Good
+        );
+        let store_err = ImportDocument {
+            store_error: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            import_tile_model_with_staged(Some(&store_err), &merged, false).state,
+            ImportTileState::NeedsAttention
+        );
+        assert_eq!(
+            import_status_surface_with_staged(Some(&store_err), &merged).pill_mark,
+            ImportPillMark::Ring
+        );
+
+        // Healthy idle local doc + journal-only staged review elevates both tile and status pill.
+        let healthy = ImportDocument {
+            v: 1,
+            paired_confirmed: true,
+            ..Default::default()
+        };
+        let tile = import_tile_model_with_staged(Some(&healthy), &merged, false);
+        assert_eq!(tile.state, ImportTileState::ReadyToReview);
+        assert_eq!(tile.sub_line, "Journal review while sending");
+        let surface = import_status_surface_with_staged(Some(&healthy), &merged);
+        assert_eq!(surface.pill_mark, ImportPillMark::Review);
+    }
+
+    #[test]
+    fn obsidian_discovery_body_renders_single_and_plural_without_key_leak() {
+        let one = obsidian_discovery_body(&["Field Notes"]);
+        assert!(one.contains("Field Notes"));
+        assert!(!one.contains("linux.home.discoveryobsidianone"));
+
+        let many = obsidian_discovery_body(&["Field Notes", "Work"]);
+        assert!(many.contains('2'));
+        assert!(!many.contains("linux.home.discoveryobsidianmany"));
     }
 }

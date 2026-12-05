@@ -1,0 +1,17 @@
+{
+  "description": "Short description for the Obsidian source in the add more pane.",
+  "context": "Linux desktop shell home deck, import pane, and universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "c6c0558da0cc362e0258dda47d3c12b58c453ae272909643063d606f3993b340",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
