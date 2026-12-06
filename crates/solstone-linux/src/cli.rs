@@ -863,12 +863,14 @@ pub(crate) fn drop_same_pairing(
     pairing_id: &str,
 ) -> Result<(), PrivateStateError> {
     reload_same_pairing(config_root, pairing_id)?;
-    fs::remove_file(config_root.join(crate::private_link::CREDENTIALS_FILENAME)).map_err(|source| {
-        PrivateStateError::Io {
+    fs::remove_file(config_root.join(crate::private_link::CREDENTIALS_FILENAME)).map_err(
+        |source| PrivateStateError::Io {
             operation: PrivateIoOperation::Remove,
             source,
-        }
-    })
+        },
+    )?;
+    crate::journal_origin::forget_or_warn(config_root, "confirm-drop");
+    Ok(())
 }
 
 pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
@@ -4524,5 +4526,31 @@ mod tests {
         assert_eq!(status, 1);
         let err_text = String::from_utf8(err).unwrap();
         assert_eq!(err_text.trim(), crate::copy::pairing_expired());
+    }
+
+    #[test]
+    fn drop_same_pairing_wipes_journal_origin() {
+        let temp = tempfile::tempdir().unwrap();
+        let cred = crate::journal_mark::sample_credential("jid-drop", "drop-cert");
+        let pairing_id = crate::private_link::compute_pairing_id(&cred.client_cert_pem);
+        let identity = crate::private_link::journal_identity_key(&cred);
+        crate::private_link::persist_credential(temp.path(), &cred).unwrap();
+        let prepared =
+            crate::journal_origin::prepare_for_pairing(temp.path(), &pairing_id, &identity)
+                .unwrap();
+        assert!(prepared.data_dir.exists());
+
+        drop_same_pairing(temp.path(), &pairing_id).unwrap();
+        assert!(
+            !temp
+                .path()
+                .join(crate::private_link::CREDENTIALS_FILENAME)
+                .exists()
+        );
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(temp.path()),
+            None
+        );
+        assert!(!prepared.data_dir.exists());
     }
 }

@@ -18,16 +18,18 @@ use crate::config::{ConfigPaths, set_guided_field};
 use crate::desktop_session::SessionPresence;
 use crate::journal_mark::{
     JOURNAL_MARK_RECHECK_INTERVAL, PAIRING_ANSWER_FILENAME, begin_pairing_commit,
-    finish_pairing_commit_with_fault, is_pairing_confirmed, pairing_commit_pending,
-    read_pairing_answer, retire_client_registration, write_pairing_answer_with_fault,
+    credential_needs_asking, finish_pairing_commit_with_fault, is_pairing_confirmed,
+    pairing_commit_pending, read_pairing_answer, retire_client_registration,
+    write_pairing_answer_with_fault,
 };
 use crate::local_journal::{LocalJournal, encode_offer, link_stays_on_this_computer};
 use crate::observer::{Mode, ScreenStartFailureKind, StateSnapshot};
 use crate::private_file::DurableWriteFault;
 use crate::private_link::{
     CREDENTIALS_FILENAME, LinkFact, LinkFacts, OpenJournalAccess, Pairer, PrivateLinkOwner,
-    PrivateStateError, PrivateStateLock, PrivateTargetKind, format_spoken_mark, load_credential,
-    pair_and_admit, persist_credential_with_fault, read_private_file,
+    PrivateStateError, PrivateStateLock, PrivateTargetKind, format_spoken_mark,
+    journal_identity_key, load_credential, pair_and_admit, persist_credential_with_fault,
+    read_private_file,
 };
 use crate::sync::{SyncResetHandle, SyncSampler, SyncTrigger};
 use crate::sync_health::SyncHealth;
@@ -658,6 +660,93 @@ impl OwnerStarter for ProductionOwnerStarter {
             .await?;
             Ok(Box::new(ProductionOwner { owner }) as Box<dyn ManagedOwner>)
         })
+    }
+}
+
+enum DiskOriginState {
+    Unpaired,
+    Held,
+    Confirmed {
+        credential: Box<Credential>,
+        pairing_id: String,
+        identity_key: String,
+    },
+    Unreadable,
+}
+
+fn classify_disk_origin_state(config_root: &std::path::Path) -> DiskOriginState {
+    let cred = match load_credential(config_root) {
+        Ok(Some(cred)) => cred,
+        Ok(None) => return DiskOriginState::Unpaired,
+        Err(_) => return DiskOriginState::Unreadable,
+    };
+    let pairing_id = crate::private_link::compute_pairing_id(&cred.client_cert_pem);
+    if pairing_commit_pending(config_root)
+        || credential_needs_asking(config_root, &cred, &pairing_id)
+    {
+        return DiskOriginState::Held;
+    }
+    match read_pairing_answer(config_root) {
+        Ok(Some(answer)) if !answer.confirmed.is_empty() && answer.confirmed == pairing_id => {
+            let identity_key = journal_identity_key(&cred);
+            DiskOriginState::Confirmed {
+                credential: Box::new(cred),
+                pairing_id,
+                identity_key,
+            }
+        }
+        Ok(Some(_)) | Ok(None) => DiskOriginState::Held,
+        Err(_) => DiskOriginState::Unreadable,
+    }
+}
+
+async fn close_journal_in_blocking(open_journal: OpenJournalAccess) {
+    let _ = tokio::task::spawn_blocking(move || {
+        open_journal.close_current();
+    })
+    .await;
+}
+
+async fn forget_origin_in_blocking(config_root: PathBuf, reason: &'static str) {
+    if !crate::journal_origin::has_state(&config_root) {
+        return;
+    }
+    let _ = tokio::task::spawn_blocking(move || {
+        crate::journal_origin::forget_or_warn(&config_root, reason);
+    })
+    .await;
+}
+
+async fn drain_origin_in_blocking(config_root: PathBuf, reason: &'static str) {
+    if !crate::journal_origin::has_state(&config_root) {
+        return;
+    }
+    let _ = tokio::task::spawn_blocking(move || {
+        crate::journal_origin::drain_pending_or_warn(&config_root, reason);
+    })
+    .await;
+}
+
+async fn close_journal_and_forget(
+    open_journal: OpenJournalAccess,
+    config_root: PathBuf,
+    reason: &'static str,
+) {
+    let _ = tokio::task::spawn_blocking(move || {
+        open_journal.close_current();
+        crate::journal_origin::forget_or_warn(&config_root, reason);
+    })
+    .await;
+}
+
+async fn reconcile_origin_for_non_confirmed(config_root: &std::path::Path, stage: &'static str) {
+    match classify_disk_origin_state(config_root) {
+        DiskOriginState::Unpaired | DiskOriginState::Held => {
+            forget_origin_in_blocking(config_root.to_path_buf(), stage).await;
+        }
+        DiskOriginState::Unreadable | DiskOriginState::Confirmed { .. } => {
+            drain_origin_in_blocking(config_root.to_path_buf(), stage).await;
+        }
     }
 }
 
@@ -1327,6 +1416,8 @@ pub struct WindowControlSupervisor {
     live_settings: Mutex<Option<Arc<dyn LiveSettings>>>,
     captures_dir: Option<PathBuf>,
     owner: Option<Box<dyn ManagedOwner>>,
+    current_owner_identity_key: Option<String>,
+    revocation_handled_epoch: Option<u64>,
     activation_blocked: bool,
     pending_candidate: Option<PendingCandidate>,
     attempt_counter: u64,
@@ -1423,6 +1514,8 @@ impl WindowControlSupervisor {
             live_settings: Mutex::new(None),
             captures_dir,
             owner: None,
+            current_owner_identity_key: None,
+            revocation_handled_epoch: None,
             activation_blocked: false,
             pending_candidate: None,
             attempt_counter: 0,
@@ -1549,6 +1642,7 @@ impl WindowControlSupervisor {
         if is_confirmed {
             if let Some(cred) = cred_opt {
                 let pairing_id = crate::private_link::compute_pairing_id(&cred.client_cert_pem);
+                let identity_key = journal_identity_key(&cred);
                 let lock_clone = self
                     .cloned_lock
                     .try_clone()
@@ -1565,6 +1659,7 @@ impl WindowControlSupervisor {
                             trigger.trigger();
                         }
                         self.owner = Some(owner);
+                        self.current_owner_identity_key = Some(identity_key);
                         let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
                         phase.durable = "confirmed".into();
                         phase.owner_status = "running".into();
@@ -1587,6 +1682,7 @@ impl WindowControlSupervisor {
                 phase.owner_status = "failed".into();
             }
         } else {
+            reconcile_origin_for_non_confirmed(&config_root, "startup").await;
             let durable_state = self.check_durable_state();
             if durable_state == "held" {
                 self.upload.link_facts().set_journal_mark_held(true);
@@ -1601,6 +1697,11 @@ impl WindowControlSupervisor {
 
         loop {
             self.check_expiry().await;
+            let revocation_facts = self.upload.link_facts();
+            let revocation_fut = revocation_facts.revocation_notified();
+            tokio::pin!(revocation_fut);
+            revocation_fut.as_mut().enable();
+            self.handle_pending_revocation().await;
             let sleep_future = self.clock.sleep(JOURNAL_MARK_RECHECK_INTERVAL);
             tokio::select! {
                 _ = self.shutdown_notify.notified() => {
@@ -1613,6 +1714,9 @@ impl WindowControlSupervisor {
                     }
                     return Ok(());
                 }
+                _ = &mut revocation_fut => {
+                    self.handle_pending_revocation().await;
+                }
                 cmd = self.cmd_rx.recv() => {
                     let Some(cmd) = cmd else {
                         if let Some(cand) = self.pending_candidate.take() {
@@ -1624,6 +1728,7 @@ impl WindowControlSupervisor {
                         }
                         return Ok(());
                     };
+                    self.handle_pending_revocation().await;
                     self.handle_command(cmd).await;
                 }
                 _ = sleep_future => {
@@ -1631,6 +1736,21 @@ impl WindowControlSupervisor {
                     self.recheck_cli_confirm().await;
                 }
             }
+        }
+    }
+
+    async fn handle_pending_revocation(&mut self) {
+        let facts = self.upload.link_facts();
+        let epoch = facts.association_epoch();
+        if facts.is_terminally_revoked() && self.revocation_handled_epoch != Some(epoch) {
+            self.revocation_handled_epoch = Some(epoch);
+            let config_root = resolve_config_dir(&self.config_paths);
+            close_journal_and_forget(
+                self.open_journal.clone(),
+                config_root,
+                "terminal-revocation",
+            )
+            .await;
         }
     }
 
@@ -1652,16 +1772,92 @@ impl WindowControlSupervisor {
     }
 
     async fn recheck_cli_confirm(&mut self) {
-        if self.owner.is_some() || self.activation_blocked {
+        if self.activation_blocked {
             return;
         }
         let config_root = resolve_config_dir(&self.config_paths);
-        let cred_opt = crate::private_link::load_credential(&config_root)
-            .ok()
-            .flatten();
-        if let Some(cred) = cred_opt {
-            let pairing_id = crate::private_link::compute_pairing_id(&cred.client_cert_pem);
-            if is_pairing_confirmed(&config_root, &pairing_id) {
+        let disk_state = classify_disk_origin_state(&config_root);
+
+        if self.owner.is_some() {
+            let current_pairing_id = self
+                .phase
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .current_owner_pairing_id
+                .clone();
+            match &disk_state {
+                DiskOriginState::Confirmed {
+                    pairing_id,
+                    identity_key,
+                    ..
+                } if current_pairing_id.as_deref() == Some(pairing_id.as_str())
+                    && self.current_owner_identity_key.as_deref()
+                        == Some(identity_key.as_str()) =>
+                {
+                    return;
+                }
+                DiskOriginState::Unreadable => {
+                    drain_origin_in_blocking(config_root, "recheck-unreadable").await;
+                    return;
+                }
+                DiskOriginState::Unpaired
+                | DiskOriginState::Held
+                | DiskOriginState::Confirmed { .. } => {
+                    let old = self.owner.take().expect("checked is_some");
+                    self.current_owner_identity_key = None;
+                    {
+                        let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                        phase.current_owner_pairing_id = None;
+                    }
+                    old.fence_writer();
+                    let stopped = old.shutdown().await;
+                    close_journal_and_forget(
+                        self.open_journal.clone(),
+                        config_root.clone(),
+                        "recheck-mismatch",
+                    )
+                    .await;
+                    if stopped.is_err() {
+                        self.activation_blocked = true;
+                        let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                        phase.owner_status = "failed".into();
+                        phase.fault = Some("owner-stop-failed".into());
+                        return;
+                    }
+                    self.upload.prepare_new_owner();
+                    if matches!(disk_state, DiskOriginState::Confirmed { .. }) {
+                        let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                        phase.durable = "unpaired".into();
+                        phase.owner_status = "absent".into();
+                    } else {
+                        let durable = match disk_state {
+                            DiskOriginState::Held => "held",
+                            DiskOriginState::Unpaired => "unpaired",
+                            _ => unreachable!(),
+                        };
+                        {
+                            let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                            phase.durable = durable.into();
+                            phase.owner_status = "absent".into();
+                        }
+                        if durable == "held" {
+                            self.upload.link_facts().set_journal_mark_held(true);
+                        } else {
+                            self.upload.link_facts().set_journal_mark_held(false);
+                            self.upload.publish_link_fact(LinkFact::PairingRequired);
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+
+        match disk_state {
+            DiskOriginState::Confirmed {
+                credential: cred,
+                pairing_id,
+                identity_key,
+            } => {
                 let (already_failed, was_confirmed) = {
                     let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
                     (
@@ -1693,6 +1889,7 @@ impl WindowControlSupervisor {
                             trigger.trigger();
                         }
                         self.owner = Some(owner);
+                        self.current_owner_identity_key = Some(identity_key);
                         let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
                         phase.durable = "confirmed".into();
                         phase.owner_status = "running".into();
@@ -1711,20 +1908,27 @@ impl WindowControlSupervisor {
                     }
                 }
             }
-        }
-        // `confirm` answering no drops a held pairing while the app runs.
-        if self.owner.is_none() && self.check_durable_state() == "unpaired" {
-            let was_held = {
-                let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
-                let was_held = phase.durable == "held";
+            DiskOriginState::Unpaired => {
+                forget_origin_in_blocking(config_root, "recheck-unpaired").await;
+                // `confirm` answering no drops a held pairing while the app runs.
+                let was_held = {
+                    let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                    let was_held = phase.durable == "held";
+                    if was_held {
+                        phase.durable = "unpaired".into();
+                    }
+                    was_held
+                };
                 if was_held {
-                    phase.durable = "unpaired".into();
+                    self.upload.link_facts().set_journal_mark_held(false);
+                    self.upload.publish_link_fact(LinkFact::PairingRequired);
                 }
-                was_held
-            };
-            if was_held {
-                self.upload.link_facts().set_journal_mark_held(false);
-                self.upload.publish_link_fact(LinkFact::PairingRequired);
+            }
+            DiskOriginState::Held => {
+                forget_origin_in_blocking(config_root, "recheck-held").await;
+            }
+            DiskOriginState::Unreadable => {
+                drain_origin_in_blocking(config_root, "recheck-unreadable-idle").await;
             }
         }
     }
@@ -2058,10 +2262,16 @@ impl WindowControlSupervisor {
         }
 
         if let Some(old) = self.owner.take() {
+            self.current_owner_identity_key = None;
+            {
+                let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                phase.current_owner_pairing_id = None;
+            }
             old.fence_writer();
             if old.shutdown().await.is_err() {
                 self.activation_blocked = true;
             }
+            close_journal_in_blocking(self.open_journal.clone()).await;
         }
         if self.activation_blocked {
             self.pending_candidate = None;
@@ -2080,6 +2290,7 @@ impl WindowControlSupervisor {
         let config_root = resolve_config_dir(&self.config_paths);
         let fault = self.durable_fault.clone();
         let cand = candidate.clone();
+        let mut credential_write_attempted = false;
 
         let commit_result = async {
             let _answer_lock = crate::journal_mark::AnswerLock::acquire(&config_root).await?;
@@ -2095,6 +2306,7 @@ impl WindowControlSupervisor {
             // No rollback can be guaranteed after an I/O error. Leave this durable fence
             // through every partial write; a fresh explicit confirmation can finish it.
             begin_pairing_commit(&config_root, &cand.pairing_id, fault.as_ref())?;
+            credential_write_attempted = true;
             persist_credential_with_fault(&config_root, &cand.credential, fault.as_ref())?;
             write_pairing_answer_with_fault(&config_root, &cand.pairing_id, fault.as_ref())?;
             finish_pairing_commit_with_fault(&config_root, &cand.pairing_id, fault.as_ref())
@@ -2103,6 +2315,12 @@ impl WindowControlSupervisor {
 
         if let Err(error) = commit_result {
             let uncertain = matches!(error, PrivateStateError::PairingCommitUncertain);
+            if credential_write_attempted
+                || uncertain
+                || matches!(load_credential(&config_root), Ok(None))
+            {
+                forget_origin_in_blocking(config_root.clone(), "commit-failed").await;
+            }
             let durable_state = if uncertain {
                 "unavailable".into()
             } else {
@@ -2117,6 +2335,7 @@ impl WindowControlSupervisor {
                 phase.pending_instance_id = None;
                 phase.durable = durable_state;
                 phase.owner_status = "absent".into();
+                phase.current_owner_pairing_id = None;
                 phase.fault = Some(
                     if uncertain {
                         "commit-outcome-unknown"
@@ -2143,6 +2362,7 @@ impl WindowControlSupervisor {
             return self.assemble_current(None);
         }
 
+        forget_origin_in_blocking(config_root.clone(), "pairing-replaced").await;
         self.sync_reset.reset_association_blockers();
         self.paired_anew();
 
@@ -2180,6 +2400,7 @@ impl WindowControlSupervisor {
                     trigger.trigger();
                 }
                 self.owner = Some(owner);
+                self.current_owner_identity_key = Some(journal_identity_key(&cand.credential));
                 self.pending_candidate = None;
                 {
                     let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
@@ -6392,5 +6613,543 @@ mod tests {
         );
 
         harness.shutdown().await;
+    }
+
+    struct FailAfterNthWrite {
+        remaining: AtomicUsize,
+    }
+
+    impl DurableWriteFault for FailAfterNthWrite {
+        fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+            if stage == DurableWriteStage::Rename
+                && self.remaining.fetch_sub(1, Ordering::SeqCst) == 0
+            {
+                return Err(io::Error::other("injected post-credential fault"));
+            }
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn gui_pairing_replacement_and_partial_commit_fault_teardown_origin() {
+        let old_cred = sample_valid_credential("old-gui-cert");
+        let new_cred = sample_valid_credential("new-gui-cert");
+        let starter = Arc::new(FakeOwnerStarter::default());
+        let harness = TestHarness::new(
+            Some(old_cred.clone()),
+            true,
+            Arc::new(FakePairer::new(new_cred.clone())),
+            starter.clone(),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+
+        let old_id = compute_pairing_id(&old_cred.client_cert_pem);
+        let old_key = journal_identity_key(&old_cred);
+        let seeded =
+            crate::journal_origin::prepare_for_pairing(&harness.config_root, &old_id, &old_key)
+                .unwrap();
+        let (_target, cap) = open_journal_fixture("https://journal.example");
+        harness.open_journal.install(cap);
+
+        let begin = harness.handler.begin_pairing(TEST_PAIR_LINK.into()).await;
+        let att = decode_control_str(&begin).unwrap().attempt.unwrap();
+        let _ = harness
+            .handler
+            .answer_pairing(att.id, att.pairing_id, true)
+            .await;
+
+        assert!(
+            starter.states.lock().unwrap()[0]
+                .shutdown
+                .load(Ordering::SeqCst)
+        );
+        assert!(!harness.open_journal.available());
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&harness.config_root),
+            None
+        );
+        assert!(!seeded.data_dir.exists());
+        harness.shutdown().await;
+
+        // Post-persist fault (begin_pairing_commit Rename=0 ok, persist_credential Rename=1 ok,
+        // write_pairing_answer Rename=2 fails) wipes prior origin and clears current_owner_pairing_id.
+        let starter_fault = Arc::new(FakeOwnerStarter::default());
+        let post_fault = Arc::new(FailAfterNthWrite {
+            remaining: AtomicUsize::new(2),
+        });
+        let harness_fault = TestHarness::new(
+            Some(old_cred.clone()),
+            true,
+            Arc::new(FakePairer::new(new_cred.clone())),
+            starter_fault,
+            post_fault,
+        )
+        .await;
+        let seeded_fault = crate::journal_origin::prepare_for_pairing(
+            &harness_fault.config_root,
+            &old_id,
+            &old_key,
+        )
+        .unwrap();
+        let begin = harness_fault
+            .handler
+            .begin_pairing(TEST_PAIR_LINK.into())
+            .await;
+        let att = decode_control_str(&begin).unwrap().attempt.unwrap();
+        let reply = harness_fault
+            .handler
+            .answer_pairing(att.id, att.pairing_id, true)
+            .await;
+        let model = decode_control_str(&reply).unwrap();
+        assert_eq!(model.fault.as_deref(), Some("commit-failed"));
+        assert_eq!(model.owner, "absent");
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&harness_fault.config_root),
+            None
+        );
+        assert!(!seeded_fault.data_dir.exists());
+        harness_fault.shutdown().await;
+
+        // Pre-begin_pairing_commit read fault (corrupt pairing-answer.json) leaves untouched origin intact.
+        let starter_pre = Arc::new(FakeOwnerStarter::default());
+        let harness_pre = TestHarness::new(
+            Some(old_cred),
+            true,
+            Arc::new(FakePairer::new(new_cred)),
+            starter_pre,
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        let seeded_pre =
+            crate::journal_origin::prepare_for_pairing(&harness_pre.config_root, &old_id, &old_key)
+                .unwrap();
+        let begin = harness_pre
+            .handler
+            .begin_pairing(TEST_PAIR_LINK.into())
+            .await;
+        let att = decode_control_str(&begin).unwrap().attempt.unwrap();
+        fs::remove_file(harness_pre.config_root.join(PAIRING_ANSWER_FILENAME)).unwrap();
+        std::os::unix::fs::symlink(
+            harness_pre.config_root.join("missing-target"),
+            harness_pre.config_root.join(PAIRING_ANSWER_FILENAME),
+        )
+        .unwrap();
+        let reply = harness_pre
+            .handler
+            .answer_pairing(att.id, att.pairing_id, true)
+            .await;
+        assert_eq!(
+            decode_control_str(&reply).unwrap().fault.as_deref(),
+            Some("commit-failed")
+        );
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&harness_pre.config_root),
+            Some(seeded_pre.store_id)
+        );
+        harness_pre.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn terminal_revocation_closes_journal_and_wipes_origin_once_per_association_epoch() {
+        let cred = sample_valid_credential("revoked-cert");
+        let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+        let identity_key = journal_identity_key(&cred);
+        let starter = Arc::new(FakeOwnerStarter::default());
+        let harness = TestHarness::new(
+            Some(cred),
+            true,
+            Arc::new(FakePairer::new(sample_valid_credential("next-cert"))),
+            starter,
+            Arc::new(NoWriteFault),
+        )
+        .await;
+
+        let seeded = crate::journal_origin::prepare_for_pairing(
+            &harness.config_root,
+            &pairing_id,
+            &identity_key,
+        )
+        .unwrap();
+        let (_target, cap) = open_journal_fixture("https://journal.example");
+        harness.open_journal.install(cap);
+        assert!(harness.open_journal.available());
+
+        // Publish TerminalRevocation and synchronize through a supervisor command.
+        harness
+            .upload
+            .link_facts()
+            .publish(LinkFact::TerminalRevocation);
+        assert!(harness.upload.link_facts().is_terminally_revoked());
+        let _ = harness.handler.open_journal().await;
+
+        assert!(!harness.open_journal.available());
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&harness.config_root),
+            None
+        );
+        assert!(!seeded.data_dir.exists());
+
+        // Re-publishing within the same association_epoch (even after owner_epoch changes)
+        // must not re-run forget on a canary origin record.
+        let canary =
+            crate::journal_origin::prepare_for_pairing(&harness.config_root, "canary", "canary:01")
+                .unwrap();
+        harness
+            .upload
+            .link_facts()
+            .publish(LinkFact::TransportUnavailable);
+        let _ = harness.handler.open_journal().await;
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&harness.config_root),
+            Some(canary.store_id)
+        );
+        harness.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn terminal_revocation_published_during_start_owner_is_not_missed() {
+        struct RevokingStarter;
+        impl OwnerStarter for RevokingStarter {
+            fn start_owner(
+                &self,
+                _lock: PrivateStateLock,
+                credential: &Credential,
+                _stream: &str,
+                link_facts: LinkFacts,
+            ) -> std::pin::Pin<
+                Box<
+                    dyn std::future::Future<
+                            Output = Result<Box<dyn ManagedOwner>, PrivateStateError>,
+                        > + Send,
+                >,
+            > {
+                let cred = credential.clone();
+                let facts = link_facts.clone();
+                Box::pin(async move {
+                    facts.publish(LinkFact::TerminalRevocation);
+                    let (_target, cap) = open_journal_fixture("https://journal.example");
+                    // Keep target alive via leaked Box? Better: install through harness.
+                    let _ = cap;
+                    Ok(Box::new(FakeOwner {
+                        state: Arc::new(FakeOwnerState {
+                            fenced: Arc::new(AtomicBool::new(false)),
+                            shutdown: Arc::new(AtomicBool::new(false)),
+                            shutdown_fails: Arc::new(AtomicBool::new(false)),
+                            credential: cred,
+                            link_facts: facts,
+                        }),
+                        open_journal_cap: None,
+                    }) as Box<dyn ManagedOwner>)
+                })
+            }
+        }
+
+        let temp = tempdir().unwrap();
+        let config_root = temp.path().join("config");
+        let state_dir = temp.path().join("state");
+        fs::create_dir_all(&config_root).unwrap();
+        fs::create_dir_all(&state_dir).unwrap();
+        let cred = sample_valid_credential("pre-select-revoked");
+        let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+        let identity = journal_identity_key(&cred);
+        crate::private_link::persist_credential(&config_root, &cred).unwrap();
+        crate::journal_mark::write_pairing_answer(&config_root, &pairing_id).unwrap();
+        let seeded =
+            crate::journal_origin::prepare_for_pairing(&config_root, &pairing_id, &identity)
+                .unwrap();
+
+        let daemon_lock = PrivateStateLock::acquire(&config_root).unwrap();
+        let supervisor_lock = daemon_lock.try_clone().unwrap();
+        let config_paths = ConfigPaths {
+            config_dir: Some(config_root.clone()),
+            base_dir: Some(temp.path().to_path_buf()),
+        };
+        let cfg = crate::config::resolve_config_paths(&config_paths);
+        let upload = Arc::new(UploadClient::new(
+            &cfg,
+            None::<PrivateLinkCapability>,
+            Arc::new(SystemClock::new()),
+        ));
+        let open_journal = OpenJournalAccess::default();
+        let (_target, cap) = open_journal_fixture("https://journal.example");
+        open_journal.install(cap);
+        let shutdown_notify = Arc::new(tokio::sync::Notify::new());
+        let facts = Arc::new(Mutex::new(SyncFacts::default()));
+        let health = Arc::new(Mutex::new(crate::sync_health::derive_health(
+            &Default::default(),
+            0.0,
+            600.0,
+        )));
+        let snapshot = Arc::new(Mutex::new(test_snapshot(Mode::Idle, false)));
+        let sync_reset =
+            SyncResetHandle::new_for_test(Arc::clone(&facts), upload.link_facts(), state_dir);
+        let (supervisor, handler) = WindowControlSupervisor::new(
+            supervisor_lock,
+            upload,
+            config_paths,
+            "desktop".into(),
+            true,
+            open_journal.clone(),
+            Arc::clone(&shutdown_notify),
+            None,
+            sync_reset,
+            Arc::new(ManualClock::new()),
+            "host".into(),
+            Arc::new(RevokingStarter),
+            Arc::new(FakePairer::new(sample_valid_credential("unused"))),
+            Arc::new(NoWriteFault),
+            health,
+            snapshot,
+            Arc::new(Mutex::new(None)),
+            None,
+            None,
+            Arc::new(Mutex::new(None)),
+            Arc::new(FakeLocalJournal::absent()),
+        );
+        let task = tokio::spawn(supervisor.run());
+        let _ = handler.open_journal().await;
+
+        assert!(!open_journal.available());
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&config_root),
+            None
+        );
+        assert!(!seeded.data_dir.exists());
+
+        shutdown_notify.notify_one();
+        let _ = task.await;
+    }
+
+    #[tokio::test]
+    async fn startup_reconciles_origin_for_unpaired_held_and_unreadable_states() {
+        // Unpaired wipes stale origin.
+        let temp_unpaired = tempdir().unwrap();
+        let stale =
+            crate::journal_origin::prepare_for_pairing(temp_unpaired.path(), "stale", "stale:01")
+                .unwrap();
+        reconcile_origin_for_non_confirmed(temp_unpaired.path(), "test-unpaired").await;
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(temp_unpaired.path()),
+            None
+        );
+        assert!(!stale.data_dir.exists());
+
+        // Held pairing wipes stale origin.
+        let temp_held = tempdir().unwrap();
+        let cred = sample_valid_credential("held-startup-cert");
+        crate::private_link::persist_credential(temp_held.path(), &cred).unwrap();
+        crate::journal_mark::store_answer(temp_held.path(), "", &NoWriteFault).unwrap();
+        let stale_held =
+            crate::journal_origin::prepare_for_pairing(temp_held.path(), "stale", "stale:01")
+                .unwrap();
+        reconcile_origin_for_non_confirmed(temp_held.path(), "test-held").await;
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(temp_held.path()),
+            None
+        );
+        assert!(!stale_held.data_dir.exists());
+
+        // Unreadable credential with empty pairing-answer.json preserves active origin and drains orphans.
+        let temp_err = tempdir().unwrap();
+        fs::write(temp_err.path().join(CREDENTIALS_FILENAME), b"{corrupt").unwrap();
+        crate::journal_mark::store_answer(temp_err.path(), "", &NoWriteFault).unwrap();
+        let active =
+            crate::journal_origin::prepare_for_pairing(temp_err.path(), "live", "live:01").unwrap();
+        let orphan = temp_err
+            .path()
+            .join(crate::journal_origin::VIEWER_STORAGE_DIRNAME)
+            .join("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        fs::create_dir(&orphan).unwrap();
+        reconcile_origin_for_non_confirmed(temp_err.path(), "test-unreadable").await;
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(temp_err.path()),
+            Some(active.store_id)
+        );
+        assert!(active.data_dir.exists());
+        assert!(!orphan.exists());
+    }
+
+    #[tokio::test]
+    async fn recheck_reconciles_cross_process_mutations_and_guards_errors_and_failed_stop() {
+        let cred_a = sample_valid_credential("recheck-a");
+        let id_a = compute_pairing_id(&cred_a.client_cert_pem);
+        let key_a = journal_identity_key(&cred_a);
+        let cred_b = sample_valid_credential("recheck-b");
+        let id_b = compute_pairing_id(&cred_b.client_cert_pem);
+
+        let starter = Arc::new(FakeOwnerStarter::default());
+        let harness = TestHarness::new(
+            Some(cred_a.clone()),
+            true,
+            Arc::new(FakePairer::new(cred_b.clone())),
+            starter.clone(),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        let seeded_a =
+            crate::journal_origin::prepare_for_pairing(&harness.config_root, &id_a, &key_a)
+                .unwrap();
+
+        // 1. Same-pairing credential rewrite (e.g. token refresh) keeps owner and origin intact.
+        let mut refreshed = cred_a.clone();
+        refreshed.device_token = Some("refreshed-token".into());
+        crate::private_link::persist_credential(&harness.config_root, &refreshed).unwrap();
+        harness
+            .clock
+            .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+            .await;
+        let _ = harness.handler.open_journal().await;
+        assert!(
+            !starter.states.lock().unwrap()[0]
+                .shutdown
+                .load(Ordering::SeqCst)
+        );
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&harness.config_root),
+            Some(seeded_a.store_id.clone())
+        );
+
+        // 2. Corrupt credentials.json while running preserves owner and origin, drains orphans.
+        let orphan = harness
+            .config_root
+            .join(crate::journal_origin::VIEWER_STORAGE_DIRNAME)
+            .join("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        fs::create_dir(&orphan).unwrap();
+        fs::write(harness.config_root.join(CREDENTIALS_FILENAME), b"{bad").unwrap();
+        harness
+            .clock
+            .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+            .await;
+        let _ = harness.handler.open_journal().await;
+        assert!(
+            !starter.states.lock().unwrap()[0]
+                .shutdown
+                .load(Ordering::SeqCst)
+        );
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&harness.config_root),
+            Some(seeded_a.store_id.clone())
+        );
+        assert!(!orphan.exists());
+
+        // 3. Cross-process replacement to a new confirmed pairing stops old owner, wipes origin, starts new owner.
+        crate::private_link::persist_credential(&harness.config_root, &cred_b).unwrap();
+        crate::journal_mark::write_pairing_answer(&harness.config_root, &id_b).unwrap();
+        harness
+            .clock
+            .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+            .await;
+        let _ = harness.handler.open_journal().await;
+        assert!(
+            starter.states.lock().unwrap()[0]
+                .shutdown
+                .load(Ordering::SeqCst)
+        );
+        assert_eq!(starter.starts.load(Ordering::SeqCst), 2);
+        assert!(!seeded_a.data_dir.exists());
+
+        // 4. Cross-process unconfirm (pairing-answer cleared to "") stops owner and wipes origin.
+        let key_b = journal_identity_key(&cred_b);
+        let seeded_b =
+            crate::journal_origin::prepare_for_pairing(&harness.config_root, &id_b, &key_b)
+                .unwrap();
+        let (_target, cap) = open_journal_fixture("https://journal.example");
+        harness.open_journal.install(cap);
+        crate::journal_mark::store_answer(&harness.config_root, "", &NoWriteFault).unwrap();
+        harness
+            .clock
+            .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+            .await;
+        let _ = harness.handler.open_journal().await;
+        assert!(
+            starter.states.lock().unwrap()[1]
+                .shutdown
+                .load(Ordering::SeqCst)
+        );
+        assert!(!harness.open_journal.available());
+        assert!(!seeded_b.data_dir.exists());
+        assert_eq!(
+            decode_control_str(&harness.handler.get_control_state())
+                .unwrap()
+                .durable,
+            "held"
+        );
+
+        // 5. While idle with empty pairing-answer.json and corrupt credentials.json, active origin is preserved.
+        let seeded_idle =
+            crate::journal_origin::prepare_for_pairing(&harness.config_root, &id_b, &key_b)
+                .unwrap();
+        fs::write(harness.config_root.join(CREDENTIALS_FILENAME), b"{bad").unwrap();
+        harness
+            .clock
+            .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+            .await;
+        let _ = harness.handler.open_journal().await;
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&harness.config_root),
+            Some(seeded_idle.store_id)
+        );
+        harness.shutdown().await;
+
+        // 6. Cross-process removal stops running owner and wipes origin.
+        let starter_rm = Arc::new(FakeOwnerStarter::default());
+        let harness_rm = TestHarness::new(
+            Some(cred_a.clone()),
+            true,
+            Arc::new(FakePairer::new(cred_b.clone())),
+            starter_rm.clone(),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        let seeded_rm =
+            crate::journal_origin::prepare_for_pairing(&harness_rm.config_root, &id_a, &key_a)
+                .unwrap();
+        fs::remove_file(harness_rm.config_root.join(CREDENTIALS_FILENAME)).unwrap();
+        harness_rm
+            .clock
+            .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+            .await;
+        let _ = harness_rm.handler.open_journal().await;
+        assert!(
+            starter_rm.states.lock().unwrap()[0]
+                .shutdown
+                .load(Ordering::SeqCst)
+        );
+        assert!(harness_rm.upload.capability().is_none());
+        assert!(!seeded_rm.data_dir.exists());
+        assert_eq!(
+            decode_control_str(&harness_rm.handler.get_control_state())
+                .unwrap()
+                .durable,
+            "unpaired"
+        );
+        harness_rm.shutdown().await;
+
+        // 7. Failed old.shutdown().await sets activation_blocked and does NOT start replacement owner.
+        let starter_fail = Arc::new(FakeOwnerStarter::default());
+        let harness_fail = TestHarness::new(
+            Some(cred_a),
+            true,
+            Arc::new(FakePairer::new(cred_b.clone())),
+            starter_fail.clone(),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        starter_fail.states.lock().unwrap()[0]
+            .shutdown_fails
+            .store(true, Ordering::SeqCst);
+        crate::private_link::persist_credential(&harness_fail.config_root, &cred_b).unwrap();
+        crate::journal_mark::write_pairing_answer(&harness_fail.config_root, &id_b).unwrap();
+        harness_fail
+            .clock
+            .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+            .await;
+        let _ = harness_fail.handler.open_journal().await;
+        assert_eq!(starter_fail.starts.load(Ordering::SeqCst), 1);
+        let model = decode_control_str(&harness_fail.handler.get_control_state()).unwrap();
+        assert_eq!(model.owner, "failed");
+        assert_eq!(model.fault.as_deref(), Some("owner-stop-failed"));
+        harness_fail.shutdown().await;
     }
 }

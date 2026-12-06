@@ -457,6 +457,7 @@ fn hold_stored_pairing_that_cant_stand(
         Some(jid) if jid == credential.instance_id => Ok(()),
         Some(jid) => {
             store_answer(config_root, "", fault)?;
+            crate::journal_origin::forget_or_warn(config_root, "ca-mismatch-hold");
             credential.instance_id = jid;
             crate::private_link::persist_credential(config_root, &credential)
         }
@@ -465,9 +466,58 @@ fn hold_stored_pairing_that_cant_stand(
             if unverified_pairing_accepted(config_root, &pairing_id) {
                 Ok(())
             } else {
-                store_answer(config_root, "", fault)
+                store_answer(config_root, "", fault)?;
+                crate::journal_origin::forget_or_warn(config_root, "unverified-ca-hold");
+                Ok(())
             }
         }
+    }
+}
+
+pub(crate) fn credential_needs_asking(
+    config_root: &Path,
+    credential: &Credential,
+    pairing_id: &str,
+) -> bool {
+    match pinned_ca_jid(credential) {
+        Some(jid) => jid != credential.instance_id,
+        None => !unverified_pairing_accepted(config_root, pairing_id),
+    }
+}
+
+pub(crate) fn pairing_confirmed_live_on_disk(config_root: &Path, credential: &Credential) -> bool {
+    let pairing_id = compute_pairing_id(&credential.client_cert_pem);
+    let identity_key = crate::private_link::journal_identity_key(credential);
+    let Ok(Some(disk_cred)) = load_credential(config_root) else {
+        return false;
+    };
+    if compute_pairing_id(&disk_cred.client_cert_pem) != pairing_id
+        || crate::private_link::journal_identity_key(&disk_cred) != identity_key
+    {
+        return false;
+    }
+    is_pairing_confirmed(config_root, &pairing_id)
+        && !credential_needs_asking(config_root, &disk_cred, &pairing_id)
+}
+
+pub(crate) fn resolve_journal_window_title(config_root: &Path, credential: &Credential) -> String {
+    if !pairing_confirmed_live_on_disk(config_root, credential) {
+        return text!("linux.window.yourjournal").to_owned();
+    }
+    let jid = mark_jid(credential);
+    if let Some(spec) = crate::mark_cache::render_spec(&jid)
+        && !spec.words[0].is_empty()
+        && !spec.words[1].is_empty()
+    {
+        crate::copy::journal_mark_label(
+            &spec.words[0].to_lowercase(),
+            &spec.words[1].to_lowercase(),
+        )
+    } else {
+        crate::copy::journal_mark_label(
+            crate::copy::CopyKey::MarkUnavailableFirst.as_str(),
+            crate::copy::CopyKey::MarkUnavailableSecond.as_str(),
+        )
     }
 }
 
@@ -479,15 +529,10 @@ pub(crate) fn journal_mark_held_on_disk(config_root: &Path) -> bool {
         Ok(Some(cred)) => cred,
         _ => return false,
     };
-    let pairing_id_held = compute_pairing_id(&cred.client_cert_pem);
-    let needs_asking = match pinned_ca_jid(&cred) {
-        Some(jid) => jid != cred.instance_id,
-        None => !unverified_pairing_accepted(config_root, &pairing_id_held),
-    };
-    if needs_asking {
+    let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+    if credential_needs_asking(config_root, &cred, &pairing_id) {
         return true;
     }
-    let pairing_id = compute_pairing_id(&cred.client_cert_pem);
     match read_pairing_answer(config_root) {
         Ok(Some(answer)) => answer.confirmed != pairing_id,
         Ok(None) => false,
@@ -1884,5 +1929,199 @@ mod tests {
         assert!(config_root.join(PAIRING_ANSWER_FILENAME).exists());
         crate::private_link::persist_credential(&config_root, &cred_diff).unwrap();
         assert!(journal_mark_held_on_disk(&config_root));
+    }
+
+    fn fresh_ca_credential(cert_pem: &str) -> Credential {
+        let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
+        let mut params = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
+        params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
+        let cert = params.self_signed(&key).unwrap();
+        let spki = spl_core::ca::extract_spki_der(cert.der()).unwrap();
+        Credential {
+            instance_id: spl_core::relay_window::jid_from_spki(&spki).unwrap(),
+            ca_fp_prefix: spl_core::ca::sha256(cert.der())[..16].to_vec(),
+            endpoints: vec![],
+            local_endpoints: None,
+            client_cert_pem: cert_pem.to_owned(),
+            client_key_pem: String::new(),
+            ca_chain_pem: vec![cert.pem()],
+            home_label: "home".into(),
+            home_attestation: None,
+            relay_origin: None,
+            device_token: None,
+            device_token_expires_at: None,
+        }
+    }
+
+    #[test]
+    fn resolve_journal_window_title_covers_confirmed_held_deleted_corrupt_and_unavailable() {
+        let expected_default = text!("linux.window.yourjournal");
+        let expected_unavailable = crate::copy::journal_mark_label(
+            crate::copy::CopyKey::MarkUnavailableFirst.as_str(),
+            crate::copy::CopyKey::MarkUnavailableSecond.as_str(),
+        );
+        assert!(expected_unavailable.contains('·'));
+        assert_ne!(expected_unavailable, mark_unavailable_line());
+        assert_ne!(expected_default.to_lowercase(), "solstone");
+
+        let temp_a = tempfile::tempdir().unwrap();
+        let cred_a = fresh_ca_credential("cert-a");
+        let pairing_a = compute_pairing_id(&cred_a.client_cert_pem);
+
+        // Unpaired (no files on disk).
+        assert_eq!(
+            resolve_journal_window_title(temp_a.path(), &cred_a),
+            expected_default
+        );
+
+        // Held / unconfirmed.
+        crate::private_link::persist_credential(temp_a.path(), &cred_a).unwrap();
+        store_answer(temp_a.path(), "", &NoWriteFault).unwrap();
+        assert_eq!(
+            resolve_journal_window_title(temp_a.path(), &cred_a),
+            expected_default
+        );
+
+        // Confirmed with valid pinned CA -> lowercase word1·word2.
+        write_pairing_answer(temp_a.path(), &pairing_a).unwrap();
+        let title_a = resolve_journal_window_title(temp_a.path(), &cred_a);
+        assert!(title_a.contains('·'), "expected middot mark: {title_a}");
+        assert_eq!(title_a, title_a.to_lowercase());
+        assert_ne!(title_a, "solstone");
+        assert_ne!(title_a, expected_default);
+        assert_ne!(title_a, expected_unavailable);
+
+        // Pending commit forces pre-confirmation fallback.
+        begin_pairing_commit(temp_a.path(), &pairing_a, &NoWriteFault).unwrap();
+        assert_eq!(
+            resolve_journal_window_title(temp_a.path(), &cred_a),
+            expected_default
+        );
+        finish_pairing_commit_with_fault(temp_a.path(), &pairing_a, &NoWriteFault).unwrap();
+
+        // Distinct pinned CA JID produces a distinct mark.
+        let temp_b = tempfile::tempdir().unwrap();
+        let cred_b = loop {
+            let candidate = fresh_ca_credential("cert-b");
+            if crate::mark_cache::render_spec(&candidate.instance_id).map(|spec| spec.words)
+                != crate::mark_cache::render_spec(&cred_a.instance_id).map(|spec| spec.words)
+            {
+                break candidate;
+            }
+        };
+        let pairing_b = compute_pairing_id(&cred_b.client_cert_pem);
+        crate::private_link::persist_credential(temp_b.path(), &cred_b).unwrap();
+        write_pairing_answer(temp_b.path(), &pairing_b).unwrap();
+        let title_b = resolve_journal_window_title(temp_b.path(), &cred_b);
+        assert_ne!(title_a, title_b);
+
+        // Disk-replaced pairing never shows the stale pairing's mark.
+        crate::private_link::persist_credential(temp_a.path(), &cred_b).unwrap();
+        assert_eq!(
+            resolve_journal_window_title(temp_a.path(), &cred_a),
+            expected_default
+        );
+
+        // Deleted credentials.json with intact pairing-answer.json returns "your journal".
+        fs::remove_file(
+            temp_a
+                .path()
+                .join(crate::private_link::CREDENTIALS_FILENAME),
+        )
+        .unwrap();
+        assert_eq!(
+            resolve_journal_window_title(temp_a.path(), &cred_a),
+            expected_default
+        );
+
+        // Corrupt / unreadable credentials.json returns "your journal".
+        fs::write(
+            temp_a
+                .path()
+                .join(crate::private_link::CREDENTIALS_FILENAME),
+            b"{broken",
+        )
+        .unwrap();
+        assert_eq!(
+            resolve_journal_window_title(temp_a.path(), &cred_a),
+            expected_default
+        );
+
+        // CA mismatch (instance_id != pinned CA) is treated as held.
+        let temp_mismatch = tempfile::tempdir().unwrap();
+        let mut mismatched = cred_a.clone();
+        mismatched.instance_id = cred_b.instance_id.clone();
+        crate::private_link::persist_credential(temp_mismatch.path(), &mismatched).unwrap();
+        write_pairing_answer(temp_mismatch.path(), &pairing_a).unwrap();
+        assert_eq!(
+            resolve_journal_window_title(temp_mismatch.path(), &mismatched),
+            expected_default
+        );
+
+        // Unreadable CA: held when unaccepted (store_answer without UNVERIFIED_FILENAME),
+        // two-word mark·unavailable once accepted via write_pairing_answer.
+        let temp_unverified = tempfile::tempdir().unwrap();
+        let unverified = sample_credential("not-a-valid-jid", "unverified-cert");
+        let unverified_id = compute_pairing_id(&unverified.client_cert_pem);
+        crate::private_link::persist_credential(temp_unverified.path(), &unverified).unwrap();
+        store_answer(temp_unverified.path(), &unverified_id, &NoWriteFault).unwrap();
+        assert_eq!(
+            resolve_journal_window_title(temp_unverified.path(), &unverified),
+            expected_default
+        );
+        write_pairing_answer(temp_unverified.path(), &unverified_id).unwrap();
+        assert_eq!(
+            resolve_journal_window_title(temp_unverified.path(), &unverified),
+            expected_unavailable
+        );
+    }
+
+    #[test]
+    fn hold_stored_pairing_that_cant_stand_wipes_origin_on_mismatch_and_unverified_ca() {
+        // CA mismatch branch.
+        let temp_mismatch = tempfile::tempdir().unwrap();
+        let mut cred = fresh_ca_credential("mismatch-cert");
+        let other = fresh_ca_credential("other-cert");
+        cred.instance_id = other.instance_id;
+        let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+        let identity = crate::private_link::journal_identity_key(&cred);
+        crate::private_link::persist_credential(temp_mismatch.path(), &cred).unwrap();
+        write_pairing_answer(temp_mismatch.path(), &pairing_id).unwrap();
+        let prepared = crate::journal_origin::prepare_for_pairing(
+            temp_mismatch.path(),
+            &pairing_id,
+            &identity,
+        )
+        .unwrap();
+        assert!(prepared.data_dir.exists());
+
+        hold_stored_pairing_that_cant_stand(temp_mismatch.path(), &NoWriteFault).unwrap();
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(temp_mismatch.path()),
+            None
+        );
+        assert!(!prepared.data_dir.exists());
+
+        // Unaccepted unreadable CA branch (store_answer without UNVERIFIED_FILENAME).
+        let temp_unverified = tempfile::tempdir().unwrap();
+        let bad = sample_credential("not-a-jid", "unverified-hold-cert");
+        let bad_id = compute_pairing_id(&bad.client_cert_pem);
+        let bad_identity = crate::private_link::journal_identity_key(&bad);
+        crate::private_link::persist_credential(temp_unverified.path(), &bad).unwrap();
+        store_answer(temp_unverified.path(), &bad_id, &NoWriteFault).unwrap();
+        let prepared_bad = crate::journal_origin::prepare_for_pairing(
+            temp_unverified.path(),
+            &bad_id,
+            &bad_identity,
+        )
+        .unwrap();
+        assert!(prepared_bad.data_dir.exists());
+
+        hold_stored_pairing_that_cant_stand(temp_unverified.path(), &NoWriteFault).unwrap();
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(temp_unverified.path()),
+            None
+        );
+        assert!(!prepared_bad.data_dir.exists());
     }
 }

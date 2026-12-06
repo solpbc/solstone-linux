@@ -72,6 +72,9 @@ static void open_with_default_handler(const char *url)
     g_app_launch_context_unsetenv(launch, "LD_LIBRARY_PATH");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_LANGUAGE");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_NEW_NAME");
+    g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_TITLE");
+    g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_DATA_DIR");
+    g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_CACHE_DIR");
     g_app_info_launch_default_for_uri_async(url, launch, NULL, NULL, NULL);
 }
 
@@ -391,6 +394,84 @@ static gboolean restrict_network(Journal *journal, WebKitNetworkSession *session
     return TRUE;
 }
 
+static const char *const DEFAULT_WINDOW_TITLE = "your journal";
+enum { MAX_WINDOW_TITLE_BYTES = 256 };
+
+static char *sanitize_window_title(const char *raw)
+{
+    if (!raw || !*raw || !g_utf8_validate(raw, -1, NULL))
+        return g_strdup(DEFAULT_WINDOW_TITLE);
+    g_autoptr(GString) cleaned = g_string_new(NULL);
+    gboolean started = FALSE;
+    gsize last_non_space = 0;
+    for (const char *p = raw; *p; p = g_utf8_next_char(p)) {
+        gunichar ch = g_utf8_get_char(p);
+        if (g_unichar_iscntrl(ch))
+            continue;
+        gboolean is_space = g_unichar_isspace(ch);
+        if (!started && is_space)
+            continue;
+        char encoded[6];
+        int len = g_unichar_to_utf8(ch, encoded);
+        if (len <= 0 || cleaned->len + (gsize)len > MAX_WINDOW_TITLE_BYTES)
+            break;
+        g_string_append_len(cleaned, encoded, len);
+        started = TRUE;
+        if (!is_space)
+            last_non_space = cleaned->len;
+    }
+    g_string_truncate(cleaned, last_non_space);
+    if (cleaned->len == 0 || g_ascii_strcasecmp(cleaned->str, "solstone") == 0)
+        return g_strdup(DEFAULT_WINDOW_TITLE);
+    return g_string_free(g_steal_pointer(&cleaned), FALSE);
+}
+
+static gboolean valid_private_dir(const char *path)
+{
+    if (!path || path[0] != '/' || path[1] == '\0')
+        return FALSE;
+    size_t len = strlen(path);
+    // Reject trailing slash because POSIX lstat follows a symlink ending in '/'.
+    if (path[len - 1] == '/')
+        return FALSE;
+    const char *p = path + 1;
+    while (*p) {
+        const char *slash = strchr(p, '/');
+        size_t seg_len = slash ? (size_t)(slash - p) : strlen(p);
+        if (seg_len == 0 ||
+            (seg_len == 1 && p[0] == '.') ||
+            (seg_len == 2 && p[0] == '.' && p[1] == '.'))
+            return FALSE;
+        if (!slash)
+            break;
+        p = slash + 1;
+    }
+    struct stat st;
+    return lstat(path, &st) == 0 &&
+        S_ISDIR(st.st_mode) &&
+        st.st_uid == geteuid() &&
+        (st.st_mode & 0777) == 0700;
+}
+
+static WebKitNetworkSession *create_network_session(void)
+{
+    const char *data_dir = g_getenv("SOLSTONE_JOURNAL_DATA_DIR");
+    const char *cache_dir = g_getenv("SOLSTONE_JOURNAL_CACHE_DIR");
+    gboolean has_data = data_dir && *data_dir;
+    gboolean has_cache = cache_dir && *cache_dir;
+    if (!has_data && !has_cache)
+        return webkit_network_session_new_ephemeral();
+    if (!has_data || !has_cache ||
+        g_strcmp0(data_dir, cache_dir) == 0 ||
+        !valid_private_dir(data_dir) ||
+        !valid_private_dir(cache_dir)) {
+        g_warning("journal viewer storage directory rejected");
+        return NULL;
+    }
+    // Cookies stay in memory only: never configure persistent cookie storage.
+    return webkit_network_session_new(data_dir, cache_dir);
+}
+
 static gboolean create_view(Journal *journal)
 {
     g_autoptr(WebKitWebContext) context = webkit_web_context_new();
@@ -399,8 +480,8 @@ static gboolean create_view(Journal *journal)
         const char *languages[] = { language, NULL };
         webkit_web_context_set_preferred_languages(context, languages);
     }
-    g_autoptr(WebKitNetworkSession) session = webkit_network_session_new_ephemeral();
-    if (!restrict_network(journal, session))
+    g_autoptr(WebKitNetworkSession) session = create_network_session();
+    if (!session || !restrict_network(journal, session))
         return FALSE;
     g_autoptr(WebKitUserContentManager) manager = webkit_user_content_manager_new();
     g_autoptr(WebKitSettings) settings = webkit_settings_new();
@@ -438,8 +519,10 @@ static gboolean create_view(Journal *journal)
         "web-context", context, "network-session", session, "user-content-manager", manager,
         "settings", settings, "default-content-security-policy", policy, NULL));
     journal->window = GTK_WINDOW(gtk_window_new());
+    g_object_add_weak_pointer(G_OBJECT(journal->window), (gpointer *)&journal->window);
     gtk_window_set_default_size(journal->window, 1000, 720);
-    gtk_window_set_title(journal->window, "solstone");
+    g_autofree char *window_title = sanitize_window_title(g_getenv("SOLSTONE_JOURNAL_TITLE"));
+    gtk_window_set_title(journal->window, window_title);
     GtkEventController *keys = gtk_event_controller_key_new();
     gtk_event_controller_set_propagation_phase(keys, GTK_PHASE_CAPTURE);
     g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), journal->view);
@@ -549,6 +632,9 @@ int main(void)
     g_autoptr(GIOChannel) input = g_io_channel_unix_new(STDIN_FILENO);
     g_io_add_watch(input, G_IO_IN | G_IO_HUP | G_IO_ERR, incoming, &journal);
     g_main_loop_run(journal.loop);
+    GtkWindow *window = journal.window;
+    if (window)
+        gtk_window_destroy(window);
     g_clear_object(&journal.bus);
     g_clear_object(&journal.drop_files);
     g_free(journal.drop_token);

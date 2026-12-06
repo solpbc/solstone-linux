@@ -34,6 +34,7 @@ pub mod held_social_join;
 pub mod import;
 pub mod journal_link;
 mod journal_mark;
+mod journal_origin;
 mod journal_viewer;
 pub mod local_journal;
 mod local_time;

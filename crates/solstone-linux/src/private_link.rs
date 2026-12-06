@@ -877,6 +877,17 @@ async fn existing_pairing_confirmed(config_root: &Path) -> Result<bool, PrivateS
     }))
 }
 
+fn persist_new_pairing_credential(
+    config_root: &Path,
+    state_dir: &Path,
+    credential: &Credential,
+) -> Result<(), PrivateStateError> {
+    persist_credential(config_root, credential)?;
+    crate::sync_health::forget_paired_journal(state_dir);
+    crate::journal_origin::forget_or_warn(config_root, "cli-setup");
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn setup_with_pairer_and_stream_with_fault<R: Read>(
     pairer: &dyn Pairer,
@@ -926,8 +937,7 @@ pub(crate) async fn setup_with_pairer_and_stream_with_fault<R: Read>(
                     save_linked_stream(&private_config_paths(state_lock.root()), stream)
                         .map_err(config_persist_error)?;
                 }
-                persist_credential(state_lock.root(), &credential)?;
-                crate::sync_health::forget_paired_journal(state_dir);
+                persist_new_pairing_credential(state_lock.root(), state_dir, &credential)?;
 
                 let write_res = match confirmed_write_fault {
                     Some(fault) => crate::journal_mark::write_pairing_answer_with_fault(
@@ -983,8 +993,7 @@ pub(crate) async fn setup_with_pairer_and_stream_with_fault<R: Read>(
                 save_linked_stream(&private_config_paths(state_lock.root()), stream)
                     .map_err(config_persist_error)?;
             }
-            persist_credential(state_lock.root(), &credential)?;
-            crate::sync_health::forget_paired_journal(state_dir);
+            persist_new_pairing_credential(state_lock.root(), state_dir, &credential)?;
 
             let write_res = match confirmed_write_fault {
                 Some(fault) => crate::journal_mark::write_pairing_answer_with_fault(
@@ -1031,8 +1040,7 @@ pub(crate) async fn setup_with_pairer_and_stream_with_fault<R: Read>(
                     save_linked_stream(&private_config_paths(state_lock.root()), stream)
                         .map_err(config_persist_error)?;
                 }
-                persist_credential(state_lock.root(), &credential)?;
-                crate::sync_health::forget_paired_journal(state_dir);
+                persist_new_pairing_credential(state_lock.root(), state_dir, &credential)?;
                 Ok(SetupOutcome::WalkedAwayHeld)
             }
         }
@@ -1199,6 +1207,8 @@ struct LinkFactsInner {
     // alias a same-numbered dial_generation from a later one (ABA).
     owner_epoch: AtomicU64,
     association_epoch: AtomicU64,
+    terminal_revocation: AtomicBool,
+    revocation_notify: tokio::sync::Notify,
 }
 
 #[derive(Clone, Default)]
@@ -1247,6 +1257,9 @@ impl LinkFacts {
             let mut state = self.inner.state.lock().unwrap_or_else(|p| p.into_inner());
             self.inner.owner_epoch.fetch_add(1, Ordering::AcqRel);
             self.inner.association_epoch.fetch_add(1, Ordering::AcqRel);
+            self.inner
+                .terminal_revocation
+                .store(false, Ordering::Release);
             *state = LinkFactState::default();
         }
         self.persist();
@@ -1257,6 +1270,9 @@ impl LinkFacts {
             let mut state = self.inner.state.lock().unwrap_or_else(|p| p.into_inner());
             self.inner.owner_epoch.fetch_add(1, Ordering::AcqRel);
             self.inner.association_epoch.fetch_add(1, Ordering::AcqRel);
+            self.inner
+                .terminal_revocation
+                .store(false, Ordering::Release);
             *state = LinkFactState {
                 transport_unavailable: true,
                 ..LinkFactState::default()
@@ -1304,6 +1320,7 @@ impl LinkFacts {
         optional: bool,
         owner: Option<(u64, &AtomicBool)>,
     ) -> bool {
+        let mut newly_revoked = false;
         {
             let mut state = self.inner.state.lock().unwrap_or_else(|p| p.into_inner());
             if owner.is_some_and(|(epoch, closed)| {
@@ -1338,11 +1355,18 @@ impl LinkFacts {
                     state.journal_version_observed = false;
                 }
                 LinkFact::TerminalRevocation => {
+                    newly_revoked = !state.terminal_revocation;
                     state.terminal_revocation = true;
                     state.journal_version_observed = false;
+                    self.inner
+                        .terminal_revocation
+                        .store(true, Ordering::Release);
                 }
                 LinkFact::TokenPersistenceFailure => state.token_persistence_failure = true,
             }
+        }
+        if newly_revoked {
+            self.inner.revocation_notify.notify_waiters();
         }
         self.persist();
         true
@@ -1431,12 +1455,23 @@ impl LinkFacts {
         self.persist();
     }
 
+    pub(crate) fn is_terminally_revoked(&self) -> bool {
+        self.inner.terminal_revocation.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn revocation_notified(&self) -> tokio::sync::futures::Notified<'_> {
+        self.inner.revocation_notify.notified()
+    }
+
     pub(crate) fn clear_terminal_revocation(&self) {
         let mut state = self.inner.state.lock().unwrap_or_else(|p| p.into_inner());
         if !state.terminal_revocation {
             return;
         }
         state.terminal_revocation = false;
+        self.inner
+            .terminal_revocation
+            .store(false, Ordering::Release);
         drop(state);
         self.persist();
     }
@@ -1878,7 +1913,18 @@ pub(crate) struct PrivateLinkSession {
     optional_origin: Url,
     token_persistence: Arc<TokenPersistence>,
     browser_authorizer: Option<BrowserAuthorizer>,
+    config_root: PathBuf,
+    credential: Credential,
+    viewer_storage: Option<crate::journal_viewer::ViewerStorage>,
     _state_lock: Arc<PrivateStateLock>,
+}
+
+struct OpenJournalContext {
+    config_root: PathBuf,
+    credential: Credential,
+    storage: Option<crate::journal_viewer::ViewerStorage>,
+    facts: LinkFacts,
+    require_confirmed_on_disk: bool,
 }
 
 #[derive(Clone)]
@@ -1891,6 +1937,7 @@ pub(crate) enum OpenJournalGate {
 
 pub(crate) struct OpenJournalTarget {
     viewer: Mutex<Option<crate::journal_viewer::JournalViewer>>,
+    context: Option<OpenJournalContext>,
     pub(crate) gate: Mutex<OpenJournalGate>,
 }
 
@@ -1909,6 +1956,7 @@ pub(crate) fn open_journal_fixture(
 ) -> (Arc<OpenJournalTarget>, OpenJournalCapability) {
     let target = Arc::new(OpenJournalTarget {
         viewer: Mutex::default(),
+        context: None,
         gate: Mutex::new(OpenJournalGate::Fixture(target.to_owned())),
     });
     let capability = OpenJournalCapability {
@@ -1930,15 +1978,60 @@ impl std::fmt::Debug for OpenJournalCapability {
 
 impl OpenJournalCapability {
     fn available(&self) -> bool {
-        self.target
-            .upgrade()
-            .is_some_and(|target| match target.gate.try_lock() {
+        self.target.upgrade().is_some_and(|target| {
+            if target
+                .context
+                .as_ref()
+                .is_some_and(|ctx| ctx.facts.is_terminally_revoked())
+            {
+                return false;
+            }
+            match target.gate.try_lock() {
                 Ok(gate) => !matches!(*gate, OpenJournalGate::Closed),
                 // An in-flight open can hold the gate while the renderer loads.
                 // Checking the tray model must never block the capture tick.
                 Err(std::sync::TryLockError::WouldBlock) => true,
                 Err(std::sync::TryLockError::Poisoned(_)) => false,
-            })
+            }
+        })
+    }
+
+    fn context_is_live(target: &OpenJournalTarget) -> bool {
+        let Some(ctx) = &target.context else {
+            return true;
+        };
+        if ctx.facts.is_terminally_revoked() {
+            return false;
+        }
+        !ctx.require_confirmed_on_disk
+            || crate::journal_mark::pairing_confirmed_live_on_disk(
+                &ctx.config_root,
+                &ctx.credential,
+            )
+    }
+
+    fn launch_config(target: &OpenJournalTarget) -> crate::journal_viewer::ViewerLaunchConfig {
+        match &target.context {
+            Some(ctx) => crate::journal_viewer::ViewerLaunchConfig {
+                title: crate::journal_mark::resolve_journal_window_title(
+                    &ctx.config_root,
+                    &ctx.credential,
+                ),
+                storage: ctx.storage.clone(),
+            },
+            None => crate::journal_viewer::ViewerLaunchConfig {
+                title: solstone_i18n::text!("linux.window.yourjournal").to_owned(),
+                storage: None,
+            },
+        }
+    }
+
+    fn drop_viewer(target: &OpenJournalTarget) {
+        target
+            .viewer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
     }
 
     pub(crate) fn open(&self) -> Result<(), ()> {
@@ -1946,45 +2039,59 @@ impl OpenJournalCapability {
     }
 
     pub(crate) fn open_at_path(&self, path: &str) -> Result<(), ()> {
+        self.open_at_path_with(
+            path,
+            crate::journal_viewer::JournalViewer::open,
+            launch_journal_browser_in_scope,
+        )
+    }
+
+    pub(crate) fn open_at_path_with<V, B>(
+        &self,
+        path: &str,
+        try_viewer: V,
+        try_browser: B,
+    ) -> Result<(), ()>
+    where
+        V: FnOnce(
+            &mut Option<crate::journal_viewer::JournalViewer>,
+            &str,
+            &crate::journal_viewer::ViewerLaunchConfig,
+        ) -> io::Result<()>,
+        B: FnOnce(&str) -> Result<(), ()>,
+    {
         let target = self.target.upgrade().ok_or(())?;
+        if !Self::context_is_live(&target) {
+            Self::drop_viewer(&target);
+            return Err(());
+        }
+        let config = Self::launch_config(&target);
         if self
             .open_inner(path, |url| {
+                if !Self::context_is_live(&target) {
+                    Self::drop_viewer(&target);
+                    return Err(());
+                }
                 let mut viewer = target.viewer.lock().map_err(|_| ())?;
-                crate::journal_viewer::JournalViewer::open(&mut viewer, url).map_err(|_| ())
+                try_viewer(&mut viewer, url, &config).map_err(|_| ())
             })
             .is_ok()
         {
             return Ok(());
         }
+        // Do not fall back to the system browser when the pairing was revoked or
+        // removed on disk between periodic reconciliation ticks.
+        if !Self::context_is_live(&target) {
+            Self::drop_viewer(&target);
+            return Err(());
+        }
         // A failed viewer may already have redeemed its bootstrap. Ask the
         // live pairing for a new single-use URL to the same destination.
-        self.open_inner(path, |target| {
-            let executable = crate::service::current_executable().map_err(|_| ())?;
-            // Scope metadata carries only a fixed description and PIDs. The approved URL
-            // stays in child argv, never in a transient service's ExecStart properties.
-            let output = crate::bounded_process::run(
-                std::process::Command::new("systemd-run")
-                    .args([
-                        "--user",
-                        "--scope",
-                        "--collect",
-                        "--quiet",
-                        "--description=solstone journal browser",
-                        "--",
-                    ])
-                    .arg(executable)
-                    .arg("open-journal-in-scope")
-                    .arg(target)
-                    .envs(crate::desktop_session::display_environment_for_children()),
-                Some(std::time::Duration::from_secs(5)),
-                4096,
-            )
-            .map_err(|_| ())?;
-            if output.status.success() && !output.timed_out {
-                Ok(())
-            } else {
-                Err(())
+        self.open_inner(path, |url| {
+            if !Self::context_is_live(&target) {
+                return Err(());
             }
+            try_browser(url)
         })
     }
 
@@ -1994,6 +2101,13 @@ impl OpenJournalCapability {
         opener: impl FnOnce(&str) -> Result<(), ()>,
     ) -> Result<(), ()> {
         let target = self.target.upgrade().ok_or(())?;
+        if target
+            .context
+            .as_ref()
+            .is_some_and(|ctx| ctx.facts.is_terminally_revoked())
+        {
+            return Err(());
+        }
         let gate = target.gate.lock().map_err(|_| ())?;
         match &*gate {
             OpenJournalGate::Open(authorizer) => {
@@ -2025,11 +2139,36 @@ impl OpenJournalCapability {
             Ok(mut gate) => *gate = OpenJournalGate::Closed,
             Err(poisoned) => *poisoned.into_inner() = OpenJournalGate::Closed,
         };
-        target
-            .viewer
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take();
+        Self::drop_viewer(&target);
+    }
+}
+
+fn launch_journal_browser_in_scope(target: &str) -> Result<(), ()> {
+    let executable = crate::service::current_executable().map_err(|_| ())?;
+    // Scope metadata carries only a fixed description and PIDs. The approved URL
+    // stays in child argv, never in a transient service's ExecStart properties.
+    let output = crate::bounded_process::run(
+        std::process::Command::new("systemd-run")
+            .args([
+                "--user",
+                "--scope",
+                "--collect",
+                "--quiet",
+                "--description=solstone journal browser",
+                "--",
+            ])
+            .arg(executable)
+            .arg("open-journal-in-scope")
+            .arg(target)
+            .envs(crate::desktop_session::display_environment_for_children()),
+        Some(std::time::Duration::from_secs(5)),
+        4096,
+    )
+    .map_err(|_| ())?;
+    if output.status.success() && !output.timed_out {
+        Ok(())
+    } else {
+        Err(())
     }
 }
 
@@ -3237,8 +3376,20 @@ impl PrivateLinkOwner {
         }
     }
 
+    async fn close_open_journal_async(&self) {
+        let capability = self.open_journal_capability();
+        let access = self.open_journal_access.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            capability.close();
+            if let Some(access) = access {
+                access.clear(&capability);
+            }
+        })
+        .await;
+    }
+
     pub(crate) async fn shutdown(mut self) -> Result<(), PrivateStateError> {
-        self.close_open_journal();
+        self.close_open_journal_async().await;
         self.facts.owner_lost();
         self.session.take().unwrap().shutdown().await
     }
@@ -3249,7 +3400,7 @@ impl PrivateLinkOwner {
         joined: Arc<tokio::sync::Notify>,
         release: Arc<tokio::sync::Notify>,
     ) -> Result<(), PrivateStateError> {
-        self.close_open_journal();
+        self.close_open_journal_async().await;
         self.facts.owner_lost();
         self.session
             .take()
@@ -3285,12 +3436,15 @@ pub(crate) async fn start_private_link_owner(
     credential: Credential,
     expected_name: &str,
 ) -> Result<PrivateLinkOwner, PrivateStateError> {
+    let require_confirmed_on_disk =
+        crate::journal_mark::pairing_confirmed_live_on_disk(config_root, &credential);
     let session = start_private_link_session(config_root, credential, expected_name).await?;
-    finish_owner_start(session).await
+    finish_owner_start(session, require_confirmed_on_disk).await
 }
 
 async fn finish_owner_start(
     mut session: PrivateLinkSession,
+    require_confirmed_on_disk: bool,
 ) -> Result<PrivateLinkOwner, PrivateStateError> {
     let capability = session.capability();
     let facts = capability.facts();
@@ -3298,10 +3452,18 @@ async fn finish_owner_start(
         .browser_authorizer
         .take()
         .ok_or(PrivateStateError::BootstrapFailed)?;
+    let context = OpenJournalContext {
+        config_root: session.config_root.clone(),
+        credential: session.credential.clone(),
+        storage: session.viewer_storage.clone(),
+        facts: facts.clone(),
+        require_confirmed_on_disk,
+    };
     Ok(PrivateLinkOwner {
         capability,
         open_journal_target: Arc::new(OpenJournalTarget {
             viewer: Mutex::default(),
+            context: Some(context),
             gate: Mutex::new(OpenJournalGate::Open(browser_authorizer)),
         }),
         open_journal_access: None,
@@ -3330,7 +3492,7 @@ pub(crate) async fn start_private_link_owner_with_lock(
         },
     )
     .await?;
-    finish_owner_start(session).await
+    finish_owner_start(session, true).await
 }
 
 #[cfg(test)]
@@ -3342,7 +3504,7 @@ pub(crate) async fn start_private_link_for_test(
     let session = start_private_link_session(temp.path(), credential, expected_name)
         .await
         .unwrap();
-    (temp, finish_owner_start(session).await.unwrap())
+    (temp, finish_owner_start(session, false).await.unwrap())
 }
 
 pub(crate) fn compute_pairing_id(client_cert_pem: &str) -> String {
@@ -4365,20 +4527,106 @@ async fn start_private_link_session_inner(
         }),
         max_request_body_bytes: MAX_REQUEST_BODY_BYTES as usize,
     };
+    let pairing_id = compute_pairing_id(&credential.client_cert_pem);
+    let identity_key = journal_identity_key(&credential);
+    let (preferred_port, viewer_storage) = match crate::journal_origin::prepare_for_pairing(
+        &config_root,
+        &pairing_id,
+        &identity_key,
+    ) {
+        Ok(prepared) => (
+            prepared.preferred_port,
+            Some(crate::journal_viewer::ViewerStorage {
+                data_dir: prepared.data_dir,
+                cache_dir: prepared.cache_dir,
+            }),
+        ),
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                "Journal viewer persistent origin unavailable; using ephemeral session"
+            );
+            (None, None)
+        }
+    };
+    // Bind the primary bridge first on this pairing's remembered loopback port so
+    // the ephemeral optional bridge can never steal it. Fall back to port 0 on any
+    // bind failure and persist the newly bound port below.
+    let mut primary_policy = policy.clone();
+    primary_policy.port = preferred_port.unwrap_or(0);
+    let handle = match spl_transport::journal_bridge::start(JournalBridgeConfig {
+        opener: opener.clone(),
+        bridge_names: bridge_names.clone(),
+        endpoint_hosts: endpoint_hosts.clone(),
+        policy: primary_policy,
+    })
+    .await
+    {
+        Ok(handle) => handle,
+        Err(spl_transport::journal_bridge::BridgeStartError::Bind(_))
+            if preferred_port.is_some() =>
+        {
+            spl_transport::journal_bridge::start(JournalBridgeConfig {
+                opener: opener.clone(),
+                bridge_names: bridge_names.clone(),
+                endpoint_hosts: endpoint_hosts.clone(),
+                policy: policy.clone(),
+            })
+            .await
+            .map_err(|_| PrivateStateError::BridgeUnavailable)?
+        }
+        Err(_) => return Err(PrivateStateError::BridgeUnavailable),
+    };
     // This private bridge gives optional requests an actual dial source. The pinned
     // bridge opener has no per-request context; sharing one listener would require
     // guessing which caller caused its dial. Both bridges share the same authority,
     // ordered writer and admission gate, and their listeners shut down together.
-    let optional_handle = spl_transport::journal_bridge::start(JournalBridgeConfig {
+    let optional_handle = match spl_transport::journal_bridge::start(JournalBridgeConfig {
         opener: Arc::new(OptionalPrivateLinkOpener(Arc::clone(&opener))),
-        bridge_names: bridge_names.clone(),
-        endpoint_hosts: endpoint_hosts.clone(),
-        policy: policy.clone(),
+        bridge_names,
+        endpoint_hosts,
+        policy,
     })
     .await
-    .map_err(|_| PrivateStateError::BridgeUnavailable)?;
-    let (optional_client, optional_origin) = {
-        let handle = &optional_handle;
+    {
+        Ok(optional_handle) => optional_handle,
+        Err(_) => {
+            let _ = handle.shutdown_and_wait().await;
+            return Err(PrivateStateError::BridgeUnavailable);
+        }
+    };
+    let built = (|| -> Result<_, PrivateStateError> {
+        let optional_origin = Url::parse(&format!("http://127.0.0.1:{}", optional_handle.port()))
+            .map_err(|_| PrivateStateError::BridgeUnavailable)?;
+        let optional_cookies = Arc::new(reqwest::cookie::Jar::default());
+        optional_cookies.add_cookie_str(
+            &optional_handle
+                .capability_cookie()
+                .ok_or(PrivateStateError::BootstrapFailed)?,
+            &optional_origin,
+        );
+        let optional_client = reqwest::Client::builder()
+            .cookie_provider(optional_cookies)
+            .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
+            .connect_timeout(LOOPBACK_CONNECT_TIMEOUT)
+            .build()
+            .map_err(|_| PrivateStateError::BridgeUnavailable)?;
+        let browser_authorizer = handle
+            .browser_authorizer()
+            .ok_or(PrivateStateError::BootstrapFailed)?;
+        #[cfg(test)]
+        if let Some(capture) = options.test_capture.capability {
+            let cookie = handle
+                .capability_cookie()
+                .ok_or(PrivateStateError::BootstrapFailed)?;
+            let capability = cookie
+                .split_once('=')
+                .and_then(|(_, value)| value.split(';').next())
+                .ok_or(PrivateStateError::BootstrapFailed)?
+                .to_owned();
+            *capture.lock().unwrap_or_else(|p| p.into_inner()) = Some(capability);
+        }
         let origin = Url::parse(&format!("http://127.0.0.1:{}", handle.port()))
             .map_err(|_| PrivateStateError::BridgeUnavailable)?;
         let cookies = Arc::new(reqwest::cookie::Jar::default());
@@ -4395,47 +4643,34 @@ async fn start_private_link_session_inner(
             .connect_timeout(LOOPBACK_CONNECT_TIMEOUT)
             .build()
             .map_err(|_| PrivateStateError::BridgeUnavailable)?;
-        (client, origin)
+        Ok((
+            optional_client,
+            optional_origin,
+            browser_authorizer,
+            origin,
+            client,
+        ))
+    })();
+    let (optional_client, optional_origin, browser_authorizer, origin, client) = match built {
+        Ok(parts) => parts,
+        Err(error) => {
+            let _ = tokio::join!(
+                handle.shutdown_and_wait(),
+                optional_handle.shutdown_and_wait()
+            );
+            return Err(error);
+        }
     };
-    let handle = spl_transport::journal_bridge::start(JournalBridgeConfig {
-        opener: opener.clone(),
-        bridge_names,
-        endpoint_hosts,
-        policy,
-    })
-    .await
-    .map_err(|_| PrivateStateError::BridgeUnavailable)?;
-    let browser_authorizer = handle
-        .browser_authorizer()
-        .ok_or(PrivateStateError::BootstrapFailed)?;
-    #[cfg(test)]
-    if let Some(capture) = options.test_capture.capability {
-        let cookie = handle
-            .capability_cookie()
-            .ok_or(PrivateStateError::BootstrapFailed)?;
-        let capability = cookie
-            .split_once('=')
-            .and_then(|(_, value)| value.split(';').next())
-            .ok_or(PrivateStateError::BootstrapFailed)?
-            .to_owned();
-        *capture.lock().unwrap_or_else(|p| p.into_inner()) = Some(capability);
+    if viewer_storage.is_some()
+        && let Err(error) = crate::journal_origin::record_port(
+            &config_root,
+            &pairing_id,
+            &identity_key,
+            handle.port(),
+        )
+    {
+        tracing::warn!(%error, "Failed to record journal viewer loopback port");
     }
-    let origin = Url::parse(&format!("http://127.0.0.1:{}", handle.port()))
-        .map_err(|_| PrivateStateError::BridgeUnavailable)?;
-    let cookies = Arc::new(reqwest::cookie::Jar::default());
-    cookies.add_cookie_str(
-        &handle
-            .capability_cookie()
-            .ok_or(PrivateStateError::BootstrapFailed)?,
-        &origin,
-    );
-    let client = reqwest::Client::builder()
-        .cookie_provider(cookies)
-        .redirect(reqwest::redirect::Policy::none())
-        .no_proxy()
-        .connect_timeout(LOOPBACK_CONNECT_TIMEOUT)
-        .build()
-        .map_err(|_| PrivateStateError::BridgeUnavailable)?;
     facts.publish(LinkFact::ListenerReady);
     Ok(PrivateLinkSession {
         client,
@@ -4447,6 +4682,9 @@ async fn start_private_link_session_inner(
         optional_origin,
         token_persistence,
         browser_authorizer: Some(browser_authorizer),
+        config_root,
+        credential,
+        viewer_storage,
         _state_lock: Arc::new(state_lock),
     })
 }
@@ -8277,7 +8515,7 @@ pub(crate) mod tests {
             .unwrap();
             assert!(job.await.unwrap().is_err());
             if abrupt {
-                drop(finish_owner_start(session).await.unwrap());
+                drop(finish_owner_start(session, false).await.unwrap());
             } else {
                 session.shutdown().await.unwrap();
             }
@@ -9237,6 +9475,457 @@ pub(crate) mod tests {
         }
 
         owner.shutdown().await.unwrap();
+        peer.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn setup_wipes_prior_journal_origin_on_confirmed_and_held_commits() {
+        struct StaticPairer(Credential);
+        impl Pairer for StaticPairer {
+            fn pair<'a>(
+                &'a self,
+                _link: &'a str,
+                _device_label: &'a str,
+                _additional_fields: &'a serde_json::Map<String, serde_json::Value>,
+            ) -> Pin<Box<dyn Future<Output = Result<Credential, PrivateStateError>> + Send + 'a>>
+            {
+                let cred = self.0.clone();
+                Box::pin(async move { Ok(cred) })
+            }
+        }
+
+        // Confirmed --mark commit wipes prior origin.
+        let temp_ok = tempfile::tempdir().unwrap();
+        let config_ok = temp_ok.path().join("config");
+        let state_ok = temp_ok.path().join("state");
+        fs::create_dir_all(&config_ok).unwrap();
+        fs::create_dir_all(&state_ok).unwrap();
+        let prior_ok =
+            crate::journal_origin::prepare_for_pairing(&config_ok, "prior-pair", "prior:01")
+                .unwrap();
+        let cred_ok = crate::journal_mark::sample_credential(
+            "01234567-89ab-cdef-0123-456789abcdef",
+            "setup-ok-cert",
+        );
+        let spec = crate::mark_cache::render_spec(&cred_ok.instance_id).unwrap();
+        let words = format!("{} {}", spec.words[0], spec.words[1]);
+        let outcome = setup_with_pairer_for_test(
+            &StaticPairer(cred_ok),
+            &config_ok,
+            &state_ok,
+            "desktop",
+            None,
+            Some(&words),
+            Cursor::new(DIRECT_PAIR_LINK_FOR_TEST.as_bytes()),
+        )
+        .await
+        .unwrap();
+        assert_eq!(outcome, SetupOutcome::Confirmed);
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&config_ok),
+            None
+        );
+        assert!(!prior_ok.data_dir.exists());
+
+        // Walk-away held commit (confirmed_write_fault after persist) wipes prior origin.
+        struct AlwaysFailRename;
+        impl DurableWriteFault for AlwaysFailRename {
+            fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+                if stage == DurableWriteStage::Rename {
+                    Err(io::Error::other("injected"))
+                } else {
+                    Ok(())
+                }
+            }
+        }
+        let temp_held = tempfile::tempdir().unwrap();
+        let config_held = temp_held.path().join("config");
+        let state_held = temp_held.path().join("state");
+        fs::create_dir_all(&config_held).unwrap();
+        fs::create_dir_all(&state_held).unwrap();
+        let prior_held =
+            crate::journal_origin::prepare_for_pairing(&config_held, "prior-held", "prior:02")
+                .unwrap();
+        let cred_held = crate::journal_mark::sample_credential(
+            "01234567-89ab-cdef-0123-456789abcdef",
+            "setup-held-cert",
+        );
+        let outcome_held = setup_with_pairer_and_stream_with_fault(
+            &StaticPairer(cred_held),
+            &config_held,
+            &state_held,
+            "desktop",
+            None,
+            Some(&words),
+            None,
+            Cursor::new(DIRECT_PAIR_LINK_FOR_TEST.as_bytes()),
+            Some(&AlwaysFailRename),
+            None,
+        )
+        .await
+        .unwrap();
+        assert_eq!(outcome_held, SetupOutcome::WalkedAwayHeld);
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&config_held),
+            None
+        );
+        assert!(!prior_held.data_dir.exists());
+    }
+
+    #[cfg(feature = "full-tests")]
+    fn test_process_alive(pid: i32) -> bool {
+        let Some(pid) = rustix::process::Pid::from_raw(pid) else {
+            return false;
+        };
+        matches!(
+            rustix::process::test_kill_process(pid),
+            Ok(()) | Err(rustix::io::Errno::PERM)
+        )
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn primary_bridge_reuses_remembered_port_falls_back_when_occupied_and_keeps_optional_ephemeral()
+     {
+        let peer = PrivateLinkPeer::start().await;
+        let temp = tempfile::tempdir().unwrap();
+        let cred = peer.credential();
+
+        let session_one = start_private_link_session(temp.path(), cred.clone(), "stream")
+            .await
+            .unwrap();
+        let first_port = session_one.handle.port();
+        let first_optional_port = session_one.optional_handle.port();
+        let first_store = crate::journal_origin::active_store_id_for_test(temp.path()).unwrap();
+        assert_ne!(first_port, 0);
+        assert_ne!(first_optional_port, first_port);
+        assert_eq!(
+            crate::journal_origin::active_port_for_test(temp.path()),
+            Some(first_port)
+        );
+        session_one.shutdown().await.unwrap();
+
+        // Restarting for the same pairing reuses the remembered port and store_id.
+        let session_two = start_private_link_session(temp.path(), cred.clone(), "stream")
+            .await
+            .unwrap();
+        assert_eq!(session_two.handle.port(), first_port);
+        assert_ne!(session_two.optional_handle.port(), first_port);
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(temp.path()).as_deref(),
+            Some(first_store.as_str())
+        );
+        session_two.shutdown().await.unwrap();
+
+        // Occupying the remembered port triggers ephemeral fallback and persists the new port.
+        let blocker = TcpListener::bind(("127.0.0.1", first_port)).unwrap();
+        let session_three = start_private_link_session(temp.path(), cred, "stream")
+            .await
+            .unwrap();
+        let fallback_port = session_three.handle.port();
+        assert_ne!(fallback_port, 0);
+        assert_ne!(fallback_port, first_port);
+        assert_ne!(session_three.optional_handle.port(), fallback_port);
+        assert_eq!(
+            crate::journal_origin::active_port_for_test(temp.path()),
+            Some(fallback_port)
+        );
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(temp.path()).as_deref(),
+            Some(first_store.as_str())
+        );
+        drop(blocker);
+        session_three.shutdown().await.unwrap();
+        peer.shutdown().await;
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn restarted_bridge_on_remembered_port_rejects_stale_cookie_and_overwrites_on_bootstrap()
+    {
+        let peer = PrivateLinkPeer::start().await;
+        let temp = tempfile::tempdir().unwrap();
+        let cred = peer.credential();
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+
+        let owner_one = start_private_link_owner(temp.path(), cred.clone(), "stream")
+            .await
+            .unwrap();
+        let port = owner_one.loopback_addr().port();
+        let mut first_url = None;
+        owner_one
+            .open_journal_capability()
+            .open_inner("/", |url| {
+                first_url = Some(url.to_owned());
+                Ok(())
+            })
+            .unwrap();
+        let first_resp = client.get(first_url.unwrap()).send().await.unwrap();
+        assert_eq!(first_resp.status(), StatusCode::FOUND);
+        let old_set_cookie = first_resp
+            .headers()
+            .get(reqwest::header::SET_COOKIE)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned();
+        let old_cookie_pair = old_set_cookie.split(';').next().unwrap().to_owned();
+        owner_one.shutdown().await.unwrap();
+
+        // Restart on exact same remembered port.
+        let owner_two = start_private_link_owner(temp.path(), cred, "stream")
+            .await
+            .unwrap();
+        assert_eq!(owner_two.loopback_addr().port(), port);
+
+        // Stale cookie alone is refused with 403 on a non-bootstrap route.
+        let stale_resp = client
+            .get(format!("http://127.0.0.1:{port}/api/system/status"))
+            .header(reqwest::header::COOKIE, &old_cookie_pair)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(stale_resp.status(), StatusCode::FORBIDDEN);
+
+        // Redeeming a fresh OneTimeToken while carrying the stale cookie succeeds and overwrites it.
+        let mut second_url = None;
+        owner_two
+            .open_journal_capability()
+            .open_inner("/app/sources/", |url| {
+                second_url = Some(url.to_owned());
+                Ok(())
+            })
+            .unwrap();
+        let second_resp = client
+            .get(second_url.unwrap())
+            .header(reqwest::header::COOKIE, &old_cookie_pair)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(second_resp.status(), StatusCode::FOUND);
+        assert_eq!(
+            second_resp
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|value| value.to_str().ok()),
+            Some("/app/sources/")
+        );
+        let new_set_cookie = second_resp
+            .headers()
+            .get(reqwest::header::SET_COOKIE)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned();
+        let new_cookie_pair = new_set_cookie.split(';').next().unwrap().to_owned();
+        assert_ne!(new_cookie_pair, old_cookie_pair);
+        assert!(new_set_cookie.contains("Path=/"));
+        assert!(new_set_cookie.contains("HttpOnly"));
+        assert!(new_set_cookie.contains("SameSite=Strict"));
+        assert!(!new_set_cookie.to_ascii_lowercase().contains("max-age="));
+        assert!(!new_set_cookie.to_ascii_lowercase().contains("expires="));
+
+        // The new cookie authorizes a follow-up request on the same port (not 403 from bridge gate).
+        let authed = client
+            .get(format!("http://127.0.0.1:{port}/"))
+            .header(reqwest::header::COOKIE, &new_cookie_pair)
+            .send()
+            .await
+            .unwrap();
+        assert_ne!(authed.status(), StatusCode::FORBIDDEN);
+
+        owner_two.shutdown().await.unwrap();
+        peer.shutdown().await;
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn open_at_path_fallback_preserves_deep_link_refuses_deleted_pairing_and_reaps_before_wipe()
+     {
+        let peer = PrivateLinkPeer::start().await;
+        let temp = tempfile::tempdir().unwrap();
+        let cred = peer.credential();
+        let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+        persist_credential(temp.path(), &cred).unwrap();
+        crate::journal_mark::write_pairing_answer(temp.path(), &pairing_id).unwrap();
+
+        let owner = start_private_link_owner(temp.path(), cred.clone(), "stream")
+            .await
+            .unwrap();
+        let cap = owner.open_journal_capability();
+        let store_id = crate::journal_origin::active_store_id_for_test(temp.path()).unwrap();
+        let store_dir = temp
+            .path()
+            .join(crate::journal_origin::VIEWER_STORAGE_DIRNAME)
+            .join(&store_id);
+
+        // 1. Viewer refuses with '-' (same reply as screen-reader refusal) -> fresh distinct token
+        //    whose redemption redirects to the exact deep-link path/query/fragment.
+        let refuse_script = temp.path().join("refuse-viewer.sh");
+        fs::write(&refuse_script, "#!/bin/sh\nIFS= read -r _\nprintf '-'\n").unwrap();
+        fs::set_permissions(&refuse_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let deep_link = "/app/sources/?view=all#add";
+        let viewer_url = Arc::new(Mutex::new(None::<String>));
+        let browser_url = Arc::new(Mutex::new(None::<String>));
+        let viewer_url_clone = Arc::clone(&viewer_url);
+        let browser_url_clone = Arc::clone(&browser_url);
+        let cap_clone = cap.clone();
+        let refuse_clone = refuse_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_clone
+                .open_at_path_with(
+                    deep_link,
+                    |slot, url, config| {
+                        *viewer_url_clone.lock().unwrap() = Some(url.to_owned());
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot,
+                            &refuse_clone,
+                            url,
+                            config,
+                        )
+                    },
+                    |url| {
+                        *browser_url_clone.lock().unwrap() = Some(url.to_owned());
+                        Ok(())
+                    },
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+
+        let first_url = viewer_url.lock().unwrap().clone().unwrap();
+        let second_url = browser_url.lock().unwrap().clone().unwrap();
+        assert_ne!(first_url, second_url, "fallback must mint a fresh token");
+        assert!(second_url.contains(spl_core::bridge::BOOTSTRAP_ROUTE));
+        assert!(!second_url.contains("?cap="));
+        assert!(!second_url.contains("&cap="));
+
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        let redirect = client.get(&second_url).send().await.unwrap();
+        assert_eq!(redirect.status(), StatusCode::FOUND);
+        assert_eq!(
+            redirect
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|value| value.to_str().ok()),
+            Some(deep_link)
+        );
+
+        // 2. Blocking fake viewer stays alive with resolved title & pairing storage.
+        let pid_file = temp.path().join("viewer.pid");
+        let title_file = temp.path().join("viewer.title");
+        let hold_script = temp.path().join("hold-viewer.sh");
+        fs::write(
+            &hold_script,
+            format!(
+                "#!/bin/sh\n\
+                 printf '%s' \"$$\" > '{}'\n\
+                 printf '%s' \"${{SOLSTONE_JOURNAL_TITLE-}}\" > '{}'\n\
+                 while IFS= read -r _; do printf '+'; done\n",
+                pid_file.display(),
+                title_file.display()
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&hold_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let cap_hold = cap.clone();
+        let hold_clone = hold_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_hold
+                .open_at_path_with(
+                    "/",
+                    |slot, url, config| {
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot,
+                            &hold_clone,
+                            url,
+                            config,
+                        )
+                    },
+                    |_| Err(()),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        let pid: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        assert!(test_process_alive(pid));
+        let recorded_title = fs::read_to_string(&title_file).unwrap();
+        assert_eq!(
+            recorded_title,
+            crate::journal_mark::resolve_journal_window_title(temp.path(), &cred)
+        );
+        assert_ne!(recorded_title.to_lowercase(), "solstone");
+
+        // 3. Deleting credentials.json while owner is still alive refuses open and reaps viewer
+        //    with zero browser fallback.
+        fs::remove_file(temp.path().join(CREDENTIALS_FILENAME)).unwrap();
+        let browser_called = Arc::new(AtomicBool::new(false));
+        let browser_called_clone = Arc::clone(&browser_called);
+        let cap_deleted = cap.clone();
+        let res = tokio::task::spawn_blocking(move || {
+            cap_deleted.open_at_path_with(
+                "/",
+                |_, _, _| panic!("viewer must not spawn after credential removal"),
+                |_| {
+                    browser_called_clone.store(true, Ordering::SeqCst);
+                    Ok(())
+                },
+            )
+        })
+        .await
+        .unwrap();
+        assert!(res.is_err());
+        assert!(!browser_called.load(Ordering::SeqCst));
+        assert!(
+            !test_process_alive(pid),
+            "viewer must be reaped immediately"
+        );
+
+        // 4. Restore credential to test owner shutdown reaping blocking viewer BEFORE origin wipe.
+        persist_credential(temp.path(), &cred).unwrap();
+        let cap_reopen = cap.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_reopen
+                .open_at_path_with(
+                    "/",
+                    |slot, url, config| {
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot,
+                            &hold_script,
+                            url,
+                            config,
+                        )
+                    },
+                    |_| Err(()),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        let pid_two: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        assert!(test_process_alive(pid_two));
+        assert!(store_dir.exists());
+
+        owner.shutdown().await.unwrap();
+        assert!(
+            !test_process_alive(pid_two),
+            "viewer child must be dead/reaped before origin wipe begins"
+        );
+        assert_eq!(
+            crate::journal_origin::forget(temp.path()).unwrap(),
+            crate::journal_origin::ForgetOutcome::Clean
+        );
+        assert!(!store_dir.exists());
         peer.shutdown().await;
     }
 }

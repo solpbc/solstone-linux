@@ -236,6 +236,7 @@ pub fn adopt(
     store_answer(app_root, &answer, &NoWriteFault).map_err(|error| error.to_string())?;
     copy_unverified(app_root, legacy_root)?;
     persist_credential(app_root, credential).map_err(|error| error.to_string())?;
+    crate::journal_origin::forget_or_warn(app_root, "legacy-adoption");
     Ok(AdoptOutcome::Adopted)
 }
 
@@ -547,5 +548,27 @@ mod tests {
             plan(&LegacyPairing::Conflict, &AppPairing::None),
             Plan::Settle(Continuity::NewStream { .. })
         ));
+    }
+
+    #[test]
+    fn adopt_wipes_leftover_journal_origin_on_app_root() {
+        let temp = tempfile::tempdir().unwrap();
+        let app_root = temp.path().join("app");
+        let legacy_root = temp.path().join("legacy");
+        fs::create_dir_all(&app_root).unwrap();
+        fs::create_dir_all(&legacy_root).unwrap();
+        let stale =
+            crate::journal_origin::prepare_for_pairing(&app_root, "stale-pair", "stale-jid:01")
+                .unwrap();
+        assert!(stale.data_dir.exists());
+
+        let cred = crate::journal_mark::sample_credential("jid-legacy", "legacy-cert");
+        let outcome = adopt(&app_root, &legacy_root, &cred).unwrap();
+        assert_eq!(outcome, AdoptOutcome::Adopted);
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&app_root),
+            None
+        );
+        assert!(!stale.data_dir.exists());
     }
 }

@@ -28,6 +28,11 @@ frame_loaded = threading.Event()
 outside_connection = threading.Event()
 
 
+def escape_ere(text):
+    special = set(r"\.^$*+?()[]{}|")
+    return "".join(("\\" + ch) if ch in special else ch for ch in text)
+
+
 def test_portal():
     # The private test bus captures the desktop's OpenURI call before any browser launches.
     from gi.repository import Gio, GLib
@@ -121,8 +126,11 @@ with contextlib.ExitStack() as cleanup:
             if target == "ok" and not painted.wait(5):
                 raise SystemExit("journal script or host identification failed")
             if target == "ok" and args.user_links:
-                window = subprocess.check_output(["xdotool", "search", "--onlyvisible", "--name", "^solstone$"],
-                                                 text=True).splitlines()[-1]
+                expected_title = os.environ.get("SOLSTONE_JOURNAL_TITLE") or "your journal"
+                window = subprocess.check_output(
+                    ["xdotool", "search", "--onlyvisible", "--name", f"^{escape_ere(expected_title)}$"],
+                    text=True,
+                ).splitlines()[-1]
                 subprocess.run(["xdotool", "windowfocus", "--sync", window], check=True)
                 for index, url in enumerate(test_links):
                     if index:
