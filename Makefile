@@ -1,7 +1,7 @@
 # solstone-linux Makefile
 # Standalone Linux desktop observer for solstone
 
-.PHONY: all bootstrap agent-setup install format brand-sync test check-observer-contract check-rust-release-manifest check-transparency-minisign check-audit-signed-packet ci audit update-deps shellcheck ci-full install-service uninstall-service service-restart service-status service-logs versions clean clean-install release release-images release-candidate release-candidate-prove release-candidate-recover sign-release-manifest verify-release-signature publish-origin publish-release publish-transparency resign-transparency-pointer check-toolchain-env establish-toolchain rust-preflight check-cargo-deny
+.PHONY: all bootstrap agent-setup install format brand-sync test check-observer-contract check-rust-release-manifest check-transparency-minisign check-audit-signed-packet ci audit update-deps shellcheck ci-full install-service uninstall-service service-restart service-status service-logs versions clean clean-install release release-images release-candidate release-candidate-prove release-candidate-recover sign-release-manifest verify-release-signature publish-origin publish-release publish-transparency resign-transparency-pointer check-toolchain-env establish-toolchain rust-preflight check-cargo-deny build-tile-viewer test-tile-viewer
 
 APP := solstone-linux
 UNIT := solstone-linux.service
@@ -38,7 +38,7 @@ UBUNTU_STOCK_BASE_aarch64 := sha256:80d8dd83c66bb85511514da010a61b49af58a6cd9ce4
 FEDORA_STOCK_BASE_aarch64 := sha256:36c733c50e07ae9840ae6982fbbc032ecb48f2f68f4316942fef9026bf78e0d5
 UBUNTU_STOCK_BASE := $(UBUNTU_STOCK_BASE_$(RELEASE_ARCH))
 FEDORA_STOCK_BASE := $(FEDORA_STOCK_BASE_$(RELEASE_ARCH))
-SHELLCHECK_SCRIPTS := scripts/build-release.sh scripts/extract_changelog.sh scripts/install.sh scripts/publish-origin.sh scripts/publish-release.sh
+SHELLCHECK_SCRIPTS := scripts/build-release.sh scripts/extract_changelog.sh scripts/install.sh scripts/publish-origin.sh scripts/publish-release.sh tile-viewer/launch
 
 all: install
 
@@ -186,6 +186,14 @@ check-rust-release-manifest: rust-preflight
 
 shellcheck:
 	shellcheck $(SHELLCHECK_SCRIPTS)
+
+# Dormant tile host. Not a dependency of `ci`: machines that run `make ci`
+# do not have the bundled WebKitGTK tree extracted.
+build-tile-viewer:
+	python3 tile-viewer/build.py
+
+test-tile-viewer: build-tile-viewer
+	tile-viewer/out/test_tile_host
 
 .PHONY: check-i18n i18n-dev
 check-i18n:

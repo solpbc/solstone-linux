@@ -1,0 +1,86 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 sol pbc
+#
+# Dormant tile-viewer seal. Not part of a package.
+# Before a tile is shown this must run under bwrap --unshare-net, with
+# /run/avahi-daemon covered by tmpfs and this directory's nsswitch.conf
+# ("hosts: files dns") bound over /etc/nsswitch.conf. Pass --preload of
+# libsol_block_primary.so so X11 PRIMARY selection updates are dropped
+# until WebEditorClientGtk is patched in the engine. CLIPBOARD stays.
+set -eu
+
+webkit_root=/opt/solstone-webkit
+preload=
+
+while [ "$#" -gt 0 ]; do
+    case $1 in
+        --webkit-root)
+            [ "$#" -ge 2 ] || exit 2
+            [ -n "$2" ] || exit 2
+            webkit_root=$2
+            shift 2
+            ;;
+        --preload)
+            [ "$#" -ge 2 ] || exit 2
+            [ -n "$2" ] || exit 2
+            preload=$2
+            shift 2
+            ;;
+        --)
+            shift
+            break
+            ;;
+        *)
+            exit 2
+            ;;
+    esac
+done
+
+[ "$#" -ge 1 ] || exit 2
+
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
+
+preload_val=
+if [ -n "$preload" ]; then
+    [ -f "$preload" ] || exit 1
+    if [ -n "${LD_PRELOAD:-}" ]; then
+        preload_val="$preload:$LD_PRELOAD"
+    else
+        preload_val=$preload
+    fi
+fi
+
+case $(uname -m) in
+    x86_64) cache_arch=x86-64 ;;
+    aarch64) cache_arch=AArch64 ;;
+    *) exit 1 ;;
+esac
+
+libs="$webkit_root/lib"
+for soname in libjpeg.so.8 libxml2.so.2 libmanette-0.2.so.0; do
+    if ! /sbin/ldconfig -p | awk -v name="$soname" -v arch="$cache_arch" '$1 == name && index($0, arch) {found=1} END {exit !found}'; then
+        libs="$libs:$webkit_root/fallback/$soname"
+    fi
+done
+
+unset WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS
+unset WEBKIT_EXEC_PATH
+unset WEBKIT_INJECTED_BUNDLE_PATH
+
+# Prepend in reverse so the sealed command is the user's argv, unchanged.
+set -- -- "$@"
+if [ -n "$preload_val" ]; then
+    set -- --setenv LD_PRELOAD "$preload_val" "$@"
+fi
+set -- --setenv LD_LIBRARY_PATH "$libs" "$@"
+set -- --ro-bind "$script_dir/nsswitch.conf" /etc/nsswitch.conf "$@"
+if [ -d /run/nscd ]; then
+    set -- --tmpfs /run/nscd "$@"
+fi
+if [ -d /run/systemd/resolve ]; then
+    set -- --tmpfs /run/systemd/resolve "$@"
+fi
+set -- --tmpfs /run/avahi-daemon "$@"
+set -- /usr/bin/bwrap --die-with-parent --unshare-net --bind / / --dev-bind /dev /dev --proc /proc "$@"
+exec "$@"
