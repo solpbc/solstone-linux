@@ -455,8 +455,9 @@ impl FolderIoGate {
         let spawned = std::thread::Builder::new()
             .name("solstone-folder-io".into())
             .spawn(move || {
-                let _guard = guard;
                 let value = op(cancel_worker);
+                // A caller receiving the result may immediately start I/O on the same root.
+                drop(guard);
                 let _ = tx.send(value);
             });
         if spawned.is_err() {
@@ -494,6 +495,49 @@ mod tests {
         assert_eq!(read_file(root.path(), "alias", 5).unwrap(), b"hello");
         assert!(read_file(root.path(), "alias", 4).is_err());
         assert!(read_file(root.path(), ".", 5).is_err());
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn completed_io_releases_the_folder_before_waking_its_caller() {
+        use std::sync::mpsc;
+        use std::task::{Context, Wake, Waker};
+
+        struct CheckSlot {
+            gate: FolderIoGate,
+            free: mpsc::Sender<bool>,
+        }
+
+        impl Wake for CheckSlot {
+            fn wake(self: Arc<Self>) {
+                let _ = self
+                    .free
+                    .send(self.gate.in_flight.lock().unwrap().is_empty());
+            }
+        }
+
+        let gate = FolderIoGate::new(1);
+        let (release, blocked) = mpsc::channel::<()>();
+        let (free, observed) = mpsc::channel();
+        let waker = Waker::from(Arc::new(CheckSlot {
+            gate: gate.clone(),
+            free,
+        }));
+        let mut operation = std::pin::pin!(gate.run(
+            PathBuf::from("/folder"),
+            Duration::from_secs(30),
+            move |_| blocked.recv().unwrap(),
+        ));
+        // Register the caller before letting the I/O thread publish its result.
+        assert!(
+            operation
+                .as_mut()
+                .poll(&mut Context::from_waker(&waker))
+                .is_pending()
+        );
+        release.send(()).unwrap();
+        assert!(observed.recv_timeout(Duration::from_secs(5)).unwrap());
+        assert_eq!(operation.await, Ok(()));
     }
 
     #[tokio::test]

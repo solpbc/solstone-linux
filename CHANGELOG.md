@@ -8,6 +8,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 ### Fixed
 
 - when this computer's access is revoked while idle, the solstone app now stops sync without waiting for something new to go into your journal.
+- fixed a delay that could keep files from a folder you added from reaching your journal after the app finished checking the folder.
 
 ## [2.0.64] - 2026-12-06
 

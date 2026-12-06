@@ -1637,7 +1637,8 @@ mod tests {
         fn deliver<'a>(&'a self, upload: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
             Box::pin(async move {
                 self.delivered.lock().unwrap().push(upload.clone());
-                self.notify.notify_waiters();
+                // Each transport has one observer. Keep a permit if it is between checks.
+                self.notify.notify_one();
                 Some(DeliveryOutcome::Delivered)
             })
         }
