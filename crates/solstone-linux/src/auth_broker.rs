@@ -30,7 +30,8 @@ pub const SOCKET_IO_TIMEOUT: Duration = Duration::from_secs(5);
 pub const MIN_TIMEOUT_SECONDS: f64 = 1.0;
 pub const MAX_TIMEOUT_SECONDS: f64 = 600.0;
 pub const DEFAULT_TIMEOUT_SECONDS: f64 = 600.0;
-pub const SUCCESS_BODY: &str = "signed in. you can close this tab and go back to your journal";
+pub const SUCCESS_BODY: &str =
+    "you can close this tab and return to your journal to see the result.";
 const MAX_CONCURRENT_CALLBACK_HANDLERS: usize = 16;
 
 /// Frozen v2 OAuth brokerage contract shipped beside the journal viewer.
