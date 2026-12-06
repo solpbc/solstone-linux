@@ -73,14 +73,17 @@ pub fn locale() -> &'static str {
     })
 }
 
-pub fn right_to_left() -> bool {
-    locale()
-        .parse::<LanguageIdentifier>()
+fn is_rtl_locale(tag: &str) -> bool {
+    tag.parse::<LanguageIdentifier>()
         .is_ok_and(|lang| lang.character_direction() == unic_langid::CharacterDirection::RTL)
 }
 
+pub fn right_to_left() -> bool {
+    is_rtl_locale(locale())
+}
+
 pub fn render(locale: &str, id: &str, args: &[(&str, Value<'_>)]) -> String {
-    generated::render_dotted_with_options(locale, id, args, locale != ENGLISH)
+    generated::render_dotted_with_options(locale, id, args, is_rtl_locale(locale))
         .or_else(|_| generated::render_dotted_with_options(ENGLISH, id, args, false))
         .unwrap_or_else(|error| {
             tracing::error!(message_id = id, ?error, "catalog render failed");
@@ -142,5 +145,67 @@ mod tests {
             assert_eq!(negotiate(&preferences, supported), expected);
             assert_eq!(negotiate(&preferences, &["en-US"]), "en-US");
         }
+    }
+
+    #[test]
+    fn negotiates_simplified_chinese_without_capturing_traditional_chinese() {
+        let supported = &[
+            "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr",
+        ];
+        for (lang, expected) in [
+            ("zh_Hans.UTF-8", "zh-Hans"),
+            ("zh_Hans_CN.UTF-8", "zh-Hans"),
+            ("zh_Hans_SG.UTF-8", "zh-Hans"),
+            ("zh_Hans_US.UTF-8", "zh-Hans"),
+            ("zh_CN.UTF-8", "zh-Hans"),
+            ("zh_SG.UTF-8", "zh-Hans"),
+            ("zh.UTF-8", "zh-Hans"),
+            ("zh_TW.UTF-8", "en-US"),
+            ("zh_HK.UTF-8", "en-US"),
+            ("zh_MO.UTF-8", "en-US"),
+            ("zh_Hant.UTF-8", "en-US"),
+            ("zh_Hant_TW.UTF-8", "en-US"),
+            ("es_MX.UTF-8", "es-419"),
+            ("es_ES.UTF-8", "es-419"),
+            ("es.UTF-8", "es-419"),
+            ("de_AT.UTF-8", "de"),
+            ("it_CH.UTF-8", "it"),
+            ("fr_CA.UTF-8", "fr"),
+            ("hi_IN.UTF-8", "hi"),
+            ("te_IN.UTF-8", "te"),
+            ("th_TH.UTF-8", "th"),
+            ("my_MM.UTF-8", "my"),
+            ("en_GB.UTF-8", "en-US"),
+        ] {
+            let preferences = preferred_languages(None, None, None, Some(lang));
+            assert_eq!(negotiate(&preferences, supported), expected, "{lang}");
+        }
+    }
+
+    #[test]
+    fn omits_bidi_isolation_marks_for_ltr_locales_and_keeps_them_for_rtl() {
+        for ltr in [
+            "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr",
+        ] {
+            assert!(!is_rtl_locale(ltr), "expected LTR for {ltr}");
+        }
+        for rtl in ["ar", "he", "fa", "ur", "pa-Arab"] {
+            assert!(is_rtl_locale(rtl), "expected RTL for {rtl}");
+        }
+        const ID: &str = "linux.bin.solstoneterminal.executablemustbeabsolute";
+        let args = &[("value1", Value::String("/usr/bin/solstone"))];
+        let plain = generated::render_dotted_with_options(ENGLISH, ID, args, is_rtl_locale("de"))
+            .expect("LTR render");
+        assert!(
+            !plain.contains('\u{2068}') && !plain.contains('\u{2069}'),
+            "{plain:?}"
+        );
+        let isolated =
+            generated::render_dotted_with_options(ENGLISH, ID, args, is_rtl_locale("ar"))
+                .expect("RTL render");
+        assert!(
+            isolated.contains('\u{2068}') && isolated.contains('\u{2069}'),
+            "{isolated:?}"
+        );
     }
 }

@@ -11,6 +11,6 @@ workspace = true
 
 [dependencies]
 fluent-bundle = "0.16"
-fluent-langneg = "0.13"
+fluent-langneg = { version = "0.13", features = ["cldr"] }
 unic-langid = "0.9"
 tracing.workspace = true
