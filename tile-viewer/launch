@@ -74,6 +74,11 @@ if [ -n "$preload_val" ]; then
     set -- --setenv LD_PRELOAD "$preload_val" "$@"
 fi
 set -- --setenv LD_LIBRARY_PATH "$libs" "$@"
+if [ "$webkit_root" != /opt/solstone-webkit ]; then
+    [ -d "$webkit_root" ] || exit 1
+    set -- --ro-bind "$webkit_root" /opt/solstone-webkit "$@"
+    set -- --tmpfs /opt "$@"
+fi
 set -- --ro-bind "$script_dir/nsswitch.conf" /etc/nsswitch.conf "$@"
 if [ -d /run/nscd ]; then
     set -- --tmpfs /run/nscd "$@"
@@ -81,6 +86,8 @@ fi
 if [ -d /run/systemd/resolve ]; then
     set -- --tmpfs /run/systemd/resolve "$@"
 fi
-set -- --tmpfs /run/avahi-daemon "$@"
+if [ -d /run/avahi-daemon ]; then
+    set -- --tmpfs /run/avahi-daemon "$@"
+fi
 set -- /usr/bin/bwrap --die-with-parent --unshare-net --bind / / --dev-bind /dev /dev --proc /proc "$@"
 exec "$@"

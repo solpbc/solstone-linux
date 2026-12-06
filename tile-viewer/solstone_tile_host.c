@@ -534,12 +534,11 @@ static gboolean on_script_message(
             webkit_script_message_reply_return_error_message(reply, "busy");
             return TRUE;
         }
-        char *queued = sol_tile_push_queue_dequeue(&h->queue);
-        if (queued) {
+        char *queued;
+        while ((queued = sol_tile_push_queue_dequeue(&h->queue)) != NULL) {
             gboolean ok = reply_json(reply, jctx, queued);
             g_free(queued);
-            if (!ok) webkit_script_message_reply_return_error_message(reply, "invalid");
-            return TRUE;
+            if (ok) return TRUE;
         }
         /* The signal unrefs this boxed reply on return. Hold one ref so the
          * completion stays parked until send_json or close. */
@@ -875,10 +874,8 @@ SolTileHost *sol_tile_host_new(
         "      let msg;\n"
         "      try {\n"
         "        msg = await port.postMessage('solstone-internal-pull\\n');\n"
-        "      } catch (e) {\n"
-        "        const text = (e && e.message) ? String(e.message) : String(e);\n"
-        "        if (text === 'closed' || text === 'busy') return;\n"
-        "        continue;\n"
+        "      } catch (_) {\n"
+        "        return;\n"
         "      }\n"
         "      if (msg !== null && msg !== undefined) {\n"
         "        window.postMessage({ __sol: tok, dir: 'push', payload: msg }, '*');\n"
