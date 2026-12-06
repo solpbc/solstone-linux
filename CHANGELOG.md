@@ -5,14 +5,19 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Changed
-
-- your journal's window now uses its mark as the title instead of "solstone". it also keeps settings saved inside that window across reopens and restarts while the same pairing stays active, and clears them when you pair again, the pairing is removed, or this computer's access is revoked.
-
 ### Fixed
 
 - when this computer's access is revoked while idle, the solstone app now stops sync without waiting for something new to go into your journal.
-- after you sign in to a service or cancel, the browser tab now directs you back to your journal to see the result. it used to say you had signed in even when you cancelled.
+
+## [2.0.64] - 2026-12-06
+
+### Changed
+
+- your journal's window now uses its mark as the title instead of "solstone". it also keeps things on this computer, like tips you've dismissed and where an import left off, across reopens and restarts while the same pairing stays active, and clears them when you pair again, the pairing is removed, or this computer's access is revoked.
+
+### Fixed
+
+- after you sign in to a service or cancel, the browser tab now tells you to go back to your journal to see the result. it used to say you had signed in even when you cancelled.
 
 ## [2.0.63] - 2026-12-05
 

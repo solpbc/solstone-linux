@@ -1,6 +1,6 @@
 {
   "schema": "solstone-linux.rust-dependency-notices.v1",
-  "cargo_lock_sha256": "15f55055fe01b9429c890b46c73c0ce16fd7ede9e46959ef0fc2c40cab6c5521",
+  "cargo_lock_sha256": "37a480d8a08d135b48753fab60545bc84db50256d9a2d1033ec45c23801e8309",
   "notices_sha256": "f11ece4609239e8f5bfe49088694979111bbe6805a554df294a1bffd8901b0d3",
   "population_query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu",
   "root_package": "solstone-linux-window",
