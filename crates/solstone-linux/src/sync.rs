@@ -891,7 +891,7 @@ impl SyncWorker {
                 !self.circuit_open_permanent && self.imports.has_resumable_retry_due();
             let probed = self.circuit_open;
             if self.circuit_open && !self.try_probe(fresh_check || resumable_due).await {
-                if resumable_due {
+                if resumable_due && !self.circuit_open_permanent {
                     self.imports.note_transient_offline();
                 }
                 self.finish_confirmed_locally();
@@ -909,6 +909,7 @@ impl SyncWorker {
                     let err = self.check_journal().await;
                     if fresh_check
                         && err.is_none()
+                        && self.association_is_current()
                         && self.is_running()
                         && self.imports.has_deliverable_items()
                     {
@@ -921,6 +922,8 @@ impl SyncWorker {
                 }
                 if !delivered_imports
                     && resumable_due
+                    && !self.circuit_open_permanent
+                    && self.association_is_current()
                     && self.is_running()
                     && self.imports.has_deliverable_items()
                 {
@@ -1018,7 +1021,11 @@ impl SyncWorker {
     /// only counts toward the circuit: the connection status leaves it to the lease, or to the
     /// link facts when the dial itself failed. A refusal shows at once.
     async fn check_journal(&mut self) -> Option<ErrorType> {
-        let capability = self.client.capability()?;
+        if !self.association_is_current() {
+            return None;
+        }
+        let captured = self.association.clone();
+        let capability = captured.capability.as_ref()?.clone();
         self.last_check = self.clock.monotonic_seconds();
         let outcome = capability.system_status().await;
         if !self.association_is_current() {
@@ -1031,6 +1038,11 @@ impl SyncWorker {
                 None
             }
             Err(outcome) => {
+                if matches!(outcome, crate::private_link::LinkOutcome::Forbidden)
+                    && !self.client.record_terminal_revocation(&captured, &outcome)
+                {
+                    return None;
+                }
                 let err = UploadClient::classify_error(
                     outcome.status_code(),
                     outcome.is_transport_unavailable(),
@@ -1177,7 +1189,11 @@ impl SyncWorker {
             return false;
         }
         self.set_progress(text!("linux.sync.probingjournal").to_owned(), false);
-        let outcome = if let Some(capability) = self.client.capability() {
+        if !self.association_is_current() {
+            return false;
+        }
+        let captured = self.association.clone();
+        let outcome = if let Some(capability) = captured.capability.as_ref() {
             capability.system_status().await
         } else {
             Err(crate::private_link::LinkOutcome::TransportUnavailable)
@@ -1210,12 +1226,24 @@ impl SyncWorker {
                 true
             }
             Err(outcome) => {
+                if matches!(outcome, crate::private_link::LinkOutcome::Forbidden)
+                    && !self.client.record_terminal_revocation(&captured, &outcome)
+                {
+                    return false;
+                }
                 let previous_cooldown = self.circuit_cooldown;
                 let err = UploadClient::classify_error(
                     outcome.status_code(),
                     outcome.is_transport_unavailable(),
                 );
                 self.record_failure(Some(err), outcome.status_code().map(i64::from));
+                if !self.association_is_current() {
+                    return false;
+                }
+                if self.circuit_open_permanent {
+                    self.clear_progress();
+                    return false;
+                }
                 self.circuit_cooldown =
                     (previous_cooldown * CIRCUIT_COOLDOWN_FACTOR).min(CIRCUIT_COOLDOWN_MAX);
                 self.circuit_open_since = self.clock.monotonic_seconds();
@@ -8835,6 +8863,8 @@ mod tests {
                     assert_eq!(facts.pending_confirmed, Some(42));
                 }
                 assert!(!client.is_revoked());
+                assert!(!old_session.capability().facts().is_terminally_revoked());
+                assert!(!new_session.capability().facts().is_terminally_revoked());
                 assert!(new_peer.requests().is_empty());
                 old_session.shutdown().await.unwrap();
                 new_session.shutdown().await.unwrap();
@@ -9242,5 +9272,406 @@ mod tests {
         let request = &server.requests()[0];
         let body = String::from_utf8_lossy(&request.body);
         assert!(!body.contains("\"meta\":"));
+    }
+
+    async fn direct_probe_worker(
+        temp: &tempfile::TempDir,
+        responses: Vec<(u16, Vec<u8>)>,
+    ) -> (
+        PrivateLinkPeer,
+        crate::private_link::PrivateLinkSession,
+        Arc<MutableClock>,
+        Arc<UploadClient>,
+        SyncWorker,
+    ) {
+        let config = Config {
+            base_dir: temp.path().to_path_buf(),
+            config_dir: temp.path().join("config"),
+            stream: "desktop".to_owned(),
+            sync_max_retries: 1,
+            sync_retry_delays: vec![0],
+            ..Config::default()
+        };
+        config.ensure_dirs().unwrap();
+        let state_dir = config.state_dir();
+        let cutover_path = state_dir.join(INGEST_CUTOVER_FILENAME);
+        if !cutover_path.exists() {
+            fs::write(&cutover_path, b"{\"segments\":[]}\n").unwrap();
+        }
+        let peer = PrivateLinkPeer::start().await;
+        for (status, body) in responses {
+            peer.enqueue_response(status, body);
+        }
+        let session = start_private_link_session(&config.config_dir, peer.credential(), "desktop")
+            .await
+            .unwrap();
+        let clock = Arc::new(MutableClock::new(1_800_000_000.0, 100.0));
+        let client = Arc::new(UploadClient::new(
+            &config,
+            session.capability(),
+            clock.clone(),
+        ));
+        let worker = SyncWorker::new(
+            config,
+            client.clone(),
+            clock.clone(),
+            SyncControl::test_new(
+                Arc::new(Notify::new()),
+                Arc::new(AtomicBool::new(false)),
+                Arc::new(AtomicBool::new(true)),
+            ),
+            Arc::new(Mutex::new(SyncFacts {
+                episode_started: Some(1_800_000_000.0),
+                link_epoch: Some(ProcessEpoch::for_test(1)),
+                ..SyncFacts::default()
+            })),
+            Arc::new(AtomicU8::new(0)),
+            None,
+        );
+        (peer, session, clock, client, worker)
+    }
+
+    fn load_live_facts(state_dir: &Path) -> SyncFacts {
+        crate::sync_health::load_facts_with_liveness(
+            state_dir,
+            crate::private_link::PrivateStateLockLiveness::LiveOwner,
+        )
+    }
+
+    #[tokio::test]
+    async fn check_journal_403_publishes_terminal_revocation_and_persists_facts() {
+        let temp = tempfile::tempdir().unwrap();
+        let (peer, session, _clock, client, mut worker) =
+            direct_probe_worker(&temp, vec![(403, br#"{}"#.to_vec())]).await;
+        let link_facts = session.capability().facts();
+        let notified = link_facts.revocation_notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+
+        assert_eq!(worker.check_journal().await, Some(ErrorType::Auth));
+        tokio::time::timeout(Duration::from_secs(1), notified)
+            .await
+            .expect("check_journal 403 should wake revocation_notified");
+        assert!(client.is_revoked());
+        assert!(link_facts.is_terminally_revoked());
+        assert!(worker.circuit_open);
+        assert!(worker.circuit_open_permanent);
+        assert!(worker.shared_circuit_open_permanent.load(Ordering::Acquire));
+
+        let persisted = load_live_facts(&worker.config.state_dir());
+        assert_eq!(persisted.last_error_class, Some(ErrorType::Auth));
+        assert_eq!(persisted.last_error_code, Some(403));
+        assert!(
+            persisted
+                .link
+                .expect("persisted link facts")
+                .terminal_revocation
+        );
+        assert_eq!(peer.requests().len(), 1);
+
+        session.shutdown().await.unwrap();
+        peer.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn check_journal_non_revoking_errors_do_not_publish_terminal_revocation() {
+        for status in [401u16, 404, 426, 500, 502, 503, 504] {
+            let temp = tempfile::tempdir().unwrap();
+            let (peer, session, _clock, client, mut worker) =
+                direct_probe_worker(&temp, vec![(status, br#"{}"#.to_vec())]).await;
+            let err = worker.check_journal().await;
+            assert!(err.is_some(), "status {status} should return an error");
+            assert!(!client.is_revoked(), "status {status} must not revoke");
+            assert!(
+                !session.capability().facts().is_terminally_revoked(),
+                "status {status} must not publish TerminalRevocation"
+            );
+            assert!(
+                !worker.circuit_open_permanent,
+                "status {status} must not open permanent circuit"
+            );
+            assert!(
+                !worker.shared_circuit_open_permanent.load(Ordering::Acquire),
+                "status {status} must not latch shared permanent circuit"
+            );
+            assert_eq!(worker.last_error_code, Some(i64::from(status)));
+            assert_eq!(
+                worker.circuit_open,
+                matches!(status, 401 | 404 | 426),
+                "unexpected circuit_open for status {status}"
+            );
+            let persisted = load_live_facts(&worker.config.state_dir());
+            assert!(
+                !persisted
+                    .link
+                    .expect("persisted link facts")
+                    .terminal_revocation,
+                "status {status} must not persist terminal_revocation"
+            );
+            if matches!(status, 401 | 404 | 426) {
+                assert_eq!(persisted.last_error_code, Some(i64::from(status)));
+            }
+            session.shutdown().await.unwrap();
+            peer.shutdown().await;
+        }
+
+        // TransportUnavailable (bridge closed without HTTP response).
+        let temp = tempfile::tempdir().unwrap();
+        let (peer, session, _clock, client, mut worker) =
+            direct_probe_worker(&temp, Vec::new()).await;
+        let link_facts = session.capability().facts();
+        session.shutdown().await.unwrap();
+        assert_eq!(worker.check_journal().await, Some(ErrorType::Transient));
+        assert!(!client.is_revoked());
+        assert!(!link_facts.is_terminally_revoked());
+        assert!(!worker.circuit_open_permanent);
+        assert!(!worker.circuit_open);
+        assert_eq!(worker.last_error_code, None);
+        let persisted = load_live_facts(&worker.config.state_dir());
+        assert!(
+            !persisted
+                .link
+                .expect("persisted link facts")
+                .terminal_revocation
+        );
+        peer.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn try_probe_403_publishes_terminal_revocation_clears_progress_and_stops_probing() {
+        let temp = tempfile::tempdir().unwrap();
+        let (peer, session, clock, client, mut worker) = direct_probe_worker(
+            &temp,
+            vec![
+                (403, br#"{}"#.to_vec()),
+                (200, br#"{"status":"ok"}"#.to_vec()),
+            ],
+        )
+        .await;
+        worker.circuit_open = true;
+        worker.circuit_open_since = 0.0;
+        worker.circuit_cooldown = 30.0;
+        worker.consecutive_failures = 5;
+        worker.last_error_type = Some(ErrorType::Transient);
+
+        let link_facts = session.capability().facts();
+        let notified = link_facts.revocation_notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+
+        assert!(!worker.try_probe(false).await);
+        tokio::time::timeout(Duration::from_secs(1), notified)
+            .await
+            .expect("try_probe 403 should wake revocation_notified");
+        assert!(client.is_revoked());
+        assert!(link_facts.is_terminally_revoked());
+        assert!(worker.circuit_open);
+        assert!(worker.circuit_open_permanent);
+        assert!(worker.shared_circuit_open_permanent.load(Ordering::Acquire));
+
+        let persisted = load_live_facts(&worker.config.state_dir());
+        assert_eq!(persisted.last_error_class, Some(ErrorType::Auth));
+        assert_eq!(persisted.last_error_code, Some(403));
+        assert!(persisted.progress.is_empty());
+        assert!(!persisted.in_progress);
+        assert!(
+            persisted
+                .link
+                .expect("persisted link facts")
+                .terminal_revocation
+        );
+
+        // Fresh probe and post-cooldown probe must both short-circuit without dialing again.
+        assert!(!worker.try_probe(true).await);
+        clock.set_mono(10_000.0);
+        assert!(!worker.try_probe(false).await);
+        assert_eq!(peer.requests().len(), 1);
+
+        session.shutdown().await.unwrap();
+        peer.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn try_probe_non_revoking_errors_do_not_publish_terminal_revocation() {
+        for status in [401u16, 404, 426, 500, 502, 503, 504] {
+            let temp = tempfile::tempdir().unwrap();
+            let (peer, session, _clock, client, mut worker) =
+                direct_probe_worker(&temp, vec![(status, br#"{}"#.to_vec())]).await;
+            worker.circuit_open = true;
+            worker.circuit_open_since = 0.0;
+            worker.circuit_cooldown = 30.0;
+            worker.consecutive_failures = 5;
+            assert!(!worker.try_probe(false).await);
+            assert!(!client.is_revoked(), "status {status} must not revoke");
+            assert!(
+                !session.capability().facts().is_terminally_revoked(),
+                "status {status} must not publish TerminalRevocation"
+            );
+            assert!(
+                !worker.circuit_open_permanent,
+                "status {status} must not open permanent circuit"
+            );
+            let persisted = load_live_facts(&worker.config.state_dir());
+            assert_eq!(persisted.last_error_code, Some(i64::from(status)));
+            assert!(
+                !persisted
+                    .link
+                    .expect("persisted link facts")
+                    .terminal_revocation,
+                "status {status} must not persist terminal_revocation"
+            );
+            session.shutdown().await.unwrap();
+            peer.shutdown().await;
+        }
+
+        // TransportUnavailable (bridge closed without HTTP response).
+        let temp = tempfile::tempdir().unwrap();
+        let (peer, session, _clock, client, mut worker) =
+            direct_probe_worker(&temp, Vec::new()).await;
+        worker.circuit_open = true;
+        worker.circuit_open_since = 0.0;
+        worker.circuit_cooldown = 30.0;
+        worker.consecutive_failures = 5;
+        let link_facts = session.capability().facts();
+        session.shutdown().await.unwrap();
+        assert!(!worker.try_probe(false).await);
+        assert!(!client.is_revoked());
+        assert!(!link_facts.is_terminally_revoked());
+        assert!(!worker.circuit_open_permanent);
+        let persisted = load_live_facts(&worker.config.state_dir());
+        assert_eq!(persisted.last_error_code, None);
+        assert!(
+            !persisted
+                .link
+                .expect("persisted link facts")
+                .terminal_revocation
+        );
+        peer.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn check_journal_skips_stale_association_before_sending() {
+        let temp = tempfile::tempdir().unwrap();
+        let (old_peer, old_session, _clock, client, mut worker) =
+            direct_probe_worker(&temp, vec![(403, br#"{}"#.to_vec())]).await;
+        let new_peer = PrivateLinkPeer::start().await;
+        new_peer.enqueue_response(200, br#"{"status":"ok"}"#.to_vec());
+        let new_session = start_private_link_session(
+            &temp.path().join("new-config"),
+            new_peer.credential(),
+            "desktop",
+        )
+        .await
+        .unwrap();
+
+        client.prepare_new_owner();
+        client.install_capability(new_session.capability());
+        worker.last_check = 42.0;
+
+        assert_eq!(worker.check_journal().await, None);
+        assert_eq!(worker.last_check, 42.0);
+        assert!(old_peer.requests().is_empty());
+        assert!(new_peer.requests().is_empty());
+        assert!(!client.is_revoked());
+        assert!(!old_session.capability().facts().is_terminally_revoked());
+        assert!(!new_session.capability().facts().is_terminally_revoked());
+
+        old_session.shutdown().await.unwrap();
+        new_session.shutdown().await.unwrap();
+        old_peer.shutdown().await;
+        new_peer.shutdown().await;
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn run_try_probe_403_does_not_mark_resumable_import_transient_offline() {
+        use std::sync::atomic::AtomicI64;
+
+        for (status, expect_still_due) in [(500u16, false), (403u16, true)] {
+            let temp = tempfile::tempdir().unwrap();
+            let (peer, session, _clock, client, mut worker) =
+                direct_probe_worker(&temp, vec![(status, br#"{}"#.to_vec())]).await;
+            let imports_root = worker.config.state_dir().join("imports");
+            let item_id = "0123456789abcdef0123456789abcdef";
+            let item_dir = imports_root.join(item_id);
+            fs::create_dir_all(&item_dir).unwrap();
+            fs::write(item_dir.join("payload"), b"hello").unwrap();
+            fs::write(
+                item_dir.join("item.json"),
+                json!({
+                    "id": item_id,
+                    "name": "note.txt",
+                    "mime": "text/plain",
+                    "size": 5,
+                    "phase": "pending",
+                    "may_have_saved": false,
+                    "saved": null,
+                    "refusal": null,
+                    "upload": {
+                        "upload_id": "01234567-89ab-4def-8123-456789abcdef",
+                        "instance_id": "inst-1",
+                        "binding": "bind-1",
+                        "remote_offset": 0,
+                        "chunk_bytes": 1024,
+                        "total_bytes": 5
+                    }
+                })
+                .to_string(),
+            )
+            .unwrap();
+            let clock_ms = Arc::new(AtomicI64::new(1_000));
+            let clock_reader = clock_ms.clone();
+            let imports =
+                crate::import::ImportHandle::new(imports_root, &client, SyncTrigger::default())
+                    .with_clock_ms(Arc::new(move || clock_reader.load(Ordering::Acquire)));
+            imports.restore().unwrap();
+            imports.note_transient_offline();
+            clock_ms.store(10_000_000, Ordering::Release);
+            assert!(imports.has_resumable_retry_due());
+            assert_eq!(imports.next_retry_delay(), Some(Duration::ZERO));
+
+            worker.imports = imports.clone();
+            worker.circuit_open = true;
+            worker.circuit_open_since = 99.0;
+            worker.circuit_cooldown = 30.0;
+            worker.consecutive_failures = 5;
+
+            let notify = Arc::clone(&worker.notify);
+            let running = Arc::clone(&worker.running);
+            let task = tokio::spawn(async move { worker.run().await });
+            notify.notify_one();
+            tokio::time::timeout(Duration::from_secs(5), async {
+                loop {
+                    if !peer.requests().is_empty()
+                        && (if status == 403 {
+                            client.is_revoked()
+                        } else {
+                            !imports.has_resumable_retry_due()
+                        })
+                    {
+                        break;
+                    }
+                    tokio::task::yield_now().await;
+                }
+            })
+            .await
+            .expect("probe should run on resumable_due wake");
+            running.store(false, Ordering::Release);
+            notify.notify_one();
+            task.await.unwrap();
+
+            assert_eq!(
+                imports.has_resumable_retry_due(),
+                expect_still_due,
+                "unexpected resumable_due state after probe status {status}"
+            );
+            if expect_still_due {
+                assert_eq!(imports.next_retry_delay(), Some(Duration::ZERO));
+            } else {
+                assert!(imports.next_retry_delay().is_some_and(|d| !d.is_zero()));
+            }
+            session.shutdown().await.unwrap();
+            peer.shutdown().await;
+        }
     }
 }

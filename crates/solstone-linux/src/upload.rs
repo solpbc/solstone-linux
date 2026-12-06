@@ -294,6 +294,39 @@ impl UploadClient {
         (current && accepted).then_some(status)
     }
 
+    pub(crate) fn record_terminal_revocation(
+        &self,
+        captured: &CapturedAssociation,
+        outcome: &LinkOutcome,
+    ) -> bool {
+        if !matches!(outcome, LinkOutcome::Forbidden)
+            || !std::sync::Weak::ptr_eq(&captured.installation, &Arc::downgrade(&self.inner))
+        {
+            return false;
+        }
+        let Some(capability) = captured.capability.as_ref() else {
+            return false;
+        };
+        let mut published = false;
+        let current = self
+            .inner
+            .with_installed_for_epoch(capability, captured.epoch, || {
+                if self.inner.installation_generation.load(Ordering::Acquire)
+                    != captured.installation_generation
+                {
+                    return;
+                }
+                if captured.facts.publish_if_association_current(
+                    crate::private_link::LinkFact::TerminalRevocation,
+                    captured.epoch,
+                ) {
+                    self.inner.revoked.store(true, Ordering::Release);
+                    published = true;
+                }
+            });
+        current && published
+    }
+
     /// Local segment disposal only: no client, health or facts callbacks inside action.
     pub(crate) fn with_association_current<R>(
         &self,
@@ -3123,5 +3156,93 @@ mod tests {
         .unwrap();
         assert_eq!(jsonl["part"], "c_01.pdf");
         assert_eq!(jsonl["content_hash"], expected_hash);
+    }
+
+    #[tokio::test]
+    async fn record_terminal_revocation_fences_outcomes_generations_epochs_and_clients() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().to_path_buf(),
+            config_dir: temp.path().join("config"),
+            stream: "desktop".to_owned(),
+            ..Config::default()
+        };
+        config.ensure_dirs().unwrap();
+        let peer = PrivateLinkPeer::start().await;
+        let session = start_private_link_session(&config.config_dir, peer.credential(), "desktop")
+            .await
+            .unwrap();
+        let cap = session.capability();
+        let clock = Arc::new(MutableClock::new(0.0, 0.0));
+
+        // (c) Reject non-Forbidden outcomes without mutation, including LocalRejected/Success 403.
+        let client = UploadClient::new(&config, cap.clone(), clock.clone());
+        let captured = client.capture_association();
+        for outcome in [
+            LinkOutcome::LocalRejected {
+                status: hyper::StatusCode::FORBIDDEN,
+            },
+            LinkOutcome::Success {
+                status: hyper::StatusCode::FORBIDDEN,
+                body: Vec::new(),
+            },
+            LinkOutcome::TransportUnavailable,
+        ] {
+            assert!(!client.record_terminal_revocation(&captured, &outcome));
+            assert!(!client.is_revoked());
+            assert!(!cap.facts().is_terminally_revoked());
+        }
+
+        // (f) Cross-client CapturedAssociation holding the same capability is refused.
+        let other_client = UploadClient::new(&config, cap.clone(), clock.clone());
+        let other_captured = other_client.capture_association();
+        assert!(!client.record_terminal_revocation(&other_captured, &LinkOutcome::Forbidden));
+        assert!(!client.is_revoked());
+        assert!(!other_client.is_revoked());
+        assert!(!cap.facts().is_terminally_revoked());
+
+        // (d) Isolated installation_generation mismatch (re-installing same capability).
+        let stale_gen = client.capture_association();
+        client.install_capability(cap.clone());
+        assert!(!client.record_terminal_revocation(&stale_gen, &LinkOutcome::Forbidden));
+        assert!(!client.is_revoked());
+        assert!(!cap.facts().is_terminally_revoked());
+
+        // (e) Isolated association_epoch mismatch on the installed capability.
+        let stale_epoch = client.capture_association();
+        cap.facts().begin_owner_generation();
+        assert!(!client.record_terminal_revocation(&stale_epoch, &LinkOutcome::Forbidden));
+        assert!(!client.is_revoked());
+        assert!(!cap.facts().is_terminally_revoked());
+
+        // (a) Positive twin: matching association wakes enabled revocation_notified() and latches.
+        let current = client.capture_association();
+        let facts = cap.facts();
+        let notified = facts.revocation_notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+        assert!(client.record_terminal_revocation(&current, &LinkOutcome::Forbidden));
+        assert!(client.is_revoked());
+        assert!(facts.is_terminally_revoked());
+        tokio::time::timeout(Duration::from_secs(1), notified)
+            .await
+            .expect("revocation_notified should wake on initial terminal revocation");
+
+        // (b) Repeat call in the same epoch returns true idempotently without spurious wake.
+        let repeat_notified = facts.revocation_notified();
+        tokio::pin!(repeat_notified);
+        repeat_notified.as_mut().enable();
+        assert!(client.record_terminal_revocation(&current, &LinkOutcome::Forbidden));
+        assert!(client.is_revoked());
+        assert!(facts.is_terminally_revoked());
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), repeat_notified)
+                .await
+                .is_err(),
+            "repeat revocation in same epoch must not re-wake revocation_notified"
+        );
+
+        session.shutdown().await.unwrap();
+        peer.shutdown().await;
     }
 }
