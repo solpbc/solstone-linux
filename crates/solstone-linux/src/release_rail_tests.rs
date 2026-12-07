@@ -138,13 +138,39 @@ fn package_metadata_and_resolved_licenses() {
         !depends.contains("gtk"),
         "the window's GTK is only recommended"
     );
-    assert!(deb["recommends"].as_str().unwrap().contains("libgtk-4-1"));
+    let deb_recommends = deb["recommends"].as_str().unwrap();
+    assert!(deb_recommends.contains("libgtk-4-1"));
+    for pkg in ["fonts-noto-core", "fonts-noto-cjk", "fonts-sil-padauk"] {
+        assert!(
+            deb_recommends.contains(pkg),
+            "deb recommends must include {pkg}"
+        );
+    }
 
     let rpm = &member["package"]["metadata"]["generate-rpm"];
     assert_eq!(rpm["license"].as_str(), Some("AGPL-3.0-only"));
     assert_eq!(rpm["auto-req"].as_str(), Some("disabled"));
     assert!(rpm["requires"].get("gtk4").is_none());
-    assert!(rpm["recommends"].get("gtk4").is_some());
+    let rpm_recommends = &rpm["recommends"];
+    assert!(rpm_recommends.get("gtk4").is_some());
+    for pkg in [
+        "google-noto-sans-thai-vf-fonts",
+        "google-noto-sans-telugu-vf-fonts",
+        "google-noto-sans-devanagari-vf-fonts",
+        "google-noto-sans-cjk-vf-fonts",
+        "google-noto-sans-myanmar-vf-fonts",
+        "google-noto-sans-thai-fonts",
+        "google-noto-sans-telugu-fonts",
+        "google-noto-sans-devanagari-fonts",
+        "google-noto-sans-sc-fonts",
+        "google-noto-sans-myanmar-fonts",
+        "sil-padauk-fonts",
+    ] {
+        assert!(
+            rpm_recommends.get(pkg).is_some(),
+            "rpm recommends must include {pkg}"
+        );
+    }
 
     let flac = &member["dependencies"]["flac-bound"];
     assert_eq!(flac["default-features"].as_bool(), Some(false));

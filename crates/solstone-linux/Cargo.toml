@@ -107,7 +107,10 @@ suggests = "gnome-shell-extension-appindicator, tmux"
 # background app can't set a Wayland clipboard by itself. Recommended, so a missing
 # tool costs only the copy, never the install. Wayland screen frames need
 # gstreamer1.0-pipewire (pipewiresrc), recommended for the same reason.
-recommends = "libgtk-4-1 (>= 4.6), wl-clipboard, xclip, bubblewrap, xdg-dbus-proxy, libsoup-3.0-0, libharfbuzz-icu0, libwebpdemux2, libwebpmux3, libxslt1.1, libenchant-2-2, libhyphen0, libsecret-1-0, libgles2, libegl1, libgudev-1.0-0, libevdev2, libatomic1, libwayland-server0, gstreamer1.0-gl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pipewire, gstreamer1.0-plugins-bad, gstreamer1.0-libav"
+# Non-Latin UI scripts (Thai, Telugu, Devanagari, Simplified Chinese, Myanmar)
+# render as tofu on minimal desktops without matching font coverage; kept weak
+# so headless --no-install-recommends installs stay lean.
+recommends = "libgtk-4-1 (>= 4.6), wl-clipboard, xclip, bubblewrap, xdg-dbus-proxy, libsoup-3.0-0, libharfbuzz-icu0, libwebpdemux2, libwebpmux3, libxslt1.1, libenchant-2-2, libhyphen0, libsecret-1-0, libgles2, libegl1, libgudev-1.0-0, libevdev2, libatomic1, libwayland-server0, gstreamer1.0-gl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pipewire, gstreamer1.0-plugins-bad, gstreamer1.0-libav, fonts-noto-core, fonts-noto-cjk, fonts-sil-padauk"
 section = "utils"
 priority = "optional"
 assets = [
@@ -368,6 +371,21 @@ xdg-dbus-proxy = "*"
 "(gnome-shell-extension-appindicator if gnome-shell)" = ""
 wl-clipboard = "*"
 xclip = "*"
+# Non-Latin UI scripts (Thai, Telugu, Devanagari, Simplified Chinese, Myanmar)
+# render as tofu on minimal desktops without matching font coverage. Fedora
+# packages Noto variable fonts (*-vf-fonts); openSUSE packages static (*-fonts);
+# sil-padauk-fonts shares one name across both.
+"google-noto-sans-thai-vf-fonts" = "*"
+"google-noto-sans-telugu-vf-fonts" = "*"
+"google-noto-sans-devanagari-vf-fonts" = "*"
+"google-noto-sans-cjk-vf-fonts" = "*"
+"google-noto-sans-myanmar-vf-fonts" = "*"
+"google-noto-sans-thai-fonts" = "*"
+"google-noto-sans-telugu-fonts" = "*"
+"google-noto-sans-devanagari-fonts" = "*"
+"google-noto-sans-sc-fonts" = "*"
+"google-noto-sans-myanmar-fonts" = "*"
+"sil-padauk-fonts" = "*"
 
 [package.metadata.generate-rpm.suggests]
 tmux = "*"
