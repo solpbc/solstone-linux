@@ -2183,3 +2183,147 @@ linux.folders.mount.confirmsize = { $count ->
 linux.folders.mount.confirmempty = consenti all'app di solstone di leggere da questa unità montata i file della cartella che potrebbero corrispondere alle tue scelte e di aggiungere quelli corrispondenti al tuo diario. la lettura può scaricarli via rete. l'app legge pochi file alla volta, solo dei tipi e dell'intervallo scelti, ed elimina ogni copia temporanea appena il file è nel diario. le copie nella cache dell'unità restano finché l'unità non le elimina.
 
 linux.folders.mount.confirmaction = leggi da questa unità montata
+
+linux.addmore.browseall = sfoglia tutti gli importatori nel tuo diario
+
+linux.addmore.browsealldesc = diari, blog, chat di IA, note e corpo
+
+linux.addmore.checkingstatusnote = controllo dello stato in corso…
+
+linux.addmore.choosefiles = scegli file su questo computer
+
+linux.addmore.choosefilesdesc = PDF, audio, immagini o esportazione di un'app
+
+linux.addmore.devicesunavailable = non è stato possibile caricare quali degli altri tuoi dispositivi usano queste fonti ora.
+
+linux.addmore.empty = nulla corrisponde a "{ $query }".
+
+linux.addmore.guide = guida
+
+linux.addmore.includesfamily = include { $member }
+
+linux.addmore.loadingnote = controllo del tuo diario in corso…
+
+linux.addmore.localbrowsersdesc = pagine sui siti che consenti nei tuoi browser
+
+linux.addmore.localfoldersdesc = note, documenti e immagini dalle cartelle scelte
+
+linux.addmore.localobsidiandesc = note markdown da un vault in locale
+
+linux.addmore.localscreendesc = schermo, audio e attività sul desktop
+
+linux.addmore.localscreenshotsdesc = screenshot salvati su questo computer
+
+linux.addmore.localterminaldesc = sessioni tmux su questo computer
+
+linux.addmore.offlinenote = non è stato possibile connettersi al tuo diario ora. le fonti su questo computer e le importazioni di file funzionano ancora.
+
+linux.addmore.openfailed = non è stato possibile aprire il tuo diario ora. riprova.
+
+linux.addmore.openimports = apri importazioni nel tuo diario
+
+linux.addmore.opensources = apri fonti nel tuo diario
+
+linux.addmore.refusednote = il tuo diario ha smesso di accettare questo computer. abbina di nuovo questo computer per vedere le fonti che vi si connettono, gli importatori di app e le fonti per gli altri tuoi dispositivi.
+
+linux.addmore.searcharia = cerca fonti, app e importazioni
+
+linux.addmore.searchplaceholder = cerca fonti, app o esportazioni
+
+linux.addmore.sectionimports = importa file o da un'altra app
+
+linux.addmore.sectionlocal = su questo computer
+
+linux.addmore.sectionlocalactive = già attive
+
+linux.addmore.sectionotherdevices = disponibili sugli altri tuoi dispositivi
+
+linux.addmore.sectionsyncs = connetti al tuo diario
+
+linux.addmore.servicedownnote = l'app di solstone non è in esecuzione o non risponde ora.
+
+linux.addmore.setup = configura
+
+linux.addmore.unpairednote = connetti un diario per vedere le fonti che vi si connettono, gli importatori di app e le fonti per gli altri tuoi dispositivi.
+
+linux.addmore.unsupportednote = aggiorna il tuo diario per sfogliare qui le fonti e gli importatori del diario.
+
+linux.addmore.usedon = usato su { $devices }
+
+linux.copy.heldinvitechecking = controllo in corso…
+
+linux.copy.heldinvitediscard = scarta invito
+
+linux.copy.heldinviteneedsupdatebody = questo invito richiede una versione più recente del tuo diario che supporti la condivisione. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. una volta aggiornato il tuo diario, riprova.
+
+linux.copy.heldinviteneedsupdatetitle = il tuo diario non può ancora aprire questo invito
+
+linux.copy.heldinvitenotreadybody = il tuo diario è ancora in fase di configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. termina nel tuo diario, poi riprova.
+
+linux.copy.heldinvitenotreadytitle = il tuo diario non è ancora pronto
+
+linux.copy.heldinvitestillneedsupdate = controllato proprio ora. il tuo diario non può ancora aprire questo invito.
+
+linux.copy.heldinvitestillnotready = controllato proprio ora. il tuo diario è ancora in fase di configurazione iniziale o ripristino.
+
+linux.copy.heldinviteunreachable = non è stato possibile controllare il tuo diario ora. l'invito è ancora salvato su questo dispositivo. riprova tra poco.
+
+linux.home.addmoresub = questo computer, il tuo diario, importazioni
+
+linux.home.discoverynotnow = non ora
+
+linux.home.discoveryobsidianheading = trovato su questo computer: Obsidian
+
+linux.home.discoveryobsidianmany =
+    { $count ->
+         [one] { $display } vault disponibile. scegline uno per portare note nel tuo diario.
+         [many] { $display } di vault disponibili. scegline uno per portare note nel tuo diario.
+        *[other] { $display } vault disponibili. scegline uno per portare note nel tuo diario.
+        }
+
+linux.home.discoveryobsidianone = configura Obsidian per portare le note da { $vault } nel tuo diario.
+
+linux.home.discoveryturnon = configura
+
+linux.home.pausedquietly = in pausa ({ $display })
+
+linux.home.runningandpaused = { $runningDisplay } in esecuzione in silenzio, { $pausedDisplay } in pausa
+
+linux.home.runningquietly = in esecuzione in silenzio ({ $display })
+
+linux.import.stageddays =
+    { $count ->
+         [one] { $display } giorno pronto da rivedere nel tuo diario.
+         [many] { $display } di giorni pronti da rivedere nel tuo diario.
+        *[other] { $display } giorni pronti da rivedere nel tuo diario.
+        }
+
+linux.import.stagedfallback = da rivedere nel tuo diario.
+
+linux.import.stagedfile = { $file } è da rivedere nel tuo diario.
+
+linux.import.stagedthoughts =
+    { $count ->
+         [one] { $display } ragionamento pronto da rivedere nel tuo diario.
+         [many] { $display } di ragionamenti pronti da rivedere nel tuo diario.
+        *[other] { $display } ragionamenti pronti da rivedere nel tuo diario.
+        }
+
+linux.import.stagedthoughtsdays =
+    { $thoughts ->
+        [one] { $thoughtsDisplay } ragionamento in { $days ->
+            [one] { $daysDisplay } giorno
+            [many] { $daysDisplay } di giorni
+           *[other] { $daysDisplay } giorni
+        } pronto da rivedere nel tuo diario.
+        [many] { $thoughtsDisplay } di ragionamenti in { $days ->
+            [one] { $daysDisplay } giorno
+            [many] { $daysDisplay } di giorni
+           *[other] { $daysDisplay } giorni
+        } pronti da rivedere nel tuo diario.
+       *[other] { $thoughtsDisplay } ragionamenti in { $days ->
+            [one] { $daysDisplay } giorno
+            [many] { $daysDisplay } di giorni
+           *[other] { $daysDisplay } giorni
+        } pronti da rivedere nel tuo diario.
+        }
