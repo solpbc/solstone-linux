@@ -86,7 +86,7 @@ linux.addmore.openimports = เปิดรายการนำเข้าใ�
 
 linux.addmore.opensources = เปิดแหล่งข้อมูลใน journal ของคุณ
 
-linux.addmore.refusednote = journal ของคุณหยุดรับข้อมูลจากคอมพิวเตอร์นี้แล้ว จับคู่อีกครั้งเพื่อดูแหล่งข้อมูลที่เชื่อมต่อกับ journal ตัวนำเข้าแอป และแหล่งข้อมูลสำหรับอุปกรณ์อื่นของคุณ
+linux.addmore.refusednote = journal ของคุณหยุดรับคอมพิวเตอร์เครื่องนี้แล้ว จับคู่อีกครั้งเพื่อดูแหล่งข้อมูลที่เชื่อมต่อกับ journal ตัวนำเข้าแอป และแหล่งข้อมูลสำหรับอุปกรณ์อื่นของคุณ
 
 linux.addmore.searcharia = ค้นหาแหล่งข้อมูล แอป และรายการนำเข้า
 
@@ -102,7 +102,7 @@ linux.addmore.sectionotherdevices = ใช้ได้บนอุปกรณ�
 
 linux.addmore.sectionsyncs = เชื่อมต่อกับ journal ของคุณ
 
-linux.addmore.servicedownnote = แอป solstone ไม่ได้ทำงานอยู่หรือยังไม่ตอบสนองในตอนนี้
+linux.addmore.servicedownnote = แอป solstone ไม่ได้ทำงานอยู่หรือไม่ตอบสนองในตอนนี้
 
 linux.addmore.setup = ตั้งค่า
 
