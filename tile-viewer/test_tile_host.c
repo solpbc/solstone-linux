@@ -288,10 +288,12 @@ static void test_seal(void) {
     expect(sol_tile_seal_ifaces_ok(only_lo), "seal: loopback alone passes");
     expect(!sol_tile_seal_ifaces_ok(with_eth), "seal: any other interface refuses");
     expect(!sol_tile_seal_ifaces_ok(none), "seal: no interfaces at all refuses");
-    expect(sol_tile_seal_pids_ok(3), "seal: a few pids (own namespace) pass");
-    expect(sol_tile_seal_pids_ok(SOL_TILE_MAX_PIDS), "seal: the pid bound passes");
-    expect(!sol_tile_seal_pids_ok(SOL_TILE_MAX_PIDS + 1), "seal: a shared pid namespace refuses");
-    expect(!sol_tile_seal_pids_ok(0), "seal: an unreadable /proc refuses");
+    expect(sol_tile_seal_pids_ok(3, "bwrap\n"), "seal: a few pids under bwrap (own namespace) pass");
+    expect(sol_tile_seal_pids_ok(SOL_TILE_MAX_PIDS, "bwrap\n"), "seal: the pid bound passes");
+    expect(!sol_tile_seal_pids_ok(SOL_TILE_MAX_PIDS + 1, "bwrap\n"), "seal: too many pids refuses");
+    expect(!sol_tile_seal_pids_ok(3, "systemd\n"), "seal: a small host's own pid 1 refuses");
+    expect(!sol_tile_seal_pids_ok(3, NULL), "seal: an unreadable pid 1 refuses");
+    expect(!sol_tile_seal_pids_ok(0, "bwrap\n"), "seal: an unreadable /proc refuses");
     expect(sol_tile_seal_nsswitch_ok(SOL_TILE_NSSWITCH, strlen(SOL_TILE_NSSWITCH)), "seal: sealed nsswitch passes");
     const char *mdns = "hosts: files mdns4_minimal [NOTFOUND=return] dns\n";
     expect(!sol_tile_seal_nsswitch_ok(mdns, strlen(mdns)), "seal: an mdns nsswitch refuses");

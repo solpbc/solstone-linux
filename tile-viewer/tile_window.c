@@ -193,6 +193,9 @@ static void show_notice(const char *text) {
 
 static void reload_tile(void) {
     if (!app.pkg || app.closing || app.ended) return;
+    /* Every read sent so far was the old host's: the daemon drops the ones
+       it hasn't started. */
+    send_line("reload");
     clear_frame();
     if (!build_host()) {
         send_line("failed host");

@@ -23,8 +23,11 @@ gboolean sol_tile_seal_nsswitch_ok(const char *content, gsize len) {
            memcmp(content, SOL_TILE_NSSWITCH, len) == 0;
 }
 
-gboolean sol_tile_seal_pids_ok(guint count) {
-    return count > 0 && count <= SOL_TILE_MAX_PIDS;
+gboolean sol_tile_seal_pids_ok(guint count, const char *init_comm) {
+    /* Only in its own pid namespace is bwrap pid 1; a host or container
+       with few processes alone doesn't pass. */
+    return count > 0 && count <= SOL_TILE_MAX_PIDS && init_comm &&
+           strcmp(init_comm, "bwrap\n") == 0;
 }
 
 static guint proc_count(void) {
@@ -129,7 +132,9 @@ const char *sol_tile_seal_check_files(const char *root, const char *(*getenv_fn)
 
 const char *sol_tile_seal_check(void) {
     if (!ifaces_sealed()) return "network";
-    if (!sol_tile_seal_pids_ok(proc_count())) return "pid_namespace";
+    g_autofree char *init_comm = NULL;
+    if (!g_file_get_contents("/proc/1/comm", &init_comm, NULL, NULL)) init_comm = NULL;
+    if (!sol_tile_seal_pids_ok(proc_count(), init_comm)) return "pid_namespace";
     const char *marker = dlsym(RTLD_DEFAULT, "sol_block_primary_marker");
     if (!marker || strcmp(marker, SOL_TILE_PRIMARY_MARKER) != 0) return "primary_guard";
     return sol_tile_seal_check_files("/", g_getenv);
