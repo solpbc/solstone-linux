@@ -232,7 +232,7 @@ linux.copy.healthdetails = détails de santé
 
 linux.copy.heldinvitechecking = en cours…
 
-linux.copy.heldinvitediscard = retirer
+linux.copy.heldinvitediscard = abandonner
 
 linux.copy.heldinviteneedsupdatebody = cette invitation exige un journal plus récent avec le partage. l’invitation reste sur cet appareil, inutile de te la renvoyer. une fois à jour, réessaie.
 
@@ -244,9 +244,9 @@ linux.copy.heldinvitenotreadytitle = ton journal n’est pas prêt
 
 linux.copy.heldinvitestillneedsupdate = vérifié : ton journal ne peut toujours pas l’ouvrir.
 
-linux.copy.heldinvitestillnotready = vérifié : configuration ou restauration encore en cours.
+linux.copy.heldinvitestillnotready = à l’instant, ton journal se configure ou se restaure encore.
 
-linux.copy.heldinviteunreachable = vérification impossible. l’invitation reste sur cet appareil. réessaie dans un instant.
+linux.copy.heldinviteunreachable = impossible de vérifier ton journal pour l’instant. l’invitation reste sur cet appareil. réessaie.
 
 linux.copy.help = aide
 
@@ -2212,13 +2212,13 @@ linux.home.runningandpaused = { $runningDisplay } en cours discrètement, { $pau
 
 linux.home.discoveryobsidianheading = trouvé sur cet ordinateur : Obsidian
 
-linux.home.discoveryobsidianone = configure Obsidian pour ajouter les notes de { $vault } à ton journal.
+linux.home.discoveryobsidianone = configure Obsidian pour importer les notes de { $vault } dans ton journal.
 
 linux.home.discoveryobsidianmany =
     { $count ->
-        [one] { $display } coffre disponible. choisis-en un pour ajouter des notes à ton journal.
-        [many] { $display } de coffres disponibles. choisis-en un pour ajouter des notes à ton journal.
-       *[other] { $display } coffres disponibles. choisis-en un pour ajouter des notes à ton journal.
+        [one] { $display } coffre disponible. choisis-en un pour importer des notes dans ton journal.
+        [many] { $display } de coffres disponibles. choisis-en un pour importer des notes dans ton journal.
+       *[other] { $display } coffres disponibles. choisis-en un pour importer des notes dans ton journal.
     }
 
 linux.home.discoveryturnon = configurer
