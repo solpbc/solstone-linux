@@ -51,7 +51,7 @@ linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversio
 
 linux.addmore.browseall = alle Importer in deinem Journal durchsuchen
 
-linux.addmore.browsealldesc = Journale, Blogs, KI-Chats, Notizen und Körperdaten
+linux.addmore.browsealldesc = Journale, Blogs, KI-Chats, Notizen und Körper
 
 linux.addmore.checkingstatusnote = Status wird geprüft…
 
@@ -95,7 +95,7 @@ linux.addmore.searcharia = Quellen, Apps und Importe suchen
 
 linux.addmore.searchplaceholder = Quellen, Apps oder Exporte suchen
 
-linux.addmore.sectionimports = Dateien oder aus anderer App importieren
+linux.addmore.sectionimports = Dateien importieren oder aus einer anderen App
 
 linux.addmore.sectionlocal = auf diesem Computer
 
@@ -1394,7 +1394,7 @@ linux.home.pausedquietly = pausiert ({ $display })
 
 linux.home.runningandpaused = { $runningDisplay } ruhig laufend, { $pausedDisplay } pausiert
 
-linux.home.runningquietly = läuft ruhig ({ $display })
+linux.home.runningquietly = ruhig laufend ({ $display })
 
 linux.import.allhistory = der gesamte Importverlauf in deinem Journal
 
@@ -1513,28 +1513,28 @@ linux.import.sizekb = { $size } KB
 linux.import.sizemb = { $size } MB
 
 linux.import.stageddays = { $count ->
-    [one] { $display } Tag steht in deinem Journal zur Prüfung bereit.
-   *[other] { $display } Tage stehen in deinem Journal zur Prüfung bereit.
+    [one] { $display } Tag steht in deinem Journal bereit zum Prüfen.
+   *[other] { $display } Tage stehen in deinem Journal bereit zum Prüfen.
 }
 
-linux.import.stagedfallback = steht in deinem Journal zur Prüfung bereit.
+linux.import.stagedfallback = bereit zum Prüfen in deinem Journal.
 
-linux.import.stagedfile = { $file } steht in deinem Journal zur Prüfung bereit.
+linux.import.stagedfile = { $file } steht in deinem Journal bereit zum Prüfen.
 
 linux.import.stagedthoughts = { $count ->
-    [one] { $display } Gedanke steht in deinem Journal zur Prüfung bereit.
-   *[other] { $display } Gedanken stehen in deinem Journal zur Prüfung bereit.
+    [one] { $display } Gedanke steht in deinem Journal bereit zum Prüfen.
+   *[other] { $display } Gedanken stehen in deinem Journal bereit zum Prüfen.
 }
 
 linux.import.stagedthoughtsdays = { $thoughts ->
     [one] { $thoughtsDisplay } Gedanke aus { $days ->
         [one] { $daysDisplay } Tag
        *[other] { $daysDisplay } Tagen
-    } steht in deinem Journal zur Prüfung bereit.
+    } steht in deinem Journal bereit zum Prüfen.
    *[other] { $thoughtsDisplay } Gedanken aus { $days ->
         [one] { $daysDisplay } Tag
        *[other] { $daysDisplay } Tagen
-    } stehen in deinem Journal zur Prüfung bereit.
+    } stehen in deinem Journal bereit zum Prüfen.
 }
 
 linux.import.statusneedsyou = Importe brauchen deine Aufmerksamkeit
