@@ -178,9 +178,14 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
                 glib::MainContext::default().spawn_local(async move {
                     let handled = match solstone_linux::dbus_client::ControlClient::session().await
                     {
-                        Ok(client) => client.open_web_tile(&tile_id, "", "").await.is_ok_and(
-                            |answer| solstone_linux::tile_view::answer_is_handled(&answer),
-                        ),
+                        Ok(client) => {
+                            client
+                                .open_web_tile(&tile_id, "", "")
+                                .await
+                                .is_ok_and(|answer| {
+                                    solstone_linux::tile_view::answer_is_handled(&answer)
+                                })
+                        }
                         Err(_) => false,
                     };
                     if !handled {

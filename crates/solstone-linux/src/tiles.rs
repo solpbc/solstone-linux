@@ -696,7 +696,11 @@ pub(crate) fn ensure_blobs_dir(state_dir: &Path) -> bool {
 /// kept: it is scoped to the pairing, and a new pairing reads none of it.
 pub(crate) fn forget(state_dir: &Path) {
     let root = dir(state_dir);
-    for path in [root.join(PINS_FILE), root.join(ICONS_DIR), root.join(BLOBS_DIR)] {
+    for path in [
+        root.join(PINS_FILE),
+        root.join(ICONS_DIR),
+        root.join(BLOBS_DIR),
+    ] {
         let removed = if path.is_dir() {
             std::fs::remove_dir_all(&path)
         } else {

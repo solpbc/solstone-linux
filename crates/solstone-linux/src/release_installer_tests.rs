@@ -83,7 +83,11 @@ fn add_journal_payload(root: &Path) {
     fs::write(runtime.join("bin/tile"), b"#!/bin/sh\nexit 0\n").unwrap();
     fs::set_permissions(runtime.join("bin/tile"), fs::Permissions::from_mode(0o755)).unwrap();
     fs::create_dir_all(runtime.join("tile")).unwrap();
-    fs::write(runtime.join("tile/libsol_block_primary.so"), b"fixture guard\n").unwrap();
+    fs::write(
+        runtime.join("tile/libsol_block_primary.so"),
+        b"fixture guard\n",
+    )
+    .unwrap();
     fs::copy(
         workspace_root().join("tile-viewer/nsswitch.conf"),
         runtime.join("tile/nsswitch.conf"),

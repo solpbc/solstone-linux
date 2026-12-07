@@ -105,7 +105,9 @@ fn classify_tile(rest: &str) -> Option<Incoming> {
     if !authority.eq_ignore_ascii_case("tile") {
         return None;
     }
-    let id = rest[2 + authority.len()..].strip_prefix('/').map(|id| id.strip_suffix('/').unwrap_or(id));
+    let id = rest[2 + authority.len()..]
+        .strip_prefix('/')
+        .map(|id| id.strip_suffix('/').unwrap_or(id));
     Some(match id {
         Some(id) if crate::tiles::valid_tile_id(id) => Incoming::Tile(id.to_owned()),
         _ => Incoming::Invalid,

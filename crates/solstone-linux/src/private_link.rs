@@ -2032,7 +2032,9 @@ impl OpenJournalCapability {
                 tiles: ctx
                     .capability
                     .fresh_tiles_status(Duration::MAX)
-                    .is_some_and(|r| matches!(r.availability, crate::tiles::Availability::On { .. })),
+                    .is_some_and(|r| {
+                        matches!(r.availability, crate::tiles::Availability::On { .. })
+                    }),
             },
             None => crate::journal_viewer::ViewerLaunchConfig {
                 title: solstone_i18n::text!("linux.window.yourjournal").to_owned(),
@@ -2332,7 +2334,9 @@ impl LinkOutcome {
 /// A tiles API answer that keeps the journal's error envelope.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum TilesApiOutcome {
-    Ok { body: Vec<u8> },
+    Ok {
+        body: Vec<u8>,
+    },
     /// A 4xx/5xx answer, with the envelope's `reason_code` when it had one.
     Rejected {
         status: u16,
@@ -2666,8 +2670,12 @@ impl PrivateLinkCapability {
             .optional_client
             .get(url)
             .header(reqwest::header::CACHE_CONTROL, "no-cache");
-        self.send_tiles_api(request, SYSTEM_STATUS_TIMEOUT, MAX_TILES_PACKAGE_RESPONSE_BYTES)
-            .await
+        self.send_tiles_api(
+            request,
+            SYSTEM_STATUS_TIMEOUT,
+            MAX_TILES_PACKAGE_RESPONSE_BYTES,
+        )
+        .await
     }
 
     /// `POST /app/tiles/api/sessions/open`.
@@ -2689,7 +2697,11 @@ impl PrivateLinkCapability {
     }
 
     /// `POST /app/tiles/api/sessions/{sid}/data` with the tile's JSON bytes, unchanged.
-    pub(crate) async fn tiles_session_data(&self, session_id: &str, body: Vec<u8>) -> TilesApiOutcome {
+    pub(crate) async fn tiles_session_data(
+        &self,
+        session_id: &str,
+        body: Vec<u8>,
+    ) -> TilesApiOutcome {
         if !valid_tile_session_id(session_id) || body.len() > MAX_TILE_DATA_REQUEST_BYTES {
             return TilesApiOutcome::Invalid;
         }
@@ -2721,13 +2733,22 @@ impl PrivateLinkCapability {
         ) else {
             return TilesApiOutcome::Invalid;
         };
-        self.send_tiles_api(self.inner.optional_client.post(url), SYSTEM_STATUS_TIMEOUT, 8 * 1024)
-            .await
+        self.send_tiles_api(
+            self.inner.optional_client.post(url),
+            SYSTEM_STATUS_TIMEOUT,
+            8 * 1024,
+        )
+        .await
     }
 
     /// One tile asset by content address, with its own time budget: an asset
     /// can be megabytes over the relay, which a status read's budget doesn't cover.
-    pub(crate) async fn tiles_asset_get(&self, cid: &str, limit: usize, timeout: Duration) -> LinkOutcome {
+    pub(crate) async fn tiles_asset_get(
+        &self,
+        cid: &str,
+        limit: usize,
+        timeout: Duration,
+    ) -> LinkOutcome {
         if !crate::tiles::valid_cid(cid) {
             return LinkOutcome::LocalRejected {
                 status: StatusCode::BAD_REQUEST,
@@ -2767,7 +2788,11 @@ impl PrivateLinkCapability {
             return TilesApiOutcome::Transport;
         }
         let ok = status.is_success();
-        let cap = if ok { limit } else { MAX_TILES_ERROR_BODY_BYTES };
+        let cap = if ok {
+            limit
+        } else {
+            MAX_TILES_ERROR_BODY_BYTES
+        };
         if ok
             && let Some(len) = response.content_length()
             && len > cap as u64
