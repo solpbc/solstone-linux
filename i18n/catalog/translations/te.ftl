@@ -2296,3 +2296,26 @@ linux.import.stagedthoughtsdays = {
            *[other] { $daysDisplay } రోజుల్లో
         } { $thoughtsDisplay } ఆలోచనలు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉన్నాయి.
 }
+
+
+linux.home.tile.a11y.hint = ఈ టైల్‌ను తెరుస్తుంది
+
+linux.home.tile.a11y.kind = టైల్
+
+linux.home.tile.a11y.moved = { $count }లో { $position } స్థానానికి జరిపాం
+
+linux.home.tile.menu.earlier = ముందుకు జరపండి
+
+linux.home.tile.menu.later = తర్వాతికి జరపండి
+
+linux.home.tile.menu.unpin = హోమ్ నుండి తీసివేయండి
+
+linux.home.tile.offline = కనెక్ట్ అయాక తెరుస్తుంది
+
+linux.home.tile.origin.agent = { $agent } చేసింది
+
+linux.home.tile.origin.file = ఫైల్ నుండి చేర్చాం
+
+linux.home.tile.origin.record = @{ $handle } నుండి
+
+linux.home.tile.origin.record.nohandle = పబ్లిక్ టైల్
