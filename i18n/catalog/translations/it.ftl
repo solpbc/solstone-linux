@@ -2327,3 +2327,25 @@ linux.import.stagedthoughtsdays =
            *[other] { $daysDisplay } giorni
         } pronti da rivedere nel tuo diario.
         }
+
+linux.home.tile.a11y.hint = apre questo riquadro
+
+linux.home.tile.a11y.kind = riquadro
+
+linux.home.tile.a11y.moved = spostato al posto { $position } di { $count }
+
+linux.home.tile.menu.earlier = sposta prima
+
+linux.home.tile.menu.later = sposta dopo
+
+linux.home.tile.menu.unpin = rimuovi da inizio
+
+linux.home.tile.offline = si apre quando sei connesso
+
+linux.home.tile.origin.agent = creato da { $agent }
+
+linux.home.tile.origin.file = aggiunto da un file
+
+linux.home.tile.origin.record = da @{ $handle }
+
+linux.home.tile.origin.record.nohandle = un riquadro pubblico
