@@ -400,14 +400,14 @@ impl TileViewHandle {
         });
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "full-tests"))]
     fn set_locked_idle(&self, idle: Duration) {
         if let Some(inner) = &self.inner {
             *inner.locked_idle.lock().unwrap() = idle;
         }
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "full-tests"))]
     fn is_open(&self) -> bool {
         self.inner
             .as_ref()
