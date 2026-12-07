@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- the solstone app on linux now follows your system language across nine additional languages: Latin American Spanish, German, Italian, French, Thai, Hindi, Telugu, Burmese, and Simplified Chinese.
+
 ## [2.0.65] - 2026-12-07
 
 ### Fixed

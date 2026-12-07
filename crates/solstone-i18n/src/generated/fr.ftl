@@ -1,0 +1,2342 @@
+m6c696e75782e61626f75742e616765646179 = { $i18nCategory ->
+    [one] il y a { $formatted } jour
+    [many] il y a { $formatted } de jours
+   *[other] il y a { $formatted } jours
+}
+
+m6c696e75782e61626f75742e616765686f7572 = { $i18nCategory ->
+    [one] il y a { $formatted } heure
+    [many] il y a { $formatted } d’heures
+   *[other] il y a { $formatted } heures
+}
+
+m6c696e75782e61626f75742e6167656d696e757465 = { $i18nCategory ->
+    [one] il y a { $formatted } minute
+    [many] il y a { $formatted } de minutes
+   *[other] il y a { $formatted } minutes
+}
+
+m6c696e75782e61626f75742e617070 = app de bureau pour linux
+
+m6c696e75782e61626f75742e626c6f636b = { $app }{ "\u000a" }{ $journal }
+
+m6c696e75782e61626f75742e6a6f75726e616c = journal
+
+m6c696e75782e61626f75742e6c6173747365656e = { $journal } · vu pour la dernière fois { $age }
+
+m6c696e75782e61626f75742e6e6f77 = à l’instant
+
+m6c696e75782e61626f75742e756e6b6e6f776e = journal inconnu
+
+m6c696e75782e61626f75742e76657273696f6e = { $name } { $version }
+
+m6c696e75782e61626f75742e76657273696f6e61726368 = { $name } { $version } · { $arch }
+
+m6c696e75782e61626f75742e76657273696f6e6275696c64 = { $name } { $version } ({ $build })
+
+m6c696e75782e61626f75742e76657273696f6e6275696c6461726368 = { $name } { $version } ({ $build }) · { $arch }
+
+m6c696e75782e61626f75742e76657273696f6e6275696c646f73 = { $name } { $version } ({ $build }) · { $os }
+
+m6c696e75782e61626f75742e76657273696f6e6275696c646f7361726368 = { $name } { $version } ({ $build }) · { $os } · { $arch }
+
+m6c696e75782e61626f75742e76657273696f6e6275696c646f7376657273696f6e = { $name } { $version } ({ $build }) · { $os } { $osversion }
+
+m6c696e75782e61626f75742e76657273696f6e6275696c646f7376657273696f6e61726368 = { $name } { $version } ({ $build }) · { $os } { $osversion } · { $arch }
+
+m6c696e75782e61626f75742e76657273696f6e6f73 = { $name } { $version } · { $os }
+
+m6c696e75782e61626f75742e76657273696f6e6f7361726368 = { $name } { $version } · { $os } · { $arch }
+
+m6c696e75782e61626f75742e76657273696f6e6f7376657273696f6e = { $name } { $version } · { $os } { $osversion }
+
+m6c696e75782e61626f75742e76657273696f6e6f7376657273696f6e61726368 = { $name } { $version } · { $os } { $osversion } · { $arch }
+
+m6c696e75782e6164646d6f72652e62726f777365616c6c = parcourir tous les outils d’importation dans ton journal
+
+m6c696e75782e6164646d6f72652e62726f777365616c6c64657363 = journaux intimes, blogs, conversations IA, notes et corps
+
+m6c696e75782e6164646d6f72652e636865636b696e677374617475736e6f7465 = vérification de l’état…
+
+m6c696e75782e6164646d6f72652e63686f6f736566696c6573 = choisir des fichiers sur cet ordinateur
+
+m6c696e75782e6164646d6f72652e63686f6f736566696c657364657363 = PDF, audio, images ou export d’une app
+
+m6c696e75782e6164646d6f72652e64657669636573756e617661696c61626c65 = impossible de charger pour l’instant lesquels de tes autres appareils utilisent ces sources.
+
+m6c696e75782e6164646d6f72652e656d707479 = rien ne correspond à "{ $query }".
+
+m6c696e75782e6164646d6f72652e6775696465 = guide
+
+m6c696e75782e6164646d6f72652e696e636c7564657366616d696c79 = inclut { $member }
+
+m6c696e75782e6164646d6f72652e6c6f6164696e676e6f7465 = vérification de ton journal en cours…
+
+m6c696e75782e6164646d6f72652e6c6f63616c62726f777365727364657363 = pages des sites que tu autorises dans tes navigateurs
+
+m6c696e75782e6164646d6f72652e6c6f63616c666f6c6465727364657363 = notes, documents et images de dossiers choisis
+
+m6c696e75782e6164646d6f72652e6c6f63616c6f6273696469616e64657363 = notes Markdown d’un coffre local
+
+m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = écran, audio et activité du bureau
+
+m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = captures d’écran enregistrées sur cet ordinateur
+
+m6c696e75782e6164646d6f72652e6c6f63616c7465726d696e616c64657363 = sessions tmux sur cet ordinateur
+
+m6c696e75782e6164646d6f72652e6f66666c696e656e6f7465 = impossible de joindre ton journal pour l’instant. les sources sur cet ordinateur et les importations de fichiers fonctionnent toujours.
+
+m6c696e75782e6164646d6f72652e6f70656e6661696c6564 = impossible d’ouvrir ton journal pour l’instant. réessaie.
+
+m6c696e75782e6164646d6f72652e6f70656e696d706f727473 = ouvrir les importations dans ton journal
+
+m6c696e75782e6164646d6f72652e6f70656e736f7572636573 = ouvrir les sources dans ton journal
+
+m6c696e75782e6164646d6f72652e726566757365646e6f7465 = ton journal n’accepte plus cet ordinateur. associe-le à nouveau pour voir les sources qui s’y connectent, les outils d’importation d’apps et les sources pour tes autres appareils.
+
+m6c696e75782e6164646d6f72652e73656172636861726961 = rechercher sources, apps et importations
+
+m6c696e75782e6164646d6f72652e736561726368706c616365686f6c646572 = rechercher sources, apps ou exports
+
+m6c696e75782e6164646d6f72652e73656374696f6e696d706f727473 = importer des fichiers ou depuis une autre app
+
+m6c696e75782e6164646d6f72652e73656374696f6e6c6f63616c = sur cet ordinateur
+
+m6c696e75782e6164646d6f72652e73656374696f6e6c6f63616c616374697665 = déjà actives
+
+m6c696e75782e6164646d6f72652e73656374696f6e6f7468657264657669636573 = disponible sur tes autres appareils
+
+m6c696e75782e6164646d6f72652e73656374696f6e73796e6373 = connecter à ton journal
+
+m6c696e75782e6164646d6f72652e73657276696365646f776e6e6f7465 = l’app solstone ne tourne pas ou ne répond pas pour l’instant.
+
+m6c696e75782e6164646d6f72652e7365747570 = configurer
+
+m6c696e75782e6164646d6f72652e756e7061697265646e6f7465 = connecte un journal pour voir les sources qui s’y connectent, les outils d’importation d’apps et les sources pour tes autres appareils.
+
+m6c696e75782e6164646d6f72652e756e737570706f727465646e6f7465 = mets ton journal à jour pour parcourir ici les sources du journal et les outils d’importation.
+
+m6c696e75782e6164646d6f72652e757365646f6e = utilisée sur { $devices }
+
+m6c696e75782e62696e2e736f6c73746f6e657465726d696e616c2e636f756c646e6f74696e7374616c6c736967696e7468616e646c6572 = impossible d’installer le gestionnaire de { "SIGINT" } : { $err }
+
+m6c696e75782e62696e2e736f6c73746f6e657465726d696e616c2e636f756c646e6f74696e7374616c6c7369677465726d68616e646c6572 = impossible d’installer le gestionnaire de { "SIGTERM" } : { $err }
+
+m6c696e75782e62696e2e736f6c73746f6e657465726d696e616c2e65786563757461626c656d75737462656162736f6c757465 = { $value1 } : le chemin de l’exécutable doit être absolu
+
+m6c696e75782e62696e2e736f6c73746f6e657465726d696e616c2e6e6f7468696e6768657265 = { $value1 } : rien ici
+
+m6c696e75782e62696e2e736f6c73746f6e657465726d696e616c2e7374696c6c72756e6e696e67 = { $value1 } : toujours en cours
+
+m6c696e75782e62726f777365722e7374617475732e62726f77736572636f6e6e6563746564 = navigateur : { $value1 } connecté
+
+m6c696e75782e62726f777365722e7374617475732e62726f77736572706167657374686973636f6d707574657277616974696e67 = { "        " }{ $value1 } de pages du navigateur sur cet ordinateur, en attente d’entrer dans ton journal
+
+m6c696e75782e62726f777365722e7374617475732e6368726f6d6565646765 = Chrome ou Edge
+
+m6c696e75782e62726f777365722e7374617475732e6966796f75686176656e74796574 = { "        " }si tu ne l’as pas encore fait, ajoute l’extension solstone à { $served } : { $url }
+
+m6c696e75782e62726f777365722e7374617475732e6e306b62 = { $value1 } Ko
+
+m6c696e75782e62726f777365722e7374617475732e6e316d62 = { $value1 } Mo
+
+m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = accepter sans demande de confirmation
+
+m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = Une autre instance de l’app solstone tourne déjà dans cette session. Celle-ci n’a pas démarré. Arrête l’autre, puis réessaie.
+
+m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = point de terminaison du navigateur non approuvé
+
+m6c696e75782e636c692e636163686578 = cache :{ "  " }{ $value1 }
+
+m6c696e75782e636c692e6361636865786e6f7463726561746564796574 = cache :{ "  " }{ $value1 } (pas encore créé)
+
+m6c696e75782e636c692e636f6d6d616e646f75747075746578636565646564697473626f756e64 = sortie de la commande trop longue
+
+m6c696e75782e636c692e636f6d6d616e6474696d65646f7574 = délai de la commande dépassé
+
+m6c696e75782e636c692e636f6e6669677570646174656572726f7278 = erreur de mise à jour de la configuration : { $error }
+
+m6c696e75782e636c692e636f6e66696778 = configuration : { $value1 }
+
+m6c696e75782e636c692e636f6e6669726d796f75726a6f75726e616c736d61726b65786974636f64657330706169726564616e64 = confirme la marque de ton journal.{ "\u000a\u000a" }Codes de sortie :{ "\u000a  " }0{ "  " }associé et confirmé, ou déjà confirmé{ "\u000a  " }1{ "  " }non associé, aucun changement ou pas de terminal{ "\u000a  " }2{ "  " }erreur d’utilisation{ "\u000a  " }5{ "  " }en attente
+
+m6c696e75782e636c692e636f756c646e6f746469736361726474686562726f77736572706167657378 = impossible de supprimer les pages du navigateur : { $error }
+
+m6c696e75782e636c692e636f756c646e6f74737461727478 = démarrage impossible : { $error }
+
+m6c696e75782e636c692e636f756c646e746b656570746861746c696e6b666f72746865 = impossible de garder ce lien pour la fenêtre : { $error }
+
+m6c696e75782e636c692e63726564656e7469616c616273656e74 = données d’authentification absentes
+
+m6c696e75782e636c692e646973636172646661696c6564 = échec de la suppression
+
+m6c696e75782e636c692e646973636172647265706c79746f6f6c61726765 = réponse à la suppression trop volumineuse
+
+m6c696e75782e636c692e6469736361726477616974696e6762726f777365727061676573 = supprimer les pages web en attente
+
+m6c696e75782e636c692e64726177637572736f72 = Afficher le curseur
+
+m6c696e75782e636c692e6564697473657474696e6773 = modifier les paramètres
+
+m6c696e75782e636c692e656e74657261706f736974697665696e7465676572 = Saisis un entier positif.
+
+m6c696e75782e636c692e656e746572796f726e = Saisis { "y" } ou { "n" }.
+
+m6c696e75782e636c692e6572726f7265646974696e6773657474696e677378 = Erreur de modification des paramètres : { $error }
+
+m6c696e75782e636c692e6572726f7278 = Erreur : { $error }
+
+m6c696e75782e636c692e686f776d616e796d696e75746573746f7061757365666f7264656661756c74756e74696c796f7572657375 = Durée de la pause en minutes (par défaut : jusqu’à la reprise)
+
+m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = installer les fichiers de l’utilitaire d’activité pour { "GNOME" } et { "KWin" }
+
+m6c696e75782e636c692e696e7374616c6c73797374656d647573657273657276696365 = Installer le service utilisateur systemd
+
+m6c696e75782e636c692e696e76616c6964646973636172647265706c79 = réponse à la suppression invalide
+
+m6c696e75782e636c692e6a6f75726e616c76657273696f6e78 = version du journal : { $version-str }
+
+m6c696e75782e636c692e6c696e6b65647072697661746573746174656973616c7265616479696e757365 = L’état privé lié est déjà utilisé
+
+m6c696e75782e636c692e6d697373696e6765786563757461626c656469726563746f7279 = répertoire de l’exécutable manquant
+
+m6c696e75782e636c692e6d6f76656578697374696e67736f6c73746f6e65746d7578696e746f = transférer une installation existante de solstone pour { "tmux" } dans cette app
+
+m6c696e75782e636c692e6e6f73657373696f6e627573736f746865726569736e6f6465736b746f70746f736574757078 = aucun bus de session, donc aucun bureau à configurer : { $error }
+
+m6c696e75782e636c692e6e6f74736574 = (non défini)
+
+m6c696e75782e636c692e706169727468697364657669636577697468796f75726a6f75726e616c = associer cet appareil à ton journal
+
+m6c696e75782e636c692e706169727468697364657669636577697468796f75726a6f75726e616c65786974636f6465733070616972 = associe cet appareil à ton journal.{ "\u000a\u000a" }Codes de sortie :{ "\u000a  " }0{ "  " }associé et confirmé, ou déjà confirmé{ "\u000a  " }1{ "  " }non associé, aucun changement ou pas de terminal{ "\u000a  " }2{ "  " }erreur d’utilisation{ "\u000a  " }5{ "  " }en attente
+
+m6c696e75782e636c692e7061757365696e74616b65 = mettre la réception en pause
+
+m6c696e75782e636c692e726573756d65696e74616b65 = reprendre la réception
+
+m6c696e75782e636c692e73637265656e617564696f6465736b746f7061637469766974796f6666 = écran, audio et activité du bureau : on ou off
+
+m6c696e75782e636c692e7365676d656e746475726174696f6e696e7365636f6e647364656661756c74333030 = Durée des segments en secondes (par défaut : 300)
+
+m6c696e75782e636c692e7365676d656e74696e74657276616c7365636f6e6473 = Intervalle des segments en secondes
+
+m6c696e75782e636c692e7365727669636578 = { "\u000a" }service : { $value1 }
+
+m6c696e75782e636c692e73657474696e6773626f6f6c70726f6d7074 = { $label } [{ $answer }] :{ " " }
+
+m6c696e75782e636c692e73657474696e6773696e7470726f6d7074 = { $label } [{ $current }] :{ " " }
+
+m6c696e75782e636c692e73657474696e67737361766564746f78 = { "\u000a" }Paramètres enregistrés dans { $value1 }
+
+m6c696e75782e636c692e7365747570617070616c726561647972756e6e696e67 = la configuration initiale n’a pas pu démarrer parce que l’app solstone fonctionne déjà. arrête l’app, puis réessaie. aucune saisie n’a été lue. l’état de l’app, sa configuration et son état privé restent tels quels.
+
+m6c696e75782e636c692e7365747570636f6e6669676661696c6564 = la configuration initiale a échoué avant l’association. l’app solstone n’a pas pu mettre à jour sa configuration de façon sûre.
+
+m6c696e75782e636c692e7365747570636f6e6e656374696f6e6661696c6564 = échec de la configuration initiale : l’app solstone n’a pas pu se connecter à ton journal.
+
+m6c696e75782e636c692e73657475706661696c656478 = échec de la configuration initiale : { $error }
+
+m6c696e75782e636c692e7365747570746865676e6f6d6570616e656c69636f6e77686572657061757365616e64726573756d656c = configurer l’icône du panneau { "GNOME" } pour mettre en pause et reprendre
+
+m6c696e75782e636c692e73686f77737461747573 = afficher l’état
+
+m6c696e75782e636c692e73686f77776865746865727465726d696e616c697377686174 = afficher l’état et l’activité du terminal
+
+m6c696e75782e636c692e73686f77796f7572617070616e646a6f75726e616c76657273696f6e73 = afficher les versions de l’app et de ton journal
+
+m6c696e75782e636c692e7374617274706175736564 = Démarrer en pause
+
+m6c696e75782e636c692e73746172747570636f756c646e6f74636f6e74696e756562656361757365746865736f6c73746f6e65617070 = Le démarrage ne peut pas continuer : l’app solstone n’a pas pu effacer l’état de synchronisation de l’exécution précédente. Vérifie qu’elle peut écrire ses données locales, puis réessaie.
+
+m6c696e75782e636c692e73746172747570636f756c646e6f74636f6e74696e756562656361757365746865736f6c73746f6e6561707032 = Le démarrage ne peut pas continuer : l’app solstone n’a pas pu préparer ses données locales de façon sûre. Vérifie qu’elle peut y écrire, puis réessaie.
+
+m6c696e75782e636c692e73747265616d6e616d6564656661756c7473746f686f73746e616d6564657269766564 = Nom du flux de données (par défaut : dérivé du nom d’hôte)
+
+m6c696e75782e636c692e73747265616d78 = flux de données : { $stream }
+
+m6c696e75782e636c692e7465726d696e616c6f6666737461747573 = terminal : { "on, off" } ou status
+
+m6c696e75782e636c692e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = Ces changements prennent effet au prochain démarrage de l’app solstone.
+
+m6c696e75782e636c692e746865736f6c73746f6e65617070666f726c696e757874616b6573696e77686174796f75736861726577 = l’app solstone pour linux reçoit ce que tu partages avec elle, et tout va dans ton journal. elle fait partie de solstone.
+
+m6c696e75782e636c692e7475726e7465726d696e616c = activer le terminal
+
+m6c696e75782e636c692e7475726e7465726d696e616c6f6666 = désactiver le terminal
+
+m6c696e75782e636c692e756e696e7374616c6c73797374656d647573657273657276696365 = Désinstaller le service utilisateur systemd
+
+m6c696e75782e636c692e766572696679696e7374616c6c70726572657175697369746573 = Vérifier les prérequis d’installation
+
+m6c696e75782e636c692e77696e646f7773636f706565786974656478 = le groupe de processus de la fenêtre s’est arrêté : { $status }
+
+m6c696e75782e636c692e78696e636f6d706c6574657365676d656e7473 = { "        " }segments incomplets : { $value1 }
+
+m6c696e75782e636c692e787365676d656e74736163726f73737864617973786d62 = { "        " }segments : { $value1 } · jours : { $value2 } · { $value3 } Mo
+
+m6c696e75782e636c6970626f6172642e6167656e74696e737472756374696f6e73 = app solstone pour linux (dépôt : { "solstone-linux" }){ "\u000a" }Source : { "https://github.com/solpbc/solstone-linux" }{ "\u000a" }Lis INSTALL.md à l’adresse { "https://github.com/solpbc/solstone-linux/blob/main/INSTALL.md" } pour la configuration et l’architecture.{ "\u000a" }Configuration : { $config_path }{ "\u000a" }Segments : { $captures_dir }{ "\u000a" }Logs : { "journalctl --user -u solstone-linux -f" }{ "\u000a" }Service : { "systemctl --user status solstone-linux" }
+
+m6c696e75782e636f6e74726f6c2e73637265656e616e64617564696f6e656564796f75726465736b746f7073657373696f6e = écran et audio : ta session graphique est nécessaire, mais aucune n’est ouverte
+
+m6c696e75782e636f6e74726f6c2e736f6c73746f6e65666f72746d75786861646265656e73746f70706564736f = { "  " }solstone pour { "tmux" } avait été arrêté, donc le terminal reste désactivé
+
+m6c696e75782e636f6e74726f6c2e7465726d696e616c686973746f7279636f6e74696e756564 = { "  " }historique du terminal : poursuivi
+
+m6c696e75782e636f6e74726f6c2e7465726d696e616c686973746f7279636f6e74696e756564756e6465727468656f6c6470616972696e67 = { "  " }historique du terminal : poursuivi, sous l’ancienne association
+
+m6c696e75782e636f6e74726f6c2e746865736f6c73746f6e656170706469646e6f74616e73776572696e = l’app solstone n’a pas répondu à temps. réessaie dans un instant.
+
+m6c696e75782e636f6e74726f6c2e746865736f6c73746f6e6561707069736e7472756e6e696e67 = { "  " }l’app solstone n’est pas en cours d’exécution
+
+m6c696e75782e636f6e74726f6c2e746865736f6c73746f6e6561707069736e7472756e6e696e677374617274 = l’app solstone n’est pas en cours d’exécution. démarre-la, puis réessaie.
+
+m6c696e75782e636f6e74726f6c2e746865736f6c73746f6e6561707069737374617274696e67747279616761696e = l’app solstone démarre. réessaie dans un instant
+
+m6c696e75782e636f6e74726f6c2e746869736e65656473617474656e74696f6e706c65617365636f6e74616374737570706f7274 = { "  " }à vérifier : contacte l’assistance
+
+m6c696e75782e636f70792e61626f757468656164696e67 = à propos de solstone
+
+m6c696e75782e636f70792e61626f75746d6164656279 = créé par { "sol pbc" }.
+
+m6c696e75782e636f70792e61637469766974796f6e6c79 = activité seulement
+
+m6c696e75782e636f70792e6163746976697479726f757465 = route d’activité
+
+m6c696e75782e636f70792e616e797468696e6777616974696e6773796e63737461797374686973 = tout ce qui est en attente de synchronisation reste sur cet ordinateur. pour savoir quoi faire, exécute : { "solstone-linux status" }
+
+m6c696e75782e636f70792e616e797468696e6777616974696e67746f73796e6373746179736f6e74686973636f6d7075746572746865 = tout ce qui est en attente de synchronisation reste sur cet ordinateur. l’app solstone réessaiera quand ton journal sera joignable.
+
+m6c696e75782e636f70792e617070736c6566746f75746f666465736b746f706163746976697479 = apps exclues de l’activité du bureau
+
+m6c696e75782e636f70792e61707076657273696f6e = version de l’app
+
+m6c696e75782e636f70792e617474656e74696f6e636f756e74 = { $i18nCategory ->
+    [one] { $formatted } à vérifier
+    [many] { $formatted } à vérifier
+   *[other] { $formatted } à vérifier
+}
+
+m6c696e75782e636f70792e617564696f = audio
+
+m6c696e75782e636f70792e617564696f696e74616b6563616e636f6e74696e7565 = la réception audio peut continuer.
+
+m6c696e75782e636f70792e617661696c61626c656c6f677361726573686f776e62656c6f77636865636b7468656e6f746573666f7267 = les logs disponibles sont affichés ci-dessous. vérifie dans les notes s’il en manque avant d’enregistrer une copie.
+
+m6c696e75782e636f70792e63616e63656c70616972696e67 = annuler l’association
+
+m6c696e75782e636f70792e636865636b696e67737461747573 = vérification de l’état en cours…
+
+m6c696e75782e636f70792e636865636b737461747573 = vérifier l’état
+
+m6c696e75782e636f70792e63686f6f7365 = choisir
+
+m6c696e75782e636f70792e63686f6f7365666f6c646572 = choisir un dossier
+
+m6c696e75782e636f70792e63686f6f7365666f6c6465722e763463626139313862 = choisir un dossier…
+
+m6c696e75782e636f70792e63686f6f73656f6273696469616e7661756c74 = choisir ton coffre { "Obsidian" }
+
+m6c696e75782e636f70792e636f6e66696766696c65 = fichier de configuration
+
+m6c696e75782e636f70792e636f6e6669726d696e67 = confirmation en cours…
+
+m6c696e75782e636f70792e636f6e6669726d796f75726a6f75726e616c736d61726b = confirmer la marque de ton journal
+
+m6c696e75782e636f70792e636f6e6e6563746564 = connecté à
+
+m6c696e75782e636f70792e636f6e6e656374696e67 = connexion en cours…
+
+m6c696e75782e636f70792e636f6e6e6563746a6f75726e616c = se connecter à ton journal
+
+m6c696e75782e636f70792e636f70797361766564 = copie enregistrée.
+
+m6c696e75782e636f70792e636f756c646e74636865636b77686574686572616c6c796f757273657474696e6773776572657361766564 = impossible de vérifier que tous tes paramètres ont été enregistrés. relis-les avant de réessayer.
+
+m6c696e75782e636f70792e636f756c646e74636865636b77686574686572696e74616b65706175736564636865636b7374617475736265 = impossible de vérifier que la réception est en pause. vérifie l’état avant de réessayer.
+
+m6c696e75782e636f70792e636f756c646e74636865636b77686574686572696e74616b65726573756d6564636865636b73746174757362 = impossible de vérifier que la réception a repris. vérifie l’état avant de réessayer.
+
+m6c696e75782e636f70792e636f756c646e74636865636b7768657468657270616972696e6766696e6973686564636865636b737461747573 = impossible de vérifier que l’association est terminée. vérifie l’état avant de réessayer.
+
+m6c696e75782e636f70792e636f756c646e746f70656e746861746c696e6b7669736974737570706f7274736f6c73746f6e656170706f = impossible d’ouvrir ce lien. va sur { "support.solstone.app" } ou écris à { "support@solstone.app" }.
+
+m6c696e75782e636f70792e636f756c646e746f70656e746865736f6c73746f6e6577696e646f77 = impossible d’ouvrir la fenêtre solstone
+
+m6c696e75782e636f70792e636f756c646e746f70656e746865736f6c73746f6e6577696e646f776f70656e78666f7264657461696c73 = impossible d’ouvrir la fenêtre solstone. ouvre { $path } pour les détails.
+
+m6c696e75782e636f70792e636f756c646e746f70656e796f757262726f77736572747279616761696e6f726f70656e796f75726a6f = impossible d’ouvrir ton navigateur. réessaie ou ouvre ton journal à son adresse habituelle.
+
+m6c696e75782e636f70792e636f756c646e747061757365696e74616b65747279616761696e = impossible de mettre la réception en pause. réessaie.
+
+m6c696e75782e636f70792e636f756c646e74726561647468656c6f6766696c6573747279616761696e = impossible de lire les fichiers de logs. réessaie.
+
+m6c696e75782e636f70792e636f756c646e74726561647468656c6f6773747279616761696e = impossible de lire les logs. réessaie.
+
+m6c696e75782e636f70792e636f756c646e7472656164746865736f6c73746f6e6561707073737461747573636865636b776865746865 = impossible de lire l’état de l’app solstone. vérifie si elle tourne, puis réessaie.
+
+m6c696e75782e636f70792e636f756c646e7472656164796f757273657474696e6773747279616761696e6265666f72656d616b696e67 = impossible de lire tes paramètres. réessaie avant de faire des changements.
+
+m6c696e75782e636f70792e636f756c646e7472657374617274746865736f6c73746f6e65617070636865636b74686564657461696c73 = impossible de redémarrer l’app solstone. vérifie les détails, puis réessaie.
+
+m6c696e75782e636f70792e636f756c646e74726573756d65696e74616b65747279616761696e = impossible de reprendre la réception. réessaie.
+
+m6c696e75782e636f70792e636f756c646e74736176656163746976697479696e74616b65747279616761696e = impossible d’enregistrer la réception de l’activité. réessaie.
+
+m6c696e75782e636f70792e636f756c646e7473617665616c6c796f757273657474696e6773796f757265646974736172657374696c6c = tous tes paramètres n’ont pas pu être enregistrés. tes modifications sont toujours ici. réessaie.
+
+m6c696e75782e636f70792e636f756c646e7473617665746865636f7079747279736176696e67746f616e6f74686572666f6c646572 = impossible d’enregistrer la copie. essaie dans un autre dossier.
+
+m6c696e75782e636f70792e636f756c646e7473617665796f7572616e73776572747279616761696e = impossible d’enregistrer ta réponse. réessaie.
+
+m6c696e75782e636f70792e636f756c646e7473617665796f757273657474696e6773636865636b74686564657461696c737468656e74 = impossible d’enregistrer tes paramètres. vérifie les détails, puis réessaie.
+
+m6c696e75782e636f70792e636f756c646e747374617274746865736f6c73746f6e65617070636865636b74686564657461696c737468 = impossible de démarrer l’app solstone. vérifie les détails, puis réessaie.
+
+m6c696e75782e636f70792e636f756c646e74766572696679 = vérification impossible
+
+m6c696e75782e636f70792e636f756c646e747665726966796a6f75726e616c736f = impossible de vérifier ton journal. aucune connexion n’a été établie. réessaie ou colle un lien d’association.
+
+m6c696e75782e636f70792e636f756c646e74776f726b6f7574746869736d61726b736f7468657265736e6f7468696e67746f636f = impossible de déterminer cette marque, donc rien à comparer. ton association actuelle reste utilisée.
+
+m6c696e75782e636f70792e636f756c646e74776f726b6f7574796f75726a6f75726e616c736d61726b736f7468657265736e6f74 = impossible de déterminer la marque de ce journal, donc rien à comparer. prends un nouveau lien d’association dans ton journal, puis réessaie.
+
+m6c696e75782e636f70792e636f756e7477616974696e6773796e63 = { $count } en attente de synchronisation
+
+m6c696e75782e636f70792e6431 = tant que cette source est activée, l’app solstone reçoit les captures d’écran de cet ordinateur. ton journal garde chacune à la minute où tu l’as prise.
+
+m6c696e75782e636f70792e643130 = certains outils de capture d’écran enregistrent sur demande. les captures non enregistrées ne sont pas reçues.
+
+m6c696e75782e636f70792e643135 = en savoir plus
+
+m6c696e75782e636f70792e6438 = dossier Captures d’écran introuvable sur cet ordinateur. choisis le dossier où tes captures sont enregistrées.
+
+m6c696e75782e636f70792e64387069636b65727469746c65 = choisir le dossier où tes captures d’écran sont enregistrées
+
+m6c696e75782e636f70792e6465736b746f706163746976697479 = activité du bureau
+
+m6c696e75782e636f70792e6465736b746f70616374697669747969736f6e7768656e65766572746865736f6c73746f6e6561707074616b = l’activité du bureau est activée quand l’app solstone reçoit ton écran. la mise en pause suspend les deux. l’app reçoit le nom de l’app, le titre de la fenêtre, les adresses web et le temps actif ou inactif que tu partages avec elle. tout va dans ton journal.
+
+m6c696e75782e636f70792e646f6573746869736d61746368796f75726a6f75726e616c = est-ce que ça correspond à ton journal ?
+
+m6c696e75782e636f70792e64726177637572736f72 = afficher le curseur
+
+m6c696e75782e636f70792e656e7465726177686f6c656e756d626572677265617465727468616e30 = saisis un entier supérieur à 0.
+
+m6c696e75782e636f70792e666f756e646a6f75726e616c74686973636f6d7075746572 = ton journal a été trouvé sur cet ordinateur
+
+m6c696e75782e636f70792e66726f6d = depuis { $folder }
+
+m6c696e75782e636f70792e6765746166726573686c696e6b = obtenir un nouveau lien
+
+m6c696e75782e636f70792e67657468656c70 = obtenir de l’aide
+
+m6c696e75782e636f70792e6865616c746864657461696c73 = détails de santé
+
+m6c696e75782e636f70792e68656c64696e76697465636865636b696e67 = en cours…
+
+m6c696e75782e636f70792e68656c64696e7669746564697363617264 = abandonner
+
+m6c696e75782e636f70792e68656c64696e766974656e65656473757064617465626f6479 = cette invitation exige un journal plus récent avec le partage. l’invitation reste sur cet appareil, inutile de te la renvoyer. une fois à jour, réessaie.
+
+m6c696e75782e636f70792e68656c64696e766974656e656564737570646174657469746c65 = ton journal ne peut pas encore l’ouvrir
+
+m6c696e75782e636f70792e68656c64696e766974656e6f747265616479626f6479 = ton journal est en configuration ou restauration. l’invitation reste sur cet appareil, inutile de la renvoyer. termine dans ton journal, puis réessaie.
+
+m6c696e75782e636f70792e68656c64696e766974656e6f7472656164797469746c65 = ton journal n’est pas prêt
+
+m6c696e75782e636f70792e68656c64696e766974657374696c6c6e65656473757064617465 = vérifié : ton journal ne peut toujours pas l’ouvrir.
+
+m6c696e75782e636f70792e68656c64696e766974657374696c6c6e6f747265616479 = à l’instant, ton journal se configure ou se restaure encore.
+
+m6c696e75782e636f70792e68656c64696e76697465756e726561636861626c65 = impossible de vérifier ton journal pour l’instant. l’invitation reste sur cet appareil. réessaie.
+
+m6c696e75782e636f70792e68656c70 = aide
+
+m6c696e75782e636f70792e68656c707265706f7274 = signaler un problème
+
+m6c696e75782e636f70792e696e74616b65 = réception
+
+m6c696e75782e636f70792e696e74616b6569736e7472756e6e696e67 = la réception n’est pas en cours.
+
+m6c696e75782e636f70792e696e74616b656973706175736564756e74696c796f75726573756d65 = la réception reste en pause jusqu’à ce que tu la reprennes.
+
+m6c696e75782e636f70792e696e74616b65697372756e6e696e67 = la réception est en cours.
+
+m6c696e75782e636f70792e6a6f75726e616c = journal
+
+m6c696e75782e636f70792e6a6f75726e616c33 = ton journal
+
+m6c696e75782e636f70792e6a6f75726e616c64657461696c73 = détails du journal
+
+m6c696e75782e636f70792e6a6f75726e616c6c696e6b696e76616c6964626f6479 = copie le lien complet de ta conversation et rouvre-le.
+
+m6c696e75782e636f70792e6a6f75726e616c6c696e6b696e76616c69647469746c65 = ce lien vers le journal est invalide.
+
+m6c696e75782e636f70792e6a6f75726e616c6e656564737570646174656265666f72656974 = ton journal doit être mis à jour avant de pouvoir recevoir ces notes. elles restent en attente sur cet ordinateur.
+
+m6c696e75782e636f70792e6a6f75726e616c7365747570616374696f6e = configurer un journal sur cet ordinateur
+
+m6c696e75782e636f70792e6a6f75726e616c73657475706661696c6564 = impossible de préparer ton journal. exécute { "solstone journal setup" } dans un terminal pour voir ce qui est à vérifier.
+
+m6c696e75782e636f70792e6a6f75726e616c7365747570696e62726f77736572 = termine la configuration initiale dans ton navigateur.
+
+m6c696e75782e636f70792e6a6f75726e616c7365747570696e7374616c6c = installer le journal
+
+m6c696e75782e636f70792e6a6f75726e616c73657475706e6f74696e7374616c6c6564 = le journal n’est pas encore installé sur cet ordinateur.
+
+m6c696e75782e636f70792e6a6f75726e616c73657475706f70656e6661696c6564 = ton journal est prêt, mais le navigateur ne s’est pas ouvert. exécute { "solstone journal open /init" } dans un terminal pour terminer la configuration initiale.
+
+m6c696e75782e636f70792e6a6f75726e616c7365747570707265706172696e67 = préparation de ton journal en cours…
+
+m6c696e75782e636f70792e6b6565706465736b746f7061637469766974796f6e7768696c65706175736564 = garder l’activité du bureau active pendant la pause
+
+m6c696e75782e636f70792e6c617374636865636b6564 = dernière vérification
+
+m6c696e75782e636f70792e6c61737464656c6976657279 = dernier envoi
+
+m6c696e75782e636f70792e6c61737464656c697665727976616c7565 = dernier envoi : { $value }
+
+m6c696e75782e636f70792e6c696e7578646f65736e6f74636c6173736966797072697661746577696e646f7773 = linux ne classe pas les fenêtres privées.
+
+m6c696e75782e636f70792e6d61726b = marque
+
+m6c696e75782e636f70792e6d61726b756e617661696c61626c65 = marque indisponible
+
+m6c696e75782e636f70792e6d6f76656974 = transférer
+
+m6c696e75782e636f70792e6d6f7665736f6c73746f6e65746d7578 = transférer solstone pour { "tmux" } ?
+
+m6c696e75782e636f70792e6e6565646168616e6472656163686168756d616e776572656861707079746f68656c70 = besoin d’aide ? contacte-nous. on est là pour t’aider.
+
+m6c696e75782e636f70792e6e656564617474656e74696f6e = à vérifier
+
+m6c696e75782e636f70792e6e65656473617474656e74696f6e = à vérifier
+
+m6c696e75782e636f70792e6e657770616972696e6763616e63656c6c6564 = nouvelle association annulée
+
+m6c696e75782e636f70792e6e657770616972696e6763616e63656c6c6564796f757263757272656e7470616972696e677374617973696e = nouvelle association annulée. ton association actuelle reste utilisée.
+
+m6c696e75782e636f70792e6e6f6c6f6766696c6573617265617661696c61626c65796574747279616761696e61667465727573696e67 = aucun fichier de logs pour l’instant. réessaie après avoir utilisé l’app.
+
+m6c696e75782e636f70792e6e6f726563656e746c6f6773617265617661696c61626c65796574747279616761696e6166746572757369 = aucun log récent pour l’instant. réessaie après avoir utilisé l’app.
+
+m6c696e75782e636f70792e6e6f74 = non
+
+m6c696e75782e636f70792e6e6f7468696e6774686973636f6d70757465726861736b657074 = rien de ce que cet ordinateur a gardé n’est allé vers ce journal via ce lien. tu as peut-être collé le mauvais lien, ou quelque chose ne va pas. prends un nouveau lien d’association dans ton journal et réessaie, ou écris à { "support@solstone.app" } et on t’aidera.
+
+m6c696e75782e636f70792e6e6f7468696e6777616974696e67676f6573696e746f796f75726a6f75726e616c756e74696c796f75646f = rien de ce qui est en attente n’arrive dans ton journal avant ta confirmation.
+
+m6c696e75782e636f70792e6e6f74706169726564 = non associé
+
+m6c696e75782e636f70792e6e6f747265616368696e67796f75726a6f75726e616c72696768746e6f77 = ne joint pas ton journal pour l’instant
+
+m6c696e75782e636f70792e6e6f7474686973646576696365 = absent de cet appareil
+
+m6c696e75782e636f70792e6e6f74796574 = pas encore
+
+m6c696e75782e636f70792e6f6273696469616e = { "Obsidian" }
+
+m6c696e75782e636f70792e6f6273696469616e7761726e696e67 = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil. si tu continues, les changements des deux appareils iront dans ton journal.
+
+m6c696e75782e636f70792e6f6273696469616e7761726e696e6764617465 = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+
+m6c696e75782e636f70792e6f6273696469616e7761726e696e67646576696365 = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }. si tu continues, les changements des deux appareils iront dans ton journal.
+
+m6c696e75782e636f70792e6f6273696469616e7761726e696e6764657669636564617465 = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+
+m6c696e75782e636f70792e6f6666 = désactivé
+
+m6c696e75782e636f70792e6f66666d65616e736e6f6e657468726565676f6573 = si le réglage est désactivé, aucun des trois n’arrive dans ton journal, quelle que soit l’activité de ton bureau.
+
+m6c696e75782e636f70792e6f66696e796f75726a6f75726e616c = { $done } sur { $total } dans ton journal
+
+m6c696e75782e636f70792e6f6673637265656e73686f7473696e796f75726a6f75726e616c = captures d’écran dans ton journal : { $done } sur { $total }
+
+m6c696e75782e636f70792e6f6d69747465646279746573 = { $i18nCategory ->
+    [one] { "\u000a" }[{ $formatted } octet omis]{ "\u000a" }
+    [many] { "\u000a" }[{ $formatted } d’octets omis]{ "\u000a" }
+   *[other] { "\u000a" }[{ $formatted } octets omis]{ "\u000a" }
+}
+
+m6c696e75782e636f70792e6f6e = activé
+
+m6c696e75782e636f70792e6f70656e7468656e6574776f726b617070696e796f75726a6f75726e616c616e64676574617061697269 = ouvre l’app réseau dans ton journal et obtiens un lien d’association.
+
+m6c696e75782e636f70792e6f70656e796f75726a6f75726e616c = ouvrir ton journal
+
+m6c696e75782e636f70792e6f7468657266696c6573696e73746179776865726574686579617265 = les autres fichiers de { $folder } restent à leur emplacement.
+
+m6c696e75782e636f70792e7061697261646576696365 = associer un appareil
+
+m6c696e75782e636f70792e70616972616761696e = associer de nouveau
+
+m6c696e75782e636f70792e70616972696e67 = association en cours…
+
+m6c696e75782e636f70792e70616972696e6763616e63656c6c656467657461667265736870616972696e676c696e6b66726f6d796f7572 = association annulée. prends un nouveau lien d’association dans ton journal quand tu veux.
+
+m6c696e75782e636f70792e70616972696e676469646e74676f7468726f756768676574616e657770616972696e676c696e6b66726f = l’association a échoué. récupère un nouveau lien d’association dans ton journal, puis réessaie.
+
+m6c696e75782e636f70792e70616972696e676c696e6b = lien d’association
+
+m6c696e75782e636f70792e70617274746869737661756c7463616e74 = impossible de lire une partie de ce coffre. vérifie les autorisations de ses dossiers. le reste du coffre continue d’arriver dans ton journal.
+
+m6c696e75782e636f70792e70617374656170616972696e676c696e6b66726f6d796f75726a6f75726e616c = colle un lien d’association provenant de ton journal.
+
+m6c696e75782e636f70792e706173746570616972696e676c696e6b = coller un lien d’association
+
+m6c696e75782e636f70792e7061757365 = mettre en pause
+
+m6c696e75782e636f70792e706175736564 = en pause
+
+m6c696e75782e636f70792e70617573696e67 = mise en pause en cours…
+
+m6c696e75782e636f70792e70726573656e746564 = présentée
+
+m6c696e75782e636f70792e71756974 = quitter solstone
+
+m6c696e75782e636f70792e717569746661696c6564 = impossible d’arrêter l’app solstone. réessaie.
+
+m6c696e75782e636f70792e72656164696e676c6f6773 = lecture des logs en cours…
+
+m6c696e75782e636f70792e72656164726563656e746c6f6773 = lire les logs récents
+
+m6c696e75782e636f70792e7265616473657474696e6773616761696e = relire les paramètres
+
+m6c696e75782e636f70792e726561647468656c6f677362656c6f777468656e63686f6f736577686574686572746f7361766561636f = lis les logs ci-dessous, puis choisis si tu veux enregistrer une copie.
+
+m6c696e75782e636f70792e72656164746865736f6c73746f6e6561707073726563656e746c6f67736265666f7265736176696e6761 = lis les logs récents de l’app solstone avant d’en enregistrer une copie pour un signalement à l’assistance. rien n’est envoyé d’ici.
+
+m6c696e75782e636f70792e726563656e746c6f6773 = logs récents
+
+m6c696e75782e636f70792e72657374617274696e67 = redémarrage en cours…
+
+m6c696e75782e636f70792e726573746172746e6565646564 = redémarrage nécessaire
+
+m6c696e75782e636f70792e72657374617274746865736f6c73746f6e65617070 = redémarrer l’app solstone
+
+m6c696e75782e636f70792e726573756d65 = reprendre
+
+m6c696e75782e636f70792e726573756d696e67 = reprise en cours…
+
+m6c696e75782e636f70792e7331 = captures d’écran
+
+m6c696e75782e636f70792e733130636f756e74696e67 = vérification en cours…
+
+m6c696e75782e636f70792e733130746f646179 = commencer à partir d’aujourd’hui
+
+m6c696e75782e636f70792e733131 = choisis jusqu’où remonter, puis importe les captures d’écran.
+
+m6c696e75782e636f70792e733132 = impossible de compter tes captures d’écran.
+
+m6c696e75782e636f70792e733134 = une capture d’écran déjà dans ton journal y reste si tu la supprimes du dossier.
+
+m6c696e75782e636f70792e733135 = ce qui est déjà dans ton journal y reste quand tu mets cette source en pause ou que tu la désactives.
+
+m6c696e75782e636f70792e733136636f6d7075746572 = l’app ne reçoit pas les captures d’écran que tu prends pendant la pause.
+
+m6c696e75782e636f70792e733137 = les captures d’écran déjà dans ton journal ne sont pas réimportées.
+
+m6c696e75782e636f70792e733139 = en attente d’envoi vers ton journal
+
+m6c696e75782e636f70792e733231 = en attente d’une mise à jour du journal. tes captures d’écran restent sur cet ordinateur.
+
+m6c696e75782e636f70792e733232 = dossier
+
+m6c696e75782e636f70792e733233 = l’app solstone ne reçoit que ce qu’elle reconnaît comme une capture d’écran.
+
+m6c696e75782e636f70792e7337 = d’avant aujourd’hui
+
+m6c696e75782e636f70792e7339 = tu verras le nombre de captures d’écran avant qu’elles soient importées.
+
+m6c696e75782e636f70792e7361766561636f7079 = enregistrer une copie…
+
+m6c696e75782e636f70792e7361766573657474696e6773 = enregistrer les paramètres
+
+m6c696e75782e636f70792e736176696e67 = enregistrement en cours…
+
+m6c696e75782e636f70792e736176696e67636f7079 = enregistrement de la copie en cours…
+
+m6c696e75782e636f70792e736176696e6777726974657365786163746c797468657072657669657761626f7665 = l’enregistrement écrit exactement l’aperçu ci-dessus.
+
+m6c696e75782e636f70792e73637265656e = écran
+
+m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = l’écran et l’audio restent en pause jusqu’à ce que tu reprennes. l’activité du bureau continue.
+
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = l’écran et l’audio se mettent quand même en pause. l’activité du bureau continue.
+
+m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = écran, audio et activité du bureau
+
+m6c696e75782e636f70792e73637265656e696e74616b65697377616974696e67 = réception de l’écran en attente
+
+m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3736 = les 30 derniers jours
+
+m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3737 = les 6 derniers mois
+
+m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3738 = les 12 derniers mois
+
+m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3739 = tout
+
+m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3830 = rien d’avant aujourd’hui
+
+m6c696e75782e636f70792e7365636f6e6473 = secondes
+
+m6c696e75782e636f70792e7365676d656e74696e74657276616c = intervalle des segments
+
+m6c696e75782e636f70792e73656e74666f756e646e6f7465736a6f75726e616c = notes dans ton journal : { $sent } sur { $found }
+
+m6c696e75782e636f70792e73657474696e6773 = paramètres
+
+m6c696e75782e636f70792e73657474696e677361637469766974796f6e6c7968656c70 = activité du bureau seulement, sans écran ni son.
+
+m6c696e75782e636f70792e73657474696e67737361766564 = paramètres enregistrés.
+
+m6c696e75782e636f70792e736f6c73746f6e6561707063616e7472656164 = l’app solstone ne peut pas lire ce coffre. vérifie que son dossier existe et que le lecteur qui le contient est connecté. rien ne change dans ton journal tant que le coffre est inaccessible.
+
+m6c696e75782e636f70792e736f6c73746f6e65617070636f756c646e7473617665 = l’app solstone n’a pas pu enregistrer où elle en était dans ce coffre. vérifie qu’il y a de la place sur cet ordinateur.
+
+m6c696e75782e636f70792e736f6c73746f6e656170706469646e7466696e64 = l’app solstone n’a pas trouvé de coffre sur cet ordinateur. choisis plutôt son dossier.
+
+m6c696e75782e636f70792e736f6c73746f6e6561707074616b65736e6f7465736f6e65 = l’app solstone reçoit les notes d’un seul coffre sur cet ordinateur. elles vont toutes dans ton journal, puis chaque note à mesure qu’elle change. ton coffre reste tel quel.
+
+m6c696e75782e636f70792e736f6d656e6f746573636f756c646e74676f = certaines notes n’ont pas pu être ajoutées à ton journal. l’app solstone réessaiera à son prochain démarrage.
+
+m6c696e75782e636f70792e736f6d657468696e67616e737765726564696e73746561646a6f75726e616c = quelque chose a répondu à la place de ton journal
+
+m6c696e75782e636f70792e736f6d657468696e67616e73776572656474686973636f6d70757465726174 = quelque chose a répondu à cet ordinateur à l’adresse { $address }, et ce n’est pas le journal auquel cet ordinateur est associé. cela peut être un autre appareil qui utilise maintenant cette adresse, ou ton journal, si son identité a été réinitialisée. si la marque sous "ce qui a répondu" correspond à celle que ton journal affiche maintenant, associe cet ordinateur à nouveau.
+
+m6c696e75782e636f70792e736f6d657468696e67616e73776572656474686973636f6d70757465727468726f756768 = quelque chose a répondu à cet ordinateur via le relais, mais ce n’est pas le journal auquel il est associé. le résultat est moins certain qu’avec une connexion directe.
+
+m6c696e75782e636f70792e7374617274696e67 = démarrage en cours…
+
+m6c696e75782e636f70792e7374617274706175736564 = démarrer en pause
+
+m6c696e75782e636f70792e7374617274746865736f6c73746f6e65617070 = démarrer l’app solstone
+
+m6c696e75782e636f70792e737461747573756e617661696c61626c65 = état indisponible
+
+m6c696e75782e636f70792e73796e63696e676a6f75726e616c = synchronisation vers ton journal en cours…
+
+m6c696e75782e636f70792e74616b6573746d757873657373696f6e73616c6c6974 = reçoit tes sessions { "tmux" }, et tout va dans ton journal. nécessite { "tmux" } sur cet ordinateur, et fonctionne via { "SSH" } et sans session graphique.
+
+m6c696e75782e636f70792e7465726d696e616c = terminal
+
+m6c696e75782e636f70792e74686174646f65736e746d61746368 = ça ne correspond pas
+
+m6c696e75782e636f70792e74686174666f6c64657269736e746f6273696469616e = ce dossier n’est pas un coffre { "Obsidian" }. l’app solstone ne l’a donc pas ajouté. choisis le dossier du coffre.
+
+m6c696e75782e636f70792e74686174666f6c646572736e616d6563616e = le nom de ce dossier ne peut pas servir de nom de coffre dans ton journal. renomme le dossier et réessaie.
+
+m6c696e75782e636f70792e7468617470616972696e676c696e6b69736e746f6e65746865736f6c73746f6e6561707063616e726561 = l’app solstone ne peut pas lire ce lien d’association. obtiens un nouveau lien dans ton journal, puis réessaie.
+
+m6c696e75782e636f70792e746865666f6c64657269736e746f6e74686973636f6d7075746572 = le dossier { $folder } n’est plus sur cet ordinateur.
+
+m6c696e75782e636f70792e7468656c6f67707265766965777761736c696d697465646d6f72656c6f67746578746d61796265617661 = { "\u000a" }[l’aperçu du log a été limité ; d’autre texte de log peut être disponible]{ "\u000a" }
+
+m6c696e75782e636f70792e74686570616972696e676368616e6765647768696c65796f7577657265636865636b696e676974736d61726b = l’association a changé pendant la vérification de sa marque. vérifie la marque actuelle avant de confirmer.
+
+m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = la fenêtre d’association s’est fermée. obtiens un nouveau lien d’association dans ton journal, puis réessaie.
+
+m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = ces changements prennent effet au prochain démarrage de l’app solstone.
+
+m6c696e75782e636f70792e746865736f6c73746f6e6561707063616e6e6f77636f6e6e656374746f796f75726a6f75726e616c = l’app solstone peut maintenant se connecter à ton journal.
+
+m6c696e75782e636f70792e746865736f6c73746f6e656170706861736e74616e737765726564796574636865636b666f7261646573 = l’app solstone n’a pas encore répondu. cherche une demande de partage du bureau, puis vérifie l’état.
+
+m6c696e75782e636f70792e746865736f6c73746f6e6561707072657374617274656477697468796f7572736176656473657474696e6773 = l’app solstone a redémarré avec tes paramètres enregistrés.
+
+m6c696e75782e636f70792e74686577696e646f77636f756c646e7473746172746f70656e78666f7264657461696c73 = la fenêtre n’a pas pu démarrer. ouvre { $path } pour les détails.
+
+m6c696e75782e636f70792e74686577696e646f77636f756c646e7473746172747472796f70656e696e676974616761696e = la fenêtre n’a pas pu démarrer. essaie de la rouvrir.
+
+m6c696e75782e636f70792e74686577696e646f776e6565647367746b34366f726e65776572636f756c646e746c6f6164697473 = la fenêtre nécessite { "GTK" } 4.6 ou une version ultérieure. ses bibliothèques de bureau n’ont pas pu être chargées. ouvre { $path } pour les détails.
+
+m6c696e75782e636f70792e7468697369736a6f75726e616c = c’est ton journal
+
+m6c696e75782e636f70792e746869736d6f766573736f6c73746f6e65746d7578696e746f = cette action transfère solstone pour { "tmux" } dans cette app et l’arrête définitivement. ce qui est encore en attente va dans ton journal via cette app. ce qui ne peut pas y aller reste sur cet ordinateur. si cette app n’est pas encore associée, elle s’associe au journal utilisé par solstone pour { "tmux" }.
+
+m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77616e6461747369676e696e6f70656e = cela démarre l’app solstone maintenant et à l’ouverture de session. ouvrir cette fenêtre ne lance pas la réception.
+
+m6c696e75782e636f70792e746f6f6c617267656272696e67 = trop volumineux pour être importé
+
+m6c696e75782e636f70792e747279616761696e = réessayer
+
+m6c696e75782e636f70792e7475726e696e67746869736f666673746f70736272696e67696e67 = désactiver cette source arrête la réception des modifications. ton journal garde ce qu’il contient déjà, et ce qui attend reste sur cet ordinateur jusqu’à la réactivation.
+
+m6c696e75782e636f70792e7475726e6f6666 = désactiver
+
+m6c696e75782e636f70792e756e617661696c61626c65 = indisponible
+
+m6c696e75782e636f70792e75706461746573686f77 = si les mises à jour automatiques sont activées, l’app se met à jour avec ton journal lorsque l’installateur solstone a configuré les deux sur cet ordinateur. sinon, relance l’installateur solstone avec --upgrade.
+
+m6c696e75782e636f70792e757064617465736a6f75726e616c76657273696f6e = version du journal
+
+m6c696e75782e636f70792e757365746869737661756c74 = utiliser ce coffre
+
+m6c696e75782e636f70792e7661756c74 = coffre
+
+m6c696e75782e636f70792e7661756c747374686973636f6d7075746572 = coffres sur cet ordinateur
+
+m6c696e75782e636f70792e7661756c7477697468746869736e616d656973 = un coffre portant ce nom est déjà dans ton journal
+
+m6c696e75782e636f70792e76657273696f6e76616c7565 = version de l’app : { $value }
+
+m6c696e75782e636f70792e7669657764657461696c73 = voir les détails
+
+m6c696e75782e636f70792e77616974696e67666f72746865736f6c73746f6e65617070746f616e737765726966796f75726465736b74 = en attente d’une réponse de l’app solstone. si ton bureau te demande quoi partager, fais ton choix à cet endroit.
+
+m6c696e75782e636f70792e77616974696e67666f72796f75746f636f6e6669726d796f75726a6f75726e616c736d61726b = en attente de ta confirmation de la marque de ton journal
+
+m6c696e75782e636f70792e77616974696e676a6f75726e616c757064617465 = en attente d’une mise à jour du journal
+
+m6c696e75782e636f70792e77616974696e6772656163686a6f75726e616c = en attente de transfert dans ton journal
+
+m6c696e75782e636f70792e77616974696e67746f73796e63 = en attente de synchronisation
+
+m6c696e75782e636f70792e77616974696e6776616c7565 = en attente de synchronisation : { $value }
+
+m6c696e75782e636f70792e7765626164647265737365737475726e736f6e6465736b746f706163636573736962696c697479 = adresses web (active l’accessibilité du bureau)
+
+m6c696e75782e636f70792e77686174616e737765726564 = ce qui a répondu
+
+m6c696e75782e636f70792e77696e646f777469746c6573 = titres des fenêtres
+
+m6c696e75782e636f70792e77696e646f777469746c65736c6566746f75746f666465736b746f706163746976697479 = titres des fenêtres exclus de l’activité du bureau
+
+m6c696e75782e636f70792e7965737468697369736d796a6f75726e616c = oui, c’est mon journal
+
+m6c696e75782e636f70792e796f7572 = ton
+
+m6c696e75782e636f70792e796f757263757272656e7470616972696e677374617973696e757365756e74696c796f75636f6e6669726d = ton association actuelle reste utilisée jusqu’à ce que tu confirmes cette marque.
+
+m6c696e75782e636f70792e796f75726a6f75726e616c6e6f747365747570796574 = ton journal, pas encore configuré
+
+m6c696e75782e636f70792e796f75726a6f75726e616c736d61726b6973636f6e6669726d6564627574746865736f6c73746f6e656170 = la marque de ton journal est confirmée, mais l’app solstone n’a pas pu redémarrer. réessaie.
+
+m6c696e75782e636f70792e796f75726a6f75726e616c736d61726b6973636f6e6669726d6564627574746865736f6c73746f6e65617032 = la marque de ton journal est confirmée, mais l’app solstone est à vérifier. consulte les détails, puis réessaie.
+
+m6c696e75782e636f70792e796f75726a6f75726e616c736d61726b756e617661696c61626c6572696768746e6f77 = la marque de ton journal, indisponible pour l’instant
+
+m6c696e75782e636f70792e796f757273657474696e67736172657361766564627574746865736f6c73746f6e65617070636f756c646e = tes paramètres sont enregistrés, mais l’app solstone n’a pas pu redémarrer. réessaie.
+
+m6c696e75782e636f70792e796f757273657474696e6773617265736176656472657374617274746865736f6c73746f6e65617070746f = tes paramètres sont enregistrés. redémarre l’app solstone pour les appliquer maintenant.
+
+m6c696e75782e636f70792e796f757273657474696e67736368616e6765646f7574736964657468697377696e646f77726561647468656d = tes paramètres ont changé en dehors de cette fenêtre. relis-les avant d’enregistrer.
+
+m6c696e75782e636f70792e796f7573616964746869736d61726b646f65736e746d617463687468656f6e65796f75726a6f75726e6132 = tu as indiqué que cette marque ne correspond pas à celle de ton journal. ton association actuelle reste utilisée. prends un nouveau lien d’association dans ton journal ou écris à { "support@solstone.app" } pour obtenir de l’aide.
+
+m6c696e75782e6465736b746f702e636c6970626f617264636f6d6d616e64657869746564756e7375636365737366756c6c79 = la commande du presse-papiers a échoué
+
+m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = Impossible d’ouvrir ton journal. Attends que l’app solstone se reconnecte, puis réessaie.
+
+m6c696e75782e6465736b746f702e636f756c646e74636f707972756e736f6c73746f6e656c696e757861626f7574746f73656c656374616e64 = copie impossible. exécute `{ "solstone-linux" } about` pour sélectionner et copier tes versions.
+
+m6c696e75782e6465736b746f702e636f756c646e74636f7079776974686f757478696e7374616c6c69746f7272756e736f6c73746f6e656c = copie impossible sans { $value1 }. installe-le ou exécute `{ "solstone-linux" } about` pour sélectionner et copier tes versions.
+
+m6c696e75782e6465736b746f702e6f62736572766572636f6d6d616e646d7573746265726f75746564627974686572756e6c6f6f706f776e65 = la commande de réception doit être acheminée par le propriétaire de la boucle d’exécution
+
+m6c696e75782e646f63746f722e63616e747265616368796f75726465736b746f70786c6f676f7574616e646261636b696e746f7265 = impossible de joindre ton bureau ({ $value1 }). ferme ta session, puis reconnecte-toi pour rétablir l’accès
+
+m6c696e75782e646f63746f722e636f756c646e6f74726561636874686573657373696f6e627573746f636865636b74686570616e656c69 = impossible de joindre le bus de session pour vérifier l’icône du panneau
+
+m6c696e75782e646f63746f722e636f756c646e6f74726561646c6f67696e73657373696f6e7378 = impossible de lire les sessions ouvertes : { $error }
+
+m6c696e75782e646f63746f722e636f756c646e6f74737461727474686570726f626578 = impossible de démarrer la sonde : { $error }
+
+m6c696e75782e646f63746f722e646973706c61796e6f747365747374617274736f6c73746f6e656c696e757866726f6d7468657831316772 = { "DISPLAY" } non défini. démarre { "solstone-linux" } dans la session graphique { "X11" }
+
+m6c696e75782e646f63746f722e646f63746f7239636865636b73786661696c6564787761726e696e6773 = { "\u000a" }doctor : 9 vérifications, échecs : { $failures }, avertissements : { $warnings }
+
+m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787761796c616e64 = suivi de la session { $session } (wayland)
+
+m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787831316f6e78 = suivi de la session { $session } (x11 sur { $display })
+
+m6c696e75782e646f63746f722e676e6f6d656e65656473616e657874656e73696f6e72756e736f6c73746f6e656c696e757870616e656c6963 = { "GNOME" } nécessite une extension. exécute { "solstone-linux panel-icon" }
+
+m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473786d697373696e67696e7374616c6c746865706970657769726561 = éléments { "GStreamer" } manquants : { $value1 }. installe les paquets de plugins { "PipeWire" } et good/base
+
+m6c696e75782e646f63746f722e6773747265616d6572696e697469616c697a6174696f6e6661696c656478696e7374616c6c6773747265616d6572 = échec de l’initialisation de { "GStreamer" } : { $error }. installe { "GStreamer" } 1.x
+
+m6c696e75782e646f63746f722e6c6162656c2e6465736b746f7073657373696f6e = session graphique
+
+m6c696e75782e646f63746f722e6c6162656c2e6661696c = éch.
+
+m6c696e75782e646f63746f722e6c6162656c2e6773747265616d6572 = gstreamer
+
+m6c696e75782e646f63746f722e6c6162656c2e6e61 = sans objet
+
+m6c696e75782e646f63746f722e6c6162656c2e6f6b = ok
+
+m6c696e75782e646f63746f722e6c6162656c2e70616e656c69636f6e = icône du panneau
+
+m6c696e75782e646f63746f722e6c6162656c2e706f7274616c = xdg-desktop-portal
+
+m6c696e75782e646f63746f722e6c6162656c2e70756c7365 = pipewire (pulse)
+
+m6c696e75782e646f63746f722e6c6162656c2e73657373696f6e74797065 = type de session
+
+m6c696e75782e646f63746f722e6c6162656c2e73796e636865616c7468 = état de la synchronisation
+
+m6c696e75782e646f63746f722e6c6162656c2e73797374656d6475736572 = systemd --user
+
+m6c696e75782e646f63746f722e6c6162656c2e7761726e = av.
+
+m6c696e75782e646f63746f722e6c6162656c2e78313163617074757265 = réception x11
+
+m6c696e75782e646f63746f722e6e6f6465736b746f7073657373696f6e6f66796f7572736f6e74686973 = aucune session graphique à toi sur cet ordinateur. l’écran et l’audio en ont besoin
+
+m6c696e75782e646f63746f722e6e6f6465736b746f7073657373696f6e6f66796f7572736f6e74686973636f6d70757465726e6f7468696e67 = aucune session graphique à toi sur cet ordinateur. l’écran et l’audio attendent que tu ouvres une session ici (une session distante ne compte pas)
+
+m6c696e75782e646f63746f722e6e6f746170706c696361626c656e6f676e6f6d657368656c6c6f6e74686573657373696f6e627573 = sans objet (aucun { "GNOME" } Shell sur le bus de session)
+
+m6c696e75782e646f63746f722e6e6f746170706c696361626c656e6f783131646973706c6179 = sans objet (aucun affichage { "X11" })
+
+m6c696e75782e646f63746f722e6e6f746170706c696361626c657761796c616e6473657373696f6e = sans objet (session wayland)
+
+m6c696e75782e646f63746f722e6e6f74726567697374657265646e6f746e65656465646f6e7831317573696e6778696d616765737263 = non enregistré — inutile sur { "X11" } (utilise { "ximagesrc" })
+
+m6c696e75782e646f63746f722e6f6b62726f77736572726567697374726174696f6e6368726f6d656368726f6d69756d65646765616e64666972 = ok{ "    " }enregistrement des navigateurs{ "          " }chrome, chromium, edge et firefox
+
+m6c696e75782e646f63746f722e6f6b66697265666f78736e6170616c6c6f776564746f7374617274746865736f6c73746f6e65617070 = ok{ "    " }firefox (snap){ "                " }autorisé à démarrer l’app solstone
+
+m6c696e75782e646f63746f722e6f6b66697265666f78736e617061736b73796f756f6e6365746f6c657469747374617274746865736f = ok{ "    " }firefox (snap){ "                " }te demande une fois l’autorisation de démarrer l’app solstone
+
+m6c696e75782e646f63746f722e6f7267667265656465736b746f70706f7274616c6465736b746f706e6f74726567697374657265646f6e = { "org.freedesktop.portal.Desktop" } non enregistré sur le bus de session. installe ou démarre { "xdg-desktop-portal" }
+
+m6c696e75782e646f63746f722e6f7267667265656465736b746f70706f7274616c6465736b746f70726567697374657265646f6e73657373696f6e = { "org.freedesktop.portal.Desktop" } enregistré sur le bus de session
+
+m6c696e75782e646f63746f722e7069706577697265737263767038656e63616e647765626d6d7578617661696c61626c65 = pipewiresrc, vp8enc et webmmux disponibles
+
+m6c696e75782e646f63746f722e70726f626570616e69636b6564696e7370656374736572766963656c6f6773616e647265747279 = la sonde a paniqué. examine les logs du service, puis réessaie
+
+m6c696e75782e646f63746f722e70756c7365617564696f636f6d70617469626c65736572766572726561636861626c65 = serveur compatible { "PulseAudio" } joignable
+
+m6c696e75782e646f63746f722e70756c7365617564696f636f6d70617469626c65736572766572756e726561636861626c65787374617274706970 = serveur compatible { "PulseAudio" } injoignable : { $error }. démarre { "PipeWire" } Pulse ou { "PulseAudio" }
+
+m6c696e75782e646f63746f722e73637265656e617564696f616e646465736b746f7061637469766974796172656f6666 = l’écran, l’audio et l’activité du bureau sont désactivés
+
+m6c696e75782e646f63746f722e73657373696f6e62757370726f62656661696c65647873746172746167726170686963616c73657373696f6e = échec de la sonde du bus de session : { $error }. ouvre une session graphique et vérifie que { "xdg-desktop-portal" } est installé
+
+m6c696e75782e646f63746f722e73657373696f6e627573756e726561636861626c657873746172746167726170686963616c73657373696f6e = bus de session injoignable : { $error }. ouvre une session graphique et vérifie que { "xdg-desktop-portal" } est installé
+
+m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c6572756e696e736964656173797374656d647573 = { "systemctl --user" } injoignable. exécute la commande dans une session utilisateur systemd
+
+m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c657872756e696e736964656173797374656d64 = { "systemctl --user" } injoignable : { $error }. exécute la commande dans une session utilisateur systemd
+
+m6c696e75782e646f63746f722e746865676e6f6d65657874656e73696f6e6973696e7374616c6c65646275746f666672756e736f6c73746f6e = l’extension { "GNOME" } est installée mais désactivée. exécute { "solstone-linux panel-icon" }
+
+m6c696e75782e646f63746f722e746865676e6f6d65657874656e73696f6e69736f6e6275746e6f70616e656c69636f6e7965746c6f67 = l’extension { "GNOME" } est activée, mais l’icône n’apparaît pas encore. ferme puis rouvre ta session si ça persiste
+
+m6c696e75782e646f63746f722e74686570616e656c69636f6e657874656e73696f6e6973696e7374616c6c65646c6f676f7574616e646261 = l’extension d’icône du panneau est installée. ferme puis rouvre ta session pour terminer
+
+m6c696e75782e646f63746f722e746869736465736b746f7063616e73686f7774686570616e656c69636f6e = ce bureau peut afficher l’icône du panneau
+
+m6c696e75782e646f63746f722e74696d65646f757461667465723273636865636b746865757365726462757373657373696f6e616e64 = délai dépassé après 2 s. vérifie le bus D-Bus utilisateur et { "xdg-desktop-portal" }
+
+m6c696e75782e646f63746f722e756e7265636f676e697a656473657373696f6e74797065787761796c616e646f727831317265717569726564 = type de session "{ $value }" inconnu. { "Wayland" } ou { "X11" } est requis
+
+m6c696e75782e646f63746f722e7761726e62726f77736572726567697374726174696f6e6d697373696e676f726f75746f6664617465666f72 = av. { "  " }enregistrement des navigateurs{ "          " }manquant ou obsolète pour { $value1 }. démarre l’app solstone pour le réécrire
+
+m6c696e75782e646f63746f722e7761726e6368726f6d69756d736e617063616e747265616368746865736f6c73746f6e6561707061736e = av. { "  " }chromium (snap){ "               " }ne peut pas joindre l’app solstone. chromium en snap ne peut pas la démarrer. utilise chrome, edge ou firefox
+
+m6c696e75782e646f63746f722e7761726e66697265666f78736e617061736b73796f756f6e6365746f6c657469747374617274746865 = av. { "  " }firefox (snap){ "                " }te demande une fois l’autorisation de démarrer l’app solstone. doctor n’a pas pu lire ta réponse
+
+m6c696e75782e646f63746f722e7761726e66697265666f78736e6170796f75746f6c64796f75726465736b746f706e6f74746f6c657466 = av. { "  " }firefox (snap){ "                " }tu as refusé que firefox démarre l’app solstone, qui ne reçoit donc rien de ce navigateur. pour revoir la demande, exécute :{ "\u000a      " }gdbus { $value1 } --method { "org.freedesktop.impl.portal.PermissionStore.DeletePermission" } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+
+m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = av. { "  " }{ $id }{ "  " }impossible de joindre l’app solstone depuis un flatpak. utilise chrome, edge ou firefox installé hors de flatpak
+
+m6c696e75782e646f63746f722e7761796c616e64 = wayland
+
+m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65 = RandR de { "X11" } et { "ximagesrc" } disponibles
+
+m6c696e75782e646f63746f722e78313172616e6472756e617661696c61626c6578636865636b646973706c6179616e647873657276657272 = RandR de { "X11" } indisponible : { $error }. vérifie { "DISPLAY" } et la prise en charge de RandR par le serveur X
+
+m6c696e75782e646f63746f722e7831317573696e6778696d61676573726363617074757265 = x11 (réception via { "ximagesrc" })
+
+m6c696e75782e646f63746f722e78636865636b7468617473797374656d646c6f67696e64697372756e6e696e67 = { $value1 }. vérifie que { "systemd-logind" } fonctionne
+
+m6c696e75782e646f63746f722e78646773657373696f6e747970656e6f747365747761796c616e646f72 = { "XDG_SESSION_TYPE" } non défini. { "Wayland" } ou { "X11" } est requis
+
+m6c696e75782e646f63746f722e78696d6167657372636d697373696e67696e7374616c6c7468656773747265616d6572676f6f64706c7567696e73 = { "ximagesrc" } manquant. installe le paquet de plugins good de { "GStreamer" }
+
+m6c696e75782e646f63746f722e796f75726465736b746f7073657373696f6e69736e747468656f6e65696e66726f6e746f6674686573 = ta session graphique n’est pas active devant l’écran. l’écran et l’audio attendent qu’elle le soit
+
+m6c696e75782e6578706f72742e736176696e6766726f6d6a6f75726e616c = enregistrement d’une copie de ton journal en cours.
+
+m6c696e75782e666f6c646572732e616464666f6c646572 = ajouter un dossier
+
+m6c696e75782e666f6c646572732e616464666f6c646572706c7573 = + ajouter un dossier
+
+m6c696e75782e666f6c646572732e616c6c666f6c64657273 = tous les dossiers
+
+m6c696e75782e666f6c646572732e616c72656164796164646564 = le dossier { $folder } a déjà été ajouté.
+
+m6c696e75782e666f6c646572732e6261636b66696c6c737461747573 = les jours plus anciens sont traités après les jours récents. suis la progression dans "état" de ton journal.
+
+m6c696e75782e666f6c646572732e6272696e67696e6d616e79 = importer { $count } éléments
+
+m6c696e75782e666f6c646572732e6272696e67696e6f6c646572 = importer les fichiers plus anciens
+
+m6c696e75782e666f6c646572732e6272696e67696e6f6e65 = importer 1 élément
+
+m6c696e75782e666f6c646572732e63616e74726561646d616e79 = impossible de lire { $count } fichiers.
+
+m6c696e75782e666f6c646572732e63616e74726561646f6e65 = impossible de lire 1 fichier.
+
+m6c696e75782e666f6c646572732e636865636b696e67666f6c646572 = vérification de ce dossier en cours…
+
+m6c696e75782e666f6c646572732e63686f6f736561746c656173746f6e65 = choisis au moins un type de fichier à importer.
+
+m6c696e75782e666f6c646572732e63686f6f7365666f6c646572 = choisir un dossier
+
+m6c696e75782e666f6c646572732e636c69 = dossiers : { $state }
+
+m6c696e75782e666f6c646572732e657374676c6f7373 = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune réflexion.
+
+m6c696e75782e666f6c646572732e65737468656164696e67 = travail estimé dans ton journal
+
+m6c696e75782e666f6c646572732e6573746f66666c696e65 = estimation indisponible tant que ton journal est hors ligne. tu peux quand même confirmer. les fichiers resteront en attente sur cet ordinateur.
+
+m6c696e75782e666f6c646572732e657374756e706169726564 = connecte un journal pour voir l’estimation. tu peux quand même confirmer. les fichiers resteront en attente sur cet ordinateur.
+
+m6c696e75782e666f6c646572732e65737476616c756573 = segments : ~{ $segments } · jours : { $days } · réflexions : ~{ $thoughts }
+
+m6c696e75782e666f6c646572732e666163657468656164696e67 = facette (facultative)
+
+m6c696e75782e666f6c646572732e666163657468656c70616374697665 = les nouveaux segments de ce dossier sont associés à { $facet }.
+
+m6c696e75782e666f6c646572732e666163657468656c706e6f6e65 = choisis une facette à associer à chaque segment de ce dossier.
+
+m6c696e75782e666f6c646572732e666163657468656c707365747570 = chaque segment de ce dossier est associé à { $facet }.
+
+m6c696e75782e666f6c646572732e66616365746a6f75726e616c757064617465 = mets ton journal à jour pour choisir une facette.
+
+m6c696e75782e666f6c646572732e66616365746e6f6e65 = aucune
+
+m6c696e75782e666f6c646572732e66616365746f66666c696e65 = les facettes sont indisponibles tant que ton journal est hors ligne.
+
+m6c696e75782e666f6c646572732e6661636574756e706169726564 = connecte un journal pour choisir une facette.
+
+m6c696e75782e666f6c646572732e66616c6c6261636b6d616e79 = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été reçus.
+
+m6c696e75782e666f6c646572732e66616c6c6261636b6f6e65 = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été reçus.
+
+m6c696e75782e666f6c646572732e66696e6973687365747570 = termine de configurer { $folder }.
+
+m6c696e75782e666f6c646572732e696e74726f = tant que cette source est activée, l’app solstone reçoit les modifications des dossiers que tu choisis et les ajoute à ton journal par segments de cinq minutes.
+
+m6c696e75782e666f6c646572732e6a6f75726e616c757064617465 = en attente d’une mise à jour du journal. les modifications restent sur cet ordinateur.
+
+m6c696e75782e666f6c646572732e6b696e642e646f63756d656e7473 = documents
+
+m6c696e75782e666f6c646572732e6b696e642e646f63756d656e74732e64657363 = fichiers PDF et documents plus longs. l’app reçoit les modifications après une heure sans enregistrement.
+
+m6c696e75782e666f6c646572732e6b696e642e6e6f746573 = notes
+
+m6c696e75782e666f6c646572732e6b696e642e6e6f7465732e64657363 = notes en markdown et en texte brut. l’app reçoit les modifications à mesure que tu les fais.
+
+m6c696e75782e666f6c646572732e6b696e642e6f74686572 = autres fichiers (noms et détails seulement)
+
+m6c696e75782e666f6c646572732e6b696e642e6f746865722e64657363 = programmes d’installation, fichiers audio et vidéo, et autres fichiers. l’app ne reçoit que les noms, les tailles et les détails des fichiers. jamais leur contenu.
+
+m6c696e75782e666f6c646572732e6b696e642e70686f746f73 = photos
+
+m6c696e75782e666f6c646572732e6b696e642e70686f746f732e64657363 = photos et autres images.
+
+m6c696e75782e666f6c646572732e6b696e642e73637265656e73686f7473 = captures d’écran
+
+m6c696e75782e666f6c646572732e6b696e642e73637265656e73686f74732e64657363 = captures d’écran enregistrées dans ce dossier.
+
+m6c696e75782e666f6c646572732e6b696e642e7472616e73637269707473 = transcriptions
+
+m6c696e75782e666f6c646572732e6b696e642e7472616e736372697074732e64657363 = sous-titres et transcriptions enregistrées.
+
+m6c696e75782e666f6c646572732e6b696e6473676f696e67666f7277617264 = les nouveaux choix de types s’appliquent à partir de maintenant. ce qui est déjà dans ton journal y reste.
+
+m6c696e75782e666f6c646572732e6c6162656c = dossiers
+
+m6c696e75782e666f6c646572732e6d616e79 = { $count } dossiers
+
+m6c696e75782e666f6c646572732e6d697373696e67 = { $folder } n’est plus sur cet ordinateur.
+
+m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d616374696f6e = lire depuis ce lecteur monté
+
+m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d656d707479 = l’app solstone pourra lire les fichiers de ce dossier sur ce lecteur monté qui pourraient correspondre à tes choix, ce qui peut les télécharger via le réseau, et ajouter à ton journal ceux qui correspondent. seuls les fichiers qui pourraient correspondre aux types et à la période choisis sont lus, par petits lots. dès qu’un fichier est dans ton journal, l’app supprime sa copie temporaire. toute copie mise en cache par le lecteur y reste jusqu’à ce qu’il l’efface.
+
+m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d73697a65 = { $i18nCategory ->
+    [one] l’app solstone pourra lire { $formatted } fichier (environ { $size }) sur ce lecteur monté, ce qui peut le télécharger via le réseau, et l’ajouter à ton journal s’il correspond. seuls les fichiers qui pourraient correspondre aux types et à la période choisis sont lus, par petits lots. dès que le fichier est dans ton journal, l’app supprime sa copie temporaire. toute copie mise en cache par le lecteur y reste jusqu’à ce qu’il l’efface.
+    [many] l’app solstone pourra lire { $formatted } de fichiers (environ { $size }) sur ce lecteur monté, ce qui peut les télécharger via le réseau, et ajouter à ton journal ceux qui correspondent. seuls les fichiers qui pourraient correspondre aux types et à la période choisis sont lus, par petits lots. dès qu’un fichier est dans ton journal, l’app supprime sa copie temporaire. toute copie mise en cache par le lecteur y reste jusqu’à ce qu’il l’efface.
+   *[other] l’app solstone pourra lire { $formatted } fichiers (environ { $size }) sur ce lecteur monté, ce qui peut les télécharger via le réseau, et ajouter à ton journal ceux qui correspondent. seuls les fichiers qui pourraient correspondre aux types et à la période choisis sont lus, par petits lots. dès qu’un fichier est dans ton journal, l’app supprime sa copie temporaire. toute copie mise en cache par le lecteur y reste jusqu’à ce qu’il l’efface.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e636f6e6669726d7469746c65 = lire les fichiers de ce lecteur monté ?
+
+m6c696e75782e666f6c646572732e6d6f756e742e68656164696e67 = fichiers sur ce lecteur monté
+
+m6c696e75782e666f6c646572732e6d6f756e742e686f6c646261636b6f6666 = { $i18nCategory ->
+    [one] { $formatted } fichier ({ $size }) attend un nouvel essai après une erreur de lecture.
+    [many] { $formatted } de fichiers ({ $size }) attendent un nouvel essai après une erreur de lecture.
+   *[other] { $formatted } fichiers ({ $size }) attendent un nouvel essai après une erreur de lecture.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e686f6c646d657465726564 = { $i18nCategory ->
+    [one] { $formatted } fichier ({ $size }) attend une connexion dont l’usage n’est pas mesuré.
+    [many] { $formatted } de fichiers ({ $size }) attendent une connexion dont l’usage n’est pas mesuré.
+   *[other] { $formatted } fichiers ({ $size }) attendent une connexion dont l’usage n’est pas mesuré.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e686f6c64706f7765727361766572 = { $i18nCategory ->
+    [one] { $formatted } fichier ({ $size }) attend la désactivation de l’économie d’énergie.
+    [many] { $formatted } de fichiers ({ $size }) attendent la désactivation de l’économie d’énergie.
+   *[other] { $formatted } fichiers ({ $size }) attendent la désactivation de l’économie d’énergie.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e686f6c64736c656570696e67 = { $i18nCategory ->
+    [one] { $formatted } fichier ({ $size }) attend la sortie de veille de cet ordinateur.
+    [many] { $formatted } de fichiers ({ $size }) attendent la sortie de veille de cet ordinateur.
+   *[other] { $formatted } fichiers ({ $size }) attendent la sortie de veille de cet ordinateur.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e6f66666e6f7465 = lire un fichier sur un lecteur monté peut le télécharger via le réseau. l’app solstone attend que tu actives ce paramètre pour lire les fichiers de ce lecteur.
+
+m6c696e75782e666f6c646572732e6d6f756e742e6f6e6e6f7465 = seuls les fichiers qui pourraient correspondre aux types et à la période choisis sont lus, par petits lots. toute copie mise en cache par le lecteur y reste jusqu’à ce qu’il l’efface.
+
+m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6666 = { $i18nCategory ->
+    [one] { $formatted } fichier ({ $size }) de ce lecteur monté ne peut pas encore être importé, car la lecture de ce lecteur monté est désactivée.
+    [many] { $formatted } de fichiers ({ $size }) de ce lecteur monté ne peuvent pas encore être importés, car la lecture de ce lecteur monté est désactivée.
+   *[other] { $formatted } fichiers ({ $size }) de ce lecteur monté ne peuvent pas encore être importés, car la lecture de ce lecteur monté est désactivée.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6e = { $i18nCategory ->
+    [one] comprend { $formatted } fichier ({ $size }) à lire sur ce lecteur monté.
+    [many] comprend { $formatted } de fichiers ({ $size }) à lire sur ce lecteur monté.
+   *[other] comprend { $formatted } fichiers ({ $size }) à lire sur ce lecteur monté.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e72656164696e67 = { $i18nCategory ->
+    [one] lecture en cours de { $formatted } fichier ({ $size }) sur ce lecteur monté.
+    [many] lecture en cours de { $formatted } de fichiers ({ $size }) sur ce lecteur monté.
+   *[other] lecture en cours de { $formatted } fichiers ({ $size }) sur ce lecteur monté.
+}
+
+m6c696e75782e666f6c646572732e6d6f756e742e746f67676c65 = lire les fichiers de ce lecteur monté
+
+m6c696e75782e666f6c646572732e6d6f756e742e77616974696e676f6666 = { $i18nCategory ->
+    [one] { $formatted } fichier ({ $size }) en attente, car la lecture de ce lecteur monté est désactivée.
+    [many] { $formatted } de fichiers ({ $size }) en attente, car la lecture de ce lecteur monté est désactivée.
+   *[other] { $formatted } fichiers ({ $size }) en attente, car la lecture de ce lecteur monté est désactivée.
+}
+
+m6c696e75782e666f6c646572732e6e656564617474656e74696f6e6d616e79 = dossiers à vérifier : { $count }
+
+m6c696e75782e666f6c646572732e6e6f726570656174 = les éléments déjà dans ton journal ne sont pas réimportés.
+
+m6c696e75782e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = l’app ne reçoit rien de ce dossier tant que tu ne confirmes pas.
+
+m6c696e75782e666f6c646572732e6f6666 = ce dossier est désactivé. ce qui est déjà dans ton journal y reste.
+
+m6c696e75782e666f6c646572732e6f6e65696e74726f = tant que cette source est activée, l’app solstone reçoit les modifications du dossier { $folder } et les ajoute à ton journal par segments de cinq minutes.
+
+m6c696e75782e666f6c646572732e6f70656e666f6c646572 = ouvrir { $folder }
+
+m6c696e75782e666f6c646572732e6f746865726f6666 = seuls les fichiers des types que tu choisis vont dans ton journal. si l’un de ces fichiers est trop volumineux ou illisible, seuls son nom et ses détails y vont.
+
+m6c696e75782e666f6c646572732e6f746865726f6e = pour les fichiers hors des types que tu choisis, y compris les types non reconnus, seuls les noms et les détails vont dans ton journal. pour les types choisis, il en va de même si un fichier est trop volumineux ou illisible.
+
+m6c696e75782e666f6c646572732e6f7665726c6170626f6479 = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou utiliser celui-ci quand même.
+
+m6c696e75782e666f6c646572732e6f7665726c617063686f6f7365 = choisir un autre dossier
+
+m6c696e75782e666f6c646572732e6f7665726c617066616374 = chevauche { $other }.
+
+m6c696e75782e666f6c646572732e6f7665726c6170666f6c646572 = ton dossier { $name }
+
+m6c696e75782e666f6c646572732e6f7665726c617068656164696e67 = ce dossier chevauche { $other }.
+
+m6c696e75782e666f6c646572732e6f7665726c61706f6273696469616e = ton coffre Obsidian ({ $name })
+
+m6c696e75782e666f6c646572732e6f7665726c61706f76657272696465 = utiliser ce dossier quand même
+
+m6c696e75782e666f6c646572732e6f7665726c617073637265656e73686f7473 = ton dossier de captures d’écran ({ $name })
+
+m6c696e75782e666f6c646572732e7061676570726f6772657373 = éléments dans ton journal : { $done } sur { $total }
+
+m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = les modifications restent sur cet ordinateur.
+
+m6c696e75782e666f6c646572732e706175736564666f6c646572 = tu as mis la synchronisation de ce dossier en pause. les modifications restent sur cet ordinateur jusqu’à la reprise.
+
+m6c696e75782e666f6c646572732e70726576696577 = aperçu
+
+m6c696e75782e666f6c646572732e70726576696577626f7468 = fichiers avec contenu : { $content } ({ $size }) · autres fichiers (détails seuls) : { $meta }
+
+m6c696e75782e666f6c646572732e70726576696577636f6e74656e746f6e6c79 = fichiers avec contenu : { $content } ({ $size })
+
+m6c696e75782e666f6c646572732e70726576696577636f756e74 = éléments : { $count }
+
+m6c696e75782e666f6c646572732e707265766965776661696c6564 = impossible de lire ce dossier pour compter les éléments qu’il contient.
+
+m6c696e75782e666f6c646572732e707265766965776d6574616f6e6c79 = autres fichiers (détails seuls) : { $meta }
+
+m6c696e75782e666f6c646572732e707265766965777370616e = éléments : { $count } · du { $start } au { $end }
+
+m6c696e75782e666f6c646572732e707265766965777a65726f = 0 élément existant sélectionné
+
+m6c696e75782e666f6c646572732e72656675736564 = l’app solstone ne peut pas ouvrir ce dossier. choisis-en un autre.
+
+m6c696e75782e666f6c646572732e72656d6f7665 = retirer le dossier
+
+m6c696e75782e666f6c646572732e72656d6f7665626f6479 = plus rien de ce dossier n’ira dans ton journal. ton journal garde ce qu’il contient déjà, et rien ne change dans { $folder }.
+
+m6c696e75782e666f6c646572732e72656d6f766568656164696e67 = retirer { $folder } de l’app solstone ?
+
+m6c696e75782e666f6c646572732e73636f70656e6f7465 = les sous-dossiers sont inclus. l’app attend la fin des téléchargements en cours et ignore les fichiers masqués.
+
+m6c696e75782e666f6c646572732e73706c6974 = actifs : { $on } · en pause : { $paused }
+
+m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = commencer à partir d’aujourd’hui
+
+m6c696e75782e666f6c646572732e7374617973 = ce qui est déjà dans ton journal y reste si tu supprimes un fichier du dossier, si tu mets cette source en pause ou si tu la désactives.
+
+m6c696e75782e666f6c646572732e74696c6570726f6772657373 = { $folder } · { $done } sur { $total } dans ton journal
+
+m6c696e75782e666f6c646572732e74776f = { $first }, { $second }
+
+m6c696e75782e666f6c646572732e756e6d6f756e746564 = { $folder } n’est pas monté pour l’instant.
+
+m6c696e75782e666f6c646572732e756e706169726564 = les modifications restent sur cet ordinateur jusqu’à ce que tu connectes un journal.
+
+m6c696e75782e666f6c646572732e756e7265616461626c65 = impossible de lire { $folder }.
+
+m6c696e75782e666f6c646572732e77616974696e67 = { $count } en attente de synchronisation
+
+m6c696e75782e666f6c646572732e77686174636f6d6573696e = ce qui entre dans ton journal
+
+m6c696e75782e6865616c74682e69646c65636f6e6669726d696e6777697468796f75726a6f75726e616c = inactif, confirmation auprès de ton journal
+
+m6c696e75782e6865616c74682e69646c65636f6e6e6563746564 = inactif, connecté
+
+m6c696e75782e6865616c74682e69646c65636f6e6e656374696e67 = inactif, connexion en cours
+
+m6c696e75782e6865616c74682e69646c65636f6e6e656374696f6e756e617661696c61626c6568656c646f6e74686973646576696365 = inactif, connexion indisponible (contenu conservé sur cet appareil)
+
+m6c696e75782e6865616c74682e69646c65636f6e6e656374696f6e756e617661696c61626c6568656c646f6e7468697364657669636532 = inactif, connexion indisponible, contenu conservé sur cet appareil
+
+m6c696e75782e6865616c74682e69646c656e6f737461747573 = inactif, état inconnu
+
+m6c696e75782e6865616c74682e69646c656f66666c696e6568656c646f6e74686973646576696365 = inactif, hors ligne (contenu conservé sur cet appareil)
+
+m6c696e75782e6865616c74682e69646c656f66666c696e6568656c646f6e7468697364657669636532 = inactif, hors ligne, contenu conservé sur cet appareil
+
+m6c696e75782e6865616c74682e69646c6570616972616761696e = inactif, associer à nouveau
+
+m6c696e75782e6865616c74682e69646c6570616972696e676e6f747361766564 = inactif, association non enregistrée
+
+m6c696e75782e6865616c74682e69646c6570616972696e677265717569726564 = inactif, association nécessaire
+
+m6c696e75782e6865616c74682e69646c6570616972696e67756e73616665 = inactif, association non sûre
+
+m6c696e75782e6865616c74682e69646c6573796e63696e67 = inactif, synchronisation en cours
+
+m6c696e75782e6865616c74682e69646c6573796e637570746f64617465 = inactif, synchronisation à jour
+
+m6c696e75782e6865616c74682e69646c657570646174657265717569726564 = inactif, mise à jour nécessaire
+
+m6c696e75782e6865616c74682e6a6f75726e616c6d61726b = ton journal :{ "   " }{ $paired }
+
+m6c696e75782e6865616c74682e6d61726b636c61696d = { $spoken }{ "  " }({ $claim })
+
+m6c696e75782e6865616c74682e6d61726b636c61696d6564 = identité déclarée, non vérifiée
+
+m6c696e75782e6865616c74682e6e3070656e64696e67 = 0 en attente
+
+m6c696e75782e6865616c74682e6e6f6964656e7469747970726573656e746564 = aucune identité présentée
+
+m6c696e75782e6865616c74682e6f6e636f6e6669726d696e6777697468796f75726a6f75726e616c = activé, confirmation auprès de ton journal
+
+m6c696e75782e6865616c74682e6f6e636f6e6e6563746564 = activé, connexion établie
+
+m6c696e75782e6865616c74682e6f6e636f6e6e656374696e67 = activé, connexion en cours
+
+m6c696e75782e6865616c74682e6f6e636f6e6e656374696f6e756e617661696c61626c6568656c646f6e74686973646576696365 = activé, connexion indisponible (contenu conservé sur cet appareil)
+
+m6c696e75782e6865616c74682e6f6e636f6e6e656374696f6e756e617661696c61626c6568656c646f6e7468697364657669636532 = activé, connexion indisponible, contenu conservé sur cet appareil
+
+m6c696e75782e6865616c74682e6f6e6e6f737461747573 = activé, état inconnu
+
+m6c696e75782e6865616c74682e6f6e6f66666c696e6568656c646f6e74686973646576696365 = activé, hors ligne (contenu conservé sur cet appareil)
+
+m6c696e75782e6865616c74682e6f6e6f66666c696e6568656c646f6e7468697364657669636532 = activé, hors ligne, contenu conservé sur cet appareil
+
+m6c696e75782e6865616c74682e6f6e70616972616761696e = activé, associer à nouveau
+
+m6c696e75782e6865616c74682e6f6e70616972696e676e6f747361766564 = activé, association non enregistrée
+
+m6c696e75782e6865616c74682e6f6e70616972696e677265717569726564 = activé, association nécessaire
+
+m6c696e75782e6865616c74682e6f6e70616972696e67756e73616665 = activé, association non sûre
+
+m6c696e75782e6865616c74682e6f6e73796e63696e67 = activé, synchronisation en cours
+
+m6c696e75782e6865616c74682e6f6e73796e637570746f64617465 = activé, synchronisation à jour
+
+m6c696e75782e6865616c74682e6f6e7570646174657265717569726564 = activé, mise à jour nécessaire
+
+m6c696e75782e6865616c74682e70656e64696e67756e636f6e6669726d6564 = en attente, non confirmé
+
+m6c696e75782e6865616c74682e7369676874696e67 = { $header } :{ "\u000a  " }ce qui a répondu :{ "  " }{ $answer }{ "\u000a  " }{ $paired }{ $footer }
+
+m6c696e75782e6865616c74682e73796e63636f6e6669726d696e6777697468796f75726a6f75726e616c = synchronisation : confirmation auprès de ton journal
+
+m6c696e75782e6865616c74682e73796e63636f6e6e65637465647570746f64617465 = synchronisation : connecté, à jour
+
+m6c696e75782e6865616c74682e73796e63636f6e6e656374696e67 = synchronisation : connexion en cours
+
+m6c696e75782e6865616c74682e73796e63636f6e6e656374696e67776169747768696c6574686973646576696365636f6e6e65637473746f79 = synchronisation : connexion en cours. attends que cet appareil se connecte à ton journal
+
+m6c696e75782e6865616c74682e73796e63636f6e6e656374696f6e756e617661696c61626c6568656c646f6e74686973646576696365 = synchronisation : connexion indisponible, contenu conservé sur cet appareil
+
+m6c696e75782e6865616c74682e73796e63636f6e6e656374696f6e756e617661696c61626c6568656c646f6e7468697364657669636572657374 = synchronisation : connexion indisponible. le contenu reste sur cet appareil. redémarre l’app solstone. si ça persiste, associe à nouveau cet appareil
+
+m6c696e75782e6865616c74682e73796e63636f6e6e656374696f6e756e617661696c61626c6572657374617274746865736f6c73746f6e65617070 = synchronisation : connexion indisponible. redémarre l’app solstone. si ça persiste, associe à nouveau cet appareil
+
+m6c696e75782e6865616c74682e73796e636865616c7468636f6e6e656374696e67776169747768696c6574686973646576696365636f6e6e6563 = état de la synchronisation : connexion en cours. attends que cet appareil se connecte à ton journal
+
+m6c696e75782e6865616c74682e73796e636865616c7468636f6e6e656374696f6e756e617661696c61626c6572657374617274746865736f6c7374 = état de la synchronisation : connexion indisponible. redémarre l’app solstone. si ça persiste, associe à nouveau cet appareil
+
+m6c696e75782e6865616c74682e73796e636865616c74686f66666c696e6568656c646f6e7468697364657669636577696c6c7265747279 = état de la synchronisation : hors ligne, contenu conservé sur cet appareil. nouvel essai prévu
+
+m6c696e75782e6865616c74682e73796e636865616c746870616972696e676e6f747361766564666978746869736465766963657370616972 = état de la synchronisation : association non enregistrée. corrige les autorisations d’association de cet appareil, puis redémarre l’app solstone
+
+m6c696e75782e6865616c74682e73796e636865616c746870616972696e67756e73616665726570616972746869736465766963657370616972 = état de la synchronisation : association non sûre. répare l’association de cet appareil, puis redémarre l’app solstone
+
+m6c696e75782e6865616c74682e73796e636865616c7468706169727468697364657669636577697468796f75726a6f75726e616c = état de la synchronisation : associe cet appareil à ton journal
+
+m6c696e75782e6865616c74682e73796e636865616c7468706169727468697364657669636577697468796f75726a6f75726e616c616761696e = état de la synchronisation : associe à nouveau cet appareil à ton journal
+
+m6c696e75782e6865616c74682e73796e636865616c74687570646174657265717569726564757064617465746865736f6c73746f6e65617070 = état de la synchronisation : mise à jour nécessaire. mets l’app solstone à jour
+
+m6c696e75782e6865616c74682e73796e636865616c7468776169747768696c6574686973646576696365636f6e6669726d7377697468796f75 = état de la synchronisation : attends que cet appareil confirme auprès de ton journal
+
+m6c696e75782e6865616c74682e73796e636865616c7468796f75726a6f75726e616c6973726563656976696e676e6f74636f6e6669726d6564 = état de la synchronisation : synchronisation en cours, pas encore confirmée par ton journal
+
+m6c696e75782e6865616c74682e73796e63696e6766616c6c6261636b = synchronisation en cours...
+
+m6c696e75782e6865616c74682e73796e636e6f737461747573 = synchronisation : état inconnu
+
+m6c696e75782e6865616c74682e73796e636e6f73746174757366726f6d746865736f6c73746f6e6561707072696768746e6f77 = synchronisation : aucun état disponible de l’app solstone pour l’instant
+
+m6c696e75782e6865616c74682e73796e636e6f737461747573746865736f6c73746f6e6561707069736e6f7472756e6e696e676f726861 = synchronisation : état inconnu. l’app solstone est arrêtée ou n’a pas encore d’état
+
+m6c696e75782e6865616c74682e73796e636f66666c696e6568656c646f6e7468697364657669636577696c6c7265747279 = synchronisation : hors ligne, contenu conservé sur cet appareil. nouvel essai prévu
+
+m6c696e75782e6865616c74682e73796e636f66666c696e6577696c6c7265747279 = synchronisation : hors ligne. nouvel essai prévu
+
+m6c696e75782e6865616c74682e73796e6370616972616761696e = synchronisation : associer à nouveau
+
+m6c696e75782e6865616c74682e73796e6370616972616761696e706169727468697364657669636577697468796f75726a6f75726e616c61 = synchronisation : associer à nouveau. associe à nouveau cet appareil à ton journal
+
+m6c696e75782e6865616c74682e73796e6370616972696e676e6f747361766564 = synchronisation : association non enregistrée
+
+m6c696e75782e6865616c74682e73796e6370616972696e676e6f747361766564666978746869736465766963657370616972696e67706572 = synchronisation : association non enregistrée. corrige les autorisations d’association de cet appareil, puis redémarre l’app solstone
+
+m6c696e75782e6865616c74682e73796e6370616972696e677265717569726564 = synchronisation : association nécessaire
+
+m6c696e75782e6865616c74682e73796e6370616972696e677265717569726564706169727468697364657669636577697468796f75726a6f75 = synchronisation : association nécessaire. associe cet appareil à ton journal
+
+m6c696e75782e6865616c74682e73796e6370616972696e67756e73616665 = synchronisation : association non sûre
+
+m6c696e75782e6865616c74682e73796e6370616972696e67756e73616665726570616972746869736465766963657370616972696e67616e64 = synchronisation : association non sûre. répare l’association de cet appareil, puis redémarre l’app solstone
+
+m6c696e75782e6865616c74682e73796e63706169727468697364657669636577697468796f75726a6f75726e616c = synchronisation : associe cet appareil à ton journal
+
+m6c696e75782e6865616c74682e73796e63706169727468697364657669636577697468796f75726a6f75726e616c616761696e = synchronisation : associe à nouveau cet appareil à ton journal
+
+m6c696e75782e6865616c74682e73796e6370726f6772657373 = synchronisation : { $progress }
+
+m6c696e75782e6865616c74682e73796e6373796e63696e67796f75726a6f75726e616c6973726563656976696e676e6f74636f6e6669726d6564 = synchronisation : en cours, pas encore confirmée par ton journal
+
+m6c696e75782e6865616c74682e73796e637570646174657265717569726564757064617465746865736f6c73746f6e65617070 = synchronisation : mise à jour nécessaire. mets l’app solstone à jour
+
+m6c696e75782e6865616c74682e73796e63757064617465746865736f6c73746f6e65617070 = synchronisation : mets l’app solstone à jour
+
+m6c696e75782e6865616c74682e73796e637570746f64617465 = synchronisation : à jour
+
+m6c696e75782e6865616c74682e73796e63776169747768696c6574686973646576696365636f6e6669726d7377697468796f75726a6f75726e = synchronisation : attends que cet appareil confirme auprès de ton journal
+
+m6c696e75782e6865616c74682e73796e63776169747768696c6574686973646576696365636f6e6e65637473746f796f75726a6f75726e616c = synchronisation : attends que cet appareil se connecte à ton journal
+
+m6c696e75782e6865616c74682e746865736f6c73746f6e6561707069736e6f7472756e6e696e676f726861736e6f737461747573796574 = l’app solstone est arrêtée ou n’a pas encore d’état
+
+m6c696e75782e6865616c74682e756e6b6e6f776e6a6f75726e616c7365656e617478 = journal inconnu détecté à l’adresse { $address }
+
+m6c696e75782e6865616c74682e756e6b6e6f776e6a6f75726e616c7365656e7468726f75676874686572656c6179 = journal inconnu vu via le relais
+
+m6c696e75782e6865616c74682e7570746f646174656174 = état de la synchronisation : à jour à { $timestamp }
+
+m6c696e75782e6865616c74682e77616974696e67666f72796f75746f636f6e6669726d796f75726a6f75726e616c736d61726b6e6f746869 = en attente de la confirmation de la marque de ton journal. rien de ce qui est en attente n’y arrive avant ta confirmation.{ "\u000a" }quand tu veux continuer, exécute : { "solstone-linux confirm" }
+
+m6c696e75782e686f6d652e6164646d6f7265737562 = cet ordinateur, ton journal, importations
+
+m6c696e75782e686f6d652e646973636f766572796e6f746e6f77 = pas maintenant
+
+m6c696e75782e686f6d652e646973636f766572796f6273696469616e68656164696e67 = trouvé sur cet ordinateur : Obsidian
+
+m6c696e75782e686f6d652e646973636f766572796f6273696469616e6d616e79 = { $i18nCategory ->
+    [one] { $display } coffre disponible. choisis-en un pour importer des notes dans ton journal.
+    [many] { $display } de coffres disponibles. choisis-en un pour importer des notes dans ton journal.
+   *[other] { $display } coffres disponibles. choisis-en un pour importer des notes dans ton journal.
+}
+
+m6c696e75782e686f6d652e646973636f766572796f6273696469616e6f6e65 = configure Obsidian pour importer les notes de { $vault } dans ton journal.
+
+m6c696e75782e686f6d652e646973636f766572797475726e6f6e = configurer
+
+m6c696e75782e686f6d652e70617573656471756965746c79 = en pause ({ $display })
+
+m6c696e75782e686f6d652e72756e6e696e67616e64706175736564 = { $runningDisplay } en cours discrètement, { $pausedDisplay } en pause
+
+m6c696e75782e686f6d652e72756e6e696e6771756965746c79 = en cours discrètement ({ $display })
+
+m6c696e75782e686f6d652e74696c652e613131792e68696e74 = ouvre cette tuile
+
+m6c696e75782e686f6d652e74696c652e613131792e6b696e64 = tuile
+
+m6c696e75782e686f6d652e74696c652e613131792e6d6f766564 = déplacée en { $position } sur { $count }
+
+m6c696e75782e686f6d652e74696c652e6d656e752e6561726c696572 = déplacer vers l’avant
+
+m6c696e75782e686f6d652e74696c652e6d656e752e6c61746572 = déplacer vers l’arrière
+
+m6c696e75782e686f6d652e74696c652e6d656e752e756e70696e = retirer de l’accueil
+
+m6c696e75782e686f6d652e74696c652e6f66666c696e65 = s’ouvre à la reconnexion
+
+m6c696e75782e686f6d652e74696c652e6f726967696e2e6167656e74 = faite par { $agent }
+
+m6c696e75782e686f6d652e74696c652e6f726967696e2e66696c65 = ajoutée depuis un fichier
+
+m6c696e75782e686f6d652e74696c652e6f726967696e2e7265636f7264 = de @{ $handle }
+
+m6c696e75782e686f6d652e74696c652e6f726967696e2e7265636f72642e6e6f68616e646c65 = une tuile publique
+
+m6c696e75782e696d706f72742e616c6c686973746f7279 = historique complet des importations dans ton journal
+
+m6c696e75782e696d706f72742e617474656e74696f6e = à vérifier
+
+m6c696e75782e696d706f72742e63616e63656c2e61313179 = annuler { $name }
+
+m6c696e75782e696d706f72742e63616e6e6f74636f6e76657274 = cet appareil ne peut pas convertir cette photo
+
+m6c696e75782e696d706f72742e636865636b696e6764657461696c = vérification du fichier complet en cours
+
+m6c696e75782e696d706f72742e636865636b696e6766696c65 = vérification du fichier en cours
+
+m6c696e75782e696d706f72742e64656c697665726564 = dans ton journal.
+
+m6c696e75782e696d706f72742e65787069726564 = expiré
+
+m6c696e75782e696d706f72742e6578706c616e6174696f6e = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
+
+m6c696e75782e696d706f72742e6578706c616e6174696f6e6e6f64726f70 = ajoute les fichiers choisis ici. ton journal détermine leur type.
+
+m6c696e75782e696d706f72742e66696c656b696e64 = ton journal ne peut pas recevoir ce type de fichier
+
+m6c696e75782e696d706f72742e66696c656d697373696e67 = la copie sur cet appareil est introuvable
+
+m6c696e75782e696d706f72742e66696c656e6f7472656164 = impossible de lire cet élément. ajoute-le à nouveau
+
+m6c696e75782e696d706f72742e66696c65746f6f6c61726765 = cet élément dépasse la taille acceptée par ton journal
+
+m6c696e75782e696d706f72742e66696c65756e7265616461626c65 = la copie sur cet appareil ne peut plus être lue. retire-la, puis choisis à nouveau le fichier.
+
+m6c696e75782e696d706f72742e68656c64 = ces éléments ne vont pas dans ton journal pour l’instant. chacun indique pourquoi.
+
+m6c696e75782e696d706f72742e696e746567726974796d69736d61746368 = le fichier n’est pas arrivé intact. réessaie de l’envoyer.
+
+m6c696e75782e696d706f72742e696e796f75726a6f75726e616c72656c = dans ton journal · { $when }
+
+m6c696e75782e696d706f72742e6a6f75726e616c7265667573616c = ton journal n’a pas pu accepter cet élément.
+
+m6c696e75782e696d706f72742e6d6f7265696d706f727473 = autres importations
+
+m6c696e75782e696d706f72742e6d6f7265696d706f727473737562 = guides, options et historique des importations dans ton journal
+
+m6c696e75782e696d706f72742e6e616d65647265667573616c = { $name } : { $reason }
+
+m6c696e75782e696d706f72742e6e66696c6573 = fichiers : { $count }
+
+m6c696e75782e696d706f72742e6e6f726f6f6d = il n’y a pas assez de place sur cet appareil
+
+m6c696e75782e696d706f72742e6e6f73706163656a6f75726e616c = pas assez de place pour ce fichier de { $total } pour l’instant. libère de l’espace là où se trouve ton journal ou annule des importations inachevées, puis réessaie.
+
+m6c696e75782e696d706f72742e6e6f7468696e677761737361766564 = rien n’a été enregistré sur cet appareil.
+
+m6c696e75782e696d706f72742e6e6f7468696e67796574 = rien pour l’instant.
+
+m6c696e75782e696d706f72742e6e7265616479696e6a6f75726e616c = { $count } à vérifier dans ton journal
+
+m6c696e75782e696d706f72742e6e77616974696e67 = { $count } en attente
+
+m6c696e75782e696d706f72742e70616972616761696e = ton journal n’accepte plus cet appareil. les importations restent en attente ici jusqu’à ce que tu associes de nouveau cet appareil.
+
+m6c696e75782e696d706f72742e706175736564 = en pause
+
+m6c696e75782e696d706f72742e70617573656464657461696c = en pause à { $sent } sur { $total }. l’envoi reprend à partir de là quand ton journal est prêt.
+
+m6c696e75782e696d706f72742e70726f67726573736f66 = { $sent } sur { $total }
+
+m6c696e75782e696d706f72742e70726f67726573736f666d6f7265 = { $sent } sur { $total } · { $queued } de plus en attente
+
+m6c696e75782e696d706f72742e70726f677265737370657263656e74 = { $sent } sur { $total } ({ $percent } %)
+
+m6c696e75782e696d706f72742e7265616479746f726576696577 = à examiner
+
+m6c696e75782e696d706f72742e7265616479746f726576696577636f756e74 = { $count } à examiner
+
+m6c696e75782e696d706f72742e726563656e74726f772e61313179 = { $name }, dans ton journal, { $when }. ouvrir dans ton journal.
+
+m6c696e75782e696d706f72742e72656d6f76652e61313179 = retirer { $name }
+
+m6c696e75782e696d706f72742e72656d6f76656572726f72 = impossible de retirer cet élément. réessaie.
+
+m6c696e75782e696d706f72742e72656d6f76657265616479746f726576696577 = cette action retire la copie de cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu l’abandonnes ou qu’elle expire.
+
+m6c696e75782e696d706f72742e726573756d696e6766726f6d = reprise à { $sent } sur { $total }
+
+m6c696e75782e696d706f72742e72657669657764657461696c = enregistré dans ton journal. consulte l’aperçu et confirme pour commencer.
+
+m6c696e75782e696d706f72742e72657669657764657461696c686f7572 = enregistré dans ton journal. vérifie dans l’heure qui suit, avant que ton journal ne supprime la copie en attente.
+
+m6c696e75782e696d706f72742e7265766965776578706972656464657461696c = la copie en attente dans ton journal a expiré. cet appareil conserve encore le fichier.
+
+m6c696e75782e696d706f72742e726576696577696e6a6f75726e616c = vérifier dans ton journal
+
+m6c696e75782e696d706f72742e726576696577696e6a6f75726e616c2e61313179 = vérifier { $name } dans ton journal
+
+m6c696e75782e696d706f72742e7361766564 = enregistré sur cet appareil : { $count }
+
+m6c696e75782e696d706f72742e736176696e67 = enregistrement sur cet appareil : { $saved } sur { $total }
+
+m6c696e75782e696d706f72742e73656e64616761696e = renvoyer pour vérification
+
+m6c696e75782e696d706f72742e73656e64616761696e2e61313179 = renvoyer { $name } pour vérification
+
+m6c696e75782e696d706f72742e73656e64696e67 = envoi en cours
+
+m6c696e75782e696d706f72742e73656e64696e67656c6c6970736973 = envoi vers ton journal en cours…
+
+m6c696e75782e696d706f72742e73656e64696e67746f6a6f75726e616c = envoi vers ton journal en cours.
+
+m6c696e75782e696d706f72742e73697a656279746573 = { $size } o
+
+m6c696e75782e696d706f72742e73697a656762 = { $size } Go
+
+m6c696e75782e696d706f72742e73697a656b62 = { $size } Ko
+
+m6c696e75782e696d706f72742e73697a656d62 = { $size } Mo
+
+m6c696e75782e696d706f72742e73746167656464617973 = { $i18nCategory ->
+    [one] { $display } jour prêt à examiner dans ton journal.
+    [many] { $display } de jours prêts à examiner dans ton journal.
+   *[other] { $display } jours prêts à examiner dans ton journal.
+}
+
+m6c696e75782e696d706f72742e73746167656466616c6c6261636b = prêt à examiner dans ton journal.
+
+m6c696e75782e696d706f72742e73746167656466696c65 = { $file } est prêt à examiner dans ton journal.
+
+m6c696e75782e696d706f72742e73746167656474686f7567687473 = { $i18nCategory ->
+    [one] { $display } réflexion prête à examiner dans ton journal.
+    [many] { $display } de réflexions prêtes à examiner dans ton journal.
+   *[other] { $display } réflexions prêtes à examiner dans ton journal.
+}
+
+m6c696e75782e696d706f72742e73746167656474686f756768747364617973 = { $i18nCategory ->
+    [one] { $thoughtsDisplay } réflexion sur { $i18nCategory-days ->
+        [one] { $daysDisplay } jour
+        [many] { $daysDisplay } de jours
+       *[other] { $daysDisplay } jours
+    } prête à examiner dans ton journal.
+    [many] { $thoughtsDisplay } de réflexions sur { $i18nCategory-days ->
+        [one] { $daysDisplay } jour
+        [many] { $daysDisplay } de jours
+       *[other] { $daysDisplay } jours
+    } prêtes à examiner dans ton journal.
+   *[other] { $thoughtsDisplay } réflexions sur { $i18nCategory-days ->
+        [one] { $daysDisplay } jour
+        [many] { $daysDisplay } de jours
+       *[other] { $daysDisplay } jours
+    } prêtes à examiner dans ton journal.
+}
+
+m6c696e75782e696d706f72742e7374617475736e65656473796f75 = importations à vérifier
+
+m6c696e75782e696d706f72742e7374617475736e65656473796f75737562 = ouvre "importation" pour voir pourquoi.
+
+m6c696e75782e696d706f72742e7374617475737265616479746f726576696577 = { $i18nCategory ->
+    [one] { $display } importation prête à examiner
+    [many] { $display } d’importations prêtes à examiner
+   *[other] { $display } importations prêtes à examiner
+}
+
+m6c696e75782e696d706f72742e7374617475737265616479746f726576696577737562 = ouvre "importation" pour vérifier et commencer.
+
+m6c696e75782e696d706f72742e737461747573726f772e61313179 = importation, { $detail }.
+
+m6c696e75782e696d706f72742e737465706572726f72 = cette étape n’a pas abouti. réessaie.
+
+m6c696e75782e696d706f72742e73746f72656572726f72 = impossible de lire les importations sur cet appareil. rien n’a été supprimé. redémarre l’app solstone pour réessayer.
+
+m6c696e75782e696d706f72742e74696c652e61313179 = importation, { $state }. { $detail }.
+
+m6c696e75782e696d706f72742e7472796e6f772e61313179 = essayer { $name } maintenant
+
+m6c696e75782e696d706f72742e75706c6f616465787069726564 = ton journal n’a plus cette importation inachevée. réessaie pour recommencer.
+
+m6c696e75782e696d706f72742e77616974666f726a6f75726e616c = les importations restent en attente sur cet appareil jusqu’à ce que tu connectes un journal.
+
+m6c696e75782e696d706f72742e77616974666f726d61726b = les importations restent en attente jusqu’à ce que tu confirmes la marque de ton journal.
+
+m6c696e75782e696d706f72742e77616974666f72757064617465 = les importations restent en attente jusqu’à la mise à jour de ton journal.
+
+m6c696e75782e696d706f72742e77616974696e67 = en attente
+
+m6c696e75782e696d706f72742e77616974696e6764657461696c = en attente d’envoi vers ton journal
+
+m6c696e75782e696d706f72742e77616974696e67666f726a6f75726e616c = en attente d’envoi vers ton journal.
+
+m6c696e75782e696d706f72742e77616974696e67666f726a6f75726e616c73686f7274 = en attente de ton journal
+
+m6c696e75782e696d706f72742e77616974696e67666f72796f7572726576696577 = en attente de ta vérification
+
+m6c696e75782e696d706f72742e77616974696e677265636f6e6e656374 = en attente de la reconnexion de ton journal.
+
+m6c696e75782e6a6f75726e616c6d61726b2e6a6f75726e616c = journal : { $value1 }·{ $value2 }
+
+m6c696e75782e6a6f75726e616c6d61726b2e6a6f75726e616c6a6f75726e616c = journal : ton journal
+
+m6c696e75782e6a6f75726e616c6d61726b2e6a6f75726e616c6e6f74706169726564 = journal : non associé
+
+m6c696e75782e6a6f75726e616c6d61726b2e6a6f75726e616c736d61726b756e617661696c61626c657269676874 = marque de ton journal : indisponible pour l’instant
+
+m6c696e75782e6a6f75726e616c6d61726b2e6d61726b776f726473796f7567617665646f6e = les mots saisis ne correspondent pas à la marque du journal, donc cet ordinateur n’est pas associé. vérifie les mots, prends un nouveau lien d’association dans ton journal, puis associe l’ordinateur à nouveau.
+
+m6c696e75782e6a6f75726e616c6d61726b2e6d61726b776f726473796f7567617665646f6e32 = les mots saisis ne correspondent pas à la marque du journal.
+
+m6c696e75782e6a6f75726e616c6d61726b2e6e6f746368616e67656463757272656e7470616972696e677374617973 = aucun changement. ton association actuelle reste utilisée. rien de ce que cet ordinateur a gardé n’est allé vers ce journal via ce lien.
+
+m6c696e75782e6a6f75726e616c6d61726b2e6e6f74706169726564676574667265736870616972696e67 = non associé. prends un nouveau lien d’association dans ton journal et associe cet ordinateur.
+
+m6c696e75782e6a6f75726e616c6d61726b2e70616972696e6763616e63656c6c656463757272656e7470616972696e677374617973 = association annulée. ton association actuelle reste utilisée.
+
+m6c696e75782e6a6f75726e616c6d61726b2e70616972696e6763616e63656c6c6564676574667265736870616972696e67 = association annulée. prends un nouveau lien d’association dans ton journal et associe cet ordinateur quand tu veux réessayer.
+
+m6c696e75782e6a6f75726e616c6d61726b2e706173746570616972696e676c696e6b66726f6d6a6f75726e616c = colle le lien d’association de ton journal, puis appuie sur Entrée :{ "\u000a" }
+
+m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6b776173 = échec de la configuration initiale : le lien d’association n’était pas valide.
+
+m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = tu as indiqué que cette marque ne correspond pas à celle de ton journal. cet ordinateur n’est donc pas associé. le lien est peut-être incorrect, ou il y a un problème. prends un nouveau lien d’association dans ton journal et associe l’ordinateur à nouveau, ou écris à { "support@solstone.app" } pour obtenir de l’aide.
+
+m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = l’app solstone reçoit ce que tu partages avec elle, et tout va dans ton journal
+
+m6c696e75782e6d657461646174612e6175746f73746172746e616d65 = app solstone
+
+m6c696e75782e6d657461646174612e676e6f6d656465736372697074696f6e = assistant d’activité du bureau pour { "solstone-linux" }
+
+m6c696e75782e6d657461646174612e676e6f6d656e616d65 = assistant d’activité solstone
+
+m6c696e75782e6d657461646174612e6b77696e6465736372697074696f6e = assistant d’activité KWin pour { "solstone-linux" }
+
+m6c696e75782e6d657461646174612e6b77696e6e616d65 = assistant d’activité solstone
+
+m6c696e75782e6d657461646174612e6e616d65 = solstone
+
+m6c696e75782e6d657461646174612e7061636b6167656465736372697074696f6e = l’app solstone pour linux reçoit l’écran et le son que tu partages avec elle. tout va dans ton journal.
+
+m6c696e75782e6d657461646174612e7061636b61676573756d6d617279 = l’app solstone pour linux : ce que tu partages va dans ton journal
+
+m6c696e75782e6d657461646174612e73657276696365 = app solstone pour linux
+
+m6c696e75782e6e6f74696669636174696f6e2e636f70696564 = copié
+
+m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e67 = la réception de l’écran ne peut pas démarrer : éléments { $elements } manquants dans { "GStreamer" }. installe les plugins { "PipeWire" }, good et base de { "GStreamer" } avec ton gestionnaire de paquets, puis choisis "réessayer" sur la page écran.
+
+m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e67783131 = la réception de l’écran ne peut pas démarrer : éléments { $elements } manquants dans { "GStreamer" }. installe les plugins good et base de { "GStreamer" } avec ton gestionnaire de paquets, puis choisis "réessayer" sur la page écran.
+
+m6c696e75782e706169722e63616e63656c = annuler
+
+m6c696e75782e706169722e636f6e74696e7565 = continuer
+
+m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = encore une étape : vérifie la marque de ton journal.{ "\u000a" }{ "\u000a  " }marque de ton journal : { $spoken }{ "\u000a" }{ "\u000a" }ton journal affiche cette même marque dans son app réseau. elle doit correspondre exactement.{ "\u000a" }est-ce que ça correspond à ton journal ? saisis { "yes" } ou { "no" } :{ "\u000a" }
+
+m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c32 = encore une étape : vérifie la marque de ton journal.{ "\u000a" }{ "\u000a  " }marque de ton journal : indisponible pour l’instant{ "\u000a" }{ "\u000a" }vérification impossible.{ "\u000a" }cet ordinateur n’a pas pu déterminer la marque de ton journal. il n’y a donc rien à comparer. { "continue" } seulement si tu sais que le lien vient de ton journal.{ "\u000a" }saisis { "continue" } pour associer quand même ou { "cancel" } pour arrêter :{ "\u000a" }
+
+m6c696e75782e706169722e70616972696e6763616e63656c6c65646e6f7468696e6774686973636f6d70757465726861736b65707477656e = association annulée. rien de ce que cet ordinateur a gardé n’est allé vers ce journal via ce lien. prends un nouveau lien d’association dans ton journal et relance la configuration quand tu veux réessayer.
+
+m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = les mots saisis ne correspondent pas à la marque du journal. cet ordinateur n’est donc pas associé et rien de ce qu’il a gardé n’est allé vers ce journal via ce lien. vérifie les mots, prends un nouveau lien d’association dans ton journal et relance la configuration.
+
+m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b73 = cet ordinateur n’a pas pu déterminer la marque du journal ni comparer les mots saisis. il n’est pas associé, et rien de ce qu’il a gardé n’est allé vers ce journal via ce lien. prends un nouveau lien d’association dans ton journal et lance la configuration dans un terminal pour décider par toi-même.
+
+m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b7332 = cet ordinateur n’a pas pu déterminer la marque du journal ni comparer les mots saisis. il attend que tu confirmes la marque de ton journal. rien de ce qui est en attente n’y arrive avant ta confirmation. exécute { "solstone-linux confirm" } dans un terminal pour décider par toi-même.
+
+m6c696e75782e706169722e7768656e796f757265726561647972756e736f6c73746f6e656c696e7578636f6e6669726d = quand tu veux continuer, exécute : { "solstone-linux confirm" }
+
+m6c696e75782e706169722e796f7573616964746869736d61726b646f65736e746d617463687468656f6e65796f75726a6f75726e61 = tu as indiqué que la marque ne correspond pas à celle affichée par ton journal. cet ordinateur n’est donc pas associé, et rien de ce qu’il a gardé n’est allé vers ce journal via ce lien. le lien est peut-être incorrect, ou il y a un problème. prends un nouveau lien d’association dans ton journal et relance la configuration, ou écris à { "support@solstone.app" } pour obtenir de l’aide.
+
+m6c696e75782e70616e656c2e636f756c646e6f7472656163687468656465736b746f70746f636865636b7768617469746e65656473 = impossible de joindre le bureau pour vérifier ce dont il a besoin
+
+m6c696e75782e70616e656c2e636f756c646e6f747265616368746865736f6c73746f6e6561707078 = impossible de joindre l’app solstone : { $reason }
+
+m6c696e75782e70616e656c2e636f756c646e6f747265616368746869736465736b746f70746f66696e646f75747768617469746e6565 = impossible de joindre ce bureau pour savoir ce dont il a besoin.
+
+m6c696e75782e70616e656c2e646f6e6574686570616e656c69636f6e6973696e796f757270616e656c6e6f77 = terminé. l’icône s’affiche maintenant dans ton panneau.
+
+m6c696e75782e70616e656c2e646f6e7461736b616761696e = ne plus demander
+
+m6c696e75782e70616e656c2e6572726f72616374697669747968656c7065726173736574736469726563746f72796e6f74666f756e64 = erreur : répertoire des fichiers de l’assistant d’activité introuvable
+
+m6c696e75782e70616e656c2e6572726f726661696c6564746f636f7079676e6f6d65616374697669747968656c70657278 = erreur : impossible de copier l’assistant d’activité { "GNOME" } : { $err }
+
+m6c696e75782e70616e656c2e6572726f726661696c6564746f636f70796b77696e616374697669747968656c70657278 = erreur : impossible de copier l’assistant d’activité { "KWin" } : { $err }
+
+m6c696e75782e70616e656c2e6572726f726e6f616374697669747968656c706572617373657473666f756e64696e78 = erreur : aucun fichier de l’assistant d’activité trouvé dans { $source }
+
+m6c696e75782e70616e656c2e676e6f6d6567617665616e616e737765727765646f6e6f746b6e6f7778 = réponse inconnue de { "GNOME" } : { $other }
+
+m6c696e75782e70616e656c2e676e6f6d65696e7374616c6c6564746865657874656e73696f6e627574636f756c646e6f747475726e6974 = { "GNOME" } a installé l’extension sans pouvoir l’activer
+
+m6c696e75782e70616e656c2e676e6f6d6569737365746e6f74746f6c6f6164657874656e73696f6e73736f74686570616e656c69636f = { "GNOME" } est configuré pour ne pas charger les extensions. l’icône du panneau ne peut donc pas revenir de cette façon
+
+m6c696e75782e70616e656c2e676e6f6d656e656564736f6e65657874656e73696f6e6265666f726574686570616e656c69636f6e63616e = { "GNOME" } nécessite une extension pour afficher l’icône du panneau. cette icône permet de mettre en pause et de reprendre.
+
+m6c696e75782e70616e656c2e676e6f6d65746f6f6b746865657874656e73696f6e62757474686570616e656c69636f6e6861736e6f74 = { "GNOME" } a accepté l’extension, mais l’icône du panneau n’est pas apparue. exécute { "solstone-linux" } doctor pour voir où ça en est.
+
+m6c696e75782e70616e656c2e676e6f6d65746f6f6b746865657874656e73696f6e62757474686570616e656c69636f6e6861736e6f7432 = { "GNOME" } a accepté l’extension, mais l’icône du panneau n’est pas encore apparue. attends un instant, puis exécute : { "solstone-linux" } doctor
+
+m6c696e75782e70616e656c2e676e6f6d6577696c6c61736b796f75746f636f6e6669726d6163636570746974746f61646474686570 = { "GNOME" } te demandera de confirmer. accepte pour ajouter l’extension d’icône du panneau.
+
+m6c696e75782e70616e656c2e676e6f6d65776f756c646e6f747475726e746865657874656e73696f6e6f6e = { "GNOME" } a refusé d’activer l’extension
+
+m6c696e75782e70616e656c2e696e7374616c6c6564616374697669747968656c706572617373657473746f7573657264617461646972656374 = fichiers de l’assistant d’activité installés dans les répertoires de données utilisateur.
+
+m6c696e75782e70616e656c2e6c6f676f7574616e646261636b696e7468656e72756e74686973616761696e = ferme puis rouvre ta session, puis relance cette commande.
+
+m6c696e75782e70616e656c2e6e6f6368616e6765796f7563616e72756e74686973616761696e616e7974696d65 = aucun changement. tu peux relancer cette commande à tout moment.
+
+m6c696e75782e70616e656c2e6e6f696e7374616c6c6564617070696e64696361746f72657874656e73696f6e746f7475726e6f6e = aucune extension AppIndicator installée à activer
+
+m6c696e75782e70616e656c2e6e6f7465796f756d7573746578706c696369746c79656e61626c65746865657874656e73696f6e6f72736372 = remarque : tu dois activer explicitement l’extension ou le script dans ta session graphique.
+
+m6c696e75782e70616e656c2e6e6f7468696e676865726563616e73657475706170616e656c69636f6e6f6e746869736465736b746f70 = rien ici ne permet de configurer une icône de panneau sur ce bureau.
+
+m6c696e75782e70616e656c2e6e6f7468696e67746f646f = rien à faire.
+
+m6c696e75782e70616e656c2e6e6f7468696e67746f736574757068657265 = rien à configurer ici.
+
+m6c696e75782e70616e656c2e6e6f746e6f77 = pas maintenant
+
+m6c696e75782e70616e656c2e6e6f7472756e6e696e67 = l’app solstone est arrêtée. il n’y a rien à mettre en pause ni à reprendre.
+
+m6c696e75782e70616e656c2e706175736564666f72786d696e7574657372756e736f6c73746f6e656c696e7578726573756d65746f65 = durée de pause : { $minutes } min. exécute { "solstone-linux" } resume pour l’écourter.
+
+m6c696e75782e70616e656c2e70617573656472756e736f6c73746f6e656c696e7578726573756d657768656e796f7577616e7469746261 = en pause. exécute { "solstone-linux" } resume quand tu veux reprendre.
+
+m6c696e75782e70616e656c2e73657469747570 = configurer
+
+m6c696e75782e70616e656c2e736f6c73746f6e65617070 = app solstone
+
+m6c696e75782e70616e656c2e746865646f776e6c6f61646564657874656e73696f6e636f756c646e6f746265756e7061636b6564 = impossible de décompresser l’extension téléchargée
+
+m6c696e75782e70616e656c2e746865657874656e73696f6e636f756c646e6f746265646f776e6c6f61646564636865636b7468656e657477 = impossible de télécharger l’extension. vérifie la connexion réseau
+
+m6c696e75782e70616e656c2e746865676e6f6d65657874656e73696f6e6973616c72656164796f6e696674686570616e656c69636f6e = l’extension { "GNOME" } est déjà activée. si l’icône du panneau manque toujours, ferme puis rouvre ta session.
+
+m6c696e75782e70616e656c2e746865676e6f6d65657874656e73696f6e6973696e7374616c6c65646275747475726e65646f66667475726e = l’extension { "GNOME" } est installée mais désactivée. activation en cours.
+
+m6c696e75782e70616e656c2e74686570616e656c69636f6e657874656e73696f6e6973696e7374616c6c6564627574676e6f6d65686173 = l’extension d’icône du panneau est installée, mais { "GNOME" } ne l’a pas encore chargée.
+
+m6c696e75782e70616e656c2e74686570616e656c69636f6e657874656e73696f6e6973696e7374616c6c65646c6f676f7574616e646261 = l’extension d’icône du panneau est installée. ferme puis rouvre ta session, puis relance { "solstone-linux panel-icon" }.
+
+m6c696e75782e70616e656c2e74686570616e656c69636f6e6973616c7265616479617661696c61626c656f6e746869736465736b746f70 = l’icône du panneau est déjà disponible sur ce bureau.
+
+m6c696e75782e70616e656c2e74686570616e656c69636f6e69736e6f74736574757078 = icône du panneau non configurée : { $reason }
+
+m6c696e75782e70616e656c2e74686570616e656c69636f6e697372656164797061757365616e64726573756d65617265696e746865 = l’icône est prête. tu peux maintenant mettre en pause et reprendre depuis le panneau.
+
+m6c696e75782e70616e656c2e746865736f6c73746f6e6561707069736e6f7472756e6e696e67736f746865726569736e6f7468696e67 = l’app solstone est arrêtée. il n’y a rien à mettre en pause ni à reprendre.
+
+m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656e73696f6e73746f6265696e7374616c6c = ce bureau n’autorise pas l’installation d’extensions
+
+m6c696e75782e70616e656c69636f6e2e726573756d6564 = reprise effectuée.
+
+m6c696e75782e73637265656e73686f74732e6272696e67636f756e74 = { $i18nCategory ->
+    [one] importer { $formatted } capture d’écran
+    [many] importer { $formatted } de captures d’écran
+   *[other] importer { $formatted } captures d’écran
+}
+
+m6c696e75782e73637265656e73686f74732e72656675736564636f756e74 = { $i18nCategory ->
+    [one] { $formatted } capture d’écran n’a pas pu être importée et reste dans le dossier.
+    [many] { $formatted } de captures d’écran n’ont pas pu être importées et restent dans le dossier.
+   *[other] { $formatted } captures d’écran n’ont pas pu être importées et restent dans le dossier.
+}
+
+m6c696e75782e73637265656e73686f74732e746f74616c = { $i18nCategory ->
+    [one] { $formatted } capture d’écran
+    [many] { $formatted } de captures d’écran
+   *[other] { $formatted } captures d’écran
+}
+
+m6c696e75782e73637265656e73686f74732e756e7265616461626c65636f756e74 = { $i18nCategory ->
+    [one] impossible de lire { $formatted } capture d’écran.
+    [many] impossible de lire { $formatted } de captures d’écran.
+   *[other] impossible de lire { $formatted } captures d’écran.
+}
+
+m6c696e75782e736572766963652e63757272656e7465786563757461626c656861736e6f706172656e746469726563746f7279 = l’exécutable actuel n’a pas de répertoire parent
+
+m6c696e75782e736572766963652e6572726f7272656d6f76696e677878 = Erreur lors de la suppression de { $value1 } : { $error }
+
+m6c696e75782e736572766963652e6572726f7277726974696e677365727669636566696c657378 = Erreur d’écriture des fichiers du service : { $error }
+
+m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757365727365727669636566696c6573 = HOME n’est pas défini. fichiers du service utilisateur introuvables
+
+m6c696e75782e736572766963652e696e76616c696473657276696365706964 = PID du service invalide
+
+m6c696e75782e736572766963652e72656d6f766564 = Suppression de { $value1 } effectuée
+
+m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65 = PID du service indisponible
+
+m6c696e75782e736572766963652e73657276696365726573746172746661696c656478 = Échec du redémarrage du service : { $error }
+
+m6c696e75782e736572766963652e73797374656d63746c636f756c646e6f7472657374617274736f6c73746f6e656c696e75787365727669636578 = systemctl n’a pas pu redémarrer { "solstone-linux" }.service :{ "\u000a" }{ $value1 }
+
+m6c696e75782e736572766963652e73797374656d63746c6e6f74666f756e64 = systemctl introuvable
+
+m6c696e75782e736572766963652e73797374656d63746c73746f706661696c6564 = échec de systemctl stop
+
+m6c696e75782e736572766963652e7761726e696e67636f756c646e6f7472656d6f76656572726f72 = Avertissement : impossible de supprimer { $value1 } : { $error }
+
+m6c696e75782e736572766963652e7761726e696e67636f756c646e6f7472656d6f7665657665727962726f77736572726567697374726174696f6e = Avertissement : impossible de supprimer tous les enregistrements de navigateurs : { $error }
+
+m6c696e75782e736572766963652e7761726e696e67636f756c646e6f747772697465657665727962726f77736572726567697374726174696f6e78 = Avertissement : impossible d’écrire tous les enregistrements de navigateurs : { $error }
+
+m6c696e75782e736572766963652e7761726e696e6773797374656d63746c656e61626c656e6f776661696c656472756e73797374656d63746c7573 = Avertissement : échec de systemctl enable --now. exécute "{ "systemctl --user enable --now solstone-linux.service" }" pour examiner l’erreur
+
+m6c696e75782e736572766963652e7761726e696e6773797374656d63746c656e61626c656e6f776661696c65647872756e73797374656d63746c = Avertissement : échec de systemctl enable --now : { $error }. exécute "{ "systemctl --user enable --now solstone-linux.service" }" quand systemd sera disponible
+
+m6c696e75782e736572766963652e7761726e696e6773797374656d63746c73746172746661696c656472756e73797374656d63746c757365727374 = Avertissement : échec de systemctl start. exécute "{ "systemctl --user start solstone-linux.service" }" pour examiner l’erreur
+
+m6c696e75782e736572766963652e7761726e696e6773797374656d63746c73746172746661696c65647872756e73797374656d63746c75736572 = Avertissement : échec de systemctl start : { $error }. exécute "{ "systemctl --user start solstone-linux.service" }" quand systemd sera disponible
+
+m6c696e75782e736572766963652e7761726e696e6773797374656d63746c786661696c656472756e73797374656d63746c7573657278746f69 = Avertissement : échec de systemctl { $operation }. exécute "{ "systemctl --user" } { $operation }" pour examiner l’erreur
+
+m6c696e75782e736572766963652e7761726e696e6773797374656d63746c786661696c65647872756e73797374656d63746c75736572786166 = Avertissement : échec de systemctl { $operation } : { $error }. exécute "{ "systemctl --user" } { $operation }" quand systemd sera disponible
+
+m6c696e75782e736572766963652e77726f746578 = Écriture de { $value1 } effectuée
+
+m6c696e75782e7368617265642e636c692e76657273696f6e6c6173746b6e6f776e = { $value1 } (dernière version connue)
+
+m6c696e75782e7368617265642e636f70792e636f6e6e6563746564 = connecté
+
+m6c696e75782e7368617265642e636f70792e737461747573 = état
+
+m6c696e75782e7368617265642e636f70792e796f75726a6f75726e616c73686f77737468697373616d656d61726b696e6974736e6574776f726b617070 = ton journal affiche cette même marque dans son app réseau. elle doit correspondre exactement.
+
+m6c696e75782e7368617265642e6865616c74682e756e6b6e6f776e = inconnu
+
+m6c696e75782e7368617265642e706169722e636f6e6669726d63616e7461736b796f7561626f7574796f75726a6f75726e616c736d61726b68657265 = confirm ne peut pas te demander la marque de ton journal ici. lance la commande dans un terminal ou indique les deux mots avec --mark "word word".
+
+m6c696e75782e7368617265642e706169722e636f756c646e74766572696679 = vérification impossible.
+
+m6c696e75782e7368617265642e706169722e646f6573746869736d61746368796f75726a6f75726e616c747970657965736f726e6f = est-ce que ça correspond à ton journal ? saisis { "yes" } ou { "no" } :{ "\u000a" }
+
+m6c696e75782e7368617265642e706169722e6769766574686574776f776f7264736f66796f75726a6f75726e616c736d61726b6c696b656d61726b = indique les deux mots de la marque de ton journal, par exemple { "--mark \"bramble quokka\"" }.
+
+m6c696e75782e7368617265642e706169722e6e6f74706169726564 = non associé.
+
+m6c696e75782e7368617265642e706169722e736574757063616e7461736b796f7561626f7574796f75726a6f75726e616c736d61726b6865726572 = setup ne peut pas te demander la marque de ton journal ici. lance la commande dans un terminal ou indique les deux mots avec --mark "word word".
+
+m6c696e75782e7368617265642e706169722e74686574776f776f7264736f667468656d61726b796f75726a6f75726e616c736e6574776f726b617070 = les deux mots de la marque affichée par l’app réseau de ton journal. nécessaires si aucun terminal ne permet de te les demander.
+
+m6c696e75782e7368617265642e706169722e74797065636f6e74696e7565746f70616972616e797761796f7263616e63656c746f73746f70 = saisis { "continue" } pour associer quand même ou { "cancel" } pour arrêter :{ "\u000a" }
+
+m6c696e75782e7368617265642e706169722e77616974696e67666f72796f75746f636f6e6669726d796f75726a6f75726e616c736d61726b6e6f746869 = en attente de la confirmation de la marque de ton journal. rien de ce qui est en attente n’y arrive avant ta confirmation.
+
+m6c696e75782e7368617265642e706169722e796f75726a6f75726e616c736d61726b6973616c7265616479636f6e6669726d65646e6f7468696e67746f = la marque de ton journal est déjà confirmée. rien à faire.
+
+m6c696e75782e7368617265642e747261792e6f66666c696e65 = hors ligne
+
+m6c696e75782e736861726564736f75726365732e616c736f = aussi sur
+
+m6c696e75782e736861726564736f75726365732e636c69 = Obsidian : { $state }
+
+m6c696e75782e736861726564736f75726365732e6d616e79 = depuis { $count } autres appareils
+
+m6c696e75782e736861726564736f75726365732e6f6e65 = depuis un autre appareil
+
+m6c696e75782e736861726564736f75726365732e70616972 = { $first } · { $second }
+
+m6c696e75782e7368656c6c2e61637469766974797374696c6c6f6e = l’activité est toujours activée.
+
+m6c696e75782e7368656c6c2e61667465726e6f6f6e = bonjour
+
+m6c696e75782e7368656c6c2e616d6f756e7473696e6365 = { $total }, depuis le { $date }
+
+m6c696e75782e7368656c6c2e617474656e74696f6e = à vérifier
+
+m6c696e75782e7368656c6c2e62726f77736572756e617661696c61626c65 = la réception des pages web ne peut pas démarrer pour l’instant.
+
+m6c696e75782e7368656c6c2e636865636b696e67 = vérification en cours…
+
+m6c696e75782e7368656c6c2e6576656e696e67 = bonsoir
+
+m6c696e75782e7368656c6c2e686f7572636f756e74 = { $i18nCategory ->
+    [one] { $display } heure
+    [many] { $display } d’heures
+   *[other] { $display } heures
+}
+
+m6c696e75782e7368656c6c2e686f75727361676f = { $i18nCategory ->
+    [one] il y a { $display } heure
+    [many] il y a { $display } d’heures
+   *[other] il y a { $display } heures
+}
+
+m6c696e75782e7368656c6c2e696e74616b65756e7265616461626c65 = impossible de lire le relevé de la quantité reçue.
+
+m6c696e75782e7368656c6c2e6974656d636f756e74 = { $i18nCategory ->
+    [one] { $display } élément
+    [many] { $display } d’éléments
+   *[other] { $display } éléments
+}
+
+m6c696e75782e7368656c6c2e6c6573737468616e6d696e757465 = moins d’une minute
+
+m6c696e75782e7368656c6c2e6c6573737468616e6d696e7574656c656674 = en pause, moins d’une minute restante
+
+m6c696e75782e7368656c6c2e6d696e757465636f756e74 = { $i18nCategory ->
+    [one] { $display } minute
+    [many] { $display } de minutes
+   *[other] { $display } minutes
+}
+
+m6c696e75782e7368656c6c2e6d696e7574657361676f = il y a { $minutes } min
+
+m6c696e75782e7368656c6c2e6d6f6e74682e617072696c = avril
+
+m6c696e75782e7368656c6c2e6d6f6e74682e617567757374 = août
+
+m6c696e75782e7368656c6c2e6d6f6e74682e646563656d626572 = décembre
+
+m6c696e75782e7368656c6c2e6d6f6e74682e6665627275617279 = février
+
+m6c696e75782e7368656c6c2e6d6f6e74682e6a616e75617279 = janvier
+
+m6c696e75782e7368656c6c2e6d6f6e74682e6a756c79 = juillet
+
+m6c696e75782e7368656c6c2e6d6f6e74682e6a756e65 = juin
+
+m6c696e75782e7368656c6c2e6d6f6e74682e6d61726368 = mars
+
+m6c696e75782e7368656c6c2e6d6f6e74682e6d6179 = mai
+
+m6c696e75782e7368656c6c2e6d6f6e74682e6e6f76656d626572 = novembre
+
+m6c696e75782e7368656c6c2e6d6f6e74682e6f63746f626572 = octobre
+
+m6c696e75782e7368656c6c2e6d6f6e74682e73657074656d626572 = septembre
+
+m6c696e75782e7368656c6c2e6d6f6e7468646179 = { $day } { $month }
+
+m6c696e75782e7368656c6c2e6d6f6e746864617979656172 = { $day } { $month } { $year }
+
+m6c696e75782e7368656c6c2e6d6f726e696e67 = bonjour
+
+m6c696e75782e7368656c6c2e6e6f7465636f756e74 = { $i18nCategory ->
+    [one] { $display } note
+    [many] { $display } de notes
+   *[other] { $display } notes
+}
+
+m6c696e75782e7368656c6c2e70616765636f756e74 = { $i18nCategory ->
+    [one] { $display } page
+    [many] { $display } de pages
+   *[other] { $display } pages
+}
+
+m6c696e75782e7368656c6c2e70617573656c656674 = en pause, encore { $minutes } min
+
+m6c696e75782e7368656c6c2e7265616479746f7365747570 = à configurer
+
+m6c696e75782e7368656c6c2e73637265656e6d697373696e67706c7567696e = un plugin { "GStreamer" } est manquant.
+
+m6c696e75782e7368656c6c2e73637265656e73686172696e676e6f74616c6c6f776564 = le partage d’écran n’a pas été autorisé.
+
+m6c696e75782e7368656c6c2e73637265656e73686f74636f756e74 = { $i18nCategory ->
+    [one] { $display } capture d’écran
+    [many] { $display } de captures d’écran
+   *[other] { $display } captures d’écran
+}
+
+m6c696e75782e7368656c6c2e73637265656e73746172746661696c6564 = impossible de démarrer la réception de l’écran.
+
+m6c696e75782e7368656c6c2e73657474696e677570 = configuration en cours
+
+m6c696e75782e7368656c6c2e7465726d696e616c756e617661696c61626c65 = les sessions de terminal ne peuvent pas démarrer pour l’instant.
+
+m6c696e75782e7368656c6c2e74696c656e65656473617474656e74696f6e = { $source } à vérifier
+
+m6c696e75782e7368656c6c2e756e74696c726573756d65 = en pause jusqu’à ce que tu reprennes
+
+m6c696e75782e7368656c6c2e77697468617564696f = avec audio
+
+m6c696e75782e7368656c6c2e77697468617564696f6163746976697479 = avec audio et activité
+
+m6c696e75782e7368656c6c2e796573746572646179 = hier
+
+m6c696e75782e73746174652e73746f707065646279616e6572726f7272657374617274696e67 = arrêté par une erreur, redémarrage en cours
+
+m6c696e75782e73746174652e7465726d696e616c69736f6666 = terminal désactivé
+
+m6c696e75782e73746174652e746d75786e6f74666f756e64 = { "tmux" } introuvable
+
+m6c696e75782e73746174652e77616974696e67736f6c73746f6e65666f72746d757869737374696c6c696e7374616c6c6564 = en attente : solstone pour { "tmux" } est encore installé. active le terminal dans l’app ou exécute `{ "solstone-linux" } terminal on` pour le transférer
+
+m6c696e75782e7374617475732e62726f777365726e6f62726f77736572636f6e6e6563746564 = navigateur : aucun navigateur connecté
+
+m6c696e75782e7374617475732e62726f77736572746865736f6c73746f6e6561707069736e6f7472756e6e696e67 = navigateur : l’app solstone est arrêtée
+
+m6c696e75782e7374617475732e68656c64787365676d656e74736e6f7473656e74 = Segments retenus et non envoyés : { $value1 }
+
+m6c696e75782e7374617475732e68656c64787365676d656e74736e6f7473656e746f6c646573747864 = Segments retenus et non envoyés : { $value1 }. Le plus ancien date de { $value2 } j
+
+m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }en pause. aucune nouvelle page n’est reçue
+
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }la place pour les pages du navigateur sur cet ordinateur est pleine, donc aucune nouvelle page n’est reçue avant que certaines arrivent dans ton journal
+
+m6c696e75782e73796e632e636865636b696e676a6f75726e616c = vérification du journal en cours...
+
+m6c696e75782e73796e632e636865636b696e6778 = vérification de { $day } en cours...
+
+m6c696e75782e73796e632e70726f62656661696c65646e657874696e7873 = { $i18nCategory ->
+    [one] échec de la sonde, prochaine dans { NUMBER($count, useGrouping: 0) } seconde
+    [many] échec de la sonde, prochaine dans { NUMBER($count, useGrouping: 0) } de secondes
+   *[other] échec de la sonde, prochaine dans { NUMBER($count, useGrouping: 0) } secondes
+}
+
+m6c696e75782e73796e632e70726f62696e676a6f75726e616c = sonde du journal en cours...
+
+m6c696e75782e73796e632e73796e63696e67 = synchronisation en cours...
+
+m6c696e75782e73796e632e75706c6f6164696e6778 = envoi de { $segment-key }
+
+m6c696e75782e73796e632e7873756e74696c70726f6265 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } seconde avant la sonde
+    [many] { NUMBER($count, useGrouping: 0) } de secondes avant la sonde
+   *[other] { NUMBER($count, useGrouping: 0) } secondes avant la sonde
+}
+
+m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726e616c = si tu as récemment réinitialisé ton journal, associe à nouveau cet appareil.
+
+m6c696e75782e73796e636865616c74682e7468697369736c6573736365727461696e7468616e = c’est moins certain qu’une connexion directe.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64 = transfert en cours de ce qui est en attente
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f6e6669726d6174696f6e736f6c73746f6e6561707069736e74 = { $confirmation } l’app solstone est arrêtée. ce changement prendra effet à son démarrage.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f746d6f7665736f6c73746f6e65746d7578 = impossible de déplacer solstone pour { "tmux" } vers l’app : { $error }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f747265616368736f6c73746f6e65617070 = impossible de joindre l’app solstone : { $error }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f747265636f72646d6f7665796574 = impossible de consigner le déplacement pour l’instant : { $error }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746572726f72 = impossible d’enregistrer cet élément : { $error }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e7475736570726f626c656d = { "  " }impossible d’utiliser { $value1 } : { $problem }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69676e6f72656473657474696e676b6579 = { "  " }paramètre ignoré : { $key }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69736f6666 = le terminal est désactivé.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69736f6e = le terminal est activé.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6d6f72657468616e6f6e656f6c6470616972696e67 = { "  " }plusieurs anciennes associations : { $value1 }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6d6f76696e67 = déplacement de solstone pour tmux vers l’app en cours.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6d6f76696e67736f6c73746f6e65746d75786e656564736f6b = ton accord est nécessaire pour déplacer solstone pour { "tmux" }. lance la commande dans un terminal ou ajoute --yes à `terminal adopt-{ "tmux" }`.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6d6f76696e67736f6c73746f6e65746d75787068617365 = { "  " }déplacement de solstone pour { "tmux" } vers l’app en cours : { $phase }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e65777465726d696e616c686973746f727966726f6d68657265 = { "  " }nouvel historique du terminal à partir d’ici. ton journal garde ce qu’il contient déjà ({ $reason })
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e6f736f6c73746f6e65746d75786d6f7665 = aucune installation de solstone pour { "tmux" } à déplacer vers l’app.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6f6c647365676d656e747368656c646261636b = { "  " }anciens segments retenus : { $value1 }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e70726f626c656d = { "  " }problème : { $value1 }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7265636f72646d6f76696e67736f6c73746f6e65746d757863616e = impossible de lire le relevé du déplacement de solstone pour { "tmux" } : { $value1 }. contacte l’assistance et ne le supprime pas.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e617564696f726573746172746170706166746572 = écran et audio : redémarre l’app après avoir ouvert ta session graphique ici
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6666 = l’écran, l’audio et l’activité du bureau sont désactivés.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6e = l’écran, l’audio et l’activité du bureau sont activés.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e6f6666737461747573 = écran, audio et activité du bureau : désactivés
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747366726f6d736f6c73746f6e65746d7578 = { "  " }segments de solstone pour { "tmux" } en attente d’envoi : { $value1 }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64 = { "  " }segments retenus : { $value1 }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e6775706c6f6164 = { "  " }segments en attente d’envoi : { $value1 }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e656170706469646e6f74616e73776572 = l’app solstone n’a pas répondu à temps. réessaie dans un instant
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e656170706469646e6f74616e7377657232 = l’app solstone n’a pas répondu, donc rien n’a changé. réessaie dans un instant.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e6561707069737374617274696e67747279 = l’app solstone démarre. réessaie dans un instant.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e6561707069737374696c6c6d6f76696e67 = l’app solstone déplace encore solstone pour { "tmux" } vers elle. le déplacement se termine de lui-même.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e656170706e6565647372657374617274696e676265666f7265 = l’app solstone doit redémarrer avant de pouvoir déplacer solstone pour { "tmux" } vers elle.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e65746d7578686173616c72656164796d6f766564 = solstone pour { "tmux" } a déjà été déplacé vers l’app.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e65746d75786861736d6f766564 = solstone pour { "tmux" } a été déplacé vers l’app.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e65746d75786861736d6f766564736f6c73746f6e65 = solstone pour { "tmux" } a été déplacé vers l’app. l’app solstone termine le reste au démarrage.
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e65746d757869737374696c6c696e7374616c6c6564 = solstone pour { "tmux" } est encore installé sur cet ordinateur. le terminal reste donc désactivé pour l’instant
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73746f706f6c64 = arrêt de l’ancienne app en cours
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746869736d6f766573736f6c73746f6e65746d7578696e746f = cette action déplace solstone pour { "tmux" } vers cette app et l’arrête définitivement. ce qui est encore en attente va dans ton journal via cette app. ce qui ne peut pas y aller reste sur cet ordinateur. si cette app n’est pas encore associée, elle s’associe au journal utilisé par solstone pour { "tmux" }. déplacer maintenant ? [y/N]
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d7578 = { "  " }{ "tmux" } : { $value1 }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e756e66696e69736865647365676d656e747377616974696e677465726d696e616c = { "  " }segments inachevés en attente que le terminal tourne à nouveau : { $value1 }
+
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e77616974696e67616e73776572 = { "  " }en attente : { $answer }
+
+m6c696e75782e7465726d696e616c2e6d616c666f726d6564636f6d6d616e64 = commande mal formée
+
+m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72 = arrêté par une erreur, redémarrage en cours : { $error }
+
+m6c696e75782e7465726d696e616c2e74616b656f7665722e636f756c646e6f7472656d6f76656572726f72 = impossible de supprimer { $value1 } : { $error }
+
+m6c696e75782e7465726d696e616c2e74616b656f7665722e69736e6f74736f6c73746f6e65746d757873657276696365 = { $value1 } n’est pas le service solstone pour { "tmux" }. rien n’a donc changé.
+
+m6c696e75782e7465726d696e616c2e74616b656f76657272756e6e65722e636f756c646e6f74736176657465726d696e616c73657474696e6773 = impossible d’enregistrer les paramètres du terminal : { $error }
+
+m6c696e75782e7465726d696e616c2e74616b656f76657272756e6e65722e636f756c646e6f747475726e7465726d696e616c6572726f72 = impossible d’activer le terminal : { $error }
+
+m6c696e75782e7465726d696e616c2e7761726e696e67 = avertissement : { $detail }
+
+m6c696e75782e747261792e61626f7574736f6c73746f6e65 = à propos de solstone
+
+m6c696e75782e747261792e6361636865786d62 = cache : { $value1 } Mo
+
+m6c696e75782e747261792e63616e74636865636b776869636873657373696f6e6973696e66726f6e74 = impossible de vérifier quelle session est au premier plan
+
+m6c696e75782e747261792e63616e747265616368796f75726465736b746f70 = impossible de joindre ton bureau
+
+m6c696e75782e747261792e636f6e6e6563746564616c6c6361756768747570 = connecté · tout est à jour
+
+m6c696e75782e747261792e69646c6573637265656e696e616374697665 = inactif (écran inactif)
+
+m6c696e75782e747261792e6e31356d696e75746573 = 15 minutes
+
+m6c696e75782e747261792e6e31686f7572 = 1 heure
+
+m6c696e75782e747261792e6e33306d696e75746573 = 30 minutes
+
+m6c696e75782e747261792e6e6f74706169726564 = non associé
+
+m6c696e75782e747261792e6e6f7472756e6e696e67 = à l’arrêt
+
+m6c696e75782e747261792e6f66666c696e6577616974696e67 = hors ligne · { $count } en attente
+
+m6c696e75782e747261792e6f70656e6a6f75726e616c = ouvrir le journal
+
+m6c696e75782e747261792e6f70656e73657474696e6773 = ouvrir les paramètres
+
+m6c696e75782e747261792e706175736564786d72656d61696e696e67 = { $i18nCategory ->
+    [one] en pause ({ NUMBER($count, useGrouping: 0) } minute restante)
+    [many] en pause ({ NUMBER($count, useGrouping: 0) } de minutes restantes)
+   *[other] en pause ({ NUMBER($count, useGrouping: 0) } minutes restantes)
+}
+
+m6c696e75782e747261792e71756974736f6c73746f6e65 = quitter solstone
+
+m6c696e75782e747261792e726573756d65 = reprendre
+
+m6c696e75782e747261792e726573756d65786d72656d61696e696e67 = { $i18nCategory ->
+    [one] reprendre ({ NUMBER($count, useGrouping: 0) } minute restante)
+    [many] reprendre ({ NUMBER($count, useGrouping: 0) } de minutes restantes)
+   *[other] reprendre ({ NUMBER($count, useGrouping: 0) } minutes restantes)
+}
+
+m6c696e75782e747261792e73637265656e696e74616b6563616e747374617274 = la réception de l’écran ne peut pas démarrer
+
+m6c696e75782e747261792e73637265656e696e74616b65636f756c646e747374617274 = impossible de démarrer la réception de l’écran
+
+m6c696e75782e747261792e73637265656e6e65656473617474656e74696f6e = écran à vérifier
+
+m6c696e75782e747261792e73637265656e73686172696e676e6f74616c6c6f776564 = le partage d’écran n’a pas été autorisé
+
+m6c696e75782e747261792e746f6f6c746970 = { $status }{ "\u000a" }{ $health }
+
+m6c696e75782e747261792e756e74696c69726573756d65 = jusqu’à ce que je reprenne
+
+m6c696e75782e747261792e77616974696e67666f7273637265656e696e74616b65 = en attente de réception de l’écran
+
+m6c696e75782e747261792e77616974696e67666f72796f75726465736b746f70 = en attente de ton bureau
+
+m6c696e75782e747261792e77616974696e676e6f6e656f66796f757273657373696f6e736973696e66726f6e74 = en attente (aucune de tes sessions n’est au premier plan)
+
+m6c696e75782e747261792e77616974696e67796f757273657373696f6e69736e74696e66726f6e74 = en attente (ta session n’est pas au premier plan)
+
+m6c696e75782e75692e7465726d696e616c7465726d696e616c737461747573 = terminal : { $terminal-status }
+
+m6c696e75782e77696e646f772e6164646d6f7265 = ajouter d’autres sources
+
+m6c696e75782e77696e646f772e616c6c6361756768747570 = tout est à jour
+
+m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
+
+m6c696e75782e77696e646f772e62726f7773657273 = navigateurs
+
+m6c696e75782e77696e646f772e62726f7773657273627265617468 = sur les sites que tu autorises, l’extension solstone reçoit le texte de la page et sa mise en page approximative. tout va dans ton journal.
+
+m6c696e75782e77696e646f772e62726f7773657273676170 = les pages arrivent depuis l’extension solstone. il n’y a pas d’interrupteur pour elle ici.
+
+m6c696e75782e77696e646f772e63616e63656c = annuler
+
+m6c696e75782e77696e646f772e636865636b696e67796f75726a6f75726e616c = vérification de ton journal en cours.
+
+m6c696e75782e77696e646f772e63686f6f736566696c6573 = choisir des fichiers…
+
+m6c696e75782e77696e646f772e63686f6f73656e6577646f776e6c6f61646e616d65 = choisir un nouveau nom pour garder le fichier existant
+
+m6c696e75782e77696e646f772e636c6f7365 = fermer
+
+m6c696e75782e77696e646f772e636f6e6e656374616a6f75726e616c = connecter un journal
+
+m6c696e75782e77696e646f772e636f6e6e6563746564 = connecté
+
+m6c696e75782e77696e646f772e636f6e6e656374696f6e = connexion
+
+m6c696e75782e77696e646f772e65766572797468696e67696e796f75726a6f75726e616c = tout est dans ton journal
+
+m6c696e75782e77696e646f772e66696c6573 = fichiers
+
+m6c696e75782e77696e646f772e666f726567726f756e647469746c6575726c69646c65 = { $route } ; premier plan { $foreground } ; titre { $title } ; url { $url } ; inactivité { $idle }
+
+m6c696e75782e77696e646f772e676f6573616c6f6e67776974686974 = l’accompagne
+
+m6c696e75782e77696e646f772e68656c70 = aide
+
+m6c696e75782e77696e646f772e686f6d65 = ‹ accueil
+
+m6c696e75782e77696e646f772e686f6d652e766362313736343837 = accueil
+
+m6c696e75782e77696e646f772e696d706f7274 = importation
+
+m6c696e75782e77696e646f772e6b6570746f6e74686973636f6d7075746572 = conservé sur cet ordinateur
+
+m6c696e75782e77696e646f772e6b696c6f6279746573 = { $size } Ko
+
+m6c696e75782e77696e646f772e6c61737472656163686564 = dernier contact
+
+m6c696e75782e77696e646f772e6c61737474616b656e696e = dernière réception
+
+m6c696e75782e77696e646f772e6c6566746f7574 = exclu
+
+m6c696e75782e77696e646f772e6d6567616279746573 = { $size } Mo
+
+m6c696e75782e77696e646f772e6e6f7468696e67796574 = rien pour l’instant
+
+m6c696e75782e77696e646f772e6e6f74706169726564 = non associé
+
+m6c696e75782e77696e646f772e6f6273696469616e = { "Obsidian" }
+
+m6c696e75782e77696e646f772e6f6666737562 = tu peux l’activer à tout moment.
+
+m6c696e75782e77696e646f772e6f6b = ok
+
+m6c696e75782e77696e646f772e6f6e74686973646576696365 = sur cet appareil
+
+m6c696e75782e77696e646f772e7061757365 = mettre en pause ▾
+
+m6c696e75782e77696e646f772e726563656e74 = récent
+
+m6c696e75782e77696e646f772e72656d6f7665 = retirer
+
+m6c696e75782e77696e646f772e72656d6f76652e766630323266306661 = retirer { $value1 } ?
+
+m6c696e75782e77696e646f772e726573756d65 = reprendre
+
+m6c696e75782e77696e646f772e73637265656e = écran
+
+m6c696e75782e77696e646f772e73637265656e617564696f616e6461637469766974797374696c6c6f6e = l’audio et l’activité sont toujours activés.
+
+m6c696e75782e77696e646f772e73637265656e617564696f7374696c6c6f6e = l’audio est toujours activé.
+
+m6c696e75782e77696e646f772e73637265656e627265617468 = tant que cette source est activée, l’app solstone reçoit ce qui s’affiche à l’écran, le son et les informations sur les apps et fenêtres utilisées. tout va dans ton journal.
+
+m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c65 = impossible de vérifier quelle session est au premier plan.
+
+m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473 = la réception de l’écran ne peut pas démarrer : éléments { $elements } manquants dans { "GStreamer" }. installe les plugins { "PipeWire" }, good et base de { "GStreamer" } avec ton gestionnaire de paquets, puis choisis "réessayer".
+
+m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473783131 = la réception de l’écran ne peut pas démarrer : éléments { $elements } manquants dans { "GStreamer" }. installe les plugins good et base de { "GStreamer" } avec ton gestionnaire de paquets, puis choisis "réessayer".
+
+m6c696e75782e77696e646f772e73637265656e7265747279696e67 = la réception de l’écran n’a pas démarré au premier essai. nouvel essai dans un instant.
+
+m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = le partage d’écran n’a pas été autorisé. choisis "réessayer" pour partager ton écran.
+
+m6c696e75782e77696e646f772e73637265656e736f756e64 = le son comprend ton microphone et ce que cet ordinateur joue. sans microphone, aucun des deux n’est reçu.
+
+m6c696e75782e77696e646f772e73637265656e73746172746661696c6564 = la réception de l’écran n’a pas pu démarrer.
+
+m6c696e75782e77696e646f772e73637265656e756e726561636861626c65 = impossible de joindre ton bureau.
+
+m6c696e75782e77696e646f772e73637265656e77616974696e67 = en attente de réception de l’écran.
+
+m6c696e75782e77696e646f772e73696465626172 = barre latérale
+
+m6c696e75782e77696e646f772e736f666172 = jusqu’ici
+
+m6c696e75782e77696e646f772e736f6d657468696e67796f7577657265616464696e676469646e7466696e697368 = l’enregistrement d’un élément que tu ajoutais ne s’est pas terminé. ajoute-le à nouveau.
+
+m6c696e75782e77696e646f772e736f7572636573 = sources
+
+m6c696e75782e77696e646f772e737461747573 = état
+
+m6c696e75782e77696e646f772e7374617475732e766166663132393065 = ‹ état
+
+m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = détails techniques
+
+m6c696e75782e77696e646f772e7465726d696e616c = terminal
+
+m6c696e75782e77696e646f772e7465726d696e616c627265617468 = l’app solstone reçoit tes sessions { "tmux" }, et tout va dans ton journal. elle nécessite { "tmux" } sur cet ordinateur et fonctionne dans toute session de terminal, y compris si tu t’y connectes via { "SSH" }.
+
+m6c696e75782e77696e646f772e746865636f70796973616c7265616479676f6e65736f74686973 = la copie a déjà disparu. cela retire seulement l’élément de cette liste.
+
+m6c696e75782e77696e646f772e74686973636f6d7075746572 = cet ordinateur
+
+m6c696e75782e77696e646f772e7468697372656d6f766573746865636f70796f6e74686973646576696365 = la copie sur cet appareil est supprimée. ton journal peut encore importer celle qu’il a déjà.
+
+m6c696e75782e77696e646f772e7468697372656d6f766573746865636f70796f6e746869736465766963652e763535386130633466 = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
+
+m6c696e75782e77696e646f772e747279696e67 = tentative en cours…
+
+m6c696e75782e77696e646f772e7472796e6f77 = essayer maintenant
+
+m6c696e75782e77696e646f772e75706461746573 = mises à jour
+
+m6c696e75782e77696e646f772e796f75726a6f75726e616c = ton journal
+
+m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = ton · journal
+

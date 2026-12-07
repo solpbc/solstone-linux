@@ -47,12 +47,33 @@ fn preferred_languages(
         .collect()
 }
 
+fn filter_bare_zh_after_non_hans(requested: &[LanguageIdentifier]) -> Vec<LanguageIdentifier> {
+    let mut block_bare_zh = false;
+    let mut filtered = Vec::with_capacity(requested.len());
+    for id in requested {
+        if id.language.as_str() == "zh" {
+            let is_bare = id.script.is_none() && id.region.is_none();
+            if is_bare && block_bare_zh {
+                continue;
+            }
+            let mut maximized = id.clone();
+            maximized.maximize();
+            if maximized.script.is_some_and(|s| s.as_str() != "Hans") {
+                block_bare_zh = true;
+            }
+        }
+        filtered.push(id.clone());
+    }
+    filtered
+}
+
 fn negotiate(preferred: &[LanguageIdentifier], supported: &[&str]) -> String {
+    let filtered = filter_bare_zh_after_non_hans(preferred);
     let available: Vec<LanguageIdentifier> = supported
         .iter()
         .map(|tag| tag.parse().expect("validated catalog locale"))
         .collect();
-    negotiate_languages(preferred, &available, None, NegotiationStrategy::Lookup)
+    negotiate_languages(&filtered, &available, None, NegotiationStrategy::Lookup)
         .first()
         .map_or_else(|| ENGLISH.to_owned(), ToString::to_string)
 }
@@ -180,6 +201,28 @@ mod tests {
             let preferences = preferred_languages(None, None, None, Some(lang));
             assert_eq!(negotiate(&preferences, supported), expected, "{lang}");
         }
+        for (language_list, lang, expected) in [
+            ("zh_TW:zh:en_US", "zh_TW.UTF-8", "en-US"),
+            ("zh_HK:zh_TW:zh:en_US", "zh_HK.UTF-8", "en-US"),
+            ("zh_MO:zh", "zh_MO.UTF-8", "en-US"),
+            ("zh_Hant:zh:de", "zh_TW.UTF-8", "de"),
+            ("zh_Hant_CN:zh:fr", "zh_TW.UTF-8", "fr"),
+            ("zh_Latn:zh:it", "en_US.UTF-8", "it"),
+            ("zh_TW:zh_CN", "zh_TW.UTF-8", "zh-Hans"),
+            ("zh_CN:zh:en_US", "zh_CN.UTF-8", "zh-Hans"),
+            ("zh_Hans_TW:zh:en_US", "zh_TW.UTF-8", "zh-Hans"),
+            ("zh:en_US", "zh_CN.UTF-8", "zh-Hans"),
+        ] {
+            let preferences = preferred_languages(Some(language_list), None, None, Some(lang));
+            assert_eq!(
+                negotiate(&preferences, supported),
+                expected,
+                "{language_list}"
+            );
+        }
+        let with_hant = &["en-US", "zh-Hans", "zh-Hant"];
+        let prefs = preferred_languages(Some("zh_TW:zh:en_US"), None, None, Some("zh_TW.UTF-8"));
+        assert_eq!(negotiate(&prefs, with_hant), "zh-Hant");
     }
 
     #[test]
