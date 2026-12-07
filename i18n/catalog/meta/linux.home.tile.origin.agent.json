@@ -1,0 +1,22 @@
+{
+  "description": "Sub-line on a pinned tile card on home: an agent saved this tile. The value is the agent's own label, for example Claude.",
+  "context": "Linux desktop shell home deck: pinned tile cards and arranging home's cards.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "b88d35f7852f33c0e701f3cf7fe2df0a186f132ffec27e34e9902bb989e31ad8",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

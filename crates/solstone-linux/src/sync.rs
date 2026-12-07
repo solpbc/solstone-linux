@@ -160,6 +160,7 @@ impl LinkFactPersistence {
         }
         if snapshot.terminal_revocation {
             crate::shared_sources::forget(&self.state_dir);
+            crate::tiles::forget(&self.state_dir);
         }
         facts.link = Some(snapshot.clone());
         if let Err(error) = save_facts(&self.state_dir, &facts) {

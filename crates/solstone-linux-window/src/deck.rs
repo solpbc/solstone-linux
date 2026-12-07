@@ -35,6 +35,8 @@ use crate::add_more_page::{
 };
 use crate::sun_bg::{self, Chrome};
 
+mod home_tiles;
+
 const PANE_WIDTH: i32 = 360;
 /// Space between the deck and the pane's hairline. The shelf inset stays 8 px.
 const PANE_GUTTER: i32 = 24;
@@ -126,6 +128,14 @@ struct DeckFixture {
     imports: Option<solstone_linux::import::ImportDocument>,
     others: Option<Vec<solstone_linux::shared_sources::OtherVault>>,
     catalog: Option<SourcesCatalogDocument>,
+    /// A synthetic tiles document, icons by content address, and an order.
+    tiles: Option<solstone_linux::tiles::TilesDocument>,
+    tile_icons: Option<std::collections::HashMap<String, Vec<u8>>>,
+    home_order: Option<Vec<String>>,
+    /// Frame hooks: open this card's menu, or draw a drag in progress.
+    card_menu: Option<String>,
+    lifted: Option<String>,
+    drop_slot: Option<String>,
 }
 
 struct DeckRuntime {
@@ -136,7 +146,7 @@ struct DeckRuntime {
     browsers_custody_scan_inflight: bool,
     discovery_dismissed: bool,
     quiet_expanded: bool,
-    placed_key: Option<(Vec<TileId>, i32)>,
+    placed_key: Option<(Vec<String>, i32)>,
     placed_visible: Vec<TileId>,
     quiet_render_key: Option<QuietRenderKey>,
     quiet_rows_by_id: BTreeMap<TileId, gtk::Button>,
@@ -155,6 +165,7 @@ struct DeckState {
     page_open: Rc<Cell<bool>>,
     catalog: Rc<RefCell<CatalogState>>,
     runtime: Rc<RefCell<DeckRuntime>>,
+    tiles: Rc<RefCell<home_tiles::TilesState>>,
 }
 
 struct View {
@@ -303,6 +314,8 @@ struct TileWidgets {
     mark: gtk::DrawingArea,
     switch: Option<gtk::Switch>,
     a11y: Option<gtk::Label>,
+    /// The card's spoken description, where a move is announced.
+    hint: gtk::Label,
     id: TileId,
 }
 
@@ -327,6 +340,17 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         fixture_locked: catalog_fixture.is_some(),
         ..CatalogState::default()
     };
+    let initial_tiles = deck_fixture
+        .as_ref()
+        .and_then(|fx| {
+            let doc = fx.tiles.clone()?;
+            Some(home_tiles::TilesState::fixture(
+                doc,
+                fx.tile_icons.clone().unwrap_or_default(),
+                fx.home_order.clone(),
+            ))
+        })
+        .unwrap_or_default();
     let config_now = config::load_config(config::ConfigPaths::default()).config;
     let initial_dismissed = if deck_fixture
         .as_ref()
@@ -450,7 +474,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     import.3.set_visible(false);
     import.2.set_text(text!("linux.window.files"));
     import.2.set_visible(true);
-    let (add_more, _, _, _, _, _) =
+    let (add_more, _, _, _, _, _, _) =
         make_tile(text!("linux.window.addmore"), GLYPH_PLUS, None, true);
     let tiles = vec![
         tile_widgets(screen, TileId::Screen),
@@ -683,7 +707,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             last_quiet_ids: Vec::new(),
             deck_fixture,
         })),
+        tiles: Rc::new(RefCell::new(initial_tiles)),
     });
+    home_tiles::wire_source_cards(&state);
 
     // Notify catalog refresh-on-focus whenever the owner jumps to their journal from Import.
     {
@@ -950,6 +976,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     apply_view(&state, &state.view.borrow());
     apply_shot_hooks(&state);
     apply_layout(&state);
+    home_tiles::apply_frame_hooks(&state);
 
     let focus_window = window.clone();
     let state_focus = Rc::clone(&state);
@@ -967,6 +994,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             if should_fetch {
                 fetch_catalog(&state_focus, true);
             }
+            home_tiles::on_focus(&state_focus);
             maybe_scan_obsidian_vaults(&state_focus);
             maybe_scan_browser_custody(&state_focus);
         }
@@ -1565,17 +1593,17 @@ fn paint_switch(switch: &gtk::Switch, active: bool) {
     }
 }
 
-fn tile_widgets(
-    built: (
-        gtk::Box,
-        gtk::Label,
-        gtk::Label,
-        gtk::DrawingArea,
-        Option<gtk::Switch>,
-        Option<gtk::Label>,
-    ),
-    id: TileId,
-) -> TileWidgets {
+type BuiltTile = (
+    gtk::Box,
+    gtk::Label,
+    gtk::Label,
+    gtk::DrawingArea,
+    Option<gtk::Switch>,
+    Option<gtk::Label>,
+    gtk::Label,
+);
+
+fn tile_widgets(built: BuiltTile, id: TileId) -> TileWidgets {
     TileWidgets {
         root: built.0,
         word: built.1,
@@ -1583,39 +1611,15 @@ fn tile_widgets(
         mark: built.3,
         switch: built.4,
         a11y: built.5,
+        hint: built.6,
         id,
     }
 }
 
-fn make_tile(
-    name: &str,
-    glyph: &str,
-    switch_on: Option<bool>,
-    dashed: bool,
-) -> (
-    gtk::Box,
-    gtk::Label,
-    gtk::Label,
-    gtk::DrawingArea,
-    Option<gtk::Switch>,
-    Option<gtk::Label>,
-) {
-    let (root, a11y) = if name == text!("linux.window.import") {
-        let (box_, sr) = labelled_box_button();
-        (box_, Some(sr))
-    } else {
-        // Every source tile and `+ add more` opens a pane, so keyboard and
-        // assistive tech reach each one as a button.
-        (
-            gtk::Box::builder()
-                .orientation(gtk::Orientation::Vertical)
-                .spacing(6)
-                .accessible_role(gtk::AccessibleRole::Button)
-                .focusable(true)
-                .build(),
-            None,
-        )
-    };
+fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> BuiltTile {
+    // Every source tile and `+ add more` opens a pane, so keyboard and
+    // assistive tech reach each one as a button.
+    let (root, a11y, hint) = described_box_button(name == text!("linux.window.import"));
     root.add_css_class("sol-tile");
     if dashed {
         root.add_css_class("sol-dash");
@@ -1668,14 +1672,11 @@ fn make_tile(
     sub.set_wrap(true);
     sub.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     sub.set_visible(dashed);
-    if let Some(sr) = &a11y {
-        root.append(sr);
-    }
     root.append(&top);
     root.append(&title);
     root.append(&state);
     root.append(&sub);
-    (root, word, sub, mark, switch, a11y)
+    (root, word, sub, mark, switch, a11y, hint)
 }
 
 struct BuiltPane {
@@ -1892,26 +1893,44 @@ fn make_pane() -> BuiltPane {
     }
 }
 
-/// GTK 4.6 dynamic accessible label via a hidden `labelled-by` target label.
-fn labelled_box_button() -> (gtk::Box, gtk::Label) {
-    let interface = r#"<interface>
+/// A focusable box read as a button. GTK 4.6 has no call that changes an
+/// accessible name or description later, so both come from hidden labels it
+/// is `labelled-by` (when `labelled`) and `described-by`. The labels are the
+/// box's first children and are never drawn.
+fn described_box_button(labelled: bool) -> (gtk::Box, Option<gtk::Label>, gtk::Label) {
+    let labelled_by = if labelled {
+        r#"<relation name="labelled-by">sr</relation>"#
+    } else {
+        ""
+    };
+    let interface = format!(
+        r#"<interface>
       <object class="GtkLabel" id="sr"><property name="visible">false</property></object>
+      <object class="GtkLabel" id="hint"><property name="visible">false</property></object>
       <object class="GtkBox" id="box">
         <property name="orientation">vertical</property>
         <property name="spacing">6</property>
         <property name="accessible-role">button</property>
         <property name="focusable">true</property>
-        <accessibility><relation name="labelled-by">sr</relation></accessibility>
+        <accessibility>{labelled_by}<relation name="described-by">hint</relation></accessibility>
       </object>
-    </interface>"#;
-    let builder = gtk::Builder::from_string(interface);
+    </interface>"#
+    );
+    let builder = gtk::Builder::from_string(&interface);
     let box_: gtk::Box = builder
         .object("box")
-        .expect("labelled box interface names its box");
+        .expect("described box interface names its box");
     let sr: gtk::Label = builder
         .object("sr")
-        .expect("labelled box interface names its sr label");
-    (box_, sr)
+        .expect("described box interface names its sr label");
+    let hint: gtk::Label = builder
+        .object("hint")
+        .expect("described box interface names its hint label");
+    if labelled {
+        box_.append(&sr);
+    }
+    box_.append(&hint);
+    (box_, labelled.then_some(sr), hint)
 }
 
 /// GTK 4.6 dynamic accessible label for a button whose accessible name updates in place.
@@ -3351,6 +3370,7 @@ fn refresh(state: &Rc<DeckState>) {
     let next = read_view(&state.seen_report, state.daemon_up.get(), fixture.as_ref());
     let snap = effective_snap(fixture.as_ref());
     reconcile_catalog_lifecycle(state, &next, &snap);
+    home_tiles::reconcile(state, &next, &snap);
     apply_view(state, &next);
     let extra_staged = current_extra_staged(state, &next, &snap);
     match state.selected.get() {
@@ -4217,9 +4237,32 @@ fn apply_layout(state: &Rc<DeckState>) {
     }
 }
 
-fn place_tiles(state: &DeckState, visible_ids: &[TileId], cols: i32) {
+fn place_tiles(state: &Rc<DeckState>, visible_ids: &[TileId], cols: i32) {
     let cols = cols.max(1);
-    let next_key = (visible_ids.to_vec(), cols);
+    let offline = {
+        let view = state.view.borrow();
+        view.offline || view.service != ServiceReading::Answering
+    };
+    let fixture_offline = state
+        .runtime
+        .borrow()
+        .deck_fixture
+        .as_ref()
+        .and_then(|fx| fx.offline)
+        .unwrap_or(false);
+    let cards = home_tiles::sync_cards(state, offline || fixture_offline);
+    let sources: Vec<String> = visible_ids
+        .iter()
+        .filter_map(|id| home_tiles::source_card_key(*id))
+        .collect();
+    let pins: Vec<String> = cards.iter().map(|(key, _)| key.clone()).collect();
+    let arranged = home_tiles::arrange(state, &sources, &pins);
+    let mut placed: Vec<String> = arranged.clone();
+    let has_import = visible_ids.contains(&TileId::Import);
+    if has_import {
+        placed.push("import".to_owned());
+    }
+    let next_key = (placed, cols);
     {
         let mut rt = state.runtime.borrow_mut();
         if rt.placed_key.as_ref() == Some(&next_key) {
@@ -4233,13 +4276,27 @@ fn place_tiles(state: &DeckState, visible_ids: &[TileId], cols: i32) {
         grid.remove(&child);
     }
     let mut index = 0i32;
-    for id in visible_ids {
-        if let Some(tile) = state.ui.tiles.iter().find(|t| t.id == *id) {
-            grid.attach(&tile.root, index % cols, index / cols, 1, 1);
-            index += 1;
+    let mut attach = |widget: &gtk::Widget| {
+        grid.attach(widget, index % cols, index / cols, 1, 1);
+        index += 1;
+    };
+    for key in &arranged {
+        if let Some((_, root)) = cards.iter().find(|(k, _)| k == key) {
+            attach(root.upcast_ref());
+        } else if let Some(tile) = state
+            .ui
+            .tiles
+            .iter()
+            .find(|t| home_tiles::source_card_key(t.id).as_deref() == Some(key.as_str()))
+        {
+            attach(tile.root.upcast_ref());
         }
     }
-    grid.attach(&state.ui.add_more, index % cols, index / cols, 1, 1);
+    // Import and add more stay last, and they are not drop targets.
+    if has_import && let Some(tile) = state.ui.tiles.iter().find(|t| t.id == TileId::Import) {
+        attach(tile.root.upcast_ref());
+    }
+    attach(state.ui.add_more.upcast_ref());
 }
 
 fn shelf_label(row: ShelfRow) -> &'static str {
@@ -4594,6 +4651,27 @@ fn load_deck_fixture() -> Option<DeckFixture> {
         .get("catalog")
         .cloned()
         .and_then(|v| serde_json::from_value(v).ok());
+    let tiles = obj
+        .get("tiles")
+        .map(serde_json::Value::to_string)
+        .and_then(|raw| solstone_linux::tiles::decode_document(&raw));
+    // Icons are read from files named in the fixture, never from a journal.
+    let tile_icons = obj
+        .get("tile_icons")
+        .and_then(|v| v.as_object())
+        .map(|map| {
+            map.iter()
+                .filter_map(|(cid, path)| {
+                    let bytes = std::fs::read(path.as_str()?).ok()?;
+                    Some((cid.clone(), bytes))
+                })
+                .collect()
+        });
+    let home_order = obj.get("home_order").and_then(|v| v.as_array()).map(|arr| {
+        arr.iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect()
+    });
     Some(DeckFixture {
         paired: flag("paired"),
         offline: flag("offline"),
@@ -4621,6 +4699,12 @@ fn load_deck_fixture() -> Option<DeckFixture> {
         imports,
         others,
         catalog,
+        tiles,
+        tile_icons,
+        home_order,
+        card_menu: text_field("card_menu"),
+        lifted: text_field("lifted"),
+        drop_slot: text_field("drop_slot"),
     })
 }
 
@@ -5596,7 +5680,7 @@ button.sol-quiet-toggle:focus-visible, button.sol-quiet-row:focus-visible,\
 
 fn install_deck_css(window: &gtk::ApplicationWindow) {
     let provider = gtk::CssProvider::new();
-    provider.load_from_data(DECK_CSS);
+    provider.load_from_data(&format!("{DECK_CSS}{}", home_tiles::TILE_CSS));
     gtk::style_context_add_provider_for_display(
         &gtk::prelude::WidgetExt::display(window),
         &provider,

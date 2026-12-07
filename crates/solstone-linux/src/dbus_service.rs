@@ -40,6 +40,7 @@ pub struct Observer1<C: Clock, O: ObserverCommands> {
     pub exports: crate::export_transfer::ExportTransferHandle,
     pub auth: crate::auth_broker::AuthHandle,
     pub catalog: crate::sources_catalog::CatalogHandle,
+    pub tiles: crate::tiles::TilesHandle,
 }
 impl<C: Clock, O: ObserverCommands> Observer1<C, O> {
     fn with_snapshot<R>(&self, f: impl FnOnce(&StateSnapshot) -> R) -> R {
@@ -387,6 +388,18 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     async fn sources_catalog(&self, locale: String) -> String {
         self.catalog.fetch(&locale).await
     }
+    async fn tile_pins(&self) -> String {
+        self.tiles.pins().await
+    }
+    fn tile_icon(&self, cid: String) -> Vec<u8> {
+        self.tiles.icon(&cid)
+    }
+    async fn unpin_tile(&self, tile_id: String) -> String {
+        self.tiles.unpin(&tile_id).await
+    }
+    fn open_web_tile(&self, tile_id: String, manifest_cid: String, title: String) -> String {
+        crate::tiles::open_web_tile_stub(&tile_id, &manifest_cid, &title)
+    }
     fn obsidian_state(&self) -> String {
         self.obsidian.state_json()
     }
@@ -666,6 +679,7 @@ mod tests {
                 exports: crate::export_transfer::ExportTransferHandle::default(),
                 auth: crate::auth_broker::AuthHandle::default(),
                 catalog: crate::sources_catalog::CatalogHandle::default(),
+                tiles: crate::tiles::TilesHandle::default(),
             },
             commands,
             clock,
@@ -764,6 +778,7 @@ mod tests {
             exports: crate::export_transfer::ExportTransferHandle::default(),
             auth: crate::auth_broker::AuthHandle::default(),
             catalog: crate::sources_catalog::CatalogHandle::default(),
+            tiles: crate::tiles::TilesHandle::default(),
         };
         let mut xml = String::new();
         service.introspect_to_writer(&mut xml, 0);
@@ -811,6 +826,7 @@ mod tests {
             exports: crate::export_transfer::ExportTransferHandle::default(),
             auth: crate::auth_broker::AuthHandle::default(),
             catalog: crate::sources_catalog::CatalogHandle::default(),
+            tiles: crate::tiles::TilesHandle::default(),
         };
         let first = service.segment_timer();
         now.store(101, std::sync::atomic::Ordering::Release);

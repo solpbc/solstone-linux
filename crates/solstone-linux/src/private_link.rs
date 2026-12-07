@@ -78,6 +78,8 @@ pub(crate) const SYSTEM_STATUS_TIMEOUT: Duration =
 // go through the bridge; it keeps its own short bound.
 pub(crate) const RETIRE_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 const SYSTEM_STATUS_PATH: &str = "/api/system/status";
+const TILES_PINS_PATH: &str = "/app/tiles/api/pins";
+const MAX_TILES_PINS_RESPONSE_BYTES: usize = 1024 * 1024;
 const SOCIAL_STATUS_PATH: &str = "/app/experiences/api/social/status";
 const SOURCES_CATALOG_PATH: &str = "/app/sources/api/catalog";
 const MAX_SOCIAL_STATUS_RESPONSE_BYTES: usize = 64 * 1024;
@@ -2468,6 +2470,124 @@ impl PrivateLinkCapability {
         ad.1 = state;
     }
 
+    fn observe_tiles_status(&self, json: &serde_json::Value) {
+        let reading = crate::tiles::decode_status(json);
+        *self
+            .inner
+            .writer
+            .tiles
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = Some((std::time::Instant::now(), reading));
+    }
+
+    fn fresh_tiles_status(&self, max_age: Duration) -> Option<crate::tiles::StatusReading> {
+        self.inner
+            .writer
+            .tiles
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .as_ref()
+            .filter(|(at, _)| at.elapsed() <= max_age)
+            .map(|(_, reading)| reading.clone())
+    }
+
+    /// Make the next tiles read ask the journal's status again.
+    pub(crate) fn forget_tiles_status(&self) {
+        *self
+            .inner
+            .writer
+            .tiles
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = None;
+    }
+
+    /// What status says about tiles. A reading from any status request in the
+    /// last `max_age` is reused, so the tiles poll shares the app's status
+    /// request rather than adding a second one. `None` means unreachable.
+    pub(crate) async fn tiles_status(
+        &self,
+        max_age: Duration,
+    ) -> Option<crate::tiles::StatusReading> {
+        if let Some(reading) = self.fresh_tiles_status(max_age) {
+            return Some(reading);
+        }
+        match self.system_status_optional(SYSTEM_STATUS_TIMEOUT).await {
+            Ok(_) => self.fresh_tiles_status(SYSTEM_STATUS_TIMEOUT + max_age),
+            Err(_) => None,
+        }
+    }
+
+    pub(crate) async fn tiles_pins_get(&self, if_none_match: Option<&str>) -> LinkOutcome {
+        let Ok(url) = confine_path(&self.inner.optional_origin, TILES_PINS_PATH) else {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        };
+        let mut request = self
+            .inner
+            .optional_client
+            .get(url)
+            .header(reqwest::header::CACHE_CONTROL, "no-cache");
+        if let Some(rev) =
+            if_none_match.filter(|rev| rev.bytes().all(|b| b.is_ascii_alphanumeric()))
+        {
+            request = request.header(reqwest::header::IF_NONE_MATCH, format!("\"{rev}\""));
+        }
+        self.send_optional_bounded(
+            request,
+            SYSTEM_STATUS_TIMEOUT,
+            MAX_TILES_PINS_RESPONSE_BYTES,
+        )
+        .await
+    }
+
+    pub(crate) async fn tiles_blob_get(&self, cid: &str, limit: usize) -> LinkOutcome {
+        if !crate::tiles::valid_cid(cid) {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        }
+        let Ok(url) = confine_path(
+            &self.inner.optional_origin,
+            &format!("/app/tiles/api/blobs/{cid}"),
+        ) else {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        };
+        self.send_optional_bounded(
+            self.inner.optional_client.get(url),
+            SYSTEM_STATUS_TIMEOUT,
+            limit,
+        )
+        .await
+    }
+
+    pub(crate) async fn tiles_pin_put(&self, tile_id: &str, pinned: bool) -> LinkOutcome {
+        if !crate::tiles::valid_tile_id(tile_id) {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        }
+        let Ok(url) = confine_path(
+            &self.inner.optional_origin,
+            &format!("/app/tiles/api/tiles/{tile_id}/pin"),
+        ) else {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        };
+        self.send_optional_bounded(
+            self.inner
+                .optional_client
+                .put(url)
+                .json(&serde_json::json!({ "pinned": pinned })),
+            SYSTEM_STATUS_TIMEOUT,
+            64 * 1024,
+        )
+        .await
+    }
+
     pub(crate) fn sources_advertisement(&self) -> (u64, crate::shared_sources::Advertisement) {
         self.inner
             .writer
@@ -3095,6 +3215,7 @@ impl PrivateLinkCapability {
                         body: Vec::new(),
                     })?;
                 self.observe_source_status(&json);
+                self.observe_tiles_status(&json);
                 Ok(capabilities_from_status(&json))
             }
             other => Err(other),
@@ -3192,6 +3313,7 @@ impl PrivateLinkCapability {
                     return Ok(SystemStatusInfo::default());
                 };
                 self.observe_source_status(&json);
+                self.observe_tiles_status(&json);
                 let capabilities = capabilities_from_status(&json);
                 let version = json
                     .get("version")
@@ -3278,6 +3400,7 @@ impl PrivateLinkCapability {
                     return Ok(None);
                 };
                 self.observe_source_status(&json);
+                self.observe_tiles_status(&json);
                 let Some(raw_version) = json
                     .get("version")
                     .and_then(|v| v.get("current"))
@@ -3575,6 +3698,7 @@ impl OptionalAttemptLease {
 
 pub(crate) struct OrderedCredentialWriter {
     sources: Mutex<(u64, crate::shared_sources::Advertisement)>,
+    tiles: Mutex<Option<(std::time::Instant, crate::tiles::StatusReading)>>,
     config_root: PathBuf,
     pairing_id: String,
     identity_key: String,
@@ -3604,6 +3728,7 @@ impl OrderedCredentialWriter {
         let pairing_id = compute_pairing_id(&credential.client_cert_pem);
         Self {
             sources: Mutex::default(),
+            tiles: Mutex::default(),
             config_root,
             pairing_id,
             identity_key: journal_identity_key(&credential),

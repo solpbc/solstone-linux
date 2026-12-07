@@ -1,0 +1,17 @@
+{
+  "description": "Sub-line on a pinned tile card on home: the owner added this tile from a .tile file.",
+  "context": "Linux desktop shell home deck: pinned tile cards and arranging home's cards.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "ea92f9268ab90c2dca840d22c398be8dced65ce61fa8f734260537d0b633b1f5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

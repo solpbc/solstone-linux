@@ -159,6 +159,19 @@ impl ControlClient {
         body: &(impl serde::Serialize + zbus::zvariant::DynamicType),
         timeout: Duration,
     ) -> Result<String, ControlClientError> {
+        self.call_method_reply::<String>(method, body, timeout)
+            .await
+    }
+
+    async fn call_method_reply<T>(
+        &self,
+        method: &str,
+        body: &(impl serde::Serialize + zbus::zvariant::DynamicType),
+        timeout: Duration,
+    ) -> Result<T, ControlClientError>
+    where
+        T: for<'de> serde::Deserialize<'de> + zbus::zvariant::Type,
+    {
         let initial_owner = self.get_owner().await?;
         if let Some(expected) = &self.expected_owner {
             verify_owner(Some(&initial_owner), expected)?;
@@ -182,7 +195,7 @@ impl ControlClient {
             Err(_) => verify_owner(None, &initial_owner)?,
         }
 
-        let result: String = reply
+        let result: T = reply
             .body()
             .deserialize()
             .map_err(ControlClientError::from)?;
@@ -278,6 +291,33 @@ impl ControlClient {
     pub async fn sources_catalog(&self, locale: &str) -> Result<String, ControlClientError> {
         self.call_method("SourcesCatalog", &(locale,), OPEN_JOURNAL_TIMEOUT)
             .await
+    }
+    /// Whether tiles are on and the pinned list, as a tiles document.
+    pub async fn tile_pins(&self) -> Result<String, ControlClientError> {
+        self.call_method("TilePins", &(), OPEN_JOURNAL_TIMEOUT)
+            .await
+    }
+    /// The stored icon bytes for one pinned tile, or none.
+    pub async fn tile_icon(&self, cid: &str) -> Result<Vec<u8>, ControlClientError> {
+        self.call_method_reply::<Vec<u8>>("TileIcon", &(cid,), DEFAULT_TIMEOUT)
+            .await
+    }
+    pub async fn unpin_tile(&self, tile_id: &str) -> Result<String, ControlClientError> {
+        self.call_method("UnpinTile", &(tile_id,), OPEN_JOURNAL_TIMEOUT)
+            .await
+    }
+    pub async fn open_web_tile(
+        &self,
+        tile_id: &str,
+        manifest_cid: &str,
+        title: &str,
+    ) -> Result<String, ControlClientError> {
+        self.call_method(
+            "OpenWebTile",
+            &(tile_id, manifest_cid, title),
+            OPEN_JOURNAL_TIMEOUT,
+        )
+        .await
     }
     pub async fn obsidian_state(&self) -> Result<String, ControlClientError> {
         self.call_method("ObsidianState", &(), DEFAULT_TIMEOUT)

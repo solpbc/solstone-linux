@@ -607,6 +607,7 @@ fn run_capture(
         let source_cache_dir = config.state_dir();
         supervisor.attach_new_pairing(Arc::new(move || {
             crate::shared_sources::forget(&source_cache_dir);
+            crate::tiles::forget(&source_cache_dir);
             restart_obsidian.restart_send();
             restart_screenshots.restart_setup();
             restart_folders.restart_setup();
@@ -717,6 +718,7 @@ fn run_capture(
             imports: sync.import_handle(),
             exports,
             catalog: crate::sources_catalog::CatalogHandle::new(Arc::clone(&upload)),
+            tiles: crate::tiles::TilesHandle::new(Arc::clone(&upload), observer.config.state_dir()),
         },
     );
     let initialized = !stopped.load(Ordering::Acquire);

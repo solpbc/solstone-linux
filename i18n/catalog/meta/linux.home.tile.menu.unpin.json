@@ -1,0 +1,17 @@
+{
+  "description": "Item in a pinned tile card's menu that takes the tile off home. The tile stays in the journal.",
+  "context": "Linux desktop shell home deck: pinned tile cards and arranging home's cards.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "bf0d4dfa18f8591e775c0344eb5e9595ebf32fb3a8b0eed62766129a22bd3135",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

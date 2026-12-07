@@ -1,0 +1,26 @@
+{
+  "description": "Spoken after the owner moves a card on home, with its new place and the number of movable cards. Never drawn.",
+  "context": "Linux desktop shell home deck: pinned tile cards and arranging home's cards.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "position",
+      "type": "string"
+    },
+    {
+      "name": "count",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "7781a418af835c0ee9084747e8634c48c8d07d3a4be94bdd0eaa18c3b4b8dab5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

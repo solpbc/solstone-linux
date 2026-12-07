@@ -1080,6 +1080,7 @@ pub fn paired_journal_path(state_dir: &Path) -> PathBuf {
 /// of the state directory: the intake counter lives there too.
 pub(crate) fn forget_paired_journal(state_dir: &Path) {
     crate::shared_sources::forget(state_dir);
+    crate::tiles::forget(state_dir);
     let _ = fs::remove_file(paired_journal_path(state_dir));
 }
 

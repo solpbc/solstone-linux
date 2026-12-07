@@ -1,0 +1,17 @@
+{
+  "description": "Spoken after a pinned tile's title, so a screen reader hears the title, then this word, then where it came from. Never drawn.",
+  "context": "Linux desktop shell home deck: pinned tile cards and arranging home's cards.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 16,
+  "source_revision": "b1607b20ede9e90595ed160ea9444a8f75251965369018e3946544e0540f5968",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Spoken description of what activating a pinned tile card does. Never drawn.",
+  "context": "Linux desktop shell home deck: pinned tile cards and arranging home's cards.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "7f15a5937f52661a9c44288c3225c5744ea53ffe5911ba2347a64de8e5ed89f4",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

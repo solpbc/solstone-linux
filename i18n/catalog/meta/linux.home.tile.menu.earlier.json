@@ -1,0 +1,17 @@
+{
+  "description": "Item in a home card's menu that moves the card one place earlier on the grid.",
+  "context": "Linux desktop shell home deck: pinned tile cards and arranging home's cards.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "3d8aaf704a706790b7f338e15f29448dce5bc959e30b00d7715a0b1156e423ce",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
