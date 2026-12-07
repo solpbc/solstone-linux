@@ -95,7 +95,7 @@ fn add_journal_payload(root: &Path) {
     .unwrap();
     let output = Command::new("python3")
         .current_dir(workspace_root().join("tile-viewer"))
-        .args(["-B", "-c", "import sys\nfrom pathlib import Path\nfrom release import launcher\nsys.stdout.write(launcher(Path(sys.argv[1])))"])
+        .args(["-B", "-c", "import sys\nfrom pathlib import Path\nfrom release import launcher\nsys.stdout.buffer.write(launcher(Path(sys.argv[1])))"])
         .arg(&runtime)
         .output()
         .unwrap();

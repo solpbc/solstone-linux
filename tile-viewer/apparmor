@@ -2,9 +2,12 @@
 # Copyright (c) 2026 sol pbc
 # The tile window's launcher may create the user namespace its bubblewrap
 # seal needs, where the distribution restricts unprivileged user namespaces.
-# The grant is confined: only the launcher's own tools, bubblewrap, the tile
-# window and WebKit's processes run under it, and nothing else is loaded, so
-# a caller's PATH, LD_PRELOAD or BASH_ENV can't borrow it. The seal itself is
+# The launcher is a compiled program that clears its environment and finds
+# its files from the file the kernel ran, so neither a caller's environment
+# nor a swapped path can borrow the grant. Under it run only fixed system
+# tools, bubblewrap and the tile window, and only shared libraries are mapped.
+# WebKit's own processes, the web content among them, run under a child
+# profile with no user namespace, capability or mount. The seal itself is
 # bubblewrap's, checked by the tile window before it starts.
 abi <abi/4.0>,
 include <tunables/global>
@@ -16,8 +19,9 @@ profile solstone-linux-tile /usr/bin/solstone-linux-tile flags=(attach_disconnec
   # tile window's refusal proxy.
   network inet stream,
   network inet6 stream,
-  signal,
-  ptrace (read),
+  signal (send, receive) peer=solstone-linux-tile{,//webkit},
+  signal (receive) peer=unconfined,
+  ptrace (read) peer=solstone-linux-tile{,//webkit},
   capability dac_override,
   capability net_admin,
   capability setgid,
@@ -29,19 +33,18 @@ profile solstone-linux-tile /usr/bin/solstone-linux-tile flags=(attach_disconnec
   umount,
   pivot_root,
 
-  # The launcher and the tools it runs, by fixed path.
-  /usr/bin/solstone-linux-tile r,
-  /usr/bin/{dash,bash} mrix,
-  /usr/bin/{readlink,sha256sum,uname,id,flock,mawk,gawk,ldd} mrix,
+  # The launcher and the tools it runs, by fixed path, with no environment.
+  /usr/bin/solstone-linux-tile mr,
+  /usr/bin/sha256sum mrix,
   /usr/sbin/{ldconfig,ldconfig.real} mrix,
   /usr/lib{,64}/{,x86_64-linux-gnu/,aarch64-linux-gnu/}ld-linux*.so* mrix,
-  # flock opens its lock file create-if-missing; the file is root's, 0644.
-  /opt/solstone-webkit/runtime.json rwk,
+  # The shared lock an engine update waits on.
+  /opt/solstone-webkit/runtime.json rk,
 
   # The seal, the tile window, and WebKit's own processes.
   /usr/bin/{bwrap,xdg-dbus-proxy} mrix,
   /opt/solstone-webkit/bin/tile mrix,
-  /opt/solstone-webkit/libexec/webkitgtk-6.0/{WebKitWebProcess,WebKitNetworkProcess,WebKitGPUProcess} mrix,
+  /opt/solstone-webkit/libexec/webkitgtk-6.0/{WebKitWebProcess,WebKitNetworkProcess,WebKitGPUProcess} cx -> &solstone-linux-tile//webkit,
 
   / r,
   /solstone-detached/{,**} r,
@@ -63,4 +66,28 @@ profile solstone-linux-tile /usr/bin/solstone-linux-tile flags=(attach_disconnec
   # Shared libraries only: the loader can't be used to run other programs.
   /{usr/lib,usr/lib64,lib,lib64,opt/solstone-webkit/lib,opt/solstone-webkit/fallback,opt/solstone-webkit/tile}/**.so* mr,
   include if exists <local/solstone-linux-tile>
+
+  # WebKit's processes: the files and sockets the window has, nothing more.
+  profile webkit flags=(attach_disconnected.path=/solstone-detached/,mediate_deleted) {
+    network unix,
+    network netlink raw,
+    network inet stream,
+    network inet6 stream,
+    signal (send, receive) peer=solstone-linux-tile{,//webkit},
+    ptrace (read) peer=solstone-linux-tile{,//webkit},
+    /opt/solstone-webkit/libexec/webkitgtk-6.0/{WebKitWebProcess,WebKitNetworkProcess,WebKitGPUProcess} mr,
+    / r,
+    /solstone-detached/{,**} r,
+    owner /solstone-detached/run/user/[0-9]*/{webkitgtk/bus-proxy-*,webkitgtk/a11y-proxy-??????} rw,
+    # The one display socket the seal binds back in.
+    /solstone-detached/tmp/.X11-unix/X[0-9]* rw,
+    owner /solstone-detached/run/user/[0-9]*/wayland-[0-9]* rw,
+    /{usr,lib,lib64,bin,sbin,opt/solstone-webkit,etc,proc,sys,dev,tmp,run}/{,**} r,
+    owner @{HOME}/** rwkl,
+    /{dev,proc,tmp,run/user}/** rwkl,
+    /var/cache/fontconfig/** rwkl,
+    # Shared libraries only: the loader can't be used to run other programs.
+    /{usr/lib,usr/lib64,lib,lib64,opt/solstone-webkit/lib,opt/solstone-webkit/fallback,opt/solstone-webkit/tile}/**.so* mr,
+    include if exists <local/solstone-linux-tile.webkit>
+  }
 }

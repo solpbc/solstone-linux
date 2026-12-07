@@ -38,7 +38,7 @@ if policy.read_bytes() != (here / "apparmor").read_bytes():
     raise SystemExit("journal profile differs from source")
 if (root / "tile/nsswitch.conf").read_bytes() != (tiles / "nsswitch.conf").read_bytes():
     raise SystemExit("tile resolver configuration differs from source")
-if (args.stage / "usr/bin/solstone-linux-tile").read_text() != tile_release.launcher(root):
+if not tile_release.bound_to((args.stage / "usr/bin/solstone-linux-tile").read_bytes(), root):
     raise SystemExit("tile launcher is not bound to this engine and tile window")
 policy = args.stage / "usr/share/solstone-linux/apparmor/solstone-linux-tile"
 if policy.read_bytes() != (tiles / "apparmor").read_bytes():
