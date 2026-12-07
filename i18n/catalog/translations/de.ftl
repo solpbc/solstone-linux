@@ -49,6 +49,72 @@ linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
 
 linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
 
+linux.addmore.browseall = alle Importer in deinem Journal durchsuchen
+
+linux.addmore.browsealldesc = Journale, Blogs, KI-Chats, Notizen und Körperdaten
+
+linux.addmore.checkingstatusnote = Status wird geprüft…
+
+linux.addmore.choosefiles = Dateien auf diesem Computer wählen
+
+linux.addmore.choosefilesdesc = PDFs, Audio, Bilder oder ein App-Export
+
+linux.addmore.devicesunavailable = welche deiner anderen Geräte diese Quellen nutzen, konnte gerade nicht geladen werden.
+
+linux.addmore.empty = keine Treffer für "{ $query }".
+
+linux.addmore.guide = Anleitung
+
+linux.addmore.includesfamily = umfasst { $member }
+
+linux.addmore.loadingnote = dein Journal wird geprüft…
+
+linux.addmore.localbrowsersdesc = Seiten auf Websites, die du in deinen Browsern erlaubst
+
+linux.addmore.localfoldersdesc = Notizen, Dokumente und Bilder aus ausgewählten Ordnern
+
+linux.addmore.localobsidiandesc = Markdown-Notizen aus einem lokalen Vault
+
+linux.addmore.localscreendesc = Bildschirm, Audio und Desktop-Aktivität
+
+linux.addmore.localscreenshotsdesc = Bildschirmfotos, die auf diesem Computer gespeichert sind
+
+linux.addmore.localterminaldesc = tmux-Sitzungen auf diesem Computer
+
+linux.addmore.offlinenote = dein Journal war gerade nicht erreichbar. Quellen auf diesem Computer und Dateiimporte funktionieren weiterhin.
+
+linux.addmore.openfailed = dein Journal konnte gerade nicht geöffnet werden. versuch es noch einmal.
+
+linux.addmore.openimports = Importe im Journal öffnen
+
+linux.addmore.opensources = Quellen im Journal öffnen
+
+linux.addmore.refusednote = dein Journal akzeptiert diesen Computer nicht mehr. kopple erneut, um verbundene Quellen, App-Importer und Quellen für deine anderen Geräte zu sehen.
+
+linux.addmore.searcharia = Quellen, Apps und Importe suchen
+
+linux.addmore.searchplaceholder = Quellen, Apps oder Exporte suchen
+
+linux.addmore.sectionimports = Dateien oder aus anderer App importieren
+
+linux.addmore.sectionlocal = auf diesem Computer
+
+linux.addmore.sectionlocalactive = bereits aktiv
+
+linux.addmore.sectionotherdevices = auf deinen anderen Geräten verfügbar
+
+linux.addmore.sectionsyncs = mit deinem Journal verbinden
+
+linux.addmore.servicedownnote = die solstone-App läuft nicht oder antwortet gerade nicht.
+
+linux.addmore.setup = einrichten
+
+linux.addmore.unpairednote = verbinde ein Journal, um verbundene Quellen, App-Importer und Quellen für deine anderen Geräte zu sehen.
+
+linux.addmore.unsupportednote = aktualisiere dein Journal, um hier Journal-Quellen und Importer zu durchsuchen.
+
+linux.addmore.usedon = genutzt auf { $devices }
+
 linux.bin.solstoneterminal.couldnotinstallsiginthandler = konnte den { $literal1 }-Handler nicht installieren: { $err }
 
 linux.bin.solstoneterminal.couldnotinstallsigtermhandler = konnte den { $literal1 }-Handler nicht installieren: { $err }
@@ -367,6 +433,24 @@ linux.copy.getafreshlink = neuen Link holen
 linux.copy.gethelp = Hilfe holen
 
 linux.copy.healthdetails = Details zum Zustand
+
+linux.copy.heldinvitechecking = wird geprüft…
+
+linux.copy.heldinvitediscard = Einladung verwerfen
+
+linux.copy.heldinviteneedsupdatebody = diese Einladung braucht eine neuere Version deines Journals, die Teilen unterstützt. die Einladung bleibt auf diesem Gerät gespeichert, damit sie nicht erneut gesendet werden muss. sobald dein Journal aktualisiert ist, versuch es noch einmal.
+
+linux.copy.heldinviteneedsupdatetitle = dein Journal kann diese Einladung noch nicht öffnen
+
+linux.copy.heldinvitenotreadybody = dein Journal wird gerade noch eingerichtet oder wiederhergestellt. die Einladung bleibt auf diesem Gerät gespeichert, damit sie nicht erneut gesendet werden muss. schließ das in deinem Journal ab und versuch es dann noch einmal.
+
+linux.copy.heldinvitenotreadytitle = dein Journal ist noch nicht bereit
+
+linux.copy.heldinvitestillneedsupdate = gerade eben geprüft. dein Journal kann diese Einladung immer noch nicht öffnen.
+
+linux.copy.heldinvitestillnotready = gerade eben geprüft. dein Journal wird immer noch eingerichtet oder wiederhergestellt.
+
+linux.copy.heldinviteunreachable = dein Journal konnte gerade nicht geprüft werden. die Einladung bleibt auf diesem Gerät gespeichert. versuch es in einem Moment noch einmal.
 
 linux.copy.help = Hilfe
 
@@ -1291,6 +1375,27 @@ linux.health.uptodateat = Zustand des Abgleichs: auf dem neuesten Stand ({ $time
 
 linux.health.waitingforyoutoconfirmyourjournalsmarknothi = warte auf deine Bestätigung der mark deines Journals. bis dahin kommt nichts von dem, was noch wartet, in dein Journal.{ $ws1 }wenn du so weit bist, führe aus: { $literal2 }
 
+linux.home.addmoresub = dieser Computer, dein Journal, Importe
+
+linux.home.discoverynotnow = nicht jetzt
+
+linux.home.discoveryobsidianheading = auf diesem Computer gefunden: Obsidian
+
+linux.home.discoveryobsidianmany = { $count ->
+    [one] { $display } Vault verfügbar. wähle einen aus, um Notizen in dein Journal zu bringen.
+   *[other] { $display } Vaults verfügbar. wähle einen aus, um Notizen in dein Journal zu bringen.
+}
+
+linux.home.discoveryobsidianone = richte Obsidian ein, um Notizen aus { $vault } in dein Journal zu bringen.
+
+linux.home.discoveryturnon = einrichten
+
+linux.home.pausedquietly = pausiert ({ $display })
+
+linux.home.runningandpaused = { $runningDisplay } ruhig laufend, { $pausedDisplay } pausiert
+
+linux.home.runningquietly = läuft ruhig ({ $display })
+
 linux.import.allhistory = der gesamte Importverlauf in deinem Journal
 
 linux.import.attention = braucht Aufmerksamkeit
@@ -1406,6 +1511,31 @@ linux.import.sizegb = { $size } GB
 linux.import.sizekb = { $size } KB
 
 linux.import.sizemb = { $size } MB
+
+linux.import.stageddays = { $count ->
+    [one] { $display } Tag steht in deinem Journal zur Prüfung bereit.
+   *[other] { $display } Tage stehen in deinem Journal zur Prüfung bereit.
+}
+
+linux.import.stagedfallback = steht in deinem Journal zur Prüfung bereit.
+
+linux.import.stagedfile = { $file } steht in deinem Journal zur Prüfung bereit.
+
+linux.import.stagedthoughts = { $count ->
+    [one] { $display } Gedanke steht in deinem Journal zur Prüfung bereit.
+   *[other] { $display } Gedanken stehen in deinem Journal zur Prüfung bereit.
+}
+
+linux.import.stagedthoughtsdays = { $thoughts ->
+    [one] { $thoughtsDisplay } Gedanke aus { $days ->
+        [one] { $daysDisplay } Tag
+       *[other] { $daysDisplay } Tagen
+    } steht in deinem Journal zur Prüfung bereit.
+   *[other] { $thoughtsDisplay } Gedanken aus { $days ->
+        [one] { $daysDisplay } Tag
+       *[other] { $daysDisplay } Tagen
+    } stehen in deinem Journal zur Prüfung bereit.
+}
 
 linux.import.statusneedsyou = Importe brauchen deine Aufmerksamkeit
 
