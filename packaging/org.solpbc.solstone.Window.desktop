@@ -2,6 +2,15 @@
 Version=1.0
 Type=Application
 Name=solstone
+Name[de]=solstone
+Name[es_419]=solstone
+Name[fr]=solstone
+Name[hi]=solstone
+Name[it]=solstone
+Name[my]=solstone
+Name[te]=solstone
+Name[th]=solstone
+Name[zh_Hans]=solstone
 Exec=solstone-linux window %u
 Icon=solstone-observer
 Terminal=false
