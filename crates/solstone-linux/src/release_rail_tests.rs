@@ -259,6 +259,18 @@ fn journal_assets(arch: &str) -> BTreeSet<(String, String, String)> {
         ),
         ("opt/solstone-webkit/runtime.json".to_owned(), "644"),
         ("opt/solstone-webkit/bin/journal".to_owned(), "755"),
+        // The tile window shares the engine.
+        ("usr/bin/solstone-linux-tile".to_owned(), "755"),
+        (
+            "usr/share/solstone-linux/apparmor/solstone-linux-tile".to_owned(),
+            "644",
+        ),
+        ("opt/solstone-webkit/bin/tile".to_owned(), "755"),
+        (
+            "opt/solstone-webkit/tile/libsol_block_primary.so".to_owned(),
+            "644",
+        ),
+        ("opt/solstone-webkit/tile/nsswitch.conf".to_owned(), "644"),
     ];
     for name in pin["files"].as_object().unwrap().keys() {
         let mode = if name.starts_with("libexec/") {
