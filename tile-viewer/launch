@@ -10,10 +10,20 @@
 #   --verify-runtime   check the installed files against the build's digests
 #
 # The seal: no network but loopback, no name service but files and DNS (which
-# then has nowhere to go), its own pid namespace, nothing under /run, a minimal /dev, a read-only
-# root, and a private /tmp and $HOME, keeping only the display socket. The PRIMARY guard is always preloaded. The
-# tile window checks all of this itself before it starts GTK.
+# then has nowhere to go), its own pid namespace, nothing under /run, a minimal
+# /dev, a read-only root, and a private /tmp and $HOME, keeping only the display
+# socket. The PRIMARY guard is always preloaded. Before it starts GTK, the tile
+# window checks what it can see from inside: only loopback, its own pid
+# namespace, the fixed name service, no bus, no socket under /run or /tmp but
+# the display's, and the guard. The rest is this script's argv, which the
+# digests below pin.
 set -eu
+# Only the system's own tools, whatever the caller's environment says.
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+IFS=' 	
+'
+unset LD_PRELOAD LD_LIBRARY_PATH BASH_ENV ENV CDPATH
 mode=open
 case $# in
     0) ;;
@@ -73,9 +83,8 @@ runtime=/run/user/$(id -u)
 wayland=
 if [ -n "${WAYLAND_DISPLAY:-}" ] && [ "$wayland_qualified" = 1 ]; then
     case $WAYLAND_DISPLAY in
-        /*) wayland=$WAYLAND_DISPLAY ;;
-        */*|.*) exit 4 ;;
-        *) wayland="$runtime/$WAYLAND_DISPLAY" ;;
+        wayland-[0-9]|wayland-[0-9][0-9]) wayland="$runtime/$WAYLAND_DISPLAY" ;;
+        *) exit 4 ;;
     esac
     [ -S "$wayland" ] || exit 4
 fi
@@ -98,6 +107,10 @@ if [ -z "$wayland" ]; then
         xauth=$HOME/.Xauthority
     fi
     case $xauth in ''|/*) ;; *) exit 4 ;; esac
+    # A cookie file only: never a directory or a link bound back into the seal.
+    if [ -n "$xauth" ]; then
+        [ -f "$xauth" ] && [ ! -L "$xauth" ] || exit 4
+    fi
 fi
 
 # Build the seal. Arguments are prepended in reverse, so read upward.

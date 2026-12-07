@@ -13,7 +13,7 @@
 //   text <key> <b64 text>              opened | failed <reason>
 //   res <b64 path> <b64 mime> <cid hex> <b64 csp|-> <size>
 //   chunk <b64 bytes>                  data <id> <b64 json>
-//   show | present                     bar manage | bar unpin
+//   show | present                     bar manage | bar unpin | reload | input
 //   ready <b64 json>                   closed <navs> <downloads> <popups> <prints> <notifications>
 //   reply <id> ok <b64 json> | reply <id> err <code>
 //   notice <b64 text>
@@ -26,6 +26,7 @@
 #include "tile_seal.h"
 
 #include <gio/gunixinputstream.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -70,13 +71,30 @@ typedef struct {
 
 static App app;
 
+/* The channel to the app. Moved off stdin and stdout at start, close-on-exec,
+ * so WebKit's own processes never inherit it and can't speak for the bar. */
+static int channel_in = STDIN_FILENO;
+static int channel_out = STDOUT_FILENO;
+
+static gboolean take_channel(void) {
+    int in = fcntl(STDIN_FILENO, F_DUPFD_CLOEXEC, 3);
+    int out = fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, 3);
+    int null = open("/dev/null", O_RDWR | O_CLOEXEC);
+    if (in < 0 || out < 0 || null < 0) return FALSE;
+    if (dup2(null, STDIN_FILENO) < 0 || dup2(null, STDOUT_FILENO) < 0) return FALSE;
+    close(null);
+    channel_in = in;
+    channel_out = out;
+    return TRUE;
+}
+
 static void send_line(const char *line) {
     /* One write per line; a short write retries. A dead app ends us. */
     g_autofree char *full = g_strconcat(line, "\n", NULL);
     gsize left = strlen(full);
     const char *p = full;
     while (left > 0) {
-        ssize_t n = write(STDOUT_FILENO, p, left);
+        ssize_t n = write(channel_out, p, left);
         if (n <= 0) _exit(0);
         p += n;
         left -= (gsize)n;
@@ -162,11 +180,34 @@ static void drop_host(void) {
     app.tile_listening = FALSE;
 }
 
+/* The page's web process died: say so in the tile's place, never a blank frame. */
+static void on_web_gone(GtkWidget *view, int reason, gpointer d) {
+    (void)view; (void)reason; (void)d;
+    if (!app.closing && !app.ended) send_line("failed host");
+}
+
+/* No context menu: its actions are all refused anyway, and nothing the
+ * page draws may sit over the bar. */
+static gboolean on_context_menu(GtkWidget *view, gpointer menu, gpointer hit, gpointer d) {
+    (void)view; (void)menu; (void)hit; (void)d;
+    return TRUE;
+}
+
+/* No tooltips from the page: a tooltip can open above the view, over the bar. */
+static gboolean on_query_tooltip(GtkWidget *view, int x, int y, gboolean kb, gpointer tip, gpointer d) {
+    (void)x; (void)y; (void)kb; (void)tip; (void)d;
+    g_signal_stop_emission_by_name(view, "query-tooltip");
+    return FALSE;
+}
+
 static gboolean build_host(void) {
     g_autofree char *err = NULL;
     app.host = sol_tile_host_new(app.pkg, NULL, on_read, NULL, NULL, on_ready, NULL, NULL, FALSE, &err);
     if (!app.host) return FALSE;
     GtkWidget *view = sol_tile_host_widget(app.host);
+    g_signal_connect(view, "web-process-terminated", G_CALLBACK(on_web_gone), NULL);
+    g_signal_connect(view, "context-menu", G_CALLBACK(on_context_menu), NULL);
+    g_signal_connect(view, "query-tooltip", G_CALLBACK(on_query_tooltip), NULL);
     gtk_widget_set_hexpand(view, TRUE);
     gtk_widget_set_vexpand(view, TRUE);
     gtk_box_append(GTK_BOX(app.frame), view);
@@ -256,6 +297,31 @@ static void default_size(int *w, int *h) {
     if (geo.height > 0 && *h > geo.height - 96) *h = MAX(240, geo.height - 96);
 }
 
+/* The owner pressed a key, clicked, scrolled or touched in this window. Only
+ * the desktop makes these events, never the page. At most twice a second. */
+static gboolean on_any_event(GtkEventControllerLegacy *c, GdkEvent *event, gpointer d) {
+    (void)c; (void)d;
+    static gint64 last;
+    switch (gdk_event_get_event_type(event)) {
+    case GDK_BUTTON_PRESS:
+    case GDK_KEY_PRESS:
+    case GDK_SCROLL:
+    case GDK_TOUCH_BEGIN:
+    case GDK_TOUCHPAD_SWIPE:
+    case GDK_TOUCHPAD_PINCH: {
+        gint64 now = g_get_monotonic_time();
+        if (now - last >= 500000) {
+            last = now;
+            send_line("input");
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    return FALSE;
+}
+
 static void build_window(void) {
     app.window = GTK_WINDOW(gtk_window_new());
     gtk_window_set_title(app.window, app.name);
@@ -300,6 +366,10 @@ static void build_window(void) {
     app.frame = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_window_set_child(app.window, app.frame);
     g_signal_connect(app.window, "close-request", G_CALLBACK(on_close_request), NULL);
+    GtkEventController *events = gtk_event_controller_legacy_new();
+    gtk_event_controller_set_propagation_phase(events, GTK_PHASE_CAPTURE);
+    g_signal_connect(events, "event", G_CALLBACK(on_any_event), NULL);
+    gtk_widget_add_controller(GTK_WIDGET(app.window), events);
 }
 
 static gboolean show_tile(void) {
@@ -475,6 +545,7 @@ int main(int argc, char **argv) {
     /* `--probe`: the launcher's gate. Same checks, then exit before any window. */
     gboolean probe = argc == 2 && strcmp(argv[1], "--probe") == 0;
     if (argc != 1 && !probe) return 2;
+    if (!take_channel()) return 3;
     /* Nothing below runs unless this process is inside the seal. */
     const char *why = sol_tile_seal_check();
     if (why) {
@@ -491,7 +562,7 @@ int main(int argc, char **argv) {
     app.loop = g_main_loop_new(NULL, FALSE);
     app.resources = g_ptr_array_new_with_free_func(resource_free);
     app.texts = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
-    GInputStream *raw = g_unix_input_stream_new(STDIN_FILENO, FALSE);
+    GInputStream *raw = g_unix_input_stream_new(channel_in, FALSE);
     app.in = g_data_input_stream_new(raw);
     g_object_unref(raw);
     g_data_input_stream_set_newline_type(app.in, G_DATA_STREAM_NEWLINE_TYPE_LF);
