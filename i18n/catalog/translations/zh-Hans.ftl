@@ -1,54 +1,3 @@
-linux.about.ageday =
-    { $count ->
-   *[other] { $formatted } 天前
-    }
-
-linux.about.agehour =
-    { $count ->
-   *[other] { $formatted } 小时前
-    }
-
-linux.about.ageminute =
-    { $count ->
-   *[other] { $formatted } 分钟前
-    }
-
-linux.about.app = linux 桌面应用
-
-linux.about.block = { $app }{ $break }{ $journal }
-
-linux.about.journal = journal
-
-linux.about.lastseen = { $journal } · { $age }看到此版本
-
-linux.about.now = 刚刚
-
-linux.about.unknown = journal 未知
-
-linux.about.version = { $name } { $version }
-
-linux.about.versionarch = { $name } { $version } · { $arch }
-
-linux.about.versionbuild = { $name } { $version } ({ $build })
-
-linux.about.versionbuildarch = { $name } { $version } ({ $build }) · { $arch }
-
-linux.about.versionbuildos = { $name } { $version } ({ $build }) · { $os }
-
-linux.about.versionbuildosarch = { $name } { $version } ({ $build }) · { $os } · { $arch }
-
-linux.about.versionbuildosversion = { $name } { $version } ({ $build }) · { $os } { $osversion }
-
-linux.about.versionbuildosversionarch = { $name } { $version } ({ $build }) · { $os } { $osversion } · { $arch }
-
-linux.about.versionos = { $name } { $version } · { $os }
-
-linux.about.versionosarch = { $name } { $version } · { $os } · { $arch }
-
-linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
-
-linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
-
 linux.bin.solstoneterminal.couldnotinstallsiginthandler = 无法安装 { $literal1 } 处理程序：{ $err }
 
 linux.bin.solstoneterminal.couldnotinstallsigtermhandler = 无法安装 { $literal1 } 处理程序：{ $err }
@@ -58,20 +7,6 @@ linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }：必须使用
 linux.bin.solstoneterminal.nothinghere = { $value1 }：这里没有内容
 
 linux.bin.solstoneterminal.stillrunning = { $value1 }：仍在运行
-
-linux.browser.status.browserconnected = 浏览器：{ $value1 } 已连接
-
-linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }这台电脑上有 { $value1 } 的浏览器页面等待送到你的 journal
-
-linux.browser.status.chromeedge = Chrome 或 Edge
-
-linux.browser.status.ifyouhaventyet = { $ws1 }如果还没有，把 solstone 扩展添加到 { $served }：{ $url }
-
-linux.browser.status.n0kb = { $value1 } KB
-
-linux.browser.status.n1mb = { $value1 } MB
-
-linux.cli.agreewithoutbeingasked = 不经询问即同意
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = 这次登录已运行另一个 solstone 应用实例，因此本次启动未能完成。停止另一个实例后重试。
 
@@ -89,8 +24,6 @@ linux.cli.configupdateerrorx = 配置更新错误：{ $error }
 
 linux.cli.configx = 配置：{ $value1 }
 
-linux.cli.confirmyourjournalsmarkexitcodes0pairedand = 确认你的 journal 标记。{ $ws1 }退出码：{ $ws2 }0{ $ws3 }已配对并已确认，或已经确认{ $ws4 }1{ $ws5 }未配对、没有更改，或没有终端{ $ws6 }2{ $ws7 }用法错误{ $ws8 }5{ $ws9 }暂留
-
 linux.cli.couldnotdiscardthebrowserpagesx = 无法丢弃浏览器页面：{ $error }
 
 linux.cli.couldnotstartx = 无法启动：{ $error }
@@ -99,15 +32,9 @@ linux.cli.couldntkeepthatlinkforthe = 无法为该窗口保留该链接：{ $err
 
 linux.cli.credentialabsent = 凭据不存在
 
-linux.cli.discardfailed = 丢弃失败
-
 linux.cli.discardreplytoolarge = 丢弃请求的响应过大
 
-linux.cli.discardwaitingbrowserpages = 丢弃等待中的浏览器页面
-
 linux.cli.drawcursor = 绘制指针
-
-linux.cli.editsettings = 编辑设置
 
 linux.cli.enterapositiveinteger = 输入一个正整数。
 
@@ -117,12 +44,6 @@ linux.cli.erroreditingsettingsx = 编辑设置出错：{ $error }
 
 linux.cli.errorx = 错误：{ $error }
 
-linux.cli.howmanyminutestopausefordefaultuntilyouresu = 暂停多少分钟（默认：直到你继续）
-
-linux.cli.installgnomeandkwinactivityhelperassets = 安装 { $command1 } 和 { $command2 } 的活动辅助程序资源
-
-linux.cli.installsystemduserservice = 安装 systemd 用户服务
-
 linux.cli.invaliddiscardreply = 丢弃请求的响应无效
 
 linux.cli.journalversionx = journal 版本：{ $version-str }
@@ -131,49 +52,17 @@ linux.cli.linkedprivatestateisalreadyinuse = 已关联的私有状态正由另�
 
 linux.cli.missingexecutabledirectory = 缺少可执行文件目录
 
-linux.cli.moveexistingsolstonetmuxinto = 把现有用于 { $command0 } 的 solstone 迁入这个应用
-
 linux.cli.nosessionbussothereisnodesktoptosetupx = 没有会话总线，无法设置桌面：{ $error }
 
 linux.cli.notset = （未设置）
-
-linux.cli.pairthisdevicewithyourjournal = 将这台设备与你的 journal 配对
-
-linux.cli.pairthisdevicewithyourjournalexitcodes0pair = 将这台设备与你的 journal 配对。{ $ws1 }退出码：{ $ws2 }0{ $ws3 }已配对并已确认，或已经确认{ $ws4 }1{ $ws5 }未配对、没有更改，或没有终端{ $ws6 }2{ $ws7 }用法错误{ $ws8 }5{ $ws9 }暂留
-
-linux.cli.pauseintake = 暂停接收
-
-linux.cli.resumeintake = 继续接收
-
-linux.cli.screenaudiodesktopactivityoff = 屏幕、音频和桌面活动：on 或 off
-
-linux.cli.segmentdurationinsecondsdefault300 = 段时长，以秒为单位（默认：300）
 
 linux.cli.segmentintervalseconds = 内容段间隔（秒）
 
 linux.cli.servicex = { $ws1 }服务：{ $value1 }
 
-linux.cli.settingsboolprompt = { $label } [{ $answer }]:{ $ws1 }
-
-linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
-
 linux.cli.settingssavedtox = { $ws1 }设置已保存到 { $value1 }
 
-linux.cli.setupappalreadyrunning = solstone 应用正在运行，无法开始首次设置。先停止应用，然后重试。未读取输入，应用状态、配置和私有状态均未更改。
-
-linux.cli.setupconfigfailed = 首次设置在配对前失败，因为 solstone 应用无法安全地更新它的配置。
-
-linux.cli.setupconnectionfailed = 首次设置失败：solstone 应用无法连接到你的 journal。
-
 linux.cli.setupfailedx = 首次设置失败：{ $error }
-
-linux.cli.setupthegnomepaneliconwherepauseandresumel = 设置 { $command1 } 面板图标，暂停和继续都在这里
-
-linux.cli.showstatus = 显示状态
-
-linux.cli.showwhetherterminaliswhat = 显示终端是否已开启，以及它在做什么
-
-linux.cli.showyourappandjournalversions = 显示你的应用和 journal 版本
 
 linux.cli.startpaused = 启动时暂停
 
@@ -181,38 +70,15 @@ linux.cli.startupcouldnotcontinuebecausethesolstoneapp = 启动无法继续，�
 
 linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = 启动无法继续，因为 solstone 应用无法安全地准备它的本机数据。确认 solstone 应用能写入它的本机数据，然后重试。
 
-linux.cli.streamnamedefaultstohostnamederived = 数据流名称（默认由主机名派生）
-
 linux.cli.streamx = 数据流：{ $stream }
 
-linux.cli.terminaloffstatus = 终端：{ $command3 } 或 status
-
 linux.cli.thesetakeeffectthenexttimethesolstoneappsta = 这些会在 solstone 应用下次启动时生效。
-
-linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = 用于 linux 的 solstone 应用收下你分享给它的内容，并且全部进入你的 journal。solstone 的一部分。
-
-linux.cli.turnterminal = 打开终端
-
-linux.cli.turnterminaloff = 关闭终端
-
-linux.cli.uninstallsystemduserservice = 卸载 systemd 用户服务
-
-linux.cli.verifyinstallprerequisites = 验证安装前提条件
 
 linux.cli.windowscopeexitedx = 窗口所在的 systemd scope 已退出：{ $status }
 
 linux.cli.xincompletesegments = { $ws1 }{ $value1 } 段未完成
 
 linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } 段，跨 { $value2 } 天，{ $value3 } MB
-
-linux.clipboard.agentinstructions =
-    用于 linux 的 solstone 应用（代码库：{ $repo }）
-    来源：{ $repository }
-    阅读 { $install } 处的 INSTALL.md，了解设置和架构。
-    配置：{ $config_path }
-    段：{ $captures_dir }
-    日志：{ $logs }
-    服务：{ $service }
 
 linux.control.screenandaudioneedyourdesktopsession = 屏幕和音频：需要你的桌面会话，但没有正在运行的会话
 
@@ -247,11 +113,6 @@ linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = 等待同步的内容�
 linux.copy.appsleftoutofdesktopactivity = 排除在桌面活动之外的应用
 
 linux.copy.appversion = 应用版本
-
-linux.copy.attentioncount =
-    { $count ->
-   *[other] { $formatted } 项需要处理
-    }
 
 linux.copy.audio = 音频
 
@@ -369,6 +230,24 @@ linux.copy.gethelp = 获取帮助
 
 linux.copy.healthdetails = 运行状况详细信息
 
+linux.copy.heldinvitechecking = 正在检查…
+
+linux.copy.heldinvitediscard = 丢弃邀请
+
+linux.copy.heldinviteneedsupdatebody = 这条邀请需要支持共享功能的较新版本 journal。邀请会一直保存在这台设备上，不必让对方重新发送。更新你的 journal 后再试一次。
+
+linux.copy.heldinviteneedsupdatetitle = 你的 journal 还无法打开这条邀请
+
+linux.copy.heldinvitenotreadybody = 你的 journal 仍在设置或恢复中。邀请会一直保存在这台设备上，不必让对方重新发送。在你的 journal 中完成后再试一次。
+
+linux.copy.heldinvitenotreadytitle = 你的 journal 还没准备好
+
+linux.copy.heldinvitestillneedsupdate = 刚刚已检查。你的 journal 仍然无法打开这条邀请。
+
+linux.copy.heldinvitestillnotready = 刚刚已检查。你的 journal 仍在设置或恢复中。
+
+linux.copy.heldinviteunreachable = 暂时无法检查你的 journal。邀请仍保存在这台设备上。过一会儿再试。
+
 linux.copy.help = 帮助
 
 linux.copy.helpreport = 报告问题
@@ -413,8 +292,6 @@ linux.copy.lastchecked = 上次检查
 
 linux.copy.lastdelivery = 上次送达
 
-linux.copy.lastdeliveryvalue = 上次送达：{ $value }
-
 linux.copy.linuxdoesnotclassifyprivatewindows = linux 不会对隐私窗口分类。
 
 linux.copy.mark = 标记
@@ -455,14 +332,6 @@ linux.copy.notyet = 还没有
 
 linux.copy.obsidian = { $literal1 }
 
-linux.copy.obsidianwarning = 你的 journal 已有一个名为 { $vault } 的仓库，来自另一台设备。如果继续，两台设备的更改都会进入你的 journal。
-
-linux.copy.obsidianwarningdate = 你的 journal 已有一个名为 { $vault } 的仓库，来自另一台设备，上次更新于 { $date }。如果继续，两台设备的更改都会进入你的 journal。
-
-linux.copy.obsidianwarningdevice = 你的 journal 已有一个名为 { $vault } 的仓库，来自 { $device }。如果继续，两台设备的更改都会进入你的 journal。
-
-linux.copy.obsidianwarningdevicedate = 你的 journal 已有一个名为 { $vault } 的仓库，来自 { $device }，上次更新于 { $date }。如果继续，两台设备的更改都会进入你的 journal。
-
 linux.copy.off = 关
 
 linux.copy.offmeansnonethreegoes = 关表示这三项都不会进入你的 journal，无论你的桌面在做什么。
@@ -470,11 +339,6 @@ linux.copy.offmeansnonethreegoes = 关表示这三项都不会进入你的 journ
 linux.copy.ofinyourjournal = 你的 journal 里已有 { $done } / { $total }
 
 linux.copy.ofscreenshotsinyourjournal = 你的 journal 里已有 { $done } / { $total } 张截图
-
-linux.copy.omittedbytes =
-    { $count ->
-   *[other] { $break }[已省略 { $formatted } 字节]{ $break }
-    }
 
 linux.copy.on = 开
 
@@ -696,8 +560,6 @@ linux.copy.vaultsthiscomputer = 这台电脑上的仓库
 
 linux.copy.vaultwiththisnameis = 你的 journal 里已有同名仓库
 
-linux.copy.versionvalue = 应用版本：{ $value }
-
 linux.copy.viewdetails = 查看详细信息
 
 linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = 正在等待 solstone 应用应答。如果桌面询问要共享什么，就在那里选择。
@@ -709,8 +571,6 @@ linux.copy.waitingjournalupdate = 等待 journal 更新
 linux.copy.waitingreachjournal = 等待连上你的 journal
 
 linux.copy.waitingtosync = 等待同步
-
-linux.copy.waitingvalue = 等待同步：{ $value }
 
 linux.copy.webaddressesturnsondesktopaccessibility = 网址（启用桌面辅助功能）
 
@@ -774,32 +634,6 @@ linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 } 元素
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 } 初始化失败：{ $error }；安装 { $literal1 } 1.x
 
-linux.doctor.label.desktopsession = 桌面会话
-
-linux.doctor.label.fail = 失败
-
-linux.doctor.label.gstreamer = gstreamer
-
-linux.doctor.label.na = 不适用
-
-linux.doctor.label.ok = 正常
-
-linux.doctor.label.panelicon = 顶栏图标
-
-linux.doctor.label.portal = xdg-desktop-portal
-
-linux.doctor.label.pulse = pipewire (pulse)
-
-linux.doctor.label.sessiontype = 会话类型
-
-linux.doctor.label.synchealth = 同步运行状况
-
-linux.doctor.label.systemduser = systemd --user
-
-linux.doctor.label.warn = 警告
-
-linux.doctor.label.x11capture = x11 截取
-
 linux.doctor.nodesktopsessionofyoursonthis = 这台电脑上没有你的桌面会话，屏幕和音频接收需要桌面会话
 
 linux.doctor.nodesktopsessionofyoursonthiscomputernothing = 这台电脑上没有你的桌面会话；屏幕和音频会等到你在这里登录（远程登录的会话不算）
@@ -811,12 +645,6 @@ linux.doctor.notapplicablenox11display = 不适用（没有 { $literal1 } 显示
 linux.doctor.notapplicablewaylandsession = 不适用（wayland 会话）
 
 linux.doctor.notregisterednotneededonx11usingximagesrc = 未注册（在 { $literal1 } 上不需要，使用 { $literal2 }）
-
-linux.doctor.okbrowserregistrationchromechromiumedgeandfir = 正常{ $ws1 }浏览器注册{ $ws2 }chrome、chromium、edge 和 firefox
-
-linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = 正常{ $ws1 }firefox (snap){ $ws2 }已允许启动 solstone 应用
-
-linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = 正常{ $ws1 }firefox (snap){ $ws2 }会询问你一次是否让它启动 solstone 应用
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } 未在会话总线上注册；安装或启动 { $literal2 }
 
@@ -852,16 +680,6 @@ linux.doctor.timedoutafter2schecktheuserdbussessionand = 2 秒后超时；检查
 
 linux.doctor.unrecognizedsessiontypexwaylandorx11required = 无法识别的会话类型 '{ $value }'；需要 { $literal1 } 或 { $literal2 }
 
-linux.doctor.warnbrowserregistrationmissingoroutofdatefor = 警告{ $ws1 }浏览器注册{ $ws2 }对 { $value1 } 缺失或已过时；启动 solstone 应用以重新写入它们
-
-linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = 警告{ $ws1 }chromium (snap){ $ws2 }连不上 solstone 应用；chromium 的 snap 没有办法启动它。使用 chrome、edge 或 firefox
-
-linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = 警告{ $ws1 }firefox (snap){ $ws2 }会询问你一次是否让它启动 solstone 应用；doctor 无法读取你的回答
-
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = 警告{ $ws1 }firefox (snap){ $ws2 }你曾告诉桌面不要让 firefox 启动 solstone 应用，因此不会从它收下任何内容。若要再次被询问，运行：{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
-linux.doctor.warnxcantreachthesolstoneappfrominsideafl = 警告{ $ws1 }{ $id }{ $ws1 }在 flatpak 内连不上 solstone 应用；使用安装在 flatpak 之外的 chrome、edge 或 firefox
-
 linux.doctor.wayland = wayland
 
 linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandR、{ $literal2 } 可用
@@ -877,247 +695,6 @@ linux.doctor.xdgsessiontypenotsetwaylandor = { $literal1 } 未设置；需 { $li
 linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = { $literal1 } 缺失；安装 { $literal2 } 的 good 插件包
 
 linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = 你的桌面会话不在前台；切回该会话后，屏幕和音频接收才会开始
-
-linux.export.savingfromjournal = 正在从你的 journal 保存一份副本。
-
-linux.folders.addfolder = 添加文件夹
-
-linux.folders.addfolderplus = + 添加文件夹
-
-linux.folders.allfolders = 全部文件夹
-
-linux.folders.alreadyadded = { $folder } 已添加。
-
-linux.folders.backfillstatus = 较早的日期会排在最近的日期之后处理。在你的 journal 的“状态”中查看进度。
-
-linux.folders.bringinmany = 导入 { $count } 项
-
-linux.folders.bringinolder = 导入较早的文件
-
-linux.folders.bringinone = 导入 1 项
-
-linux.folders.cantreadmany = 无法读取 { $count } 个文件。
-
-linux.folders.cantreadone = 无法读取 1 个文件。
-
-linux.folders.checkingfolder = 正在检查这个文件夹…
-
-linux.folders.chooseatleastone = 至少选择一种要导入的文件类型。
-
-linux.folders.choosefolder = 选择文件夹
-
-linux.folders.cli = 文件夹：{ $state }
-
-linux.folders.estgloss = 5 分钟内有改动的文件共用一段。仅导入详细信息的文件无需思考。
-
-linux.folders.estheading = 你的 journal 里的预估工作量
-
-linux.folders.estoffline = 你的 journal 离线时，journal 估算不可用。你仍可以确认，文件会在这台电脑上等待。
-
-linux.folders.estunpaired = 连接 journal 以查看估算。你仍可以确认，文件会在这台电脑上等待。
-
-linux.folders.estvalues = 约 { $segments } 段 · { $days } 天 · 约 { $thoughts } 次思考
-
-linux.folders.facetheading = 分面（可选）
-
-linux.folders.facethelpactive = 这个文件夹的新段都会归入 { $facet }。
-
-linux.folders.facethelpnone = 选择一个分面，此文件夹的每个内容段都会归入该分面。
-
-linux.folders.facethelpsetup = 这个文件夹的每一段都会归入 { $facet }。
-
-linux.folders.facetjournalupdate = 更新你的 journal 以选择分面。
-
-linux.folders.facetnone = 无
-
-linux.folders.facetoffline = 你的 journal 离线时，分面不可用。
-
-linux.folders.facetunpaired = 连接 journal 以选择分面。
-
-linux.folders.fallbackmany = { $count } 个文件的内容无法添加，因此只导入了其详细信息。
-
-linux.folders.fallbackone = 1 个文件的内容无法添加，因此只导入了其详细信息。
-
-linux.folders.finishsetup = 完成 { $folder } 的设置。
-
-linux.folders.intro = 此项开启时，solstone 应用会从你选择的文件夹收下更改，并按 5 分钟一段加入你的 journal。
-
-linux.folders.journalupdate = 等待 journal 更新。变更在这台电脑上等待。
-
-linux.folders.kind.documents = 文档
-
-linux.folders.kind.documents.desc = PDF 和较长的文档。连续 1 小时没有保存后，修订会进来。
-
-linux.folders.kind.notes = 笔记
-
-linux.folders.kind.notes.desc = Markdown 和文本笔记。你编辑时，更改会进来。
-
-linux.folders.kind.other = 其他文件（仅名称和详细信息）
-
-linux.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只导入名称、大小和文件详细信息，绝不导入文件内容。
-
-linux.folders.kind.photos = 照片
-
-linux.folders.kind.photos.desc = 照片和其他图片。
-
-linux.folders.kind.screenshots = 截图
-
-linux.folders.kind.screenshots.desc = 保存在这个文件夹里的截图。
-
-linux.folders.kind.transcripts = 转写
-
-linux.folders.kind.transcripts.desc = 字幕和已保存的转写。
-
-linux.folders.kindsgoingforward = 对这些种类的更改此后生效。已经在你的 journal 里的内容会留着。
-
-linux.folders.label = 文件夹
-
-linux.folders.many = { $count } 个文件夹
-
-linux.folders.missing = { $folder } 已不在这台电脑上。
-
-linux.folders.mount.confirmaction = 从这个驱动器读取文件
-
-linux.folders.mount.confirmempty = 这允许 solstone 应用读取此已挂载驱动器上当前文件夹中可能符合所选条件的文件。读取可能会通过网络下载文件，符合条件的文件会加入你的 journal。每次只读取少量可能符合所选类型和范围的文件。每个文件一存入 journal，应用就会移除自己的临时副本。驱动器自身缓存的副本会保留，直到驱动器清除缓存。
-
-linux.folders.mount.confirmsize =
-    { $count ->
-   *[other] 这允许 solstone 应用从这个已挂载的驱动器读取 { $formatted } 个文件（约 { $size }）。读取可能会通过网络下载这些文件，符合条件的文件会加入你的 journal。每次只读取少量可能符合所选类型和范围的文件。每个文件一存入 journal，应用就会移除自己的临时副本。驱动器自身缓存的副本会保留，直到驱动器清除缓存。
-    }
-
-linux.folders.mount.confirmtitle = 从该已挂载驱动器读取文件？
-
-linux.folders.mount.heading = 该已挂载驱动器上的文件
-
-linux.folders.mount.holdbackoff =
-    { $count ->
-   *[other] { $formatted } 个文件（{ $size }）因读取错误而等待重试。
-    }
-
-linux.folders.mount.holdmetered =
-    { $count ->
-   *[other] { $formatted } 个文件（{ $size }）正在等待不按流量计费的连接。
-    }
-
-linux.folders.mount.holdpowersaver =
-    { $count ->
-   *[other] { $formatted } 个文件（{ $size }）正在等待，直到省电模式关闭。
-    }
-
-linux.folders.mount.holdsleeping =
-    { $count ->
-   *[other] { $formatted } 个文件（{ $size }）正在等待这台电脑唤醒。
-    }
-
-linux.folders.mount.offnote = 读取已挂载驱动器上的文件可能会通过网络下载文件。开启此项前，solstone 应用不会从这个驱动器读取文件。
-
-linux.folders.mount.onnote = 每次只读取少量可能符合所选类型和范围的文件。驱动器自身缓存的副本会保留，直到驱动器清除缓存。
-
-linux.folders.mount.previewoff =
-    { $count ->
-   *[other] 此驱动器的文件读取已关闭，暂时无法导入其中的 { $formatted } 个文件（{ $size }）。
-    }
-
-linux.folders.mount.previewon =
-    { $count ->
-   *[other] 包含要从该已挂载驱动器读取的 { $formatted } 个文件（{ $size }）。
-    }
-
-linux.folders.mount.reading =
-    { $count ->
-   *[other] 正在从该已挂载驱动器读取 { $formatted } 个文件（{ $size }）。
-    }
-
-linux.folders.mount.toggle = 从该已挂载驱动器读取文件
-
-linux.folders.mount.waitingoff =
-    { $count ->
-   *[other] 此驱动器的文件读取已关闭，{ $formatted } 个文件（{ $size }）仍在等待。
-    }
-
-linux.folders.needattentionmany = { $count } 个文件夹需要处理
-
-linux.folders.norepeat = 已在你的 journal 里的项目不会重复导入。
-
-linux.folders.nothinguntilconfirm = 在你确认之前，这个文件夹不会有内容进来。
-
-linux.folders.off = 这个文件夹已关闭。已经在你的 journal 里的内容会留着。
-
-linux.folders.oneintro = 此项开启时，solstone 应用会从 { $folder } 收下更改，并按 5 分钟一段加入你的 journal。
-
-linux.folders.openfolder = 打开 { $folder }
-
-linux.folders.otheroff = 只有你选择的种类会进入你的 journal。如果其中一个文件太大或无法读取，就只有它的名称和详细信息会进入。
-
-linux.folders.otheron = 未选中的文件类型（包括无法识别的类型）只会把名称和详细信息送到你的 journal。即使属于选中的类型，文件太大或无法读取时也只会送去名称和详细信息。
-
-linux.folders.overlapbody = 两处都有的文件可能会进入你的 journal 两次。你可以另选一个文件夹，或仍然使用这个。
-
-linux.folders.overlapchoose = 选择另一个文件夹
-
-linux.folders.overlapfact = 与 { $other } 重叠。
-
-linux.folders.overlapfolder = 你的 { $name } 文件夹
-
-linux.folders.overlapheading = 这个文件夹与 { $other } 重叠。
-
-linux.folders.overlapobsidian = 你的 Obsidian 仓库（{ $name }）
-
-linux.folders.overlapoverride = 仍然使用这个文件夹
-
-linux.folders.overlapscreenshots = 你的截图文件夹（{ $name }）
-
-linux.folders.pageprogress = 你的 journal 里已有 { $done } / { $total } 项
-
-linux.folders.pausedcomputer = 更改在这台电脑上等待。
-
-linux.folders.pausedfolder = 你已暂停这个文件夹的同步。更改在这台电脑上等待，直到你继续。
-
-linux.folders.preview = 预览
-
-linux.folders.previewboth = { $content } 个将导入内容的文件（{ $size }） · { $meta } 个其他文件（仅详细信息）
-
-linux.folders.previewcontentonly = { $content } 个包含内容的文件（{ $size }）
-
-linux.folders.previewcount = { $count } 项
-
-linux.folders.previewfailed = 无法读取这个文件夹以统计其中的内容。
-
-linux.folders.previewmetaonly = { $meta } 个其他文件（仅详细信息）
-
-linux.folders.previewspan = { $count } 项 · { $start } 至 { $end }
-
-linux.folders.previewzero = 已选择 0 个现有项
-
-linux.folders.refused = solstone 应用无法打开这个文件夹。选择另一个文件夹。
-
-linux.folders.remove = 移除文件夹
-
-linux.folders.removebody = 此文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留着，{ $folder } 里的内容也不会改变。
-
-linux.folders.removeheading = 从 solstone 应用移除 { $folder }？
-
-linux.folders.scopenote = 包括子文件夹。未完成的下载会等到完成后再导入，隐藏文件会跳过。
-
-linux.folders.split = { $on } 个已开启 · { $paused } 个已暂停
-
-linux.folders.startfromtoday = 从今天开始
-
-linux.folders.stays = 如果你从文件夹删除文件、暂停或关闭此项，已经在你的 journal 里的内容会留着。
-
-linux.folders.tileprogress = { $folder } · 你的 journal 里已有 { $done } / { $total }
-
-linux.folders.two = { $first }、{ $second }
-
-linux.folders.unmounted = { $folder } 目前未挂载。
-
-linux.folders.unpaired = 更改在这台电脑上等待，直到你连接 journal。
-
-linux.folders.unreadable = 无法读取 { $folder }。
-
-linux.folders.waiting = { $count } 项等待同步
-
-linux.folders.whatcomesin = 会进来的内容
 
 linux.health.idleconfirmingwithyourjournal = 空闲，正在与你的 journal 确认
 
@@ -1148,10 +725,6 @@ linux.health.idlesyncing = 空闲，正在同步
 linux.health.idlesyncuptodate = 空闲，已同步
 
 linux.health.idleupdaterequired = 空闲，需要更新
-
-linux.health.journalmark = 你的 journal:{ $ws1 }{ $paired }
-
-linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
 
 linux.health.markclaimed = 对方自报，尚未验证
 
@@ -1191,8 +764,6 @@ linux.health.onupdaterequired = 开，需要更新
 
 linux.health.pendingunconfirmed = 待处理，未确认
 
-linux.health.sighting = { $header }：{ $ws1 }应答方：{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
-
 linux.health.syncconfirmingwithyourjournal = 同步：正在与你的 journal 确认
 
 linux.health.syncconnecteduptodate = 同步：已连接；已同步
@@ -1227,8 +798,6 @@ linux.health.synchealthwaitwhilethisdeviceconfirmswithyou = 同步运行状况�
 
 linux.health.synchealthyourjournalisreceivingnotconfirmed = 同步运行状况：正在同步；你的 journal 尚未确认
 
-linux.health.syncingfallback = 正在同步…
-
 linux.health.syncnostatus = 同步：无状态
 
 linux.health.syncnostatusfromthesolstoneapprightnow = 同步：目前没有来自 solstone 应用的状态
@@ -1259,8 +828,6 @@ linux.health.syncpairthisdevicewithyourjournal = 同步：将这台设备与你�
 
 linux.health.syncpairthisdevicewithyourjournalagain = 同步：再次将这台设备与你的 journal 配对
 
-linux.health.syncprogress = 同步：{ $progress }
-
 linux.health.syncsyncingyourjournalisreceivingnotconfirmed = 同步：正在同步；你的 journal 尚未确认
 
 linux.health.syncupdaterequiredupdatethesolstoneapp = 同步：需要更新；更新 solstone 应用
@@ -1279,166 +846,7 @@ linux.health.unknownjournalseenatx = 在 { $address } 看到未知 journal
 
 linux.health.unknownjournalseenthroughtherelay = 通过中继看到未知 journal
 
-linux.health.uptodateat = 同步运行状况：已于 { $timestamp } 完成同步
-
 linux.health.waitingforyoutoconfirmyourjournalsmarknothi = 正在等你确认 journal 标记。确认之前，等待发送的内容不会送到你的 journal。{ $ws1 }准备好后，运行：{ $literal2 }
-
-linux.import.allhistory = 你的 journal 里的全部导入历史
-
-linux.import.attention = 需要处理
-
-linux.import.cancel.a11y = 取消 { $name }
-
-linux.import.cannotconvert = 这台设备无法转换这张照片
-
-linux.import.checkingdetail = 正在检查完整文件
-
-linux.import.checkingfile = 正在检查文件
-
-linux.import.delivered = 在你的 journal 里。
-
-linux.import.expired = 已过期
-
-linux.import.explanation = 会添加你在这里选择或拖到此窗口的任何文件。你的 journal 会判断它是什么。
-
-linux.import.explanationnodrop = 添加你在这里选择的任何文件。你的 journal 会判断它是什么。
-
-linux.import.filekind = 你的 journal 无法收下这种文件
-
-linux.import.filemissing = 这台设备上的副本缺失
-
-linux.import.filenotread = 无法读取，重新添加
-
-linux.import.filetoolarge = 文件大小超出你的 journal 可接收的上限
-
-linux.import.fileunreadable = 这台设备上的副本已无法读取。移除它并重新选择文件。
-
-linux.import.held = 这些项目暂时不会送到你的 journal，每项都说明了原因。
-
-linux.import.integritymismatch = 文件没有完整送达。再发送一次。
-
-linux.import.inyourjournalrel = 在你的 journal 里 · { $when }
-
-linux.import.journalrefusal = 你的 journal 无法接收这项内容。
-
-linux.import.moreimports = 更多导入
-
-linux.import.moreimportssub = 你的 journal 里的指南、选项和导入历史
-
-linux.import.namedrefusal = { $name }：{ $reason }
-
-linux.import.nfiles = { $count } 个文件
-
-linux.import.noroom = 这台设备上的可用空间不足
-
-linux.import.nospacejournal = 现在没有足够空间存放这个 { $total } 的文件。在你的 journal 所在的位置腾出空间，或取消未完成的导入，然后重试。
-
-linux.import.nothingwassaved = 这台设备上没有保存任何内容。
-
-linux.import.nothingyet = 还没有。
-
-linux.import.nreadyinjournal = 你的 journal 里有 { $count } 项可以检查了
-
-linux.import.nwaiting = { $count } 项等待
-
-linux.import.pairagain = 你的 journal 已停止接收这台设备。重新配对前，待导入内容会留在这里。
-
-linux.import.paused = 已暂停
-
-linux.import.pauseddetail = 已暂停（{ $sent } / { $total }）。你的 journal 就绪后会从这里继续。
-
-linux.import.progressof = { $sent } / { $total }
-
-linux.import.progressofmore = { $sent } / { $total } · 还有 { $queued } 项等待
-
-linux.import.progresspercent = { $sent } / { $total }（{ $percent }%）
-
-linux.import.readytoreview = 可以检查了
-
-linux.import.readytoreviewcount = { $count } 项可以检查了
-
-linux.import.recentrow.a11y = { $name }，在你的 journal 里，{ $when }。在你的 journal 里打开。
-
-linux.import.remove.a11y = 移除 { $name }
-
-linux.import.removeerror = 无法移除这个。重试。
-
-linux.import.removereadytoreview = 这会移除这台设备上的副本。你的 journal 里等待处理的副本会保留，直到你丢弃它或它过期。
-
-linux.import.resumingfrom = 正在从 { $sent } / { $total } 继续
-
-linux.import.reviewdetail = 已保存在你的 journal 里。预览并确认后即可开始。
-
-linux.import.reviewdetailhour = 已保存在你的 journal 里。请在 1 小时内检查，超时后 journal 会移除等待处理的副本。
-
-linux.import.reviewexpireddetail = 你的 journal 里等待处理的副本已过期。这台设备仍留着这个文件。
-
-linux.import.reviewinjournal = 在你的 journal 里检查
-
-linux.import.reviewinjournal.a11y = 在你的 journal 里检查 { $name }
-
-linux.import.saved = 已保存在这台设备上：{ $count }
-
-linux.import.saving = 正在保存在这台设备上：{ $saved } / { $total }
-
-linux.import.sendagain = 再次发送以供检查
-
-linux.import.sendagain.a11y = 再次发送 { $name } 以供检查
-
-linux.import.sending = 正在发送
-
-linux.import.sendingellipsis = 正在发送到你的 journal…
-
-linux.import.sendingtojournal = 正在发送到你的 journal。
-
-linux.import.sizebytes = { $size } B
-
-linux.import.sizegb = { $size } GB
-
-linux.import.sizekb = { $size } KB
-
-linux.import.sizemb = { $size } MB
-
-linux.import.statusneedsyou = 导入需要处理
-
-linux.import.statusneedsyousub = 打开导入以查看原因。
-
-linux.import.statusreadytoreview =
-    { $count ->
-   *[other] { $display } 项导入可以检查了
-    }
-
-linux.import.statusreadytoreviewsub = 打开“导入”，检查后即可开始。
-
-linux.import.statusrow.a11y = 导入，{ $detail }。
-
-linux.import.steperror = 这一步未能完成。重试。
-
-linux.import.storeerror = 无法读取这台设备上的导入。没有任何内容被移除。重启 solstone 应用后再重试。
-
-linux.import.tile.a11y = 导入，{ $state }。{ $detail }。
-
-linux.import.trynow.a11y = 立即重试 { $name }
-
-linux.import.uploadexpired = 你的 journal 里已没有这个未完成的导入。重试以重新开始。
-
-linux.import.waitforjournal = 连接 journal 之前，待导入内容会留在这台设备上。
-
-linux.import.waitformark = 确认你的 journal 标记后，待导入内容才会发送。
-
-linux.import.waitforupdate = 更新你的 journal 后，待导入内容才会发送。
-
-linux.import.waiting = 等待
-
-linux.import.waitingdetail = 等待发送到你的 journal
-
-linux.import.waitingforjournal = 等待发送到你的 journal。
-
-linux.import.waitingforjournalshort = 等待你的 journal
-
-linux.import.waitingforyourreview = 等待你检查
-
-linux.import.waitingreconnect = 正在等待你的 journal 重新连接。
 
 linux.journalmark.journal = journal：{ $value1 }·{ $value2 }
 
@@ -1465,32 +873,6 @@ linux.journalmark.pastepairinglinkfromjournal = 粘贴来自你的 journal 的�
 linux.journalmark.setupfailedpairinglinkwas = 首次设置失败：配对链接无效。
 
 linux.journalmark.yousaidthismarkdoesn = 你说这个标记与你的 journal 显示的不一致，因此这台电脑未配对。你可能粘贴了错误的链接，或者有什么不对。从你的 journal 获取新的配对链接并再次配对，或向 { $literal1 } 发送电子邮件，我们会帮忙。
-
-linux.metadata.autostartcomment = solstone 应用收下你分享给它的内容，并且全部进入你的 journal
-
-linux.metadata.autostartname = solstone 应用
-
-linux.metadata.gnomedescription = 用于 { $command } 的桌面活动辅助程序
-
-linux.metadata.gnomename = solstone 活动辅助程序
-
-linux.metadata.kwindescription = 用于 { $command } 的 KWin 活动辅助程序
-
-linux.metadata.kwinname = solstone 活动辅助程序
-
-linux.metadata.name = solstone
-
-linux.metadata.packagedescription = 用于 linux 的 solstone 应用。它收下你分享给它的屏幕和音频，并且全部进入你的 journal。
-
-linux.metadata.packagesummary = 用于 linux 的 solstone 应用：你分享的内容会进入你的 journal
-
-linux.metadata.service = 用于 linux 的 solstone 应用
-
-linux.notification.copied = 已复制
-
-linux.notification.screenelementsmissing = 屏幕接收无法启动：{ $literal1 } 缺少 { $elements }。用包管理器安装 { $literal1 } { $literal2 }、good 和 base 插件，然后在屏幕页选择重试。
-
-linux.notification.screenelementsmissingx11 = 屏幕接收无法启动：{ $literal1 } 缺少 { $elements }。用包管理器安装 { $literal1 } 的 good 和 base 插件，然后在屏幕页选择重试。
 
 linux.pair.cancel = 取消
 
@@ -1564,8 +946,6 @@ linux.panel.nothingtosetuphere = 这里无需设置。
 
 linux.panel.notnow = 暂不
 
-linux.panel.notrunning = solstone 应用未在运行，因此没有可暂停或继续的内容。
-
 linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = 已暂停 { $minutes } 分钟。运行 { $literal1 } resume 可提前结束。
 
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = 已暂停。想让它回来时，运行 { $literal1 } resume。
@@ -1597,26 +977,6 @@ linux.panel.thesolstoneappisnotrunningsothereisnothing = solstone 应用未在�
 linux.panel.thisdesktopdoesnotallowextensionstobeinstall = 这个桌面不允许安装扩展
 
 linux.panelicon.resumed = 已继续。
-
-linux.screenshots.bringcount =
-    { $count ->
-   *[other] 导入 { $formatted } 张截图
-    }
-
-linux.screenshots.refusedcount =
-    { $count ->
-   *[other] { $formatted } 张截图无法导入，仍留在文件夹里。
-    }
-
-linux.screenshots.total =
-    { $count ->
-   *[other] { $formatted } 张截图
-    }
-
-linux.screenshots.unreadablecount =
-    { $count ->
-   *[other] 无法读取 { $formatted } 张截图。
-    }
 
 linux.service.currentexecutablehasnoparentdirectory = 当前可执行文件没有父目录
 
@@ -1692,127 +1052,6 @@ linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = 你的 journal �
 
 linux.shared.tray.offline = 离线
 
-linux.sharedsources.also = 也在以下设备上
-
-linux.sharedsources.cli = Obsidian：{ $state }
-
-linux.sharedsources.many = 来自其他 { $count } 台设备
-
-linux.sharedsources.one = 来自另一台设备
-
-linux.sharedsources.pair = { $first } · { $second }
-
-linux.shell.activitystillon = 桌面活动仍处于开启状态。
-
-linux.shell.afternoon = 下午好
-
-linux.shell.amountsince = { $total }，自{ $date }起
-
-linux.shell.attention = 需要处理
-
-linux.shell.browserunavailable = 暂时无法开始收下浏览器页面。
-
-linux.shell.checking = 正在检查…
-
-linux.shell.evening = 晚上好
-
-linux.shell.hourcount =
-    { $count ->
-   *[other] { $display } 小时
-    }
-
-linux.shell.hoursago =
-    { $count ->
-   *[other] { $display } 小时前
-    }
-
-linux.shell.intakeunreadable = 无法读取已收下数量的记录。
-
-linux.shell.itemcount =
-    { $count ->
-   *[other] { $display } 项
-    }
-
-linux.shell.lessthanminute = 不到 1 分钟
-
-linux.shell.lessthanminuteleft = 已暂停，剩余不到 1 分钟
-
-linux.shell.minutecount =
-    { $count ->
-   *[other] { $display } 分钟
-    }
-
-linux.shell.minutesago = { $minutes } 分钟前
-
-linux.shell.month.april = 4月
-
-linux.shell.month.august = 8月
-
-linux.shell.month.december = 12月
-
-linux.shell.month.february = 2月
-
-linux.shell.month.january = 1月
-
-linux.shell.month.july = 7月
-
-linux.shell.month.june = 6月
-
-linux.shell.month.march = 3月
-
-linux.shell.month.may = 5月
-
-linux.shell.month.november = 11月
-
-linux.shell.month.october = 10月
-
-linux.shell.month.september = 9月
-
-linux.shell.monthday = { $month }{ $day }日
-
-linux.shell.monthdayyear = { $year }年{ $month }{ $day }日
-
-linux.shell.morning = 早上好
-
-linux.shell.notecount =
-    { $count ->
-   *[other] { $display } 条笔记
-    }
-
-linux.shell.pagecount =
-    { $count ->
-   *[other] { $display } 页
-    }
-
-linux.shell.pauseleft = 已暂停，还剩 { $minutes } 分钟
-
-linux.shell.readytosetup = 可以开始设置了
-
-linux.shell.screenmissingplugin = 缺少 { $literal1 } 插件。
-
-linux.shell.screensharingnotallowed = 屏幕共享未被允许。
-
-linux.shell.screenshotcount =
-    { $count ->
-   *[other] { $display } 张截图
-    }
-
-linux.shell.screenstartfailed = 屏幕接收未能开始。
-
-linux.shell.settingup = 正在设置
-
-linux.shell.terminalunavailable = 终端会话现在无法开始。
-
-linux.shell.tileneedsattention = { $source } 需要处理
-
-linux.shell.untilresume = 已暂停，直到你继续
-
-linux.shell.withaudio = 含音频
-
-linux.shell.withaudioactivity = 含音频和桌面活动
-
-linux.shell.yesterday = 昨天
-
 linux.state.stoppedbyanerrorrestarting = 因错误已停止，正在重启
 
 linux.state.terminalisoff = 终端已关闭
@@ -1821,26 +1060,13 @@ linux.state.tmuxnotfound = { $literal1 } 未找到
 
 linux.state.waitingsolstonefortmuxisstillinstalled = 等待：solstone for { $literal1 } 仍然安装着。在应用中打开终端，或运行 `{ $literal2 } terminal on`，以把它迁过来
 
-linux.status.browsernobrowserconnected = 浏览器：没有已连接的浏览器
-
-linux.status.browserthesolstoneappisnotrunning = 浏览器：solstone 应用未在运行
-
 linux.status.heldxsegmentsnotsent = 暂留：{ $value1 } 段未发送
 
 linux.status.heldxsegmentsnotsentoldestxd = 暂留：{ $value1 } 段未发送，最早的有 { $value2 } 天
 
-linux.status.pausedsononewpagesaretaken = { $ws1 }已暂停，因此不再收下新页面
-
-linux.status.theroomforbrowserpagesonthis = { $ws1 }这台电脑上浏览器页面的可用空间已满，因此在一些页面进入你的 journal 之前，不再收下新页面
-
 linux.sync.checkingjournal = 正在检查 journal…
 
 linux.sync.checkingx = 正在检查 { $day }…
-
-linux.sync.probefailednextinxs =
-    { $count ->
-   *[other] 探测失败，{ $count } 秒后重试
-    }
 
 linux.sync.probingjournal = 正在探测 journal…
 
@@ -1848,16 +1074,9 @@ linux.sync.syncing = 正在同步…
 
 linux.sync.uploadingx = 正在上传 { $segment-key }
 
-linux.sync.xsuntilprobe =
-    { $count ->
-   *[other] { $count } 秒后探测
-    }
-
 linux.synchealth.ifyourecentlyresetjournal = 如果你最近重置了你的 journal，再次配对这台设备。
 
 linux.synchealth.thisislesscertainthan = 这比直接连接更不确定。
-
-linux.terminal.control.bringold = 正在转移尚待发送的内容
 
 linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } solstone 应用未在运行；它启动后此项才会生效。
 
@@ -1873,13 +1092,7 @@ linux.terminal.control.couldntuseproblem = { $ws1 }无法使用 { $value1 }：{ 
 
 linux.terminal.control.ignoredsettingkey = { $ws1 }已忽略设置项：{ $key }
 
-linux.terminal.control.isoff = 终端已关闭。
-
-linux.terminal.control.ison = 终端已开启。
-
 linux.terminal.control.morethanoneoldpairing = { $ws1 }不止一个旧配对：{ $value1 }
-
-linux.terminal.control.moving = 正在迁入 solstone for tmux。
 
 linux.terminal.control.movingsolstonetmuxneedsok = 把 solstone for { $literal1 } 迁入需要你同意。在终端中运行，或给 `terminal adopt-{ $literal1 }` 加上 --yes。
 
@@ -1896,12 +1109,6 @@ linux.terminal.control.problem = { $ws1 }问题：{ $value1 }
 linux.terminal.control.recordmovingsolstonetmuxcan = 无法读取迁入 solstone for { $literal1 } 的记录：{ $value1 }。请联系支持，且不要删除它。
 
 linux.terminal.control.screenaudiorestartappafter = 屏幕和音频：在这里登录桌面后重启应用
-
-linux.terminal.control.screenisoff = 屏幕、音频和桌面活动已关闭。
-
-linux.terminal.control.screenison = 屏幕、音频和桌面活动已开启。
-
-linux.terminal.control.screenoffstatus = 屏幕、音频和桌面活动：关
 
 linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }来自 solstone for { $literal2 } 的 { $value1 } 段内容等待上传
 
@@ -1927,8 +1134,6 @@ linux.terminal.control.solstonetmuxhasmovedsolstone = solstone for { $literal1 }
 
 linux.terminal.control.solstonetmuxisstillinstalled = solstone for { $literal1 } 仍安装在这台电脑上，因此终端暂时保持关闭
 
-linux.terminal.control.stopold = 正在停止旧应用
-
 linux.terminal.control.thismovessolstonetmuxinto = 这会把 solstone for { $literal1 } 迁入当前应用，旧应用将永久停止运行。旧应用尚待发送的内容会通过当前应用送到你的 journal，无法发送的内容会留在这台电脑上。如果当前应用尚未配对，它会与 solstone for { $literal1 } 所用的 journal 配对。现在迁入吗？ [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
@@ -1948,8 +1153,6 @@ linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } 不是 solstone f
 linux.terminal.takeoverrunner.couldnotsaveterminalsettings = 无法保存终端设置：{ $error }
 
 linux.terminal.takeoverrunner.couldnotturnterminalerror = 无法打开终端：{ $error }
-
-linux.terminal.warning = 警告：{ $detail }
 
 linux.tray.aboutsolstone = 关于 solstone
 
@@ -1979,19 +1182,9 @@ linux.tray.openjournal = 打开 journal
 
 linux.tray.opensettings = 打开设置
 
-linux.tray.pausedxmremaining =
-    { $count ->
-   *[other] 已暂停（还剩 { $count } 分钟）
-    }
-
 linux.tray.quitsolstone = 退出 solstone
 
 linux.tray.resume = 继续
-
-linux.tray.resumexmremaining =
-    { $count ->
-   *[other] 继续（还剩 { $count } 分钟）
-    }
 
 linux.tray.screenintakecantstart = 屏幕接收无法开始
 
@@ -2000,8 +1193,6 @@ linux.tray.screenintakecouldntstart = 屏幕接收未能开始
 linux.tray.screenneedsattention = 屏幕需要处理
 
 linux.tray.screensharingnotallowed = 屏幕共享未被允许
-
-linux.tray.tooltip = { $status }{ $break }{ $health }
 
 linux.tray.untiliresume = 直到我继续
 
@@ -2033,8 +1224,6 @@ linux.window.checkingyourjournal = 正在检查你的 journal。
 
 linux.window.choosefiles = 选择文件…
 
-linux.window.choosenewdownloadname = 选择新名称以保留现有文件
-
 linux.window.close = 关闭
 
 linux.window.connectajournal = 连接 journal
@@ -2042,8 +1231,6 @@ linux.window.connectajournal = 连接 journal
 linux.window.connected = 已连接
 
 linux.window.connection = 连接
-
-linux.window.everythinginyourjournal = 所有内容都在你的 journal 里
 
 linux.window.files = 文件
 
@@ -2061,15 +1248,11 @@ linux.window.import = 导入
 
 linux.window.keptonthiscomputer = 留在这台电脑上
 
-linux.window.kilobytes = { $size } KB
-
 linux.window.lastreached = 上次连上
 
 linux.window.lasttakenin = 最近收下
 
 linux.window.leftout = 已排除
-
-linux.window.megabytes = { $size } MB
 
 linux.window.nothingyet = 还没有
 
@@ -2154,3 +1337,946 @@ linux.window.updates = 更新
 linux.window.yourjournal = 你的 journal
 
 linux.window.yourjournal.vc43fd4d5 = 你的 · journal
+
+linux.about.ageday =
+    { $count ->
+   *[other] { $formatted } 天前
+    }
+
+linux.about.agehour =
+    { $count ->
+   *[other] { $formatted } 小时前
+    }
+
+linux.about.ageminute =
+    { $count ->
+   *[other] { $formatted } 分钟前
+    }
+
+linux.about.app = linux 桌面应用
+
+linux.about.block = { $app }{ $break }{ $journal }
+
+linux.about.journal = journal
+
+linux.about.lastseen = { $journal } · { $age }看到此版本
+
+linux.about.now = 刚刚
+
+linux.about.unknown = journal 未知
+
+linux.about.version = { $name } { $version }
+
+linux.about.versionarch = { $name } { $version } · { $arch }
+
+linux.about.versionbuild = { $name } { $version } ({ $build })
+
+linux.about.versionbuildarch = { $name } { $version } ({ $build }) · { $arch }
+
+linux.about.versionbuildos = { $name } { $version } ({ $build }) · { $os }
+
+linux.about.versionbuildosarch = { $name } { $version } ({ $build }) · { $os } · { $arch }
+
+linux.about.versionbuildosversion = { $name } { $version } ({ $build }) · { $os } { $osversion }
+
+linux.about.versionbuildosversionarch = { $name } { $version } ({ $build }) · { $os } { $osversion } · { $arch }
+
+linux.about.versionos = { $name } { $version } · { $os }
+
+linux.about.versionosarch = { $name } { $version } · { $os } · { $arch }
+
+linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
+
+linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
+
+linux.copy.attentioncount =
+    { $count ->
+   *[other] { $formatted } 项需要处理
+    }
+
+linux.copy.lastdeliveryvalue = 上次送达：{ $value }
+
+linux.copy.omittedbytes =
+    { $count ->
+   *[other] { $break }[已省略 { $formatted } 字节]{ $break }
+    }
+
+linux.copy.versionvalue = 应用版本：{ $value }
+
+linux.copy.waitingvalue = 等待同步：{ $value }
+
+linux.doctor.label.desktopsession = 桌面会话
+
+linux.doctor.label.fail = 失败
+
+linux.doctor.label.gstreamer = gstreamer
+
+linux.doctor.label.na = 不适用
+
+linux.doctor.label.ok = 正常
+
+linux.doctor.label.panelicon = 顶栏图标
+
+linux.doctor.label.portal = xdg-desktop-portal
+
+linux.doctor.label.pulse = pipewire (pulse)
+
+linux.doctor.label.sessiontype = 会话类型
+
+linux.doctor.label.synchealth = 同步运行状况
+
+linux.doctor.label.systemduser = systemd --user
+
+linux.doctor.label.warn = 警告
+
+linux.doctor.label.x11capture = x11 截取
+
+linux.health.syncingfallback = 正在同步…
+
+linux.health.syncprogress = 同步：{ $progress }
+
+linux.health.uptodateat = 同步运行状况：已于 { $timestamp } 完成同步
+
+linux.metadata.autostartcomment = solstone 应用收下你分享给它的内容，并且全部进入你的 journal
+
+linux.metadata.autostartname = solstone 应用
+
+linux.metadata.gnomedescription = 用于 { $command } 的桌面活动辅助程序
+
+linux.metadata.gnomename = solstone 活动辅助程序
+
+linux.metadata.kwindescription = 用于 { $command } 的 KWin 活动辅助程序
+
+linux.metadata.kwinname = solstone 活动辅助程序
+
+linux.metadata.name = solstone
+
+linux.metadata.service = 用于 linux 的 solstone 应用
+
+linux.screenshots.bringcount =
+    { $count ->
+   *[other] 导入 { $formatted } 张截图
+    }
+
+linux.screenshots.refusedcount =
+    { $count ->
+   *[other] { $formatted } 张截图无法导入，仍留在文件夹里。
+    }
+
+linux.screenshots.total =
+    { $count ->
+   *[other] { $formatted } 张截图
+    }
+
+linux.screenshots.unreadablecount =
+    { $count ->
+   *[other] 无法读取 { $formatted } 张截图。
+    }
+
+linux.sync.probefailednextinxs =
+    { $count ->
+   *[other] 探测失败，{ $count } 秒后重试
+    }
+
+linux.sync.xsuntilprobe =
+    { $count ->
+   *[other] { $count } 秒后探测
+    }
+
+linux.tray.pausedxmremaining =
+    { $count ->
+   *[other] 已暂停（还剩 { $count } 分钟）
+    }
+
+linux.tray.resumexmremaining =
+    { $count ->
+   *[other] 继续（还剩 { $count } 分钟）
+    }
+
+linux.tray.tooltip = { $status }{ $break }{ $health }
+
+linux.metadata.packagesummary = 用于 linux 的 solstone 应用：你分享的内容会进入你的 journal
+
+linux.metadata.packagedescription = 用于 linux 的 solstone 应用。它收下你分享给它的屏幕和音频，并且全部进入你的 journal。
+
+linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = 用于 linux 的 solstone 应用收下你分享给它的内容，并且全部进入你的 journal。solstone 的一部分。
+
+linux.cli.segmentdurationinsecondsdefault300 = 段时长，以秒为单位（默认：300）
+
+linux.cli.pairthisdevicewithyourjournal = 将这台设备与你的 journal 配对
+
+linux.cli.pairthisdevicewithyourjournalexitcodes0pair = 将这台设备与你的 journal 配对。{ $ws1 }退出码：{ $ws2 }0{ $ws3 }已配对并已确认，或已经确认{ $ws4 }1{ $ws5 }未配对、没有更改，或没有终端{ $ws6 }2{ $ws7 }用法错误{ $ws8 }5{ $ws9 }暂留
+
+linux.cli.streamnamedefaultstohostnamederived = 数据流名称（默认由主机名派生）
+
+linux.cli.confirmyourjournalsmarkexitcodes0pairedand = 确认你的 journal 标记。{ $ws1 }退出码：{ $ws2 }0{ $ws3 }已配对并已确认，或已经确认{ $ws4 }1{ $ws5 }未配对、没有更改，或没有终端{ $ws6 }2{ $ws7 }用法错误{ $ws8 }5{ $ws9 }暂留
+
+linux.cli.verifyinstallprerequisites = 验证安装前提条件
+
+linux.cli.editsettings = 编辑设置
+
+linux.cli.installsystemduserservice = 安装 systemd 用户服务
+
+linux.cli.uninstallsystemduserservice = 卸载 systemd 用户服务
+
+linux.cli.showstatus = 显示状态
+
+linux.cli.showyourappandjournalversions = 显示你的应用和 journal 版本
+
+linux.cli.setupthegnomepaneliconwherepauseandresumel = 设置 { $command1 } 面板图标，暂停和继续都在这里
+
+linux.cli.installgnomeandkwinactivityhelperassets = 安装 { $command1 } 和 { $command2 } 的活动辅助程序资源
+
+linux.cli.pauseintake = 暂停接收
+
+linux.cli.howmanyminutestopausefordefaultuntilyouresu = 暂停多少分钟（默认：直到你继续）
+
+linux.cli.resumeintake = 继续接收
+
+linux.cli.terminaloffstatus = 终端：{ $command3 } 或 status
+
+linux.cli.screenaudiodesktopactivityoff = 屏幕、音频和桌面活动：on 或 off
+
+linux.cli.discardwaitingbrowserpages = 丢弃等待中的浏览器页面
+
+linux.cli.showwhetherterminaliswhat = 显示终端是否已开启，以及它在做什么
+
+linux.cli.turnterminal = 打开终端
+
+linux.cli.turnterminaloff = 关闭终端
+
+linux.cli.moveexistingsolstonetmuxinto = 把现有用于 { $command0 } 的 solstone 迁入这个应用
+
+linux.cli.agreewithoutbeingasked = 不经询问即同意
+
+linux.notification.copied = 已复制
+
+linux.notification.screenelementsmissing = 屏幕接收无法启动：{ $literal1 } 缺少 { $elements }。用包管理器安装 { $literal1 } { $literal2 }、good 和 base 插件，然后在屏幕页选择重试。
+
+linux.notification.screenelementsmissingx11 = 屏幕接收无法启动：{ $literal1 } 缺少 { $elements }。用包管理器安装 { $literal1 } 的 good 和 base 插件，然后在屏幕页选择重试。
+
+linux.window.everythinginyourjournal = 所有内容都在你的 journal 里
+
+linux.window.kilobytes = { $size } KB
+
+linux.window.megabytes = { $size } MB
+
+linux.terminal.warning = 警告：{ $detail }
+
+linux.shell.browserunavailable = 暂时无法开始收下浏览器页面。
+
+linux.shell.terminalunavailable = 终端会话现在无法开始。
+
+linux.shell.screenmissingplugin = 缺少 { $literal1 } 插件。
+
+linux.shell.screensharingnotallowed = 屏幕共享未被允许。
+
+linux.shell.screenstartfailed = 屏幕接收未能开始。
+
+linux.shell.attention = 需要处理
+
+linux.shell.settingup = 正在设置
+
+linux.shell.readytosetup = 可以开始设置了
+
+linux.shell.checking = 正在检查…
+
+linux.shell.withaudioactivity = 含音频和桌面活动
+
+linux.shell.withaudio = 含音频
+
+linux.shell.activitystillon = 桌面活动仍处于开启状态。
+
+linux.shell.morning = 早上好
+
+linux.shell.afternoon = 下午好
+
+linux.shell.evening = 晚上好
+
+linux.shell.untilresume = 已暂停，直到你继续
+
+linux.shell.lessthanminuteleft = 已暂停，剩余不到 1 分钟
+
+linux.shell.lessthanminute = 不到 1 分钟
+
+linux.shell.yesterday = 昨天
+
+linux.shell.intakeunreadable = 无法读取已收下数量的记录。
+
+linux.shell.tileneedsattention = { $source } 需要处理
+
+linux.shell.pauseleft = 已暂停，还剩 { $minutes } 分钟
+
+linux.shell.amountsince = { $total }，自{ $date }起
+
+linux.shell.monthday = { $month }{ $day }日
+
+linux.shell.monthdayyear = { $year }年{ $month }{ $day }日
+
+linux.shell.minutesago = { $minutes } 分钟前
+
+linux.shell.pagecount =
+    { $count ->
+   *[other] { $display } 页
+    }
+
+linux.shell.notecount =
+    { $count ->
+   *[other] { $display } 条笔记
+    }
+
+linux.shell.screenshotcount =
+    { $count ->
+   *[other] { $display } 张截图
+    }
+
+linux.shell.hourcount =
+    { $count ->
+   *[other] { $display } 小时
+    }
+
+linux.shell.minutecount =
+    { $count ->
+   *[other] { $display } 分钟
+    }
+
+linux.shell.hoursago =
+    { $count ->
+   *[other] { $display } 小时前
+    }
+
+linux.shell.month.january = 1月
+
+linux.shell.month.february = 2月
+
+linux.shell.month.march = 3月
+
+linux.shell.month.april = 4月
+
+linux.shell.month.may = 5月
+
+linux.shell.month.june = 6月
+
+linux.shell.month.july = 7月
+
+linux.shell.month.august = 8月
+
+linux.shell.month.september = 9月
+
+linux.shell.month.october = 10月
+
+linux.shell.month.november = 11月
+
+linux.shell.month.december = 12月
+
+linux.import.explanation = 会添加你在这里选择或拖到此窗口的任何文件。你的 journal 会判断它是什么。
+
+linux.import.storeerror = 无法读取这台设备上的导入。没有任何内容被移除。重启 solstone 应用后再重试。
+
+linux.import.steperror = 这一步未能完成。重试。
+
+linux.import.removeerror = 无法移除这个。重试。
+
+linux.import.nothingyet = 还没有。
+
+linux.import.nothingwassaved = 这台设备上没有保存任何内容。
+
+linux.import.waitforjournal = 连接 journal 之前，待导入内容会留在这台设备上。
+
+linux.import.waitformark = 确认你的 journal 标记后，待导入内容才会发送。
+
+linux.import.pairagain = 你的 journal 已停止接收这台设备。重新配对前，待导入内容会留在这里。
+
+linux.import.waitforupdate = 更新你的 journal 后，待导入内容才会发送。
+
+linux.import.sendingtojournal = 正在发送到你的 journal。
+
+linux.import.waitingforjournal = 等待发送到你的 journal。
+
+linux.import.held = 这些项目暂时不会送到你的 journal，每项都说明了原因。
+
+linux.import.delivered = 在你的 journal 里。
+
+linux.import.journalrefusal = 你的 journal 无法接收这项内容。
+
+linux.import.namedrefusal = { $name }：{ $reason }
+
+linux.import.saving = 正在保存在这台设备上：{ $saved } / { $total }
+
+linux.import.saved = 已保存在这台设备上：{ $count }
+
+linux.import.filekind = 你的 journal 无法收下这种文件
+
+linux.import.cannotconvert = 这台设备无法转换这张照片
+
+linux.import.filetoolarge = 文件大小超出你的 journal 可接收的上限
+
+linux.import.noroom = 这台设备上的可用空间不足
+
+linux.import.sending = 正在发送
+
+linux.import.waiting = 等待
+
+linux.import.attention = 需要处理
+
+linux.import.filenotread = 无法读取，重新添加
+
+linux.import.filemissing = 这台设备上的副本缺失
+
+linux.cli.setupconnectionfailed = 首次设置失败：solstone 应用无法连接到你的 journal。
+
+linux.cli.setupappalreadyrunning = solstone 应用正在运行，无法开始首次设置。先停止应用，然后重试。未读取输入，应用状态、配置和私有状态均未更改。
+
+linux.cli.setupconfigfailed = 首次设置在配对前失败，因为 solstone 应用无法安全地更新它的配置。
+
+linux.terminal.control.ison = 终端已开启。
+
+linux.terminal.control.isoff = 终端已关闭。
+
+linux.terminal.control.screenison = 屏幕、音频和桌面活动已开启。
+
+linux.terminal.control.screenisoff = 屏幕、音频和桌面活动已关闭。
+
+linux.terminal.control.stopold = 正在停止旧应用
+
+linux.terminal.control.bringold = 正在转移尚待发送的内容
+
+linux.terminal.control.screenoffstatus = 屏幕、音频和桌面活动：关
+
+linux.terminal.control.moving = 正在迁入 solstone for tmux。
+
+linux.panel.notrunning = solstone 应用未在运行，因此没有可暂停或继续的内容。
+
+linux.health.journalmark = 你的 journal:{ $ws1 }{ $paired }
+
+linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
+
+linux.health.sighting = { $header }：{ $ws1 }应答方：{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+
+linux.copy.obsidianwarning = 你的 journal 已有一个名为 { $vault } 的仓库，来自另一台设备。如果继续，两台设备的更改都会进入你的 journal。
+
+linux.copy.obsidianwarningdevice = 你的 journal 已有一个名为 { $vault } 的仓库，来自 { $device }。如果继续，两台设备的更改都会进入你的 journal。
+
+linux.copy.obsidianwarningdate = 你的 journal 已有一个名为 { $vault } 的仓库，来自另一台设备，上次更新于 { $date }。如果继续，两台设备的更改都会进入你的 journal。
+
+linux.copy.obsidianwarningdevicedate = 你的 journal 已有一个名为 { $vault } 的仓库，来自 { $device }，上次更新于 { $date }。如果继续，两台设备的更改都会进入你的 journal。
+
+linux.cli.settingsboolprompt = { $label } [{ $answer }]:{ $ws1 }
+
+linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
+
+linux.browser.status.browserconnected = 浏览器：{ $value1 } 已连接
+
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }这台电脑上有 { $value1 } 的浏览器页面等待送到你的 journal
+
+linux.browser.status.ifyouhaventyet = { $ws1 }如果还没有，把 solstone 扩展添加到 { $served }：{ $url }
+
+linux.browser.status.n0kb = { $value1 } KB
+
+linux.browser.status.n1mb = { $value1 } MB
+
+linux.doctor.okbrowserregistrationchromechromiumedgeandfir = 正常{ $ws1 }浏览器注册{ $ws2 }chrome、chromium、edge 和 firefox
+
+linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = 正常{ $ws1 }firefox (snap){ $ws2 }已允许启动 solstone 应用
+
+linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = 正常{ $ws1 }firefox (snap){ $ws2 }会询问你一次是否让它启动 solstone 应用
+
+linux.doctor.warnbrowserregistrationmissingoroutofdatefor = 警告{ $ws1 }浏览器注册{ $ws2 }对 { $value1 } 缺失或已过时；启动 solstone 应用以重新写入它们
+
+linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = 警告{ $ws1 }chromium (snap){ $ws2 }连不上 solstone 应用；chromium 的 snap 没有办法启动它。使用 chrome、edge 或 firefox
+
+linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = 警告{ $ws1 }firefox (snap){ $ws2 }会询问你一次是否让它启动 solstone 应用；doctor 无法读取你的回答
+
+linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = 警告{ $ws1 }firefox (snap){ $ws2 }你曾告诉桌面不要让 firefox 启动 solstone 应用，因此不会从它收下任何内容。若要再次被询问，运行：{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+
+linux.doctor.warnxcantreachthesolstoneappfrominsideafl = 警告{ $ws1 }{ $id }{ $ws1 }在 flatpak 内连不上 solstone 应用；使用安装在 flatpak 之外的 chrome、edge 或 firefox
+
+linux.status.browsernobrowserconnected = 浏览器：没有已连接的浏览器
+
+linux.status.browserthesolstoneappisnotrunning = 浏览器：solstone 应用未在运行
+
+linux.status.pausedsononewpagesaretaken = { $ws1 }已暂停，因此不再收下新页面
+
+linux.status.theroomforbrowserpagesonthis = { $ws1 }这台电脑上浏览器页面的可用空间已满，因此在一些页面进入你的 journal 之前，不再收下新页面
+
+linux.cli.discardfailed = 丢弃失败
+
+linux.browser.status.chromeedge = Chrome 或 Edge
+
+linux.clipboard.agentinstructions =
+    用于 linux 的 solstone 应用（代码库：{ $repo }）
+    来源：{ $repository }
+    阅读 { $install } 处的 INSTALL.md，了解设置和架构。
+    配置：{ $config_path }
+    段：{ $captures_dir }
+    日志：{ $logs }
+    服务：{ $service }
+
+linux.window.choosenewdownloadname = 选择新名称以保留现有文件
+
+linux.sharedsources.one = 来自另一台设备
+
+linux.sharedsources.many = 来自其他 { $count } 台设备
+
+linux.sharedsources.also = 也在以下设备上
+
+linux.sharedsources.pair = { $first } · { $second }
+
+linux.sharedsources.cli = Obsidian：{ $state }
+
+linux.import.moreimports = 更多导入
+
+linux.import.explanationnodrop = 添加你在这里选择的任何文件。你的 journal 会判断它是什么。
+
+linux.import.moreimportssub = 你的 journal 里的指南、选项和导入历史
+
+linux.import.waitingforyourreview = 等待你检查
+
+linux.import.readytoreview = 可以检查了
+
+linux.import.expired = 已过期
+
+linux.import.reviewdetail = 已保存在你的 journal 里。预览并确认后即可开始。
+
+linux.import.reviewdetailhour = 已保存在你的 journal 里。请在 1 小时内检查，超时后 journal 会移除等待处理的副本。
+
+linux.import.reviewexpireddetail = 你的 journal 里等待处理的副本已过期。这台设备仍留着这个文件。
+
+linux.import.reviewinjournal = 在你的 journal 里检查
+
+linux.import.reviewinjournal.a11y = 在你的 journal 里检查 { $name }
+
+linux.import.sendagain = 再次发送以供检查
+
+linux.import.sendagain.a11y = 再次发送 { $name } 以供检查
+
+linux.import.remove.a11y = 移除 { $name }
+
+linux.import.trynow.a11y = 立即重试 { $name }
+
+linux.import.removereadytoreview = 这会移除这台设备上的副本。你的 journal 里等待处理的副本会保留，直到你丢弃它或它过期。
+
+linux.import.waitingreconnect = 正在等待你的 journal 重新连接。
+
+linux.import.sendingellipsis = 正在发送到你的 journal…
+
+linux.import.waitingdetail = 等待发送到你的 journal
+
+linux.import.waitingforjournalshort = 等待你的 journal
+
+linux.import.inyourjournalrel = 在你的 journal 里 · { $when }
+
+linux.import.recentrow.a11y = { $name }，在你的 journal 里，{ $when }。在你的 journal 里打开。
+
+linux.import.allhistory = 你的 journal 里的全部导入历史
+
+linux.import.readytoreviewcount = { $count } 项可以检查了
+
+linux.import.statusreadytoreview =
+    { $count ->
+   *[other] { $display } 项导入可以检查了
+    }
+
+linux.import.statusreadytoreviewsub = 打开“导入”，检查后即可开始。
+
+linux.import.statusneedsyou = 导入需要处理
+
+linux.import.statusneedsyousub = 打开导入以查看原因。
+
+linux.import.nwaiting = { $count } 项等待
+
+linux.import.nfiles = { $count } 个文件
+
+linux.import.nreadyinjournal = 你的 journal 里有 { $count } 项可以检查了
+
+linux.import.tile.a11y = 导入，{ $state }。{ $detail }。
+
+linux.import.statusrow.a11y = 导入，{ $detail }。
+
+linux.import.sizebytes = { $size } B
+
+linux.import.sizekb = { $size } KB
+
+linux.import.sizemb = { $size } MB
+
+linux.import.sizegb = { $size } GB
+
+linux.import.paused = 已暂停
+
+linux.import.checkingfile = 正在检查文件
+
+linux.import.progressof = { $sent } / { $total }
+
+linux.import.progressofmore = { $sent } / { $total } · 还有 { $queued } 项等待
+
+linux.import.progresspercent = { $sent } / { $total }（{ $percent }%）
+
+linux.import.checkingdetail = 正在检查完整文件
+
+linux.import.pauseddetail = 已暂停（{ $sent } / { $total }）。你的 journal 就绪后会从这里继续。
+
+linux.import.resumingfrom = 正在从 { $sent } / { $total } 继续
+
+linux.import.nospacejournal = 现在没有足够空间存放这个 { $total } 的文件。在你的 journal 所在的位置腾出空间，或取消未完成的导入，然后重试。
+
+linux.import.integritymismatch = 文件没有完整送达。再发送一次。
+
+linux.import.uploadexpired = 你的 journal 里已没有这个未完成的导入。重试以重新开始。
+
+linux.import.fileunreadable = 这台设备上的副本已无法读取。移除它并重新选择文件。
+
+linux.import.cancel.a11y = 取消 { $name }
+
+linux.shell.itemcount =
+    { $count ->
+   *[other] { $display } 项
+    }
+
+linux.export.savingfromjournal = 正在从你的 journal 保存一份副本。
+
+linux.folders.label = 文件夹
+
+linux.folders.addfolder = 添加文件夹
+
+linux.folders.addfolderplus = + 添加文件夹
+
+linux.folders.choosefolder = 选择文件夹
+
+linux.folders.intro = 此项开启时，solstone 应用会从你选择的文件夹收下更改，并按 5 分钟一段加入你的 journal。
+
+linux.folders.oneintro = 此项开启时，solstone 应用会从 { $folder } 收下更改，并按 5 分钟一段加入你的 journal。
+
+linux.folders.two = { $first }、{ $second }
+
+linux.folders.many = { $count } 个文件夹
+
+linux.folders.split = { $on } 个已开启 · { $paused } 个已暂停
+
+linux.folders.tileprogress = { $folder } · 你的 journal 里已有 { $done } / { $total }
+
+linux.folders.pageprogress = 你的 journal 里已有 { $done } / { $total } 项
+
+linux.folders.waiting = { $count } 项等待同步
+
+linux.folders.unpaired = 更改在这台电脑上等待，直到你连接 journal。
+
+linux.folders.journalupdate = 等待 journal 更新。变更在这台电脑上等待。
+
+linux.folders.finishsetup = 完成 { $folder } 的设置。
+
+linux.folders.pausedfolder = 你已暂停这个文件夹的同步。更改在这台电脑上等待，直到你继续。
+
+linux.folders.pausedcomputer = 更改在这台电脑上等待。
+
+linux.folders.off = 这个文件夹已关闭。已经在你的 journal 里的内容会留着。
+
+linux.folders.stays = 如果你从文件夹删除文件、暂停或关闭此项，已经在你的 journal 里的内容会留着。
+
+linux.folders.otheron = 未选中的文件类型（包括无法识别的类型）只会把名称和详细信息送到你的 journal。即使属于选中的类型，文件太大或无法读取时也只会送去名称和详细信息。
+
+linux.folders.otheroff = 只有你选择的种类会进入你的 journal。如果其中一个文件太大或无法读取，就只有它的名称和详细信息会进入。
+
+linux.folders.needattentionmany = { $count } 个文件夹需要处理
+
+linux.folders.alreadyadded = { $folder } 已添加。
+
+linux.folders.openfolder = 打开 { $folder }
+
+linux.folders.remove = 移除文件夹
+
+linux.folders.removeheading = 从 solstone 应用移除 { $folder }？
+
+linux.folders.removebody = 此文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留着，{ $folder } 里的内容也不会改变。
+
+linux.folders.overlapheading = 这个文件夹与 { $other } 重叠。
+
+linux.folders.overlapbody = 两处都有的文件可能会进入你的 journal 两次。你可以另选一个文件夹，或仍然使用这个。
+
+linux.folders.overlapchoose = 选择另一个文件夹
+
+linux.folders.overlapoverride = 仍然使用这个文件夹
+
+linux.folders.overlapfact = 与 { $other } 重叠。
+
+linux.folders.overlapobsidian = 你的 Obsidian 仓库（{ $name }）
+
+linux.folders.overlapscreenshots = 你的截图文件夹（{ $name }）
+
+linux.folders.overlapfolder = 你的 { $name } 文件夹
+
+linux.folders.whatcomesin = 会进来的内容
+
+linux.folders.kind.notes = 笔记
+
+linux.folders.kind.notes.desc = Markdown 和文本笔记。你编辑时，更改会进来。
+
+linux.folders.kind.documents = 文档
+
+linux.folders.kind.documents.desc = PDF 和较长的文档。连续 1 小时没有保存后，修订会进来。
+
+linux.folders.kind.transcripts = 转写
+
+linux.folders.kind.transcripts.desc = 字幕和已保存的转写。
+
+linux.folders.kind.screenshots = 截图
+
+linux.folders.kind.screenshots.desc = 保存在这个文件夹里的截图。
+
+linux.folders.kind.photos = 照片
+
+linux.folders.kind.photos.desc = 照片和其他图片。
+
+linux.folders.kind.other = 其他文件（仅名称和详细信息）
+
+linux.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只导入名称、大小和文件详细信息，绝不导入文件内容。
+
+linux.folders.chooseatleastone = 至少选择一种要导入的文件类型。
+
+linux.folders.kindsgoingforward = 对这些种类的更改此后生效。已经在你的 journal 里的内容会留着。
+
+linux.folders.facetheading = 分面（可选）
+
+linux.folders.facetnone = 无
+
+linux.folders.facethelpnone = 选择一个分面，此文件夹的每个内容段都会归入该分面。
+
+linux.folders.facethelpsetup = 这个文件夹的每一段都会归入 { $facet }。
+
+linux.folders.facethelpactive = 这个文件夹的新段都会归入 { $facet }。
+
+linux.folders.facetunpaired = 连接 journal 以选择分面。
+
+linux.folders.facetjournalupdate = 更新你的 journal 以选择分面。
+
+linux.folders.facetoffline = 你的 journal 离线时，分面不可用。
+
+linux.folders.preview = 预览
+
+linux.folders.checkingfolder = 正在检查这个文件夹…
+
+linux.folders.previewspan = { $count } 项 · { $start } 至 { $end }
+
+linux.folders.previewcount = { $count } 项
+
+linux.folders.previewzero = 已选择 0 个现有项
+
+linux.folders.previewboth = { $content } 个将导入内容的文件（{ $size }） · { $meta } 个其他文件（仅详细信息）
+
+linux.folders.previewcontentonly = { $content } 个包含内容的文件（{ $size }）
+
+linux.folders.previewmetaonly = { $meta } 个其他文件（仅详细信息）
+
+linux.folders.estheading = 你的 journal 里的预估工作量
+
+linux.folders.estvalues = 约 { $segments } 段 · { $days } 天 · 约 { $thoughts } 次思考
+
+linux.folders.estgloss = 5 分钟内有改动的文件共用一段。仅导入详细信息的文件无需思考。
+
+linux.folders.estunpaired = 连接 journal 以查看估算。你仍可以确认，文件会在这台电脑上等待。
+
+linux.folders.estoffline = 你的 journal 离线时，journal 估算不可用。你仍可以确认，文件会在这台电脑上等待。
+
+linux.folders.scopenote = 包括子文件夹。未完成的下载会等到完成后再导入，隐藏文件会跳过。
+
+linux.folders.nothinguntilconfirm = 在你确认之前，这个文件夹不会有内容进来。
+
+linux.folders.norepeat = 已在你的 journal 里的项目不会重复导入。
+
+linux.folders.bringinone = 导入 1 项
+
+linux.folders.bringinmany = 导入 { $count } 项
+
+linux.folders.startfromtoday = 从今天开始
+
+linux.folders.previewfailed = 无法读取这个文件夹以统计其中的内容。
+
+linux.folders.bringinolder = 导入较早的文件
+
+linux.folders.backfillstatus = 较早的日期会排在最近的日期之后处理。在你的 journal 的“状态”中查看进度。
+
+linux.folders.missing = { $folder } 已不在这台电脑上。
+
+linux.folders.unmounted = { $folder } 目前未挂载。
+
+linux.folders.unreadable = 无法读取 { $folder }。
+
+linux.folders.cantreadone = 无法读取 1 个文件。
+
+linux.folders.cantreadmany = 无法读取 { $count } 个文件。
+
+linux.folders.fallbackone = 1 个文件的内容无法添加，因此只导入了其详细信息。
+
+linux.folders.fallbackmany = { $count } 个文件的内容无法添加，因此只导入了其详细信息。
+
+linux.folders.refused = solstone 应用无法打开这个文件夹。选择另一个文件夹。
+
+linux.folders.allfolders = 全部文件夹
+
+linux.folders.cli = 文件夹：{ $state }
+
+linux.folders.mount.heading = 该已挂载驱动器上的文件
+
+linux.folders.mount.toggle = 从该已挂载驱动器读取文件
+
+linux.folders.mount.offnote = 读取已挂载驱动器上的文件可能会通过网络下载文件。开启此项前，solstone 应用不会从这个驱动器读取文件。
+
+linux.folders.mount.onnote = 每次只读取少量可能符合所选类型和范围的文件。驱动器自身缓存的副本会保留，直到驱动器清除缓存。
+
+linux.folders.mount.waitingoff =
+    { $count ->
+   *[other] 此驱动器的文件读取已关闭，{ $formatted } 个文件（{ $size }）仍在等待。
+    }
+
+linux.folders.mount.reading =
+    { $count ->
+   *[other] 正在从该已挂载驱动器读取 { $formatted } 个文件（{ $size }）。
+    }
+
+linux.folders.mount.holdmetered =
+    { $count ->
+   *[other] { $formatted } 个文件（{ $size }）正在等待不按流量计费的连接。
+    }
+
+linux.folders.mount.holdpowersaver =
+    { $count ->
+   *[other] { $formatted } 个文件（{ $size }）正在等待，直到省电模式关闭。
+    }
+
+linux.folders.mount.holdsleeping =
+    { $count ->
+   *[other] { $formatted } 个文件（{ $size }）正在等待这台电脑唤醒。
+    }
+
+linux.folders.mount.holdbackoff =
+    { $count ->
+   *[other] { $formatted } 个文件（{ $size }）因读取错误而等待重试。
+    }
+
+linux.folders.mount.previewoff =
+    { $count ->
+   *[other] 此驱动器的文件读取已关闭，暂时无法导入其中的 { $formatted } 个文件（{ $size }）。
+    }
+
+linux.folders.mount.previewon =
+    { $count ->
+   *[other] 包含要从该已挂载驱动器读取的 { $formatted } 个文件（{ $size }）。
+    }
+
+linux.folders.mount.confirmtitle = 从该已挂载驱动器读取文件？
+
+linux.folders.mount.confirmsize =
+    { $count ->
+   *[other] 这允许 solstone 应用从这个已挂载的驱动器读取 { $formatted } 个文件（约 { $size }）。读取可能会通过网络下载这些文件，符合条件的文件会加入你的 journal。每次只读取少量可能符合所选类型和范围的文件。每个文件一存入 journal，应用就会移除自己的临时副本。驱动器自身缓存的副本会保留，直到驱动器清除缓存。
+    }
+
+linux.folders.mount.confirmempty = 这允许 solstone 应用读取此已挂载驱动器上当前文件夹中可能符合所选条件的文件。读取可能会通过网络下载文件，符合条件的文件会加入你的 journal。每次只读取少量可能符合所选类型和范围的文件。每个文件一存入 journal，应用就会移除自己的临时副本。驱动器自身缓存的副本会保留，直到驱动器清除缓存。
+
+linux.folders.mount.confirmaction = 从这个驱动器读取文件
+
+linux.home.addmoresub = 这台电脑、你的 journal、导入
+
+linux.home.runningquietly = 安静运行（{ $display }）
+
+linux.home.pausedquietly = 已暂停（{ $display }）
+
+linux.home.runningandpaused = { $runningDisplay } 项安静运行，{ $pausedDisplay } 项已暂停
+
+linux.home.discoveryobsidianheading = 在这台电脑上发现：Obsidian
+
+linux.home.discoveryobsidianone = 设置 Obsidian，将 { $vault } 中的笔记导入你的 journal。
+
+linux.home.discoveryobsidianmany =
+    { $count ->
+       *[other] 有 { $display } 个可用仓库，选择一个即可将笔记导入你的 journal。
+    }
+
+linux.home.discoveryturnon = 设置
+
+linux.home.discoverynotnow = 暂不
+
+linux.import.stagedfile = { $file } 可在你的 journal 中检查了。
+
+linux.import.stagedfallback = 可在你的 journal 中检查了。
+
+linux.import.stagedthoughts =
+    { $count ->
+       *[other] { $display } 次思考可在你的 journal 中检查了。
+    }
+
+linux.import.stageddays =
+    { $count ->
+       *[other] { $display } 天的内容可在你的 journal 中检查了。
+    }
+
+linux.import.stagedthoughtsdays =
+    { $thoughts ->
+       *[other] { $days ->
+           *[other] { $daysDisplay } 天里的 { $thoughtsDisplay } 次思考可在你的 journal 中检查了。
+        }
+    }
+
+linux.addmore.searchplaceholder = 搜索来源、应用或导出
+
+linux.addmore.searcharia = 搜索来源、应用和导入
+
+linux.addmore.sectionlocal = 在这台电脑上
+
+linux.addmore.sectionlocalactive = 已启用
+
+linux.addmore.sectionsyncs = 连接到你的 journal
+
+linux.addmore.sectionimports = 导入文件或从其他应用导入
+
+linux.addmore.sectionotherdevices = 在你的其他设备上可用
+
+linux.addmore.setup = 设置
+
+linux.addmore.localscreendesc = 屏幕、音频和桌面活动
+
+linux.addmore.localterminaldesc = 这台电脑上的 tmux 会话
+
+linux.addmore.localbrowsersdesc = 来自你在浏览器中所允许网站的页面
+
+linux.addmore.localobsidiandesc = 来自本地仓库的 Markdown 笔记
+
+linux.addmore.localscreenshotsdesc = 保存在这台电脑上的截图
+
+linux.addmore.localfoldersdesc = 来自所选文件夹的笔记、文档和图片
+
+linux.addmore.choosefiles = 在这台电脑上选择文件
+
+linux.addmore.choosefilesdesc = PDF、音频、图像或应用导出文件
+
+linux.addmore.browseall = 在你的 journal 中浏览全部导入器
+
+linux.addmore.browsealldesc = 手记、博客、AI 对话、笔记和身体数据
+
+linux.addmore.guide = 指南
+
+linux.addmore.includesfamily = 包含 { $member }
+
+linux.addmore.usedon = 已在 { $devices } 上使用
+
+linux.addmore.empty = 没有匹配“{ $query }”的内容。
+
+linux.addmore.unpairednote = 连接 journal，即可查看连接到它的来源、应用导入器以及你其他设备上的来源。
+
+linux.addmore.refusednote = 你的 journal 已停止接收这台电脑。重新配对后，即可查看连接到它的来源、应用导入器以及你其他设备上的来源。
+
+linux.addmore.unsupportednote = 更新你的 journal，即可在这里浏览 journal 来源和导入器。
+
+linux.addmore.offlinenote = 目前无法连上你的 journal。这台电脑上的来源和文件导入仍会继续工作。
+
+linux.addmore.loadingnote = 正在检查你的 journal…
+
+linux.addmore.checkingstatusnote = 正在检查状态…
+
+linux.addmore.servicedownnote = solstone 应用当前未运行或没有响应。
+
+linux.addmore.devicesunavailable = 暂时无法加载哪些其他设备正在使用这些来源。
+
+linux.addmore.opensources = 在你的 journal 中打开来源
+
+linux.addmore.openimports = 在你的 journal 中打开导入
+
+linux.addmore.openfailed = 暂时无法打开你的 journal。再试一次。
