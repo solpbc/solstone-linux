@@ -230,23 +230,23 @@ linux.copy.gethelp = အကူအညီ ရယူ
 
 linux.copy.healthdetails = စနစ်ကျန်းမာရေး အသေးစိတ်
 
-linux.copy.heldinvitechecking = စစ်နေ…
+linux.copy.heldinvitechecking = စစ်ဆေးနေ…
 
-linux.copy.heldinvitediscard = ဖယ်ရှား
+linux.copy.heldinvitediscard = ဖယ်ပစ်
 
 linux.copy.heldinviteneedsupdatebody = ဤဖိတ်ကြားချက်အတွက် မျှဝေမှု ပံ့ပိုးပေးသည့် ဂျာနယ် ဗားရှင်းအသစ် လိုအပ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပြီးသည်နှင့် ထပ်စမ်းပါ။
 
 linux.copy.heldinviteneedsupdatetitle = ဂျာနယ်က ဤဖိတ်ကြားချက်ကို ဖွင့်မရသေးပါ
 
-linux.copy.heldinvitenotreadybody = ဂျာနယ်ကို စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်လည်ရယူနေဆဲ ဖြစ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ထဲတွင် အပြီးသတ်ပြီးနောက် ထပ်စမ်းပါ။
+linux.copy.heldinvitenotreadybody = ဂျာနယ်ကို စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်ယူနေဆဲ ဖြစ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ထဲတွင် အပြီးသတ်ပြီးနောက် ထပ်စမ်းပါ။
 
 linux.copy.heldinvitenotreadytitle = ဂျာနယ် အဆင်သင့် မဖြစ်သေးပါ
 
-linux.copy.heldinvitestillneedsupdate = ယခုလေးတင် စစ်ပြီး။ ဂျာနယ်က ဤဖိတ်ကြားချက်ကို ဖွင့်မရသေးပါ။
+linux.copy.heldinvitestillneedsupdate = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်က ဤဖိတ်ကြားချက်ကို ဖွင့်မရသေးပါ။
 
 linux.copy.heldinvitestillnotready = ယခုလေးတင် စစ်ပြီး။ ဂျာနယ်ကို စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်ယူနေဆဲ ဖြစ်သည်။
 
-linux.copy.heldinviteunreachable = ဂျာနယ်ကို ယခု စစ်မရခဲ့ပါ။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားဆဲ ဖြစ်သည်။ ခဏကြာလျှင် ထပ်စမ်းပါ။
+linux.copy.heldinviteunreachable = ဂျာနယ်ကို ယခု စစ်ဆေးမရခဲ့ပါ။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားဆဲ ဖြစ်သည်။ ခဏကြာလျှင် ထပ်စမ်းပါ။
 
 linux.copy.help = အကူအညီ
 
@@ -2239,7 +2239,7 @@ linux.addmore.localbrowsersdesc = ဘရောက်ဇာများတွင�
 
 linux.addmore.localobsidiandesc = စက်တွင်း vault မှ markdown မှတ်စုများ
 
-linux.addmore.localscreenshotsdesc = ဤကွန်ပျူတာတွင် သိမ်းထားသည့် မျက်နှာပြင် ဓာတ်ပုံများ
+linux.addmore.localscreenshotsdesc = ဤကွန်ပျူတာတွင် သိမ်းထားသည့် မျက်နှာပြင်ပုံများ
 
 linux.addmore.localfoldersdesc = ရွေးထားသည့် ဖိုင်တွဲများမှ မှတ်စုများ၊ စာရွက်စာတမ်းများနှင့် ပုံများ
 
