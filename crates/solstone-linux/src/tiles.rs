@@ -48,6 +48,8 @@ const ICON_RETRY: Duration = Duration::from_secs(600);
 const DIR: &str = "tiles";
 const PINS_FILE: &str = "pins.json";
 const ICONS_DIR: &str = "icons";
+/// Tile assets the tile view keeps, by content address.
+const BLOBS_DIR: &str = "blobs";
 const ORDER_FILE: &str = "home-order.json";
 /// Backup tools that follow the cache-directory convention skip this folder.
 const CACHEDIR_TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n\
@@ -88,6 +90,15 @@ pub enum LockRevision {
     Absent,
     Null,
     Value(serde_json::Value),
+}
+
+/// What a tile open reads: status, plus whether a pinned list is kept here
+/// for this pairing (tiles read on for it at least once).
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenReading {
+    pub availability: Availability,
+    pub lock_revision: LockRevision,
+    pub stored_list: bool,
 }
 
 /// What one status response says about tiles.
@@ -296,6 +307,20 @@ pub fn raw_cid_digest(cid: &str) -> Option<[u8; 32]> {
     // version 1, raw codec 0x55, sha2-256 0x12, 32-byte length 0x20
     let rest = bytes.strip_prefix(&[0x01, 0x55, 0x12, 0x20])?;
     rest.try_into().ok()
+}
+
+/// A 36-byte CIDv1 (sha2-256), as 72 lowercase hex digits: the form the tile
+/// window's channel carries.
+#[must_use]
+pub(crate) fn cid_bytes_hex(cid: &str) -> Option<String> {
+    if !valid_cid(cid) {
+        return None;
+    }
+    let bytes = base32_lower_decode(cid.strip_prefix('b')?)?;
+    if bytes.len() != 36 || bytes[0] != 0x01 || bytes[2] != 0x12 || bytes[3] != 0x20 {
+        return None;
+    }
+    Some(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
 fn base32_lower_decode(text: &str) -> Option<Vec<u8>> {
@@ -658,11 +683,20 @@ fn icon_path(state_dir: &Path, cid: &str) -> Option<PathBuf> {
     valid_cid(cid).then(|| dir(state_dir).join(ICONS_DIR).join(cid))
 }
 
-/// Remove the stored pinned list and icons. The home order is kept: it is
-/// scoped to the pairing, and a new pairing reads none of it.
+/// Where the tile view keeps assets. Cleared with the list.
+pub(crate) fn blobs_dir(state_dir: &Path) -> PathBuf {
+    dir(state_dir).join(BLOBS_DIR)
+}
+
+pub(crate) fn ensure_blobs_dir(state_dir: &Path) -> bool {
+    ensure_store(state_dir) && ensure_dir(&blobs_dir(state_dir))
+}
+
+/// Remove the stored pinned list, icons and tile assets. The home order is
+/// kept: it is scoped to the pairing, and a new pairing reads none of it.
 pub(crate) fn forget(state_dir: &Path) {
     let root = dir(state_dir);
-    for path in [root.join(PINS_FILE), root.join(ICONS_DIR)] {
+    for path in [root.join(PINS_FILE), root.join(ICONS_DIR), root.join(BLOBS_DIR)] {
         let removed = if path.is_dir() {
             std::fs::remove_dir_all(&path)
         } else {
@@ -1132,6 +1166,63 @@ impl TilesHandle {
         serde_json::json!({ "result": result }).to_string()
     }
 
+    /// What a tile open needs to know, and nothing more: whether tiles are on
+    /// and the dashboard lock, from a status read alone. No pinned-list fetch,
+    /// no icons, and not behind the pins read.
+    pub async fn open_reading(&self) -> OpenReading {
+        let off = OpenReading {
+            availability: Availability::Off,
+            lock_revision: LockRevision::Absent,
+            stored_list: false,
+        };
+        let Some(upload) = &self.upload else {
+            return off;
+        };
+        let assoc = upload.capture_association();
+        if upload.is_revoked()
+            || upload
+                .link_fact_state()
+                .as_ref()
+                .is_some_and(|facts| facts.terminal_revocation)
+        {
+            return off;
+        }
+        let Some(cap) = assoc.capability.clone() else {
+            return off;
+        };
+        let facts = cap.facts().snapshot();
+        if facts.terminal_revocation || facts.pairing_required || facts.journal_mark_held {
+            return off;
+        }
+        let reading = cap.tiles_status(STATUS_REUSE).await;
+        if !upload.association_is_current(&assoc) {
+            return off;
+        }
+        let pairing_id = cap.writer().pairing_id().to_owned();
+        let stored_list = load_stored(&self.state_dir, &pairing_id).is_some();
+        match reading {
+            Some(reading) => OpenReading {
+                availability: reading.availability,
+                lock_revision: reading.lock_revision,
+                stored_list,
+            },
+            None => OpenReading {
+                availability: Availability::Unknown,
+                lock_revision: LockRevision::Absent,
+                stored_list,
+            },
+        }
+    }
+
+    /// The stored pin for one tile, for this pairing.
+    #[must_use]
+    pub fn stored_pin(&self, tile_id: &str) -> Option<PinItem> {
+        let upload = self.upload.as_ref()?;
+        let cap = upload.capture_association().capability.clone()?;
+        let stored = load_stored(&self.state_dir, cap.writer().pairing_id())?;
+        stored.items.into_iter().find(|p| p.tile_id == tile_id)
+    }
+
     pub async fn unpin_result(&self, tile_id: &str) -> UnpinResult {
         if !valid_tile_id(tile_id) {
             return UnpinResult::Unavailable;
@@ -1162,14 +1253,6 @@ fn verified_icon(cid: &str, bytes: &[u8]) -> bool {
         return false;
     };
     acceptable_icon(bytes).is_some() && Sha256::digest(bytes).as_slice() == digest
-}
-
-/// The open call the card makes on tap. Until the tile view lands in this
-/// app it answers that opening a tile here isn't available. Tiles are dark
-/// either way.
-#[must_use]
-pub fn open_web_tile_stub(_tile_id: &str, _manifest_cid: &str, _title: &str) -> String {
-    serde_json::json!({ "status": "unavailable", "reason": "not_available" }).to_string()
 }
 
 #[cfg(test)]

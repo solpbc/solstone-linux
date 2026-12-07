@@ -1,0 +1,17 @@
+{
+  "description": "Item in a tile window's more options menu that opens tiles in the journal window.",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "e6f277de6f6a3990403d07def4bbd9a70706eb3a257f4762ebc88aa86dace891",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

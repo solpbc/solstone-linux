@@ -1,0 +1,17 @@
+{
+  "description": "Desktop notification when this computer can't start the tile window's protected window (for example a missing system component or an unsupported display).",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "41a8c10dec80bae957a6f315193a0095e5272b25d6161a87fe6956386cafadc7",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

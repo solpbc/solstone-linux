@@ -170,17 +170,24 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
                     c.browser_error = None;
                 }
             }
-            Incoming::Invalid => {
-                let notice = gtk::MessageDialog::builder()
-                    .transient_for(&link_window)
-                    .modal(true)
-                    .message_type(gtk::MessageType::Warning)
-                    .text(solstone_linux::copy::journal_link_invalid_title())
-                    .secondary_text(solstone_linux::copy::journal_link_invalid_body())
-                    .build();
-                notice.add_button(text!("linux.window.close"), gtk::ResponseType::Close);
-                notice.connect_response(|dialog, _| dialog.close());
-                notice.present();
+            Incoming::Invalid => show_invalid_link(&link_window),
+            Incoming::Tile(tile_id) => {
+                // The app opens it in its own window; a build without tiles
+                // answers `unsupported`, and the link is then not one we take.
+                let window = link_window.clone();
+                glib::MainContext::default().spawn_local(async move {
+                    let handled = match solstone_linux::dbus_client::ControlClient::session().await
+                    {
+                        Ok(client) => client.open_web_tile(&tile_id, "", "").await.is_ok_and(
+                            |answer| solstone_linux::tile_view::answer_is_handled(&answer),
+                        ),
+                        Err(_) => false,
+                    };
+                    if !handled {
+                        show_invalid_link(&window);
+                    }
+                });
+                return;
             }
         }
         crate::deck::show_journal();
@@ -3264,6 +3271,20 @@ fn offer_tmux_move(switch: gtk::Switch, ctrl: Rc<RefCell<Controller>>, rendering
         });
         dialog.present();
     });
+}
+
+/// Today's notice for a link the app doesn't take.
+fn show_invalid_link(window: &gtk::ApplicationWindow) {
+    let notice = gtk::MessageDialog::builder()
+        .transient_for(window)
+        .modal(true)
+        .message_type(gtk::MessageType::Warning)
+        .text(solstone_linux::copy::journal_link_invalid_title())
+        .secondary_text(solstone_linux::copy::journal_link_invalid_body())
+        .build();
+    notice.add_button(text!("linux.window.close"), gtk::ResponseType::Close);
+    notice.connect_response(|dialog, _| dialog.close());
+    notice.present();
 }
 
 #[cfg(test)]

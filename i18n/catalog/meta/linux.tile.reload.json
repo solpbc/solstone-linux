@@ -1,0 +1,17 @@
+{
+  "description": "Button in a tile window's bar that reloads the tile.",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "85eb3626f429e07d7931f52ff02570372994521644a4d44f8be6be7b80e6bfcb",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

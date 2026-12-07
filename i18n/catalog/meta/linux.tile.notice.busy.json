@@ -1,0 +1,17 @@
+{
+  "description": "Desktop notification, or a line in the tile window, when the journal already has as many tiles open as it allows. Shared wording on every platform.",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 112,
+  "source_revision": "7600a58271ba7631a7e971e2c22e08496df8351ed66e73f4547e7ae2ba1dacc0",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

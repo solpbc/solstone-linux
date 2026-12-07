@@ -1,0 +1,17 @@
+{
+  "description": "Desktop notification, or a line in the tile window, when the journal can't be reached while a tile opens or runs.",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 96,
+  "source_revision": "7f7ee44373b9058f1806a1f417d61ae298e094869f3b91dc6db075bcd512000f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

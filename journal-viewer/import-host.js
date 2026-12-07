@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 // This function is installed by the viewer only in the journal's top document.
-(contract, auth, exportContract, nonce, origin) => {
+(contract, auth, exportContract, nonce, origin, tiles) => {
   if (window !== window.top || location.origin !== origin) return;
   const native = window.webkit.messageHandlers.journalImport;
   const documentId = crypto.randomUUID();
@@ -23,6 +23,9 @@
         exportContract.deviceSpace,
       ]
     : [];
+  // Only while the paired journal has tiles on: the dashboard opens a tile
+  // in this app's own window.
+  const tileTypes = tiles === true ? ['tile.open'] : [];
   const items = new Map();
   let timer;
   let updating = false;
@@ -90,10 +93,10 @@
     }
   }
   Object.defineProperty(window, contract.capability, {value:Object.freeze({
-    version:contract.version, types:Object.freeze([contract.pick, ...authTypes, ...exportTypes]),
+    version:contract.version, types:Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...tileTypes]),
     async send(message) {
       if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
-      if (authTypes.includes(message.type)) return await post(message);
+      if (authTypes.includes(message.type) || tileTypes.includes(message.type)) return await post(message);
       if (exportTypes.includes(message.type)) {
         const reply = await post(message);
         if (message.type !== exportContract.deviceSpace && message.type !== exportContract.reveal) {
@@ -122,6 +125,12 @@
           accept:[],multiple:true,context:{},drop:event.detail.token}).catch(() => {});
     });
   });
+  if (tiles === true) {
+    // The dashboard locked: an open tile closes with it.
+    window.addEventListener('sol-dashboard-locked', () => {
+      post({type:'host.tile_locked'}).catch(() => {});
+    });
+  }
   const ready = () => {
     if (window.solstoneImportContract?.version === contract.version)
       post({type:'host.ready'}).catch(() => {});

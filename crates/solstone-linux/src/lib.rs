@@ -76,6 +76,7 @@ pub mod sync;
 pub mod sync_health;
 pub mod terminal;
 pub mod tiles;
+pub mod tile_view;
 pub mod tray;
 pub mod tray_model;
 pub mod upload;

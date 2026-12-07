@@ -41,6 +41,7 @@ pub struct Observer1<C: Clock, O: ObserverCommands> {
     pub auth: crate::auth_broker::AuthHandle,
     pub catalog: crate::sources_catalog::CatalogHandle,
     pub tiles: crate::tiles::TilesHandle,
+    pub tile_view: crate::tile_view::TileViewHandle,
 }
 impl<C: Clock, O: ObserverCommands> Observer1<C, O> {
     fn with_snapshot<R>(&self, f: impl FnOnce(&StateSnapshot) -> R) -> R {
@@ -397,8 +398,26 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     async fn unpin_tile(&self, tile_id: String) -> String {
         self.tiles.unpin(&tile_id).await
     }
-    fn open_web_tile(&self, tile_id: String, manifest_cid: String, title: String) -> String {
-        crate::tiles::open_web_tile_stub(&tile_id, &manifest_cid, &title)
+    /// A tile card's tap, or a tile link (no manifest). The card ignores the
+    /// answer; the link's caller falls back on `unsupported`.
+    async fn open_web_tile(&self, tile_id: String, manifest_cid: String, _title: String) -> String {
+        let entry = if manifest_cid.is_empty() {
+            crate::tile_view::Entry::Link
+        } else {
+            crate::tile_view::Entry::Card
+        };
+        self.tile_view.open(&tile_id, entry).await.json()
+    }
+    /// The journal window's dashboard opening a tile (`tile.open`).
+    async fn tile_open(&self, tile_id: String) -> String {
+        self.tile_view
+            .open(&tile_id, crate::tile_view::Entry::Dashboard)
+            .await
+            .json()
+    }
+    /// The journal window's dashboard locked: an open tile closes.
+    fn tile_locked(&self) {
+        self.tile_view.close();
     }
     fn obsidian_state(&self) -> String {
         self.obsidian.state_json()
@@ -680,6 +699,7 @@ mod tests {
                 auth: crate::auth_broker::AuthHandle::default(),
                 catalog: crate::sources_catalog::CatalogHandle::default(),
                 tiles: crate::tiles::TilesHandle::default(),
+                tile_view: crate::tile_view::TileViewHandle::default(),
             },
             commands,
             clock,
@@ -779,6 +799,7 @@ mod tests {
             auth: crate::auth_broker::AuthHandle::default(),
             catalog: crate::sources_catalog::CatalogHandle::default(),
             tiles: crate::tiles::TilesHandle::default(),
+            tile_view: crate::tile_view::TileViewHandle::default(),
         };
         let mut xml = String::new();
         service.introspect_to_writer(&mut xml, 0);
@@ -827,6 +848,7 @@ mod tests {
             auth: crate::auth_broker::AuthHandle::default(),
             catalog: crate::sources_catalog::CatalogHandle::default(),
             tiles: crate::tiles::TilesHandle::default(),
+            tile_view: crate::tile_view::TileViewHandle::default(),
         };
         let first = service.segment_timer();
         now.store(101, std::sync::atomic::Ordering::Release);

@@ -1,0 +1,17 @@
+{
+  "description": "Accessible name and tooltip of the menu button in a tile window's bar.",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "c77b3faa848e65fc635aaf76491c2cad781ed327fe737db831bdc3a17d51bb74",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

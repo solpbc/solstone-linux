@@ -1,0 +1,17 @@
+{
+  "description": "Line in the tile window, or a desktop notification, when a tile ended: it changed, was removed, or its window stopped. Shared wording on every platform.",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 96,
+  "source_revision": "e9a07de3066228057010c79cd5f2ccb709c2f6a86fa6e49b805c49eb61206082",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

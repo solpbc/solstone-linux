@@ -12,6 +12,7 @@ typedef struct {
     GPtrArray *unreadable;
     gboolean intake;
     gboolean auth;
+    gboolean tile;
     int timeout_ms;
     const char *auth_fallback_type;
     const char *auth_fallback_outcome;
@@ -32,6 +33,12 @@ static void finish_import(ImportCall *call, const char *payload)
     if (!value || !jsc_value_is_object(value))
         webkit_script_message_reply_return_error_message(call->reply, "import unavailable");
     else {
+        if (call->tile) {
+            g_autoptr(JSCValue) id = jsc_value_new_string(call->context, call->id ? call->id : "");
+            g_autoptr(JSCValue) type = jsc_value_new_string(call->context, "tile.result");
+            jsc_value_object_set_property(value, "id", id);
+            jsc_value_object_set_property(value, "type", type);
+        }
         if (call->intake) {
             g_autoptr(JSCValue) id = jsc_value_new_string(call->context, call->id);
             g_autoptr(JSCValue) type = jsc_value_new_string(call->context, IMPORT_REPLY);
@@ -87,7 +94,9 @@ static void daemon_replied(GObject *source, GAsyncResult *result, gpointer data)
         finish_import(call, encoded ? encoded : "{}");
         return;
     }
-    const char *json = call->intake ? "{\"outcome\":\"refused\"}" : "{\"state\":\"gone\"}";
+    const char *json = call->intake ? "{\"outcome\":\"refused\"}"
+        : call->tile ? "{\"status\":\"unavailable\",\"reason\":\"not_available\"}"
+        : "{\"state\":\"gone\"}";
     if (answer) g_variant_get(answer, "(&s)", &json);
     finish_import(call, json);
 }
@@ -247,6 +256,25 @@ static gboolean import_message(WebKitUserContentManager *manager, JSCValue *pack
         g_autofree char *item = string_field(msg, "item");
         if (!item || strlen(item) != 32) finish_import(call, "{\"state\":\"gone\"}");
         else daemon_call(call, "ImportItemStatus", g_variant_new("(s)", item), NULL);
+        return TRUE;
+    }
+    if (journal->tiles && g_strcmp0(type, "tile.open") == 0) {
+        // The daemon checks the id and answers within its own 60 s.
+        g_autofree char *tile_id = string_field(msg, "tileId");
+        call->tile = TRUE;
+        if (!call->id || !*call->id || strlen(call->id) > 128 || !tile_id || strlen(tile_id) > 64) {
+            finish_import(call, "{\"status\":\"unavailable\",\"reason\":\"not_available\"}");
+            return TRUE;
+        }
+        call->timeout_ms = 70000;
+        daemon_call(call, "TileOpen", g_variant_new("(s)", tile_id), NULL);
+        return TRUE;
+    }
+    if (journal->tiles && g_strcmp0(type, "host.tile_locked") == 0) {
+        g_dbus_connection_call(journal->bus, "org.solpbc.solstone.Observer1",
+            "/org/solpbc/solstone/Observer1", "org.solpbc.solstone.Observer1", "TileLocked",
+            NULL, NULL, G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, NULL, NULL, NULL);
+        finish_import(call, "{}");
         return TRUE;
     }
     if (g_strcmp0(type, AUTH_PREPARE) == 0 || g_strcmp0(type, AUTH_AUTHORIZE) == 0

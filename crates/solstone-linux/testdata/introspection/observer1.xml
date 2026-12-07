@@ -115,6 +115,8 @@
       <method name="TileIcon"><arg name="cid" direction="in" type="s" /><arg direction="out" type="ay" /></method>
       <method name="UnpinTile"><arg name="tile_id" direction="in" type="s" /><arg direction="out" type="s" /></method>
       <method name="OpenWebTile"><arg name="tile_id" direction="in" type="s" /><arg name="manifest_cid" direction="in" type="s" /><arg name="title" direction="in" type="s" /><arg direction="out" type="s" /></method>
+      <method name="TileOpen"><arg name="tile_id" direction="in" type="s" /><arg direction="out" type="s" /></method>
+      <method name="TileLocked"></method>
       <method name="WriteSetting">
           <arg name="field" direction="in" type="s" />
           <arg name="value" direction="in" type="s" />

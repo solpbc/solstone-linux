@@ -24,6 +24,7 @@ typedef struct {
     guint64 document_generation;
     gboolean import_ready;
     gboolean import_busy;
+    gboolean tiles;
     GListStore *drop_files;
     char *drop_token;
     int port;
@@ -500,8 +501,10 @@ static gboolean create_view(Journal *journal)
         g_signal_connect(manager, "script-message-with-reply-received::journalImport",
             G_CALLBACK(import_message), journal);
         journal->nonce = g_uuid_string_random();
-        g_autofree char *source = g_strdup_printf("(%s)(%s,%s,%s,'%s','%s')",
-            IMPORT_SCRIPT, IMPORT_CONTRACT, AUTH_CONTRACT, EXPORT_CONTRACT, journal->nonce, host);
+        journal->tiles = g_strcmp0(g_getenv("SOLSTONE_JOURNAL_TILES"), "1") == 0;
+        g_autofree char *source = g_strdup_printf("(%s)(%s,%s,%s,'%s','%s',%s)",
+            IMPORT_SCRIPT, IMPORT_CONTRACT, AUTH_CONTRACT, EXPORT_CONTRACT, journal->nonce, host,
+            journal->tiles ? "true" : "false");
         // Match the dynamic loopback port inside the top-document script.
         WebKitUserScript *import = webkit_user_script_new(source,
             WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);

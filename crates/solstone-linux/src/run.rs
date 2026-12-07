@@ -696,6 +696,18 @@ fn run_capture(
         .map_err(|error| ObserverError::Io(format!("tray command router: {error}")))?;
     let shared =
         crate::shared_sources::Worker::start(runtime, observer.config.clone(), Arc::clone(&upload));
+    let tiles = crate::tiles::TilesHandle::new(Arc::clone(&upload), observer.config.state_dir());
+    let tile_view = {
+        let _runtime = runtime.enter();
+        let view = crate::tile_view::TileViewHandle::new(
+            tiles.clone(),
+            Arc::clone(&upload),
+            observer.config.state_dir(),
+            window_control.clone(),
+        );
+        view.watch_away(tray_receiver.clone());
+        view
+    };
     let desktop_shell = crate::shell::start(
         runtime,
         ShellInputs {
@@ -718,7 +730,8 @@ fn run_capture(
             imports: sync.import_handle(),
             exports,
             catalog: crate::sources_catalog::CatalogHandle::new(Arc::clone(&upload)),
-            tiles: crate::tiles::TilesHandle::new(Arc::clone(&upload), observer.config.state_dir()),
+            tiles,
+            tile_view,
         },
     );
     let initialized = !stopped.load(Ordering::Acquire);

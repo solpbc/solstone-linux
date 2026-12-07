@@ -16,6 +16,8 @@ pub enum Incoming {
     Other,
     Invalid,
     Open(String),
+    /// `solstone://tile/<tile id>`: open that tile in its own window.
+    Tile(String),
 }
 
 pub fn classify(url: &str) -> Incoming {
@@ -31,6 +33,9 @@ pub fn classify(url: &str) -> Incoming {
         }
         if let Some(join) = classify_social(rest) {
             return join;
+        }
+        if let Some(tile) = classify_tile(rest) {
+            return tile;
         }
         let Some((authority, token)) = rest.split_once('#') else {
             return Incoming::Invalid;
@@ -90,6 +95,21 @@ fn classify_web(scheme: &str, rest: &str) -> Incoming {
     } else {
         Incoming::Invalid
     }
+}
+
+/// `solstone://tile/<tile id>`, with at most one trailing `/`, and nothing
+/// else: no query, no fragment. The id is exact (lowercase). `None` when the
+/// authority isn't `tile`.
+fn classify_tile(rest: &str) -> Option<Incoming> {
+    let authority = rest.strip_prefix("//")?.split(['/', '?', '#']).next()?;
+    if !authority.eq_ignore_ascii_case("tile") {
+        return None;
+    }
+    let id = rest[2 + authority.len()..].strip_prefix('/').map(|id| id.strip_suffix('/').unwrap_or(id));
+    Some(match id {
+        Some(id) if crate::tiles::valid_tile_id(id) => Incoming::Tile(id.to_owned()),
+        _ => Incoming::Invalid,
+    })
 }
 
 /// `solstone://social/join?space=<space ref>`. `None` when the authority isn't `social`.
@@ -417,5 +437,41 @@ mod tests {
         ] {
             assert!(!valid_path(path));
         }
+    }
+
+    #[test]
+    fn tile_links_name_exactly_one_tile() {
+        let id = "tl_0123456789abcdef01234567";
+        for link in [
+            format!("solstone://tile/{id}"),
+            format!("solstone://tile/{id}/"),
+            format!("SOLSTONE://TILE/{id}"),
+        ] {
+            assert!(
+                matches!(classify(&link), Incoming::Tile(ref t) if t == id),
+                "expected a tile: {link}"
+            );
+        }
+        for link in [
+            "solstone://tile/".to_owned(),
+            "solstone://tile".to_owned(),
+            format!("solstone://tile/{id}//"),
+            format!("solstone://tile/{id}?x=1"),
+            format!("solstone://tile/{id}#x"),
+            format!("solstone://tile/{id}/more"),
+            "solstone://tile/tl_0123456789ABCDEF01234567".to_owned(),
+            "solstone://tile/tl_0123456789abcdef0123456".to_owned(),
+            "solstone://tile/../0123456789abcdef01234567".to_owned(),
+            format!("solstone://tile/x{id}"),
+        ] {
+            assert!(
+                matches!(classify(&link), Incoming::Invalid),
+                "expected invalid: {link}"
+            );
+        }
+        assert!(matches!(
+            classify(&format!("solstone://tiles/{id}")),
+            Incoming::Invalid
+        ));
     }
 }

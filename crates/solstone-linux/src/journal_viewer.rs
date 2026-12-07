@@ -20,6 +20,8 @@ pub(crate) struct ViewerStorage {
 pub(crate) struct ViewerLaunchConfig {
     pub(crate) title: String,
     pub(crate) storage: Option<ViewerStorage>,
+    /// The paired journal has tiles on: the dashboard may open a tile here.
+    pub(crate) tiles: bool,
 }
 
 pub(crate) struct JournalViewer {
@@ -46,6 +48,11 @@ impl JournalViewer {
                 solstone_i18n::text!("linux.window.choosenewdownloadname"),
             )
             .env("SOLSTONE_JOURNAL_TITLE", &config.title);
+        if config.tiles {
+            command.env("SOLSTONE_JOURNAL_TILES", "1");
+        } else {
+            command.env_remove("SOLSTONE_JOURNAL_TILES");
+        }
         if let Some(storage) = &config.storage {
             command
                 .env("SOLSTONE_JOURNAL_DATA_DIR", &storage.data_dir)
@@ -168,6 +175,7 @@ mod tests {
 
         let mut slot = None;
         let cfg_a = ViewerLaunchConfig {
+            tiles: false,
             title: "your journal".into(),
             storage: Some(storage_a.clone()),
         };
@@ -203,6 +211,7 @@ mod tests {
 
         // Changing title stops the previous child and spawns a new one.
         let cfg_mark = ViewerLaunchConfig {
+            tiles: false,
             title: "amber·fox".into(),
             storage: Some(storage_a),
         };
@@ -227,6 +236,7 @@ mod tests {
         assert_ne!(second_pid, first_pid);
 
         let cfg_b = ViewerLaunchConfig {
+            tiles: false,
             title: "amber·fox".into(),
             storage: Some(storage_b.clone()),
         };
@@ -254,6 +264,7 @@ mod tests {
 
         // Storage None omits SOLSTONE_JOURNAL_DATA_DIR and SOLSTONE_JOURNAL_CACHE_DIR.
         let cfg_ephemeral = ViewerLaunchConfig {
+            tiles: false,
             title: "your journal".into(),
             storage: None,
         };

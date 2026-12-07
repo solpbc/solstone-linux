@@ -537,13 +537,6 @@ fn ids_and_cids_are_path_safe() {
     assert_eq!(icon_path(Path::new("/s"), "b/x"), None);
 }
 
-#[test]
-fn the_open_stub_answers_unavailable() {
-    let reply: serde_json::Value =
-        serde_json::from_str(&open_web_tile_stub(TILE_A, "bafy", "t")).unwrap();
-    assert_eq!(reply["status"], "unavailable");
-}
-
 #[cfg(feature = "full-tests")]
 mod handle {
     use super::*;

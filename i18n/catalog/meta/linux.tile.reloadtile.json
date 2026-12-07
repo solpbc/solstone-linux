@@ -1,0 +1,17 @@
+{
+  "description": "Item in a tile window's more options menu that reloads the tile.",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "9f1560e460379c5e50a65e242673fbe69edf445a046fe75e4cdcc47e9d6d5259",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

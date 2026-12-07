@@ -80,6 +80,11 @@ pub(crate) const RETIRE_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 const SYSTEM_STATUS_PATH: &str = "/api/system/status";
 const TILES_PINS_PATH: &str = "/app/tiles/api/pins";
 const MAX_TILES_PINS_RESPONSE_BYTES: usize = 1024 * 1024;
+const MAX_TILES_PACKAGE_RESPONSE_BYTES: usize = 1024 * 1024;
+const MAX_TILES_ERROR_BODY_BYTES: usize = 8 * 1024;
+/// The journal's own bound on a `data` request body.
+pub(crate) const MAX_TILE_DATA_REQUEST_BYTES: usize = 65_536;
+const MAX_TILE_DATA_RESPONSE_BYTES: usize = 80 * 1024;
 const SOCIAL_STATUS_PATH: &str = "/app/experiences/api/social/status";
 const SOURCES_CATALOG_PATH: &str = "/app/sources/api/catalog";
 const MAX_SOCIAL_STATUS_RESPONSE_BYTES: usize = 64 * 1024;
@@ -1927,6 +1932,8 @@ struct OpenJournalContext {
     storage: Option<crate::journal_viewer::ViewerStorage>,
     facts: LinkFacts,
     require_confirmed_on_disk: bool,
+    /// The pairing's own link, for the last tiles reading.
+    capability: PrivateLinkCapability,
 }
 
 #[derive(Clone)]
@@ -2020,10 +2027,17 @@ impl OpenJournalCapability {
                     &ctx.credential,
                 ),
                 storage: ctx.storage.clone(),
+                // The last reading decides; a change restarts the window at
+                // its next open.
+                tiles: ctx
+                    .capability
+                    .fresh_tiles_status(Duration::MAX)
+                    .is_some_and(|r| matches!(r.availability, crate::tiles::Availability::On { .. })),
             },
             None => crate::journal_viewer::ViewerLaunchConfig {
                 title: solstone_i18n::text!("linux.window.yourjournal").to_owned(),
                 storage: None,
+                tiles: false,
             },
         }
     }
@@ -2315,6 +2329,54 @@ impl LinkOutcome {
     }
 }
 
+/// A tiles API answer that keeps the journal's error envelope.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum TilesApiOutcome {
+    Ok { body: Vec<u8> },
+    /// A 4xx/5xx answer, with the envelope's `reason_code` when it had one.
+    Rejected {
+        status: u16,
+        reason_code: Option<String>,
+    },
+    /// 403: the journal refused the tiles routes for this device.
+    Forbidden,
+    /// No answer, or a relay whose bridge has stopped.
+    Transport,
+    /// The answer was larger than the call allows.
+    TooLarge,
+    /// The request was refused here, before it was sent.
+    Invalid,
+}
+
+impl TilesApiOutcome {
+    pub(crate) fn reason(&self) -> Option<&str> {
+        match self {
+            Self::Rejected { reason_code, .. } => reason_code.as_deref(),
+            _ => None,
+        }
+    }
+}
+
+/// `ts_` + 32 lowercase hex, the journal's session id.
+pub(crate) fn valid_tile_session_id(id: &str) -> bool {
+    id.len() == 35
+        && id.starts_with("ts_")
+        && id.as_bytes()[3..]
+            .iter()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// The `reason_code` of a `{error, reason_code, detail}` envelope: a short
+/// lowercase token, or nothing.
+fn tiles_reason_code(body: &[u8]) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_slice(body).ok()?;
+    let code = value.get("reason_code")?.as_str()?;
+    (!code.is_empty()
+        && code.len() <= 64
+        && code.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'))
+    .then(|| code.to_owned())
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ExportOpenError {
     InvalidPath,
@@ -2586,6 +2648,155 @@ impl PrivateLinkCapability {
             64 * 1024,
         )
         .await
+    }
+
+    /// `GET /app/tiles/api/tiles/{id}/package`, keeping the journal's error envelope.
+    pub(crate) async fn tiles_package_get(&self, tile_id: &str) -> TilesApiOutcome {
+        if !crate::tiles::valid_tile_id(tile_id) {
+            return TilesApiOutcome::Invalid;
+        }
+        let Ok(url) = confine_path(
+            &self.inner.optional_origin,
+            &format!("/app/tiles/api/tiles/{tile_id}/package"),
+        ) else {
+            return TilesApiOutcome::Invalid;
+        };
+        let request = self
+            .inner
+            .optional_client
+            .get(url)
+            .header(reqwest::header::CACHE_CONTROL, "no-cache");
+        self.send_tiles_api(request, SYSTEM_STATUS_TIMEOUT, MAX_TILES_PACKAGE_RESPONSE_BYTES)
+            .await
+    }
+
+    /// `POST /app/tiles/api/sessions/open`.
+    pub(crate) async fn tiles_session_open(&self, tile_id: &str) -> TilesApiOutcome {
+        if !crate::tiles::valid_tile_id(tile_id) {
+            return TilesApiOutcome::Invalid;
+        }
+        let Ok(url) = confine_path(&self.inner.optional_origin, "/app/tiles/api/sessions/open")
+        else {
+            return TilesApiOutcome::Invalid;
+        };
+        let request = self
+            .inner
+            .optional_client
+            .post(url)
+            .json(&serde_json::json!({ "tile_id": tile_id }));
+        self.send_tiles_api(request, SYSTEM_STATUS_TIMEOUT, 64 * 1024)
+            .await
+    }
+
+    /// `POST /app/tiles/api/sessions/{sid}/data` with the tile's JSON bytes, unchanged.
+    pub(crate) async fn tiles_session_data(&self, session_id: &str, body: Vec<u8>) -> TilesApiOutcome {
+        if !valid_tile_session_id(session_id) || body.len() > MAX_TILE_DATA_REQUEST_BYTES {
+            return TilesApiOutcome::Invalid;
+        }
+        let Ok(url) = confine_path(
+            &self.inner.optional_origin,
+            &format!("/app/tiles/api/sessions/{session_id}/data"),
+        ) else {
+            return TilesApiOutcome::Invalid;
+        };
+        let request = self
+            .inner
+            .optional_client
+            .post(url)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .header(reqwest::header::CACHE_CONTROL, "no-store")
+            .body(body);
+        self.send_tiles_api(request, SYSTEM_STATUS_TIMEOUT, MAX_TILE_DATA_RESPONSE_BYTES)
+            .await
+    }
+
+    /// `POST /app/tiles/api/sessions/{sid}/close`. Best effort.
+    pub(crate) async fn tiles_session_close(&self, session_id: &str) -> TilesApiOutcome {
+        if !valid_tile_session_id(session_id) {
+            return TilesApiOutcome::Invalid;
+        }
+        let Ok(url) = confine_path(
+            &self.inner.optional_origin,
+            &format!("/app/tiles/api/sessions/{session_id}/close"),
+        ) else {
+            return TilesApiOutcome::Invalid;
+        };
+        self.send_tiles_api(self.inner.optional_client.post(url), SYSTEM_STATUS_TIMEOUT, 8 * 1024)
+            .await
+    }
+
+    /// One tile asset by content address, with its own time budget: an asset
+    /// can be megabytes over the relay, which a status read's budget doesn't cover.
+    pub(crate) async fn tiles_asset_get(&self, cid: &str, limit: usize, timeout: Duration) -> LinkOutcome {
+        if !crate::tiles::valid_cid(cid) {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        }
+        let Ok(url) = confine_path(
+            &self.inner.optional_origin,
+            &format!("/app/tiles/api/blobs/{cid}"),
+        ) else {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        };
+        self.send_optional_bounded(self.inner.optional_client.get(url), timeout, limit)
+            .await
+    }
+
+    /// Like `send_optional_bounded`, but an error answer keeps the journal's
+    /// `reason_code`, so the caller reads it instead of guessing from the status.
+    /// 403 and a refused gateway keep today's meaning.
+    async fn send_tiles_api(
+        &self,
+        builder: RequestBuilder,
+        timeout: Duration,
+        limit: usize,
+    ) -> TilesApiOutcome {
+        use futures_util::StreamExt;
+        let response = match builder.timeout(timeout).send().await {
+            Ok(response) => response,
+            Err(_) => return TilesApiOutcome::Transport,
+        };
+        let status = response.status();
+        if status == StatusCode::FORBIDDEN {
+            return TilesApiOutcome::Forbidden;
+        }
+        if self.refused_gateway(status) {
+            return TilesApiOutcome::Transport;
+        }
+        let ok = status.is_success();
+        let cap = if ok { limit } else { MAX_TILES_ERROR_BODY_BYTES };
+        if ok
+            && let Some(len) = response.content_length()
+            && len > cap as u64
+        {
+            return TilesApiOutcome::TooLarge;
+        }
+        let mut stream = response.bytes_stream();
+        let mut body = Vec::new();
+        while let Some(chunk) = stream.next().await {
+            match chunk {
+                Ok(bytes) => {
+                    if bytes.len() > cap - body.len() {
+                        if ok {
+                            return TilesApiOutcome::TooLarge;
+                        }
+                        break;
+                    }
+                    body.extend_from_slice(&bytes);
+                }
+                Err(_) => return TilesApiOutcome::Transport,
+            }
+        }
+        if ok {
+            return TilesApiOutcome::Ok { body };
+        }
+        TilesApiOutcome::Rejected {
+            status: status.as_u16(),
+            reason_code: tiles_reason_code(&body),
+        }
     }
 
     pub(crate) fn sources_advertisement(&self) -> (u64, crate::shared_sources::Advertisement) {
@@ -3581,6 +3792,7 @@ async fn finish_owner_start(
         storage: session.viewer_storage.clone(),
         facts: facts.clone(),
         require_confirmed_on_disk,
+        capability: capability.clone(),
     };
     Ok(PrivateLinkOwner {
         capability,
@@ -7255,14 +7467,14 @@ pub(crate) mod tests {
     #[test]
     fn opener_panic_poison_closes_capability_fail_closed() {
         let (_target, capability) = open_journal_fixture("private-target");
-        let panic = std::panic::catch_unwind({
+        let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe({
             let capability = capability.clone();
             move || {
                 let _ = capability.open_with(|_| -> Result<(), ()> {
                     panic!("injected opener panic");
                 });
             }
-        });
+        }));
         assert!(panic.is_err());
         assert!(!capability.available());
         let calls = AtomicUsize::new(0);

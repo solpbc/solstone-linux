@@ -1,0 +1,17 @@
+{
+  "description": "Item in a tile window's more options menu that takes the tile off home. The tile stays open and stays in the journal.",
+  "context": "Linux desktop tile window: one pinned tile open in its own window, with a bar and notices.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "bf0d4dfa18f8591e775c0344eb5e9595ebf32fb3a8b0eed62766129a22bd3135",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

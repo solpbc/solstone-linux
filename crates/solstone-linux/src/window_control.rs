@@ -3112,6 +3112,15 @@ impl WindowControlHandler {
         self.request_open_journal(path).await
     }
 
+    /// Open the journal window for the tile view: tiles itself, or a record
+    /// link a tile's read named, already checked.
+    pub async fn open_journal_at_tile_path(&self, path: &str) -> String {
+        if path != "/app/tiles/" && !crate::tile_view::valid_tile_record_path(path) {
+            return self.fallback_unavailable();
+        }
+        self.request_open_journal(path).await
+    }
+
     pub async fn retry_held_invite(&self) -> String {
         let Some(ref tx) = self.inner.tx else {
             return self.get_control_state();

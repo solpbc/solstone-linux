@@ -28,7 +28,7 @@ rustix = { version = "1", features = ["event", "fs", "process", "system", "time"
 reqwest = { version = "0.12", default-features = false, features = ["cookies", "json", "multipart", "stream"] }
 spl-core.workspace = true
 spl-transport.workspace = true
-tokio = { workspace = true, features = ["io-util", "net", "signal", "sync"] }
+tokio = { workspace = true, features = ["io-util", "net", "process", "signal", "sync"] }
 tokio-util = { version = "0.7", features = ["io", "rt"] }
 ashpd = { version = "=0.13.12", features = ["screencast"] }
 futures-util = "0.3"

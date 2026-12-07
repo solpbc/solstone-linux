@@ -320,6 +320,13 @@ fn open_window_with_argument(argument: &std::ffi::OsStr) -> i32 {
         .to_str()
         .and_then(crate::pending_link::clicked_link)
     {
+        // A tile link goes to the running app first; only a dark build or no
+        // app leaves it for the window, which then says the link isn't valid.
+        if let crate::journal_link::Incoming::Tile(tile_id) = crate::journal_link::classify(&link)
+            && tile_link_handled(&tile_id)
+        {
+            return 0;
+        }
         if let crate::journal_link::Incoming::Open(path) = crate::journal_link::classify(&link)
             && let Some(space_ref) = crate::journal_link::social_join_space_ref(&path)
         {
@@ -342,6 +349,25 @@ fn open_window_with_argument(argument: &std::ffi::OsStr) -> i32 {
     let error = Command::new(current).arg("window").exec();
     eprintln!("{error}");
     launch_window(false, None, &[])
+}
+
+/// Whether the running app took this tile link (any answer but `unsupported`).
+fn tile_link_handled(tile_id: &str) -> bool {
+    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    else {
+        return false;
+    };
+    runtime.block_on(async {
+        let Ok(client) = crate::dbus_client::ControlClient::session().await else {
+            return false;
+        };
+        match client.open_web_tile(tile_id, "", "").await {
+            Ok(answer) => crate::tile_view::answer_is_handled(&answer),
+            Err(_) => false,
+        }
+    })
 }
 
 // The service may have started at login, before the desktop imported its display, so a
