@@ -3,6 +3,7 @@
 """Check a staged private engine against the release's reviewed native inventory."""
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import platform
@@ -10,6 +11,11 @@ import platform
 from release import launcher
 
 here = Path(__file__).resolve().parent
+tiles = here.parent / "tile-viewer"
+spec = importlib.util.spec_from_file_location("tile_release", tiles / "release.py")
+tile_release = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tile_release)
+TILE_PAYLOAD = {"bin/tile", "tile/libsol_block_primary.so", "tile/nsswitch.conf"}
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("stage", type=Path)
 args = parser.parse_args()
@@ -19,7 +25,7 @@ actual = json.loads((root / "runtime.json").read_bytes())
 if actual != pin:
     raise SystemExit("private journal runtime version or inventory differs from the release pin")
 paths = {str(path.relative_to(root)) for path in root.rglob("*") if not path.is_dir()}
-if paths != set(pin["files"]) | {"runtime.json", "bin/journal"}:
+if paths != set(pin["files"]) | {"runtime.json", "bin/journal"} | TILE_PAYLOAD:
     raise SystemExit("incomplete or unexpected private journal payload")
 for name, expected in pin["files"].items():
     path = root / name
@@ -30,3 +36,10 @@ if (args.stage / "usr/bin/solstone-linux-journal").read_text() != launcher(root)
 policy = args.stage / "usr/share/solstone-linux/apparmor/solstone-linux-journal"
 if policy.read_bytes() != (here / "apparmor").read_bytes():
     raise SystemExit("journal profile differs from source")
+if (root / "tile/nsswitch.conf").read_bytes() != (tiles / "nsswitch.conf").read_bytes():
+    raise SystemExit("tile resolver configuration differs from source")
+if (args.stage / "usr/bin/solstone-linux-tile").read_text() != tile_release.launcher(root):
+    raise SystemExit("tile launcher is not bound to this engine and tile window")
+policy = args.stage / "usr/share/solstone-linux/apparmor/solstone-linux-tile"
+if policy.read_bytes() != (tiles / "apparmor").read_bytes():
+    raise SystemExit("tile profile differs from source")

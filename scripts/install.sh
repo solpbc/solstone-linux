@@ -133,8 +133,10 @@ for REQUIRED in \
   "$TOP/bin/solstone-linux" \
   "$TOP/bin/solstone-linux-window" \
   "$TOP/bin/solstone-linux-journal" \
+  "$TOP/bin/solstone-linux-tile" \
   "$TOP/opt/solstone-webkit/runtime.json" \
   "$TOP/opt/solstone-webkit/bin/journal" \
+  "$TOP/opt/solstone-webkit/bin/tile" \
   "$TOP/LICENSE" \
   "$TOP/INSTALL-NOTES" \
   "$TOP/Comfortaa-OFL.txt" \
@@ -153,6 +155,7 @@ done
 
 echo "solstone-linux $RELEASE_VERSION install plan ($DISTRO_FAMILY, $ARCH):"
 echo "  install journal window: $PREFIX/bin/solstone-linux-journal"
+echo "  install tile window:    $PREFIX/bin/solstone-linux-tile"
 if [[ $WINDOW_ONLY -eq 0 ]]; then
     echo "  install binary: $PREFIX/bin/solstone-linux"
     echo "  install binary: $PREFIX/bin/solstone-linux-window"
@@ -192,7 +195,9 @@ slots="$PREFIX/lib/solstone-linux/journal"
 mkdir -p "$PREFIX/bin" "$slots"
 exec 9>"$slots/install.lock"
 flock -x 9
-hash=$(sha256sum "$SOURCE/bin/solstone-linux-journal")
+# Both launchers carry the digests of everything they start, so together they
+# name the slot.
+hash=$(cat "$SOURCE/bin/solstone-linux-journal" "$SOURCE/bin/solstone-linux-tile" | sha256sum)
 slot="$slots/${hash%% *}"
 staged=$(mktemp -d "$slots/.install.XXXXXXXX")
 trap 'rm -rf -- "$EXTRACT_DIR" "$staged"' EXIT
@@ -200,12 +205,17 @@ if [[ ! -d "$slot" ]]; then
     mkdir -p "$staged/tree/bin" "$staged/tree/opt"
     cp -a "$SOURCE/opt/solstone-webkit" "$staged/tree/opt/"
     install -m 0755 "$SOURCE/bin/solstone-linux-journal" "$staged/tree/bin/solstone-linux-journal"
+    install -m 0755 "$SOURCE/bin/solstone-linux-tile" "$staged/tree/bin/solstone-linux-tile"
     "$staged/tree/bin/solstone-linux-journal" --verify-runtime
+    "$staged/tree/bin/solstone-linux-tile" --verify-runtime
     chmod 0755 "$staged/tree"
     mv -T -- "$staged/tree" "$slot"
 fi
 "$slot/bin/solstone-linux-journal" --verify-runtime
+"$slot/bin/solstone-linux-tile" --verify-runtime
 previous=$(readlink -- "$PREFIX/bin/solstone-linux-journal" || true)
+ln -s -- "$slot/bin/solstone-linux-tile" "$staged/next"
+mv -Tf -- "$staged/next" "$PREFIX/bin/solstone-linux-tile"
 ln -s -- "$slot/bin/solstone-linux-journal" "$staged/next"
 mv -Tf -- "$staged/next" "$PREFIX/bin/solstone-linux-journal"
 # Retain the prior complete selection for rollback and any older slot still

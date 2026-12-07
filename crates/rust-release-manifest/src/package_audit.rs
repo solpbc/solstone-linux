@@ -156,7 +156,7 @@ pub(crate) fn journal_archive_path(authority: PayloadAuthority) -> String {
         .to_owned()
 }
 
-pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 100] = [
+pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 105] = [
     PayloadAuthority {
         source: "target/release/solstone-linux",
         installed: "/usr/bin/solstone-linux",
@@ -279,7 +279,12 @@ pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 100] = [
         "usr/share/solstone-linux/apparmor/solstone-linux-journal",
         0o644
     ),
+    runtime!(
+        "usr/share/solstone-linux/apparmor/solstone-linux-tile",
+        0o644
+    ),
     runtime!("opt/solstone-webkit/bin/journal", 0o755),
+    runtime!("opt/solstone-webkit/bin/tile", 0o755),
     runtime!(
         "opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8",
         0o644
@@ -537,7 +542,10 @@ pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 100] = [
         "opt/solstone-webkit/share/locale/zh_CN/LC_MESSAGES/WebKitGTK-6.0.mo",
         0o644
     ),
+    runtime!("opt/solstone-webkit/tile/libsol_block_primary.so", 0o644),
+    runtime!("opt/solstone-webkit/tile/nsswitch.conf", 0o644),
     runtime!("usr/bin/solstone-linux-journal", 0o755),
+    runtime!("usr/bin/solstone-linux-tile", 0o755),
 ];
 
 const fn activity_helper(source: &'static str, installed: &'static str) -> PayloadAuthority {

@@ -30,6 +30,12 @@ RUN mkdir -p packaging/journal-root \
     && install -Dm644 journal-viewer/apparmor packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-journal \
     && python3 journal-viewer/build.py packaging/journal-root/opt/solstone-webkit/bin/journal \
         --launcher packaging/journal-root/usr/bin/solstone-linux-journal \
+    && python3 tile-viewer/build.py --sdk /opt/solstone-journal-dist --out /tmp/tile-out \
+    && install -Dm755 /tmp/tile-out/tile packaging/journal-root/opt/solstone-webkit/bin/tile \
+    && install -Dm644 /tmp/tile-out/libsol_block_primary.so packaging/journal-root/opt/solstone-webkit/tile/libsol_block_primary.so \
+    && install -Dm644 tile-viewer/nsswitch.conf packaging/journal-root/opt/solstone-webkit/tile/nsswitch.conf \
+    && install -Dm644 tile-viewer/apparmor packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-tile \
+    && python3 tile-viewer/release.py packaging/journal-root \
     && python3 journal-viewer/verify.py packaging/journal-root
 
 RUN case "$RELEASE_TARGET" in \
@@ -105,8 +111,8 @@ RUN actual="$(cargo deb --version)" \
         | LC_ALL=C sort -z \
         | xargs -0 -r md5sum -- > DEBIAN/md5sums \
     && md5_count="$(wc -l < DEBIAN/md5sums)" \
-    && { test "${md5_count}" -eq 101 \
-        || { echo "error: Debian md5 inventory mismatch: expected 101 payloads, actual ${md5_count:-unavailable}" >&2; \
+    && { test "${md5_count}" -eq 106 \
+        || { echo "error: Debian md5 inventory mismatch: expected 106 payloads, actual ${md5_count:-unavailable}" >&2; \
              echo "repair: align the sealing bound with package assets and generated copyright" >&2; exit 1; }; } \
     && chmod 0644 DEBIAN/md5sums \
     && dpkg-deb --root-owner-group -Zxz -z9 --build "$DEB_ROOT" "${DEB}.sealed" >/dev/null \

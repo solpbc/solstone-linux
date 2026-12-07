@@ -141,7 +141,9 @@ assets = [
     ["../../packaging/activity-helpers/solstone-activity-kwin/metadata.json", "usr/share/solstone-linux/activity-helpers/solstone-activity-kwin/metadata.json", "644"],
     ["../../packaging/activity-helpers/solstone-activity-kwin/contents/code/main.js", "usr/share/solstone-linux/activity-helpers/solstone-activity-kwin/contents/code/main.js", "644"],
     ["../../packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-journal", "usr/share/solstone-linux/apparmor/solstone-linux-journal", "644"],
+    ["../../packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-tile", "usr/share/solstone-linux/apparmor/solstone-linux-tile", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/bin/journal", "opt/solstone-webkit/bin/journal", "755"],
+    ["../../packaging/journal-root/opt/solstone-webkit/bin/tile", "opt/solstone-webkit/bin/tile", "755"],
     ["../../packaging/journal-root/opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8", "opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/fallback/libmanette-0.2.so.0/libmanette-0.2.so.0", "opt/solstone-webkit/fallback/libmanette-0.2.so.0/libmanette-0.2.so.0", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/fallback/libxml2.so.2/libxml2.so.2", "opt/solstone-webkit/fallback/libxml2.so.2/libxml2.so.2", "644"],
@@ -213,7 +215,10 @@ assets = [
     ["../../packaging/journal-root/opt/solstone-webkit/share/locale/uk/LC_MESSAGES/WebKitGTK-6.0.mo", "opt/solstone-webkit/share/locale/uk/LC_MESSAGES/WebKitGTK-6.0.mo", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/share/locale/vi/LC_MESSAGES/WebKitGTK-6.0.mo", "opt/solstone-webkit/share/locale/vi/LC_MESSAGES/WebKitGTK-6.0.mo", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/share/locale/zh_CN/LC_MESSAGES/WebKitGTK-6.0.mo", "opt/solstone-webkit/share/locale/zh_CN/LC_MESSAGES/WebKitGTK-6.0.mo", "644"],
+    ["../../packaging/journal-root/opt/solstone-webkit/tile/libsol_block_primary.so", "opt/solstone-webkit/tile/libsol_block_primary.so", "644"],
+    ["../../packaging/journal-root/opt/solstone-webkit/tile/nsswitch.conf", "opt/solstone-webkit/tile/nsswitch.conf", "644"],
     ["../../packaging/journal-root/usr/bin/solstone-linux-journal", "usr/bin/solstone-linux-journal", "755"],
+    ["../../packaging/journal-root/usr/bin/solstone-linux-tile", "usr/bin/solstone-linux-tile", "755"],
 ]
 
 # cargo-generate-rpm resolves sources from build-release.sh's workspace-root CWD
@@ -253,7 +258,9 @@ assets = [
     { source = "packaging/activity-helpers/solstone-activity-kwin/metadata.json", dest = "/usr/share/solstone-linux/activity-helpers/solstone-activity-kwin/metadata.json", mode = "644" },
     { source = "packaging/activity-helpers/solstone-activity-kwin/contents/code/main.js", dest = "/usr/share/solstone-linux/activity-helpers/solstone-activity-kwin/contents/code/main.js", mode = "644" },
     { source = "packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-journal", dest = "/usr/share/solstone-linux/apparmor/solstone-linux-journal", mode = "644" },
+    { source = "packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-tile", dest = "/usr/share/solstone-linux/apparmor/solstone-linux-tile", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/bin/journal", dest = "/opt/solstone-webkit/bin/journal", mode = "755" },
+    { source = "packaging/journal-root/opt/solstone-webkit/bin/tile", dest = "/opt/solstone-webkit/bin/tile", mode = "755" },
     { source = "packaging/journal-root/opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8", dest = "/opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/fallback/libmanette-0.2.so.0/libmanette-0.2.so.0", dest = "/opt/solstone-webkit/fallback/libmanette-0.2.so.0/libmanette-0.2.so.0", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/fallback/libxml2.so.2/libxml2.so.2", dest = "/opt/solstone-webkit/fallback/libxml2.so.2/libxml2.so.2", mode = "644" },
@@ -325,7 +332,10 @@ assets = [
     { source = "packaging/journal-root/opt/solstone-webkit/share/locale/uk/LC_MESSAGES/WebKitGTK-6.0.mo", dest = "/opt/solstone-webkit/share/locale/uk/LC_MESSAGES/WebKitGTK-6.0.mo", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/share/locale/vi/LC_MESSAGES/WebKitGTK-6.0.mo", dest = "/opt/solstone-webkit/share/locale/vi/LC_MESSAGES/WebKitGTK-6.0.mo", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/share/locale/zh_CN/LC_MESSAGES/WebKitGTK-6.0.mo", dest = "/opt/solstone-webkit/share/locale/zh_CN/LC_MESSAGES/WebKitGTK-6.0.mo", mode = "644" },
+    { source = "packaging/journal-root/opt/solstone-webkit/tile/libsol_block_primary.so", dest = "/opt/solstone-webkit/tile/libsol_block_primary.so", mode = "644" },
+    { source = "packaging/journal-root/opt/solstone-webkit/tile/nsswitch.conf", dest = "/opt/solstone-webkit/tile/nsswitch.conf", mode = "644" },
     { source = "packaging/journal-root/usr/bin/solstone-linux-journal", dest = "/usr/bin/solstone-linux-journal", mode = "755" },
+    { source = "packaging/journal-root/usr/bin/solstone-linux-tile", dest = "/usr/bin/solstone-linux-tile", mode = "755" },
 ]
 
 # On rpm the conditional IS expressible, so it is used: dnf and zypper honour weak

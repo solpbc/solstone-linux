@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 sol pbc
+# The tile window's launcher may create the user namespace its bubblewrap
+# seal needs, where the distribution restricts unprivileged user namespaces.
+# The seal itself is bubblewrap's, checked by the tile window before it starts.
+abi <abi/4.0>,
+include <tunables/global>
+profile solstone-linux-tile /usr/bin/solstone-linux-tile flags=(unconfined) {
+  userns,
+  include if exists <local/solstone-linux-tile>
+}

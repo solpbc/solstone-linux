@@ -71,11 +71,32 @@ fn add_journal_payload(root: &Path) {
     let output = Command::new("python3")
         .current_dir(workspace_root().join("journal-viewer"))
         .args(["-B", "-c", "import sys\nfrom pathlib import Path\nfrom release import launcher\nsys.stdout.write(launcher(Path(sys.argv[1])))"])
-        .arg(runtime)
+        .arg(&runtime)
         .output()
         .unwrap();
     assert!(output.status.success(), "{}", output_text(&output));
     let launcher = root.join("bin/solstone-linux-journal");
+    fs::write(&launcher, output.stdout).unwrap();
+    fs::set_permissions(launcher, fs::Permissions::from_mode(0o755)).unwrap();
+
+    // The tile window rides the same engine, with its own launcher.
+    fs::write(runtime.join("bin/tile"), b"#!/bin/sh\nexit 0\n").unwrap();
+    fs::set_permissions(runtime.join("bin/tile"), fs::Permissions::from_mode(0o755)).unwrap();
+    fs::create_dir_all(runtime.join("tile")).unwrap();
+    fs::write(runtime.join("tile/libsol_block_primary.so"), b"fixture guard\n").unwrap();
+    fs::copy(
+        workspace_root().join("tile-viewer/nsswitch.conf"),
+        runtime.join("tile/nsswitch.conf"),
+    )
+    .unwrap();
+    let output = Command::new("python3")
+        .current_dir(workspace_root().join("tile-viewer"))
+        .args(["-B", "-c", "import sys\nfrom pathlib import Path\nfrom release import launcher\nsys.stdout.write(launcher(Path(sys.argv[1])))"])
+        .arg(&runtime)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", output_text(&output));
+    let launcher = root.join("bin/solstone-linux-tile");
     fs::write(&launcher, output.stdout).unwrap();
     fs::set_permissions(launcher, fs::Permissions::from_mode(0o755)).unwrap();
 }
@@ -311,6 +332,20 @@ fn installer_installs_archive_into_prefix() {
             .unwrap()
             .success()
     );
+    let tile = prefix.join("bin/solstone-linux-tile");
+    assert!(tile.is_symlink());
+    assert_eq!(
+        tile.canonicalize().unwrap().parent(),
+        slot_bin.parent(),
+        "the tile launcher shares the journal window's slot"
+    );
+    assert!(
+        Command::new(&tile)
+            .arg("--verify-runtime")
+            .status()
+            .unwrap()
+            .success()
+    );
     let runtime = slot_bin
         .parent()
         .unwrap()
@@ -318,6 +353,13 @@ fn installer_installs_archive_into_prefix() {
         .unwrap()
         .join("opt/solstone-webkit");
     fs::write(runtime.join("licenses/sources"), b"changed notice").unwrap();
+    assert!(
+        !Command::new(&tile)
+            .arg("--verify-runtime")
+            .status()
+            .unwrap()
+            .success()
+    );
     assert!(
         !Command::new(&launcher)
             .arg("--verify-runtime")
