@@ -17,6 +17,10 @@
 
 typedef gboolean (*gdk_clipboard_set_content_fn)(GdkClipboard *, GdkContentProvider *);
 
+/* The tile helper refuses to show a tile unless this symbol resolves in its
+ * process, which proves the guard was preloaded. */
+__attribute__((visibility("default"))) const char sol_block_primary_marker[] = "sol-block-primary-1";
+
 gboolean gdk_clipboard_set_content(GdkClipboard *clipboard, GdkContentProvider *provider) {
     static gdk_clipboard_set_content_fn real_fn = NULL;
     if (!real_fn) {

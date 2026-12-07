@@ -8,9 +8,11 @@
 //   solstone_tile_host.c  1d5e281ff6456dbebaec4b4e4e44c90ed18e1c3afb3246c8ab0600750ca45a18
 //   webkit6_abi.h         8ecac3880ffd9c733d043b1fce29cc33d3fa9c79e977c23e820a71ed27303a94
 //   block_primary.c       e32308a5598b502b7701ace71006868882f44888f45f07f8c764de66be041904
-// The only intentional behavior change from that .c reference is the pending-pull
-// send path below (no evaluate_javascript, so an unsolicited push grants no user
-// activation). Two runtime invariants are mandatory before any tile is shown:
+// Intentional behavior changes from that .c reference: the pending-pull send path
+// below (no evaluate_javascript, so an unsolicited push grants no user activation)
+// and the asynchronous tp-data read (the reply is parked in a bounded table and
+// answered from the main context, so a journal round trip never blocks GTK).
+// Two runtime invariants are mandatory before any tile is shown:
 //   1. LD_PRELOAD libsol_block_primary.so, so X11 PRIMARY selection updates are
 //      dropped until WebEditorClientGtk is patched in the engine. CLIPBOARD stays.
 //   2. Launch under bwrap --unshare-net, overlay /run/avahi-daemon with tmpfs,
@@ -30,6 +32,7 @@
 #define MAX_KEY_BYTES 128u
 #define MAX_VAL_BYTES 8192u
 #define SOL_TILE_MAX_QUEUED_PUSHES 64
+#define SOL_TILE_MAX_PENDING_READS 16
 
 /* Bounded outbound pushes waiting for an isolated-world pull. Tested without a WebView. */
 typedef struct SolTilePushQueue SolTilePushQueue;
@@ -78,6 +81,73 @@ char *sol_tile_push_queue_dequeue(SolTilePushQueue *q) {
     }
     q->items[q->count] = NULL;
     return item;
+}
+
+/* Bounded table of tp-data reads waiting for an answer. Reply and context are
+ * opaque here, so the table is tested without a WebView. Ids never repeat. */
+typedef struct {
+    guint64 id;
+    gpointer reply;
+    gpointer context;
+} SolTileReadSlot;
+
+typedef struct SolTileReadTable SolTileReadTable;
+struct SolTileReadTable {
+    SolTileReadSlot slots[SOL_TILE_MAX_PENDING_READS];
+    guint64 next_id;
+};
+
+SolTileReadTable *sol_tile_read_table_new(void) {
+    return g_new0(SolTileReadTable, 1);
+}
+
+void sol_tile_read_table_free(SolTileReadTable *t) {
+    g_free(t);
+}
+
+size_t sol_tile_read_table_length(const SolTileReadTable *t) {
+    size_t n = 0;
+    if (!t) return 0;
+    for (size_t i = 0; i < SOL_TILE_MAX_PENDING_READS; i++)
+        if (t->slots[i].id) n++;
+    return n;
+}
+
+/* Parks one read. Returns its id, or 0 when the table is full. */
+guint64 sol_tile_read_table_add(SolTileReadTable *t, gpointer reply, gpointer context) {
+    if (!t || !reply) return 0;
+    for (size_t i = 0; i < SOL_TILE_MAX_PENDING_READS; i++) {
+        if (t->slots[i].id == 0) {
+            t->slots[i].id = ++t->next_id;
+            t->slots[i].reply = reply;
+            t->slots[i].context = context;
+            return t->slots[i].id;
+        }
+    }
+    return 0;
+}
+
+/* Removes one parked read by id. FALSE when it is unknown or already taken. */
+gboolean sol_tile_read_table_take(SolTileReadTable *t, guint64 id, gpointer *reply, gpointer *context) {
+    if (!t || id == 0) return FALSE;
+    for (size_t i = 0; i < SOL_TILE_MAX_PENDING_READS; i++) {
+        if (t->slots[i].id == id) {
+            if (reply) *reply = t->slots[i].reply;
+            if (context) *context = t->slots[i].context;
+            t->slots[i] = (SolTileReadSlot){0};
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/* Removes the first parked read, whatever its id. FALSE when none remain. */
+gboolean sol_tile_read_table_pop(SolTileReadTable *t, gpointer *reply, gpointer *context) {
+    if (!t) return FALSE;
+    for (size_t i = 0; i < SOL_TILE_MAX_PENDING_READS; i++) {
+        if (t->slots[i].id) return sol_tile_read_table_take(t, t->slots[i].id, reply, context);
+    }
+    return FALSE;
 }
 
 static const char *const HOST_CSP =
@@ -178,6 +248,8 @@ struct SolTileHost {
     WebKitScriptMessageReply *pending_reply;
     JSCContext *reply_context;
     SolTilePushQueue queue;
+    /* tp-data reads waiting for the owner process's answer. */
+    SolTileReadTable reads;
 };
 
 static void owned_asset_free(gpointer p) {
@@ -467,7 +539,8 @@ static gboolean reply_json(WebKitScriptMessageReply *reply, JSCContext *jctx, co
     return TRUE;
 }
 
-/* Finish a parked pull with "closed", drop its context, and free queued payloads. */
+/* Finish a parked pull and every parked read with "closed", drop their
+ * contexts, and free queued payloads. */
 static void abandon_parked_reply(SolTileHost *h) {
     if (!h) return;
     if (h->pending_reply) {
@@ -477,6 +550,12 @@ static void abandon_parked_reply(SolTileHost *h) {
     }
     g_clear_object(&h->reply_context);
     sol_tile_push_queue_clear(&h->queue);
+    gpointer reply = NULL, context = NULL;
+    while (sol_tile_read_table_pop(&h->reads, &reply, &context)) {
+        webkit_script_message_reply_return_error_message(reply, "closed");
+        webkit_script_message_reply_unref(reply);
+        if (context) g_object_unref(context);
+    }
 }
 
 /* Minimal JSON string field parser for fixed envelope format: "action\njson_payload". */
@@ -551,18 +630,21 @@ static gboolean on_script_message(
         return TRUE;
     }
     if (strcmp(action, "data") == 0) {
-        if (!h->read_fn) {
+        if (!h->read_fn || !jctx) {
             webkit_script_message_reply_return_error_message(reply, "unavailable");
             return TRUE;
         }
-        g_autofree char *out_json = h->read_fn(arg, h->user_data);
-        if (!out_json || !is_live(h) || strlen(out_json) > MAX_MESSAGE_BYTES) {
-            webkit_script_message_reply_return_error_message(reply, "denied");
+        /* The signal unrefs this boxed reply on return. Hold one ref so it stays
+         * parked until complete_read or close answers it. */
+        WebKitScriptMessageReply *held = webkit_script_message_reply_ref(reply);
+        guint64 id = sol_tile_read_table_add(&h->reads, held, g_object_ref(jctx));
+        if (id == 0) {
+            webkit_script_message_reply_unref(held);
+            g_object_unref(jctx);
+            webkit_script_message_reply_return_error_message(reply, "busy");
             return TRUE;
         }
-        JSCValue *v = jsc_value_new_from_json(jctx, out_json);
-        webkit_script_message_reply_return_value(reply, v);
-        g_object_unref(v);
+        h->read_fn(h, id, arg, h->user_data);
         return TRUE;
     }
     if (strcmp(action, "get") == 0) {
@@ -1015,6 +1097,23 @@ gboolean sol_tile_host_send_json(SolTileHost *h, const char *json_payload) {
         return TRUE;
     }
     return sol_tile_push_queue_enqueue(&h->queue, json_payload);
+}
+
+gboolean sol_tile_host_complete_read(SolTileHost *h, guint64 read_id,
+                                     const char *json_payload, const char *error_code) {
+    if (!h) return FALSE;
+    gpointer reply = NULL, context = NULL;
+    if (!sol_tile_read_table_take(&h->reads, read_id, &reply, &context)) return FALSE;
+    gboolean answered = FALSE;
+    if (json_payload && is_live(h) && strlen(json_payload) <= MAX_MESSAGE_BYTES)
+        answered = reply_json(reply, context, json_payload);
+    if (!answered) {
+        const char *code = !is_live(h) ? "closed" : (json_payload ? "denied" : error_code);
+        webkit_script_message_reply_return_error_message(reply, code ? code : "denied");
+    }
+    webkit_script_message_reply_unref(reply);
+    if (context) g_object_unref(context);
+    return answered;
 }
 
 void sol_tile_host_close(SolTileHost *h) {

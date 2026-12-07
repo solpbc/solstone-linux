@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 //
-// Pure unit tests for tile package checks and the pending-pull queue.
+// Pure unit tests for tile package checks, the pending-pull queue, the parked
+// read table and the seal's self-check predicates.
 // No WebView is created.
 
 #include "solstone_tile_host.h"
+#include "tile_seal.h"
+
+#include <glib/gstdio.h>
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 #include <string.h>
 
 typedef struct SolTilePushQueue SolTilePushQueue;
@@ -16,6 +24,14 @@ void sol_tile_push_queue_clear(SolTilePushQueue *queue);
 gboolean sol_tile_push_queue_enqueue(SolTilePushQueue *queue, const char *payload);
 char *sol_tile_push_queue_dequeue(SolTilePushQueue *queue);
 size_t sol_tile_push_queue_length(const SolTilePushQueue *queue);
+
+typedef struct SolTileReadTable SolTileReadTable;
+SolTileReadTable *sol_tile_read_table_new(void);
+void sol_tile_read_table_free(SolTileReadTable *t);
+size_t sol_tile_read_table_length(const SolTileReadTable *t);
+guint64 sol_tile_read_table_add(SolTileReadTable *t, gpointer reply, gpointer context);
+gboolean sol_tile_read_table_take(SolTileReadTable *t, guint64 id, gpointer *reply, gpointer *context);
+gboolean sol_tile_read_table_pop(SolTileReadTable *t, gpointer *reply, gpointer *context);
 
 static int failures = 0;
 
@@ -188,6 +204,158 @@ static void test_queue(void) {
     sol_tile_push_queue_free(queue);
 }
 
+static void test_read_table(void) {
+    SolTileReadTable *t = sol_tile_read_table_new();
+    int marks[17];
+    expect(sol_tile_read_table_length(t) == 0, "read table starts empty");
+    expect(sol_tile_read_table_add(t, NULL, NULL) == 0, "read without a reply refused");
+    guint64 ids[16];
+    gboolean all = TRUE;
+    for (int i = 0; i < 16; i++) {
+        ids[i] = sol_tile_read_table_add(t, &marks[i], NULL);
+        all = all && ids[i] != 0;
+    }
+    expect(all && sol_tile_read_table_length(t) == 16, "read table parks 16");
+    expect(sol_tile_read_table_add(t, &marks[16], NULL) == 0, "17th read is refused (busy)");
+    gpointer reply = NULL;
+    expect(sol_tile_read_table_take(t, ids[3], &reply, NULL) && reply == &marks[3], "take returns the parked reply");
+    expect(!sol_tile_read_table_take(t, ids[3], &reply, NULL), "a read is answered once");
+    expect(!sol_tile_read_table_take(t, 0, &reply, NULL), "id 0 is never a read");
+    guint64 again = sol_tile_read_table_add(t, &marks[16], NULL);
+    gboolean fresh = again != 0;
+    for (int i = 0; i < 16; i++) fresh = fresh && again != ids[i];
+    expect(fresh, "a freed slot gets a new id, never a reused one");
+    size_t drained = 0;
+    while (sol_tile_read_table_pop(t, &reply, NULL)) drained++;
+    expect(drained == 16 && sol_tile_read_table_length(t) == 0, "pop drains every parked read (close)");
+    expect(!sol_tile_read_table_take(t, again, &reply, NULL), "a read drained by close can't be answered");
+    sol_tile_read_table_free(t);
+}
+
+
+/* A fake environment for the seal's file checks. */
+static const char *fake_bus_addr = NULL;
+static const char *fake_runtime = NULL;
+static const char *fake_display = NULL;
+static const char *fake_wayland = NULL;
+static const char *fake_env(const char *name) {
+    if (strcmp(name, "DBUS_SESSION_BUS_ADDRESS") == 0) return fake_bus_addr;
+    if (strcmp(name, "XDG_RUNTIME_DIR") == 0) return fake_runtime;
+    if (strcmp(name, "DISPLAY") == 0) return fake_display;
+    if (strcmp(name, "WAYLAND_DISPLAY") == 0) return fake_wayland;
+    return NULL;
+}
+
+static void put_file(const char *root, const char *path, const char *content) {
+    g_autofree char *full = g_build_filename(root, path, NULL);
+    g_autofree char *dir = g_path_get_dirname(full);
+    g_mkdir_with_parents(dir, 0700);
+    g_file_set_contents(full, content, -1, NULL);
+}
+
+/* A real listening-capable unix socket inode at <root><path>. */
+static gboolean put_socket(const char *root, const char *path) {
+    g_autofree char *full = g_build_filename(root, path, NULL);
+    g_autofree char *dir = g_path_get_dirname(full);
+    g_mkdir_with_parents(dir, 0700);
+    struct sockaddr_un addr = {.sun_family = AF_UNIX};
+    if (strlen(full) >= sizeof addr.sun_path) return FALSE;
+    strcpy(addr.sun_path, full);
+    int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0) return FALSE;
+    gboolean ok = bind(fd, (struct sockaddr *)&addr, sizeof addr) == 0;
+    close(fd);
+    return ok;
+}
+
+static void drop_file(const char *root, const char *path) {
+    g_autofree char *full = g_build_filename(root, path, NULL);
+    g_unlink(full);
+}
+
+static void test_seal(void) {
+    const char *only_lo[] = {"lo", NULL};
+    const char *with_eth[] = {"lo", "eth0", NULL};
+    const char *none[] = {NULL};
+    expect(sol_tile_seal_ifaces_ok(only_lo), "seal: loopback alone passes");
+    expect(!sol_tile_seal_ifaces_ok(with_eth), "seal: any other interface refuses");
+    expect(!sol_tile_seal_ifaces_ok(none), "seal: no interfaces at all refuses");
+    expect(sol_tile_seal_nsswitch_ok(SOL_TILE_NSSWITCH, strlen(SOL_TILE_NSSWITCH)), "seal: sealed nsswitch passes");
+    const char *mdns = "hosts: files mdns4_minimal [NOTFOUND=return] dns\n";
+    expect(!sol_tile_seal_nsswitch_ok(mdns, strlen(mdns)), "seal: an mdns nsswitch refuses");
+    expect(!sol_tile_seal_nsswitch_ok("hosts: files dns", 15), "seal: a near-miss nsswitch refuses");
+
+    g_autofree char *root = g_dir_make_tmp("seal-XXXXXX", NULL);
+    expect(root != NULL, "seal: temp root");
+    if (!root) return;
+    g_autofree char *user = g_strdup_printf("/run/user/%u", (unsigned)getuid());
+    g_autofree char *user_bus = g_build_filename(user, "bus", NULL);
+    g_autofree char *user_private = g_build_filename(user, "systemd/private", NULL);
+    g_autofree char *wayland = g_build_filename(user, "wayland-0", NULL);
+    fake_runtime = user;
+    fake_bus_addr = NULL;
+    fake_display = ":0";
+    fake_wayland = "wayland-0";
+
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "resolver") == 0, "seal: missing nsswitch refuses");
+    put_file(root, "/etc/nsswitch.conf", SOL_TILE_NSSWITCH);
+    expect(sol_tile_seal_check_files(root, fake_env) == NULL, "seal: positive control passes");
+
+    expect(put_socket(root, "/tmp/.X11-unix/X0") && put_socket(root, wayland), "seal: display socket fixtures");
+    expect(sol_tile_seal_check_files(root, fake_env) == NULL, "seal: the display's own sockets are allowed");
+    fake_display = ":1";
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "socket") == 0, "seal: another display's X socket refuses");
+    fake_display = ":0";
+
+    const char *strays[] = {"/run/dbus/system_bus_socket", "/run/avahi-daemon/socket", "/run/cups/cups.sock",
+                            "/run/systemd/resolve/io.systemd.Resolve", "/run/docker.sock",
+                            "/tmp/.ICE-unix/1234", NULL};
+    for (gsize i = 0; strays[i]; i++) {
+        gboolean made = put_socket(root, strays[i]);
+        g_autofree char *name = g_strdup_printf("seal: stray socket %s refuses", strays[i]);
+        expect(made && g_strcmp0(sol_tile_seal_check_files(root, fake_env), "socket") == 0, name);
+        drop_file(root, strays[i]);
+    }
+    expect(put_socket(root, user_bus), "seal: session bus fixture");
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "socket") == 0, "seal: session bus socket refuses");
+    fake_runtime = NULL;
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "socket") == 0,
+           "seal: session bus socket refuses with XDG_RUNTIME_DIR unset");
+    fake_runtime = user;
+    drop_file(root, user_bus);
+    expect(put_socket(root, user_private), "seal: systemd --user fixture");
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "socket") == 0, "seal: systemd --user socket refuses");
+    drop_file(root, user_private);
+
+    g_autofree char *outside = g_build_filename(root, "elsewhere.sock", NULL);
+    expect(put_socket(root, "/elsewhere.sock"), "seal: symlink target fixture");
+    g_autofree char *link = g_build_filename(root, "/run/link.sock", NULL);
+    expect(symlink(outside, link) == 0, "seal: symlink fixture");
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "socket") == 0, "seal: a symlink to a socket refuses");
+    g_unlink(link);
+
+    g_autofree char *deep = g_build_filename(root, "/run/a/b/c/d/e/f/g/h", NULL);
+    g_mkdir_with_parents(deep, 0700);
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "socket") == 0, "seal: a tree deeper than the walk refuses");
+    g_autofree char *deep_top = g_build_filename(root, "/run/a", NULL);
+    g_autofree char *rm_deep = g_strdup_printf("rm -rf '%s'", deep_top);
+    (void)!system(rm_deep);
+
+    fake_bus_addr = "unix:path=/run/user/1000/bus";
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "session_bus") == 0, "seal: session bus address refuses");
+    fake_bus_addr = NULL;
+    put_file(root, "/etc/nsswitch.conf", mdns);
+    expect(g_strcmp0(sol_tile_seal_check_files(root, fake_env), "resolver") == 0, "seal: mdns nsswitch file refuses");
+    put_file(root, "/etc/nsswitch.conf", SOL_TILE_NSSWITCH);
+    expect(sol_tile_seal_check_files(root, fake_env) == NULL, "seal: positive control passes again");
+
+    /* This test binary runs outside the seal: the whole check must refuse. */
+    expect(sol_tile_seal_check() != NULL, "seal: an unsealed process refuses");
+
+    g_autofree char *cmd = g_strdup_printf("rm -rf '%s'", root);
+    (void)!system(cmd);
+}
+
 static void test_send_signature(void) {
     gboolean (*send_json)(SolTileHost *, const char *) = sol_tile_host_send_json;
     expect(send_json != NULL, "send_json symbol present");
@@ -198,7 +366,11 @@ int main(void) {
     test_package();
     test_csp();
     test_queue();
+    test_read_table();
+    test_seal();
     test_send_signature();
+    gboolean (*complete)(SolTileHost *, guint64, const char *, const char *) = sol_tile_host_complete_read;
+    expect(complete != NULL, "complete_read symbol present");
     if (failures) {
         fprintf(stderr, "%d failed\n", failures);
         return 1;

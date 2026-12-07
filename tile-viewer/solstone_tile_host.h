@@ -26,9 +26,11 @@ typedef struct SolTileHost SolTileHost;
 /* Returns TRUE while this pin's native grant remains valid. */
 typedef gboolean (*SolTileAuthFn)(gpointer user_data);
 
-/* Handles a validated JSON tp-data payload (<= 64 KiB) from the tile.
- * Return a newly allocated JSON string (freed via g_free) or NULL to deny. */
-typedef char *(*SolTileReadFn)(const char *request_json, gpointer user_data);
+/* Receives a validated JSON tp-data payload (<= 64 KiB) from the tile. The
+ * host has parked the tile's reply under `read_id`; answer later, on the GTK
+ * main context, with sol_tile_host_complete_read(). Never answer inside the
+ * callback's caller frame by blocking: the GTK main loop must keep running. */
+typedef void (*SolTileReadFn)(SolTileHost *host, guint64 read_id, const char *request_json, gpointer user_data);
 
 /* Per-pin host preference store callbacks (strings bounded by host). */
 typedef char *(*SolTilePrefGetFn)(const char *key, gpointer user_data);
@@ -71,6 +73,12 @@ SolTileHost *sol_tile_host_new(
 GtkWidget *sol_tile_host_widget(SolTileHost *host);
 WebKitWebView *sol_tile_host_web_view(SolTileHost *host);
 const char *sol_tile_host_root_url(SolTileHost *host);
+
+/* Answers a parked read. `json_payload` (<= 64 KiB) is the tile's reply; NULL
+ * rejects it with `error_code` ("denied" when NULL). Returns FALSE when the read
+ * is unknown, already answered, or the host closed (close answers "closed"). */
+gboolean sol_tile_host_complete_read(SolTileHost *host, guint64 read_id,
+                                     const char *json_payload, const char *error_code);
 
 /* Pushes an unsolicited JSON object/value to a ready tile via tp-data. */
 gboolean sol_tile_host_send_json(SolTileHost *host, const char *json_payload);

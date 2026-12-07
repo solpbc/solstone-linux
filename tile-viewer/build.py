@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the dormant tile-viewer library, PRIMARY preload, and unit test.
+"""Build the tile-viewer library, the tile window helper, PRIMARY preload, and unit test.
 
 Default link mode uses webkit6_abi.h plus the host libsoup and
 ``--allow-shlib-undefined`` against an extracted release's WebKit lib dir.
@@ -44,9 +44,10 @@ def main():
         "-Werror",
         "-fstack-protector-strong",
         "-D_FORTIFY_SOURCE=2",
+        "-fPIE",
     ]
-    gtk_cflags = pkg_config("--cflags", "gtk4", "gio-2.0")
-    gtk_libs = pkg_config("--libs", "gtk4", "gio-2.0")
+    gtk_cflags = pkg_config("--cflags", "gtk4", "gio-2.0", "gio-unix-2.0")
+    gtk_libs = pkg_config("--libs", "gtk4", "gio-2.0", "gio-unix-2.0")
     includes = ["-I", str(HERE)]
     soup_link = []
 
@@ -92,8 +93,21 @@ def main():
             *gtk_cflags,
         ]
     )
+    seal_obj = out / "tile_seal.o"
+    run(
+        [
+            cc,
+            *cflags,
+            "-c",
+            str(HERE / "tile_seal.c"),
+            "-o",
+            str(seal_obj),
+            *includes,
+            *gtk_cflags,
+        ]
+    )
     archive = out / "libsolstone_tile_host.a"
-    run(["ar", "rcs", str(archive), str(host_obj)])
+    run(["ar", "rcs", str(archive), str(host_obj), str(seal_obj)])
 
     block_obj = out / "block_primary.o"
     run(
@@ -122,6 +136,36 @@ def main():
         ]
     )
 
+    webkit_link = [
+        "-L",
+        str(lib_dir),
+        "-Wl,--allow-shlib-undefined",
+        "-Wl,-z,relro,-z,now",
+        "-l:libwebkitgtk-6.0.so.4",
+        "-l:libjavascriptcoregtk-6.0.so.1",
+        *soup_link,
+        *gtk_libs,
+        "-ldl",
+    ]
+
+    # The shipped helper finds WebKit through the launcher's LD_LIBRARY_PATH,
+    # so it carries no rpath.
+    tile_bin = out / "tile"
+    run(
+        [
+            cc,
+            *cflags,
+            "-pie",
+            str(HERE / "tile_window.c"),
+            str(archive),
+            "-o",
+            str(tile_bin),
+            *includes,
+            *gtk_cflags,
+            *webkit_link,
+        ]
+    )
+
     test_bin = out / "test_tile_host"
     run(
         [
@@ -133,20 +177,14 @@ def main():
             str(test_bin),
             *includes,
             *gtk_cflags,
-            "-L",
-            str(lib_dir),
-            "-Wl,--allow-shlib-undefined",
             "-Wl,--disable-new-dtags",
             f"-Wl,-rpath,{lib_dir}",
-            "-Wl,-z,relro,-z,now",
-            "-l:libwebkitgtk-6.0.so.4",
-            "-l:libjavascriptcoregtk-6.0.so.1",
-            *soup_link,
-            *gtk_libs,
+            *webkit_link,
         ]
     )
     print(f"built {archive}")
     print(f"built {preload}")
+    print(f"built {tile_bin}")
     print(f"built {test_bin}")
 
 
