@@ -46,6 +46,72 @@ linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
 
 linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
 
+linux.addmore.browseall = เลือกดูตัวนำเข้าทั้งหมดใน journal ของคุณ
+
+linux.addmore.browsealldesc = บันทึกประจำวัน บล็อก แชต AI บันทึกย่อ และข้อมูลร่างกาย
+
+linux.addmore.checkingstatusnote = กำลังตรวจสอบสถานะ…
+
+linux.addmore.choosefiles = เลือกไฟล์บนคอมพิวเตอร์นี้
+
+linux.addmore.choosefilesdesc = PDF เสียง รูปภาพ หรือข้อมูลส่งออกจากแอป
+
+linux.addmore.devicesunavailable = โหลดไม่ได้ว่าอุปกรณ์อื่นของคุณเครื่องใดใช้แหล่งข้อมูลเหล่านี้อยู่ในตอนนี้
+
+linux.addmore.empty = ไม่พบรายการที่ตรงกับ "{ $query }"
+
+linux.addmore.guide = คู่มือ
+
+linux.addmore.includesfamily = รวมถึง { $member }
+
+linux.addmore.loadingnote = กำลังตรวจสอบ journal ของคุณ…
+
+linux.addmore.localbrowsersdesc = หน้าเว็บในเว็บไซต์ที่คุณอนุญาตในเบราว์เซอร์
+
+linux.addmore.localfoldersdesc = โน้ต เอกสาร และรูปภาพจากโฟลเดอร์ที่เลือก
+
+linux.addmore.localobsidiandesc = โน้ต Markdown จาก vault บนเครื่องนี้
+
+linux.addmore.localscreendesc = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป
+
+linux.addmore.localscreenshotsdesc = ภาพหน้าจอที่บันทึกไว้บนคอมพิวเตอร์นี้
+
+linux.addmore.localterminaldesc = เซสชัน tmux บนคอมพิวเตอร์นี้
+
+linux.addmore.offlinenote = เชื่อมต่อกับ journal ของคุณไม่ได้ในตอนนี้ แหล่งข้อมูลบนคอมพิวเตอร์นี้และการนำเข้าไฟล์ยังทำงานได้
+
+linux.addmore.openfailed = เปิด journal ของคุณไม่ได้ในตอนนี้ ลองอีกครั้ง
+
+linux.addmore.openimports = เปิดรายการนำเข้าใน journal ของคุณ
+
+linux.addmore.opensources = เปิดแหล่งข้อมูลใน journal ของคุณ
+
+linux.addmore.refusednote = journal ของคุณหยุดรับข้อมูลจากคอมพิวเตอร์นี้แล้ว จับคู่อีกครั้งเพื่อดูแหล่งข้อมูลที่เชื่อมต่อกับ journal ตัวนำเข้าแอป และแหล่งข้อมูลสำหรับอุปกรณ์อื่นของคุณ
+
+linux.addmore.searcharia = ค้นหาแหล่งข้อมูล แอป และรายการนำเข้า
+
+linux.addmore.searchplaceholder = ค้นหาแหล่งข้อมูล แอป หรือข้อมูลส่งออก
+
+linux.addmore.sectionimports = นำเข้าไฟล์หรือจากแอปอื่น
+
+linux.addmore.sectionlocal = บนคอมพิวเตอร์นี้
+
+linux.addmore.sectionlocalactive = ใช้งานอยู่แล้ว
+
+linux.addmore.sectionotherdevices = ใช้ได้บนอุปกรณ์อื่นของคุณ
+
+linux.addmore.sectionsyncs = เชื่อมต่อกับ journal ของคุณ
+
+linux.addmore.servicedownnote = แอป solstone ไม่ได้ทำงานอยู่หรือยังไม่ตอบสนองในตอนนี้
+
+linux.addmore.setup = ตั้งค่า
+
+linux.addmore.unpairednote = เชื่อมต่อ journal เพื่อดูแหล่งข้อมูลที่เชื่อมต่อกับ journal ตัวนำเข้าแอป และแหล่งข้อมูลสำหรับอุปกรณ์อื่นของคุณ
+
+linux.addmore.unsupportednote = อัปเดต journal ของคุณเพื่อเลือกดูแหล่งข้อมูลของ journal และตัวนำเข้าที่นี่
+
+linux.addmore.usedon = ใช้งานบน { $devices }
+
 linux.bin.solstoneterminal.couldnotinstallsiginthandler = ติดตั้งตัวจัดการ { $literal1 } ไม่ได้: { $err }
 
 linux.bin.solstoneterminal.couldnotinstallsigtermhandler = ติดตั้งตัวจัดการ { $literal1 } ไม่ได้: { $err }
@@ -363,6 +429,24 @@ linux.copy.getafreshlink = รับลิงก์ใหม่
 linux.copy.gethelp = ขอความช่วยเหลือ
 
 linux.copy.healthdetails = รายละเอียดสถานะระบบ
+
+linux.copy.heldinvitechecking = กำลังตรวจสอบ…
+
+linux.copy.heldinvitediscard = ละทิ้งคำเชิญ
+
+linux.copy.heldinviteneedsupdatebody = คำเชิญนี้ต้องใช้ journal เวอร์ชันใหม่กว่าที่รองรับการแชร์ คำเชิญจะยังบันทึกอยู่บนอุปกรณ์นี้ จึงไม่ต้องให้ส่งใหม่ เมื่ออัปเดต journal ของคุณแล้ว ลองอีกครั้ง
+
+linux.copy.heldinviteneedsupdatetitle = journal ของคุณยังเปิดคำเชิญนี้ไม่ได้
+
+linux.copy.heldinvitenotreadybody = journal ของคุณยังอยู่ระหว่างการตั้งค่าหรือกู้คืน คำเชิญจะยังบันทึกอยู่บนอุปกรณ์นี้ จึงไม่ต้องให้ส่งใหม่ ดำเนินการให้เสร็จใน journal แล้วลองอีกครั้ง
+
+linux.copy.heldinvitenotreadytitle = journal ของคุณยังไม่พร้อม
+
+linux.copy.heldinvitestillneedsupdate = ตรวจสอบเมื่อสักครู่ journal ของคุณยังเปิดคำเชิญนี้ไม่ได้
+
+linux.copy.heldinvitestillnotready = ตรวจสอบเมื่อสักครู่ journal ของคุณยังอยู่ระหว่างการตั้งค่าหรือกู้คืน
+
+linux.copy.heldinviteunreachable = ตรวจสอบ journal ของคุณไม่ได้ในตอนนี้ คำเชิญยังบันทึกอยู่บนอุปกรณ์นี้ ลองอีกครั้งในอีกสักครู่
 
 linux.copy.help = ความช่วยเหลือ
 
@@ -938,29 +1022,29 @@ linux.folders.intro = เมื่อเปิดใช้ แอป solstone �
 
 linux.folders.journalupdate = กำลังรอการอัปเดต journal การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้
 
-linux.folders.kind.documents = เอกสาร
-
 linux.folders.kind.documents.desc = PDF และเอกสารขนาดยาว ฉบับแก้ไขจะเข้ามาเมื่อไม่มีการบันทึกเป็นเวลา 1 ชั่วโมง
 
-linux.folders.kind.notes = โน้ต
+linux.folders.kind.documents = เอกสาร
 
 linux.folders.kind.notes.desc = โน้ต markdown และโน้ตข้อความ ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
 
-linux.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
+linux.folders.kind.notes = โน้ต
 
 linux.folders.kind.other.desc = ตัวติดตั้ง ไฟล์เสียง วิดีโอ และไฟล์อื่น ๆ ระบบจะรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
 
-linux.folders.kind.photos = รูปภาพ
+linux.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
 
 linux.folders.kind.photos.desc = ภาพถ่ายและรูปภาพอื่น ๆ
 
-linux.folders.kind.screenshots = ภาพหน้าจอ
+linux.folders.kind.photos = รูปภาพ
 
 linux.folders.kind.screenshots.desc = ภาพหน้าจอที่บันทึกไว้ในโฟลเดอร์นี้
 
-linux.folders.kind.transcripts = ข้อความถอดเสียง
+linux.folders.kind.screenshots = ภาพหน้าจอ
 
 linux.folders.kind.transcripts.desc = คำบรรยายและข้อความถอดเสียงที่บันทึกไว้
+
+linux.folders.kind.transcripts = ข้อความถอดเสียง
 
 linux.folders.kindsgoingforward = การเปลี่ยนประเภทไฟล์จะมีผลต่อจากนี้ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
@@ -1268,6 +1352,27 @@ linux.health.uptodateat = สถานะการซิงก์: ซิงก�
 
 linux.health.waitingforyoutoconfirmyourjournalsmarknothi = กำลังรอให้คุณยืนยันเครื่องหมายของ journal ของคุณ สิ่งที่รอจะยังไม่เข้า journal ของคุณจนกว่าคุณจะยืนยัน{ $ws1 }เมื่อพร้อม ให้เรียกใช้: { $literal2 }
 
+linux.home.addmoresub = คอมพิวเตอร์นี้ journal ของคุณ รายการนำเข้า
+
+linux.home.discoverynotnow = ไว้ทีหลัง
+
+linux.home.discoveryobsidianheading = พบบนคอมพิวเตอร์นี้: Obsidian
+
+linux.home.discoveryobsidianmany = {
+    $count ->
+   *[other] พบ vault จำนวน { $display } แห่ง เลือก 1 แห่งเพื่อนำโน้ตเข้า journal ของคุณ
+}
+
+linux.home.discoveryobsidianone = ตั้งค่า Obsidian เพื่อนำโน้ตจาก { $vault } เข้า journal ของคุณ
+
+linux.home.discoveryturnon = ตั้งค่า
+
+linux.home.pausedquietly = พักอยู่ ({ $display })
+
+linux.home.runningandpaused = { $runningDisplay } ทำงานเงียบ ๆ · { $pausedDisplay } พักอยู่
+
+linux.home.runningquietly = ทำงานเงียบ ๆ ({ $display })
+
 linux.import.allhistory = ประวัติการนำเข้าทั้งหมดใน journal ของคุณ
 
 linux.import.attention = ต้องตรวจสอบ
@@ -1358,17 +1463,17 @@ linux.import.reviewdetailhour = เก็บไว้ใน journal ของค
 
 linux.import.reviewexpireddetail = สำเนาที่รออยู่ใน journal ของคุณหมดอายุแล้ว อุปกรณ์นี้ยังเก็บไฟล์ไว้
 
-linux.import.reviewinjournal = ตรวจทานใน journal ของคุณ
-
 linux.import.reviewinjournal.a11y = ตรวจทาน { $name } ใน journal ของคุณ
+
+linux.import.reviewinjournal = ตรวจทานใน journal ของคุณ
 
 linux.import.saved = เก็บไว้บนอุปกรณ์นี้แล้ว { $count } รายการ
 
 linux.import.saving = กำลังเก็บไว้บนอุปกรณ์นี้: { $saved } จาก { $total }
 
-linux.import.sendagain = ส่งอีกครั้งเพื่อตรวจทาน
-
 linux.import.sendagain.a11y = ส่ง { $name } อีกครั้งเพื่อตรวจทาน
+
+linux.import.sendagain = ส่งอีกครั้งเพื่อตรวจทาน
 
 linux.import.sending = กำลังส่ง
 
@@ -1383,6 +1488,27 @@ linux.import.sizegb = { $size } GB
 linux.import.sizekb = { $size } KB
 
 linux.import.sizemb = { $size } MB
+
+linux.import.stageddays = {
+    $count ->
+   *[other] { $display } วัน พร้อมให้ตรวจทานใน journal ของคุณ
+}
+
+linux.import.stagedfallback = พร้อมให้ตรวจทานใน journal ของคุณ
+
+linux.import.stagedfile = { $file } พร้อมให้ตรวจทานใน journal ของคุณ
+
+linux.import.stagedthoughts = {
+    $count ->
+   *[other] { $display } งานคิด พร้อมให้ตรวจทานใน journal ของคุณ
+}
+
+linux.import.stagedthoughtsdays = {
+    $thoughts ->
+   *[other] { $thoughtsDisplay } งานคิด ครอบคลุม { $days ->
+       *[other] { $daysDisplay } วัน
+    } พร้อมให้ตรวจทานใน journal ของคุณ
+}
 
 linux.import.statusneedsyou = ต้องตรวจสอบรายการนำเข้า
 
