@@ -2292,3 +2292,15 @@ linux.window.updates = Aktualisierungen
 linux.window.yourjournal = dein Journal
 
 linux.window.yourjournal.vc43fd4d5 = dein · Journal
+
+linux.home.tile.a11y.hint = öffnet diese Kachel
+linux.home.tile.a11y.kind = Kachel
+linux.home.tile.a11y.moved = auf { $position } von { $count } verschoben
+linux.home.tile.menu.earlier = nach vorn verschieben
+linux.home.tile.menu.later = nach hinten verschieben
+linux.home.tile.menu.unpin = von Start entfernen
+linux.home.tile.offline = öffnet sich bei Verbindung
+linux.home.tile.origin.agent = von { $agent }
+linux.home.tile.origin.file = aus einer Datei hinzugefügt
+linux.home.tile.origin.record = von @{ $handle }
+linux.home.tile.origin.record.nohandle = eine öffentliche Kachel
