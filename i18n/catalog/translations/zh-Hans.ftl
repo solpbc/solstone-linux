@@ -234,11 +234,11 @@ linux.copy.heldinvitechecking = 正在检查…
 
 linux.copy.heldinvitediscard = 丢弃邀请
 
-linux.copy.heldinviteneedsupdatebody = 这条邀请需要支持共享功能的较新版本 journal。邀请会一直保存在这台设备上，不必让对方重新发送。更新你的 journal 后再试一次。
+linux.copy.heldinviteneedsupdatebody = 这条邀请需要你的 journal 的较新版本，且该版本支持分享。邀请会一直保存在这台设备上，不必让对方重新发送。更新你的 journal 后再试一次。
 
 linux.copy.heldinviteneedsupdatetitle = 你的 journal 还无法打开这条邀请
 
-linux.copy.heldinvitenotreadybody = 你的 journal 仍在设置或恢复中。邀请会一直保存在这台设备上，不必让对方重新发送。在你的 journal 中完成后再试一次。
+linux.copy.heldinvitenotreadybody = 你的 journal 仍在设置或恢复中。邀请会一直保存在这台设备上，不必让对方重新发送。在你的 journal 里完成后再试一次。
 
 linux.copy.heldinvitenotreadytitle = 你的 journal 还没准备好
 
@@ -2194,24 +2194,24 @@ linux.home.discoveryturnon = 设置
 
 linux.home.discoverynotnow = 暂不
 
-linux.import.stagedfile = { $file } 可在你的 journal 中检查了。
+linux.import.stagedfile = { $file } 可以在你的 journal 里检查了。
 
-linux.import.stagedfallback = 可在你的 journal 中检查了。
+linux.import.stagedfallback = 可以在你的 journal 里检查了。
 
 linux.import.stagedthoughts =
     { $count ->
-       *[other] { $display } 次思考可在你的 journal 中检查了。
+       *[other] { $display } 次思考可以在你的 journal 里检查了。
     }
 
 linux.import.stageddays =
     { $count ->
-       *[other] { $display } 天的内容可在你的 journal 中检查了。
+       *[other] { $display } 天的内容可以在你的 journal 里检查了。
     }
 
 linux.import.stagedthoughtsdays =
     { $thoughts ->
        *[other] { $days ->
-           *[other] { $daysDisplay } 天里的 { $thoughtsDisplay } 次思考可在你的 journal 中检查了。
+           *[other] { $daysDisplay } 天里的 { $thoughtsDisplay } 次思考可以在你的 journal 里检查了。
         }
     }
 
@@ -2221,7 +2221,7 @@ linux.addmore.searcharia = 搜索来源、应用和导入
 
 linux.addmore.sectionlocal = 在这台电脑上
 
-linux.addmore.sectionlocalactive = 已启用
+linux.addmore.sectionlocalactive = 已在使用
 
 linux.addmore.sectionsyncs = 连接到你的 journal
 
@@ -2235,7 +2235,7 @@ linux.addmore.localscreendesc = 屏幕、音频和桌面活动
 
 linux.addmore.localterminaldesc = 这台电脑上的 tmux 会话
 
-linux.addmore.localbrowsersdesc = 来自你在浏览器中所允许网站的页面
+linux.addmore.localbrowsersdesc = 来自你在浏览器中所允许的网站的页面
 
 linux.addmore.localobsidiandesc = 来自本地仓库的 Markdown 笔记
 
@@ -2247,9 +2247,9 @@ linux.addmore.choosefiles = 在这台电脑上选择文件
 
 linux.addmore.choosefilesdesc = PDF、音频、图像或应用导出文件
 
-linux.addmore.browseall = 在你的 journal 中浏览全部导入器
+linux.addmore.browseall = 浏览你的 journal 里的全部导入器
 
-linux.addmore.browsealldesc = 手记、博客、AI 对话、笔记和身体数据
+linux.addmore.browsealldesc = 手记、博客、AI 聊天、笔记和身体数据
 
 linux.addmore.guide = 指南
 
@@ -2259,9 +2259,9 @@ linux.addmore.usedon = 已在 { $devices } 上使用
 
 linux.addmore.empty = 没有匹配“{ $query }”的内容。
 
-linux.addmore.unpairednote = 连接 journal，即可查看连接到它的来源、应用导入器以及你其他设备上的来源。
+linux.addmore.unpairednote = 连接 journal，即可查看连接到它的来源、应用导入器以及你的其他设备上的来源。
 
-linux.addmore.refusednote = 你的 journal 已停止接收这台电脑。重新配对后，即可查看连接到它的来源、应用导入器以及你其他设备上的来源。
+linux.addmore.refusednote = 你的 journal 已停止接收这台电脑。重新配对后，即可查看连接到它的来源、应用导入器以及你的其他设备上的来源。
 
 linux.addmore.unsupportednote = 更新你的 journal，即可在这里浏览 journal 来源和导入器。
 
@@ -2273,10 +2273,10 @@ linux.addmore.checkingstatusnote = 正在检查状态…
 
 linux.addmore.servicedownnote = solstone 应用当前未运行或没有响应。
 
-linux.addmore.devicesunavailable = 暂时无法加载哪些其他设备正在使用这些来源。
+linux.addmore.devicesunavailable = 暂时无法加载你的其他设备中有哪些正在使用这些来源。
 
-linux.addmore.opensources = 在你的 journal 中打开来源
+linux.addmore.opensources = 打开你的 journal 里的来源
 
-linux.addmore.openimports = 在你的 journal 中打开导入
+linux.addmore.openimports = 打开你的 journal 里的导入
 
 linux.addmore.openfailed = 暂时无法打开你的 journal。再试一次。
