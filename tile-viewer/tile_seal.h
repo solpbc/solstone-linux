@@ -15,6 +15,11 @@
 /* TRUE when the only network interface is loopback. `names` is NULL-terminated. */
 gboolean sol_tile_seal_ifaces_ok(const char *const *names);
 
+/* TRUE when /proc shows this many processes or fewer: the seal's own pid
+ * namespace. A desktop's shared namespace always has more. */
+#define SOL_TILE_MAX_PIDS 32
+gboolean sol_tile_seal_pids_ok(guint count);
+
 /* TRUE when the bound nsswitch.conf is exactly the sealed one. */
 gboolean sol_tile_seal_nsswitch_ok(const char *content, gsize len);
 

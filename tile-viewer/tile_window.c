@@ -8,7 +8,7 @@
 // stdout, one line per message:
 //
 //   app -> window                      window -> app
-//   title <b64 name> <b64 origin> <manifest cid hex>
+//   title <b64 name> <b64 origin> <manifest cid hex>   (the window appears, loading)
 //                                      sealed | refused <reason>
 //   text <key> <b64 text>              opened | failed <reason>
 //   res <b64 path> <b64 mime> <cid hex> <b64 csp|-> <size>
@@ -63,6 +63,7 @@ typedef struct {
     GHashTable *texts; /* key -> text */
     char *ready_json;
     gboolean tile_listening;
+    gboolean ended; /* a notice replaced the tile: its session is closed */
     gboolean closing;
     int exit_code;
 } App;
@@ -191,7 +192,7 @@ static void show_notice(const char *text) {
 }
 
 static void reload_tile(void) {
-    if (!app.pkg || app.closing) return;
+    if (!app.pkg || app.closing || app.ended) return;
     clear_frame();
     if (!build_host()) {
         send_line("failed host");
@@ -318,11 +319,24 @@ static gboolean show_tile(void) {
     app.pkg = sol_tile_package_new((SolTileAssetInput *)inputs->data, inputs->len, app.manifest_cid, &err);
     g_array_unref(inputs);
     g_ptr_array_set_size(app.resources, 0);
-    if (!app.pkg) return FALSE;
+    if (!app.pkg || !app.window) return FALSE;
+    clear_frame();
+    return build_host();
+}
+
+/* The window comes up on `title`, loading, so the owner sees the tile is
+ * coming and a second open can bring it forward. No text: nothing to say. */
+static void show_loading(void) {
     build_window();
-    if (!build_host()) return FALSE;
+    GtkWidget *spinner = gtk_spinner_new();
+    gtk_spinner_start(GTK_SPINNER(spinner));
+    gtk_widget_set_size_request(spinner, 32, 32);
+    gtk_widget_set_halign(spinner, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(spinner, GTK_ALIGN_CENTER);
+    gtk_widget_set_hexpand(spinner, TRUE);
+    gtk_widget_set_vexpand(spinner, TRUE);
+    gtk_box_append(GTK_BOX(app.frame), spinner);
     gtk_window_present(app.window);
-    return TRUE;
 }
 
 /* ---- the channel ---- */
@@ -350,7 +364,7 @@ static gboolean handle(char **f, guint n) {
         return TRUE;
     }
     if (strcmp(verb, "reply") == 0) return TRUE; /* after a notice or reload: nothing parked */
-    if (strcmp(verb, "present") == 0 && n == 1 && app.shown) {
+    if (strcmp(verb, "present") == 0 && n == 1 && app.window) {
         if (app.window) gtk_window_present(app.window);
         return TRUE;
     }
@@ -363,9 +377,13 @@ static gboolean handle(char **f, guint n) {
         if (app.host && app.tile_listening) sol_tile_host_send_json(app.host, app.ready_json);
         return TRUE;
     }
-    if (strcmp(verb, "notice") == 0 && n == 2 && app.shown) {
+    if (strcmp(verb, "notice") == 0 && n == 2 && app.window) {
         g_autofree char *text = decode_text(f[1]);
         if (!text) return FALSE;
+        /* The tile has ended: nothing more is set up after a notice, and
+         * reload has no session to read through. */
+        app.shown = TRUE;
+        app.ended = TRUE;
         show_notice(text);
         return TRUE;
     }
@@ -373,7 +391,9 @@ static gboolean handle(char **f, guint n) {
     if (strcmp(verb, "title") == 0 && n == 4 && !app.name) {
         app.name = decode_text(f[1]);
         app.origin = decode_text(f[2]);
-        return app.name && app.origin && parse_cid_hex(f[3], app.manifest_cid);
+        if (!app.name || !app.origin || !parse_cid_hex(f[3], app.manifest_cid)) return FALSE;
+        show_loading();
+        return TRUE;
     }
     if (strcmp(verb, "text") == 0 && n == 3) {
         char *t = decode_text(f[2]);
@@ -407,7 +427,7 @@ static gboolean handle(char **f, guint n) {
         g_byte_array_append(r->bytes, raw, (guint)len);
         return TRUE;
     }
-    if (strcmp(verb, "show") == 0 && n == 1) {
+    if (strcmp(verb, "show") == 0 && n == 1 && app.window) {
         app.shown = TRUE;
         if (!show_tile()) {
             send_line("failed package");

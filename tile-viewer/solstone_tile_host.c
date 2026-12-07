@@ -118,7 +118,10 @@ guint64 sol_tile_read_table_add(SolTileReadTable *t, gpointer reply, gpointer co
     if (!t || !reply) return 0;
     for (size_t i = 0; i < SOL_TILE_MAX_PENDING_READS; i++) {
         if (t->slots[i].id == 0) {
-            t->slots[i].id = ++t->next_id;
+            /* One counter for the whole process: a reloaded tile's new host
+             * never reuses an id an old reply could still answer. */
+            static guint64 process_next_id = 0;
+            t->slots[i].id = ++process_next_id;
             t->slots[i].reply = reply;
             t->slots[i].context = context;
             return t->slots[i].id;

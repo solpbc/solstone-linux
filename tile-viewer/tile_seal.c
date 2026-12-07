@@ -23,6 +23,22 @@ gboolean sol_tile_seal_nsswitch_ok(const char *content, gsize len) {
            memcmp(content, SOL_TILE_NSSWITCH, len) == 0;
 }
 
+gboolean sol_tile_seal_pids_ok(guint count) {
+    return count > 0 && count <= SOL_TILE_MAX_PIDS;
+}
+
+static guint proc_count(void) {
+    GDir *dir = g_dir_open("/proc", 0, NULL);
+    if (!dir) return 0;
+    guint count = 0;
+    const char *name;
+    while ((name = g_dir_read_name(dir)) != NULL) {
+        if (g_ascii_isdigit(name[0])) count++;
+    }
+    g_dir_close(dir);
+    return count;
+}
+
 static gboolean ifaces_sealed(void) {
     struct if_nameindex *list = if_nameindex();
     if (!list) return FALSE;
@@ -113,6 +129,7 @@ const char *sol_tile_seal_check_files(const char *root, const char *(*getenv_fn)
 
 const char *sol_tile_seal_check(void) {
     if (!ifaces_sealed()) return "network";
+    if (!sol_tile_seal_pids_ok(proc_count())) return "pid_namespace";
     const char *marker = dlsym(RTLD_DEFAULT, "sol_block_primary_marker");
     if (!marker || strcmp(marker, SOL_TILE_PRIMARY_MARKER) != 0) return "primary_guard";
     return sol_tile_seal_check_files("/", g_getenv);

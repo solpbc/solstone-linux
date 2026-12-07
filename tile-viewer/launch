@@ -10,7 +10,7 @@
 #   --verify-runtime   check the installed files against the build's digests
 #
 # The seal: no network but loopback, no name service but files and DNS (which
-# then has nowhere to go), nothing under /run, a minimal /dev, a read-only
+# then has nowhere to go), its own pid namespace, nothing under /run, a minimal /dev, a read-only
 # root, and a private /tmp and $HOME, keeping only the display socket. The PRIMARY guard is always preloaded. The
 # tile window checks all of this itself before it starts GTK.
 set -eu
@@ -71,16 +71,17 @@ runtime=/run/user/$(id -u)
 [ "${XDG_RUNTIME_DIR:-}" = "$runtime" ] || exit 4
 [ -d "$runtime" ] || exit 4
 wayland=
-if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+if [ -n "${WAYLAND_DISPLAY:-}" ] && [ "$wayland_qualified" = 1 ]; then
     case $WAYLAND_DISPLAY in
         /*) wayland=$WAYLAND_DISPLAY ;;
         */*|.*) exit 4 ;;
         *) wayland="$runtime/$WAYLAND_DISPLAY" ;;
     esac
     [ -S "$wayland" ] || exit 4
-    # Set at build time from the Wayland primary-selection measurement.
-    [ "$wayland_qualified" = 1 ] || exit 4
 fi
+# Until the PRIMARY guard is measured clean on Wayland itself (set at build
+# time), a Wayland session runs the window on XWayland, where the guard holds.
+# Without XWayland the X11 checks below refuse.
 x11=
 xauth=
 if [ -z "$wayland" ]; then
@@ -111,6 +112,7 @@ if [ -n "$x11" ]; then
     if [ -n "$xauth" ]; then
         set -- --ro-bind "$xauth" "$xauth" --setenv XAUTHORITY "$xauth" "$@"
     fi
+    set -- --setenv GDK_BACKEND x11 "$@"
 fi
 set -- --setenv LD_PRELOAD "$fixed/tile/libsol_block_primary.so" "$@"
 set -- --setenv LD_LIBRARY_PATH "$libs" "$@"
@@ -128,7 +130,7 @@ set -- --tmpfs /run --tmpfs /tmp --tmpfs "$HOME" "$@"
 if [ "$root" != "$fixed" ]; then
     set -- --tmpfs /opt --ro-bind "$root" "$fixed" "$@"
 fi
-set -- /usr/bin/bwrap --die-with-parent --new-session --unshare-net --unshare-ipc --clearenv \
+set -- /usr/bin/bwrap --die-with-parent --new-session --unshare-net --unshare-ipc --unshare-pid --clearenv \
     --ro-bind / / --dev /dev --dev-bind-try /dev/dri /dev/dri --proc /proc "$@"
 
 if [ "$mode" = check ]; then

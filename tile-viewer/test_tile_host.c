@@ -230,6 +230,14 @@ static void test_read_table(void) {
     expect(drained == 16 && sol_tile_read_table_length(t) == 0, "pop drains every parked read (close)");
     expect(!sol_tile_read_table_take(t, again, &reply, NULL), "a read drained by close can't be answered");
     sol_tile_read_table_free(t);
+
+    /* A second table (a reloaded host) never hands out an id the first did. */
+    SolTileReadTable *t2 = sol_tile_read_table_new();
+    guint64 later = sol_tile_read_table_add(t2, &marks[0], NULL);
+    gboolean unseen = later != 0 && later != again;
+    for (int i = 0; i < 16; i++) unseen = unseen && later != ids[i];
+    expect(unseen, "ids never repeat across hosts in one process");
+    sol_tile_read_table_free(t2);
 }
 
 
@@ -280,6 +288,10 @@ static void test_seal(void) {
     expect(sol_tile_seal_ifaces_ok(only_lo), "seal: loopback alone passes");
     expect(!sol_tile_seal_ifaces_ok(with_eth), "seal: any other interface refuses");
     expect(!sol_tile_seal_ifaces_ok(none), "seal: no interfaces at all refuses");
+    expect(sol_tile_seal_pids_ok(3), "seal: a few pids (own namespace) pass");
+    expect(sol_tile_seal_pids_ok(SOL_TILE_MAX_PIDS), "seal: the pid bound passes");
+    expect(!sol_tile_seal_pids_ok(SOL_TILE_MAX_PIDS + 1), "seal: a shared pid namespace refuses");
+    expect(!sol_tile_seal_pids_ok(0), "seal: an unreadable /proc refuses");
     expect(sol_tile_seal_nsswitch_ok(SOL_TILE_NSSWITCH, strlen(SOL_TILE_NSSWITCH)), "seal: sealed nsswitch passes");
     const char *mdns = "hosts: files mdns4_minimal [NOTFOUND=return] dns\n";
     expect(!sol_tile_seal_nsswitch_ok(mdns, strlen(mdns)), "seal: an mdns nsswitch refuses");
