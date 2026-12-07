@@ -2288,3 +2288,15 @@ linux.addmore.opensources = अपने जर्नल में डेटा 
 linux.addmore.openimports = अपने जर्नल में इंपोर्ट खोलें
 
 linux.addmore.openfailed = अभी आपका जर्नल नहीं खोला जा सका। फिर कोशिश करें।
+
+linux.home.tile.origin.agent = { $agent } ने बनाई
+linux.home.tile.origin.file = एक फ़ाइल से जोड़ी गई
+linux.home.tile.origin.record = @{ $handle } से
+linux.home.tile.origin.record.nohandle = एक सार्वजनिक टाइल
+linux.home.tile.offline = कनेक्ट होने पर खुलती है
+linux.home.tile.menu.earlier = पहले ले जाएँ
+linux.home.tile.menu.later = बाद में ले जाएँ
+linux.home.tile.menu.unpin = होम से हटाएँ
+linux.home.tile.a11y.kind = टाइल
+linux.home.tile.a11y.hint = इस टाइल को खोलती है
+linux.home.tile.a11y.moved = { $count } में से { $position } पर
