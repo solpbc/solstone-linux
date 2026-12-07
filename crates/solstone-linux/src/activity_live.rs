@@ -76,6 +76,20 @@ pub struct GnomeEndpoint {
     stream: Option<UnixStream>,
     last_attempt: Option<Instant>,
     socket_path: Option<PathBuf>,
+    socket_identity: Option<(u64, u64)>,
+}
+
+struct StagingFileCleanup {
+    path: PathBuf,
+    armed: bool,
+}
+
+impl Drop for StagingFileCleanup {
+    fn drop(&mut self) {
+        if self.armed {
+            let _ = fs::remove_file(&self.path);
+        }
+    }
 }
 
 impl GnomeEndpoint {
@@ -84,24 +98,78 @@ impl GnomeEndpoint {
             return Self::empty();
         };
         let dir = PathBuf::from(runtime).join("solstone-linux");
-        if fs::create_dir_all(&dir).is_err() {
-            return Self::empty();
-        }
-        let _ = fs::set_permissions(&dir, fs::Permissions::from_mode(0o700));
-        let path = dir.join("activity-helper.sock");
-        let _ = fs::remove_file(&path);
-        match UnixListener::bind(&path) {
-            Ok(listener) => {
-                let _ = listener.set_nonblocking(true);
-                Self {
-                    listener: Some(listener),
-                    stream: None,
-                    last_attempt: None,
-                    socket_path: Some(path),
+        Self::bind_in_dir(&dir).unwrap_or_else(|_| Self::empty())
+    }
+
+    pub(crate) fn bind_in_dir(dir: &std::path::Path) -> io::Result<Self> {
+        use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt};
+        let uid = rustix::process::getuid().as_raw();
+        match fs::symlink_metadata(dir) {
+            Ok(meta) => {
+                if !meta.file_type().is_dir() || meta.uid() != uid {
+                    return Err(io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        "activity endpoint directory is not owned by this user",
+                    ));
                 }
             }
-            Err(_) => Self::empty(),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                fs::DirBuilder::new()
+                    .recursive(true)
+                    .mode(0o700)
+                    .create(dir)?;
+            }
+            Err(error) => return Err(error),
         }
+        let dir_meta = fs::symlink_metadata(dir)?;
+        if !dir_meta.file_type().is_dir() || dir_meta.uid() != uid {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "activity endpoint directory is untrusted",
+            ));
+        }
+        if dir_meta.mode() & 0o777 != 0o700 {
+            fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
+        }
+        let path = dir.join("activity-helper.sock");
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.file_type().is_socket() => {}
+            Ok(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::AlreadyExists,
+                    "activity endpoint path is occupied by a non-socket entry",
+                ));
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        // Shorter than "activity-helper.sock" (20 bytes) so it always fits in sun_path.
+        let staging = dir.join(format!(".ah{}", std::process::id()));
+        match fs::symlink_metadata(&staging) {
+            Ok(_) => {
+                fs::remove_file(&staging)?;
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        let mut cleanup = StagingFileCleanup {
+            path: staging.clone(),
+            armed: false,
+        };
+        let listener = UnixListener::bind(&staging)?;
+        cleanup.armed = true;
+        fs::set_permissions(&staging, fs::Permissions::from_mode(0o600))?;
+        fs::rename(&staging, &path)?;
+        cleanup.armed = false;
+        let sock_meta = fs::symlink_metadata(&path)?;
+        listener.set_nonblocking(true)?;
+        Ok(Self {
+            listener: Some(listener),
+            stream: None,
+            last_attempt: None,
+            socket_path: Some(path),
+            socket_identity: Some((sock_meta.dev(), sock_meta.ino())),
+        })
     }
 
     fn empty() -> Self {
@@ -110,6 +178,7 @@ impl GnomeEndpoint {
             stream: None,
             last_attempt: None,
             socket_path: None,
+            socket_identity: None,
         }
     }
 
@@ -225,9 +294,12 @@ impl HelperBus for GnomeEndpoint {
 
 impl Drop for GnomeEndpoint {
     fn drop(&mut self) {
+        use std::os::unix::fs::MetadataExt;
         self.stream.take();
         self.listener.take();
-        if let Some(path) = self.socket_path.take() {
+        if let (Some(path), Some(expected)) = (self.socket_path.take(), self.socket_identity.take())
+            && fs::symlink_metadata(&path).is_ok_and(|meta| (meta.dev(), meta.ino()) == expected)
+        {
             let _ = fs::remove_file(path);
         }
     }
@@ -738,5 +810,80 @@ mod tests {
             .unwrap();
         assert_eq!(titled.title.as_deref(), Some("Page"));
         assert_eq!(title_reads.load(std::sync::atomic::Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn gnome_endpoint_staged_bind_hardens_permissions_rejects_symlinks_and_guards_drop() {
+        use std::os::unix::fs::MetadataExt;
+
+        let child_dir = std::env::var_os("SOLSTONE_TEST_GNOME_UMASK_DIR");
+        if let Some(target) = child_dir {
+            rustix::process::umask(rustix::fs::Mode::empty());
+            let dir = PathBuf::from(target);
+            let first = GnomeEndpoint::bind_in_dir(&dir).expect("staged bind under umask 000");
+            let dir_mode = fs::symlink_metadata(&dir).unwrap().mode() & 0o777;
+            assert_eq!(dir_mode, 0o700);
+            let sock = dir.join("activity-helper.sock");
+            let first_meta = fs::symlink_metadata(&sock).unwrap();
+            assert_eq!(first_meta.mode() & 0o777, 0o600);
+            let leftovers: Vec<_> = fs::read_dir(&dir)
+                .unwrap()
+                .filter_map(|e| e.ok())
+                .filter(|e| e.file_name().to_string_lossy().starts_with(".ah"))
+                .collect();
+            assert!(
+                leftovers.is_empty(),
+                "leftover staging files: {leftovers:?}"
+            );
+
+            // Replacing an existing socket preserves the successor when the older handle drops.
+            let second = GnomeEndpoint::bind_in_dir(&dir).expect("replace existing socket");
+            let second_meta = fs::symlink_metadata(&sock).unwrap();
+            assert_eq!(second_meta.mode() & 0o777, 0o600);
+            assert_ne!(
+                (first_meta.dev(), first_meta.ino()),
+                (second_meta.dev(), second_meta.ino())
+            );
+            drop(first);
+            let still_meta = fs::symlink_metadata(&sock).expect("successor socket preserved");
+            assert_eq!(
+                (still_meta.dev(), still_meta.ino()),
+                (second_meta.dev(), second_meta.ino())
+            );
+            drop(second);
+            assert!(!sock.exists(), "owner drop removes its own socket");
+            return;
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let wide_dir = tmp.path().join("wide");
+        fs::create_dir(&wide_dir).unwrap();
+        fs::set_permissions(&wide_dir, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg("--exact")
+            .arg("activity_live::tests::gnome_endpoint_staged_bind_hardens_permissions_rejects_symlinks_and_guards_drop")
+            .arg("--nocapture")
+            .env("SOLSTONE_TEST_GNOME_UMASK_DIR", &wide_dir)
+            .status()
+            .expect("spawn umask 000 child");
+        assert!(status.success(), "child process failed: {status}");
+
+        // Reject a symlink directory even when its target is a valid 0700 directory.
+        let real_dir = tmp.path().join("real");
+        fs::create_dir(&real_dir).unwrap();
+        fs::set_permissions(&real_dir, fs::Permissions::from_mode(0o700)).unwrap();
+        let link_dir = tmp.path().join("link");
+        std::os::unix::fs::symlink(&real_dir, &link_dir).unwrap();
+        assert!(GnomeEndpoint::bind_in_dir(&link_dir).is_err());
+
+        // Reject a non-socket regular file occupying activity-helper.sock without overwriting it.
+        let occupied_dir = tmp.path().join("occupied");
+        fs::create_dir(&occupied_dir).unwrap();
+        fs::set_permissions(&occupied_dir, fs::Permissions::from_mode(0o700)).unwrap();
+        let sentinel = occupied_dir.join("activity-helper.sock");
+        fs::write(&sentinel, b"keep-me").unwrap();
+        assert!(GnomeEndpoint::bind_in_dir(&occupied_dir).is_err());
+        assert_eq!(fs::read(&sentinel).unwrap(), b"keep-me");
     }
 }
