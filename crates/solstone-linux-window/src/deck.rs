@@ -35,7 +35,10 @@ use crate::add_more_page::{
 };
 use crate::sun_bg::{self, Chrome};
 
+mod card;
 mod home_tiles;
+
+use card::Card;
 
 const PANE_WIDTH: i32 = 360;
 /// Space between the deck and the pane's hairline. The shelf inset stays 8 px.
@@ -308,7 +311,7 @@ impl ServiceSnap {
 }
 
 struct TileWidgets {
-    root: gtk::Box,
+    root: Card,
     word: gtk::Label,
     sub: gtk::Label,
     mark: gtk::DrawingArea,
@@ -719,50 +722,33 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         }));
     }
 
-    // Tile click & keyboard activation.
+    // Tile click & keyboard activation (Enter, Space, or assistive tech).
     for tile in &ui.tiles {
         let id = tile.id;
         let state_open = Rc::clone(&state);
-        let open: Rc<dyn Fn()> = Rc::new(move || open_tile(&state_open, id));
+        tile.root
+            .connect_activated(move |_| open_tile(&state_open, id));
         let click = gtk::GestureClick::new();
-        let open_click = Rc::clone(&open);
-        click.connect_released(move |_, _, _, _| open_click());
-        tile.root.add_controller(click);
-        let keys = gtk::EventControllerKey::new();
-        keys.connect_key_pressed(move |_, key, _, _| {
-            if matches!(
-                key,
-                gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter | gtk::gdk::Key::space
-            ) {
-                open();
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
+        click.connect_released(|gesture, _, _, _| {
+            if let Some(card) = gesture.widget().and_downcast::<Card>() {
+                card.activate_card();
             }
         });
-        tile.root.add_controller(keys);
+        tile.root.add_controller(click);
     }
 
     // Clickable `+ add more` tile.
     {
-        let state_click = Rc::clone(&state);
+        let state_open = Rc::clone(&state);
+        ui.add_more
+            .connect_activated(move |_| open_add_more(&state_open));
         let click = gtk::GestureClick::new();
-        click.connect_released(move |_, _, _, _| open_add_more(&state_click));
-        ui.add_more.add_controller(click);
-        let state_key = Rc::clone(&state);
-        let keys = gtk::EventControllerKey::new();
-        keys.connect_key_pressed(move |_, key, _, _| {
-            if matches!(
-                key,
-                gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter | gtk::gdk::Key::space
-            ) {
-                open_add_more(&state_key);
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
+        click.connect_released(|gesture, _, _, _| {
+            if let Some(card) = gesture.widget().and_downcast::<Card>() {
+                card.activate_card();
             }
         });
-        ui.add_more.add_controller(keys);
+        ui.add_more.add_controller(click);
     }
 
     // Gentle Obsidian discovery card actions.
@@ -1201,7 +1187,7 @@ struct Ui {
     connect: gtk::Button,
     shelf_button: gtk::Button,
     tiles: Vec<TileWidgets>,
-    add_more: gtk::Box,
+    add_more: Card,
     facts: [FactWidgets; 6],
     lead: gtk::Label,
     soft: gtk::Label,
@@ -1594,7 +1580,7 @@ fn paint_switch(switch: &gtk::Switch, active: bool) {
 }
 
 type BuiltTile = (
-    gtk::Box,
+    Card,
     gtk::Label,
     gtk::Label,
     gtk::DrawingArea,
@@ -1897,7 +1883,7 @@ fn make_pane() -> BuiltPane {
 /// accessible name or description later, so both come from hidden labels it
 /// is `labelled-by` (when `labelled`) and `described-by`. The labels are the
 /// box's first children and are never drawn.
-fn described_box_button(labelled: bool) -> (gtk::Box, Option<gtk::Label>, gtk::Label) {
+fn described_box_button(labelled: bool) -> (Card, Option<gtk::Label>, gtk::Label) {
     let labelled_by = if labelled {
         r#"<relation name="labelled-by">sr</relation>"#
     } else {
@@ -1907,17 +1893,15 @@ fn described_box_button(labelled: bool) -> (gtk::Box, Option<gtk::Label>, gtk::L
         r#"<interface>
       <object class="GtkLabel" id="sr"><property name="visible">false</property></object>
       <object class="GtkLabel" id="hint"><property name="visible">false</property></object>
-      <object class="GtkBox" id="box">
-        <property name="orientation">vertical</property>
-        <property name="spacing">6</property>
-        <property name="accessible-role">button</property>
-        <property name="focusable">true</property>
+      <object class="SolCard" id="box">
         <accessibility>{labelled_by}<relation name="described-by">hint</relation></accessibility>
       </object>
     </interface>"#
     );
+    // The builder finds the card's class by name.
+    Card::static_type();
     let builder = gtk::Builder::from_string(&interface);
-    let box_: gtk::Box = builder
+    let box_: Card = builder
         .object("box")
         .expect("described box interface names its box");
     let sr: gtk::Label = builder

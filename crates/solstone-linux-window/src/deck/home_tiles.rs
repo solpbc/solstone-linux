@@ -83,7 +83,7 @@ popover.sol-card-menu button {\
 pub(super) struct TileCard {
     pub(super) key: String,
     pin: PinItem,
-    pub(super) root: gtk::Box,
+    pub(super) root: super::Card,
     name: gtk::Label,
     hint: gtk::Label,
     chip: gtk::Box,
@@ -528,7 +528,7 @@ fn ensure_color_rule(tiles: &mut TilesState, ground: (u8, u8, u8), ink: (u8, u8,
 
 /// Make sure every pin on home has a painted card, and return the roots in
 /// the journal's order.
-pub(super) fn sync_cards(state: &Rc<DeckState>, offline: bool) -> Vec<(String, gtk::Box)> {
+pub(super) fn sync_cards(state: &Rc<DeckState>, offline: bool) -> Vec<(String, super::Card)> {
     let (pins, unreachable): (Vec<PinItem>, bool) = {
         let tiles = state.tiles.borrow();
         match tiles.doc.as_ref() {
@@ -646,24 +646,16 @@ fn wire_tile_card(state: &Rc<DeckState>, key: &str) {
         });
     }
     root.add_controller(click);
-    let keys = gtk::EventControllerKey::new();
-    {
+    // Enter, Space and assistive tech activate the card.
+    if let Some(card) = root.downcast_ref::<super::Card>() {
         let state = Rc::clone(state);
         let key = key.to_owned();
-        keys.connect_key_pressed(move |_, keyval, _, _| {
-            if matches!(
-                keyval,
-                gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::space | gdk::Key::KP_Space
-            ) {
-                if let Some(pin) = pin_for(&state, &key) {
-                    open_pin(&pin);
-                }
-                return glib::Propagation::Stop;
+        card.connect_activated(move |_| {
+            if let Some(pin) = pin_for(&state, &key) {
+                open_pin(&pin);
             }
-            glib::Propagation::Proceed
         });
     }
-    root.add_controller(keys);
     wire_arranging(state, &root, key);
 }
 
