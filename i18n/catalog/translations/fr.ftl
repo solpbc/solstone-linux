@@ -2327,3 +2327,25 @@ linux.addmore.opensources = ouvrir les sources dans ton journal
 linux.addmore.openimports = ouvrir les importations dans ton journal
 
 linux.addmore.openfailed = impossible d’ouvrir ton journal pour l’instant. réessaie.
+
+linux.home.tile.a11y.hint = ouvre cette tuile
+
+linux.home.tile.a11y.kind = tuile
+
+linux.home.tile.a11y.moved = déplacée en { $position } sur { $count }
+
+linux.home.tile.menu.earlier = déplacer vers l’avant
+
+linux.home.tile.menu.later = déplacer vers l’arrière
+
+linux.home.tile.menu.unpin = retirer de l’accueil
+
+linux.home.tile.offline = s’ouvre à la reconnexion
+
+linux.home.tile.origin.agent = faite par { $agent }
+
+linux.home.tile.origin.file = ajoutée depuis un fichier
+
+linux.home.tile.origin.record = de @{ $handle }
+
+linux.home.tile.origin.record.nohandle = une tuile publique
