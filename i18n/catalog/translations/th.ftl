@@ -2249,3 +2249,15 @@ linux.window.updates = การอัปเดต
 linux.window.yourjournal = journal ของคุณ
 
 linux.window.yourjournal.vc43fd4d5 = journal · ของคุณ
+
+linux.home.tile.a11y.hint = เปิดไทล์นี้
+linux.home.tile.a11y.kind = ไทล์
+linux.home.tile.a11y.moved = ย้ายไปลำดับที่ { $position } จาก { $count }
+linux.home.tile.menu.earlier = เลื่อนไปก่อนหน้า
+linux.home.tile.menu.later = เลื่อนไปถัดไป
+linux.home.tile.menu.unpin = นำออกจากหน้าหลัก
+linux.home.tile.offline = เปิดเมื่อเชื่อมต่อแล้ว
+linux.home.tile.origin.agent = สร้างโดย { $agent }
+linux.home.tile.origin.file = เพิ่มจากไฟล์
+linux.home.tile.origin.record = จาก @{ $handle }
+linux.home.tile.origin.record.nohandle = ไทล์สาธารณะ
