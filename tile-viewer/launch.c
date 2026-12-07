@@ -19,9 +19,11 @@
 // This is a compiled program, not a script, because a distribution's AppArmor
 // profile may grant it the user namespace the seal needs. The kernel attaches
 // that profile to the file it maps, so nothing can swap the code afterwards
-// (a script is reopened by path), and the environment is cleared before
-// anything else runs. The files it uses are found from /proc/self/exe, never
-// from argv.
+// (a script is reopened by path). The dynamic loader still reads LD_* before
+// main, but the profile maps only the system's own shared libraries. main then
+// clears the environment, closes inherited files and resets signals before
+// anything else, and nothing the caller sets names a path the seal mounts:
+// the files come from /proc/self/exe and the home directory from passwd.
 //
 // Exit status: 0 ok, 1 the installed files don't match, 2 bad arguments,
 // 3 no seal here, 4 the desktop session isn't one the seal can keep.
@@ -30,6 +32,9 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <pwd.h>
+#include <signal.h>
+#include <sys/personality.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,14 +50,16 @@
 #define FIXED "/opt/solstone-webkit"
 #define SELF_SUFFIX "/bin/solstone-linux-tile"
 #define MAX_ARGS 96
-#define MAX_OUTPUT (256 * 1024)
+#define MAX_OUTPUT (32 * 1024 * 1024)
+#define SEAL_HOME "/tmp/home"
+#define SEAL_XAUTH "/tmp/.Xauthority"
 
 static char *const no_env[] = {NULL};
 
 // The only variables read, saved before the environment is cleared.
-enum { V_HOME, V_RUNTIME, V_STATE, V_DISPLAY, V_WAYLAND, V_XAUTH, V_COUNT };
+enum { V_RUNTIME, V_STATE, V_DISPLAY, V_WAYLAND, V_XAUTH, V_COUNT };
 static const char *const read_vars[V_COUNT] = {
-    "HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY",
+    "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY",
 };
 // Passed into the seal as they are.
 static const char *const pass_vars[] = {
@@ -61,6 +68,40 @@ static const char *const pass_vars[] = {
 #define PASS_COUNT (sizeof pass_vars / sizeof pass_vars[0])
 static char *var[V_COUNT];
 static char *pass[PASS_COUNT];
+
+// A locale or theme name: never a path.
+static int plain_value(const char *s) {
+    size_t n = strlen(s);
+    if (n == 0 || n > 64 || strstr(s, "..")) return 0;
+    for (size_t i = 0; i < n; i++) {
+        char c = s[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+              c == '_' || c == '.' || c == '@' || c == ':' || c == '-'))
+            return 0;
+    }
+    return 1;
+}
+
+// Before anything else: stdio open, every other inherited file closed, signals
+// at their defaults, and no inherited personality flags.
+static void start_clean(void) {
+    for (int fd = 0; fd <= 2; fd++) {
+        if (fcntl(fd, F_GETFD) < 0) {
+            int null = open("/dev/null", O_RDWR);
+            if (null != fd) exit(1);
+        }
+    }
+    if (close_range(3, ~0U, 0) != 0) {
+        for (int fd = 3; fd < 4096; fd++) close(fd);
+    }
+    sigset_t none;
+    sigemptyset(&none);
+    sigprocmask(SIG_SETMASK, &none, NULL);
+    for (int sig = 1; sig < NSIG; sig++) signal(sig, SIG_DFL);
+    // A tool that exits early must not take the launcher with it.
+    signal(SIGPIPE, SIG_IGN);
+    personality(PER_LINUX);
+}
 
 static char *dup_or_null(const char *s) {
     if (!s || !*s) return NULL;
@@ -101,6 +142,7 @@ static int run(const char *const argv[], const char *dir, const char *input, cha
         if (dup2(out ? out_pipe[1] : null, 1) < 0) _exit(127);
         if (dup2(null, 2) < 0) _exit(127);
         if (dir && chdir(dir) != 0) _exit(127);
+        signal(SIGPIPE, SIG_DFL);
         execve(argv[0], (char *const *)argv, no_env);
         _exit(127);
     }
@@ -120,24 +162,34 @@ static int run(const char *const argv[], const char *dir, const char *input, cha
     if (out) {
         close(out_pipe[1]);
         size_t len = 0, cap = 4096;
+        int truncated = 0;
         char *buf = malloc(cap);
+        char sink[4096];
         if (!buf) exit(1);
         for (;;) {
-            if (len + 1 >= cap) {
-                if (cap >= MAX_OUTPUT) break;
+            if (len + 1 >= cap && cap < MAX_OUTPUT) {
                 cap *= 2;
                 char *grown = realloc(buf, cap);
                 if (!grown) exit(1);
                 buf = grown;
             }
-            ssize_t n = read(out_pipe[0], buf + len, cap - len - 1);
+            // Past the limit, read on to the end so the tool isn't cut off.
+            int full = len + 1 >= cap;
+            ssize_t n = full ? read(out_pipe[0], sink, sizeof sink)
+                             : read(out_pipe[0], buf + len, cap - len - 1);
             if (n < 0 && errno == EINTR) continue;
             if (n <= 0) break;
-            len += (size_t)n;
+            if (full) truncated = 1;
+            else len += (size_t)n;
         }
         buf[len] = '\0';
         close(out_pipe[0]);
         *out = buf;
+        if (truncated) {
+            int status;
+            waitpid(pid, &status, 0);
+            return -1;
+        }
     }
     int status;
     while (waitpid(pid, &status, 0) < 0)
@@ -209,8 +261,12 @@ static void arg(const char *a) {
 }
 
 int main(int argc, char **argv) {
+    start_clean();
     for (size_t i = 0; i < V_COUNT; i++) var[i] = dup_or_null(getenv(read_vars[i]));
-    for (size_t i = 0; i < PASS_COUNT; i++) pass[i] = dup_or_null(getenv(pass_vars[i]));
+    for (size_t i = 0; i < PASS_COUNT; i++) {
+        const char *value = getenv(pass_vars[i]);
+        pass[i] = value && plain_value(value) ? dup_or_null(value) : NULL;
+    }
     if (clearenv() != 0) return 1;
     umask(022);
 
@@ -232,21 +288,37 @@ int main(int argc, char **argv) {
     if (run(sha_argv, root, digests, NULL) != 0) return 1;
     if (mode == VERIFY) return 0;
 
-    const char *home = var[V_HOME];
-    if (!home || home[0] != '/' || strcmp(home, "/") == 0) return 4;
+    // The home directory the seal hides, from passwd: an environment value
+    // would choose where the seal mounts a directory the caller can write.
+    struct passwd *pw = getpwuid(getuid());
+    if (!pw || !pw->pw_dir) return 4;
+    // Resolved, so the checks below hold for the directory itself.
+    char *home = realpath(pw->pw_dir, NULL);
+    struct stat home_st;
+    if (!home || strcmp(home, "/") == 0) return 4;
+    if (stat(home, &home_st) != 0 || !S_ISDIR(home_st.st_mode) || home_st.st_uid != getuid()) return 4;
+    const char *system_dirs[] = {"/usr", "/lib", "/lib64", "/bin", "/sbin", "/opt", "/etc", "/proc",
+                                 "/sys", "/dev", "/run", "/tmp", "/boot", "/snap", NULL};
+    for (size_t i = 0; system_dirs[i]; i++) {
+        size_t n = strlen(system_dirs[i]);
+        if (strncmp(home, system_dirs[i], n) == 0 && (home[n] == '\0' || home[n] == '/')) return 4;
+    }
 
     // The engine's security generation is shared with the journal window: a
     // withdrawn engine opens neither.
     char *state = var[V_STATE] ? var[V_STATE] : join(home, "/.local/state");
     char *minimum = join(state, "/solstone-linux/journal-window/minimum-generation");
     struct stat st;
-    if (stat(minimum, &st) == 0 && S_ISREG(st.st_mode)) {
-        FILE *f = fopen(minimum, "re");
+    int min_fd = open(minimum, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (min_fd >= 0 && fstat(min_fd, &st) == 0 && S_ISREG(st.st_mode)) {
+        FILE *f = fdopen(min_fd, "r");
         char line[32];
         if (!f || !fgets(line, sizeof line, f)) return 1;
         fclose(f);
         line[strcspn(line, "\n")] = '\0';
         if (!is_digits(line, 1, 18) || atol(line) > generation) return 1;
+    } else if (min_fd >= 0) {
+        close(min_fd);
     }
 
     if (access("/usr/bin/bwrap", X_OK) != 0) return 3;
@@ -353,12 +425,13 @@ int main(int argc, char **argv) {
     arg("--tmpfs"); arg("/run");
     arg("--tmpfs"); arg("/tmp");
     arg("--tmpfs"); arg(home);
+    arg("--dir"); arg(SEAL_HOME);
     arg("--ro-bind"); arg(join(root, "/tile/nsswitch.conf")); arg("/etc/nsswitch.conf");
     for (size_t i = 0; i < PASS_COUNT; i++) {
         if (!pass[i]) continue;
         arg("--setenv"); arg(pass_vars[i]); arg(pass[i]);
     }
-    arg("--setenv"); arg("HOME"); arg(home);
+    arg("--setenv"); arg("HOME"); arg(SEAL_HOME);
     arg("--setenv"); arg("PATH"); arg("/usr/bin:/bin");
     arg("--setenv"); arg("XDG_RUNTIME_DIR"); arg(runtime);
     arg("--setenv"); arg("LD_LIBRARY_PATH"); arg(libs);
@@ -366,8 +439,8 @@ int main(int argc, char **argv) {
     if (x11) {
         arg("--setenv"); arg("GDK_BACKEND"); arg("x11");
         if (xauth) {
-            arg("--ro-bind"); arg(xauth); arg(xauth);
-            arg("--setenv"); arg("XAUTHORITY"); arg(xauth);
+            arg("--ro-bind"); arg(xauth); arg(SEAL_XAUTH);
+            arg("--setenv"); arg("XAUTHORITY"); arg(SEAL_XAUTH);
         }
         arg("--ro-bind"); arg(x11); arg(x11);
         arg("--setenv"); arg("DISPLAY"); arg(display);

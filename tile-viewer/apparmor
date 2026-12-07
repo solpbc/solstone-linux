@@ -5,9 +5,11 @@
 # The launcher is a compiled program that clears its environment and finds
 # its files from the file the kernel ran, so neither a caller's environment
 # nor a swapped path can borrow the grant. Under it run only fixed system
-# tools, bubblewrap and the tile window, and only shared libraries are mapped.
-# WebKit's own processes, the web content among them, run under a child
-# profile with no user namespace, capability or mount. The seal itself is
+# tools, bubblewrap and the tile window (which keeps the grant: WebKit starts
+# its web process in its own bubblewrap sandbox), and only the system's shared
+# libraries are mapped. WebKit's own processes, the web content among them,
+# run under a stacked child profile with no user namespace, capability or
+# mount. The seal itself is
 # bubblewrap's, checked by the tile window before it starts.
 abi <abi/4.0>,
 include <tunables/global>
@@ -29,7 +31,21 @@ profile solstone-linux-tile /usr/bin/solstone-linux-tile flags=(attach_disconnec
   capability setpcap,
   capability sys_admin,
   capability sys_chroot,
-  mount,
+  # Only the mounts bubblewrap makes: tmpfs, proc, devpts and mqueue, binds,
+  # their read-only remounts and propagation. No other filesystem type.
+  mount fstype=tmpfs,
+  mount fstype=proc,
+  mount fstype=devpts,
+  mount fstype=mqueue,
+  mount options=(rw, bind),
+  mount options=(rw, rbind),
+  mount options=(rw, silent, bind),
+  mount options=(rw, silent, rbind),
+  mount options=(rw, rslave),
+  mount options=(rw, silent, rslave),
+  mount options=(rw, rprivate),
+  mount options=(rw, silent, rprivate),
+  remount,
   umount,
   pivot_root,
 

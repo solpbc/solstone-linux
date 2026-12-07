@@ -24,6 +24,8 @@ root = args.stage / "opt/solstone-webkit"
 actual = json.loads((root / "runtime.json").read_bytes())
 if actual != pin:
     raise SystemExit("private journal runtime version or inventory differs from the release pin")
+if any(path.is_symlink() for path in root.rglob("*")):
+    raise SystemExit("private journal payload holds a symbolic link")
 paths = {str(path.relative_to(root)) for path in root.rglob("*") if not path.is_dir()}
 if paths != set(pin["files"]) | {"runtime.json", "bin/journal"} | TILE_PAYLOAD:
     raise SystemExit("incomplete or unexpected private journal payload")

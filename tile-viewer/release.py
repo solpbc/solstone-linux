@@ -27,7 +27,8 @@ def binding(root):
         hashes[name] = hashlib.sha256((root / name).read_bytes()).hexdigest()
     lines = []
     for name, digest in sorted(hashes.items()):
-        if not name.isascii() or any(ch not in NAME_CHARS for ch in name):
+        if (not name.isascii() or any(ch not in NAME_CHARS for ch in name)
+                or name.startswith("/") or ".." in name.split("/")):
             raise ValueError("invalid runtime filename")
         lines.append(f"{digest}  {name}\n")
     epoch = int((HERE.parent / "journal-viewer/engine/security-generation").read_text())
