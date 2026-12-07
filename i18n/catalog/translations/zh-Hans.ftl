@@ -2280,3 +2280,15 @@ linux.addmore.opensources = 打开你的 journal 里的来源
 linux.addmore.openimports = 打开你的 journal 里的导入
 
 linux.addmore.openfailed = 暂时无法打开你的 journal。再试一次。
+
+linux.home.tile.a11y.hint = 打开这张卡片
+linux.home.tile.a11y.kind = 卡片
+linux.home.tile.a11y.moved = 已移到第 { $position } 个，共 { $count } 个
+linux.home.tile.menu.earlier = 往前移
+linux.home.tile.menu.later = 往后移
+linux.home.tile.menu.unpin = 从主页移除
+linux.home.tile.offline = 连接后打开
+linux.home.tile.origin.agent = 由 { $agent } 制作
+linux.home.tile.origin.file = 从文件添加
+linux.home.tile.origin.record = 来自 @{ $handle }
+linux.home.tile.origin.record.nohandle = 一张公开卡片
