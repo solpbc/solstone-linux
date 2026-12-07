@@ -37,8 +37,9 @@ use crate::private_link::{LinkOutcome, PrivateLinkCapability, TilesApiOutcome};
 use crate::tiles::{Availability, LockRevision, PinItem, PinOrigin, TilesHandle};
 use crate::upload::UploadClient;
 
-/// How long the seal check may take before the gate says no.
-const CHECK_TIMEOUT: Duration = Duration::from_secs(3);
+/// How long the seal check may take before the gate says no. At least twice
+/// the slowest cold check measured on a supported distribution (3.5 s).
+const CHECK_TIMEOUT: Duration = Duration::from_secs(8);
 /// How long the window has to say `sealed`, and then `opened`.
 const HELPER_STEP: Duration = Duration::from_secs(8);
 /// One asset's own budget. Assets can be megabytes over the relay.
@@ -228,7 +229,6 @@ impl Desk for SystemDesk {
     }
 }
 
-
 // ---------------------------------------------------------------------------
 // the handle
 
@@ -248,6 +248,10 @@ struct Inner {
     generation: AtomicU64,
     /// Moves on every lock or away, so an open accepted across one stops.
     lock_epoch: AtomicU64,
+    /// Nobody is at this desktop (screen locked or session not in front).
+    away: AtomicBool,
+    /// LOCKED_IDLE, except where a test sets its own.
+    locked_idle: Mutex<Duration>,
     slot: Mutex<Option<Slot>>,
 }
 
@@ -309,6 +313,12 @@ enum Control {
 /// timeout for `TileOpen`.
 const DASHBOARD_WAIT: Duration = Duration::from_secs(60);
 
+/// Behind the dashboard's lock, a tile with no owner input for this long
+/// closes, as the dashboard itself would lock (`timeout_seconds || 60`). The
+/// journal window never passes this app the lock's own timeout, so this is
+/// the dashboard's fallback.
+const LOCKED_IDLE: Duration = Duration::from_secs(60);
+
 impl TileViewHandle {
     #[must_use]
     pub fn new(
@@ -342,6 +352,8 @@ impl TileViewHandle {
                 desk,
                 generation: AtomicU64::new(0),
                 lock_epoch: AtomicU64::new(0),
+                away: AtomicBool::new(false),
+                locked_idle: Mutex::new(LOCKED_IDLE),
                 slot: Mutex::new(None),
             })),
         }
@@ -361,22 +373,38 @@ impl TileViewHandle {
     /// desk. An open still on its way stops too.
     pub fn close(&self) {
         if let Some(inner) = &self.inner {
-            inner.lock_epoch.fetch_add(1, Ordering::SeqCst);
-            inner.close_slot(Answer::Unavailable("locked"));
+            inner.lock_close();
         }
     }
 
     /// Close the open tile whenever nobody is at this desktop.
-    pub fn watch_away(&self, mut states: tokio::sync::watch::Receiver<crate::observer::StateSnapshot>) {
+    pub fn watch_away(
+        &self,
+        mut states: tokio::sync::watch::Receiver<crate::observer::StateSnapshot>,
+    ) {
         let handle = self.clone();
+        let set_away = move |away: bool| {
+            if let Some(inner) = &handle.inner {
+                inner.away.store(away, Ordering::SeqCst);
+            }
+            if away {
+                handle.close();
+            }
+        };
+        set_away(states.borrow_and_update().away);
         tokio::spawn(async move {
             while states.changed().await.is_ok() {
                 let away = states.borrow_and_update().away;
-                if away {
-                    handle.close();
-                }
+                set_away(away);
             }
         });
+    }
+
+    #[cfg(test)]
+    fn set_locked_idle(&self, idle: Duration) {
+        if let Some(inner) = &self.inner {
+            *inner.locked_idle.lock().unwrap() = idle;
+        }
     }
 
     #[cfg(test)]
@@ -412,6 +440,10 @@ impl Inner {
             return Answer::Unavailable("not_available");
         }
         let epoch = self.lock_epoch.load(Ordering::SeqCst);
+        if self.away.load(Ordering::SeqCst) {
+            // Nobody at this desktop: no tile opens behind its lock.
+            return Answer::Unavailable("locked");
+        }
         // The same tile again: bring it forward, never throw its state away.
         if let Some((control, outcome)) = self.same_tile(tile_id) {
             let _ = control.send(Control::Present);
@@ -453,12 +485,14 @@ impl Inner {
             }
             return Answer::Unsupported(Some("platform_gate"));
         }
-        if self.lock_epoch.load(Ordering::SeqCst) != epoch {
-            // Locked, or nobody at the desk, while this open was being read.
-            return Answer::Unavailable("locked");
-        }
         let pin = self.tiles.stored_pin(tile_id);
-        let (generation, outcome) = self.take_slot(tile_id, entry, reading.lock_revision, pin);
+        // Locked, or nobody at the desk, while this open was being read: the
+        // slot is only taken if no close came since `epoch`.
+        let Some((generation, outcome)) =
+            self.take_slot(tile_id, entry, reading.lock_revision, pin, epoch)
+        else {
+            return Answer::Unavailable("locked");
+        };
         if entry != Entry::Dashboard {
             return Answer::Opened;
         }
@@ -473,10 +507,7 @@ impl Inner {
         }
     }
 
-    fn same_tile(
-        &self,
-        tile_id: &str,
-    ) -> Option<(mpsc::UnboundedSender<Control>, Outcome)> {
+    fn same_tile(&self, tile_id: &str) -> Option<(mpsc::UnboundedSender<Control>, Outcome)> {
         let slot = self.slot.lock().unwrap_or_else(|p| p.into_inner());
         slot.as_ref()
             .filter(|s| {
@@ -491,18 +522,22 @@ impl Inner {
         entry: Entry,
         lock: LockRevision,
         pin: Option<PinItem>,
-    ) -> (u64, watch::Receiver<Option<Answer>>) {
-        let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        epoch: u64,
+    ) -> Option<(u64, watch::Receiver<Option<Answer>>)> {
         let (control, controls) = mpsc::unbounded_channel();
         let ended = Arc::new(AtomicBool::new(false));
         let window = Arc::new(WindowKill::default());
         let (outcome, answers) = watch::channel(None);
         let outcome = Arc::new(outcome);
-        let previous = self
-            .slot
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .replace(Slot {
+        let (generation, previous) = {
+            // A close bumps the epoch under this same lock, so it either comes
+            // first (and this open stops) or finds this slot and ends it.
+            let mut slot = self.slot.lock().unwrap_or_else(|p| p.into_inner());
+            if self.lock_epoch.load(Ordering::SeqCst) != epoch {
+                return None;
+            }
+            let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+            let previous = slot.replace(Slot {
                 generation,
                 tile_id: tile_id.to_owned(),
                 control: control.clone(),
@@ -510,6 +545,8 @@ impl Inner {
                 window: Arc::clone(&window),
                 outcome: Arc::clone(&outcome),
             });
+            (generation, previous)
+        };
         if let Some(previous) = previous {
             previous.end(Answer::Unavailable("not_available"));
         }
@@ -529,7 +566,7 @@ impl Inner {
             me.show(open, controls).await;
             me.release(generation);
         });
-        (generation, answers)
+        Some((generation, answers))
     }
 
     fn current(&self, generation: u64) -> bool {
@@ -540,6 +577,20 @@ impl Inner {
         let mut slot = self.slot.lock().unwrap_or_else(|p| p.into_inner());
         if slot.as_ref().is_some_and(|s| s.generation == generation) {
             *slot = None;
+        }
+    }
+
+    /// The dashboard locked, or nobody is at the desk: no open accepted
+    /// before now may start, and the open one ends.
+    fn lock_close(&self) {
+        let taken = {
+            let mut slot = self.slot.lock().unwrap_or_else(|p| p.into_inner());
+            self.lock_epoch.fetch_add(1, Ordering::SeqCst);
+            slot.take()
+        };
+        if let Some(slot) = taken {
+            self.generation.fetch_add(1, Ordering::SeqCst);
+            slot.end(Answer::Unavailable("locked"));
         }
     }
 
@@ -699,9 +750,8 @@ fn parse_package(tile_id: &str, body: &[u8]) -> Result<Package, PackageError> {
         // Raw-codec CIDs only: the bytes are the asset.
         let digest = crate::tiles::raw_cid_digest(&r.cid).ok_or(PackageError::Shape)?;
         if !paths.insert(r.path.clone())
-            || r.path.is_empty()
             || r.path.len() > 1024
-            || r.path.bytes().any(|b| b.is_ascii_control())
+            || !valid_resource_path(&r.path)
             || r.content_type.is_empty()
             || r.content_type.len() > 256
             || r.content_type.bytes().any(|b| b.is_ascii_control())
@@ -721,9 +771,13 @@ fn parse_package(tile_id: &str, body: &[u8]) -> Result<Package, PackageError> {
         descriptor
             .short_name
             .as_deref()
-            .filter(|s| !s.trim().is_empty())
+            .filter(|s| !clean_name(s).is_empty())
             .unwrap_or(&descriptor.name),
     );
+    if name.is_empty() {
+        // The bar always names the tile.
+        return Err(PackageError::Shape);
+    }
     Ok(Package {
         manifest_cid: descriptor.manifest_cid,
         name,
@@ -740,13 +794,49 @@ fn csp_from_headers(headers: Option<&BTreeMap<String, serde_json::Value>>) -> Op
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case("content-security-policy"))
         .and_then(|(_, v)| v.as_str())
-        .filter(|v| !v.is_empty() && v.len() <= 8192 && v.is_ascii())
+        .filter(|v| valid_csp(v))
         .map(str::to_owned)
+}
+
+/// The window's own rule for an asset path: absolute, plain characters, no
+/// empty, `.` or `..` segment, and never the host's reserved prefix. A
+/// package the window would refuse is refused before any byte is fetched.
+fn valid_resource_path(path: &str) -> bool {
+    if path == "/" {
+        return true;
+    }
+    path.starts_with('/')
+        && !path.starts_with("/.well-known/web-tiles/")
+        && path
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'_' | b'-' | b'~'))
+        && path[1..]
+            .split('/')
+            .all(|seg| !seg.is_empty() && seg != "." && seg != "..")
+}
+
+/// The window's own rule for an asset's CSP: printable ASCII, and no
+/// reporting directive.
+fn valid_csp(csp: &str) -> bool {
+    !csp.is_empty()
+        && csp.len() <= 8192
+        && csp.bytes().all(|b| (0x20..0x7f).contains(&b))
+        && !csp
+            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+            .any(|t| t.eq_ignore_ascii_case("report-uri") || t.eq_ignore_ascii_case("report-to"))
+}
+
+/// Characters that change how text around them reads without showing
+/// themselves: bidi controls, zero-width marks and the like.
+fn is_format_char(c: char) -> bool {
+    matches!(c,
+        '\u{00AD}' | '\u{061C}' | '\u{180E}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
+        | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206F}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}')
 }
 
 fn clean_name(raw: &str) -> String {
     raw.chars()
-        .filter(|c| !c.is_control())
+        .filter(|c| !c.is_control() && !is_format_char(*c))
         .take(128)
         .collect::<String>()
         .trim()
@@ -815,8 +905,14 @@ fn prune_cache(state_dir: &Path, keep: &BTreeSet<String>) {
         .filter_map(|e| {
             let name = e.file_name().into_string().ok()?;
             let meta = e.metadata().ok()?;
-            meta.is_file()
-                .then(|| (meta.modified().unwrap_or(SystemTime::UNIX_EPOCH), meta.len(), e.path(), name))
+            meta.is_file().then(|| {
+                (
+                    meta.modified().unwrap_or(SystemTime::UNIX_EPOCH),
+                    meta.len(),
+                    e.path(),
+                    name,
+                )
+            })
         })
         .collect();
     let mut total: u64 = files.iter().map(|f| f.1).sum();
@@ -894,7 +990,10 @@ fn parse_session(body: &[u8]) -> Option<Session> {
     Some(Session {
         id: id.to_owned(),
         manifest_cid: manifest_cid.to_owned(),
-        ready: value.get("ready").cloned().unwrap_or(serde_json::Value::Null),
+        ready: value
+            .get("ready")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null),
     })
 }
 
@@ -961,6 +1060,7 @@ impl Inner {
             session: Some(session.id.clone()),
             assoc: assoc.clone(),
             ended: Arc::clone(&open.ended),
+            idle_out: false,
         };
 
         // Window: up and loading.
@@ -982,7 +1082,10 @@ impl Inner {
         }
 
         // Load: every later outcome shows in the window.
-        match self.load(&mut window, &relay, &package, &session, &live).await {
+        match self
+            .load(&mut window, &relay, &package, &session, &live)
+            .await
+        {
             Loaded::Shown => prune_cache(&self.state_dir, &package.cids()),
             Loaded::Failed(notice) => {
                 tracing::info!(?notice, "a tile didn't load");
@@ -1284,7 +1387,9 @@ enum Line {
     Text(String),
     /// The window's output ended: it exited, or broke the channel (`broken`:
     /// a line too long or not text).
-    End { broken: bool },
+    End {
+        broken: bool,
+    },
 }
 
 /// A running window: its lines arrive through a reader task and its input
@@ -1303,6 +1408,12 @@ struct Window {
     owner_closed: bool,
     /// The window ended on its own without saying `closed`.
     crashed: bool,
+    /// Set as soon as the window is gone, so a new open of the same tile
+    /// starts over instead of bringing a window forward that isn't there.
+    ended: Arc<AtomicBool>,
+    /// When the owner last pressed a key, clicked, scrolled or touched in
+    /// the window (it says `input`, at most twice a second).
+    last_input: Arc<Mutex<tokio::time::Instant>>,
 }
 
 /// What the window said while the daemon waited on something else.
@@ -1324,7 +1435,8 @@ impl Window {
             mut output,
             child,
         } = io;
-        open.window.set(child.as_ref().and_then(tokio::process::Child::id));
+        open.window
+            .set(child.as_ref().and_then(tokio::process::Child::id));
         if open.window.killed() {
             // Closed while it started.
             open.window.kill();
@@ -1350,11 +1462,19 @@ impl Window {
         let (lines_tx, lines) = mpsc::unbounded_channel();
         let stale_below = Arc::new(AtomicU64::new(0));
         let stale = Arc::clone(&stale_below);
+        let last_input = Arc::new(Mutex::new(tokio::time::Instant::now()));
+        let input_seen = Arc::clone(&last_input);
         tokio::spawn(async move {
             let mut last_read = 0u64;
             loop {
                 let line = read_bounded_line(&mut output, MAX_HELPER_LINE).await;
                 let (line, end) = match line {
+                    Ok(Some(text)) if text == "input" => {
+                        // Only the time matters; the actor never sees it.
+                        *input_seen.lock().unwrap_or_else(|p| p.into_inner()) =
+                            tokio::time::Instant::now();
+                        continue;
+                    }
                     Ok(Some(text)) => {
                         let mut fields = text.split(' ');
                         match (fields.next(), fields.next()) {
@@ -1399,7 +1519,28 @@ impl Window {
             stale_below,
             owner_closed: false,
             crashed: false,
+            ended: Arc::clone(&open.ended),
+            last_input,
         }
+    }
+
+    /// Start the no-input clock over: the tile has just shown.
+    fn touch(&self) {
+        *self.last_input.lock().unwrap_or_else(|p| p.into_inner()) = tokio::time::Instant::now();
+    }
+
+    /// When the tile closes for want of input, behind the lock.
+    fn idle_deadline(&self) -> tokio::time::Instant {
+        let idle = *self
+            .inner
+            .locked_idle
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        *self.last_input.lock().unwrap_or_else(|p| p.into_inner()) + idle
+    }
+
+    fn idle_out(&self) -> bool {
+        idle_expired(self.idle_deadline(), tokio::time::Instant::now())
     }
 
     fn send(&self, line: String) {
@@ -1454,6 +1595,7 @@ impl Window {
                 _ if text.starts_with("closed ") || text == "closed" => {
                     tracing::info!(counters = %text, "tile window closed");
                     self.owner_closed = true;
+                    self.ended.store(true, Ordering::SeqCst);
                     Err(Interrupt::Gone)
                 }
                 _ => Ok(Some(text)),
@@ -1465,6 +1607,7 @@ impl Window {
                 if !self.owner_closed && !self.kill.killed() {
                     self.crashed = true;
                 }
+                self.ended.store(true, Ordering::SeqCst);
                 Err(Interrupt::Gone)
             }
         }
@@ -1590,6 +1733,8 @@ struct Relay {
     session: Option<String>,
     assoc: crate::upload::CapturedAssociation,
     ended: Arc<AtomicBool>,
+    /// The tile went without input behind the lock while a read waited.
+    idle_out: bool,
 }
 
 /// What the relay does with one `data` read's answer.
@@ -1677,6 +1822,11 @@ fn judge_expiry(
     }
 }
 
+/// Whether a tile behind the lock has gone without input past its deadline.
+fn idle_expired(deadline: tokio::time::Instant, now: tokio::time::Instant) -> bool {
+    now >= deadline
+}
+
 /// How one read went, for the actor.
 enum Read {
     Done(Result<Vec<u8>, &'static str>),
@@ -1690,7 +1840,10 @@ impl Relay {
         let mut ticks = tokio::time::interval(STATUS_EVERY);
         ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         ticks.tick().await;
+        window.touch();
+        let locked = !lock_is_off(&self.lock);
         loop {
+            let idle = tokio::time::sleep_until(window.idle_deadline());
             let keep = tokio::select! {
                 biased;
                 control = window.controls.recv() => match control {
@@ -1708,7 +1861,13 @@ impl Relay {
                     Err(Interrupt::Gone) => false,
                 },
                 _ = ticks.tick() => self.session.is_none() || self.still_allowed().await,
+                // Behind the lock, nobody touched the tile for LOCKED_IDLE.
+                () = idle, if locked => !window.idle_out(),
             };
+            if self.idle_out || (locked && window.idle_out()) {
+                tracing::info!("tile closed: no input behind the dashboard lock");
+                break;
+            }
             // A window ended by the daemon goes now, whether or not its
             // process has closed its output yet.
             if !keep
@@ -1790,10 +1949,12 @@ impl Relay {
         let Some(session) = self.session.clone() else {
             return Read::Done(Err("closed"));
         };
+        let locked = !lock_is_off(&self.lock);
         let outcome = {
             let plain = self.cap.tiles_session_data(&session, body.clone());
             tokio::pin!(plain);
             loop {
+                let idle = tokio::time::sleep_until(window.idle_deadline());
                 tokio::select! {
                     biased;
                     control = window.controls.recv() => match control {
@@ -1802,6 +1963,12 @@ impl Relay {
                         Some(Control::Close) | None => return Read::Dropped,
                     },
                     outcome = &mut plain => break outcome,
+                    () = idle, if locked => {
+                        if window.idle_out() {
+                            self.idle_out = true;
+                            return Read::Dropped;
+                        }
+                    }
                 }
             }
         };
@@ -1889,7 +2056,10 @@ pub fn valid_tile_record_path(path: &str) -> bool {
     if path.is_empty() || path.len() > MAX_RECORD_PATH || !path.starts_with("/app/") {
         return false;
     }
-    if path.bytes().any(|b| b.is_ascii_control() || b == b'\\' || b == b' ' || !b.is_ascii()) {
+    if path
+        .bytes()
+        .any(|b| b.is_ascii_control() || b == b'\\' || b == b' ' || !b.is_ascii())
+    {
         return false;
     }
     let (before_fragment, fragment) = match path.split_once('#') {
@@ -1900,9 +2070,10 @@ pub fn valid_tile_record_path(path: &str) -> bool {
         Some((a, q)) => (a, Some(q)),
         None => (before_fragment, None),
     };
-    let route_ok = route.bytes().all(|b| {
-        b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'.' | b'~' | b'-')
-    }) && !route.contains("//")
+    let route_ok = route
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'.' | b'~' | b'-'))
+        && !route.contains("//")
         && !route.split('/').any(|seg| seg == ".." || seg == ".");
     let tail_ok = |t: Option<&str>| {
         t.is_none_or(|t| {
@@ -1920,7 +2091,11 @@ const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 fn b64_encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
-        let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
         let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
         for i in 0..4 {
             if i <= chunk.len() {
@@ -1959,4 +2134,3 @@ fn b64_decode(text: &str) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests;
-
