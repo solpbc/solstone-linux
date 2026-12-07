@@ -2162,3 +2162,137 @@ linux.folders.mount.confirmsize =
 linux.folders.mount.confirmempty = దీనితో solstone యాప్ ఈ ఫోల్డర్‌లో మీ ఎంపికలకు సరిపడగల ఫైళ్లను మౌంట్ చేసిన డ్రైవ్ నుండి చదవగలదు. అవి నెట్‌వర్క్ ద్వారా డౌన్‌లోడ్ కావచ్చు. సరిపోయేవి మీ జర్నల్‌కు చేర్చగలదు. మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే ఒకసారి కొన్నింటిని చదువుతుంది. ప్రతి ఫైల్ మీ జర్నల్‌కు చేరగానే solstone యాప్ దాని తాత్కాలిక కాపీని తీసివేస్తుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
 
 linux.folders.mount.confirmaction = ఈ మౌంట్ నుండి చదవండి
+
+linux.addmore.browseall = మీ జర్నల్‌లో అన్ని ఇంపోర్టర్‌లను చూడండి
+
+linux.addmore.browsealldesc = జర్నల్‌లు, బ్లాగ్‌లు, AI చాట్‌లు, నోట్‌లు, శరీరం
+
+linux.addmore.checkingstatusnote = స్థితిని సరిచూస్తోంది…
+
+linux.addmore.choosefiles = ఈ కంప్యూటర్‌లో ఫైళ్లను ఎంచుకోండి
+
+linux.addmore.choosefilesdesc = PDFలు, ఆడియో, చిత్రాలు లేదా యాప్ ఎక్స్‌పోర్ట్
+
+linux.addmore.devicesunavailable = ప్రస్తుతం మీ ఇతర పరికరాల్లో ఏవి ఈ మూలాలను వాడుతున్నాయో లోడ్ చేయలేకపోయింది.
+
+linux.addmore.empty = "{ $query }" తో ఏదీ సరిపోలలేదు.
+
+linux.addmore.guide = గైడ్
+
+linux.addmore.includesfamily = ఇందులో { $member } ఉంది
+
+linux.addmore.loadingnote = మీ జర్నల్‌ను సరిచూస్తోంది…
+
+linux.addmore.localbrowsersdesc = మీ బ్రౌజర్‌లలో మీరు అనుమతించిన సైట్‌ల పేజీలు
+
+linux.addmore.localfoldersdesc = ఎంచుకున్న ఫోల్డర్‌ల నుండి నోట్‌లు, డాక్యుమెంట్‌లు, చిత్రాలు
+
+linux.addmore.localobsidiandesc = ఈ కంప్యూటర్‌లో ఉన్న వాల్ట్ నుండి మార్క్‌డౌన్ నోట్‌లు
+
+linux.addmore.localscreendesc = స్క్రీన్, ఆడియో, డెస్క్‌టాప్ కార్యకలాపం
+
+linux.addmore.localscreenshotsdesc = ఈ కంప్యూటర్‌లో సేవ్ చేసిన స్క్రీన్‌షాట్‌లు
+
+linux.addmore.localterminaldesc = ఈ కంప్యూటర్‌లో tmux సెషన్‌లు
+
+linux.addmore.offlinenote = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. ఈ కంప్యూటర్‌లోని మూలాలు, ఫైల్ ఇంపోర్ట్‌లు ఇంకా పనిచేస్తాయి.
+
+linux.addmore.openfailed = ప్రస్తుతం మీ జర్నల్‌ను తెరవలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+
+linux.addmore.openimports = మీ జర్నల్‌లో ఇంపోర్ట్‌లు తెరవండి
+
+linux.addmore.opensources = మీ జర్నల్‌లో మూలాలు తెరవండి
+
+linux.addmore.refusednote = మీ జర్నల్ ఈ కంప్యూటర్‌ను అంగీకరించడం ఆపింది. దానికి కనెక్ట్ అయ్యే మూలాలు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల మూలాలను చూడటానికి మళ్ళీ పెయిరింగ్ చేయండి.
+
+linux.addmore.searcharia = మూలాలు, యాప్‌లు, ఇంపోర్ట్‌లను వెతకండి
+
+linux.addmore.searchplaceholder = మూలాలు, యాప్‌లు లేదా ఎక్స్‌పోర్ట్‌లను వెతకండి
+
+linux.addmore.sectionimports = ఫైళ్లను లేదా మరో యాప్ నుండి ఇంపోర్ట్ చేయండి
+
+linux.addmore.sectionlocal = ఈ కంప్యూటర్‌లో
+
+linux.addmore.sectionlocalactive = ఇప్పటికే వాడుకలో ఉన్నాయి
+
+linux.addmore.sectionotherdevices = మీ ఇతర పరికరాల్లో అందుబాటులో ఉన్నాయి
+
+linux.addmore.sectionsyncs = మీ జర్నల్‌కు కనెక్ట్ చేయండి
+
+linux.addmore.servicedownnote = solstone యాప్ నడవడం లేదు లేదా ప్రస్తుతం స్పందించడం లేదు.
+
+linux.addmore.setup = సెటప్ చేయండి
+
+linux.addmore.unpairednote = దానికి కనెక్ట్ అయ్యే మూలాలు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల మూలాలను చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి.
+
+linux.addmore.unsupportednote = జర్నల్ మూలాలు, ఇంపోర్టర్‌లను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
+
+linux.addmore.usedon = { $devices } లో వాడుకలో ఉంది
+
+linux.copy.heldinvitechecking = సరిచూస్తోంది…
+
+linux.copy.heldinvitediscard = ఆహ్వానం వదలండి
+
+linux.copy.heldinviteneedsupdatebody = ఈ ఆహ్వానానికి పంచుకోవడానికి మద్దతు ఇచ్చే మీ జర్నల్ కొత్త వెర్షన్ అవసరం. ఆహ్వానం ఈ పరికరంలోనే సేవ్ అయి ఉంటుంది, కాబట్టి దాన్ని మళ్ళీ పంపాల్సిన అవసరం లేదు. మీ జర్నల్ అప్‌డేట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
+
+linux.copy.heldinviteneedsupdatetitle = మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది
+
+linux.copy.heldinvitenotreadybody = మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది. ఆహ్వానం ఈ పరికరంలోనే సేవ్ అయి ఉంటుంది, కాబట్టి దాన్ని మళ్ళీ పంపాల్సిన అవసరం లేదు. మీ జర్నల్‌లో పూర్తి చేసి, తర్వాత మళ్ళీ ప్రయత్నించండి.
+
+linux.copy.heldinvitenotreadytitle = మీ జర్నల్ ఇంకా సిద్ధంగా లేదు
+
+linux.copy.heldinvitestillneedsupdate = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
+
+linux.copy.heldinvitestillnotready = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
+
+linux.copy.heldinviteunreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+
+linux.home.addmoresub = ఈ కంప్యూటర్, మీ జర్నల్, ఇంపోర్ట్‌లు
+
+linux.home.discoverynotnow = ఇప్పుడు కాదు
+
+linux.home.discoveryobsidianheading = ఈ కంప్యూటర్‌లో దొరికింది: Obsidian
+
+linux.home.discoveryobsidianmany = {
+    $count ->
+        [one] { $display } వాల్ట్ అందుబాటులో ఉంది. మీ జర్నల్‌లోకి నోట్‌లను తీసుకురావడానికి ఒకదాన్ని ఎంచుకోండి.
+       *[other] { $display } వాల్ట్‌లు అందుబాటులో ఉన్నాయి. మీ జర్నల్‌లోకి నోట్‌లను తీసుకురావడానికి ఒకదాన్ని ఎంచుకోండి.
+}
+
+linux.home.discoveryobsidianone = { $vault } నుండి మీ జర్నల్‌లోకి నోట్‌లను తీసుకురావడానికి Obsidian సెటప్ చేయండి.
+
+linux.home.discoveryturnon = సెటప్ చేయండి
+
+linux.home.pausedquietly = పాజ్ అయ్యాయి ({ $display })
+
+linux.home.runningandpaused = { $runningDisplay } నిశ్శబ్దంగా నడుస్తున్నాయి, { $pausedDisplay } పాజ్ అయ్యాయి
+
+linux.home.runningquietly = నిశ్శబ్దంగా నడుస్తున్నాయి ({ $display })
+
+linux.import.stageddays = {
+    $count ->
+        [one] { $display } రోజు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+       *[other] { $display } రోజులు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉన్నాయి.
+}
+
+linux.import.stagedfallback = మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+
+linux.import.stagedfile = { $file } మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+
+linux.import.stagedthoughts = {
+    $count ->
+        [one] { $display } ఆలోచన మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+       *[other] { $display } ఆలోచనలు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉన్నాయి.
+}
+
+linux.import.stagedthoughtsdays = {
+    $thoughts ->
+        [one] { $days ->
+            [one] { $daysDisplay } రోజులో
+           *[other] { $daysDisplay } రోజుల్లో
+        } { $thoughtsDisplay } ఆలోచన మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+       *[other] { $days ->
+            [one] { $daysDisplay } రోజులో
+           *[other] { $daysDisplay } రోజుల్లో
+        } { $thoughtsDisplay } ఆలోచనలు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉన్నాయి.
+}
