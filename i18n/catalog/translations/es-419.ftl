@@ -230,6 +230,24 @@ linux.copy.gethelp = obtener ayuda
 
 linux.copy.healthdetails = detalles del estado
 
+linux.copy.heldinvitechecking = revisando…
+
+linux.copy.heldinvitediscard = descartar invitación
+
+linux.copy.heldinviteneedsupdatebody = esta invitación necesita una versión más reciente de tu diario que admita compartir. la invitación se queda guardada en este dispositivo, así que no necesitarás que te la vuelvan a enviar. cuando tu diario esté actualizado, vuelve a intentarlo.
+
+linux.copy.heldinviteneedsupdatetitle = tu diario todavía no puede abrir esta invitación
+
+linux.copy.heldinvitenotreadybody = tu diario todavía se está configurando o restaurando. la invitación se queda guardada en este dispositivo, así que no necesitarás que te la vuelvan a enviar. termina en tu diario y luego vuelve a intentarlo.
+
+linux.copy.heldinvitenotreadytitle = tu diario todavía no está listo
+
+linux.copy.heldinvitestillneedsupdate = revisado justo ahora. tu diario todavía no puede abrir esta invitación.
+
+linux.copy.heldinvitestillnotready = revisado justo ahora. tu diario todavía se está configurando o restaurando.
+
+linux.copy.heldinviteunreachable = no se pudo revisar tu diario en este momento. la invitación sigue guardada en este dispositivo. vuelve a intentarlo en un momento.
+
 linux.copy.help = ayuda
 
 linux.copy.helpreport = informar un problema
@@ -2183,3 +2201,129 @@ linux.folders.mount.confirmsize = { $count ->
 linux.folders.mount.confirmempty = esto permite que la app de solstone lea archivos de esta carpeta en esta unidad montada que podrían coincidir con lo que elegiste, lo que puede descargarlos por la red, y que agregue a tu diario los que coincidan. solo se leen los archivos que podrían coincidir con los tipos y el período que elegiste, unos pocos a la vez. la app de solstone quita cada copia temporal en cuanto el archivo está en tu diario. las copias que la unidad guarde en caché se quedan ahí hasta que la unidad las elimine.
 
 linux.folders.mount.confirmaction = leer de esta unidad montada
+
+linux.home.addmoresub = esta computadora, tu diario, importaciones
+
+linux.home.runningquietly = en curso discretamente ({ $display })
+
+linux.home.pausedquietly = en pausa ({ $display })
+
+linux.home.runningandpaused = { $runningDisplay } en curso discretamente, { $pausedDisplay } en pausa
+
+linux.home.discoveryobsidianheading = encontrado en esta computadora: Obsidian
+
+linux.home.discoveryobsidianone = configura Obsidian para traer notas de { $vault } a tu diario.
+
+linux.home.discoveryobsidianmany =
+    { $count ->
+        [one] { $display } bóveda disponible. elige una para traer notas a tu diario.
+        [many] { $display } de bóvedas disponibles. elige una para traer notas a tu diario.
+       *[other] { $display } bóvedas disponibles. elige una para traer notas a tu diario.
+    }
+
+linux.home.discoveryturnon = configurar
+
+linux.home.discoverynotnow = ahora no
+
+linux.import.stagedfile = { $file } está listo para revisar en tu diario.
+
+linux.import.stagedfallback = listo para revisar en tu diario.
+
+linux.import.stagedthoughts =
+    { $count ->
+        [one] { $display } pensamiento listo para revisar en tu diario.
+        [many] { $display } de pensamientos listos para revisar en tu diario.
+       *[other] { $display } pensamientos listos para revisar en tu diario.
+    }
+
+linux.import.stageddays =
+    { $count ->
+        [one] { $display } día listo para revisar en tu diario.
+        [many] { $display } de días listos para revisar en tu diario.
+       *[other] { $display } días listos para revisar en tu diario.
+    }
+
+linux.import.stagedthoughtsdays =
+    { $thoughts ->
+        [one] { $thoughtsDisplay } pensamiento en { $days ->
+            [one] { $daysDisplay } día
+            [many] { $daysDisplay } de días
+           *[other] { $daysDisplay } días
+        } listo para revisar en tu diario.
+        [many] { $thoughtsDisplay } de pensamientos en { $days ->
+            [one] { $daysDisplay } día
+            [many] { $daysDisplay } de días
+           *[other] { $daysDisplay } días
+        } listos para revisar en tu diario.
+       *[other] { $thoughtsDisplay } pensamientos en { $days ->
+            [one] { $daysDisplay } día
+            [many] { $daysDisplay } de días
+           *[other] { $daysDisplay } días
+        } listos para revisar en tu diario.
+    }
+
+linux.addmore.searchplaceholder = buscar fuentes, apps o exportaciones
+
+linux.addmore.searcharia = buscar fuentes, apps e importaciones
+
+linux.addmore.sectionlocal = en esta computadora
+
+linux.addmore.sectionlocalactive = ya activas
+
+linux.addmore.sectionsyncs = conectar con tu diario
+
+linux.addmore.sectionimports = importar archivos o desde otra app
+
+linux.addmore.sectionotherdevices = disponibles en tus otros dispositivos
+
+linux.addmore.setup = configurar
+
+linux.addmore.localscreendesc = pantalla, audio y actividad de escritorio
+
+linux.addmore.localterminaldesc = sesiones de tmux en esta computadora
+
+linux.addmore.localbrowsersdesc = páginas de sitios que permites en tus navegadores
+
+linux.addmore.localobsidiandesc = notas markdown de una bóveda local
+
+linux.addmore.localscreenshotsdesc = capturas de pantalla guardadas en esta computadora
+
+linux.addmore.localfoldersdesc = notas, documentos e imágenes de carpetas elegidas
+
+linux.addmore.choosefiles = elegir archivos en esta computadora
+
+linux.addmore.choosefilesdesc = archivos PDF, audio, imágenes o exportación de una app
+
+linux.addmore.browseall = explorar todos los importadores en tu diario
+
+linux.addmore.browsealldesc = diarios, blogs, chats de IA, notas y cuerpo
+
+linux.addmore.guide = guía
+
+linux.addmore.includesfamily = incluye { $member }
+
+linux.addmore.usedon = usado en { $devices }
+
+linux.addmore.empty = nada coincidió con "{ $query }".
+
+linux.addmore.unpairednote = conecta un diario para ver las fuentes conectadas a él, los importadores de apps y las fuentes de tus otros dispositivos.
+
+linux.addmore.refusednote = tu diario dejó de aceptar esta computadora. vuelve a vincularla para ver las fuentes conectadas a él, los importadores de apps y las fuentes de tus otros dispositivos.
+
+linux.addmore.unsupportednote = actualiza tu diario para explorar aquí sus fuentes e importadores.
+
+linux.addmore.offlinenote = no se pudo conectar con tu diario en este momento. las fuentes de esta computadora y las importaciones de archivos siguen funcionando.
+
+linux.addmore.loadingnote = revisando tu diario…
+
+linux.addmore.checkingstatusnote = revisando estado…
+
+linux.addmore.servicedownnote = la app de solstone no está en ejecución o no responde en este momento.
+
+linux.addmore.devicesunavailable = no se pudo cargar cuáles de tus otros dispositivos usan estas fuentes en este momento.
+
+linux.addmore.opensources = abrir fuentes en tu diario
+
+linux.addmore.openimports = abrir importaciones en tu diario
+
+linux.addmore.openfailed = no se pudo abrir tu diario en este momento. vuelve a intentarlo.
