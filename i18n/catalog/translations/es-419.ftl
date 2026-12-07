@@ -2327,3 +2327,15 @@ linux.addmore.opensources = abrir fuentes en tu diario
 linux.addmore.openimports = abrir importaciones en tu diario
 
 linux.addmore.openfailed = no se pudo abrir tu diario en este momento. vuelve a intentarlo.
+
+linux.home.tile.a11y.hint = abre este mosaico
+linux.home.tile.a11y.kind = mosaico
+linux.home.tile.a11y.moved = pasó al { $position } de { $count }
+linux.home.tile.menu.earlier = mover antes
+linux.home.tile.menu.later = mover después
+linux.home.tile.menu.unpin = quitar de inicio
+linux.home.tile.offline = se abre al conectar
+linux.home.tile.origin.agent = creado por { $agent }
+linux.home.tile.origin.file = agregado desde un archivo
+linux.home.tile.origin.record = de @{ $handle }
+linux.home.tile.origin.record.nohandle = un mosaico público
