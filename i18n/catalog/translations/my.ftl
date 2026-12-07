@@ -24,7 +24,7 @@ linux.cli.configupdateerrorx = ဖွဲ့စည်းပုံ အပ်ဒိ
 
 linux.cli.configx = ဖွဲ့စည်းပုံ: { $value1 }
 
-linux.cli.couldnotdiscardthebrowserpagesx = ဘရောက်ဇာ စာမျက်နှာများကို စွန့်မပစ်နိုင်ခဲ့ပါ: { $error }
+linux.cli.couldnotdiscardthebrowserpagesx = ဘရောက်ဇာ စာမျက်နှာများကို ဖယ်မပစ်နိုင်ခဲ့ပါ: { $error }
 
 linux.cli.couldnotstartx = စတင်မရပါ: { $error }
 
@@ -1799,7 +1799,7 @@ linux.status.pausedsononewpagesaretaken = { $ws1 }ခဏရပ်ထားသဖ
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }ဤကွန်ပျူတာတွင် ဘရောက်ဇာစာမျက်နှာများအတွက် နေရာပြည့်နေသည်။ အချို့ ဂျာနယ်ထဲ မဝင်မချင်း စာမျက်နှာအသစ်များကို လက်မခံပါ။
 
-linux.cli.discardfailed = စွန့်ပစ်၍ မရခဲ့ပါ
+linux.cli.discardfailed = ဖယ်ပစ်၍ မရခဲ့ပါ
 
 linux.browser.status.chromeedge = Chrome သို့မဟုတ် Edge
 
@@ -2280,3 +2280,25 @@ linux.addmore.opensources = ဂျာနယ်တွင် ရင်းမြစ
 linux.addmore.openimports = ဂျာနယ်တွင် ထည့်သွင်းခြင်းများ ဖွင့်
 
 linux.addmore.openfailed = ဂျာနယ်ကို ယခု ဖွင့်မရခဲ့ပါ။ ထပ်စမ်းပါ။
+
+linux.home.tile.a11y.hint = ဤ tile ကို ဖွင့်သည်
+
+linux.home.tile.a11y.kind = tile
+
+linux.home.tile.a11y.moved = { $count } ခုတွင် { $position } သို့ ရွှေ့ပြီး
+
+linux.home.tile.menu.earlier = အရှေ့သို့ ရွှေ့
+
+linux.home.tile.menu.later = အနောက်သို့ ရွှေ့
+
+linux.home.tile.menu.unpin = ပင်မမှ ဖယ်ရှား
+
+linux.home.tile.offline = ချိတ်ဆက်သောအခါ ဖွင့်သည်
+
+linux.home.tile.origin.agent = { $agent } ပြုလုပ်သည်
+
+linux.home.tile.origin.file = ဖိုင်မှ ထည့်ထားသည်
+
+linux.home.tile.origin.record = @{ $handle } မှ
+
+linux.home.tile.origin.record.nohandle = အများသုံး tile
