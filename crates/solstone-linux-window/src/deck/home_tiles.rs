@@ -742,9 +742,19 @@ fn wire_arranging(state: &Rc<DeckState>, root: &gtk::Widget, key: &str) {
     root.add_controller(drag);
 
     let drop = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::MOVE);
+    // While tiles are dark the card takes no drop at all, from this app or
+    // another one, so a dark home stays exactly as it is.
     {
+        let state = Rc::clone(state);
+        drop.connect_accept(move |_, _| live(&state));
+    }
+    {
+        let state = Rc::clone(state);
         let root = root.clone();
         drop.connect_enter(move |_, _, _| {
+            if !live(&state) {
+                return gdk::DragAction::empty();
+            }
             root.add_css_class("sol-drop-slot");
             gdk::DragAction::MOVE
         });
@@ -759,6 +769,9 @@ fn wire_arranging(state: &Rc<DeckState>, root: &gtk::Widget, key: &str) {
         let root = root.clone();
         drop.connect_drop(move |_, value, _, _| {
             root.remove_css_class("sol-drop-slot");
+            if !live(&state) {
+                return false;
+            }
             let Ok(dragged) = value.get::<String>() else {
                 return false;
             };

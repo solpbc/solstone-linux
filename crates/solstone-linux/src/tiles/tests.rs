@@ -482,6 +482,26 @@ fn icons_are_raster_capped_and_content_addressed() {
     ));
 }
 
+/// One (bytes, CID) pair computed outside every app (Python `hashlib` and
+/// `base64.b32encode`), shared verbatim by each app's icon check.
+#[test]
+fn raw_cid_digest_reads_an_independent_vector() {
+    let bytes = b"solstone tile icon cid vector 1";
+    let raw = "bafkreiamwkjl4g2rn2cjsj7jc7ibor3fld6soilu2dr6su2xdgileu5mva";
+    let dag_cbor = "bafyreiamwkjl4g2rn2cjsj7jc7ibor3fld6soilu2dr6su2xdgileu5mva";
+    let digest = raw_cid_digest(raw).expect("a raw sha2-256 cid");
+    {
+        use sha2::{Digest, Sha256};
+        assert_eq!(Sha256::digest(bytes).as_slice(), digest);
+        let mut changed = bytes.to_vec();
+        changed[0] ^= 1;
+        assert_ne!(Sha256::digest(&changed).as_slice(), digest);
+    }
+    assert_eq!(raw_cid_digest(dag_cbor), None);
+    assert_eq!(raw_cid_digest(&raw[..raw.len() - 4]), None);
+    assert_eq!(raw_cid_digest("bafkrei!!"), None);
+}
+
 #[test]
 fn letter_chip_falls_back_to_neutral_below_four_and_a_half_to_one() {
     let mut item = pin(TILE_A, "sleep and walking rhythm");
