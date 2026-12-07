@@ -2250,23 +2250,23 @@ linux.addmore.unsupportednote = aggiorna il tuo diario per sfogliare qui le font
 
 linux.addmore.usedon = usato su { $devices }
 
-linux.copy.heldinvitechecking = controllo in corso…
+linux.copy.heldinvitechecking = in corso…
 
 linux.copy.heldinvitediscard = scarta invito
 
-linux.copy.heldinviteneedsupdatebody = questo invito richiede una versione più recente del tuo diario che supporti la condivisione. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. una volta aggiornato il tuo diario, riprova.
+linux.copy.heldinviteneedsupdatebody = questo invito richiede una versione più recente del diario che supporti la condivisione. resta salvato su questo dispositivo e non va reinviato. a diario aggiornato, riprova.
 
-linux.copy.heldinviteneedsupdatetitle = il tuo diario non può ancora aprire questo invito
+linux.copy.heldinviteneedsupdatetitle = diario non può ancora aprire l'invito
 
-linux.copy.heldinvitenotreadybody = il tuo diario è ancora in fase di configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. termina nel tuo diario, poi riprova.
+linux.copy.heldinvitenotreadybody = diario ancora in configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo e non va reinviato. termina nel diario, poi riprova.
 
-linux.copy.heldinvitenotreadytitle = il tuo diario non è ancora pronto
+linux.copy.heldinvitenotreadytitle = diario non è ancora pronto
 
-linux.copy.heldinvitestillneedsupdate = controllato proprio ora. il tuo diario non può ancora aprire questo invito.
+linux.copy.heldinvitestillneedsupdate = controllato ora. il diario non può ancora aprire l'invito.
 
-linux.copy.heldinvitestillnotready = controllato proprio ora. il tuo diario è ancora in fase di configurazione iniziale o ripristino.
+linux.copy.heldinvitestillnotready = ora: diario ancora in configurazione iniziale o ripristino.
 
-linux.copy.heldinviteunreachable = non è stato possibile controllare il tuo diario ora. l'invito è ancora salvato su questo dispositivo. riprova tra poco.
+linux.copy.heldinviteunreachable = non è stato possibile controllare il tuo diario. l'invito resta su questo dispositivo. riprova presto.
 
 linux.home.addmoresub = questo computer, il tuo diario, importazioni
 
@@ -2276,9 +2276,9 @@ linux.home.discoveryobsidianheading = trovato su questo computer: Obsidian
 
 linux.home.discoveryobsidianmany =
     { $count ->
-         [one] { $display } vault disponibile. scegline uno per portare note nel tuo diario.
-         [many] { $display } di vault disponibili. scegline uno per portare note nel tuo diario.
-        *[other] { $display } vault disponibili. scegline uno per portare note nel tuo diario.
+         [one] { $display } vault disponibile. scegline uno per portare le note nel tuo diario.
+         [many] { $display } di vault disponibili. scegline uno per portare le note nel tuo diario.
+        *[other] { $display } vault disponibili. scegline uno per portare le note nel tuo diario.
         }
 
 linux.home.discoveryobsidianone = configura Obsidian per portare le note da { $vault } nel tuo diario.
