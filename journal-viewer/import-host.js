@@ -126,8 +126,9 @@
     });
   });
   if (tiles === true) {
-    // The dashboard locked: an open tile closes with it.
-    window.addEventListener('sol-dashboard-locked', () => {
+    // The dashboard really locked (not a page merely covered): an open tile
+    // closes with it.
+    window.addEventListener('sol-dashboard-lock-engaged', () => {
       post({type:'host.tile_locked'}).catch(() => {});
     });
   }
