@@ -243,6 +243,10 @@ void webkit_permission_request_deny(WebKitPermissionRequest *req);
 void webkit_script_dialog_close(WebKitScriptDialog *dialog);
 void webkit_notification_close(WebKitNotification *notif);
 void webkit_file_chooser_request_cancel(WebKitFileChooserRequest *req);
+typedef struct _WebKitOptionMenu WebKitOptionMenu;
+typedef struct _WebKitColorChooserRequest WebKitColorChooserRequest;
+void webkit_option_menu_close(WebKitOptionMenu *menu);
+void webkit_color_chooser_request_cancel(WebKitColorChooserRequest *request);
 
 void webkit_script_message_reply_return_value(WebKitScriptMessageReply *reply, JSCValue *val);
 void webkit_script_message_reply_return_error_message(WebKitScriptMessageReply *reply, const char *msg);

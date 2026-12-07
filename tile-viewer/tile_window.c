@@ -200,6 +200,21 @@ static gboolean on_query_tooltip(GtkWidget *view, int x, int y, gboolean kb, gpo
     return FALSE;
 }
 
+/* A <select> list and the color chooser open as their own surfaces, which
+ * can sit over the bar: neither opens. A select still changes from the
+ * keyboard. */
+static gboolean on_option_menu(WebKitWebView *view, WebKitOptionMenu *menu, gpointer rect, gpointer d) {
+    (void)view; (void)rect; (void)d;
+    webkit_option_menu_close(menu);
+    return TRUE;
+}
+
+static gboolean on_color_chooser(WebKitWebView *view, WebKitColorChooserRequest *request, gpointer d) {
+    (void)view; (void)d;
+    webkit_color_chooser_request_cancel(request);
+    return TRUE;
+}
+
 static gboolean build_host(void) {
     g_autofree char *err = NULL;
     app.host = sol_tile_host_new(app.pkg, NULL, on_read, NULL, NULL, on_ready, NULL, NULL, FALSE, &err);
@@ -208,6 +223,8 @@ static gboolean build_host(void) {
     g_signal_connect(view, "web-process-terminated", G_CALLBACK(on_web_gone), NULL);
     g_signal_connect(view, "context-menu", G_CALLBACK(on_context_menu), NULL);
     g_signal_connect(view, "query-tooltip", G_CALLBACK(on_query_tooltip), NULL);
+    g_signal_connect(view, "show-option-menu", G_CALLBACK(on_option_menu), NULL);
+    g_signal_connect(view, "run-color-chooser", G_CALLBACK(on_color_chooser), NULL);
     gtk_widget_set_hexpand(view, TRUE);
     gtk_widget_set_vexpand(view, TRUE);
     gtk_box_append(GTK_BOX(app.frame), view);

@@ -594,24 +594,20 @@ impl Inner {
         }
     }
 
-    fn close_slot(&self, answer: Answer) {
-        let taken = self.slot.lock().unwrap_or_else(|p| p.into_inner()).take();
+    fn close_generation(&self, generation: u64, answer: Answer) {
+        // Checked and taken under one lock, so a newer open is never closed.
+        let taken = {
+            let mut slot = self.slot.lock().unwrap_or_else(|p| p.into_inner());
+            if slot.as_ref().is_some_and(|s| s.generation == generation) {
+                slot.take()
+            } else {
+                None
+            }
+        };
         if let Some(slot) = taken {
             // A newer open never reuses this generation.
             self.generation.fetch_add(1, Ordering::SeqCst);
             slot.end(answer);
-        }
-    }
-
-    fn close_generation(&self, generation: u64, answer: Answer) {
-        let mine = self
-            .slot
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .as_ref()
-            .is_some_and(|s| s.generation == generation);
-        if mine {
-            self.close_slot(answer);
         }
     }
 }
@@ -754,7 +750,7 @@ fn parse_package(tile_id: &str, body: &[u8]) -> Result<Package, PackageError> {
             || !valid_resource_path(&r.path)
             || r.content_type.is_empty()
             || r.content_type.len() > 256
-            || r.content_type.bytes().any(|b| b.is_ascii_control())
+            || !r.content_type.bytes().all(|b| (0x20..0x7f).contains(&b))
         {
             return Err(PackageError::Shape);
         }
@@ -828,10 +824,15 @@ fn valid_csp(csp: &str) -> bool {
 
 /// Characters that change how text around them reads without showing
 /// themselves: bidi controls, zero-width marks and the like.
+/// Unicode's default-ignorable code points (which render as nothing, or
+/// steer the text around them) and the interlinear annotation marks.
 fn is_format_char(c: char) -> bool {
     matches!(c,
-        '\u{00AD}' | '\u{061C}' | '\u{180E}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
-        | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206F}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}')
+        '\u{00AD}' | '\u{034F}' | '\u{061C}' | '\u{115F}'..='\u{1160}' | '\u{17B4}'..='\u{17B5}'
+        | '\u{180B}'..='\u{180F}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
+        | '\u{2060}'..='\u{206F}' | '\u{3164}' | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}'
+        | '\u{FFA0}' | '\u{FFF0}'..='\u{FFFB}' | '\u{1BCA0}'..='\u{1BCA3}'
+        | '\u{1D173}'..='\u{1D17A}' | '\u{E0000}'..='\u{E0FFF}')
 }
 
 fn clean_name(raw: &str) -> String {
@@ -1464,6 +1465,7 @@ impl Window {
         let stale = Arc::clone(&stale_below);
         let last_input = Arc::new(Mutex::new(tokio::time::Instant::now()));
         let input_seen = Arc::clone(&last_input);
+        let ended = Arc::clone(&open.ended);
         tokio::spawn(async move {
             let mut last_read = 0u64;
             loop {
@@ -1496,6 +1498,11 @@ impl Window {
                     Err(_) => (Line::End { broken: true }, true),
                 };
                 let finished = matches!(line, Line::End { .. });
+                if end {
+                    // Marked here, not when the actor gets to it: a reopen in
+                    // the meantime starts a new window instead of this one.
+                    ended.store(true, Ordering::SeqCst);
+                }
                 if lines_tx.send(line).is_err() {
                     break;
                 }
@@ -1848,6 +1855,8 @@ impl Relay {
                 biased;
                 control = window.controls.recv() => match control {
                     Some(Control::Present) => {
+                        // Picked again: that counts as the owner's input.
+                        window.touch();
                         window.send("present".to_owned());
                         true
                     }
@@ -1958,7 +1967,10 @@ impl Relay {
                 tokio::select! {
                     biased;
                     control = window.controls.recv() => match control {
-                        Some(Control::Present) => window.send("present".to_owned()),
+                        Some(Control::Present) => {
+                            window.touch();
+                            window.send("present".to_owned());
+                        }
                         // A close, or the reader's wake (the window went).
                         Some(Control::Close) | None => return Read::Dropped,
                     },

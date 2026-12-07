@@ -196,7 +196,8 @@ fn a_package_is_checked_before_any_byte_is_fetched() {
             .csp
             .is_none()
     );
-    // The bar's name: bidi and zero-width marks go; an empty name is refused.
+    // The bar's name: bidi, zero-width and other invisible marks go; a name
+    // left empty is refused.
     let mut tricky = package(TILE_A, MANIFEST, &[("/", b"x")]);
     tricky["name"] = json!("\u{202E}lanruoj\u{200B} ok");
     tricky["short_name"] = json!(null);
@@ -205,8 +206,8 @@ fn a_package_is_checked_before_any_byte_is_fetched() {
         "lanruoj ok"
     );
     let mut blank = package(TILE_A, MANIFEST, &[("/", b"x")]);
-    blank["name"] = json!("\u{2066}\u{2069} ");
-    blank["short_name"] = json!("\u{200B}");
+    blank["name"] = json!("\u{2066}\u{3164}\u{FE0F}\u{E0041}\u{2069} ");
+    blank["short_name"] = json!("\u{200B}\u{115F}");
     assert_eq!(
         parse_package(TILE_A, &body(blank)).unwrap_err(),
         PackageError::Shape
