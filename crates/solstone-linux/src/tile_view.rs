@@ -1709,7 +1709,12 @@ impl Relay {
                 },
                 _ = ticks.tick() => self.session.is_none() || self.still_allowed().await,
             };
-            if !keep || !self.inner.upload.association_is_current(&self.assoc) {
+            // A window ended by the daemon goes now, whether or not its
+            // process has closed its output yet.
+            if !keep
+                || window.kill.killed()
+                || !self.inner.upload.association_is_current(&self.assoc)
+            {
                 break;
             }
         }

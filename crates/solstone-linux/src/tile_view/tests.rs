@@ -1,1 +1,953 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
 use super::*;
+use serde_json::json;
+
+const TILE_A: &str = "tl_0123456789abcdef01234567";
+const TILE_B: &str = "tl_76543210fedcba9876543210";
+
+fn base32_lower(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+    let mut out = String::new();
+    let (mut buffer, mut bits) = (0u32, 0u32);
+    for &b in bytes {
+        buffer = (buffer << 8) | u32::from(b);
+        bits += 8;
+        while bits >= 5 {
+            bits -= 5;
+            out.push(ALPHABET[((buffer >> bits) & 31) as usize] as char);
+        }
+        buffer &= (1 << bits) - 1;
+    }
+    if bits > 0 {
+        out.push(ALPHABET[((buffer << (5 - bits)) & 31) as usize] as char);
+    }
+    out
+}
+
+fn raw_cid(bytes: &[u8]) -> String {
+    let mut prefixed = vec![0x01, 0x55, 0x12, 0x20];
+    prefixed.extend_from_slice(&Sha256::digest(bytes));
+    format!("b{}", base32_lower(&prefixed))
+}
+
+const MANIFEST: &str = "bafyreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+const MANIFEST_2: &str = "bafyreidfr6chu3fgpregiymsck7e7aqa4s52zyigh2akiscaildcqabsyg3";
+
+fn package(tile_id: &str, manifest: &str, files: &[(&str, &[u8])]) -> serde_json::Value {
+    json!({
+        "tile_id": tile_id,
+        "manifest_cid": manifest,
+        "name": "who i talked with",
+        "origin": {"kind": "agent", "label": "Claude"},
+        "resources": files.iter().map(|(path, bytes)| json!({
+            "path": path,
+            "cid": raw_cid(bytes),
+            "size": bytes.len(),
+            "content_type": "text/html",
+            "headers": {"Content-Security-Policy": "img-src 'none'"},
+        })).collect::<Vec<_>>(),
+    })
+}
+
+// ---------------------------------------------------------------------------
+// answers, locks and checks
+
+#[test]
+fn answers_have_the_bridge_shape() {
+    assert_eq!(Answer::Opened.json(), r#"{"status":"opened"}"#);
+    assert_eq!(
+        Answer::Unsupported(Some("platform_gate")).json(),
+        r#"{"reason":"platform_gate","status":"unsupported"}"#
+    );
+    assert_eq!(
+        Answer::Unavailable("busy").json(),
+        r#"{"reason":"busy","status":"unavailable"}"#
+    );
+    assert!(answer_is_handled(&Answer::Opened.json()));
+    assert!(answer_is_handled(&Answer::Unavailable("locked").json()));
+    assert!(!answer_is_handled(&Answer::Unsupported(None).json()));
+    assert!(!answer_is_handled("not json"));
+}
+
+#[test]
+fn locks_let_only_the_right_entries_through() {
+    let off = LockRevision::Value(json!("off"));
+    let value = LockRevision::Value(json!("0123456789abcdef0123456789abcdef"));
+    for entry in [Entry::Card, Entry::Link] {
+        assert!(lock_allows(entry, &off));
+        assert!(!lock_allows(entry, &value));
+        assert!(!lock_allows(entry, &LockRevision::Null));
+        assert!(!lock_allows(entry, &LockRevision::Absent));
+    }
+    assert!(lock_allows(Entry::Dashboard, &off));
+    assert!(lock_allows(Entry::Dashboard, &value));
+    assert!(!lock_allows(Entry::Dashboard, &LockRevision::Null));
+    assert!(!lock_allows(Entry::Dashboard, &LockRevision::Absent));
+}
+
+#[test]
+fn failures_before_the_window_map_to_one_answer_and_one_line() {
+    assert_eq!(api_stop(&TilesApiOutcome::Transport), Stop::Offline);
+    assert_eq!(
+        api_stop(&TilesApiOutcome::Rejected {
+            status: 429,
+            reason_code: Some("session_limit".into())
+        }),
+        Stop::Busy
+    );
+    for other in [
+        TilesApiOutcome::Forbidden,
+        TilesApiOutcome::Invalid,
+        TilesApiOutcome::Rejected {
+            status: 404,
+            reason_code: Some("tile_not_found".into()),
+        },
+        TilesApiOutcome::Rejected {
+            status: 503,
+            reason_code: None,
+        },
+    ] {
+        assert_eq!(api_stop(&other), Stop::NotAvailable);
+    }
+    assert_eq!(Stop::Busy.answer(), Answer::Unavailable("busy"));
+    assert_eq!(Stop::Busy.notice(), Some(Notice::Busy));
+    assert_eq!(Stop::Offline.answer(), Answer::Unavailable("journal_offline"));
+    assert_eq!(Stop::NotAvailable.notice(), Some(Notice::Closed));
+    assert_eq!(
+        Stop::CantOpenHere.answer(),
+        Answer::Unsupported(Some("platform_gate"))
+    );
+    assert_eq!(Stop::Gone.notice(), None);
+}
+
+#[test]
+fn a_package_is_checked_before_any_byte_is_fetched() {
+    let body = |v: serde_json::Value| serde_json::to_vec(&v).unwrap();
+    let ok = parse_package(TILE_A, &body(package(TILE_A, MANIFEST, &[("index.html", b"<p>")])))
+        .unwrap();
+    assert_eq!(ok.name, "who i talked with");
+    assert_eq!(ok.resources[0].csp.as_deref(), Some("img-src 'none'"));
+    assert!(matches!(ok.origin, Some(PinOrigin::Agent { .. })));
+
+    // Another tile's package, or none of its files.
+    assert_eq!(
+        parse_package(TILE_B, &body(package(TILE_A, MANIFEST, &[("a", b"x")]))).unwrap_err(),
+        PackageError::Shape
+    );
+    assert_eq!(
+        parse_package(TILE_A, &body(package(TILE_A, MANIFEST, &[]))).unwrap_err(),
+        PackageError::Bounds
+    );
+    // A file over the bound.
+    let mut big = package(TILE_A, MANIFEST, &[("a", b"x")]);
+    big["resources"][0]["size"] = json!(MAX_ASSET + 1);
+    assert_eq!(parse_package(TILE_A, &body(big)).unwrap_err(), PackageError::Bounds);
+    // Not a raw-codec CID, a repeated path, a control byte in a path.
+    let mut dag = package(TILE_A, MANIFEST, &[("a", b"x")]);
+    dag["resources"][0]["cid"] = json!(MANIFEST);
+    assert_eq!(parse_package(TILE_A, &body(dag)).unwrap_err(), PackageError::Shape);
+    assert_eq!(
+        parse_package(TILE_A, &body(package(TILE_A, MANIFEST, &[("a", b"x"), ("a", b"y")])))
+            .unwrap_err(),
+        PackageError::Shape
+    );
+    assert_eq!(
+        parse_package(TILE_A, &body(package(TILE_A, MANIFEST, &[("a\nb", b"x")]))).unwrap_err(),
+        PackageError::Shape
+    );
+    // An origin shape we don't know never stops the tile.
+    let mut odd = package(TILE_A, MANIFEST, &[("a", b"x")]);
+    odd["origin"] = json!({"kind": "something_new"});
+    assert!(parse_package(TILE_A, &body(odd)).unwrap().origin.is_none());
+}
+
+#[test]
+fn a_read_answer_never_carries_host_action_to_the_tile() {
+    let ok = |v: serde_json::Value| TilesApiOutcome::Ok {
+        body: serde_json::to_vec(&v).unwrap(),
+    };
+    let (answer, record) = read_answer(&ok(json!({
+        "tile_reply": {"rows": [1]},
+        "host_action": {"kind": "open_record", "dashboard_path": "/app/entities/x?y=1#z"},
+    })));
+    assert_eq!(answer, ReadAnswer::Reply(br#"{"rows":[1]}"#.to_vec()));
+    assert_eq!(record.as_deref(), Some("/app/entities/x?y=1#z"));
+    for bad in ["https://evil.example/", "//evil", "/app/../settings", "/app/x?u=http://e"] {
+        let (_, record) = read_answer(&ok(json!({
+            "tile_reply": {},
+            "host_action": {"kind": "open_record", "dashboard_path": bad},
+        })));
+        assert_eq!(record, None, "{bad}");
+    }
+    assert_eq!(
+        read_answer(&TilesApiOutcome::Rejected {
+            status: 404,
+            reason_code: Some("session_not_found".into())
+        })
+        .0,
+        ReadAnswer::SessionGone
+    );
+    assert_eq!(
+        read_answer(&TilesApiOutcome::Rejected {
+            status: 503,
+            reason_code: Some("store_unavailable".into())
+        })
+        .0,
+        ReadAnswer::Error("unavailable")
+    );
+    assert_eq!(read_answer(&TilesApiOutcome::Transport).0, ReadAnswer::Error("unavailable"));
+    assert_eq!(read_answer(&ok(json!({"other": 1}))).0, ReadAnswer::Error("denied"));
+    let huge = "x".repeat(MAX_TILE_JSON + 1);
+    assert_eq!(read_answer(&ok(json!({"tile_reply": huge}))).0, ReadAnswer::Error("denied"));
+}
+
+#[test]
+fn record_paths_are_journal_paths_only() {
+    for ok in ["/app/", "/app/entities/abc", "/app/x/y?q=1&r=2", "/app/x#frag", "/app/a.b~c-d_e"] {
+        assert!(valid_tile_record_path(ok), "{ok}");
+    }
+    for bad in [
+        "",
+        "/",
+        "/apps/x",
+        "app/x",
+        "/app//x",
+        "/app/./x",
+        "/app/../x",
+        "/app/x\\y",
+        "/app/x y",
+        "/app/x\n",
+        "/app/x?a=javascript:1",
+        "/app/x#a#b",
+        "/app/é",
+    ] {
+        assert!(!valid_tile_record_path(bad), "{bad:?}");
+    }
+    assert!(!valid_tile_record_path(&format!("/app/{}", "a".repeat(MAX_RECORD_PATH))));
+}
+
+#[test]
+fn expiry_reopens_only_an_unchanged_unlocked_tile() {
+    let on = |lock: LockRevision| crate::tiles::StatusReading {
+        availability: Availability::On { rev: "r".into() },
+        lock_revision: lock,
+    };
+    let off = LockRevision::Value(json!("off"));
+    let value = LockRevision::Value(json!("0123456789abcdef0123456789abcdef"));
+    let same = TilesApiOutcome::Ok {
+        body: serde_json::to_vec(&package(TILE_A, MANIFEST, &[("a", b"x")])).unwrap(),
+    };
+    let changed = TilesApiOutcome::Ok {
+        body: serde_json::to_vec(&package(TILE_A, MANIFEST_2, &[("a", b"x")])).unwrap(),
+    };
+    let gone = TilesApiOutcome::Rejected {
+        status: 404,
+        reason_code: Some("tile_not_found".into()),
+    };
+    let judge = |lock: &LockRevision, status: Option<&crate::tiles::StatusReading>, p| {
+        judge_expiry(lock, MANIFEST, status, p, TILE_A)
+    };
+    assert_eq!(judge(&off, Some(&on(off.clone())), &same), Expiry::Reopen);
+    assert_eq!(
+        judge(&off, Some(&on(off.clone())), &changed),
+        Expiry::CloseWith(Notice::Closed)
+    );
+    assert_eq!(judge(&off, Some(&on(off.clone())), &gone), Expiry::CloseWith(Notice::Closed));
+    assert_eq!(
+        judge(&off, Some(&on(off.clone())), &TilesApiOutcome::Transport),
+        Expiry::CloseWith(Notice::Offline)
+    );
+    assert_eq!(judge(&off, None, &same), Expiry::CloseWith(Notice::Offline));
+    // The lock moved, or went unreadable, or tiles went off: silently.
+    assert_eq!(judge(&off, Some(&on(value.clone())), &same), Expiry::CloseSilently);
+    assert_eq!(judge(&off, Some(&on(LockRevision::Null)), &same), Expiry::CloseSilently);
+    let tiles_off = crate::tiles::StatusReading {
+        availability: Availability::Off,
+        lock_revision: off.clone(),
+    };
+    assert_eq!(judge(&off, Some(&tiles_off), &same), Expiry::CloseSilently);
+    // Opened behind the dashboard's lock: never reopened on Linux (D5).
+    assert_eq!(judge(&value, Some(&on(value.clone())), &same), Expiry::CloseSilently);
+}
+
+#[test]
+fn base64_matches_glib() {
+    for sample in [&b""[..], b"f", b"fo", b"foo", b"foob", b"fooba", b"foobar", &[0, 255, 7]] {
+        assert_eq!(b64_decode(&b64_encode(sample)).as_deref(), Some(sample));
+    }
+    assert_eq!(b64_encode(b"foob"), "Zm9vYg==");
+    for bad in ["Zm9", "Zm9v=g==", "Zm=v", "Z===", "Zm9v!A=="] {
+        assert_eq!(b64_decode(bad), None, "{bad}");
+    }
+}
+
+#[tokio::test]
+async fn an_over_long_window_line_ends_the_channel() {
+    let long = format!("data 1 {}\nnext\n", "A".repeat(MAX_HELPER_LINE + 1));
+    let mut reader = BufReader::new(long.as_bytes());
+    assert!(read_bounded_line(&mut reader, MAX_HELPER_LINE).await.is_err());
+    let mut reader = BufReader::new(&b"sealed\nopened"[..]);
+    assert_eq!(
+        read_bounded_line(&mut reader, MAX_HELPER_LINE).await.unwrap().as_deref(),
+        Some("sealed")
+    );
+    // A last line with no newline is a broken channel, not a word.
+    assert!(read_bounded_line(&mut reader, MAX_HELPER_LINE).await.is_err());
+}
+
+// ---------------------------------------------------------------------------
+// the whole open, against a fake journal and a fake window
+
+#[cfg(feature = "full-tests")]
+mod live {
+    use super::*;
+    use crate::config::Config;
+    use crate::private_link::start_private_link_for_test;
+    use crate::private_link_test_peer::{PeerRequest, PeerResponse, PrivateLinkPeer};
+    use crate::test_support::MutableClock;
+    use std::collections::VecDeque;
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, DuplexStream};
+
+    const STATUS: &str = "/api/system/status";
+    const REV: &str = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945";
+    const SID: &str = "ts_0123456789abcdef0123456789abcdef";
+    const SID_2: &str = "ts_fedcba9876543210fedcba9876543210";
+    const PAGE: &[u8] = b"<!doctype html><p>hello</p>";
+
+    /// What the fake journal answers, changed by each test as it goes.
+    struct Journal {
+        lock: serde_json::Value,
+        tiles_on: bool,
+        manifest: &'static str,
+        session_status: u16,
+        sessions: VecDeque<&'static str>,
+        /// Answers to `data`, in order; when empty, an echo.
+        data: VecDeque<(u16, serde_json::Value)>,
+    }
+
+    impl Default for Journal {
+        fn default() -> Self {
+            Self {
+                lock: json!("off"),
+                tiles_on: true,
+                manifest: MANIFEST,
+                session_status: 200,
+                sessions: VecDeque::from([SID, SID_2]),
+                data: VecDeque::new(),
+            }
+        }
+    }
+
+    fn respond(journal: &Mutex<Journal>, request: &PeerRequest) -> Option<PeerResponse> {
+        let mut j = journal.lock().unwrap();
+        let reply = |status: u16, v: serde_json::Value| {
+            Some(PeerResponse::plain(status, serde_json::to_vec(&v).unwrap()))
+        };
+        let path = request.path.as_str();
+        if path == STATUS {
+            let mut status = json!({"capabilities": ["shared_sources"]});
+            if j.tiles_on {
+                status = json!({
+                    "capabilities": ["shared_sources", "tiles"],
+                    "tiles_pins_rev": REV,
+                    "dashboard_lock_revision": j.lock,
+                });
+            }
+            return reply(200, status);
+        }
+        if path == "/app/tiles/api/pins" {
+            return reply(200, json!({"pins_rev": REV, "items": []}));
+        }
+        if let Some(rest) = path.strip_prefix("/app/tiles/api/tiles/") {
+            let tile = rest.strip_suffix("/package")?;
+            return reply(200, package(tile, j.manifest, &[("index.html", PAGE)]));
+        }
+        if path.starts_with("/app/tiles/api/blobs/") {
+            return Some(PeerResponse::plain(200, PAGE.to_vec()));
+        }
+        if path == "/app/tiles/api/sessions/open" {
+            if j.session_status != 200 {
+                let code = if j.session_status == 429 { "session_limit" } else { "x" };
+                return reply(
+                    j.session_status,
+                    json!({"error": "x", "reason_code": code, "detail": "x"}),
+                );
+            }
+            let sid = j.sessions.pop_front().unwrap_or(SID_2);
+            return reply(
+                200,
+                json!({"session_id": sid, "tile_id": TILE_A, "manifest_cid": j.manifest,
+                       "ready": {"hello": true}}),
+            );
+        }
+        if path.ends_with("/data") {
+            return match j.data.pop_front() {
+                Some((status, body)) => reply(status, body),
+                None => {
+                    let sent: serde_json::Value = serde_json::from_slice(&request.body).ok()?;
+                    reply(200, json!({"tile_reply": {"echo": sent}}))
+                }
+            };
+        }
+        if path.ends_with("/close") {
+            return reply(200, json!({}));
+        }
+        None
+    }
+
+    #[derive(Default)]
+    struct FakeDesk {
+        notices: Mutex<Vec<Notice>>,
+        opened: Mutex<Vec<String>>,
+    }
+
+    impl Desk for FakeDesk {
+        fn notify(&self, notice: Notice) {
+            self.notices.lock().unwrap().push(notice);
+        }
+        fn open_journal(&self, path: String) {
+            self.opened.lock().unwrap().push(path);
+        }
+    }
+
+    /// The test's end of one window.
+    struct FakeWindow {
+        from_app: tokio::io::Lines<BufReader<DuplexStream>>,
+        to_app: DuplexStream,
+    }
+
+    impl FakeWindow {
+        async fn say(&mut self, line: &str) {
+            self.to_app.write_all(format!("{line}\n").as_bytes()).await.unwrap();
+        }
+
+        /// Lines from the app up to and including the first starting `verb`.
+        async fn until(&mut self, verb: &str) -> Vec<String> {
+            let mut seen = Vec::new();
+            loop {
+                let line = tokio::time::timeout(Duration::from_secs(20), self.from_app.next_line())
+                    .await
+                    .unwrap_or_else(|_| panic!("no {verb} after {seen:?}"))
+                    .unwrap()
+                    .unwrap_or_else(|| panic!("window ended before {verb}: {seen:?}"));
+                let done = line.split(' ').next() == Some(verb);
+                seen.push(line);
+                if done {
+                    return seen;
+                }
+            }
+        }
+
+        /// The app ended this window: its input closed.
+        async fn ended(&mut self) -> Vec<String> {
+            let mut seen = Vec::new();
+            loop {
+                match tokio::time::timeout(Duration::from_secs(20), self.from_app.next_line())
+                    .await
+                    .expect("the window should end")
+                {
+                    Ok(Some(line)) => seen.push(line),
+                    _ => return seen,
+                }
+            }
+        }
+
+        /// Seal, then answer the loading window and the shown tile.
+        async fn open(&mut self) -> Vec<String> {
+            self.say("sealed").await;
+            let seen = self.until("show").await;
+            self.say("opened").await;
+            self.until("ready").await;
+            seen
+        }
+    }
+
+    struct FakeLauncher {
+        check: AtomicBool,
+        spawned: Mutex<Option<mpsc::UnboundedSender<FakeWindow>>>,
+        count: AtomicU64,
+    }
+
+    impl Launcher for FakeLauncher {
+        fn check(&self) -> BoxFuture<'_, bool> {
+            let ok = self.check.load(Ordering::SeqCst);
+            Box::pin(async move { ok })
+        }
+
+        fn spawn(&self) -> io::Result<HelperIo> {
+            // Two one-way pipes, as a child's stdin and stdout are.
+            let (app_write, test_read) = tokio::io::duplex(1 << 20);
+            let (test_write, app_read) = tokio::io::duplex(1 << 20);
+            self.count.fetch_add(1, Ordering::SeqCst);
+            let window = FakeWindow {
+                from_app: BufReader::new(test_read).lines(),
+                to_app: test_write,
+            };
+            if let Some(tx) = self.spawned.lock().unwrap().as_ref() {
+                let _ = tx.send(window);
+            }
+            Ok(HelperIo {
+                input: Box::pin(app_write),
+                output: Box::pin(BufReader::new(app_read)),
+                child: None,
+            })
+        }
+    }
+
+    struct Rig {
+        peer: PrivateLinkPeer,
+        journal: Arc<Mutex<Journal>>,
+        view: TileViewHandle,
+        tiles: TilesHandle,
+        desk: Arc<FakeDesk>,
+        launcher: Arc<FakeLauncher>,
+        windows: mpsc::UnboundedReceiver<FakeWindow>,
+        cap: PrivateLinkCapability,
+        _link: tempfile::TempDir,
+        _owner: crate::private_link::PrivateLinkOwner,
+        _temp: tempfile::TempDir,
+    }
+
+    impl Rig {
+        async fn start() -> Self {
+            let peer = PrivateLinkPeer::start().await;
+            let journal = Arc::new(Mutex::new(Journal::default()));
+            let shared = Arc::clone(&journal);
+            peer.set_handler(move |request| respond(&shared, request));
+            let (link, owner) = start_private_link_for_test(peer.credential(), "desktop").await;
+            let temp = tempfile::tempdir().unwrap();
+            let config = Config {
+                base_dir: temp.path().join("data"),
+                config_dir: temp.path().join("config"),
+                ..Config::default()
+            };
+            let upload = Arc::new(UploadClient::new(
+                &config,
+                owner.capability(),
+                Arc::new(MutableClock::new(0.0, 0.0)),
+            ));
+            let state = temp.path().join("state");
+            let tiles = TilesHandle::new(Arc::clone(&upload), state.clone());
+            let desk = Arc::new(FakeDesk::default());
+            let (tx, windows) = mpsc::unbounded_channel();
+            let launcher = Arc::new(FakeLauncher {
+                check: AtomicBool::new(true),
+                spawned: Mutex::new(Some(tx)),
+                count: AtomicU64::new(0),
+            });
+            let cap = upload.capture_association().capability.clone().unwrap();
+            let view = TileViewHandle::with_parts(
+                tiles.clone(),
+                upload,
+                state,
+                Arc::clone(&launcher) as Arc<dyn Launcher>,
+                Arc::clone(&desk) as Arc<dyn Desk>,
+            );
+            Self {
+                peer,
+                journal,
+                view,
+                tiles,
+                desk,
+                launcher,
+                windows,
+                cap,
+                _link: link,
+                _owner: owner,
+                _temp: temp,
+            }
+        }
+
+        fn set(&self, f: impl FnOnce(&mut Journal)) {
+            f(&mut self.journal.lock().unwrap());
+            self.cap.forget_tiles_status();
+        }
+
+        async fn window(&mut self) -> FakeWindow {
+            tokio::time::timeout(Duration::from_secs(20), self.windows.recv())
+                .await
+                .expect("a window should start")
+                .unwrap()
+        }
+
+        fn posts(&self, suffix: &str) -> Vec<PeerRequest> {
+            self.peer
+                .requests()
+                .into_iter()
+                .filter(|r| r.path.ends_with(suffix))
+                .collect()
+        }
+
+        async fn wait_closed(&self, sid: &str) {
+            let path = format!("/app/tiles/api/sessions/{sid}/close");
+            for _ in 0..200 {
+                if self.peer.requests().iter().any(|r| r.path == path) {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+            panic!("session {sid} was never closed");
+        }
+
+        fn notices(&self) -> Vec<Notice> {
+            self.desk.notices.lock().unwrap().clone()
+        }
+    }
+
+    fn data_line(id: u64, value: &serde_json::Value) -> String {
+        format!("data {id} {}", b64_encode(&serde_json::to_vec(value).unwrap()))
+    }
+
+    fn reply_of(line: &str) -> serde_json::Value {
+        let b64 = line.split(' ').nth(3).unwrap();
+        serde_json::from_slice(&b64_decode(b64).unwrap()).unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_card_opens_reads_through_and_closes_its_session() {
+        let mut rig = Rig::start().await;
+        assert_eq!(rig.view.open(TILE_A, Entry::Card).await, Answer::Opened);
+        let mut window = rig.window().await;
+        let setup = window.open().await;
+        // The bar's words, then the title, then the verified page.
+        assert!(setup.iter().any(|l| l.starts_with("text reload ")));
+        let title = setup.iter().find(|l| l.starts_with("title ")).unwrap();
+        let name = b64_decode(title.split(' ').nth(1).unwrap()).unwrap();
+        assert_eq!(name, b"who i talked with");
+        let res = setup.iter().find(|l| l.starts_with("res ")).unwrap();
+        assert!(res.ends_with(&format!(" {}", PAGE.len())));
+
+        // A read goes to the journal unchanged and its answer comes back;
+        // the record link opens the journal window and never reaches the tile.
+        let read = json!({"op": "store.get", "key": "k"});
+        rig.set(|j| {
+            j.data.push_back((
+                200,
+                json!({"tile_reply": {"v": 1},
+                       "host_action": {"kind": "open_record", "dashboard_path": "/app/entities/e1"}}),
+            ));
+        });
+        window.say(&data_line(7, &read)).await;
+        let lines = window.until("reply").await;
+        let reply = lines.last().unwrap();
+        assert!(reply.starts_with("reply 7 ok "));
+        assert_eq!(reply_of(reply), json!({"v": 1}));
+        let sent = rig.posts(&format!("/sessions/{SID}/data"));
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&sent[0].body).unwrap(), read);
+        assert_eq!(*rig.desk.opened.lock().unwrap(), vec!["/app/entities/e1".to_owned()]);
+
+        // The bar.
+        window.say("bar manage").await;
+        window.say(&data_line(8, &json!({}))).await;
+        window.until("reply").await;
+        assert!(rig.desk.opened.lock().unwrap().contains(&"/app/tiles/".to_owned()));
+
+        // The dashboard locks: the window goes, the session closes, no word.
+        rig.view.close();
+        window.ended().await;
+        rig.wait_closed(SID).await;
+        assert!(rig.notices().is_empty());
+        assert!(!rig.view.is_open());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn the_dashboard_hears_back_once_the_window_is_up() {
+        let mut rig = Rig::start().await;
+        let view = rig.view.clone();
+        let answer = tokio::spawn(async move { view.open(TILE_A, Entry::Dashboard).await });
+        let mut window = rig.window().await;
+        window.say("sealed").await;
+        window.until("title").await;
+        assert_eq!(answer.await.unwrap(), Answer::Opened);
+        window.until("show").await;
+        window.say("opened").await;
+        window.until("ready").await;
+        // The owner closes it: no notice, the session closes.
+        window.say("closed 0 0 0 0 0").await;
+        drop(window);
+        rig.wait_closed(SID).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(rig.notices().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_full_journal_says_busy_and_no_window_starts() {
+        let rig = Rig::start().await;
+        rig.set(|j| j.session_status = 429);
+        assert_eq!(
+            rig.view.open(TILE_A, Entry::Dashboard).await,
+            Answer::Unavailable("busy")
+        );
+        assert!(rig.notices().is_empty());
+        assert_eq!(rig.view.open(TILE_A, Entry::Card).await, Answer::Opened);
+        for _ in 0..200 {
+            if !rig.notices().is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(rig.notices(), vec![Notice::Busy]);
+        assert_eq!(rig.launcher.count.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn locks_gates_and_dark_journals_answer_before_anything_starts() {
+        let rig = Rig::start().await;
+        // Behind the dashboard's lock: card and link go to tiles in the journal.
+        rig.set(|j| j.lock = json!("0123456789abcdef0123456789abcdef"));
+        assert_eq!(rig.view.open(TILE_A, Entry::Link).await, Answer::Unavailable("locked"));
+        assert_eq!(*rig.desk.opened.lock().unwrap(), vec!["/app/tiles/".to_owned()]);
+        rig.set(|j| j.lock = serde_json::Value::Null);
+        assert_eq!(
+            rig.view.open(TILE_A, Entry::Dashboard).await,
+            Answer::Unavailable("locked")
+        );
+        // A computer that can't seal a window.
+        rig.set(|j| j.lock = json!("off"));
+        rig.launcher.check.store(false, Ordering::SeqCst);
+        assert_eq!(
+            rig.view.open(TILE_A, Entry::Card).await,
+            Answer::Unsupported(Some("platform_gate"))
+        );
+        assert_eq!(rig.notices(), vec![Notice::CantOpenHere]);
+        assert_eq!(
+            rig.view.open(TILE_A, Entry::Dashboard).await,
+            Answer::Unsupported(Some("platform_gate"))
+        );
+        assert_eq!(rig.notices().len(), 1);
+        // Tiles off: the link is just not one we take.
+        rig.set(|j| j.tiles_on = false);
+        assert_eq!(rig.view.open(TILE_A, Entry::Link).await, Answer::Unsupported(None));
+        // Not a tile id.
+        assert_eq!(
+            rig.view.open("tl_NOTANID", Entry::Card).await,
+            Answer::Unavailable("not_available")
+        );
+        assert_eq!(rig.launcher.count.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn unreachable_says_offline_only_where_tiles_were_seen() {
+        let rig = Rig::start().await;
+        rig.set(|j| j.tiles_on = true);
+        rig.peer.set_route(STATUS, 500, Vec::new());
+        let unreachable = {
+            let shared = Arc::clone(&rig.journal);
+            move |request: &PeerRequest| {
+                (request.path != STATUS).then(|| respond(&shared, request)).flatten()
+            }
+        };
+        rig.peer.set_handler(unreachable);
+        rig.cap.forget_tiles_status();
+        // Never seen on: dark.
+        assert_eq!(rig.view.open(TILE_A, Entry::Card).await, Answer::Unsupported(None));
+        // Seen on (a kept list), then unreachable: offline, said once.
+        let shared = Arc::clone(&rig.journal);
+        rig.peer.set_handler(move |request| respond(&shared, request));
+        rig.cap.forget_tiles_status();
+        rig.tiles.pins_document().await;
+        rig.peer.set_handler({
+            let shared = Arc::clone(&rig.journal);
+            move |request: &PeerRequest| {
+                (request.path != STATUS).then(|| respond(&shared, request)).flatten()
+            }
+        });
+        rig.cap.forget_tiles_status();
+        assert_eq!(
+            rig.view.open(TILE_A, Entry::Card).await,
+            Answer::Unavailable("journal_offline")
+        );
+        assert_eq!(rig.notices(), vec![Notice::Offline]);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn the_same_tile_again_comes_forward() {
+        let mut rig = Rig::start().await;
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        assert_eq!(rig.view.open(TILE_A, Entry::Dashboard).await, Answer::Opened);
+        window.until("present").await;
+        assert_eq!(rig.launcher.count.load(Ordering::SeqCst), 1);
+        // Another tile replaces it.
+        rig.view.open(TILE_B, Entry::Card).await;
+        window.ended().await;
+        rig.wait_closed(SID).await;
+        let mut second = rig.window().await;
+        second.say("sealed").await;
+        second.until("title").await;
+        rig.view.close();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_pending_dashboard_open_hears_why_it_stopped() {
+        let rig = Rig::start().await;
+        let gate = Arc::new(AtomicBool::new(false));
+        let shared = Arc::clone(&rig.journal);
+        let held = Arc::clone(&gate);
+        rig.peer.set_handler(move |request| {
+            if request.path.ends_with("/package") {
+                let response = respond(&shared, request)?;
+                return Some(response.with_nonblocking_gate(Arc::clone(&held)));
+            }
+            respond(&shared, request)
+        });
+        let view = rig.view.clone();
+        let first = tokio::spawn(async move { view.open(TILE_A, Entry::Dashboard).await });
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        rig.view.close();
+        assert_eq!(first.await.unwrap(), Answer::Unavailable("locked"));
+
+        let view = rig.view.clone();
+        let second = tokio::spawn(async move { view.open(TILE_A, Entry::Dashboard).await });
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        let view = rig.view.clone();
+        tokio::spawn(async move { view.open(TILE_B, Entry::Card).await });
+        assert_eq!(second.await.unwrap(), Answer::Unavailable("not_available"));
+        gate.store(true, Ordering::SeqCst);
+        rig.peer.notify_response_gates();
+        rig.view.close();
+        assert_eq!(rig.launcher.count.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn an_idle_session_reopens_once_and_a_changed_tile_says_so() {
+        let mut rig = Rig::start().await;
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        let gone = json!({"error": "x", "reason_code": "session_not_found", "detail": "x"});
+        // Idle expiry on an unchanged, unlocked tile: a new session, same read.
+        rig.set(|j| j.data.push_back((404, gone.clone())));
+        window.say(&data_line(1, &json!({"q": 1}))).await;
+        let reply = window.until("reply").await.pop().unwrap();
+        assert_eq!(reply_of(&reply), json!({"echo": {"q": 1}}));
+        assert_eq!(rig.posts(&format!("/sessions/{SID_2}/data")).len(), 1);
+
+        // It expires again and the tile changed meanwhile: the line shows in
+        // the window, the window stays, and no session is left open.
+        rig.set(|j| {
+            j.data.push_back((404, gone.clone()));
+            j.manifest = MANIFEST_2;
+        });
+        window.say(&data_line(2, &json!({}))).await;
+        let lines = window.until("notice").await;
+        let notice = b64_decode(lines.last().unwrap().split(' ').nth(1).unwrap()).unwrap();
+        assert_eq!(notice, Notice::Closed.text().as_bytes());
+        // The journal already forgot that session: nothing left to close.
+        assert_eq!(window.until("reply").await.pop().unwrap(), "reply 2 err closed");
+        assert_eq!(rig.posts("/sessions/open").len(), 2);
+        // Reads after it answer closed; the owner closes it.
+        window.say(&data_line(3, &json!({}))).await;
+        assert_eq!(window.until("reply").await.pop().unwrap(), "reply 3 err closed");
+        // The same tile again starts afresh.
+        rig.set(|j| j.manifest = MANIFEST);
+        rig.view.open(TILE_A, Entry::Card).await;
+        window.ended().await;
+        let mut again = rig.window().await;
+        again.say("sealed").await;
+        again.until("title").await;
+        assert_eq!(rig.launcher.count.load(Ordering::SeqCst), 2);
+        rig.view.close();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_dashboard_tile_behind_the_lock_never_reopens() {
+        let mut rig = Rig::start().await;
+        let value = json!("0123456789abcdef0123456789abcdef");
+        rig.set(|j| j.lock = value.clone());
+        let view = rig.view.clone();
+        let answer = tokio::spawn(async move { view.open(TILE_A, Entry::Dashboard).await });
+        let mut window = rig.window().await;
+        window.open().await;
+        assert_eq!(answer.await.unwrap(), Answer::Opened);
+        rig.set(|j| {
+            j.data.push_back((
+                404,
+                json!({"error": "x", "reason_code": "session_not_found", "detail": "x"}),
+            ));
+        });
+        window.say(&data_line(1, &json!({}))).await;
+        let rest = window.ended().await;
+        assert!(rest.iter().all(|l| !l.starts_with("notice")), "{rest:?}");
+        assert_eq!(rig.posts("/sessions/open").len(), 1);
+        assert!(rig.notices().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn reads_left_by_a_reload_are_dropped() {
+        let mut rig = Rig::start().await;
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        window.say(&data_line(5, &json!({"n": 5}))).await;
+        assert!(window.until("reply").await.pop().unwrap().starts_with("reply 5 ok"));
+        window.say("reload").await;
+        window.say(&data_line(3, &json!({"n": 3}))).await;
+        window.say(&data_line(9, &json!({"n": 9}))).await;
+        let reply = window.until("reply").await.pop().unwrap();
+        assert!(reply.starts_with("reply 9 ok"), "{reply}");
+        let sent: Vec<serde_json::Value> = rig
+            .posts("/data")
+            .iter()
+            .map(|r| serde_json::from_slice(&r.body).unwrap())
+            .collect();
+        assert_eq!(sent, vec![json!({"n": 5}), json!({"n": 9})]);
+        rig.view.close();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_window_that_dies_unasked_is_never_silent() {
+        let mut rig = Rig::start().await;
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        drop(window);
+        rig.wait_closed(SID).await;
+        for _ in 0..200 {
+            if !rig.notices().is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(rig.notices(), vec![Notice::Closed]);
+
+        // A line too long is a broken window too.
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        window
+            .say(&format!("data 1 {}", "A".repeat(MAX_HELPER_LINE + 8)))
+            .await;
+        window.ended().await;
+        rig.wait_closed(SID_2).await;
+        for _ in 0..200 {
+            if rig.notices().len() == 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(rig.notices(), vec![Notice::Closed, Notice::Closed]);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_failed_load_shows_its_line_in_the_window() {
+        let mut rig = Rig::start().await;
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.say("sealed").await;
+        window.until("show").await;
+        window.say("failed host").await;
+        let lines = window.until("notice").await;
+        let notice = b64_decode(lines.last().unwrap().split(' ').nth(1).unwrap()).unwrap();
+        assert_eq!(notice, Notice::Closed.text().as_bytes());
+        rig.wait_closed(SID).await;
+        // The window stays until the owner closes it.
+        window.say("closed 0 0 0 0 0").await;
+        drop(window);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(rig.notices().is_empty());
+    }
+}
