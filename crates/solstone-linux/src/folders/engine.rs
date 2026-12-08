@@ -834,19 +834,22 @@ impl Engine {
         }
     }
 
-    fn save_photo_state(&self, folder_id: &str) {
+    fn try_save_photo_state(&self, folder_id: &str) -> Result<(), String> {
         let Some(state) = self.photo_states.get(folder_id) else {
-            return;
+            return Err("missing photo state".to_owned());
         };
         let Some(path) = photo_state_path(&self.state_dir, folder_id) else {
-            return;
+            return Err("invalid photo state path".to_owned());
         };
         if let Some(parent) = path.parent() {
-            let _ = fs::create_dir_all(parent);
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        if let Ok(bytes) = state.to_json_bytes() {
-            let _ = atomic_write_bytes(&path, &bytes);
-        }
+        let bytes = state.to_json_bytes().map_err(|e| e.to_string())?;
+        atomic_write_bytes(&path, &bytes).map_err(|e| e.to_string())
+    }
+
+    fn save_photo_state(&self, folder_id: &str) {
+        let _ = self.try_save_photo_state(folder_id);
     }
 
     fn delete_photo_state_file(&self, folder_id: &str) {
@@ -4638,7 +4641,12 @@ impl Engine {
         );
         if built.0.activate {
             ps.activate_on_full_scan = false;
-            self.save_photo_state(folder_id);
+            if self.try_save_photo_state(folder_id).is_err() {
+                if let Some(ps_restore) = self.photo_states.get_mut(folder_id) {
+                    ps_restore.activate_on_full_scan = true;
+                }
+                return None;
+            }
         }
         Some(built)
     }
@@ -7420,14 +7428,63 @@ mod tests {
                 false,
             )
             .unwrap();
+        // Durable activate spend fail-closed check: with prior activate_on_full_scan=true
+        // persisted on disk, make photos/ read-only so atomic_write_bytes fails ->
+        // next_photo_full_scan MUST return None (zero network!), keep pending intent in
+        // memory AND on disk across reload, then succeed once writable again!
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let photos_dir = state.join(PHOTOS_STATE_DIR);
+            let on_disk_before = fs::read_to_string(photos_dir.join(format!("{id}.json"))).unwrap();
+            assert!(
+                on_disk_before.contains("\"activate_on_full_scan\":true")
+                    || on_disk_before.contains("\"activate_on_full_scan\": true"),
+                "prior activate_on_full_scan=true must be persisted on disk before fault injection"
+            );
+            fs::set_permissions(&photos_dir, fs::Permissions::from_mode(0o500)).unwrap();
+            let blocked = engine.next_photo_full_scan(&id, "Linux Box");
+            assert!(
+                blocked.is_none(),
+                "failed durable spend write must return None without emitting scan/start"
+            );
+            assert!(
+                engine
+                    .next_photo_status_report(&id, "Linux Box", false)
+                    .is_none()
+                    && engine.next_photo_configure(&id).is_none()
+                    && engine.next_photo_changes(&id).is_empty()
+                    && !engine.can_poll_photo_wanted(&id, false),
+                "failed durable spend write must keep all photo network producers silent"
+            );
+            assert!(
+                engine.photo_state(&id).unwrap().activate_on_full_scan,
+                "failed durable spend write must restore activate_on_full_scan=true in memory"
+            );
+            // Reload from disk while still faulted -> pending activate intent is preserved!
+            let reloaded = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+            assert!(
+                reloaded.photo_state(&id).unwrap().activate_on_full_scan,
+                "reloaded state after failed durable spend must retain activate_on_full_scan=true"
+            );
+            fs::set_permissions(&photos_dir, fs::Permissions::from_mode(0o700)).unwrap();
+        }
         let (start_re, _, _) = engine.next_photo_full_scan(&id, "Linux Box").unwrap();
         assert!(
             start_re.activate,
-            "explicit turn_on_folder must emit activate: true once"
+            "explicit turn_on_folder must emit activate: true once after clean durable spend"
         );
         assert!(
             !engine.photo_state(&id).unwrap().activate_on_full_scan,
             "activate_on_full_scan must be durably spent before sending scan/start"
+        );
+        // Verify spent state is actually persisted on disk (not only in memory)!
+        let reloaded_spent = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        assert!(
+            !reloaded_spent
+                .photo_state(&id)
+                .unwrap()
+                .activate_on_full_scan,
+            "reloaded state after clean durable spend must have activate_on_full_scan=false"
         );
         // Second call (e.g., lost reply retry) MUST emit activate: false!
         let (start_re_retry, _, _) = engine.next_photo_full_scan(&id, "Linux Box").unwrap();
