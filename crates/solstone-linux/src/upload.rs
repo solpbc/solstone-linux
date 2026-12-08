@@ -1063,6 +1063,23 @@ fn parse_rfc3339_window(raw: &str) -> Option<(String, String)> {
     {
         return None;
     }
+    let (Ok(month), Ok(day_num), Ok(hour), Ok(min), Ok(sec)) = (
+        raw[5..7].parse::<u32>(),
+        raw[8..10].parse::<u32>(),
+        raw[11..13].parse::<u32>(),
+        raw[14..16].parse::<u32>(),
+        raw[17..19].parse::<u32>(),
+    ) else {
+        return None;
+    };
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day_num)
+        || hour > 23
+        || min > 59
+        || sec > 59
+    {
+        return None;
+    }
     let day = format!("{}{}{}", &raw[0..4], &raw[5..7], &raw[8..10]);
     let segment = format!("{}{}{}_1", &raw[11..13], &raw[14..16], &raw[17..19]);
     Some((day, segment))

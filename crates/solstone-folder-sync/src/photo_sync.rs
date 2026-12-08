@@ -1161,10 +1161,16 @@ impl PhotoFolderState {
 
     /// Apply a pixel upload receipt acknowledgment.
     /// Removes `pending_wanted[ack.candidate_id]` ONLY when `ack.releases_pending_pixels()`
-    /// (`Delivered | NotWanted`) AND `wanted_revision` matches the queued lease.
+    /// (`Delivered | NotWanted`), `ack.collection` matches `runtime_collection`
+    /// when hydrated, AND `wanted_revision` matches the queued lease.
     /// Returns `true` if a pending item was released.
     pub fn apply_pixel_receipt_ack(&mut self, ack: &PixelReceiptAck) -> bool {
         if ack.validate().is_err() || !ack.releases_pending_pixels() {
+            return false;
+        }
+        if let Some(expected) = self.runtime_collection.as_ref()
+            && &ack.collection != expected
+        {
             return false;
         }
         let matches_rev = self
@@ -1179,26 +1185,23 @@ impl PhotoFolderState {
         }
     }
 
-    /// Release a pending wanted item after the server accepts a terminal
-    /// non-copy report (`gone`, `not_present`, `unsupported_original`, `revision_changed`).
+    /// Release a pending wanted lease after the journal accepts a `POST .../non-copy`
+    /// report (`200 OK`) for `(candidate_id, wanted_revision)`.
+    ///
+    /// Every accepted non-copy status — including `cloud_waiting` and `unavailable` —
+    /// concludes the current server lease so the sender does not resend duplicate
+    /// non-copy reports on every check tick; the journal will re-lease the candidate
+    /// later if availability or revision changes via `scan/changes`.
     pub fn release_wanted_after_non_copy(
         &mut self,
         candidate_id: &str,
         wanted_revision: &str,
-        status: WantedNonCopyStatus,
+        _status: WantedNonCopyStatus,
     ) {
-        let should_release = matches!(
-            status.canonical(),
-            WantedNonCopyStatus::Gone
-                | WantedNonCopyStatus::NotPresent
-                | WantedNonCopyStatus::RevisionChanged
-                | WantedNonCopyStatus::UnsupportedOriginal
-        );
-        if should_release
-            && self
-                .pending_wanted
-                .get(candidate_id)
-                .is_some_and(|w| w.wanted_revision == wanted_revision)
+        if self
+            .pending_wanted
+            .get(candidate_id)
+            .is_some_and(|w| w.wanted_revision == wanted_revision)
         {
             self.pending_wanted.remove(candidate_id);
         }
@@ -1323,7 +1326,7 @@ impl PhotoFolderState {
         if let Some(ref synced_rev) = synced_revision
             && *synced_rev != current_rev
             && let Some(tracked) = self.items.get_mut(&item.candidate_id)
-            && tracked.size_bytes != before_size
+            && (tracked.size_bytes != before_size || tracked.sidecar_sig != current_sidecar_sig)
         {
             tracked.synced_revision = None;
             tracked.revision = current_rev.clone();
@@ -1986,7 +1989,25 @@ mod tests {
         assert!(reloaded.pending_wanted.contains_key(&cid));
 
         matching_ack.client_class = PixelReceiptClientClass::Delivered;
+        let mut wrong_collection_ack = matching_ack.clone();
+        wrong_collection_ack.collection = PhotoCollectionRef::Folder {
+            device_cid: "dev-other".to_owned(),
+            folder_id: "photos-1".to_owned(),
+        };
+        assert!(!reloaded.apply_pixel_receipt_ack(&wrong_collection_ack));
+        assert!(reloaded.pending_wanted.contains_key(&cid));
+
         assert!(reloaded.apply_pixel_receipt_ack(&matching_ack));
+        assert!(!reloaded.pending_wanted.contains_key(&cid));
+
+        // Accepted cloud_waiting non-copy releases the current lease so it does not loop.
+        reloaded.record_wanted_batch(col, vec![wanted]);
+        assert!(reloaded.pending_wanted.contains_key(&cid));
+        reloaded.release_wanted_after_non_copy(
+            &cid,
+            "wrev-opaque-99",
+            WantedNonCopyStatus::CloudWaiting,
+        );
         assert!(!reloaded.pending_wanted.contains_key(&cid));
     }
 

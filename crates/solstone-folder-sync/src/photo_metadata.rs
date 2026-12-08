@@ -1323,7 +1323,7 @@ fn parse_heif_iinf(bytes: &[u8]) -> (Option<u32>, Option<u32>) {
         }
         let size = u32::from_be_bytes([bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]])
             as usize;
-        if size < 8 || pos + size > bytes.len() {
+        if size < 8 || pos.checked_add(size).is_none_or(|end| end > bytes.len()) {
             break;
         }
         if &bytes[pos + 4..pos + 8] == b"infe" && size >= 20 {
@@ -1422,7 +1422,10 @@ fn parse_heif_iloc(bytes: &[u8]) -> BTreeMap<u32, IlocExtent> {
         }
         let extent_count = usize::from(u16::from_be_bytes([bytes[pos], bytes[pos + 1]]));
         pos += 2;
-        for ext_idx in 0..extent_count.min(64) {
+        if extent_count > 64 {
+            break;
+        }
+        for ext_idx in 0..extent_count {
             if index_size > 0 && read_be_var(bytes, &mut pos, index_size).is_none() {
                 return out;
             }
@@ -2142,6 +2145,9 @@ pub fn format_epoch_ms_rfc3339(epoch_ms: i64) -> String {
 
 fn parse_offset_seconds(raw: &str) -> Option<i32> {
     let s = raw.trim();
+    if !s.is_ascii() {
+        return None;
+    }
     if s.eq_ignore_ascii_case("z") {
         return Some(0);
     }
@@ -2174,7 +2180,7 @@ fn parse_offset_seconds(raw: &str) -> Option<i32> {
 #[must_use]
 pub fn parse_exif_capture_time(raw: &str, offset: Option<&str>) -> CaptureTimeEvidence {
     let s = raw.trim();
-    if s.len() < 19 {
+    if s.len() < 19 || !s.is_ascii() {
         return CaptureTimeEvidence::Missing;
     }
     let b = s.as_bytes();
@@ -2223,7 +2229,7 @@ pub fn parse_exif_capture_time(raw: &str, offset: Option<&str>) -> CaptureTimeEv
 #[must_use]
 pub fn parse_xmp_capture_time(raw: &str, provenance: CaptureTimeProvenance) -> CaptureTimeEvidence {
     let s = raw.trim();
-    if s.len() < 10 {
+    if s.len() < 10 || !s.is_ascii() {
         return CaptureTimeEvidence::Missing;
     }
     let b = s.as_bytes();
@@ -2919,5 +2925,29 @@ mod tests {
         ])
         .expect("takeout detected");
         assert_eq!(hint.kind, "google_takeout");
+    }
+
+    #[test]
+    fn multibyte_utf8_timestamps_and_offsets_degrade_to_missing_without_panic() {
+        assert_eq!(
+            parse_exif_capture_time("2026éé:07:15 10:00:00", Some("+0é:00")),
+            CaptureTimeEvidence::Missing
+        );
+        assert_eq!(
+            parse_xmp_capture_time("2026é-07-15T10:00:00Z", CaptureTimeProvenance::EmbeddedXmp),
+            CaptureTimeEvidence::Missing
+        );
+        assert_eq!(
+            parse_xmp_capture_time("2026-07-15T10:00:éZ", CaptureTimeProvenance::EmbeddedXmp),
+            CaptureTimeEvidence::Missing
+        );
+        assert_eq!(
+            parse_exif_capture_time("2026:07:15 10:00:00", Some("+0é00")),
+            CaptureTimeEvidence::LocalWallTime {
+                local: "2026-07-15T10:00:00".to_owned(),
+                precision: CaptureTimePrecision::Second,
+                provenance: CaptureTimeProvenance::EmbeddedExif,
+            }
+        );
     }
 }

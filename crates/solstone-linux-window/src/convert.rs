@@ -73,22 +73,23 @@ pub fn run_photo_preview(args: &[String]) -> i32 {
 }
 
 fn preview_target_dims(width: i32, height: i32, max_edge: u32) -> Option<(i32, i32)> {
-    if width <= 0 || height <= 0 || max_edge == 0 {
+    let cap_i32 = i32::try_from(max_edge).ok()?;
+    if width <= 0 || height <= 0 || cap_i32 <= 0 {
         return None;
     }
     let w = width as u64;
     let h = height as u64;
-    let cap = u64::from(max_edge);
+    let cap = cap_i32 as u64;
     let long = w.max(h);
     if long <= cap {
         return Some((width, height));
     }
     if w >= h {
-        let dst_h = ((h * cap + long / 2) / long).max(1) as i32;
-        Some((cap as i32, dst_h))
+        let dst_h = (h.checked_mul(cap)?.checked_add(long / 2)? / long).max(1);
+        Some((cap_i32, i32::try_from(dst_h).ok()?))
     } else {
-        let dst_w = ((w * cap + long / 2) / long).max(1) as i32;
-        Some((dst_w, cap as i32))
+        let dst_w = (w.checked_mul(cap)?.checked_add(long / 2)? / long).max(1);
+        Some((i32::try_from(dst_w).ok()?, cap_i32))
     }
 }
 
