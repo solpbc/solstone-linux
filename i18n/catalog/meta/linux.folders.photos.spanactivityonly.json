@@ -1,0 +1,17 @@
+{
+  "description": "Note inside the ordinary folder history range chooser clarifying that older photos are not pulled in.",
+  "context": "Shown below the ordinary folder history span radios when shared photo selection applies to this folder.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "b9e5b66b95c257376fbaab12cc2a9a4ba595c21680b735614d10b9ecfd68de8a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

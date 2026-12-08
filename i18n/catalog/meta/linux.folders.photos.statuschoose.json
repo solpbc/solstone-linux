@@ -1,0 +1,17 @@
+{
+  "description": "Primary photo status line when scan completed and initial range choice is needed in the journal.",
+  "context": "Shown when photo selection state is setting_up with substate choose or awaiting_range.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "2ed79e2a0719849ce841c4d57d7739607b29c7e6c320a76cd0ed57ff8b43d6a0",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

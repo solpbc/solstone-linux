@@ -8990,6 +8990,66 @@
       "selector": null
     },
     {
+      "id": "linux.folders.photos.chooseinjournal",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e63686f6f7365696e6a6f75726e616c",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.chooseolderinjournal",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e63686f6f73656f6c646572696e6a6f75726e616c",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.exportgeneric",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e6578706f727467656e65726963",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.exporttakeout",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e6578706f727474616b656f7574",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.futureonlynote",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e6675747572656f6e6c796e6f7465",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.folders.photos.heading",
       "resource": "m6c696e75782e666f6c646572732e70686f746f732e68656164696e67",
       "namespace": "linux.folders.photos",
@@ -9006,8 +9066,8 @@
       "resource": "m6c696e75782e666f6c646572732e70686f746f732e696e636c7564656f6c646572",
       "namespace": "linux.folders.photos",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.folders.photos.scanolder",
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],
@@ -9074,8 +9134,56 @@
       "selector": null
     },
     {
+      "id": "linux.folders.photos.openjournal",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e6f70656e6a6f75726e616c",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.folders.photos.personal",
       "resource": "m6c696e75782e666f6c646572732e70686f746f732e706572736f6e616c",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.scanolder",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7363616e6f6c646572",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.setupintro",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7365747570696e74726f",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.spanactivityonly",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79",
       "namespace": "linux.folders.photos",
       "owner": "linux",
       "tombstone": false,
@@ -9125,12 +9233,160 @@
       }
     },
     {
-      "id": "linux.folders.photos.statusunavailable",
-      "resource": "m6c696e75782e666f6c646572732e70686f746f732e737461747573756e617661696c61626c65",
+      "id": "linux.folders.photos.statuschoose",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e73746174757363686f6f7365",
       "namespace": "linux.folders.photos",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.statusinjournal",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e737461747573696e6a6f75726e616c",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.folders.photos.statusnewonlyolder",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7374617475736e65776f6e6c796f6c646572",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.statusnone",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7374617475736e6f6e65",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.statusolderscanned",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7374617475736f6c6465727363616e6e6564",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.statusoriginals",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7374617475736f726967696e616c73",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.folders.photos.statuspaused",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e737461747573706175736564",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.statusscanning",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e6e696e67",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.statusscanpaused",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e706175736564",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.statusunavailable",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e737461747573756e617661696c61626c65",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.folders.photos.unavailablecount",
       "format_intent": "text",
       "arguments": [
         {
@@ -9152,12 +9408,44 @@
       "selector": null
     },
     {
-      "id": "linux.folders.photos.statuswaiting",
-      "resource": "m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e67",
+      "id": "linux.folders.photos.statusundated",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e737461747573756e6461746564",
       "namespace": "linux.folders.photos",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.folders.photos.statuswaiting",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e67",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.folders.photos.waitingdevice",
       "format_intent": "text",
       "arguments": [
         {
@@ -9177,6 +9465,50 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.folders.photos.statuswaitingnew",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e676e6577",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.folders.photos.unavailablecount",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e756e617661696c61626c65636f756e74",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.folders.photos.useselection",
@@ -9213,6 +9545,38 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.folders.photos.waitingdevice",
+      "resource": "m6c696e75782e666f6c646572732e70686f746f732e77616974696e67646576696365",
+      "namespace": "linux.folders.photos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.folders.preview",

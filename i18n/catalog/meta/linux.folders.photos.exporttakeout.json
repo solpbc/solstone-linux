@@ -1,0 +1,17 @@
+{
+  "description": "Calm notice shown when a folder looks like a Google Takeout export.",
+  "context": "Shown when recognized_export.kind is google_takeout.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "80fde989b9009f28acd5ffb1432d79607c49525591c32c826c4074d4ddb8092a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

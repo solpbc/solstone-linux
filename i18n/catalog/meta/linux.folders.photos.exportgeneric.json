@@ -1,0 +1,17 @@
+{
+  "description": "Calm notice shown when a folder looks like another recognized photo export.",
+  "context": "Shown when recognized_export is present with a non-Takeout kind.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "83ec06f4cb190fb6b331b7821f4c8a565d749a562208bf0853f9b327033ac860",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Primary photo status line on a future-only folder when older photos are available to review in the journal.",
+  "context": "Shown after initial setup scan defaults to future photos only or after cancelling history review, before any fresh photo arrives.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "3b087d5e22701193a8b993d0833433fbb0b7284e98645efd058fc8b85edf4ad3",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

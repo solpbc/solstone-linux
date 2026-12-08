@@ -1,0 +1,17 @@
+{
+  "description": "Quiet button opening the folder's photo detail view in the journal.",
+  "context": "Shown in steady, active, scanning, paused, or held-out states.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "009cde5973ead14ac5b281c8b39beca8ffaf2e3b17f246313f3b2b63430cbf92",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

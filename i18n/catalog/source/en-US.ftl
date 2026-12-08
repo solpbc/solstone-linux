@@ -1134,22 +1134,56 @@ linux.folders.mount.confirmsize = { $count ->
 linux.folders.mount.confirmempty = this lets the solstone app read files in this folder that could match your choices from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
 linux.folders.mount.confirmaction = read from this mount
 linux.folders.photos.heading = photos in this folder
+linux.folders.photos.setupintro = the solstone app scans photo details first so your journal can count what's here. new matching photos come in going forward, and older photos stay as they are until you choose how far back in your journal.
+linux.folders.photos.spanactivityonly = this range covers everything else in this folder. older photos stay as they are.
 linux.folders.photos.useselection = choose photos with your journal
-linux.folders.photos.useselectionoff = existing photos stay as they are. turning this on applies only to new photos added to this folder.
-linux.folders.photos.useselectionon = your journal chooses which photos to bring in from their photo details before the solstone app reads full files.
-linux.folders.photos.includeolder = include older photos
+linux.folders.photos.useselectionoff = existing photos stay as they are. turning this on applies only to new photos added going forward.
+linux.folders.photos.futureonlynote = applies to new photos added going forward. older photos stay as they are unless you scan them to choose in your journal.
+linux.folders.photos.useselectionon = the solstone app reads photo details so your journal can choose which photos to bring in before the app reads full files.
 linux.folders.photos.interpretation = what kind of folder this is
-linux.folders.photos.personal = personal photo collection
 linux.folders.photos.mixed = mixed folder
-linux.folders.photos.interpretationnote = personal collections let your journal choose from dated photos in this folder. mixed folders leave photos out unless they're dated and have a positive rating, caption, or keywords, or you choose them in your journal.
-linux.folders.photos.keeporiginals = keep original files
-linux.folders.photos.keeporiginalsnote = applies going forward to newly chosen photos in supported formats. photos already in your journal stay as they are.
+linux.folders.photos.personal = personal photo collection
+linux.folders.photos.interpretationnote = personal photo collections let your journal choose from dated photos in this folder. mixed folders leave photos out unless they're dated and have a positive rating, caption, or keywords, or you include them in your journal.
+linux.folders.photos.keeporiginals = keep original photo files
+linux.folders.photos.keeporiginalsnote = small copies of chosen photos come in by default. turning this on keeps original files (up to 64 MB in supported formats) going forward for newly chosen photos. photos already in your journal stay as they are.
+linux.folders.photos.scanolder = scan older photos
+linux.folders.photos.statusscanning = scanning photo details… no photos are coming in during the scan.
+linux.folders.photos.statusscanpaused = photo scan paused. resume to finish scanning details.
+linux.folders.photos.statuschoose = scan done. open your journal to see counts and choose what comes in.
+linux.folders.photos.statusolderscanned = older photos scanned. open your journal to see counts and choose how far back.
+linux.folders.photos.statusnewonlyolder = waiting for new photos. open your journal to see counts and choose older photos.
+linux.folders.photos.statuspaused = photo selection is paused. no photos are coming in.
 linux.folders.photos.status = { $count ->
     [one] { $inJournal } of { $selected } chosen photo in your journal
    *[other] { $inJournal } of { $selected } chosen photos in your journal
 }
-linux.folders.photos.statuswaiting = { $inJournal } in your journal, { $waiting } waiting
-linux.folders.photos.statusunavailable = { $inJournal } in your journal, { $unavailable } unavailable
+linux.folders.photos.statusinjournal = { $count ->
+    [one] 1 photo in your journal
+   *[other] { $display } photos in your journal
+}
+linux.folders.photos.statuswaitingnew = waiting for new photos.
+linux.folders.photos.statusnone = no chosen photos yet.
+linux.folders.photos.waitingdevice = { $count ->
+    [one] 1 photo waiting on this computer
+   *[other] { $display } photos waiting on this computer
+}
+linux.folders.photos.unavailablecount = { $count ->
+    [one] 1 photo unavailable
+   *[other] { $display } photos unavailable
+}
+linux.folders.photos.statusoriginals = { $count ->
+    [one] 1 original file chosen
+   *[other] { $display } original files chosen
+}
+linux.folders.photos.statusundated = { $count ->
+    [one] 1 photo without a date taken. review in your journal.
+   *[other] { $display } photos without a date taken. review in your journal.
+}
+linux.folders.photos.exporttakeout = this looks like a Google Takeout export. open your journal for details.
+linux.folders.photos.exportgeneric = this looks like a photo export. open your journal for details.
+linux.folders.photos.chooseinjournal = choose what comes in
+linux.folders.photos.chooseolderinjournal = choose older photos in your journal
+linux.folders.photos.openjournal = open in your journal
 linux.home.addmoresub = this computer, your journal, imports
 linux.home.runningquietly = running quietly ({ $display })
 linux.home.pausedquietly = paused ({ $display })

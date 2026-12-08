@@ -1,0 +1,17 @@
+{
+  "description": "Caption under the photo selection toggle when opted in for future photos only.",
+  "context": "Shown on an existing opted-in folder while pre-opt-in older photos are still held out.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 180,
+  "source_revision": "5c19dbd907be0a5446272b5b88055a93a57cead676fc7fb8bc128ec12e7062c9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

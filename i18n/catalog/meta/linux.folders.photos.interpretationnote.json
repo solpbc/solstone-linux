@@ -1,6 +1,6 @@
 {
-  "description": "Quiet note explaining the difference between personal photo collections and mixed folders.",
-  "context": "Shown below the interpretation radio choices.",
+  "description": "Explanation of personal photo collection vs mixed folder selection rules.",
+  "context": "Shown below the interpretation radio group.",
   "surfaces": [
     "linux"
   ],
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 260,
-  "source_revision": "8401706d8243c516397c95f9440ec0158d4850acd447fb80a5b59a0a94ec3398",
+  "max_length": 280,
+  "source_revision": "e794c6a12cf6ca7f7f8a30b2d6472553643c9558382171079511eaf535373be2",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

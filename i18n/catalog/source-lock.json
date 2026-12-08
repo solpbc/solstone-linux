@@ -34412,15 +34412,43 @@
       ]
     },
     {
-      "id": "linux.folders.photos.heading",
-      "source": "5ae2d38845f82a32731ebdc2f8a5ece11bde8415545f5aaf5597a74a618b0120",
+      "id": "linux.folders.photos.chooseinjournal",
+      "source": "80e02b092050eb06a5856ad5b66a5927e3ebb3925e22235e03673ff737844c76",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
-      "id": "linux.folders.photos.includeolder",
-      "source": "b8e050738de04e1952079acaf8d443e4858ab1a6b399f3f17ad4fb9f58a5502a",
+      "id": "linux.folders.photos.chooseolderinjournal",
+      "source": "42ad7f40436e4231cfe8918d3471c19a307c6db81a6f76af20d61468f5333ecb",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.exportgeneric",
+      "source": "83ec06f4cb190fb6b331b7821f4c8a565d749a562208bf0853f9b327033ac860",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.exporttakeout",
+      "source": "80fde989b9009f28acd5ffb1432d79607c49525591c32c826c4074d4ddb8092a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.futureonlynote",
+      "source": "5c19dbd907be0a5446272b5b88055a93a57cead676fc7fb8bc128ec12e7062c9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.heading",
+      "source": "5ae2d38845f82a32731ebdc2f8a5ece11bde8415545f5aaf5597a74a618b0120",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -34434,21 +34462,21 @@
     },
     {
       "id": "linux.folders.photos.interpretationnote",
-      "source": "8401706d8243c516397c95f9440ec0158d4850acd447fb80a5b59a0a94ec3398",
+      "source": "e794c6a12cf6ca7f7f8a30b2d6472553643c9558382171079511eaf535373be2",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
       "id": "linux.folders.photos.keeporiginals",
-      "source": "d6f6ec74a80de6cf0e2626410d6ec97961b90c203379ff697bc8d487497ba00e",
+      "source": "d3a077d85ac0370c9e9ef48d537b8fc71173064bffd2361db3865179583fe15d",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
       "id": "linux.folders.photos.keeporiginalsnote",
-      "source": "0fb121b1894e935b9ace07bf3b5f9fc0f835e9c96a9c26024b5f7da262f4f27f",
+      "source": "b05c1e836ab97f22a98f865f8f347e1cd53aaf5522c55fda6c9f660e0f738da4",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -34461,8 +34489,36 @@
       "locales": []
     },
     {
+      "id": "linux.folders.photos.openjournal",
+      "source": "009cde5973ead14ac5b281c8b39beca8ffaf2e3b17f246313f3b2b63430cbf92",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.folders.photos.personal",
       "source": "e8602d01d582c1021711f2cce36c7926bed56dc0c952ad3f59101a24627382ab",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.scanolder",
+      "source": "b4e1b1ea983c9b4282164b09be877bad740d5fc1e9b9f8f17fd8fe746c4e5411",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.setupintro",
+      "source": "16f976c6f53d56df117a6b84a594a8a9a26fbf17c8b0201548ab29b0c48cc5ad",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.spanactivityonly",
+      "source": "b9e5b66b95c257376fbaab12cc2a9a4ba595c21680b735614d10b9ecfd68de8a",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -34475,16 +34531,86 @@
       "locales": []
     },
     {
-      "id": "linux.folders.photos.statusunavailable",
-      "source": "0f04087db793db9f40e63df3e663bb5dc47c1905e0baba98f41907bb3fca6899",
-      "contract": "a6196bd33de8368e5888840c6feeddeb0c04fe9c72d46c92da6daf89bc848ca2",
+      "id": "linux.folders.photos.statuschoose",
+      "source": "2ed79e2a0719849ce841c4d57d7739607b29c7e6c320a76cd0ed57ff8b43d6a0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
-      "id": "linux.folders.photos.statuswaiting",
-      "source": "b72a6ea6a90c2b08dd314f4dc528acb6e86a5fe068f68b6cec01dd1cbe6864b6",
-      "contract": "af4e67aebcd83b594933e3c547753574f08a767ae523332b72cef6c9263b0e63",
+      "id": "linux.folders.photos.statusinjournal",
+      "source": "fad801b92e843ba720b0547e90bef5673575c1c8f4cfde374296759db1da7e3d",
+      "contract": "d47ec32665785fdbc476c9b03fc91c4ac16d1a4edfcc8730fd1fc407ad13c575",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statusnewonlyolder",
+      "source": "3b087d5e22701193a8b993d0833433fbb0b7284e98645efd058fc8b85edf4ad3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statusnone",
+      "source": "f3d1b14b59b407cd02456dad1a3a85e3cbe34912a59734c1337c1c46168df05e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statusolderscanned",
+      "source": "98b3b30622943fceccc56a2e07eaf2c3b43946a6bfbb540dcbf5f495f146328c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statusoriginals",
+      "source": "8db2bb70942891b5219bcba28edd5930d1bdf00cd9ecce42af0136e1ac96d588",
+      "contract": "d47ec32665785fdbc476c9b03fc91c4ac16d1a4edfcc8730fd1fc407ad13c575",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statuspaused",
+      "source": "3cfc6be7ea334d66f0368f59e90ed75287ea750aec5a237367bff03bf2da5a31",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statusscanning",
+      "source": "092ac358e2afce75cbfac77112bbe2c07d1d884643bd3d099176c5adfc9b2c32",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statusscanpaused",
+      "source": "ae61ae016a68120f5689e5802185e7abc94c2ee4ecf21f4d52577c608b9472ee",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statusundated",
+      "source": "ccfe23d09b06e9ca0ccb71fb34fbe0e0aca49204c8895afb4bb6a42483ed84d6",
+      "contract": "d47ec32665785fdbc476c9b03fc91c4ac16d1a4edfcc8730fd1fc407ad13c575",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.statuswaitingnew",
+      "source": "f88281144a8acc2998308ac8e87c4e3be9a4a2d3fee3491b7eddd31f9cf2a9d2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.unavailablecount",
+      "source": "ad44d0565758ccfaf468f389e6358a2a047965ab394a5769fdce1242511c03bc",
+      "contract": "d47ec32665785fdbc476c9b03fc91c4ac16d1a4edfcc8730fd1fc407ad13c575",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
@@ -34497,15 +34623,22 @@
     },
     {
       "id": "linux.folders.photos.useselectionoff",
-      "source": "b0f16221afc8710dc2262b3fea94a2eb8c363203e7af87a07866c3f06dfe88c9",
+      "source": "29375775026940c3894ff9dc6a637bd8754983898a0f232912710274eb5417b1",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
       "id": "linux.folders.photos.useselectionon",
-      "source": "d98f51f48f2daf76aa6f0a87ce95926486766837f0ec0860717839144feb5301",
+      "source": "1dc9061f364026717227c82e15d4b6df947c7475a117a32af88c68fd1f3d1a70",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.folders.photos.waitingdevice",
+      "source": "813b978aeed90ef52e6ecbbb6b519d49438e300d59813c1d23f9d2caf149fa90",
+      "contract": "d47ec32665785fdbc476c9b03fc91c4ac16d1a4edfcc8730fd1fc407ad13c575",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },

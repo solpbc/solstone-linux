@@ -1,0 +1,17 @@
+{
+  "description": "Primary photo status line after scanning held-out older photos on an existing folder.",
+  "context": "Shown when older photo metadata finished scanning and no active chosen photos are present yet.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "98b3b30622943fceccc56a2e07eaf2c3b43946a6bfbb540dcbf5f495f146328c",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

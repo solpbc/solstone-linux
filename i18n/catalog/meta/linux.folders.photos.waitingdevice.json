@@ -1,0 +1,31 @@
+{
+  "description": "Conditional photo status detail line for photos waiting on this computer.",
+  "context": "Shown below the primary photo status line only when counts.waiting_on_device is greater than 0.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 100,
+  "source_revision": "813b978aeed90ef52e6ecbbb6b519d49438e300d59813c1d23f9d2caf149fa90",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Primary photo status line when waiting for newly added photos.",
+  "context": "Shown when zero photos are selected or in the journal and no older-photo review prompt applies.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "f88281144a8acc2998308ac8e87c4e3be9a4a2d3fee3491b7eddd31f9cf2a9d2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

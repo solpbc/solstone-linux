@@ -1,0 +1,31 @@
+{
+  "description": "Conditional photo status detail line for chosen original files.",
+  "context": "Shown below the primary photo status line only when counts.selected_originals is greater than 0.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 100,
+  "source_revision": "8db2bb70942891b5219bcba28edd5930d1bdf00cd9ecce42af0136e1ac96d588",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "description": "Quiet note under the photo-selection controls when shared journal photo selection is active.",
-  "context": "Explains that the journal picks photos from bounded header details before the app reads full image files.",
+  "description": "Caption explaining metadata-first photo selection once active.",
+  "context": "Shown when shared folder photo selection is active without held-out pre-opt-in photos.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 180,
-  "source_revision": "d98f51f48f2daf76aa6f0a87ce95926486766837f0ec0860717839144feb5301",
+  "source_revision": "1dc9061f364026717227c82e15d4b6df947c7475a117a32af88c68fd1f3d1a70",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

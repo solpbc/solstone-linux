@@ -1,0 +1,17 @@
+{
+  "description": "Handoff button opening the journal folder history estimate and range chooser.",
+  "context": "Shown when older photo estimates are ready and no historical range is confirmed yet.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "42ad7f40436e4231cfe8918d3471c19a307c6db81a6f76af20d61468f5333ecb",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

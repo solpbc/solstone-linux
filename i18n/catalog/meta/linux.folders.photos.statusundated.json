@@ -1,0 +1,31 @@
+{
+  "description": "Conditional photo status detail line for photos without a date taken.",
+  "context": "Shown below the primary photo status line only when counts.undated is greater than 0.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 120,
+  "source_revision": "ccfe23d09b06e9ca0ccb71fb34fbe0e0aca49204c8895afb4bb6a42483ed84d6",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

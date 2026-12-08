@@ -1,0 +1,17 @@
+{
+  "description": "Primary photo status line when a historical range is active but zero photos have been chosen.",
+  "context": "Shown when photo history is opted in and counts.selected and counts.in_journal are both 0.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "f3d1b14b59b407cd02456dad1a3a85e3cbe34912a59734c1337c1c46168df05e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

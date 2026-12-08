@@ -1,0 +1,17 @@
+{
+  "description": "Introductory caption during new-folder setup explaining the initial photo metadata scan.",
+  "context": "Shown in the photos card during new-folder setup on a journal with folder photo selection.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "16f976c6f53d56df117a6b84a594a8a9a26fbf17c8b0201548ab29b0c48cc5ad",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

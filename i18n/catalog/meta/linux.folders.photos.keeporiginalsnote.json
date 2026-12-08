@@ -1,6 +1,6 @@
 {
-  "description": "Quiet note explaining that keeping originals applies forward-only to supported formats.",
-  "context": "Shown beneath the keep original files switch.",
+  "description": "Explanation of default small copies and prospective-only original retention.",
+  "context": "Shown below the keep original photo files toggle.",
   "surfaces": [
     "linux"
   ],
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 200,
-  "source_revision": "0fb121b1894e935b9ace07bf3b5f9fc0f835e9c96a9c26024b5f7da262f4f27f",
+  "max_length": 260,
+  "source_revision": "b05c1e836ab97f22a98f865f8f347e1cd53aaf5522c55fda6c9f660e0f738da4",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

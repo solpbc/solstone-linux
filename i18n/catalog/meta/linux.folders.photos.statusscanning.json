@@ -1,0 +1,17 @@
+{
+  "description": "Primary photo status line while scanning photo metadata.",
+  "context": "Shown when photo selection state is setting_up with substate scanning.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "092ac358e2afce75cbfac77112bbe2c07d1d884643bd3d099176c5adfc9b2c32",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

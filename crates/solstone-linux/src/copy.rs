@@ -1710,26 +1710,32 @@ pub mod folders {
     pub fn photos_heading() -> &'static str {
         text!("linux.folders.photos.heading")
     }
+    pub fn photos_setup_intro() -> &'static str {
+        text!("linux.folders.photos.setupintro")
+    }
+    pub fn photos_span_activity_only() -> &'static str {
+        text!("linux.folders.photos.spanactivityonly")
+    }
     pub fn photos_use_selection() -> &'static str {
         text!("linux.folders.photos.useselection")
     }
     pub fn photos_use_selection_off() -> &'static str {
         text!("linux.folders.photos.useselectionoff")
     }
+    pub fn photos_future_only_note() -> &'static str {
+        text!("linux.folders.photos.futureonlynote")
+    }
     pub fn photos_use_selection_on() -> &'static str {
         text!("linux.folders.photos.useselectionon")
-    }
-    pub fn photos_include_older() -> &'static str {
-        text!("linux.folders.photos.includeolder")
     }
     pub fn photos_interpretation() -> &'static str {
         text!("linux.folders.photos.interpretation")
     }
-    pub fn photos_personal() -> &'static str {
-        text!("linux.folders.photos.personal")
-    }
     pub fn photos_mixed() -> &'static str {
         text!("linux.folders.photos.mixed")
+    }
+    pub fn photos_personal() -> &'static str {
+        text!("linux.folders.photos.personal")
     }
     pub fn photos_interpretation_note() -> &'static str {
         text!("linux.folders.photos.interpretationnote")
@@ -1739,6 +1745,27 @@ pub mod folders {
     }
     pub fn photos_keep_originals_note() -> &'static str {
         text!("linux.folders.photos.keeporiginalsnote")
+    }
+    pub fn photos_scan_older() -> &'static str {
+        text!("linux.folders.photos.scanolder")
+    }
+    pub fn photos_status_scanning() -> &'static str {
+        text!("linux.folders.photos.statusscanning")
+    }
+    pub fn photos_status_scan_paused() -> &'static str {
+        text!("linux.folders.photos.statusscanpaused")
+    }
+    pub fn photos_status_choose() -> &'static str {
+        text!("linux.folders.photos.statuschoose")
+    }
+    pub fn photos_status_older_scanned() -> &'static str {
+        text!("linux.folders.photos.statusolderscanned")
+    }
+    pub fn photos_status_new_only_older() -> &'static str {
+        text!("linux.folders.photos.statusnewonlyolder")
+    }
+    pub fn photos_status_paused() -> &'static str {
+        text!("linux.folders.photos.statuspaused")
     }
     pub fn photos_status(in_journal: u64, selected: u64) -> String {
         let in_j = crate::screenshots::group(in_journal);
@@ -1752,22 +1779,68 @@ pub mod folders {
             ],
         )
     }
-    pub fn photos_status_waiting(in_journal: u64, waiting: u64) -> String {
-        let in_j = crate::screenshots::group(in_journal);
-        let wait = crate::screenshots::group(waiting);
-        message!(
-            "linux.folders.photos.statuswaiting",
-            "inJournal" => in_j.as_str(),
-            "waiting" => wait.as_str()
+    pub fn photos_status_in_journal(count: u64) -> String {
+        let disp = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.photos.statusinjournal",
+            count.min(i64::MAX as u64) as i64,
+            &[("display", solstone_i18n::Value::String(&disp))],
         )
     }
-    pub fn photos_status_unavailable(in_journal: u64, unavailable: u64) -> String {
-        let in_j = crate::screenshots::group(in_journal);
-        let unavail = crate::screenshots::group(unavailable);
-        message!(
-            "linux.folders.photos.statusunavailable",
-            "inJournal" => in_j.as_str(),
-            "unavailable" => unavail.as_str()
+    pub fn photos_status_waiting_new() -> &'static str {
+        text!("linux.folders.photos.statuswaitingnew")
+    }
+    pub fn photos_status_none() -> &'static str {
+        text!("linux.folders.photos.statusnone")
+    }
+    pub fn photos_waiting_device(count: u64) -> String {
+        let disp = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.photos.waitingdevice",
+            count.min(i64::MAX as u64) as i64,
+            &[("display", solstone_i18n::Value::String(&disp))],
         )
+    }
+    pub fn photos_unavailable_count(count: u64) -> String {
+        let disp = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.photos.unavailablecount",
+            count.min(i64::MAX as u64) as i64,
+            &[("display", solstone_i18n::Value::String(&disp))],
+        )
+    }
+    pub fn photos_status_originals(count: u64) -> String {
+        let disp = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.photos.statusoriginals",
+            count.min(i64::MAX as u64) as i64,
+            &[("display", solstone_i18n::Value::String(&disp))],
+        )
+    }
+    pub fn photos_status_undated(count: u64) -> String {
+        let disp = crate::screenshots::group(count);
+        solstone_i18n::cardinal(
+            "linux.folders.photos.statusundated",
+            count.min(i64::MAX as u64) as i64,
+            &[("display", solstone_i18n::Value::String(&disp))],
+        )
+    }
+    pub fn photos_export_takeout() -> &'static str {
+        text!("linux.folders.photos.exporttakeout")
+    }
+    pub fn photos_export_generic() -> &'static str {
+        text!("linux.folders.photos.exportgeneric")
+    }
+    pub fn photos_choose_in_journal() -> &'static str {
+        text!("linux.folders.photos.chooseinjournal")
+    }
+    pub fn photos_choose_older_in_journal() -> &'static str {
+        text!("linux.folders.photos.chooseolderinjournal")
+    }
+    pub fn photos_open_journal() -> &'static str {
+        text!("linux.folders.photos.openjournal")
+    }
+    pub fn photos_open_failed() -> &'static str {
+        text!("linux.addmore.openfailed")
     }
 }

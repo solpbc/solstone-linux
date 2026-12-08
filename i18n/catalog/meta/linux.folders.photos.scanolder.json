@@ -1,0 +1,17 @@
+{
+  "description": "Secondary action button to scan metadata of held-out older photos.",
+  "context": "Triggers a metadata-only scan without committing any historical photo range.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "b4e1b1ea983c9b4282164b09be877bad740d5fc1e9b9f8f17fd8fe746c4e5411",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

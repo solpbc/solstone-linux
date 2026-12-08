@@ -1,0 +1,17 @@
+{
+  "description": "Primary photo status line when a metadata scan is paused.",
+  "context": "Shown on desktop when folder or computer pause halts an active photo metadata scan.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "ae61ae016a68120f5689e5802185e7abc94c2ee4ecf21f4d52577c608b9472ee",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

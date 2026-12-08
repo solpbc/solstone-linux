@@ -1,6 +1,6 @@
 {
-  "description": "Radio option marking a watched folder as a personal photo collection.",
-  "context": "Interpretation option for shared folder photo selection.",
+  "description": "Radio option for a personal photo collection.",
+  "context": "Selects personal-photo-collection rules where dated photos are eligible for journal selection.",
   "surfaces": [
     "linux"
   ],

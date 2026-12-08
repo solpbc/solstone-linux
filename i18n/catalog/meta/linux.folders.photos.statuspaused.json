@@ -1,0 +1,17 @@
+{
+  "description": "Primary photo status line when photo selection is paused in the journal.",
+  "context": "Shown when photo collection state is paused.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "3cfc6be7ea334d66f0368f59e90ed75287ea750aec5a237367bff03bf2da5a31",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
