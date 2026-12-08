@@ -1685,11 +1685,11 @@ impl VideoCapture for VideoBackend {
             // stopped answering holds that close for its whole bounded budget, longer
             // than the watchdog: keep feeding it, as start does. The wait is bounded by
             // the portal's own stop budget, so a wedged worker still ends the run.
-            Some(ActiveVideo::Portal(value)) => {
-                with_watchdog(Arc::clone(&self.notifier), STARTUP_WATCHDOG_INTERVAL, || {
-                    value.stop()
-                })
-            }
+            Some(ActiveVideo::Portal(value)) => with_watchdog(
+                Arc::clone(&self.notifier),
+                STARTUP_WATCHDOG_INTERVAL,
+                || value.stop(),
+            ),
             Some(ActiveVideo::X11(value)) => value.stop(),
             None => Ok(Vec::new()),
         }

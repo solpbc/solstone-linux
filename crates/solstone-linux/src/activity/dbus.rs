@@ -393,6 +393,18 @@ impl ActivityOps for NativeActivitySources {
             }
             // Idle and power may use this display on Wayland. Foreground does not.
             self.x11.retarget(target.epoch, target.display.as_deref());
+            let wayland_session =
+                target.presence.is_live() && target.kind == Some(DesktopKind::Wayland);
+            if self.wayland.retarget(
+                target.epoch,
+                wayland_session,
+                std::time::Instant::now(),
+                session_wayland_display,
+            ) {
+                // Idle read from another compositor says nothing about this one.
+                self.cache.wayland_idle = false;
+                self.cache.wayland_idle_known = false;
+            }
             if self.system.retarget(target.session_path.as_deref()) {
                 self.cache.subscription_attempted = false;
                 self.cache.lock_signal = Default::default();
@@ -454,6 +466,24 @@ impl ActivityOps for NativeActivitySources {
             self.last_sway_socket.clone(),
         )
     }
+}
+
+/// The followed session's Wayland socket, as the desktop imported it into the user
+/// manager at login. This app's own environment is the one it started with, which
+/// is from before that login, or from before any desktop at all.
+fn session_wayland_display() -> Option<(String, String)> {
+    let manager = crate::session_env::manager_environment(&crate::cli::SystemRunner);
+    let name = manager
+        .get("WAYLAND_DISPLAY")
+        .filter(|value| !value.is_empty())?
+        .clone();
+    let runtime_dir = manager
+        .get("XDG_RUNTIME_DIR")
+        .filter(|value| value.starts_with('/'))
+        .cloned()
+        .or_else(|| std::env::var("XDG_RUNTIME_DIR").ok())
+        .unwrap_or_else(|| format!("/run/user/{}", rustix::process::getuid().as_raw()));
+    Some((runtime_dir, name))
 }
 
 /// Rows follow the bound signals from this poll. A startup inventory that
