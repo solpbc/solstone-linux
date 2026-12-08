@@ -179,6 +179,10 @@ pub trait LoginSessions {
 pub struct SessionRouteEnv {
     pub desktop: Option<String>,
     pub sway_socket: Option<String>,
+    /// The session's own `WAYLAND_DISPLAY`, when its processes agree on one. A
+    /// compositor started from a tty carries it there; a desktop whose compositor is
+    /// a user service (GNOME, Plasma) has none in the session.
+    pub wayland_display: Option<String>,
 }
 
 pub trait SessionProcesses {
@@ -962,6 +966,8 @@ impl SessionProcesses for ProcSessionProcesses {
         let mut desktop_disagree = false;
         let mut seen_sway_socket: Option<String> = None;
         let mut sway_disagree = false;
+        let mut seen_wayland: Option<String> = None;
+        let mut wayland_disagree = false;
         let mut compositor_sockets = Vec::new();
 
         for entry in entries.flatten() {
@@ -1012,6 +1018,14 @@ impl SessionProcesses for ProcSessionProcesses {
                     } else {
                         seen_sway_socket = Some(value.to_owned());
                     }
+                } else if key == "WAYLAND_DISPLAY" && !value.is_empty() {
+                    if let Some(existing) = &seen_wayland {
+                        if existing != value {
+                            wayland_disagree = true;
+                        }
+                    } else {
+                        seen_wayland = Some(value.to_owned());
+                    }
                 }
             }
             if fs::read_to_string(directory.join("comm")).is_ok_and(|comm| comm.trim() == "sway") {
@@ -1041,6 +1055,7 @@ impl SessionProcesses for ProcSessionProcesses {
             } else {
                 seen_sway_socket
             },
+            wayland_display: if wayland_disagree { None } else { seen_wayland },
         }
     }
 }
@@ -1809,5 +1824,33 @@ mod tests {
             route_env2.sway_socket.as_deref(),
             Some("/run/user/1000/sway.sock")
         );
+    }
+
+    #[test]
+    fn the_session_s_wayland_display_comes_from_its_own_processes_when_they_agree() {
+        let temp = tempfile::tempdir().unwrap();
+        let uid = rustix::process::getuid().as_raw();
+        let add = |pid: &str, cgroup: &str, environ: &str| {
+            let directory = temp.path().join(pid);
+            fs::create_dir(&directory).unwrap();
+            fs::write(directory.join("cgroup"), cgroup).unwrap();
+            fs::write(directory.join("environ"), environ).unwrap();
+        };
+        let scope = "0::/user.slice/user-1000.slice/session-3.scope\n";
+        add("31", scope, "WAYLAND_DISPLAY=wayland-1\0");
+        // Outside the session: a user-manager process with another socket name.
+        add(
+            "32",
+            "0::/user.slice/user-1000.slice/user@1000.service/app.slice\n",
+            "WAYLAND_DISPLAY=wayland-0\0",
+        );
+        let mut scan = ProcSessionProcesses::with_root(temp.path(), uid);
+        assert_eq!(
+            scan.route_environment("3").wayland_display.as_deref(),
+            Some("wayland-1")
+        );
+        // Two names inside the one session: neither is trusted.
+        add("33", scope, "WAYLAND_DISPLAY=wayland-2\0");
+        assert_eq!(scan.route_environment("3").wayland_display, None);
     }
 }

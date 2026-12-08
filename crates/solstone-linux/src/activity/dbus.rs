@@ -378,10 +378,12 @@ impl ActivityOps for NativeActivitySources {
         if let Some(target) = &target {
             self.last_kind = target.kind;
             self.last_display = target.display.clone();
+            let mut session_wayland = None;
             if let (Some(follower), Some(session_id)) = (&mut self.follower, &target.session_id) {
                 let route_env = follower.route_environment(session_id);
                 self.last_desktop_token = route_env.desktop.unwrap_or_default();
                 self.last_sway_socket = route_env.sway_socket;
+                session_wayland = route_env.wayland_display;
             } else {
                 self.last_desktop_token = self.desktop.clone();
                 self.last_sway_socket = None;
@@ -393,17 +395,28 @@ impl ActivityOps for NativeActivitySources {
             }
             // Idle and power may use this display on Wayland. Foreground does not.
             self.x11.retarget(target.epoch, target.display.as_deref());
-            let wayland_session =
-                target.presence.is_live() && target.kind == Some(DesktopKind::Wayland);
+            // With two desktop sessions of this user there is no telling which
+            // compositor a socket name belongs to, and on a desktop where idle pauses
+            // capture the wrong one would pause it while the owner works.
+            let wayland_session = target.presence.is_live()
+                && target.kind == Some(DesktopKind::Wayland)
+                && target.local_desktops <= 1;
             if self.wayland.retarget(
                 target.epoch,
                 wayland_session,
                 std::time::Instant::now(),
-                session_wayland_display,
+                || {
+                    session_wayland_display(
+                        session_wayland,
+                        || crate::session_env::manager_environment(&crate::cli::SystemRunner),
+                        std::env::var("WAYLAND_DISPLAY").ok(),
+                        std::env::var("XDG_RUNTIME_DIR").ok(),
+                        rustix::process::getuid().as_raw(),
+                    )
+                },
             ) {
                 // Idle read from another compositor says nothing about this one.
-                self.cache.wayland_idle = false;
-                self.cache.wayland_idle_known = false;
+                self.cache.forget_wayland_idle();
             }
             if self.system.retarget(target.session_path.as_deref()) {
                 self.cache.subscription_attempted = false;
@@ -468,21 +481,39 @@ impl ActivityOps for NativeActivitySources {
     }
 }
 
-/// The followed session's Wayland socket, as the desktop imported it into the user
-/// manager at login. This app's own environment is the one it started with, which
-/// is from before that login, or from before any desktop at all.
-fn session_wayland_display() -> Option<(String, String)> {
-    let manager = crate::session_env::manager_environment(&crate::cli::SystemRunner);
-    let name = manager
-        .get("WAYLAND_DISPLAY")
-        .filter(|value| !value.is_empty())?
-        .clone();
-    let runtime_dir = manager
-        .get("XDG_RUNTIME_DIR")
+/// The followed session's Wayland socket and the runtime directory a bare name
+/// lives in. In order: the session's own processes' (a compositor started from a tty
+/// carries it there); the one the desktop imported into the user manager at login (a
+/// compositor that is a user service, as GNOME's and Plasma's are, leaves nothing in
+/// the session, and this app may have started before it); this process's own.
+fn session_wayland_display(
+    session: Option<String>,
+    manager: impl FnOnce() -> HashMap<String, String>,
+    own: Option<String>,
+    own_runtime_dir: Option<String>,
+    uid: u32,
+) -> Option<(String, String)> {
+    let usable = |value: &String| !value.is_empty();
+    let mut manager_runtime_dir = None;
+    let name = match session.filter(usable) {
+        Some(name) => name,
+        None => {
+            let manager = manager();
+            manager_runtime_dir = manager
+                .get("XDG_RUNTIME_DIR")
+                .filter(|value| value.starts_with('/'))
+                .cloned();
+            manager
+                .get("WAYLAND_DISPLAY")
+                .filter(|value| usable(value))
+                .cloned()
+                .or(own.filter(usable))?
+        }
+    };
+    let runtime_dir = own_runtime_dir
         .filter(|value| value.starts_with('/'))
-        .cloned()
-        .or_else(|| std::env::var("XDG_RUNTIME_DIR").ok())
-        .unwrap_or_else(|| format!("/run/user/{}", rustix::process::getuid().as_raw()));
+        .or(manager_runtime_dir)
+        .unwrap_or_else(|| format!("/run/user/{uid}"));
     Some((runtime_dir, name))
 }
 
@@ -549,6 +580,49 @@ mod tests {
         fn get_active(&mut self, _: &Self::Proxy) -> BackendOutcome<bool> {
             self.calls.pop_front().expect("scripted proxy call")
         }
+    }
+
+    #[test]
+    fn the_session_s_own_wayland_display_wins_then_the_manager_s_then_this_process_s() {
+        let manager = |name: Option<&str>| {
+            let mut env = HashMap::new();
+            if let Some(name) = name {
+                env.insert("WAYLAND_DISPLAY".to_owned(), name.to_owned());
+            }
+            env
+        };
+        let run = Some("/run/user/1000".to_owned());
+        // A compositor started from a tty: its session carries the socket.
+        assert_eq!(
+            session_wayland_display(
+                Some("wayland-1".into()),
+                || panic!("the session answered; the manager is not read"),
+                Some("wayland-0".into()),
+                run.clone(),
+                1000
+            ),
+            Some(("/run/user/1000".into(), "wayland-1".into()))
+        );
+        // GNOME or Plasma: nothing in the session; the desktop imported it at login.
+        assert_eq!(
+            session_wayland_display(
+                None,
+                || manager(Some("wayland-1")),
+                Some("wayland-0".into()),
+                run.clone(),
+                1000
+            ),
+            Some(("/run/user/1000".into(), "wayland-1".into()))
+        );
+        // Not imported (yet): what this process was started with.
+        assert_eq!(
+            session_wayland_display(None, || manager(None), Some("wayland-0".into()), None, 1000),
+            Some(("/run/user/1000".into(), "wayland-0".into()))
+        );
+        assert_eq!(
+            session_wayland_display(None, || manager(Some("")), None, run, 1000),
+            None
+        );
     }
 
     #[test]

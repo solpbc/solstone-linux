@@ -114,7 +114,9 @@ impl Follow {
 
     fn attempted(&mut self, failure: Option<&Failure>, now: Instant) {
         match failure {
-            None => self.next_try = None,
+            // Not before the backoff either, should this connection break: a compositor
+            // that takes the connection and drops it must not be dialled every poll.
+            None => self.next_try = Some(now + RECONNECT_BACKOFF),
             Some(Failure::Unsupported(_)) => self.settled = true,
             Some(Failure::Unreachable(_)) => self.next_try = Some(now + RECONNECT_BACKOFF),
         }
@@ -165,8 +167,17 @@ impl NativeWaylandIdle {
                 };
                 let failure = result.as_ref().err();
                 self.follow.attempted(failure, now);
-                if let Some(Failure::Unsupported(reason) | Failure::Unreachable(reason)) = failure {
-                    tracing::debug!(%reason, "Wayland idle not connected");
+                match failure {
+                    None => {
+                        tracing::info!("User idle: ext-idle-notify-v1 on this session's compositor")
+                    }
+                    Some(Failure::Unsupported(reason)) => {
+                        tracing::info!(%reason, "User idle: this session's compositor has no ext-idle-notify-v1")
+                    }
+                    // Expected for a few seconds at every login; retried.
+                    Some(Failure::Unreachable(reason)) => {
+                        tracing::debug!(%reason, "User idle: compositor not reachable yet")
+                    }
                 }
                 self.connected = result.ok();
                 had || self.connected.is_some()
@@ -413,7 +424,8 @@ mod tests {
         assert_eq!(follow.step(1, true, false, now), Step::Connect);
         follow.attempted(None, now);
         assert_eq!(follow.step(1, true, true, now), Step::Keep);
-        // A new login, even with the old connection still up: never another session's idle.
+        // A new login, even with the old connection up and inside the backoff: never
+        // another session's idle.
         assert_eq!(follow.step(2, true, true, now), Step::Connect);
         // Logged out, or an X11 session: let the connection go.
         assert_eq!(follow.step(3, false, true, now), Step::Drop);
@@ -429,9 +441,15 @@ mod tests {
         assert_eq!(follow.step(1, true, false, now), Step::Keep);
         let later = now + RECONNECT_BACKOFF;
         assert_eq!(follow.step(1, true, false, later), Step::Connect);
-        // A connection that broke within the same session is remade too.
+        // A connection that broke within the same session is remade too, but not
+        // sooner than the backoff: a compositor that drops us is not dialled every poll.
         follow.attempted(None, later);
-        assert_eq!(follow.step(1, true, false, later), Step::Connect);
+        assert_eq!(follow.step(1, true, true, later), Step::Keep);
+        assert_eq!(follow.step(1, true, false, later), Step::Keep);
+        assert_eq!(
+            follow.step(1, true, false, later + RECONNECT_BACKOFF),
+            Step::Connect
+        );
     }
 
     #[test]

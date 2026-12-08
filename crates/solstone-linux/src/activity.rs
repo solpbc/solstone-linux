@@ -267,6 +267,14 @@ pub fn resolve(
 }
 
 impl CacheState {
+    /// For a Wayland idle connection that was dropped or remade. The compositor sends
+    /// `resumed` only after `idled`, so an idle reading carried over to a new
+    /// connection would never clear while the owner works.
+    pub fn forget_wayland_idle(&mut self) {
+        self.wayland_idle = false;
+        self.wayland_idle_known = false;
+    }
+
     pub fn take_warnings(&mut self) -> Vec<ActivityLog> {
         std::mem::take(&mut self.warnings)
     }
@@ -887,6 +895,52 @@ mod tests {
         cache: &mut CacheState,
     ) -> (ActivityState, BoundBackends) {
         resolve(desktop, session_type, session, system, wayland, x, cache)
+    }
+
+    #[test]
+    fn idle_read_from_an_old_compositor_does_not_carry_over_to_a_new_one() {
+        let idled = |cache: &mut CacheState| {
+            let mut wayland = FakeWayland {
+                bound: BackendOutcome::Available(()),
+                edges: vec![IdleEdge::Idled],
+                bind_calls: 0,
+            };
+            run(
+                "KDE",
+                "wayland",
+                &mut FakeSession::default(),
+                &mut FakeSystem::default(),
+                &mut wayland,
+                &mut FakeX::default(),
+                cache,
+            )
+        };
+        let quiet = |cache: &mut CacheState| {
+            let mut wayland = FakeWayland {
+                bound: BackendOutcome::Available(()),
+                edges: vec![],
+                bind_calls: 0,
+            };
+            run(
+                "KDE",
+                "wayland",
+                &mut FakeSession::default(),
+                &mut FakeSystem::default(),
+                &mut wayland,
+                &mut FakeX::default(),
+                cache,
+            )
+            .0
+        };
+        let mut cache = CacheState::default();
+        assert!(idled(&mut cache).0.user_idle);
+        // The same connection, no new edge: still idle.
+        assert!(quiet(&mut cache).user_idle);
+        // A new connection: nothing is known until it says so.
+        cache.forget_wayland_idle();
+        let state = quiet(&mut cache);
+        assert!(!state.user_idle);
+        assert!(!state.idle_observed);
     }
 
     #[test]
