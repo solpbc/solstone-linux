@@ -484,7 +484,8 @@ static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
             "  return reply;\n"
             "}\n",
             h->bridge_token);
-        body = g_bytes_new_take(g_steal_pointer(&js), strlen(js));
+        gsize js_len = strlen(js);
+        body = g_bytes_new_take(g_steal_pointer(&js), js_len);
         mime = "text/javascript; charset=utf-8";
     } else if (strcmp(path, "/.well-known/web-tiles/pin-store.js") == 0 && (h->pref_get_fn || h->pref_put_fn)) {
         g_autofree char *js = g_strdup_printf(
@@ -508,7 +509,8 @@ static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
             "export const get = key => rpc('get', { key });\n"
             "export const put = (key, value) => rpc('put', { key, value });\n",
             h->bridge_token);
-        body = g_bytes_new_take(g_steal_pointer(&js), strlen(js));
+        gsize js_len = strlen(js);
+        body = g_bytes_new_take(g_steal_pointer(&js), js_len);
         mime = "text/javascript; charset=utf-8";
     } else {
         OwnedAsset *a = g_hash_table_lookup(h->assets, path);
