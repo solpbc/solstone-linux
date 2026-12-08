@@ -1114,7 +1114,13 @@ async fn sync_folder_photos(
                     })
                     .await;
                 }
-                PhotoRouteOutcome::Rejected { .. } => {}
+                PhotoRouteOutcome::Rejected { .. } => {
+                    let id_rj = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_initial_seed_reconcile_existing(&id_rj);
+                    })
+                    .await;
+                }
             }
         }
 
@@ -3327,6 +3333,11 @@ mod tests {
         )>,
         turned_off_tombstone: bool,
         drop_next_scan_start_reply_and_turn_off: bool,
+        drop_next_scan_start_reply_after_apply: bool,
+        drop_next_scan_start_before_arrival: bool,
+        report_never_set_up_when_uncreated: bool,
+        live_facet: Option<String>,
+        h_facet_after_scan_start: Option<String>,
         journal_paused: bool,
         h_edit_after_scan_start: Option<(FolderInterpretation, bool)>,
         fail_next_scan_finish: bool,
@@ -3462,6 +3473,12 @@ mod tests {
                     st.events.push("wanted_scan_restart".to_owned());
                     return PhotoRouteOutcome::ScanRestart;
                 }
+                if st.drop_next_scan_start_before_arrival {
+                    st.drop_next_scan_start_before_arrival = false;
+                    st.events
+                        .push("scan_start_dropped_before_arrival".to_owned());
+                    return PhotoRouteOutcome::Transient;
+                }
                 let activate = req.activate;
                 st.scan_starts.push(req.clone());
                 if !activate && st.turned_off_tombstone {
@@ -3496,6 +3513,9 @@ mod tests {
                     if let Some(ko) = req.keep_originals {
                         initial.keep_originals = ko;
                     }
+                    if let Some(ref f) = req.facet {
+                        st.live_facet = Some(f.clone());
+                    }
                     st.live_status_override = Some(initial);
                 }
                 if let Some((h_interp, h_keep_orig)) = st.h_edit_after_scan_start.take() {
@@ -3504,6 +3524,15 @@ mod tests {
                     edited.interpretation = Some(h_interp);
                     edited.keep_originals = h_keep_orig;
                     st.live_status_override = Some(edited);
+                }
+                if let Some(h_facet) = st.h_facet_after_scan_start.take() {
+                    st.live_facet = Some(h_facet);
+                }
+                if st.drop_next_scan_start_reply_after_apply {
+                    st.drop_next_scan_start_reply_after_apply = false;
+                    st.events
+                        .push("scan_start_reply_lost_after_apply".to_owned());
+                    return PhotoRouteOutcome::Transient;
                 }
                 let col = solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
                     device_cid: st.device_cid.clone(),
@@ -3627,10 +3656,20 @@ mod tests {
                         reason_code: Some("photo_collection_turned_off".to_owned()),
                     };
                 }
-                let status = st
-                    .live_status_override
-                    .clone()
-                    .unwrap_or_else(|| Self::make_status(&st.device_cid, &req.folder_id));
+                let status = if st.report_never_set_up_when_uncreated && !st.collection_created {
+                    let mut never = Self::make_status(&st.device_cid, &req.folder_id);
+                    never.state =
+                        solstone_folder_sync::photo_contract::PhotoCollectionState::ReadyToSetUp;
+                    never.substate = "never_set_up".to_owned();
+                    never.interpretation = None;
+                    never.keep_originals = false;
+                    never.selection_revision = None;
+                    never
+                } else {
+                    st.live_status_override
+                        .clone()
+                        .unwrap_or_else(|| Self::make_status(&st.device_cid, &req.folder_id))
+                };
                 st.statuses.push(req);
                 PhotoRouteOutcome::Ok(
                     solstone_folder_sync::photo_contract::FolderPhotoStatusResponse {
@@ -9507,6 +9546,336 @@ mod tests {
                     .as_ref()
                     .is_some_and(|s| s.keep_originals),
                 "H originals=true edit after interrupted setup must survive retry on 15.9"
+            );
+        }
+        handle2.shutdown(task2).await;
+    }
+
+    #[tokio::test]
+    async fn production_worker_atomic_initial_seed_lost_reply_on_15_9_and_never_arrived_reconcile()
+    {
+        let bytes = build_exif_jpeg_with_large_body(Some("2026:07:15 09:00:00"), 10 * 1024);
+
+        // Pass 1 (15.9 lost reply): initial non-default keep_originals=true + facet="Work" is
+        // applied by 15.9 journal, first reply drops, H switches keep_originals=false and
+        // facet="Family". On retry, Step 2 POST .../status sees the existing collection so retry
+        // scan/start omits keep_originals/facet/interpretation and H's choices survive on 15.9!
+        let dir1 = tempfile::tempdir().unwrap();
+        let home1 = dir1.path();
+        let folder1 = home1.join("LostReply159");
+        std::fs::create_dir_all(&folder1).unwrap();
+        std::fs::write(folder1.join("a.jpg"), &bytes).unwrap();
+        backdate_file(&folder1.join("a.jpg"), 600);
+        let (transport1, mock1) = MockPhotoJournal::new(true);
+        {
+            let mut st = mock1.lock().unwrap();
+            st.legacy_15_9_unconditional_scan_originals = true;
+            st.report_never_set_up_when_uncreated = true;
+            st.drop_next_scan_start_reply_after_apply = true;
+            st.h_edit_after_scan_start =
+                Some((FolderInterpretation::PersonalPhotoCollection, false));
+            st.h_facet_after_scan_start = Some("Family".to_owned());
+        }
+        let counter_slot1: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx1, cond_rx1) = watch::channel(HostReadConditions::default());
+        let (_ready_tx1, ready_rx1) = watch::channel(true);
+        let (handle1, task1, _wake1, _shutdown1) = start_inner_with_photo_edge(
+            Arc::new(transport1),
+            home1.join("state"),
+            home1.to_owned(),
+            home1.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot1))),
+            cond_rx1,
+            ready_rx1,
+            fast_worker_timeouts(),
+        );
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle1.state_json()).unwrap();
+                if doc.journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let begin1: FoldersDocument = serde_json::from_str(
+            &handle1
+                .action(
+                    &serde_json::to_string(&FolderActionRequest::BeginSetup {
+                        path: folder1.display().to_string(),
+                        overlap: None,
+                    })
+                    .unwrap(),
+                )
+                .await,
+        )
+        .unwrap();
+        let fid1 = begin1.folders[0].id.clone();
+        // Pre-confirm non-default settings: PersonalPhotoCollection, keep_originals=true, facet="Work".
+        let _ = handle1
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetPhotoInterpretation {
+                    id: fid1.clone(),
+                    interpretation: FolderInterpretation::PersonalPhotoCollection,
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle1
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetKeepOriginals {
+                    id: fid1.clone(),
+                    enabled: true,
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle1
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetFacet {
+                    id: fid1.clone(),
+                    facet: Some(FacetOption {
+                        name: "Work".to_owned(),
+                        title: "Work".to_owned(),
+                        color: None,
+                    }),
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle1
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Confirm {
+                    id: fid1.clone(),
+                    span: Span::All,
+                })
+                .unwrap(),
+            )
+            .await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if mock1
+                    .lock()
+                    .unwrap()
+                    .events
+                    .iter()
+                    .any(|e| e == "scan_start_reply_lost_after_apply")
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("first scan/start lost reply must occur");
+        let _ = handle1
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Retry { id: fid1.clone() }).unwrap(),
+            )
+            .await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !mock1.lock().unwrap().configures.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("retry after lost reply must complete via status reconcile + scan + configure");
+        {
+            let st1 = mock1.lock().unwrap();
+            assert_eq!(st1.scan_starts.len(), 2);
+            assert_eq!(st1.scan_starts[0].keep_originals, Some(true));
+            assert_eq!(st1.scan_starts[0].facet.as_deref(), Some("Work"));
+            assert!(
+                !st1.statuses.is_empty(),
+                "lost-reply retry must reconcile via POST .../status"
+            );
+            assert!(st1.scan_starts[1].keep_originals.is_none());
+            assert!(st1.scan_starts[1].facet.is_none());
+            assert!(st1.scan_starts[1].interpretation.is_none());
+            assert_eq!(st1.configures.len(), 1);
+            assert_eq!(
+                st1.configures[0].initial_range,
+                Some(solstone_folder_sync::photo_contract::RangeSpec::none())
+            );
+            assert!(st1.configures[0].keep_originals.is_none());
+            assert!(st1.configures[0].facet.is_none());
+            assert!(st1.configures[0].interpretation.is_none());
+            assert!(
+                !st1.live_status_override.as_ref().unwrap().keep_originals,
+                "H keep_originals=false after lost reply must survive 15.9 retry"
+            );
+            assert_eq!(
+                st1.live_facet.as_deref(),
+                Some("Family"),
+                "H facet edit after lost reply must survive 15.9 retry"
+            );
+        }
+        handle1.shutdown(task1).await;
+
+        // Pass 2 (first scan/start never arrived): Step 2 POST .../status returns
+        // ReadyToSetUp / "never_set_up" with interpretation: None -> safely re-arms
+        // initial_seed_pending so retry scan/start delivers initial keep_originals=true + facet!
+        let dir2 = tempfile::tempdir().unwrap();
+        let home2 = dir2.path();
+        let folder2 = home2.join("NeverArrived159");
+        std::fs::create_dir_all(&folder2).unwrap();
+        std::fs::write(folder2.join("b.jpg"), &bytes).unwrap();
+        backdate_file(&folder2.join("b.jpg"), 600);
+        let (transport2, mock2) = MockPhotoJournal::new(true);
+        {
+            let mut st = mock2.lock().unwrap();
+            st.legacy_15_9_unconditional_scan_originals = true;
+            st.report_never_set_up_when_uncreated = true;
+            st.drop_next_scan_start_before_arrival = true;
+        }
+        let counter_slot2: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx2, cond_rx2) = watch::channel(HostReadConditions::default());
+        let (_ready_tx2, ready_rx2) = watch::channel(true);
+        let (handle2, task2, _wake2, _shutdown2) = start_inner_with_photo_edge(
+            Arc::new(transport2),
+            home2.join("state"),
+            home2.to_owned(),
+            home2.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot2))),
+            cond_rx2,
+            ready_rx2,
+            fast_worker_timeouts(),
+        );
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle2.state_json()).unwrap();
+                if doc.journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let begin2: FoldersDocument = serde_json::from_str(
+            &handle2
+                .action(
+                    &serde_json::to_string(&FolderActionRequest::BeginSetup {
+                        path: folder2.display().to_string(),
+                        overlap: None,
+                    })
+                    .unwrap(),
+                )
+                .await,
+        )
+        .unwrap();
+        let fid2 = begin2.folders[0].id.clone();
+        let _ = handle2
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetPhotoInterpretation {
+                    id: fid2.clone(),
+                    interpretation: FolderInterpretation::PersonalPhotoCollection,
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle2
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetKeepOriginals {
+                    id: fid2.clone(),
+                    enabled: true,
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle2
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetFacet {
+                    id: fid2.clone(),
+                    facet: Some(FacetOption {
+                        name: "Work".to_owned(),
+                        title: "Work".to_owned(),
+                        color: None,
+                    }),
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle2
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Confirm {
+                    id: fid2.clone(),
+                    span: Span::All,
+                })
+                .unwrap(),
+            )
+            .await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if mock2
+                    .lock()
+                    .unwrap()
+                    .events
+                    .iter()
+                    .any(|e| e == "scan_start_dropped_before_arrival")
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("first scan/start drop before arrival must occur");
+        let _ = handle2
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Retry { id: fid2.clone() }).unwrap(),
+            )
+            .await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !mock2.lock().unwrap().configures.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("retry after never_set_up must re-arm seed and complete");
+        {
+            let st2 = mock2.lock().unwrap();
+            assert_eq!(st2.scan_starts.len(), 1);
+            assert!(
+                !st2.statuses.is_empty(),
+                "never-arrived retry must reconcile via POST .../status"
+            );
+            assert_eq!(
+                st2.scan_starts[0].interpretation,
+                Some(FolderInterpretation::PersonalPhotoCollection)
+            );
+            assert_eq!(st2.scan_starts[0].keep_originals, Some(true));
+            assert_eq!(st2.scan_starts[0].facet.as_deref(), Some("Work"));
+            assert_eq!(st2.configures.len(), 1);
+            assert_eq!(
+                st2.configures[0].initial_range,
+                Some(solstone_folder_sync::photo_contract::RangeSpec::none())
+            );
+            assert!(st2.configures[0].keep_originals.is_none());
+            assert!(st2.configures[0].facet.is_none());
+            assert!(st2.configures[0].interpretation.is_none());
+            assert!(
+                st2.live_status_override.as_ref().unwrap().keep_originals,
+                "initial keep_originals=true must land after never_set_up reconciliation"
+            );
+            assert_eq!(
+                st2.live_facet.as_deref(),
+                Some("Work"),
+                "initial facet must land after never_set_up reconciliation"
             );
         }
         handle2.shutdown(task2).await;

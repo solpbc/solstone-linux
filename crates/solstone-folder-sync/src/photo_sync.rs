@@ -348,11 +348,20 @@ pub struct PhotoFolderState {
     /// True once an initial full scan finished cleanly for this pairing.
     #[serde(default)]
     pub scan_completed: bool,
-    /// True once `POST .../scan/start` has been acknowledged for the current
-    /// setup/re-enable lifecycle so retries before `scan/finish` omit initial
-    /// default fields and never clobber journal-side edits on older `15.9` peers.
+    /// One-shot pre-confirm initial seed intent (`interpretation`, non-default
+    /// `keep_originals: true`, `facet`) for the first `POST .../scan/start`.
+    /// Durably spent atomically alongside `activate_on_full_scan` before sending
+    /// `scan/start` so lost replies and retries never replay initial setup seeds
+    /// over journal-side edits on `15.9` or `15.10`/`16.0` journals.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub initial_scan_started: bool,
+    pub initial_seed_pending: bool,
+    /// Persisted reconciliation marker set atomically when `initial_seed_pending`
+    /// is spent before sending `scan/start`, and cleared on `scan/start` ACK or
+    /// `POST .../status` reconciliation. If the first `scan/start` never arrived
+    /// (`ReadyToSetUp` / `"never_set_up"` with `interpretation == None`), status
+    /// reconciliation safely re-arms `initial_seed_pending`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_initial_seed_reconcile: bool,
     /// True when a full scan (`scan/start -> scan/batch -> scan/finish`) is required.
     #[serde(default = "default_true")]
     pub needs_full_scan: bool,
@@ -461,7 +470,8 @@ impl Default for PhotoFolderState {
             rejected_headers: BTreeMap::new(),
             pre_opt_in_excluded: Vec::new(),
             scan_completed: false,
-            initial_scan_started: false,
+            initial_seed_pending: false,
+            needs_initial_seed_reconcile: false,
             needs_full_scan: true,
             bootstrap_zero_scan_pending: false,
             activate_on_full_scan: false,
@@ -554,7 +564,8 @@ impl PhotoFolderState {
     /// Leaves `activate_on_full_scan = false` because new collections have no
     /// journal tombstone and accept `activate: false`.
     pub fn prepare_new_folder_setup(&mut self) {
-        self.initial_scan_started = false;
+        self.initial_seed_pending = true;
+        self.needs_initial_seed_reconcile = false;
         self.bootstrap_zero_scan_pending = false;
         self.needs_full_scan = true;
         self.activate_on_full_scan = false;
@@ -586,7 +597,8 @@ impl PhotoFolderState {
         self.pending_removed_ids.clear();
         self.pending_wanted.clear();
         self.scan_completed = false;
-        self.initial_scan_started = false;
+        self.initial_seed_pending = true;
+        self.needs_initial_seed_reconcile = false;
         self.needs_full_scan = true;
         self.bootstrap_zero_scan_pending = true;
         self.activate_on_full_scan = true;
@@ -671,7 +683,8 @@ impl PhotoFolderState {
     /// opt-in boundaries and local candidate IDs.
     pub fn restart_setup(&mut self) {
         self.scan_completed = false;
-        self.initial_scan_started = false;
+        self.initial_seed_pending = true;
+        self.needs_initial_seed_reconcile = false;
         self.needs_full_scan = true;
         self.activate_on_full_scan = false;
         self.needs_walk_before_full_scan = !self.bootstrap_zero_scan_pending;
@@ -706,25 +719,35 @@ impl PhotoFolderState {
         }
     }
 
-    /// Record successful `POST .../scan/start`, hydrating `runtime_collection`,
-    /// marking initial setup defaults as already seeded (`initial_scan_started`),
-    /// and ensuring `activate_on_full_scan` stays cleared.
+    /// Record successful `POST .../scan/start`, hydrating `runtime_collection`
+    /// and clearing one-shot pre-send activation/seed/reconciliation markers.
     ///
     /// Explicit dirty settings (`interpretation_dirty`, `keep_originals_dirty`,
     /// `facet_dirty`) are intentionally NOT cleared here so explicit device edits
     /// always flow once through `POST .../configure` and clear only on configure ACK.
     pub fn mark_scan_started(&mut self, collection: PhotoCollectionRef) {
         self.hydrate_collection(collection);
-        self.initial_scan_started = true;
+        self.initial_seed_pending = false;
+        self.needs_initial_seed_reconcile = false;
         self.activate_on_full_scan = false;
     }
 
     /// Hydrate runtime status and collection reference from a journal status snapshot.
-    /// Returns `true` if persisted state (`pending_initial_range` or
-    /// `older_photo_history_scan_requested`) changed and should be saved.
+    /// Returns `true` if persisted state changed and should be saved.
     pub fn hydrate_status(&mut self, status: PhotoCollectionStatus) -> bool {
         self.hydrate_collection(status.collection.clone());
         let mut persisted_changed = false;
+        if self.needs_initial_seed_reconcile {
+            self.needs_initial_seed_reconcile = false;
+            if !self.scan_completed
+                && status.state == PhotoCollectionState::ReadyToSetUp
+                && status.substate == "never_set_up"
+                && status.interpretation.is_none()
+            {
+                self.initial_seed_pending = true;
+            }
+            persisted_changed = true;
+        }
         if status.has_chosen_range() && self.pending_initial_range.take().is_some() {
             persisted_changed = true;
         }
@@ -1297,7 +1320,7 @@ impl PhotoFolderState {
                 .collect()
         };
         let total = candidates.len() as u64;
-        let seed_initial_defaults = !self.scan_completed && !self.initial_scan_started;
+        let seed_initial_defaults = !self.scan_completed && self.initial_seed_pending;
         let start = FolderPhotoScanStartRequest {
             folder_id: folder_id.to_owned(),
             scan_id: Some(scan_id.clone()),
@@ -1345,6 +1368,8 @@ impl PhotoFolderState {
         let was_bootstrap = self.bootstrap_zero_scan_pending;
         let _ = self.hydrate_status(status);
         self.scan_completed = true;
+        self.initial_seed_pending = false;
+        self.needs_initial_seed_reconcile = false;
         self.needs_full_scan = false;
         self.activate_on_full_scan = false;
         self.bootstrap_zero_scan_pending = false;
@@ -2168,8 +2193,9 @@ pub fn finalize_edge_metadata(
 mod tests {
     use super::*;
     use crate::photo_contract::{
-        CaptureTimeEvidence, CaptureTimePrecision, CaptureTimeProvenance, MetadataProvenance,
-        PhotoSegmentCoordinate, PixelReceiptClientClass, RatedValue,
+        CaptureTimeEvidence, CaptureTimePrecision, CaptureTimeProvenance, FolderPhotoUpgradeState,
+        MetadataProvenance, PhotoCollectionCounts, PhotoSegmentCoordinate, PixelReceiptClientClass,
+        RatedValue,
     };
     use crate::photo_metadata::StillFormat;
     use std::sync::{Arc, Mutex};
@@ -4201,17 +4227,11 @@ mod tests {
         );
         assert!(!serialized.contains("\"activate_on_full_scan\""));
 
-        // Two-pass prior-journal (15.9) safety + fresh default false omission + facet ownership:
-        // Pass 1 (fresh default keep_originals=false): scan/start omits keep_originals (None)
-        // both before and after mark_scan_started so an H originals=true choice after
-        // interrupted setup on a 15.9 journal (which applies Some(false) unconditionally)
-        // is NEVER overwritten.
+        // Two-pass prior-journal (15.9) safety + pre-send atomic one-shot seed + safe
+        // never_set_up reconciliation + fresh default false omission + facet ownership:
         let mut st_default_false = PhotoFolderState {
             scan_completed: false,
-            initial_scan_started: false,
-            interpretation_dirty: false,
-            keep_originals_dirty: false,
-            facet_dirty: false,
+            initial_seed_pending: true,
             ..PhotoFolderState::default()
         };
         let (start_f1, _, _) = st_default_false.build_full_scan(
@@ -4230,37 +4250,75 @@ mod tests {
             "fresh default keep_originals=false must be omitted on scan/start"
         );
         assert_eq!(start_f1.facet.as_deref(), Some("family"));
-        // Even on lost-reply retry (initial_scan_started still false), keep_originals stays None!
-        let (start_f1_lost, _, _) = st_default_false.build_full_scan(
-            "photos-1",
-            "scan-f1-lost".to_owned(),
-            "Photos",
-            "Box",
-            "linux",
-            FolderInterpretation::Mixed,
-            false,
-            Some("family"),
-        );
-        assert!(start_f1_lost.keep_originals.is_none());
-        // After mark_scan_started (persisted across reload), retry scan/start omits
-        // interpretation, keep_originals, and facet so H edits on 15.9 survive!
-        st_default_false.mark_scan_started(col.clone());
-        let st_default_false_reloaded =
+        // Pre-send atomic spend clears initial_seed_pending and sets needs_initial_seed_reconcile.
+        st_default_false.initial_seed_pending = false;
+        st_default_false.needs_initial_seed_reconcile = true;
+        let mut st_reconcile_never =
             PhotoFolderState::from_json_bytes(&st_default_false.to_json_bytes().unwrap());
-        assert!(st_default_false_reloaded.initial_scan_started);
-        let (start_f2, _, _) = st_default_false_reloaded.build_full_scan(
+        assert!(!st_reconcile_never.initial_seed_pending);
+        assert!(st_reconcile_never.needs_initial_seed_reconcile);
+        // Subcase A: first scan/start NEVER arrived -> status reports ReadyToSetUp / never_set_up
+        // with interpretation=None -> hydrate_status safely re-arms initial_seed_pending!
+        let never_status = PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "Photos".to_owned(),
+            state: PhotoCollectionState::ReadyToSetUp,
+            substate: "never_set_up".to_owned(),
+            interpretation: None,
+            keep_originals: false,
+            selection_revision: None,
+            attention: None,
+            device_attention: Vec::new(),
+            counts: PhotoCollectionCounts::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: FolderPhotoUpgradeState::LegacyInlineOnly,
+            recognized_export: None,
+        };
+        assert!(st_reconcile_never.hydrate_status(never_status));
+        assert!(!st_reconcile_never.needs_initial_seed_reconcile);
+        assert!(
+            st_reconcile_never.initial_seed_pending,
+            "never_set_up reconciliation must safely re-arm initial_seed_pending"
+        );
+
+        // Subcase B: first scan/start DID arrive (e.g. non-default keep_originals=true + facet),
+        // reply dropped, and H edited keep_originals=false on 15.9 -> status reports existing
+        // collection -> hydrate_status keeps initial_seed_pending=false so retry omits all seeds!
+        let mut st_reconcile_existing =
+            PhotoFolderState::from_json_bytes(&st_default_false.to_json_bytes().unwrap());
+        let existing_status = PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "Photos".to_owned(),
+            state: PhotoCollectionState::SettingUp,
+            substate: "scanning".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: false,
+            selection_revision: None,
+            attention: None,
+            device_attention: Vec::new(),
+            counts: PhotoCollectionCounts::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: FolderPhotoUpgradeState::PendingChoice,
+            recognized_export: None,
+        };
+        assert!(st_reconcile_existing.hydrate_status(existing_status));
+        assert!(!st_reconcile_existing.needs_initial_seed_reconcile);
+        assert!(!st_reconcile_existing.initial_seed_pending);
+        let (start_after_lost, _, _) = st_reconcile_existing.build_full_scan(
             "photos-1",
-            "scan-f2".to_owned(),
+            "scan-after-lost".to_owned(),
             "Photos",
             "Box",
             "linux",
-            FolderInterpretation::Mixed,
-            false,
-            Some("family"),
+            FolderInterpretation::PersonalPhotoCollection,
+            true,
+            Some("work"),
         );
-        assert!(start_f2.interpretation.is_none());
-        assert!(start_f2.keep_originals.is_none());
-        assert!(start_f2.facet.is_none());
+        assert!(start_after_lost.interpretation.is_none());
+        assert!(start_after_lost.keep_originals.is_none());
+        assert!(start_after_lost.facet.is_none());
 
         // Pass 2 (initial setup with keep_originals=true + facet): first scan/start sends
         // Some(true) + facet once; after mark_scan_started + reload (interrupted scan/finish
@@ -4268,10 +4326,7 @@ mod tests {
         // retry scan/start omits interpretation, keep_originals, and facet!
         let mut st_initial = PhotoFolderState {
             scan_completed: false,
-            initial_scan_started: false,
-            interpretation_dirty: false,
-            keep_originals_dirty: false,
-            facet_dirty: false,
+            initial_seed_pending: true,
             ..PhotoFolderState::default()
         };
         let (init_start, _, _) = st_initial.build_full_scan(
@@ -4293,6 +4348,8 @@ mod tests {
         st_initial.mark_scan_started(col.clone());
         let st_initial_reloaded =
             PhotoFolderState::from_json_bytes(&st_initial.to_json_bytes().unwrap());
+        assert!(!st_initial_reloaded.initial_seed_pending);
+        assert!(!st_initial_reloaded.needs_initial_seed_reconcile);
         let (init_retry, _, _) = st_initial_reloaded.build_full_scan(
             "photos-1",
             "scan-init-retry".to_owned(),
@@ -4312,7 +4369,7 @@ mod tests {
         // configure delivers them once!
         let mut st_interrupted = PhotoFolderState {
             scan_completed: false,
-            initial_scan_started: false,
+            initial_seed_pending: true,
             interpretation_dirty: true,
             keep_originals_dirty: true,
             facet_dirty: true,
@@ -4348,7 +4405,7 @@ mod tests {
         // keep_originals, and facet, and mark_scan_started leaves dirty flags intact.
         let mut st_rescan = PhotoFolderState {
             scan_completed: true,
-            initial_scan_started: true,
+            initial_seed_pending: false,
             interpretation_dirty: true,
             keep_originals_dirty: true,
             facet_dirty: true,

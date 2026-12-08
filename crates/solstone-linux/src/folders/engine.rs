@@ -1233,10 +1233,13 @@ impl Engine {
                     self.save_photo_state(folder_id);
                 }
             } else if !was_photos && kinds.photos {
-                let _was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
+                let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
                 let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
                 ps.scan_completed = false;
-                ps.initial_scan_started = false;
+                if !was_pending_turn_off {
+                    ps.initial_seed_pending = true;
+                }
+                ps.needs_initial_seed_reconcile = false;
                 ps.last_status = None;
                 ps.runtime_collection = None;
                 ps.status_refresh_needed = false;
@@ -2206,11 +2209,14 @@ impl Engine {
         };
         self.ledger.folders[idx].mode = FolderMode::SettingUp;
         self.ledger.folders[idx].returning = true;
-        let _was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
+        let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
         if self.ledger.folders[idx].photo_path_opted_in == Some(true) {
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
             ps.scan_completed = false;
-            ps.initial_scan_started = false;
+            if !was_pending_turn_off {
+                ps.initial_seed_pending = true;
+            }
+            ps.needs_initial_seed_reconcile = false;
             ps.last_status = None;
             ps.runtime_collection = None;
             ps.status_refresh_needed = false;
@@ -4539,7 +4545,11 @@ impl Engine {
             && ps
                 .last_status_refreshed_ms
                 .is_none_or(|at| now_ms.saturating_sub(at) >= PHOTO_STATUS_REFRESH_INTERVAL_MS);
-        if !access_changed && !needs_hydration && !ps.status_refresh_needed && !periodic_refresh_due
+        if !access_changed
+            && !needs_hydration
+            && !ps.status_refresh_needed
+            && !periodic_refresh_due
+            && !ps.needs_initial_seed_reconcile
         {
             return None;
         }
@@ -4583,10 +4593,21 @@ impl Engine {
         }
     }
 
+    pub fn mark_photo_initial_seed_reconcile_existing(&mut self, folder_id: &str) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id)
+            && ps.needs_initial_seed_reconcile
+        {
+            ps.needs_initial_seed_reconcile = false;
+            self.save_photo_state(folder_id);
+        }
+    }
+
     /// Build the next full scan `(start, batches, finish)` and durably spend any
-    /// one-shot `activate_on_full_scan` intent BEFORE returning `start` to be
-    /// sent over the wire, so a lost reply after `scan/start(activate: true)` can
-    /// never replay `activate: true` over a subsequent journal-side turn-off.
+    /// one-shot `activate_on_full_scan` and `initial_seed_pending` intents BEFORE
+    /// returning `start` to be sent over the wire, so a lost reply after
+    /// `scan/start` can never replay `activate: true` over a journal-side turn-off
+    /// or replay initial setup seeds (`keep_originals`/`facet`/`interpretation`)
+    /// over journal-side edits on `15.9` or `15.10`/`16.0`.
     #[must_use]
     pub fn next_photo_full_scan(
         &mut self,
@@ -4615,11 +4636,15 @@ impl Engine {
         let ps = self.photo_states.get_mut(folder_id)?;
         if !ps.needs_full_scan
             || ps.needs_walk_before_full_scan
+            || ps.needs_initial_seed_reconcile
             || ps.retry_after_ms.is_some_and(|at| at > now_ms)
         {
             return None;
         }
         let scan_id = format!("scan-{fid}-{now_ms}");
+        let prev_activate = ps.activate_on_full_scan;
+        let prev_seed = ps.initial_seed_pending;
+        let prev_reconcile = ps.needs_initial_seed_reconcile;
         let built = ps.build_full_scan(
             &fid,
             scan_id,
@@ -4630,11 +4655,17 @@ impl Engine {
             keep_orig,
             facet.as_deref(),
         );
-        if built.0.activate {
+        if built.0.activate || prev_seed {
             ps.activate_on_full_scan = false;
+            ps.initial_seed_pending = false;
+            if prev_seed {
+                ps.needs_initial_seed_reconcile = true;
+            }
             if self.try_save_photo_state(folder_id).is_err() {
                 if let Some(ps_restore) = self.photo_states.get_mut(folder_id) {
-                    ps_restore.activate_on_full_scan = true;
+                    ps_restore.activate_on_full_scan = prev_activate;
+                    ps_restore.initial_seed_pending = prev_seed;
+                    ps_restore.needs_initial_seed_reconcile = prev_reconcile;
                 }
                 return None;
             }
@@ -7450,14 +7481,24 @@ mod tests {
                 "failed durable spend write must keep all photo network producers silent"
             );
             assert!(
-                engine.photo_state(&id).unwrap().activate_on_full_scan,
-                "failed durable spend write must restore activate_on_full_scan=true in memory"
+                engine.photo_state(&id).unwrap().activate_on_full_scan
+                    && engine.photo_state(&id).unwrap().initial_seed_pending
+                    && !engine
+                        .photo_state(&id)
+                        .unwrap()
+                        .needs_initial_seed_reconcile,
+                "failed durable spend write must restore activate_on_full_scan=true, initial_seed_pending=true, and needs_initial_seed_reconcile=false in memory"
             );
-            // Reload from disk while still faulted -> pending activate intent is preserved!
+            // Reload from disk while still faulted -> pending activate + initial seed intents preserved!
             let reloaded = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
             assert!(
-                reloaded.photo_state(&id).unwrap().activate_on_full_scan,
-                "reloaded state after failed durable spend must retain activate_on_full_scan=true"
+                reloaded.photo_state(&id).unwrap().activate_on_full_scan
+                    && reloaded.photo_state(&id).unwrap().initial_seed_pending
+                    && !reloaded
+                        .photo_state(&id)
+                        .unwrap()
+                        .needs_initial_seed_reconcile,
+                "reloaded state after failed durable spend must retain activate_on_full_scan=true and initial_seed_pending=true"
             );
             fs::set_permissions(&photos_dir, fs::Permissions::from_mode(0o700)).unwrap();
         }
@@ -7467,21 +7508,47 @@ mod tests {
             "explicit turn_on_folder must emit activate: true once after clean durable spend"
         );
         assert!(
-            !engine.photo_state(&id).unwrap().activate_on_full_scan,
-            "activate_on_full_scan must be durably spent before sending scan/start"
+            !engine.photo_state(&id).unwrap().activate_on_full_scan
+                && !engine.photo_state(&id).unwrap().initial_seed_pending
+                && engine
+                    .photo_state(&id)
+                    .unwrap()
+                    .needs_initial_seed_reconcile,
+            "activate_on_full_scan and initial_seed_pending must be durably spent before sending scan/start"
         );
-        // Verify spent state is actually persisted on disk (not only in memory)!
+        // Verify spent state + reconcile marker are persisted on disk (not only in memory)!
         let reloaded_spent = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        let ps_reloaded = reloaded_spent.photo_state(&id).unwrap();
         assert!(
-            !reloaded_spent
-                .photo_state(&id)
-                .unwrap()
-                .activate_on_full_scan,
-            "reloaded state after clean durable spend must have activate_on_full_scan=false"
+            !ps_reloaded.activate_on_full_scan
+                && !ps_reloaded.initial_seed_pending
+                && ps_reloaded.needs_initial_seed_reconcile,
+            "reloaded state after clean durable spend must persist spent flags and needs_initial_seed_reconcile=true"
         );
-        // Second call (e.g., lost reply retry) MUST emit activate: false!
+        // Before status reconciliation, next_photo_full_scan waits for status reconciliation!
+        assert!(
+            engine.next_photo_full_scan(&id, "Linux Box").is_none(),
+            "lost-reply retry must reconcile via status before sending retry scan/start"
+        );
+        assert!(
+            engine
+                .next_photo_status_report(&id, "Linux Box", false)
+                .is_some(),
+            "needs_initial_seed_reconcile must trigger POST .../status"
+        );
+        // Reconcile against existing collection (first scan/start reached journal, reply dropped) ->
+        // retry MUST emit activate: false and omit initial seed fields!
+        engine.mark_photo_status_reported(
+            &id,
+            "authorized".to_owned(),
+            None,
+            make_status(false, false, true),
+        );
         let (start_re_retry, _, _) = engine.next_photo_full_scan(&id, "Linux Box").unwrap();
         assert!(!start_re_retry.activate);
+        assert!(start_re_retry.interpretation.is_none());
+        assert!(start_re_retry.keep_originals.is_none());
+        assert!(start_re_retry.facet.is_none());
         assert_eq!(
             start_re.interpretation,
             Some(FolderInterpretation::PersonalPhotoCollection)
