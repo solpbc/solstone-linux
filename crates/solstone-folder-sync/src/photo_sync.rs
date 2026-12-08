@@ -420,6 +420,11 @@ pub struct PhotoFolderState {
     /// Runtime-only clock timestamp of the last `PhotoCollectionStatus` hydration.
     #[serde(skip)]
     pub last_status_refreshed_ms: Option<i64>,
+    /// Runtime-only pause state reported by the journal via `GET .../wanted` or
+    /// `PhotoCollectionStatus`. Gates Step 7 local reads/uploads while retaining
+    /// leases in `pending_wanted` until the journal unpauses.
+    #[serde(skip)]
+    pub journal_paused: bool,
     /// Runtime-only backoff deadline after `423 photos_scan_busy` or transient error.
     #[serde(skip)]
     pub retry_after_ms: Option<i64>,
@@ -461,6 +466,7 @@ impl Default for PhotoFolderState {
             status_refresh_needed: false,
             last_wanted_range: None,
             last_status_refreshed_ms: None,
+            journal_paused: false,
             retry_after_ms: None,
             last_reported_access: None,
         }
@@ -494,9 +500,10 @@ impl PhotoFolderState {
             if state.needs_full_scan && !state.bootstrap_zero_scan_pending {
                 state.needs_walk_before_full_scan = true;
             }
-            if !state.scan_completed {
-                state.activate_on_full_scan = true;
-            }
+            // Never infer explicit photo re-enable activation from legacy state;
+            // brand-new collections accept `activate: false` and turned-off
+            // tombstones must stay off until explicitly re-enabled by the owner.
+            state.activate_on_full_scan = false;
             state.legacy_pending_range = None;
             state.legacy_pending_widen_range = None;
             state.legacy_config_dirty = None;
@@ -527,13 +534,16 @@ impl PhotoFolderState {
     /// Prepare a brand-new folder entering the shared photo path: requires a
     /// complete walk + metadata probe before full scan, and queues a conditional
     /// future-only `initial_range: "none"` (never unlocking historical photos).
+    /// Leaves `activate_on_full_scan = false` because new collections have no
+    /// journal tombstone and accept `activate: false`.
     pub fn prepare_new_folder_setup(&mut self) {
         self.bootstrap_zero_scan_pending = false;
         self.needs_full_scan = true;
-        self.activate_on_full_scan = true;
+        self.activate_on_full_scan = false;
         self.needs_walk_before_full_scan = true;
         self.pending_initial_range = Some(RangeSpec::none());
         self.older_photo_history_scan_requested = false;
+        self.journal_paused = false;
     }
 
     /// Configure an existing folder opting into the shared photo path without
@@ -569,6 +579,7 @@ impl PhotoFolderState {
         self.status_refresh_needed = false;
         self.last_wanted_range = None;
         self.last_status_refreshed_ms = None;
+        self.journal_paused = false;
         self.retry_after_ms = None;
         self.last_reported_access = None;
     }
@@ -626,6 +637,7 @@ impl PhotoFolderState {
     pub fn needs_periodic_status_refresh(&self) -> bool {
         self.scan_completed
             && (self.older_photo_history_scan_requested
+                || self.journal_paused
                 || self.last_status.as_ref().is_none_or(|st| {
                     !st.has_chosen_range() || st.state == PhotoCollectionState::Paused
                 }))
@@ -636,7 +648,7 @@ impl PhotoFolderState {
     pub fn restart_setup(&mut self) {
         self.scan_completed = false;
         self.needs_full_scan = true;
-        self.activate_on_full_scan = true;
+        self.activate_on_full_scan = false;
         self.needs_walk_before_full_scan = !self.bootstrap_zero_scan_pending;
         self.pending_initial_range = Some(RangeSpec::none());
         self.older_photo_history_scan_requested = false;
@@ -647,6 +659,7 @@ impl PhotoFolderState {
         self.status_refresh_needed = false;
         self.last_wanted_range = None;
         self.last_status_refreshed_ms = None;
+        self.journal_paused = false;
         self.retry_after_ms = None;
         self.last_reported_access = None;
         for item in self.items.values_mut() {
@@ -665,13 +678,28 @@ impl PhotoFolderState {
         }
     }
 
-    /// Record successful `POST .../scan/start`, hydrating `runtime_collection`
-    /// and clearing `activate_on_full_scan` so subsequent routine rescans or
-    /// mid-scan retries send `activate: false` and never clear a journal
-    /// `turned_off` tombstone.
-    pub fn mark_scan_started(&mut self, collection: PhotoCollectionRef) {
+    /// Record successful `POST .../scan/start`, hydrating `runtime_collection`,
+    /// ensuring `activate_on_full_scan` stays cleared, and during initial setup
+    /// (`!scan_completed`) clearing any setup field dirty flag whose sent value
+    /// still matches current local state so a subsequent `POST .../configure`
+    /// never replays setup fields over a newer journal-side edit.
+    pub fn mark_scan_started(
+        &mut self,
+        sent: &FolderPhotoScanStartRequest,
+        current_interpretation: FolderInterpretation,
+        current_keep_originals: bool,
+        collection: PhotoCollectionRef,
+    ) {
         self.hydrate_collection(collection);
         self.activate_on_full_scan = false;
+        if !self.scan_completed {
+            if sent.interpretation == Some(current_interpretation) {
+                self.interpretation_dirty = false;
+            }
+            if sent.keep_originals == Some(current_keep_originals) {
+                self.keep_originals_dirty = false;
+            }
+        }
     }
 
     /// Hydrate runtime status and collection reference from a journal status snapshot.
@@ -687,6 +715,7 @@ impl PhotoFolderState {
             self.older_photo_history_scan_requested = false;
             persisted_changed = true;
         }
+        self.journal_paused = status.state == PhotoCollectionState::Paused;
         self.status_refresh_needed = false;
         self.last_status = Some(status);
         persisted_changed
@@ -1257,7 +1286,8 @@ impl PhotoFolderState {
             access_state: Some("authorized".to_owned()),
             total_items: total,
             interpretation: Some(interpretation),
-            keep_originals: self.keep_originals_dirty.then_some(keep_originals),
+            keep_originals: (!self.scan_completed && self.keep_originals_dirty)
+                .then_some(keep_originals),
             facet: facet.map(str::to_owned),
             recognized_export: self.recognized_export.clone(),
         };
@@ -1427,6 +1457,7 @@ impl PhotoFolderState {
         if status_changed {
             self.status_refresh_needed = true;
         }
+        self.journal_paused = paused;
         if range.is_some() {
             self.last_wanted_range = range;
         }
@@ -4076,15 +4107,104 @@ mod tests {
         assert!(!st_inf.pause_dirty);
         assert!(st_inf.keep_originals_dirty);
 
-        // record_wanted_response flags status_refresh_needed on selection_revision/paused/range drift.
+        // record_wanted_response flags status_refresh_needed and tracks journal_paused!
         st_inf.status_refresh_needed = false;
         st_inf.record_wanted_response(
-            col,
+            col.clone(),
+            Some("srev-2".to_owned()),
+            true,
+            Some(RangeSpec::days_30()),
+            Vec::new(),
+        );
+        assert!(st_inf.status_refresh_needed);
+        assert!(st_inf.journal_paused);
+        st_inf.record_wanted_response(
+            col.clone(),
             Some("srev-2".to_owned()),
             false,
             Some(RangeSpec::days_30()),
             Vec::new(),
         );
-        assert!(st_inf.status_refresh_needed);
+        assert!(!st_inf.journal_paused);
+
+        // Legacy !scan_completed migration + prepare_new_folder_setup + restart_setup MUST NOT
+        // infer activate_on_full_scan = true.
+        let legacy_incomplete = serde_json::json!({
+            "schema": 1,
+            "next_seq": 1,
+            "scan_completed": false,
+            "needs_full_scan": true,
+            "bootstrap_zero_scan_pending": false,
+            "config_dirty": true,
+            "pending_range": "all"
+        });
+        let st_inc =
+            PhotoFolderState::from_json_bytes(&serde_json::to_vec(&legacy_incomplete).unwrap());
+        assert!(!st_inc.activate_on_full_scan);
+        assert!(!st_rej.activate_on_full_scan);
+        let mut st_rst = PhotoFolderState {
+            activate_on_full_scan: true,
+            ..PhotoFolderState::default()
+        };
+        st_rst.restart_setup();
+        assert!(!st_rst.activate_on_full_scan);
+
+        // mark_scan_started clears matching setup dirty flags on !scan_completed, preserves
+        // dirty flag on in-flight local flip, and does NOT clear dirty flags on rescan!
+        let mut st_setup = PhotoFolderState {
+            scan_completed: false,
+            interpretation_dirty: true,
+            keep_originals_dirty: true,
+            ..PhotoFolderState::default()
+        };
+        let (sent_start, _, _) = st_setup.build_full_scan(
+            "photos-1",
+            "scan-1".to_owned(),
+            "Photos",
+            "Box",
+            "linux",
+            FolderInterpretation::PersonalPhotoCollection,
+            true,
+            None,
+        );
+        assert_eq!(sent_start.keep_originals, Some(true));
+        // Local keep_originals flipped to false while scan/start was in flight -> stays dirty;
+        // interpretation still matches -> clears!
+        st_setup.mark_scan_started(
+            &sent_start,
+            FolderInterpretation::PersonalPhotoCollection,
+            false,
+            col.clone(),
+        );
+        assert!(!st_setup.interpretation_dirty);
+        assert!(st_setup.keep_originals_dirty);
+
+        // On rescan (scan_completed == true), build_full_scan omits keep_originals and
+        // mark_scan_started leaves dirty flags intact for configure!
+        let mut st_rescan = PhotoFolderState {
+            scan_completed: true,
+            interpretation_dirty: true,
+            keep_originals_dirty: true,
+            ..PhotoFolderState::default()
+        };
+        let (rescan_start, _, _) = st_rescan.build_full_scan(
+            "photos-1",
+            "scan-2".to_owned(),
+            "Photos",
+            "Box",
+            "linux",
+            FolderInterpretation::PersonalPhotoCollection,
+            true,
+            None,
+        );
+        assert!(rescan_start.keep_originals.is_none());
+        st_rescan.mark_scan_started(
+            &rescan_start,
+            FolderInterpretation::PersonalPhotoCollection,
+            true,
+            col,
+        );
+        assert!(st_rescan.interpretation_dirty);
+        assert!(st_rescan.keep_originals_dirty);
     }
 }

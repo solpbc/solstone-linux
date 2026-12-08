@@ -1133,11 +1133,12 @@ async fn sync_folder_photos(
         .flatten();
         if let Some((start_req, batches, finish_req)) = full_scan {
             let mut scan_ok = true;
+            let sent_start = start_req.clone();
             match transport.photo_scan_start(start_req).await {
                 PhotoRouteOutcome::Ok(resp) => {
                     let id_hy = folder_id.clone();
                     let _ = folder_worker::with_state(state, move |eng| {
-                        eng.mark_photo_scan_started(&id_hy, resp.collection);
+                        eng.mark_photo_scan_started(&id_hy, &sent_start, resp.collection);
                     })
                     .await;
                 }
@@ -1427,145 +1428,146 @@ async fn sync_folder_photos(
         .ok()
         .flatten()
         .flatten();
-        let Some((root, allow_remote, folder_healthy, ps_snapshot, items)) = prep_ctx else {
-            continue;
-        };
-        for item in items {
-            if photo_delivery_stopped(shutdown_rx, wake, paused_rx, commands) {
-                break;
-            }
-            let allow_remote_now = allow_remote && conditions_rx.borrow().hold_reason().is_none();
-            let Some(prepared) = bounded_prepare_photo_wanted(
-                io_gate,
-                photo_edge,
-                root.clone(),
-                ps_snapshot.clone(),
-                item.clone(),
-                allow_remote_now,
-                folder_healthy,
-                PHOTO_PREPARE_TIMEOUT,
-            )
-            .await
-            else {
-                break;
-            };
-            if photo_delivery_stopped(shutdown_rx, wake, paused_rx, commands) {
-                break;
-            }
-            match prepared {
-                WantedPreparationOutcome::NeedsCollectionHydration
-                | WantedPreparationOutcome::HoldOffline => {
+        if let Some((root, allow_remote, folder_healthy, ps_snapshot, items)) = prep_ctx {
+            for item in items {
+                if photo_delivery_stopped(shutdown_rx, wake, paused_rx, commands) {
                     break;
                 }
-                WantedPreparationOutcome::Upload {
-                    filename,
-                    bytes,
-                    meta_photo,
-                    captured_at,
-                } => {
-                    let submitted_meta = meta_photo.clone();
-                    match transport
-                        .upload_collection_photo(filename, bytes, meta_photo, captured_at)
-                        .await
-                    {
-                        PhotoUploadOutcome::Receipt(ack) => {
-                            let id_rcpt = folder_id.clone();
-                            let released = folder_worker::with_state(state, move |eng| {
-                                eng.apply_photo_receipt_ack(&id_rcpt, &submitted_meta, &ack)
-                            })
+                let allow_remote_now =
+                    allow_remote && conditions_rx.borrow().hold_reason().is_none();
+                let Some(prepared) = bounded_prepare_photo_wanted(
+                    io_gate,
+                    photo_edge,
+                    root.clone(),
+                    ps_snapshot.clone(),
+                    item.clone(),
+                    allow_remote_now,
+                    folder_healthy,
+                    PHOTO_PREPARE_TIMEOUT,
+                )
+                .await
+                else {
+                    break;
+                };
+                if photo_delivery_stopped(shutdown_rx, wake, paused_rx, commands) {
+                    break;
+                }
+                match prepared {
+                    WantedPreparationOutcome::NeedsCollectionHydration
+                    | WantedPreparationOutcome::HoldOffline => {
+                        break;
+                    }
+                    WantedPreparationOutcome::Upload {
+                        filename,
+                        bytes,
+                        meta_photo,
+                        captured_at,
+                    } => {
+                        let submitted_meta = meta_photo.clone();
+                        match transport
+                            .upload_collection_photo(filename, bytes, meta_photo, captured_at)
                             .await
-                            .ok()
-                            .flatten()
-                            .unwrap_or(false);
-                            if !released {
+                        {
+                            PhotoUploadOutcome::Receipt(ack) => {
+                                let id_rcpt = folder_id.clone();
+                                let released = folder_worker::with_state(state, move |eng| {
+                                    eng.apply_photo_receipt_ack(&id_rcpt, &submitted_meta, &ack)
+                                })
+                                .await
+                                .ok()
+                                .flatten()
+                                .unwrap_or(false);
+                                if !released {
+                                    break;
+                                }
+                                let paused_snap = *paused_rx.borrow();
+                                let cond_snap = *conditions_rx.borrow();
+                                publish_snapshot(
+                                    state,
+                                    doc_slot,
+                                    facets,
+                                    facets_state,
+                                    paused_snap,
+                                    cond_snap,
+                                    &**transport,
+                                    folder_listed,
+                                )
+                                .await;
+                            }
+                            PhotoUploadOutcome::NotWanted { .. } => {
+                                let id_nw = folder_id.clone();
+                                let cand_id = item.candidate_id.clone();
+                                let wrev = item.wanted_revision.clone();
+                                let _ = folder_worker::with_state(state, move |eng| {
+                                    eng.release_photo_wanted_not_wanted(&id_nw, &cand_id, &wrev);
+                                })
+                                .await;
+                            }
+                            PhotoUploadOutcome::Hold { .. }
+                            | PhotoUploadOutcome::StaleCapability => {
                                 break;
                             }
-                            let paused_snap = *paused_rx.borrow();
-                            let cond_snap = *conditions_rx.borrow();
-                            publish_snapshot(
-                                state,
-                                doc_slot,
-                                facets,
-                                facets_state,
-                                paused_snap,
-                                cond_snap,
-                                &**transport,
-                                folder_listed,
-                            )
-                            .await;
+                            PhotoUploadOutcome::Attention { .. } => {
+                                let id_bo = folder_id.clone();
+                                let _ = folder_worker::with_state(state, move |eng| {
+                                    eng.mark_photo_retry_backoff(&id_bo);
+                                })
+                                .await;
+                                break;
+                            }
+                            PhotoUploadOutcome::Forbidden => return,
                         }
-                        PhotoUploadOutcome::NotWanted { .. } => {
-                            let id_nw = folder_id.clone();
-                            let cand_id = item.candidate_id.clone();
-                            let wrev = item.wanted_revision.clone();
-                            let _ = folder_worker::with_state(state, move |eng| {
-                                eng.release_photo_wanted_not_wanted(&id_nw, &cand_id, &wrev);
-                            })
-                            .await;
-                        }
-                        PhotoUploadOutcome::Hold { .. } | PhotoUploadOutcome::StaleCapability => {
-                            break;
-                        }
-                        PhotoUploadOutcome::Attention { .. } => {
-                            let id_bo = folder_id.clone();
-                            let _ = folder_worker::with_state(state, move |eng| {
-                                eng.mark_photo_retry_backoff(&id_bo);
-                            })
-                            .await;
-                            break;
-                        }
-                        PhotoUploadOutcome::Forbidden => return,
                     }
-                }
-                WantedPreparationOutcome::NonCopy(report) => {
-                    let rep_status = report.status;
-                    if rep_status == WantedNonCopyStatus::RevisionChanged {
-                        let id_rc = folder_id.clone();
+                    WantedPreparationOutcome::NonCopy(report) => {
+                        let rep_status = report.status;
+                        if rep_status == WantedNonCopyStatus::RevisionChanged {
+                            let id_rc = folder_id.clone();
+                            let cid = report.candidate_id.clone();
+                            let cur_rev = report.current_revision.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_revision_changed(&id_rc, &cid, cur_rev.as_deref());
+                            })
+                            .await;
+                        }
                         let cid = report.candidate_id.clone();
-                        let cur_rev = report.current_revision.clone();
-                        let _ = folder_worker::with_state(state, move |eng| {
-                            eng.mark_photo_revision_changed(&id_rc, &cid, cur_rev.as_deref());
-                        })
-                        .await;
-                    }
-                    let cid = report.candidate_id.clone();
-                    let wrev = report.wanted_revision.clone();
-                    match transport.photo_non_copy(report).await {
-                        PhotoRouteOutcome::Ok(_) => {
-                            let id_nc = folder_id.clone();
-                            let _ = folder_worker::with_state(state, move |eng| {
-                                eng.release_photo_wanted_after_non_copy(
-                                    &id_nc, &cid, &wrev, rep_status,
-                                );
-                            })
-                            .await;
-                        }
-                        PhotoRouteOutcome::Disabled => {
-                            disable_feature(photo_cap);
-                            let _ = folder_worker::with_state(state, |eng| {
-                                eng.set_journal_lists_folder_photos(Some(false));
-                            })
-                            .await;
-                            return;
-                        }
-                        PhotoRouteOutcome::Forbidden => return,
-                        PhotoRouteOutcome::ScanRestart => {
-                            let id_rs = folder_id.clone();
-                            let _ = folder_worker::with_state(state, move |eng| {
-                                eng.mark_photo_scan_restart(&id_rs);
-                            })
-                            .await;
-                            break;
-                        }
-                        PhotoRouteOutcome::ScanBusy
-                        | PhotoRouteOutcome::Transient
-                        | PhotoRouteOutcome::Rejected { .. } => {
-                            let id_bo = folder_id.clone();
-                            let _ = folder_worker::with_state(state, move |eng| {
-                                eng.mark_photo_retry_backoff(&id_bo);
-                            })
-                            .await;
-                            break;
+                        let wrev = report.wanted_revision.clone();
+                        match transport.photo_non_copy(report).await {
+                            PhotoRouteOutcome::Ok(_) => {
+                                let id_nc = folder_id.clone();
+                                let _ = folder_worker::with_state(state, move |eng| {
+                                    eng.release_photo_wanted_after_non_copy(
+                                        &id_nc, &cid, &wrev, rep_status,
+                                    );
+                                })
+                                .await;
+                            }
+                            PhotoRouteOutcome::Disabled => {
+                                disable_feature(photo_cap);
+                                let _ = folder_worker::with_state(state, |eng| {
+                                    eng.set_journal_lists_folder_photos(Some(false));
+                                })
+                                .await;
+                                return;
+                            }
+                            PhotoRouteOutcome::Forbidden => return,
+                            PhotoRouteOutcome::ScanRestart => {
+                                let id_rs = folder_id.clone();
+                                let _ = folder_worker::with_state(state, move |eng| {
+                                    eng.mark_photo_scan_restart(&id_rs);
+                                })
+                                .await;
+                                break;
+                            }
+                            PhotoRouteOutcome::ScanBusy
+                            | PhotoRouteOutcome::Transient
+                            | PhotoRouteOutcome::Rejected { .. } => {
+                                let id_bo = folder_id.clone();
+                                let _ = folder_worker::with_state(state, move |eng| {
+                                    eng.mark_photo_retry_backoff(&id_bo);
+                                })
+                                .await;
+                                break;
+                            }
                         }
                     }
                 }
@@ -2304,6 +2306,7 @@ async fn run_worker(
                                     };
                                     let id_apply = id.clone();
                                     let _ = folder_worker::with_state(&mut state, move |eng| {
+                                        eng.clear_photo_retry_backoff(&id_apply);
                                         eng.apply_walk_with_photo_probes(
                                             &id_apply,
                                             Ok(walk),
@@ -3324,6 +3327,9 @@ mod tests {
             Option<solstone_folder_sync::photo_contract::RangeSpec>,
         )>,
         turned_off_tombstone: bool,
+        drop_next_scan_start_reply_and_turn_off: bool,
+        journal_paused: bool,
+        h_edit_after_scan_start: Option<(FolderInterpretation, bool)>,
         hold_upload_wanted_revisions: std::collections::BTreeSet<String>,
         held_upload_attempts: Vec<String>,
         wanted_polls: usize,
@@ -3466,6 +3472,22 @@ mod tests {
                 if activate {
                     st.turned_off_tombstone = false;
                 }
+                if st.drop_next_scan_start_reply_and_turn_off {
+                    st.drop_next_scan_start_reply_and_turn_off = false;
+                    // Journal accepted scan/start (clearing any prior tombstone), then reply
+                    // was lost in transit AND H immediately turned the folder off again!
+                    st.turned_off_tombstone = true;
+                    st.events
+                        .push("scan_start_reply_lost_then_h_off".to_owned());
+                    return PhotoRouteOutcome::Transient;
+                }
+                if let Some((h_interp, h_keep_orig)) = st.h_edit_after_scan_start.take() {
+                    // Simulate H editing interpretation/keep_originals between scan/start and configure.
+                    let mut edited = Self::make_status(&st.device_cid, &req.folder_id);
+                    edited.interpretation = Some(h_interp);
+                    edited.keep_originals = h_keep_orig;
+                    st.live_status_override = Some(edited);
+                }
                 let col = solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
                     device_cid: st.device_cid.clone(),
                     folder_id: req.folder_id.clone(),
@@ -3512,7 +3534,10 @@ mod tests {
                 if !st.folder_photos_supported {
                     return PhotoRouteOutcome::Disabled;
                 }
-                let status = Self::make_status(&st.device_cid, &req.folder_id);
+                let status = st
+                    .live_status_override
+                    .clone()
+                    .unwrap_or_else(|| Self::make_status(&st.device_cid, &req.folder_id));
                 st.scan_finishes.push(req);
                 PhotoRouteOutcome::Ok(
                     solstone_folder_sync::photo_contract::FolderPhotoScanFinishResponse {
@@ -3602,7 +3627,19 @@ mod tests {
                 if !st.folder_photos_supported {
                     return PhotoRouteOutcome::Disabled;
                 }
-                let status = Self::make_status(&st.device_cid, &req.folder_id);
+                let mut status = st
+                    .live_status_override
+                    .clone()
+                    .unwrap_or_else(|| Self::make_status(&st.device_cid, &req.folder_id));
+                if let Some(interp) = req.interpretation {
+                    status.interpretation = Some(interp);
+                }
+                if let Some(ko) = req.keep_originals {
+                    status.keep_originals = ko;
+                }
+                if st.live_status_override.is_some() {
+                    st.live_status_override = Some(status.clone());
+                }
                 st.configures.push(req);
                 PhotoRouteOutcome::Ok(status)
             })
@@ -3630,7 +3667,12 @@ mod tests {
                     device_cid: st.device_cid.clone(),
                     folder_id,
                 };
-                let wanted = std::mem::take(&mut st.wanted_queue);
+                let paused = st.journal_paused;
+                let wanted = if paused {
+                    Vec::new()
+                } else {
+                    std::mem::take(&mut st.wanted_queue)
+                };
                 let (selection_revision, range) = st
                     .live_wanted_revision_and_range
                     .clone()
@@ -3642,7 +3684,7 @@ mod tests {
                         collection: col,
                         selection_revision,
                         backpressured: false,
-                        paused: false,
+                        paused,
                         range,
                         remaining: 0,
                         wanted,
@@ -4311,7 +4353,11 @@ mod tests {
 
         let (jpg_cid, heic_cid) = {
             let st = mock.lock().unwrap();
-            assert_eq!(st.configures[0].keep_originals, Some(true));
+            assert_eq!(st.scan_starts[0].keep_originals, Some(true));
+            assert!(
+                st.configures[0].keep_originals.is_none(),
+                "setup keep_originals already sent via scan/start must not be replayed in configure"
+            );
             let cands: Vec<_> = st
                 .scan_batches
                 .iter()
@@ -8547,13 +8593,13 @@ mod tests {
         let h = setup_two_photo_worker(PhotoDeliveryMode::Preview512, &bytes_1, &bytes_2, mtime_ms)
             .await;
 
-        // Initial explicit setup MUST have sent activate: true.
+        // Brand-new collection setup works with activate: false (no journal tombstone).
         {
             let st = h.mock.lock().unwrap();
             assert_eq!(st.scan_starts.len(), 1);
             assert!(
-                st.scan_starts[0].activate,
-                "initial setup scan/start must send activate: true"
+                !st.scan_starts[0].activate,
+                "brand-new collection scan/start must send activate: false"
             );
         }
 
@@ -8667,5 +8713,516 @@ mod tests {
         .expect("explicit device TurnOff -> TurnOn -> Confirm must send activate: true and resume");
 
         h.handle.shutdown(h.task).await;
+    }
+
+    #[tokio::test]
+    async fn production_worker_spent_activate_lost_reply_legacy_migration_and_repoint_preserve_h_tombstone()
+     {
+        use solstone_folder_sync::photo_contract::{CollectionWantedItem, PhotoDeliveryMode};
+
+        let bytes_1 = build_exif_jpeg_with_large_body(Some("2026:07:15 09:00:00"), 10 * 1024);
+        let bytes_2 = build_exif_jpeg_with_large_body(Some("2026:07:15 09:05:00"), 10 * 1024);
+        let mtime_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            - 600_000;
+
+        let h = setup_two_photo_worker(PhotoDeliveryMode::Preview512, &bytes_1, &bytes_2, mtime_ms)
+            .await;
+
+        // Case 1: Explicit TurnOff -> TurnOn -> Confirm spends activate:true durably BEFORE
+        // sending scan/start. When the reply is lost AND H immediately turns the folder off,
+        // the retry MUST send activate:false, leave H's tombstone intact, and upload 0 pixels!
+        {
+            let mut st = h.mock.lock().unwrap();
+            st.turned_off_tombstone = true;
+            st.drop_next_scan_start_reply_and_turn_off = true;
+        }
+        let _ = h
+            .handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::TurnOff {
+                    id: h.folder_id.clone(),
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = h
+            .handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::TurnOn {
+                    id: h.folder_id.clone(),
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = h
+            .handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Confirm {
+                    id: h.folder_id.clone(),
+                    span: Span::All,
+                })
+                .unwrap(),
+            )
+            .await;
+
+        // Wait for first attempt (activate:true, reply lost + H turned off) AND retry (activate:false -> rejected)!
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let done = {
+                    let st = h.mock.lock().unwrap();
+                    st.events
+                        .iter()
+                        .any(|e| e == "scan_start_reply_lost_then_h_off")
+                        && st
+                            .events
+                            .iter()
+                            .any(|e| e == "scan_start_rejected_turned_off")
+                };
+                if done {
+                    break;
+                }
+                // Retry command clears backoff wait in fast test.
+                let _ = h
+                    .handle
+                    .action(
+                        &serde_json::to_string(&FolderActionRequest::Retry {
+                            id: h.folder_id.clone(),
+                        })
+                        .unwrap(),
+                    )
+                    .await;
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("lost reply after activate:true must retry with activate:false and preserve H tombstone");
+
+        {
+            let st = h.mock.lock().unwrap();
+            let starts = &st.scan_starts;
+            assert!(starts.len() >= 3);
+            assert!(
+                starts[1].activate,
+                "first attempt after explicit TurnOn must send activate: true"
+            );
+            assert!(
+                !starts.last().unwrap().activate,
+                "retry after lost reply must send activate: false (intent spent durably before send)"
+            );
+            assert!(
+                st.turned_off_tombstone,
+                "lost-reply retry must NEVER delete H's subsequent turned_off tombstone"
+            );
+            assert!(st.photo_uploads.is_empty());
+        }
+
+        // Case 2: Ordinary Repoint while H tombstone stands MUST send activate:false and preserve tombstone!
+        let moved_dir = h._dir.path().join("TripsRepointed");
+        std::fs::create_dir_all(&moved_dir).unwrap();
+        std::fs::write(moved_dir.join("a.jpg"), &bytes_1).unwrap();
+        backdate_file(&moved_dir.join("a.jpg"), 600);
+        let rejected_before = h
+            .mock
+            .lock()
+            .unwrap()
+            .events
+            .iter()
+            .filter(|e| *e == "scan_start_rejected_turned_off")
+            .count();
+        let _ = h
+            .handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Repoint {
+                    id: h.folder_id.clone(),
+                    path: moved_dir.display().to_string(),
+                })
+                .unwrap(),
+            )
+            .await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let rejected_now = h
+                    .mock
+                    .lock()
+                    .unwrap()
+                    .events
+                    .iter()
+                    .filter(|e| *e == "scan_start_rejected_turned_off")
+                    .count();
+                if rejected_now > rejected_before {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("ordinary Repoint must send activate:false and hit H's turned_off tombstone");
+        {
+            let st = h.mock.lock().unwrap();
+            assert!(st.turned_off_tombstone);
+            assert!(!st.scan_starts.last().unwrap().activate);
+            assert!(st.photo_uploads.is_empty());
+        }
+
+        let state_dir = h._dir.path().join("state");
+        let folder_id = h.folder_id.clone();
+        h.handle.shutdown(h.task).await;
+
+        // Case 3: Legacy pre-fix `!scan_completed` state on disk with H tombstone standing MUST
+        // NOT infer activate:true on startup!
+        std::fs::write(
+            state_dir.join("photos").join(format!("{folder_id}.json")),
+            serde_json::to_vec(&serde_json::json!({
+                "schema": 1,
+                "next_seq": 1,
+                "scan_completed": false,
+                "needs_full_scan": true,
+                "bootstrap_zero_scan_pending": false,
+                "config_dirty": true,
+                "pending_range": "all"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let (transport2, mock2) = MockPhotoJournal::new(true);
+        {
+            let mut st = mock2.lock().unwrap();
+            st.turned_off_tombstone = true;
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: "fp-1".to_owned(),
+                submitter_local_id: Some("fp-1".to_owned()),
+                relative_path: Some("a.jpg".to_owned()),
+                wanted_revision: "wrev-never".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Preview512,
+                max_edge: Some(512),
+                max_bytes: 2 * 1024 * 1024,
+                captured_at: Some("2026-07-15T09:00:00Z".to_owned()),
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+        }
+        let counter_slot2: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle2, task2, _wake2, _shutdown2) = start_inner_with_photo_edge(
+            Arc::new(transport2),
+            state_dir,
+            h._dir.path().to_path_buf(),
+            h._dir.path().join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot2))),
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let rejected = mock2
+                    .lock()
+                    .unwrap()
+                    .events
+                    .iter()
+                    .any(|e| e == "scan_start_rejected_turned_off");
+                if rejected {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect(
+            "legacy !scan_completed migration must send activate:false and preserve H tombstone",
+        );
+        {
+            let st = mock2.lock().unwrap();
+            assert!(st.turned_off_tombstone);
+            assert!(!st.scan_starts[0].activate);
+            assert!(st.photo_uploads.is_empty());
+        }
+        handle2.shutdown(task2).await;
+    }
+
+    #[tokio::test]
+    async fn production_worker_journal_wanted_paused_stops_step7_reads_and_uploads_then_resumes_retained_lease()
+     {
+        use solstone_folder_sync::photo_contract::{CollectionWantedItem, PhotoDeliveryMode};
+
+        let bytes_1 = build_exif_jpeg_with_large_body(Some("2026:07:15 09:00:00"), 10 * 1024);
+        let bytes_2 = build_exif_jpeg_with_large_body(Some("2026:07:15 09:05:00"), 10 * 1024);
+        let mtime_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            - 600_000;
+
+        let h = setup_two_photo_worker(PhotoDeliveryMode::Preview512, &bytes_1, &bytes_2, mtime_ms)
+            .await;
+
+        // Enqueue a wanted lease for item_1, hold its first upload transiently so the lease
+        // stays retained in pending_wanted, AND immediately have /wanted report paused:true, wanted:[]!
+        {
+            let mut st = h.mock.lock().unwrap();
+            st.hold_upload_wanted_revisions
+                .insert("wrev-pause-1".to_owned());
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: h.item_1.0.clone(),
+                submitter_local_id: Some(h.item_1.0.clone()),
+                relative_path: Some(h.item_1.1.clone()),
+                wanted_revision: "wrev-pause-1".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Preview512,
+                max_edge: Some(512),
+                max_bytes: 2 * 1024 * 1024,
+                captured_at: Some("2026-07-15T09:00:00Z".to_owned()),
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+        }
+
+        // Wait until first upload attempt is held (lease retained in pending_wanted).
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !h.mock.lock().unwrap().held_upload_attempts.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(15)).await;
+            }
+        })
+        .await
+        .expect("first upload attempt must be held");
+
+        // Now H pauses the folder (/wanted returns paused:true, wanted:[]) and stops holding uploads!
+        let polls_when_paused = {
+            let mut st = h.mock.lock().unwrap();
+            st.hold_upload_wanted_revisions.clear();
+            st.journal_paused = true;
+            st.wanted_polls
+        };
+
+        // Wait for at least 1 wanted poll seeing paused:true so journal_paused latches, then
+        // snapshot counters and assert ZERO further reads/preps/uploads across multiple polls!
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if h.mock.lock().unwrap().wanted_polls >= polls_when_paused + 2 {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        let snap_paused = h.counters.snapshot();
+        let uploads_paused = h.mock.lock().unwrap().photo_uploads.len();
+        let polls_mid = h.mock.lock().unwrap().wanted_polls;
+
+        // Wait several more wanted polls while journal_paused=true -> ZERO reads, ZERO preps, ZERO uploads!
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if h.mock.lock().unwrap().wanted_polls >= polls_mid + 3 {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        let snap_still_paused = h.counters.snapshot();
+        assert_eq!(
+            snap_still_paused.preview_preparations, snap_paused.preview_preparations,
+            "Step 7 must NOT prepare retained leases while /wanted reports paused:true"
+        );
+        assert_eq!(
+            snap_still_paused.original_hashes, snap_paused.original_hashes,
+            "Step 7 must NOT read/hash retained leases while /wanted reports paused:true"
+        );
+        assert_eq!(
+            h.mock.lock().unwrap().photo_uploads.len(),
+            uploads_paused,
+            "Step 7 must NOT upload retained leases while /wanted reports paused:true"
+        );
+
+        // Now H unpauses (/wanted returns paused:false, wanted:[] — empty wanted proves the
+        // RETAINED lease resumes without needing a fresh lease from the server!).
+        h.mock.lock().unwrap().journal_paused = false;
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if h.mock
+                    .lock()
+                    .unwrap()
+                    .photo_uploads
+                    .iter()
+                    .any(|(_, _, m)| m.asset_id == h.item_1.0)
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("retained lease must resume and deliver once /wanted reports paused:false");
+
+        h.handle.shutdown(h.task).await;
+    }
+
+    #[tokio::test]
+    async fn production_worker_first_setup_clears_sent_fields_on_scan_start_ack_preserving_newer_h_edit()
+     {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let folder = home.join("SetupRace");
+        std::fs::create_dir_all(&folder).unwrap();
+        let bytes = build_exif_jpeg_with_large_body(Some("2026:07:15 09:00:00"), 10 * 1024);
+        std::fs::write(folder.join("a.jpg"), &bytes).unwrap();
+        backdate_file(&folder.join("a.jpg"), 600);
+
+        let (transport, mock) = MockPhotoJournal::new(true);
+        // Simulate H editing interpretation -> Mixed and keep_originals -> false right after
+        // scan/start succeeds and BEFORE configure arrives!
+        mock.lock().unwrap().h_edit_after_scan_start = Some((FolderInterpretation::Mixed, false));
+
+        let counter_slot: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            home.join("state"),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot))),
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+                if doc.journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        let after_begin: FoldersDocument = serde_json::from_str(
+            &handle
+                .action(
+                    &serde_json::to_string(&FolderActionRequest::BeginSetup {
+                        path: folder.display().to_string(),
+                        overlap: None,
+                    })
+                    .unwrap(),
+                )
+                .await,
+        )
+        .unwrap();
+        let fid = after_begin.folders[0].id.clone();
+
+        // Owner picks PersonalPhotoCollection + keep_originals=true before Confirm!
+        let _ = handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetPhotoInterpretation {
+                    id: fid.clone(),
+                    interpretation: FolderInterpretation::PersonalPhotoCollection,
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetKeepOriginals {
+                    id: fid.clone(),
+                    enabled: true,
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Confirm {
+                    id: fid.clone(),
+                    span: Span::All,
+                })
+                .unwrap(),
+            )
+            .await;
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !mock.lock().unwrap().configures.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("bootstrap configure must run");
+
+        {
+            let st = mock.lock().unwrap();
+            assert_eq!(st.scan_starts.len(), 1);
+            assert!(!st.scan_starts[0].activate);
+            assert_eq!(
+                st.scan_starts[0].interpretation,
+                Some(FolderInterpretation::PersonalPhotoCollection)
+            );
+            assert_eq!(st.scan_starts[0].keep_originals, Some(true));
+
+            // Configure MUST NOT re-send interpretation or keep_originals after scan/start ACK!
+            assert_eq!(st.configures.len(), 1);
+            assert_eq!(
+                st.configures[0].initial_range,
+                Some(solstone_folder_sync::photo_contract::RangeSpec::none())
+            );
+            assert!(
+                st.configures[0].interpretation.is_none(),
+                "configure must not replay interpretation over newer H edit"
+            );
+            assert!(
+                st.configures[0].keep_originals.is_none(),
+                "configure must not replay keep_originals over newer H edit"
+            );
+            assert!(st.configures[0].paused.is_none());
+            // H's newer edit (Mixed, keep_originals=false) MUST remain intact on the journal!
+            let live = st.live_status_override.as_ref().unwrap();
+            assert_eq!(live.interpretation, Some(FolderInterpretation::Mixed));
+            assert!(!live.keep_originals);
+        }
+
+        // Wait for snapshot to publish H's newer values into FolderSummary!
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+                if doc.folders[0].photo_interpretation == FolderInterpretation::Mixed
+                    && !doc.folders[0].keep_originals
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("FolderSummary must reflect H's newer edit");
+
+        handle.shutdown(task).await;
     }
 }

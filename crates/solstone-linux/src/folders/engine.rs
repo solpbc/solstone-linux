@@ -1171,7 +1171,7 @@ impl Engine {
             ps.pending_wanted.clear();
             ps.bootstrap_zero_scan_pending = false;
             ps.needs_full_scan = true;
-            ps.activate_on_full_scan = true;
+            ps.activate_on_full_scan = false;
             ps.needs_walk_before_full_scan = true;
             ps.pending_initial_range = Some(RangeSpec::none());
             ps.older_photo_history_scan_requested = false;
@@ -1180,6 +1180,7 @@ impl Engine {
             ps.status_refresh_needed = false;
             ps.last_wanted_range = None;
             ps.last_status_refreshed_ms = None;
+            ps.journal_paused = false;
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
@@ -1239,6 +1240,7 @@ impl Engine {
                 ps.status_refresh_needed = false;
                 ps.last_wanted_range = None;
                 ps.last_status_refreshed_ms = None;
+                ps.journal_paused = false;
                 ps.last_reported_access = None;
                 ps.retry_after_ms = None;
                 ps.older_photo_history_scan_requested = false;
@@ -2210,6 +2212,7 @@ impl Engine {
             ps.status_refresh_needed = false;
             ps.last_wanted_range = None;
             ps.last_status_refreshed_ms = None;
+            ps.journal_paused = false;
             ps.last_reported_access = None;
             ps.retry_after_ms = None;
             ps.older_photo_history_scan_requested = false;
@@ -4586,9 +4589,13 @@ impl Engine {
         }
     }
 
+    /// Build the next full scan `(start, batches, finish)` and durably spend any
+    /// one-shot `activate_on_full_scan` intent BEFORE returning `start` to be
+    /// sent over the wire, so a lost reply after `scan/start(activate: true)` can
+    /// never replay `activate: true` over a subsequent journal-side turn-off.
     #[must_use]
     pub fn next_photo_full_scan(
-        &self,
+        &mut self,
         folder_id: &str,
         device_name: &str,
     ) -> Option<(
@@ -4603,25 +4610,37 @@ impl Engine {
         {
             return None;
         }
-        let ps = self.photo_states.get(folder_id)?;
         let now_ms = self.clock.now_ms();
+        let (fid, fname, interp, keep_orig, facet) = (
+            folder.id.clone(),
+            folder.name.clone(),
+            folder.interpretation(),
+            folder.keeps_originals(),
+            folder.facet.as_ref().map(|f| f.name.clone()),
+        );
+        let ps = self.photo_states.get_mut(folder_id)?;
         if !ps.needs_full_scan
             || ps.needs_walk_before_full_scan
             || ps.retry_after_ms.is_some_and(|at| at > now_ms)
         {
             return None;
         }
-        let scan_id = format!("scan-{}-{now_ms}", folder.id);
-        Some(ps.build_full_scan(
-            &folder.id,
+        let scan_id = format!("scan-{fid}-{now_ms}");
+        let built = ps.build_full_scan(
+            &fid,
             scan_id,
-            &folder.name,
+            &fname,
             device_name,
             "linux",
-            folder.interpretation(),
-            folder.keeps_originals(),
-            folder.facet.as_ref().map(|f| f.name.as_str()),
-        ))
+            interp,
+            keep_orig,
+            facet.as_deref(),
+        );
+        if built.0.activate {
+            ps.activate_on_full_scan = false;
+            self.save_photo_state(folder_id);
+        }
+        Some(built)
     }
 
     pub fn hydrate_photo_collection(&mut self, folder_id: &str, collection: PhotoCollectionRef) {
@@ -4630,9 +4649,23 @@ impl Engine {
         }
     }
 
-    pub fn mark_photo_scan_started(&mut self, folder_id: &str, collection: PhotoCollectionRef) {
+    pub fn mark_photo_scan_started(
+        &mut self,
+        folder_id: &str,
+        sent: &FolderPhotoScanStartRequest,
+        collection: PhotoCollectionRef,
+    ) {
+        let Some((cur_interp, cur_keep_orig)) = self
+            .ledger
+            .folders
+            .iter()
+            .find(|f| f.id == folder_id)
+            .map(|f| (f.interpretation(), f.keeps_originals()))
+        else {
+            return;
+        };
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.mark_scan_started(collection);
+            ps.mark_scan_started(sent, cur_interp, cur_keep_orig, collection);
             self.save_photo_state(folder_id);
         }
     }
@@ -4664,6 +4697,12 @@ impl Engine {
         let now_ms = self.clock.now_ms();
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.retry_after_ms = Some(now_ms.saturating_add(PHOTO_SCAN_BUSY_BACKOFF_MS));
+        }
+    }
+
+    pub fn clear_photo_retry_backoff(&mut self, folder_id: &str) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.retry_after_ms = None;
         }
     }
 
@@ -4838,6 +4877,7 @@ impl Engine {
             || ps.needs_full_scan
             || ps.needs_walk_before_full_scan
             || ps.has_pending_configure()
+            || ps.journal_paused
             || ps.retry_after_ms.is_some_and(|at| at > now_ms)
         {
             return None;
@@ -7293,27 +7333,28 @@ mod tests {
             }
         };
 
-        // Full scan carries interpretation + dirty keep_originals=true.
+        // Full scan carries interpretation + dirty keep_originals=true, with activate=false
+        // because brand-new collections have no journal tombstone.
         let (start, batches, _finish) = engine.next_photo_full_scan(&id, "Linux Box").unwrap();
+        assert!(!start.activate);
         assert_eq!(
             start.interpretation,
             Some(FolderInterpretation::PersonalPhotoCollection)
         );
         assert_eq!(start.keep_originals, Some(true));
         assert_eq!(batches.len(), 1);
+        engine.mark_photo_scan_started(&id, &start, col.clone());
         engine.mark_photo_full_scan_completed(&id, make_status(false, false, true));
 
-        // Configure sends conditional initial_range:"none" + dirty interpretation + dirty keep_originals,
-        // NEVER explicit range/widen_range or unedited paused!
+        // After scan/start ACK cleared matching setup dirty flags, configure sends ONLY
+        // conditional initial_range:"none" — NEVER replaying keep_originals/interpretation
+        // over a newer journal edit, and NEVER sending range/widen_range/paused!
         let cfg = engine.next_photo_configure(&id).unwrap();
         assert_eq!(cfg.initial_range, Some(RangeSpec::none()));
         assert!(cfg.range.is_none());
         assert!(cfg.widen_range.is_none());
-        assert_eq!(
-            cfg.interpretation,
-            Some(FolderInterpretation::PersonalPhotoCollection)
-        );
-        assert_eq!(cfg.keep_originals, Some(true));
+        assert!(cfg.interpretation.is_none());
+        assert!(cfg.keep_originals.is_none());
         assert!(cfg.paused.is_none());
         engine.mark_photo_configure_applied(&id, &cfg, make_status(true, false, true));
         assert!(engine.next_photo_configure(&id).is_none());
@@ -7380,15 +7421,29 @@ mod tests {
             )
             .unwrap();
         let (start_re, _, _) = engine.next_photo_full_scan(&id, "Linux Box").unwrap();
+        assert!(
+            start_re.activate,
+            "explicit turn_on_folder must emit activate: true once"
+        );
+        assert!(
+            !engine.photo_state(&id).unwrap().activate_on_full_scan,
+            "activate_on_full_scan must be durably spent before sending scan/start"
+        );
+        // Second call (e.g., lost reply retry) MUST emit activate: false!
+        let (start_re_retry, _, _) = engine.next_photo_full_scan(&id, "Linux Box").unwrap();
+        assert!(!start_re_retry.activate);
         assert_eq!(
             start_re.interpretation,
             Some(FolderInterpretation::PersonalPhotoCollection)
         );
         assert_eq!(start_re.keep_originals, Some(true));
+        engine.mark_photo_scan_started(&id, &start_re, col.clone());
         engine.mark_photo_full_scan_completed(&id, make_status(false, false, true));
         let cfg_re = engine.next_photo_configure(&id).unwrap();
         assert_eq!(cfg_re.initial_range, Some(RangeSpec::none()));
         assert!(cfg_re.range.is_none());
+        assert!(cfg_re.interpretation.is_none());
+        assert!(cfg_re.keep_originals.is_none());
         engine.mark_photo_configure_applied(&id, &cfg_re, make_status(true, false, true));
 
         // set_kinds(photos: false -> true) while turn_off is STILL PENDING (offline) does NOT
@@ -7408,13 +7463,15 @@ mod tests {
             Some(RangeSpec::none())
         );
 
-        // repoint_folder_probed resets items & requires walk before full scan.
+        // repoint_folder_probed resets items, requires walk before full scan, and keeps
+        // activate_on_full_scan = false (ordinary repoint is not a photo re-enable).
         let root2 = tmp.path().join("TripsMoved");
         fs::create_dir_all(&root2).unwrap();
         engine.repoint_folder_probed(&id, root2).unwrap();
         let ps_rep = engine.photo_state(&id).unwrap();
         assert!(ps_rep.items.is_empty());
         assert!(ps_rep.needs_full_scan);
+        assert!(!ps_rep.activate_on_full_scan);
         assert!(ps_rep.needs_walk_before_full_scan);
         assert_eq!(ps_rep.pending_initial_range, Some(RangeSpec::none()));
 
