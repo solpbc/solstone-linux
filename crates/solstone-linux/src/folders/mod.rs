@@ -1133,12 +1133,11 @@ async fn sync_folder_photos(
         .flatten();
         if let Some((start_req, batches, finish_req)) = full_scan {
             let mut scan_ok = true;
-            let sent_start = start_req.clone();
             match transport.photo_scan_start(start_req).await {
                 PhotoRouteOutcome::Ok(resp) => {
                     let id_hy = folder_id.clone();
                     let _ = folder_worker::with_state(state, move |eng| {
-                        eng.mark_photo_scan_started(&id_hy, &sent_start, resp.collection);
+                        eng.mark_photo_scan_started(&id_hy, resp.collection);
                     })
                     .await;
                 }
@@ -3332,6 +3331,7 @@ mod tests {
         h_edit_after_scan_start: Option<(FolderInterpretation, bool)>,
         fail_next_scan_finish: bool,
         collection_created: bool,
+        legacy_15_9_unconditional_scan_originals: bool,
         hold_upload_wanted_revisions: std::collections::BTreeSet<String>,
         held_upload_attempts: Vec<String>,
         wanted_polls: usize,
@@ -3485,12 +3485,12 @@ mod tests {
                 }
                 let is_fresh = !st.collection_created;
                 st.collection_created = true;
-                if is_fresh {
+                if is_fresh || st.legacy_15_9_unconditional_scan_originals {
                     let mut initial = st
                         .live_status_override
                         .clone()
                         .unwrap_or_else(|| Self::make_status(&st.device_cid, &req.folder_id));
-                    if let Some(interp) = req.interpretation {
+                    if is_fresh && let Some(interp) = req.interpretation {
                         initial.interpretation = Some(interp);
                     }
                     if let Some(ko) = req.keep_originals {
@@ -9365,10 +9365,13 @@ mod tests {
         {
             let st = mock.lock().unwrap();
             assert_eq!(st.scan_starts.len(), 2);
-            assert_eq!(st.scan_starts[0].keep_originals, Some(false));
+            assert!(
+                st.scan_starts[0].keep_originals.is_none(),
+                "fresh default keep_originals=false must be omitted on scan/start"
+            );
             assert!(
                 st.scan_starts[1].keep_originals.is_none(),
-                "retry scan/start must omit dirty keep_originals so it flows once via configure"
+                "retry scan/start must omit keep_originals so it flows once via configure"
             );
             assert_eq!(st.configures.len(), 1);
             assert_eq!(
@@ -9389,5 +9392,123 @@ mod tests {
         }
 
         handle.shutdown(task).await;
+
+        // Pass 2 (15.9 prior-journal behavior): scan/start applies Some(keep_originals)
+        // unconditionally on EVERY scan/start; H edits keep_originals=true after interrupted
+        // setup (NO device edit). Retry scan/start + configure MUST omit keep_originals so
+        // H's choice survives on 15.9!
+        let dir2 = tempfile::tempdir().unwrap();
+        let home2 = dir2.path();
+        let folder2 = home2.join("Prior159Interrupted");
+        std::fs::create_dir_all(&folder2).unwrap();
+        std::fs::write(folder2.join("b.jpg"), &bytes).unwrap();
+        backdate_file(&folder2.join("b.jpg"), 600);
+        let (transport2, mock2) = MockPhotoJournal::new(true);
+        {
+            let mut st = mock2.lock().unwrap();
+            st.fail_next_scan_finish = true;
+            st.legacy_15_9_unconditional_scan_originals = true;
+            // H turns keep_originals=true right after first scan/start creates collection.
+            st.h_edit_after_scan_start = Some((FolderInterpretation::Mixed, true));
+        }
+        let counter_slot2: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx2, cond_rx2) = watch::channel(HostReadConditions::default());
+        let (_ready_tx2, ready_rx2) = watch::channel(true);
+        let (handle2, task2, _wake2, _shutdown2) = start_inner_with_photo_edge(
+            Arc::new(transport2),
+            home2.join("state"),
+            home2.to_owned(),
+            home2.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot2))),
+            cond_rx2,
+            ready_rx2,
+            fast_worker_timeouts(),
+        );
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle2.state_json()).unwrap();
+                if doc.journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let begin2: FoldersDocument = serde_json::from_str(
+            &handle2
+                .action(
+                    &serde_json::to_string(&FolderActionRequest::BeginSetup {
+                        path: folder2.display().to_string(),
+                        overlap: None,
+                    })
+                    .unwrap(),
+                )
+                .await,
+        )
+        .unwrap();
+        let fid2 = begin2.folders[0].id.clone();
+        let _ = handle2
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Confirm {
+                    id: fid2.clone(),
+                    span: Span::All,
+                })
+                .unwrap(),
+            )
+            .await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if mock2
+                    .lock()
+                    .unwrap()
+                    .events
+                    .iter()
+                    .any(|e| e == "scan_finish_interrupted")
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("15.9 pass scan/finish interruption must occur");
+        // No device edit — retry directly!
+        let _ = handle2
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Retry { id: fid2.clone() }).unwrap(),
+            )
+            .await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !mock2.lock().unwrap().configures.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("15.9 pass configure must run after retry");
+        {
+            let st2 = mock2.lock().unwrap();
+            assert_eq!(st2.scan_starts.len(), 2);
+            assert!(st2.scan_starts[0].keep_originals.is_none());
+            assert!(st2.scan_starts[1].keep_originals.is_none());
+            assert!(st2.scan_starts[1].interpretation.is_none());
+            assert!(st2.scan_starts[1].facet.is_none());
+            assert_eq!(st2.configures.len(), 1);
+            assert!(st2.configures[0].keep_originals.is_none());
+            assert!(st2.configures[0].interpretation.is_none());
+            assert!(
+                st2.live_status_override
+                    .as_ref()
+                    .is_some_and(|s| s.keep_originals),
+                "H originals=true edit after interrupted setup must survive retry on 15.9"
+            );
+        }
+        handle2.shutdown(task2).await;
     }
 }

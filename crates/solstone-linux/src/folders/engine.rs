@@ -1236,6 +1236,7 @@ impl Engine {
                 let _was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
                 let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
                 ps.scan_completed = false;
+                ps.initial_scan_started = false;
                 ps.last_status = None;
                 ps.runtime_collection = None;
                 ps.status_refresh_needed = false;
@@ -1251,6 +1252,7 @@ impl Engine {
                 ps.pending_initial_range = Some(RangeSpec::none());
                 ps.keep_originals_dirty = false;
                 ps.interpretation_dirty = false;
+                ps.facet_dirty = false;
                 self.save_photo_state(folder_id);
             }
         }
@@ -1435,7 +1437,13 @@ impl Engine {
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
+        let is_setting_up = folder.mode == FolderMode::SettingUp;
+        let has_facet = facet.is_some();
         folder.facet = facet;
+        if !is_setting_up && let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.facet_dirty = has_facet;
+            self.save_photo_state(folder_id);
+        }
         let _ = self.save();
         true
     }
@@ -2202,6 +2210,7 @@ impl Engine {
         if self.ledger.folders[idx].photo_path_opted_in == Some(true) {
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
             ps.scan_completed = false;
+            ps.initial_scan_started = false;
             ps.last_status = None;
             ps.runtime_collection = None;
             ps.status_refresh_needed = false;
@@ -2217,6 +2226,7 @@ impl Engine {
             ps.pending_initial_range = Some(RangeSpec::none());
             ps.keep_originals_dirty = false;
             ps.interpretation_dirty = false;
+            ps.facet_dirty = false;
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
@@ -4638,23 +4648,9 @@ impl Engine {
         }
     }
 
-    pub fn mark_photo_scan_started(
-        &mut self,
-        folder_id: &str,
-        sent: &FolderPhotoScanStartRequest,
-        collection: PhotoCollectionRef,
-    ) {
-        let Some((cur_interp, cur_keep_orig)) = self
-            .ledger
-            .folders
-            .iter()
-            .find(|f| f.id == folder_id)
-            .map(|f| (f.interpretation(), f.keeps_originals()))
-        else {
-            return;
-        };
+    pub fn mark_photo_scan_started(&mut self, folder_id: &str, collection: PhotoCollectionRef) {
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.mark_scan_started(sent, cur_interp, cur_keep_orig, collection);
+            ps.mark_scan_started(collection);
             self.save_photo_state(folder_id);
         }
     }
@@ -4720,6 +4716,10 @@ impl Engine {
             display_name: Some(folder.name.clone()),
             interpretation: ps.interpretation_dirty.then(|| folder.interpretation()),
             keep_originals: ps.keep_originals_dirty.then(|| folder.keeps_originals()),
+            facet: ps
+                .facet_dirty
+                .then(|| folder.facet.as_ref().map(|f| f.name.clone()))
+                .flatten(),
             range: None,
             widen_range: None,
             initial_range: ps.pending_initial_range.clone(),
@@ -4737,7 +4737,7 @@ impl Engine {
         status: PhotoCollectionStatus,
     ) {
         let now_ms = self.clock.now_ms();
-        let Some((cur_interp, cur_keep_orig, cur_paused)) = self
+        let Some((cur_interp, cur_keep_orig, cur_facet, cur_paused)) = self
             .ledger
             .folders
             .iter()
@@ -4746,6 +4746,7 @@ impl Engine {
                 (
                     f.interpretation(),
                     f.keeps_originals(),
+                    f.facet.as_ref().map(|fac| fac.name.clone()),
                     f.mode == FolderMode::Paused,
                 )
             })
@@ -4753,7 +4754,14 @@ impl Engine {
             return;
         };
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.mark_configure_applied(sent, cur_interp, cur_keep_orig, cur_paused, status);
+            ps.mark_configure_applied(
+                sent,
+                cur_interp,
+                cur_keep_orig,
+                cur_facet.as_deref(),
+                cur_paused,
+                status,
+            );
             ps.retry_after_ms = None;
             ps.last_status_refreshed_ms = Some(now_ms);
             self.save_photo_state(folder_id);
@@ -7332,7 +7340,7 @@ mod tests {
         );
         assert_eq!(start.keep_originals, Some(true));
         assert_eq!(batches.len(), 1);
-        engine.mark_photo_scan_started(&id, &start, col.clone());
+        engine.mark_photo_scan_started(&id, col.clone());
         engine.mark_photo_full_scan_completed(&id, make_status(false, false, true));
 
         // After scan/start ACK cleared matching setup dirty flags, configure sends ONLY
@@ -7479,7 +7487,7 @@ mod tests {
             Some(FolderInterpretation::PersonalPhotoCollection)
         );
         assert_eq!(start_re.keep_originals, Some(true));
-        engine.mark_photo_scan_started(&id, &start_re, col.clone());
+        engine.mark_photo_scan_started(&id, col.clone());
         engine.mark_photo_full_scan_completed(&id, make_status(false, false, true));
         let cfg_re = engine.next_photo_configure(&id).unwrap();
         assert_eq!(cfg_re.initial_range, Some(RangeSpec::none()));

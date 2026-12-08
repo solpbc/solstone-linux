@@ -1655,6 +1655,8 @@ pub struct FolderPhotoConfigureRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keep_originals: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facet: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub range: Option<RangeSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widen_range: Option<RangeSpec>,
@@ -2022,6 +2024,7 @@ mod tests {
             display_name: Some("Photos".to_owned()),
             interpretation: Some(FolderInterpretation::Mixed),
             keep_originals: Some(true),
+            facet: Some("trips".to_owned()),
             range: Some(RangeSpec::since_day("2026-12-07")),
             widen_range: None,
             initial_range: None,
