@@ -1,0 +1,2109 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+//! Canonical folder-photo state machine, read/hash counter instrumentation,
+//! and wanted-item preparation coordinator shared by desktop folder senders.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use serde::{Deserialize, Serialize};
+
+use crate::photo_contract::{
+    CloudAvailability, CollectionWantedItem, DEFAULT_CHANGES_CHUNK_ITEMS, FolderInterpretation,
+    FolderOriginSignal, FolderPhotoCandidate, FolderPhotoScanBatchRequest,
+    FolderPhotoScanChangesRequest, FolderPhotoScanFinishRequest, FolderPhotoScanStartRequest,
+    MAX_SCAN_BATCH_ITEMS, META_PHOTO_VERSION, MetaPhotoUpload, MetadataAck, ORIGINAL_MAX_BYTES,
+    PREVIEW_512_MAX_BYTES, PREVIEW_512_MAX_EDGE, PREVIEW_SUBMITTED_FILENAME, PhotoCollectionRef,
+    PhotoCollectionStatus, PhotoDeliveryMode, PixelReceiptAck, RangeSpec, RecognizedExportHint,
+    RenditionIdentity, RenditionKind, SidecarPairingState, WantedNonCopyReport,
+    WantedNonCopyStatus, original_submitted_filename,
+};
+use crate::photo_metadata::{
+    ExtractedPhotoMetadata, SidecarMatch, detect_recognized_export, format_epoch_ms_rfc3339,
+    is_photo_library_package_path, jpeg_has_metadata_segments, merge_sidecar_xmp,
+    pair_xmp_sidecars,
+};
+
+const PHOTO_STATE_SCHEMA: u32 = 1;
+
+/// Thread-safe I/O counters tracking header reads, sidecar reads, full reads,
+/// original SHA-256 hashes, remote hydrations, and copy preparations across
+/// both the photo edge and local folder I/O helpers.
+#[derive(Debug, Default)]
+pub struct PhotoIoCounters {
+    pub header_reads: AtomicU64,
+    pub header_bytes: AtomicU64,
+    pub sidecar_reads: AtomicU64,
+    pub sidecar_bytes: AtomicU64,
+    pub full_reads: AtomicU64,
+    pub original_hashes: AtomicU64,
+    pub remote_hydrations: AtomicU64,
+    pub preview_preparations: AtomicU64,
+    pub original_preparations: AtomicU64,
+}
+
+/// Immutable point-in-time snapshot of [`PhotoIoCounters`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PhotoIoSnapshot {
+    pub header_reads: u64,
+    pub header_bytes: u64,
+    pub sidecar_reads: u64,
+    pub sidecar_bytes: u64,
+    pub full_reads: u64,
+    pub original_hashes: u64,
+    pub remote_hydrations: u64,
+    pub preview_preparations: u64,
+    pub original_preparations: u64,
+}
+
+impl PhotoIoCounters {
+    pub fn record_header_read(&self, bytes: u64) {
+        self.header_reads.fetch_add(1, Ordering::Relaxed);
+        self.header_bytes.fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    pub fn record_sidecar_read(&self, bytes: u64) {
+        self.sidecar_reads.fetch_add(1, Ordering::Relaxed);
+        self.sidecar_bytes.fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    pub fn record_full_read(&self) {
+        self.full_reads.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn record_original_hash(&self) {
+        self.original_hashes.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn record_remote_hydration(&self) {
+        self.remote_hydrations.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn record_preview_preparation(&self) {
+        self.preview_preparations.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn record_original_preparation(&self) {
+        self.original_preparations.fetch_add(1, Ordering::Relaxed);
+    }
+
+    #[must_use]
+    pub fn snapshot(&self) -> PhotoIoSnapshot {
+        PhotoIoSnapshot {
+            header_reads: self.header_reads.load(Ordering::Relaxed),
+            header_bytes: self.header_bytes.load(Ordering::Relaxed),
+            sidecar_reads: self.sidecar_reads.load(Ordering::Relaxed),
+            sidecar_bytes: self.sidecar_bytes.load(Ordering::Relaxed),
+            full_reads: self.full_reads.load(Ordering::Relaxed),
+            original_hashes: self.original_hashes.load(Ordering::Relaxed),
+            remote_hydrations: self.remote_hydrations.load(Ordering::Relaxed),
+            preview_preparations: self.preview_preparations.load(Ordering::Relaxed),
+            original_preparations: self.original_preparations.load(Ordering::Relaxed),
+        }
+    }
+}
+
+/// Platform-neutral stat result for a single photo file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhotoFileStat {
+    Present {
+        inode: Option<(u64, u64)>,
+        size_bytes: u64,
+        mtime_ms: i64,
+        resident: bool,
+        is_placeholder: bool,
+    },
+    Missing,
+    Unmounted,
+    Unavailable,
+}
+
+/// Result of bounded header (+ optional sidecar) inspection by the platform edge.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PhotoEdgeMetadataResult {
+    Extracted(Box<ExtractedPhotoMetadata>),
+    CloudOnly,
+    NotSupportedStill,
+    Unavailable,
+}
+
+/// Failure modes when preparing pixels for a leased wanted item.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PhotoPrepareFailure {
+    Missing,
+    Unmounted,
+    CloudWaiting,
+    RevisionChanged,
+    DecodeFailed(String),
+    ExceedsMaxBytes,
+    Unavailable(String),
+}
+
+/// Prepared pixel bytes ready to upload under `POST /app/devices/ingest` (`source = "photos"`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreparedPhotoBytes {
+    pub bytes: Vec<u8>,
+    pub original_sha256: Option<String>,
+}
+
+/// Platform edge operations supplied by Linux (`solstone-linux` + `gdk-pixbuf`)
+/// or Windows (`solstone-windows` + WIC / Cloud Files).
+pub trait PhotoEdge: Send + Sync {
+    /// Inspect bounded header metadata and optional unique `.xmp` sidecar
+    /// without full pixel decoding, full-file hashing, or unauthorized cloud hydration.
+    fn inspect_metadata(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        sidecar_path: Option<&str>,
+        sidecar_state: SidecarPairingState,
+        allow_remote: bool,
+    ) -> PhotoEdgeMetadataResult;
+
+    /// Metadata-only existence/size/mtime/residency check (never opens file data).
+    fn stat_photo(&self, root: &Path, rel_path: &str) -> PhotoFileStat;
+
+    /// Compute SHA-256 of accessible original bytes on the selected path ONLY.
+    fn hash_accessible_original(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        max_bytes: u64,
+        allow_remote: bool,
+    ) -> Result<(String, u64), PhotoPrepareFailure>;
+
+    /// Decode, apply EXIF orientation, downscale to `<= max_edge` (never
+    /// upscaling), strip all metadata segments, and encode JPEG `<= max_bytes`.
+    fn prepare_preview_512(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        max_edge: u32,
+        max_bytes: u64,
+        allow_remote: bool,
+    ) -> Result<Vec<u8>, PhotoPrepareFailure>;
+
+    /// Read exact untouched original bytes (`<= max_bytes`) and return their SHA-256.
+    fn read_original_for_upload(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        max_bytes: u64,
+        allow_remote: bool,
+    ) -> Result<PreparedPhotoBytes, PhotoPrepareFailure>;
+}
+
+/// One walked file summary passed from the folder walker into photo reconciliation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WalkedPhotoFile {
+    pub rel_path: String,
+    pub inode: Option<(u64, u64)>,
+    pub size_bytes: u64,
+    pub mtime_ms: i64,
+    pub resident: bool,
+    pub is_placeholder: bool,
+    pub is_screenshot: bool,
+    pub extension: Option<String>,
+}
+
+/// Request for bounded metadata inspection executed outside the engine lock.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PhotoMetadataProbeRequest {
+    pub rel_path: String,
+    pub sidecar_path: Option<String>,
+    pub sidecar_state: SidecarPairingState,
+    pub sidecar_sig: Option<(u64, i64)>,
+    pub inode: Option<(u64, u64)>,
+    pub size_bytes: u64,
+    pub mtime_ms: i64,
+    pub resident: bool,
+}
+
+/// Completed metadata inspection returned from the bounded I/O gate.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PhotoMetadataProbeResult {
+    pub request: PhotoMetadataProbeRequest,
+    pub outcome: PhotoEdgeMetadataResult,
+}
+
+/// Pre-opt-in excluded file tracked by both path and optional inode so renames
+/// never leak pre-existing files into `scan/changes`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+pub struct PreOptInEntry {
+    pub rel_path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inode: Option<(u64, u64)>,
+}
+
+/// Durable per-photo record held in `state/folders/photos/<folder_id>.json`.
+/// Stores zero journal identity.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct TrackedPhotoItem {
+    pub candidate_id: String,
+    pub rel_path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inode: Option<(u64, u64)>,
+    pub size_bytes: u64,
+    pub mtime_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidecar_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidecar_sig: Option<(u64, i64)>,
+    pub revision: String,
+    #[serde(default)]
+    pub edited: bool,
+    pub candidate: FolderPhotoCandidate,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synced_revision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synced_rel_path: Option<String>,
+    #[serde(default)]
+    pub synced_availability: Option<CloudAvailability>,
+    /// True when the item arrived after an existing-folder opt-in so it travels
+    /// via `scan/changes` after the 0-item bootstrap `configure(range: "none")`.
+    #[serde(default)]
+    pub deferred_post_opt_in: bool,
+}
+
+/// Deterministic local revision key distinguishing byte/mtime edits AND unique
+/// `.xmp` sidecar updates.
+#[must_use]
+pub fn build_revision(size_bytes: u64, mtime_ms: i64, sidecar_sig: Option<(u64, i64)>) -> String {
+    match sidecar_sig {
+        Some((xs, xm)) => format!("sz:{size_bytes}:mt:{mtime_ms}:xmp:{xs}:{xm}"),
+        None => format!("sz:{size_bytes}:mt:{mtime_ms}"),
+    }
+}
+
+/// Result of preparing a single leased [`CollectionWantedItem`] for delivery.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WantedPreparationOutcome {
+    /// Runtime `collection` (`device_cid`) is not hydrated yet after restart;
+    /// hydrate via `status`/`wanted` before attempting upload or non-copy.
+    NeedsCollectionHydration,
+    /// Folder or mount is offline/unmounted; hold without reporting `gone`.
+    HoldOffline,
+    /// Ready to upload to `POST /app/devices/ingest` (`source = "photos"`).
+    Upload {
+        filename: String,
+        bytes: Vec<u8>,
+        meta_photo: MetaPhotoUpload,
+        captured_at: Option<String>,
+    },
+    /// Report a non-copy status to `POST /app/devices/ingest/folder/photos/non-copy`.
+    NonCopy(WantedNonCopyReport),
+}
+
+/// Persisted per-folder photo synchronization state (zero journal identity).
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct PhotoFolderState {
+    pub schema: u32,
+    pub next_seq: u64,
+    #[serde(default)]
+    pub items: BTreeMap<String, TrackedPhotoItem>,
+    /// Unchanged corrupt/non-still files cached by `(size_bytes, mtime_ms)` so
+    /// repeated walks do not re-open or re-read them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub rejected_headers: BTreeMap<String, (u64, i64)>,
+    /// Files present before an existing configured folder opted into the shared
+    /// photo path (untouched until the owner explicitly chooses history).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pre_opt_in_excluded: Vec<PreOptInEntry>,
+    /// True once an initial full scan finished cleanly for this pairing.
+    #[serde(default)]
+    pub scan_completed: bool,
+    /// True when a full scan (`scan/start -> scan/batch -> scan/finish`) is required.
+    #[serde(default = "default_true")]
+    pub needs_full_scan: bool,
+    /// True when an existing configured folder opted in without history and must
+    /// run a 0-item `scan/start -> scan/finish -> configure(range: "none")`
+    /// before sending any post-opt-in arrivals via `scan/changes`.
+    #[serde(default)]
+    pub bootstrap_zero_scan_pending: bool,
+    /// True when owner configuration (`interpretation`, `keep_originals`,
+    /// `range`, `widen_range`, `paused`) must be flushed to `POST .../configure`.
+    #[serde(default)]
+    pub config_dirty: bool,
+    /// Pending explicit `range` to send on the next `POST .../configure`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_range: Option<RangeSpec>,
+    /// Pending explicit `widen_range` to send on the next `POST .../configure`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_widen_range: Option<RangeSpec>,
+    /// Candidate IDs removed on a complete listing awaiting `scan/changes`.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub pending_removed_ids: BTreeSet<String>,
+    /// Active leased wanted items keyed by `candidate_id`. Never cleared by
+    /// `MetadataAck`; cleared only by matching `PixelReceiptAck` (`Delivered` / `NotWanted`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pending_wanted: BTreeMap<String, CollectionWantedItem>,
+    /// Last recognized archive export hint (e.g. Google Takeout), if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recognized_export: Option<RecognizedExportHint>,
+    /// Runtime-only server collection identity (`device_cid` + `folder_id`).
+    /// Never written to disk (zero journal/device identity in persisted state).
+    #[serde(skip)]
+    pub runtime_collection: Option<PhotoCollectionRef>,
+    /// Runtime-only status snapshot returned by the journal.
+    #[serde(skip)]
+    pub last_status: Option<PhotoCollectionStatus>,
+    /// Runtime-only backoff deadline after `423 photos_scan_busy` or transient error.
+    #[serde(skip)]
+    pub retry_after_ms: Option<i64>,
+    /// Runtime-only last access state reported via `POST .../status`.
+    #[serde(skip)]
+    pub last_reported_access: Option<(String, Option<String>)>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+impl Default for PhotoFolderState {
+    fn default() -> Self {
+        Self {
+            schema: PHOTO_STATE_SCHEMA,
+            next_seq: 1,
+            items: BTreeMap::new(),
+            rejected_headers: BTreeMap::new(),
+            pre_opt_in_excluded: Vec::new(),
+            scan_completed: false,
+            needs_full_scan: true,
+            bootstrap_zero_scan_pending: false,
+            config_dirty: true,
+            pending_range: None,
+            pending_widen_range: None,
+            pending_removed_ids: BTreeSet::new(),
+            pending_wanted: BTreeMap::new(),
+            recognized_export: None,
+            runtime_collection: None,
+            last_status: None,
+            retry_after_ms: None,
+            last_reported_access: None,
+        }
+    }
+}
+
+impl PhotoFolderState {
+    /// Load persisted state from JSON bytes, falling back cleanly on corruption
+    /// or schema mismatch.
+    #[must_use]
+    pub fn from_json_bytes(bytes: &[u8]) -> Self {
+        serde_json::from_slice::<Self>(bytes)
+            .ok()
+            .filter(|st| st.schema == PHOTO_STATE_SCHEMA)
+            .unwrap_or_default()
+    }
+
+    /// Serialize state for atomic persistence (contains zero journal identity).
+    pub fn to_json_bytes(&self) -> Result<Vec<u8>, serde_json::Error> {
+        serde_json::to_vec_pretty(self)
+    }
+
+    fn alloc_candidate_id(&mut self) -> String {
+        let id = format!("fp-{}", self.next_seq);
+        self.next_seq = self.next_seq.saturating_add(1);
+        id
+    }
+
+    /// Configure an existing folder opting into the shared photo path without
+    /// bringing in pre-existing files. Captures both path and inode of every
+    /// pre-existing file so renames cannot leak excluded files into `scan/changes`.
+    pub fn opt_in_existing_folder(
+        &mut self,
+        existing: impl IntoIterator<Item = (String, Option<(u64, u64)>)>,
+    ) {
+        let mut seen = BTreeSet::new();
+        self.pre_opt_in_excluded.clear();
+        for (rel_path, inode) in existing {
+            if seen.insert(rel_path.clone()) {
+                self.pre_opt_in_excluded
+                    .push(PreOptInEntry { rel_path, inode });
+            }
+        }
+        self.items.clear();
+        self.pending_removed_ids.clear();
+        self.pending_wanted.clear();
+        self.scan_completed = false;
+        self.needs_full_scan = true;
+        self.bootstrap_zero_scan_pending = true;
+        self.config_dirty = true;
+        self.pending_range = Some(RangeSpec::none());
+        self.pending_widen_range = None;
+    }
+
+    /// Explicitly unlock pre-opt-in historical photos after the owner chooses
+    /// to bring in older files.
+    pub fn unlock_history(&mut self, range: RangeSpec) {
+        self.pre_opt_in_excluded.clear();
+        self.bootstrap_zero_scan_pending = false;
+        for item in self.items.values_mut() {
+            item.deferred_post_opt_in = false;
+        }
+        self.needs_full_scan = true;
+        self.config_dirty = true;
+        if self.scan_completed {
+            self.pending_widen_range = Some(range);
+        } else {
+            self.pending_range = Some(range);
+        }
+    }
+
+    /// Configure initial setup range for a brand-new folder.
+    pub fn set_initial_range(&mut self, range: RangeSpec) {
+        self.bootstrap_zero_scan_pending = false;
+        self.needs_full_scan = true;
+        self.config_dirty = true;
+        self.pending_range = Some(range);
+        self.pending_widen_range = None;
+    }
+
+    /// Reset server-side sync cursors on new pairing while preserving owner
+    /// opt-in boundaries and local candidate IDs.
+    pub fn restart_setup(&mut self) {
+        self.scan_completed = false;
+        self.needs_full_scan = true;
+        self.config_dirty = true;
+        self.pending_removed_ids.clear();
+        self.pending_wanted.clear();
+        self.runtime_collection = None;
+        self.last_status = None;
+        self.retry_after_ms = None;
+        self.last_reported_access = None;
+        for item in self.items.values_mut() {
+            item.synced_revision = None;
+            item.synced_rel_path = None;
+            item.synced_availability = None;
+        }
+    }
+
+    /// Hydrate runtime collection reference from any server response
+    /// (`scan/start`, `scan/finish`, `scan/changes`, `status`, `configure`, `wanted`).
+    pub fn hydrate_collection(&mut self, collection: PhotoCollectionRef) {
+        if collection.validate().is_ok() {
+            self.runtime_collection = Some(collection);
+        }
+    }
+
+    /// Hydrate runtime status and collection reference from a journal status snapshot.
+    pub fn hydrate_status(&mut self, status: PhotoCollectionStatus) {
+        self.hydrate_collection(status.collection.clone());
+        self.last_status = Some(status);
+    }
+
+    /// Return whether `rel_path` is currently held out by `pre_opt_in_excluded`.
+    #[must_use]
+    pub fn is_pre_opt_in_excluded(&self, rel_path: &str) -> bool {
+        self.pre_opt_in_excluded
+            .iter()
+            .any(|entry| entry.rel_path == rel_path)
+    }
+
+    /// Plan bounded metadata probes for a completed walk WITHOUT doing any disk I/O.
+    ///
+    /// Also updates `pre_opt_in_excluded` renames by inode so renaming a
+    /// pre-existing file never leaks it into photo discovery.
+    pub fn plan_metadata_probes(
+        &mut self,
+        all_walked_files: &[WalkedPhotoFile],
+        photo_files: &[WalkedPhotoFile],
+        allow_remote: bool,
+    ) -> Vec<PhotoMetadataProbeRequest> {
+        // Track renames of pre-opt-in excluded files via inode before filtering.
+        let present_paths: BTreeSet<&str> = all_walked_files
+            .iter()
+            .map(|f| f.rel_path.as_str())
+            .collect();
+        let tracked_paths: BTreeSet<&str> =
+            self.items.values().map(|i| i.rel_path.as_str()).collect();
+        for entry in &mut self.pre_opt_in_excluded {
+            if present_paths.contains(entry.rel_path.as_str()) {
+                continue;
+            }
+            if let Some(ino) = entry.inode
+                && let Some(renamed) = all_walked_files
+                    .iter()
+                    .find(|f| f.inode == Some(ino) && !tracked_paths.contains(f.rel_path.as_str()))
+            {
+                entry.rel_path = renamed.rel_path.clone();
+            }
+        }
+
+        let all_paths: Vec<&str> = all_walked_files
+            .iter()
+            .map(|f| f.rel_path.as_str())
+            .collect();
+        let sidecar_map = pair_xmp_sidecars(&all_paths);
+        let sidecar_meta: BTreeMap<&str, (u64, i64)> = all_walked_files
+            .iter()
+            .filter(|f| f.extension.as_deref() == Some("xmp"))
+            .map(|f| (f.rel_path.as_str(), (f.size_bytes, f.mtime_ms)))
+            .collect();
+
+        let mut by_path: BTreeMap<&str, &TrackedPhotoItem> = BTreeMap::new();
+        let mut by_inode: BTreeMap<(u64, u64), &TrackedPhotoItem> = BTreeMap::new();
+        for item in self.items.values() {
+            by_path.insert(item.rel_path.as_str(), item);
+            if let Some(ino) = item.inode {
+                by_inode.insert(ino, item);
+            }
+        }
+
+        let mut probes = Vec::new();
+        for file in photo_files {
+            if file.is_screenshot || is_photo_library_package_path(&file.rel_path) {
+                continue;
+            }
+            if self.is_pre_opt_in_excluded(&file.rel_path) {
+                continue;
+            }
+            if self
+                .rejected_headers
+                .get(&file.rel_path)
+                .is_some_and(|&(sz, mt)| sz == file.size_bytes && mt == file.mtime_ms)
+            {
+                continue;
+            }
+
+            let sidecar_match = sidecar_map
+                .get(&file.rel_path)
+                .cloned()
+                .unwrap_or(SidecarMatch::None);
+            let sidecar_state = sidecar_match.state();
+            let sidecar_path = sidecar_match.unique_path().map(str::to_owned);
+            let sidecar_sig = sidecar_path
+                .as_deref()
+                .and_then(|sp| sidecar_meta.get(sp).copied());
+
+            // Cloud-only / placeholder when remote reads are off: ZERO open, ZERO probe.
+            let readable_now = (file.resident && !file.is_placeholder) || allow_remote;
+            if !readable_now {
+                continue;
+            }
+
+            let existing = by_path
+                .get(file.rel_path.as_str())
+                .copied()
+                .or_else(|| file.inode.and_then(|ino| by_inode.get(&ino).copied()));
+
+            if let Some(tracked) = existing {
+                let rev = build_revision(file.size_bytes, file.mtime_ms, sidecar_sig);
+                let avail_unchanged =
+                    tracked.candidate.availability == CloudAvailability::LocalAvailable;
+                let sidecar_state_unchanged = tracked.candidate.sidecar == sidecar_state;
+                if tracked.revision == rev && avail_unchanged && sidecar_state_unchanged {
+                    continue;
+                }
+            }
+
+            probes.push(PhotoMetadataProbeRequest {
+                rel_path: file.rel_path.clone(),
+                sidecar_path,
+                sidecar_state,
+                sidecar_sig,
+                inode: file.inode,
+                size_bytes: file.size_bytes,
+                mtime_ms: file.mtime_ms,
+                resident: file.resident,
+            });
+        }
+        probes
+    }
+
+    /// Reconcile walked files and completed bounded metadata probes into
+    /// `PhotoFolderState`. Returns `true` if persisted state changed.
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_walk_and_probes(
+        &mut self,
+        all_walked_files: &[WalkedPhotoFile],
+        photo_files: &[WalkedPhotoFile],
+        probes: Vec<PhotoMetadataProbeResult>,
+        complete_listing: bool,
+        downed_submounts: &BTreeSet<String>,
+        allow_remote: bool,
+    ) -> bool {
+        let mut changed = false;
+
+        let all_paths: Vec<&str> = all_walked_files
+            .iter()
+            .map(|f| f.rel_path.as_str())
+            .collect();
+        let export_hint = detect_recognized_export(&all_paths);
+        if self.recognized_export != export_hint {
+            self.recognized_export = export_hint;
+            changed = true;
+        }
+
+        let sidecar_map = pair_xmp_sidecars(&all_paths);
+        let sidecar_meta: BTreeMap<&str, (u64, i64)> = all_walked_files
+            .iter()
+            .filter(|f| f.extension.as_deref() == Some("xmp"))
+            .map(|f| (f.rel_path.as_str(), (f.size_bytes, f.mtime_ms)))
+            .collect();
+
+        let probe_by_path: BTreeMap<String, PhotoMetadataProbeResult> = probes
+            .into_iter()
+            .map(|p| (p.request.rel_path.clone(), p))
+            .collect();
+
+        let mut seen_candidate_ids: BTreeSet<String> = BTreeSet::new();
+
+        for file in photo_files {
+            if file.is_screenshot || is_photo_library_package_path(&file.rel_path) {
+                continue;
+            }
+            if self.is_pre_opt_in_excluded(&file.rel_path) {
+                continue;
+            }
+
+            let sidecar_match = sidecar_map
+                .get(&file.rel_path)
+                .cloned()
+                .unwrap_or(SidecarMatch::None);
+            let sidecar_state = sidecar_match.state();
+            let sidecar_path = sidecar_match.unique_path().map(str::to_owned);
+            let sidecar_sig = sidecar_path
+                .as_deref()
+                .and_then(|sp| sidecar_meta.get(sp).copied());
+            let revision = build_revision(file.size_bytes, file.mtime_ms, sidecar_sig);
+            let readable_now = (file.resident && !file.is_placeholder) || allow_remote;
+
+            // Match existing candidate by exact path first, then metadata-only inode (rename).
+            let existing_id = self
+                .items
+                .values()
+                .find(|item| item.rel_path == file.rel_path)
+                .or_else(|| {
+                    let ino = file.inode?;
+                    self.items.values().find(|item| item.inode == Some(ino))
+                })
+                .map(|item| item.candidate_id.clone());
+
+            if let Some(cid) = existing_id {
+                seen_candidate_ids.insert(cid.clone());
+                let Some(tracked) = self.items.get_mut(&cid) else {
+                    continue;
+                };
+                if tracked.rel_path != file.rel_path {
+                    tracked.rel_path = file.rel_path.clone();
+                    tracked.candidate.relative_path = file.rel_path.clone();
+                    changed = true;
+                }
+                if tracked.inode != file.inode {
+                    tracked.inode = file.inode;
+                    changed = true;
+                }
+
+                if !readable_now {
+                    if tracked.candidate.availability != CloudAvailability::CloudOnly
+                        || tracked.revision != revision
+                    {
+                        tracked.size_bytes = file.size_bytes;
+                        tracked.mtime_ms = file.mtime_ms;
+                        tracked.sidecar_path = sidecar_path;
+                        tracked.sidecar_sig = sidecar_sig;
+                        tracked.revision = revision.clone();
+                        tracked.candidate.availability = CloudAvailability::CloudOnly;
+                        tracked.candidate.file_bytes = Some(file.size_bytes);
+                        tracked.candidate.file_modified_at =
+                            Some(format_epoch_ms_rfc3339(file.mtime_ms));
+                        tracked.candidate.revision = Some(revision);
+                        tracked.candidate.sidecar = sidecar_state;
+                        changed = true;
+                    }
+                    continue;
+                }
+
+                if let Some(probe) = probe_by_path.get(&file.rel_path) {
+                    match &probe.outcome {
+                        PhotoEdgeMetadataResult::Extracted(extracted) => {
+                            let size_changed_after_sync = tracked.synced_revision.is_some()
+                                && tracked.size_bytes != file.size_bytes;
+                            let metadata_changed = tracked.candidate.capture_time
+                                != extracted.capture_time
+                                || tracked.candidate.rating != extracted.rating
+                                || tracked.candidate.caption != extracted.caption
+                                || tracked.candidate.keywords != extracted.keywords
+                                || tracked.candidate.label != extracted.label
+                                || tracked.candidate.location != extracted.location
+                                || tracked.candidate.width != extracted.width
+                                || tracked.candidate.height != extracted.height
+                                || tracked.candidate.sidecar != sidecar_state
+                                || tracked.candidate.availability
+                                    != CloudAvailability::LocalAvailable;
+                            if size_changed_after_sync {
+                                tracked.edited = true;
+                            }
+                            tracked.size_bytes = file.size_bytes;
+                            tracked.mtime_ms = file.mtime_ms;
+                            tracked.sidecar_path = sidecar_path;
+                            tracked.sidecar_sig = sidecar_sig;
+                            // Avoid churning revision/re-upload on an mtime-only touch when
+                            // neither size nor metadata actually changed.
+                            if size_changed_after_sync
+                                || metadata_changed
+                                || tracked.synced_revision.is_none()
+                            {
+                                tracked.revision = revision.clone();
+                                tracked.candidate.revision = Some(revision);
+                            }
+                            apply_extracted_to_candidate(
+                                &mut tracked.candidate,
+                                extracted,
+                                sidecar_state,
+                                file.size_bytes,
+                                file.mtime_ms,
+                                tracked.edited,
+                                CloudAvailability::LocalAvailable,
+                            );
+                            self.rejected_headers.remove(&file.rel_path);
+                            changed = true;
+                        }
+                        PhotoEdgeMetadataResult::CloudOnly => {
+                            if tracked.candidate.availability != CloudAvailability::CloudOnly {
+                                tracked.candidate.availability = CloudAvailability::CloudOnly;
+                                changed = true;
+                            }
+                        }
+                        PhotoEdgeMetadataResult::NotSupportedStill => {
+                            self.rejected_headers
+                                .insert(file.rel_path.clone(), (file.size_bytes, file.mtime_ms));
+                            changed = true;
+                        }
+                        PhotoEdgeMetadataResult::Unavailable => {
+                            if tracked.candidate.availability != CloudAvailability::Unavailable {
+                                tracked.candidate.availability = CloudAvailability::Unavailable;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
+            // Brand-new photo candidate.
+            if !readable_now {
+                let cid = self.alloc_candidate_id();
+                let mut cand = FolderPhotoCandidate {
+                    candidate_id: cid.clone(),
+                    item_id: cid.clone(),
+                    relative_path: file.rel_path.clone(),
+                    media_type: "photo".to_owned(),
+                    origin_signal: FolderOriginSignal::None,
+                    sidecar: sidecar_state,
+                    availability: CloudAvailability::CloudOnly,
+                    file_bytes: Some(file.size_bytes),
+                    file_modified_at: Some(format_epoch_ms_rfc3339(file.mtime_ms)),
+                    revision: Some(revision.clone()),
+                    ..FolderPhotoCandidate::default()
+                };
+                // Never infer photographer or albums from directory path.
+                cand.album_ids.clear();
+                self.items.insert(
+                    cid.clone(),
+                    TrackedPhotoItem {
+                        candidate_id: cid.clone(),
+                        rel_path: file.rel_path.clone(),
+                        inode: file.inode,
+                        size_bytes: file.size_bytes,
+                        mtime_ms: file.mtime_ms,
+                        sidecar_path,
+                        sidecar_sig,
+                        revision,
+                        edited: false,
+                        candidate: cand,
+                        synced_revision: None,
+                        synced_rel_path: None,
+                        synced_availability: None,
+                        deferred_post_opt_in: self.bootstrap_zero_scan_pending,
+                    },
+                );
+                seen_candidate_ids.insert(cid);
+                changed = true;
+                continue;
+            }
+
+            let Some(probe) = probe_by_path.get(&file.rel_path) else {
+                continue;
+            };
+            match &probe.outcome {
+                PhotoEdgeMetadataResult::Extracted(extracted) => {
+                    let cid = self.alloc_candidate_id();
+                    let mut cand = FolderPhotoCandidate {
+                        candidate_id: cid.clone(),
+                        item_id: cid.clone(),
+                        relative_path: file.rel_path.clone(),
+                        media_type: "photo".to_owned(),
+                        origin_signal: FolderOriginSignal::None,
+                        revision: Some(revision.clone()),
+                        ..FolderPhotoCandidate::default()
+                    };
+                    apply_extracted_to_candidate(
+                        &mut cand,
+                        extracted,
+                        sidecar_state,
+                        file.size_bytes,
+                        file.mtime_ms,
+                        false,
+                        CloudAvailability::LocalAvailable,
+                    );
+                    self.items.insert(
+                        cid.clone(),
+                        TrackedPhotoItem {
+                            candidate_id: cid.clone(),
+                            rel_path: file.rel_path.clone(),
+                            inode: file.inode,
+                            size_bytes: file.size_bytes,
+                            mtime_ms: file.mtime_ms,
+                            sidecar_path,
+                            sidecar_sig,
+                            revision,
+                            edited: false,
+                            candidate: cand,
+                            synced_revision: None,
+                            synced_rel_path: None,
+                            synced_availability: None,
+                            deferred_post_opt_in: self.bootstrap_zero_scan_pending,
+                        },
+                    );
+                    seen_candidate_ids.insert(cid);
+                    self.rejected_headers.remove(&file.rel_path);
+                    changed = true;
+                }
+                PhotoEdgeMetadataResult::CloudOnly => {
+                    let cid = self.alloc_candidate_id();
+                    let cand = FolderPhotoCandidate {
+                        candidate_id: cid.clone(),
+                        item_id: cid.clone(),
+                        relative_path: file.rel_path.clone(),
+                        media_type: "photo".to_owned(),
+                        origin_signal: FolderOriginSignal::None,
+                        sidecar: sidecar_state,
+                        availability: CloudAvailability::CloudOnly,
+                        file_bytes: Some(file.size_bytes),
+                        file_modified_at: Some(format_epoch_ms_rfc3339(file.mtime_ms)),
+                        revision: Some(revision.clone()),
+                        ..FolderPhotoCandidate::default()
+                    };
+                    self.items.insert(
+                        cid.clone(),
+                        TrackedPhotoItem {
+                            candidate_id: cid.clone(),
+                            rel_path: file.rel_path.clone(),
+                            inode: file.inode,
+                            size_bytes: file.size_bytes,
+                            mtime_ms: file.mtime_ms,
+                            sidecar_path,
+                            sidecar_sig,
+                            revision,
+                            edited: false,
+                            candidate: cand,
+                            synced_revision: None,
+                            synced_rel_path: None,
+                            synced_availability: None,
+                            deferred_post_opt_in: self.bootstrap_zero_scan_pending,
+                        },
+                    );
+                    seen_candidate_ids.insert(cid);
+                    changed = true;
+                }
+                PhotoEdgeMetadataResult::NotSupportedStill => {
+                    self.rejected_headers
+                        .insert(file.rel_path.clone(), (file.size_bytes, file.mtime_ms));
+                    changed = true;
+                }
+                PhotoEdgeMetadataResult::Unavailable => {}
+            }
+        }
+
+        // Only a complete listing proves removal; never remove files under downed submounts.
+        if complete_listing {
+            let disappeared: Vec<String> = self
+                .items
+                .values()
+                .filter(|item| {
+                    !seen_candidate_ids.contains(&item.candidate_id)
+                        && !downed_submounts
+                            .iter()
+                            .any(|sub| path_under_dir(&item.rel_path, sub))
+                })
+                .map(|item| item.candidate_id.clone())
+                .collect();
+            for cid in disappeared {
+                if let Some(removed) = self.items.remove(&cid) {
+                    self.pending_wanted.remove(&cid);
+                    if removed.synced_revision.is_some() {
+                        self.pending_removed_ids.insert(cid);
+                    }
+                    changed = true;
+                }
+            }
+            let live_paths: BTreeSet<&str> = all_walked_files
+                .iter()
+                .map(|f| f.rel_path.as_str())
+                .collect();
+            let before_rej = self.rejected_headers.len();
+            self.rejected_headers
+                .retain(|p, _| live_paths.contains(p.as_str()));
+            if self.rejected_headers.len() != before_rej {
+                changed = true;
+            }
+        }
+
+        changed
+    }
+
+    /// Build requests for a full scan (`scan/start`, chunked `scan/batch`, `scan/finish`).
+    /// When `bootstrap_zero_scan_pending` is true, emits an explicit 0-item scan
+    /// so post-opt-in arrivals remain queued for `scan/changes` after `configure(range: "none")`.
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn build_full_scan(
+        &self,
+        folder_id: &str,
+        scan_id: String,
+        display_name: &str,
+        device_name: &str,
+        device_kind: &str,
+        interpretation: FolderInterpretation,
+        keep_originals: bool,
+        facet: Option<&str>,
+    ) -> (
+        FolderPhotoScanStartRequest,
+        Vec<FolderPhotoScanBatchRequest>,
+        FolderPhotoScanFinishRequest,
+    ) {
+        let candidates: Vec<FolderPhotoCandidate> = if self.bootstrap_zero_scan_pending {
+            Vec::new()
+        } else {
+            self.items
+                .values()
+                .filter(|item| !item.deferred_post_opt_in)
+                .map(|item| item.candidate.clone())
+                .collect()
+        };
+        let total = candidates.len() as u64;
+        let start = FolderPhotoScanStartRequest {
+            folder_id: folder_id.to_owned(),
+            scan_id: Some(scan_id.clone()),
+            activate: true,
+            display_name: Some(display_name.to_owned()),
+            device_name: Some(device_name.to_owned()),
+            device_kind: Some(device_kind.to_owned()),
+            access_state: Some("authorized".to_owned()),
+            total_items: total,
+            interpretation: Some(interpretation),
+            keep_originals: Some(keep_originals),
+            facet: facet.map(str::to_owned),
+            recognized_export: self.recognized_export.clone(),
+        };
+        let mut batches = Vec::new();
+        let mut checked = 0u64;
+        for (idx, chunk) in candidates.chunks(MAX_SCAN_BATCH_ITEMS).enumerate() {
+            checked = checked.saturating_add(chunk.len() as u64);
+            batches.push(FolderPhotoScanBatchRequest {
+                folder_id: folder_id.to_owned(),
+                scan_id: Some(scan_id.clone()),
+                batch_index: idx as u32,
+                candidates: chunk.to_vec(),
+                items_checked: checked,
+            });
+        }
+        let finish = FolderPhotoScanFinishRequest {
+            folder_id: folder_id.to_owned(),
+            scan_id: Some(scan_id),
+            items_checked: total,
+            earliest_item_at: None,
+            access_state: Some("authorized".to_owned()),
+            waiting_count: self.waiting_count(),
+            recognized_export: self.recognized_export.clone(),
+        };
+        (start, batches, finish)
+    }
+
+    /// Record successful completion of a full scan (updating synced revisions
+    /// for every candidate that was included in the scan).
+    pub fn mark_full_scan_completed(&mut self, status: PhotoCollectionStatus) {
+        let was_bootstrap = self.bootstrap_zero_scan_pending;
+        self.hydrate_status(status);
+        self.scan_completed = true;
+        self.needs_full_scan = false;
+        self.bootstrap_zero_scan_pending = false;
+        self.pending_removed_ids.clear();
+        if !was_bootstrap {
+            for item in self.items.values_mut() {
+                if !item.deferred_post_opt_in {
+                    item.synced_revision = Some(item.revision.clone());
+                    item.synced_rel_path = Some(item.rel_path.clone());
+                    item.synced_availability = Some(item.candidate.availability);
+                }
+            }
+        }
+    }
+
+    /// Build chunked `scan/changes` requests for unsynced additions, edits,
+    /// renames, availability changes, and removals (only when `complete_listing`
+    /// is true; never sends non-empty `removed_ids` with `complete_listing = false`).
+    #[must_use]
+    pub fn build_pending_changes(
+        &self,
+        folder_id: &str,
+        complete_listing: bool,
+    ) -> Vec<FolderPhotoScanChangesRequest> {
+        if !self.scan_completed || self.needs_full_scan {
+            return Vec::new();
+        }
+        let dirty_candidates: Vec<FolderPhotoCandidate> = self
+            .items
+            .values()
+            .filter(|item| {
+                item.synced_revision.as_deref() != Some(item.revision.as_str())
+                    || item.synced_rel_path.as_deref() != Some(item.rel_path.as_str())
+                    || item.synced_availability != Some(item.candidate.availability)
+            })
+            .map(|item| item.candidate.clone())
+            .collect();
+        let removed: Vec<String> = if complete_listing {
+            self.pending_removed_ids.iter().cloned().collect()
+        } else {
+            Vec::new()
+        };
+        if dirty_candidates.is_empty() && removed.is_empty() {
+            return Vec::new();
+        }
+        let mut reqs = Vec::new();
+        if dirty_candidates.is_empty() {
+            reqs.push(FolderPhotoScanChangesRequest {
+                folder_id: folder_id.to_owned(),
+                added_or_updated: Vec::new(),
+                removed_ids: removed,
+                complete_listing,
+                access_state: Some("authorized".to_owned()),
+                waiting_count: self.waiting_count(),
+                recognized_export: self.recognized_export.clone(),
+            });
+            return reqs;
+        }
+        let chunks: Vec<&[FolderPhotoCandidate]> = dirty_candidates
+            .chunks(DEFAULT_CHANGES_CHUNK_ITEMS)
+            .collect();
+        let last_idx = chunks.len().saturating_sub(1);
+        for (i, chunk) in chunks.into_iter().enumerate() {
+            reqs.push(FolderPhotoScanChangesRequest {
+                folder_id: folder_id.to_owned(),
+                added_or_updated: chunk.to_vec(),
+                removed_ids: if i == last_idx {
+                    removed.clone()
+                } else {
+                    Vec::new()
+                },
+                complete_listing: if i == last_idx && !removed.is_empty() {
+                    true
+                } else {
+                    complete_listing
+                },
+                access_state: Some("authorized".to_owned()),
+                waiting_count: self.waiting_count(),
+                recognized_export: self.recognized_export.clone(),
+            });
+        }
+        reqs
+    }
+
+    /// Record acknowledgment of one `scan/changes` request chunk.
+    pub fn mark_changes_applied(
+        &mut self,
+        req: &FolderPhotoScanChangesRequest,
+        status: PhotoCollectionStatus,
+    ) {
+        self.hydrate_status(status);
+        for cand in &req.added_or_updated {
+            if let Some(item) = self.items.get_mut(&cand.candidate_id) {
+                item.deferred_post_opt_in = false;
+                if item.revision == cand.revision.as_deref().unwrap_or("")
+                    && item.rel_path == cand.relative_path
+                {
+                    item.synced_revision = Some(item.revision.clone());
+                    item.synced_rel_path = Some(item.rel_path.clone());
+                    item.synced_availability = Some(cand.availability);
+                }
+            }
+        }
+        for removed_id in &req.removed_ids {
+            self.pending_removed_ids.remove(removed_id);
+        }
+    }
+
+    /// Record leased wanted items from `GET .../wanted`.
+    pub fn record_wanted_batch(
+        &mut self,
+        collection: PhotoCollectionRef,
+        wanted: Vec<CollectionWantedItem>,
+    ) {
+        self.hydrate_collection(collection);
+        for item in wanted {
+            if item.validate().is_ok() {
+                self.pending_wanted.insert(item.candidate_id.clone(), item);
+            }
+        }
+    }
+
+    /// Apply a metadata-only folder segment acknowledgment.
+    /// Strictly verifies `releases_pending_pixels == false` and NEVER clears
+    /// any entry from `pending_wanted`.
+    pub fn apply_metadata_ack(&self, ack: &MetadataAck) -> Result<(), String> {
+        ack.validate().map_err(|e| e.to_string())?;
+        if ack.releases_pending_pixels {
+            return Err("metadata ack attempted to release pending pixels".to_owned());
+        }
+        Ok(())
+    }
+
+    /// Apply a pixel upload receipt acknowledgment.
+    /// Removes `pending_wanted[ack.candidate_id]` ONLY when `ack.releases_pending_pixels()`
+    /// (`Delivered | NotWanted`) AND `wanted_revision` matches the queued lease.
+    /// Returns `true` if a pending item was released.
+    pub fn apply_pixel_receipt_ack(&mut self, ack: &PixelReceiptAck) -> bool {
+        if ack.validate().is_err() || !ack.releases_pending_pixels() {
+            return false;
+        }
+        let matches_rev = self
+            .pending_wanted
+            .get(&ack.candidate_id)
+            .is_some_and(|w| w.wanted_revision == ack.wanted_revision);
+        if matches_rev {
+            self.pending_wanted.remove(&ack.candidate_id);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Release a pending wanted item after the server accepts a terminal
+    /// non-copy report (`gone`, `not_present`, `unsupported_original`, `revision_changed`).
+    pub fn release_wanted_after_non_copy(
+        &mut self,
+        candidate_id: &str,
+        wanted_revision: &str,
+        status: WantedNonCopyStatus,
+    ) {
+        let should_release = matches!(
+            status.canonical(),
+            WantedNonCopyStatus::Gone
+                | WantedNonCopyStatus::NotPresent
+                | WantedNonCopyStatus::RevisionChanged
+                | WantedNonCopyStatus::UnsupportedOriginal
+        );
+        if should_release
+            && self
+                .pending_wanted
+                .get(candidate_id)
+                .is_some_and(|w| w.wanted_revision == wanted_revision)
+        {
+            self.pending_wanted.remove(candidate_id);
+        }
+    }
+
+    /// Count of local items waiting to sync (cloud-only or pending wanted).
+    #[must_use]
+    pub fn waiting_count(&self) -> u64 {
+        let cloud = self
+            .items
+            .values()
+            .filter(|i| i.candidate.availability == CloudAvailability::CloudOnly)
+            .count() as u64;
+        cloud.saturating_add(self.pending_wanted.len() as u64)
+    }
+
+    /// Prepare one leased [`CollectionWantedItem`] for upload or non-copy report.
+    ///
+    /// - Refuses when `runtime_collection` is `None` (preventing empty `device_cid` → 403).
+    /// - Holds offline when the folder is unmounted/unhealthy (never reports `gone`).
+    /// - Detects local edits by comparing current local revision against
+    ///   `tracked.synced_revision` (NOT opaque `item.wanted_revision`), and echoes
+    ///   `item.wanted_revision` verbatim.
+    /// - Verifies before/after stat around `Preview512` hash+conversion to guard TOCTOU.
+    /// - Computes original SHA-256 ONLY on accessible selected files (never hydrating
+    ///   cloud-only files when `!allow_remote`).
+    pub fn prepare_wanted_upload(
+        &mut self,
+        edge: &dyn PhotoEdge,
+        root: &Path,
+        item: &CollectionWantedItem,
+        allow_remote: bool,
+        folder_healthy: bool,
+    ) -> WantedPreparationOutcome {
+        let Some(collection) = self.runtime_collection.clone() else {
+            return WantedPreparationOutcome::NeedsCollectionHydration;
+        };
+        if !folder_healthy {
+            return WantedPreparationOutcome::HoldOffline;
+        }
+
+        let make_non_copy =
+            |status: WantedNonCopyStatus, current_revision: Option<String>, detail: &str| {
+                WantedPreparationOutcome::NonCopy(WantedNonCopyReport {
+                    collection: collection.clone(),
+                    candidate_id: item.candidate_id.clone(),
+                    submitter_local_id: item.submitter_local_id.clone(),
+                    wanted_revision: item.wanted_revision.clone(),
+                    status,
+                    current_revision,
+                    detail: Some(detail.to_owned()),
+                })
+            };
+
+        let Some((rel_path, tracked_item_id, synced_revision, sidecar_path, edited)) =
+            self.items.get(&item.candidate_id).map(|t| {
+                (
+                    t.rel_path.clone(),
+                    t.candidate.item_id.clone(),
+                    t.synced_revision.clone(),
+                    t.sidecar_path.clone(),
+                    t.edited,
+                )
+            })
+        else {
+            let status = if item.can_report_gone {
+                WantedNonCopyStatus::Gone
+            } else {
+                WantedNonCopyStatus::NotPresent
+            };
+            return make_non_copy(status, None, "Candidate no longer tracked in folder");
+        };
+
+        let before_stat = edge.stat_photo(root, &rel_path);
+        let (before_inode, before_size, before_mtime, resident, is_placeholder) = match before_stat
+        {
+            PhotoFileStat::Present {
+                inode,
+                size_bytes,
+                mtime_ms,
+                resident,
+                is_placeholder,
+            } => (inode, size_bytes, mtime_ms, resident, is_placeholder),
+            PhotoFileStat::Unmounted => return WantedPreparationOutcome::HoldOffline,
+            PhotoFileStat::Missing => {
+                let status = if item.can_report_gone {
+                    WantedNonCopyStatus::Gone
+                } else {
+                    WantedNonCopyStatus::NotPresent
+                };
+                return make_non_copy(status, None, "Photo file is no longer present on disk");
+            }
+            PhotoFileStat::Unavailable => {
+                return make_non_copy(
+                    WantedNonCopyStatus::Unavailable,
+                    None,
+                    "Photo file could not be inspected",
+                );
+            }
+        };
+
+        if (!resident || is_placeholder) && !allow_remote {
+            return make_non_copy(
+                WantedNonCopyStatus::CloudWaiting,
+                None,
+                "Photo resides on a cloud or remote mount while mount reading is off",
+            );
+        }
+
+        let current_sidecar_sig =
+            sidecar_path
+                .as_deref()
+                .and_then(|sp| match edge.stat_photo(root, sp) {
+                    PhotoFileStat::Present {
+                        size_bytes,
+                        mtime_ms,
+                        ..
+                    } => Some((size_bytes, mtime_ms)),
+                    _ => None,
+                });
+        let current_rev = build_revision(before_size, before_mtime, current_sidecar_sig);
+        if let Some(ref synced_rev) = synced_revision
+            && *synced_rev != current_rev
+            && let Some(tracked) = self.items.get_mut(&item.candidate_id)
+            && tracked.size_bytes != before_size
+        {
+            tracked.synced_revision = None;
+            tracked.revision = current_rev.clone();
+            tracked.edited = true;
+            return make_non_copy(
+                WantedNonCopyStatus::RevisionChanged,
+                Some(current_rev),
+                "Photo file changed locally before upload",
+            );
+        }
+
+        match item.delivery_mode {
+            PhotoDeliveryMode::Original => {
+                let ext = Path::new(&rel_path)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("");
+                let Some(filename) = original_submitted_filename(ext) else {
+                    return make_non_copy(
+                        WantedNonCopyStatus::UnsupportedOriginal,
+                        Some(current_rev),
+                        "Original format is not directly supported by journal original retention",
+                    );
+                };
+                let max_bytes = item.max_bytes.min(ORIGINAL_MAX_BYTES);
+                if before_size > max_bytes {
+                    return make_non_copy(
+                        WantedNonCopyStatus::UnsupportedOriginal,
+                        Some(current_rev),
+                        "Original photo exceeds maximum part size limit",
+                    );
+                }
+                match edge.read_original_for_upload(root, &rel_path, max_bytes, allow_remote) {
+                    Ok(prepared) => {
+                        let rendition_kind = if edited {
+                            RenditionKind::Edited
+                        } else {
+                            RenditionKind::Original
+                        };
+                        let meta_photo = MetaPhotoUpload {
+                            v: META_PHOTO_VERSION,
+                            asset_id: item.candidate_id.clone(),
+                            cloud_id: item.cloud_id.clone(),
+                            collection,
+                            wanted_revision: item.wanted_revision.clone(),
+                            delivery_mode: PhotoDeliveryMode::Original,
+                            rendition_kind,
+                            sender_original_sha256: prepared.original_sha256,
+                            submitter_local_id: Some(tracked_item_id),
+                            rendition: Some(RenditionIdentity {
+                                rendition_kind,
+                                revision: Some(current_rev),
+                                edit_id: None,
+                                parent_original_sha256: None,
+                                transform_reason: None,
+                            }),
+                        };
+                        WantedPreparationOutcome::Upload {
+                            filename,
+                            bytes: prepared.bytes,
+                            meta_photo,
+                            captured_at: item.captured_at.clone(),
+                        }
+                    }
+                    Err(PhotoPrepareFailure::Unmounted) => WantedPreparationOutcome::HoldOffline,
+                    Err(PhotoPrepareFailure::Missing) => make_non_copy(
+                        if item.can_report_gone {
+                            WantedNonCopyStatus::Gone
+                        } else {
+                            WantedNonCopyStatus::NotPresent
+                        },
+                        None,
+                        "Photo vanished during original read",
+                    ),
+                    Err(PhotoPrepareFailure::CloudWaiting) => make_non_copy(
+                        WantedNonCopyStatus::CloudWaiting,
+                        None,
+                        "Photo is cloud-only",
+                    ),
+                    Err(PhotoPrepareFailure::RevisionChanged) => {
+                        if let Some(tracked) = self.items.get_mut(&item.candidate_id) {
+                            tracked.synced_revision = None;
+                        }
+                        make_non_copy(
+                            WantedNonCopyStatus::RevisionChanged,
+                            None,
+                            "Photo changed while reading original",
+                        )
+                    }
+                    Err(PhotoPrepareFailure::ExceedsMaxBytes) => make_non_copy(
+                        WantedNonCopyStatus::UnsupportedOriginal,
+                        Some(current_rev),
+                        "Original photo exceeds maximum size",
+                    ),
+                    Err(
+                        PhotoPrepareFailure::DecodeFailed(msg)
+                        | PhotoPrepareFailure::Unavailable(msg),
+                    ) => make_non_copy(WantedNonCopyStatus::Unavailable, None, &msg),
+                }
+            }
+            PhotoDeliveryMode::Preview512 => {
+                let max_edge = item
+                    .max_edge
+                    .unwrap_or(PREVIEW_512_MAX_EDGE)
+                    .clamp(1, PREVIEW_512_MAX_EDGE);
+                let max_bytes = item.max_bytes.min(PREVIEW_512_MAX_BYTES);
+
+                // Compute original SHA-256 ONLY when original bytes are accessible locally
+                // (or on an owner-authorized mount within limit); never hydrate cloud-only files.
+                let sender_original_sha256 = if before_size <= ORIGINAL_MAX_BYTES {
+                    match edge.hash_accessible_original(
+                        root,
+                        &rel_path,
+                        ORIGINAL_MAX_BYTES,
+                        allow_remote,
+                    ) {
+                        Ok((sha, _)) => Some(sha),
+                        Err(PhotoPrepareFailure::Unmounted) => {
+                            return WantedPreparationOutcome::HoldOffline;
+                        }
+                        Err(PhotoPrepareFailure::Missing) => {
+                            return make_non_copy(
+                                if item.can_report_gone {
+                                    WantedNonCopyStatus::Gone
+                                } else {
+                                    WantedNonCopyStatus::NotPresent
+                                },
+                                None,
+                                "Photo vanished before preview preparation",
+                            );
+                        }
+                        Err(PhotoPrepareFailure::CloudWaiting) => {
+                            return make_non_copy(
+                                WantedNonCopyStatus::CloudWaiting,
+                                None,
+                                "Photo is cloud-only",
+                            );
+                        }
+                        Err(PhotoPrepareFailure::RevisionChanged) => {
+                            if let Some(tracked) = self.items.get_mut(&item.candidate_id) {
+                                tracked.synced_revision = None;
+                            }
+                            return make_non_copy(
+                                WantedNonCopyStatus::RevisionChanged,
+                                None,
+                                "Photo changed during original hash",
+                            );
+                        }
+                        Err(_) => None,
+                    }
+                } else {
+                    None
+                };
+
+                let bytes = match edge.prepare_preview_512(
+                    root,
+                    &rel_path,
+                    max_edge,
+                    max_bytes,
+                    allow_remote,
+                ) {
+                    Ok(bytes) => bytes,
+                    Err(PhotoPrepareFailure::Unmounted) => {
+                        return WantedPreparationOutcome::HoldOffline;
+                    }
+                    Err(PhotoPrepareFailure::Missing) => {
+                        return make_non_copy(
+                            if item.can_report_gone {
+                                WantedNonCopyStatus::Gone
+                            } else {
+                                WantedNonCopyStatus::NotPresent
+                            },
+                            None,
+                            "Photo vanished during preview preparation",
+                        );
+                    }
+                    Err(PhotoPrepareFailure::CloudWaiting) => {
+                        return make_non_copy(
+                            WantedNonCopyStatus::CloudWaiting,
+                            None,
+                            "Photo is cloud-only",
+                        );
+                    }
+                    Err(PhotoPrepareFailure::RevisionChanged) => {
+                        if let Some(tracked) = self.items.get_mut(&item.candidate_id) {
+                            tracked.synced_revision = None;
+                        }
+                        return make_non_copy(
+                            WantedNonCopyStatus::RevisionChanged,
+                            None,
+                            "Photo changed during preview preparation",
+                        );
+                    }
+                    Err(PhotoPrepareFailure::ExceedsMaxBytes) => {
+                        return make_non_copy(
+                            WantedNonCopyStatus::Unavailable,
+                            None,
+                            "Prepared preview exceeded max_bytes limit",
+                        );
+                    }
+                    Err(
+                        PhotoPrepareFailure::DecodeFailed(msg)
+                        | PhotoPrepareFailure::Unavailable(msg),
+                    ) => {
+                        return make_non_copy(WantedNonCopyStatus::Unavailable, None, &msg);
+                    }
+                };
+
+                // TOCTOU check: confirm the source file did not change between hashing and decode.
+                let after_stat = edge.stat_photo(root, &rel_path);
+                let unchanged = matches!(
+                    after_stat,
+                    PhotoFileStat::Present {
+                        inode,
+                        size_bytes,
+                        mtime_ms,
+                        ..
+                    } if inode == before_inode && size_bytes == before_size && mtime_ms == before_mtime
+                );
+                if !unchanged {
+                    if let Some(tracked) = self.items.get_mut(&item.candidate_id) {
+                        tracked.synced_revision = None;
+                    }
+                    return make_non_copy(
+                        WantedNonCopyStatus::RevisionChanged,
+                        None,
+                        "Photo changed between hash and preview preparation",
+                    );
+                }
+                if bytes.len() as u64 > max_bytes || jpeg_has_metadata_segments(&bytes) {
+                    return make_non_copy(
+                        WantedNonCopyStatus::Unavailable,
+                        None,
+                        "Prepared preview violated size or metadata-strip invariant",
+                    );
+                }
+
+                let meta_photo = MetaPhotoUpload {
+                    v: META_PHOTO_VERSION,
+                    asset_id: item.candidate_id.clone(),
+                    cloud_id: item.cloud_id.clone(),
+                    collection,
+                    wanted_revision: item.wanted_revision.clone(),
+                    delivery_mode: PhotoDeliveryMode::Preview512,
+                    rendition_kind: RenditionKind::Preview,
+                    sender_original_sha256,
+                    submitter_local_id: Some(tracked_item_id),
+                    rendition: Some(RenditionIdentity {
+                        rendition_kind: RenditionKind::Preview,
+                        revision: Some(current_rev),
+                        edit_id: None,
+                        parent_original_sha256: None,
+                        transform_reason: None,
+                    }),
+                };
+                WantedPreparationOutcome::Upload {
+                    filename: PREVIEW_SUBMITTED_FILENAME.to_owned(),
+                    bytes,
+                    meta_photo,
+                    captured_at: item.captured_at.clone(),
+                }
+            }
+        }
+    }
+}
+
+fn apply_extracted_to_candidate(
+    cand: &mut FolderPhotoCandidate,
+    extracted: &ExtractedPhotoMetadata,
+    sidecar_state: SidecarPairingState,
+    size_bytes: u64,
+    mtime_ms: i64,
+    edited: bool,
+    availability: CloudAvailability,
+) {
+    cand.edited = edited;
+    cand.capture_time = extracted.capture_time.clone();
+    cand.file_modified_at = Some(format_epoch_ms_rfc3339(mtime_ms));
+    cand.location = extracted.location.clone();
+    cand.rating = extracted.rating.clone();
+    cand.caption = extracted.caption.clone();
+    cand.keywords = extracted.keywords.clone();
+    cand.label = extracted.label.clone();
+    cand.camera_make = extracted.camera_make.clone();
+    cand.camera_model = extracted.camera_model.clone();
+    cand.sidecar = sidecar_state;
+    cand.availability = availability;
+    cand.file_bytes = Some(size_bytes);
+    cand.width = extracted.width;
+    cand.height = extracted.height;
+    // Never populate album_ids from filesystem subdirectories, and never compute
+    // sender_original_sha256 during metadata-only candidate scanning.
+    cand.album_ids.clear();
+    cand.sender_original_sha256 = None;
+}
+
+fn path_under_dir(rel_path: &str, dir_rel: &str) -> bool {
+    rel_path == dir_rel
+        || rel_path
+            .strip_prefix(dir_rel)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Convenience helper for platform edges implementing `inspect_metadata`:
+/// applies an optional sidecar XMP buffer onto extracted embedded metadata and
+/// updates `PhotoIoCounters`.
+pub fn finalize_edge_metadata(
+    mut extracted: ExtractedPhotoMetadata,
+    sidecar_state: SidecarPairingState,
+    sidecar_bytes: Option<&[u8]>,
+    counters: &PhotoIoCounters,
+) -> ExtractedPhotoMetadata {
+    counters.record_header_read(extracted.header_bytes_read);
+    if let Some(sb) = sidecar_bytes {
+        counters.record_sidecar_read(sb.len() as u64);
+    }
+    merge_sidecar_xmp(&mut extracted, sidecar_state, sidecar_bytes);
+    extracted
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::photo_contract::{
+        CaptureTimeEvidence, CaptureTimePrecision, CaptureTimeProvenance, MetadataProvenance,
+        PhotoSegmentCoordinate, PixelReceiptClientClass, RatedValue,
+    };
+    use crate::photo_metadata::StillFormat;
+    use std::sync::{Arc, Mutex};
+
+    type MockFileEntry = (PhotoFileStat, Option<ExtractedPhotoMetadata>, Vec<u8>);
+
+    struct MockEdge {
+        counters: Arc<PhotoIoCounters>,
+        files: Mutex<BTreeMap<String, MockFileEntry>>,
+    }
+
+    impl MockEdge {
+        fn new() -> Self {
+            Self {
+                counters: Arc::new(PhotoIoCounters::default()),
+                files: Mutex::new(BTreeMap::new()),
+            }
+        }
+
+        fn put(
+            &self,
+            path: &str,
+            stat: PhotoFileStat,
+            meta: Option<ExtractedPhotoMetadata>,
+            bytes: Vec<u8>,
+        ) {
+            self.files
+                .lock()
+                .unwrap()
+                .insert(path.to_owned(), (stat, meta, bytes));
+        }
+    }
+
+    impl PhotoEdge for MockEdge {
+        fn inspect_metadata(
+            &self,
+            _root: &Path,
+            rel_path: &str,
+            _sidecar_path: Option<&str>,
+            sidecar_state: SidecarPairingState,
+            allow_remote: bool,
+        ) -> PhotoEdgeMetadataResult {
+            let map = self.files.lock().unwrap();
+            let Some((stat, meta, _)) = map.get(rel_path) else {
+                return PhotoEdgeMetadataResult::Unavailable;
+            };
+            if let PhotoFileStat::Present {
+                resident,
+                is_placeholder,
+                ..
+            } = stat
+                && (!resident || *is_placeholder)
+                && !allow_remote
+            {
+                return PhotoEdgeMetadataResult::CloudOnly;
+            }
+            match meta {
+                Some(m) => PhotoEdgeMetadataResult::Extracted(Box::new(finalize_edge_metadata(
+                    m.clone(),
+                    sidecar_state,
+                    None,
+                    &self.counters,
+                ))),
+                None => PhotoEdgeMetadataResult::NotSupportedStill,
+            }
+        }
+
+        fn stat_photo(&self, _root: &Path, rel_path: &str) -> PhotoFileStat {
+            self.files
+                .lock()
+                .unwrap()
+                .get(rel_path)
+                .map(|(s, _, _)| *s)
+                .unwrap_or(PhotoFileStat::Missing)
+        }
+
+        fn hash_accessible_original(
+            &self,
+            _root: &Path,
+            rel_path: &str,
+            max_bytes: u64,
+            allow_remote: bool,
+        ) -> Result<(String, u64), PhotoPrepareFailure> {
+            let map = self.files.lock().unwrap();
+            let Some((stat, _, bytes)) = map.get(rel_path) else {
+                return Err(PhotoPrepareFailure::Missing);
+            };
+            if let PhotoFileStat::Present {
+                resident,
+                is_placeholder,
+                ..
+            } = stat
+                && (!resident || *is_placeholder)
+                && !allow_remote
+            {
+                return Err(PhotoPrepareFailure::CloudWaiting);
+            }
+            if bytes.len() as u64 > max_bytes {
+                return Err(PhotoPrepareFailure::ExceedsMaxBytes);
+            }
+            self.counters.record_full_read();
+            self.counters.record_original_hash();
+            Ok((crate::files::sha256_hex(bytes), bytes.len() as u64))
+        }
+
+        fn prepare_preview_512(
+            &self,
+            _root: &Path,
+            rel_path: &str,
+            _max_edge: u32,
+            _max_bytes: u64,
+            allow_remote: bool,
+        ) -> Result<Vec<u8>, PhotoPrepareFailure> {
+            let map = self.files.lock().unwrap();
+            let Some((stat, _, _)) = map.get(rel_path) else {
+                return Err(PhotoPrepareFailure::Missing);
+            };
+            if let PhotoFileStat::Present {
+                resident,
+                is_placeholder,
+                ..
+            } = stat
+                && (!resident || *is_placeholder)
+                && !allow_remote
+            {
+                return Err(PhotoPrepareFailure::CloudWaiting);
+            }
+            self.counters.record_preview_preparation();
+            // Minimal valid metadata-free JPEG SOI + SOF0 + SOS + EOI.
+            Ok(vec![
+                0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x10, 0x00, 0x10, 0x01, 0x01, 0x11,
+                0x00, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x00, 0xff, 0xd9,
+            ])
+        }
+
+        fn read_original_for_upload(
+            &self,
+            _root: &Path,
+            rel_path: &str,
+            max_bytes: u64,
+            allow_remote: bool,
+        ) -> Result<PreparedPhotoBytes, PhotoPrepareFailure> {
+            let map = self.files.lock().unwrap();
+            let Some((stat, _, bytes)) = map.get(rel_path) else {
+                return Err(PhotoPrepareFailure::Missing);
+            };
+            if let PhotoFileStat::Present {
+                resident,
+                is_placeholder,
+                ..
+            } = stat
+                && (!resident || *is_placeholder)
+                && !allow_remote
+            {
+                return Err(PhotoPrepareFailure::CloudWaiting);
+            }
+            if bytes.len() as u64 > max_bytes {
+                return Err(PhotoPrepareFailure::ExceedsMaxBytes);
+            }
+            self.counters.record_full_read();
+            self.counters.record_original_hash();
+            self.counters.record_original_preparation();
+            Ok(PreparedPhotoBytes {
+                original_sha256: Some(crate::files::sha256_hex(bytes)),
+                bytes: bytes.clone(),
+            })
+        }
+    }
+
+    fn sample_meta(ts: &str) -> ExtractedPhotoMetadata {
+        ExtractedPhotoMetadata {
+            format: Some(StillFormat::Jpeg),
+            width: Some(1600),
+            height: Some(1200),
+            capture_time: CaptureTimeEvidence::ExactInstant {
+                instant: ts.to_owned(),
+                recorded_offset_seconds: Some(0),
+                precision: CaptureTimePrecision::Second,
+                provenance: CaptureTimeProvenance::EmbeddedExif,
+            },
+            rating: Some(RatedValue {
+                value: 4.0,
+                provenance: MetadataProvenance::EmbeddedXmp,
+            }),
+            header_bytes_read: 512,
+            ..ExtractedPhotoMetadata::default()
+        }
+    }
+
+    #[test]
+    fn restart_hydration_guard_and_zero_identity_on_disk() {
+        let edge = MockEdge::new();
+        edge.put(
+            "a.jpg",
+            PhotoFileStat::Present {
+                inode: Some((1, 10)),
+                size_bytes: 1000,
+                mtime_ms: 1_700_000_000_000,
+                resident: true,
+                is_placeholder: false,
+            },
+            Some(sample_meta("2026-07-01T10:00:00Z")),
+            vec![1u8; 1000],
+        );
+
+        let walked = vec![WalkedPhotoFile {
+            rel_path: "a.jpg".to_owned(),
+            inode: Some((1, 10)),
+            size_bytes: 1000,
+            mtime_ms: 1_700_000_000_000,
+            resident: true,
+            is_placeholder: false,
+            is_screenshot: false,
+            extension: Some("jpg".to_owned()),
+        }];
+
+        let mut st = PhotoFolderState::default();
+        let reqs = st.plan_metadata_probes(&walked, &walked, false);
+        let probes: Vec<_> = reqs
+            .into_iter()
+            .map(|r| PhotoMetadataProbeResult {
+                outcome: edge.inspect_metadata(
+                    Path::new("/root"),
+                    &r.rel_path,
+                    r.sidecar_path.as_deref(),
+                    r.sidecar_state,
+                    false,
+                ),
+                request: r,
+            })
+            .collect();
+        st.apply_walk_and_probes(&walked, &walked, probes, true, &BTreeSet::new(), false);
+
+        // Zero full reads / hashes on unselected scan!
+        assert_eq!(edge.counters.snapshot().full_reads, 0);
+        assert_eq!(edge.counters.snapshot().original_hashes, 0);
+
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "sha256:device-secret-cid".to_owned(),
+            folder_id: "photos-1".to_owned(),
+        };
+        st.hydrate_collection(col.clone());
+        let cid = st.items.keys().next().unwrap().clone();
+        let wanted = CollectionWantedItem {
+            candidate_id: cid.clone(),
+            submitter_local_id: Some(cid.clone()),
+            cloud_id: None,
+            relative_path: Some("a.jpg".to_owned()),
+            wanted_revision: "wrev-opaque-99".to_owned(),
+            selection_revision: "srev-1".to_owned(),
+            delivery_mode: PhotoDeliveryMode::Preview512,
+            max_edge: Some(512),
+            max_bytes: PREVIEW_512_MAX_BYTES,
+            captured_at: Some("2026-07-01T10:00:00Z".to_owned()),
+            reason_kind: "keep".to_owned(),
+            can_report_gone: true,
+            lease_expires_at: None,
+        };
+        st.record_wanted_batch(col.clone(), vec![wanted.clone()]);
+
+        // Persist and reload across simulated restart: ZERO device_cid on disk!
+        let persisted = st.to_json_bytes().unwrap();
+        assert!(!String::from_utf8_lossy(&persisted).contains("device-secret-cid"));
+        let mut reloaded = PhotoFolderState::from_json_bytes(&persisted);
+        assert!(reloaded.runtime_collection.is_none());
+
+        // Before hydrating collection, prepare_wanted_upload refuses cleanly (never sends empty cid).
+        assert_eq!(
+            reloaded.prepare_wanted_upload(&edge, Path::new("/root"), &wanted, false, true),
+            WantedPreparationOutcome::NeedsCollectionHydration
+        );
+
+        // Hydrate from wanted/status response -> preparation succeeds and echoes opaque wanted_revision.
+        reloaded.hydrate_collection(col.clone());
+        let prep = reloaded.prepare_wanted_upload(&edge, Path::new("/root"), &wanted, false, true);
+        match prep {
+            WantedPreparationOutcome::Upload {
+                filename,
+                meta_photo,
+                ..
+            } => {
+                assert_eq!(filename, PREVIEW_SUBMITTED_FILENAME);
+                assert_eq!(meta_photo.asset_id, cid);
+                assert_eq!(meta_photo.wanted_revision, "wrev-opaque-99");
+                assert_eq!(meta_photo.collection, col);
+                assert!(meta_photo.sender_original_sha256.is_some());
+            }
+            other => panic!("expected Upload, got {other:?}"),
+        }
+        assert_eq!(edge.counters.snapshot().original_hashes, 1);
+        assert_eq!(edge.counters.snapshot().preview_preparations, 1);
+
+        // MetadataAck never releases pending_wanted; stale PixelReceiptAck does not release either.
+        let meta_ack = MetadataAck::new(
+            col.clone(),
+            PhotoSegmentCoordinate {
+                day: "20261207".to_owned(),
+                stream: "folder_photos".to_owned(),
+                segment: "120000_01".to_owned(),
+            },
+            1,
+            1,
+        );
+        reloaded.apply_metadata_ack(&meta_ack).unwrap();
+        assert!(reloaded.pending_wanted.contains_key(&cid));
+
+        let stale_ack = PixelReceiptAck {
+            ack_kind: crate::photo_contract::PIXEL_RECEIPT_ACK_KIND.to_owned(),
+            collection: col.clone(),
+            candidate_id: cid.clone(),
+            wanted_revision: "wrev-old-0".to_owned(),
+            rendition: RenditionIdentity {
+                rendition_kind: RenditionKind::Preview,
+                revision: None,
+                edit_id: None,
+                parent_original_sha256: None,
+                transform_reason: None,
+            },
+            receipt_id: Some("r-1".to_owned()),
+            coordinate: None,
+            digests: None,
+            client_class: PixelReceiptClientClass::Delivered,
+        };
+        assert!(!reloaded.apply_pixel_receipt_ack(&stale_ack));
+        assert!(reloaded.pending_wanted.contains_key(&cid));
+
+        let mut matching_ack = stale_ack;
+        matching_ack.wanted_revision = "wrev-opaque-99".to_owned();
+        matching_ack.client_class = PixelReceiptClientClass::Hold;
+        assert!(!reloaded.apply_pixel_receipt_ack(&matching_ack));
+        assert!(reloaded.pending_wanted.contains_key(&cid));
+
+        matching_ack.client_class = PixelReceiptClientClass::Delivered;
+        assert!(reloaded.apply_pixel_receipt_ack(&matching_ack));
+        assert!(!reloaded.pending_wanted.contains_key(&cid));
+    }
+
+    #[test]
+    fn pre_opt_in_rename_stays_excluded_and_mid_bootstrap_arrival_waits_for_scan_changes() {
+        let edge = MockEdge::new();
+        edge.put(
+            "old.jpg",
+            PhotoFileStat::Present {
+                inode: Some((1, 100)),
+                size_bytes: 500,
+                mtime_ms: 1_700_000_000_000,
+                resident: true,
+                is_placeholder: false,
+            },
+            Some(sample_meta("2025-05-01T10:00:00Z")),
+            vec![2u8; 500],
+        );
+        edge.put(
+            "new.jpg",
+            PhotoFileStat::Present {
+                inode: Some((1, 200)),
+                size_bytes: 600,
+                mtime_ms: 1_795_000_000_000,
+                resident: true,
+                is_placeholder: false,
+            },
+            Some(sample_meta("2026-07-01T10:00:00Z")),
+            vec![3u8; 600],
+        );
+
+        let mut st = PhotoFolderState::default();
+        st.opt_in_existing_folder([("old.jpg".to_owned(), Some((1, 100)))]);
+
+        // Rename old.jpg -> old-renamed.jpg AND drop new.jpg BEFORE bootstrap 0-item scan finishes.
+        let walked = vec![
+            WalkedPhotoFile {
+                rel_path: "old-renamed.jpg".to_owned(),
+                inode: Some((1, 100)),
+                size_bytes: 500,
+                mtime_ms: 1_700_000_000_000,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            },
+            WalkedPhotoFile {
+                rel_path: "new.jpg".to_owned(),
+                inode: Some((1, 200)),
+                size_bytes: 600,
+                mtime_ms: 1_795_000_000_000,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            },
+        ];
+
+        let reqs = st.plan_metadata_probes(&walked, &walked, false);
+        // Only new.jpg is probed; old-renamed.jpg was matched by inode and stays excluded!
+        assert_eq!(reqs.len(), 1);
+        assert_eq!(reqs[0].rel_path, "new.jpg");
+        let probes: Vec<_> = reqs
+            .into_iter()
+            .map(|r| PhotoMetadataProbeResult {
+                outcome: edge.inspect_metadata(
+                    Path::new("/root"),
+                    &r.rel_path,
+                    None,
+                    SidecarPairingState::None,
+                    false,
+                ),
+                request: r,
+            })
+            .collect();
+        st.apply_walk_and_probes(&walked, &walked, probes, true, &BTreeSet::new(), false);
+
+        // Bootstrap full scan MUST emit 0 items so new.jpg travels via scan/changes after range=none!
+        let (start, batches, finish) = st.build_full_scan(
+            "photos-1",
+            "scan-1".to_owned(),
+            "Photos",
+            "Workstation",
+            "linux",
+            FolderInterpretation::PersonalPhotoCollection,
+            false,
+            None,
+        );
+        assert_eq!(start.total_items, 0);
+        assert!(batches.is_empty());
+        assert_eq!(finish.items_checked, 0);
+
+        let dummy_status = PhotoCollectionStatus {
+            contract_version: 1,
+            collection: PhotoCollectionRef::Folder {
+                device_cid: "cid-1".to_owned(),
+                folder_id: "photos-1".to_owned(),
+            },
+            display_name: "Photos".to_owned(),
+            state: crate::photo_contract::PhotoCollectionState::On,
+            substate: "ready".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: false,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        st.mark_full_scan_completed(dummy_status);
+
+        // Now build_pending_changes emits ONLY new.jpg!
+        let changes = st.build_pending_changes("photos-1", true);
+        assert_eq!(changes.len(), 1);
+        assert_eq!(changes[0].added_or_updated.len(), 1);
+        assert_eq!(changes[0].added_or_updated[0].relative_path, "new.jpg");
+        assert!(changes[0].removed_ids.is_empty());
+    }
+}

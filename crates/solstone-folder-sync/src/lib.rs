@@ -6,4 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod files;
+pub mod photo_contract;
+pub mod photo_metadata;
+pub mod photo_sync;
 pub mod worker;
