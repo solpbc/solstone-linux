@@ -1017,11 +1017,15 @@ SolTileHost *sol_tile_host_new(
     WebKitSettings *s = webkit_settings_new();
     webkit_settings_set_enable_webrtc(s, FALSE);
     webkit_settings_set_enable_media_stream(s, FALSE);
+    /* The bundled engine deprecates these three. They are set for an engine
+     * where they still take effect. */
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
     webkit_settings_set_enable_dns_prefetching(s, FALSE);
     webkit_settings_set_enable_hyperlink_auditing(s, FALSE);
+    webkit_settings_set_enable_offline_web_application_cache(s, FALSE);
+    G_GNUC_END_IGNORE_DEPRECATIONS
     webkit_settings_set_enable_html5_database(s, FALSE);
     webkit_settings_set_enable_html5_local_storage(s, FALSE);
-    webkit_settings_set_enable_offline_web_application_cache(s, FALSE);
     webkit_settings_set_enable_page_cache(s, FALSE);
     webkit_settings_set_enable_developer_extras(s, FALSE);
     webkit_settings_set_enable_encrypted_media(s, FALSE);
