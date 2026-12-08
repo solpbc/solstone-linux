@@ -25,6 +25,7 @@ use spl_transport::{
     TransportError,
     client::{DialedCarrier, TokenPersistHook, TransportClient},
     journal_bridge::{
+        AuthenticatedBridgeConfig, AuthenticatedBridgeHandle, AuthenticatedConnections,
         BootstrapMode, BridgePolicy, BrowserAuthorizer, CapabilityGate, CarrierOpener,
         JournalBridgeConfig, JournalBridgeHandle, JournalBridgeStatusReader,
     },
@@ -1916,9 +1917,7 @@ pub(crate) struct PrivateLinkSession {
     origin: Url,
     pub(crate) opener: Arc<PrivateLinkOpener>,
     handle: JournalBridgeHandle,
-    optional_handle: JournalBridgeHandle,
-    optional_client: reqwest::Client,
-    optional_origin: Url,
+    optional_handle: AuthenticatedBridgeHandle,
     token_persistence: Arc<TokenPersistence>,
     browser_authorizer: Option<BrowserAuthorizer>,
     config_root: PathBuf,
@@ -2425,13 +2424,397 @@ impl ExportDownloadStream {
     }
 }
 
+const OPTIONAL_DUPLEX_BUFFER_BYTES: usize = 64 * 1024;
+const OPTIONAL_MAX_RESPONSE_HEAD_BYTES: usize = 16 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ParsedOptionalResponseHead {
+    status: StatusCode,
+    content_length: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OptionalBodyPlan {
+    Skip,
+    Strict { limit: usize },
+    CapStop { limit: usize },
+    BestEffort { limit: usize },
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct OptionalHttpResponse {
+    status: StatusCode,
+    body: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OptionalHttpError {
+    TooLarge,
+    Transport,
+}
+
+fn is_http_tchar(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric()
+        || matches!(
+            byte,
+            b'!' | b'#'
+                | b'$'
+                | b'%'
+                | b'&'
+                | b'\''
+                | b'*'
+                | b'+'
+                | b'-'
+                | b'.'
+                | b'^'
+                | b'_'
+                | b'`'
+                | b'|'
+                | b'~'
+        )
+}
+
+fn is_reserved_optional_request_header(name: &str) -> bool {
+    name.eq_ignore_ascii_case("host")
+        || name.eq_ignore_ascii_case("connection")
+        || name.eq_ignore_ascii_case("content-length")
+        || name.eq_ignore_ascii_case("transfer-encoding")
+        || name.eq_ignore_ascii_case("expect")
+}
+
+fn build_optional_http_request(
+    method: &str,
+    confined_path: &str,
+    headers: &[(&str, &str)],
+    body: &[u8],
+) -> Result<Vec<u8>, ()> {
+    if method.is_empty() || !method.bytes().all(is_http_tchar) {
+        return Err(());
+    }
+    if !confined_path.starts_with('/') || !confined_path.bytes().all(|b| (0x21..=0x7e).contains(&b))
+    {
+        return Err(());
+    }
+    for &(name, value) in headers {
+        if name.is_empty()
+            || !name.bytes().all(is_http_tchar)
+            || is_reserved_optional_request_header(name)
+            || value.bytes().any(|b| matches!(b, b'\r' | b'\n' | 0))
+        {
+            return Err(());
+        }
+    }
+    let mut raw = Vec::with_capacity(256);
+    use std::io::Write as _;
+    let _ = write!(
+        raw,
+        "{method} {confined_path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+    );
+    if !body.is_empty() || matches!(method, "POST" | "PUT") {
+        let _ = write!(raw, "Content-Length: {}\r\n", body.len());
+    }
+    for &(name, value) in headers {
+        let _ = write!(raw, "{name}: {value}\r\n");
+    }
+    raw.extend_from_slice(b"\r\n");
+    Ok(raw)
+}
+
+fn find_http_head_end(bytes: &[u8]) -> Option<usize> {
+    bytes.windows(4).position(|window| window == b"\r\n\r\n")
+}
+
+fn parse_optional_response_head(head_bytes: &[u8]) -> Result<ParsedOptionalResponseHead, ()> {
+    let head = std::str::from_utf8(head_bytes).map_err(|_| ())?;
+    let mut lines = head.split("\r\n");
+    let status_line = lines.next().ok_or(())?;
+    if status_line.bytes().any(|b| matches!(b, b'\r' | b'\n')) {
+        return Err(());
+    }
+    let rest = status_line
+        .strip_prefix("HTTP/1.1 ")
+        .or_else(|| status_line.strip_prefix("HTTP/1.0 "))
+        .ok_or(())?;
+    let code_bytes = rest.as_bytes().get(..3).ok_or(())?;
+    if !code_bytes.iter().all(u8::is_ascii_digit) {
+        return Err(());
+    }
+    if let Some(&after) = rest.as_bytes().get(3)
+        && after != b' '
+    {
+        return Err(());
+    }
+    let code_str = std::str::from_utf8(code_bytes).map_err(|_| ())?;
+    let code: u16 = code_str.parse().map_err(|_| ())?;
+    if (100..200).contains(&code) {
+        return Err(());
+    }
+    let status = StatusCode::from_u16(code).map_err(|_| ())?;
+
+    let mut content_length: Option<u64> = None;
+    for line in lines {
+        if line.bytes().any(|b| matches!(b, b'\r' | b'\n')) {
+            return Err(());
+        }
+        let (name, raw_value) = line.split_once(':').ok_or(())?;
+        if name.is_empty() || !name.bytes().all(is_http_tchar) {
+            return Err(());
+        }
+        if name.eq_ignore_ascii_case("transfer-encoding") {
+            return Err(());
+        }
+        if name.eq_ignore_ascii_case("content-length") {
+            if content_length.is_some() {
+                return Err(());
+            }
+            let trimmed = raw_value.trim_matches(|c| matches!(c, ' ' | '\t'));
+            if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(());
+            }
+            let parsed = trimmed.parse::<u64>().map_err(|_| ())?;
+            content_length = Some(parsed);
+        }
+    }
+    Ok(ParsedOptionalResponseHead {
+        status,
+        content_length,
+    })
+}
+
+fn status_has_empty_body(status: StatusCode) -> bool {
+    status == StatusCode::NO_CONTENT || status == StatusCode::NOT_MODIFIED
+}
+
+async fn read_optional_http_response<R, F>(
+    reader: &mut R,
+    plan_for_head: F,
+) -> Result<OptionalHttpResponse, OptionalHttpError>
+where
+    R: tokio::io::AsyncRead + Unpin,
+    F: FnOnce(&ParsedOptionalResponseHead) -> OptionalBodyPlan,
+{
+    use tokio::io::AsyncReadExt as _;
+    let mut head_buf = Vec::with_capacity(1024);
+    let mut scratch = [0u8; 4096];
+    let split = loop {
+        if let Some(pos) = find_http_head_end(&head_buf) {
+            if pos + 4 > OPTIONAL_MAX_RESPONSE_HEAD_BYTES {
+                return Err(OptionalHttpError::Transport);
+            }
+            break pos;
+        }
+        if head_buf.len() >= OPTIONAL_MAX_RESPONSE_HEAD_BYTES {
+            return Err(OptionalHttpError::Transport);
+        }
+        let count = reader
+            .read(&mut scratch)
+            .await
+            .map_err(|_| OptionalHttpError::Transport)?;
+        if count == 0 {
+            return Err(OptionalHttpError::Transport);
+        }
+        head_buf.extend_from_slice(&scratch[..count]);
+    };
+
+    let head = parse_optional_response_head(&head_buf[..split])
+        .map_err(|()| OptionalHttpError::Transport)?;
+    let leftover = &head_buf[split + 4..];
+    let plan = plan_for_head(&head);
+
+    match plan {
+        OptionalBodyPlan::Skip => Ok(OptionalHttpResponse {
+            status: head.status,
+            body: None,
+        }),
+        OptionalBodyPlan::Strict { limit } => {
+            if status_has_empty_body(head.status) {
+                return Ok(OptionalHttpResponse {
+                    status: head.status,
+                    body: Some(Vec::new()),
+                });
+            }
+            if let Some(declared) = head.content_length
+                && declared > limit as u64
+            {
+                return Err(OptionalHttpError::TooLarge);
+            }
+            if let Some(declared) = head.content_length
+                && (leftover.len() as u64) > declared
+            {
+                return Err(OptionalHttpError::Transport);
+            }
+            if leftover.len() > limit {
+                return Err(OptionalHttpError::TooLarge);
+            }
+            let mut body = Vec::with_capacity(leftover.len());
+            body.extend_from_slice(leftover);
+            let mut chunk = [0u8; 8192];
+            loop {
+                let count = reader
+                    .read(&mut chunk)
+                    .await
+                    .map_err(|_| OptionalHttpError::Transport)?;
+                if count == 0 {
+                    if let Some(declared) = head.content_length
+                        && (body.len() as u64) != declared
+                    {
+                        return Err(OptionalHttpError::Transport);
+                    }
+                    return Ok(OptionalHttpResponse {
+                        status: head.status,
+                        body: Some(body),
+                    });
+                }
+                if let Some(declared) = head.content_length
+                    && (body.len() as u64).saturating_add(count as u64) > declared
+                {
+                    return Err(OptionalHttpError::Transport);
+                }
+                if count > limit.saturating_sub(body.len()) {
+                    return Err(OptionalHttpError::TooLarge);
+                }
+                body.extend_from_slice(&chunk[..count]);
+            }
+        }
+        OptionalBodyPlan::CapStop { limit } => {
+            if status_has_empty_body(head.status) {
+                return Ok(OptionalHttpResponse {
+                    status: head.status,
+                    body: Some(Vec::new()),
+                });
+            }
+            let mut body = Vec::with_capacity(leftover.len().min(limit));
+            let initial_take = leftover.len().min(limit);
+            body.extend_from_slice(&leftover[..initial_take]);
+            if body.len() == limit {
+                return Ok(OptionalHttpResponse {
+                    status: head.status,
+                    body: Some(body),
+                });
+            }
+            let mut chunk = [0u8; 4096];
+            loop {
+                let count = reader
+                    .read(&mut chunk)
+                    .await
+                    .map_err(|_| OptionalHttpError::Transport)?;
+                if count == 0 {
+                    if let Some(declared) = head.content_length
+                        && (body.len() as u64) < declared
+                    {
+                        return Err(OptionalHttpError::Transport);
+                    }
+                    return Ok(OptionalHttpResponse {
+                        status: head.status,
+                        body: Some(body),
+                    });
+                }
+                let take = count.min(limit - body.len());
+                body.extend_from_slice(&chunk[..take]);
+                if body.len() == limit {
+                    return Ok(OptionalHttpResponse {
+                        status: head.status,
+                        body: Some(body),
+                    });
+                }
+            }
+        }
+        OptionalBodyPlan::BestEffort { limit } => {
+            if status_has_empty_body(head.status) {
+                return Ok(OptionalHttpResponse {
+                    status: head.status,
+                    body: Some(Vec::new()),
+                });
+            }
+            if head
+                .content_length
+                .is_some_and(|declared| declared > limit as u64)
+                || leftover.len() > limit
+                || head
+                    .content_length
+                    .is_some_and(|declared| (leftover.len() as u64) > declared)
+            {
+                return Ok(OptionalHttpResponse {
+                    status: head.status,
+                    body: None,
+                });
+            }
+            let mut body = Vec::with_capacity(leftover.len());
+            body.extend_from_slice(leftover);
+            let mut chunk = [0u8; 8192];
+            loop {
+                let Ok(count) = reader.read(&mut chunk).await else {
+                    return Ok(OptionalHttpResponse {
+                        status: head.status,
+                        body: None,
+                    });
+                };
+                if count == 0 {
+                    let complete = head
+                        .content_length
+                        .is_none_or(|declared| (body.len() as u64) == declared);
+                    return Ok(OptionalHttpResponse {
+                        status: head.status,
+                        body: complete.then_some(body),
+                    });
+                }
+                if count > limit.saturating_sub(body.len())
+                    || head.content_length.is_some_and(|declared| {
+                        (body.len() as u64).saturating_add(count as u64) > declared
+                    })
+                {
+                    return Ok(OptionalHttpResponse {
+                        status: head.status,
+                        body: None,
+                    });
+                }
+                body.extend_from_slice(&chunk[..count]);
+            }
+        }
+    }
+}
+
+async fn exchange_optional_http<S, F>(
+    stream: S,
+    request_head: Vec<u8>,
+    request_body: Vec<u8>,
+    plan_for_head: F,
+) -> Result<OptionalHttpResponse, OptionalHttpError>
+where
+    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
+    F: FnOnce(&ParsedOptionalResponseHead) -> OptionalBodyPlan,
+{
+    let (mut reader, mut writer) = tokio::io::split(stream);
+    let write_fut = async move {
+        use tokio::io::AsyncWriteExt as _;
+        if writer.write_all(&request_head).await.is_err() {
+            return;
+        }
+        if !request_body.is_empty() && writer.write_all(&request_body).await.is_err() {
+            return;
+        }
+        let _ = writer.shutdown().await;
+    };
+    let read_fut = read_optional_http_response(&mut reader, plan_for_head);
+    tokio::pin!(write_fut);
+    tokio::pin!(read_fut);
+    let mut write_done = false;
+    loop {
+        tokio::select! {
+            result = &mut read_fut => return result,
+            () = &mut write_fut, if !write_done => {
+                write_done = true;
+            }
+        }
+    }
+}
+
 struct PrivateLinkCapabilityInner {
     client: reqwest::Client,
     origin: Url,
     opener: Arc<PrivateLinkOpener>,
     writer: Arc<OrderedCredentialWriter>,
-    optional_client: reqwest::Client,
-    optional_origin: Url,
+    optional_connections: AuthenticatedConnections,
     state_lock: std::sync::Weak<PrivateStateLock>,
     bridge_status: [JournalBridgeStatusReader; 2],
 }
@@ -2464,56 +2847,102 @@ impl PrivateLinkCapability {
         status == StatusCode::BAD_GATEWAY && self.bridge_stopped()
     }
 
-    pub(crate) async fn send_optional(
+    async fn execute_optional_http<F>(
         &self,
-        builder: RequestBuilder,
+        method: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: Vec<u8>,
+        timeout: Duration,
+        plan_for_head: F,
+    ) -> Result<Result<OptionalHttpResponse, OptionalHttpError>, PrivateStateError>
+    where
+        F: FnOnce(&ParsedOptionalResponseHead) -> OptionalBodyPlan,
+    {
+        let confined = confine_path(&self.inner.origin, path)?;
+        let Ok(request_head) = build_optional_http_request(method, confined.path(), headers, &body)
+        else {
+            return Err(PrivateStateError::InvalidTarget {
+                kind: PrivateTargetKind::Observer,
+            });
+        };
+        let connections = self.inner.optional_connections.clone();
+        let outcome = tokio::time::timeout(timeout, async move {
+            let (client_io, server_io) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
+            connections
+                .serve(server_io)
+                .await
+                .map_err(|_| OptionalHttpError::Transport)?;
+            exchange_optional_http(client_io, request_head, body, plan_for_head).await
+        })
+        .await;
+        Ok(match outcome {
+            Ok(result) => result,
+            Err(_) => Err(OptionalHttpError::Transport),
+        })
+    }
+
+    async fn send_optional(
+        &self,
+        method: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: Vec<u8>,
         timeout: Duration,
     ) -> LinkOutcome {
-        self.send_optional_bounded(builder, timeout, 64 * 1024)
+        self.send_optional_bounded(method, path, headers, body, timeout, 64 * 1024)
             .await
     }
 
     async fn send_optional_bounded(
         &self,
-        builder: RequestBuilder,
+        method: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: Vec<u8>,
         timeout: Duration,
         limit: usize,
     ) -> LinkOutcome {
-        match builder.timeout(timeout).send().await {
+        let exchanged = match self
+            .execute_optional_http(method, path, headers, body, timeout, |head| {
+                if head.status == StatusCode::FORBIDDEN
+                    || self.refused_gateway(head.status)
+                    || head.status.is_client_error()
+                {
+                    OptionalBodyPlan::Skip
+                } else {
+                    OptionalBodyPlan::Strict { limit }
+                }
+            })
+            .await
+        {
+            Ok(exchanged) => exchanged,
+            Err(_) => {
+                return LinkOutcome::LocalRejected {
+                    status: StatusCode::BAD_REQUEST,
+                };
+            }
+        };
+        match exchanged {
             Ok(response) => {
-                let status = response.status();
-                if status == StatusCode::FORBIDDEN || self.refused_gateway(status) {
+                if response.status == StatusCode::FORBIDDEN || self.refused_gateway(response.status)
+                {
                     return LinkOutcome::Forbidden;
                 }
-                if status.is_client_error() {
-                    return LinkOutcome::LocalRejected { status };
-                }
-                if let Some(len) = response.content_length()
-                    && len > limit as u64
-                {
+                if response.status.is_client_error() {
                     return LinkOutcome::LocalRejected {
-                        status: StatusCode::PAYLOAD_TOO_LARGE,
+                        status: response.status,
                     };
                 }
-                use futures_util::StreamExt;
-                let mut stream = response.bytes_stream();
-                let mut body = Vec::new();
-                while let Some(chunk) = stream.next().await {
-                    match chunk {
-                        Ok(bytes) => {
-                            if bytes.len() > limit - body.len() {
-                                return LinkOutcome::LocalRejected {
-                                    status: StatusCode::PAYLOAD_TOO_LARGE,
-                                };
-                            }
-                            body.extend_from_slice(&bytes);
-                        }
-                        Err(_) => return LinkOutcome::TransportUnavailable,
-                    }
+                LinkOutcome::Success {
+                    status: response.status,
+                    body: response.body.unwrap_or_default(),
                 }
-                LinkOutcome::Success { status, body }
             }
-            Err(_) => LinkOutcome::TransportUnavailable,
+            Err(OptionalHttpError::TooLarge) => LinkOutcome::LocalRejected {
+                status: StatusCode::PAYLOAD_TOO_LARGE,
+            },
+            Err(OptionalHttpError::Transport) => LinkOutcome::TransportUnavailable,
         }
     }
 
@@ -2585,23 +3014,18 @@ impl PrivateLinkCapability {
     }
 
     pub(crate) async fn tiles_pins_get(&self, if_none_match: Option<&str>) -> LinkOutcome {
-        let Ok(url) = confine_path(&self.inner.optional_origin, TILES_PINS_PATH) else {
-            return LinkOutcome::LocalRejected {
-                status: StatusCode::BAD_REQUEST,
-            };
-        };
-        let mut request = self
-            .inner
-            .optional_client
-            .get(url)
-            .header(reqwest::header::CACHE_CONTROL, "no-cache");
-        if let Some(rev) =
-            if_none_match.filter(|rev| rev.bytes().all(|b| b.is_ascii_alphanumeric()))
-        {
-            request = request.header(reqwest::header::IF_NONE_MATCH, format!("\"{rev}\""));
+        let etag = if_none_match
+            .filter(|rev| rev.bytes().all(|b| b.is_ascii_alphanumeric()))
+            .map(|rev| format!("\"{rev}\""));
+        let mut headers: Vec<(&str, &str)> = vec![("Cache-Control", "no-cache")];
+        if let Some(etag) = etag.as_deref() {
+            headers.push(("If-None-Match", etag));
         }
         self.send_optional_bounded(
-            request,
+            "GET",
+            TILES_PINS_PATH,
+            &headers,
+            Vec::new(),
             SYSTEM_STATUS_TIMEOUT,
             MAX_TILES_PINS_RESPONSE_BYTES,
         )
@@ -2614,20 +3038,9 @@ impl PrivateLinkCapability {
                 status: StatusCode::BAD_REQUEST,
             };
         }
-        let Ok(url) = confine_path(
-            &self.inner.optional_origin,
-            &format!("/app/tiles/api/blobs/{cid}"),
-        ) else {
-            return LinkOutcome::LocalRejected {
-                status: StatusCode::BAD_REQUEST,
-            };
-        };
-        self.send_optional_bounded(
-            self.inner.optional_client.get(url),
-            SYSTEM_STATUS_TIMEOUT,
-            limit,
-        )
-        .await
+        let path = format!("/app/tiles/api/blobs/{cid}");
+        self.send_optional_bounded("GET", &path, &[], Vec::new(), SYSTEM_STATUS_TIMEOUT, limit)
+            .await
     }
 
     pub(crate) async fn tiles_pin_put(&self, tile_id: &str, pinned: bool) -> LinkOutcome {
@@ -2636,19 +3049,17 @@ impl PrivateLinkCapability {
                 status: StatusCode::BAD_REQUEST,
             };
         }
-        let Ok(url) = confine_path(
-            &self.inner.optional_origin,
-            &format!("/app/tiles/api/tiles/{tile_id}/pin"),
-        ) else {
+        let Ok(body) = serde_json::to_vec(&serde_json::json!({ "pinned": pinned })) else {
             return LinkOutcome::LocalRejected {
                 status: StatusCode::BAD_REQUEST,
             };
         };
+        let path = format!("/app/tiles/api/tiles/{tile_id}/pin");
         self.send_optional_bounded(
-            self.inner
-                .optional_client
-                .put(url)
-                .json(&serde_json::json!({ "pinned": pinned })),
+            "PUT",
+            &path,
+            &[("Content-Type", "application/json")],
+            body,
             SYSTEM_STATUS_TIMEOUT,
             64 * 1024,
         )
@@ -2660,19 +3071,12 @@ impl PrivateLinkCapability {
         if !crate::tiles::valid_tile_id(tile_id) {
             return TilesApiOutcome::Invalid;
         }
-        let Ok(url) = confine_path(
-            &self.inner.optional_origin,
-            &format!("/app/tiles/api/tiles/{tile_id}/package"),
-        ) else {
-            return TilesApiOutcome::Invalid;
-        };
-        let request = self
-            .inner
-            .optional_client
-            .get(url)
-            .header(reqwest::header::CACHE_CONTROL, "no-cache");
+        let path = format!("/app/tiles/api/tiles/{tile_id}/package");
         self.send_tiles_api(
-            request,
+            "GET",
+            &path,
+            &[("Cache-Control", "no-cache")],
+            Vec::new(),
             SYSTEM_STATUS_TIMEOUT,
             MAX_TILES_PACKAGE_RESPONSE_BYTES,
         )
@@ -2684,17 +3088,18 @@ impl PrivateLinkCapability {
         if !crate::tiles::valid_tile_id(tile_id) {
             return TilesApiOutcome::Invalid;
         }
-        let Ok(url) = confine_path(&self.inner.optional_origin, "/app/tiles/api/sessions/open")
-        else {
+        let Ok(body) = serde_json::to_vec(&serde_json::json!({ "tile_id": tile_id })) else {
             return TilesApiOutcome::Invalid;
         };
-        let request = self
-            .inner
-            .optional_client
-            .post(url)
-            .json(&serde_json::json!({ "tile_id": tile_id }));
-        self.send_tiles_api(request, SYSTEM_STATUS_TIMEOUT, 64 * 1024)
-            .await
+        self.send_tiles_api(
+            "POST",
+            "/app/tiles/api/sessions/open",
+            &[("Content-Type", "application/json")],
+            body,
+            SYSTEM_STATUS_TIMEOUT,
+            64 * 1024,
+        )
+        .await
     }
 
     /// `POST /app/tiles/api/sessions/{sid}/data` with the tile's JSON bytes, unchanged.
@@ -2706,21 +3111,19 @@ impl PrivateLinkCapability {
         if !valid_tile_session_id(session_id) || body.len() > MAX_TILE_DATA_REQUEST_BYTES {
             return TilesApiOutcome::Invalid;
         }
-        let Ok(url) = confine_path(
-            &self.inner.optional_origin,
-            &format!("/app/tiles/api/sessions/{session_id}/data"),
-        ) else {
-            return TilesApiOutcome::Invalid;
-        };
-        let request = self
-            .inner
-            .optional_client
-            .post(url)
-            .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .header(reqwest::header::CACHE_CONTROL, "no-store")
-            .body(body);
-        self.send_tiles_api(request, SYSTEM_STATUS_TIMEOUT, MAX_TILE_DATA_RESPONSE_BYTES)
-            .await
+        let path = format!("/app/tiles/api/sessions/{session_id}/data");
+        self.send_tiles_api(
+            "POST",
+            &path,
+            &[
+                ("Content-Type", "application/json"),
+                ("Cache-Control", "no-store"),
+            ],
+            body,
+            SYSTEM_STATUS_TIMEOUT,
+            MAX_TILE_DATA_RESPONSE_BYTES,
+        )
+        .await
     }
 
     /// `POST /app/tiles/api/sessions/{sid}/close`. Best effort.
@@ -2728,14 +3131,12 @@ impl PrivateLinkCapability {
         if !valid_tile_session_id(session_id) {
             return TilesApiOutcome::Invalid;
         }
-        let Ok(url) = confine_path(
-            &self.inner.optional_origin,
-            &format!("/app/tiles/api/sessions/{session_id}/close"),
-        ) else {
-            return TilesApiOutcome::Invalid;
-        };
+        let path = format!("/app/tiles/api/sessions/{session_id}/close");
         self.send_tiles_api(
-            self.inner.optional_client.post(url),
+            "POST",
+            &path,
+            &[],
+            Vec::new(),
             SYSTEM_STATUS_TIMEOUT,
             8 * 1024,
         )
@@ -2755,15 +3156,8 @@ impl PrivateLinkCapability {
                 status: StatusCode::BAD_REQUEST,
             };
         }
-        let Ok(url) = confine_path(
-            &self.inner.optional_origin,
-            &format!("/app/tiles/api/blobs/{cid}"),
-        ) else {
-            return LinkOutcome::LocalRejected {
-                status: StatusCode::BAD_REQUEST,
-            };
-        };
-        self.send_optional_bounded(self.inner.optional_client.get(url), timeout, limit)
+        let path = format!("/app/tiles/api/blobs/{cid}");
+        self.send_optional_bounded("GET", &path, &[], Vec::new(), timeout, limit)
             .await
     }
 
@@ -2772,56 +3166,49 @@ impl PrivateLinkCapability {
     /// 403 and a refused gateway keep today's meaning.
     async fn send_tiles_api(
         &self,
-        builder: RequestBuilder,
+        method: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: Vec<u8>,
         timeout: Duration,
         limit: usize,
     ) -> TilesApiOutcome {
-        use futures_util::StreamExt;
-        let response = match builder.timeout(timeout).send().await {
-            Ok(response) => response,
-            Err(_) => return TilesApiOutcome::Transport,
-        };
-        let status = response.status();
-        if status == StatusCode::FORBIDDEN {
-            return TilesApiOutcome::Forbidden;
-        }
-        if self.refused_gateway(status) {
-            return TilesApiOutcome::Transport;
-        }
-        let ok = status.is_success();
-        let cap = if ok {
-            limit
-        } else {
-            MAX_TILES_ERROR_BODY_BYTES
-        };
-        if ok
-            && let Some(len) = response.content_length()
-            && len > cap as u64
-        {
-            return TilesApiOutcome::TooLarge;
-        }
-        let mut stream = response.bytes_stream();
-        let mut body = Vec::new();
-        while let Some(chunk) = stream.next().await {
-            match chunk {
-                Ok(bytes) => {
-                    if bytes.len() > cap - body.len() {
-                        if ok {
-                            return TilesApiOutcome::TooLarge;
-                        }
-                        break;
+        let exchanged = match self
+            .execute_optional_http(method, path, headers, body, timeout, |head| {
+                if head.status == StatusCode::FORBIDDEN || self.refused_gateway(head.status) {
+                    OptionalBodyPlan::Skip
+                } else if head.status.is_success() {
+                    OptionalBodyPlan::Strict { limit }
+                } else {
+                    OptionalBodyPlan::CapStop {
+                        limit: MAX_TILES_ERROR_BODY_BYTES,
                     }
-                    body.extend_from_slice(&bytes);
                 }
-                Err(_) => return TilesApiOutcome::Transport,
+            })
+            .await
+        {
+            Ok(exchanged) => exchanged,
+            Err(_) => return TilesApiOutcome::Invalid,
+        };
+        match exchanged {
+            Ok(response) => {
+                if response.status == StatusCode::FORBIDDEN {
+                    return TilesApiOutcome::Forbidden;
+                }
+                if self.refused_gateway(response.status) {
+                    return TilesApiOutcome::Transport;
+                }
+                let body = response.body.unwrap_or_default();
+                if response.status.is_success() {
+                    return TilesApiOutcome::Ok { body };
+                }
+                TilesApiOutcome::Rejected {
+                    status: response.status.as_u16(),
+                    reason_code: tiles_reason_code(&body),
+                }
             }
-        }
-        if ok {
-            return TilesApiOutcome::Ok { body };
-        }
-        TilesApiOutcome::Rejected {
-            status: status.as_u16(),
-            reason_code: tiles_reason_code(&body),
+            Err(OptionalHttpError::TooLarge) => TilesApiOutcome::TooLarge,
+            Err(OptionalHttpError::Transport) => TilesApiOutcome::Transport,
         }
     }
 
@@ -2838,22 +3225,31 @@ impl PrivateLinkCapability {
         &self,
         entries: Option<&[crate::shared_sources::Entry]>,
     ) -> LinkOutcome {
-        let path = if entries.is_some() {
-            "/app/network/api/clients/self/sources"
-        } else {
-            "/app/network/api/sources"
+        let (method, path, headers, body): (&str, &str, &[(&str, &str)], Vec<u8>) = match entries {
+            Some(entries) => {
+                let Ok(body) = serde_json::to_vec(entries) else {
+                    return LinkOutcome::LocalRejected {
+                        status: StatusCode::BAD_REQUEST,
+                    };
+                };
+                (
+                    "PUT",
+                    "/app/network/api/clients/self/sources",
+                    &[("Content-Type", "application/json")],
+                    body,
+                )
+            }
+            None => ("GET", "/app/network/api/sources", &[], Vec::new()),
         };
-        let Ok(url) = confine_path(&self.inner.optional_origin, path) else {
-            return LinkOutcome::LocalRejected {
-                status: StatusCode::BAD_REQUEST,
-            };
-        };
-        let request = match entries {
-            Some(entries) => self.inner.optional_client.put(url).json(entries),
-            None => self.inner.optional_client.get(url),
-        };
-        self.send_optional_bounded(request, SYSTEM_STATUS_TIMEOUT, 4 * 1024 * 1024)
-            .await
+        self.send_optional_bounded(
+            method,
+            path,
+            headers,
+            body,
+            SYSTEM_STATUS_TIMEOUT,
+            4 * 1024 * 1024,
+        )
+        .await
     }
 
     pub(crate) async fn sources_catalog_get(
@@ -2861,12 +3257,7 @@ impl PrivateLinkCapability {
         locale: Option<&str>,
         timeout: Duration,
     ) -> LinkOutcome {
-        let Ok(url) = confine_path(&self.inner.optional_origin, SOURCES_CATALOG_PATH) else {
-            return LinkOutcome::LocalRejected {
-                status: StatusCode::BAD_REQUEST,
-            };
-        };
-        let mut request = self.inner.optional_client.get(url);
+        let mut headers: Vec<(&str, &str)> = Vec::new();
         if let Some(tag) = locale.map(str::trim).filter(|tag| {
             !tag.is_empty()
                 && tag.len() <= 64
@@ -2874,51 +3265,42 @@ impl PrivateLinkCapability {
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
         }) {
-            request = request.header("X-Solstone-Locale", tag);
+            headers.push(("X-Solstone-Locale", tag));
         }
-        self.send_optional_bounded(request, timeout, MAX_SOURCES_CATALOG_RESPONSE_BYTES)
-            .await
+        self.send_optional_bounded(
+            "GET",
+            SOURCES_CATALOG_PATH,
+            &headers,
+            Vec::new(),
+            timeout,
+            MAX_SOURCES_CATALOG_RESPONSE_BYTES,
+        )
+        .await
     }
 
     pub(crate) async fn clients_self_get(&self, timeout: Duration) -> LinkOutcome {
-        let url = match confine_path(&self.inner.optional_origin, "/app/network/api/clients/self") {
-            Ok(u) => u,
-            Err(_) => {
-                return LinkOutcome::LocalRejected {
-                    status: StatusCode::BAD_REQUEST,
-                };
-            }
-        };
-        self.send_optional(self.inner.optional_client.get(url), timeout)
-            .await
+        self.send_optional(
+            "GET",
+            "/app/network/api/clients/self",
+            &[],
+            Vec::new(),
+            timeout,
+        )
+        .await
     }
 
     pub(crate) async fn about_get(&self, timeout: Duration) -> LinkOutcome {
-        let Ok(url) = confine_path(&self.inner.optional_origin, "/api/system/about") else {
-            return LinkOutcome::LocalRejected {
-                status: StatusCode::BAD_REQUEST,
-            };
-        };
-        self.send_optional(self.inner.optional_client.get(url), timeout)
+        self.send_optional("GET", "/api/system/about", &[], Vec::new(), timeout)
             .await
     }
 
     // Authenticated current-device PUT is forwarded; optional failure if the journal/bridge rejects it.
     pub(crate) async fn clients_self_put(&self, body: Vec<u8>, timeout: Duration) -> LinkOutcome {
-        let url = match confine_path(&self.inner.optional_origin, "/app/network/api/clients/self") {
-            Ok(u) => u,
-            Err(_) => {
-                return LinkOutcome::LocalRejected {
-                    status: StatusCode::BAD_REQUEST,
-                };
-            }
-        };
         self.send_optional(
-            self.inner
-                .optional_client
-                .put(url)
-                .header("content-type", "application/json")
-                .body(body),
+            "PUT",
+            "/app/network/api/clients/self",
+            &[("Content-Type", "application/json")],
+            body,
             timeout,
         )
         .await
@@ -2931,63 +3313,48 @@ impl PrivateLinkCapability {
         body: String,
         timeout: Duration,
     ) -> MigrationReply {
-        let Ok(url) = confine_path(
-            &self.inner.optional_origin,
-            "/app/network/api/clients/self/migration",
-        ) else {
+        let Ok(Ok(response)) = self
+            .execute_optional_http(
+                "PUT",
+                "/app/network/api/clients/self/migration",
+                &[("Content-Type", "application/json")],
+                body.into_bytes(),
+                timeout,
+                |_| OptionalBodyPlan::BestEffort { limit: 65536 },
+            )
+            .await
+        else {
             return MigrationReply::Unreachable;
         };
-        let sent = self
-            .inner
-            .optional_client
-            .put(url)
-            .header("content-type", "application/json")
-            .body(body)
-            .timeout(timeout)
-            .send()
-            .await;
-        let Ok(response) = sent else {
-            return MigrationReply::Unreachable;
-        };
-        let status = response.status().as_u16();
-        let too_large = response.content_length().is_some_and(|len| len > 65536);
-        let reason = if too_large {
-            None
-        } else {
-            response
-                .bytes()
-                .await
-                .ok()
-                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-                .and_then(|value| value.get("reason_code")?.as_str().map(str::to_owned))
-        };
+        let status = response.status.as_u16();
+        let reason = response
+            .body
+            .as_deref()
+            .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(bytes).ok())
+            .and_then(|value| value.get("reason_code")?.as_str().map(str::to_owned));
         MigrationReply::Answered { status, reason }
     }
 
     pub(crate) async fn relay_access_get(&self, timeout: Duration) -> LinkOutcome {
-        let url = match confine_path(&self.inner.optional_origin, "/app/network/api/relay/access") {
-            Ok(u) => u,
-            Err(_) => {
-                return LinkOutcome::LocalRejected {
-                    status: StatusCode::BAD_REQUEST,
-                };
-            }
-        };
-        self.send_optional(self.inner.optional_client.get(url), timeout)
-            .await
+        self.send_optional(
+            "GET",
+            "/app/network/api/relay/access",
+            &[],
+            Vec::new(),
+            timeout,
+        )
+        .await
     }
 
     pub(crate) async fn local_endpoints_get(&self, timeout: Duration) -> LinkOutcome {
-        let url = match confine_path(&self.inner.optional_origin, "/app/network/local-endpoints") {
-            Ok(u) => u,
-            Err(_) => {
-                return LinkOutcome::LocalRejected {
-                    status: StatusCode::BAD_REQUEST,
-                };
-            }
-        };
-        self.send_optional(self.inner.optional_client.get(url), timeout)
-            .await
+        self.send_optional(
+            "GET",
+            "/app/network/local-endpoints",
+            &[],
+            Vec::new(),
+            timeout,
+        )
+        .await
     }
 
     pub(crate) async fn blocking_optional<T: Send + 'static>(
@@ -3730,17 +4097,12 @@ impl PrivateLinkCapability {
         &self,
         timeout: Duration,
     ) -> Result<Option<String>, LinkOutcome> {
-        let Ok(url) = confine_path(&self.inner.optional_origin, SYSTEM_STATUS_PATH) else {
-            return Err(LinkOutcome::LocalRejected {
-                status: StatusCode::BAD_REQUEST,
-            });
-        };
         let outcome = self
             .send_optional(
-                self.inner
-                    .optional_client
-                    .get(url)
-                    .header(reqwest::header::CACHE_CONTROL, "no-cache"),
+                "GET",
+                SYSTEM_STATUS_PATH,
+                &[("Cache-Control", "no-cache")],
+                Vec::new(),
                 timeout,
             )
             .await;
@@ -4778,8 +5140,7 @@ impl PrivateLinkSession {
                 origin: self.origin.clone(),
                 opener: self.opener.clone(),
                 writer: self.token_persistence.writer.clone(),
-                optional_client: self.optional_client.clone(),
-                optional_origin: self.optional_origin.clone(),
+                optional_connections: self.optional_handle.authenticated_connections(),
                 state_lock: Arc::downgrade(&self._state_lock),
                 bridge_status: [
                     self.handle.status_reader(),
@@ -5053,41 +5414,20 @@ async fn start_private_link_session_inner(
         }
         Err(_) => return Err(PrivateStateError::BridgeUnavailable),
     };
-    // This private bridge gives optional requests an actual dial source. The pinned
-    // bridge opener has no per-request context; sharing one listener would require
-    // guessing which caller caused its dial. Both bridges share the same authority,
-    // ordered writer and admission gate, and their listeners shut down together.
-    let optional_handle = match spl_transport::journal_bridge::start(JournalBridgeConfig {
-        opener: Arc::new(OptionalPrivateLinkOpener(Arc::clone(&opener))),
-        bridge_names,
-        endpoint_hosts,
-        policy,
-    })
-    .await
-    {
-        Ok(optional_handle) => optional_handle,
-        Err(_) => {
-            let _ = handle.shutdown_and_wait().await;
-            return Err(PrivateStateError::BridgeUnavailable);
-        }
-    };
+    // This in-process authenticated bridge gives optional requests their own
+    // carrier and dial source (`OptionalPrivateLinkOpener`) without binding a
+    // second loopback TCP socket. Both bridges share the same authority,
+    // ordered writer and admission gate, and shut down together.
+    let optional_handle =
+        spl_transport::journal_bridge::start_authenticated(AuthenticatedBridgeConfig {
+            opener: Arc::new(OptionalPrivateLinkOpener(Arc::clone(&opener))),
+            bridge_names,
+            stream_response: policy.stream_response,
+            local_response: policy.local_response,
+            attribution_headers: policy.attribution_headers,
+            max_request_body_bytes: policy.max_request_body_bytes,
+        });
     let built = (|| -> Result<_, PrivateStateError> {
-        let optional_origin = Url::parse(&format!("http://127.0.0.1:{}", optional_handle.port()))
-            .map_err(|_| PrivateStateError::BridgeUnavailable)?;
-        let optional_cookies = Arc::new(reqwest::cookie::Jar::default());
-        optional_cookies.add_cookie_str(
-            &optional_handle
-                .capability_cookie()
-                .ok_or(PrivateStateError::BootstrapFailed)?,
-            &optional_origin,
-        );
-        let optional_client = reqwest::Client::builder()
-            .cookie_provider(optional_cookies)
-            .redirect(reqwest::redirect::Policy::none())
-            .no_proxy()
-            .connect_timeout(LOOPBACK_CONNECT_TIMEOUT)
-            .build()
-            .map_err(|_| PrivateStateError::BridgeUnavailable)?;
         let browser_authorizer = handle
             .browser_authorizer()
             .ok_or(PrivateStateError::BootstrapFailed)?;
@@ -5119,15 +5459,9 @@ async fn start_private_link_session_inner(
             .connect_timeout(LOOPBACK_CONNECT_TIMEOUT)
             .build()
             .map_err(|_| PrivateStateError::BridgeUnavailable)?;
-        Ok((
-            optional_client,
-            optional_origin,
-            browser_authorizer,
-            origin,
-            client,
-        ))
+        Ok((browser_authorizer, origin, client))
     })();
-    let (optional_client, optional_origin, browser_authorizer, origin, client) = match built {
+    let (browser_authorizer, origin, client) = match built {
         Ok(parts) => parts,
         Err(error) => {
             let _ = tokio::join!(
@@ -5154,8 +5488,6 @@ async fn start_private_link_session_inner(
         opener,
         handle,
         optional_handle,
-        optional_client,
-        optional_origin,
         token_persistence,
         browser_authorizer: Some(browser_authorizer),
         config_root,
@@ -10060,48 +10392,146 @@ pub(crate) mod tests {
     }
 
     #[cfg(feature = "full-tests")]
+    fn process_listening_tcp_ports() -> std::collections::BTreeSet<u16> {
+        let mut socket_inodes = std::collections::BTreeSet::new();
+        for entry in fs::read_dir("/proc/self/fd").unwrap() {
+            let Ok(entry) = entry else {
+                continue;
+            };
+            let Ok(target) = fs::read_link(entry.path()) else {
+                continue;
+            };
+            let Some(text) = target.to_str() else {
+                continue;
+            };
+            if let Some(inode) = text
+                .strip_prefix("socket:[")
+                .and_then(|rest| rest.strip_suffix(']'))
+            {
+                socket_inodes.insert(inode.to_owned());
+            }
+        }
+        let mut ports = std::collections::BTreeSet::new();
+        for proc_file in ["/proc/net/tcp", "/proc/net/tcp6"] {
+            let Ok(contents) = fs::read_to_string(proc_file) else {
+                continue;
+            };
+            for line in contents.lines().skip(1) {
+                let fields: Vec<&str> = line.split_whitespace().collect();
+                if fields.len() < 10 {
+                    continue;
+                }
+                // State "0A" is TCP_LISTEN.
+                if fields[3] != "0A" || !socket_inodes.contains(fields[9]) {
+                    continue;
+                }
+                if let Some((_, hex_port)) = fields[1].split_once(':')
+                    && let Ok(port) = u16::from_str_radix(hex_port, 16)
+                {
+                    ports.insert(port);
+                }
+            }
+        }
+        ports
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn primary_bridge_reuses_remembered_port_falls_back_when_occupied_and_binds_one_tcp_listener() {
+        let child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "private_link::tests::primary_bridge_reuses_remembered_port_falls_back_when_occupied_and_binds_one_tcp_listener_child",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("SOLSTONE_SINGLE_LISTENER_TEST_CHILD", "1")
+            .status()
+            .unwrap();
+        assert!(child.success());
+    }
+
+    #[cfg(feature = "full-tests")]
     #[tokio::test]
-    async fn primary_bridge_reuses_remembered_port_falls_back_when_occupied_and_keeps_optional_ephemeral()
+    #[ignore = "executed in an isolated child process for /proc/net/tcp socket accounting"]
+    async fn primary_bridge_reuses_remembered_port_falls_back_when_occupied_and_binds_one_tcp_listener_child()
      {
+        assert_eq!(
+            std::env::var("SOLSTONE_SINGLE_LISTENER_TEST_CHILD").as_deref(),
+            Ok("1")
+        );
         let peer = PrivateLinkPeer::start().await;
         let temp = tempfile::tempdir().unwrap();
         let cred = peer.credential();
+        let baseline = process_listening_tcp_ports();
 
         let session_one = start_private_link_session(temp.path(), cred.clone(), "stream")
             .await
             .unwrap();
         let first_port = session_one.handle.port();
-        let first_optional_port = session_one.optional_handle.port();
         let first_store = crate::journal_origin::active_store_id_for_test(temp.path()).unwrap();
         assert_ne!(first_port, 0);
-        assert_ne!(first_optional_port, first_port);
+        assert!(session_one.optional_handle.status().listener_active);
+        assert!(!session_one.optional_handle.status().contacted);
+        let added_one: std::collections::BTreeSet<u16> = process_listening_tcp_ports()
+            .difference(&baseline)
+            .copied()
+            .collect();
+        assert_eq!(
+            added_one,
+            std::collections::BTreeSet::from([first_port]),
+            "PrivateLinkSession must bind exactly one loopback TCP listener"
+        );
+        peer.enqueue_response(200, br#"{"version":{"current":"2.0.104"}}"#.to_vec());
+        assert_eq!(
+            session_one
+                .capability()
+                .system_status_optional(Duration::from_secs(2))
+                .await,
+            Ok(Some("2.0.104".to_owned()))
+        );
+        assert!(!session_one.optional_handle.status().contacted);
         assert_eq!(
             crate::journal_origin::active_port_for_test(temp.path()),
             Some(first_port)
         );
         session_one.shutdown().await.unwrap();
+        assert_eq!(process_listening_tcp_ports(), baseline);
 
-        // Restarting for the same pairing reuses the remembered port and store_id.
+        // Restarting for the same pairing reuses the remembered port and store_id with 1 listener.
         let session_two = start_private_link_session(temp.path(), cred.clone(), "stream")
             .await
             .unwrap();
         assert_eq!(session_two.handle.port(), first_port);
-        assert_ne!(session_two.optional_handle.port(), first_port);
+        let added_two: std::collections::BTreeSet<u16> = process_listening_tcp_ports()
+            .difference(&baseline)
+            .copied()
+            .collect();
+        assert_eq!(added_two, std::collections::BTreeSet::from([first_port]));
         assert_eq!(
             crate::journal_origin::active_store_id_for_test(temp.path()).as_deref(),
             Some(first_store.as_str())
         );
         session_two.shutdown().await.unwrap();
+        assert_eq!(process_listening_tcp_ports(), baseline);
 
         // Occupying the remembered port triggers ephemeral fallback and persists the new port.
         let blocker = TcpListener::bind(("127.0.0.1", first_port)).unwrap();
+        let blocked_baseline = process_listening_tcp_ports();
         let session_three = start_private_link_session(temp.path(), cred, "stream")
             .await
             .unwrap();
         let fallback_port = session_three.handle.port();
         assert_ne!(fallback_port, 0);
         assert_ne!(fallback_port, first_port);
-        assert_ne!(session_three.optional_handle.port(), fallback_port);
+        let added_three: std::collections::BTreeSet<u16> = process_listening_tcp_ports()
+            .difference(&blocked_baseline)
+            .copied()
+            .collect();
+        assert_eq!(
+            added_three,
+            std::collections::BTreeSet::from([fallback_port])
+        );
         assert_eq!(
             crate::journal_origin::active_port_for_test(temp.path()),
             Some(fallback_port)
@@ -10110,9 +10540,346 @@ pub(crate) mod tests {
             crate::journal_origin::active_store_id_for_test(temp.path()).as_deref(),
             Some(first_store.as_str())
         );
-        drop(blocker);
         session_three.shutdown().await.unwrap();
+        assert_eq!(process_listening_tcp_ports(), blocked_baseline);
+        drop(blocker);
         peer.shutdown().await;
+    }
+
+    #[test]
+    fn optional_http_request_rejects_framing_headers_and_injection() {
+        for bad_header in [
+            ("Host", "evil.example"),
+            ("host", "127.0.0.1:5015"),
+            ("Connection", "keep-alive"),
+            ("Content-Length", "0"),
+            ("Transfer-Encoding", "chunked"),
+            ("Expect", "100-continue"),
+            ("", "value"),
+            ("Bad Header", "value"),
+            ("X-Ok", "line1\r\nX-Injected: 1"),
+            ("X-Ok", "line1\nline2"),
+            ("X-Ok", "nul\0byte"),
+        ] {
+            assert!(
+                build_optional_http_request("GET", "/api/system/status", &[bad_header], b"")
+                    .is_err(),
+                "expected rejection for header {bad_header:?}"
+            );
+        }
+        for bad_path in ["api/no-slash", "/bad path", "/bad\r\n", "/bad\x7f"] {
+            assert!(
+                build_optional_http_request("GET", bad_path, &[], b"").is_err(),
+                "expected rejection for path {bad_path:?}"
+            );
+        }
+        let ok = build_optional_http_request(
+            "PUT",
+            "/app/tiles/api/tiles/t1/pin",
+            &[("Content-Type", "application/json")],
+            b"{\"pinned\":true}",
+        )
+        .unwrap();
+        let text = String::from_utf8(ok).unwrap();
+        assert!(text.starts_with("PUT /app/tiles/api/tiles/t1/pin HTTP/1.1\r\n"));
+        assert!(text.contains("Content-Length: 15\r\n"));
+        assert!(text.contains("Content-Type: application/json\r\n"));
+    }
+
+    #[test]
+    fn optional_http_response_head_strict_parsing() {
+        for bad in [
+            b"HTTP/1.1 100 Continue".as_slice(),
+            b"HTTP/1.1 101 Switching Protocols".as_slice(),
+            b"HTTP/2 200 OK".as_slice(),
+            b"HTTP/1.1 200OK".as_slice(),
+            b"HTTP/1.1 20 OK".as_slice(),
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked".as_slice(),
+            b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Length: 5".as_slice(),
+            b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Length: 6".as_slice(),
+            b"HTTP/1.1 200 OK\r\nContent-Length: abc".as_slice(),
+            b"HTTP/1.1 200 OK\r\nContent-Length: 99999999999999999999999999999".as_slice(),
+            b"HTTP/1.1 200 OK\r\nContent-Length: ".as_slice(),
+            b"HTTP/1.1 200 OK\r\nNoColonLine".as_slice(),
+            b"HTTP/1.1 200 OK\r\n: empty-name".as_slice(),
+            b"HTTP/1.1 200 OK\r\nBad Name: val".as_slice(),
+            b"HTTP/1.1 200 OK\nX-Bare-LF: 1".as_slice(),
+            b"HTTP/1.1 200 OK\r\nX-Bad: \xff\xfe".as_slice(),
+        ] {
+            assert!(
+                parse_optional_response_head(bad).is_err(),
+                "expected rejection for {:?}",
+                String::from_utf8_lossy(bad)
+            );
+        }
+        let ok = parse_optional_response_head(b"HTTP/1.1 200 OK\r\nContent-Length: \t42 ").unwrap();
+        assert_eq!(ok.status, StatusCode::OK);
+        assert_eq!(ok.content_length, Some(42));
+        let bare_code = parse_optional_response_head(b"HTTP/1.0 304").unwrap();
+        assert_eq!(bare_code.status, StatusCode::NOT_MODIFIED);
+        assert_eq!(bare_code.content_length, None);
+    }
+
+    #[tokio::test]
+    async fn optional_http_broken_pipe_survival_and_large_roundtrip() {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
+        // 1. > 128 KiB request body over 64 KiB duplex with early 502 + immediate drop survives BrokenPipe.
+        let big_body = vec![b'A'; 132 * 1024];
+        let head = build_optional_http_request(
+            "POST",
+            "/app/tiles/api/sessions/s1/data",
+            &[("Content-Type", "application/json")],
+            &big_body,
+        )
+        .unwrap();
+        let (client, mut server) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
+        let server_task = tokio::spawn(async move {
+            server
+                .write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n")
+                .await
+                .unwrap();
+            let _ = server.shutdown().await;
+            drop(server);
+        });
+        let resp = tokio::time::timeout(
+            Duration::from_secs(2),
+            exchange_optional_http(client, head.clone(), big_body.clone(), |_| {
+                OptionalBodyPlan::Skip
+            }),
+        )
+        .await
+        .expect("must not deadlock")
+        .expect("must survive writer BrokenPipe");
+        assert_eq!(resp.status, StatusCode::BAD_GATEWAY);
+        server_task.await.unwrap();
+
+        // 2. > 128 KiB request body with early 400 JSON envelope keeps status + reason_code.
+        let (client, mut server) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
+        let err_json = br#"{"reason_code":"bad_input"}"#;
+        let server_task = tokio::spawn(async move {
+            let reply = format!(
+                "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+                err_json.len()
+            );
+            server.write_all(reply.as_bytes()).await.unwrap();
+            server.write_all(err_json).await.unwrap();
+            let _ = server.shutdown().await;
+            drop(server);
+        });
+        let resp = tokio::time::timeout(
+            Duration::from_secs(2),
+            exchange_optional_http(client, head.clone(), big_body.clone(), |_| {
+                OptionalBodyPlan::CapStop {
+                    limit: MAX_TILES_ERROR_BODY_BYTES,
+                }
+            }),
+        )
+        .await
+        .expect("must not deadlock")
+        .expect("must keep early 400 JSON body");
+        assert_eq!(resp.status, StatusCode::BAD_REQUEST);
+        assert_eq!(
+            tiles_reason_code(resp.body.as_deref().unwrap()),
+            Some("bad_input".to_owned())
+        );
+        server_task.await.unwrap();
+
+        // 3. > 128 KiB request body + > 128 KiB 200 OK response body completes intact.
+        let big_response = vec![b'Z'; 140 * 1024];
+        let expected_response = big_response.clone();
+        let (client, mut server) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
+        let server_task = tokio::spawn(async move {
+            let mut received = Vec::new();
+            server.read_to_end(&mut received).await.unwrap();
+            let reply_head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n",
+                big_response.len()
+            );
+            server.write_all(reply_head.as_bytes()).await.unwrap();
+            server.write_all(&big_response).await.unwrap();
+            server.shutdown().await.unwrap();
+            received
+        });
+        let resp = tokio::time::timeout(
+            Duration::from_secs(2),
+            exchange_optional_http(client, head.clone(), big_body.clone(), |_| {
+                OptionalBodyPlan::Strict { limit: 256 * 1024 }
+            }),
+        )
+        .await
+        .expect("large round trip must not deadlock")
+        .unwrap();
+        assert_eq!(resp.status, StatusCode::OK);
+        assert_eq!(resp.body.unwrap(), expected_response);
+        let received = server_task.await.unwrap();
+        assert_eq!(received.len(), head.len() + big_body.len());
+    }
+
+    #[tokio::test]
+    async fn optional_http_body_plans_head_bounds_and_timeout() {
+        use tokio::io::AsyncWriteExt as _;
+
+        async fn run_raw(
+            wire: Vec<u8>,
+            plan: OptionalBodyPlan,
+        ) -> Result<OptionalHttpResponse, OptionalHttpError> {
+            let head = build_optional_http_request("GET", "/test", &[], b"").unwrap();
+            let (client, mut server) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
+            tokio::spawn(async move {
+                let _ = server.write_all(&wire).await;
+                let _ = server.shutdown().await;
+            });
+            exchange_optional_http(client, head, Vec::new(), |_| plan).await
+        }
+
+        // 15 KiB head + 2 KiB body in one write succeeds (head_end <= 16 KiB).
+        let pad_15k = "a".repeat(15 * 1024);
+        let body_2k = "b".repeat(2 * 1024);
+        let valid_large_head = format!(
+            "HTTP/1.1 200 OK\r\nX-Pad: {pad_15k}\r\nContent-Length: {}\r\n\r\n{body_2k}",
+            body_2k.len()
+        );
+        let ok = run_raw(
+            valid_large_head.into_bytes(),
+            OptionalBodyPlan::Strict { limit: 8192 },
+        )
+        .await
+        .unwrap();
+        assert_eq!(ok.body.unwrap().len(), 2 * 1024);
+
+        // Head > 16 KiB fails as Transport.
+        let pad_17k = "a".repeat(17 * 1024);
+        let over_head = format!("HTTP/1.1 200 OK\r\nX-Pad: {pad_17k}\r\n\r\n");
+        assert_eq!(
+            run_raw(
+                over_head.into_bytes(),
+                OptionalBodyPlan::Strict { limit: 8192 }
+            )
+            .await,
+            Err(OptionalHttpError::Transport)
+        );
+
+        // 204 and 304 return empty body regardless of Content-Length.
+        for wire in [
+            b"HTTP/1.1 204 No Content\r\nContent-Length: 99\r\n\r\n".to_vec(),
+            b"HTTP/1.1 304 Not Modified\r\nContent-Length: 99\r\n\r\n".to_vec(),
+        ] {
+            let res = run_raw(wire, OptionalBodyPlan::Strict { limit: 16 })
+                .await
+                .unwrap();
+            assert_eq!(res.body, Some(Vec::new()));
+        }
+
+        // Strict: declared > limit -> TooLarge; streamed > limit -> TooLarge; truncated & excess -> Transport.
+        assert_eq!(
+            run_raw(
+                b"HTTP/1.1 200 OK\r\nContent-Length: 32\r\n\r\n".to_vec(),
+                OptionalBodyPlan::Strict { limit: 16 }
+            )
+            .await,
+            Err(OptionalHttpError::TooLarge)
+        );
+        assert_eq!(
+            run_raw(
+                format!("HTTP/1.1 200 OK\r\n\r\n{}", "x".repeat(32)).into_bytes(),
+                OptionalBodyPlan::Strict { limit: 16 }
+            )
+            .await,
+            Err(OptionalHttpError::TooLarge)
+        );
+        assert_eq!(
+            run_raw(
+                b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nshort".to_vec(),
+                OptionalBodyPlan::Strict { limit: 64 }
+            )
+            .await,
+            Err(OptionalHttpError::Transport)
+        );
+        assert_eq!(
+            run_raw(
+                b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nextrabytes".to_vec(),
+                OptionalBodyPlan::Strict { limit: 64 }
+            )
+            .await,
+            Err(OptionalHttpError::Transport)
+        );
+
+        // Skip: 4xx with huge Content-Length short-circuits cleanly without TooLarge.
+        let skipped = run_raw(
+            b"HTTP/1.1 404 Not Found\r\nContent-Length: 999999999\r\n\r\n".to_vec(),
+            OptionalBodyPlan::Skip,
+        )
+        .await
+        .unwrap();
+        assert_eq!(skipped.status, StatusCode::NOT_FOUND);
+        assert_eq!(skipped.body, None);
+
+        // CapStop: non-2xx > 8 KiB stops cleanly; short non-2xx truncated before Content-Length -> Transport.
+        let big_err = format!(
+            "HTTP/1.1 400 Bad Request\r\nContent-Length: 16384\r\n\r\n{}",
+            "e".repeat(16384)
+        );
+        let capped = run_raw(
+            big_err.into_bytes(),
+            OptionalBodyPlan::CapStop {
+                limit: MAX_TILES_ERROR_BODY_BYTES,
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(capped.status, StatusCode::BAD_REQUEST);
+        assert_eq!(capped.body.unwrap().len(), MAX_TILES_ERROR_BODY_BYTES);
+        assert_eq!(
+            run_raw(
+                b"HTTP/1.1 400 Bad Request\r\nContent-Length: 100\r\n\r\nshort".to_vec(),
+                OptionalBodyPlan::CapStop {
+                    limit: MAX_TILES_ERROR_BODY_BYTES,
+                }
+            )
+            .await,
+            Err(OptionalHttpError::Transport)
+        );
+
+        // BestEffort: > 65536 declared, unbounded > 65536, and truncated all yield body=None with status preserved.
+        let be_over = run_raw(
+            b"HTTP/1.1 409 Conflict\r\nContent-Length: 70000\r\n\r\n".to_vec(),
+            OptionalBodyPlan::BestEffort { limit: 65536 },
+        )
+        .await
+        .unwrap();
+        assert_eq!(be_over.status, StatusCode::CONFLICT);
+        assert_eq!(be_over.body, None);
+
+        let be_unbounded = run_raw(
+            format!("HTTP/1.1 409 Conflict\r\n\r\n{}", "m".repeat(70000)).into_bytes(),
+            OptionalBodyPlan::BestEffort { limit: 65536 },
+        )
+        .await
+        .unwrap();
+        assert_eq!(be_unbounded.status, StatusCode::CONFLICT);
+        assert_eq!(be_unbounded.body, None);
+
+        let be_trunc = run_raw(
+            b"HTTP/1.1 409 Conflict\r\nContent-Length: 50\r\n\r\nshort".to_vec(),
+            OptionalBodyPlan::BestEffort { limit: 65536 },
+        )
+        .await
+        .unwrap();
+        assert_eq!(be_trunc.status, StatusCode::CONFLICT);
+        assert_eq!(be_trunc.body, None);
+
+        // Timeout cancels an unresponsive server cleanly.
+        let head = build_optional_http_request("GET", "/stall", &[], b"").unwrap();
+        let (client, _stalled_server) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
+        let timed_out = tokio::time::timeout(
+            Duration::from_millis(50),
+            exchange_optional_http(client, head, Vec::new(), |_| OptionalBodyPlan::Strict {
+                limit: 64,
+            }),
+        )
+        .await;
+        assert!(timed_out.is_err());
     }
 
     #[cfg(feature = "full-tests")]
