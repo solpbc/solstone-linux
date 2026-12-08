@@ -24,8 +24,8 @@ use solstone_folder_sync::files::{
 use solstone_folder_sync::photo_contract::{
     CollectionWantedItem, FolderInterpretation, FolderPhotoConfigureRequest,
     FolderPhotoScanBatchRequest, FolderPhotoScanChangesRequest, FolderPhotoScanFinishRequest,
-    FolderPhotoScanStartRequest, FolderPhotoStatusRequest, MetadataAck, PhotoCollectionRef,
-    PhotoCollectionStatus, PixelReceiptAck, RangeSpec, WantedNonCopyStatus,
+    FolderPhotoScanStartRequest, FolderPhotoStatusRequest, MetaPhotoUpload, MetadataAck,
+    PhotoCollectionRef, PhotoCollectionStatus, PixelReceiptAck, RangeSpec, WantedNonCopyStatus,
 };
 use solstone_folder_sync::photo_metadata::{
     SUPPORTED_STILL_EXTENSIONS, is_photo_library_package_dir,
@@ -4694,12 +4694,18 @@ impl Engine {
         ps.apply_metadata_ack(ack)
     }
 
-    /// Apply a verified `PixelReceiptAck` from `POST /app/devices/ingest` (`source = "photos"`).
-    pub fn apply_photo_receipt_ack(&mut self, folder_id: &str, ack: &PixelReceiptAck) -> bool {
+    /// Apply a verified `PixelReceiptAck` from `POST /app/devices/ingest` (`source = "photos"`),
+    /// validating it against the exact submitted upload metadata before releasing or counting.
+    pub fn apply_photo_receipt_ack(
+        &mut self,
+        folder_id: &str,
+        submitted: &MetaPhotoUpload,
+        ack: &PixelReceiptAck,
+    ) -> bool {
         let released = self
             .photo_states
             .get_mut(folder_id)
-            .is_some_and(|ps| ps.apply_pixel_receipt_ack(ack));
+            .is_some_and(|ps| ps.apply_pixel_receipt_ack(submitted, ack));
         if released {
             self.save_photo_state(folder_id);
             let now_ms = self.clock.now_ms();

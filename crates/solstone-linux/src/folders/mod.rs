@@ -1458,16 +1458,23 @@ async fn sync_folder_photos(
                     meta_photo,
                     captured_at,
                 } => {
+                    let submitted_meta = meta_photo.clone();
                     match transport
                         .upload_collection_photo(filename, bytes, meta_photo, captured_at)
                         .await
                     {
                         PhotoUploadOutcome::Receipt(ack) => {
                             let id_rcpt = folder_id.clone();
-                            let _ = folder_worker::with_state(state, move |eng| {
-                                eng.apply_photo_receipt_ack(&id_rcpt, &ack);
+                            let released = folder_worker::with_state(state, move |eng| {
+                                eng.apply_photo_receipt_ack(&id_rcpt, &submitted_meta, &ack)
                             })
-                            .await;
+                            .await
+                            .ok()
+                            .flatten()
+                            .unwrap_or(false);
+                            if !released {
+                                break;
+                            }
                             let paused_snap = *paused_rx.borrow();
                             let cond_snap = *conditions_rx.borrow();
                             publish_snapshot(
@@ -3237,6 +3244,11 @@ mod tests {
         fail_next_non_copy_with_restart: bool,
         fail_next_upload_with_write_conflict: bool,
         next_upload_not_wanted: bool,
+        swapped_ack_once: Option<(String, String)>,
+        override_ack_rendition_for_candidate: std::collections::BTreeMap<
+            String,
+            solstone_folder_sync::photo_contract::RenditionIdentity,
+        >,
         hold_upload_wanted_revisions: std::collections::BTreeSet<String>,
         held_upload_attempts: Vec<String>,
         wanted_polls: usize,
@@ -3618,19 +3630,33 @@ mod tests {
                         reason_code: Some("photo_not_wanted".to_owned()),
                     };
                 }
-                let ack = solstone_folder_sync::photo_contract::PixelReceiptAck {
-                    ack_kind: solstone_folder_sync::photo_contract::PIXEL_RECEIPT_ACK_KIND
-                        .to_owned(),
-                    collection: meta_photo.collection.clone(),
-                    candidate_id: meta_photo.asset_id.clone(),
-                    wanted_revision: meta_photo.wanted_revision.clone(),
-                    rendition: solstone_folder_sync::photo_contract::RenditionIdentity {
+                let (ack_candidate_id, ack_wanted_revision) =
+                    if let Some((swap_cid, swap_wrev)) = st.swapped_ack_once.take() {
+                        (swap_cid, swap_wrev)
+                    } else {
+                        (
+                            meta_photo.asset_id.clone(),
+                            meta_photo.wanted_revision.clone(),
+                        )
+                    };
+                let rendition = st
+                    .override_ack_rendition_for_candidate
+                    .get(&ack_candidate_id)
+                    .cloned()
+                    .unwrap_or(solstone_folder_sync::photo_contract::RenditionIdentity {
                         rendition_kind: meta_photo.rendition_kind,
                         revision: None,
                         edit_id: None,
                         parent_original_sha256: None,
                         transform_reason: None,
-                    },
+                    });
+                let ack = solstone_folder_sync::photo_contract::PixelReceiptAck {
+                    ack_kind: solstone_folder_sync::photo_contract::PIXEL_RECEIPT_ACK_KIND
+                        .to_owned(),
+                    collection: meta_photo.collection.clone(),
+                    candidate_id: ack_candidate_id,
+                    wanted_revision: ack_wanted_revision,
+                    rendition,
                     receipt_id: Some("rcpt-mock-1".to_owned()),
                     coordinate: Some(
                         solstone_folder_sync::photo_contract::PhotoSegmentCoordinate {
@@ -7678,5 +7704,147 @@ mod tests {
 
             handle.shutdown(task).await;
         }
+    }
+
+    #[tokio::test]
+    async fn production_worker_swapped_receipt_ack_rejects_mismatch_then_recovers_on_retry_and_preserves_duplicate_rendition()
+     {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, PhotoDeliveryMode, RenditionIdentity, RenditionKind,
+        };
+
+        let bytes_1 = build_exif_jpeg_with_large_body(Some("2026:07:15 09:00:00"), 12 * 1024);
+        let bytes_2 = build_exif_jpeg_with_large_body(Some("2026:07:15 09:05:00"), 14 * 1024);
+        let mtime_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            - 600_000;
+
+        let h = setup_two_photo_worker(PhotoDeliveryMode::Preview512, &bytes_1, &bytes_2, mtime_ms)
+            .await;
+
+        // Wait for any initial folder metadata-only segment to settle before measuring photo receipt count.
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&h.handle.state_json()).unwrap();
+                if doc.folders[0].waiting == 0 {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let items_before = {
+            let doc: FoldersDocument = serde_json::from_str(&h.handle.state_json()).unwrap();
+            doc.folders[0].items_taken_in
+        };
+
+        let (cid_a, rel_a) = h.item_1.clone();
+        let (cid_b, rel_b) = h.item_2.clone();
+        let wrev_a = "wrev-swap-a".to_owned();
+        let wrev_b = "wrev-swap-b".to_owned();
+
+        // First upload of A receives a swapped ACK naming pending item B!
+        // Also configure B's eventual valid ACK to carry canonical RenditionKind::Original
+        // (duplicate receipt returning canonical stored rendition metadata for a Preview512 upload).
+        {
+            let mut st = h.mock.lock().unwrap();
+            st.swapped_ack_once = Some((cid_b.clone(), wrev_b.clone()));
+            st.override_ack_rendition_for_candidate.insert(
+                cid_b.clone(),
+                RenditionIdentity {
+                    rendition_kind: RenditionKind::Original,
+                    revision: Some("canonical-orig-rev".to_owned()),
+                    edit_id: None,
+                    parent_original_sha256: None,
+                    transform_reason: None,
+                },
+            );
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: cid_a.clone(),
+                submitter_local_id: Some(cid_a.clone()),
+                relative_path: Some(rel_a.clone()),
+                wanted_revision: wrev_a.clone(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Preview512,
+                max_edge: Some(512),
+                max_bytes: 2 * 1024 * 1024,
+                captured_at: Some("2026-07-15T09:00:00Z".to_owned()),
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: cid_b.clone(),
+                submitter_local_id: Some(cid_b.clone()),
+                relative_path: Some(rel_b.clone()),
+                wanted_revision: wrev_b.clone(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Preview512,
+                max_edge: Some(512),
+                max_bytes: 2 * 1024 * 1024,
+                captured_at: Some("2026-07-15T09:05:00Z".to_owned()),
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+        }
+
+        // Wait until upload A has been retried and BOTH A and B have completed valid uploads.
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let uploads = h.mock.lock().unwrap().photo_uploads.clone();
+                let doc: FoldersDocument = serde_json::from_str(&h.handle.state_json()).unwrap();
+                let a_count = uploads
+                    .iter()
+                    .filter(|(_, _, m)| m.asset_id == cid_a)
+                    .count();
+                let b_count = uploads
+                    .iter()
+                    .filter(|(_, _, m)| m.asset_id == cid_b)
+                    .count();
+                if a_count >= 2 && b_count >= 1 && doc.folders[0].items_taken_in >= items_before + 2
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("swapped ACK on A must not release B; retry must upload A again AND upload B");
+
+        let uploads = h.mock.lock().unwrap().photo_uploads.clone();
+        let uploaded_ids: Vec<&str> = uploads
+            .iter()
+            .map(|(_, _, m)| m.asset_id.as_str())
+            .collect();
+        assert_eq!(
+            uploaded_ids,
+            vec![cid_a.as_str(), cid_a.as_str(), cid_b.as_str()],
+            "upload 1 (A, swapped ACK naming B) must release neither -> retry uploads A then B once each"
+        );
+        let doc: FoldersDocument = serde_json::from_str(&h.handle.state_json()).unwrap();
+        assert_eq!(
+            doc.folders[0].items_taken_in,
+            items_before + 2,
+            "swapped ACK must not increment items_taken_in; final delta must be exactly +2"
+        );
+        let photo_json = std::fs::read_to_string(
+            h.state_dir
+                .join("photos")
+                .join(format!("{}.json", h.folder_id)),
+        )
+        .unwrap();
+        let saved: solstone_folder_sync::photo_sync::PhotoFolderState =
+            solstone_folder_sync::photo_sync::PhotoFolderState::from_json_bytes(
+                photo_json.as_bytes(),
+            );
+        assert!(saved.pending_wanted.is_empty());
+
+        h.handle.shutdown(h.task).await;
     }
 }

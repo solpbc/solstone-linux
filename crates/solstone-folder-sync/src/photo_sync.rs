@@ -1234,13 +1234,23 @@ impl PhotoFolderState {
         Ok(())
     }
 
-    /// Apply a pixel upload receipt acknowledgment.
+    /// Apply a pixel upload receipt acknowledgment bound to the submitted upload.
     /// Removes `pending_wanted[ack.candidate_id]` ONLY when `ack.releases_pending_pixels()`
-    /// (`Delivered | NotWanted`), `ack.collection` matches `runtime_collection`
-    /// when hydrated, AND `wanted_revision` matches the queued lease.
+    /// (`Delivered | NotWanted`), `ack` matches the submitted upload's
+    /// `(collection, asset_id, wanted_revision)`, `ack.collection` matches
+    /// `runtime_collection` when hydrated, AND `wanted_revision` matches the queued lease.
+    /// Canonical `ack.rendition` metadata on duplicates is preserved without requiring
+    /// equality with `submitted.rendition`.
     /// Returns `true` if a pending item was released.
-    pub fn apply_pixel_receipt_ack(&mut self, ack: &PixelReceiptAck) -> bool {
-        if ack.validate().is_err() || !ack.releases_pending_pixels() {
+    pub fn apply_pixel_receipt_ack(
+        &mut self,
+        submitted: &MetaPhotoUpload,
+        ack: &PixelReceiptAck,
+    ) -> bool {
+        if ack.validate().is_err()
+            || !ack.releases_pending_pixels()
+            || !ack.matches_upload(submitted)
+        {
             return false;
         }
         if let Some(expected) = self.runtime_collection.as_ref()
@@ -2166,7 +2176,7 @@ mod tests {
         // Hydrate from wanted/status response -> preparation succeeds and echoes opaque wanted_revision.
         reloaded.hydrate_collection(col.clone());
         let prep = reloaded.prepare_wanted_upload(&edge, Path::new("/root"), &wanted, false, true);
-        match prep {
+        let submitted_meta = match prep {
             WantedPreparationOutcome::Upload {
                 filename,
                 meta_photo,
@@ -2177,9 +2187,10 @@ mod tests {
                 assert_eq!(meta_photo.wanted_revision, "wrev-opaque-99");
                 assert_eq!(meta_photo.collection, col);
                 assert!(meta_photo.sender_original_sha256.is_some());
+                meta_photo
             }
             other => panic!("expected Upload, got {other:?}"),
-        }
+        };
         assert_eq!(edge.counters.snapshot().original_hashes, 1);
         assert_eq!(edge.counters.snapshot().preview_preparations, 1);
 
@@ -2214,13 +2225,13 @@ mod tests {
             digests: None,
             client_class: PixelReceiptClientClass::Delivered,
         };
-        assert!(!reloaded.apply_pixel_receipt_ack(&stale_ack));
+        assert!(!reloaded.apply_pixel_receipt_ack(&submitted_meta, &stale_ack));
         assert!(reloaded.pending_wanted.contains_key(&cid));
 
         let mut matching_ack = stale_ack;
         matching_ack.wanted_revision = "wrev-opaque-99".to_owned();
         matching_ack.client_class = PixelReceiptClientClass::Hold;
-        assert!(!reloaded.apply_pixel_receipt_ack(&matching_ack));
+        assert!(!reloaded.apply_pixel_receipt_ack(&submitted_meta, &matching_ack));
         assert!(reloaded.pending_wanted.contains_key(&cid));
 
         matching_ack.client_class = PixelReceiptClientClass::Delivered;
@@ -2229,11 +2240,70 @@ mod tests {
             device_cid: "dev-other".to_owned(),
             folder_id: "photos-1".to_owned(),
         };
-        assert!(!reloaded.apply_pixel_receipt_ack(&wrong_collection_ack));
+        assert!(!reloaded.apply_pixel_receipt_ack(&submitted_meta, &wrong_collection_ack));
         assert!(reloaded.pending_wanted.contains_key(&cid));
 
-        assert!(reloaded.apply_pixel_receipt_ack(&matching_ack));
+        assert!(reloaded.apply_pixel_receipt_ack(&submitted_meta, &matching_ack));
         assert!(!reloaded.pending_wanted.contains_key(&cid));
+
+        // Swapped ACK regression: two pending items A & B; uploading A and receiving an ACK
+        // naming B releases NEITHER. Duplicate ACK for A with canonical RenditionKind::Original
+        // releases A while preserving B; valid retry for B then releases B.
+        let wanted_a = wanted.clone();
+        let wanted_b = CollectionWantedItem {
+            candidate_id: "fp-99".to_owned(),
+            submitter_local_id: Some("fp-99".to_owned()),
+            relative_path: Some("b.jpg".to_owned()),
+            wanted_revision: "wrev-b-99".to_owned(),
+            ..wanted.clone()
+        };
+        reloaded.record_wanted_batch(col.clone(), vec![wanted_a, wanted_b]);
+        assert_eq!(reloaded.pending_wanted.len(), 2);
+
+        let ack_for_b = PixelReceiptAck {
+            ack_kind: crate::photo_contract::PIXEL_RECEIPT_ACK_KIND.to_owned(),
+            collection: col.clone(),
+            candidate_id: "fp-99".to_owned(),
+            wanted_revision: "wrev-b-99".to_owned(),
+            rendition: RenditionIdentity {
+                rendition_kind: RenditionKind::Preview,
+                revision: None,
+                edit_id: None,
+                parent_original_sha256: None,
+                transform_reason: None,
+            },
+            receipt_id: Some("r-b".to_owned()),
+            coordinate: None,
+            digests: None,
+            client_class: PixelReceiptClientClass::Delivered,
+        };
+        assert!(
+            !reloaded.apply_pixel_receipt_ack(&submitted_meta, &ack_for_b),
+            "swapped ACK naming pending item B must not apply to upload A"
+        );
+        assert!(reloaded.pending_wanted.contains_key(&cid));
+        assert!(reloaded.pending_wanted.contains_key("fp-99"));
+
+        let mut dup_canonical_ack_a = matching_ack.clone();
+        dup_canonical_ack_a.rendition = RenditionIdentity {
+            rendition_kind: RenditionKind::Original,
+            revision: Some("canonical-orig".to_owned()),
+            edit_id: None,
+            parent_original_sha256: None,
+            transform_reason: None,
+        };
+        assert!(
+            reloaded.apply_pixel_receipt_ack(&submitted_meta, &dup_canonical_ack_a),
+            "duplicate ACK carrying canonical Original rendition metadata must release matching upload A"
+        );
+        assert!(!reloaded.pending_wanted.contains_key(&cid));
+        assert!(reloaded.pending_wanted.contains_key("fp-99"));
+
+        let mut submitted_b = submitted_meta.clone();
+        submitted_b.asset_id = "fp-99".to_owned();
+        submitted_b.wanted_revision = "wrev-b-99".to_owned();
+        assert!(reloaded.apply_pixel_receipt_ack(&submitted_b, &ack_for_b));
+        assert!(reloaded.pending_wanted.is_empty());
 
         // Accepted cloud_waiting non-copy releases the current lease so it does not loop.
         reloaded.record_wanted_batch(col, vec![wanted]);

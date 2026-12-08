@@ -1046,6 +1046,18 @@ impl PixelReceiptAck {
         )
     }
 
+    /// Whether this pixel receipt acknowledgment matches the submitted upload's
+    /// collection, candidate (`asset_id`), and lease (`wanted_revision`).
+    ///
+    /// Does not require `self.rendition` to equal `submitted.rendition`, because
+    /// duplicate receipts return the journal's canonical stored rendition metadata.
+    #[must_use]
+    pub fn matches_upload(&self, submitted: &MetaPhotoUpload) -> bool {
+        self.collection == submitted.collection
+            && self.candidate_id == submitted.asset_id
+            && self.wanted_revision == submitted.wanted_revision
+    }
+
     /// Validate fields and embedded digest/rendition metadata.
     pub fn validate(&self) -> Result<(), PhotoContractError> {
         if self.ack_kind != PIXEL_RECEIPT_ACK_KIND {
