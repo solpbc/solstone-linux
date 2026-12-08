@@ -258,7 +258,7 @@ impl FolderJournal for LinkTransport {
             };
             match capability.system_capabilities().await {
                 Ok(listed) => {
-                    let photos_cap = if listed.iter().any(|name| name == FOLDER_PHOTOS_CAPABILITY) {
+                    let photos_cap = if solstone_folder_sync::photo_contract::journal_lists_folder_photos_capability(&listed) {
                         Capability::Supported
                     } else {
                         Capability::NotListed
@@ -377,7 +377,11 @@ impl FolderTransport for LinkTransport {
                 return Capability::Unknown;
             };
             match capability.system_capabilities().await {
-                Ok(listed) if listed.iter().any(|name| name == FOLDER_PHOTOS_CAPABILITY) => {
+                Ok(listed)
+                    if solstone_folder_sync::photo_contract::journal_lists_folder_photos_capability(
+                        &listed,
+                    ) =>
+                {
                     Capability::Supported
                 }
                 Ok(_) => Capability::NotListed,

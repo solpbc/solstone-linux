@@ -1233,9 +1233,7 @@ impl Engine {
                     self.save_photo_state(folder_id);
                 }
             } else if !was_photos && kinds.photos {
-                let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
-                let keep_orig = self.ledger.folders[idx].keep_originals == Some(true);
-                let has_interp = self.ledger.folders[idx].photo_interpretation.is_some();
+                let _was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
                 let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
                 ps.scan_completed = false;
                 ps.last_status = None;
@@ -1251,10 +1249,8 @@ impl Engine {
                 ps.activate_on_full_scan = true;
                 ps.needs_walk_before_full_scan = !ps.bootstrap_zero_scan_pending;
                 ps.pending_initial_range = Some(RangeSpec::none());
-                if !was_pending_turn_off {
-                    ps.keep_originals_dirty = keep_orig;
-                    ps.interpretation_dirty = has_interp;
-                }
+                ps.keep_originals_dirty = false;
+                ps.interpretation_dirty = false;
                 self.save_photo_state(folder_id);
             }
         }
@@ -1359,7 +1355,8 @@ impl Engine {
             return false;
         };
         folder.photo_interpretation = Some(interpretation);
-        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+        let is_setting_up = folder.mode == FolderMode::SettingUp;
+        if !is_setting_up && let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.interpretation_dirty = true;
             self.save_photo_state(folder_id);
         }
@@ -1374,7 +1371,8 @@ impl Engine {
             return false;
         };
         folder.keep_originals = enabled.then_some(true);
-        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+        let is_setting_up = folder.mode == FolderMode::SettingUp;
+        if !is_setting_up && let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.keep_originals_dirty = true;
             self.save_photo_state(folder_id);
         }
@@ -1776,8 +1774,6 @@ impl Engine {
         let was_setting_up = self.ledger.folders[idx].mode == FolderMode::SettingUp;
         let was_returning = self.ledger.folders[idx].returning;
         let restored_paused = self.ledger.folders[idx].pause_during_setup;
-        let local_keep_orig = self.ledger.folders[idx].keep_originals == Some(true);
-        let local_has_interp = self.ledger.folders[idx].photo_interpretation.is_some();
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
         let photo_walk_snapshot = if shared_photo_path && kinds.photos {
             Some((walked_to_photo_files(&walk.files), walk.complete))
@@ -2088,8 +2084,6 @@ impl Engine {
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
             if was_setting_up && (!was_returning || is_new_photo_state) {
                 ps.prepare_new_folder_setup();
-                ps.keep_originals_dirty = local_keep_orig;
-                ps.interpretation_dirty = local_has_interp;
             }
             if was_setting_up && restored_paused {
                 ps.pause_dirty = true;
@@ -2204,10 +2198,8 @@ impl Engine {
         };
         self.ledger.folders[idx].mode = FolderMode::SettingUp;
         self.ledger.folders[idx].returning = true;
-        let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
+        let _was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
         if self.ledger.folders[idx].photo_path_opted_in == Some(true) {
-            let keep_orig = self.ledger.folders[idx].keep_originals == Some(true);
-            let has_interp = self.ledger.folders[idx].photo_interpretation.is_some();
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
             ps.scan_completed = false;
             ps.last_status = None;
@@ -2223,10 +2215,8 @@ impl Engine {
             ps.activate_on_full_scan = true;
             ps.needs_walk_before_full_scan = !ps.bootstrap_zero_scan_pending;
             ps.pending_initial_range = Some(RangeSpec::none());
-            if !was_pending_turn_off {
-                ps.keep_originals_dirty = keep_orig;
-                ps.interpretation_dirty = has_interp;
-            }
+            ps.keep_originals_dirty = false;
+            ps.interpretation_dirty = false;
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
@@ -2289,24 +2279,15 @@ impl Engine {
                 tracked.last_note_text = None;
             }
         }
-        let folder_flags: Vec<(String, bool, bool, bool)> = self
+        let folder_flags: Vec<(String, bool)> = self
             .ledger
             .folders
             .iter()
-            .map(|f| {
-                (
-                    f.id.clone(),
-                    f.keep_originals == Some(true),
-                    f.photo_interpretation.is_some(),
-                    f.pause_during_setup,
-                )
-            })
+            .map(|f| (f.id.clone(), f.pause_during_setup))
             .collect();
-        for (id, keep_orig, has_interp, paused_during_setup) in folder_flags {
+        for (id, paused_during_setup) in folder_flags {
             if let Some(ps) = self.photo_states.get_mut(&id) {
                 ps.restart_setup();
-                ps.keep_originals_dirty = keep_orig;
-                ps.interpretation_dirty = has_interp;
                 ps.pause_dirty = paused_during_setup;
                 self.save_photo_state(&id);
             }
@@ -7417,8 +7398,8 @@ mod tests {
         assert!(engine.turn_on_folder(&id));
         assert!(!engine.photo_state(&id).unwrap().scan_completed);
         assert!(engine.photo_state(&id).unwrap().last_status.is_none());
-        assert!(engine.photo_state(&id).unwrap().keep_originals_dirty);
-        assert!(engine.photo_state(&id).unwrap().interpretation_dirty);
+        assert!(!engine.photo_state(&id).unwrap().keep_originals_dirty);
+        assert!(!engine.photo_state(&id).unwrap().interpretation_dirty);
         engine
             .confirm_folder_from_walk_with_photo_probes(
                 &id,
@@ -7428,7 +7409,7 @@ mod tests {
                 false,
             )
             .unwrap();
-        // Durable activate spend fail-closed check: with prior activate_on_full_scan=true
+        // Durable activate spend fail-closed check: with prior owner_reactivate_on_full_scan=true
         // persisted on disk, make photos/ read-only so atomic_write_bytes fails ->
         // next_photo_full_scan MUST return None (zero network!), keep pending intent in
         // memory AND on disk across reload, then succeed once writable again!
@@ -7437,9 +7418,13 @@ mod tests {
             let photos_dir = state.join(PHOTOS_STATE_DIR);
             let on_disk_before = fs::read_to_string(photos_dir.join(format!("{id}.json"))).unwrap();
             assert!(
-                on_disk_before.contains("\"activate_on_full_scan\":true")
-                    || on_disk_before.contains("\"activate_on_full_scan\": true"),
-                "prior activate_on_full_scan=true must be persisted on disk before fault injection"
+                on_disk_before.contains("\"owner_reactivate_on_full_scan\":true")
+                    || on_disk_before.contains("\"owner_reactivate_on_full_scan\": true"),
+                "prior owner_reactivate_on_full_scan=true must be persisted on disk before fault injection"
+            );
+            assert!(
+                !on_disk_before.contains("\"activate_on_full_scan\""),
+                "ambiguous legacy activate_on_full_scan key must not be serialized"
             );
             fs::set_permissions(&photos_dir, fs::Permissions::from_mode(0o500)).unwrap();
             let blocked = engine.next_photo_full_scan(&id, "Linux Box");

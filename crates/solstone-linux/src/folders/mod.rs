@@ -3330,6 +3330,8 @@ mod tests {
         drop_next_scan_start_reply_and_turn_off: bool,
         journal_paused: bool,
         h_edit_after_scan_start: Option<(FolderInterpretation, bool)>,
+        fail_next_scan_finish: bool,
+        collection_created: bool,
         hold_upload_wanted_revisions: std::collections::BTreeSet<String>,
         held_upload_attempts: Vec<String>,
         wanted_polls: usize,
@@ -3481,6 +3483,21 @@ mod tests {
                         .push("scan_start_reply_lost_then_h_off".to_owned());
                     return PhotoRouteOutcome::Transient;
                 }
+                let is_fresh = !st.collection_created;
+                st.collection_created = true;
+                if is_fresh {
+                    let mut initial = st
+                        .live_status_override
+                        .clone()
+                        .unwrap_or_else(|| Self::make_status(&st.device_cid, &req.folder_id));
+                    if let Some(interp) = req.interpretation {
+                        initial.interpretation = Some(interp);
+                    }
+                    if let Some(ko) = req.keep_originals {
+                        initial.keep_originals = ko;
+                    }
+                    st.live_status_override = Some(initial);
+                }
                 if let Some((h_interp, h_keep_orig)) = st.h_edit_after_scan_start.take() {
                     // Simulate H editing interpretation/keep_originals between scan/start and configure.
                     let mut edited = Self::make_status(&st.device_cid, &req.folder_id);
@@ -3533,6 +3550,11 @@ mod tests {
                 let mut st = self.state.lock().unwrap();
                 if !st.folder_photos_supported {
                     return PhotoRouteOutcome::Disabled;
+                }
+                if st.fail_next_scan_finish {
+                    st.fail_next_scan_finish = false;
+                    st.events.push("scan_finish_interrupted".to_owned());
+                    return PhotoRouteOutcome::Transient;
                 }
                 let status = st
                     .live_status_override
@@ -9222,6 +9244,149 @@ mod tests {
         })
         .await
         .expect("FolderSummary must reflect H's newer edit");
+
+        handle.shutdown(task).await;
+    }
+
+    #[tokio::test]
+    async fn production_worker_interrupted_scan_finish_preserves_device_originals_edit_via_configure()
+     {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let folder = home.join("InterruptedFinish");
+        std::fs::create_dir_all(&folder).unwrap();
+        let bytes = build_exif_jpeg_with_large_body(Some("2026:07:15 09:00:00"), 10 * 1024);
+        std::fs::write(folder.join("a.jpg"), &bytes).unwrap();
+        backdate_file(&folder.join("a.jpg"), 600);
+
+        let (transport, mock) = MockPhotoJournal::new(true);
+        // First scan/start creates the collection (keep_originals=false), then scan/finish fails!
+        mock.lock().unwrap().fail_next_scan_finish = true;
+
+        let counter_slot: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            home.join("state"),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot))),
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+                if doc.journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        let after_begin: FoldersDocument = serde_json::from_str(
+            &handle
+                .action(
+                    &serde_json::to_string(&FolderActionRequest::BeginSetup {
+                        path: folder.display().to_string(),
+                        overlap: None,
+                    })
+                    .unwrap(),
+                )
+                .await,
+        )
+        .unwrap();
+        let fid = after_begin.folders[0].id.clone();
+
+        // Confirm with default keep_originals=false -> scan/start creates collection, scan/finish fails.
+        let _ = handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Confirm {
+                    id: fid.clone(),
+                    span: Span::All,
+                })
+                .unwrap(),
+            )
+            .await;
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if mock
+                    .lock()
+                    .unwrap()
+                    .events
+                    .iter()
+                    .any(|e| e == "scan_finish_interrupted")
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("first scan/finish interruption must occur");
+
+        // While scan_completed == false on an existing journal collection, owner explicitly turns
+        // keep_originals ON on the device and triggers retry!
+        let _ = handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::SetKeepOriginals {
+                    id: fid.clone(),
+                    enabled: true,
+                })
+                .unwrap(),
+            )
+            .await;
+        let _ = handle
+            .action(
+                &serde_json::to_string(&FolderActionRequest::Retry { id: fid.clone() }).unwrap(),
+            )
+            .await;
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !mock.lock().unwrap().configures.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("configure must run after retry scan/finish");
+
+        {
+            let st = mock.lock().unwrap();
+            assert_eq!(st.scan_starts.len(), 2);
+            assert_eq!(st.scan_starts[0].keep_originals, Some(false));
+            assert!(
+                st.scan_starts[1].keep_originals.is_none(),
+                "retry scan/start must omit dirty keep_originals so it flows once via configure"
+            );
+            assert_eq!(st.configures.len(), 1);
+            assert_eq!(
+                st.configures[0].initial_range,
+                Some(solstone_folder_sync::photo_contract::RangeSpec::none())
+            );
+            assert_eq!(
+                st.configures[0].keep_originals,
+                Some(true),
+                "explicit device originals edit during scan_completed=false MUST be sent via configure"
+            );
+            assert!(
+                st.live_status_override
+                    .as_ref()
+                    .is_some_and(|s| s.keep_originals),
+                "journal live status must reflect keep_originals=true after configure"
+            );
+        }
 
         handle.shutdown(task).await;
     }

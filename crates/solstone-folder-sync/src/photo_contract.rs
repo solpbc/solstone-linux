@@ -23,9 +23,30 @@ pub const DEFAULT_APPLE_LIBRARY_COLLECTION_ID: &str = "photos_library";
 /// Provider identifier for Apple PhotoKit libraries.
 pub const APPLE_PHOTOKIT_PROVIDER: &str = "apple_photokit";
 
-/// Capability advertised in `/api/system/status` when watched-folder photo
-/// selection and copy delivery endpoints are enabled on the journal.
+/// Legacy capability advertised in `/api/system/status` by explicit-test
+/// pre-16.0.0 journals when watched-folder photo selection is enabled.
 pub const FOLDER_PHOTOS_CAPABILITY: &str = "folder_photos";
+
+/// Capability advertised in `/api/system/status` by 16.0.0+ journals when
+/// watched-folder photo selection and copy delivery endpoints are enabled.
+pub const FOLDER_PHOTOS_CAPABILITY_V2: &str = "folder_photos_v2";
+
+/// Protocol-version header sent on the eight scoped
+/// `/app/devices/ingest/folder/photos/*` routes so upgraded 16.0.0+ journals
+/// distinguish fixed clients from legacy builds that cached `Supported`.
+pub const FOLDER_PHOTOS_HEADER_NAME: &str = "X-Solstone-Folder-Photos";
+
+/// Value for [`FOLDER_PHOTOS_HEADER_NAME`].
+pub const FOLDER_PHOTOS_HEADER_VALUE: &str = "2";
+
+/// Shared capability predicate for desktop clients: accept either the new
+/// `folder_photos_v2` marker or the legacy `folder_photos` marker.
+#[must_use]
+pub fn journal_lists_folder_photos_capability(capabilities: &[String]) -> bool {
+    capabilities
+        .iter()
+        .any(|cap| cap == FOLDER_PHOTOS_CAPABILITY_V2 || cap == FOLDER_PHOTOS_CAPABILITY)
+}
 
 /// Source identifier used on `POST /app/devices/ingest` for selected photo
 /// pixel deliveries.
@@ -2180,5 +2201,28 @@ mod tests {
                 "expected rejected: {bad}"
             );
         }
+    }
+
+    #[test]
+    fn capability_predicate_accepts_v2_only_legacy_only_both_and_rejects_neither() {
+        assert!(journal_lists_folder_photos_capability(&[
+            "folder".to_owned(),
+            "folder_photos".to_owned(),
+        ]));
+        assert!(journal_lists_folder_photos_capability(&[
+            "folder".to_owned(),
+            "folder_photos_v2".to_owned(),
+        ]));
+        assert!(journal_lists_folder_photos_capability(&[
+            "folder_photos".to_owned(),
+            "folder_photos_v2".to_owned(),
+        ]));
+        assert!(!journal_lists_folder_photos_capability(&[
+            "folder".to_owned(),
+            "folder_photos_v3".to_owned(),
+        ]));
+        assert!(!journal_lists_folder_photos_capability(&[]));
+        assert_eq!(FOLDER_PHOTOS_HEADER_NAME, "X-Solstone-Folder-Photos");
+        assert_eq!(FOLDER_PHOTOS_HEADER_VALUE, "2");
     }
 }

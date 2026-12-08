@@ -3565,6 +3565,10 @@ impl PrivateLinkCapability {
                 .client
                 .post(url)
                 .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
+                .header(
+                    solstone_folder_sync::photo_contract::FOLDER_PHOTOS_HEADER_NAME,
+                    solstone_folder_sync::photo_contract::FOLDER_PHOTOS_HEADER_VALUE,
+                )
                 .json(body),
             timeout,
             MAX_FOLDER_PHOTOS_RESPONSE_BYTES,
@@ -3622,6 +3626,10 @@ impl PrivateLinkCapability {
                 .client
                 .get(url)
                 .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
+                .header(
+                    solstone_folder_sync::photo_contract::FOLDER_PHOTOS_HEADER_NAME,
+                    solstone_folder_sync::photo_contract::FOLDER_PHOTOS_HEADER_VALUE,
+                )
                 .header(reqwest::header::CACHE_CONTROL, "no-cache"),
             LISTING_TIMEOUT,
             MAX_FOLDER_PHOTOS_RESPONSE_BYTES,
@@ -10394,6 +10402,152 @@ pub(crate) mod tests {
             crate::journal_origin::ForgetOutcome::Clean
         );
         assert!(!store_dir.exists());
+        peer.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn folder_photos_v2_capability_and_scoped_header_capture() {
+        use crate::folders::wire::{FolderTransport, LinkTransport};
+        use crate::upload::UploadClient;
+        use solstone_folder_sync::worker::{Capability, Journal as FolderJournal};
+
+        let peer = PrivateLinkPeer::start().await;
+        let temp = tempfile::tempdir().unwrap();
+        let cred = peer.credential();
+        let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+        persist_credential(temp.path(), &cred).unwrap();
+        crate::journal_mark::write_pairing_answer(temp.path(), &pairing_id).unwrap();
+
+        let owner = start_private_link_owner(temp.path(), cred, "stream")
+            .await
+            .unwrap();
+        let cap = owner.capability();
+        let cfg = crate::config::Config::default();
+        let client = UploadClient::new(
+            &cfg,
+            cap.clone(),
+            Arc::new(crate::test_support::MutableClock::new(0.0, 0.0)),
+        );
+        let transport = LinkTransport::new(Arc::new(client));
+
+        // 1. New v2-only capability (`folder_photos_v2` without legacy `folder_photos`) -> Supported.
+        peer.set_route(
+            "/api/system/status",
+            200,
+            br#"{"capabilities":["folder","folder_photos_v2"]}"#.to_vec(),
+        );
+        assert_eq!(transport.capability().await, Capability::Supported);
+        assert_eq!(
+            transport.folder_photos_capability().await,
+            Capability::Supported
+        );
+        // Uncached fresh probe also accepts v2-only.
+        assert_eq!(
+            transport.folder_photos_capability().await,
+            Capability::Supported
+        );
+
+        // 2. Legacy-only capability (`folder_photos`) -> Supported.
+        peer.set_route(
+            "/api/system/status",
+            200,
+            br#"{"capabilities":["folder","folder_photos"]}"#.to_vec(),
+        );
+        assert_eq!(transport.capability().await, Capability::Supported);
+        assert_eq!(
+            transport.folder_photos_capability().await,
+            Capability::Supported
+        );
+        assert_eq!(
+            transport.folder_photos_capability().await,
+            Capability::Supported
+        );
+
+        // 3. Neither marker -> NotListed.
+        peer.set_route(
+            "/api/system/status",
+            200,
+            br#"{"capabilities":["folder"]}"#.to_vec(),
+        );
+        assert_eq!(transport.capability().await, Capability::Supported);
+        assert_eq!(
+            transport.folder_photos_capability().await,
+            Capability::NotListed
+        );
+        assert_eq!(
+            transport.folder_photos_capability().await,
+            Capability::NotListed
+        );
+
+        // 4. All 8 scoped /app/devices/ingest/folder/photos/* routes send X-Solstone-Folder-Photos: 2,
+        //    while ordinary folder routes do NOT.
+        let ok_body = br#"{"ok":true}"#.to_vec();
+        let scoped_paths = [
+            "/app/devices/ingest/folder/photos/scan/start",
+            "/app/devices/ingest/folder/photos/scan/batch",
+            "/app/devices/ingest/folder/photos/scan/finish",
+            "/app/devices/ingest/folder/photos/scan/changes",
+            "/app/devices/ingest/folder/photos/status",
+            "/app/devices/ingest/folder/photos/configure",
+            "/app/devices/ingest/folder/photos/wanted",
+            "/app/devices/ingest/folder/photos/non-copy",
+        ];
+        for p in scoped_paths {
+            peer.set_route(p, 200, ok_body.clone());
+        }
+        peer.set_route(
+            "/app/devices/ingest/folder/facets",
+            200,
+            br#"{"facets":[]}"#.to_vec(),
+        );
+
+        let dummy = serde_json::json!({"folder_id": "photos-1"});
+        let _ = cap.folder_photos_scan_start(&dummy).await;
+        let _ = cap.folder_photos_scan_batch(&dummy).await;
+        let _ = cap.folder_photos_scan_finish(&dummy).await;
+        let _ = cap.folder_photos_scan_changes(&dummy).await;
+        let _ = cap.folder_photos_status(&dummy).await;
+        let _ = cap.folder_photos_configure(&dummy).await;
+        let _ = cap.folder_photos_wanted("photos-1", 10).await;
+        let _ = cap.folder_photos_non_copy(&dummy).await;
+        let _ = cap.journal_facets().await;
+
+        let reqs = peer.requests();
+        let mut seen_scoped = 0usize;
+        for p in scoped_paths {
+            let matching: Vec<_> = reqs
+                .iter()
+                .filter(|r| r.path == p || r.path.starts_with(&format!("{p}?")))
+                .collect();
+            assert_eq!(matching.len(), 1, "expected 1 request to {p}");
+            let header_val = matching[0]
+                .headers
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case("x-solstone-folder-photos"))
+                .map(|(_, v)| v.as_str());
+            assert_eq!(
+                header_val,
+                Some("2"),
+                "scoped route {p} must send X-Solstone-Folder-Photos: 2, got headers {:?}",
+                matching[0].headers
+            );
+            seen_scoped += 1;
+        }
+        assert_eq!(seen_scoped, 8);
+
+        let facets_req = reqs
+            .iter()
+            .find(|r| r.path == "/app/devices/ingest/folder/facets")
+            .expect("facets request recorded");
+        assert!(
+            !facets_req
+                .headers
+                .iter()
+                .any(|(k, _)| k.eq_ignore_ascii_case("x-solstone-folder-photos")),
+            "ordinary folder route must NOT carry X-Solstone-Folder-Photos"
+        );
+
+        owner.shutdown().await.unwrap();
         peer.shutdown().await;
     }
 }

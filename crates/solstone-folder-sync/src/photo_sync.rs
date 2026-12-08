@@ -356,11 +356,18 @@ pub struct PhotoFolderState {
     /// before sending any post-opt-in arrivals via `scan/changes`.
     #[serde(default)]
     pub bootstrap_zero_scan_pending: bool,
-    /// True when the next `scan/start` is an explicit device setup or re-enable
-    /// (`activate: true`) permitted to clear a journal `turned_off` tombstone.
-    /// Cleared as soon as `scan/start` succeeds so routine rescans and retries
-    /// send `activate: false` and never resurrect a journal-side turn-off.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    /// True when the owner explicitly re-enabled this folder or its photos on
+    /// this device (`activate: true`) to clear a journal `turned_off` tombstone.
+    /// Durably spent before sending `scan/start` so lost replies, routine
+    /// rescans, and retries send `activate: false` and never resurrect a
+    /// journal-side turn-off. Serialized under `owner_reactivate_on_full_scan`
+    /// so the ambiguous legacy `activate_on_full_scan` key written by older
+    /// pre-hardening builds is ignored on load.
+    #[serde(
+        default,
+        skip_serializing_if = "std::ops::Not::not",
+        rename = "owner_reactivate_on_full_scan"
+    )]
     pub activate_on_full_scan: bool,
     /// True when a complete walk + bounded metadata probe must finish before
     /// `build_full_scan` may run (prevents sending an empty/stale scan).
@@ -685,21 +692,18 @@ impl PhotoFolderState {
     /// never replays setup fields over a newer journal-side edit.
     pub fn mark_scan_started(
         &mut self,
-        sent: &FolderPhotoScanStartRequest,
-        current_interpretation: FolderInterpretation,
-        current_keep_originals: bool,
+        _sent: &FolderPhotoScanStartRequest,
+        _current_interpretation: FolderInterpretation,
+        _current_keep_originals: bool,
         collection: PhotoCollectionRef,
     ) {
         self.hydrate_collection(collection);
         self.activate_on_full_scan = false;
-        if !self.scan_completed {
-            if sent.interpretation == Some(current_interpretation) {
-                self.interpretation_dirty = false;
-            }
-            if sent.keep_originals == Some(current_keep_originals) {
-                self.keep_originals_dirty = false;
-            }
-        }
+        // Explicit dirty settings (`interpretation_dirty`, `keep_originals_dirty`)
+        // are NEVER cleared by `scan/start` ACK: if `scan/finish` was interrupted
+        // after an earlier `scan/start` created the collection, the journal ignores
+        // scan-time `keep_originals` on retry, so explicit device edits must flow
+        // once through `POST .../configure` and clear only on configure ACK.
     }
 
     /// Hydrate runtime status and collection reference from a journal status snapshot.
@@ -1285,8 +1289,8 @@ impl PhotoFolderState {
             device_kind: Some(device_kind.to_owned()),
             access_state: Some("authorized".to_owned()),
             total_items: total,
-            interpretation: Some(interpretation),
-            keep_originals: (!self.scan_completed && self.keep_originals_dirty)
+            interpretation: (!self.scan_completed).then_some(interpretation),
+            keep_originals: (!self.scan_completed && !self.keep_originals_dirty)
                 .then_some(keep_originals),
             facet: facet.map(str::to_owned),
             recognized_export: self.recognized_export.clone(),
@@ -4149,17 +4153,45 @@ mod tests {
         st_rst.restart_setup();
         assert!(!st_rst.activate_on_full_scan);
 
-        // mark_scan_started clears matching setup dirty flags on !scan_completed, preserves
-        // dirty flag on in-flight local flip, and does NOT clear dirty flags on rescan!
-        let mut st_setup = PhotoFolderState {
+        // Ambiguous legacy `activate_on_full_scan: true` from pre-hardening builds is
+        // ignored on load, while the distinct `owner_reactivate_on_full_scan: true` key
+        // deserializes as explicit owner reactivation intent.
+        let legacy_ambiguous = PhotoFolderState::from_json_bytes(
+            br#"{"schema":1,"next_seq":7,"activate_on_full_scan":true,"needs_full_scan":true}"#,
+        );
+        assert_eq!(legacy_ambiguous.next_seq, 7);
+        assert!(
+            !legacy_ambiguous.activate_on_full_scan,
+            "legacy ambiguous activate_on_full_scan key must be ignored on load"
+        );
+        let explicit_reactivate = PhotoFolderState::from_json_bytes(
+            br#"{"schema":1,"next_seq":7,"owner_reactivate_on_full_scan":true,"needs_full_scan":true}"#,
+        );
+        assert_eq!(explicit_reactivate.next_seq, 7);
+        assert!(
+            explicit_reactivate.activate_on_full_scan,
+            "distinct owner_reactivate_on_full_scan key must deserialize to true"
+        );
+        let serialized = String::from_utf8(explicit_reactivate.to_json_bytes().unwrap()).unwrap();
+        assert!(
+            serialized.contains("\"owner_reactivate_on_full_scan\":true")
+                || serialized.contains("\"owner_reactivate_on_full_scan\": true")
+        );
+        assert!(!serialized.contains("\"activate_on_full_scan\""));
+
+        // Initial setup (dirty == false, !scan_completed) sends initial defaults via
+        // scan/start once; explicit post-setup dirty edits (e.g. after interrupted
+        // scan/finish) are omitted from scan/start keep_originals and NEVER cleared
+        // by mark_scan_started so configure delivers them once!
+        let st_initial = PhotoFolderState {
             scan_completed: false,
-            interpretation_dirty: true,
-            keep_originals_dirty: true,
+            interpretation_dirty: false,
+            keep_originals_dirty: false,
             ..PhotoFolderState::default()
         };
-        let (sent_start, _, _) = st_setup.build_full_scan(
+        let (init_start, _, _) = st_initial.build_full_scan(
             "photos-1",
-            "scan-1".to_owned(),
+            "scan-init".to_owned(),
             "Photos",
             "Box",
             "linux",
@@ -4167,20 +4199,45 @@ mod tests {
             true,
             None,
         );
-        assert_eq!(sent_start.keep_originals, Some(true));
-        // Local keep_originals flipped to false while scan/start was in flight -> stays dirty;
-        // interpretation still matches -> clears!
-        st_setup.mark_scan_started(
-            &sent_start,
+        assert_eq!(
+            init_start.interpretation,
+            Some(FolderInterpretation::PersonalPhotoCollection)
+        );
+        assert_eq!(init_start.keep_originals, Some(true));
+
+        let mut st_interrupted = PhotoFolderState {
+            scan_completed: false,
+            interpretation_dirty: true,
+            keep_originals_dirty: true,
+            ..PhotoFolderState::default()
+        };
+        let (retry_start, _, _) = st_interrupted.build_full_scan(
+            "photos-1",
+            "scan-retry".to_owned(),
+            "Photos",
+            "Box",
+            "linux",
             FolderInterpretation::PersonalPhotoCollection,
-            false,
+            true,
+            None,
+        );
+        assert!(
+            retry_start.keep_originals.is_none(),
+            "explicit dirty keep_originals edit must travel once via configure, not scan/start"
+        );
+        st_interrupted.mark_scan_started(
+            &retry_start,
+            FolderInterpretation::PersonalPhotoCollection,
+            true,
             col.clone(),
         );
-        assert!(!st_setup.interpretation_dirty);
-        assert!(st_setup.keep_originals_dirty);
+        assert!(
+            st_interrupted.interpretation_dirty && st_interrupted.keep_originals_dirty,
+            "mark_scan_started must preserve explicit dirty edits for configure"
+        );
 
-        // On rescan (scan_completed == true), build_full_scan omits keep_originals and
-        // mark_scan_started leaves dirty flags intact for configure!
+        // On rescan (scan_completed == true), build_full_scan omits both interpretation
+        // and keep_originals and mark_scan_started leaves dirty flags intact for configure.
         let mut st_rescan = PhotoFolderState {
             scan_completed: true,
             interpretation_dirty: true,
@@ -4197,6 +4254,7 @@ mod tests {
             true,
             None,
         );
+        assert!(rescan_start.interpretation.is_none());
         assert!(rescan_start.keep_originals.is_none());
         st_rescan.mark_scan_started(
             &rescan_start,
