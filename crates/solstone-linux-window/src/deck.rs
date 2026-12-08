@@ -1605,7 +1605,23 @@ fn tile_widgets(built: BuiltTile, id: TileId) -> TileWidgets {
 fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> BuiltTile {
     // Every source tile and `+ add more` opens a pane, so keyboard and
     // assistive tech reach each one as a button.
-    let (root, a11y, hint) = described_box_button(name == text!("linux.window.import"));
+    // A tile with a switch is named explicitly (see `name_switch_tile`), so
+    // its name does not also take in the switch's.
+    let (root, a11y, hint) =
+        described_box_button(name == text!("linux.window.import") || switch_on.is_some());
+    let (title, switch) = match switch_on {
+        Some(_) => {
+            let (title, switch) = title_and_switch(name);
+            (title, Some(switch))
+        }
+        None => (gtk::Label::new(Some(name)), None),
+    };
+    let word = gtk::Label::new(Some(shell_model::state_label(StateWord::Checking)));
+    if switch.is_some()
+        && let Some(a11y) = &a11y
+    {
+        a11y.set_text(&switch_tile_name(name, &word));
+    }
     root.add_css_class("sol-tile");
     if dashed {
         root.add_css_class("sol-dash");
@@ -1615,8 +1631,7 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
     let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     spacer.set_hexpand(true);
     top.append(&spacer);
-    let switch = switch_on.map(|on| {
-        let switch = gtk::Switch::new();
+    let switch = switch.zip(switch_on).map(|(switch, on)| {
         switch.set_active(on);
         switch.set_valign(gtk::Align::Center);
         switch.add_css_class("sol-switch");
@@ -1628,7 +1643,6 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
         top.append(&switch);
         switch
     });
-    let title = gtk::Label::new(Some(name));
     title.add_css_class("sol-name");
     title.add_css_class("sol-display");
     title.add_css_class("sol-ink");
@@ -1636,7 +1650,6 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
     title.set_xalign(0.0);
     let state = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let mark = mark_widget();
-    let word = gtk::Label::new(Some(shell_model::state_label(StateWord::Checking)));
     word.add_css_class("sol-state");
     word.add_css_class("sol-faint");
     word.set_halign(gtk::Align::Start);
@@ -1915,6 +1928,44 @@ fn described_box_button(labelled: bool) -> (Card, Option<gtk::Label>, gtk::Label
     }
     box_.append(&hint);
     (box_, labelled.then_some(sr), hint)
+}
+
+/// A tile's title and its switch, the switch labelled by the title. GTK 4.6
+/// sets the relation only through GtkBuilder.
+fn title_and_switch(name: &str) -> (gtk::Label, gtk::Switch) {
+    let interface = r#"<interface>
+      <object class="GtkLabel" id="title"/>
+      <object class="GtkSwitch" id="switch">
+        <accessibility><relation name="labelled-by">title</relation></accessibility>
+      </object>
+    </interface>"#;
+    let builder = gtk::Builder::from_string(interface);
+    let title: gtk::Label = builder
+        .object("title")
+        .expect("the tile interface names its title");
+    let switch: gtk::Switch = builder
+        .object("switch")
+        .expect("the tile interface names its switch");
+    title.set_label(name);
+    (title, switch)
+}
+
+/// The name of a tile with a switch: its title and state word, as GTK would
+/// read them from the tile without the switch.
+fn switch_tile_name(name: &str, word: &gtk::Label) -> String {
+    format!("{name} {}", word.text())
+}
+
+/// Keep a switch tile's name in step with its state word.
+fn name_switch_tile(tile: &TileWidgets) {
+    if tile.switch.is_some()
+        && let Some(a11y) = &tile.a11y
+    {
+        a11y.set_text(&switch_tile_name(
+            shell_model::tile_name(tile.id),
+            &tile.word,
+        ));
+    }
 }
 
 /// GTK 4.6 dynamic accessible label for a button whose accessible name updates in place.
@@ -3450,6 +3501,7 @@ fn apply_view(state: &DeckState, view: &View) {
             sub
         };
         paint_word(&tile.word, word);
+        name_switch_tile(tile);
         if elsewhere {
             apply_mark_kind(&tile.mark, MarkKind::OtherDevice);
         } else {
