@@ -1436,15 +1436,36 @@ impl Engine {
     }
 
     /// Set or clear the optional facet on a folder.
+    /// Blank/whitespace-only facet names are normalized to `None` so blank
+    /// strings are never stored or sent downstream. Marks `facet_dirty` only on
+    /// an actual post-setup change (including deliberate named → none clears so
+    /// configure encodes `"facet": null`, while none → none omits `"facet"`).
     pub fn set_facet(&mut self, folder_id: &str, facet: Option<FacetOption>) -> bool {
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
         let is_setting_up = folder.mode == FolderMode::SettingUp;
-        let has_facet = facet.is_some();
-        folder.facet = facet;
-        if !is_setting_up && let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.facet_dirty = has_facet;
+        let clean_facet = facet.and_then(|mut opt| {
+            let trimmed = opt.name.trim().to_owned();
+            if trimmed.is_empty() {
+                None
+            } else {
+                opt.name = trimmed;
+                Some(opt)
+            }
+        });
+        let prev_name = folder
+            .facet
+            .as_ref()
+            .map(|f| f.name.trim().to_owned())
+            .filter(|s| !s.is_empty());
+        let next_name = clean_facet.as_ref().map(|f| f.name.clone());
+        folder.facet = clean_facet;
+        if !is_setting_up
+            && prev_name != next_name
+            && let Some(ps) = self.photo_states.get_mut(folder_id)
+        {
+            ps.facet_dirty = true;
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
@@ -4747,10 +4768,14 @@ impl Engine {
             display_name: Some(folder.name.clone()),
             interpretation: ps.interpretation_dirty.then(|| folder.interpretation()),
             keep_originals: ps.keep_originals_dirty.then(|| folder.keeps_originals()),
-            facet: ps
-                .facet_dirty
-                .then(|| folder.facet.as_ref().map(|f| f.name.clone()))
-                .flatten(),
+            facet: ps.facet_dirty.then(|| {
+                folder
+                    .facet
+                    .as_ref()
+                    .map(|f| f.name.trim())
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            }),
             range: None,
             widen_range: None,
             initial_range: ps.pending_initial_range.clone(),
@@ -7814,6 +7839,162 @@ mod tests {
                 .photo_state(&id)
                 .unwrap()
                 .needs_walk_before_full_scan
+        );
+    }
+
+    #[test]
+    fn facet_clear_emits_explicit_null_only_on_named_to_none_and_omits_otherwise() {
+        use solstone_folder_sync::photo_contract::{
+            FolderPhotoUpgradeState, PhotoCollectionCounts, PhotoCollectionRef,
+            PhotoCollectionState, PhotoCollectionStatus,
+        };
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("FacetPhotos");
+        fs::create_dir_all(&root).unwrap();
+        let clock = TestClock::new(1_760_000_000_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock);
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        let walk = WalkOutcome {
+            limited_mount: false,
+            root_is_mountpoint: false,
+            root_fs_type: None,
+            root_resident: true,
+            seen_dirs: BTreeSet::new(),
+            mounted_subdirs: BTreeSet::new(),
+            files: Vec::new(),
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        };
+        engine
+            .confirm_folder_from_walk_with_photo_probes(&id, Span::All, walk, Vec::new(), false)
+            .unwrap();
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "sha256:facetlinuxtest".to_owned(),
+            folder_id: id.clone(),
+        };
+        let status = PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "FacetPhotos".to_owned(),
+            state: PhotoCollectionState::On,
+            substate: "steady".to_owned(),
+            interpretation: Some(FolderInterpretation::Mixed),
+            keep_originals: false,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: PhotoCollectionCounts::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        let (start, _, _) = engine.next_photo_full_scan(&id, "Linux Box").unwrap();
+        assert!(start.facet.is_none());
+        engine.mark_photo_scan_started(&id, col);
+        engine.mark_photo_full_scan_completed(&id, status.clone());
+        let init_cfg = engine.next_photo_configure(&id).unwrap();
+        let init_json = serde_json::to_value(&init_cfg).unwrap();
+        assert!(
+            init_json.as_object().unwrap().get("facet").is_none(),
+            "bootstrap configure must omit facet"
+        );
+        engine.mark_photo_configure_applied(&id, &init_cfg, status.clone());
+
+        // 1. None -> None (and blank-string FacetOption) must NOT dirty facet or emit facet:null!
+        assert!(engine.set_facet(&id, None));
+        assert!(engine.next_photo_configure(&id).is_none());
+        assert!(engine.set_facet(
+            &id,
+            Some(FacetOption {
+                name: "   ".to_owned(),
+                title: "Blank".to_owned(),
+                color: None,
+            })
+        ));
+        assert!(engine.next_photo_configure(&id).is_none());
+
+        // 2. None -> Named ("Work") sets facet_dirty and encodes "facet": "Work".
+        assert!(engine.set_facet(
+            &id,
+            Some(FacetOption {
+                name: " Work ".to_owned(),
+                title: "Work".to_owned(),
+                color: None,
+            })
+        ));
+        let set_cfg = engine.next_photo_configure(&id).unwrap();
+        let set_json = serde_json::to_value(&set_cfg).unwrap();
+        assert_eq!(set_json["facet"], serde_json::json!("Work"));
+        engine.mark_photo_configure_applied(&id, &set_cfg, status.clone());
+        assert!(engine.next_photo_configure(&id).is_none());
+
+        // 3. Named -> same Named ("Work") is a no-op (omits facet).
+        assert!(engine.set_facet(
+            &id,
+            Some(FacetOption {
+                name: "Work".to_owned(),
+                title: "Work".to_owned(),
+                color: None,
+            })
+        ));
+        assert!(engine.next_photo_configure(&id).is_none());
+
+        // 4. Deliberate Named -> None sets facet_dirty and encodes explicit "facet": null!
+        assert!(engine.set_facet(&id, None));
+        let clear_cfg = engine.next_photo_configure(&id).unwrap();
+        let clear_json = serde_json::to_value(&clear_cfg).unwrap();
+        assert_eq!(
+            clear_json.as_object().unwrap().get("facet"),
+            Some(&serde_json::Value::Null),
+            "deliberate named->none clear must encode explicit JSON facet: null"
+        );
+        // Simulate concurrent re-assignment to "Family" while clear_cfg is in flight:
+        // ACK for clear_cfg must keep facet_dirty=true so "Family" flushes next!
+        assert!(engine.set_facet(
+            &id,
+            Some(FacetOption {
+                name: "Family".to_owned(),
+                title: "Family".to_owned(),
+                color: None,
+            })
+        ));
+        engine.mark_photo_configure_applied(&id, &clear_cfg, status.clone());
+        let fam_cfg = engine
+            .next_photo_configure(&id)
+            .expect("concurrent re-assignment during facet:null in-flight must still flush");
+        assert_eq!(
+            serde_json::to_value(&fam_cfg).unwrap()["facet"],
+            serde_json::json!("Family")
+        );
+        engine.mark_photo_configure_applied(&id, &fam_cfg, status.clone());
+
+        // 5. Clean named -> none clear clears facet_dirty on ACK, and subsequent configures omit facet!
+        assert!(engine.set_facet(&id, None));
+        let clear_cfg2 = engine.next_photo_configure(&id).unwrap();
+        assert_eq!(
+            serde_json::to_value(&clear_cfg2)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .get("facet"),
+            Some(&serde_json::Value::Null)
+        );
+        engine.mark_photo_configure_applied(&id, &clear_cfg2, status.clone());
+        assert!(engine.next_photo_configure(&id).is_none());
+        // Trigger an unrelated configure (pause) -> JSON must omit "facet"!
+        assert!(engine.pause_folder(&id));
+        let pause_cfg = engine.next_photo_configure(&id).unwrap();
+        assert!(
+            serde_json::to_value(&pause_cfg)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .get("facet")
+                .is_none(),
+            "subsequent configure after facet:null ACK must omit facet"
         );
     }
 }

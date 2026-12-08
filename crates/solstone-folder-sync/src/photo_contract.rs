@@ -1654,8 +1654,16 @@ pub struct FolderPhotoConfigureRequest {
     pub interpretation: Option<FolderInterpretation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keep_originals: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub facet: Option<String>,
+    /// Tri-state facet patch:
+    /// - `None` — omit `"facet"` from JSON (preserve existing journal facet).
+    /// - `Some(None)` — encode `"facet": null` (deliberate named → none clear).
+    /// - `Some(Some(name))` — encode `"facet": "<name>"` (set/change non-empty facet).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_double_option"
+    )]
+    pub facet: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub range: Option<RangeSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1674,6 +1682,13 @@ pub struct FolderPhotoConfigureRequest {
 
 fn is_false(value: &bool) -> bool {
     !*value
+}
+
+fn deserialize_double_option<'de, D>(deserializer: D) -> Result<Option<Option<String>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Option::<String>::deserialize(deserializer).map(Some)
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -2024,7 +2039,7 @@ mod tests {
             display_name: Some("Photos".to_owned()),
             interpretation: Some(FolderInterpretation::Mixed),
             keep_originals: Some(true),
-            facet: Some("trips".to_owned()),
+            facet: Some(Some("trips".to_owned())),
             range: Some(RangeSpec::since_day("2026-12-07")),
             widen_range: None,
             initial_range: None,
@@ -2035,8 +2050,40 @@ mod tests {
         };
         let cfg_val = serde_json::to_value(&cfg).unwrap();
         assert_eq!(cfg_val["range"], serde_json::json!({"since": "2026-12-07"}));
+        assert_eq!(cfg_val["facet"], serde_json::json!("trips"));
         let cfg_back: FolderPhotoConfigureRequest = serde_json::from_value(cfg_val).unwrap();
         assert_eq!(cfg_back, cfg);
+
+        // Tri-state facet wire encoding: omission (`None`) vs explicit clear (`Some(None)` -> `facet: null`).
+        let cfg_omit = FolderPhotoConfigureRequest {
+            folder_id: "photos-1".to_owned(),
+            facet: None,
+            ..FolderPhotoConfigureRequest::default()
+        };
+        let omit_val = serde_json::to_value(&cfg_omit).unwrap();
+        assert!(
+            omit_val.as_object().unwrap().get("facet").is_none(),
+            "facet: None must omit the JSON facet property"
+        );
+        assert_eq!(
+            serde_json::from_value::<FolderPhotoConfigureRequest>(omit_val).unwrap(),
+            cfg_omit
+        );
+        let cfg_clear = FolderPhotoConfigureRequest {
+            folder_id: "photos-1".to_owned(),
+            facet: Some(None),
+            ..FolderPhotoConfigureRequest::default()
+        };
+        let clear_val = serde_json::to_value(&cfg_clear).unwrap();
+        assert_eq!(
+            clear_val.as_object().unwrap().get("facet"),
+            Some(&serde_json::Value::Null),
+            "facet: Some(None) must encode explicit JSON facet: null"
+        );
+        assert_eq!(
+            serde_json::from_value::<FolderPhotoConfigureRequest>(clear_val).unwrap(),
+            cfg_clear
+        );
 
         assert_eq!(
             serde_json::to_value(RangeSpec::none()).unwrap(),

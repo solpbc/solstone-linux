@@ -401,7 +401,8 @@ pub struct PhotoFolderState {
     /// True when `keep_originals` was explicitly changed locally and must be flushed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_originals_dirty: bool,
-    /// True when `facet` was explicitly changed locally to a non-empty facet and must be flushed.
+    /// True when `facet` was explicitly changed locally (including a deliberate
+    /// named → none clear, which encodes `"facet": null`) and must be flushed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub facet_dirty: bool,
     /// True when per-folder `paused` state was explicitly changed locally and must be flushed.
@@ -783,7 +784,8 @@ impl PhotoFolderState {
         if sent.keep_originals == Some(current_keep_originals) {
             self.keep_originals_dirty = false;
         }
-        if current_facet.is_none() || sent.facet.as_deref() == current_facet {
+        let normalized_facet = current_facet.map(str::trim).filter(|s| !s.is_empty());
+        if sent.facet.as_ref().map(|opt| opt.as_deref()) == Some(normalized_facet) {
             self.facet_dirty = false;
         }
         if sent.paused == Some(current_paused) {
@@ -1334,7 +1336,12 @@ impl PhotoFolderState {
             keep_originals: (seed_initial_defaults && !self.keep_originals_dirty && keep_originals)
                 .then_some(true),
             facet: (seed_initial_defaults && !self.facet_dirty)
-                .then(|| facet.map(str::to_owned))
+                .then(|| {
+                    facet
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                })
                 .flatten(),
             recognized_export: self.recognized_export.clone(),
         };
