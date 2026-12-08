@@ -220,8 +220,8 @@ pub(crate) fn run_observer(
     };
     let desktop = crate::desktop_component::DesktopComponent::new(config.clone());
     let run_config = config.clone();
-    let bus_lost = Arc::new(AtomicBool::new(false));
-    let run_bus_lost = Arc::clone(&bus_lost);
+    let run_end = Arc::new(RunEnd::default());
+    let capture_end = Arc::clone(&run_end);
 
     let code = lifecycle(
         &config,
@@ -250,20 +250,28 @@ pub(crate) fn run_observer(
                 state_lock,
                 transport_enabled,
                 process_epoch,
-                run_bus_lost,
+                capture_end,
             )
         },
         || Ok(()),
         || false,
     );
-    exit_code_after_run(code, bus_lost.load(Ordering::Acquire))
+    exit_code_after_run(code, &run_end)
+}
+
+/// Why a run ended, for the exit code.
+#[derive(Default)]
+struct RunEnd {
+    bus_lost: AtomicBool,
+    signalled: AtomicBool,
 }
 
 /// A run that stopped because the session bus went away asks to be started again: the
 /// service manager restarts a failed run, and a fresh process finds the bus the desktop
-/// uses now. Any other run keeps its own code.
-fn exit_code_after_run(code: i32, bus_lost: bool) -> i32 {
-    if bus_lost {
+/// uses now. A stop the service manager asked for keeps its own code, whichever came
+/// first, so a logout that takes the bus down with the app still ends as a plain stop.
+fn exit_code_after_run(code: i32, end: &RunEnd) -> i32 {
+    if end.bus_lost.load(Ordering::Acquire) && !end.signalled.load(Ordering::Acquire) {
         crate::session_env::EXIT_TEMPFAIL
     } else {
         code
@@ -277,34 +285,20 @@ fn run_capture(
     state_lock: PrivateStateLock,
     transport_enabled: bool,
     process_epoch: Option<ProcessEpoch>,
-    bus_lost: Arc<AtomicBool>,
+    run_end: Arc<RunEnd>,
 ) -> Result<(), ObserverError> {
     let notifier: Arc<dyn ServiceNotifier> = Arc::new(SdNotifier);
     let stopped = Arc::new(AtomicBool::new(false));
     let activity_prefs = Arc::new(crate::activity_prefs::ActivityPrefs::new(&config));
     let portal_startup_cancellation = CancellationToken::new();
-    spawn_signal_task(
-        Arc::clone(&stopped),
-        portal_startup_cancellation.clone(),
-        Arc::clone(&activity_prefs),
-    )
-    .map_err(ObserverError::Io)?;
+    let stop = || StopRequest {
+        stopped: Arc::clone(&stopped),
+        portal_startup_cancellation: portal_startup_cancellation.clone(),
+        activity_prefs: Arc::clone(&activity_prefs),
+    };
+    spawn_signal_task(stop(), Arc::clone(&run_end)).map_err(ObserverError::Io)?;
     if let Some(connection) = connection.clone() {
-        let stop = StopRequest {
-            stopped: Arc::clone(&stopped),
-            portal_startup_cancellation: portal_startup_cancellation.clone(),
-            activity_prefs: Arc::clone(&activity_prefs),
-        };
-        tokio::spawn(async move {
-            let reason = session_bus_gone(&connection).await;
-            if stop.begin() {
-                tracing::error!(
-                    %reason,
-                    "the session bus went away; stopping so the service starts again on the desktop's bus"
-                );
-                bus_lost.store(true, Ordering::Release);
-            }
-        });
+        spawn_bus_watch(connection, stop(), Arc::clone(&run_end));
     }
     let startup_heartbeat = begin_startup(Arc::clone(&notifier));
     // Resolve the session once before anything starts, so the video backend matches it
@@ -1269,28 +1263,39 @@ fn dispatch_wake<T, E>(
     }
 }
 
-fn spawn_signal_task(
-    stopped: Arc<AtomicBool>,
-    portal_startup_cancellation: CancellationToken,
-    activity_prefs: Arc<crate::activity_prefs::ActivityPrefs>,
-) -> Result<(), String> {
+fn spawn_signal_task(stop: StopRequest, end: Arc<RunEnd>) -> Result<(), String> {
     use tokio::signal::unix::{SignalKind, signal};
     let mut interrupt = signal(SignalKind::interrupt()).map_err(|error| error.to_string())?;
     let mut terminate = signal(SignalKind::terminate()).map_err(|error| error.to_string())?;
-    let stop = StopRequest {
-        stopped,
-        portal_startup_cancellation,
-        activity_prefs,
-    };
     tokio::spawn(async move {
         tokio::select! {
             _ = interrupt.recv() => {}
             _ = terminate.recv() => {}
         }
         tracing::info!("Received shutdown signal");
+        end.signalled.store(true, Ordering::Release);
         stop.begin();
     });
     Ok(())
+}
+
+/// Stops the run, asking to be started again, once this process's session bus
+/// connection is closed by the bus.
+fn spawn_bus_watch(
+    connection: Connection,
+    stop: StopRequest,
+    end: Arc<RunEnd>,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let reason = session_bus_gone(&connection).await;
+        end.bus_lost.store(true, Ordering::Release);
+        if stop.begin() {
+            tracing::error!(
+                %reason,
+                "the session bus went away; stopping so the service starts again on the desktop's bus"
+            );
+        }
+    })
 }
 
 /// One way to start a clean stop, shared by a signal and a lost session bus.
@@ -1314,11 +1319,11 @@ impl StopRequest {
     }
 }
 
-/// Resolves when this process can no longer be reached on the session bus: the bus
-/// closed the connection (the user's bus stopped, or the login whose bus it was ended),
-/// or the app's name was taken from it. Every bus connection the process holds goes with
-/// it, the screen-share portal's included, and none of them reconnects, so the only way
-/// back is a new process.
+/// Resolves when the bus closes this connection: the user's bus stopped, or the login
+/// whose bus it was ended. Every bus connection the process holds goes with it, the
+/// screen-share portal's included (ashpd keeps one for the life of the process), and none
+/// of them reconnects, so the only way back is a new process. A watch that can't be set
+/// up on a live bus is not a lost bus: it logs and never resolves.
 async fn session_bus_gone(connection: &Connection) -> String {
     use futures_util::StreamExt;
     let rule = zbus::MatchRule::builder()
@@ -1328,18 +1333,25 @@ async fn session_bus_gone(connection: &Connection) -> String {
         .and_then(|rule| rule.member("NameLost"))
         .and_then(|rule| rule.add_arg(crate::desktop_component::OBSERVER_BUS_NAME))
         .map(|rule| rule.build());
-    let rule = match rule {
-        Ok(rule) => rule,
-        Err(error) => return format!("could not watch the bus: {error}"),
+    let stream = match rule {
+        Ok(rule) => zbus::MessageStream::for_match_rule(rule, connection, None).await,
+        Err(error) => Err(error),
     };
-    let mut stream = match zbus::MessageStream::for_match_rule(rule, connection, None).await {
+    let mut stream = match stream {
         Ok(stream) => stream,
-        Err(error) => return format!("could not watch the bus: {error}"),
+        Err(error) => {
+            tracing::warn!(%error, "could not watch the session bus; a lost bus will need a restart");
+            return std::future::pending().await;
+        }
     };
-    match stream.next().await {
-        Some(Ok(_)) => "the app's bus name was lost".to_owned(),
-        Some(Err(error)) => error.to_string(),
-        None => "the bus connection closed".to_owned(),
+    // Our name is never released or replaced, so this stream carries nothing until the
+    // connection fails: an error, then its end.
+    loop {
+        match stream.next().await {
+            Some(Ok(_)) => continue,
+            Some(Err(error)) => return error.to_string(),
+            None => return "the bus connection closed".to_owned(),
+        }
     }
 }
 
@@ -1668,15 +1680,19 @@ impl VideoCapture for VideoBackend {
         })
     }
     fn stop(&mut self) -> Result<Vec<StoppedStream>, String> {
-        // Every segment boundary closes the screen share. A desktop that has stopped
-        // answering holds that close for its whole bounded budget, which is longer than
-        // the watchdog: keep feeding it, as start does.
-        let notifier = Arc::clone(&self.notifier);
-        with_watchdog(notifier, STARTUP_WATCHDOG_INTERVAL, || match &mut self.active {
-            Some(ActiveVideo::Portal(value)) => value.stop(),
+        match &mut self.active {
+            // Every segment boundary closes the screen-share session. A desktop that has
+            // stopped answering holds that close for its whole bounded budget, longer
+            // than the watchdog: keep feeding it, as start does. The wait is bounded by
+            // the portal's own stop budget, so a wedged worker still ends the run.
+            Some(ActiveVideo::Portal(value)) => {
+                with_watchdog(Arc::clone(&self.notifier), STARTUP_WATCHDOG_INTERVAL, || {
+                    value.stop()
+                })
+            }
             Some(ActiveVideo::X11(value)) => value.stop(),
             None => Ok(Vec::new()),
-        })
+        }
     }
     fn is_healthy(&self) -> bool {
         match &self.active {
@@ -4019,10 +4035,17 @@ mod tests {
     // A run ended by a lost session bus exits so the service manager starts it again.
     #[test]
     fn a_lost_session_bus_ends_the_run_with_the_restart_code() {
-        assert_eq!(exit_code_after_run(0, true), 75);
-        assert_eq!(exit_code_after_run(1, true), 75);
-        assert_eq!(exit_code_after_run(0, false), 0);
-        assert_eq!(exit_code_after_run(1, false), 1);
+        let end = |bus_lost: bool, signalled: bool| RunEnd {
+            bus_lost: AtomicBool::new(bus_lost),
+            signalled: AtomicBool::new(signalled),
+        };
+        assert_eq!(exit_code_after_run(0, &end(true, false)), 75);
+        assert_eq!(exit_code_after_run(1, &end(true, false)), 75);
+        assert_eq!(exit_code_after_run(0, &end(false, false)), 0);
+        assert_eq!(exit_code_after_run(1, &end(false, false)), 1);
+        // A logout's SIGTERM and its bus going away arrive in either order: a plain stop.
+        assert_eq!(exit_code_after_run(0, &end(true, true)), 0);
+        assert_eq!(exit_code_after_run(0, &end(false, true)), 0);
     }
 
     // The second stop request finds the first under way and changes nothing.
@@ -4057,14 +4080,27 @@ mod tests {
                 .build(),
         );
         let (server, client) = (server.unwrap(), client.unwrap());
-        let watch = tokio::spawn(async move { session_bus_gone(&client).await });
+        let config = Config::default();
+        let stopped = Arc::new(AtomicBool::new(false));
+        let end = Arc::new(RunEnd::default());
+        let watch = spawn_bus_watch(
+            client,
+            StopRequest {
+                stopped: Arc::clone(&stopped),
+                portal_startup_cancellation: CancellationToken::new(),
+                activity_prefs: Arc::new(crate::activity_prefs::ActivityPrefs::new(&config)),
+            },
+            Arc::clone(&end),
+        );
         tokio::time::sleep(Duration::from_millis(300)).await;
         assert!(!watch.is_finished(), "the watch fired while the bus was up");
+        assert!(!stopped.load(Ordering::Acquire));
         server.close().await.unwrap();
-        let reason = tokio::time::timeout(Duration::from_secs(5), watch)
+        tokio::time::timeout(Duration::from_secs(5), watch)
             .await
             .expect("the watch did not notice the closed connection")
             .unwrap();
-        assert!(!reason.starts_with("could not watch"), "{reason}");
+        assert!(stopped.load(Ordering::Acquire));
+        assert_eq!(exit_code_after_run(0, &end), 75);
     }
 }
