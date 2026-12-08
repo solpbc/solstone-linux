@@ -220,8 +220,10 @@ pub(crate) fn run_observer(
     };
     let desktop = crate::desktop_component::DesktopComponent::new(config.clone());
     let run_config = config.clone();
+    let bus_lost = Arc::new(AtomicBool::new(false));
+    let run_bus_lost = Arc::clone(&bus_lost);
 
-    lifecycle(
+    let code = lifecycle(
         &config,
         || desktop.acquire_singleton(&requester, |message| tracing::error!(%message)),
         |root, ceiling| {
@@ -248,11 +250,24 @@ pub(crate) fn run_observer(
                 state_lock,
                 transport_enabled,
                 process_epoch,
+                run_bus_lost,
             )
         },
         || Ok(()),
         || false,
-    )
+    );
+    exit_code_after_run(code, bus_lost.load(Ordering::Acquire))
+}
+
+/// A run that stopped because the session bus went away asks to be started again: the
+/// service manager restarts a failed run, and a fresh process finds the bus the desktop
+/// uses now. Any other run keeps its own code.
+fn exit_code_after_run(code: i32, bus_lost: bool) -> i32 {
+    if bus_lost {
+        crate::session_env::EXIT_TEMPFAIL
+    } else {
+        code
+    }
 }
 
 fn run_capture(
@@ -262,6 +277,7 @@ fn run_capture(
     state_lock: PrivateStateLock,
     transport_enabled: bool,
     process_epoch: Option<ProcessEpoch>,
+    bus_lost: Arc<AtomicBool>,
 ) -> Result<(), ObserverError> {
     let notifier: Arc<dyn ServiceNotifier> = Arc::new(SdNotifier);
     let stopped = Arc::new(AtomicBool::new(false));
@@ -273,6 +289,23 @@ fn run_capture(
         Arc::clone(&activity_prefs),
     )
     .map_err(ObserverError::Io)?;
+    if let Some(connection) = connection.clone() {
+        let stop = StopRequest {
+            stopped: Arc::clone(&stopped),
+            portal_startup_cancellation: portal_startup_cancellation.clone(),
+            activity_prefs: Arc::clone(&activity_prefs),
+        };
+        tokio::spawn(async move {
+            let reason = session_bus_gone(&connection).await;
+            if stop.begin() {
+                tracing::error!(
+                    %reason,
+                    "the session bus went away; stopping so the service starts again on the desktop's bus"
+                );
+                bus_lost.store(true, Ordering::Release);
+            }
+        });
+    }
     let startup_heartbeat = begin_startup(Arc::clone(&notifier));
     // Resolve the session once before anything starts, so the video backend matches it
     // and the first tick already knows whether there is a live session to capture.
@@ -1244,17 +1277,70 @@ fn spawn_signal_task(
     use tokio::signal::unix::{SignalKind, signal};
     let mut interrupt = signal(SignalKind::interrupt()).map_err(|error| error.to_string())?;
     let mut terminate = signal(SignalKind::terminate()).map_err(|error| error.to_string())?;
+    let stop = StopRequest {
+        stopped,
+        portal_startup_cancellation,
+        activity_prefs,
+    };
     tokio::spawn(async move {
         tokio::select! {
             _ = interrupt.recv() => {}
             _ = terminate.recv() => {}
         }
         tracing::info!("Received shutdown signal");
-        activity_prefs.stop_intake_at(crate::activity_helpers::current_unix_ms());
-        stopped.store(true, Ordering::Release);
-        portal_startup_cancellation.cancel();
+        stop.begin();
     });
     Ok(())
+}
+
+/// One way to start a clean stop, shared by a signal and a lost session bus.
+struct StopRequest {
+    stopped: Arc<AtomicBool>,
+    portal_startup_cancellation: CancellationToken,
+    activity_prefs: Arc<crate::activity_prefs::ActivityPrefs>,
+}
+
+impl StopRequest {
+    /// Whether this request started the stop: false when one was already under way.
+    fn begin(&self) -> bool {
+        if self.stopped.load(Ordering::Acquire) {
+            return false;
+        }
+        self.activity_prefs
+            .stop_intake_at(crate::activity_helpers::current_unix_ms());
+        let first = !self.stopped.swap(true, Ordering::AcqRel);
+        self.portal_startup_cancellation.cancel();
+        first
+    }
+}
+
+/// Resolves when this process can no longer be reached on the session bus: the bus
+/// closed the connection (the user's bus stopped, or the login whose bus it was ended),
+/// or the app's name was taken from it. Every bus connection the process holds goes with
+/// it, the screen-share portal's included, and none of them reconnects, so the only way
+/// back is a new process.
+async fn session_bus_gone(connection: &Connection) -> String {
+    use futures_util::StreamExt;
+    let rule = zbus::MatchRule::builder()
+        .msg_type(zbus::message::Type::Signal)
+        .sender("org.freedesktop.DBus")
+        .and_then(|rule| rule.interface("org.freedesktop.DBus"))
+        .and_then(|rule| rule.member("NameLost"))
+        .and_then(|rule| rule.add_arg(crate::desktop_component::OBSERVER_BUS_NAME))
+        .map(|rule| rule.build());
+    let rule = match rule {
+        Ok(rule) => rule,
+        Err(error) => return format!("could not watch the bus: {error}"),
+    };
+    let mut stream = match zbus::MessageStream::for_match_rule(rule, connection, None).await {
+        Ok(stream) => stream,
+        Err(error) => return format!("could not watch the bus: {error}"),
+    };
+    match stream.next().await {
+        Some(Ok(_)) => "the app's bus name was lost".to_owned(),
+        Some(Err(error)) => error.to_string(),
+        None => "the bus connection closed".to_owned(),
+    }
 }
 
 fn open_media_stack<V, A>(
@@ -1582,11 +1668,15 @@ impl VideoCapture for VideoBackend {
         })
     }
     fn stop(&mut self) -> Result<Vec<StoppedStream>, String> {
-        match &mut self.active {
+        // Every segment boundary closes the screen share. A desktop that has stopped
+        // answering holds that close for its whole bounded budget, which is longer than
+        // the watchdog: keep feeding it, as start does.
+        let notifier = Arc::clone(&self.notifier);
+        with_watchdog(notifier, STARTUP_WATCHDOG_INTERVAL, || match &mut self.active {
             Some(ActiveVideo::Portal(value)) => value.stop(),
             Some(ActiveVideo::X11(value)) => value.stop(),
             None => Ok(Vec::new()),
-        }
+        })
     }
     fn is_healthy(&self) -> bool {
         match &self.active {
@@ -3924,5 +4014,57 @@ mod tests {
 
         drop(incoming_tx);
         router.join().unwrap();
+    }
+
+    // A run ended by a lost session bus exits so the service manager starts it again.
+    #[test]
+    fn a_lost_session_bus_ends_the_run_with_the_restart_code() {
+        assert_eq!(exit_code_after_run(0, true), 75);
+        assert_eq!(exit_code_after_run(1, true), 75);
+        assert_eq!(exit_code_after_run(0, false), 0);
+        assert_eq!(exit_code_after_run(1, false), 1);
+    }
+
+    // The second stop request finds the first under way and changes nothing.
+    #[test]
+    fn only_the_first_stop_request_starts_the_stop() {
+        let config = Config::default();
+        let stop = StopRequest {
+            stopped: Arc::new(AtomicBool::new(false)),
+            portal_startup_cancellation: CancellationToken::new(),
+            activity_prefs: Arc::new(crate::activity_prefs::ActivityPrefs::new(&config)),
+        };
+        assert!(stop.begin());
+        assert!(stop.stopped.load(Ordering::Acquire));
+        assert!(stop.portal_startup_cancellation.is_cancelled());
+        assert!(!stop.begin());
+    }
+
+    // The watch resolves when the other end of the bus connection goes away, and not before.
+    #[cfg(feature = "full-tests")]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_bus_watch_resolves_when_the_bus_closes_the_connection() {
+        let (server_socket, client_socket) = tokio::net::UnixStream::pair().unwrap();
+        let guid = zbus::Guid::generate();
+        let (server, client) = tokio::join!(
+            zbus::connection::Builder::unix_stream(server_socket)
+                .server(guid)
+                .unwrap()
+                .p2p()
+                .build(),
+            zbus::connection::Builder::unix_stream(client_socket)
+                .p2p()
+                .build(),
+        );
+        let (server, client) = (server.unwrap(), client.unwrap());
+        let watch = tokio::spawn(async move { session_bus_gone(&client).await });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(!watch.is_finished(), "the watch fired while the bus was up");
+        server.close().await.unwrap();
+        let reason = tokio::time::timeout(Duration::from_secs(5), watch)
+            .await
+            .expect("the watch did not notice the closed connection")
+            .unwrap();
+        assert!(!reason.starts_with("could not watch"), "{reason}");
     }
 }

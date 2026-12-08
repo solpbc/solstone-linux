@@ -61,6 +61,14 @@ const START_OPERATION_BUDGET: Duration = Duration::from_secs(
 );
 const COMMAND_TIMEOUT: Duration =
     Duration::from_secs(START_OPERATION_BUDGET.as_secs() + DISPATCH_MARGIN.as_secs());
+// A boundary stop ends the pipelines, then closes the portal session. Bound the
+// caller's wait by those two, so a wedged worker is an error, not a silent hang.
+const PIPELINE_STOP_TIMEOUT: Duration = Duration::from_secs(5);
+const STOP_COMMAND_TIMEOUT: Duration = Duration::from_secs(
+    PIPELINE_STOP_TIMEOUT.as_secs()
+        + portal_timeout(PortalOperation::Close).as_secs()
+        + DISPATCH_MARGIN.as_secs(),
+);
 const SHUTDOWN_CLOSE_TIMEOUT: Duration = Duration::from_secs(5);
 const SHUTDOWN_COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
 const SHUTDOWN_START_GRACE: Duration = Duration::from_secs(5);
@@ -563,7 +571,7 @@ impl PortalVideoCapture {
                     }
                     Command::Stop { reply, shutdown } => {
                         let mut pipelines: Vec<StoppingPipeline<'_>> = tracked.iter_mut().map(|record| StoppingPipeline { identity: format!("{} ({})", record.connector, record.node_id), pipeline: &mut record.pipeline }).collect();
-                        stop_pipelines(&mut pipelines, Duration::from_secs(5));
+                        stop_pipelines(&mut pipelines, PIPELINE_STOP_TIMEOUT);
                         drop(pipelines);
                         let stopped = tracked.drain(..).map(|record| {
                             let bytes = match std::fs::metadata(&record.output) { Ok(metadata) => metadata.len(), Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0, Err(error) => { warn!(path = %record.output.display(), %error, "could not stat portal stream file"); 0 } };
@@ -638,7 +646,7 @@ impl VideoCapture for PortalVideoCapture {
         })?
     }
     fn stop(&mut self) -> Result<Vec<StoppedStream>, String> {
-        self.request(COMMAND_TIMEOUT, |reply| Command::Stop {
+        self.request(STOP_COMMAND_TIMEOUT, |reply| Command::Stop {
             reply,
             shutdown: false,
         })?

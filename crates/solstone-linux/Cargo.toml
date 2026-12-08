@@ -76,6 +76,8 @@ rcgen = { version = "0.13", default-features = false, features = ["ring", "pem",
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12", "logging"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
 toml = "1"
+# p2p: a test holds both ends of a bus connection to close one under the bus watch.
+zbus = { version = "=5.17.0", features = ["tokio", "p2p"] }
 
 # cargo-deb resolves ordinary sources from this member package. The target/release
 # prefix is cargo-deb's special workspace-aware spelling for a built binary.
