@@ -1217,14 +1217,25 @@ impl Engine {
     /// Opt a folder into or out of the shared folder-photo selection path.
     ///
     /// For an existing configured folder (`mode != SettingUp`), opting in with
-    /// `include_history == false` snapshots all pre-existing tracked files into
-    /// `pre_opt_in_excluded` and bootstraps a 0-item scan + `range: "none"` so
-    /// only future arrivals enter photo selection without silent backfill.
+    /// `include_history == false` snapshots all pre-existing files (tracked,
+    /// waiting on mounts, and any live walk entries passed via `extra_existing`)
+    /// into `pre_opt_in_excluded` and bootstraps a 0-item scan + `range: "none"`
+    /// so only future arrivals enter photo selection without silent backfill.
     pub fn set_photo_path(
         &mut self,
         folder_id: &str,
         enabled: bool,
         include_history: bool,
+    ) -> bool {
+        self.set_photo_path_with_existing(folder_id, enabled, include_history, Vec::new())
+    }
+
+    pub fn set_photo_path_with_existing(
+        &mut self,
+        folder_id: &str,
+        enabled: bool,
+        include_history: bool,
+        extra_existing: Vec<(String, Option<(u64, u64)>)>,
     ) -> bool {
         let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
@@ -1244,11 +1255,18 @@ impl Engine {
         }
         self.ledger.pending_photo_turn_offs.remove(folder_id);
         let is_existing = self.ledger.folders[idx].mode != FolderMode::SettingUp;
-        let existing_files: Vec<(String, Option<(u64, u64)>)> = self.ledger.folders[idx]
+        let mut existing_files: Vec<(String, Option<(u64, u64)>)> = self.ledger.folders[idx]
             .files
             .values()
             .map(|t| (t.rel_path.clone(), t.inode))
             .collect();
+        existing_files.extend(
+            self.ledger.folders[idx]
+                .mount_candidates
+                .iter()
+                .map(|c| (c.rel_path.clone(), c.inode)),
+        );
+        existing_files.extend(extra_existing);
         self.ledger.folders[idx].photo_path_opted_in = Some(true);
         self.ledger.folders[idx].preview = None;
         if is_existing {

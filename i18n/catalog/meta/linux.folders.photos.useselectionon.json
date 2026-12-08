@@ -1,0 +1,17 @@
+{
+  "description": "Quiet note under the photo-selection controls when shared journal photo selection is active.",
+  "context": "Explains that the journal picks photos from bounded header details before the app reads full image files.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 180,
+  "source_revision": "d98f51f48f2daf76aa6f0a87ce95926486766837f0ec0860717839144feb5301",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

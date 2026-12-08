@@ -15,8 +15,8 @@ use gtk::prelude::*;
 use solstone_linux::copy::folders as copy;
 use solstone_linux::copy::screenshots as shots_copy;
 use solstone_linux::folders::{
-    FacetOption, FacetsAvailability, FolderActionRequest, FolderAttention, FolderKinds, FolderMode,
-    FolderSummary, FoldersDocument, PathCheckResult,
+    FacetOption, FacetsAvailability, FolderActionRequest, FolderAttention, FolderInterpretation,
+    FolderKinds, FolderMode, FolderSummary, FoldersDocument, PathCheckResult,
 };
 use solstone_linux::screenshots::{Span, group};
 use solstone_linux::shell_model;
@@ -37,6 +37,40 @@ fn action(text: &str) -> gtk::Button {
     button.add_css_class("sol-action");
     button.set_halign(gtk::Align::Start);
     button
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PhotoSectionVisibility {
+    show_section: bool,
+    show_opt_in_switch: bool,
+    show_opt_in_off_note: bool,
+    show_controls: bool,
+    show_include_older: bool,
+    show_status: bool,
+}
+
+fn photo_section_visibility(
+    doc: &FoldersDocument,
+    folder: &FolderSummary,
+) -> PhotoSectionVisibility {
+    let show_section = doc.journal_lists_folder_photos == Some(true) && folder.kinds.photos;
+    let setting_up = folder.mode == FolderMode::SettingUp;
+    let show_opt_in_switch = show_section && !setting_up;
+    let show_opt_in_off_note = show_opt_in_switch && !folder.photo_path_opted_in;
+    let show_controls = show_section && folder.photo_path_opted_in;
+    let show_include_older = show_controls
+        && folder.mode == FolderMode::On
+        && !folder.photo_history_opted_in
+        && folder.attention.is_none();
+    let show_status = show_controls && !setting_up && folder.photo_status.is_some();
+    PhotoSectionVisibility {
+        show_section,
+        show_opt_in_switch,
+        show_opt_in_off_note,
+        show_controls,
+        show_include_older,
+        show_status,
+    }
 }
 
 /// The remove confirmation: take the selected folder, close the detail's open
@@ -138,6 +172,18 @@ pub struct FoldersSection {
     kind_checks: [gtk::CheckButton; 6],
     kinds_error: gtk::Label,
     kinds_note: gtk::Label,
+
+    // Shared folder photo selection settings
+    photos_box: gtk::Box,
+    photos_opt_in_row: gtk::Box,
+    photos_use_switch: gtk::Switch,
+    photos_use_note: gtk::Label,
+    photos_controls_box: gtk::Box,
+    photos_interp_personal: gtk::CheckButton,
+    photos_interp_mixed: gtk::CheckButton,
+    photos_keep_originals_switch: gtk::Switch,
+    photos_include_older_btn: gtk::Button,
+    photos_status_label: gtk::Label,
 
     // Facet picker
     facet_dropdown: gtk::DropDown,
@@ -359,6 +405,68 @@ impl FoldersSection {
         kinds_box.append(&kinds_note);
         detail_box.append(&kinds_box);
 
+        // Shared folder photo selection settings (shown only when journal advertises folder_photos)
+        let photos_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        photos_box.set_visible(false);
+        let photos_heading = section_label(copy::photos_heading());
+        photos_heading.add_css_class("sol-rule");
+        photos_box.append(&photos_heading);
+
+        let photos_opt_in_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let photos_use_label = ink(note_label(Some(copy::photos_use_selection())));
+        photos_use_label.set_hexpand(true);
+        let photos_use_switch = gtk::Switch::new();
+        photos_use_switch.add_css_class("sol-switch");
+        photos_use_switch.set_valign(gtk::Align::Center);
+        photos_opt_in_row.append(&photos_use_label);
+        photos_opt_in_row.append(&photos_use_switch);
+        photos_box.append(&photos_opt_in_row);
+
+        let photos_use_note = note_label(Some(copy::photos_use_selection_on()));
+        photos_use_note.add_css_class("sol-quiet");
+        photos_box.append(&photos_use_note);
+
+        let photos_controls_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        let interp_label = ink(note_label(Some(copy::photos_interpretation())));
+        photos_controls_box.append(&interp_label);
+        let photos_interp_personal = gtk::CheckButton::with_label(copy::photos_personal());
+        photos_interp_personal.add_css_class("sol-ink");
+        photos_interp_personal.add_css_class("sol-choice");
+        let photos_interp_mixed = gtk::CheckButton::with_label(copy::photos_mixed());
+        photos_interp_mixed.add_css_class("sol-ink");
+        photos_interp_mixed.add_css_class("sol-choice");
+        photos_interp_mixed.set_group(Some(&photos_interp_personal));
+        photos_interp_mixed.set_active(true);
+        photos_controls_box.append(&photos_interp_personal);
+        photos_controls_box.append(&photos_interp_mixed);
+        let interp_note = note_label(Some(copy::photos_interpretation_note()));
+        interp_note.add_css_class("sol-quiet");
+        photos_controls_box.append(&interp_note);
+
+        let keep_orig_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let keep_orig_label = ink(note_label(Some(copy::photos_keep_originals())));
+        keep_orig_label.set_hexpand(true);
+        let photos_keep_originals_switch = gtk::Switch::new();
+        photos_keep_originals_switch.add_css_class("sol-switch");
+        photos_keep_originals_switch.set_valign(gtk::Align::Center);
+        keep_orig_row.append(&keep_orig_label);
+        keep_orig_row.append(&photos_keep_originals_switch);
+        photos_controls_box.append(&keep_orig_row);
+        let keep_orig_note = note_label(Some(copy::photos_keep_originals_note()));
+        keep_orig_note.add_css_class("sol-quiet");
+        photos_controls_box.append(&keep_orig_note);
+
+        let photos_status_label = ink(note_label(None));
+        photos_status_label.set_visible(false);
+        photos_controls_box.append(&photos_status_label);
+
+        let photos_include_older_btn = action(copy::photos_include_older());
+        photos_include_older_btn.set_visible(false);
+        photos_controls_box.append(&photos_include_older_btn);
+
+        photos_box.append(&photos_controls_box);
+        detail_box.append(&photos_box);
+
         // Mounted-drive content reads section (only shown for non-local mounts)
         let mount_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
         mount_box.set_visible(false);
@@ -572,6 +680,16 @@ impl FoldersSection {
             kind_checks,
             kinds_error,
             kinds_note,
+            photos_box,
+            photos_opt_in_row,
+            photos_use_switch,
+            photos_use_note,
+            photos_controls_box,
+            photos_interp_personal,
+            photos_interp_mixed,
+            photos_keep_originals_switch,
+            photos_include_older_btn,
+            photos_status_label,
             facet_dropdown,
             facet_help,
             chooser_box,
@@ -851,6 +969,105 @@ impl FoldersSection {
                     s.confirm_button.set_sensitive(false);
                 }
                 s.run_action(FolderActionRequest::SetKinds { id, kinds }, false);
+            });
+        }
+
+        // Shared folder photo selection controls
+        {
+            let weak = Rc::downgrade(self);
+            self.photos_use_switch.connect_state_set(move |_, on| {
+                let Some(s) = weak.upgrade() else {
+                    return glib::Propagation::Proceed;
+                };
+                if s.painting.get() {
+                    return glib::Propagation::Proceed;
+                }
+                if let Some(id) = s.selected() {
+                    s.run_action(
+                        FolderActionRequest::SetPhotoPath {
+                            id,
+                            enabled: on,
+                            include_history: false,
+                        },
+                        false,
+                    );
+                }
+                glib::Propagation::Proceed
+            });
+        }
+        {
+            let weak = Rc::downgrade(self);
+            self.photos_interp_personal.connect_toggled(move |btn| {
+                let Some(s) = weak.upgrade() else {
+                    return;
+                };
+                if btn.is_active()
+                    && !s.painting.get()
+                    && let Some(id) = s.selected()
+                {
+                    s.run_action(
+                        FolderActionRequest::SetPhotoInterpretation {
+                            id,
+                            interpretation: FolderInterpretation::PersonalPhotoCollection,
+                        },
+                        false,
+                    );
+                }
+            });
+        }
+        {
+            let weak = Rc::downgrade(self);
+            self.photos_interp_mixed.connect_toggled(move |btn| {
+                let Some(s) = weak.upgrade() else {
+                    return;
+                };
+                if btn.is_active()
+                    && !s.painting.get()
+                    && let Some(id) = s.selected()
+                {
+                    s.run_action(
+                        FolderActionRequest::SetPhotoInterpretation {
+                            id,
+                            interpretation: FolderInterpretation::Mixed,
+                        },
+                        false,
+                    );
+                }
+            });
+        }
+        {
+            let weak = Rc::downgrade(self);
+            self.photos_keep_originals_switch
+                .connect_state_set(move |_, on| {
+                    let Some(s) = weak.upgrade() else {
+                        return glib::Propagation::Proceed;
+                    };
+                    if s.painting.get() {
+                        return glib::Propagation::Proceed;
+                    }
+                    if let Some(id) = s.selected() {
+                        s.run_action(
+                            FolderActionRequest::SetKeepOriginals { id, enabled: on },
+                            false,
+                        );
+                    }
+                    glib::Propagation::Proceed
+                });
+        }
+        {
+            let weak = Rc::downgrade(self);
+            self.photos_include_older_btn.connect_clicked(move |_| {
+                if let Some(s) = weak.upgrade()
+                    && let Some(id) = s.selected()
+                {
+                    s.run_action(
+                        FolderActionRequest::IncludePhotoHistory {
+                            id,
+                            span: Span::All,
+                        },
+                        false,
+                    );
+                }
             });
         }
 
@@ -1175,6 +1392,11 @@ impl FoldersSection {
         self.bring_older_button.set_sensitive(!busy);
         self.mount_switch.set_sensitive(!busy);
         self.mount_confirm_btn.set_sensitive(!busy);
+        self.photos_use_switch.set_sensitive(!busy);
+        self.photos_interp_personal.set_sensitive(!busy);
+        self.photos_interp_mixed.set_sensitive(!busy);
+        self.photos_keep_originals_switch.set_sensitive(!busy);
+        self.photos_include_older_btn.set_sensitive(!busy);
         self.remove_confirm_btn.set_sensitive(!busy);
         for radio in &self.span_radios {
             radio.set_sensitive(!busy);
@@ -1478,6 +1700,59 @@ impl FoldersSection {
         }
         self.kinds_error.set_visible(!folder.kinds.any_selected());
         self.kinds_note.set_visible(!setting_up);
+
+        // Shared folder photo selection section
+        let photo_vis = photo_section_visibility(doc, folder);
+        self.photos_box.set_visible(photo_vis.show_section);
+        if photo_vis.show_section {
+            self.photos_opt_in_row
+                .set_visible(photo_vis.show_opt_in_switch);
+            if photo_vis.show_opt_in_switch
+                && self.photos_use_switch.is_active() != folder.photo_path_opted_in
+            {
+                self.photos_use_switch
+                    .set_active(folder.photo_path_opted_in);
+            }
+            self.photos_use_note
+                .set_text(if photo_vis.show_opt_in_off_note {
+                    copy::photos_use_selection_off()
+                } else {
+                    copy::photos_use_selection_on()
+                });
+            self.photos_controls_box
+                .set_visible(photo_vis.show_controls);
+            if photo_vis.show_controls {
+                let want_personal =
+                    folder.photo_interpretation == FolderInterpretation::PersonalPhotoCollection;
+                if want_personal && !self.photos_interp_personal.is_active() {
+                    self.photos_interp_personal.set_active(true);
+                } else if !want_personal && !self.photos_interp_mixed.is_active() {
+                    self.photos_interp_mixed.set_active(true);
+                }
+                if self.photos_keep_originals_switch.is_active() != folder.keep_originals {
+                    self.photos_keep_originals_switch
+                        .set_active(folder.keep_originals);
+                }
+                self.photos_include_older_btn
+                    .set_visible(photo_vis.show_include_older);
+                if photo_vis.show_status
+                    && let Some(status) = folder.photo_status.as_ref()
+                {
+                    let c = &status.counts;
+                    let line = if c.unavailable > 0 {
+                        copy::photos_status_unavailable(c.in_journal, c.unavailable)
+                    } else if c.waiting_on_device > 0 {
+                        copy::photos_status_waiting(c.in_journal, c.waiting_on_device)
+                    } else {
+                        copy::photos_status(c.in_journal, c.selected)
+                    };
+                    self.photos_status_label.set_text(&line);
+                    self.photos_status_label.set_visible(true);
+                } else {
+                    self.photos_status_label.set_visible(false);
+                }
+            }
+        }
 
         // Mounted-drive content reads section
         let show_mount_section =
@@ -1800,5 +2075,80 @@ mod tests {
 
         assert!(take_remove_request(&selected, &[&remove_open]).is_none());
         assert!(remove_open.get());
+    }
+
+    #[test]
+    fn photo_section_visibility_gates_on_capability_kinds_and_opt_in_state() {
+        let mut doc = FoldersDocument {
+            v: 1,
+            journal_lists_folder_photos: None,
+            ..FoldersDocument::default()
+        };
+        let mut folder = FolderSummary {
+            id: "photos-1".into(),
+            name: "Photos".into(),
+            path: "/home/user/Photos".into(),
+            label: "~/Photos".into(),
+            mode: FolderMode::On,
+            returning: true,
+            kinds: FolderKinds::default(),
+            facet: None,
+            overlap: None,
+            attention: None,
+            preview: None,
+            progress: None,
+            waiting: 0,
+            items_taken_in: 0,
+            last_taken_in_ms: None,
+            last_checked_ms: None,
+            cant_read: 0,
+            limited_mount: false,
+            read_mount_contents: false,
+            mount_waiting: 0,
+            mount_waiting_bytes: 0,
+            mount_hold: None,
+            fallback_to_details: 0,
+            journal_lists: Some(true),
+            paused_by_computer: false,
+            photo_path_opted_in: false,
+            photo_interpretation: FolderInterpretation::Mixed,
+            keep_originals: false,
+            photo_history_opted_in: false,
+            photo_status: None,
+        };
+
+        // Hidden when journal does not advertise folder_photos.
+        assert!(!photo_section_visibility(&doc, &folder).show_section);
+        doc.journal_lists_folder_photos = Some(false);
+        assert!(!photo_section_visibility(&doc, &folder).show_section);
+
+        // Shown on existing folder with opt-in switch off; controls & history hidden until opt-in.
+        doc.journal_lists_folder_photos = Some(true);
+        let vis = photo_section_visibility(&doc, &folder);
+        assert!(vis.show_section);
+        assert!(vis.show_opt_in_switch);
+        assert!(vis.show_opt_in_off_note);
+        assert!(!vis.show_controls);
+        assert!(!vis.show_include_older);
+
+        // Once opted in prospectively, controls and explicit include-older action appear.
+        folder.photo_path_opted_in = true;
+        let vis_on = photo_section_visibility(&doc, &folder);
+        assert!(vis_on.show_controls);
+        assert!(!vis_on.show_opt_in_off_note);
+        assert!(vis_on.show_include_older);
+
+        // During initial setup, opt-in switch & off-note stay hidden while controls show.
+        folder.mode = FolderMode::SettingUp;
+        let vis_setup = photo_section_visibility(&doc, &folder);
+        assert!(vis_setup.show_section);
+        assert!(!vis_setup.show_opt_in_switch);
+        assert!(!vis_setup.show_opt_in_off_note);
+        assert!(vis_setup.show_controls);
+        assert!(!vis_setup.show_include_older);
+
+        // Hidden when photos kind is turned off.
+        folder.kinds.photos = false;
+        assert!(!photo_section_visibility(&doc, &folder).show_section);
     }
 }

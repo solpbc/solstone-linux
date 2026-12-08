@@ -1,0 +1,17 @@
+{
+  "description": "Radio option marking a watched folder as a mixed folder.",
+  "context": "Default interpretation option for shared folder photo selection.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "1202cb14d187aba83b7bca817a8d4cfce0159ac698fbc761d2da5915d75543bf",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

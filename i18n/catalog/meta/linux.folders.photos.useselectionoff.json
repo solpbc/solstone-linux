@@ -1,0 +1,17 @@
+{
+  "description": "Quiet note under the photo-selection switch when it is off on an already-configured folder.",
+  "context": "Explains that turning selection on does not touch existing photos and applies only to newly added photos.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 180,
+  "source_revision": "b0f16221afc8710dc2262b3fea94a2eb8c363203e7af87a07866c3f06dfe88c9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

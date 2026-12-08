@@ -1,0 +1,17 @@
+{
+  "description": "Quiet note explaining that keeping originals applies forward-only to supported formats.",
+  "context": "Shown beneath the keep original files switch.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "0fb121b1894e935b9ace07bf3b5f9fc0f835e9c96a9c26024b5f7da262f4f27f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

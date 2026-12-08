@@ -1,0 +1,17 @@
+{
+  "description": "Section heading for shared folder photo settings.",
+  "context": "Shown on a folder setup or detail page when the paired journal supports shared folder photo selection and photos are enabled for this folder.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "5ae2d38845f82a32731ebdc2f8a5ece11bde8415545f5aaf5597a74a618b0120",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

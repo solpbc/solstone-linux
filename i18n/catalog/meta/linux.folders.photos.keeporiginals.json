@@ -1,0 +1,17 @@
+{
+  "description": "Switch label to keep original photo files going forward.",
+  "context": "Prospective originals retention toggle on a folder using shared photo selection; off by default.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "d6f6ec74a80de6cf0e2626410d6ec97961b90c203379ff697bc8d487497ba00e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

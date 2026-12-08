@@ -1707,4 +1707,67 @@ pub mod folders {
     pub fn cli_line(state: &str) -> String {
         message!("linux.folders.cli", "state" => state)
     }
+    pub fn photos_heading() -> &'static str {
+        text!("linux.folders.photos.heading")
+    }
+    pub fn photos_use_selection() -> &'static str {
+        text!("linux.folders.photos.useselection")
+    }
+    pub fn photos_use_selection_off() -> &'static str {
+        text!("linux.folders.photos.useselectionoff")
+    }
+    pub fn photos_use_selection_on() -> &'static str {
+        text!("linux.folders.photos.useselectionon")
+    }
+    pub fn photos_include_older() -> &'static str {
+        text!("linux.folders.photos.includeolder")
+    }
+    pub fn photos_interpretation() -> &'static str {
+        text!("linux.folders.photos.interpretation")
+    }
+    pub fn photos_personal() -> &'static str {
+        text!("linux.folders.photos.personal")
+    }
+    pub fn photos_mixed() -> &'static str {
+        text!("linux.folders.photos.mixed")
+    }
+    pub fn photos_interpretation_note() -> &'static str {
+        text!("linux.folders.photos.interpretationnote")
+    }
+    pub fn photos_keep_originals() -> &'static str {
+        text!("linux.folders.photos.keeporiginals")
+    }
+    pub fn photos_keep_originals_note() -> &'static str {
+        text!("linux.folders.photos.keeporiginalsnote")
+    }
+    pub fn photos_status(in_journal: u64, selected: u64) -> String {
+        let in_j = crate::screenshots::group(in_journal);
+        let sel = crate::screenshots::group(selected);
+        solstone_i18n::cardinal(
+            "linux.folders.photos.status",
+            selected.min(i64::MAX as u64) as i64,
+            &[
+                ("inJournal", solstone_i18n::Value::String(&in_j)),
+                ("selected", solstone_i18n::Value::String(&sel)),
+            ],
+        )
+    }
+    pub fn photos_status_waiting(in_journal: u64, waiting: u64) -> String {
+        let in_j = crate::screenshots::group(in_journal);
+        let wait = crate::screenshots::group(waiting);
+        message!(
+            "linux.folders.photos.statuswaiting",
+            "inJournal" => in_j.as_str(),
+            "waiting" => wait.as_str()
+        )
+    }
+    pub fn photos_status_unavailable(in_journal: u64, unavailable: u64) -> String {
+        let in_j = crate::screenshots::group(in_journal);
+        let unavail = crate::screenshots::group(unavailable);
+        message!(
+            "linux.folders.photos.statusunavailable",
+            "inJournal" => in_j.as_str(),
+            "unavailable" => unavail.as_str()
+        )
+    }
 }

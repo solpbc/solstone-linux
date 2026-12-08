@@ -2213,6 +2213,41 @@ async fn run_worker(
                         }
                         schedule.defer(Duration::ZERO);
                     }
+                    FolderActionRequest::SetPhotoPath {
+                        id,
+                        enabled: true,
+                        include_history: false,
+                    } => {
+                        let id_lookup = id.clone();
+                        let target = folder_worker::with_state(&mut state, move |eng| {
+                            eng.folder_path(&id_lookup)
+                                .map(|root| (root, eng.load_recents()))
+                        })
+                        .await
+                        .ok()
+                        .flatten()
+                        .flatten();
+                        let extra_existing = if let Some((root, recents)) = target {
+                            match bounded_walk(&io_gate, &fs_impl, root, recents, timeouts.walk)
+                                .await
+                            {
+                                Ok(Ok(walk)) => walk
+                                    .files
+                                    .into_iter()
+                                    .map(|f| (f.rel_path, f.inode))
+                                    .collect(),
+                                _ => Vec::new(),
+                            }
+                        } else {
+                            Vec::new()
+                        };
+                        let id_set = id.clone();
+                        let _ = folder_worker::with_state(&mut state, move |eng| {
+                            eng.set_photo_path_with_existing(&id_set, true, false, extra_existing);
+                        })
+                        .await;
+                        schedule.defer(Duration::ZERO);
+                    }
                     other => {
                         let _ = folder_worker::with_state(&mut state, move |eng| {
                             apply_action(eng, other);

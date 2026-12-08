@@ -1133,6 +1133,23 @@ linux.folders.mount.confirmsize = { $count ->
 }
 linux.folders.mount.confirmempty = this lets the solstone app read files in this folder that could match your choices from this mounted drive, which may download them over the network, and add the ones that match to your journal. only files that could match the kinds and range you chose are read, a few at a time. the solstone app removes each temporary copy as soon as the file is in your journal, while any copy the mount caches itself stays until the mount clears it.
 linux.folders.mount.confirmaction = read from this mount
+linux.folders.photos.heading = photos in this folder
+linux.folders.photos.useselection = choose photos with your journal
+linux.folders.photos.useselectionoff = existing photos stay as they are. turning this on applies only to new photos added to this folder.
+linux.folders.photos.useselectionon = your journal chooses which photos to bring in from their photo details before the solstone app reads full files.
+linux.folders.photos.includeolder = include older photos
+linux.folders.photos.interpretation = what kind of folder this is
+linux.folders.photos.personal = personal photo collection
+linux.folders.photos.mixed = mixed folder
+linux.folders.photos.interpretationnote = personal collections let your journal choose from dated photos in this folder. mixed folders leave photos out unless they're dated and have a positive rating, caption, or keywords, or you choose them in your journal.
+linux.folders.photos.keeporiginals = keep original files
+linux.folders.photos.keeporiginalsnote = applies going forward to newly chosen photos in supported formats. photos already in your journal stay as they are.
+linux.folders.photos.status = { $count ->
+    [one] { $inJournal } of { $selected } chosen photo in your journal
+   *[other] { $inJournal } of { $selected } chosen photos in your journal
+}
+linux.folders.photos.statuswaiting = { $inJournal } in your journal, { $waiting } waiting
+linux.folders.photos.statusunavailable = { $inJournal } in your journal, { $unavailable } unavailable
 linux.home.addmoresub = this computer, your journal, imports
 linux.home.runningquietly = running quietly ({ $display })
 linux.home.pausedquietly = paused ({ $display })

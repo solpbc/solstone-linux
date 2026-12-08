@@ -1,0 +1,17 @@
+{
+  "description": "Switch label opting an already-configured watched folder into shared journal photo selection.",
+  "context": "Shown on an already-configured folder detail page when the paired journal advertises folder photo selection.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "bda77c023b459618ae993d64a530cebd74b91a4498f5abccc977c78d00a80384",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Button label to explicitly opt into scanning older pre-existing photos in a folder.",
+  "context": "Shown on an existing folder opted into shared photo selection when historical photos have not yet been included.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "b8e050738de04e1952079acaf8d443e4858ab1a6b399f3f17ad4fb9f58a5502a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

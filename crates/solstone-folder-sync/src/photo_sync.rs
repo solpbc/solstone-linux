@@ -755,7 +755,6 @@ impl PhotoFolderState {
                                 sidecar_state,
                                 file.size_bytes,
                                 file.mtime_ms,
-                                tracked.edited,
                                 CloudAvailability::LocalAvailable,
                             );
                             self.rejected_headers.remove(&file.rel_path);
@@ -846,7 +845,6 @@ impl PhotoFolderState {
                         sidecar_state,
                         file.size_bytes,
                         file.mtime_ms,
-                        false,
                         CloudAvailability::LocalAvailable,
                     );
                     self.items.insert(
@@ -1598,10 +1596,13 @@ fn apply_extracted_to_candidate(
     sidecar_state: SidecarPairingState,
     size_bytes: u64,
     mtime_ms: i64,
-    edited: bool,
     availability: CloudAvailability,
 ) {
-    cand.edited = edited;
+    // Do not synthesize an `"edited"` owner mark from filesystem byte-size
+    // changes; `tracked.edited` is reserved for `RenditionKind::Edited` on
+    // selected photo uploads so unmarked files in mixed folders are never
+    // auto-admitted by a disk rewrite.
+    cand.edited = false;
     cand.capture_time = extracted.capture_time.clone();
     cand.file_modified_at = Some(format_epoch_ms_rfc3339(mtime_ms));
     cand.location = extracted.location.clone();

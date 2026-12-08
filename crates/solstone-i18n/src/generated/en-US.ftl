@@ -1150,6 +1150,37 @@ m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = changes wait on this
 
 m6c696e75782e666f6c646572732e706175736564666f6c646572 = you paused syncing for this folder. changes wait on this computer until you resume.
 
+m6c696e75782e666f6c646572732e70686f746f732e68656164696e67 = photos in this folder
+
+m6c696e75782e666f6c646572732e70686f746f732e696e636c7564656f6c646572 = include older photos
+
+m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e = what kind of folder this is
+
+m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e6e6f7465 = personal collections let your journal choose from dated photos in this folder. mixed folders leave photos out unless they're dated and have a positive rating, caption, or keywords, or you choose them in your journal.
+
+m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c73 = keep original files
+
+m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c736e6f7465 = applies going forward to newly chosen photos in supported formats. photos already in your journal stay as they are.
+
+m6c696e75782e666f6c646572732e70686f746f732e6d69786564 = mixed folder
+
+m6c696e75782e666f6c646572732e70686f746f732e706572736f6e616c = personal photo collection
+
+m6c696e75782e666f6c646572732e70686f746f732e737461747573 = { $i18nCategory ->
+    [one] { $inJournal } of { $selected } chosen photo in your journal
+   *[other] { $inJournal } of { $selected } chosen photos in your journal
+}
+
+m6c696e75782e666f6c646572732e70686f746f732e737461747573756e617661696c61626c65 = { $inJournal } in your journal, { $unavailable } unavailable
+
+m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e67 = { $inJournal } in your journal, { $waiting } waiting
+
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e = choose photos with your journal
+
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6666 = existing photos stay as they are. turning this on applies only to new photos added to this folder.
+
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6e = your journal chooses which photos to bring in from their photo details before the solstone app reads full files.
+
 m6c696e75782e666f6c646572732e70726576696577 = preview
 
 m6c696e75782e666f6c646572732e70726576696577626f7468 = { $content } files with content ({ $size }) · { $meta } other files (details only)

@@ -1,0 +1,35 @@
+{
+  "description": "Compact status line showing how many chosen photos have arrived in the journal.",
+  "context": "Shown on an active folder detail page using shared photo selection.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "inJournal",
+      "type": "string"
+    },
+    {
+      "name": "selected",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 120,
+  "source_revision": "1f58d24e79e2f0a931b1d8fb9a6891c700d7d98e9a184a6867a59a8ecd083297",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}
