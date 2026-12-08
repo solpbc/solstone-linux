@@ -221,7 +221,7 @@ static int is_socket(const char *path) {
 }
 
 // Where the installed files are: from the file the kernel actually ran.
-static char *find_root(void) {
+static char *find_root(int verify) {
     // AppArmor's own label; unreadable where AppArmor isn't running (another
     // LSM's label is in /proc/self/attr/current, so that one is never read).
     char label[256] = "unconfined";
@@ -243,11 +243,11 @@ static char *find_root(void) {
     size_t len = (size_t)n, suffix = strlen(SELF_SUFFIX);
     if (len <= suffix || strcmp(exe + len - suffix, SELF_SUFFIX) != 0) exit(1);
     exe[len - suffix] = '\0';
-    // Under a profile, only the package's own files.
-    if (strcmp(exe, "/usr") == 0 || strcmp(label, "unconfined") != 0) {
-        if (strcmp(exe, "/usr") != 0) exit(1);
-        return strdup(FIXED);
-    }
+    if (strcmp(exe, "/usr") == 0) return strdup(FIXED);
+    // Under a profile, only the package's own files. Verifying only reads the
+    // files beside the program that ran and starts nothing, so it runs under
+    // any label (a container's or a confined shell's).
+    if (!verify && strcmp(label, "unconfined") != 0) exit(1);
     return join(exe, FIXED);
 }
 
@@ -275,7 +275,7 @@ int main(int argc, char **argv) {
     else if (argc == 2 && strcmp(argv[1], "--verify-runtime") == 0) mode = VERIFY;
     else if (argc != 1) return 2;
 
-    char *root = find_root();
+    char *root = find_root(mode == VERIFY);
     if (!root) return 1;
     if (access(join(root, "/bin/tile"), X_OK) != 0) return 1;
     long generation;
