@@ -330,6 +330,16 @@ pub enum WantedPreparationOutcome {
     NonCopy(WantedNonCopyReport),
 }
 
+/// Snapshot of one-shot pre-send full-scan spend flags taken before an adapter
+/// durably persists state, so persistence failures can roll back cleanly with
+/// zero network I/O.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PreSendFullScanSpendSnapshot {
+    activate_on_full_scan: bool,
+    initial_seed_pending: bool,
+    needs_initial_seed_reconcile: bool,
+}
+
 /// Persisted per-folder photo synchronization state (zero journal identity).
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct PhotoFolderState {
@@ -1367,6 +1377,39 @@ impl PhotoFolderState {
             recognized_export: self.recognized_export.clone(),
         };
         (start, batches, finish)
+    }
+
+    /// Apply the one-shot pre-send spend transition for `activate_on_full_scan`
+    /// and `initial_seed_pending` (arming `needs_initial_seed_reconcile` when an
+    /// initial seed is spent), returning `Some(snapshot)` when the caller MUST
+    /// durably persist state before transmitting `scan/start`.
+    ///
+    /// On persistence error, pass `snapshot` to
+    /// [`Self::rollback_pre_send_full_scan_spend`] and abort without network I/O.
+    #[must_use]
+    pub fn spend_pre_send_full_scan(&mut self) -> Option<PreSendFullScanSpendSnapshot> {
+        if !self.activate_on_full_scan && !self.initial_seed_pending {
+            return None;
+        }
+        let snapshot = PreSendFullScanSpendSnapshot {
+            activate_on_full_scan: self.activate_on_full_scan,
+            initial_seed_pending: self.initial_seed_pending,
+            needs_initial_seed_reconcile: self.needs_initial_seed_reconcile,
+        };
+        self.activate_on_full_scan = false;
+        if self.initial_seed_pending {
+            self.initial_seed_pending = false;
+            self.needs_initial_seed_reconcile = true;
+        }
+        Some(snapshot)
+    }
+
+    /// Restore pre-send full-scan spend flags from `snapshot` when durable
+    /// persistence fails before sending `scan/start`.
+    pub fn rollback_pre_send_full_scan_spend(&mut self, snapshot: PreSendFullScanSpendSnapshot) {
+        self.activate_on_full_scan = snapshot.activate_on_full_scan;
+        self.initial_seed_pending = snapshot.initial_seed_pending;
+        self.needs_initial_seed_reconcile = snapshot.needs_initial_seed_reconcile;
     }
 
     /// Record successful completion of a full scan (updating synced revisions
@@ -4435,5 +4478,68 @@ mod tests {
         assert!(st_rescan.interpretation_dirty);
         assert!(st_rescan.keep_originals_dirty);
         assert!(st_rescan.facet_dirty);
+    }
+
+    #[test]
+    fn shared_pre_send_full_scan_spend_and_rollback_covers_all_flag_combinations() {
+        // 1. Neither activate nor initial seed -> None (no durable write needed).
+        let mut st_none = PhotoFolderState {
+            activate_on_full_scan: false,
+            initial_seed_pending: false,
+            needs_initial_seed_reconcile: false,
+            ..PhotoFolderState::default()
+        };
+        assert!(st_none.spend_pre_send_full_scan().is_none());
+        assert!(!st_none.activate_on_full_scan);
+        assert!(!st_none.initial_seed_pending);
+        assert!(!st_none.needs_initial_seed_reconcile);
+
+        // 2. Activate-only -> spends activate, leaves needs_initial_seed_reconcile=false; rollback restores.
+        let mut st_act = PhotoFolderState {
+            activate_on_full_scan: true,
+            initial_seed_pending: false,
+            needs_initial_seed_reconcile: false,
+            ..PhotoFolderState::default()
+        };
+        let snap_act = st_act.spend_pre_send_full_scan().unwrap();
+        assert!(!st_act.activate_on_full_scan);
+        assert!(!st_act.initial_seed_pending);
+        assert!(!st_act.needs_initial_seed_reconcile);
+        st_act.rollback_pre_send_full_scan_spend(snap_act);
+        assert!(st_act.activate_on_full_scan);
+        assert!(!st_act.initial_seed_pending);
+        assert!(!st_act.needs_initial_seed_reconcile);
+
+        // 3. Seed-only -> spends seed and arms needs_initial_seed_reconcile=true; rollback restores.
+        let mut st_seed = PhotoFolderState {
+            activate_on_full_scan: false,
+            initial_seed_pending: true,
+            needs_initial_seed_reconcile: false,
+            ..PhotoFolderState::default()
+        };
+        let snap_seed = st_seed.spend_pre_send_full_scan().unwrap();
+        assert!(!st_seed.activate_on_full_scan);
+        assert!(!st_seed.initial_seed_pending);
+        assert!(st_seed.needs_initial_seed_reconcile);
+        st_seed.rollback_pre_send_full_scan_spend(snap_seed);
+        assert!(!st_seed.activate_on_full_scan);
+        assert!(st_seed.initial_seed_pending);
+        assert!(!st_seed.needs_initial_seed_reconcile);
+
+        // 4. Both activate + seed -> atomically spends both and arms reconcile; rollback restores both.
+        let mut st_both = PhotoFolderState {
+            activate_on_full_scan: true,
+            initial_seed_pending: true,
+            needs_initial_seed_reconcile: false,
+            ..PhotoFolderState::default()
+        };
+        let snap_both = st_both.spend_pre_send_full_scan().unwrap();
+        assert!(!st_both.activate_on_full_scan);
+        assert!(!st_both.initial_seed_pending);
+        assert!(st_both.needs_initial_seed_reconcile);
+        st_both.rollback_pre_send_full_scan_spend(snap_both);
+        assert!(st_both.activate_on_full_scan);
+        assert!(st_both.initial_seed_pending);
+        assert!(!st_both.needs_initial_seed_reconcile);
     }
 }

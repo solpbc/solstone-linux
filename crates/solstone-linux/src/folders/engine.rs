@@ -4663,9 +4663,6 @@ impl Engine {
             return None;
         }
         let scan_id = format!("scan-{fid}-{now_ms}");
-        let prev_activate = ps.activate_on_full_scan;
-        let prev_seed = ps.initial_seed_pending;
-        let prev_reconcile = ps.needs_initial_seed_reconcile;
         let built = ps.build_full_scan(
             &fid,
             scan_id,
@@ -4676,20 +4673,13 @@ impl Engine {
             keep_orig,
             facet.as_deref(),
         );
-        if built.0.activate || prev_seed {
-            ps.activate_on_full_scan = false;
-            ps.initial_seed_pending = false;
-            if prev_seed {
-                ps.needs_initial_seed_reconcile = true;
+        if let Some(rollback) = ps.spend_pre_send_full_scan()
+            && self.try_save_photo_state(folder_id).is_err()
+        {
+            if let Some(ps_restore) = self.photo_states.get_mut(folder_id) {
+                ps_restore.rollback_pre_send_full_scan_spend(rollback);
             }
-            if self.try_save_photo_state(folder_id).is_err() {
-                if let Some(ps_restore) = self.photo_states.get_mut(folder_id) {
-                    ps_restore.activate_on_full_scan = prev_activate;
-                    ps_restore.initial_seed_pending = prev_seed;
-                    ps_restore.needs_initial_seed_reconcile = prev_reconcile;
-                }
-                return None;
-            }
+            return None;
         }
         Some(built)
     }
