@@ -1,6 +1,6 @@
 {
   "schema": "solstone-linux.rust-dependency-notices.v1",
-  "cargo_lock_sha256": "85cd767ec1d6da2963f277210c1a93abfbc29659d2b6e4845698273161b6baed",
+  "cargo_lock_sha256": "c0532b51685a2d6cfdd16a268fea5bcfffc6e7457fd541aa78199eb7f49b7b65",
   "notices_sha256": "f11ece4609239e8f5bfe49088694979111bbe6805a554df294a1bffd8901b0d3",
   "population_query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu",
   "root_package": "solstone-linux-window",
@@ -6600,7 +6600,7 @@
     },
     {
       "name": "serde_json",
-      "version": "1.0.150",
+      "version": "1.0.157",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT OR Apache-2.0",
       "license_election": "MIT",
