@@ -705,6 +705,8 @@ mod tests {
             photo_interpretation: Default::default(),
             keep_originals: false,
             photo_history_opted_in: false,
+            has_held_out_photo_history: false,
+            older_photo_history_scanned: false,
             photo_status: None,
         }
     }

@@ -1060,13 +1060,7 @@ impl FoldersSection {
                 if let Some(s) = weak.upgrade()
                     && let Some(id) = s.selected()
                 {
-                    s.run_action(
-                        FolderActionRequest::IncludePhotoHistory {
-                            id,
-                            span: Span::All,
-                        },
-                        false,
-                    );
+                    s.run_action(FolderActionRequest::ScanOlderPhotoHistory { id }, false);
                 }
             });
         }
@@ -2114,6 +2108,8 @@ mod tests {
             photo_interpretation: FolderInterpretation::Mixed,
             keep_originals: false,
             photo_history_opted_in: false,
+            has_held_out_photo_history: false,
+            older_photo_history_scanned: false,
             photo_status: None,
         };
 

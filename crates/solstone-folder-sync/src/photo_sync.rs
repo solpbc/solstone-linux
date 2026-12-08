@@ -12,13 +12,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::photo_contract::{
     CloudAvailability, CollectionWantedItem, DEFAULT_CHANGES_CHUNK_ITEMS, FolderInterpretation,
-    FolderOriginSignal, FolderPhotoCandidate, FolderPhotoScanBatchRequest,
-    FolderPhotoScanChangesRequest, FolderPhotoScanFinishRequest, FolderPhotoScanStartRequest,
-    MAX_SCAN_BATCH_ITEMS, META_PHOTO_VERSION, MetaPhotoUpload, MetadataAck, ORIGINAL_MAX_BYTES,
-    PREVIEW_512_MAX_BYTES, PREVIEW_512_MAX_EDGE, PREVIEW_SUBMITTED_FILENAME, PhotoCollectionRef,
-    PhotoCollectionStatus, PhotoDeliveryMode, PixelReceiptAck, RangeSpec, RecognizedExportHint,
-    RenditionIdentity, RenditionKind, SidecarPairingState, WantedNonCopyReport,
-    WantedNonCopyStatus, original_submitted_filename,
+    FolderOriginSignal, FolderPhotoCandidate, FolderPhotoConfigureRequest,
+    FolderPhotoScanBatchRequest, FolderPhotoScanChangesRequest, FolderPhotoScanFinishRequest,
+    FolderPhotoScanStartRequest, MAX_SCAN_BATCH_ITEMS, META_PHOTO_VERSION, MetaPhotoUpload,
+    MetadataAck, ORIGINAL_MAX_BYTES, PREVIEW_512_MAX_BYTES, PREVIEW_512_MAX_EDGE,
+    PREVIEW_SUBMITTED_FILENAME, PhotoCollectionRef, PhotoCollectionState, PhotoCollectionStatus,
+    PhotoDeliveryMode, PixelReceiptAck, RangeSpec, RecognizedExportHint, RenditionIdentity,
+    RenditionKind, SidecarPairingState, WantedNonCopyReport, WantedNonCopyStatus,
+    original_submitted_filename,
 };
 use crate::photo_metadata::{
     ExtractedPhotoMetadata, SidecarMatch, detect_recognized_export, format_epoch_ms_rfc3339,
@@ -27,6 +28,10 @@ use crate::photo_metadata::{
 };
 
 const PHOTO_STATE_SCHEMA: u32 = 1;
+
+/// Bounded cadence (in milliseconds) for refreshing `PhotoCollectionStatus`
+/// while awaiting owner history confirmation or while the collection is paused.
+pub const PHOTO_STATUS_REFRESH_INTERVAL_MS: i64 = 10_000;
 
 /// Thread-safe I/O counters tracking header reads, sidecar reads, full reads,
 /// original SHA-256 hashes, remote hydrations, and copy preparations across
@@ -347,20 +352,46 @@ pub struct PhotoFolderState {
     #[serde(default = "default_true")]
     pub needs_full_scan: bool,
     /// True when an existing configured folder opted in without history and must
-    /// run a 0-item `scan/start -> scan/finish -> configure(range: "none")`
+    /// run a 0-item `scan/start -> scan/finish -> configure(initial_range: "none")`
     /// before sending any post-opt-in arrivals via `scan/changes`.
     #[serde(default)]
     pub bootstrap_zero_scan_pending: bool,
-    /// True when owner configuration (`interpretation`, `keep_originals`,
-    /// `range`, `widen_range`, `paused`) must be flushed to `POST .../configure`.
-    #[serde(default)]
-    pub config_dirty: bool,
-    /// Pending explicit `range` to send on the next `POST .../configure`.
+    /// True when the next `scan/start` is an explicit device setup or re-enable
+    /// (`activate: true`) permitted to clear a journal `turned_off` tombstone.
+    /// Cleared as soon as `scan/start` succeeds so routine rescans and retries
+    /// send `activate: false` and never resurrect a journal-side turn-off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub activate_on_full_scan: bool,
+    /// True when a complete walk + bounded metadata probe must finish before
+    /// `build_full_scan` may run (prevents sending an empty/stale scan).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_walk_before_full_scan: bool,
+    /// True after the owner explicitly requested scanning held-out older photos
+    /// (`ScanOlderPhotoHistory`) until the journal confirms a historical range.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub older_photo_history_scan_requested: bool,
+    /// Pending conditional future-only `initial_range` (`"none"`) to send once
+    /// the full scan completes and live status confirms no range is chosen yet.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending_range: Option<RangeSpec>,
-    /// Pending explicit `widen_range` to send on the next `POST .../configure`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending_widen_range: Option<RangeSpec>,
+    pub pending_initial_range: Option<RangeSpec>,
+    /// True when `interpretation` was explicitly changed locally and must be flushed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub interpretation_dirty: bool,
+    /// True when `keep_originals` was explicitly changed locally and must be flushed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keep_originals_dirty: bool,
+    /// True when per-folder `paused` state was explicitly changed locally and must be flushed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pause_dirty: bool,
+    /// Legacy pre-fix field deserialized only to sanitize on upgrade load; never serialized.
+    #[serde(default, skip_serializing, rename = "pending_range")]
+    legacy_pending_range: Option<RangeSpec>,
+    /// Legacy pre-fix field deserialized only to sanitize on upgrade load; never serialized.
+    #[serde(default, skip_serializing, rename = "pending_widen_range")]
+    legacy_pending_widen_range: Option<RangeSpec>,
+    /// Legacy pre-fix field deserialized only to sanitize on upgrade load; never serialized.
+    #[serde(default, skip_serializing, rename = "config_dirty")]
+    legacy_config_dirty: Option<bool>,
     /// Candidate IDs removed on a complete listing awaiting `scan/changes`.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub pending_removed_ids: BTreeSet<String>,
@@ -379,6 +410,16 @@ pub struct PhotoFolderState {
     /// Runtime-only status snapshot returned by the journal.
     #[serde(skip)]
     pub last_status: Option<PhotoCollectionStatus>,
+    /// Runtime-only flag requesting an immediate `POST .../status` refresh after
+    /// wanted-response drift (`selection_revision`/`paused`/`range`) or receipt landing.
+    #[serde(skip)]
+    pub status_refresh_needed: bool,
+    /// Runtime-only last `range` echoed by `GET .../wanted`.
+    #[serde(skip)]
+    pub last_wanted_range: Option<RangeSpec>,
+    /// Runtime-only clock timestamp of the last `PhotoCollectionStatus` hydration.
+    #[serde(skip)]
+    pub last_status_refreshed_ms: Option<i64>,
     /// Runtime-only backoff deadline after `423 photos_scan_busy` or transient error.
     #[serde(skip)]
     pub retry_after_ms: Option<i64>,
@@ -402,14 +443,24 @@ impl Default for PhotoFolderState {
             scan_completed: false,
             needs_full_scan: true,
             bootstrap_zero_scan_pending: false,
-            config_dirty: true,
-            pending_range: None,
-            pending_widen_range: None,
+            activate_on_full_scan: false,
+            needs_walk_before_full_scan: false,
+            older_photo_history_scan_requested: false,
+            pending_initial_range: None,
+            interpretation_dirty: false,
+            keep_originals_dirty: false,
+            pause_dirty: false,
+            legacy_pending_range: None,
+            legacy_pending_widen_range: None,
+            legacy_config_dirty: None,
             pending_removed_ids: BTreeSet::new(),
             pending_wanted: BTreeMap::new(),
             recognized_export: None,
             runtime_collection: None,
             last_status: None,
+            status_refresh_needed: false,
+            last_wanted_range: None,
+            last_status_refreshed_ms: None,
             retry_after_ms: None,
             last_reported_access: None,
         }
@@ -418,15 +469,38 @@ impl Default for PhotoFolderState {
 
 impl PhotoFolderState {
     /// Load persisted state from JSON bytes, falling back cleanly on corruption
-    /// or schema mismatch. Any persisted pending lease whose item lacks an
-    /// acknowledged `synced_revision` (or needs re-probing) has its
-    /// `bound_revision` cleared so it can never bypass re-acknowledgement.
+    /// or schema mismatch, sanitizing legacy pre-fix unsent range/widen fields,
+    /// and enforcing strict `bound_revision` hygiene on pending leases.
     #[must_use]
     pub fn from_json_bytes(bytes: &[u8]) -> Self {
         let mut state = serde_json::from_slice::<Self>(bytes)
             .ok()
             .filter(|st| st.schema == PHOTO_STATE_SCHEMA)
             .unwrap_or_default();
+        let had_legacy_fields = state.legacy_pending_range.is_some()
+            || state.legacy_pending_widen_range.is_some()
+            || state.legacy_config_dirty.is_some();
+        if had_legacy_fields {
+            let had_pending_range = state.legacy_pending_range.is_some();
+            let had_pending_widen = state.legacy_pending_widen_range.is_some();
+            // Discard any unattributed legacy non-"none" pending_range and any
+            // legacy pending_widen_range; never infer interpretation/keep_originals/pause
+            // dirty flags from coarse legacy config_dirty.
+            if (had_pending_range || had_pending_widen || !state.scan_completed)
+                && state.pending_initial_range.is_none()
+            {
+                state.pending_initial_range = Some(RangeSpec::none());
+            }
+            if state.needs_full_scan && !state.bootstrap_zero_scan_pending {
+                state.needs_walk_before_full_scan = true;
+            }
+            if !state.scan_completed {
+                state.activate_on_full_scan = true;
+            }
+            state.legacy_pending_range = None;
+            state.legacy_pending_widen_range = None;
+            state.legacy_config_dirty = None;
+        }
         for (cid, lease) in &mut state.pending_wanted {
             let has_valid_sync = state
                 .items
@@ -450,6 +524,18 @@ impl PhotoFolderState {
         id
     }
 
+    /// Prepare a brand-new folder entering the shared photo path: requires a
+    /// complete walk + metadata probe before full scan, and queues a conditional
+    /// future-only `initial_range: "none"` (never unlocking historical photos).
+    pub fn prepare_new_folder_setup(&mut self) {
+        self.bootstrap_zero_scan_pending = false;
+        self.needs_full_scan = true;
+        self.activate_on_full_scan = true;
+        self.needs_walk_before_full_scan = true;
+        self.pending_initial_range = Some(RangeSpec::none());
+        self.older_photo_history_scan_requested = false;
+    }
+
     /// Configure an existing folder opting into the shared photo path without
     /// bringing in pre-existing files. Captures both path and inode of every
     /// pre-existing file so renames cannot leak excluded files into `scan/changes`.
@@ -471,35 +557,78 @@ impl PhotoFolderState {
         self.scan_completed = false;
         self.needs_full_scan = true;
         self.bootstrap_zero_scan_pending = true;
-        self.config_dirty = true;
-        self.pending_range = Some(RangeSpec::none());
-        self.pending_widen_range = None;
+        self.activate_on_full_scan = true;
+        self.needs_walk_before_full_scan = false;
+        self.older_photo_history_scan_requested = false;
+        self.pending_initial_range = Some(RangeSpec::none());
+        self.interpretation_dirty = false;
+        self.keep_originals_dirty = false;
+        self.pause_dirty = false;
+        self.runtime_collection = None;
+        self.last_status = None;
+        self.status_refresh_needed = false;
+        self.last_wanted_range = None;
+        self.last_status_refreshed_ms = None;
+        self.retry_after_ms = None;
+        self.last_reported_access = None;
     }
 
-    /// Explicitly unlock pre-opt-in historical photos after the owner chooses
-    /// to bring in older files.
-    pub fn unlock_history(&mut self, range: RangeSpec) {
+    /// Explicitly scan held-out pre-opt-in older photos (metadata-only) so the
+    /// journal can compute history estimates for owner review in the journal UI.
+    /// Never sets an explicit historical `range` or `widen_range`.
+    pub fn scan_older_photo_history(&mut self) {
         self.pre_opt_in_excluded.clear();
         self.bootstrap_zero_scan_pending = false;
-        for item in self.items.values_mut() {
-            item.deferred_post_opt_in = false;
-        }
+        // Preserve item.deferred_post_opt_in so mid-bootstrap arrivals remain
+        // queued for prospective scan/changes after the full scan finishes.
+        self.older_photo_history_scan_requested = true;
         self.needs_full_scan = true;
-        self.config_dirty = true;
-        if self.scan_completed {
-            self.pending_widen_range = Some(range);
-        } else {
-            self.pending_range = Some(range);
+        self.needs_walk_before_full_scan = true;
+        self.retry_after_ms = None;
+        if !self.scan_completed
+            || !self
+                .last_status
+                .as_ref()
+                .is_some_and(PhotoCollectionStatus::has_chosen_range)
+        {
+            self.pending_initial_range = Some(RangeSpec::none());
         }
     }
 
-    /// Configure initial setup range for a brand-new folder.
-    pub fn set_initial_range(&mut self, range: RangeSpec) {
-        self.bootstrap_zero_scan_pending = false;
-        self.needs_full_scan = true;
-        self.config_dirty = true;
-        self.pending_range = Some(range);
-        self.pending_widen_range = None;
+    /// Whether pre-opt-in older files are currently held out of photo metadata scanning.
+    #[must_use]
+    pub fn has_held_out_photo_history(&self) -> bool {
+        !self.pre_opt_in_excluded.is_empty()
+    }
+
+    /// Whether an owner-initiated metadata-only scan of older photos has finished
+    /// and is awaiting journal-side history confirmation.
+    #[must_use]
+    pub fn older_photo_history_scanned(&self) -> bool {
+        self.older_photo_history_scan_requested
+            && self.scan_completed
+            && !self.needs_full_scan
+            && !self.needs_walk_before_full_scan
+    }
+
+    /// Whether any conditional bootstrap or locally edited field awaits `POST .../configure`.
+    #[must_use]
+    pub fn has_pending_configure(&self) -> bool {
+        self.pending_initial_range.is_some()
+            || self.interpretation_dirty
+            || self.keep_originals_dirty
+            || self.pause_dirty
+    }
+
+    /// Whether the folder is in a state where live journal status should refresh
+    /// on a bounded cadence (awaiting H range confirmation or paused).
+    #[must_use]
+    pub fn needs_periodic_status_refresh(&self) -> bool {
+        self.scan_completed
+            && (self.older_photo_history_scan_requested
+                || self.last_status.as_ref().is_none_or(|st| {
+                    !st.has_chosen_range() || st.state == PhotoCollectionState::Paused
+                }))
     }
 
     /// Reset server-side sync cursors on new pairing while preserving owner
@@ -507,11 +636,17 @@ impl PhotoFolderState {
     pub fn restart_setup(&mut self) {
         self.scan_completed = false;
         self.needs_full_scan = true;
-        self.config_dirty = true;
+        self.activate_on_full_scan = true;
+        self.needs_walk_before_full_scan = !self.bootstrap_zero_scan_pending;
+        self.pending_initial_range = Some(RangeSpec::none());
+        self.older_photo_history_scan_requested = false;
         self.pending_removed_ids.clear();
         self.pending_wanted.clear();
         self.runtime_collection = None;
         self.last_status = None;
+        self.status_refresh_needed = false;
+        self.last_wanted_range = None;
+        self.last_status_refreshed_ms = None;
         self.retry_after_ms = None;
         self.last_reported_access = None;
         for item in self.items.values_mut() {
@@ -530,10 +665,58 @@ impl PhotoFolderState {
         }
     }
 
+    /// Record successful `POST .../scan/start`, hydrating `runtime_collection`
+    /// and clearing `activate_on_full_scan` so subsequent routine rescans or
+    /// mid-scan retries send `activate: false` and never clear a journal
+    /// `turned_off` tombstone.
+    pub fn mark_scan_started(&mut self, collection: PhotoCollectionRef) {
+        self.hydrate_collection(collection);
+        self.activate_on_full_scan = false;
+    }
+
     /// Hydrate runtime status and collection reference from a journal status snapshot.
-    pub fn hydrate_status(&mut self, status: PhotoCollectionStatus) {
+    /// Returns `true` if persisted state (`pending_initial_range` or
+    /// `older_photo_history_scan_requested`) changed and should be saved.
+    pub fn hydrate_status(&mut self, status: PhotoCollectionStatus) -> bool {
         self.hydrate_collection(status.collection.clone());
+        let mut persisted_changed = false;
+        if status.has_chosen_range() && self.pending_initial_range.take().is_some() {
+            persisted_changed = true;
+        }
+        if status.is_photo_history_opted_in() && self.older_photo_history_scan_requested {
+            self.older_photo_history_scan_requested = false;
+            persisted_changed = true;
+        }
+        self.status_refresh_needed = false;
         self.last_status = Some(status);
+        persisted_changed
+    }
+
+    /// Record acknowledgment of a `POST .../configure` call, clearing only dirty
+    /// flags whose sent values still match the current desired local state, and
+    /// unconditionally clearing `pending_initial_range` when `sent.initial_range`
+    /// was supplied (failing closed without fallback on older pre-15.10.0 journals).
+    pub fn mark_configure_applied(
+        &mut self,
+        sent: &FolderPhotoConfigureRequest,
+        current_interpretation: FolderInterpretation,
+        current_keep_originals: bool,
+        current_paused: bool,
+        status: PhotoCollectionStatus,
+    ) {
+        if sent.initial_range.is_some() {
+            self.pending_initial_range = None;
+        }
+        if sent.interpretation == Some(current_interpretation) {
+            self.interpretation_dirty = false;
+        }
+        if sent.keep_originals == Some(current_keep_originals) {
+            self.keep_originals_dirty = false;
+        }
+        if sent.paused == Some(current_paused) {
+            self.pause_dirty = false;
+        }
+        let _ = self.hydrate_status(status);
     }
 
     /// Return whether `rel_path` is currently held out by `pre_opt_in_excluded`.
@@ -696,6 +879,7 @@ impl PhotoFolderState {
             .collect();
 
         let mut seen_candidate_ids: BTreeSet<String> = BTreeSet::new();
+        let mut missing_probe = false;
 
         for file in photo_files {
             if file.is_screenshot || is_photo_library_package_path(&file.rel_path) {
@@ -829,7 +1013,28 @@ impl PhotoFolderState {
                             }
                         }
                     }
+                } else {
+                    let avail_unchanged =
+                        tracked.candidate.availability == CloudAvailability::LocalAvailable;
+                    let sidecar_state_unchanged = tracked.candidate.sidecar == sidecar_state;
+                    if tracked.revision != revision
+                        || !avail_unchanged
+                        || !sidecar_state_unchanged
+                        || tracked.reprobe_required
+                    {
+                        missing_probe = true;
+                    }
                 }
+                continue;
+            }
+
+            // Skip unchanged corrupt/non-still files already cached in rejected_headers
+            // (matching plan_metadata_probes so they never deadlock needs_walk_before_full_scan).
+            if self
+                .rejected_headers
+                .get(&file.rel_path)
+                .is_some_and(|&(sz, mt)| sz == file.size_bytes && mt == file.mtime_ms)
+            {
                 continue;
             }
 
@@ -877,6 +1082,7 @@ impl PhotoFolderState {
             }
 
             let Some(probe) = probe_by_path.get(&file.rel_path) else {
+                missing_probe = true;
                 continue;
             };
             match &probe.outcome {
@@ -1002,6 +1208,10 @@ impl PhotoFolderState {
             if self.rejected_headers.len() != before_rej {
                 changed = true;
             }
+            if !missing_probe && self.needs_walk_before_full_scan {
+                self.needs_walk_before_full_scan = false;
+                changed = true;
+            }
         }
 
         changed
@@ -1040,14 +1250,14 @@ impl PhotoFolderState {
         let start = FolderPhotoScanStartRequest {
             folder_id: folder_id.to_owned(),
             scan_id: Some(scan_id.clone()),
-            activate: true,
+            activate: self.activate_on_full_scan,
             display_name: Some(display_name.to_owned()),
             device_name: Some(device_name.to_owned()),
             device_kind: Some(device_kind.to_owned()),
             access_state: Some("authorized".to_owned()),
             total_items: total,
             interpretation: Some(interpretation),
-            keep_originals: Some(keep_originals),
+            keep_originals: self.keep_originals_dirty.then_some(keep_originals),
             facet: facet.map(str::to_owned),
             recognized_export: self.recognized_export.clone(),
         };
@@ -1079,9 +1289,10 @@ impl PhotoFolderState {
     /// for every candidate that was included in the scan).
     pub fn mark_full_scan_completed(&mut self, status: PhotoCollectionStatus) {
         let was_bootstrap = self.bootstrap_zero_scan_pending;
-        self.hydrate_status(status);
+        let _ = self.hydrate_status(status);
         self.scan_completed = true;
         self.needs_full_scan = false;
+        self.activate_on_full_scan = false;
         self.bootstrap_zero_scan_pending = false;
         self.pending_removed_ids.clear();
         if !was_bootstrap {
@@ -1104,7 +1315,11 @@ impl PhotoFolderState {
         folder_id: &str,
         complete_listing: bool,
     ) -> Vec<FolderPhotoScanChangesRequest> {
-        if !self.scan_completed || self.needs_full_scan {
+        if !self.scan_completed
+            || self.needs_full_scan
+            || self.needs_walk_before_full_scan
+            || self.pending_initial_range.is_some()
+        {
             return Vec::new();
         }
         let dirty_candidates: Vec<FolderPhotoCandidate> = self
@@ -1171,7 +1386,7 @@ impl PhotoFolderState {
         req: &FolderPhotoScanChangesRequest,
         status: PhotoCollectionStatus,
     ) {
-        self.hydrate_status(status);
+        let _ = self.hydrate_status(status);
         for cand in &req.added_or_updated {
             if let Some(item) = self.items.get_mut(&cand.candidate_id) {
                 item.deferred_post_opt_in = false;
@@ -1188,6 +1403,34 @@ impl PhotoFolderState {
         for removed_id in &req.removed_ids {
             self.pending_removed_ids.remove(removed_id);
         }
+    }
+
+    /// Record a full `GET .../wanted` response, flagging `status_refresh_needed`
+    /// whenever the journal's live `selection_revision`, `paused`, or `range`
+    /// differs from the last cached status snapshot.
+    pub fn record_wanted_response(
+        &mut self,
+        collection: PhotoCollectionRef,
+        selection_revision: Option<String>,
+        paused: bool,
+        range: Option<RangeSpec>,
+        wanted: Vec<CollectionWantedItem>,
+    ) {
+        let status_changed = match self.last_status.as_ref() {
+            None => true,
+            Some(st) => {
+                (selection_revision.is_some() && st.selection_revision != selection_revision)
+                    || (paused != (st.state == PhotoCollectionState::Paused))
+                    || (range.is_some() && self.last_wanted_range != range)
+            }
+        };
+        if status_changed {
+            self.status_refresh_needed = true;
+        }
+        if range.is_some() {
+            self.last_wanted_range = range;
+        }
+        self.record_wanted_batch(collection, wanted);
     }
 
     /// Record leased wanted items from `GET .../wanted`, binding each new
@@ -1264,6 +1507,7 @@ impl PhotoFolderState {
             .is_some_and(|w| w.item.wanted_revision == ack.wanted_revision);
         if matches_rev {
             self.pending_wanted.remove(&ack.candidate_id);
+            self.status_refresh_needed = true;
             true
         } else {
             false
@@ -2424,7 +2668,25 @@ mod tests {
             upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
             recognized_export: None,
         };
-        st.mark_full_scan_completed(dummy_status);
+        st.mark_full_scan_completed(dummy_status.clone());
+
+        // Before conditional initial_range:"none" applies, build_pending_changes MUST wait!
+        assert!(
+            st.build_pending_changes("photos-1", true).is_empty(),
+            "post-opt-in arrivals must not hit scan/changes while pending_initial_range is set"
+        );
+        let init_cfg = FolderPhotoConfigureRequest {
+            folder_id: "photos-1".to_owned(),
+            initial_range: Some(RangeSpec::none()),
+            ..FolderPhotoConfigureRequest::default()
+        };
+        st.mark_configure_applied(
+            &init_cfg,
+            FolderInterpretation::PersonalPhotoCollection,
+            false,
+            false,
+            dummy_status,
+        );
 
         // Now build_pending_changes emits ONLY new.jpg!
         let changes = st.build_pending_changes("photos-1", true);
@@ -3650,5 +3912,179 @@ mod tests {
             st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_c, false, true),
             WantedPreparationOutcome::Upload { .. }
         ));
+    }
+
+    #[test]
+    fn legacy_upgrade_cases_rejected_headers_non_deadlock_and_inflight_configure_safety() {
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                .to_owned(),
+            folder_id: "photos-1".to_owned(),
+        };
+        let make_status = |chosen_none: bool, chosen_30d: bool| {
+            let mut est = BTreeMap::new();
+            est.insert(
+                "none".to_owned(),
+                crate::photo_contract::CollectionRangeEstimate {
+                    covered: chosen_none,
+                    ..Default::default()
+                },
+            );
+            est.insert(
+                "30d".to_owned(),
+                crate::photo_contract::CollectionRangeEstimate {
+                    covered: chosen_30d,
+                    delta_photos: if chosen_30d { 0 } else { 2 },
+                    ..Default::default()
+                },
+            );
+            PhotoCollectionStatus {
+                contract_version: 1,
+                collection: col.clone(),
+                display_name: "Photos".to_owned(),
+                state: if chosen_none || chosen_30d {
+                    PhotoCollectionState::On
+                } else {
+                    PhotoCollectionState::SettingUp
+                },
+                substate: if chosen_none || chosen_30d {
+                    "steady".to_owned()
+                } else {
+                    "choose".to_owned()
+                },
+                interpretation: Some(FolderInterpretation::Mixed),
+                keep_originals: false,
+                selection_revision: Some("srev-1".to_owned()),
+                attention: None,
+                device_attention: Vec::new(),
+                counts: Default::default(),
+                history_estimates: est,
+                upgrade_state: if chosen_none || chosen_30d {
+                    crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive
+                } else {
+                    crate::photo_contract::FolderPhotoUpgradeState::PendingChoice
+                },
+                recognized_export: None,
+            }
+        };
+
+        // Case A: already synced legacy state (`scan_completed: true, config_dirty: false, pending_range: null`).
+        let case_a_json = serde_json::json!({
+            "schema": 1,
+            "next_seq": 3,
+            "scan_completed": true,
+            "needs_full_scan": false,
+            "bootstrap_zero_scan_pending": false,
+            "config_dirty": false,
+            "pending_range": null,
+            "pending_widen_range": null
+        });
+        let st_a = PhotoFolderState::from_json_bytes(&serde_json::to_vec(&case_a_json).unwrap());
+        assert!(st_a.pending_initial_range.is_none());
+        assert!(!st_a.has_pending_configure());
+        assert!(!st_a.needs_walk_before_full_scan);
+
+        // Case B: unsynced legacy pending_widen_range:"all" + needs_full_scan:true + empty items.
+        let case_b_json = serde_json::json!({
+            "schema": 1,
+            "next_seq": 1,
+            "scan_completed": true,
+            "needs_full_scan": true,
+            "bootstrap_zero_scan_pending": false,
+            "config_dirty": true,
+            "pending_range": null,
+            "pending_widen_range": "all"
+        });
+        let mut st_b =
+            PhotoFolderState::from_json_bytes(&serde_json::to_vec(&case_b_json).unwrap());
+        assert_eq!(st_b.pending_initial_range, Some(RangeSpec::none()));
+        assert!(st_b.needs_walk_before_full_scan);
+        assert!(!st_b.interpretation_dirty);
+        assert!(!st_b.keep_originals_dirty);
+        assert!(!st_b.pause_dirty);
+        // Persisted output omits legacy keys completely.
+        let reserialized = String::from_utf8(st_b.to_json_bytes().unwrap()).unwrap();
+        assert!(!reserialized.contains("pending_range"));
+        assert!(!reserialized.contains("pending_widen_range"));
+        assert!(!reserialized.contains("config_dirty"));
+
+        // Hydrating a journal status with H-confirmed 30d clears pending_initial_range immediately!
+        assert!(st_b.hydrate_status(make_status(false, true)));
+        assert!(st_b.pending_initial_range.is_none());
+
+        // Cached rejected_headers file + empty/unchanged folder must clear needs_walk_before_full_scan!
+        let mut st_rej = PhotoFolderState::default();
+        st_rej.prepare_new_folder_setup();
+        st_rej
+            .rejected_headers
+            .insert("corrupt.jpg".to_owned(), (128, 1_700_000_000_000));
+        let walked = vec![WalkedPhotoFile {
+            rel_path: "corrupt.jpg".to_owned(),
+            inode: Some((1, 55)),
+            size_bytes: 128,
+            mtime_ms: 1_700_000_000_000,
+            resident: true,
+            is_placeholder: false,
+            is_screenshot: false,
+            extension: Some("jpg".to_owned()),
+        }];
+        let reqs = st_rej.plan_metadata_probes(&walked, &walked, false);
+        assert!(reqs.is_empty());
+        let changed = st_rej.apply_walk_and_probes(
+            &walked,
+            &walked,
+            Vec::new(),
+            true,
+            &BTreeSet::new(),
+            false,
+        );
+        assert!(changed);
+        assert!(
+            !st_rej.needs_walk_before_full_scan,
+            "unchanged rejected_headers entry must not deadlock needs_walk_before_full_scan"
+        );
+
+        // In-flight configure dirty-flag safety: sending keep_originals=true while local state
+        // concurrently flips to false preserves keep_originals_dirty = true!
+        let mut st_inf = PhotoFolderState {
+            keep_originals_dirty: true,
+            interpretation_dirty: true,
+            pause_dirty: true,
+            pending_initial_range: Some(RangeSpec::none()),
+            ..PhotoFolderState::default()
+        };
+        let sent = FolderPhotoConfigureRequest {
+            folder_id: "photos-1".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: Some(true),
+            initial_range: Some(RangeSpec::none()),
+            paused: Some(true),
+            ..FolderPhotoConfigureRequest::default()
+        };
+        // Older 15.9.0 peer response (substate=choose, neither none nor 30d covered):
+        // pending_initial_range still clears (fail closed), interpretation/pause match -> clear,
+        // keep_originals flipped to false locally -> keep_originals_dirty STAYS true!
+        st_inf.mark_configure_applied(
+            &sent,
+            FolderInterpretation::PersonalPhotoCollection,
+            false,
+            true,
+            make_status(false, false),
+        );
+        assert!(st_inf.pending_initial_range.is_none());
+        assert!(!st_inf.interpretation_dirty);
+        assert!(!st_inf.pause_dirty);
+        assert!(st_inf.keep_originals_dirty);
+
+        // record_wanted_response flags status_refresh_needed on selection_revision/paused/range drift.
+        st_inf.status_refresh_needed = false;
+        st_inf.record_wanted_response(
+            col,
+            Some("srev-2".to_owned()),
+            false,
+            Some(RangeSpec::days_30()),
+            Vec::new(),
+        );
+        assert!(st_inf.status_refresh_needed);
     }
 }

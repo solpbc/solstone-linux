@@ -56,6 +56,12 @@ pub const DEFAULT_CHANGES_CHUNK_ITEMS: usize = 1_000;
 /// Maximum length in bytes of a collection, provider, or folder identifier slug.
 pub const MAX_COLLECTION_SLUG_BYTES: usize = 64;
 
+/// Maximum length in bytes of a journal folder-detail deep-link path.
+pub const MAX_JOURNAL_FOLDER_DETAIL_PATH_BYTES: usize = 512;
+
+/// Maximum length in bytes of a decoded device CID carried in a journal deep link.
+pub const MAX_JOURNAL_DEVICE_CID_BYTES: usize = 256;
+
 /// Expected literal value of [`MetadataAck::ack_kind`].
 pub const METADATA_ACK_KIND: &str = "metadata_activity";
 
@@ -102,6 +108,124 @@ pub fn is_valid_collection_slug(slug: &str) -> bool {
 #[must_use]
 pub fn is_valid_folder_id(folder_id: &str) -> bool {
     is_valid_collection_slug(folder_id)
+}
+
+fn is_valid_journal_device_cid(cid: &str) -> bool {
+    !cid.is_empty()
+        && cid.len() <= MAX_JOURNAL_DEVICE_CID_BYTES
+        && !cid.contains("..")
+        && cid
+            .bytes()
+            .all(|b| b > 0x20 && b < 0x7f && !matches!(b, b'#' | b'/' | b'\\'))
+}
+
+fn is_rfc3986_unreserved(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~')
+}
+
+fn percent_encode_query_component(text: &str) -> String {
+    use std::fmt::Write as _;
+    let mut encoded = String::with_capacity(text.len() * 3);
+    for byte in text.bytes() {
+        if is_rfc3986_unreserved(byte) {
+            encoded.push(char::from(byte));
+        } else {
+            let _ = write!(encoded, "%{byte:02X}");
+        }
+    }
+    encoded
+}
+
+fn strict_percent_decode_unreserved_query(encoded: &str) -> Option<String> {
+    if encoded.is_empty() || encoded.len() > MAX_JOURNAL_FOLDER_DETAIL_PATH_BYTES {
+        return None;
+    }
+    let hex = |b: u8| match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    };
+    let mut bytes = Vec::with_capacity(encoded.len());
+    let mut rest = encoded.as_bytes();
+    while let Some((&byte, tail)) = rest.split_first() {
+        rest = tail;
+        if byte == b'%' {
+            let high = hex(*rest.first()?)?;
+            let low = hex(*rest.get(1)?)?;
+            bytes.push((high << 4) | low);
+            rest = &rest[2..];
+        } else if is_rfc3986_unreserved(byte) {
+            bytes.push(byte);
+        } else {
+            return None;
+        }
+    }
+    String::from_utf8(bytes).ok()
+}
+
+/// Build the canonical journal path for a folder's photo review/details screen:
+/// `/app/sources/folders/<folder_id>?device_cid=<encoded_cid>[&action=history]`.
+///
+/// Falls back to `"/app/sources/"` whenever `folder_id` or `device_cid` is absent or invalid.
+#[must_use]
+pub fn journal_folder_detail_path(
+    folder_id: &str,
+    device_cid: Option<&str>,
+    open_history: bool,
+) -> String {
+    if !is_valid_folder_id(folder_id) {
+        return "/app/sources/".to_owned();
+    }
+    let Some(cid) = device_cid
+        .map(str::trim)
+        .filter(|c| is_valid_journal_device_cid(c))
+    else {
+        return "/app/sources/".to_owned();
+    };
+    let encoded_cid = percent_encode_query_component(cid);
+    let path = if open_history {
+        format!("/app/sources/folders/{folder_id}?device_cid={encoded_cid}&action=history")
+    } else {
+        format!("/app/sources/folders/{folder_id}?device_cid={encoded_cid}")
+    };
+    if is_valid_journal_folder_detail_path(&path) {
+        path
+    } else {
+        "/app/sources/".to_owned()
+    }
+}
+
+/// Strictly validate a journal folder-detail path carrying a percent-encoded `device_cid`
+/// (`/app/sources/folders/<folder_id>?device_cid=<encoded_cid>[&action=history]`).
+#[must_use]
+pub fn is_valid_journal_folder_detail_path(path: &str) -> bool {
+    if path.len() > MAX_JOURNAL_FOLDER_DETAIL_PATH_BYTES || path.contains('#') {
+        return false;
+    }
+    let Some(rest) = path.strip_prefix("/app/sources/folders/") else {
+        return false;
+    };
+    let Some((folder_id, query)) = rest.split_once('?') else {
+        return false;
+    };
+    if !is_valid_folder_id(folder_id) {
+        return false;
+    }
+    let Some(after_key) = query.strip_prefix("device_cid=") else {
+        return false;
+    };
+    let encoded_cid = match after_key.split_once('&') {
+        Some((cid_part, tail)) => {
+            if tail != "action=history" {
+                return false;
+            }
+            cid_part
+        }
+        None => after_key,
+    };
+    strict_percent_decode_unreserved_query(encoded_cid)
+        .is_some_and(|decoded| is_valid_journal_device_cid(&decoded))
 }
 
 /// Build the submitted multipart filename (`photo_original.<ext>`) for a
@@ -1253,6 +1377,60 @@ impl PhotoCollectionStatus {
         require_non_empty(&self.display_name, "display_name")?;
         require_non_empty(&self.substate, "substate")
     }
+
+    /// Trimmed non-empty `device_cid` when this status describes a watched folder collection.
+    #[must_use]
+    pub fn collection_device_cid(&self) -> Option<&str> {
+        match &self.collection {
+            PhotoCollectionRef::Folder { device_cid, .. } => {
+                let trimmed = device_cid.trim();
+                (!trimmed.is_empty()).then_some(trimmed)
+            }
+            PhotoCollectionRef::Library { .. } => None,
+        }
+    }
+
+    /// Whether the journal already has a saved range choice (`"none"`, a preset,
+    /// or a custom date range).
+    #[must_use]
+    pub fn has_chosen_range(&self) -> bool {
+        self.history_estimates.values().any(|e| e.covered)
+            || (self.upgrade_state == FolderPhotoUpgradeState::SharedPhotoPathActive
+                && self.history_estimates.contains_key("none"))
+    }
+
+    /// Whether the owner has explicitly confirmed a historical photo range in the journal
+    /// (strictly distinct from future-only `"none"` — including after 30+ days have elapsed
+    /// since `range_start_at`, when `history_estimates["30d"].covered` also becomes `true`).
+    #[must_use]
+    pub fn is_photo_history_opted_in(&self) -> bool {
+        if self
+            .history_estimates
+            .get("none")
+            .is_some_and(|e| e.covered)
+        {
+            return false;
+        }
+        ["30d", "6m", "1y", "all"].iter().any(|preset| {
+            self.history_estimates
+                .get(*preset)
+                .is_some_and(|e| e.covered)
+        }) || (self.upgrade_state == FolderPhotoUpgradeState::SharedPhotoPathActive
+            && self
+                .history_estimates
+                .get("none")
+                .is_some_and(|e| !e.covered))
+    }
+
+    /// Whether any historical preset still has uncovered scanned photos available to widen into.
+    #[must_use]
+    pub fn has_uncovered_photo_history(&self) -> bool {
+        ["30d", "6m", "1y", "all"].iter().any(|preset| {
+            self.history_estimates
+                .get(*preset)
+                .is_some_and(|e| !e.covered && e.delta_photos > 0)
+        })
+    }
 }
 
 /// One row of the cross-version client/journal compatibility matrix.
@@ -1459,6 +1637,8 @@ pub struct FolderPhotoConfigureRequest {
     pub range: Option<RangeSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widen_range: Option<RangeSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initial_range: Option<RangeSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paused: Option<bool>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -1823,6 +2003,7 @@ mod tests {
             keep_originals: Some(true),
             range: Some(RangeSpec::since_day("2026-12-07")),
             widen_range: None,
+            initial_range: None,
             paused: None,
             turn_off: false,
             keep_candidate_ids: Vec::new(),
@@ -1878,5 +2059,126 @@ mod tests {
         let meta_back: MetaPhotoUpload =
             serde_json::from_value(serde_json::to_value(&meta_photo).unwrap()).unwrap();
         assert_eq!(meta_back, meta_photo);
+    }
+
+    #[test]
+    fn status_helpers_handle_day_31_none_custom_ranges_and_deep_links() {
+        let cid = format!("sha256:{HEX_A}");
+        let make_est = |covered: bool, delta_photos: u64| CollectionRangeEstimate {
+            covered,
+            delta_photos,
+            ..CollectionRangeEstimate::default()
+        };
+        let mut status = PhotoCollectionStatus {
+            contract_version: PHOTO_COLLECTION_CONTRACT_VERSION,
+            collection: PhotoCollectionRef::Folder {
+                device_cid: cid.clone(),
+                folder_id: "photos-1".to_owned(),
+            },
+            display_name: "Photos".to_owned(),
+            state: PhotoCollectionState::SettingUp,
+            substate: "choose".to_owned(),
+            interpretation: Some(FolderInterpretation::Mixed),
+            keep_originals: false,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: PhotoCollectionCounts::default(),
+            history_estimates: BTreeMap::from([
+                ("none".to_owned(), make_est(false, 0)),
+                ("30d".to_owned(), make_est(false, 4)),
+                ("6m".to_owned(), make_est(false, 10)),
+                ("1y".to_owned(), make_est(false, 12)),
+                ("all".to_owned(), make_est(false, 15)),
+            ]),
+            upgrade_state: FolderPhotoUpgradeState::PendingChoice,
+            recognized_export: None,
+        };
+        assert_eq!(status.collection_device_cid(), Some(cid.as_str()));
+        assert!(!status.has_chosen_range());
+        assert!(!status.is_photo_history_opted_in());
+        assert!(status.has_uncovered_photo_history());
+
+        // Day-31 under chosen_range == "none": both "none" and "30d" report covered == true,
+        // yet photo history MUST remain NOT opted in!
+        status.state = PhotoCollectionState::On;
+        status.substate = "steady".to_owned();
+        status.upgrade_state = FolderPhotoUpgradeState::SharedPhotoPathActive;
+        status
+            .history_estimates
+            .insert("none".to_owned(), make_est(true, 0));
+        status
+            .history_estimates
+            .insert("30d".to_owned(), make_est(true, 0));
+        assert!(status.has_chosen_range());
+        assert!(!status.is_photo_history_opted_in());
+        assert!(status.has_uncovered_photo_history());
+
+        // Explicit 30d confirmation: "none" is covered=false, "30d" is covered=true.
+        status
+            .history_estimates
+            .insert("none".to_owned(), make_est(false, 0));
+        status
+            .history_estimates
+            .insert("30d".to_owned(), make_est(true, 0));
+        assert!(status.has_chosen_range());
+        assert!(status.is_photo_history_opted_in());
+        assert!(status.has_uncovered_photo_history());
+
+        // Custom range narrower than 30d (e.g. 7 days): none.covered=false, all presets covered=false,
+        // upgrade_state=SharedPhotoPathActive -> still has_chosen_range && is_photo_history_opted_in!
+        status
+            .history_estimates
+            .insert("30d".to_owned(), make_est(false, 2));
+        assert!(status.has_chosen_range());
+        assert!(status.is_photo_history_opted_in());
+
+        // Deep-link round-trip with real sha256:<64 hex> CID.
+        let detail = journal_folder_detail_path("photos-1", Some(&cid), false);
+        let history = journal_folder_detail_path("photos-1", Some(&cid), true);
+        assert_eq!(
+            detail,
+            format!("/app/sources/folders/photos-1?device_cid=sha256%3A{HEX_A}")
+        );
+        assert_eq!(
+            history,
+            format!("/app/sources/folders/photos-1?device_cid=sha256%3A{HEX_A}&action=history")
+        );
+        assert!(is_valid_journal_folder_detail_path(&detail));
+        assert!(is_valid_journal_folder_detail_path(&history));
+
+        // Invalid fallback -> /app/sources/
+        assert_eq!(
+            journal_folder_detail_path("../bad", Some(&cid), true),
+            "/app/sources/"
+        );
+        assert_eq!(
+            journal_folder_detail_path("photos-1", None, true),
+            "/app/sources/"
+        );
+        assert_eq!(
+            journal_folder_detail_path("photos-1", Some("bad/cid"), true),
+            "/app/sources/"
+        );
+
+        // Strict negative vectors.
+        for bad in [
+            format!("/app/sources/folders/photos-1?device_cid=sha256:{HEX_A}"),
+            "/app/sources/folders/photos-1".to_owned(),
+            "/app/sources/folders/photos-1?device_cid=".to_owned(),
+            "/app/sources/folders/photos-1?device_cid=dev-1&action=other".to_owned(),
+            "/app/sources/folders/photos-1?device_cid=dev-1&action=history&x=1".to_owned(),
+            "/app/sources/folders/photos-1?device_cid=dev-1#frag".to_owned(),
+            "/app/sources/folders/photos-1?device_cid=..%2Fbad".to_owned(),
+            "/app/sources/folders/photos-1?device_cid=dev%201".to_owned(),
+            "/app/sources/folders/photos-1?device_cid=dev%0A1".to_owned(),
+            "/app/sources/folders/photos-1?device_cid=%ZZ".to_owned(),
+            "/app/sources/folders/../x?device_cid=dev-1".to_owned(),
+        ] {
+            assert!(
+                !is_valid_journal_folder_detail_path(&bad),
+                "expected rejected: {bad}"
+            );
+        }
     }
 }

@@ -3196,6 +3196,9 @@ pub fn valid_sources_or_import_path(path: &str) -> bool {
     ) {
         return true;
     }
+    if solstone_folder_sync::photo_contract::is_valid_journal_folder_detail_path(path) {
+        return true;
+    }
     if let Some(slug) = path.strip_prefix("/app/sources/") {
         return valid_catalog_slug(slug);
     }
@@ -5388,6 +5391,8 @@ mod tests {
             "/app/import/#guide/old_blogs",
             "/app/import/#guide/apple-notes",
             "/app/import/20261204_120000",
+            "/app/sources/folders/photos-1?device_cid=sha256%3Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "/app/sources/folders/photos-1?device_cid=sha256%3Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&action=history",
         ] {
             assert!(valid_journal_path(ok), "expected valid_journal_path: {ok}");
             assert!(
@@ -5429,6 +5434,14 @@ mod tests {
             "/app/import/20261204_120000?x=1",
             "/app/import/not-an-id",
             "/app/import/\u{0662}\u{0660}\u{0662}\u{0666}\u{0661}\u{0662}\u{0660}\u{0664}_\u{0661}\u{0662}\u{0660}\u{0660}\u{0660}\u{0660}",
+            "/app/sources/folders/photos-1?device_cid=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "/app/sources/folders/photos-1?device_cid=dev-1&action=other",
+            "/app/sources/folders/photos-1?device_cid=dev-1&action=history&extra=1",
+            "/app/sources/folders/photos-1?device_cid=dev-1#frag",
+            "/app/sources/folders/../settings?device_cid=dev-1",
+            "/app/sources/folders/photos-1?device_cid=",
+            "/app/sources/folders/photos-1?device_cid=..%2Fbad",
+            "/app/sources/folders/photos-1?device_cid=dev%201",
             &too_long,
         ] {
             assert!(
@@ -5460,11 +5473,13 @@ mod tests {
         let (_target, cap) = open_journal_fixture("https://journal.solstone.app");
         harness.open_journal.install(cap);
 
+        let folder_detail_path = "/app/sources/folders/photos-1?device_cid=sha256%3Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&action=history";
         for path in [
             "/app/sources/email",
             "/app/sources/#add",
             "/app/import/#guide/old_blogs",
             "/app/import/?action=drop",
+            folder_detail_path,
         ] {
             let reply = handler.open_journal_at_path(path).await;
             let model = decode_control_str(&reply).unwrap();
@@ -5477,6 +5492,7 @@ mod tests {
                 "https://journal.solstone.app/app/sources/#add",
                 "https://journal.solstone.app/app/import/#guide/old_blogs",
                 "https://journal.solstone.app/app/import/?action=drop",
+                &format!("https://journal.solstone.app{folder_detail_path}"),
             ]
         );
 
