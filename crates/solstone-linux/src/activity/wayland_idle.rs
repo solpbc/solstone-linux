@@ -55,8 +55,9 @@ pub struct NativeWaylandIdle {
     follow: Follow,
 }
 
-/// How long to wait before trying the session's compositor again when it could not
-/// be reached: at login it starts a moment after the session does.
+/// How long to wait before dialling the session's compositor again: after it could not
+/// be reached (at login it starts a moment after the session does), and after a
+/// connection to it, should that connection break.
 const RECONNECT_BACKOFF: Duration = Duration::from_secs(30);
 /// The longest a connection attempt may wait on the compositor.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
@@ -146,7 +147,7 @@ impl NativeWaylandIdle {
         epoch: u64,
         wanted: bool,
         now: Instant,
-        display: impl FnOnce() -> Option<(String, String)>,
+        display: impl FnOnce() -> Option<(String, String, &'static str)>,
     ) -> bool {
         match self
             .follow
@@ -159,24 +160,30 @@ impl NativeWaylandIdle {
             }
             Step::Connect => {
                 let had = self.connected.take().is_some();
-                let result = match display() {
-                    Some((runtime_dir, name)) => connect_to(&runtime_dir, &name),
+                let socket = display();
+                let result = match &socket {
+                    Some((runtime_dir, name, _)) => connect_to(runtime_dir, name),
                     None => Err(Failure::Unreachable(
                         "no Wayland display is known yet".into(),
                     )),
                 };
+                // Which socket, and where its name came from: the session, the user
+                // manager, or this process's own start.
+                let (socket, from) = socket
+                    .map(|(_, name, from)| (name, from))
+                    .unwrap_or_default();
                 let failure = result.as_ref().err();
                 self.follow.attempted(failure, now);
                 match failure {
                     None => {
-                        tracing::info!("User idle: ext-idle-notify-v1 on this session's compositor")
+                        tracing::info!(%socket, from, "User idle: ext-idle-notify-v1 on this session's compositor")
                     }
                     Some(Failure::Unsupported(reason)) => {
-                        tracing::info!(%reason, "User idle: this session's compositor has no ext-idle-notify-v1")
+                        tracing::info!(%socket, from, %reason, "User idle: this session's compositor has no ext-idle-notify-v1")
                     }
                     // Expected for a few seconds at every login; retried.
                     Some(Failure::Unreachable(reason)) => {
-                        tracing::debug!(%reason, "User idle: compositor not reachable yet")
+                        tracing::debug!(%socket, from, %reason, "User idle: compositor not reachable yet")
                     }
                 }
                 self.connected = result.ok();

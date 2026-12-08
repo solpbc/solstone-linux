@@ -395,12 +395,7 @@ impl ActivityOps for NativeActivitySources {
             }
             // Idle and power may use this display on Wayland. Foreground does not.
             self.x11.retarget(target.epoch, target.display.as_deref());
-            // With two desktop sessions of this user there is no telling which
-            // compositor a socket name belongs to, and on a desktop where idle pauses
-            // capture the wrong one would pause it while the owner works.
-            let wayland_session = target.presence.is_live()
-                && target.kind == Some(DesktopKind::Wayland)
-                && target.local_desktops <= 1;
+            let wayland_session = wayland_idle_wanted(target);
             if self.wayland.retarget(
                 target.epoch,
                 wayland_session,
@@ -417,6 +412,12 @@ impl ActivityOps for NativeActivitySources {
             ) {
                 // Idle read from another compositor says nothing about this one.
                 self.cache.forget_wayland_idle();
+                if !wayland_session && target.local_desktops > 1 {
+                    tracing::info!(
+                        sessions = target.local_desktops,
+                        "User idle: off while this user has more than one desktop session"
+                    );
+                }
             }
             if self.system.retarget(target.session_path.as_deref()) {
                 self.cache.subscription_attempted = false;
@@ -492,29 +493,42 @@ fn session_wayland_display(
     own: Option<String>,
     own_runtime_dir: Option<String>,
     uid: u32,
-) -> Option<(String, String)> {
+) -> Option<(String, String, &'static str)> {
     let usable = |value: &String| !value.is_empty();
     let mut manager_runtime_dir = None;
-    let name = match session.filter(usable) {
-        Some(name) => name,
+    let (name, from) = match session.filter(usable) {
+        Some(name) => (name, "session"),
         None => {
             let manager = manager();
             manager_runtime_dir = manager
                 .get("XDG_RUNTIME_DIR")
                 .filter(|value| value.starts_with('/'))
                 .cloned();
-            manager
+            match manager
                 .get("WAYLAND_DISPLAY")
                 .filter(|value| usable(value))
                 .cloned()
-                .or(own.filter(usable))?
+            {
+                Some(name) => (name, "user manager"),
+                None => (own.filter(usable)?, "startup"),
+            }
         }
     };
     let runtime_dir = own_runtime_dir
         .filter(|value| value.starts_with('/'))
         .or(manager_runtime_dir)
         .unwrap_or_else(|| format!("/run/user/{uid}"));
-    Some((runtime_dir, name))
+    Some((runtime_dir, name, from))
+}
+
+/// Whether Wayland idle should follow `target`: a live Wayland session that is this
+/// user's only desktop session. With two there is no telling which compositor a
+/// socket name belongs to, and where idle pauses capture (KDE, wlroots) the wrong one
+/// would pause it while the owner works.
+fn wayland_idle_wanted(target: &crate::desktop_session::CaptureTarget) -> bool {
+    target.presence.is_live()
+        && target.kind == Some(DesktopKind::Wayland)
+        && target.local_desktops <= 1
 }
 
 /// Rows follow the bound signals from this poll. A startup inventory that
@@ -601,7 +615,7 @@ mod tests {
                 run.clone(),
                 1000
             ),
-            Some(("/run/user/1000".into(), "wayland-1".into()))
+            Some(("/run/user/1000".into(), "wayland-1".into(), "session"))
         );
         // GNOME or Plasma: nothing in the session; the desktop imported it at login.
         assert_eq!(
@@ -612,17 +626,54 @@ mod tests {
                 run.clone(),
                 1000
             ),
-            Some(("/run/user/1000".into(), "wayland-1".into()))
+            Some(("/run/user/1000".into(), "wayland-1".into(), "user manager"))
         );
         // Not imported (yet): what this process was started with.
         assert_eq!(
             session_wayland_display(None, || manager(None), Some("wayland-0".into()), None, 1000),
-            Some(("/run/user/1000".into(), "wayland-0".into()))
+            Some(("/run/user/1000".into(), "wayland-0".into(), "startup"))
         );
         assert_eq!(
             session_wayland_display(None, || manager(Some("")), None, run, 1000),
             None
         );
+    }
+
+    #[test]
+    fn wayland_idle_follows_only_a_live_wayland_session_that_is_the_user_s_only_one() {
+        use crate::desktop_session::{CaptureTarget, SessionPresence};
+        let target = |presence, kind, local_desktops| CaptureTarget {
+            presence,
+            kind,
+            local_desktops,
+            ..CaptureTarget::default()
+        };
+        let wayland = Some(DesktopKind::Wayland);
+        assert!(wayland_idle_wanted(&target(
+            SessionPresence::Live,
+            wayland,
+            1
+        )));
+        assert!(!wayland_idle_wanted(&target(
+            SessionPresence::Live,
+            wayland,
+            2
+        )));
+        assert!(!wayland_idle_wanted(&target(
+            SessionPresence::Live,
+            Some(DesktopKind::X11),
+            1
+        )));
+        assert!(!wayland_idle_wanted(&target(
+            SessionPresence::NoDesktop,
+            wayland,
+            1
+        )));
+        assert!(!wayland_idle_wanted(&target(
+            SessionPresence::NotActive,
+            wayland,
+            1
+        )));
     }
 
     #[test]
