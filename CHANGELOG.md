@@ -5,9 +5,15 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.66] - 2026-12-08
+
 ### Added
 
 - the solstone app on linux now follows your system language across nine additional languages: Latin American Spanish, German, Italian, French, Thai, Hindi, Telugu, Burmese, and Simplified Chinese.
+
+### Fixed
+
+- the cards on the app's home page can now be reached with the tab key and opened with enter or space, and screen readers can open them too. a screen reader now names the switch on a card by the card's title.
 
 ## [2.0.65] - 2026-12-07
 
