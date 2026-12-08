@@ -265,6 +265,24 @@ pub struct TrackedPhotoItem {
     /// via `scan/changes` after the 0-item bootstrap `configure(range: "none")`.
     #[serde(default)]
     pub deferred_post_opt_in: bool,
+    /// True when a local disk change or mid-read TOCTOU was detected before the
+    /// next walk probed headers; prevents emitting stale metadata until re-probed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reprobe_required: bool,
+}
+
+/// Persisted pending wanted lease bound to the exact acknowledged local file
+/// revision (`synced_revision`) in effect when the lease was recorded.
+///
+/// Legacy state files written without `bound_revision` deserialize cleanly with
+/// `bound_revision: None`, forcing safe `RevisionChanged` recovery before any
+/// pixel delivery.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+pub struct PendingWantedLease {
+    #[serde(flatten)]
+    pub item: CollectionWantedItem,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bound_revision: Option<String>,
 }
 
 /// Deterministic local revision key distinguishing byte/mtime edits AND unique
@@ -275,6 +293,17 @@ pub fn build_revision(size_bytes: u64, mtime_ms: i64, sidecar_sig: Option<(u64, 
         Some((xs, xm)) => format!("sz:{size_bytes}:mt:{mtime_ms}:xmp:{xs}:{xm}"),
         None => format!("sz:{size_bytes}:mt:{mtime_ms}"),
     }
+}
+
+/// Whether `rev` (built by [`build_revision`]) has the same image-file
+/// `(size_bytes, mtime_ms)` prefix, ignoring any `.xmp` sidecar suffix.
+#[must_use]
+fn revision_matches_image_file(rev: &str, size_bytes: u64, mtime_ms: i64) -> bool {
+    let prefix = format!("sz:{size_bytes}:mt:{mtime_ms}");
+    rev == prefix
+        || rev
+            .strip_prefix(&prefix)
+            .is_some_and(|rest| rest.starts_with(":xmp:"))
 }
 
 /// Result of preparing a single leased [`CollectionWantedItem`] for delivery.
@@ -335,10 +364,11 @@ pub struct PhotoFolderState {
     /// Candidate IDs removed on a complete listing awaiting `scan/changes`.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub pending_removed_ids: BTreeSet<String>,
-    /// Active leased wanted items keyed by `candidate_id`. Never cleared by
+    /// Active leased wanted items keyed by `candidate_id`, each bound to the
+    /// acknowledged file revision it was issued against. Never cleared by
     /// `MetadataAck`; cleared only by matching `PixelReceiptAck` (`Delivered` / `NotWanted`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub pending_wanted: BTreeMap<String, CollectionWantedItem>,
+    pub pending_wanted: BTreeMap<String, PendingWantedLease>,
     /// Last recognized archive export hint (e.g. Google Takeout), if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recognized_export: Option<RecognizedExportHint>,
@@ -388,13 +418,25 @@ impl Default for PhotoFolderState {
 
 impl PhotoFolderState {
     /// Load persisted state from JSON bytes, falling back cleanly on corruption
-    /// or schema mismatch.
+    /// or schema mismatch. Any persisted pending lease whose item lacks an
+    /// acknowledged `synced_revision` (or needs re-probing) has its
+    /// `bound_revision` cleared so it can never bypass re-acknowledgement.
     #[must_use]
     pub fn from_json_bytes(bytes: &[u8]) -> Self {
-        serde_json::from_slice::<Self>(bytes)
+        let mut state = serde_json::from_slice::<Self>(bytes)
             .ok()
             .filter(|st| st.schema == PHOTO_STATE_SCHEMA)
-            .unwrap_or_default()
+            .unwrap_or_default();
+        for (cid, lease) in &mut state.pending_wanted {
+            let has_valid_sync = state
+                .items
+                .get(cid)
+                .is_some_and(|item| item.synced_revision.is_some() && !item.reprobe_required);
+            if !has_valid_sync {
+                lease.bound_revision = None;
+            }
+        }
+        state
     }
 
     /// Serialize state for atomic persistence (contains zero journal identity).
@@ -476,6 +518,7 @@ impl PhotoFolderState {
             item.synced_revision = None;
             item.synced_rel_path = None;
             item.synced_availability = None;
+            item.reprobe_required = false;
         }
     }
 
@@ -593,7 +636,11 @@ impl PhotoFolderState {
                 let avail_unchanged =
                     tracked.candidate.availability == CloudAvailability::LocalAvailable;
                 let sidecar_state_unchanged = tracked.candidate.sidecar == sidecar_state;
-                if tracked.revision == rev && avail_unchanged && sidecar_state_unchanged {
+                if tracked.revision == rev
+                    && avail_unchanged
+                    && sidecar_state_unchanged
+                    && !tracked.reprobe_required
+                {
                     continue;
                 }
             }
@@ -699,6 +746,7 @@ impl PhotoFolderState {
                 if !readable_now {
                     if tracked.candidate.availability != CloudAvailability::CloudOnly
                         || tracked.revision != revision
+                        || tracked.reprobe_required
                     {
                         tracked.size_bytes = file.size_bytes;
                         tracked.mtime_ms = file.mtime_ms;
@@ -711,6 +759,7 @@ impl PhotoFolderState {
                             Some(format_epoch_ms_rfc3339(file.mtime_ms));
                         tracked.candidate.revision = Some(revision);
                         tracked.candidate.sidecar = sidecar_state;
+                        tracked.reprobe_required = false;
                         changed = true;
                     }
                     continue;
@@ -719,36 +768,22 @@ impl PhotoFolderState {
                 if let Some(probe) = probe_by_path.get(&file.rel_path) {
                     match &probe.outcome {
                         PhotoEdgeMetadataResult::Extracted(extracted) => {
-                            let size_changed_after_sync = tracked.synced_revision.is_some()
-                                && tracked.size_bytes != file.size_bytes;
-                            let metadata_changed = tracked.candidate.capture_time
-                                != extracted.capture_time
-                                || tracked.candidate.rating != extracted.rating
-                                || tracked.candidate.caption != extracted.caption
-                                || tracked.candidate.keywords != extracted.keywords
-                                || tracked.candidate.label != extracted.label
-                                || tracked.candidate.location != extracted.location
-                                || tracked.candidate.width != extracted.width
-                                || tracked.candidate.height != extracted.height
-                                || tracked.candidate.sidecar != sidecar_state
-                                || tracked.candidate.availability
-                                    != CloudAvailability::LocalAvailable;
-                            if size_changed_after_sync {
+                            let file_changed = tracked.size_bytes != file.size_bytes
+                                || tracked.mtime_ms != file.mtime_ms;
+                            if file_changed
+                                && tracked.synced_revision.is_some()
+                                && tracked.candidate.availability
+                                    == CloudAvailability::LocalAvailable
+                            {
                                 tracked.edited = true;
                             }
                             tracked.size_bytes = file.size_bytes;
                             tracked.mtime_ms = file.mtime_ms;
                             tracked.sidecar_path = sidecar_path;
                             tracked.sidecar_sig = sidecar_sig;
-                            // Avoid churning revision/re-upload on an mtime-only touch when
-                            // neither size nor metadata actually changed.
-                            if size_changed_after_sync
-                                || metadata_changed
-                                || tracked.synced_revision.is_none()
-                            {
-                                tracked.revision = revision.clone();
-                                tracked.candidate.revision = Some(revision);
-                            }
+                            tracked.revision = revision.clone();
+                            tracked.candidate.revision = Some(revision);
+                            tracked.reprobe_required = false;
                             apply_extracted_to_candidate(
                                 &mut tracked.candidate,
                                 extracted,
@@ -765,15 +800,31 @@ impl PhotoFolderState {
                                 tracked.candidate.availability = CloudAvailability::CloudOnly;
                                 changed = true;
                             }
+                            if tracked.revision == revision && tracked.reprobe_required {
+                                tracked.reprobe_required = false;
+                                changed = true;
+                            }
                         }
                         PhotoEdgeMetadataResult::NotSupportedStill => {
                             self.rejected_headers
                                 .insert(file.rel_path.clone(), (file.size_bytes, file.mtime_ms));
+                            if let Some(removed) = self.items.remove(&cid) {
+                                self.pending_wanted.remove(&cid);
+                                if removed.synced_revision.is_some()
+                                    || removed.synced_rel_path.is_some()
+                                {
+                                    self.pending_removed_ids.insert(cid);
+                                }
+                            }
                             changed = true;
                         }
                         PhotoEdgeMetadataResult::Unavailable => {
                             if tracked.candidate.availability != CloudAvailability::Unavailable {
                                 tracked.candidate.availability = CloudAvailability::Unavailable;
+                                changed = true;
+                            }
+                            if tracked.revision == revision && tracked.reprobe_required {
+                                tracked.reprobe_required = false;
                                 changed = true;
                             }
                         }
@@ -817,6 +868,7 @@ impl PhotoFolderState {
                         synced_rel_path: None,
                         synced_availability: None,
                         deferred_post_opt_in: self.bootstrap_zero_scan_pending,
+                        reprobe_required: false,
                     },
                 );
                 seen_candidate_ids.insert(cid);
@@ -864,6 +916,7 @@ impl PhotoFolderState {
                             synced_rel_path: None,
                             synced_availability: None,
                             deferred_post_opt_in: self.bootstrap_zero_scan_pending,
+                            reprobe_required: false,
                         },
                     );
                     seen_candidate_ids.insert(cid);
@@ -902,6 +955,7 @@ impl PhotoFolderState {
                             synced_rel_path: None,
                             synced_availability: None,
                             deferred_post_opt_in: self.bootstrap_zero_scan_pending,
+                            reprobe_required: false,
                         },
                     );
                     seen_candidate_ids.insert(cid);
@@ -932,7 +986,7 @@ impl PhotoFolderState {
             for cid in disappeared {
                 if let Some(removed) = self.items.remove(&cid) {
                     self.pending_wanted.remove(&cid);
-                    if removed.synced_revision.is_some() {
+                    if removed.synced_revision.is_some() || removed.synced_rel_path.is_some() {
                         self.pending_removed_ids.insert(cid);
                     }
                     changed = true;
@@ -978,7 +1032,7 @@ impl PhotoFolderState {
         } else {
             self.items
                 .values()
-                .filter(|item| !item.deferred_post_opt_in)
+                .filter(|item| !item.deferred_post_opt_in && !item.reprobe_required)
                 .map(|item| item.candidate.clone())
                 .collect()
         };
@@ -1032,7 +1086,7 @@ impl PhotoFolderState {
         self.pending_removed_ids.clear();
         if !was_bootstrap {
             for item in self.items.values_mut() {
-                if !item.deferred_post_opt_in {
+                if !item.deferred_post_opt_in && !item.reprobe_required {
                     item.synced_revision = Some(item.revision.clone());
                     item.synced_rel_path = Some(item.rel_path.clone());
                     item.synced_availability = Some(item.candidate.availability);
@@ -1057,9 +1111,10 @@ impl PhotoFolderState {
             .items
             .values()
             .filter(|item| {
-                item.synced_revision.as_deref() != Some(item.revision.as_str())
-                    || item.synced_rel_path.as_deref() != Some(item.rel_path.as_str())
-                    || item.synced_availability != Some(item.candidate.availability)
+                !item.reprobe_required
+                    && (item.synced_revision.as_deref() != Some(item.revision.as_str())
+                        || item.synced_rel_path.as_deref() != Some(item.rel_path.as_str())
+                        || item.synced_availability != Some(item.candidate.availability))
             })
             .map(|item| item.candidate.clone())
             .collect();
@@ -1120,7 +1175,8 @@ impl PhotoFolderState {
         for cand in &req.added_or_updated {
             if let Some(item) = self.items.get_mut(&cand.candidate_id) {
                 item.deferred_post_opt_in = false;
-                if item.revision == cand.revision.as_deref().unwrap_or("")
+                if !item.reprobe_required
+                    && item.revision == cand.revision.as_deref().unwrap_or("")
                     && item.rel_path == cand.relative_path
                 {
                     item.synced_revision = Some(item.revision.clone());
@@ -1134,7 +1190,10 @@ impl PhotoFolderState {
         }
     }
 
-    /// Record leased wanted items from `GET .../wanted`.
+    /// Record leased wanted items from `GET .../wanted`, binding each new
+    /// lease to the item's currently acknowledged `synced_revision` while
+    /// preserving any existing lease's original binding if the same
+    /// `wanted_revision` is re-polled.
     pub fn record_wanted_batch(
         &mut self,
         collection: PhotoCollectionRef,
@@ -1143,7 +1202,23 @@ impl PhotoFolderState {
         self.hydrate_collection(collection);
         for item in wanted {
             if item.validate().is_ok() {
-                self.pending_wanted.insert(item.candidate_id.clone(), item);
+                let bound_revision = match self.pending_wanted.get(&item.candidate_id) {
+                    Some(existing) if existing.item.wanted_revision == item.wanted_revision => {
+                        existing.bound_revision.clone()
+                    }
+                    _ => self
+                        .items
+                        .get(&item.candidate_id)
+                        .filter(|tracked| !tracked.reprobe_required)
+                        .and_then(|tracked| tracked.synced_revision.clone()),
+                };
+                self.pending_wanted.insert(
+                    item.candidate_id.clone(),
+                    PendingWantedLease {
+                        item,
+                        bound_revision,
+                    },
+                );
             }
         }
     }
@@ -1176,9 +1251,24 @@ impl PhotoFolderState {
         let matches_rev = self
             .pending_wanted
             .get(&ack.candidate_id)
-            .is_some_and(|w| w.wanted_revision == ack.wanted_revision);
+            .is_some_and(|w| w.item.wanted_revision == ack.wanted_revision);
         if matches_rev {
             self.pending_wanted.remove(&ack.candidate_id);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Release a pending wanted lease after `409 photo_not_wanted` for
+    /// `(candidate_id, wanted_revision)`. Returns `true` if removed.
+    pub fn release_wanted_not_wanted(&mut self, candidate_id: &str, wanted_revision: &str) -> bool {
+        if self
+            .pending_wanted
+            .get(candidate_id)
+            .is_some_and(|w| w.item.wanted_revision == wanted_revision)
+        {
+            self.pending_wanted.remove(candidate_id);
             true
         } else {
             false
@@ -1201,10 +1291,56 @@ impl PhotoFolderState {
         if self
             .pending_wanted
             .get(candidate_id)
-            .is_some_and(|w| w.wanted_revision == wanted_revision)
+            .is_some_and(|w| w.item.wanted_revision == wanted_revision)
         {
             self.pending_wanted.remove(candidate_id);
         }
+    }
+
+    /// Record that a pending lease encountered a revision mismatch or mid-read
+    /// change on disk.
+    ///
+    /// - Preserves `synced_revision` when `current_revision` matches a revision
+    ///   that was already probed and acknowledged (e.g. rejecting a stale lease A
+    ///   after newer metadata B was already synced, or rejecting an unbound
+    ///   pre-restart lease right after re-acknowledgement).
+    /// - Otherwise clears `synced_revision` and any pending lease binding, marks
+    ///   `reprobe_required = true` when the disk revision differs from
+    ///   `tracked.revision` (or is unknown after TOCTOU), and marks
+    ///   `tracked.edited = true` only when the image file's `(size_bytes, mtime_ms)`
+    ///   actually changed after a synced local state (not on sidecar-only edits).
+    pub fn note_revision_changed(
+        &mut self,
+        candidate_id: &str,
+        current_revision: Option<&str>,
+    ) -> bool {
+        let Some(tracked) = self.items.get_mut(candidate_id) else {
+            return false;
+        };
+        if let Some(cur_rev) = current_revision
+            && tracked.revision == cur_rev
+            && tracked.synced_revision.as_deref() == Some(cur_rev)
+            && !tracked.reprobe_required
+        {
+            return false;
+        }
+        let was_synced = tracked.synced_revision.is_some();
+        let was_local = tracked.candidate.availability == CloudAvailability::LocalAvailable;
+        tracked.synced_revision = None;
+        if let Some(lease) = self.pending_wanted.get_mut(candidate_id) {
+            lease.bound_revision = None;
+        }
+        let disk_differs_from_tracked = current_revision.is_none_or(|cur| tracked.revision != cur);
+        if disk_differs_from_tracked {
+            tracked.reprobe_required = true;
+        }
+        let image_file_changed = current_revision.is_none_or(|cur| {
+            !revision_matches_image_file(cur, tracked.size_bytes, tracked.mtime_ms)
+        });
+        if image_file_changed && was_synced && was_local {
+            tracked.edited = true;
+        }
+        true
     }
 
     /// Count of local items waiting to sync (cloud-only or pending wanted).
@@ -1275,6 +1411,12 @@ impl PhotoFolderState {
             return make_non_copy(status, None, "Candidate no longer tracked in folder");
         };
 
+        let bound_revision = self
+            .pending_wanted
+            .get(&item.candidate_id)
+            .filter(|lease| lease.item.wanted_revision == item.wanted_revision)
+            .and_then(|lease| lease.bound_revision.clone());
+
         let before_stat = edge.stat_photo(root, &rel_path);
         let (before_inode, before_size, before_mtime, resident, is_placeholder) = match before_stat
         {
@@ -1311,30 +1453,40 @@ impl PhotoFolderState {
             );
         }
 
-        let current_sidecar_sig =
-            sidecar_path
-                .as_deref()
-                .and_then(|sp| match edge.stat_photo(root, sp) {
-                    PhotoFileStat::Present {
-                        size_bytes,
-                        mtime_ms,
-                        ..
-                    } => Some((size_bytes, mtime_ms)),
-                    _ => None,
-                });
+        let current_sidecar_sig = if let Some(sp) = sidecar_path.as_deref() {
+            match edge.stat_photo(root, sp) {
+                PhotoFileStat::Present {
+                    size_bytes,
+                    mtime_ms,
+                    ..
+                } => Some((size_bytes, mtime_ms)),
+                PhotoFileStat::Missing => None,
+                PhotoFileStat::Unmounted => return WantedPreparationOutcome::HoldOffline,
+                PhotoFileStat::Unavailable => {
+                    return make_non_copy(
+                        WantedNonCopyStatus::Unavailable,
+                        None,
+                        "Photo sidecar could not be inspected",
+                    );
+                }
+            }
+        } else {
+            None
+        };
         let current_rev = build_revision(before_size, before_mtime, current_sidecar_sig);
-        if let Some(ref synced_rev) = synced_revision
-            && *synced_rev != current_rev
-            && let Some(tracked) = self.items.get_mut(&item.candidate_id)
-            && (tracked.size_bytes != before_size || tracked.sidecar_sig != current_sidecar_sig)
+        if synced_revision.as_deref() != Some(current_rev.as_str())
+            || bound_revision.as_deref() != Some(current_rev.as_str())
         {
-            tracked.synced_revision = None;
-            tracked.revision = current_rev.clone();
-            tracked.edited = true;
+            self.note_revision_changed(&item.candidate_id, Some(&current_rev));
+            let detail = if synced_revision.is_none() || bound_revision.is_none() {
+                "Pending photo lease is not bound to an acknowledged file revision"
+            } else {
+                "Photo file changed locally before upload"
+            };
             return make_non_copy(
                 WantedNonCopyStatus::RevisionChanged,
                 Some(current_rev),
-                "Photo file changed locally before upload",
+                detail,
             );
         }
 
@@ -1361,6 +1513,46 @@ impl PhotoFolderState {
                 }
                 match edge.read_original_for_upload(root, &rel_path, max_bytes, allow_remote) {
                     Ok(prepared) => {
+                        match edge.stat_photo(root, &rel_path) {
+                            PhotoFileStat::Present {
+                                inode,
+                                size_bytes,
+                                mtime_ms,
+                                ..
+                            } if inode == before_inode
+                                && size_bytes == before_size
+                                && mtime_ms == before_mtime
+                                && prepared.bytes.len() as u64 == before_size => {}
+                            PhotoFileStat::Unmounted => {
+                                return WantedPreparationOutcome::HoldOffline;
+                            }
+                            PhotoFileStat::Missing => {
+                                return make_non_copy(
+                                    if item.can_report_gone {
+                                        WantedNonCopyStatus::Gone
+                                    } else {
+                                        WantedNonCopyStatus::NotPresent
+                                    },
+                                    None,
+                                    "Photo vanished during original read",
+                                );
+                            }
+                            PhotoFileStat::Unavailable => {
+                                return make_non_copy(
+                                    WantedNonCopyStatus::Unavailable,
+                                    None,
+                                    "Photo could not be re-verified after original read",
+                                );
+                            }
+                            PhotoFileStat::Present { .. } => {
+                                self.note_revision_changed(&item.candidate_id, None);
+                                return make_non_copy(
+                                    WantedNonCopyStatus::RevisionChanged,
+                                    None,
+                                    "Photo changed during original read",
+                                );
+                            }
+                        }
                         let rendition_kind = if edited {
                             RenditionKind::Edited
                         } else {
@@ -1407,9 +1599,7 @@ impl PhotoFolderState {
                         "Photo is cloud-only",
                     ),
                     Err(PhotoPrepareFailure::RevisionChanged) => {
-                        if let Some(tracked) = self.items.get_mut(&item.candidate_id) {
-                            tracked.synced_revision = None;
-                        }
+                        self.note_revision_changed(&item.candidate_id, None);
                         make_non_copy(
                             WantedNonCopyStatus::RevisionChanged,
                             None,
@@ -1466,9 +1656,7 @@ impl PhotoFolderState {
                             );
                         }
                         Err(PhotoPrepareFailure::RevisionChanged) => {
-                            if let Some(tracked) = self.items.get_mut(&item.candidate_id) {
-                                tracked.synced_revision = None;
-                            }
+                            self.note_revision_changed(&item.candidate_id, None);
                             return make_non_copy(
                                 WantedNonCopyStatus::RevisionChanged,
                                 None,
@@ -1511,9 +1699,7 @@ impl PhotoFolderState {
                         );
                     }
                     Err(PhotoPrepareFailure::RevisionChanged) => {
-                        if let Some(tracked) = self.items.get_mut(&item.candidate_id) {
-                            tracked.synced_revision = None;
-                        }
+                        self.note_revision_changed(&item.candidate_id, None);
                         return make_non_copy(
                             WantedNonCopyStatus::RevisionChanged,
                             None,
@@ -1536,25 +1722,44 @@ impl PhotoFolderState {
                 };
 
                 // TOCTOU check: confirm the source file did not change between hashing and decode.
-                let after_stat = edge.stat_photo(root, &rel_path);
-                let unchanged = matches!(
-                    after_stat,
+                match edge.stat_photo(root, &rel_path) {
                     PhotoFileStat::Present {
                         inode,
                         size_bytes,
                         mtime_ms,
                         ..
-                    } if inode == before_inode && size_bytes == before_size && mtime_ms == before_mtime
-                );
-                if !unchanged {
-                    if let Some(tracked) = self.items.get_mut(&item.candidate_id) {
-                        tracked.synced_revision = None;
+                    } if inode == before_inode
+                        && size_bytes == before_size
+                        && mtime_ms == before_mtime => {}
+                    PhotoFileStat::Unmounted => {
+                        return WantedPreparationOutcome::HoldOffline;
                     }
-                    return make_non_copy(
-                        WantedNonCopyStatus::RevisionChanged,
-                        None,
-                        "Photo changed between hash and preview preparation",
-                    );
+                    PhotoFileStat::Missing => {
+                        return make_non_copy(
+                            if item.can_report_gone {
+                                WantedNonCopyStatus::Gone
+                            } else {
+                                WantedNonCopyStatus::NotPresent
+                            },
+                            None,
+                            "Photo vanished after preview preparation",
+                        );
+                    }
+                    PhotoFileStat::Unavailable => {
+                        return make_non_copy(
+                            WantedNonCopyStatus::Unavailable,
+                            None,
+                            "Photo could not be re-verified after preview preparation",
+                        );
+                    }
+                    PhotoFileStat::Present { .. } => {
+                        self.note_revision_changed(&item.candidate_id, None);
+                        return make_non_copy(
+                            WantedNonCopyStatus::RevisionChanged,
+                            None,
+                            "Photo changed between hash and preview preparation",
+                        );
+                    }
                 }
                 if bytes.len() as u64 > max_bytes || jpeg_has_metadata_segments(&bytes) {
                     return make_non_copy(
@@ -1914,6 +2119,36 @@ mod tests {
             can_report_gone: true,
             lease_expires_at: None,
         };
+        // Before scan acknowledgement (synced_revision == None), preparation must fail closed.
+        st.record_wanted_batch(col.clone(), vec![wanted.clone()]);
+        assert!(matches!(
+            st.prepare_wanted_upload(&edge, Path::new("/root"), &wanted, false, true),
+            WantedPreparationOutcome::NonCopy(ref rep) if rep.status == WantedNonCopyStatus::RevisionChanged
+        ));
+        assert_eq!(edge.counters.snapshot().original_hashes, 0);
+        st.release_wanted_after_non_copy(
+            &cid,
+            "wrev-opaque-99",
+            WantedNonCopyStatus::RevisionChanged,
+        );
+
+        // Acknowledge scan, then record lease -> bound_revision persists across restart!
+        st.mark_full_scan_completed(PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "Photos".to_owned(),
+            state: crate::photo_contract::PhotoCollectionState::On,
+            substate: "ready".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: false,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        });
         st.record_wanted_batch(col.clone(), vec![wanted.clone()]);
 
         // Persist and reload across simulated restart: ZERO device_cid on disk!
@@ -2127,5 +2362,1223 @@ mod tests {
         assert_eq!(changes[0].added_or_updated.len(), 1);
         assert_eq!(changes[0].added_or_updated[0].relative_path, "new.jpg");
         assert!(changes[0].removed_ids.is_empty());
+    }
+
+    #[test]
+    fn equal_length_mtime_edit_kept_lease_a_and_missing_synced_revision_reject_stale_sends() {
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "cid-1".to_owned(),
+            folder_id: "photos-1".to_owned(),
+        };
+        let make_status = || PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "Photos".to_owned(),
+            state: crate::photo_contract::PhotoCollectionState::On,
+            substate: "ready".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: false,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        let t1 = 1_700_000_000_000i64;
+        let t2 = 1_700_000_060_000i64;
+        let meta = sample_meta("2026-07-01T10:00:00Z");
+
+        for mode in [PhotoDeliveryMode::Preview512, PhotoDeliveryMode::Original] {
+            let edge = MockEdge::new();
+            edge.put(
+                "shot.jpg",
+                PhotoFileStat::Present {
+                    inode: Some((1, 42)),
+                    size_bytes: 1000,
+                    mtime_ms: t1,
+                    resident: true,
+                    is_placeholder: false,
+                },
+                Some(meta.clone()),
+                vec![0x11u8; 1000],
+            );
+            let walked_a = vec![WalkedPhotoFile {
+                rel_path: "shot.jpg".to_owned(),
+                inode: Some((1, 42)),
+                size_bytes: 1000,
+                mtime_ms: t1,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            }];
+            let mut st = PhotoFolderState::default();
+            let reqs_a = st.plan_metadata_probes(&walked_a, &walked_a, false);
+            let probes_a: Vec<_> = reqs_a
+                .into_iter()
+                .map(|r| PhotoMetadataProbeResult {
+                    outcome: edge.inspect_metadata(
+                        Path::new("/root"),
+                        &r.rel_path,
+                        None,
+                        SidecarPairingState::None,
+                        false,
+                    ),
+                    request: r,
+                })
+                .collect();
+            st.apply_walk_and_probes(
+                &walked_a,
+                &walked_a,
+                probes_a,
+                true,
+                &BTreeSet::new(),
+                false,
+            );
+            st.mark_full_scan_completed(make_status());
+            assert_eq!(edge.counters.snapshot().full_reads, 0);
+
+            let cid = st.items.keys().next().unwrap().clone();
+            let rev_a = build_revision(1000, t1, None);
+            let rev_b = build_revision(1000, t2, None);
+            assert_eq!(
+                st.items[&cid].synced_revision.as_deref(),
+                Some(rev_a.as_str())
+            );
+
+            let lease_a = CollectionWantedItem {
+                candidate_id: cid.clone(),
+                submitter_local_id: Some(cid.clone()),
+                cloud_id: None,
+                relative_path: Some("shot.jpg".to_owned()),
+                wanted_revision: "wrev-lease-a".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: mode,
+                max_edge: (mode == PhotoDeliveryMode::Preview512).then_some(512),
+                max_bytes: if mode == PhotoDeliveryMode::Preview512 {
+                    PREVIEW_512_MAX_BYTES
+                } else {
+                    ORIGINAL_MAX_BYTES
+                },
+                captured_at: Some("2026-07-01T10:00:00Z".to_owned()),
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            };
+            st.record_wanted_batch(col.clone(), vec![lease_a.clone()]);
+
+            // Same-length pixel edit with changed mtime and identical extracted metadata.
+            edge.put(
+                "shot.jpg",
+                PhotoFileStat::Present {
+                    inode: Some((1, 42)),
+                    size_bytes: 1000,
+                    mtime_ms: t2,
+                    resident: true,
+                    is_placeholder: false,
+                },
+                Some(meta.clone()),
+                vec![0x22u8; 1000],
+            );
+
+            // 1. Before walk: prepare_wanted_upload must reject old lease A with zero full reads.
+            let mut st_before_walk = st.clone();
+            let pre_walk = st_before_walk.prepare_wanted_upload(
+                &edge,
+                Path::new("/root"),
+                &lease_a,
+                false,
+                true,
+            );
+            match pre_walk {
+                WantedPreparationOutcome::NonCopy(rep) => {
+                    assert_eq!(rep.status, WantedNonCopyStatus::RevisionChanged);
+                    assert_eq!(rep.wanted_revision, "wrev-lease-a");
+                    assert_eq!(rep.current_revision.as_deref(), Some(rev_b.as_str()));
+                }
+                other => {
+                    panic!("mode={mode:?}: expected RevisionChanged before walk, got {other:?}")
+                }
+            }
+            assert_eq!(edge.counters.snapshot().full_reads, 0);
+
+            // 2. Walk reconciliation must advance revision to B and emit scan/changes.
+            let walked_b = vec![WalkedPhotoFile {
+                rel_path: "shot.jpg".to_owned(),
+                inode: Some((1, 42)),
+                size_bytes: 1000,
+                mtime_ms: t2,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            }];
+            let reqs_b = st.plan_metadata_probes(&walked_b, &walked_b, false);
+            assert_eq!(reqs_b.len(), 1);
+            let probes_b: Vec<_> = reqs_b
+                .into_iter()
+                .map(|r| PhotoMetadataProbeResult {
+                    outcome: edge.inspect_metadata(
+                        Path::new("/root"),
+                        &r.rel_path,
+                        None,
+                        SidecarPairingState::None,
+                        false,
+                    ),
+                    request: r,
+                })
+                .collect();
+            st.apply_walk_and_probes(
+                &walked_b,
+                &walked_b,
+                probes_b,
+                true,
+                &BTreeSet::new(),
+                false,
+            );
+            assert_eq!(st.items[&cid].revision, rev_b);
+            let changes = st.build_pending_changes("photos-1", true);
+            assert_eq!(
+                changes.len(),
+                1,
+                "mode={mode:?}: equal-length mtime edit must emit scan/changes"
+            );
+            assert_eq!(
+                changes[0].added_or_updated[0].revision.as_deref(),
+                Some(rev_b.as_str())
+            );
+
+            // 3. Acknowledge newer metadata B while lease A is STILL kept; re-polling
+            // wrev-lease-a must preserve A's old binding rather than re-binding A to B.
+            st.mark_changes_applied(&changes[0], make_status());
+            assert_eq!(
+                st.items[&cid].synced_revision.as_deref(),
+                Some(rev_b.as_str())
+            );
+            st.record_wanted_batch(col.clone(), vec![lease_a.clone()]);
+            assert_eq!(
+                st.pending_wanted[&cid].bound_revision.as_deref(),
+                Some(rev_a.as_str()),
+                "mode={mode:?}: re-polling lease A must keep A's original bound_revision"
+            );
+            let retry_a =
+                st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_a, false, true);
+            match retry_a {
+                WantedPreparationOutcome::NonCopy(rep) => {
+                    assert_eq!(rep.status, WantedNonCopyStatus::RevisionChanged);
+                    assert_eq!(rep.wanted_revision, "wrev-lease-a");
+                    assert_eq!(rep.current_revision.as_deref(), Some(rev_b.as_str()));
+                }
+                other => panic!(
+                    "mode={mode:?}: retrying kept lease A after B acked must return RevisionChanged, got {other:?}"
+                ),
+            }
+            assert_eq!(edge.counters.snapshot().full_reads, 0);
+            // Rejecting stale lease A after B was already acked must NOT clobber synced_revision
+            // or trigger redundant scan/changes or extra header re-probes.
+            assert_eq!(
+                st.items[&cid].synced_revision.as_deref(),
+                Some(rev_b.as_str())
+            );
+            assert!(!st.items[&cid].reprobe_required);
+            assert!(st.build_pending_changes("photos-1", true).is_empty());
+            assert!(
+                st.plan_metadata_probes(&walked_b, &walked_b, false)
+                    .is_empty()
+            );
+
+            // Release lease A, then record fresh lease B -> uploads B once.
+            st.release_wanted_after_non_copy(
+                &cid,
+                "wrev-lease-a",
+                WantedNonCopyStatus::RevisionChanged,
+            );
+            let mut lease_b = lease_a.clone();
+            lease_b.wanted_revision = "wrev-lease-b".to_owned();
+            lease_b.selection_revision = "srev-2".to_owned();
+            st.record_wanted_batch(col.clone(), vec![lease_b.clone()]);
+            assert_eq!(
+                st.pending_wanted[&cid].bound_revision.as_deref(),
+                Some(rev_b.as_str())
+            );
+            match st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_b, false, true) {
+                WantedPreparationOutcome::Upload { meta_photo, .. } => {
+                    assert_eq!(meta_photo.wanted_revision, "wrev-lease-b");
+                    assert_eq!(
+                        meta_photo.sender_original_sha256.as_deref(),
+                        Some(crate::files::sha256_hex(&vec![0x22u8; 1000]).as_str())
+                    );
+                    if mode == PhotoDeliveryMode::Original {
+                        assert_eq!(meta_photo.rendition_kind, RenditionKind::Edited);
+                    } else {
+                        assert_eq!(meta_photo.rendition_kind, RenditionKind::Preview);
+                    }
+                }
+                other => panic!("mode={mode:?}: expected Upload on fresh lease B, got {other:?}"),
+            }
+
+            // 4. Absent synced_revision must refuse with RevisionChanged and zero full reads.
+            let full_before_absent = edge.counters.snapshot().full_reads;
+            st.items.get_mut(&cid).unwrap().synced_revision = None;
+            let absent_outcome =
+                st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_b, false, true);
+            match absent_outcome {
+                WantedPreparationOutcome::NonCopy(rep) => {
+                    assert_eq!(rep.status, WantedNonCopyStatus::RevisionChanged);
+                    assert_eq!(rep.current_revision.as_deref(), Some(rev_b.as_str()));
+                }
+                other => panic!(
+                    "mode={mode:?}: missing synced_revision must fail closed with RevisionChanged, got {other:?}"
+                ),
+            }
+            assert_eq!(edge.counters.snapshot().full_reads, full_before_absent);
+        }
+    }
+
+    #[test]
+    fn legacy_json_with_synced_revision_never_backfills_bound_revision_and_recovers_on_re_lease() {
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "cid-1".to_owned(),
+            folder_id: "photos-1".to_owned(),
+        };
+        let make_status = || PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "Photos".to_owned(),
+            state: crate::photo_contract::PhotoCollectionState::On,
+            substate: "ready".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: true,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        let t1 = 1_700_000_000_000i64;
+        let t2 = 1_700_000_060_000i64;
+        let meta = sample_meta("2026-07-01T10:00:00Z");
+
+        for (label, mtime_ms, bytes, re_lease_token) in [
+            (
+                "unchanged_same_token",
+                t1,
+                vec![0x11u8; 1000],
+                "wrev-legacy-1",
+            ),
+            ("edited_fresh_token", t2, vec![0x22u8; 1000], "wrev-fresh-2"),
+        ] {
+            let edge = MockEdge::new();
+            edge.put(
+                "shot.jpg",
+                PhotoFileStat::Present {
+                    inode: Some((1, 42)),
+                    size_bytes: 1000,
+                    mtime_ms,
+                    resident: true,
+                    is_placeholder: false,
+                },
+                Some(meta.clone()),
+                bytes.clone(),
+            );
+            let walked = vec![WalkedPhotoFile {
+                rel_path: "shot.jpg".to_owned(),
+                inode: Some((1, 42)),
+                size_bytes: 1000,
+                mtime_ms,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            }];
+            let mut st = PhotoFolderState::default();
+            let reqs = st.plan_metadata_probes(&walked, &walked, false);
+            let probes: Vec<_> = reqs
+                .into_iter()
+                .map(|r| PhotoMetadataProbeResult {
+                    outcome: edge.inspect_metadata(
+                        Path::new("/root"),
+                        &r.rel_path,
+                        None,
+                        SidecarPairingState::None,
+                        false,
+                    ),
+                    request: r,
+                })
+                .collect();
+            st.apply_walk_and_probes(&walked, &walked, probes, true, &BTreeSet::new(), false);
+            st.mark_full_scan_completed(make_status());
+            let cid = st.items.keys().next().unwrap().clone();
+            let cur_rev = build_revision(1000, mtime_ms, None);
+
+            let legacy_lease = CollectionWantedItem {
+                candidate_id: cid.clone(),
+                submitter_local_id: Some(cid.clone()),
+                cloud_id: None,
+                relative_path: Some("shot.jpg".to_owned()),
+                wanted_revision: "wrev-legacy-1".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Original,
+                max_edge: None,
+                max_bytes: ORIGINAL_MAX_BYTES,
+                captured_at: Some("2026-07-01T10:00:00Z".to_owned()),
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            };
+            st.record_wanted_batch(col.clone(), vec![legacy_lease.clone()]);
+
+            // Strip `bound_revision` to simulate flat legacy JSON while keeping non-null `synced_revision`.
+            let mut raw: serde_json::Value =
+                serde_json::from_slice(&st.to_json_bytes().unwrap()).unwrap();
+            raw["pending_wanted"][&cid]
+                .as_object_mut()
+                .unwrap()
+                .remove("bound_revision");
+            let bytes_json = serde_json::to_vec(&raw).unwrap();
+            let mut reloaded = PhotoFolderState::from_json_bytes(&bytes_json);
+            reloaded.hydrate_collection(col.clone());
+
+            // Must NEVER backfill bound_revision from synced_revision on load!
+            assert_eq!(
+                reloaded.items[&cid].synced_revision.as_deref(),
+                Some(cur_rev.as_str()),
+                "{label}: synced_revision must load intact"
+            );
+            assert_eq!(
+                reloaded.pending_wanted[&cid].bound_revision, None,
+                "{label}: legacy flat lease must stay unbound on load"
+            );
+
+            // Prepare fails closed with RevisionChanged, zero full reads, preserving synced_revision.
+            match reloaded.prepare_wanted_upload(
+                &edge,
+                Path::new("/root"),
+                &legacy_lease,
+                false,
+                true,
+            ) {
+                WantedPreparationOutcome::NonCopy(rep) => {
+                    assert_eq!(rep.status, WantedNonCopyStatus::RevisionChanged);
+                    assert_eq!(rep.current_revision.as_deref(), Some(cur_rev.as_str()));
+                }
+                other => {
+                    panic!("{label}: expected RevisionChanged for legacy lease, got {other:?}")
+                }
+            }
+            assert_eq!(edge.counters.snapshot().full_reads, 0);
+            assert_eq!(
+                reloaded.items[&cid].synced_revision.as_deref(),
+                Some(cur_rev.as_str())
+            );
+            assert!(!reloaded.items[&cid].reprobe_required);
+            assert!(reloaded.build_pending_changes("photos-1", true).is_empty());
+
+            // Releasing old lease and receiving re-lease (either same deterministic token or fresh)
+            // binds cleanly to synced_revision and delivers once without livelock.
+            reloaded.release_wanted_after_non_copy(
+                &cid,
+                "wrev-legacy-1",
+                WantedNonCopyStatus::RevisionChanged,
+            );
+            let mut next_lease = legacy_lease.clone();
+            next_lease.wanted_revision = re_lease_token.to_owned();
+            reloaded.record_wanted_batch(col.clone(), vec![next_lease.clone()]);
+            assert_eq!(
+                reloaded.pending_wanted[&cid].bound_revision.as_deref(),
+                Some(cur_rev.as_str())
+            );
+            match reloaded.prepare_wanted_upload(
+                &edge,
+                Path::new("/root"),
+                &next_lease,
+                false,
+                true,
+            ) {
+                WantedPreparationOutcome::Upload { meta_photo, .. } => {
+                    assert_eq!(meta_photo.wanted_revision, re_lease_token);
+                    assert_eq!(
+                        meta_photo.sender_original_sha256.as_deref(),
+                        Some(crate::files::sha256_hex(&bytes).as_str())
+                    );
+                }
+                other => panic!("{label}: expected Upload after re-lease, got {other:?}"),
+            }
+
+            // Also verify corrupted persisted JSON with synced_revision: null + stale bound_revision
+            // is sanitized to bound_revision == None on load.
+            let mut stale_raw: serde_json::Value =
+                serde_json::from_slice(&reloaded.to_json_bytes().unwrap()).unwrap();
+            stale_raw["items"][&cid]
+                .as_object_mut()
+                .unwrap()
+                .insert("synced_revision".to_owned(), serde_json::Value::Null);
+            let mut sanitized =
+                PhotoFolderState::from_json_bytes(&serde_json::to_vec(&stale_raw).unwrap());
+            sanitized.hydrate_collection(col.clone());
+            assert_eq!(sanitized.pending_wanted[&cid].bound_revision, None);
+            let reads_before = edge.counters.snapshot().full_reads;
+            assert!(matches!(
+                sanitized.prepare_wanted_upload(&edge, Path::new("/root"), &next_lease, false, true),
+                WantedPreparationOutcome::NonCopy(ref rep)
+                    if rep.status == WantedNonCopyStatus::RevisionChanged
+            ));
+            assert_eq!(edge.counters.snapshot().full_reads, reads_before);
+        }
+    }
+
+    #[test]
+    fn original_post_read_toctou_and_unmounted_and_sidecar_stat_edge_cases() {
+        struct ScriptedStatEdge {
+            inner: MockEdge,
+            stat_overrides: Mutex<BTreeMap<String, Vec<PhotoFileStat>>>,
+        }
+
+        impl ScriptedStatEdge {
+            fn new() -> Self {
+                Self {
+                    inner: MockEdge::new(),
+                    stat_overrides: Mutex::new(BTreeMap::new()),
+                }
+            }
+
+            fn set_stats(&self, rel_path: &str, stats: Vec<PhotoFileStat>) {
+                self.stat_overrides
+                    .lock()
+                    .unwrap()
+                    .insert(rel_path.to_owned(), stats);
+            }
+        }
+
+        impl PhotoEdge for ScriptedStatEdge {
+            fn inspect_metadata(
+                &self,
+                root: &Path,
+                rel_path: &str,
+                sidecar_path: Option<&str>,
+                sidecar_state: SidecarPairingState,
+                allow_remote: bool,
+            ) -> PhotoEdgeMetadataResult {
+                self.inner.inspect_metadata(
+                    root,
+                    rel_path,
+                    sidecar_path,
+                    sidecar_state,
+                    allow_remote,
+                )
+            }
+
+            fn stat_photo(&self, root: &Path, rel_path: &str) -> PhotoFileStat {
+                let mut overrides = self.stat_overrides.lock().unwrap();
+                if let Some(seq) = overrides.get_mut(rel_path)
+                    && !seq.is_empty()
+                {
+                    return seq.remove(0);
+                }
+                drop(overrides);
+                self.inner.stat_photo(root, rel_path)
+            }
+
+            fn hash_accessible_original(
+                &self,
+                root: &Path,
+                rel_path: &str,
+                max_bytes: u64,
+                allow_remote: bool,
+            ) -> Result<(String, u64), PhotoPrepareFailure> {
+                self.inner
+                    .hash_accessible_original(root, rel_path, max_bytes, allow_remote)
+            }
+
+            fn prepare_preview_512(
+                &self,
+                root: &Path,
+                rel_path: &str,
+                max_edge: u32,
+                max_bytes: u64,
+                allow_remote: bool,
+            ) -> Result<Vec<u8>, PhotoPrepareFailure> {
+                self.inner
+                    .prepare_preview_512(root, rel_path, max_edge, max_bytes, allow_remote)
+            }
+
+            fn read_original_for_upload(
+                &self,
+                root: &Path,
+                rel_path: &str,
+                max_bytes: u64,
+                allow_remote: bool,
+            ) -> Result<PreparedPhotoBytes, PhotoPrepareFailure> {
+                self.inner
+                    .read_original_for_upload(root, rel_path, max_bytes, allow_remote)
+            }
+        }
+
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "cid-1".to_owned(),
+            folder_id: "photos-1".to_owned(),
+        };
+        let t1 = 1_700_000_000_000i64;
+        let t2 = 1_700_000_060_000i64;
+        let stat_ok = PhotoFileStat::Present {
+            inode: Some((1, 42)),
+            size_bytes: 1000,
+            mtime_ms: t1,
+            resident: true,
+            is_placeholder: false,
+        };
+        let stat_xmp_ok = PhotoFileStat::Present {
+            inode: Some((1, 43)),
+            size_bytes: 200,
+            mtime_ms: t1,
+            resident: true,
+            is_placeholder: false,
+        };
+        let make_synced_state = |edge: &ScriptedStatEdge, mode: PhotoDeliveryMode| {
+            edge.inner.put(
+                "shot.jpg",
+                stat_ok,
+                Some(sample_meta("2026-07-01T10:00:00Z")),
+                vec![0x11u8; 1000],
+            );
+            edge.inner
+                .put("shot.xmp", stat_xmp_ok, None, vec![b'x'; 200]);
+            let photo = WalkedPhotoFile {
+                rel_path: "shot.jpg".to_owned(),
+                inode: Some((1, 42)),
+                size_bytes: 1000,
+                mtime_ms: t1,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            };
+            let xmp = WalkedPhotoFile {
+                rel_path: "shot.xmp".to_owned(),
+                inode: Some((1, 43)),
+                size_bytes: 200,
+                mtime_ms: t1,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("xmp".to_owned()),
+            };
+            let all = vec![photo.clone(), xmp];
+            let photos = vec![photo];
+            let mut st = PhotoFolderState::default();
+            let reqs = st.plan_metadata_probes(&all, &photos, false);
+            let probes: Vec<_> = reqs
+                .into_iter()
+                .map(|r| PhotoMetadataProbeResult {
+                    outcome: edge.inspect_metadata(
+                        Path::new("/root"),
+                        &r.rel_path,
+                        r.sidecar_path.as_deref(),
+                        r.sidecar_state,
+                        false,
+                    ),
+                    request: r,
+                })
+                .collect();
+            st.apply_walk_and_probes(&all, &photos, probes, true, &BTreeSet::new(), false);
+            st.mark_full_scan_completed(PhotoCollectionStatus {
+                contract_version: 1,
+                collection: col.clone(),
+                display_name: "Photos".to_owned(),
+                state: crate::photo_contract::PhotoCollectionState::On,
+                substate: "ready".to_owned(),
+                interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+                keep_originals: mode == PhotoDeliveryMode::Original,
+                selection_revision: Some("srev-1".to_owned()),
+                attention: None,
+                device_attention: Vec::new(),
+                counts: Default::default(),
+                history_estimates: BTreeMap::new(),
+                upgrade_state:
+                    crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+                recognized_export: None,
+            });
+            let cid = st.items.keys().next().unwrap().clone();
+            let lease = CollectionWantedItem {
+                candidate_id: cid.clone(),
+                submitter_local_id: Some(cid.clone()),
+                cloud_id: None,
+                relative_path: Some("shot.jpg".to_owned()),
+                wanted_revision: "wrev-1".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: mode,
+                max_edge: (mode == PhotoDeliveryMode::Preview512).then_some(512),
+                max_bytes: if mode == PhotoDeliveryMode::Preview512 {
+                    PREVIEW_512_MAX_BYTES
+                } else {
+                    ORIGINAL_MAX_BYTES
+                },
+                captured_at: Some("2026-07-01T10:00:00Z".to_owned()),
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            };
+            st.record_wanted_batch(col.clone(), vec![lease.clone()]);
+            (st, cid, lease)
+        };
+
+        // 1. Original post-read replacement TOCTOU -> RevisionChanged, synced/bound cleared, reprobe_required.
+        let edge_toctou = ScriptedStatEdge::new();
+        let (mut st, cid, lease) = make_synced_state(&edge_toctou, PhotoDeliveryMode::Original);
+        edge_toctou.set_stats(
+            "shot.jpg",
+            vec![
+                stat_ok,
+                PhotoFileStat::Present {
+                    inode: Some((1, 42)),
+                    size_bytes: 1000,
+                    mtime_ms: t2,
+                    resident: true,
+                    is_placeholder: false,
+                },
+            ],
+        );
+        match st.prepare_wanted_upload(&edge_toctou, Path::new("/root"), &lease, false, true) {
+            WantedPreparationOutcome::NonCopy(rep) => {
+                assert_eq!(rep.status, WantedNonCopyStatus::RevisionChanged);
+                assert_eq!(rep.current_revision, None);
+            }
+            other => panic!("Original post-read TOCTOU must return RevisionChanged, got {other:?}"),
+        }
+        assert_eq!(st.items[&cid].synced_revision, None);
+        assert_eq!(st.pending_wanted[&cid].bound_revision, None);
+        assert!(st.items[&cid].reprobe_required);
+        assert!(st.items[&cid].edited);
+
+        // 2. after_stat == Unmounted on BOTH Original and Preview512 -> HoldOffline without mutating state.
+        for mode in [PhotoDeliveryMode::Original, PhotoDeliveryMode::Preview512] {
+            let edge_unm = ScriptedStatEdge::new();
+            let (mut st, cid, lease) = make_synced_state(&edge_unm, mode);
+            let orig_synced = st.items[&cid].synced_revision.clone();
+            edge_unm.set_stats("shot.jpg", vec![stat_ok, PhotoFileStat::Unmounted]);
+            let out = st.prepare_wanted_upload(&edge_unm, Path::new("/root"), &lease, false, true);
+            assert_eq!(out, WantedPreparationOutcome::HoldOffline, "mode={mode:?}");
+            assert_eq!(st.items[&cid].synced_revision, orig_synced);
+            assert!(!st.items[&cid].edited);
+            assert!(!st.items[&cid].reprobe_required);
+        }
+
+        // 3. Sidecar stat Unmounted -> HoldOffline; Unavailable -> NonCopy(Unavailable), zero state clobber.
+        let edge_sc_unm = ScriptedStatEdge::new();
+        let (mut st_u, cid_u, lease_u) =
+            make_synced_state(&edge_sc_unm, PhotoDeliveryMode::Original);
+        let orig_synced_u = st_u.items[&cid_u].synced_revision.clone();
+        edge_sc_unm.set_stats("shot.xmp", vec![PhotoFileStat::Unmounted]);
+        assert_eq!(
+            st_u.prepare_wanted_upload(&edge_sc_unm, Path::new("/root"), &lease_u, false, true),
+            WantedPreparationOutcome::HoldOffline
+        );
+        assert_eq!(st_u.items[&cid_u].synced_revision, orig_synced_u);
+        assert!(!st_u.items[&cid_u].edited);
+        assert!(!st_u.items[&cid_u].reprobe_required);
+
+        let edge_sc_unavail = ScriptedStatEdge::new();
+        let (mut st_a, cid_a, lease_a) =
+            make_synced_state(&edge_sc_unavail, PhotoDeliveryMode::Original);
+        let orig_synced_a = st_a.items[&cid_a].synced_revision.clone();
+        edge_sc_unavail.set_stats("shot.xmp", vec![PhotoFileStat::Unavailable]);
+        match st_a.prepare_wanted_upload(
+            &edge_sc_unavail,
+            Path::new("/root"),
+            &lease_a,
+            false,
+            true,
+        ) {
+            WantedPreparationOutcome::NonCopy(rep) => {
+                assert_eq!(rep.status, WantedNonCopyStatus::Unavailable);
+            }
+            other => panic!("sidecar Unavailable must map to NonCopy(Unavailable), got {other:?}"),
+        }
+        assert_eq!(st_a.items[&cid_a].synced_revision, orig_synced_a);
+        assert!(!st_a.items[&cid_a].edited);
+        assert!(!st_a.items[&cid_a].reprobe_required);
+    }
+
+    #[test]
+    fn sidecar_only_edit_preserves_original_rendition_kind_in_both_observation_orders() {
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "cid-1".to_owned(),
+            folder_id: "photos-1".to_owned(),
+        };
+        let make_status = || PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "Photos".to_owned(),
+            state: crate::photo_contract::PhotoCollectionState::On,
+            substate: "ready".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: true,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        let t1 = 1_700_000_000_000i64;
+        let t2 = 1_700_000_060_000i64;
+
+        for prepare_first in [true, false] {
+            let edge = MockEdge::new();
+            edge.put(
+                "shot.jpg",
+                PhotoFileStat::Present {
+                    inode: Some((1, 42)),
+                    size_bytes: 1000,
+                    mtime_ms: t1,
+                    resident: true,
+                    is_placeholder: false,
+                },
+                Some(sample_meta("2026-07-01T10:00:00Z")),
+                vec![0x11u8; 1000],
+            );
+            edge.put(
+                "shot.xmp",
+                PhotoFileStat::Present {
+                    inode: Some((1, 43)),
+                    size_bytes: 200,
+                    mtime_ms: t1,
+                    resident: true,
+                    is_placeholder: false,
+                },
+                None,
+                vec![b'a'; 200],
+            );
+            let photo = WalkedPhotoFile {
+                rel_path: "shot.jpg".to_owned(),
+                inode: Some((1, 42)),
+                size_bytes: 1000,
+                mtime_ms: t1,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            };
+            let xmp1 = WalkedPhotoFile {
+                rel_path: "shot.xmp".to_owned(),
+                inode: Some((1, 43)),
+                size_bytes: 200,
+                mtime_ms: t1,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("xmp".to_owned()),
+            };
+            let mut st = PhotoFolderState::default();
+            let all1 = vec![photo.clone(), xmp1];
+            let photos = vec![photo.clone()];
+            let reqs = st.plan_metadata_probes(&all1, &photos, false);
+            let probes: Vec<_> = reqs
+                .into_iter()
+                .map(|r| PhotoMetadataProbeResult {
+                    outcome: edge.inspect_metadata(
+                        Path::new("/root"),
+                        &r.rel_path,
+                        r.sidecar_path.as_deref(),
+                        r.sidecar_state,
+                        false,
+                    ),
+                    request: r,
+                })
+                .collect();
+            st.apply_walk_and_probes(&all1, &photos, probes, true, &BTreeSet::new(), false);
+            st.mark_full_scan_completed(make_status());
+            let cid = st.items.keys().next().unwrap().clone();
+            let lease_a = CollectionWantedItem {
+                candidate_id: cid.clone(),
+                submitter_local_id: Some(cid.clone()),
+                cloud_id: None,
+                relative_path: Some("shot.jpg".to_owned()),
+                wanted_revision: "wrev-a".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Original,
+                max_edge: None,
+                max_bytes: ORIGINAL_MAX_BYTES,
+                captured_at: Some("2026-07-01T10:00:00Z".to_owned()),
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            };
+            st.record_wanted_batch(col.clone(), vec![lease_a.clone()]);
+
+            // Edit ONLY shot.xmp; image (size_bytes, mtime_ms) stays untouched.
+            edge.put(
+                "shot.xmp",
+                PhotoFileStat::Present {
+                    inode: Some((1, 43)),
+                    size_bytes: 240,
+                    mtime_ms: t2,
+                    resident: true,
+                    is_placeholder: false,
+                },
+                None,
+                vec![b'b'; 240],
+            );
+            let xmp2 = WalkedPhotoFile {
+                rel_path: "shot.xmp".to_owned(),
+                inode: Some((1, 43)),
+                size_bytes: 240,
+                mtime_ms: t2,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("xmp".to_owned()),
+            };
+            let all2 = vec![photo.clone(), xmp2];
+
+            if prepare_first {
+                assert!(matches!(
+                    st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_a, false, true),
+                    WantedPreparationOutcome::NonCopy(ref rep)
+                        if rep.status == WantedNonCopyStatus::RevisionChanged
+                ));
+                assert!(
+                    !st.items[&cid].edited,
+                    "prepare-first sidecar edit must not set edited"
+                );
+                st.release_wanted_after_non_copy(
+                    &cid,
+                    "wrev-a",
+                    WantedNonCopyStatus::RevisionChanged,
+                );
+            }
+
+            let reqs2 = st.plan_metadata_probes(&all2, &photos, false);
+            assert_eq!(reqs2.len(), 1);
+            let probes2: Vec<_> = reqs2
+                .into_iter()
+                .map(|r| PhotoMetadataProbeResult {
+                    outcome: edge.inspect_metadata(
+                        Path::new("/root"),
+                        &r.rel_path,
+                        r.sidecar_path.as_deref(),
+                        r.sidecar_state,
+                        false,
+                    ),
+                    request: r,
+                })
+                .collect();
+            st.apply_walk_and_probes(&all2, &photos, probes2, true, &BTreeSet::new(), false);
+            assert!(
+                !st.items[&cid].edited,
+                "prepare_first={prepare_first}: sidecar-only edit must keep edited=false"
+            );
+            let changes = st.build_pending_changes("photos-1", true);
+            assert_eq!(changes.len(), 1);
+            st.mark_changes_applied(&changes[0], make_status());
+
+            if !prepare_first {
+                assert!(matches!(
+                    st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_a, false, true),
+                    WantedPreparationOutcome::NonCopy(ref rep)
+                        if rep.status == WantedNonCopyStatus::RevisionChanged
+                ));
+                assert!(!st.items[&cid].edited);
+                st.release_wanted_after_non_copy(
+                    &cid,
+                    "wrev-a",
+                    WantedNonCopyStatus::RevisionChanged,
+                );
+            }
+            assert_eq!(edge.counters.snapshot().full_reads, 0);
+
+            let mut lease_b = lease_a;
+            lease_b.wanted_revision = "wrev-b".to_owned();
+            st.record_wanted_batch(col.clone(), vec![lease_b.clone()]);
+            match st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_b, false, true) {
+                WantedPreparationOutcome::Upload { meta_photo, .. } => {
+                    assert_eq!(
+                        meta_photo.rendition_kind,
+                        RenditionKind::Original,
+                        "prepare_first={prepare_first}: sidecar-only edit must deliver RenditionKind::Original"
+                    );
+                }
+                other => panic!("expected Upload on lease B, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn per_item_reprobe_corrupt_overwrite_and_downed_submount_do_not_stall_siblings() {
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "cid-1".to_owned(),
+            folder_id: "photos-1".to_owned(),
+        };
+        let make_status = || PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "Photos".to_owned(),
+            state: crate::photo_contract::PhotoCollectionState::On,
+            substate: "ready".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: true,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        let t1 = 1_700_000_000_000i64;
+        let t2 = 1_700_000_060_000i64;
+        let edge = MockEdge::new();
+        for (rel, ino, fill) in [("a.jpg", 10u64, 0x11u8), ("sub/b.jpg", 20u64, 0x22u8)] {
+            edge.put(
+                rel,
+                PhotoFileStat::Present {
+                    inode: Some((1, ino)),
+                    size_bytes: 1000,
+                    mtime_ms: t1,
+                    resident: true,
+                    is_placeholder: false,
+                },
+                Some(sample_meta("2026-07-01T10:00:00Z")),
+                vec![fill; 1000],
+            );
+        }
+        let walked1 = vec![
+            WalkedPhotoFile {
+                rel_path: "a.jpg".to_owned(),
+                inode: Some((1, 10)),
+                size_bytes: 1000,
+                mtime_ms: t1,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            },
+            WalkedPhotoFile {
+                rel_path: "sub/b.jpg".to_owned(),
+                inode: Some((1, 20)),
+                size_bytes: 1000,
+                mtime_ms: t1,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            },
+        ];
+        let mut st = PhotoFolderState::default();
+        let reqs = st.plan_metadata_probes(&walked1, &walked1, false);
+        let probes: Vec<_> = reqs
+            .into_iter()
+            .map(|r| PhotoMetadataProbeResult {
+                outcome: edge.inspect_metadata(
+                    Path::new("/root"),
+                    &r.rel_path,
+                    None,
+                    SidecarPairingState::None,
+                    false,
+                ),
+                request: r,
+            })
+            .collect();
+        st.apply_walk_and_probes(&walked1, &walked1, probes, true, &BTreeSet::new(), false);
+        st.mark_full_scan_completed(make_status());
+
+        let cid_a = st
+            .items
+            .values()
+            .find(|i| i.rel_path == "a.jpg")
+            .unwrap()
+            .candidate_id
+            .clone();
+        let cid_b = st
+            .items
+            .values()
+            .find(|i| i.rel_path == "sub/b.jpg")
+            .unwrap()
+            .candidate_id
+            .clone();
+
+        let make_lease = |cid: &str, rel: &str, wrev: &str| CollectionWantedItem {
+            candidate_id: cid.to_owned(),
+            submitter_local_id: Some(cid.to_owned()),
+            cloud_id: None,
+            relative_path: Some(rel.to_owned()),
+            wanted_revision: wrev.to_owned(),
+            selection_revision: "srev-1".to_owned(),
+            delivery_mode: PhotoDeliveryMode::Original,
+            max_edge: None,
+            max_bytes: ORIGINAL_MAX_BYTES,
+            captured_at: Some("2026-07-01T10:00:00Z".to_owned()),
+            reason_kind: "keep".to_owned(),
+            can_report_gone: true,
+            lease_expires_at: None,
+        };
+        let lease_a = make_lease(&cid_a, "a.jpg", "wrev-a");
+        let lease_b = make_lease(&cid_b, "sub/b.jpg", "wrev-b");
+        st.record_wanted_batch(col.clone(), vec![lease_a.clone(), lease_b.clone()]);
+
+        // (a) Unwalked edit on a.jpg marks only a.jpg reprobe_required; build_pending_changes omits a.jpg,
+        // and healthy sibling sub/b.jpg uploads normally.
+        edge.put(
+            "a.jpg",
+            PhotoFileStat::Present {
+                inode: Some((1, 10)),
+                size_bytes: 1000,
+                mtime_ms: t2,
+                resident: true,
+                is_placeholder: false,
+            },
+            None, // Overwritten with corrupt non-still bytes!
+            vec![0x00u8; 1000],
+        );
+        assert!(matches!(
+            st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_a, false, true),
+            WantedPreparationOutcome::NonCopy(ref rep)
+                if rep.status == WantedNonCopyStatus::RevisionChanged
+        ));
+        assert!(st.items[&cid_a].reprobe_required);
+        assert!(st.build_pending_changes("photos-1", true).is_empty());
+        assert!(matches!(
+            st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_b, false, true),
+            WantedPreparationOutcome::Upload { .. }
+        ));
+
+        // (b) Next walk probes corrupt a.jpg -> NotSupportedStill removes a.jpg from items & pending_wanted,
+        // queues cid_a in pending_removed_ids, records rejected_headers, and never blocks sibling sub/b.jpg.
+        let walked_corrupt = vec![
+            WalkedPhotoFile {
+                rel_path: "a.jpg".to_owned(),
+                inode: Some((1, 10)),
+                size_bytes: 1000,
+                mtime_ms: t2,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: Some("jpg".to_owned()),
+            },
+            walked1[1].clone(),
+        ];
+        let reqs_c = st.plan_metadata_probes(&walked_corrupt, &walked_corrupt, false);
+        assert_eq!(reqs_c.len(), 1);
+        assert_eq!(reqs_c[0].rel_path, "a.jpg");
+        let probes_c: Vec<_> = reqs_c
+            .into_iter()
+            .map(|r| PhotoMetadataProbeResult {
+                outcome: edge.inspect_metadata(
+                    Path::new("/root"),
+                    &r.rel_path,
+                    None,
+                    SidecarPairingState::None,
+                    false,
+                ),
+                request: r,
+            })
+            .collect();
+        st.apply_walk_and_probes(
+            &walked_corrupt,
+            &walked_corrupt,
+            probes_c,
+            true,
+            &BTreeSet::new(),
+            false,
+        );
+        assert!(!st.items.contains_key(&cid_a));
+        assert!(!st.pending_wanted.contains_key(&cid_a));
+        assert!(st.pending_removed_ids.contains(&cid_a));
+        assert_eq!(st.rejected_headers.get("a.jpg"), Some(&(1000, t2)));
+        let chg_remove = st.build_pending_changes("photos-1", true);
+        assert_eq!(chg_remove.len(), 1);
+        assert_eq!(chg_remove[0].removed_ids, vec![cid_a]);
+        assert!(chg_remove[0].added_or_updated.is_empty());
+        st.mark_changes_applied(&chg_remove[0], make_status());
+
+        // (c) sub/b.jpg with reprobe_required under a downed submount does not block healthy sibling c.jpg
+        // from arriving, syncing via scan/changes, building a full scan, or uploading.
+        st.items.get_mut(&cid_b).unwrap().reprobe_required = true;
+        st.items.get_mut(&cid_b).unwrap().synced_revision = None;
+        edge.put(
+            "c.jpg",
+            PhotoFileStat::Present {
+                inode: Some((1, 30)),
+                size_bytes: 1000,
+                mtime_ms: t1,
+                resident: true,
+                is_placeholder: false,
+            },
+            Some(sample_meta("2026-07-02T10:00:00Z")),
+            vec![0x33u8; 1000],
+        );
+        let walked_submount_down = vec![WalkedPhotoFile {
+            rel_path: "c.jpg".to_owned(),
+            inode: Some((1, 30)),
+            size_bytes: 1000,
+            mtime_ms: t1,
+            resident: true,
+            is_placeholder: false,
+            is_screenshot: false,
+            extension: Some("jpg".to_owned()),
+        }];
+        let downed: BTreeSet<String> = ["sub".to_owned()].into_iter().collect();
+        let reqs_d = st.plan_metadata_probes(&walked_submount_down, &walked_submount_down, false);
+        assert_eq!(reqs_d.len(), 1);
+        assert_eq!(reqs_d[0].rel_path, "c.jpg");
+        let probes_d: Vec<_> = reqs_d
+            .into_iter()
+            .map(|r| PhotoMetadataProbeResult {
+                outcome: edge.inspect_metadata(
+                    Path::new("/root"),
+                    &r.rel_path,
+                    None,
+                    SidecarPairingState::None,
+                    false,
+                ),
+                request: r,
+            })
+            .collect();
+        st.apply_walk_and_probes(
+            &walked_submount_down,
+            &walked_submount_down,
+            probes_d,
+            true,
+            &downed,
+            false,
+        );
+        // sub/b.jpg preserved under downed submount (still reprobe_required), c.jpg reported cleanly.
+        assert!(st.items.contains_key(&cid_b));
+        let cid_c = st
+            .items
+            .values()
+            .find(|i| i.rel_path == "c.jpg")
+            .unwrap()
+            .candidate_id
+            .clone();
+        let chg_c = st.build_pending_changes("photos-1", true);
+        assert_eq!(chg_c.len(), 1);
+        assert_eq!(chg_c[0].added_or_updated.len(), 1);
+        assert_eq!(chg_c[0].added_or_updated[0].candidate_id, cid_c);
+        // Full scan also omits stale reprobe_required sub/b.jpg while including healthy c.jpg.
+        let (start, batches, _finish) = st.build_full_scan(
+            "photos-1",
+            "scan-2".to_owned(),
+            "Photos",
+            "Workstation",
+            "linux",
+            FolderInterpretation::PersonalPhotoCollection,
+            true,
+            None,
+        );
+        assert_eq!(start.total_items, 1);
+        assert_eq!(batches[0].candidates[0].candidate_id, cid_c);
+        st.mark_changes_applied(&chg_c[0], make_status());
+        let lease_c = make_lease(&cid_c, "c.jpg", "wrev-c");
+        st.record_wanted_batch(col, vec![lease_c.clone()]);
+        assert!(matches!(
+            st.prepare_wanted_upload(&edge, Path::new("/root"), &lease_c, false, true),
+            WantedPreparationOutcome::Upload { .. }
+        ));
     }
 }

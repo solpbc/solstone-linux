@@ -4643,13 +4643,23 @@ impl Engine {
             return None;
         }
         let ps = self.photo_states.get(folder_id)?;
-        if ps.pending_wanted.is_empty() {
+        let now_ms = self.clock.now_ms();
+        if ps.pending_wanted.is_empty()
+            || !ps.scan_completed
+            || ps.needs_full_scan
+            || ps.config_dirty
+            || ps.retry_after_ms.is_some_and(|at| at > now_ms)
+        {
             return None;
         }
         let folder_healthy = folder.attention.is_none();
         let allow_remote =
             folder.reads_mount_contents() && !computer_paused && conditions.hold_reason().is_none();
-        let items: Vec<CollectionWantedItem> = ps.pending_wanted.values().cloned().collect();
+        let items: Vec<CollectionWantedItem> = ps
+            .pending_wanted
+            .values()
+            .map(|lease| lease.item.clone())
+            .collect();
         Some((
             folder.path.clone(),
             allow_remote,
@@ -4666,14 +4676,8 @@ impl Engine {
         current_revision: Option<&str>,
     ) {
         if let Some(ps) = self.photo_states.get_mut(folder_id)
-            && let Some(tracked) = ps.items.get_mut(candidate_id)
+            && ps.note_revision_changed(candidate_id, current_revision)
         {
-            tracked.synced_revision = None;
-            if let Some(rev) = current_revision {
-                tracked.revision = rev.to_owned();
-                tracked.candidate.revision = Some(rev.to_owned());
-                tracked.edited = true;
-            }
             self.save_photo_state(folder_id);
         }
     }
@@ -4718,12 +4722,8 @@ impl Engine {
         wanted_revision: &str,
     ) {
         if let Some(ps) = self.photo_states.get_mut(folder_id)
-            && ps
-                .pending_wanted
-                .get(candidate_id)
-                .is_some_and(|w| w.wanted_revision == wanted_revision)
+            && ps.release_wanted_not_wanted(candidate_id, wanted_revision)
         {
-            ps.pending_wanted.remove(candidate_id);
             self.save_photo_state(folder_id);
         }
     }
@@ -6757,5 +6757,185 @@ mod tests {
         assert_eq!(remote_ev.kind, FileKind::Photo);
         assert_eq!(remote_ev.delivery, DeliveryMode::MetadataOnly);
         assert!(remote_ev.staged_file.is_none());
+    }
+
+    #[test]
+    fn photo_wanted_prep_context_respects_backoff_and_scan_readiness_gates() {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, FolderPhotoUpgradeState, PhotoCollectionRef,
+            PhotoCollectionState, PhotoCollectionStatus, PhotoDeliveryMode,
+        };
+
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Photos");
+        fs::create_dir_all(&root).unwrap();
+
+        let mut jpeg = vec![
+            0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 8, 0x00, 48, 0x00, 64, 3, 1, 0x11, 0, 2, 0x11, 1,
+            3, 0x11, 1, 0xff, 0xda, 0x00, 0x0c, 3, 1, 0, 2, 0x11, 3, 0x11, 0, 63, 0,
+        ];
+        jpeg.resize(jpeg.len() + 4 * 1024, 0x44);
+        jpeg.extend_from_slice(&[0xff, 0xd9]);
+        fs::write(root.join("shot.jpg"), &jpeg).unwrap();
+        let old = std::time::SystemTime::now() - Duration::from_secs(600);
+        fs::File::options()
+            .write(true)
+            .open(root.join("shot.jpg"))
+            .unwrap()
+            .set_modified(old)
+            .unwrap();
+
+        let t0: i64 = 1_784_116_800_000;
+        let clock = TestClock::new(t0, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let counters = engine.photo_counters();
+        let id = engine.begin_setup(&root, None).unwrap();
+
+        let cancel = AtomicBool::new(false);
+        let walk = walk_folder_system(&root, &Recents::default(), &cancel).unwrap();
+        let edge = local::SystemPhotoEdge::new(Arc::clone(&counters));
+        let (probe_root, allow_remote, reqs) = engine
+            .plan_photo_metadata_probes(&id, &walk, false, HostReadConditions::default())
+            .unwrap();
+        let probes: Vec<PhotoMetadataProbeResult> = reqs
+            .into_iter()
+            .map(|req| {
+                let outcome = solstone_folder_sync::photo_sync::PhotoEdge::inspect_metadata(
+                    &edge,
+                    &probe_root,
+                    &req.rel_path,
+                    req.sidecar_path.as_deref(),
+                    req.sidecar_state,
+                    allow_remote,
+                );
+                PhotoMetadataProbeResult {
+                    request: req,
+                    outcome,
+                }
+            })
+            .collect();
+        engine
+            .confirm_folder_from_walk_with_photo_probes(&id, Span::All, walk, probes, allow_remote)
+            .unwrap();
+
+        let cid = engine
+            .photo_state(&id)
+            .unwrap()
+            .items
+            .keys()
+            .next()
+            .unwrap()
+            .clone();
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "dev-cid".to_owned(),
+            folder_id: id.clone(),
+        };
+        let make_status = || PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "Photos".to_owned(),
+            state: PhotoCollectionState::On,
+            substate: "ready".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: false,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        let lease = CollectionWantedItem {
+            candidate_id: cid.clone(),
+            submitter_local_id: Some(cid),
+            cloud_id: None,
+            relative_path: Some("shot.jpg".to_owned()),
+            wanted_revision: "wrev-gate-1".to_owned(),
+            selection_revision: "srev-1".to_owned(),
+            delivery_mode: PhotoDeliveryMode::Preview512,
+            max_edge: Some(512),
+            max_bytes: 2 * 1024 * 1024,
+            captured_at: None,
+            reason_kind: "keep".to_owned(),
+            can_report_gone: true,
+            lease_expires_at: None,
+        };
+        engine.record_photo_wanted(&id, col.clone(), vec![lease]);
+
+        // 1. Before initial full scan completes (`!scan_completed`): must return None.
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_none(),
+            "prep context must be gated while !scan_completed"
+        );
+
+        // Complete full scan; config_dirty is still true until configure applies.
+        engine.mark_photo_full_scan_completed(&id, make_status());
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_none(),
+            "prep context must be gated while config_dirty"
+        );
+
+        // Apply configure -> now ready!
+        engine.mark_photo_configure_applied(&id, make_status());
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_some(),
+            "prep context must open once scan_completed && !needs_full_scan && !config_dirty"
+        );
+
+        // 2. Backoff (`retry_after_ms > now_ms`) blocks prep until clock advances past backoff.
+        engine.mark_photo_retry_backoff(&id);
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_none(),
+            "prep context must be gated while retry_after_ms > now_ms"
+        );
+        clock.advance_ms(PHOTO_SCAN_BUSY_BACKOFF_MS + 1);
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_some(),
+            "prep context must resume once backoff expires"
+        );
+
+        // 3. ScanRestart (`needs_full_scan`) blocks prep until full scan completes again.
+        engine.mark_photo_scan_restart(&id);
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_none(),
+            "prep context must be gated while needs_full_scan"
+        );
+        engine.mark_photo_full_scan_completed(&id, make_status());
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_some(),
+            "prep context must resume after full scan completes"
+        );
+
+        // 4. Setting keep_originals marks config_dirty -> blocks prep until configure applies.
+        engine.set_keep_originals(&id, true);
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_none(),
+            "prep context must be gated while config_dirty after settings change"
+        );
+        engine.mark_photo_configure_applied(&id, make_status());
+        assert!(
+            engine
+                .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+                .is_some()
+        );
     }
 }
