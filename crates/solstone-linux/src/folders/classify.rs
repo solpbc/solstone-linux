@@ -340,6 +340,30 @@ pub fn could_be_content(
     kinds: FolderKinds,
     supported: &SupportedList,
 ) -> bool {
+    could_be_content_for_photo_path(
+        extension,
+        size_bytes,
+        is_screenshot_from_recents,
+        kinds,
+        supported,
+        false,
+    )
+}
+
+/// Like [`could_be_content`], but when `shared_photo_path` is active, excludes
+/// non-screenshot photos from inline folder mount reads so photo pixels travel
+/// only through the shared photo selection path. Non-recents `.png` files remain
+/// eligible only when `kinds.screenshots` is enabled because a mount PNG may
+/// carry a GNOME screenshot mark.
+#[must_use]
+pub fn could_be_content_for_photo_path(
+    extension: Option<&str>,
+    size_bytes: u64,
+    is_screenshot_from_recents: bool,
+    kinds: FolderKinds,
+    supported: &SupportedList,
+    shared_photo_path: bool,
+) -> bool {
     if size_bytes > supported.max_content_bytes {
         return false;
     }
@@ -351,6 +375,9 @@ pub fn could_be_content(
     if is_image {
         if is_screenshot_from_recents {
             return kinds.screenshots;
+        }
+        if shared_photo_path {
+            return ext_str == "png" && kinds.screenshots;
         }
         if ext_str == "png" {
             return kinds.photos || kinds.screenshots;

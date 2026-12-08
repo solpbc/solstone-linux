@@ -21,6 +21,19 @@ use serde::{Deserialize, Serialize};
 use solstone_folder_sync::files::{
     ListingError, is_placeholder, settled, sha256_hex, visit_directory,
 };
+use solstone_folder_sync::photo_contract::{
+    CollectionWantedItem, FolderInterpretation, FolderPhotoConfigureRequest,
+    FolderPhotoScanBatchRequest, FolderPhotoScanChangesRequest, FolderPhotoScanFinishRequest,
+    FolderPhotoScanStartRequest, FolderPhotoStatusRequest, MetadataAck, PhotoCollectionRef,
+    PhotoCollectionStatus, PixelReceiptAck, RangeSpec, WantedNonCopyStatus,
+};
+use solstone_folder_sync::photo_metadata::{
+    SUPPORTED_STILL_EXTENSIONS, is_photo_library_package_dir,
+};
+use solstone_folder_sync::photo_sync::{
+    PhotoFolderState, PhotoIoCounters, PhotoMetadataProbeRequest, PhotoMetadataProbeResult,
+    WalkedPhotoFile,
+};
 use solstone_vault::{Clock, Window};
 
 use crate::private_file::atomic_write_bytes;
@@ -28,8 +41,9 @@ use crate::screenshots::Span;
 use crate::screenshots::proof::{self, Recents};
 
 use super::classify::{
-    OverlapOutcome, classify_file, could_be_content, detect_overlap_canonical, expected_mount_kind,
-    folder_label, folder_name, is_junk_entry, is_partial_download, normalize_path,
+    OverlapOutcome, classify_file, could_be_content_for_photo_path, detect_overlap_canonical,
+    expected_mount_kind, folder_label, folder_name, is_junk_entry, is_partial_download,
+    normalize_path,
 };
 use super::local::{self, FileCheck, StagedRead};
 use super::metadata::{
@@ -44,10 +58,12 @@ use super::types::{
 
 const LEDGER_FILE: &str = "ledger.json";
 const MOUNT_STAGE_DIR: &str = "mount_stage";
+const PHOTOS_STATE_DIR: &str = "photos";
 const LEDGER_VERSION: u32 = 1;
 const SETTLE_MS: i64 = 2_000;
 const DAY_MS: i64 = 86_400_000;
 const RETRY_MS: [i64; 4] = [30_000, 120_000, 600_000, 1_800_000];
+const PHOTO_SCAN_BUSY_BACKOFF_MS: i64 = 15_000;
 /// Maximum non-local mount files read per check pass (newest first).
 pub const MAX_MOUNT_READS_PER_CHECK: usize = 16;
 /// Wall-clock budget for one check pass of non-local mount reads.
@@ -245,12 +261,50 @@ pub struct FolderRecord {
     pub mount_file_set_aside: BTreeMap<String, i64>,
     #[serde(skip)]
     pub last_mount_batch_ms: Option<i64>,
+    /// Owner opt-in to the shared folder-photo selection path. Omitted on disk
+    /// for pre-existing legacy folders until opted in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_path_opted_in: Option<bool>,
+    /// Owner-chosen interpretation for shared folder photo selection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_interpretation: Option<FolderInterpretation>,
+    /// Prospective originals retention choice. Defaults to off (`None`) and is
+    /// omitted from disk unless explicitly turned on (`Some(true)`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_originals: Option<bool>,
+    /// Whether the owner explicitly opted into historical photo selection for
+    /// this folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_history_opted_in: Option<bool>,
+    #[serde(skip)]
+    pub last_walk_complete: bool,
 }
 
 impl FolderRecord {
     #[must_use]
     pub fn reads_mount_contents(&self) -> bool {
         self.read_mount_contents == Some(true)
+    }
+
+    #[must_use]
+    pub fn uses_shared_photo_path(&self, journal_supports_folder_photos: bool) -> bool {
+        journal_supports_folder_photos && self.photo_path_opted_in == Some(true)
+    }
+
+    #[must_use]
+    pub fn interpretation(&self) -> FolderInterpretation {
+        self.photo_interpretation
+            .unwrap_or(FolderInterpretation::Mixed)
+    }
+
+    #[must_use]
+    pub fn keeps_originals(&self) -> bool {
+        self.keep_originals == Some(true)
+    }
+
+    #[must_use]
+    pub fn has_photo_history(&self) -> bool {
+        self.photo_history_opted_in == Some(true)
     }
 }
 
@@ -283,6 +337,8 @@ struct Ledger {
     v: u32,
     #[serde(default)]
     folders: Vec<FolderRecord>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pending_photo_turn_offs: BTreeSet<String>,
 }
 
 /// One staged five-minute segment ready to send to the journal.
@@ -548,6 +604,108 @@ pub struct Engine {
     ledger: Ledger,
     supported: SupportedList,
     intake_hook: Option<IntakeHook>,
+    journal_lists_folder_photos: Option<bool>,
+    photo_states: HashMap<String, PhotoFolderState>,
+    photo_counters: Arc<PhotoIoCounters>,
+}
+
+fn photo_state_path(state_dir: &Path, folder_id: &str) -> Option<PathBuf> {
+    if !valid_stage_file_name(folder_id) {
+        return None;
+    }
+    Some(
+        state_dir
+            .join(PHOTOS_STATE_DIR)
+            .join(format!("{folder_id}.json")),
+    )
+}
+
+fn load_photo_states(
+    state_dir: &Path,
+    folders: &[FolderRecord],
+) -> HashMap<String, PhotoFolderState> {
+    let mut states = HashMap::new();
+    for folder in folders {
+        if let Some(path) = photo_state_path(state_dir, &folder.id)
+            && let Ok(bytes) = fs::read(path)
+        {
+            states.insert(folder.id.clone(), PhotoFolderState::from_json_bytes(&bytes));
+        }
+    }
+    states
+}
+
+fn sweep_orphan_photo_states(state_dir: &Path, folders: &[FolderRecord]) {
+    let dir = state_dir.join(PHOTOS_STATE_DIR);
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return;
+    };
+    let live: BTreeSet<&str> = folders.iter().map(|f| f.id.as_str()).collect();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let keep = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.strip_suffix(".json"))
+            .is_some_and(|id| live.contains(id));
+        if !keep {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
+pub(crate) fn is_still_photo_ext(ext: Option<&str>) -> bool {
+    ext.is_some_and(|e| {
+        SUPPORTED_STILL_EXTENSIONS
+            .iter()
+            .any(|s| s.eq_ignore_ascii_case(e))
+    })
+}
+
+fn walked_to_photo_files(files: &[WalkedFile]) -> (Vec<WalkedPhotoFile>, Vec<WalkedPhotoFile>) {
+    let mut all = Vec::with_capacity(files.len());
+    let mut photos = Vec::new();
+    for f in files {
+        let wf = WalkedPhotoFile {
+            rel_path: f.rel_path.clone(),
+            inode: f.inode,
+            size_bytes: f.size_bytes,
+            mtime_ms: f.metadata.modified_ms,
+            resident: f.resident,
+            is_placeholder: !f.resident,
+            extension: f.metadata.extension.clone(),
+            is_screenshot: f.is_screenshot,
+        };
+        if !wf.is_screenshot && is_still_photo_ext(wf.extension.as_deref()) {
+            photos.push(wf.clone());
+        }
+        all.push(wf);
+    }
+    (all, photos)
+}
+
+pub(crate) fn span_to_range_spec(span: Span, now_ms: i64, clock: &dyn Clock) -> RangeSpec {
+    use jiff::{Timestamp, tz::Offset};
+    match span {
+        Span::Today => {
+            if let Ok(instant) = Timestamp::from_millisecond(now_ms) {
+                let offset = Offset::from_seconds(clock.offset_s_at(now_ms)).unwrap_or(Offset::UTC);
+                let today = offset.to_datetime(instant).date();
+                RangeSpec::since_day(format!(
+                    "{:04}-{:02}-{:02}",
+                    today.year(),
+                    today.month(),
+                    today.day()
+                ))
+            } else {
+                RangeSpec::days_30()
+            }
+        }
+        Span::Last30Days => RangeSpec::days_30(),
+        Span::Last6Months => RangeSpec::months_6(),
+        Span::LastYear => RangeSpec::year_1(),
+        Span::All => RangeSpec::all(),
+    }
 }
 
 impl Engine {
@@ -560,6 +718,7 @@ impl Engine {
             .unwrap_or_else(|| Ledger {
                 v: LEDGER_VERSION,
                 folders: Vec::new(),
+                pending_photo_turn_offs: BTreeSet::new(),
             });
         for folder in &mut ledger.folders {
             folder.name = super::classify::bounded_folder_name(&folder.name);
@@ -573,6 +732,8 @@ impl Engine {
             apply_kind_choices(&state_dir, folder);
         }
         sweep_orphan_stage_files(&state_dir, &ledger.folders);
+        sweep_orphan_photo_states(&state_dir, &ledger.folders);
+        let photo_states = load_photo_states(&state_dir, &ledger.folders);
         let recents_path = std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
@@ -586,6 +747,9 @@ impl Engine {
             ledger,
             supported: SupportedList::default(),
             intake_hook: None,
+            journal_lists_folder_photos: None,
+            photo_states,
+            photo_counters: Arc::new(PhotoIoCounters::default()),
         }
     }
 
@@ -594,6 +758,7 @@ impl Engine {
     #[must_use]
     pub fn open_readonly(state_dir: PathBuf, home: PathBuf, clock: Arc<dyn Clock>) -> Self {
         let ledger = Self::load_ledger(&state_dir);
+        let photo_states = load_photo_states(&state_dir, &ledger.folders);
         Self {
             state_dir,
             home,
@@ -602,6 +767,84 @@ impl Engine {
             ledger,
             supported: SupportedList::default(),
             intake_hook: None,
+            journal_lists_folder_photos: None,
+            photo_states,
+            photo_counters: Arc::new(PhotoIoCounters::default()),
+        }
+    }
+
+    #[must_use]
+    pub fn photo_counters(&self) -> Arc<PhotoIoCounters> {
+        Arc::clone(&self.photo_counters)
+    }
+
+    #[must_use]
+    pub fn journal_lists_folder_photos(&self) -> Option<bool> {
+        self.journal_lists_folder_photos
+    }
+
+    pub fn set_journal_lists_folder_photos(&mut self, listed: Option<bool>) {
+        self.journal_lists_folder_photos = listed;
+        if listed == Some(true) {
+            let mut changed = false;
+            for folder in &mut self.ledger.folders {
+                if folder.mode == FolderMode::SettingUp
+                    && !folder.returning
+                    && folder.photo_path_opted_in.is_none()
+                {
+                    folder.photo_path_opted_in = Some(true);
+                    changed = true;
+                }
+            }
+            if changed {
+                let _ = self.save();
+            }
+        }
+    }
+
+    fn shared_photo_path_active(&self, folder: &FolderRecord) -> bool {
+        folder.uses_shared_photo_path(self.journal_lists_folder_photos == Some(true))
+    }
+
+    fn photo_counters_for_path(
+        &self,
+        rel_path: &str,
+        is_screenshot: bool,
+    ) -> Option<&PhotoIoCounters> {
+        if is_screenshot {
+            return None;
+        }
+        let ext = extension_lower(Path::new(rel_path));
+        if is_still_photo_ext(ext.as_deref())
+            || ext.as_deref().is_some_and(|e| {
+                self.supported.accepted_image_extensions.contains(e)
+                    || self.supported.convertible_image_extensions.contains(e)
+            })
+        {
+            Some(self.photo_counters.as_ref())
+        } else {
+            None
+        }
+    }
+
+    fn save_photo_state(&self, folder_id: &str) {
+        let Some(state) = self.photo_states.get(folder_id) else {
+            return;
+        };
+        let Some(path) = photo_state_path(&self.state_dir, folder_id) else {
+            return;
+        };
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        if let Ok(bytes) = state.to_json_bytes() {
+            let _ = atomic_write_bytes(&path, &bytes);
+        }
+    }
+
+    fn delete_photo_state_file(&self, folder_id: &str) {
+        if let Some(path) = photo_state_path(&self.state_dir, folder_id) {
+            let _ = fs::remove_file(path);
         }
     }
 
@@ -693,10 +936,11 @@ impl Engine {
                 }
                 let hash = if delivery == DeliveryMode::Content {
                     let Some(hash) = bytes.as_deref().map(sha256_hex).or_else(|| {
-                        local::hash_file(
+                        local::hash_file_counted(
                             &folder.path,
                             &event.rel_path,
                             self.supported.max_content_bytes,
+                            None,
                         )
                         .ok()
                     }) else {
@@ -859,6 +1103,11 @@ impl Engine {
             mount_backoff_until_ms: None,
             mount_file_set_aside: BTreeMap::new(),
             last_mount_batch_ms: None,
+            photo_path_opted_in: (self.journal_lists_folder_photos == Some(true)).then_some(true),
+            photo_interpretation: None,
+            keep_originals: None,
+            photo_history_opted_in: None,
+            last_walk_complete: false,
         };
         self.ledger.folders.push(record);
         let _ = self.save();
@@ -922,23 +1171,148 @@ impl Engine {
     /// Update enabled kinds on a folder (during setup or while active; changes
     /// apply going forward and never remove what is already in the journal).
     pub fn set_kinds(&mut self, folder_id: &str, kinds: FolderKinds) -> bool {
-        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
         };
+        let was_photos = self.ledger.folders[idx].kinds.photos;
+        let photo_opted_in = self.ledger.folders[idx].photo_path_opted_in == Some(true);
+        let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
+        let folder = &mut self.ledger.folders[idx];
         folder.kinds = kinds;
         apply_kind_choices(&self.state_dir, folder);
         folder.mount_candidates.retain(|cand| {
-            could_be_content(
+            could_be_content_for_photo_path(
                 cand.metadata.extension.as_deref(),
                 cand.size_bytes,
                 cand.is_screenshot_from_recents,
                 kinds,
                 &self.supported,
+                shared_photo_path,
             )
         });
         refresh_mount_waiting(folder);
         maybe_clear_backfill(folder);
         folder.preview = None;
+        if photo_opted_in {
+            if was_photos && !kinds.photos {
+                self.ledger
+                    .pending_photo_turn_offs
+                    .insert(folder_id.to_owned());
+                if let Some(ps) = self.photo_states.get_mut(folder_id) {
+                    ps.pending_wanted.clear();
+                    self.save_photo_state(folder_id);
+                }
+            } else if !was_photos && kinds.photos {
+                self.ledger.pending_photo_turn_offs.remove(folder_id);
+                let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+                ps.needs_full_scan = true;
+                ps.config_dirty = true;
+                self.save_photo_state(folder_id);
+            }
+        }
+        let _ = self.save();
+        true
+    }
+
+    /// Opt a folder into or out of the shared folder-photo selection path.
+    ///
+    /// For an existing configured folder (`mode != SettingUp`), opting in with
+    /// `include_history == false` snapshots all pre-existing tracked files into
+    /// `pre_opt_in_excluded` and bootstraps a 0-item scan + `range: "none"` so
+    /// only future arrivals enter photo selection without silent backfill.
+    pub fn set_photo_path(
+        &mut self,
+        folder_id: &str,
+        enabled: bool,
+        include_history: bool,
+    ) -> bool {
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
+            return false;
+        };
+        if !enabled {
+            self.ledger.folders[idx].photo_path_opted_in = None;
+            self.ledger.folders[idx].photo_history_opted_in = None;
+            self.ledger.folders[idx].preview = None;
+            if self.photo_states.remove(folder_id).is_some() {
+                self.delete_photo_state_file(folder_id);
+            }
+            self.ledger
+                .pending_photo_turn_offs
+                .insert(folder_id.to_owned());
+            let _ = self.save();
+            return true;
+        }
+        self.ledger.pending_photo_turn_offs.remove(folder_id);
+        let is_existing = self.ledger.folders[idx].mode != FolderMode::SettingUp;
+        let existing_files: Vec<(String, Option<(u64, u64)>)> = self.ledger.folders[idx]
+            .files
+            .values()
+            .map(|t| (t.rel_path.clone(), t.inode))
+            .collect();
+        self.ledger.folders[idx].photo_path_opted_in = Some(true);
+        self.ledger.folders[idx].preview = None;
+        if is_existing {
+            let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+            if include_history {
+                self.ledger.folders[idx].photo_history_opted_in = Some(true);
+                ps.unlock_history(RangeSpec::all());
+            } else {
+                ps.opt_in_existing_folder(existing_files);
+            }
+            self.save_photo_state(folder_id);
+        }
+        let _ = self.save();
+        true
+    }
+
+    /// Set the owner-chosen interpretation for shared folder photo selection.
+    pub fn set_photo_interpretation(
+        &mut self,
+        folder_id: &str,
+        interpretation: FolderInterpretation,
+    ) -> bool {
+        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+            return false;
+        };
+        folder.photo_interpretation = Some(interpretation);
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.config_dirty = true;
+            self.save_photo_state(folder_id);
+        }
+        let _ = self.save();
+        true
+    }
+
+    /// Enable or disable prospective original-file retention on this folder.
+    /// Defaults to off (`None` on disk); turning on applies forward-only.
+    pub fn set_keep_originals(&mut self, folder_id: &str, enabled: bool) -> bool {
+        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+            return false;
+        };
+        folder.keep_originals = enabled.then_some(true);
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.config_dirty = true;
+            self.save_photo_state(folder_id);
+        }
+        let _ = self.save();
+        true
+    }
+
+    /// Explicitly opt into bringing in older photos from an existing folder
+    /// already using the shared photo path.
+    pub fn include_photo_history(&mut self, folder_id: &str, span: Span) -> bool {
+        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+            return false;
+        };
+        if folder.photo_path_opted_in != Some(true) {
+            return false;
+        }
+        let now_ms = self.clock.now_ms();
+        let range = span_to_range_spec(span, now_ms, self.clock.as_ref());
+        folder.photo_history_opted_in = Some(true);
+        let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+        ps.unlock_history(range);
+        self.save_photo_state(folder_id);
         let _ = self.save();
         true
     }
@@ -1003,6 +1377,7 @@ impl Engine {
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
         let read_mount = self.ledger.folders[idx].reads_mount_contents();
+        let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
         let already_delivered: BTreeSet<String> = self.ledger.folders[idx]
             .files
             .iter()
@@ -1050,12 +1425,13 @@ impl Engine {
                 continue;
             }
             if !file.resident {
-                if could_be_content(
+                if could_be_content_for_photo_path(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
                     file.is_screenshot,
                     kinds,
                     &self.supported,
+                    shared_photo_path,
                 ) {
                     summary.mount_content_items += 1;
                     summary.mount_content_bytes =
@@ -1109,7 +1485,7 @@ impl Engine {
                     continue;
                 }
 
-                let (_, delivery) = classify_file(
+                let (kind, delivery) = classify_file(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
                     file.is_screenshot,
@@ -1127,7 +1503,11 @@ impl Engine {
                 }
                 summary.total_items += 1;
                 summary.metadata_only_items += 1;
-                summary.other += 1;
+                if shared_photo_path && kind == FileKind::Photo && kinds.photos {
+                    summary.photos += 1;
+                } else {
+                    summary.other += 1;
+                }
                 let clamped_ms = file.metadata.modified_ms.min(stamp.ms);
                 summary.oldest_ms =
                     Some(summary.oldest_ms.map_or(clamped_ms, |o| o.min(clamped_ms)));
@@ -1160,7 +1540,7 @@ impl Engine {
                 file.size_bytes,
                 &self.supported,
             );
-            let (kind, delivery) = classify_file(
+            let (kind, raw_delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
                 file.is_screenshot,
@@ -1168,6 +1548,14 @@ impl Engine {
                 kinds,
                 &self.supported,
             );
+            let delivery = if shared_photo_path
+                && kind == FileKind::Photo
+                && raw_delivery == DeliveryMode::Content
+            {
+                DeliveryMode::MetadataOnly
+            } else {
+                raw_delivery
+            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -1188,7 +1576,11 @@ impl Engine {
                 }
                 DeliveryMode::MetadataOnly => {
                     summary.metadata_only_items += 1;
-                    summary.other += 1;
+                    if shared_photo_path && kind == FileKind::Photo && kinds.photos {
+                        summary.photos += 1;
+                    } else {
+                        summary.other += 1;
+                    }
                 }
                 DeliveryMode::Ignore => {}
             }
@@ -1267,6 +1659,19 @@ impl Engine {
         span: Span,
         walk: WalkOutcome,
     ) -> Result<(), String> {
+        self.confirm_folder_from_walk_with_photo_probes(folder_id, span, walk, Vec::new(), false)
+    }
+
+    /// Confirm setup (or "bring in older files") from an already-completed walk
+    /// along with bounded photo metadata probes computed outside the engine lock.
+    pub fn confirm_folder_from_walk_with_photo_probes(
+        &mut self,
+        folder_id: &str,
+        span: Span,
+        walk: WalkOutcome,
+        photo_probes: Vec<PhotoMetadataProbeResult>,
+        allow_remote_photos: bool,
+    ) -> Result<(), String> {
         let idx = self
             .ledger
             .folders
@@ -1284,6 +1689,12 @@ impl Engine {
         let from_ms = span_start_ms(span, stamp.ms, self.clock.as_ref());
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
+        let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
+        let photo_walk_snapshot = if shared_photo_path && kinds.photos {
+            Some((walked_to_photo_files(&walk.files), walk.complete))
+        } else {
+            None
+        };
 
         let folder = &mut self.ledger.folders[idx];
         folder.mode = if folder.pause_during_setup {
@@ -1296,6 +1707,7 @@ impl Engine {
         folder.folder_seen = true;
         folder.attention = None;
         folder.last_checked_ms = Some(stamp.ms);
+        folder.last_walk_complete = walk.complete;
         let downed: BTreeSet<String> = folder
             .mounted_subdirs
             .iter()
@@ -1311,6 +1723,9 @@ impl Engine {
             Some(prev) => prev.min(from_ms),
             None => from_ms,
         });
+        if shared_photo_path && kinds.photos {
+            folder.photo_history_opted_in = Some(true);
+        }
 
         let waiting_paths: BTreeSet<_> = folder
             .pending
@@ -1356,12 +1771,13 @@ impl Engine {
             }
 
             if !file.resident {
-                if could_be_content(
+                if could_be_content_for_photo_path(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
                     file.is_screenshot,
                     kinds,
                     &self.supported,
+                    shared_photo_path,
                 ) {
                     if folder
                         .files
@@ -1461,7 +1877,7 @@ impl Engine {
                 file.size_bytes,
                 &self.supported,
             );
-            let (kind, delivery) = classify_file(
+            let (kind, raw_delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
                 file.is_screenshot,
@@ -1469,6 +1885,14 @@ impl Engine {
                 kinds,
                 &self.supported,
             );
+            let delivery = if shared_photo_path
+                && kind == FileKind::Photo
+                && raw_delivery == DeliveryMode::Content
+            {
+                DeliveryMode::MetadataOnly
+            } else {
+                raw_delivery
+            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -1477,7 +1901,20 @@ impl Engine {
                 if let Some(ref nb) = note_bytes {
                     Some(sha256_hex(nb))
                 } else {
-                    local::hash_file(&root, &file.rel_path, self.supported.max_content_bytes).ok()
+                    let photo_counter = if !file.is_screenshot
+                        && is_still_photo_ext(file.metadata.extension.as_deref())
+                    {
+                        Some(self.photo_counters.as_ref())
+                    } else {
+                        None
+                    };
+                    local::hash_file_counted(
+                        &root,
+                        &file.rel_path,
+                        self.supported.max_content_bytes,
+                        photo_counter,
+                    )
+                    .ok()
                 }
             } else {
                 None
@@ -1560,6 +1997,24 @@ impl Engine {
         if planned > 0 {
             folder.backfill_total = folder.backfill_done.saturating_add(planned);
         }
+        if let Some(((all_walked, photo_walked), complete)) = photo_walk_snapshot {
+            let range = span_to_range_spec(span, stamp.ms, self.clock.as_ref());
+            let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+            if ps.scan_completed {
+                ps.unlock_history(range);
+            } else {
+                ps.set_initial_range(range);
+            }
+            ps.apply_walk_and_probes(
+                &all_walked,
+                &photo_walked,
+                photo_probes,
+                complete,
+                &downed,
+                allow_remote_photos,
+            );
+            self.save_photo_state(folder_id);
+        }
         let _ = self.save();
         Ok(())
     }
@@ -1586,6 +2041,10 @@ impl Engine {
         };
         if folder.mode == FolderMode::On {
             folder.mode = FolderMode::Paused;
+            if let Some(ps) = self.photo_states.get_mut(folder_id) {
+                ps.config_dirty = true;
+                self.save_photo_state(folder_id);
+            }
             let _ = self.save();
             return true;
         }
@@ -1599,6 +2058,10 @@ impl Engine {
         };
         if folder.mode == FolderMode::Paused {
             folder.mode = FolderMode::On;
+            if let Some(ps) = self.photo_states.get_mut(folder_id) {
+                ps.config_dirty = true;
+                self.save_photo_state(folder_id);
+            }
             let _ = self.save();
             return true;
         }
@@ -1608,9 +2071,12 @@ impl Engine {
     /// Turn a folder off. Stops watching and drops unsent queue entries;
     /// already-delivered journal records stay intact so re-enabling won't duplicate.
     pub fn turn_off_folder(&mut self, folder_id: &str) -> bool {
-        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
         };
+        let had_photo_path = self.ledger.folders[idx].photo_path_opted_in == Some(true)
+            || self.photo_states.contains_key(folder_id);
+        let folder = &mut self.ledger.folders[idx];
         folder.mode = FolderMode::Off;
         folder.pause_during_setup = false;
         folder.pending.clear();
@@ -1627,6 +2093,16 @@ impl Engine {
         folder.mount_backoff_until_ms = None;
         folder.mount_file_set_aside.clear();
         folder.last_mount_batch_ms = None;
+        if had_photo_path {
+            self.ledger
+                .pending_photo_turn_offs
+                .insert(folder_id.to_owned());
+            if let Some(ps) = self.photo_states.get_mut(folder_id) {
+                ps.pending_wanted.clear();
+                ps.runtime_collection = None;
+                self.save_photo_state(folder_id);
+            }
+        }
         let _ = self.save();
         true
     }
@@ -1639,6 +2115,7 @@ impl Engine {
         };
         folder.mode = FolderMode::SettingUp;
         folder.returning = true;
+        self.ledger.pending_photo_turn_offs.remove(folder_id);
         let _ = self.save();
         true
     }
@@ -1646,11 +2123,25 @@ impl Engine {
     /// Remove a folder from the app completely (nothing changes on disk or in
     /// the journal).
     pub fn remove_folder(&mut self, folder_id: &str) -> bool {
+        let had_photo_path = self
+            .ledger
+            .folders
+            .iter()
+            .any(|f| f.id == folder_id && f.photo_path_opted_in == Some(true))
+            || self.photo_states.contains_key(folder_id);
         let before = self.ledger.folders.len();
         self.ledger.folders.retain(|f| f.id != folder_id);
         let removed = self.ledger.folders.len() != before;
         if removed {
             clear_folder_stage_dir(&self.state_dir, folder_id);
+            if self.photo_states.remove(folder_id).is_some() {
+                self.delete_photo_state_file(folder_id);
+            }
+            if had_photo_path {
+                self.ledger
+                    .pending_photo_turn_offs
+                    .insert(folder_id.to_owned());
+            }
             let _ = self.save();
         }
         removed
@@ -1660,6 +2151,7 @@ impl Engine {
     /// active/paused folders while keeping the owner's granted folders, kinds,
     /// and facet choice. Already confirmed changes follow the new pairing.
     pub fn restart_setup(&mut self) {
+        self.ledger.pending_photo_turn_offs.clear();
         for folder in &mut self.ledger.folders {
             if matches!(folder.mode, FolderMode::On | FolderMode::Paused) {
                 folder.pause_during_setup = folder.mode == FolderMode::Paused;
@@ -1683,6 +2175,13 @@ impl Engine {
                 tracked.last_sent_hash = None;
                 tracked.last_note_text = None;
             }
+        }
+        let ids: Vec<String> = self.photo_states.keys().cloned().collect();
+        for id in ids {
+            if let Some(ps) = self.photo_states.get_mut(&id) {
+                ps.restart_setup();
+            }
+            self.save_photo_state(&id);
         }
         let _ = self.save();
     }
@@ -1738,6 +2237,18 @@ impl Engine {
     /// Reconcile one already-completed walk into the engine ledger.
     /// Never reads bytes from non-local files (`!file.resident`).
     pub fn apply_walk(&mut self, folder_id: &str, walk: Result<WalkOutcome, ListingError>) -> bool {
+        self.apply_walk_with_photo_probes(folder_id, walk, Vec::new(), false)
+    }
+
+    /// Reconcile one already-completed walk together with bounded photo
+    /// metadata probes computed outside the engine lock.
+    pub fn apply_walk_with_photo_probes(
+        &mut self,
+        folder_id: &str,
+        walk: Result<WalkOutcome, ListingError>,
+        photo_probes: Vec<PhotoMetadataProbeResult>,
+        allow_remote_photos: bool,
+    ) -> bool {
         let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
         };
@@ -1750,6 +2261,7 @@ impl Engine {
         let now_ms = self.clock.now_ms();
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
+        let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
 
         let mut changed = false;
         let (walk, downed_submounts) = match walk {
@@ -1758,6 +2270,7 @@ impl Engine {
                     let folder = &mut self.ledger.folders[idx];
                     folder.attention = Some(FolderAttention::Unmounted);
                     folder.last_checked_ms = Some(now_ms);
+                    folder.last_walk_complete = false;
                     folder.mount_candidates.clear();
                     refresh_mount_waiting(folder);
                     return false;
@@ -1778,6 +2291,7 @@ impl Engine {
                 folder.attention = None;
                 folder.folder_seen = true;
                 folder.last_checked_ms = Some(now_ms);
+                folder.last_walk_complete = w.complete;
                 folder.cant_read = w.unreadable;
                 folder.limited_mount = w.limited_mount || !downed.is_empty();
                 folder.root_is_mountpoint = Some(w.root_is_mountpoint);
@@ -1810,13 +2324,21 @@ impl Engine {
                     FolderAttention::Missing
                 });
                 folder.last_checked_ms = Some(now_ms);
+                folder.last_walk_complete = false;
                 return false;
             }
             Err(ListingError::Incomplete(_)) => {
                 self.ledger.folders[idx].attention = Some(FolderAttention::Unreadable);
                 self.ledger.folders[idx].last_checked_ms = Some(now_ms);
+                self.ledger.folders[idx].last_walk_complete = false;
                 return false;
             }
+        };
+
+        let photo_walk_snapshot = if shared_photo_path && kinds.photos {
+            Some((walked_to_photo_files(&walk.files), walk.complete))
+        } else {
+            None
         };
 
         let prev_backfill: BTreeSet<String> = self.ledger.folders[idx]
@@ -1875,7 +2397,13 @@ impl Engine {
 
         let disappeared_sizes: BTreeSet<u64> = disappeared_paths
             .iter()
-            .filter_map(|p| self.ledger.folders[idx].files.get(p).map(|t| t.size_bytes))
+            .filter_map(|p| {
+                self.ledger.folders[idx]
+                    .files
+                    .get(p)
+                    .filter(|t| t.content_hash.is_some())
+                    .map(|t| t.size_bytes)
+            })
             .collect();
 
         for cand in new_candidates {
@@ -1894,12 +2422,21 @@ impl Engine {
                     }
                 }
             }
-            // 2. Content hash match (resident files only — never read remote files for renames)
+            // 2. Content hash match (resident files only — never read remote files
+            //    or shared-photo-path still images for rename hashing)
+            let skip_photo_hash = shared_photo_path
+                && !cand.is_screenshot
+                && is_still_photo_ext(cand.metadata.extension.as_deref());
             if matched_old.is_none()
+                && !skip_photo_hash
                 && cand.resident
                 && disappeared_sizes.contains(&cand.size_bytes)
-                && let Ok(cand_hash) =
-                    local::hash_file(&root, &cand.rel_path, self.supported.max_content_bytes)
+                && let Ok(cand_hash) = local::hash_file_counted(
+                    &root,
+                    &cand.rel_path,
+                    self.supported.max_content_bytes,
+                    self.photo_counters_for_path(&cand.rel_path, cand.is_screenshot),
+                )
             {
                 for old_rel in &disappeared_paths {
                     if matched_disappeared.contains(old_rel) {
@@ -2040,12 +2577,13 @@ impl Engine {
         // Newly appeared files.
         for file in remaining_new {
             if !file.resident {
-                if could_be_content(
+                if could_be_content_for_photo_path(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
                     file.is_screenshot,
                     kinds,
                     &self.supported,
+                    shared_photo_path,
                 ) {
                     let is_backfill = prev_backfill.contains(&file.rel_path);
                     next_mount_candidates.push(MountCandidate {
@@ -2131,7 +2669,7 @@ impl Engine {
                 file.size_bytes,
                 &self.supported,
             );
-            let (kind, delivery) = classify_file(
+            let (kind, raw_delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
                 file.is_screenshot,
@@ -2139,6 +2677,14 @@ impl Engine {
                 kinds,
                 &self.supported,
             );
+            let delivery = if shared_photo_path
+                && kind == FileKind::Photo
+                && raw_delivery == DeliveryMode::Content
+            {
+                DeliveryMode::MetadataOnly
+            } else {
+                raw_delivery
+            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -2146,7 +2692,13 @@ impl Engine {
                 if let Some(ref nb) = note_bytes {
                     Some(sha256_hex(nb))
                 } else {
-                    local::hash_file(&root, &file.rel_path, self.supported.max_content_bytes).ok()
+                    local::hash_file_counted(
+                        &root,
+                        &file.rel_path,
+                        self.supported.max_content_bytes,
+                        self.photo_counters_for_path(&file.rel_path, file.is_screenshot),
+                    )
+                    .ok()
                 }
             } else {
                 None
@@ -2211,12 +2763,13 @@ impl Engine {
         // documents/transcripts enter the one-hour revision cool-down!
         for file in modified_candidates {
             if !file.resident {
-                if could_be_content(
+                if could_be_content_for_photo_path(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
                     file.is_screenshot,
                     kinds,
                     &self.supported,
+                    shared_photo_path,
                 ) {
                     let existing = self.ledger.folders[idx]
                         .files
@@ -2344,7 +2897,7 @@ impl Engine {
                 file.size_bytes,
                 &self.supported,
             );
-            let (kind, delivery) = classify_file(
+            let (kind, raw_delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
                 file.is_screenshot,
@@ -2352,6 +2905,14 @@ impl Engine {
                 kinds,
                 &self.supported,
             );
+            let delivery = if shared_photo_path
+                && kind == FileKind::Photo
+                && raw_delivery == DeliveryMode::Content
+            {
+                DeliveryMode::MetadataOnly
+            } else {
+                raw_delivery
+            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -2359,7 +2920,13 @@ impl Engine {
                 if let Some(ref nb) = note_bytes {
                     Some(sha256_hex(nb))
                 } else {
-                    local::hash_file(&root, &file.rel_path, self.supported.max_content_bytes).ok()
+                    local::hash_file_counted(
+                        &root,
+                        &file.rel_path,
+                        self.supported.max_content_bytes,
+                        self.photo_counters_for_path(&file.rel_path, file.is_screenshot),
+                    )
+                    .ok()
                 }
             } else {
                 None
@@ -2532,11 +3099,26 @@ impl Engine {
         maybe_clear_backfill(&mut self.ledger.folders[idx]);
 
         let released = self.release_due_revisions(idx, now_ms, Some(&walked_meta));
+        let mut photo_changed = false;
+        if let Some(((all_walked, photo_walked), complete)) = photo_walk_snapshot {
+            let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+            photo_changed = ps.apply_walk_and_probes(
+                &all_walked,
+                &photo_walked,
+                photo_probes,
+                complete,
+                &downed_submounts,
+                allow_remote_photos,
+            );
+            if photo_changed {
+                self.save_photo_state(&folder_id);
+            }
+        }
         if changed || released {
             let _ = self.save();
             true
         } else {
-            false
+            photo_changed
         }
     }
 
@@ -2688,6 +3270,7 @@ impl Engine {
                     continue;
                 }
             }
+            let shared_photo_path = self.shared_photo_path_active(folder);
             for cand in &folder.mount_candidates {
                 if let Some(&until) = folder.mount_file_set_aside.get(&cand.rel_path)
                     && until > now_ms
@@ -2695,12 +3278,13 @@ impl Engine {
                     record_delay(until.saturating_sub(now_ms));
                     continue;
                 }
-                if !could_be_content(
+                if !could_be_content_for_photo_path(
                     cand.metadata.extension.as_deref(),
                     cand.size_bytes,
                     cand.is_screenshot_from_recents,
                     folder.kinds,
                     &self.supported,
+                    shared_photo_path,
                 ) {
                     continue;
                 }
@@ -2797,6 +3381,7 @@ impl Engine {
 
         let now_ms = self.clock.now_ms();
         let kinds = self.ledger.folders[idx].kinds;
+        let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
         self.ledger.folders[idx]
             .mount_candidates
             .retain(|c| c.rel_path != candidate.rel_path);
@@ -2806,7 +3391,7 @@ impl Engine {
         self.ledger.folders[idx].mount_backoff_until_ms = None;
         refresh_mount_waiting(&mut self.ledger.folders[idx]);
 
-        let (kind, delivery) = classify_file(
+        let (kind, raw_delivery) = classify_file(
             ext,
             actual_size,
             is_screenshot,
@@ -2814,6 +3399,14 @@ impl Engine {
             kinds,
             &self.supported,
         );
+        let delivery = if shared_photo_path
+            && kind == FileKind::Photo
+            && raw_delivery == DeliveryMode::Content
+        {
+            DeliveryMode::MetadataOnly
+        } else {
+            raw_delivery
+        };
         let mut metadata = candidate.metadata.clone();
         metadata.size_bytes = actual_size;
 
@@ -3625,6 +4218,14 @@ impl Engine {
                     fallback_to_details: f.fallback_to_details,
                     journal_lists,
                     paused_by_computer: computer_paused && f.mode == FolderMode::On,
+                    photo_path_opted_in: f.photo_path_opted_in == Some(true),
+                    photo_interpretation: f.interpretation(),
+                    keep_originals: f.keeps_originals(),
+                    photo_history_opted_in: f.has_photo_history(),
+                    photo_status: self
+                        .photo_states
+                        .get(&f.id)
+                        .and_then(|ps| ps.last_status.clone()),
                 }
             })
             .collect();
@@ -3637,6 +4238,7 @@ impl Engine {
             paired,
             offline,
             journal_lists,
+            journal_lists_folder_photos: self.journal_lists_folder_photos,
         }
     }
 
@@ -3670,6 +4272,455 @@ impl Engine {
         fs::read_to_string(path)
             .map(|text| Recents::parse(&text))
             .unwrap_or_default()
+    }
+
+    // ── Shared folder-photo worker coordination ─────────────────────────────
+
+    #[cfg(test)]
+    #[must_use]
+    pub(crate) fn photo_state(&self, folder_id: &str) -> Option<&PhotoFolderState> {
+        self.photo_states.get(folder_id)
+    }
+
+    /// Plan bounded metadata probes for a completed walk without doing disk I/O.
+    /// Returns `(folder_root, allow_remote, probes)` when probes are needed.
+    pub fn plan_photo_metadata_probes(
+        &mut self,
+        folder_id: &str,
+        walk: &WalkOutcome,
+        computer_paused: bool,
+        conditions: HostReadConditions,
+    ) -> Option<(PathBuf, bool, Vec<PhotoMetadataProbeRequest>)> {
+        let idx = self.ledger.folders.iter().position(|f| f.id == folder_id)?;
+        let folder = &self.ledger.folders[idx];
+        if !self.shared_photo_path_active(folder)
+            || !folder.kinds.photos
+            || is_root_mount_down(folder, walk)
+        {
+            return None;
+        }
+        let root = folder.path.clone();
+        let allow_remote =
+            folder.reads_mount_contents() && !computer_paused && conditions.hold_reason().is_none();
+        let (all_walked, photo_walked) = walked_to_photo_files(&walk.files);
+        let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+        let probes = ps.plan_metadata_probes(&all_walked, &photo_walked, allow_remote);
+        if !probes.is_empty() {
+            self.save_photo_state(folder_id);
+        }
+        Some((root, allow_remote, probes))
+    }
+
+    #[must_use]
+    pub fn pending_photo_turn_offs(&self) -> Vec<String> {
+        self.ledger
+            .pending_photo_turn_offs
+            .iter()
+            .cloned()
+            .collect()
+    }
+
+    pub fn mark_photo_turn_off_completed(&mut self, folder_id: &str) {
+        if self.ledger.pending_photo_turn_offs.remove(folder_id) {
+            let _ = self.save();
+        }
+    }
+
+    #[must_use]
+    pub fn photo_sync_folder_ids(&self) -> Vec<String> {
+        self.ledger
+            .folders
+            .iter()
+            .filter(|f| {
+                self.shared_photo_path_active(f)
+                    && f.kinds.photos
+                    && matches!(f.mode, FolderMode::On | FolderMode::Paused)
+            })
+            .map(|f| f.id.clone())
+            .collect()
+    }
+
+    /// Build a `POST /folder/photos/status` request when folder health changes
+    /// (unmounted/missing/unreadable or recovery) OR when `runtime_collection`
+    /// needs post-restart hydration before any upload/non-copy call.
+    #[must_use]
+    pub fn next_photo_status_report(
+        &self,
+        folder_id: &str,
+        device_name: &str,
+        computer_paused: bool,
+    ) -> Option<FolderPhotoStatusRequest> {
+        let folder = self.ledger.folders.iter().find(|f| f.id == folder_id)?;
+        if !self.shared_photo_path_active(folder) || !folder.kinds.photos {
+            return None;
+        }
+        let ps = self.photo_states.get(folder_id)?;
+        let now_ms = self.clock.now_ms();
+        if ps.retry_after_ms.is_some_and(|at| at > now_ms) {
+            return None;
+        }
+        let (access_state, attention_code, attention_detail) = match folder.attention {
+            Some(FolderAttention::Unmounted) => (
+                "unavailable".to_owned(),
+                Some("volume_offline".to_owned()),
+                Some("Watched directory is not mounted".to_owned()),
+            ),
+            Some(FolderAttention::Missing) => (
+                "unavailable".to_owned(),
+                Some("folder_missing".to_owned()),
+                Some("Watched directory is missing".to_owned()),
+            ),
+            Some(FolderAttention::Unreadable) => (
+                "unavailable".to_owned(),
+                Some("folder_unreadable".to_owned()),
+                Some("Watched directory could not be read".to_owned()),
+            ),
+            None => ("authorized".to_owned(), None, None),
+        };
+        let desired = (access_state.clone(), attention_code.clone());
+        let access_changed = match ps.last_reported_access.as_ref() {
+            Some(prev) => prev != &desired,
+            None => attention_code.is_some(),
+        };
+        let needs_hydration = ps.scan_completed && ps.runtime_collection.is_none();
+        if !access_changed && !needs_hydration {
+            return None;
+        }
+        Some(FolderPhotoStatusRequest {
+            folder_id: folder.id.clone(),
+            display_name: Some(folder.name.clone()),
+            device_name: Some(device_name.to_owned()),
+            device_kind: Some("linux".to_owned()),
+            access_state,
+            attention_code,
+            attention_detail,
+            waiting_count: ps.waiting_count(),
+            scan_paused: folder.mode == FolderMode::Paused || computer_paused,
+            source_enabled: true,
+            recognized_export: ps.recognized_export.clone(),
+        })
+    }
+
+    pub fn mark_photo_status_reported(
+        &mut self,
+        folder_id: &str,
+        access_state: String,
+        attention_code: Option<String>,
+        status: PhotoCollectionStatus,
+    ) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.last_reported_access = Some((access_state, attention_code));
+            ps.retry_after_ms = None;
+            ps.hydrate_status(status);
+        }
+    }
+
+    #[must_use]
+    pub fn next_photo_full_scan(
+        &self,
+        folder_id: &str,
+        device_name: &str,
+    ) -> Option<(
+        FolderPhotoScanStartRequest,
+        Vec<FolderPhotoScanBatchRequest>,
+        FolderPhotoScanFinishRequest,
+    )> {
+        let folder = self.ledger.folders.iter().find(|f| f.id == folder_id)?;
+        if !self.shared_photo_path_active(folder)
+            || !folder.kinds.photos
+            || folder.attention.is_some()
+        {
+            return None;
+        }
+        let ps = self.photo_states.get(folder_id)?;
+        let now_ms = self.clock.now_ms();
+        if !ps.needs_full_scan || ps.retry_after_ms.is_some_and(|at| at > now_ms) {
+            return None;
+        }
+        let scan_id = format!("scan-{}-{now_ms}", folder.id);
+        Some(ps.build_full_scan(
+            &folder.id,
+            scan_id,
+            &folder.name,
+            device_name,
+            "linux",
+            folder.interpretation(),
+            folder.keeps_originals(),
+            folder.facet.as_ref().map(|f| f.name.as_str()),
+        ))
+    }
+
+    pub fn hydrate_photo_collection(&mut self, folder_id: &str, collection: PhotoCollectionRef) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.hydrate_collection(collection);
+        }
+    }
+
+    pub fn mark_photo_full_scan_completed(
+        &mut self,
+        folder_id: &str,
+        status: PhotoCollectionStatus,
+    ) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.mark_full_scan_completed(status);
+            ps.retry_after_ms = None;
+            ps.last_reported_access = Some(("authorized".to_owned(), None));
+            self.save_photo_state(folder_id);
+        }
+    }
+
+    pub fn mark_photo_scan_restart(&mut self, folder_id: &str) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.needs_full_scan = true;
+            ps.retry_after_ms = None;
+            self.save_photo_state(folder_id);
+        }
+    }
+
+    pub fn mark_photo_retry_backoff(&mut self, folder_id: &str) {
+        let now_ms = self.clock.now_ms();
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.retry_after_ms = Some(now_ms.saturating_add(PHOTO_SCAN_BUSY_BACKOFF_MS));
+        }
+    }
+
+    #[must_use]
+    pub fn next_photo_configure(
+        &self,
+        folder_id: &str,
+        computer_paused: bool,
+    ) -> Option<FolderPhotoConfigureRequest> {
+        let folder = self.ledger.folders.iter().find(|f| f.id == folder_id)?;
+        if !self.shared_photo_path_active(folder)
+            || !folder.kinds.photos
+            || folder.attention.is_some()
+        {
+            return None;
+        }
+        let ps = self.photo_states.get(folder_id)?;
+        let now_ms = self.clock.now_ms();
+        if !ps.scan_completed
+            || ps.needs_full_scan
+            || !ps.config_dirty
+            || ps.retry_after_ms.is_some_and(|at| at > now_ms)
+        {
+            return None;
+        }
+        Some(FolderPhotoConfigureRequest {
+            folder_id: folder.id.clone(),
+            display_name: Some(folder.name.clone()),
+            interpretation: Some(folder.interpretation()),
+            keep_originals: Some(folder.keeps_originals()),
+            range: ps.pending_range.clone(),
+            widen_range: ps.pending_widen_range.clone(),
+            paused: Some(folder.mode == FolderMode::Paused || computer_paused),
+            turn_off: false,
+            keep_candidate_ids: Vec::new(),
+            drop_candidate_ids: Vec::new(),
+        })
+    }
+
+    pub fn mark_photo_configure_applied(&mut self, folder_id: &str, status: PhotoCollectionStatus) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.config_dirty = false;
+            ps.pending_range = None;
+            ps.pending_widen_range = None;
+            ps.retry_after_ms = None;
+            ps.hydrate_status(status);
+            self.save_photo_state(folder_id);
+        }
+    }
+
+    #[must_use]
+    pub fn next_photo_changes(&self, folder_id: &str) -> Vec<FolderPhotoScanChangesRequest> {
+        let Some(folder) = self.ledger.folders.iter().find(|f| f.id == folder_id) else {
+            return Vec::new();
+        };
+        if !self.shared_photo_path_active(folder)
+            || !folder.kinds.photos
+            || folder.attention.is_some()
+        {
+            return Vec::new();
+        }
+        let Some(ps) = self.photo_states.get(folder_id) else {
+            return Vec::new();
+        };
+        let now_ms = self.clock.now_ms();
+        if ps.retry_after_ms.is_some_and(|at| at > now_ms) {
+            return Vec::new();
+        }
+        ps.build_pending_changes(folder_id, folder.last_walk_complete)
+    }
+
+    pub fn mark_photo_changes_applied(
+        &mut self,
+        folder_id: &str,
+        req: &FolderPhotoScanChangesRequest,
+        status: PhotoCollectionStatus,
+    ) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.mark_changes_applied(req, status);
+            ps.retry_after_ms = None;
+            self.save_photo_state(folder_id);
+        }
+    }
+
+    #[must_use]
+    pub fn can_poll_photo_wanted(&self, folder_id: &str, computer_paused: bool) -> bool {
+        let Some(folder) = self.ledger.folders.iter().find(|f| f.id == folder_id) else {
+            return false;
+        };
+        if !self.shared_photo_path_active(folder)
+            || !folder.kinds.photos
+            || folder.mode != FolderMode::On
+            || computer_paused
+            || folder.attention.is_some()
+        {
+            return false;
+        }
+        let Some(ps) = self.photo_states.get(folder_id) else {
+            return false;
+        };
+        let now_ms = self.clock.now_ms();
+        ps.scan_completed
+            && !ps.needs_full_scan
+            && !ps.config_dirty
+            && ps.retry_after_ms.is_none_or(|at| at <= now_ms)
+    }
+
+    pub fn record_photo_wanted(
+        &mut self,
+        folder_id: &str,
+        collection: PhotoCollectionRef,
+        wanted: Vec<CollectionWantedItem>,
+    ) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.record_wanted_batch(collection, wanted);
+            self.save_photo_state(folder_id);
+        }
+    }
+
+    /// Snapshot what the worker needs to prepare queued wanted photos outside
+    /// the engine lock (never performing file I/O or preview subprocess calls
+    /// while holding `Engine`).
+    #[must_use]
+    pub fn photo_wanted_prep_context(
+        &self,
+        folder_id: &str,
+        computer_paused: bool,
+        conditions: HostReadConditions,
+    ) -> Option<(
+        PathBuf,
+        bool,
+        bool,
+        PhotoFolderState,
+        Vec<CollectionWantedItem>,
+    )> {
+        let folder = self.ledger.folders.iter().find(|f| f.id == folder_id)?;
+        if !self.shared_photo_path_active(folder)
+            || !folder.kinds.photos
+            || folder.mode != FolderMode::On
+            || computer_paused
+        {
+            return None;
+        }
+        let ps = self.photo_states.get(folder_id)?;
+        if ps.pending_wanted.is_empty() {
+            return None;
+        }
+        let folder_healthy = folder.attention.is_none();
+        let allow_remote =
+            folder.reads_mount_contents() && !computer_paused && conditions.hold_reason().is_none();
+        let items: Vec<CollectionWantedItem> = ps.pending_wanted.values().cloned().collect();
+        Some((
+            folder.path.clone(),
+            allow_remote,
+            folder_healthy,
+            ps.clone(),
+            items,
+        ))
+    }
+
+    pub fn mark_photo_revision_changed(
+        &mut self,
+        folder_id: &str,
+        candidate_id: &str,
+        current_revision: Option<&str>,
+    ) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id)
+            && let Some(tracked) = ps.items.get_mut(candidate_id)
+        {
+            tracked.synced_revision = None;
+            if let Some(rev) = current_revision {
+                tracked.revision = rev.to_owned();
+                tracked.candidate.revision = Some(rev.to_owned());
+                tracked.edited = true;
+            }
+            self.save_photo_state(folder_id);
+        }
+    }
+
+    /// Validate a folder segment `metadata_ack`. Never releases pending pixels.
+    pub fn apply_photo_metadata_ack(
+        &self,
+        folder_id: &str,
+        ack: &MetadataAck,
+    ) -> Result<(), String> {
+        let Some(ps) = self.photo_states.get(folder_id) else {
+            return ack.validate().map_err(|e| e.to_string());
+        };
+        ps.apply_metadata_ack(ack)
+    }
+
+    /// Apply a verified `PixelReceiptAck` from `POST /app/devices/ingest` (`source = "photos"`).
+    pub fn apply_photo_receipt_ack(&mut self, folder_id: &str, ack: &PixelReceiptAck) -> bool {
+        let released = self
+            .photo_states
+            .get_mut(folder_id)
+            .is_some_and(|ps| ps.apply_pixel_receipt_ack(ack));
+        if released {
+            self.save_photo_state(folder_id);
+            let now_ms = self.clock.now_ms();
+            if let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) {
+                folder.items_taken_in = folder.items_taken_in.saturating_add(1);
+                folder.last_taken_in_ms = Some(now_ms);
+                if let Some(ref hook) = self.intake_hook {
+                    hook(&format!("photo:{folder_id}:{}", ack.candidate_id));
+                }
+                let _ = self.save();
+            }
+        }
+        released
+    }
+
+    pub fn release_photo_wanted_not_wanted(
+        &mut self,
+        folder_id: &str,
+        candidate_id: &str,
+        wanted_revision: &str,
+    ) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id)
+            && ps
+                .pending_wanted
+                .get(candidate_id)
+                .is_some_and(|w| w.wanted_revision == wanted_revision)
+        {
+            ps.pending_wanted.remove(candidate_id);
+            self.save_photo_state(folder_id);
+        }
+    }
+
+    pub fn release_photo_wanted_after_non_copy(
+        &mut self,
+        folder_id: &str,
+        candidate_id: &str,
+        wanted_revision: &str,
+        status: WantedNonCopyStatus,
+    ) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.release_wanted_after_non_copy(candidate_id, wanted_revision, status);
+            self.save_photo_state(folder_id);
+        }
     }
 }
 
@@ -3885,6 +4936,9 @@ pub(crate) fn walk_folder_system(
                 return Ok(());
             }
             if meta.is_dir() {
+                if is_photo_library_package_dir(name) {
+                    return Ok(());
+                }
                 out.seen_dirs.insert(rel_path.clone());
                 if local::is_submount(&directory, dir_dev, &object, meta.dev()) {
                     out.mounted_subdirs.insert(rel_path.clone());
@@ -5480,5 +6534,210 @@ mod tests {
             in_flight.exists(),
             "read-only open must not sweep in-flight mount_stage files"
         );
+    }
+
+    #[test]
+    fn shared_photo_path_engine_intercepts_inline_reads_renames_mount_pngs_and_omits_defaults() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("MixedFolder");
+        fs::create_dir_all(root.join("Photos.photoslibrary/originals")).unwrap();
+
+        // Build minimal JPEG bytes with SOF0 (64x48) + SOS + large opaque scan body.
+        let mut jpeg = vec![
+            0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 8, 0x00, 48, 0x00, 64, 3, 1, 0x11, 0, 2, 0x11, 1,
+            3, 0x11, 1, 0xff, 0xda, 0x00, 0x0c, 3, 1, 0, 2, 0x11, 3, 0x11, 0, 63, 0,
+        ];
+        jpeg.resize(jpeg.len() + 64 * 1024, 0x55);
+        jpeg.extend_from_slice(&[0xff, 0xd9]);
+
+        fs::write(root.join("photo_a.jpg"), &jpeg).unwrap();
+        fs::write(root.join("note.md"), b"hello journal").unwrap();
+        fs::write(root.join("same_size.txt"), &jpeg).unwrap();
+        fs::write(
+            root.join("Photos.photoslibrary/originals/secret.jpg"),
+            &jpeg,
+        )
+        .unwrap();
+
+        // Backdate files so they are settled and inside a closed window.
+        let old = std::time::SystemTime::now() - Duration::from_secs(600);
+        for rel in [
+            "photo_a.jpg",
+            "note.md",
+            "same_size.txt",
+            "Photos.photoslibrary/originals/secret.jpg",
+        ] {
+            fs::File::options()
+                .write(true)
+                .open(root.join(rel))
+                .unwrap()
+                .set_modified(old)
+                .unwrap();
+        }
+
+        let t0: i64 = 1_784_116_800_000; // 2026-07-15T12:00:00Z
+        let clock = TestClock::new(t0, 0);
+        assert_eq!(
+            span_to_range_spec(Span::Today, t0, clock.as_ref()),
+            RangeSpec::since_day("2026-07-15")
+        );
+
+        let mut engine = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let counters = engine.photo_counters();
+        let id = engine.begin_setup(&root, None).unwrap();
+
+        // Default keep_originals is omitted from ledger.json.
+        let ledger_text = fs::read_to_string(state.join(LEDGER_FILE)).unwrap();
+        assert!(!ledger_text.contains("keep_originals"));
+        engine.set_keep_originals(&id, true);
+        let ledger_on = fs::read_to_string(state.join(LEDGER_FILE)).unwrap();
+        assert!(ledger_on.contains("\"keep_originals\": true"));
+        engine.set_keep_originals(&id, false);
+        let ledger_off = fs::read_to_string(state.join(LEDGER_FILE)).unwrap();
+        assert!(!ledger_off.contains("keep_originals"));
+
+        // Walk must exclude `.photoslibrary` package directory entirely.
+        let cancel = AtomicBool::new(false);
+        let walk = walk_folder_system(&root, &Recents::default(), &cancel).unwrap();
+        assert!(
+            walk.files
+                .iter()
+                .all(|f| !f.rel_path.contains(".photoslibrary")),
+            "walk must exclude photo-library packages"
+        );
+
+        // Preview must count photo_a.jpg under photos with has_content=false and ZERO photo reads.
+        let (preview, est_items) = engine
+            .preview_from_walk(&id, Span::All, Ok(walk.clone()))
+            .unwrap();
+        assert_eq!(preview.photos, 1);
+        let photo_est = est_items.iter().find(|i| i.path == "photo_a.jpg").unwrap();
+        assert!(!photo_est.has_content);
+        assert_eq!(counters.snapshot().full_reads, 0);
+        assert_eq!(counters.snapshot().original_hashes, 0);
+
+        // Run bounded header probes via SystemPhotoEdge and confirm.
+        let edge = local::SystemPhotoEdge::new(Arc::clone(&counters));
+        let (probe_root, allow_remote, reqs) = engine
+            .plan_photo_metadata_probes(&id, &walk, false, HostReadConditions::default())
+            .unwrap();
+        assert_eq!(reqs.len(), 1);
+        let probes: Vec<PhotoMetadataProbeResult> = reqs
+            .into_iter()
+            .map(|req| {
+                let outcome = solstone_folder_sync::photo_sync::PhotoEdge::inspect_metadata(
+                    &edge,
+                    &probe_root,
+                    &req.rel_path,
+                    req.sidecar_path.as_deref(),
+                    req.sidecar_state,
+                    allow_remote,
+                );
+                PhotoMetadataProbeResult {
+                    request: req,
+                    outcome,
+                }
+            })
+            .collect();
+        engine
+            .confirm_folder_from_walk_with_photo_probes(&id, Span::All, walk, probes, allow_remote)
+            .unwrap();
+
+        // Folder stream queued photo_a.jpg as MetadataOnly (no inline hash), note.md as Content.
+        let folder = &engine.folders()[0];
+        let photo_ev = folder
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "photo_a.jpg")
+            .unwrap();
+        assert_eq!(photo_ev.kind, FileKind::Photo);
+        assert_eq!(photo_ev.delivery, DeliveryMode::MetadataOnly);
+        assert!(photo_ev.content_hash.is_none());
+        let note_ev = folder
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "note.md")
+            .unwrap();
+        assert_eq!(note_ev.delivery, DeliveryMode::Content);
+        assert_eq!(counters.snapshot().header_reads, 1);
+        assert_eq!(counters.snapshot().full_reads, 0);
+        assert_eq!(counters.snapshot().original_hashes, 0);
+
+        // Persisted photos/<id>.json must contain ZERO journal/device identity.
+        let photo_json =
+            fs::read_to_string(state.join(PHOTOS_STATE_DIR).join(format!("{id}.json"))).unwrap();
+        assert!(!photo_json.contains("device_cid"));
+        assert!(!photo_json.contains("runtime_collection"));
+        assert_eq!(engine.photo_state(&id).unwrap().items.len(), 1);
+
+        // Same-size file removal + new same-size photo must NOT trigger rename hash on photo!
+        fs::remove_file(root.join("same_size.txt")).unwrap();
+        fs::write(root.join("photo_collision.jpg"), &jpeg).unwrap();
+        fs::File::options()
+            .write(true)
+            .open(root.join("photo_collision.jpg"))
+            .unwrap()
+            .set_modified(old)
+            .unwrap();
+        let walk2 = walk_folder_system(&root, &Recents::default(), &cancel).unwrap();
+        engine.apply_walk_with_photo_probes(&id, Ok(walk2), Vec::new(), false);
+        assert_eq!(
+            counters.snapshot().full_reads,
+            0,
+            "same-size rename collision must not read or hash shared-path photos"
+        );
+        assert_eq!(counters.snapshot().original_hashes, 0);
+
+        // Path 5: mount PNG staged for GNOME check that is NOT a screenshot must drop staged copy
+        // and enqueue MetadataOnly (never inline photo content).
+        engine.set_read_mount_contents(&id, true);
+        let stage_tmp = state.join("mount_stage").join(&id).join("mount_png.bin");
+        fs::create_dir_all(stage_tmp.parent().unwrap()).unwrap();
+        fs::write(&stage_tmp, b"fake-png-bytes").unwrap();
+        let cand = MountCandidate {
+            rel_path: "remote_pic.png".into(),
+            inode: Some((99, 77)),
+            size_bytes: 14,
+            mtime_ns: i128::from(t0 - 10_000) * 1_000_000,
+            metadata: PlatformMetadata {
+                size_bytes: 14,
+                modified_ms: t0 - 10_000,
+                created_ms: None,
+                extension: Some("png".into()),
+                mime: Some("image/png".into()),
+                origin_url: None,
+                referrer_url: None,
+                origin_domain: None,
+            },
+            is_screenshot_from_recents: false,
+            is_backfill: false,
+            is_revision: false,
+        };
+        engine.record_mount_read_success(
+            &id,
+            &cand,
+            "mount_png.bin".into(),
+            &stage_tmp,
+            StagedRead {
+                size_bytes: 14,
+                mtime_ns: cand.mtime_ns,
+                content_hash: sha256_hex(b"fake-png-bytes"),
+                is_gnome_screenshot: false,
+            },
+        );
+        assert!(
+            !stage_tmp.exists(),
+            "non-screenshot mount PNG staged file must be deleted immediately"
+        );
+        let remote_ev = engine.folders()[0]
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "remote_pic.png")
+            .unwrap();
+        assert_eq!(remote_ev.kind, FileKind::Photo);
+        assert_eq!(remote_ev.delivery, DeliveryMode::MetadataOnly);
+        assert!(remote_ev.staged_file.is_none());
     }
 }

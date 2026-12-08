@@ -8,10 +8,19 @@
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 
+use serde::de::DeserializeOwned;
+use solstone_folder_sync::photo_contract::{
+    FOLDER_PHOTOS_CAPABILITY as CONTRACT_FOLDER_PHOTOS_CAPABILITY, FolderPhotoConfigureRequest,
+    FolderPhotoNonCopyResponse, FolderPhotoScanBatchRequest, FolderPhotoScanBatchResponse,
+    FolderPhotoScanChangesRequest, FolderPhotoScanChangesResponse, FolderPhotoScanFinishRequest,
+    FolderPhotoScanFinishResponse, FolderPhotoScanStartRequest, FolderPhotoScanStartResponse,
+    FolderPhotoStatusRequest, FolderPhotoStatusResponse, FolderPhotoWantedResponse,
+    MetaPhotoUpload, PhotoCollectionStatus, WantedNonCopyReport,
+};
 use solstone_folder_sync::worker::{BoxFuture, Capability, Journal as FolderJournal};
 
 use crate::private_link::LinkOutcome;
-use crate::upload::{CapturedAssociation, UploadClient, UploadResult};
+use crate::upload::{CapturedAssociation, PhotoUploadOutcome, UploadClient, UploadResult};
 
 use super::engine::{DeliveryOutcome, SegmentDelivery};
 use super::types::{
@@ -22,6 +31,29 @@ use super::types::{
 pub const SOURCE: &str = "folder";
 /// Capability name advertised by `/api/system/status`.
 pub const CAPABILITY: &str = "folder";
+/// Capability name advertised by `/api/system/status` for shared folder photo selection.
+pub const FOLDER_PHOTOS_CAPABILITY: &str = CONTRACT_FOLDER_PHOTOS_CAPABILITY;
+
+/// Structured outcome of a `/app/devices/ingest/folder/photos/*` control route call.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PhotoRouteOutcome<T> {
+    Ok(T),
+    /// Journal returned `404` (`folder_photos_disabled`) — feature is off.
+    Disabled,
+    /// Journal returned `409 photos_scan_restart` — restart full scan from `scan/start`.
+    ScanRestart,
+    /// Journal returned `423 photos_scan_busy` — back off and retry.
+    ScanBusy,
+    /// Non-retryable client rejection (`400`, other `4xx`).
+    Rejected {
+        status: u16,
+        reason_code: Option<String>,
+    },
+    /// `403` terminal pairing revocation.
+    Forbidden,
+    /// Network, `5xx`, stale capability, or malformed response — retry with backoff.
+    Transient,
+}
 
 /// Journal operations needed by the folder worker beyond `FolderJournal`.
 pub trait FolderTransport:
@@ -36,12 +68,89 @@ pub trait FolderTransport:
         folder_id: String,
         items: Vec<EstimateItem>,
     ) -> BoxFuture<'_, Option<BackfillEstimate>>;
+
+    fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+        Box::pin(async { Capability::NotListed })
+    }
+
+    fn photo_scan_start(
+        &self,
+        _req: FolderPhotoScanStartRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanStartResponse>> {
+        Box::pin(async { PhotoRouteOutcome::Disabled })
+    }
+
+    fn photo_scan_batch(
+        &self,
+        _req: FolderPhotoScanBatchRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanBatchResponse>> {
+        Box::pin(async { PhotoRouteOutcome::Disabled })
+    }
+
+    fn photo_scan_finish(
+        &self,
+        _req: FolderPhotoScanFinishRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanFinishResponse>> {
+        Box::pin(async { PhotoRouteOutcome::Disabled })
+    }
+
+    fn photo_scan_changes(
+        &self,
+        _req: FolderPhotoScanChangesRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanChangesResponse>> {
+        Box::pin(async { PhotoRouteOutcome::Disabled })
+    }
+
+    fn photo_status(
+        &self,
+        _req: FolderPhotoStatusRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoStatusResponse>> {
+        Box::pin(async { PhotoRouteOutcome::Disabled })
+    }
+
+    fn photo_configure(
+        &self,
+        _req: FolderPhotoConfigureRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<PhotoCollectionStatus>> {
+        Box::pin(async { PhotoRouteOutcome::Disabled })
+    }
+
+    fn photo_wanted(
+        &self,
+        _folder_id: String,
+        _limit: usize,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoWantedResponse>> {
+        Box::pin(async { PhotoRouteOutcome::Disabled })
+    }
+
+    fn photo_non_copy(
+        &self,
+        _req: WantedNonCopyReport,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoNonCopyResponse>> {
+        Box::pin(async { PhotoRouteOutcome::Disabled })
+    }
+
+    fn upload_collection_photo(
+        &self,
+        _submitted_filename: String,
+        _bytes: Vec<u8>,
+        _meta_photo: MetaPhotoUpload,
+        _captured_at: Option<String>,
+    ) -> BoxFuture<'_, PhotoUploadOutcome> {
+        Box::pin(async {
+            PhotoUploadOutcome::Hold {
+                status_code: None,
+                reason_code: None,
+            }
+        })
+    }
 }
 
 /// Live transport backed by the daemon's paired `UploadClient`.
 pub(crate) struct LinkTransport {
     client: Arc<UploadClient>,
     asked: Mutex<Option<CapturedAssociation>>,
+    last_folder_photos: Mutex<Option<Capability>>,
 }
 
 impl LinkTransport {
@@ -49,6 +158,61 @@ impl LinkTransport {
         Self {
             client,
             asked: Mutex::new(None),
+            last_folder_photos: Mutex::new(None),
+        }
+    }
+
+    fn decode_photo_route<T: DeserializeOwned>(
+        &self,
+        captured: &CapturedAssociation,
+        outcome: LinkOutcome,
+    ) -> PhotoRouteOutcome<T> {
+        if !self.client.association_is_current(captured) {
+            return PhotoRouteOutcome::Transient;
+        }
+        match outcome {
+            LinkOutcome::Forbidden => {
+                let _ = self.client.record_terminal_revocation(captured, &outcome);
+                PhotoRouteOutcome::Forbidden
+            }
+            LinkOutcome::TransportUnavailable => PhotoRouteOutcome::Transient,
+            LinkOutcome::LocalRejected { status } => PhotoRouteOutcome::Rejected {
+                status: status.as_u16(),
+                reason_code: None,
+            },
+            LinkOutcome::Success { status, body } => {
+                if status == reqwest::StatusCode::OK {
+                    return match serde_json::from_slice::<T>(&body) {
+                        Ok(parsed) => PhotoRouteOutcome::Ok(parsed),
+                        Err(_) => PhotoRouteOutcome::Transient,
+                    };
+                }
+                let reason_code = serde_json::from_slice::<serde_json::Value>(&body)
+                    .ok()
+                    .and_then(|v| {
+                        v.get("reason_code")
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned)
+                    });
+                if status == reqwest::StatusCode::NOT_FOUND {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                if status == reqwest::StatusCode::CONFLICT
+                    && reason_code.as_deref() == Some("photos_scan_restart")
+                {
+                    return PhotoRouteOutcome::ScanRestart;
+                }
+                if status == reqwest::StatusCode::LOCKED {
+                    return PhotoRouteOutcome::ScanBusy;
+                }
+                if status.is_client_error() {
+                    return PhotoRouteOutcome::Rejected {
+                        status: status.as_u16(),
+                        reason_code,
+                    };
+                }
+                PhotoRouteOutcome::Transient
+            }
         }
     }
 }
@@ -85,12 +249,30 @@ impl FolderJournal for LinkTransport {
         Box::pin(async move {
             *self.asked.lock().unwrap_or_else(|p| p.into_inner()) =
                 Some(self.client.capture_association());
+            *self
+                .last_folder_photos
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()) = None;
             let Some(capability) = self.client.capability() else {
                 return Capability::Unknown;
             };
             match capability.system_capabilities().await {
-                Ok(listed) if listed.iter().any(|name| name == CAPABILITY) => Capability::Supported,
-                Ok(_) => Capability::NotListed,
+                Ok(listed) => {
+                    let photos_cap = if listed.iter().any(|name| name == FOLDER_PHOTOS_CAPABILITY) {
+                        Capability::Supported
+                    } else {
+                        Capability::NotListed
+                    };
+                    *self
+                        .last_folder_photos
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner()) = Some(photos_cap);
+                    if listed.iter().any(|name| name == CAPABILITY) {
+                        Capability::Supported
+                    } else {
+                        Capability::NotListed
+                    }
+                }
                 Err(_) => Capability::Unknown,
             }
         })
@@ -178,6 +360,203 @@ impl FolderTransport for LinkTransport {
                 }
                 _ => None,
             }
+        })
+    }
+
+    fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+        Box::pin(async move {
+            if let Some(cached) = self
+                .last_folder_photos
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .take()
+            {
+                return cached;
+            }
+            let Some(capability) = self.client.capability() else {
+                return Capability::Unknown;
+            };
+            match capability.system_capabilities().await {
+                Ok(listed) if listed.iter().any(|name| name == FOLDER_PHOTOS_CAPABILITY) => {
+                    Capability::Supported
+                }
+                Ok(_) => Capability::NotListed,
+                Err(_) => Capability::Unknown,
+            }
+        })
+    }
+
+    fn photo_scan_start(
+        &self,
+        req: FolderPhotoScanStartRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanStartResponse>> {
+        Box::pin(async move {
+            let captured = self.client.capture_association();
+            let Some(cap) = captured.capability.as_ref() else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_value(&req) else {
+                return PhotoRouteOutcome::Rejected {
+                    status: 400,
+                    reason_code: None,
+                };
+            };
+            let outcome = cap.folder_photos_scan_start(&body).await;
+            self.decode_photo_route(&captured, outcome)
+        })
+    }
+
+    fn photo_scan_batch(
+        &self,
+        req: FolderPhotoScanBatchRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanBatchResponse>> {
+        Box::pin(async move {
+            let captured = self.client.capture_association();
+            let Some(cap) = captured.capability.as_ref() else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_value(&req) else {
+                return PhotoRouteOutcome::Rejected {
+                    status: 400,
+                    reason_code: None,
+                };
+            };
+            let outcome = cap.folder_photos_scan_batch(&body).await;
+            self.decode_photo_route(&captured, outcome)
+        })
+    }
+
+    fn photo_scan_finish(
+        &self,
+        req: FolderPhotoScanFinishRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanFinishResponse>> {
+        Box::pin(async move {
+            let captured = self.client.capture_association();
+            let Some(cap) = captured.capability.as_ref() else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_value(&req) else {
+                return PhotoRouteOutcome::Rejected {
+                    status: 400,
+                    reason_code: None,
+                };
+            };
+            let outcome = cap.folder_photos_scan_finish(&body).await;
+            self.decode_photo_route(&captured, outcome)
+        })
+    }
+
+    fn photo_scan_changes(
+        &self,
+        req: FolderPhotoScanChangesRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanChangesResponse>> {
+        Box::pin(async move {
+            let captured = self.client.capture_association();
+            let Some(cap) = captured.capability.as_ref() else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_value(&req) else {
+                return PhotoRouteOutcome::Rejected {
+                    status: 400,
+                    reason_code: None,
+                };
+            };
+            let outcome = cap.folder_photos_scan_changes(&body).await;
+            self.decode_photo_route(&captured, outcome)
+        })
+    }
+
+    fn photo_status(
+        &self,
+        req: FolderPhotoStatusRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoStatusResponse>> {
+        Box::pin(async move {
+            let captured = self.client.capture_association();
+            let Some(cap) = captured.capability.as_ref() else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_value(&req) else {
+                return PhotoRouteOutcome::Rejected {
+                    status: 400,
+                    reason_code: None,
+                };
+            };
+            let outcome = cap.folder_photos_status(&body).await;
+            self.decode_photo_route(&captured, outcome)
+        })
+    }
+
+    fn photo_configure(
+        &self,
+        req: FolderPhotoConfigureRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<PhotoCollectionStatus>> {
+        Box::pin(async move {
+            let captured = self.client.capture_association();
+            let Some(cap) = captured.capability.as_ref() else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_value(&req) else {
+                return PhotoRouteOutcome::Rejected {
+                    status: 400,
+                    reason_code: None,
+                };
+            };
+            let outcome = cap.folder_photos_configure(&body).await;
+            self.decode_photo_route(&captured, outcome)
+        })
+    }
+
+    fn photo_wanted(
+        &self,
+        folder_id: String,
+        limit: usize,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoWantedResponse>> {
+        Box::pin(async move {
+            let captured = self.client.capture_association();
+            let Some(cap) = captured.capability.as_ref() else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let outcome = cap.folder_photos_wanted(&folder_id, limit).await;
+            self.decode_photo_route(&captured, outcome)
+        })
+    }
+
+    fn photo_non_copy(
+        &self,
+        req: WantedNonCopyReport,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoNonCopyResponse>> {
+        Box::pin(async move {
+            let captured = self.client.capture_association();
+            let Some(cap) = captured.capability.as_ref() else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_value(&req) else {
+                return PhotoRouteOutcome::Rejected {
+                    status: 400,
+                    reason_code: None,
+                };
+            };
+            let outcome = cap.folder_photos_non_copy(&body).await;
+            self.decode_photo_route(&captured, outcome)
+        })
+    }
+
+    fn upload_collection_photo(
+        &self,
+        submitted_filename: String,
+        bytes: Vec<u8>,
+        meta_photo: MetaPhotoUpload,
+        captured_at: Option<String>,
+    ) -> BoxFuture<'_, PhotoUploadOutcome> {
+        Box::pin(async move {
+            self.client
+                .upload_collection_photo(
+                    &submitted_filename,
+                    &bytes,
+                    &meta_photo,
+                    captured_at.as_deref(),
+                )
+                .await
         })
     }
 }

@@ -28,6 +28,9 @@ fn main() {
     if args.get(1).map(String::as_str) == Some(solstone_linux::import::CONVERT_PHOTO_ARG) {
         std::process::exit(convert::run_photo(&args[2..]));
     }
+    if args.get(1).map(String::as_str) == Some(solstone_linux::folders::PREPARE_PHOTO_PREVIEW_ARG) {
+        std::process::exit(convert::run_photo_preview(&args[2..]));
+    }
 
     // Comfortaa is the display face for names and headings. Fontconfig reads
     // this directory on its own; the process does not set an environment variable.

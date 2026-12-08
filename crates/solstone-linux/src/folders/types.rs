@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
+use solstone_folder_sync::photo_contract::{FolderInterpretation, PhotoCollectionStatus};
 
 use crate::screenshots::Span;
 
@@ -431,6 +432,16 @@ pub struct FolderSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journal_lists: Option<bool>,
     pub paused_by_computer: bool,
+    #[serde(default)]
+    pub photo_path_opted_in: bool,
+    #[serde(default)]
+    pub photo_interpretation: FolderInterpretation,
+    #[serde(default)]
+    pub keep_originals: bool,
+    #[serde(default)]
+    pub photo_history_opted_in: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_status: Option<PhotoCollectionStatus>,
 }
 
 /// Complete folders source document serialized across D-Bus.
@@ -450,6 +461,8 @@ pub struct FoldersDocument {
     pub offline: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journal_lists: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub journal_lists_folder_photos: Option<bool>,
 }
 
 impl FoldersDocument {

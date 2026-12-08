@@ -16,13 +16,19 @@ pub mod types;
 pub mod wire;
 
 pub use engine::{DeliveryOutcome, Engine, HostReadConditions, OverlapContext, SegmentDelivery};
+pub use solstone_folder_sync::photo_contract::{FolderInterpretation, PhotoCollectionStatus};
+pub use solstone_folder_sync::photo_sync::{PhotoEdge, PhotoIoCounters};
 pub use types::{
     ActivityVerb, BackfillEstimate, DeliveryMode, EstimateItem, FacetOption, FacetsAvailability,
     FileKind, FolderAttention, FolderKinds, FolderMode, FolderSummary, FoldersDocument,
     MountHoldReason, OverlapTarget, PathCheckResult, PlatformMetadata, PreviewSummary,
     SupportedList, decode_document,
 };
-pub use wire::{CAPABILITY, FolderTransport, SOURCE};
+pub use wire::{CAPABILITY, FOLDER_PHOTOS_CAPABILITY, FolderTransport, PhotoRouteOutcome, SOURCE};
+
+/// Subprocess flag passed to `solstone-linux-window` to decode, orient,
+/// downscale, and strip metadata from a selected folder photo into a JPEG copy.
+pub const PREPARE_PHOTO_PREVIEW_ARG: &str = "--prepare-photo-preview";
 
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -33,17 +39,27 @@ use std::time::{Duration, Instant};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use solstone_folder_sync::files::ListingError;
+use solstone_folder_sync::photo_contract::{
+    CollectionWantedItem, FolderPhotoConfigureRequest, WantedNonCopyStatus,
+};
+use solstone_folder_sync::photo_sync::{
+    PhotoFolderState, PhotoMetadataProbeRequest, PhotoMetadataProbeResult, WantedPreparationOutcome,
+};
 use solstone_folder_sync::worker::{
-    self as folder_worker, CapabilityCache, CheckSchedule, Event, Wake,
+    self as folder_worker, Capability, CapabilityCache, CheckSchedule, Event, Wake,
 };
 use solstone_vault::SystemClock;
 use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::screenshots::Span;
 use crate::shell_model::StateWord;
-use crate::upload::UploadClient;
+use crate::upload::{PhotoUploadOutcome, UploadClient};
 
-use self::local::{FileCheck, FolderFs, FolderIoGate, IoBoundError, SystemFolderFs};
+#[cfg(test)]
+use self::local::SystemFolderFs;
+use self::local::{
+    CountingFolderFs, FileCheck, FolderFs, FolderIoGate, IoBoundError, SystemPhotoEdge,
+};
 
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(60);
@@ -52,6 +68,8 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 const WALK_TIMEOUT: Duration = Duration::from_secs(15);
 const MOUNT_READ_FILE_TIMEOUT: Duration = Duration::from_secs(10);
 const CHECK_FILE_TIMEOUT: Duration = Duration::from_secs(5);
+const PHOTO_PROBE_TIMEOUT: Duration = Duration::from_secs(30);
+const PHOTO_PREPARE_TIMEOUT: Duration = Duration::from_secs(120);
 
 const NETWORK_MANAGER_BUS: &str = "org.freedesktop.NetworkManager";
 const NETWORK_MANAGER_PATH: &str = "/org/freedesktop/NetworkManager";
@@ -306,6 +324,24 @@ pub enum FolderActionRequest {
     Retry {
         id: String,
     },
+    SetPhotoPath {
+        id: String,
+        enabled: bool,
+        #[serde(default)]
+        include_history: bool,
+    },
+    SetPhotoInterpretation {
+        id: String,
+        interpretation: FolderInterpretation,
+    },
+    SetKeepOriginals {
+        id: String,
+        enabled: bool,
+    },
+    IncludePhotoHistory {
+        id: String,
+        span: Span,
+    },
     RefreshFacets,
 }
 
@@ -438,14 +474,15 @@ pub fn start(
     };
     let (cond_tx, cond_rx) = watch::channel(initial);
     let (ready_tx, ready_rx) = watch::channel(false);
-    let (handle, task, wake, shutdown_rx) = start_inner(
+    let (handle, task, wake, shutdown_rx) = start_inner_with_photo_edge(
         transport,
         state_dir,
         home,
         intake_state_dir,
         clock,
         overlap_provider,
-        Arc::new(SystemFolderFs),
+        None,
+        None,
         cond_rx,
         ready_rx,
         WorkerTimeouts::default(),
@@ -470,14 +507,15 @@ pub fn start_with(
 ) -> (FoldersHandle, Option<tokio::task::JoinHandle<()>>) {
     let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
     let (_ready_tx, ready_rx) = watch::channel(true);
-    let (handle, task, _wake, _shutdown_rx) = start_inner(
+    let (handle, task, _wake, _shutdown_rx) = start_inner_with_photo_edge(
         transport,
         state_dir,
         home,
         intake_state_dir,
         clock,
         overlap_provider,
-        Arc::new(SystemFolderFs),
+        None,
+        None,
         cond_rx,
         ready_rx,
         WorkerTimeouts::default(),
@@ -485,6 +523,7 @@ pub fn start_with(
     (handle, Some(task))
 }
 
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn start_inner(
     transport: Arc<dyn FolderTransport>,
@@ -503,11 +542,54 @@ fn start_inner(
     Arc<Wake>,
     watch::Receiver<bool>,
 ) {
+    start_inner_with_photo_edge(
+        transport,
+        state_dir,
+        home,
+        intake_state_dir,
+        clock,
+        overlap_provider,
+        Some(fs_impl),
+        None,
+        conditions_rx,
+        conditions_ready,
+        timeouts,
+    )
+}
+
+type PhotoEdgeFactory = Box<dyn FnOnce(Arc<PhotoIoCounters>) -> Arc<dyn PhotoEdge> + Send>;
+
+#[allow(clippy::too_many_arguments)]
+fn start_inner_with_photo_edge(
+    transport: Arc<dyn FolderTransport>,
+    state_dir: PathBuf,
+    home: PathBuf,
+    intake_state_dir: PathBuf,
+    clock: Arc<dyn solstone_vault::Clock>,
+    overlap_provider: OverlapProvider,
+    fs_impl: Option<Arc<dyn FolderFs>>,
+    photo_edge_factory: Option<PhotoEdgeFactory>,
+    conditions_rx: watch::Receiver<HostReadConditions>,
+    conditions_ready: watch::Receiver<bool>,
+    timeouts: WorkerTimeouts,
+) -> (
+    FoldersHandle,
+    tokio::task::JoinHandle<()>,
+    Arc<Wake>,
+    watch::Receiver<bool>,
+) {
     let mut engine = Engine::open(state_dir, home, clock);
     let intake_dir = intake_state_dir;
     engine.set_intake_hook(Arc::new(move |id| {
         crate::source_intake::add_folder_item(&intake_dir, id);
     }));
+    let counters = engine.photo_counters();
+    let fs_impl: Arc<dyn FolderFs> =
+        fs_impl.unwrap_or_else(|| Arc::new(CountingFolderFs::new(Arc::clone(&counters))));
+    let photo_edge: Arc<dyn PhotoEdge> = match photo_edge_factory {
+        Some(factory) => factory(counters),
+        None => Arc::new(SystemPhotoEdge::new(counters)),
+    };
 
     let initial_doc = engine.document_with_conditions(
         Vec::new(),
@@ -546,6 +628,7 @@ fn start_inner(
         shutdown_rx.clone(),
         overlap_provider,
         fs_impl,
+        photo_edge,
         timeouts,
     ));
     (handle, task, wake, shutdown_rx)
@@ -818,6 +901,623 @@ async fn bounded_check_files(
         .unwrap_or_default()
 }
 
+fn local_device_name() -> String {
+    std::fs::read_to_string("/etc/hostname")
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty() && s.len() <= 64)
+        .unwrap_or_else(|| "Linux".to_owned())
+}
+
+async fn bounded_photo_probes(
+    io_gate: &FolderIoGate,
+    photo_edge: &Arc<dyn PhotoEdge>,
+    root: PathBuf,
+    probes: Vec<PhotoMetadataProbeRequest>,
+    allow_remote: bool,
+    timeout: Duration,
+) -> Vec<PhotoMetadataProbeResult> {
+    if probes.is_empty() {
+        return Vec::new();
+    }
+    let edge = Arc::clone(photo_edge);
+    let key = root.clone();
+    io_gate
+        .run(key, timeout, move |cancel| {
+            let mut results = Vec::with_capacity(probes.len());
+            for req in probes {
+                if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                    break;
+                }
+                let outcome = edge.inspect_metadata(
+                    &root,
+                    &req.rel_path,
+                    req.sidecar_path.as_deref(),
+                    req.sidecar_state,
+                    allow_remote,
+                );
+                results.push(PhotoMetadataProbeResult {
+                    request: req,
+                    outcome,
+                });
+            }
+            results
+        })
+        .await
+        .unwrap_or_default()
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn bounded_prepare_photo_wanted(
+    io_gate: &FolderIoGate,
+    photo_edge: &Arc<dyn PhotoEdge>,
+    root: PathBuf,
+    mut photo_state: PhotoFolderState,
+    item: CollectionWantedItem,
+    allow_remote: bool,
+    folder_healthy: bool,
+    timeout: Duration,
+) -> Option<WantedPreparationOutcome> {
+    let edge = Arc::clone(photo_edge);
+    let key = root.clone();
+    io_gate
+        .run(key, timeout, move |cancel| {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return WantedPreparationOutcome::HoldOffline;
+            }
+            photo_state.prepare_wanted_upload(&*edge, &root, &item, allow_remote, folder_healthy)
+        })
+        .await
+        .ok()
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn sync_folder_photos(
+    state: &mut Option<Engine>,
+    transport: &Arc<dyn FolderTransport>,
+    doc_slot: &Arc<Mutex<FoldersDocument>>,
+    facets: &[FacetOption],
+    facets_state: FacetsAvailability,
+    paused_rx: &watch::Receiver<bool>,
+    conditions_rx: &watch::Receiver<HostReadConditions>,
+    shutdown_rx: &watch::Receiver<bool>,
+    wake: &Arc<Wake>,
+    commands: &mpsc::Receiver<Command>,
+    io_gate: &FolderIoGate,
+    photo_edge: &Arc<dyn PhotoEdge>,
+    device_name: &str,
+    folder_listed: Option<bool>,
+    photo_cap: &mut Option<(Capability, Instant)>,
+) {
+    let disable_feature = |photo_cap: &mut Option<(Capability, Instant)>| {
+        *photo_cap = Some((Capability::NotListed, Instant::now() + CAPABILITY_RETRY));
+    };
+
+    // 1. Flush pending turn-offs strictly scoped to each turned-off/removed folder.
+    let turn_offs = folder_worker::with_state(state, |eng| eng.pending_photo_turn_offs())
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    for folder_id in turn_offs {
+        if *shutdown_rx.borrow() || wake.restart_pending() {
+            return;
+        }
+        let req = FolderPhotoConfigureRequest {
+            folder_id: folder_id.clone(),
+            turn_off: true,
+            ..FolderPhotoConfigureRequest::default()
+        };
+        match transport.photo_configure(req).await {
+            PhotoRouteOutcome::Ok(_)
+            | PhotoRouteOutcome::Rejected {
+                status: 400 | 404, ..
+            } => {
+                let id_done = folder_id.clone();
+                let _ = folder_worker::with_state(state, move |eng| {
+                    eng.mark_photo_turn_off_completed(&id_done);
+                })
+                .await;
+            }
+            PhotoRouteOutcome::Disabled => {
+                disable_feature(photo_cap);
+                let _ = folder_worker::with_state(state, |eng| {
+                    eng.set_journal_lists_folder_photos(Some(false));
+                })
+                .await;
+                return;
+            }
+            PhotoRouteOutcome::Forbidden => return,
+            PhotoRouteOutcome::ScanBusy
+            | PhotoRouteOutcome::ScanRestart
+            | PhotoRouteOutcome::Transient
+            | PhotoRouteOutcome::Rejected { .. } => {}
+        }
+    }
+
+    let folder_ids = folder_worker::with_state(state, |eng| eng.photo_sync_folder_ids())
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+
+    for folder_id in folder_ids {
+        if *shutdown_rx.borrow()
+            || wake.restart_pending()
+            || !commands.is_empty()
+            || commands.is_closed()
+        {
+            break;
+        }
+        let paused_now = *paused_rx.borrow();
+        let dev_name = device_name.to_owned();
+
+        // 2. Status report (offline/attention, recovery, or post-restart device_cid hydration).
+        let id_st = folder_id.clone();
+        let dev_st = dev_name.clone();
+        let status_req = folder_worker::with_state(state, move |eng| {
+            eng.next_photo_status_report(&id_st, &dev_st, paused_now)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+        if let Some(req) = status_req {
+            let access_state = req.access_state.clone();
+            let attention_code = req.attention_code.clone();
+            match transport.photo_status(req).await {
+                PhotoRouteOutcome::Ok(resp) => {
+                    let id_ok = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_status_reported(
+                            &id_ok,
+                            access_state,
+                            attention_code,
+                            resp.status,
+                        );
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanBusy | PhotoRouteOutcome::Transient => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    continue;
+                }
+                PhotoRouteOutcome::ScanRestart => {
+                    let id_rs = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_scan_restart(&id_rs);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Rejected { .. } => {}
+            }
+        }
+
+        // 3. Initial, 0-item bootstrap, or restart full scan.
+        let id_scan = folder_id.clone();
+        let dev_scan = dev_name.clone();
+        let full_scan = folder_worker::with_state(state, move |eng| {
+            eng.next_photo_full_scan(&id_scan, &dev_scan)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+        if let Some((start_req, batches, finish_req)) = full_scan {
+            let mut scan_ok = true;
+            match transport.photo_scan_start(start_req).await {
+                PhotoRouteOutcome::Ok(resp) => {
+                    let id_hy = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.hydrate_photo_collection(&id_hy, resp.collection);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanBusy
+                | PhotoRouteOutcome::Transient
+                | PhotoRouteOutcome::ScanRestart
+                | PhotoRouteOutcome::Rejected { .. } => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    scan_ok = false;
+                }
+            }
+            if scan_ok {
+                for batch in batches {
+                    if *shutdown_rx.borrow() || wake.restart_pending() {
+                        scan_ok = false;
+                        break;
+                    }
+                    match transport.photo_scan_batch(batch).await {
+                        PhotoRouteOutcome::Ok(_) => {}
+                        PhotoRouteOutcome::Disabled => {
+                            disable_feature(photo_cap);
+                            let _ = folder_worker::with_state(state, |eng| {
+                                eng.set_journal_lists_folder_photos(Some(false));
+                            })
+                            .await;
+                            return;
+                        }
+                        PhotoRouteOutcome::Forbidden => return,
+                        PhotoRouteOutcome::ScanRestart => {
+                            let id_rs = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_scan_restart(&id_rs);
+                            })
+                            .await;
+                            scan_ok = false;
+                            break;
+                        }
+                        PhotoRouteOutcome::ScanBusy
+                        | PhotoRouteOutcome::Transient
+                        | PhotoRouteOutcome::Rejected { .. } => {
+                            let id_bo = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_retry_backoff(&id_bo);
+                            })
+                            .await;
+                            scan_ok = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if scan_ok {
+                match transport.photo_scan_finish(finish_req).await {
+                    PhotoRouteOutcome::Ok(resp) => {
+                        let id_fin = folder_id.clone();
+                        let _ = folder_worker::with_state(state, move |eng| {
+                            eng.mark_photo_full_scan_completed(&id_fin, resp.status);
+                        })
+                        .await;
+                    }
+                    PhotoRouteOutcome::Disabled => {
+                        disable_feature(photo_cap);
+                        let _ = folder_worker::with_state(state, |eng| {
+                            eng.set_journal_lists_folder_photos(Some(false));
+                        })
+                        .await;
+                        return;
+                    }
+                    PhotoRouteOutcome::Forbidden => return,
+                    PhotoRouteOutcome::ScanRestart => {
+                        let id_rs = folder_id.clone();
+                        let _ = folder_worker::with_state(state, move |eng| {
+                            eng.mark_photo_scan_restart(&id_rs);
+                        })
+                        .await;
+                        continue;
+                    }
+                    PhotoRouteOutcome::ScanBusy
+                    | PhotoRouteOutcome::Transient
+                    | PhotoRouteOutcome::Rejected { .. } => {
+                        let id_bo = folder_id.clone();
+                        let _ = folder_worker::with_state(state, move |eng| {
+                            eng.mark_photo_retry_backoff(&id_bo);
+                        })
+                        .await;
+                        continue;
+                    }
+                }
+            } else {
+                continue;
+            }
+        }
+
+        // 4. Flush pending owner configuration (interpretation, keep_originals, range, pause).
+        let id_cfg = folder_id.clone();
+        let cfg_req = folder_worker::with_state(state, move |eng| {
+            eng.next_photo_configure(&id_cfg, paused_now)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+        if let Some(req) = cfg_req {
+            match transport.photo_configure(req).await {
+                PhotoRouteOutcome::Ok(status) => {
+                    let id_ok = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_configure_applied(&id_ok, status);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanRestart => {
+                    let id_rs = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_scan_restart(&id_rs);
+                    })
+                    .await;
+                    continue;
+                }
+                PhotoRouteOutcome::ScanBusy
+                | PhotoRouteOutcome::Transient
+                | PhotoRouteOutcome::Rejected { .. } => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    continue;
+                }
+            }
+        }
+
+        // 5. Push chunked incremental changes (arrivals, renames, edits, removals).
+        let id_chg = folder_id.clone();
+        let changes = folder_worker::with_state(state, move |eng| eng.next_photo_changes(&id_chg))
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let mut changes_ok = true;
+        for chg in changes {
+            if *shutdown_rx.borrow() || wake.restart_pending() {
+                changes_ok = false;
+                break;
+            }
+            match transport.photo_scan_changes(chg.clone()).await {
+                PhotoRouteOutcome::Ok(resp) => {
+                    let id_ok = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_changes_applied(&id_ok, &chg, resp.status);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanRestart => {
+                    let id_rs = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_scan_restart(&id_rs);
+                    })
+                    .await;
+                    changes_ok = false;
+                    break;
+                }
+                PhotoRouteOutcome::ScanBusy
+                | PhotoRouteOutcome::Transient
+                | PhotoRouteOutcome::Rejected { .. } => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    changes_ok = false;
+                    break;
+                }
+            }
+        }
+        if !changes_ok {
+            continue;
+        }
+
+        // 6. Poll leased wanted items when active and unpaused.
+        let id_poll = folder_id.clone();
+        let should_poll = folder_worker::with_state(state, move |eng| {
+            eng.can_poll_photo_wanted(&id_poll, paused_now)
+        })
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(false);
+        if should_poll {
+            match transport.photo_wanted(folder_id.clone(), 20).await {
+                PhotoRouteOutcome::Ok(resp) => {
+                    let id_w = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.record_photo_wanted(&id_w, resp.collection, resp.wanted);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanBusy
+                | PhotoRouteOutcome::Transient
+                | PhotoRouteOutcome::ScanRestart
+                | PhotoRouteOutcome::Rejected { .. } => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    continue;
+                }
+            }
+        }
+
+        // 7. Prepare and deliver leased wanted items outside Engine lock.
+        let cond_now = *conditions_rx.borrow();
+        let id_prep = folder_id.clone();
+        let prep_ctx = folder_worker::with_state(state, move |eng| {
+            eng.photo_wanted_prep_context(&id_prep, paused_now, cond_now)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+        let Some((root, allow_remote, folder_healthy, ps_snapshot, items)) = prep_ctx else {
+            continue;
+        };
+        for item in items {
+            if *shutdown_rx.borrow()
+                || wake.restart_pending()
+                || *paused_rx.borrow()
+                || !commands.is_empty()
+                || commands.is_closed()
+            {
+                break;
+            }
+            let Some(prepared) = bounded_prepare_photo_wanted(
+                io_gate,
+                photo_edge,
+                root.clone(),
+                ps_snapshot.clone(),
+                item.clone(),
+                allow_remote,
+                folder_healthy,
+                PHOTO_PREPARE_TIMEOUT,
+            )
+            .await
+            else {
+                break;
+            };
+            match prepared {
+                WantedPreparationOutcome::NeedsCollectionHydration
+                | WantedPreparationOutcome::HoldOffline => {
+                    break;
+                }
+                WantedPreparationOutcome::Upload {
+                    filename,
+                    bytes,
+                    meta_photo,
+                    captured_at,
+                } => {
+                    match transport
+                        .upload_collection_photo(filename, bytes, meta_photo, captured_at)
+                        .await
+                    {
+                        PhotoUploadOutcome::Receipt(ack) => {
+                            let id_rcpt = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.apply_photo_receipt_ack(&id_rcpt, &ack);
+                            })
+                            .await;
+                            let paused_snap = *paused_rx.borrow();
+                            let cond_snap = *conditions_rx.borrow();
+                            publish_snapshot(
+                                state,
+                                doc_slot,
+                                facets,
+                                facets_state,
+                                paused_snap,
+                                cond_snap,
+                                &**transport,
+                                folder_listed,
+                            )
+                            .await;
+                        }
+                        PhotoUploadOutcome::NotWanted { .. } => {
+                            let id_nw = folder_id.clone();
+                            let cand_id = item.candidate_id.clone();
+                            let wrev = item.wanted_revision.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.release_photo_wanted_not_wanted(&id_nw, &cand_id, &wrev);
+                            })
+                            .await;
+                        }
+                        PhotoUploadOutcome::Hold { .. } | PhotoUploadOutcome::StaleCapability => {
+                            break;
+                        }
+                        PhotoUploadOutcome::Attention { .. } => {
+                            let id_bo = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_retry_backoff(&id_bo);
+                            })
+                            .await;
+                            break;
+                        }
+                        PhotoUploadOutcome::Forbidden => return,
+                    }
+                }
+                WantedPreparationOutcome::NonCopy(report) => {
+                    let rep_status = report.status;
+                    if rep_status == WantedNonCopyStatus::RevisionChanged {
+                        let id_rc = folder_id.clone();
+                        let cid = report.candidate_id.clone();
+                        let cur_rev = report.current_revision.clone();
+                        let _ = folder_worker::with_state(state, move |eng| {
+                            eng.mark_photo_revision_changed(&id_rc, &cid, cur_rev.as_deref());
+                        })
+                        .await;
+                    }
+                    let cid = report.candidate_id.clone();
+                    let wrev = report.wanted_revision.clone();
+                    match transport.photo_non_copy(report).await {
+                        PhotoRouteOutcome::Ok(_) => {
+                            let id_nc = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.release_photo_wanted_after_non_copy(
+                                    &id_nc, &cid, &wrev, rep_status,
+                                );
+                            })
+                            .await;
+                        }
+                        PhotoRouteOutcome::Disabled => {
+                            disable_feature(photo_cap);
+                            let _ = folder_worker::with_state(state, |eng| {
+                                eng.set_journal_lists_folder_photos(Some(false));
+                            })
+                            .await;
+                            return;
+                        }
+                        PhotoRouteOutcome::Forbidden => return,
+                        PhotoRouteOutcome::ScanBusy
+                        | PhotoRouteOutcome::Transient
+                        | PhotoRouteOutcome::ScanRestart
+                        | PhotoRouteOutcome::Rejected { .. } => {
+                            let id_bo = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_retry_backoff(&id_bo);
+                            })
+                            .await;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn run_worker(
     engine: Engine,
@@ -831,10 +1531,12 @@ async fn run_worker(
     shutdown_rx: watch::Receiver<bool>,
     overlap_provider: OverlapProvider,
     fs_impl: Arc<dyn FolderFs>,
+    photo_edge: Arc<dyn PhotoEdge>,
     timeouts: WorkerTimeouts,
 ) {
     let mut state = Some(engine);
     let mut cap_cache = CapabilityCache::default();
+    let mut photo_cap: Option<(Capability, Instant)> = None;
     let mut schedule = CheckSchedule::default();
     let mut facets: Vec<FacetOption> = Vec::new();
     let mut facets_state = FacetsAvailability::Unpaired;
@@ -842,6 +1544,7 @@ async fn run_worker(
     let io_gate = FolderIoGate::default();
     let mut last_conditions = *conditions_rx.borrow();
     let mut last_paused = *paused_rx.borrow();
+    let device_name = local_device_name();
 
     loop {
         if *shutdown_rx.borrow() {
@@ -859,15 +1562,39 @@ async fn run_worker(
 
         if wake.take_restart() {
             cap_cache.clear();
+            photo_cap = None;
             supported_until = None;
             facets.clear();
-            let _ = folder_worker::with_state(&mut state, |eng| eng.restart_setup()).await;
+            let _ = folder_worker::with_state(&mut state, |eng| {
+                eng.set_journal_lists_folder_photos(None);
+                eng.restart_setup();
+            })
+            .await;
         }
 
         if schedule.due() {
             let paired = transport.is_paired();
             let listed = if paired {
                 let listed = cap_cache.check(&*transport, CAPABILITY_RETRY).await;
+                let now_inst = Instant::now();
+                let need_photo_cap = match photo_cap {
+                    Some((Capability::Supported, _)) => false,
+                    Some((_, until)) => now_inst >= until,
+                    None => true,
+                };
+                if need_photo_cap {
+                    let cap = transport.folder_photos_capability().await;
+                    let listed_photos = match cap {
+                        Capability::Supported => Some(true),
+                        Capability::NotListed => Some(false),
+                        Capability::Unknown => None,
+                    };
+                    photo_cap = Some((cap, now_inst + CAPABILITY_RETRY));
+                    let _ = folder_worker::with_state(&mut state, move |eng| {
+                        eng.set_journal_lists_folder_photos(listed_photos);
+                    })
+                    .await;
+                }
                 if listed
                     && supported_until.is_none_or(|until| Instant::now() >= until)
                     && let Some(sup) = transport.fetch_supported().await
@@ -902,10 +1629,53 @@ async fn run_worker(
                     match bounded_walk(&io_gate, &fs_impl, root, recents.clone(), timeouts.walk)
                         .await
                     {
-                        Ok(walk_res) => {
+                        Ok(Ok(walk)) => {
+                            let paused_probe = *paused_rx.borrow();
+                            let cond_probe = *conditions_rx.borrow();
+                            let id_plan = folder_id.clone();
+                            let walk_for_plan = walk.clone();
+                            let probe_plan = folder_worker::with_state(&mut state, move |eng| {
+                                eng.plan_photo_metadata_probes(
+                                    &id_plan,
+                                    &walk_for_plan,
+                                    paused_probe,
+                                    cond_probe,
+                                )
+                            })
+                            .await
+                            .ok()
+                            .flatten()
+                            .flatten();
+                            let (probes, allow_remote) = match probe_plan {
+                                Some((probe_root, allow_remote, reqs)) => (
+                                    bounded_photo_probes(
+                                        &io_gate,
+                                        &photo_edge,
+                                        probe_root,
+                                        reqs,
+                                        allow_remote,
+                                        PHOTO_PROBE_TIMEOUT,
+                                    )
+                                    .await,
+                                    allow_remote,
+                                ),
+                                None => (Vec::new(), false),
+                            };
                             let id_apply = folder_id.clone();
                             let _ = folder_worker::with_state(&mut state, move |eng| {
-                                eng.apply_walk(&id_apply, walk_res);
+                                eng.apply_walk_with_photo_probes(
+                                    &id_apply,
+                                    Ok(walk),
+                                    probes,
+                                    allow_remote,
+                                );
+                            })
+                            .await;
+                        }
+                        Ok(Err(walk_err)) => {
+                            let id_apply = folder_id.clone();
+                            let _ = folder_worker::with_state(&mut state, move |eng| {
+                                eng.apply_walk(&id_apply, Err(walk_err));
                             })
                             .await;
                         }
@@ -1131,6 +1901,27 @@ async fn run_worker(
                     .await;
                 }
             }
+
+            if paired && matches!(photo_cap, Some((Capability::Supported, _))) {
+                sync_folder_photos(
+                    &mut state,
+                    &transport,
+                    &doc_slot,
+                    &facets,
+                    facets_state,
+                    &paused_rx,
+                    &conditions_rx,
+                    &shutdown_rx,
+                    &wake,
+                    &commands,
+                    &io_gate,
+                    &photo_edge,
+                    &device_name,
+                    cap_cache.listed(),
+                    &mut photo_cap,
+                )
+                .await;
+            }
             schedule.defer(timeouts.look_every);
         }
 
@@ -1291,10 +2082,47 @@ async fn run_worker(
                                 .await
                             {
                                 Ok(Ok(walk)) => {
+                                    let paused_probe = *paused_rx.borrow();
+                                    let cond_probe = *conditions_rx.borrow();
+                                    let id_plan = id.clone();
+                                    let walk_for_plan = walk.clone();
+                                    let probe_plan =
+                                        folder_worker::with_state(&mut state, move |eng| {
+                                            eng.plan_photo_metadata_probes(
+                                                &id_plan,
+                                                &walk_for_plan,
+                                                paused_probe,
+                                                cond_probe,
+                                            )
+                                        })
+                                        .await
+                                        .ok()
+                                        .flatten()
+                                        .flatten();
+                                    let (probes, allow_remote) = match probe_plan {
+                                        Some((probe_root, allow_remote, reqs)) => (
+                                            bounded_photo_probes(
+                                                &io_gate,
+                                                &photo_edge,
+                                                probe_root,
+                                                reqs,
+                                                allow_remote,
+                                                PHOTO_PROBE_TIMEOUT,
+                                            )
+                                            .await,
+                                            allow_remote,
+                                        ),
+                                        None => (Vec::new(), false),
+                                    };
                                     let id_confirm = id.clone();
                                     let _ = folder_worker::with_state(&mut state, move |eng| {
-                                        let _ =
-                                            eng.confirm_folder_from_walk(&id_confirm, span, walk);
+                                        let _ = eng.confirm_folder_from_walk_with_photo_probes(
+                                            &id_confirm,
+                                            span,
+                                            walk,
+                                            probes,
+                                            allow_remote,
+                                        );
                                     })
                                     .await;
                                     schedule.defer(Duration::ZERO);
@@ -1323,10 +2151,54 @@ async fn run_worker(
                             match bounded_walk(&io_gate, &fs_impl, root, recents, timeouts.walk)
                                 .await
                             {
-                                Ok(walk_res) => {
+                                Ok(Ok(walk)) => {
+                                    let paused_probe = *paused_rx.borrow();
+                                    let cond_probe = *conditions_rx.borrow();
+                                    let id_plan = id.clone();
+                                    let walk_for_plan = walk.clone();
+                                    let probe_plan =
+                                        folder_worker::with_state(&mut state, move |eng| {
+                                            eng.plan_photo_metadata_probes(
+                                                &id_plan,
+                                                &walk_for_plan,
+                                                paused_probe,
+                                                cond_probe,
+                                            )
+                                        })
+                                        .await
+                                        .ok()
+                                        .flatten()
+                                        .flatten();
+                                    let (probes, allow_remote) = match probe_plan {
+                                        Some((probe_root, allow_remote, reqs)) => (
+                                            bounded_photo_probes(
+                                                &io_gate,
+                                                &photo_edge,
+                                                probe_root,
+                                                reqs,
+                                                allow_remote,
+                                                PHOTO_PROBE_TIMEOUT,
+                                            )
+                                            .await,
+                                            allow_remote,
+                                        ),
+                                        None => (Vec::new(), false),
+                                    };
                                     let id_apply = id.clone();
                                     let _ = folder_worker::with_state(&mut state, move |eng| {
-                                        eng.apply_walk(&id_apply, walk_res);
+                                        eng.apply_walk_with_photo_probes(
+                                            &id_apply,
+                                            Ok(walk),
+                                            probes,
+                                            allow_remote,
+                                        );
+                                    })
+                                    .await;
+                                }
+                                Ok(Err(walk_err)) => {
+                                    let id_apply = id.clone();
+                                    let _ = folder_worker::with_state(&mut state, move |eng| {
+                                        eng.apply_walk(&id_apply, Err(walk_err));
                                     })
                                     .await;
                                 }
@@ -1393,6 +2265,22 @@ fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
         }
         FolderActionRequest::Remove { id } => {
             engine.remove_folder(&id);
+        }
+        FolderActionRequest::SetPhotoPath {
+            id,
+            enabled,
+            include_history,
+        } => {
+            engine.set_photo_path(&id, enabled, include_history);
+        }
+        FolderActionRequest::SetPhotoInterpretation { id, interpretation } => {
+            engine.set_photo_interpretation(&id, interpretation);
+        }
+        FolderActionRequest::SetKeepOriginals { id, enabled } => {
+            engine.set_keep_originals(&id, enabled);
+        }
+        FolderActionRequest::IncludePhotoHistory { id, span } => {
+            engine.include_photo_history(&id, span);
         }
         FolderActionRequest::BeginSetup { .. }
         | FolderActionRequest::Repoint { .. }
@@ -2105,5 +2993,1549 @@ mod tests {
         )
         .unwrap();
         assert!(configured_on_disk(&state_dir));
+    }
+
+    // ── Shared folder-photo production-sender integration tests (ACs 3-7) ──
+
+    fn build_exif_jpeg_with_large_body(
+        date_time_original: Option<&str>,
+        pad_bytes: usize,
+    ) -> Vec<u8> {
+        let mut out = vec![0xff, 0xd8]; // SOI
+        if let Some(dt) = date_time_original {
+            // Build little-endian TIFF APP1 EXIF with IFD0 -> ExifIFD (0x8769) -> DateTimeOriginal (0x9003).
+            let mut tiff = Vec::new();
+            tiff.extend_from_slice(b"II");
+            tiff.extend_from_slice(&42u16.to_le_bytes());
+            tiff.extend_from_slice(&8u32.to_le_bytes()); // IFD0 offset = 8
+            // IFD0: 1 entry (ExifIFDPointer = 0x8769, LONG, count=1, value=26) + next_ifd=0
+            tiff.extend_from_slice(&1u16.to_le_bytes());
+            tiff.extend_from_slice(&0x8769u16.to_le_bytes());
+            tiff.extend_from_slice(&4u16.to_le_bytes());
+            tiff.extend_from_slice(&1u32.to_le_bytes());
+            tiff.extend_from_slice(&26u32.to_le_bytes());
+            tiff.extend_from_slice(&0u32.to_le_bytes());
+            assert_eq!(tiff.len(), 26);
+            // ExifIFD: 1 entry (DateTimeOriginal = 0x9003, ASCII, count=20, offset=44) + next_ifd=0
+            let mut dt_bytes = dt.as_bytes().to_vec();
+            dt_bytes.push(0);
+            tiff.extend_from_slice(&1u16.to_le_bytes());
+            tiff.extend_from_slice(&0x9003u16.to_le_bytes());
+            tiff.extend_from_slice(&2u16.to_le_bytes());
+            tiff.extend_from_slice(&(dt_bytes.len() as u32).to_le_bytes());
+            tiff.extend_from_slice(&44u32.to_le_bytes());
+            tiff.extend_from_slice(&0u32.to_le_bytes());
+            assert_eq!(tiff.len(), 44);
+            tiff.extend_from_slice(&dt_bytes);
+
+            let mut app1 = Vec::from(b"Exif\0\0".as_slice());
+            app1.extend_from_slice(&tiff);
+            let seg_len = (app1.len() + 2) as u16;
+            out.extend_from_slice(&[0xff, 0xe1]);
+            out.extend_from_slice(&seg_len.to_be_bytes());
+            out.extend_from_slice(&app1);
+        }
+        // SOF0 64x48
+        out.extend_from_slice(&[
+            0xff, 0xc0, 0x00, 0x11, 8, 0x00, 48, 0x00, 64, 3, 1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1,
+        ]);
+        // SOS + opaque scan body + EOI
+        out.extend_from_slice(&[0xff, 0xda, 0x00, 0x0c, 3, 1, 0, 2, 0x11, 3, 0x11, 0, 63, 0]);
+        out.resize(out.len() + pad_bytes, 0x33);
+        out.extend_from_slice(&[0xff, 0xd9]);
+        out
+    }
+
+    fn build_png(gnome_screenshot: bool) -> Vec<u8> {
+        fn chunk(kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
+            let mut out = Vec::with_capacity(12 + data.len());
+            out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            out.extend_from_slice(kind);
+            out.extend_from_slice(data);
+            out.extend_from_slice(&[0u8; 4]); // placeholder CRC (headers/tEXt parser ignores CRC)
+            out
+        }
+        let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+        let mut ihdr = Vec::new();
+        ihdr.extend_from_slice(&32u32.to_be_bytes());
+        ihdr.extend_from_slice(&24u32.to_be_bytes());
+        ihdr.extend_from_slice(&[8, 2, 0, 0, 0]);
+        png.extend_from_slice(&chunk(b"IHDR", &ihdr));
+        if gnome_screenshot {
+            png.extend_from_slice(&chunk(b"tEXt", b"Software\0gnome-screenshot"));
+        }
+        png.extend_from_slice(&chunk(b"IDAT", &[0u8; 32]));
+        png.extend_from_slice(&chunk(b"IEND", &[]));
+        png
+    }
+
+    fn build_minimal_heic() -> Vec<u8> {
+        fn bmff_box(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
+            let mut b = Vec::with_capacity(8 + payload.len());
+            b.extend_from_slice(&((8 + payload.len()) as u32).to_be_bytes());
+            b.extend_from_slice(kind);
+            b.extend_from_slice(payload);
+            b
+        }
+        let mut ispe_payload = vec![0u8; 4]; // FullBox version+flags
+        ispe_payload.extend_from_slice(&400u32.to_be_bytes());
+        ispe_payload.extend_from_slice(&300u32.to_be_bytes());
+        let ispe = bmff_box(b"ispe", &ispe_payload);
+        let ipco = bmff_box(b"ipco", &ispe);
+        let iprp = bmff_box(b"iprp", &ipco);
+        let mut meta_payload = vec![0u8; 4]; // FullBox version+flags
+        meta_payload.extend_from_slice(&iprp);
+        let meta = bmff_box(b"meta", &meta_payload);
+
+        let mut ftyp_payload = Vec::new();
+        ftyp_payload.extend_from_slice(b"heic");
+        ftyp_payload.extend_from_slice(&0u32.to_be_bytes());
+        ftyp_payload.extend_from_slice(b"heicmif1");
+        let ftyp = bmff_box(b"ftyp", &ftyp_payload);
+
+        let mut out = ftyp;
+        out.extend_from_slice(&meta);
+        out
+    }
+
+    fn backdate_file(path: &Path, secs_ago: u64) {
+        let t = std::time::SystemTime::now() - Duration::from_secs(secs_ago);
+        std::fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(t)
+            .unwrap();
+    }
+
+    #[derive(Default)]
+    struct MockPhotoJournalState {
+        folder_photos_supported: bool,
+        device_cid: String,
+        folder_deliveries: Vec<SegmentDelivery>,
+        scan_starts: Vec<solstone_folder_sync::photo_contract::FolderPhotoScanStartRequest>,
+        scan_batches: Vec<solstone_folder_sync::photo_contract::FolderPhotoScanBatchRequest>,
+        scan_finishes: Vec<solstone_folder_sync::photo_contract::FolderPhotoScanFinishRequest>,
+        scan_changes: Vec<solstone_folder_sync::photo_contract::FolderPhotoScanChangesRequest>,
+        statuses: Vec<solstone_folder_sync::photo_contract::FolderPhotoStatusRequest>,
+        configures: Vec<FolderPhotoConfigureRequest>,
+        wanted_queue: Vec<CollectionWantedItem>,
+        non_copies: Vec<solstone_folder_sync::photo_contract::WantedNonCopyReport>,
+        photo_uploads: Vec<(
+            String,
+            Vec<u8>,
+            solstone_folder_sync::photo_contract::MetaPhotoUpload,
+        )>,
+        fail_next_changes_with_restart: bool,
+        fail_next_upload_with_write_conflict: bool,
+        next_upload_not_wanted: bool,
+    }
+
+    struct MockPhotoJournal {
+        state: Arc<Mutex<MockPhotoJournalState>>,
+    }
+
+    impl MockPhotoJournal {
+        fn new(folder_photos_supported: bool) -> (Self, Arc<Mutex<MockPhotoJournalState>>) {
+            let state = Arc::new(Mutex::new(MockPhotoJournalState {
+                folder_photos_supported,
+                device_cid: "dev-cid-linux-test".to_owned(),
+                ..MockPhotoJournalState::default()
+            }));
+            (
+                Self {
+                    state: Arc::clone(&state),
+                },
+                state,
+            )
+        }
+
+        fn make_status(device_cid: &str, folder_id: &str) -> PhotoCollectionStatus {
+            use solstone_folder_sync::photo_contract::{
+                FolderPhotoUpgradeState, PHOTO_COLLECTION_CONTRACT_VERSION, PhotoCollectionCounts,
+                PhotoCollectionRef, PhotoCollectionState,
+            };
+            PhotoCollectionStatus {
+                contract_version: PHOTO_COLLECTION_CONTRACT_VERSION,
+                collection: PhotoCollectionRef::Folder {
+                    device_cid: device_cid.to_owned(),
+                    folder_id: folder_id.to_owned(),
+                },
+                display_name: folder_id.to_owned(),
+                state: PhotoCollectionState::On,
+                substate: "ready".to_owned(),
+                interpretation: Some(FolderInterpretation::Mixed),
+                keep_originals: false,
+                selection_revision: Some("srev-1".to_owned()),
+                attention: None,
+                device_attention: Vec::new(),
+                counts: PhotoCollectionCounts::default(),
+                history_estimates: Default::default(),
+                upgrade_state: FolderPhotoUpgradeState::SharedPhotoPathActive,
+                recognized_export: None,
+            }
+        }
+    }
+
+    impl Journal for MockPhotoJournal {
+        type Upload = SegmentDelivery;
+        type Reply = Option<DeliveryOutcome>;
+
+        fn capability(&self) -> BoxFuture<'_, Capability> {
+            Box::pin(async { Capability::Supported })
+        }
+
+        fn pairing_unchanged(&self) -> BoxFuture<'_, bool> {
+            Box::pin(async { true })
+        }
+
+        fn deliver<'a>(&'a self, upload: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
+            Box::pin(async move {
+                self.state
+                    .lock()
+                    .unwrap()
+                    .folder_deliveries
+                    .push(upload.clone());
+                Some(DeliveryOutcome::Delivered)
+            })
+        }
+    }
+
+    impl FolderTransport for MockPhotoJournal {
+        fn is_paired(&self) -> bool {
+            true
+        }
+        fn is_offline(&self) -> bool {
+            false
+        }
+        fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)> {
+            Box::pin(async { (FacetsAvailability::Ready, Vec::new()) })
+        }
+        fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
+            Box::pin(async { Some(SupportedList::default()) })
+        }
+        fn fetch_estimate(
+            &self,
+            _: String,
+            _: Vec<EstimateItem>,
+        ) -> BoxFuture<'_, Option<BackfillEstimate>> {
+            Box::pin(async { None })
+        }
+        fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+            Box::pin(async move {
+                if self.state.lock().unwrap().folder_photos_supported {
+                    Capability::Supported
+                } else {
+                    Capability::NotListed
+                }
+            })
+        }
+        fn photo_scan_start(
+            &self,
+            req: solstone_folder_sync::photo_contract::FolderPhotoScanStartRequest,
+        ) -> BoxFuture<
+            '_,
+            PhotoRouteOutcome<solstone_folder_sync::photo_contract::FolderPhotoScanStartResponse>,
+        > {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                if !st.folder_photos_supported {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                let col = solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
+                    device_cid: st.device_cid.clone(),
+                    folder_id: req.folder_id.clone(),
+                };
+                st.scan_starts.push(req);
+                PhotoRouteOutcome::Ok(
+                    solstone_folder_sync::photo_contract::FolderPhotoScanStartResponse {
+                        ok: true,
+                        collection: col,
+                    },
+                )
+            })
+        }
+        fn photo_scan_batch(
+            &self,
+            req: solstone_folder_sync::photo_contract::FolderPhotoScanBatchRequest,
+        ) -> BoxFuture<
+            '_,
+            PhotoRouteOutcome<solstone_folder_sync::photo_contract::FolderPhotoScanBatchResponse>,
+        > {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                if !st.folder_photos_supported {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                let accepted = req.candidates.len() as u64;
+                st.scan_batches.push(req);
+                PhotoRouteOutcome::Ok(
+                    solstone_folder_sync::photo_contract::FolderPhotoScanBatchResponse {
+                        ok: true,
+                        accepted,
+                    },
+                )
+            })
+        }
+        fn photo_scan_finish(
+            &self,
+            req: solstone_folder_sync::photo_contract::FolderPhotoScanFinishRequest,
+        ) -> BoxFuture<
+            '_,
+            PhotoRouteOutcome<solstone_folder_sync::photo_contract::FolderPhotoScanFinishResponse>,
+        > {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                if !st.folder_photos_supported {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                let status = Self::make_status(&st.device_cid, &req.folder_id);
+                st.scan_finishes.push(req);
+                PhotoRouteOutcome::Ok(
+                    solstone_folder_sync::photo_contract::FolderPhotoScanFinishResponse {
+                        ok: true,
+                        selection_revision: "srev-1".to_owned(),
+                        status,
+                    },
+                )
+            })
+        }
+        fn photo_scan_changes(
+            &self,
+            req: solstone_folder_sync::photo_contract::FolderPhotoScanChangesRequest,
+        ) -> BoxFuture<
+            '_,
+            PhotoRouteOutcome<solstone_folder_sync::photo_contract::FolderPhotoScanChangesResponse>,
+        > {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                if !st.folder_photos_supported {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                if !req.complete_listing && !req.removed_ids.is_empty() {
+                    return PhotoRouteOutcome::Rejected {
+                        status: 400,
+                        reason_code: Some("incomplete_listing_removal".to_owned()),
+                    };
+                }
+                if st.fail_next_changes_with_restart {
+                    st.fail_next_changes_with_restart = false;
+                    return PhotoRouteOutcome::ScanRestart;
+                }
+                let status = Self::make_status(&st.device_cid, &req.folder_id);
+                st.scan_changes.push(req);
+                PhotoRouteOutcome::Ok(
+                    solstone_folder_sync::photo_contract::FolderPhotoScanChangesResponse {
+                        ok: true,
+                        selection_revision: "srev-2".to_owned(),
+                        status,
+                    },
+                )
+            })
+        }
+        fn photo_status(
+            &self,
+            req: solstone_folder_sync::photo_contract::FolderPhotoStatusRequest,
+        ) -> BoxFuture<
+            '_,
+            PhotoRouteOutcome<solstone_folder_sync::photo_contract::FolderPhotoStatusResponse>,
+        > {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                if !st.folder_photos_supported {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                let status = Self::make_status(&st.device_cid, &req.folder_id);
+                st.statuses.push(req);
+                PhotoRouteOutcome::Ok(
+                    solstone_folder_sync::photo_contract::FolderPhotoStatusResponse {
+                        ok: true,
+                        status,
+                    },
+                )
+            })
+        }
+        fn photo_configure(
+            &self,
+            req: FolderPhotoConfigureRequest,
+        ) -> BoxFuture<'_, PhotoRouteOutcome<PhotoCollectionStatus>> {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                if !st.folder_photos_supported {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                let status = Self::make_status(&st.device_cid, &req.folder_id);
+                st.configures.push(req);
+                PhotoRouteOutcome::Ok(status)
+            })
+        }
+        fn photo_wanted(
+            &self,
+            folder_id: String,
+            _limit: usize,
+        ) -> BoxFuture<
+            '_,
+            PhotoRouteOutcome<solstone_folder_sync::photo_contract::FolderPhotoWantedResponse>,
+        > {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                if !st.folder_photos_supported {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                let col = solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
+                    device_cid: st.device_cid.clone(),
+                    folder_id,
+                };
+                let wanted = std::mem::take(&mut st.wanted_queue);
+                PhotoRouteOutcome::Ok(
+                    solstone_folder_sync::photo_contract::FolderPhotoWantedResponse {
+                        collection: col,
+                        selection_revision: Some("srev-1".to_owned()),
+                        backpressured: false,
+                        paused: false,
+                        range: None,
+                        remaining: 0,
+                        wanted,
+                    },
+                )
+            })
+        }
+        fn photo_non_copy(
+            &self,
+            req: solstone_folder_sync::photo_contract::WantedNonCopyReport,
+        ) -> BoxFuture<
+            '_,
+            PhotoRouteOutcome<solstone_folder_sync::photo_contract::FolderPhotoNonCopyResponse>,
+        > {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                if !st.folder_photos_supported {
+                    return PhotoRouteOutcome::Disabled;
+                }
+                // Enforce B's mTLS device_cid check: empty/mismatched cid -> 403 Forbidden!
+                match &req.collection {
+                    solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
+                        device_cid,
+                        ..
+                    } if device_cid == &st.device_cid => {}
+                    _ => return PhotoRouteOutcome::Forbidden,
+                }
+                let cid = req.candidate_id.clone();
+                let wrev = req.wanted_revision.clone();
+                st.non_copies.push(req);
+                PhotoRouteOutcome::Ok(
+                    solstone_folder_sync::photo_contract::FolderPhotoNonCopyResponse {
+                        ok: true,
+                        status: "recorded".to_owned(),
+                        candidate_id: cid,
+                        wanted_revision: wrev,
+                    },
+                )
+            })
+        }
+        fn upload_collection_photo(
+            &self,
+            submitted_filename: String,
+            bytes: Vec<u8>,
+            meta_photo: solstone_folder_sync::photo_contract::MetaPhotoUpload,
+            _captured_at: Option<String>,
+        ) -> BoxFuture<'_, PhotoUploadOutcome> {
+            Box::pin(async move {
+                let mut st = self.state.lock().unwrap();
+                match &meta_photo.collection {
+                    solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
+                        device_cid,
+                        ..
+                    } if device_cid == &st.device_cid => {}
+                    _ => return PhotoUploadOutcome::Forbidden,
+                }
+                if st.fail_next_upload_with_write_conflict {
+                    st.fail_next_upload_with_write_conflict = false;
+                    return PhotoUploadOutcome::Hold {
+                        status_code: Some(409),
+                        reason_code: Some("journal_write_failed".to_owned()),
+                    };
+                }
+                if st.next_upload_not_wanted {
+                    st.next_upload_not_wanted = false;
+                    return PhotoUploadOutcome::NotWanted {
+                        reason_code: Some("photo_not_wanted".to_owned()),
+                    };
+                }
+                let ack = solstone_folder_sync::photo_contract::PixelReceiptAck {
+                    ack_kind: solstone_folder_sync::photo_contract::PIXEL_RECEIPT_ACK_KIND
+                        .to_owned(),
+                    collection: meta_photo.collection.clone(),
+                    candidate_id: meta_photo.asset_id.clone(),
+                    wanted_revision: meta_photo.wanted_revision.clone(),
+                    rendition: solstone_folder_sync::photo_contract::RenditionIdentity {
+                        rendition_kind: meta_photo.rendition_kind,
+                        revision: None,
+                        edit_id: None,
+                        parent_original_sha256: None,
+                        transform_reason: None,
+                    },
+                    receipt_id: Some("rcpt-mock-1".to_owned()),
+                    coordinate: Some(
+                        solstone_folder_sync::photo_contract::PhotoSegmentCoordinate {
+                            day: "20260715".to_owned(),
+                            stream: "photos".to_owned(),
+                            segment: "120000_1".to_owned(),
+                        },
+                    ),
+                    digests: None,
+                    client_class:
+                        solstone_folder_sync::photo_contract::PixelReceiptClientClass::Delivered,
+                };
+                st.photo_uploads
+                    .push((submitted_filename, bytes, meta_photo));
+                PhotoUploadOutcome::Receipt(Box::new(ack))
+            })
+        }
+    }
+
+    fn fast_worker_timeouts() -> WorkerTimeouts {
+        WorkerTimeouts {
+            probe: Duration::from_secs(2),
+            walk: Duration::from_secs(5),
+            mount_read_file: Duration::from_secs(2),
+            mount_check_budget: Duration::from_secs(5),
+            check_file: Duration::from_secs(2),
+            look_every: Duration::from_millis(40),
+        }
+    }
+
+    fn test_preview_edge_factory(
+        counter_slot: Arc<Mutex<Option<Arc<PhotoIoCounters>>>>,
+    ) -> PhotoEdgeFactory {
+        Box::new(move |counters| {
+            *counter_slot.lock().unwrap() = Some(Arc::clone(&counters));
+            Arc::new(SystemPhotoEdge::with_encoder(
+                counters,
+                Arc::new(|_src, dst, _max_edge, _max_bytes| {
+                    // Clean metadata-stripped JPEG output.
+                    std::fs::write(dst, [0xff, 0xd8, 0xff, 0xd9]).map_err(|e| e.to_string())
+                }),
+            ))
+        })
+    }
+
+    #[tokio::test]
+    async fn shared_photo_path_mixed_folder_proves_zero_unselected_full_reads_and_exact_receipt_separation()
+     {
+        use solstone_folder_sync::photo_contract::{
+            CaptureTimeEvidence, CollectionWantedItem, PhotoDeliveryMode,
+        };
+
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let mixed = home.join("Mixed");
+        std::fs::create_dir_all(mixed.join("Apple.photoslibrary/originals")).unwrap();
+
+        let sel_bytes = build_exif_jpeg_with_large_body(Some("2026:07:15 09:14:22"), 128 * 1024);
+        let unsel_bytes = build_exif_jpeg_with_large_body(Some("2026:07:14 08:00:00"), 128 * 1024);
+        let undated_bytes = build_exif_jpeg_with_large_body(None, 128 * 1024);
+        let gnome_png = build_png(true);
+        let camera_png = build_png(false);
+
+        std::fs::write(mixed.join("note.md"), b"trip journal note").unwrap();
+        std::fs::write(mixed.join("vacation_selected.jpg"), &sel_bytes).unwrap();
+        std::fs::write(mixed.join("vacation_unselected.jpg"), &unsel_bytes).unwrap();
+        std::fs::write(mixed.join("undated_unselected.jpg"), &undated_bytes).unwrap();
+        std::fs::write(mixed.join("gnome_shot.png"), &gnome_png).unwrap();
+        std::fs::write(mixed.join("camera_photo.png"), &camera_png).unwrap();
+        std::fs::write(
+            mixed.join("Apple.photoslibrary/originals/inside.jpg"),
+            &sel_bytes,
+        )
+        .unwrap();
+
+        for rel in [
+            "note.md",
+            "vacation_selected.jpg",
+            "vacation_unselected.jpg",
+            "undated_unselected.jpg",
+            "gnome_shot.png",
+            "camera_photo.png",
+            "Apple.photoslibrary/originals/inside.jpg",
+        ] {
+            backdate_file(&mixed.join(rel), 600);
+        }
+
+        let (transport, mock) = MockPhotoJournal::new(true);
+        let counter_slot: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            home.join("state"),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot))),
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+
+        // Wait until capability poll completes so journal_lists_folder_photos == Some(true).
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+                if doc.journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        // Setup and confirm brand-new folder.
+        let begin_json = serde_json::to_string(&FolderActionRequest::BeginSetup {
+            path: mixed.display().to_string(),
+            overlap: None,
+        })
+        .unwrap();
+        let after_begin: FoldersDocument =
+            serde_json::from_str(&handle.action(&begin_json).await).unwrap();
+        let folder_id = after_begin.folders[0].id.clone();
+        assert!(after_begin.folders[0].photo_path_opted_in);
+
+        let confirm_json = serde_json::to_string(&FolderActionRequest::Confirm {
+            id: folder_id.clone(),
+            span: Span::All,
+        })
+        .unwrap();
+        let _ = handle.action(&confirm_json).await;
+
+        // Wait for initial full scan + configure + folder delivery to complete.
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let done = {
+                    let st = mock.lock().unwrap();
+                    !st.scan_finishes.is_empty()
+                        && !st.configures.is_empty()
+                        && !st.folder_deliveries.is_empty()
+                };
+                if done {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("initial scan, configure, and folder delivery must complete");
+
+        // Verify scan candidates, exclusion of .photoslibrary & GNOME screenshot, undated truthfulness,
+        // and ZERO inline photo content parts on the folder stream.
+        let selected_cand_id = {
+            let st = mock.lock().unwrap();
+            let all_cands: Vec<_> = st
+                .scan_batches
+                .iter()
+                .flat_map(|b| b.candidates.iter())
+                .collect();
+            assert_eq!(all_cands.len(), 4, "expected 4 non-screenshot still photos");
+            assert!(
+                all_cands
+                    .iter()
+                    .all(|c| !c.relative_path.contains(".photoslibrary"))
+            );
+            assert!(
+                all_cands
+                    .iter()
+                    .all(|c| c.relative_path != "gnome_shot.png")
+            );
+            assert!(
+                all_cands
+                    .iter()
+                    .any(|c| c.relative_path == "camera_photo.png")
+            );
+            let undated = all_cands
+                .iter()
+                .find(|c| c.relative_path == "undated_unselected.jpg")
+                .unwrap();
+            assert_eq!(undated.capture_time, CaptureTimeEvidence::Missing);
+
+            // Folder stream must NEVER carry FileKind::Photo in content_files, while keeping Note & Screenshot!
+            for del in &st.folder_deliveries {
+                assert!(
+                    del.content_files.iter().all(|c| c.kind != FileKind::Photo),
+                    "shared photo path must never send inline photo content on folder stream"
+                );
+            }
+            assert!(st.folder_deliveries.iter().any(|d| {
+                d.content_files
+                    .iter()
+                    .any(|c| c.rel_path == "note.md" && c.kind == FileKind::Note)
+            }));
+            assert!(st.folder_deliveries.iter().any(|d| {
+                d.content_files
+                    .iter()
+                    .any(|c| c.rel_path == "gnome_shot.png" && c.kind == FileKind::Screenshot)
+            }));
+
+            all_cands
+                .iter()
+                .find(|c| c.relative_path == "vacation_selected.jpg")
+                .unwrap()
+                .candidate_id
+                .clone()
+        };
+
+        // Before ANY item is selected, unified PhotoIoCounters MUST prove ZERO full reads/hashes!
+        let counters = counter_slot.lock().unwrap().clone().unwrap();
+        let before_select = counters.snapshot();
+        assert_eq!(before_select.header_reads, 4);
+        assert!(before_select.header_bytes < 16 * 1024);
+        assert_eq!(before_select.full_reads, 0);
+        assert_eq!(before_select.original_hashes, 0);
+        assert_eq!(before_select.remote_hydrations, 0);
+
+        // Server leases ONLY vacation_selected.jpg with opaque wanted_revision token.
+        {
+            let mut st = mock.lock().unwrap();
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: selected_cand_id.clone(),
+                submitter_local_id: Some(selected_cand_id.clone()),
+                relative_path: Some("vacation_selected.jpg".to_owned()),
+                wanted_revision: "wrev-0011223344556677".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Preview512,
+                max_edge: Some(512),
+                max_bytes: 2 * 1024 * 1024,
+                captured_at: Some("2026-07-15T09:14:22Z".to_owned()),
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+        }
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !mock.lock().unwrap().photo_uploads.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("selected photo preview must upload");
+
+        {
+            let st = mock.lock().unwrap();
+            assert_eq!(st.photo_uploads.len(), 1);
+            let (filename, bytes, meta) = &st.photo_uploads[0];
+            assert_eq!(filename, "library_photo.jpg");
+            assert_eq!(bytes, &[0xff, 0xd8, 0xff, 0xd9]);
+            assert_eq!(meta.asset_id, selected_cand_id);
+            assert_eq!(meta.wanted_revision, "wrev-0011223344556677");
+            assert_eq!(meta.delivery_mode, PhotoDeliveryMode::Preview512);
+            assert_eq!(
+                meta.sender_original_sha256.as_deref(),
+                Some(solstone_folder_sync::files::sha256_hex(&sel_bytes).as_str())
+            );
+        }
+
+        // Unified counter proof: ONLY the 1 selected photo was read/hashed!
+        let after_select = counters.snapshot();
+        assert_eq!(after_select.full_reads, 2); // 1 original hash + 1 preview encode for the 1 selected photo
+        assert_eq!(after_select.original_hashes, 1);
+        assert_eq!(after_select.preview_preparations, 1);
+        assert_eq!(after_select.remote_hydrations, 0);
+
+        // Rename unselected photo (same inode) -> scan/changes updates path with ZERO extra full reads!
+        std::fs::rename(
+            mixed.join("vacation_unselected.jpg"),
+            mixed.join("vacation_unselected_renamed.jpg"),
+        )
+        .unwrap();
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if mock.lock().unwrap().scan_changes.iter().any(|chg| {
+                    chg.added_or_updated
+                        .iter()
+                        .any(|c| c.relative_path == "vacation_unselected_renamed.jpg")
+                }) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("rename must sync via scan/changes");
+        assert_eq!(counters.snapshot().full_reads, 2);
+        assert_eq!(counters.snapshot().original_hashes, 1);
+
+        handle.shutdown(task).await;
+    }
+
+    #[tokio::test]
+    async fn existing_folder_opt_in_is_prospective_keeps_renamed_pre_existing_out_and_unlocks_history_explicitly()
+     {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let folder = home.join("Existing");
+        std::fs::create_dir_all(&folder).unwrap();
+        let old_bytes = build_exif_jpeg_with_large_body(Some("2025:01:10 10:00:00"), 8 * 1024);
+        std::fs::write(folder.join("old_photo.jpg"), &old_bytes).unwrap();
+        backdate_file(&folder.join("old_photo.jpg"), 600);
+
+        // Pre-configure as an existing legacy folder (photo_path_opted_in == None).
+        let state_dir = home.join("state");
+        let folder_id = {
+            let mut eng = Engine::open(state_dir.clone(), home.to_owned(), Arc::new(SystemClock));
+            let id = eng.begin_setup(&folder, None).unwrap();
+            eng.confirm_folder(&id, Span::All).unwrap();
+            id
+        };
+
+        let (transport, mock) = MockPhotoJournal::new(true);
+        let counter_slot: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            state_dir,
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot))),
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        // Existing folder MUST NOT silently call /folder/photos/* before opt-in!
+        assert!(mock.lock().unwrap().scan_starts.is_empty());
+
+        // Owner opts in prospectively (include_history = false).
+        let opt_in = serde_json::to_string(&FolderActionRequest::SetPhotoPath {
+            id: folder_id.clone(),
+            enabled: true,
+            include_history: false,
+        })
+        .unwrap();
+        let _ = handle.action(&opt_in).await;
+
+        // Wait for 0-item bootstrap scan + configure(range: "none").
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let done = {
+                    let st = mock.lock().unwrap();
+                    !st.scan_starts.is_empty()
+                        && !st.scan_finishes.is_empty()
+                        && !st.configures.is_empty()
+                };
+                if done {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("0-item opt-in bootstrap must complete");
+
+        {
+            let st = mock.lock().unwrap();
+            assert_eq!(st.scan_starts[0].total_items, 0);
+            assert!(st.scan_batches.is_empty());
+            assert_eq!(st.scan_finishes[0].items_checked, 0);
+            assert_eq!(
+                st.configures[0].range,
+                Some(solstone_folder_sync::photo_contract::RangeSpec::none())
+            );
+        }
+
+        // Rename pre-existing file (same inode) AND add a new arrival with an older EXIF date!
+        std::fs::rename(
+            folder.join("old_photo.jpg"),
+            folder.join("old_photo_renamed.jpg"),
+        )
+        .unwrap();
+        let arrived_bytes = build_exif_jpeg_with_large_body(Some("2024:06:01 11:00:00"), 8 * 1024);
+        std::fs::write(folder.join("arrived_today.jpg"), &arrived_bytes).unwrap();
+        backdate_file(&folder.join("arrived_today.jpg"), 10);
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if mock.lock().unwrap().scan_changes.iter().any(|chg| {
+                    chg.added_or_updated
+                        .iter()
+                        .any(|c| c.relative_path == "arrived_today.jpg")
+                }) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("post-opt-in arrival must sync via scan/changes");
+
+        {
+            let st = mock.lock().unwrap();
+            assert!(
+                st.scan_changes.iter().all(|chg| {
+                    chg.added_or_updated
+                        .iter()
+                        .all(|c| c.relative_path != "old_photo_renamed.jpg")
+                }),
+                "renamed pre-opt-in photo must stay excluded"
+            );
+        }
+
+        // Explicit history opt-in unlocks old_photo_renamed.jpg cleanly!
+        let history_req = serde_json::to_string(&FolderActionRequest::IncludePhotoHistory {
+            id: folder_id.clone(),
+            span: Span::All,
+        })
+        .unwrap();
+        let _ = handle.action(&history_req).await;
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let done = {
+                    let st = mock.lock().unwrap();
+                    st.scan_batches.iter().any(|b| {
+                        b.candidates
+                            .iter()
+                            .any(|c| c.relative_path == "old_photo_renamed.jpg")
+                    }) && st.configures.iter().any(|c| {
+                        c.widen_range
+                            == Some(solstone_folder_sync::photo_contract::RangeSpec::all())
+                    })
+                };
+                if done {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("explicit history opt-in must scan pre-existing photos and widen range");
+
+        handle.shutdown(task).await;
+    }
+
+    #[tokio::test]
+    async fn originals_unsupported_original_conflicts_restart_hydration_and_turn_off_work_end_to_end()
+     {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, PhotoDeliveryMode, WantedNonCopyStatus,
+        };
+
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let folder = home.join("Camera");
+        std::fs::create_dir_all(&folder).unwrap();
+        let jpg_bytes = build_exif_jpeg_with_large_body(Some("2026:07:15 10:00:00"), 4 * 1024);
+        let heic_bytes = build_minimal_heic();
+        std::fs::write(folder.join("keep_me.jpg"), &jpg_bytes).unwrap();
+        std::fs::write(folder.join("iphone.heic"), &heic_bytes).unwrap();
+        backdate_file(&folder.join("keep_me.jpg"), 600);
+        backdate_file(&folder.join("iphone.heic"), 600);
+
+        let state_dir = home.join("state");
+        let (transport, mock) = MockPhotoJournal::new(true);
+        let counter_slot: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            state_dir.clone(),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot))),
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+                if doc.journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        let begin = serde_json::to_string(&FolderActionRequest::BeginSetup {
+            path: folder.display().to_string(),
+            overlap: None,
+        })
+        .unwrap();
+        let doc: FoldersDocument = serde_json::from_str(&handle.action(&begin).await).unwrap();
+        let folder_id = doc.folders[0].id.clone();
+
+        let set_orig = serde_json::to_string(&FolderActionRequest::SetKeepOriginals {
+            id: folder_id.clone(),
+            enabled: true,
+        })
+        .unwrap();
+        let _ = handle.action(&set_orig).await;
+
+        let confirm = serde_json::to_string(&FolderActionRequest::Confirm {
+            id: folder_id.clone(),
+            span: Span::All,
+        })
+        .unwrap();
+        let _ = handle.action(&confirm).await;
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let done = {
+                    let st = mock.lock().unwrap();
+                    !st.scan_finishes.is_empty() && !st.configures.is_empty()
+                };
+                if done {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        let (jpg_cid, heic_cid) = {
+            let st = mock.lock().unwrap();
+            assert_eq!(st.configures[0].keep_originals, Some(true));
+            let cands: Vec<_> = st
+                .scan_batches
+                .iter()
+                .flat_map(|b| b.candidates.iter())
+                .collect();
+            let jpg = cands
+                .iter()
+                .find(|c| c.relative_path == "keep_me.jpg")
+                .unwrap()
+                .candidate_id
+                .clone();
+            let heic = cands
+                .iter()
+                .find(|c| c.relative_path == "iphone.heic")
+                .unwrap()
+                .candidate_id
+                .clone();
+            (jpg, heic)
+        };
+
+        // Simulate 409 journal_write_failed on first attempt (must hold & retry!),
+        // plus UnsupportedOriginal for HEIC original lease.
+        {
+            let mut st = mock.lock().unwrap();
+            st.fail_next_upload_with_write_conflict = true;
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: jpg_cid.clone(),
+                submitter_local_id: Some(jpg_cid.clone()),
+                relative_path: Some("keep_me.jpg".to_owned()),
+                wanted_revision: "wrev-orig-jpg".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Original,
+                max_edge: None,
+                max_bytes: 64 * 1024 * 1024,
+                captured_at: Some("2026-07-15T10:00:00Z".to_owned()),
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: heic_cid.clone(),
+                submitter_local_id: Some(heic_cid.clone()),
+                relative_path: Some("iphone.heic".to_owned()),
+                wanted_revision: "wrev-orig-heic".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Original,
+                max_edge: None,
+                max_bytes: 64 * 1024 * 1024,
+                captured_at: None,
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+        }
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let done = {
+                    let st = mock.lock().unwrap();
+                    !st.photo_uploads.is_empty() && !st.non_copies.is_empty()
+                };
+                if done {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("original jpg must retry after 409 write conflict and heic must report unsupported_original");
+
+        {
+            let st = mock.lock().unwrap();
+            let (fname, bytes, meta) = &st.photo_uploads[0];
+            assert_eq!(fname, "photo_original.jpg");
+            assert_eq!(bytes, &jpg_bytes);
+            assert_eq!(meta.delivery_mode, PhotoDeliveryMode::Original);
+            assert_eq!(meta.wanted_revision, "wrev-orig-jpg");
+            assert_eq!(
+                st.non_copies[0].status,
+                WantedNonCopyStatus::UnsupportedOriginal
+            );
+            assert_eq!(st.non_copies[0].wanted_revision, "wrev-orig-heic");
+        }
+
+        // Shutdown, verify zero device_cid persisted on disk, restart, and verify status hydrates
+        // runtime_collection BEFORE sending any upload/non-copy (never triggering 403!).
+        handle.shutdown(task).await;
+        let persisted =
+            std::fs::read_to_string(state_dir.join("photos").join(format!("{folder_id}.json")))
+                .unwrap();
+        assert!(!persisted.contains("dev-cid-linux-test"));
+
+        let (transport2, mock2) = MockPhotoJournal::new(true);
+        {
+            let mut st = mock2.lock().unwrap();
+            st.fail_next_changes_with_restart = true;
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: jpg_cid.clone(),
+                submitter_local_id: Some(jpg_cid.clone()),
+                relative_path: Some("keep_me.jpg".to_owned()),
+                wanted_revision: "wrev-after-restart".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Original,
+                max_edge: None,
+                max_bytes: 64 * 1024 * 1024,
+                captured_at: Some("2026-07-15T10:00:00Z".to_owned()),
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+        }
+        // Also add a new file so scan/changes hits 409 photos_scan_restart and recovers via full scan!
+        std::fs::write(folder.join("fresh_after_restart.jpg"), &jpg_bytes).unwrap();
+        backdate_file(&folder.join("fresh_after_restart.jpg"), 10);
+
+        let (_cond_tx2, cond_rx2) = watch::channel(HostReadConditions::default());
+        let (_ready_tx2, ready_rx2) = watch::channel(true);
+        let (handle2, task2, _wake2, _shutdown2) = start_inner_with_photo_edge(
+            Arc::new(transport2),
+            state_dir,
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            Some(test_preview_edge_factory(Arc::clone(&counter_slot))),
+            cond_rx2,
+            ready_rx2,
+            fast_worker_timeouts(),
+        );
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let done = {
+                    let st = mock2.lock().unwrap();
+                    !st.statuses.is_empty()
+                        && !st.scan_finishes.is_empty()
+                        && !st.photo_uploads.is_empty()
+                };
+                if done {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("restarted worker must hydrate status, recover 409 scan_restart, and upload");
+
+        // Turn off folder -> flushes configure { turn_off: true } strictly scoped to this folder.
+        let turn_off = serde_json::to_string(&FolderActionRequest::TurnOff {
+            id: folder_id.clone(),
+        })
+        .unwrap();
+        let _ = handle2.action(&turn_off).await;
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if mock2
+                    .lock()
+                    .unwrap()
+                    .configures
+                    .iter()
+                    .any(|c| c.folder_id == folder_id && c.turn_off)
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("turn_off must flush configure(turn_off=true)");
+
+        handle2.shutdown(task2).await;
+    }
+
+    #[tokio::test]
+    async fn offline_unmount_cloud_only_and_legacy_fallback_preserve_safety_invariants() {
+        use solstone_folder_sync::photo_contract::{
+            CloudAvailability, CollectionWantedItem, PhotoDeliveryMode, WantedNonCopyStatus,
+        };
+        use std::collections::BTreeSet;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        struct CloudAndOfflineFs {
+            unmounted: Arc<AtomicBool>,
+            now_ms: i64,
+        }
+
+        impl FolderFs for CloudAndOfflineFs {
+            fn probe_path(&self, raw_path: &Path) -> Option<PathBuf> {
+                SystemFolderFs.probe_path(raw_path)
+            }
+            fn walk(
+                &self,
+                _root: &Path,
+                _recents: &crate::screenshots::proof::Recents,
+                _cancel: &AtomicBool,
+            ) -> Result<engine::WalkOutcome, ListingError> {
+                if self.unmounted.load(Ordering::SeqCst) {
+                    return Err(ListingError::Missing);
+                }
+                Ok(engine::WalkOutcome {
+                    limited_mount: true,
+                    root_is_mountpoint: true,
+                    root_fs_type: Some(0x6573_5546),
+                    root_resident: false,
+                    seen_dirs: BTreeSet::new(),
+                    mounted_subdirs: BTreeSet::new(),
+                    files: vec![engine::WalkedFile {
+                        resident: false,
+                        rel_path: "cloud_still.jpg".to_owned(),
+                        inode: Some((777, 1)),
+                        size_bytes: 50_000,
+                        mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
+                        metadata: PlatformMetadata {
+                            size_bytes: 50_000,
+                            modified_ms: self.now_ms - 600_000,
+                            created_ms: None,
+                            extension: Some("jpg".to_owned()),
+                            mime: Some("image/jpeg".to_owned()),
+                            origin_url: None,
+                            referrer_url: None,
+                            origin_domain: None,
+                        },
+                        is_screenshot: false,
+                    }],
+                    unreadable: 0,
+                    deferred_partials: 0,
+                    complete: true,
+                })
+            }
+            fn stage_remote_file(
+                &self,
+                _root: &Path,
+                _rel_path: &str,
+                _limit: u64,
+                _dest: &Path,
+                _cancel: &AtomicBool,
+            ) -> io::Result<local::StagedRead> {
+                panic!("cloud photo must NEVER trigger inline folder mount read!");
+            }
+            fn check_file(&self, _root: &Path, _rel_path: &str) -> FileCheck {
+                FileCheck::File { resident: false }
+            }
+        }
+
+        struct CloudOnlyPhotoEdge {
+            counters: Arc<PhotoIoCounters>,
+            now_ms: i64,
+        }
+
+        impl PhotoEdge for CloudOnlyPhotoEdge {
+            fn inspect_metadata(
+                &self,
+                _root: &Path,
+                _rel_path: &str,
+                _sidecar_path: Option<&str>,
+                _sidecar_state: solstone_folder_sync::photo_contract::SidecarPairingState,
+                _allow_remote: bool,
+            ) -> solstone_folder_sync::photo_sync::PhotoEdgeMetadataResult {
+                panic!(
+                    "inspect_metadata must NEVER be called for cloud-only photo while allow_remote=false"
+                );
+            }
+            fn stat_photo(
+                &self,
+                _root: &Path,
+                _rel_path: &str,
+            ) -> solstone_folder_sync::photo_sync::PhotoFileStat {
+                solstone_folder_sync::photo_sync::PhotoFileStat::Present {
+                    inode: Some((777, 1)),
+                    size_bytes: 50_000,
+                    mtime_ms: self.now_ms - 600_000,
+                    resident: false,
+                    is_placeholder: true,
+                }
+            }
+            fn hash_accessible_original(
+                &self,
+                _root: &Path,
+                _rel_path: &str,
+                _max_bytes: u64,
+                _allow_remote: bool,
+            ) -> Result<(String, u64), solstone_folder_sync::photo_sync::PhotoPrepareFailure>
+            {
+                self.counters.record_remote_hydration();
+                Err(solstone_folder_sync::photo_sync::PhotoPrepareFailure::CloudWaiting)
+            }
+            fn prepare_preview_512(
+                &self,
+                _root: &Path,
+                _rel_path: &str,
+                _max_edge: u32,
+                _max_bytes: u64,
+                _allow_remote: bool,
+            ) -> Result<Vec<u8>, solstone_folder_sync::photo_sync::PhotoPrepareFailure>
+            {
+                self.counters.record_remote_hydration();
+                Err(solstone_folder_sync::photo_sync::PhotoPrepareFailure::CloudWaiting)
+            }
+            fn read_original_for_upload(
+                &self,
+                _root: &Path,
+                _rel_path: &str,
+                _max_bytes: u64,
+                _allow_remote: bool,
+            ) -> Result<
+                solstone_folder_sync::photo_sync::PreparedPhotoBytes,
+                solstone_folder_sync::photo_sync::PhotoPrepareFailure,
+            > {
+                self.counters.record_remote_hydration();
+                Err(solstone_folder_sync::photo_sync::PhotoPrepareFailure::CloudWaiting)
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let mount = home.join("CloudDrive");
+        std::fs::create_dir_all(&mount).unwrap();
+
+        let now_ms = solstone_vault::Clock::now_ms(&SystemClock);
+        let unmounted = Arc::new(AtomicBool::new(false));
+        let (transport, mock) = MockPhotoJournal::new(true);
+        let counter_slot: Arc<Mutex<Option<Arc<PhotoIoCounters>>>> = Arc::new(Mutex::new(None));
+        let counter_slot_factory = Arc::clone(&counter_slot);
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            home.join("state"),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            Some(Arc::new(CloudAndOfflineFs {
+                unmounted: Arc::clone(&unmounted),
+                now_ms,
+            })),
+            Some(Box::new(move |counters| {
+                *counter_slot_factory.lock().unwrap() = Some(Arc::clone(&counters));
+                Arc::new(CloudOnlyPhotoEdge { counters, now_ms })
+            })),
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+                if doc.journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        let begin = serde_json::to_string(&FolderActionRequest::BeginSetup {
+            path: mount.display().to_string(),
+            overlap: None,
+        })
+        .unwrap();
+        let doc: FoldersDocument = serde_json::from_str(&handle.action(&begin).await).unwrap();
+        let folder_id = doc.folders[0].id.clone();
+
+        let confirm = serde_json::to_string(&FolderActionRequest::Confirm {
+            id: folder_id.clone(),
+            span: Span::All,
+        })
+        .unwrap();
+        let _ = handle.action(&confirm).await;
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !mock.lock().unwrap().scan_finishes.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        let cloud_cid = {
+            let st = mock.lock().unwrap();
+            let cand = &st.scan_batches[0].candidates[0];
+            assert_eq!(cand.relative_path, "cloud_still.jpg");
+            assert_eq!(cand.availability, CloudAvailability::CloudOnly);
+            cand.candidate_id.clone()
+        };
+
+        // Lease the cloud-only item while read_mount_contents is false -> must report cloud_waiting
+        // with ZERO remote hydrations!
+        {
+            let mut st = mock.lock().unwrap();
+            st.wanted_queue.push(CollectionWantedItem {
+                candidate_id: cloud_cid.clone(),
+                submitter_local_id: Some(cloud_cid.clone()),
+                relative_path: Some("cloud_still.jpg".to_owned()),
+                wanted_revision: "wrev-cloud-1".to_owned(),
+                selection_revision: "srev-1".to_owned(),
+                delivery_mode: PhotoDeliveryMode::Preview512,
+                max_edge: Some(512),
+                max_bytes: 2 * 1024 * 1024,
+                captured_at: None,
+                cloud_id: None,
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            });
+        }
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !mock.lock().unwrap().non_copies.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("cloud-only item must report cloud_waiting");
+        assert_eq!(
+            mock.lock().unwrap().non_copies[0].status,
+            WantedNonCopyStatus::CloudWaiting
+        );
+        let counters = counter_slot.lock().unwrap().clone().unwrap();
+        assert_eq!(counters.snapshot().remote_hydrations, 0);
+
+        // Unmount the volume -> status reports volume_offline, ZERO gone or removed_ids!
+        unmounted.store(true, Ordering::SeqCst);
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if mock.lock().unwrap().statuses.iter().any(|s| {
+                    s.access_state == "unavailable"
+                        && s.attention_code.as_deref() == Some("volume_offline")
+                }) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("unmounted volume must report volume_offline status");
+        {
+            let st = mock.lock().unwrap();
+            assert!(
+                st.non_copies
+                    .iter()
+                    .all(|n| n.status != WantedNonCopyStatus::Gone),
+                "unmounted volume must never emit non-copy gone"
+            );
+            assert!(
+                st.scan_changes.iter().all(|c| c.removed_ids.is_empty()),
+                "unmounted volume must never emit removed_ids"
+            );
+        }
+
+        handle.shutdown(task).await;
+
+        // Legacy journal without `folder_photos` capability degrades cleanly to inline folder upload.
+        let legacy_dir = tempfile::tempdir().unwrap();
+        let legacy_home = legacy_dir.path();
+        let legacy_folder = legacy_home.join("LegacyPhotos");
+        std::fs::create_dir_all(&legacy_folder).unwrap();
+        std::fs::write(
+            legacy_folder.join("legacy.jpg"),
+            build_exif_jpeg_with_large_body(Some("2026:07:15 09:00:00"), 1024),
+        )
+        .unwrap();
+        backdate_file(&legacy_folder.join("legacy.jpg"), 600);
+        let (legacy_transport, legacy_mock) = MockPhotoJournal::new(false);
+        let (_c_tx, c_rx) = watch::channel(HostReadConditions::default());
+        let (_r_tx, r_rx) = watch::channel(true);
+        let (l_handle, l_task, _lw, _ls) = start_inner_with_photo_edge(
+            Arc::new(legacy_transport),
+            legacy_home.join("state"),
+            legacy_home.to_owned(),
+            legacy_home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            None,
+            c_rx,
+            r_rx,
+            fast_worker_timeouts(),
+        );
+        let begin_l = serde_json::to_string(&FolderActionRequest::BeginSetup {
+            path: legacy_folder.display().to_string(),
+            overlap: None,
+        })
+        .unwrap();
+        let doc_l: FoldersDocument =
+            serde_json::from_str(&l_handle.action(&begin_l).await).unwrap();
+        let confirm_l = serde_json::to_string(&FolderActionRequest::Confirm {
+            id: doc_l.folders[0].id.clone(),
+            span: Span::All,
+        })
+        .unwrap();
+        let _ = l_handle.action(&confirm_l).await;
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if !legacy_mock.lock().unwrap().folder_deliveries.is_empty() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await
+        .expect("legacy journal must receive inline photo delivery");
+        {
+            let st = legacy_mock.lock().unwrap();
+            assert!(st.scan_starts.is_empty());
+            assert!(st.folder_deliveries.iter().any(|d| {
+                d.content_files
+                    .iter()
+                    .any(|c| c.rel_path == "legacy.jpg" && c.kind == FileKind::Photo)
+            }));
+        }
+        l_handle.shutdown(l_task).await;
     }
 }

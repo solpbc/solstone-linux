@@ -66,6 +66,7 @@ const IMPORT_COMMIT_TIMEOUT: Duration = Duration::from_secs(600);
 const IMPORT_ABORT_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_IMPORT_RESPONSE_BYTES: usize = 64 * 1024;
 const MAX_IMPORT_SOURCES_RESPONSE_BYTES: usize = 256 * 1024;
+const MAX_FOLDER_PHOTOS_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 const LISTING_TIMEOUT: Duration = Duration::from_secs(60);
 // A journal probe is often the request that dials a fresh carrier, and the
 // request timeout covers that dial. When a LAN endpoint does not answer, the
@@ -3403,6 +3404,26 @@ impl PrivateLinkCapability {
         .await
     }
 
+    /// Upload a selected photo copy through `POST /app/devices/ingest` while
+    /// preserving structured JSON bodies on `400`, `409`, and `503` responses.
+    pub(crate) async fn ingest_photo(&self, form: multipart::Form) -> LinkOutcome {
+        let Ok(url) = self.ingest_v3_url("") else {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        };
+        self.send_import_bounded(
+            self.inner
+                .client
+                .post(url)
+                .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
+                .multipart(form),
+            INGEST_TIMEOUT,
+            MAX_FOLDER_PHOTOS_RESPONSE_BYTES,
+        )
+        .await
+    }
+
     pub(crate) async fn segments_day(&self, day: &str, source: Option<&str>) -> LinkOutcome {
         if !Self::validate_day(day) {
             return LinkOutcome::LocalRejected {
@@ -3526,6 +3547,91 @@ impl PrivateLinkCapability {
             LISTING_TIMEOUT,
         )
         .await
+    }
+
+    async fn folder_photos_post(
+        &self,
+        suffix: &str,
+        body: &serde_json::Value,
+        timeout: Duration,
+    ) -> LinkOutcome {
+        let Ok(url) = self.ingest_v3_url(suffix) else {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        };
+        self.send_import_bounded(
+            self.inner
+                .client
+                .post(url)
+                .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
+                .json(body),
+            timeout,
+            MAX_FOLDER_PHOTOS_RESPONSE_BYTES,
+        )
+        .await
+    }
+
+    pub(crate) async fn folder_photos_scan_start(&self, body: &serde_json::Value) -> LinkOutcome {
+        self.folder_photos_post("/folder/photos/scan/start", body, LISTING_TIMEOUT)
+            .await
+    }
+
+    pub(crate) async fn folder_photos_scan_batch(&self, body: &serde_json::Value) -> LinkOutcome {
+        self.folder_photos_post("/folder/photos/scan/batch", body, INGEST_TIMEOUT)
+            .await
+    }
+
+    pub(crate) async fn folder_photos_scan_finish(&self, body: &serde_json::Value) -> LinkOutcome {
+        self.folder_photos_post("/folder/photos/scan/finish", body, INGEST_TIMEOUT)
+            .await
+    }
+
+    pub(crate) async fn folder_photos_scan_changes(&self, body: &serde_json::Value) -> LinkOutcome {
+        self.folder_photos_post("/folder/photos/scan/changes", body, INGEST_TIMEOUT)
+            .await
+    }
+
+    pub(crate) async fn folder_photos_status(&self, body: &serde_json::Value) -> LinkOutcome {
+        self.folder_photos_post("/folder/photos/status", body, LISTING_TIMEOUT)
+            .await
+    }
+
+    pub(crate) async fn folder_photos_configure(&self, body: &serde_json::Value) -> LinkOutcome {
+        self.folder_photos_post("/folder/photos/configure", body, LISTING_TIMEOUT)
+            .await
+    }
+
+    pub(crate) async fn folder_photos_wanted(&self, folder_id: &str, limit: usize) -> LinkOutcome {
+        if !solstone_folder_sync::photo_contract::is_valid_folder_id(folder_id) {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        }
+        let Ok(mut url) = self.ingest_v3_url("/folder/photos/wanted") else {
+            return LinkOutcome::LocalRejected {
+                status: StatusCode::BAD_REQUEST,
+            };
+        };
+        let clamped_limit = limit.clamp(1, 100);
+        url.query_pairs_mut()
+            .append_pair("folder_id", folder_id)
+            .append_pair("limit", &clamped_limit.to_string());
+        self.send_import_bounded(
+            self.inner
+                .client
+                .get(url)
+                .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
+                .header(reqwest::header::CACHE_CONTROL, "no-cache"),
+            LISTING_TIMEOUT,
+            MAX_FOLDER_PHOTOS_RESPONSE_BYTES,
+        )
+        .await
+    }
+
+    pub(crate) async fn folder_photos_non_copy(&self, body: &serde_json::Value) -> LinkOutcome {
+        self.folder_photos_post("/folder/photos/non-copy", body, LISTING_TIMEOUT)
+            .await
     }
 
     pub(crate) async fn system_status_info(&self) -> Result<SystemStatusInfo, LinkOutcome> {

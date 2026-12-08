@@ -28,6 +28,25 @@ const DEFAULT_RETRY_DELAYS: [i64; 4] = [5, 30, 120, 300];
 const MAX_IMMEDIATE_ATTEMPTS: usize = 2;
 pub(crate) const MAX_SEGMENT_REQUEST_BODY_BYTES: u64 = 128 * 1024 * 1024;
 pub(crate) const MAX_MULTIPART_PART_BYTES: u64 = 64 * 1024 * 1024;
+pub const PHOTOS_SOURCE: &str = "photos";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PhotoUploadOutcome {
+    Receipt(Box<solstone_folder_sync::photo_contract::PixelReceiptAck>),
+    NotWanted {
+        reason_code: Option<String>,
+    },
+    Hold {
+        status_code: Option<u16>,
+        reason_code: Option<String>,
+    },
+    Attention {
+        status_code: Option<u16>,
+        reason_code: Option<String>,
+    },
+    Forbidden,
+    StaleCapability,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UploadResult {
@@ -37,6 +56,7 @@ pub struct UploadResult {
     pub status_code: Option<u16>,
     pub stored_key: Option<String>,
     pub file_descriptors: Option<Vec<FileDescriptor>>,
+    pub metadata_ack: Option<solstone_folder_sync::photo_contract::MetadataAck>,
     pub reason_code: Option<String>,
     pub refused_paths: Vec<String>,
     pub is_local_failure: bool,
@@ -58,6 +78,7 @@ impl UploadResult {
             status_code,
             stored_key: None,
             file_descriptors: None,
+            metadata_ack: None,
             reason_code,
             refused_paths: Vec::new(),
             is_local_failure: false,
@@ -75,6 +96,7 @@ impl UploadResult {
             status_code,
             stored_key: None,
             file_descriptors: None,
+            metadata_ack: None,
             reason_code: None,
             refused_paths: Vec::new(),
             is_local_failure: true,
@@ -526,6 +548,118 @@ impl UploadClient {
         result
     }
 
+    /// Upload one selected collection photo (`library_photo.jpg` or
+    /// `photo_original.<ext>`) under `POST /app/devices/ingest` with
+    /// `source = "photos"` and additive `meta.photo`.
+    pub async fn upload_collection_photo(
+        &self,
+        submitted_filename: &str,
+        bytes: &[u8],
+        meta_photo: &solstone_folder_sync::photo_contract::MetaPhotoUpload,
+        captured_at_rfc3339: Option<&str>,
+    ) -> PhotoUploadOutcome {
+        use std::os::unix::fs::PermissionsExt;
+
+        if self.is_revoked() {
+            return PhotoUploadOutcome::Forbidden;
+        }
+        if submitted_filename.is_empty()
+            || submitted_filename.contains('/')
+            || submitted_filename.contains('\\')
+            || submitted_filename == "."
+            || submitted_filename == ".."
+        {
+            return PhotoUploadOutcome::Attention {
+                status_code: Some(StatusCode::BAD_REQUEST.as_u16()),
+                reason_code: Some("invalid_submitted_filename".to_owned()),
+            };
+        }
+        if bytes.len() as u64 > MAX_MULTIPART_PART_BYTES {
+            return PhotoUploadOutcome::Attention {
+                status_code: Some(StatusCode::PAYLOAD_TOO_LARGE.as_u16()),
+                reason_code: Some("multipart_part_too_large".to_owned()),
+            };
+        }
+        let Some(capability) = self.inner.capability() else {
+            return PhotoUploadOutcome::Hold {
+                status_code: None,
+                reason_code: None,
+            };
+        };
+        let association_epoch = capability.facts().association_epoch();
+        let Ok(stage) = tempfile::Builder::new()
+            .prefix("solstone-photo-")
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir()
+        else {
+            return PhotoUploadOutcome::Hold {
+                status_code: None,
+                reason_code: None,
+            };
+        };
+        let staged_path = stage.path().join(submitted_filename);
+        if tokio::fs::write(&staged_path, bytes).await.is_err() {
+            return PhotoUploadOutcome::Hold {
+                status_code: None,
+                reason_code: None,
+            };
+        }
+        let (day, segment) = photo_envelope_window(captured_at_rfc3339);
+        let files = [staged_path];
+        let (form, _framed_length) = match build_multipart_form(
+            &day,
+            &segment,
+            &files,
+            Some(EnvelopeMeta::Photo { photo: meta_photo }),
+            Some(PHOTOS_SOURCE),
+        )
+        .await
+        {
+            Ok(built) => built,
+            Err(MultipartBuildError::PartTooLarge | MultipartBuildError::RequestTooLarge) => {
+                return PhotoUploadOutcome::Attention {
+                    status_code: Some(StatusCode::PAYLOAD_TOO_LARGE.as_u16()),
+                    reason_code: Some("multipart_part_too_large".to_owned()),
+                };
+            }
+            Err(_) => {
+                return PhotoUploadOutcome::Hold {
+                    status_code: None,
+                    reason_code: None,
+                };
+            }
+        };
+        let outcome = capability.ingest_photo(form).await;
+        drop(stage);
+        if !self
+            .inner
+            .is_installed_for_epoch(&capability, association_epoch)
+        {
+            return PhotoUploadOutcome::StaleCapability;
+        }
+        match outcome {
+            LinkOutcome::Success { status, body } => classify_photo_upload_response(status, &body),
+            LinkOutcome::LocalRejected { status } => classify_photo_upload_response(status, &[]),
+            LinkOutcome::Forbidden => {
+                let _ = self
+                    .inner
+                    .with_installed_for_epoch(&capability, association_epoch, || {
+                        if capability.facts().publish_if_association_current(
+                            crate::private_link::LinkFact::TerminalRevocation,
+                            association_epoch,
+                        ) {
+                            self.inner.revoked.store(true, Ordering::Release);
+                        }
+                    });
+                PhotoUploadOutcome::Forbidden
+            }
+            LinkOutcome::TransportUnavailable => PhotoUploadOutcome::Hold {
+                status_code: None,
+                reason_code: None,
+            },
+        }
+    }
+
     async fn upload_described(
         &self,
         day: &str,
@@ -871,11 +1005,151 @@ fn extract_refused_paths(body: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+fn parse_optional_metadata_ack(
+    body: &Value,
+) -> Option<solstone_folder_sync::photo_contract::MetadataAck> {
+    let raw = body.get("metadata_ack")?;
+    if raw.is_null() {
+        return None;
+    }
+    match serde_json::from_value::<solstone_folder_sync::photo_contract::MetadataAck>(raw.clone()) {
+        Ok(ack) => match ack.validate() {
+            Ok(()) => Some(ack),
+            Err(error) => {
+                tracing::warn!(%error, "Ignoring invalid metadata_ack on accepted folder segment");
+                None
+            }
+        },
+        Err(error) => {
+            tracing::warn!(%error, "Ignoring malformed metadata_ack on accepted folder segment");
+            None
+        }
+    }
+}
+
+fn photo_envelope_window(captured_at_rfc3339: Option<&str>) -> (String, String) {
+    if let Some(raw) = captured_at_rfc3339
+        && let Some(parsed) = parse_rfc3339_window(raw)
+    {
+        return parsed;
+    }
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|d| i64::try_from(d.as_millis()).ok())
+        .unwrap_or(0);
+    let formatted = solstone_folder_sync::photo_metadata::format_epoch_ms_rfc3339(now_ms);
+    parse_rfc3339_window(&formatted)
+        .unwrap_or_else(|| ("19700101".to_owned(), "000000_1".to_owned()))
+}
+
+fn parse_rfc3339_window(raw: &str) -> Option<(String, String)> {
+    let bytes = raw.as_bytes();
+    if bytes.len() < 19 {
+        return None;
+    }
+    let is_digits = |range: std::ops::Range<usize>| bytes[range].iter().all(|b| b.is_ascii_digit());
+    if !is_digits(0..4)
+        || bytes[4] != b'-'
+        || !is_digits(5..7)
+        || bytes[7] != b'-'
+        || !is_digits(8..10)
+        || (bytes[10] != b'T' && bytes[10] != b't')
+        || !is_digits(11..13)
+        || bytes[13] != b':'
+        || !is_digits(14..16)
+        || bytes[16] != b':'
+        || !is_digits(17..19)
+    {
+        return None;
+    }
+    let day = format!("{}{}{}", &raw[0..4], &raw[5..7], &raw[8..10]);
+    let segment = format!("{}{}{}_1", &raw[11..13], &raw[14..16], &raw[17..19]);
+    Some((day, segment))
+}
+
+pub(crate) fn classify_photo_upload_response(
+    status: StatusCode,
+    body: &[u8],
+) -> PhotoUploadOutcome {
+    let parsed = serde_json::from_slice::<Value>(body).ok();
+    let reason_code = parsed.as_ref().and_then(|val| {
+        val.get("reason_code")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    });
+    match status {
+        StatusCode::OK => {
+            let Some(val) = parsed else {
+                return PhotoUploadOutcome::Hold {
+                    status_code: Some(status.as_u16()),
+                    reason_code: Some("malformed_json".to_owned()),
+                };
+            };
+            match val.get("status").and_then(Value::as_str) {
+                Some("ok" | "collision" | "duplicate") => {
+                    let Some(raw_ack) = val.get("pixel_receipt_ack") else {
+                        return PhotoUploadOutcome::Hold {
+                            status_code: Some(status.as_u16()),
+                            reason_code: Some("missing_pixel_receipt_ack".to_owned()),
+                        };
+                    };
+                    match serde_json::from_value::<
+                        solstone_folder_sync::photo_contract::PixelReceiptAck,
+                    >(raw_ack.clone())
+                    {
+                        Ok(ack)
+                            if ack.validate().is_ok()
+                                && ack.client_class
+                                    == solstone_folder_sync::photo_contract::PixelReceiptClientClass::Delivered =>
+                        {
+                            PhotoUploadOutcome::Receipt(Box::new(ack))
+                        }
+                        _ => PhotoUploadOutcome::Hold {
+                            status_code: Some(status.as_u16()),
+                            reason_code: Some("invalid_pixel_receipt_ack".to_owned()),
+                        },
+                    }
+                }
+                Some("failed") => PhotoUploadOutcome::Attention {
+                    status_code: Some(status.as_u16()),
+                    reason_code,
+                },
+                _ => PhotoUploadOutcome::Hold {
+                    status_code: Some(status.as_u16()),
+                    reason_code,
+                },
+            }
+        }
+        StatusCode::CONFLICT => {
+            if reason_code.as_deref() == Some("photo_not_wanted") {
+                PhotoUploadOutcome::NotWanted { reason_code }
+            } else {
+                PhotoUploadOutcome::Hold {
+                    status_code: Some(status.as_u16()),
+                    reason_code,
+                }
+            }
+        }
+        StatusCode::BAD_REQUEST
+        | StatusCode::PAYLOAD_TOO_LARGE
+        | StatusCode::UNPROCESSABLE_ENTITY => PhotoUploadOutcome::Attention {
+            status_code: Some(status.as_u16()),
+            reason_code,
+        },
+        _ => PhotoUploadOutcome::Hold {
+            status_code: Some(status.as_u16()),
+            reason_code,
+        },
+    }
+}
+
 fn parse_upload_body(body: Value) -> UploadResult {
     let status = body.get("status").and_then(Value::as_str);
     let file_descriptors: Option<Vec<FileDescriptor>> = body
         .get("file_descriptors")
         .and_then(|v| serde_json::from_value(v.clone()).ok());
+    let metadata_ack = parse_optional_metadata_ack(&body);
     let refused_paths = extract_refused_paths(&body);
 
     match status {
@@ -890,6 +1164,7 @@ fn parse_upload_body(body: Value) -> UploadResult {
                 status_code: Some(StatusCode::OK.as_u16()),
                 stored_key,
                 file_descriptors,
+                metadata_ack,
                 reason_code: None,
                 refused_paths,
                 is_local_failure: false,
@@ -910,6 +1185,7 @@ fn parse_upload_body(body: Value) -> UploadResult {
                 status_code: Some(StatusCode::OK.as_u16()),
                 stored_key,
                 file_descriptors,
+                metadata_ack,
                 reason_code: None,
                 refused_paths,
                 is_local_failure: false,
@@ -952,6 +1228,9 @@ async fn multipart_part(
             "image/jpeg"
         }
         Some(extension) if extension.eq_ignore_ascii_case("webp") => "image/webp",
+        Some(extension) if extension.eq_ignore_ascii_case("gif") => "image/gif",
+        Some(extension) if extension.eq_ignore_ascii_case("heic") => "image/heic",
+        Some(extension) if extension.eq_ignore_ascii_case("heif") => "image/heif",
         _ => "application/octet-stream",
     };
     let file_name = path
@@ -1014,8 +1293,15 @@ pub(crate) fn screenshot_envelope(
 #[serde(untagged)]
 enum EnvelopeMeta<'a> {
     Zone(&'a crate::recovery::CaptureZone),
-    Screenshot { screenshot: &'a ScreenshotMeta },
-    Folder { folder: &'a FolderEnvelopeMeta },
+    Screenshot {
+        screenshot: &'a ScreenshotMeta,
+    },
+    Folder {
+        folder: &'a FolderEnvelopeMeta,
+    },
+    Photo {
+        photo: &'a solstone_folder_sync::photo_contract::MetaPhotoUpload,
+    },
 }
 
 /// `meta.folder` attached to a five-minute folder segment upload (protocol v3).
@@ -3244,5 +3530,145 @@ mod tests {
 
         session.shutdown().await.unwrap();
         peer.shutdown().await;
+    }
+
+    #[test]
+    fn parse_upload_body_handles_valid_and_malformed_metadata_ack_without_failing_200() {
+        let valid = json!({
+            "status": "ok",
+            "segment": "120000_300",
+            "metadata_ack": {
+                "ack_kind": "metadata_activity",
+                "collection": { "kind": "folder", "device_cid": "dev-1", "folder_id": "photos" },
+                "segment": { "day": "20260715", "stream": "folder", "segment": "120000_300" },
+                "events_accepted": 2,
+                "pending_pixels_remaining": 1,
+                "releases_pending_pixels": false
+            }
+        });
+        let ok = parse_upload_body(valid);
+        assert!(ok.success);
+        let ack = ok.metadata_ack.expect("valid metadata_ack parsed");
+        assert!(!ack.releases_pending_pixels);
+        assert_eq!(ack.events_accepted, 2);
+
+        // A server bug claiming releases_pending_pixels=true must be ignored
+        // rather than failing an already-accepted 200 folder segment.
+        let malformed = json!({
+            "status": "ok",
+            "segment": "120000_300",
+            "metadata_ack": {
+                "ack_kind": "metadata_activity",
+                "collection": { "kind": "folder", "device_cid": "dev-1", "folder_id": "photos" },
+                "segment": { "day": "20260715", "stream": "folder", "segment": "120000_300" },
+                "events_accepted": 2,
+                "pending_pixels_remaining": 0,
+                "releases_pending_pixels": true
+            }
+        });
+        let still_ok = parse_upload_body(malformed);
+        assert!(still_ok.success);
+        assert!(still_ok.metadata_ack.is_none());
+    }
+
+    #[test]
+    fn classify_photo_upload_response_enforces_strict_receipt_and_conflict_rules() {
+        let receipt_body = serde_json::to_vec(&json!({
+            "status": "ok",
+            "segment": "120000_1",
+            "pixel_receipt_ack": {
+                "ack_kind": "pixel_receipt",
+                "collection": { "kind": "folder", "device_cid": "dev-1", "folder_id": "photos" },
+                "candidate_id": "cand-1",
+                "wanted_revision": "wrev-1",
+                "rendition": { "rendition_kind": "preview" },
+                "receipt_id": "rcpt-1",
+                "coordinate": { "day": "20260715", "stream": "photos", "segment": "120000_1" },
+                "client_class": "delivered"
+            }
+        }))
+        .unwrap();
+        assert!(matches!(
+            classify_photo_upload_response(StatusCode::OK, &receipt_body),
+            PhotoUploadOutcome::Receipt(ack) if ack.candidate_id == "cand-1" && ack.wanted_revision == "wrev-1"
+        ));
+
+        // 200 without pixel_receipt_ack (or carrying metadata_ack instead) must HOLD, never deliver.
+        let metadata_only_200 = serde_json::to_vec(&json!({
+            "status": "ok",
+            "segment": "120000_1",
+            "metadata_ack": {
+                "ack_kind": "metadata_activity",
+                "collection": { "kind": "folder", "device_cid": "dev-1", "folder_id": "photos" },
+                "segment": { "day": "20260715", "segment": "120000_1" },
+                "events_accepted": 1,
+                "pending_pixels_remaining": 1,
+                "releases_pending_pixels": false
+            }
+        }))
+        .unwrap();
+        assert!(matches!(
+            classify_photo_upload_response(StatusCode::OK, &metadata_only_200),
+            PhotoUploadOutcome::Hold {
+                status_code: Some(200),
+                ..
+            }
+        ));
+
+        // 409 photo_not_wanted clears the lease; 409 journal_write_failed holds for retry.
+        let not_wanted = serde_json::to_vec(&json!({
+            "error": "conflict",
+            "reason_code": "photo_not_wanted"
+        }))
+        .unwrap();
+        assert!(matches!(
+            classify_photo_upload_response(StatusCode::CONFLICT, &not_wanted),
+            PhotoUploadOutcome::NotWanted {
+                reason_code: Some(code)
+            } if code == "photo_not_wanted"
+        ));
+
+        let write_failed = serde_json::to_vec(&json!({
+            "error": "conflict",
+            "reason_code": "journal_write_failed"
+        }))
+        .unwrap();
+        assert!(matches!(
+            classify_photo_upload_response(StatusCode::CONFLICT, &write_failed),
+            PhotoUploadOutcome::Hold {
+                status_code: Some(409),
+                reason_code: Some(code)
+            } if code == "journal_write_failed"
+        ));
+
+        // 503 holds; 400 raises attention.
+        let unavailable = serde_json::to_vec(&json!({
+            "reason_code": "photo_selection_pending"
+        }))
+        .unwrap();
+        assert!(matches!(
+            classify_photo_upload_response(StatusCode::SERVICE_UNAVAILABLE, &unavailable),
+            PhotoUploadOutcome::Hold {
+                status_code: Some(503),
+                ..
+            }
+        ));
+
+        let bad_req = serde_json::to_vec(&json!({
+            "reason_code": "envelope_invalid"
+        }))
+        .unwrap();
+        assert!(matches!(
+            classify_photo_upload_response(StatusCode::BAD_REQUEST, &bad_req),
+            PhotoUploadOutcome::Attention {
+                status_code: Some(400),
+                ..
+            }
+        ));
+
+        assert_eq!(
+            photo_envelope_window(Some("2026-07-15T09:14:22Z")),
+            ("20260715".to_owned(), "091422_1".to_owned())
+        );
     }
 }

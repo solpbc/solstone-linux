@@ -35,6 +35,132 @@ pub fn run_photo(args: &[String]) -> i32 {
     convert_photo(Path::new(source), Path::new(target))
 }
 
+/// Prepare an upright, metadata-stripped JPEG preview copy of a selected folder
+/// photo, downscaled to `max_edge` (default 512 px, never upscaling) and
+/// bounded by `max_bytes` (default 2 MiB). Fails closed without writing `target`
+/// if the size budget cannot be satisfied.
+pub fn run_photo_preview(args: &[String]) -> i32 {
+    let (source, target, max_edge, max_bytes) = match args {
+        [s, t] => (
+            s,
+            t,
+            solstone_folder_sync::photo_contract::PREVIEW_512_MAX_EDGE,
+            solstone_folder_sync::photo_contract::PREVIEW_512_MAX_BYTES,
+        ),
+        [s, t, edge] => {
+            let Ok(edge) = edge.parse::<u32>() else {
+                return USAGE;
+            };
+            (
+                s,
+                t,
+                edge,
+                solstone_folder_sync::photo_contract::PREVIEW_512_MAX_BYTES,
+            )
+        }
+        [s, t, edge, bytes] => {
+            let (Ok(edge), Ok(bytes)) = (edge.parse::<u32>(), bytes.parse::<u64>()) else {
+                return USAGE;
+            };
+            (s, t, edge, bytes)
+        }
+        _ => return USAGE,
+    };
+    if max_edge == 0 || max_bytes == 0 {
+        return USAGE;
+    }
+    prepare_photo_preview(Path::new(source), Path::new(target), max_edge, max_bytes)
+}
+
+fn preview_target_dims(width: i32, height: i32, max_edge: u32) -> Option<(i32, i32)> {
+    if width <= 0 || height <= 0 || max_edge == 0 {
+        return None;
+    }
+    let w = width as u64;
+    let h = height as u64;
+    let cap = u64::from(max_edge);
+    let long = w.max(h);
+    if long <= cap {
+        return Some((width, height));
+    }
+    if w >= h {
+        let dst_h = ((h * cap + long / 2) / long).max(1) as i32;
+        Some((cap as i32, dst_h))
+    } else {
+        let dst_w = ((w * cap + long / 2) / long).max(1) as i32;
+        Some((dst_w, cap as i32))
+    }
+}
+
+fn prepare_photo_preview(source: &Path, target: &Path, max_edge: u32, max_bytes: u64) -> i32 {
+    let pixbuf = match Pixbuf::from_file(source) {
+        Ok(pixbuf) => pixbuf,
+        Err(error) => {
+            eprintln!("{error}");
+            return UNREADABLE;
+        }
+    };
+    let upright = pixbuf.apply_embedded_orientation().unwrap_or(pixbuf);
+    let Some((dst_w, dst_h)) = preview_target_dims(upright.width(), upright.height(), max_edge)
+    else {
+        return UNREADABLE;
+    };
+    let scaled = if dst_w != upright.width() || dst_h != upright.height() {
+        match upright.scale_simple(dst_w, dst_h, gtk::gdk_pixbuf::InterpType::Bilinear) {
+            Some(pb) => pb,
+            None => return UNWRITABLE,
+        }
+    } else {
+        upright
+    };
+
+    let mut chosen: Option<Vec<u8>> = None;
+    for quality in ["85", "75", "60", "45"] {
+        let raw = match scaled.save_to_bufferv("jpeg", &[("quality", quality)]) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                eprintln!("{error}");
+                return UNWRITABLE;
+            }
+        };
+        let Some(stripped) = solstone_folder_sync::photo_metadata::strip_jpeg_metadata(&raw) else {
+            return UNWRITABLE;
+        };
+        if solstone_folder_sync::photo_metadata::jpeg_has_metadata_segments(&stripped) {
+            return UNWRITABLE;
+        }
+        if stripped.len() as u64 <= max_bytes {
+            chosen = Some(stripped);
+            break;
+        }
+    }
+    let Some(bytes) = chosen else {
+        eprintln!("prepared preview exceeds max_bytes ({max_bytes})");
+        return UNWRITABLE;
+    };
+
+    let parent = target.parent().unwrap_or_else(|| Path::new("."));
+    let tmp = parent.join(format!(
+        ".preview-{}-{}.tmp",
+        std::process::id(),
+        target
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "out".to_owned())
+    ));
+    if let Err(error) = std::fs::write(&tmp, bytes) {
+        eprintln!("{error}");
+        let _ = std::fs::remove_file(&tmp);
+        return UNWRITABLE;
+    }
+    if let Err(error) = std::fs::rename(&tmp, target) {
+        eprintln!("{error}");
+        let _ = std::fs::remove_file(&tmp);
+        return UNWRITABLE;
+    }
+    OK
+}
+
 fn convert_photo(source: &Path, target: &Path) -> i32 {
     let pixbuf = match Pixbuf::from_file(source) {
         Ok(pixbuf) => pixbuf,
@@ -717,5 +843,168 @@ mod tests {
         let ifd0 = read_ifd(&parsed, parsed.u32(4).unwrap() as usize, 0, &mut Vec::new()).unwrap();
         assert!(!ifd0.entries.iter().any(|e| e.tag == ORIENTATION_TAG));
         assert_eq!(carry_exif_to_jpeg(&heif, out.clone()), out);
+    }
+
+    fn build_orientation_6_exif_with_date_and_gps() -> Vec<u8> {
+        let date = b"2026:07:14 09:30:15\0";
+        let ifd0_at = 8u32;
+        let exif_at = ifd0_at + 2 + 2 * 12 + 4;
+        let date_at = exif_at + 2 + 12 + 4;
+        let mut tiff = b"II*\0".to_vec();
+        tiff.extend_from_slice(&ifd0_at.to_le_bytes());
+        tiff.extend_from_slice(&2u16.to_le_bytes());
+        // IFD0 Orientation = 6 (90 deg CW to display upright)
+        tiff.extend_from_slice(&ORIENTATION_TAG.to_le_bytes());
+        tiff.extend_from_slice(&3u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        tiff.extend_from_slice(&6u16.to_le_bytes());
+        tiff.extend_from_slice(&0u16.to_le_bytes());
+        // IFD0 ExifIFDPointer
+        tiff.extend_from_slice(&EXIF_IFD.to_le_bytes());
+        tiff.extend_from_slice(&4u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        tiff.extend_from_slice(&exif_at.to_le_bytes());
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+        // Exif IFD: DateTimeOriginal
+        tiff.extend_from_slice(&1u16.to_le_bytes());
+        tiff.extend_from_slice(&36_867u16.to_le_bytes());
+        tiff.extend_from_slice(&2u16.to_le_bytes());
+        tiff.extend_from_slice(&(date.len() as u32).to_le_bytes());
+        tiff.extend_from_slice(&date_at.to_le_bytes());
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+        tiff.extend_from_slice(date);
+        tiff
+    }
+
+    fn insert_jpeg_app1_xmp(jpeg: &[u8], xmp: &[u8]) -> Vec<u8> {
+        let prefix = b"http://ns.adobe.com/xap/1.0/\0";
+        let seg_len = (2 + prefix.len() + xmp.len()) as u16;
+        let mut out = Vec::with_capacity(jpeg.len() + 2 + usize::from(seg_len));
+        out.extend_from_slice(&jpeg[..2]);
+        out.extend_from_slice(&[0xff, 0xe1]);
+        out.extend_from_slice(&seg_len.to_be_bytes());
+        out.extend_from_slice(prefix);
+        out.extend_from_slice(xmp);
+        out.extend_from_slice(&jpeg[2..]);
+        out
+    }
+
+    #[test]
+    fn photo_preview_applies_orientation_scales_strips_metadata_and_fails_closed_on_tiny_cap() {
+        let dir =
+            std::env::temp_dir().join(format!("solstone-preview-test-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+
+        // 1. 1200x800 raw pixels with a distinct bright-red marker in top-left (x<200, y<200)
+        //    and solid blue everywhere else. Under EXIF Orientation 6 (rotate 90 deg CW),
+        //    the top-left marker moves to the top-right corner of the 341x512 upright preview!
+        let (raw_w, raw_h) = (1200i32, 800i32);
+        let mut pixels = vec![0u8; (raw_w * raw_h * 3) as usize];
+        for y in 0..raw_h {
+            for x in 0..raw_w {
+                let idx = ((y * raw_w + x) * 3) as usize;
+                if x < 240 && y < 240 {
+                    pixels[idx] = 250;
+                    pixels[idx + 1] = 10;
+                    pixels[idx + 2] = 10;
+                } else {
+                    pixels[idx] = 10;
+                    pixels[idx + 1] = 30;
+                    pixels[idx + 2] = 230;
+                }
+            }
+        }
+        let pb = Pixbuf::from_bytes(
+            &gtk::glib::Bytes::from_owned(pixels),
+            gtk::gdk_pixbuf::Colorspace::Rgb,
+            false,
+            8,
+            raw_w,
+            raw_h,
+            raw_w * 3,
+        );
+        let base_jpeg = pb.save_to_bufferv("jpeg", &[("quality", "95")]).unwrap();
+        let exif = build_orientation_6_exif_with_date_and_gps();
+        let with_exif = insert_jpeg_app1_exif(&base_jpeg, &exif).unwrap();
+        let xmp = br#"<x:xmpmeta><rdf:Description xmp:Rating="5"/></x:xmpmeta>"#;
+        let tagged = insert_jpeg_app1_xmp(&with_exif, xmp);
+        assert!(solstone_folder_sync::photo_metadata::jpeg_has_metadata_segments(&tagged));
+
+        let src_path = dir.join("rotated.jpg");
+        let dst_path = dir.join("preview.jpg");
+        std::fs::write(&src_path, &tagged).unwrap();
+
+        assert_eq!(
+            prepare_photo_preview(&src_path, &dst_path, 512, 2 * 1024 * 1024),
+            OK
+        );
+        let out_bytes = std::fs::read(&dst_path).unwrap();
+        assert!(!solstone_folder_sync::photo_metadata::jpeg_has_metadata_segments(&out_bytes));
+        assert!(out_bytes.len() <= 2 * 1024 * 1024);
+
+        let decoded = Pixbuf::from_file(&dst_path).unwrap();
+        assert_eq!(decoded.width(), 341);
+        assert_eq!(decoded.height(), 512);
+        let rowstride = decoded.rowstride() as usize;
+        let n_channels = decoded.n_channels() as usize;
+        let buf = decoded.read_pixel_bytes();
+        let sample = |x: usize, y: usize| -> (u8, u8, u8) {
+            let off = y * rowstride + x * n_channels;
+            (buf[off], buf[off + 1], buf[off + 2])
+        };
+        // Top-right corner must be red (rotated 90 deg CW from top-left).
+        let (tr_r, _, tr_b) = sample(315, 25);
+        assert!(
+            tr_r > 180 && tr_b < 80,
+            "expected red top-right, got r={tr_r} b={tr_b}"
+        );
+        // Top-left and bottom-left must be blue (catching 270 deg or unrotated bugs).
+        let (tl_r, _, tl_b) = sample(25, 25);
+        assert!(
+            tl_b > 150 && tl_r < 80,
+            "expected blue top-left, got r={tl_r} b={tl_b}"
+        );
+        let (bl_r, _, bl_b) = sample(25, 485);
+        assert!(
+            bl_b > 150 && bl_r < 80,
+            "expected blue bottom-left, got r={bl_r} b={bl_b}"
+        );
+
+        // 2. Small 200x120 image must NOT be upscaled.
+        let small_pb = Pixbuf::from_bytes(
+            &gtk::glib::Bytes::from_owned(vec![120u8; 200 * 120 * 3]),
+            gtk::gdk_pixbuf::Colorspace::Rgb,
+            false,
+            8,
+            200,
+            120,
+            200 * 3,
+        );
+        let small_src = dir.join("small.jpg");
+        let small_dst = dir.join("small_preview.jpg");
+        std::fs::write(
+            &small_src,
+            small_pb
+                .save_to_bufferv("jpeg", &[("quality", "90")])
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            prepare_photo_preview(&small_src, &small_dst, 512, 2 * 1024 * 1024),
+            OK
+        );
+        let small_out = Pixbuf::from_file(&small_dst).unwrap();
+        assert_eq!((small_out.width(), small_out.height()), (200, 120));
+
+        // 3. Impossible max_bytes fails closed without creating target.
+        let tiny_dst = dir.join("tiny_fail.jpg");
+        let _ = std::fs::remove_file(&tiny_dst);
+        assert_eq!(
+            prepare_photo_preview(&src_path, &tiny_dst, 512, 16),
+            UNWRITABLE
+        );
+        assert!(!tiny_dst.exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

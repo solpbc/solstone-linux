@@ -25,6 +25,7 @@ fn result(success: bool, status: Option<u16>, reason: Option<&str>) -> UploadRes
         status_code: status,
         stored_key: None,
         file_descriptors: None,
+        metadata_ack: None,
         reason_code: reason.map(str::to_owned),
         refused_paths: Vec::new(),
         is_local_failure: false,

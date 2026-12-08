@@ -3813,6 +3813,7 @@ dependencies = [
  "num-format",
  "resvg",
  "serde_json",
+ "solstone-folder-sync",
  "solstone-i18n",
  "solstone-linux",
  "solstone-vault",

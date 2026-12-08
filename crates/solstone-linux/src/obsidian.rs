@@ -1146,6 +1146,7 @@ mod tests {
             status_code: Some(409),
             stored_key: None,
             file_descriptors: None,
+            metadata_ack: None,
             reason_code: None,
             refused_paths: Vec::new(),
             is_local_failure: false,
