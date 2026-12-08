@@ -585,6 +585,27 @@ static gboolean incoming(GIOChannel *channel, GIOCondition condition, gpointer d
         return G_SOURCE_REMOVE;
     }
     g_strchomp(line);
+    if (strcmp(line, "present") == 0) {
+        if (journal->pending || !journal->view || !journal->window) {
+            g_main_loop_quit(journal->loop);
+            return G_SOURCE_REMOVE;
+        }
+        if (screen_reader_requested()) {
+            cancel_auth_session(journal);
+            reconcile_imports(journal);
+            if (journal->bus)
+                g_dbus_connection_flush_sync(journal->bus, NULL, NULL);
+            journal->pending = TRUE;
+            answer(journal, FALSE);
+            return G_SOURCE_REMOVE;
+        }
+        gtk_window_present(journal->window);
+        if (write(STDOUT_FILENO, "+", 1) != 1) {
+            g_main_loop_quit(journal->loop);
+            return G_SOURCE_REMOVE;
+        }
+        return G_SOURCE_CONTINUE;
+    }
     g_autoptr(GUri) uri = g_uri_parse(line, G_URI_FLAGS_NONE, NULL);
     if (!journal->view && uri)
         journal->port = g_uri_get_port(uri);

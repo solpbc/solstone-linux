@@ -2084,16 +2084,39 @@ impl OpenJournalCapability {
             return Err(());
         }
         let config = Self::launch_config(&target);
-        if self
-            .open_inner(path, |url| {
-                if !Self::context_is_live(&target) {
-                    Self::drop_viewer(&target);
-                    return Err(());
-                }
+        let mut viewer_refused_present = false;
+        if path == "/" {
+            // Acquire `gate` before `viewer`, matching `open_inner`'s lock order.
+            let gate = target.gate.lock().map_err(|_| ())?;
+            if matches!(*gate, OpenJournalGate::Closed) || !Self::context_is_live(&target) {
+                drop(gate);
+                Self::drop_viewer(&target);
+                return Err(());
+            }
+            let outcome = {
                 let mut viewer = target.viewer.lock().map_err(|_| ())?;
-                try_viewer(&mut viewer, url, &config).map_err(|_| ())
-            })
-            .is_ok()
+                crate::journal_viewer::JournalViewer::present_if_open(&mut viewer, &config)
+            };
+            drop(gate);
+            match outcome {
+                crate::journal_viewer::PresentOutcome::Presented => return Ok(()),
+                crate::journal_viewer::PresentOutcome::Refused => {
+                    viewer_refused_present = true;
+                }
+                crate::journal_viewer::PresentOutcome::NotOpen => {}
+            }
+        }
+        if !viewer_refused_present
+            && self
+                .open_inner(path, |url| {
+                    if !Self::context_is_live(&target) {
+                        Self::drop_viewer(&target);
+                        return Err(());
+                    }
+                    let mut viewer = target.viewer.lock().map_err(|_| ())?;
+                    try_viewer(&mut viewer, url, &config).map_err(|_| ())
+                })
+                .is_ok()
         {
             return Ok(());
         }
@@ -11170,6 +11193,368 @@ pub(crate) mod tests {
         );
         assert!(!store_dir.exists());
         peer.shutdown().await;
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn open_at_path_presents_open_viewer_on_root_and_preserves_deep_link_gate_and_refusal_paths()
+     {
+        use std::sync::atomic::AtomicUsize;
+
+        let peer = PrivateLinkPeer::start().await;
+        let temp = tempfile::tempdir().unwrap();
+        let cred = peer.credential();
+        let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+        persist_credential(temp.path(), &cred).unwrap();
+        crate::journal_mark::write_pairing_answer(temp.path(), &pairing_id).unwrap();
+
+        let owner = start_private_link_owner(temp.path(), cred.clone(), "stream")
+            .await
+            .unwrap();
+        let cap = owner.open_journal_capability();
+
+        let log_file = temp.path().join("viewer-lines.log");
+        let pid_file = temp.path().join("viewer.pid");
+        let hold_script = temp.path().join("hold-log-viewer.sh");
+        fs::write(
+            &hold_script,
+            format!(
+                "#!/bin/sh\n\
+                 set -eu\n\
+                 printf '%s' \"$$\" > '{}'\n\
+                 while IFS= read -r line; do\n\
+                   printf '%s\\n' \"$line\" >> '{}'\n\
+                   printf '+'\n\
+                 done\n",
+                pid_file.display(),
+                log_file.display()
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&hold_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+        // 1. Initial root open spawns the viewer via try_viewer.
+        let cap_1 = cap.clone();
+        let script_1 = hold_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_1
+                .open_at_path_with(
+                    "/",
+                    |slot, url, config| {
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot, &script_1, url, config,
+                        )
+                    },
+                    |_| Err(()),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        let initial_pid: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        assert!(test_process_alive(initial_pid));
+
+        // 2. Subsequent plain "/" open presents existing viewer with 0 try_viewer / 0 try_browser calls.
+        let viewer_calls = Arc::new(AtomicUsize::new(0));
+        let browser_calls = Arc::new(AtomicUsize::new(0));
+        let vc = Arc::clone(&viewer_calls);
+        let bc = Arc::clone(&browser_calls);
+        let cap_2 = cap.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_2
+                .open_at_path_with(
+                    "/",
+                    |_, _, _| {
+                        vc.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    },
+                    |_| {
+                        bc.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    },
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        assert_eq!(viewer_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(browser_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            fs::read_to_string(&pid_file)
+                .unwrap()
+                .parse::<i32>()
+                .unwrap(),
+            initial_pid
+        );
+        let lines: Vec<String> = fs::read_to_string(&log_file)
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].contains(spl_core::bridge::BOOTSTRAP_ROUTE));
+        assert_eq!(lines[1], "present");
+
+        // 3. Negative twin: explicit deep link skips "present" and navigates the same viewer PID in place.
+        let deep_link = "/app/sources/?view=all#add";
+        let deep_calls = Arc::new(AtomicUsize::new(0));
+        let dc = Arc::clone(&deep_calls);
+        let cap_3 = cap.clone();
+        let script_3 = hold_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_3
+                .open_at_path_with(
+                    deep_link,
+                    |slot, url, config| {
+                        dc.fetch_add(1, Ordering::SeqCst);
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot, &script_3, url, config,
+                        )
+                    },
+                    |_| Err(()),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        assert_eq!(deep_calls.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            fs::read_to_string(&pid_file)
+                .unwrap()
+                .parse::<i32>()
+                .unwrap(),
+            initial_pid
+        );
+        let lines: Vec<String> = fs::read_to_string(&log_file)
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(lines.len(), 3);
+        assert!(lines[2].contains(spl_core::bridge::BOOTSTRAP_ROUTE));
+
+        // 4. Changed ViewerLaunchConfig (tiles enabled) skips "present" and restarts via try_viewer.
+        owner.capability().observe_tiles_status(&serde_json::json!({
+            "capabilities": ["tiles"],
+            "tiles_pins_rev": "rev1"
+        }));
+        let restart_calls = Arc::new(AtomicUsize::new(0));
+        let rc = Arc::clone(&restart_calls);
+        let cap_4 = cap.clone();
+        let script_4 = hold_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_4
+                .open_at_path_with(
+                    "/",
+                    |slot, url, config| {
+                        rc.fetch_add(1, Ordering::SeqCst);
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot, &script_4, url, config,
+                        )
+                    },
+                    |_| Err(()),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        assert_eq!(restart_calls.load(Ordering::SeqCst), 1);
+        let restarted_pid: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        assert_ne!(restarted_pid, initial_pid);
+        assert!(!test_process_alive(initial_pid));
+
+        // 5. Exited viewer on "/" is reaped and restarted via try_viewer with 0 browser fallback.
+        rustix::process::kill_process(
+            rustix::process::Pid::from_raw(restarted_pid).unwrap(),
+            rustix::process::Signal::KILL,
+        )
+        .unwrap();
+        for _ in 0..40 {
+            if !test_process_alive(restarted_pid) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        let respawn_calls = Arc::new(AtomicUsize::new(0));
+        let browser_after_exit = Arc::new(AtomicUsize::new(0));
+        let rsc = Arc::clone(&respawn_calls);
+        let bae = Arc::clone(&browser_after_exit);
+        let cap_5 = cap.clone();
+        let script_5 = hold_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_5
+                .open_at_path_with(
+                    "/",
+                    |slot, url, config| {
+                        rsc.fetch_add(1, Ordering::SeqCst);
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot, &script_5, url, config,
+                        )
+                    },
+                    |_| {
+                        bae.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    },
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        assert_eq!(respawn_calls.load(Ordering::SeqCst), 1);
+        assert_eq!(browser_after_exit.load(Ordering::SeqCst), 0);
+
+        // 6. '-' refusal on "present" reaps viewer, skips try_viewer (0), and falls straight to try_browser.
+        let refuse_present_script = temp.path().join("refuse-present.sh");
+        let refuse_pid_file = temp.path().join("refuse.pid");
+        fs::write(
+            &refuse_present_script,
+            format!(
+                "#!/bin/sh\n\
+                 set -eu\n\
+                 printf '%s' \"$$\" > '{}'\n\
+                 while IFS= read -r line; do\n\
+                   if [ \"$line\" = 'present' ]; then printf '-'; exit 0; fi\n\
+                   printf '+'\n\
+                 done\n",
+                refuse_pid_file.display()
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&refuse_present_script, fs::Permissions::from_mode(0o755)).unwrap();
+        // Toggle tiles back off so open_program replaces the hold viewer with refuse_present_script.
+        owner
+            .capability()
+            .observe_tiles_status(&serde_json::json!({ "capabilities": [] }));
+        let cap_6a = cap.clone();
+        let script_6 = refuse_present_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_6a
+                .open_at_path_with(
+                    "/",
+                    |slot, url, config| {
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot, &script_6, url, config,
+                        )
+                    },
+                    |_| Err(()),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        let refuse_pid: i32 = fs::read_to_string(&refuse_pid_file)
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(test_process_alive(refuse_pid));
+
+        let refused_viewer_calls = Arc::new(AtomicUsize::new(0));
+        let refused_browser_url = Arc::new(Mutex::new(None::<String>));
+        let rvc = Arc::clone(&refused_viewer_calls);
+        let rbu = Arc::clone(&refused_browser_url);
+        let cap_6b = cap.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_6b
+                .open_at_path_with(
+                    "/",
+                    |_, _, _| {
+                        rvc.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    },
+                    |url| {
+                        *rbu.lock().unwrap() = Some(url.to_owned());
+                        Ok(())
+                    },
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            refused_viewer_calls.load(Ordering::SeqCst),
+            0,
+            "'-' refusal on present must skip try_viewer and go straight to browser"
+        );
+        assert!(
+            refused_browser_url
+                .lock()
+                .unwrap()
+                .as_deref()
+                .is_some_and(|u| u.contains(spl_core::bridge::BOOTSTRAP_ROUTE))
+        );
+        assert!(!test_process_alive(refuse_pid));
+
+        // 7. Present succeeds even with upstream peer shut down (zero tunnel/bootstrap calls).
+        let cap_7a = cap.clone();
+        let script_7 = hold_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_7a
+                .open_at_path_with(
+                    "/",
+                    |slot, url, config| {
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot, &script_7, url, config,
+                        )
+                    },
+                    |_| Err(()),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        let offline_pid: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        peer.shutdown().await;
+        let cap_7b = cap.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_7b
+                .open_at_path_with(
+                    "/",
+                    |_, _, _| panic!("must not call try_viewer while already open"),
+                    |_| panic!("must not fall back to browser while already open"),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        assert!(test_process_alive(offline_pid));
+
+        // 8. OpenJournalGate::Closed while credentials.json remains on disk refuses, sends no "present",
+        //    reaps the open viewer, and invokes neither try_viewer nor try_browser.
+        let lines_before_close = fs::read_to_string(&log_file).unwrap().lines().count();
+        if let Some(target) = cap.target.upgrade() {
+            *target.gate.lock().unwrap() = OpenJournalGate::Closed;
+        }
+        let closed_viewer_calls = Arc::new(AtomicUsize::new(0));
+        let closed_browser_calls = Arc::new(AtomicUsize::new(0));
+        let cvc = Arc::clone(&closed_viewer_calls);
+        let cbc = Arc::clone(&closed_browser_calls);
+        let cap_8 = cap.clone();
+        let closed_result = tokio::task::spawn_blocking(move || {
+            cap_8.open_at_path_with(
+                "/",
+                |_, _, _| {
+                    cvc.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                },
+                |_| {
+                    cbc.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                },
+            )
+        })
+        .await
+        .unwrap();
+        assert!(closed_result.is_err());
+        assert_eq!(closed_viewer_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(closed_browser_calls.load(Ordering::SeqCst), 0);
+        assert!(!test_process_alive(offline_pid));
+        assert_eq!(
+            fs::read_to_string(&log_file).unwrap().lines().count(),
+            lines_before_close,
+            "Closed gate must not write present"
+        );
+
+        owner.shutdown().await.unwrap();
     }
 
     #[tokio::test]

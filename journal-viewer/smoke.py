@@ -11,6 +11,7 @@ import socketserver
 import subprocess
 import sys
 import threading
+import time
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("viewer")
@@ -26,6 +27,9 @@ test_links = ["https://services.solstone.app/", "https://solstone.app/guide/"]
 painted = threading.Event()
 frame_loaded = threading.Event()
 outside_connection = threading.Event()
+reject_with_503 = threading.Event()
+request_lock = threading.Lock()
+request_count = 0
 
 
 def escape_ere(text):
@@ -63,6 +67,12 @@ class Page(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        global request_count
+        with request_lock:
+            request_count += 1
+        if reject_with_503.is_set():
+            self.send_error(503)
+            return
         if self.path.startswith("/_bridge/bootstrap?"):
             self.send_response(303)
             self.send_header("Location", "/page" if self.path.endswith("ok") else ("/missing" if self.path.endswith("missing") else "/unavailable"))
@@ -112,10 +122,24 @@ with contextlib.ExitStack() as cleanup:
     cleanup.callback(server.server_close)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     cleanup.callback(server.shutdown)
+    # Pre-load "present" (before any bootstrap URL) must fail closed with EOF.
+    preload_child = subprocess.Popen([args.viewer], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    cleanup.callback(preload_child.wait)
+    cleanup.callback(preload_child.kill)
+    with selectors.DefaultSelector() as preload_selector:
+        preload_selector.register(preload_child.stdout, selectors.EVENT_READ)
+        preload_child.stdin.write(b"present\n")
+        preload_child.stdin.flush()
+        if not preload_selector.select(8) or os.read(preload_child.stdout.fileno(), 1) != b"":
+            raise SystemExit("pre-load present did not fail closed with EOF")
+    if preload_child.wait(timeout=8) != 0:
+        raise SystemExit("pre-load present child exited non-zero")
+
     child = subprocess.Popen([args.viewer], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     cleanup.callback(child.wait)
     cleanup.callback(child.kill)
     base = f"http://127.0.0.1:{server.server_port}"
+    present_checked = False
     with selectors.DefaultSelector() as selector:
         selector.register(child.stdout, selectors.EVENT_READ)
         for target, reply in (("ok", b"+"), ("ok", b"+"), ("missing", b"+"), ("unavailable", b"-")):
@@ -125,6 +149,25 @@ with contextlib.ExitStack() as cleanup:
                 raise SystemExit("viewer failed to acknowledge " + target)
             if target == "ok" and not painted.wait(5):
                 raise SystemExit("journal script or host identification failed")
+            if target == "ok" and not present_checked:
+                present_checked = True
+                with request_lock:
+                    count_before = request_count
+                reject_with_503.set()
+                try:
+                    child.stdin.write(b"present\n")
+                    child.stdin.flush()
+                    if not selector.select(8) or os.read(child.stdout.fileno(), 1) != b"+":
+                        raise SystemExit("viewer failed to acknowledge present")
+                    time.sleep(0.2)
+                    with request_lock:
+                        count_after = request_count
+                    if count_after != count_before:
+                        raise SystemExit(
+                            f"present triggered unexpected HTTP requests: {count_before} -> {count_after}"
+                        )
+                finally:
+                    reject_with_503.clear()
             if target == "ok" and args.user_links:
                 expected_title = os.environ.get("SOLSTONE_JOURNAL_TITLE") or "your journal"
                 window = subprocess.check_output(

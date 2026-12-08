@@ -24,6 +24,13 @@ pub(crate) struct ViewerLaunchConfig {
     pub(crate) tiles: bool,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum PresentOutcome {
+    Presented,
+    NotOpen,
+    Refused,
+}
+
 pub(crate) struct JournalViewer {
     process: Child,
     channel: UnixStream,
@@ -104,6 +111,43 @@ impl JournalViewer {
             *slot = None;
         }
         result
+    }
+
+    pub(crate) fn present_if_open(
+        slot: &mut Option<Self>,
+        config: &ViewerLaunchConfig,
+    ) -> PresentOutcome {
+        let Some(viewer) = slot.as_mut() else {
+            return PresentOutcome::NotOpen;
+        };
+        if viewer.config != *config {
+            return PresentOutcome::NotOpen;
+        }
+        match viewer.process.try_wait() {
+            Ok(None) => {}
+            Ok(Some(_)) | Err(_) => {
+                *slot = None;
+                return PresentOutcome::NotOpen;
+            }
+        }
+        match viewer.present() {
+            Ok(b'+') => PresentOutcome::Presented,
+            Ok(b'-') => {
+                *slot = None;
+                PresentOutcome::Refused
+            }
+            Ok(_) | Err(_) => {
+                *slot = None;
+                PresentOutcome::NotOpen
+            }
+        }
+    }
+
+    fn present(&mut self) -> io::Result<u8> {
+        writeln!(self.channel, "present")?;
+        let mut reply = [0];
+        self.channel.read_exact(&mut reply)?;
+        Ok(reply[0])
     }
 
     fn navigate(&mut self, url: &str) -> io::Result<()> {
@@ -288,5 +332,158 @@ mod tests {
 
         drop(slot);
         assert!(!process_alive(fourth_pid));
+    }
+
+    #[test]
+    fn present_if_open_handles_empty_matching_refused_eof_and_config_changes() {
+        let temp = tempfile::tempdir().unwrap();
+        let cfg = ViewerLaunchConfig {
+            tiles: false,
+            title: "your journal".into(),
+            storage: Some(ViewerStorage {
+                data_dir: temp.path().join("a-data"),
+                cache_dir: temp.path().join("a-cache"),
+            }),
+        };
+
+        // Empty slot returns NotOpen without spawning.
+        let mut slot = None;
+        assert_eq!(
+            JournalViewer::present_if_open(&mut slot, &cfg),
+            PresentOutcome::NotOpen
+        );
+        assert!(slot.is_none());
+
+        // Matching config writes exact "present", keeps PID, returns Presented.
+        let log = temp.path().join("present.log");
+        let script = write_fake_viewer(temp.path(), &log, '+');
+        JournalViewer::open_program(
+            &mut slot,
+            &script,
+            "http://127.0.0.1:4100/_bridge/bootstrap?t=1",
+            &cfg,
+        )
+        .unwrap();
+        let first_pid = slot.as_ref().unwrap().process.id() as i32;
+        assert_eq!(
+            JournalViewer::present_if_open(&mut slot, &cfg),
+            PresentOutcome::Presented
+        );
+        assert_eq!(slot.as_ref().unwrap().process.id() as i32, first_pid);
+        assert!(process_alive(first_pid));
+        let recorded: Vec<String> = fs::read_to_string(&log)
+            .unwrap()
+            .lines()
+            .map(|line| line.split('\t').nth(4).unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            recorded,
+            vec!["http://127.0.0.1:4100/_bridge/bootstrap?t=1", "present"]
+        );
+
+        // Changed title, storage, or tiles returns NotOpen without writing "present",
+        // and subsequent open_program reaps and replaces the child.
+        let changed_configs = [
+            ViewerLaunchConfig {
+                title: "amber·fox".into(),
+                ..cfg.clone()
+            },
+            ViewerLaunchConfig {
+                storage: None,
+                ..cfg.clone()
+            },
+            ViewerLaunchConfig {
+                tiles: true,
+                ..cfg.clone()
+            },
+        ];
+        for changed in &changed_configs {
+            assert_eq!(
+                JournalViewer::present_if_open(&mut slot, changed),
+                PresentOutcome::NotOpen
+            );
+            assert!(process_alive(first_pid));
+        }
+        let after_mismatch: Vec<String> = fs::read_to_string(&log)
+            .unwrap()
+            .lines()
+            .map(|line| line.split('\t').nth(4).unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            after_mismatch.len(),
+            2,
+            "config mismatch must not write present"
+        );
+
+        JournalViewer::open_program(
+            &mut slot,
+            &script,
+            "http://127.0.0.1:4100/_bridge/bootstrap?t=2",
+            &changed_configs[2],
+        )
+        .unwrap();
+        assert!(
+            !process_alive(first_pid),
+            "open_program must reap stale-config child"
+        );
+        drop(slot);
+
+        // Fake viewer replying '-' on "present" returns Refused, clears slot, and reaps child.
+        let refuse_script = temp.path().join("refuse-on-present.sh");
+        fs::write(
+            &refuse_script,
+            "#!/bin/sh\n\
+             set -eu\n\
+             while IFS= read -r line; do\n\
+               if [ \"$line\" = 'present' ]; then printf '-'; exit 0; fi\n\
+               printf '+'\n\
+             done\n",
+        )
+        .unwrap();
+        fs::set_permissions(&refuse_script, fs::Permissions::from_mode(0o755)).unwrap();
+        let mut refuse_slot = None;
+        JournalViewer::open_program(
+            &mut refuse_slot,
+            &refuse_script,
+            "http://127.0.0.1:4100/_bridge/bootstrap?t=refuse",
+            &cfg,
+        )
+        .unwrap();
+        let refuse_pid = refuse_slot.as_ref().unwrap().process.id() as i32;
+        assert_eq!(
+            JournalViewer::present_if_open(&mut refuse_slot, &cfg),
+            PresentOutcome::Refused
+        );
+        assert!(refuse_slot.is_none());
+        assert!(!process_alive(refuse_pid));
+
+        // EOF on "present" returns NotOpen, clears slot, and reaps child.
+        let eof_script = temp.path().join("eof-on-present.sh");
+        fs::write(
+            &eof_script,
+            "#!/bin/sh\n\
+             set -eu\n\
+             while IFS= read -r line; do\n\
+               if [ \"$line\" = 'present' ]; then exit 0; fi\n\
+               printf '+'\n\
+             done\n",
+        )
+        .unwrap();
+        fs::set_permissions(&eof_script, fs::Permissions::from_mode(0o755)).unwrap();
+        let mut eof_slot = None;
+        JournalViewer::open_program(
+            &mut eof_slot,
+            &eof_script,
+            "http://127.0.0.1:4100/_bridge/bootstrap?t=eof",
+            &cfg,
+        )
+        .unwrap();
+        let eof_pid = eof_slot.as_ref().unwrap().process.id() as i32;
+        assert_eq!(
+            JournalViewer::present_if_open(&mut eof_slot, &cfg),
+            PresentOutcome::NotOpen
+        );
+        assert!(eof_slot.is_none());
+        assert!(!process_alive(eof_pid));
     }
 }
