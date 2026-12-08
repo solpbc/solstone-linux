@@ -9,6 +9,12 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - the solstone app on linux now follows your system language across nine additional languages: Latin American Spanish, German, Italian, French, Thai, Hindi, Telugu, Burmese, and Simplified Chinese.
 
+### Fixed
+
+- on KDE Plasma with Wayland, the app now stops taking in your screen when you've been away for a while, so an unattended screen no longer goes into your journal.
+- on GNOME, if logging out and back in left the solstone app running but out of reach, it now restarts itself on your new session, so links and the panel icon reach it again, and your screen goes back into your journal.
+- a desktop that stops responding for a while no longer makes the app quit and restart, which also closed your journal's window if it was open.
+
 ## [2.0.65] - 2026-12-07
 
 ### Fixed
