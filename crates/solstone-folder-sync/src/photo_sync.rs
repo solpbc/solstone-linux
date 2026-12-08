@@ -1342,7 +1342,13 @@ impl PhotoFolderState {
             device_kind: Some(device_kind.to_owned()),
             access_state: Some("authorized".to_owned()),
             total_items: total,
-            interpretation: seed_initial_defaults.then_some(interpretation),
+            // Include `interpretation` on explicit device re-enable too: both 15.9
+            // and 15.10+/16.0 treat scan/start `interpretation` as write-if-none,
+            // so a rapid TurnOff -> TurnOn after a journal-side turn_off recreates
+            // the collection with an interpretation (avoiding 400 on initial_range)
+            // without ever overwriting an existing collection's journal-side edits.
+            interpretation: (seed_initial_defaults || self.activate_on_full_scan)
+                .then_some(interpretation),
             keep_originals: (seed_initial_defaults && !self.keep_originals_dirty && keep_originals)
                 .then_some(true),
             facet: (seed_initial_defaults && !self.facet_dirty)
@@ -4541,5 +4547,32 @@ mod tests {
         assert!(st_both.activate_on_full_scan);
         assert!(st_both.initial_seed_pending);
         assert!(!st_both.needs_initial_seed_reconcile);
+    }
+
+    #[test]
+    fn explicit_reactivation_without_initial_seed_includes_write_if_none_interpretation_only() {
+        let st = PhotoFolderState {
+            activate_on_full_scan: true,
+            initial_seed_pending: false,
+            needs_full_scan: true,
+            ..PhotoFolderState::default()
+        };
+        let (start, _, _) = st.build_full_scan(
+            "fld-reactivate",
+            "scan-reactivate".to_owned(),
+            "Photos",
+            "Desk",
+            "linux",
+            FolderInterpretation::PersonalPhotoCollection,
+            true,
+            Some("work"),
+        );
+        assert!(start.activate);
+        assert_eq!(
+            start.interpretation,
+            Some(FolderInterpretation::PersonalPhotoCollection)
+        );
+        assert_eq!(start.keep_originals, None);
+        assert_eq!(start.facet, None);
     }
 }
