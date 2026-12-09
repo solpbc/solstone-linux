@@ -240,21 +240,45 @@ pub enum HeldInviteRequestKind {
     Discard,
 }
 
-/// A later link survives the completion of an earlier browser request.
-/// Deliberately has no Debug implementation.
-#[derive(Default)]
-pub struct PendingJournalLink {
-    generation: u64,
-    target: Option<(u64, String)>,
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PendingOpenTarget {
+    Root,
+    Path(String),
 }
 
-impl PendingJournalLink {
-    pub fn replace(&mut self, path: String) {
+/// Maps an optional pending journal target to the D-Bus call path (`None` -> `open_journal()`,
+/// `Some(path)` -> `open_journal_at_path(path)`). Root opens must never pass `"/"` to
+/// `open_journal_at_path`, because `valid_path("/")` is false.
+pub fn open_journal_method_target(target: Option<&PendingOpenTarget>) -> Option<&str> {
+    match target {
+        Some(PendingOpenTarget::Path(path)) => Some(path.as_str()),
+        Some(PendingOpenTarget::Root) | None => None,
+    }
+}
+
+/// A later link survives the completion of an earlier browser request.
+/// Deliberately has no Debug implementation.
+pub struct PendingJournalLink<T = String> {
+    generation: u64,
+    target: Option<(u64, T)>,
+}
+
+impl<T> Default for PendingJournalLink<T> {
+    fn default() -> Self {
+        Self {
+            generation: 0,
+            target: None,
+        }
+    }
+}
+
+impl<T: Clone> PendingJournalLink<T> {
+    pub fn replace(&mut self, value: T) {
         self.generation += 1;
-        self.target = Some((self.generation, path));
+        self.target = Some((self.generation, value));
     }
 
-    pub fn current(&self) -> Option<(u64, String)> {
+    pub fn current(&self) -> Option<(u64, T)> {
         self.target.clone()
     }
 
@@ -274,6 +298,14 @@ impl PendingJournalLink {
     }
 }
 
+impl PendingJournalLink<PendingOpenTarget> {
+    pub fn clear_if_root(&mut self) {
+        if matches!(self.target, Some((_, PendingOpenTarget::Root))) {
+            self.clear();
+        }
+    }
+}
+
 #[allow(dead_code)]
 pub struct Controller {
     pub refreshing: bool,
@@ -285,8 +317,8 @@ pub struct Controller {
     pub start_deadline: Option<std::time::Instant>,
     pub restart_expected: Option<(String, u32, Option<SettingsModel>, std::time::Instant)>,
     pub restart_verified: bool,
-    pub pending_journal_link: PendingJournalLink,
-    pub pending_social_join: PendingJournalLink,
+    pub pending_journal_link: PendingJournalLink<PendingOpenTarget>,
+    pub pending_social_join: PendingJournalLink<String>,
     pub held_invite_request: Option<InFlight<HeldInviteRequestKind>>,
     pub held_invite_feedback: Option<HeldInviteFeedback>,
     pub browser_error: Option<solstone_linux::copy::CopyKey>,
@@ -612,7 +644,7 @@ impl Controller {
                         && model.view != SessionView::Unknown
                     {
                         self.last_status_id = self.alloc_id();
-                        self.document = model;
+                        self.set_document(model);
                     }
                     self.pending_social_join.clear();
                     self.held_invite_feedback = None;
@@ -631,7 +663,7 @@ impl Controller {
                     let outcome = model.open_journal.clone();
                     if model.view != SessionView::Unknown {
                         self.last_status_id = self.alloc_id();
-                        self.document = model;
+                        self.set_document(model);
                     }
                     match outcome.as_deref() {
                         Some("opened") | None => {
@@ -675,6 +707,30 @@ impl Controller {
         }
     }
 
+    fn set_document(&mut self, model: ControlModel) {
+        self.document = model;
+        self.prune_non_confirmed_root_open();
+    }
+
+    pub fn prune_non_confirmed_root_open(&mut self) {
+        if self.document.view != SessionView::Unknown
+            && self.document.view != SessionView::Confirmed
+        {
+            self.pending_journal_link.clear_if_root();
+        }
+    }
+
+    pub fn arm_journal_root_open(&mut self) {
+        self.browser_error = None;
+        if self.document.view == SessionView::Unknown
+            || self.document.view == SessionView::Confirmed
+        {
+            self.pending_journal_link.replace(PendingOpenTarget::Root);
+        } else {
+            self.pending_journal_link.clear_if_root();
+        }
+    }
+
     pub fn apply_open_journal_reply(
         &mut self,
         id: u64,
@@ -697,7 +753,7 @@ impl Controller {
                     && model.view != SessionView::Unknown
                 {
                     self.last_status_id = self.alloc_id();
-                    self.document = model;
+                    self.set_document(model);
                     if self.document.held_social_join.is_none() {
                         self.held_invite_feedback = None;
                     }
@@ -796,7 +852,7 @@ impl Controller {
         };
 
         self.older_daemon = older_daemon;
-        self.document = model;
+        self.set_document(model);
         if self.document.held_social_join.is_none() {
             self.held_invite_feedback = None;
         }
@@ -1019,9 +1075,9 @@ impl Controller {
                     }
                     self.last_status_id = id;
                     match decode_control_str(&payload) {
-                        Ok(model) if model.view != SessionView::Unknown => self.document = model,
+                        Ok(model) if model.view != SessionView::Unknown => self.set_document(model),
                         _ => {
-                            self.document = ControlModel::unknown();
+                            self.set_document(ControlModel::unknown());
                             self.pairing_attempt_outcome = Some("outcome-unknown".into());
                         }
                     }
@@ -2117,11 +2173,12 @@ mod tests {
 
 #[cfg(test)]
 mod journal_link_tests {
-    use super::PendingJournalLink;
+    use super::{Controller, PendingJournalLink, PendingOpenTarget, open_journal_method_target};
+    use solstone_linux::window_control::SessionView;
 
     #[test]
     fn a_later_target_survives_an_earlier_completion_and_failed_launch_is_retryable() {
-        let mut pending = PendingJournalLink::default();
+        let mut pending: PendingJournalLink<String> = PendingJournalLink::default();
         pending.replace("/app/open/first".into());
         let (first, _) = pending.current().unwrap();
         pending.replace("/app/open/second~090020".into());
@@ -2137,7 +2194,7 @@ mod journal_link_tests {
 
     #[test]
     fn held_invite_controller_transitions_and_isolation_from_open_links() {
-        use super::{Controller, HeldInviteFeedback, HeldInviteRequestKind};
+        use super::{HeldInviteFeedback, HeldInviteRequestKind};
         use solstone_linux::copy::CopyKey;
         use solstone_linux::dbus_client::ControlClientError;
 
@@ -2238,7 +2295,8 @@ mod journal_link_tests {
         );
 
         // Normal /app/open/... link does not disturb held_social_join or held_invite_feedback.
-        c.pending_journal_link.replace("/app/open/opaque".into());
+        c.pending_journal_link
+            .replace(PendingOpenTarget::Path("/app/open/opaque".into()));
         let (open_gen, _) = c.pending_journal_link.current().unwrap();
         let open_id = c.alloc_id();
         c.browser_request = Some(super::InFlight {
@@ -2291,5 +2349,102 @@ mod journal_link_tests {
         );
         assert_eq!(c.browser_error, Some(CopyKey::BrowserOpenFailed));
         assert_eq!(c.held_invite_feedback, None);
+    }
+
+    #[test]
+    fn journal_root_open_uses_open_journal_and_stays_non_sticky_across_non_confirmed_views() {
+        assert_eq!(open_journal_method_target(None), None);
+        assert_eq!(
+            open_journal_method_target(Some(&PendingOpenTarget::Root)),
+            None
+        );
+        assert_eq!(
+            open_journal_method_target(Some(&PendingOpenTarget::Path("/app/open/tok".into()))),
+            Some("/app/open/tok")
+        );
+
+        let status_json = |durable: &str, health: &str, open_journal: Option<&str>| {
+            let oj = open_journal
+                .map(|s| format!("\"{s}\""))
+                .unwrap_or_else(|| "null".into());
+            format!(
+                r#"{{"v":1,"durable":"{durable}","owner":"running","attempt":null,"health":"{health}","capture":"capturing","settings":{{"draw_cursor":false,"start_paused":false,"segment_interval":300}},"restart_required":null,"open_journal":{oj},"fault":null}}"#
+            )
+        };
+
+        // 1. Confirmed connecting stays armed until connected, then clears cleanly on open reply.
+        let mut c = Controller::new();
+        c.set_bus_owner(Some(":1.1".into()));
+        c.arm_journal_root_open();
+        assert!(matches!(
+            c.pending_journal_link.current(),
+            Some((_, PendingOpenTarget::Root))
+        ));
+        let status_id = c.alloc_id();
+        c.apply_status_reply(
+            status_id,
+            ":1.1",
+            Ok(status_json("confirmed", "connecting", None)),
+        );
+        assert_eq!(c.document.view, SessionView::Confirmed);
+        assert!(matches!(
+            c.pending_journal_link.current(),
+            Some((_, PendingOpenTarget::Root))
+        ));
+
+        let (open_gen, _) = c.pending_journal_link.current().unwrap();
+        let open_id = c.alloc_id();
+        c.browser_request = Some(super::InFlight {
+            id: open_id,
+            bus_owner: ":1.1".into(),
+            payload: (),
+        });
+        c.apply_open_journal_reply(
+            open_id,
+            ":1.1",
+            Some(open_gen),
+            Ok(status_json("confirmed", "connected", Some("opened"))),
+        );
+        assert!(c.pending_journal_link.current().is_none());
+        assert_eq!(c.browser_error, None);
+
+        // 2. Every resolved non-Confirmed view clears pending Root (unpaired, refused/disconnected
+        // with durable == "confirmed", mark-held, offline/unavailable) while keeping Path sticky.
+        for (durable, health) in [
+            ("unpaired", "unpaired"),
+            ("confirmed", "re-pair-required"),
+            ("confirmed", "pairing-required"),
+            ("confirmed", "journal-mark-held"),
+            ("confirmed", "offline"),
+            ("confirmed", "transport-unavailable"),
+        ] {
+            let mut ctrl = Controller::new();
+            ctrl.set_bus_owner(Some(":1.1".into()));
+            ctrl.arm_journal_root_open();
+            assert!(ctrl.pending_journal_link.current().is_some());
+            let sid = ctrl.alloc_id();
+            ctrl.apply_status_reply(sid, ":1.1", Ok(status_json(durable, health, None)));
+            assert!(
+                ctrl.pending_journal_link.current().is_none(),
+                "pending Root should clear for ({durable}, {health}), view={:?}",
+                ctrl.document.view
+            );
+            // Already-resolved non-Confirmed controller must not arm Root on later SHOW_CLICKED_LINK.
+            ctrl.arm_journal_root_open();
+            assert!(
+                ctrl.pending_journal_link.current().is_none(),
+                "arm_journal_root_open must not arm on resolved non-Confirmed ({durable}, {health})"
+            );
+
+            // Explicit /app/open/... Path remains sticky across the same resolved state.
+            ctrl.pending_journal_link
+                .replace(PendingOpenTarget::Path("/app/open/tok".into()));
+            let sid2 = ctrl.alloc_id();
+            ctrl.apply_status_reply(sid2, ":1.1", Ok(status_json(durable, health, None)));
+            assert!(matches!(
+                ctrl.pending_journal_link.current(),
+                Some((_, PendingOpenTarget::Path(_)))
+            ));
+        }
     }
 }

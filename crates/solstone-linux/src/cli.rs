@@ -314,34 +314,74 @@ pub const WINDOW_SETTINGS_ARG: &str = "--settings";
 /// The window's own argument for opening directly on the screen page.
 pub const WINDOW_SCREEN_ARG: &str = "--screen";
 
+#[derive(Debug, PartialEq, Eq)]
+enum WindowLinkDispatch {
+    Handled,
+    LaunchWindow,
+}
+
+fn dispatch_window_link<FT, FJ, FS, FStore>(
+    link: &str,
+    mut handle_tile: FT,
+    mut handle_journal: FJ,
+    mut save_social_join: FS,
+    mut store_pending: FStore,
+) -> WindowLinkDispatch
+where
+    FT: FnMut(&str) -> bool,
+    FJ: FnMut() -> bool,
+    FS: FnMut(&str),
+    FStore: FnMut(&str),
+{
+    match crate::journal_link::classify(link) {
+        crate::journal_link::Incoming::Tile(tile_id) if handle_tile(&tile_id) => {
+            return WindowLinkDispatch::Handled;
+        }
+        crate::journal_link::Incoming::Journal if handle_journal() => {
+            return WindowLinkDispatch::Handled;
+        }
+        crate::journal_link::Incoming::Open(path) => {
+            if let Some(space_ref) = crate::journal_link::social_join_space_ref(&path) {
+                save_social_join(&space_ref);
+            }
+        }
+        crate::journal_link::Incoming::Tile(_)
+        | crate::journal_link::Incoming::Journal
+        | crate::journal_link::Incoming::Invalid
+        | crate::journal_link::Incoming::Other => {}
+    }
+    store_pending(link);
+    WindowLinkDispatch::LaunchWindow
+}
+
 fn open_window_with_argument(argument: &std::ffi::OsStr) -> i32 {
     use std::os::unix::process::CommandExt;
     if let Some(link) = argument
         .to_str()
         .and_then(crate::pending_link::clicked_link)
+        && dispatch_window_link(
+            &link,
+            tile_link_handled,
+            journal_link_handled,
+            |space_ref| {
+                let _ = crate::held_social_join::store_preserving_same(
+                    &crate::held_social_join::default_state_dir(),
+                    space_ref,
+                );
+            },
+            |pending| {
+                if let Err(error) =
+                    crate::pending_link::store(&crate::pending_link::default_path(), pending)
+                {
+                    eprintln!(
+                        "{}",
+                        message!("linux.cli.couldntkeepthatlinkforthe", "error" => error)
+                    );
+                }
+            },
+        ) == WindowLinkDispatch::Handled
     {
-        // A tile link goes to the running app first; only a dark build or no
-        // app leaves it for the window, which then says the link isn't valid.
-        if let crate::journal_link::Incoming::Tile(tile_id) = crate::journal_link::classify(&link)
-            && tile_link_handled(&tile_id)
-        {
-            return 0;
-        }
-        if let crate::journal_link::Incoming::Open(path) = crate::journal_link::classify(&link)
-            && let Some(space_ref) = crate::journal_link::social_join_space_ref(&path)
-        {
-            let _ = crate::held_social_join::store_preserving_same(
-                &crate::held_social_join::default_state_dir(),
-                &space_ref,
-            );
-        }
-        if let Err(error) = crate::pending_link::store(&crate::pending_link::default_path(), &link)
-        {
-            eprintln!(
-                "{}",
-                message!("linux.cli.couldntkeepthatlinkforthe", "error" => error)
-            );
-        }
+        return 0;
     }
     let Ok(current) = crate::service::current_executable() else {
         return launch_window(false, None, &[]);
@@ -349,6 +389,33 @@ fn open_window_with_argument(argument: &std::ffi::OsStr) -> i32 {
     let error = Command::new(current).arg("window").exec();
     eprintln!("{error}");
     launch_window(false, None, &[])
+}
+
+fn journal_open_answer_is_handled(answer: &str) -> bool {
+    crate::window_control::decode_control_str(answer)
+        .ok()
+        .and_then(|model| model.open_journal)
+        .as_deref()
+        == Some("opened")
+}
+
+/// Whether the running daemon opened or focused the journal viewer directly.
+fn journal_link_handled() -> bool {
+    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    else {
+        return false;
+    };
+    runtime.block_on(async {
+        let Ok(client) = crate::dbus_client::ControlClient::session().await else {
+            return false;
+        };
+        match client.open_journal().await {
+            Ok(answer) => journal_open_answer_is_handled(&answer),
+            Err(_) => false,
+        }
+    })
 }
 
 /// Whether the running app took this tile link (any answer but `unsupported`).
@@ -4578,5 +4645,79 @@ mod tests {
             None
         );
         assert!(!prepared.data_dir.exists());
+    }
+
+    #[test]
+    fn journal_open_answer_handles_only_opened() {
+        let base = |outcome: Option<&str>| {
+            let outcome_json = outcome
+                .map(|s| format!("\"{s}\""))
+                .unwrap_or_else(|| "null".to_string());
+            format!(
+                r#"{{"v":1,"durable":"confirmed","owner":"running","attempt":null,"health":"connected","capture":"capturing","settings":{{"draw_cursor":false,"start_paused":false,"segment_interval":300}},"restart_required":null,"open_journal":{outcome_json},"fault":null}}"#
+            )
+        };
+        assert!(journal_open_answer_is_handled(&base(Some("opened"))));
+        for other in [
+            Some("not-confirmed"),
+            Some("unavailable"),
+            Some("failed"),
+            None,
+        ] {
+            assert!(
+                !journal_open_answer_is_handled(&base(other)),
+                "unexpectedly handled: {other:?}"
+            );
+        }
+        assert!(!journal_open_answer_is_handled("not-json"));
+    }
+
+    #[test]
+    fn dispatch_window_link_fast_paths_journal_and_never_fast_paths_invalid() {
+        // Journal handled by running daemon exits early without storing pending link.
+        let mut journal_calls = 0;
+        let mut stored = Vec::new();
+        let outcome = dispatch_window_link(
+            "solstone://journal",
+            |_| panic!("tile handler must not run"),
+            || {
+                journal_calls += 1;
+                true
+            },
+            |_| panic!("social handler must not run"),
+            |link| stored.push(link.to_string()),
+        );
+        assert_eq!(outcome, WindowLinkDispatch::Handled);
+        assert_eq!(journal_calls, 1);
+        assert!(stored.is_empty());
+
+        // Journal not handled (daemon stopped / unconfirmed / unavailable) stores and launches window.
+        let mut journal_calls = 0;
+        let mut stored = Vec::new();
+        let outcome = dispatch_window_link(
+            "solstone://journal/",
+            |_| panic!("tile handler must not run"),
+            || {
+                journal_calls += 1;
+                false
+            },
+            |_| panic!("social handler must not run"),
+            |link| stored.push(link.to_string()),
+        );
+        assert_eq!(outcome, WindowLinkDispatch::LaunchWindow);
+        assert_eq!(journal_calls, 1);
+        assert_eq!(stored, vec!["solstone://journal/"]);
+
+        // Malformed journal link never invokes open_journal fast-path and routes to window refusal.
+        let mut stored = Vec::new();
+        let outcome = dispatch_window_link(
+            "solstone://journal/open",
+            |_| panic!("tile handler must not run"),
+            || panic!("journal fast-path must not run for invalid links"),
+            |_| panic!("social handler must not run"),
+            |link| stored.push(link.to_string()),
+        );
+        assert_eq!(outcome, WindowLinkDispatch::LaunchWindow);
+        assert_eq!(stored, vec!["solstone://journal/open"]);
     }
 }

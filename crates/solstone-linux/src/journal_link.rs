@@ -15,12 +15,17 @@ const SPACE_MAX: usize = 2048;
 pub enum Incoming {
     Other,
     Invalid,
+    /// `solstone://journal` (optional trailing `/`): open or focus the journal.
+    Journal,
     Open(String),
     /// `solstone://tile/<tile id>`: open that tile in its own window.
     Tile(String),
 }
 
 pub fn classify(url: &str) -> Incoming {
+    if let Some(journal) = classify_journal(url) {
+        return journal;
+    }
     let Some((scheme, rest)) = url.split_once(':') else {
         return Incoming::Other;
     };
@@ -95,6 +100,32 @@ fn classify_web(scheme: &str, rest: &str) -> Incoming {
     } else {
         Incoming::Invalid
     }
+}
+
+/// `solstone://journal` (with optional single trailing `/`) brings the journal forward.
+/// Any other input whose trimmed form targets `solstone://` with host `journal` is invalid.
+fn classify_journal(url: &str) -> Option<Incoming> {
+    if url.eq_ignore_ascii_case("solstone://journal")
+        || url.eq_ignore_ascii_case("solstone://journal/")
+    {
+        return Some(Incoming::Journal);
+    }
+    let trimmed = url.trim();
+    let prefix = trimmed.get(..11)?;
+    if !prefix.eq_ignore_ascii_case("solstone://") {
+        return None;
+    }
+    let rest = &trimmed[11..];
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = authority
+        .rsplit('@')
+        .next()
+        .unwrap_or("")
+        .split(':')
+        .next()
+        .unwrap_or("");
+    host.eq_ignore_ascii_case("journal")
+        .then_some(Incoming::Invalid)
 }
 
 /// `solstone://tile/<tile id>`, with at most one trailing `/`, and nothing
@@ -475,5 +506,55 @@ mod tests {
             classify(&format!("solstone://tiles/{id}")),
             Incoming::Invalid
         ));
+    }
+
+    #[test]
+    fn journal_root_deep_link_grammar_is_strict_ascii() {
+        for valid in [
+            "solstone://journal",
+            "solstone://journal/",
+            "SOLSTONE://JOURNAL",
+            "SolStone://Journal/",
+        ] {
+            assert!(
+                matches!(classify(valid), Incoming::Journal),
+                "expected journal: {valid}"
+            );
+        }
+        for invalid in [
+            "solstone://journal/open",
+            "solstone://journal/agents",
+            "solstone://journal//",
+            "solstone://journal?x=1",
+            "solstone://journal?",
+            "solstone://journal#frag",
+            "solstone://journal#",
+            "solstone://user@journal",
+            "solstone://user:pass@journal",
+            "solstone://pair@journal",
+            "solstone://journal:443",
+            " solstone://journal",
+            "solstone://journal ",
+            "solstone://journal\n",
+            "\u{00A0}solstone://journal",
+        ] {
+            assert!(
+                matches!(classify(invalid), Incoming::Invalid),
+                "expected invalid: {invalid}"
+            );
+        }
+        for not_journal in [
+            "ſolstone://journal",
+            "solſtone://journal",
+            " solstone://open#abc",
+            " solstone://pair#FRAG",
+            "https://go.solstone.app/journal#abc",
+        ] {
+            assert!(
+                matches!(classify(not_journal), Incoming::Other),
+                "expected other: {not_journal}"
+            );
+        }
+        assert!(matches!(classify("solstone://journals"), Incoming::Invalid));
     }
 }

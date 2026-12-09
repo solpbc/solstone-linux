@@ -166,9 +166,13 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
                     c.browser_error = None;
                 } else {
                     let mut c = link_controller.borrow_mut();
-                    c.pending_journal_link.replace(path);
+                    c.pending_journal_link
+                        .replace(crate::controller::PendingOpenTarget::Path(path));
                     c.browser_error = None;
                 }
+            }
+            Incoming::Journal => {
+                link_controller.borrow_mut().arm_journal_root_open();
             }
             Incoming::Invalid => show_invalid_link(&link_window),
             Incoming::Tile(tile_id) => {
@@ -558,8 +562,9 @@ fn begin_open_journal(controller: Rc<RefCell<Controller>>, changed: Changed) {
         let result = match ControlClient::session().await {
             Ok(client) => {
                 let client = client.expect_owner(owner.clone());
-                match &target {
-                    Some((_, path)) => client.open_journal_at_path(path).await,
+                match crate::controller::open_journal_method_target(target.as_ref().map(|(_, t)| t))
+                {
+                    Some(path) => client.open_journal_at_path(path).await,
                     None => client.open_journal().await,
                 }
             }
