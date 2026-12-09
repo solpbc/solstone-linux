@@ -5,13 +5,15 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.67] - 2026-12-09
+
 ### Fixed
 
-- opening a link from your browser to return to the solstone app on linux now brings up the app or your journal (keeping your current page if your journal window is already open) instead of saying the link isn't valid.
-- choosing "open your journal" while your journal's window is already open now brings that window to the front and keeps your place instead of reloading from the start or closing the window during a brief connection drop.
 - on KDE Plasma with Wayland, the app now stops taking in your screen when you've been away for a while, so an unattended screen no longer goes into your journal.
 - on GNOME, if logging out and back in left the solstone app running but out of reach, it now restarts itself on your new session, so links and the panel icon reach it again, and your screen goes back into your journal.
-- a desktop that stops responding for a while no longer makes the app quit and restart, which also closed your journal's window if it was open.
+- opening a link from your browser to return to the solstone app on linux now brings up the app or your journal (keeping your current page if your journal's window is already open) instead of saying the link isn't valid.
+- choosing "open your journal" while your journal's window is already open now brings that window to the front and keeps your place instead of reloading from the start or closing the window during a brief connection drop.
+- on Wayland, a desktop that stops responding for a while no longer makes the app quit and restart, which also closed your journal's window if it was open.
 
 ## [2.0.66] - 2026-12-08
 
