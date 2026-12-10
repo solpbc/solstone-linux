@@ -686,11 +686,11 @@ pub fn status_lines(config: &Config, say_if_stopped: bool) -> Vec<String> {
 
 /// The config whose `terminal` choice status reports. With no daemon running that
 /// is the config the daemon will read, which `terminal on` wrote to.
-pub fn config_for_status(config: &Config, runner: &dyn Runner) -> Config {
+pub fn config_for_status(paths: &ConfigPaths, config: &Config, runner: &dyn Runner) -> Config {
     if running(config) {
         return config.clone();
     }
-    load_config(daemon_paths(&ConfigPaths::default(), runner)).config
+    load_config(daemon_paths(paths, runner)).config
 }
 
 /// Whether screen and audio can run, for `status`.
@@ -1456,5 +1456,134 @@ mod tests {
         let lines = status_lines(&config, true).join("\n");
         assert!(lines.contains("1 segment(s) held"), "{lines}");
         assert!(!lines.contains("waiting for terminal"), "{lines}");
+    }
+
+    struct ManagerEnvRunner {
+        xdg_config_home: PathBuf,
+        calls: std::sync::atomic::AtomicUsize,
+    }
+
+    impl ManagerEnvRunner {
+        fn new(xdg_config_home: PathBuf) -> Self {
+            Self {
+                xdg_config_home,
+                calls: std::sync::atomic::AtomicUsize::new(0),
+            }
+        }
+
+        fn calls(&self) -> usize {
+            self.calls.load(std::sync::atomic::Ordering::SeqCst)
+        }
+    }
+
+    impl Runner for ManagerEnvRunner {
+        fn which(&self, program: &str) -> Option<String> {
+            (program == "systemctl").then(|| "/usr/bin/systemctl".into())
+        }
+
+        fn run(
+            &self,
+            _: &str,
+            args: &[&str],
+            _: Duration,
+            _: &HashMap<String, String>,
+        ) -> io::Result<Output> {
+            self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if args == ["--user", "show-environment"] {
+                return Ok(Output {
+                    success: true,
+                    stdout: format!("XDG_CONFIG_HOME={}\n", self.xdg_config_home.display()),
+                });
+            }
+            Err(io::Error::other("unexpected systemctl invocation"))
+        }
+    }
+
+    fn write_terminal_config(config_dir: &Path, terminal: bool) {
+        fs::create_dir_all(config_dir).unwrap();
+        fs::write(
+            config_dir.join("config.json"),
+            format!("{{\"terminal\":{terminal}}}"),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn config_for_status_preserves_explicit_paths_and_reads_disk() {
+        for (disk_terminal, in_memory_terminal, manager_terminal) in
+            [(true, false, false), (false, true, true)]
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let explicit = paths(temp.path());
+            let explicit_base = temp.path().join("data");
+            let explicit_config = temp.path().join("config");
+            let manager_xdg = temp.path().join("manager-xdg");
+            write_terminal_config(&explicit_config, disk_terminal);
+            write_terminal_config(&manager_xdg.join("solstone-linux"), manager_terminal);
+
+            // Seed in-memory terminal opposite to disk so returning config.clone() fails.
+            let mut config = resolve_config_paths(&explicit);
+            config.terminal = in_memory_terminal;
+            let runner = ManagerEnvRunner::new(manager_xdg);
+
+            let resolved = config_for_status(&explicit, &config, &runner);
+            assert_eq!(resolved.base_dir, explicit_base);
+            assert_eq!(resolved.config_dir, explicit_config);
+            assert_eq!(resolved.terminal, disk_terminal);
+            assert_eq!(runner.calls(), 0);
+        }
+    }
+
+    #[test]
+    fn config_for_status_uses_manager_config_dir_while_keeping_explicit_base_dir() {
+        let temp = tempfile::tempdir().unwrap();
+        let explicit_base = temp.path().join("data");
+        let manager_xdg = temp.path().join("manager-xdg");
+        let manager_config = manager_xdg.join("solstone-linux");
+        write_terminal_config(&manager_config, true);
+
+        let partial = ConfigPaths {
+            base_dir: Some(explicit_base.clone()),
+            config_dir: None,
+        };
+        let mut config = resolve_config_paths(&partial);
+        config.terminal = false;
+        let runner = ManagerEnvRunner::new(manager_xdg);
+
+        let resolved = config_for_status(&partial, &config, &runner);
+        assert_eq!(resolved.base_dir, explicit_base);
+        assert_eq!(resolved.config_dir, manager_config);
+        assert!(resolved.terminal);
+        assert_eq!(runner.calls(), 1);
+    }
+
+    #[test]
+    fn config_for_status_returns_running_config_without_consulting_runner() {
+        let temp = tempfile::tempdir().unwrap();
+        let explicit_base = temp.path().join("data");
+        fs::create_dir_all(&explicit_base).unwrap();
+        let _lock = CaptureRootLock::try_acquire(&explicit_base)
+            .unwrap()
+            .unwrap();
+
+        let manager_xdg = temp.path().join("manager-xdg");
+        write_terminal_config(&manager_xdg.join("solstone-linux"), false);
+
+        let partial = ConfigPaths {
+            base_dir: Some(explicit_base.clone()),
+            config_dir: None,
+        };
+        let mut config = resolve_config_paths(&partial);
+        config.terminal = true;
+        config.stream = "running-in-memory".into();
+        let expected_config_dir = config.config_dir.clone();
+        let runner = ManagerEnvRunner::new(manager_xdg);
+
+        let resolved = config_for_status(&partial, &config, &runner);
+        assert_eq!(resolved.base_dir, explicit_base);
+        assert_eq!(resolved.config_dir, expected_config_dir);
+        assert!(resolved.terminal);
+        assert_eq!(resolved.stream, "running-in-memory");
+        assert_eq!(runner.calls(), 0);
     }
 }

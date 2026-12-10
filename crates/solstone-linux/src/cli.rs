@@ -1505,7 +1505,7 @@ fn live_vaults(
 }
 
 fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -> i32 {
-    let loaded = load_config(paths);
+    let loaded = load_config(paths.clone());
     let config = loaded.config;
     let stream = if config.stream.is_empty() {
         text!("linux.cli.notset")
@@ -1740,7 +1740,7 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
                 write_line(output, format!("    {}", parts.join(" · ")))?;
             }
         }
-        let terminal_config = crate::terminal::control::config_for_status(&config, runner);
+        let terminal_config = crate::terminal::control::config_for_status(&paths, &config, runner);
         for line in crate::terminal::control::status_lines(&terminal_config, false) {
             write_line(output, line)?;
         }
@@ -2923,6 +2923,82 @@ mod tests {
             config.captures_dir().display()
         );
         assert_eq!(String::from_utf8(out).unwrap(), expected);
+    }
+
+    #[test]
+    fn status_preserves_explicit_paths_against_manager_environment() {
+        struct ManagerAndServiceRunner {
+            xdg_config_home: std::path::PathBuf,
+            show_env_calls: AtomicUsize,
+        }
+
+        impl Runner for ManagerAndServiceRunner {
+            fn which(&self, program: &str) -> Option<String> {
+                (program == "systemctl").then(|| "/usr/bin/systemctl".into())
+            }
+
+            fn run(
+                &self,
+                _: &str,
+                args: &[&str],
+                _: Duration,
+                _: &HashMap<String, String>,
+            ) -> io::Result<Output> {
+                if args == ["--user", "show-environment"] {
+                    self.show_env_calls.fetch_add(1, Ordering::SeqCst);
+                    return Ok(Output {
+                        success: true,
+                        stdout: format!("XDG_CONFIG_HOME={}\n", self.xdg_config_home.display()),
+                    });
+                }
+                if args == ["--user", "is-active", "solstone-linux.service"] {
+                    return Ok(Output {
+                        success: true,
+                        stdout: "active\n".into(),
+                    });
+                }
+                Err(io::Error::other("unexpected systemctl invocation"))
+            }
+        }
+
+        let t = tempfile::tempdir().unwrap();
+        let explicit_paths = paths(&t);
+        let config_dir = t.path().join("config");
+        let base_dir = t.path().join("data");
+        fs::create_dir_all(&config_dir).unwrap();
+        fs::write(
+            config_dir.join("config.json"),
+            r#"{"stream":"test-stream","terminal":true,"desktop_capture":false}"#,
+        )
+        .unwrap();
+        fs::write(config_dir.join("credentials.json"), "{}").unwrap();
+        fs::create_dir_all(base_dir.join("captures/20261108/_tmux/101500.incomplete")).unwrap();
+
+        let other_xdg = t.path().join("manager-xdg");
+        fs::create_dir_all(other_xdg.join("solstone-linux")).unwrap();
+        fs::write(
+            other_xdg.join("solstone-linux/config.json"),
+            r#"{"terminal":false}"#,
+        )
+        .unwrap();
+
+        let runner = ManagerAndServiceRunner {
+            xdg_config_home: other_xdg,
+            show_env_calls: AtomicUsize::new(0),
+        };
+        let mut out = Vec::new();
+        assert_eq!(cmd_status(explicit_paths, &runner, &mut out), 0);
+        assert_eq!(runner.show_env_calls.load(Ordering::SeqCst), 0);
+
+        let rendered = String::from_utf8(out).unwrap();
+        let held = message!("linux.terminal.control.segmentsheld", "value1" => 1);
+        let desktop_off = text!("linux.terminal.control.screenoffstatus");
+        let service_active = message!("linux.cli.servicex", "value1" => "active");
+        let expected_tail = format!("terminal: on\n{held}\n{desktop_off}\n{service_active}\n");
+        assert!(
+            rendered.ends_with(&expected_tail),
+            "expected tail:\n{expected_tail}\nactual output:\n{rendered}"
+        );
     }
 
     // tests/test_cli.py::test_cmd_status_prints_quarantine_line
