@@ -5,6 +5,12 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.68] - 2026-12-10
+
+### Changed
+
+- the "photos in this folder" settings for a folder you've added now show in your language when the app uses one of its nine additional languages, instead of in English.
+
 ## [2.0.67] - 2026-12-09
 
 ### Fixed
