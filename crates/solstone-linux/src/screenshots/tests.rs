@@ -390,6 +390,38 @@ async fn screenshots_wait_for_a_journal_that_lists_them_then_go_once() {
     handle.shutdown(task).await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_source_that_is_off_rests_between_looks() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().join("home");
+    fs::create_dir_all(&home).unwrap();
+    let places = folder::Places {
+        config: home.join(".config"),
+        data: home.join(".local/share"),
+        home: home.clone(),
+        locale_dirs: Vec::new(),
+        languages: Vec::new(),
+    };
+    let engine = Engine::open(temp.path().join("state"), places, Arc::new(SystemClock));
+    assert!(!engine.is_on());
+    let (_paused_tx, paused_rx) = watch::channel(snapshot(false));
+    let (handle, worker) = spawnable(
+        engine,
+        Arc::new(FakeJournal::default()),
+        paused_rx,
+        temp.path().join("outbox"),
+        Converter::Fixed(Err(())),
+    );
+    let before = super::TURNS.load(std::sync::atomic::Ordering::Relaxed);
+    let task = tokio::spawn(worker.run());
+    tokio::time::sleep(StdDuration::from_millis(500)).await;
+    let turns = super::TURNS.load(std::sync::atomic::Ordering::Relaxed) - before;
+    // Other workers' tests may turn a few times meanwhile; a loop without rest
+    // turns thousands of times in half a second.
+    assert!(turns < 50, "{turns} turns in half a second");
+    handle.shutdown(task).await;
+}
+
 #[test]
 fn configured_on_disk_reads_screenshots_ledger_under_state_dir() {
     let temp = tempfile::tempdir().unwrap();

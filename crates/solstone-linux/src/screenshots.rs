@@ -34,6 +34,10 @@ pub const CAPABILITY: &str = "screenshots";
 pub const CONVERT_ARG: &str = "--convert-screenshot";
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(60);
+
+/// Loop turns across workers, for the test that an idle worker rests.
+#[cfg(test)]
+static TURNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 const CONVERT_DEADLINE: Duration = Duration::from_secs(120);
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -503,10 +507,16 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
             while let Ok((command, reply)) = self.commands.try_recv() {
                 self.handle(command, reply).await;
             }
+            #[cfg(test)]
+            TURNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let busy = self.step().await;
             self.publish();
             let wait = if busy {
                 Duration::ZERO
+            } else if !self.engine.as_ref().is_some_and(Engine::is_on) {
+                // Off, nothing is looked for: wait for a command, a wake or the
+                // next look, never a zero wait that turns the loop without rest.
+                LOOK_EVERY
             } else {
                 self.next_look.remaining()
             };
