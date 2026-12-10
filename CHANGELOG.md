@@ -9,6 +9,12 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - with screenshots turned off, the app no longer rereads your desktop's settings hundreds of times a second. it now rests until you turn them on.
 
+## [2.0.68] - 2026-12-10
+
+### Changed
+
+- the "photos in this folder" settings for a folder you've added now show in your language when the app uses one of its nine additional languages, instead of in English.
+
 ## [2.0.67] - 2026-12-09
 
 ### Fixed
