@@ -2304,3 +2304,93 @@ linux.home.tile.origin.agent = von { $agent }
 linux.home.tile.origin.file = aus einer Datei hinzugefügt
 linux.home.tile.origin.record = von @{ $handle }
 linux.home.tile.origin.record.nohandle = eine öffentliche Kachel
+
+linux.folders.photos.chooseinjournal = wählen, was hereinkommt
+
+linux.folders.photos.chooseolderinjournal = ältere Fotos in deinem Journal wählen
+
+linux.folders.photos.exportgeneric = das sieht nach einem Fotoexport aus. öffne dein Journal für Details.
+
+linux.folders.photos.exporttakeout = das sieht nach einem Google Takeout-Export aus. öffne dein Journal für Details.
+
+linux.folders.photos.futureonlynote = gilt für neue Fotos ab jetzt. ältere Fotos bleiben, wie sie sind, außer du prüfst sie, um sie in deinem Journal auszuwählen.
+
+linux.folders.photos.heading = Fotos in diesem Ordner
+
+linux.folders.photos.interpretation = was für ein Ordner das ist
+
+linux.folders.photos.interpretationnote = bei persönlichen Fotosammlungen wählt dein Journal aus datierten Fotos in diesem Ordner. bei gemischten Ordnern werden Fotos ausgelassen, außer sie haben ein Datum und eine positive Bewertung, Bildunterschrift oder Stichwörter, oder du beziehst sie in deinem Journal ein.
+
+linux.folders.photos.keeporiginals = Original-Fotodateien behalten
+
+linux.folders.photos.keeporiginalsnote = standardmäßig kommen kleine Kopien ausgewählter Fotos herein. wenn du das einschaltest, bleiben ab jetzt bei neu ausgewählten Fotos die Originaldateien erhalten (bis 64 MB in unterstützten Formaten). Fotos, die schon in deinem Journal sind, bleiben, wie sie sind.
+
+linux.folders.photos.mixed = gemischter Ordner
+
+linux.folders.photos.openjournal = in deinem Journal öffnen
+
+linux.folders.photos.personal = persönliche Fotosammlung
+
+linux.folders.photos.scanolder = ältere Fotos prüfen
+
+linux.folders.photos.setupintro = die solstone-App prüft zuerst Fotodetails, damit dein Journal zählen kann, was hier liegt. neue passende Fotos kommen ab jetzt herein, und ältere Fotos bleiben, wie sie sind, bis du in deinem Journal wählst, wie weit zurück.
+
+linux.folders.photos.spanactivityonly = dieser Zeitraum gilt für alles andere in diesem Ordner. ältere Fotos bleiben, wie sie sind.
+
+linux.folders.photos.status =
+    { $count ->
+        [one] { $inJournal } von { $selected } ausgewähltem Foto in deinem Journal
+       *[other] { $inJournal } von { $selected } ausgewählten Fotos in deinem Journal
+    }
+
+linux.folders.photos.statuschoose = Prüfung fertig. öffne dein Journal, um die Anzahl zu sehen und zu wählen, was hereinkommt.
+
+linux.folders.photos.statusinjournal =
+    { $count ->
+        [one] { $display } Foto in deinem Journal
+       *[other] { $display } Fotos in deinem Journal
+    }
+
+linux.folders.photos.statusnewonlyolder = wartet auf neue Fotos. öffne dein Journal, um die Anzahl zu sehen und ältere Fotos zu wählen.
+
+linux.folders.photos.statusnone = noch keine Fotos ausgewählt.
+
+linux.folders.photos.statusolderscanned = ältere Fotos geprüft. öffne dein Journal, um die Anzahl zu sehen und zu wählen, wie weit zurück.
+
+linux.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } Originaldatei ausgewählt
+       *[other] { $display } Originaldateien ausgewählt
+    }
+
+linux.folders.photos.statuspaused = Fotoauswahl ist pausiert. es kommen keine Fotos herein.
+
+linux.folders.photos.statusscanning = Fotodetails werden geprüft… während der Prüfung kommen keine Fotos herein.
+
+linux.folders.photos.statusscanpaused = Fotoprüfung pausiert. setze sie fort, um die Prüfung der Details abzuschließen.
+
+linux.folders.photos.statusundated =
+    { $count ->
+        [one] { $display } Foto ohne Aufnahmedatum. in deinem Journal prüfen.
+       *[other] { $display } Fotos ohne Aufnahmedatum. in deinem Journal prüfen.
+    }
+
+linux.folders.photos.statuswaitingnew = wartet auf neue Fotos.
+
+linux.folders.photos.unavailablecount =
+    { $count ->
+        [one] { $display } Foto nicht verfügbar
+       *[other] { $display } Fotos nicht verfügbar
+    }
+
+linux.folders.photos.useselection = Fotos mit deinem Journal wählen
+
+linux.folders.photos.useselectionoff = vorhandene Fotos bleiben, wie sie sind. das Einschalten gilt nur für neue Fotos ab jetzt.
+
+linux.folders.photos.useselectionon = die solstone-App liest Fotodetails, damit dein Journal wählen kann, welche Fotos hereinkommen, bevor die App ganze Dateien liest.
+
+linux.folders.photos.waitingdevice =
+    { $count ->
+        [one] { $display } Foto wartet auf diesem Computer
+       *[other] { $display } Fotos warten auf diesem Computer
+    }

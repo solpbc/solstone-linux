@@ -2292,3 +2292,87 @@ linux.home.tile.origin.agent = 由 { $agent } 制作
 linux.home.tile.origin.file = 从文件添加
 linux.home.tile.origin.record = 来自 @{ $handle }
 linux.home.tile.origin.record.nohandle = 一张公开卡片
+
+linux.folders.photos.chooseinjournal = 选择要导入的内容
+
+linux.folders.photos.chooseolderinjournal = 在你的 journal 里选择较早的照片
+
+linux.folders.photos.exportgeneric = 这看起来像是照片导出内容。打开你的 journal 查看详细信息。
+
+linux.folders.photos.exporttakeout = 这看起来像是 Google Takeout 导出内容。打开你的 journal 查看详细信息。
+
+linux.folders.photos.futureonlynote = 适用于此后新添加的照片。较早的照片保持原样，除非你扫描并在 journal 里选择。
+
+linux.folders.photos.heading = 此文件夹中的照片
+
+linux.folders.photos.interpretation = 此文件夹的类型
+
+linux.folders.photos.interpretationnote = 设为个人照片合集后，你的 journal 可从此文件夹中带日期的照片里选择。混合文件夹会排除照片，除非照片带有日期且有正面评分、说明文字或关键词，或者你在 journal 里将其纳入。
+
+linux.folders.photos.keeporiginals = 保留原始照片文件
+
+linux.folders.photos.keeporiginalsnote = 默认导入所选照片的小尺寸副本。打开后，此后新选中的照片会保留原始文件（支持的格式，最大 64 MB）。你的 journal 里已有的照片保持原样。
+
+linux.folders.photos.mixed = 混合文件夹
+
+linux.folders.photos.openjournal = 在你的 journal 里打开
+
+linux.folders.photos.personal = 个人照片合集
+
+linux.folders.photos.scanolder = 扫描较早的照片
+
+linux.folders.photos.setupintro = solstone 应用会先扫描照片详细信息，方便你的 journal 统计这里的内容。此后符合条件的新照片会进来，较早的照片保持原样，直到你在 journal 里选择回溯范围。
+
+linux.folders.photos.spanactivityonly = 此范围涵盖此文件夹中的其余所有内容。较早的照片保持原样。
+
+linux.folders.photos.status =
+    { $count ->
+       *[other] 所选 { $selected } 张照片中已有 { $inJournal } 张在你的 journal 里
+    }
+
+linux.folders.photos.statuschoose = 扫描完成。打开你的 journal 查看数量并选择要导入的内容。
+
+linux.folders.photos.statusinjournal =
+    { $count ->
+       *[other] 你的 journal 里有 { $display } 张照片
+    }
+
+linux.folders.photos.statusnewonlyolder = 等待新照片。打开你的 journal 查看数量并选择较早的照片。
+
+linux.folders.photos.statusnone = 还没有选中的照片。
+
+linux.folders.photos.statusolderscanned = 较早的照片已扫描。打开你的 journal 查看数量并选择回溯范围。
+
+linux.folders.photos.statusoriginals =
+    { $count ->
+       *[other] 已选 { $display } 个原始文件
+    }
+
+linux.folders.photos.statuspaused = 照片选择已暂停。不会有照片进来。
+
+linux.folders.photos.statusscanning = 正在扫描照片详细信息…扫描期间不会有照片进来。
+
+linux.folders.photos.statusscanpaused = 照片扫描已暂停。继续即可完成详细信息扫描。
+
+linux.folders.photos.statusundated =
+    { $count ->
+       *[other] { $display } 张照片没有拍摄日期。在你的 journal 里检查。
+    }
+
+linux.folders.photos.statuswaitingnew = 等待新照片。
+
+linux.folders.photos.unavailablecount =
+    { $count ->
+       *[other] { $display } 张照片不可用
+    }
+
+linux.folders.photos.useselection = 用你的 journal 选择照片
+
+linux.folders.photos.useselectionoff = 现有照片保持原样。打开此选项后，仅适用于此后新添加的照片。
+
+linux.folders.photos.useselectionon = solstone 应用会先读取照片详细信息，让你的 journal 在应用读取完整文件之前选择要导入哪些照片。
+
+linux.folders.photos.waitingdevice =
+    { $count ->
+       *[other] 这台电脑上有 { $display } 张照片等待处理
+    }

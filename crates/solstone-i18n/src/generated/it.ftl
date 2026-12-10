@@ -1164,88 +1164,94 @@ m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = le modifiche restano
 
 m6c696e75782e666f6c646572732e706175736564666f6c646572 = hai messo in pausa la sincronizzazione di questa cartella. le modifiche restano in attesa su questo computer finché non riprendi.
 
-m6c696e75782e666f6c646572732e70686f746f732e63686f6f7365696e6a6f75726e616c = choose what comes in
+m6c696e75782e666f6c646572732e70686f746f732e63686f6f7365696e6a6f75726e616c = scegli cosa importare
 
-m6c696e75782e666f6c646572732e70686f746f732e63686f6f73656f6c646572696e6a6f75726e616c = choose older photos in your journal
+m6c696e75782e666f6c646572732e70686f746f732e63686f6f73656f6c646572696e6a6f75726e616c = scegli foto meno recenti nel tuo diario
 
-m6c696e75782e666f6c646572732e70686f746f732e6578706f727467656e65726963 = this looks like a photo export. open your journal for details.
+m6c696e75782e666f6c646572732e70686f746f732e6578706f727467656e65726963 = questa sembra un'esportazione di foto. apri il tuo diario per i dettagli.
 
-m6c696e75782e666f6c646572732e70686f746f732e6578706f727474616b656f7574 = this looks like a Google Takeout export. open your journal for details.
+m6c696e75782e666f6c646572732e70686f746f732e6578706f727474616b656f7574 = questa sembra un'esportazione di Google Takeout. apri il tuo diario per i dettagli.
 
-m6c696e75782e666f6c646572732e70686f746f732e6675747572656f6e6c796e6f7465 = applies to new photos added going forward. older photos stay as they are unless you scan them to choose in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e6675747572656f6e6c796e6f7465 = vale per le nuove foto aggiunte d'ora in poi. le foto meno recenti restano come sono, a meno che tu non le analizzi per sceglierle nel tuo diario.
 
-m6c696e75782e666f6c646572732e70686f746f732e68656164696e67 = photos in this folder
+m6c696e75782e666f6c646572732e70686f746f732e68656164696e67 = foto in questa cartella
 
-m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e = what kind of folder this is
+m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e = che tipo di cartella è
 
-m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e6e6f7465 = personal photo collections let your journal choose from dated photos in this folder. mixed folders leave photos out unless they're dated and have a positive rating, caption, or keywords, or you include them in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e6e6f7465 = le raccolte personali di foto permettono al tuo diario di scegliere tra le foto con data in questa cartella. le cartelle miste escludono le foto a meno che non abbiano, oltre a una data, una valutazione positiva, una didascalia o parole chiave, oppure che tu le includa nel tuo diario.
 
-m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c73 = keep original photo files
+m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c73 = conserva i file originali delle foto
 
-m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c736e6f7465 = small copies of chosen photos come in by default. turning this on keeps original files (up to 64 MB in supported formats) going forward for newly chosen photos. photos already in your journal stay as they are.
+m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c736e6f7465 = per impostazione predefinita entrano piccole copie delle foto scelte. attivando questa opzione vengono conservati i file originali (fino a 64 MB nei formati supportati) per le nuove foto scelte d'ora in poi. le foto già nel tuo diario restano come sono.
 
-m6c696e75782e666f6c646572732e70686f746f732e6d69786564 = mixed folder
+m6c696e75782e666f6c646572732e70686f746f732e6d69786564 = cartella mista
 
-m6c696e75782e666f6c646572732e70686f746f732e6f70656e6a6f75726e616c = open in your journal
+m6c696e75782e666f6c646572732e70686f746f732e6f70656e6a6f75726e616c = apri nel tuo diario
 
-m6c696e75782e666f6c646572732e70686f746f732e706572736f6e616c = personal photo collection
+m6c696e75782e666f6c646572732e70686f746f732e706572736f6e616c = raccolta personale di foto
 
-m6c696e75782e666f6c646572732e70686f746f732e7363616e6f6c646572 = scan older photos
+m6c696e75782e666f6c646572732e70686f746f732e7363616e6f6c646572 = analizza le foto meno recenti
 
-m6c696e75782e666f6c646572732e70686f746f732e7365747570696e74726f = the solstone app scans photo details first so your journal can count what's here. new matching photos come in going forward, and older photos stay as they are until you choose how far back in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e7365747570696e74726f = l'app di solstone analizza prima i dettagli delle foto così il tuo diario può contare cosa c'è qui. le nuove foto idonee arrivano d'ora in poi, mentre quelle meno recenti restano come sono finché non scegli nel tuo diario fino a quando risalire.
 
-m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = this range covers everything else in this folder. older photos stay as they are.
+m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = questo intervallo copre tutto il resto in questa cartella. le foto meno recenti restano come sono.
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573 = { $i18nCategory ->
-    [one] { $inJournal } of { $selected } chosen photo in your journal
-   *[other] { $inJournal } of { $selected } chosen photos in your journal
+    [one] { $inJournal } su { $selected } foto scelta nel tuo diario
+    [many] { $inJournal } su { $selected } di foto scelte nel tuo diario
+   *[other] { $inJournal } su { $selected } foto scelte nel tuo diario
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e73746174757363686f6f7365 = scan done. open your journal to see counts and choose what comes in.
+m6c696e75782e666f6c646572732e70686f746f732e73746174757363686f6f7365 = scansione completata. apri il tuo diario per vedere i conteggi e scegliere cosa importare.
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573696e6a6f75726e616c = { $i18nCategory ->
-    [one] 1 photo in your journal
-   *[other] { $display } photos in your journal
+    [one] { $display } foto nel tuo diario
+    [many] { $display } di foto nel tuo diario
+   *[other] { $display } foto nel tuo diario
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736e65776f6e6c796f6c646572 = waiting for new photos. open your journal to see counts and choose older photos.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736e65776f6e6c796f6c646572 = in attesa di nuove foto. apri il tuo diario per vedere i conteggi e scegliere le foto meno recenti.
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736e6f6e65 = no chosen photos yet.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736e6f6e65 = ancora nessuna foto scelta.
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736f6c6465727363616e6e6564 = older photos scanned. open your journal to see counts and choose how far back.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736f6c6465727363616e6e6564 = foto meno recenti analizzate. apri il tuo diario per vedere i conteggi e scegliere fino a quando risalire.
 
 m6c696e75782e666f6c646572732e70686f746f732e7374617475736f726967696e616c73 = { $i18nCategory ->
-    [one] 1 original file chosen
-   *[other] { $display } original files chosen
+    [one] { $display } file originale scelto
+    [many] { $display } di file originali scelti
+   *[other] { $display } file originali scelti
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e737461747573706175736564 = photo selection is paused. no photos are coming in.
+m6c696e75782e666f6c646572732e70686f746f732e737461747573706175736564 = la selezione delle foto è in pausa. non stanno arrivando foto.
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e6e696e67 = scanning photo details… no photos are coming in during the scan.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e6e696e67 = scansione dei dettagli delle foto in corso… nessuna foto arriva durante la scansione.
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e706175736564 = photo scan paused. resume to finish scanning details.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e706175736564 = scansione delle foto in pausa. riprendi per completare la scansione dei dettagli.
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573756e6461746564 = { $i18nCategory ->
-    [one] 1 photo without a date taken. review in your journal.
-   *[other] { $display } photos without a date taken. review in your journal.
+    [one] { $display } foto senza data di scatto. rivedila nel tuo diario.
+    [many] { $display } di foto senza data di scatto. rivedile nel tuo diario.
+   *[other] { $display } foto senza data di scatto. rivedile nel tuo diario.
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e676e6577 = waiting for new photos.
+m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e676e6577 = in attesa di nuove foto.
 
 m6c696e75782e666f6c646572732e70686f746f732e756e617661696c61626c65636f756e74 = { $i18nCategory ->
-    [one] 1 photo unavailable
-   *[other] { $display } photos unavailable
+    [one] { $display } foto non disponibile
+    [many] { $display } di foto non disponibili
+   *[other] { $display } foto non disponibili
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e = choose photos with your journal
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e = scegli le foto con il tuo diario
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6666 = existing photos stay as they are. turning this on applies only to new photos added going forward.
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6666 = le foto esistenti restano come sono. attivare questa opzione vale solo per le nuove foto aggiunte d'ora in poi.
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6e = the solstone app reads photo details so your journal can choose which photos to bring in before the app reads full files.
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6e = l'app di solstone legge i dettagli delle foto così il tuo diario può scegliere quali foto importare prima che l'app legga i file completi.
 
 m6c696e75782e666f6c646572732e70686f746f732e77616974696e67646576696365 = { $i18nCategory ->
-    [one] 1 photo waiting on this computer
-   *[other] { $display } photos waiting on this computer
+    [one] { $display } foto in attesa su questo computer
+    [many] { $display } di foto in attesa su questo computer
+   *[other] { $display } foto in attesa su questo computer
 }
 
 m6c696e75782e666f6c646572732e70726576696577 = anteprima

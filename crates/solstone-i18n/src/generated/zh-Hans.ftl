@@ -1136,88 +1136,82 @@ m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = 更改在这台电�
 
 m6c696e75782e666f6c646572732e706175736564666f6c646572 = 你已暂停这个文件夹的同步。更改在这台电脑上等待，直到你继续。
 
-m6c696e75782e666f6c646572732e70686f746f732e63686f6f7365696e6a6f75726e616c = choose what comes in
+m6c696e75782e666f6c646572732e70686f746f732e63686f6f7365696e6a6f75726e616c = 选择要导入的内容
 
-m6c696e75782e666f6c646572732e70686f746f732e63686f6f73656f6c646572696e6a6f75726e616c = choose older photos in your journal
+m6c696e75782e666f6c646572732e70686f746f732e63686f6f73656f6c646572696e6a6f75726e616c = 在你的 journal 里选择较早的照片
 
-m6c696e75782e666f6c646572732e70686f746f732e6578706f727467656e65726963 = this looks like a photo export. open your journal for details.
+m6c696e75782e666f6c646572732e70686f746f732e6578706f727467656e65726963 = 这看起来像是照片导出内容。打开你的 journal 查看详细信息。
 
-m6c696e75782e666f6c646572732e70686f746f732e6578706f727474616b656f7574 = this looks like a Google Takeout export. open your journal for details.
+m6c696e75782e666f6c646572732e70686f746f732e6578706f727474616b656f7574 = 这看起来像是 Google Takeout 导出内容。打开你的 journal 查看详细信息。
 
-m6c696e75782e666f6c646572732e70686f746f732e6675747572656f6e6c796e6f7465 = applies to new photos added going forward. older photos stay as they are unless you scan them to choose in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e6675747572656f6e6c796e6f7465 = 适用于此后新添加的照片。较早的照片保持原样，除非你扫描并在 journal 里选择。
 
-m6c696e75782e666f6c646572732e70686f746f732e68656164696e67 = photos in this folder
+m6c696e75782e666f6c646572732e70686f746f732e68656164696e67 = 此文件夹中的照片
 
-m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e = what kind of folder this is
+m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e = 此文件夹的类型
 
-m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e6e6f7465 = personal photo collections let your journal choose from dated photos in this folder. mixed folders leave photos out unless they're dated and have a positive rating, caption, or keywords, or you include them in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e6e6f7465 = 设为个人照片合集后，你的 journal 可从此文件夹中带日期的照片里选择。混合文件夹会排除照片，除非照片带有日期且有正面评分、说明文字或关键词，或者你在 journal 里将其纳入。
 
-m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c73 = keep original photo files
+m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c73 = 保留原始照片文件
 
-m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c736e6f7465 = small copies of chosen photos come in by default. turning this on keeps original files (up to 64 MB in supported formats) going forward for newly chosen photos. photos already in your journal stay as they are.
+m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c736e6f7465 = 默认导入所选照片的小尺寸副本。打开后，此后新选中的照片会保留原始文件（支持的格式，最大 64 MB）。你的 journal 里已有的照片保持原样。
 
-m6c696e75782e666f6c646572732e70686f746f732e6d69786564 = mixed folder
+m6c696e75782e666f6c646572732e70686f746f732e6d69786564 = 混合文件夹
 
-m6c696e75782e666f6c646572732e70686f746f732e6f70656e6a6f75726e616c = open in your journal
+m6c696e75782e666f6c646572732e70686f746f732e6f70656e6a6f75726e616c = 在你的 journal 里打开
 
-m6c696e75782e666f6c646572732e70686f746f732e706572736f6e616c = personal photo collection
+m6c696e75782e666f6c646572732e70686f746f732e706572736f6e616c = 个人照片合集
 
-m6c696e75782e666f6c646572732e70686f746f732e7363616e6f6c646572 = scan older photos
+m6c696e75782e666f6c646572732e70686f746f732e7363616e6f6c646572 = 扫描较早的照片
 
-m6c696e75782e666f6c646572732e70686f746f732e7365747570696e74726f = the solstone app scans photo details first so your journal can count what's here. new matching photos come in going forward, and older photos stay as they are until you choose how far back in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e7365747570696e74726f = solstone 应用会先扫描照片详细信息，方便你的 journal 统计这里的内容。此后符合条件的新照片会进来，较早的照片保持原样，直到你在 journal 里选择回溯范围。
 
-m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = this range covers everything else in this folder. older photos stay as they are.
+m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = 此范围涵盖此文件夹中的其余所有内容。较早的照片保持原样。
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573 = { $i18nCategory ->
-    [one] { $inJournal } of { $selected } chosen photo in your journal
-   *[other] { $inJournal } of { $selected } chosen photos in your journal
+   *[other] 所选 { $selected } 张照片中已有 { $inJournal } 张在你的 journal 里
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e73746174757363686f6f7365 = scan done. open your journal to see counts and choose what comes in.
+m6c696e75782e666f6c646572732e70686f746f732e73746174757363686f6f7365 = 扫描完成。打开你的 journal 查看数量并选择要导入的内容。
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573696e6a6f75726e616c = { $i18nCategory ->
-    [one] 1 photo in your journal
-   *[other] { $display } photos in your journal
+   *[other] 你的 journal 里有 { $display } 张照片
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736e65776f6e6c796f6c646572 = waiting for new photos. open your journal to see counts and choose older photos.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736e65776f6e6c796f6c646572 = 等待新照片。打开你的 journal 查看数量并选择较早的照片。
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736e6f6e65 = no chosen photos yet.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736e6f6e65 = 还没有选中的照片。
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736f6c6465727363616e6e6564 = older photos scanned. open your journal to see counts and choose how far back.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736f6c6465727363616e6e6564 = 较早的照片已扫描。打开你的 journal 查看数量并选择回溯范围。
 
 m6c696e75782e666f6c646572732e70686f746f732e7374617475736f726967696e616c73 = { $i18nCategory ->
-    [one] 1 original file chosen
-   *[other] { $display } original files chosen
+   *[other] 已选 { $display } 个原始文件
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e737461747573706175736564 = photo selection is paused. no photos are coming in.
+m6c696e75782e666f6c646572732e70686f746f732e737461747573706175736564 = 照片选择已暂停。不会有照片进来。
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e6e696e67 = scanning photo details… no photos are coming in during the scan.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e6e696e67 = 正在扫描照片详细信息…扫描期间不会有照片进来。
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e706175736564 = photo scan paused. resume to finish scanning details.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e706175736564 = 照片扫描已暂停。继续即可完成详细信息扫描。
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573756e6461746564 = { $i18nCategory ->
-    [one] 1 photo without a date taken. review in your journal.
-   *[other] { $display } photos without a date taken. review in your journal.
+   *[other] { $display } 张照片没有拍摄日期。在你的 journal 里检查。
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e676e6577 = waiting for new photos.
+m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e676e6577 = 等待新照片。
 
 m6c696e75782e666f6c646572732e70686f746f732e756e617661696c61626c65636f756e74 = { $i18nCategory ->
-    [one] 1 photo unavailable
-   *[other] { $display } photos unavailable
+   *[other] { $display } 张照片不可用
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e = choose photos with your journal
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e = 用你的 journal 选择照片
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6666 = existing photos stay as they are. turning this on applies only to new photos added going forward.
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6666 = 现有照片保持原样。打开此选项后，仅适用于此后新添加的照片。
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6e = the solstone app reads photo details so your journal can choose which photos to bring in before the app reads full files.
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6e = solstone 应用会先读取照片详细信息，让你的 journal 在应用读取完整文件之前选择要导入哪些照片。
 
 m6c696e75782e666f6c646572732e70686f746f732e77616974696e67646576696365 = { $i18nCategory ->
-    [one] 1 photo waiting on this computer
-   *[other] { $display } photos waiting on this computer
+   *[other] 这台电脑上有 { $display } 张照片等待处理
 }
 
 m6c696e75782e666f6c646572732e70726576696577 = 预览

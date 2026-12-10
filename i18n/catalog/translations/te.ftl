@@ -2319,3 +2319,93 @@ linux.home.tile.origin.file = ఫైల్ నుండి చేర్చాం
 linux.home.tile.origin.record = @{ $handle } నుండి
 
 linux.home.tile.origin.record.nohandle = పబ్లిక్ టైల్
+
+linux.folders.photos.chooseinjournal = ఏవి రావాలో ఎంచుకోండి
+
+linux.folders.photos.chooseolderinjournal = మీ జర్నల్‌లో పాత ఫోటోలను ఎంచుకోండి
+
+linux.folders.photos.exportgeneric = ఇది ఫోటో ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+
+linux.folders.photos.exporttakeout = ఇది Google Takeout ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+
+linux.folders.photos.futureonlynote = ఇకపై చేరే కొత్త ఫోటోలకు వర్తిస్తుంది. మీరు స్కాన్ చేసి మీ జర్నల్‌లో ఎంచుకునే వరకు పాత ఫోటోలు అలాగే ఉంటాయి.
+
+linux.folders.photos.heading = ఈ ఫోల్డర్‌లోని ఫోటోలు
+
+linux.folders.photos.interpretation = ఇది ఎలాంటి ఫోల్డర్
+
+linux.folders.photos.interpretationnote = వ్యక్తిగత ఫోటో సేకరణలలో ఈ ఫోల్డర్‌లోని తేదీ ఉన్న ఫోటోల నుండి మీ జర్నల్ ఎంచుకోగలదు. ఫోటోలకు తేదీతో పాటు సానుకూల రేటింగ్, క్యాప్షన్ లేదా కీవర్డ్‌లు ఉంటే తప్ప, లేదా మీరు వాటిని మీ జర్నల్‌లో చేర్చితే తప్ప, మిశ్రమ ఫోల్డర్‌లు వాటిని మినహాయిస్తాయి.
+
+linux.folders.photos.keeporiginals = అసలు ఫోటో ఫైల్‌లను ఉంచండి
+
+linux.folders.photos.keeporiginalsnote = ఎంచుకున్న ఫోటోల చిన్న కాపీలు డిఫాల్ట్‌గా వస్తాయి. దీన్ని ఆన్ చేస్తే ఇకపై కొత్తగా ఎంచుకునే ఫోటోల అసలు ఫైల్‌లు (మద్దతు ఉన్న ఫార్మాట్‌లలో 64 MB వరకు) ఉంచుతుంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్న ఫోటోలు అలాగే ఉంటాయి.
+
+linux.folders.photos.mixed = మిశ్రమ ఫోల్డర్
+
+linux.folders.photos.openjournal = మీ జర్నల్‌లో తెరవండి
+
+linux.folders.photos.personal = వ్యక్తిగత ఫోటో సేకరణ
+
+linux.folders.photos.scanolder = పాత ఫోటోలను స్కాన్ చేయండి
+
+linux.folders.photos.setupintro = ఇక్కడ ఏమున్నాయో మీ జర్నల్ లెక్కించడానికి solstone యాప్ ముందు ఫోటో వివరాలను స్కాన్ చేస్తుంది. సరిపోలే కొత్త ఫోటోలు ఇకపై వస్తాయి, మీరు మీ జర్నల్‌లో ఎంత వెనక్కి వెళ్ళాలో ఎంచుకునే వరకు పాత ఫోటోలు అలాగే ఉంటాయి.
+
+linux.folders.photos.spanactivityonly = ఈ కాలపరిధి ఈ ఫోల్డర్‌లోని మిగతా అన్నింటికీ వర్తిస్తుంది. పాత ఫోటోలు అలాగే ఉంటాయి.
+
+linux.folders.photos.status =
+    { $count ->
+        [one] ఎంచుకున్న { $selected } ఫోటోలో { $inJournal } మీ జర్నల్‌లో
+       *[other] ఎంచుకున్న { $selected } ఫోటోలలో { $inJournal } మీ జర్నల్‌లో
+    }
+
+linux.folders.photos.statuschoose = స్కాన్ పూర్తయింది. సంఖ్యలు చూసి ఏవి రావాలో ఎంచుకోవడానికి మీ జర్నల్ తెరవండి.
+
+linux.folders.photos.statusinjournal =
+    { $count ->
+        [one] మీ జర్నల్‌లో { $display } ఫోటో
+       *[other] మీ జర్నల్‌లో { $display } ఫోటోలు
+    }
+
+linux.folders.photos.statusnewonlyolder = కొత్త ఫోటోల కోసం వేచి ఉంది. సంఖ్యలు చూసి పాత ఫోటోలను ఎంచుకోవడానికి మీ జర్నల్ తెరవండి.
+
+linux.folders.photos.statusnone = ఇంకా ఫోటోలేవీ ఎంచుకోలేదు.
+
+linux.folders.photos.statusolderscanned = పాత ఫోటోల స్కాన్ పూర్తయింది. సంఖ్యలు చూసి ఎంత వెనక్కి వెళ్ళాలో ఎంచుకోవడానికి మీ జర్నల్ తెరవండి.
+
+linux.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } అసలు ఫైల్ ఎంచుకున్నారు
+       *[other] { $display } అసలు ఫైల్‌లు ఎంచుకున్నారు
+    }
+
+linux.folders.photos.statuspaused = ఫోటో ఎంపిక పాజ్ అయి ఉంది. ఫోటోలేవీ రావడం లేదు.
+
+linux.folders.photos.statusscanning = ఫోటో వివరాలు స్కాన్ చేస్తోంది… స్కాన్ జరుగుతున్నప్పుడు ఫోటోలేవీ రావు.
+
+linux.folders.photos.statusscanpaused = ఫోటో స్కాన్ పాజ్ అయి ఉంది. వివరాల స్కాన్ పూర్తి చేయడానికి కొనసాగించండి.
+
+linux.folders.photos.statusundated =
+    { $count ->
+        [one] తీసిన తేదీ లేని { $display } ఫోటో. మీ జర్నల్‌లో సమీక్షించండి.
+       *[other] తీసిన తేదీ లేని { $display } ఫోటోలు. మీ జర్నల్‌లో సమీక్షించండి.
+    }
+
+linux.folders.photos.statuswaitingnew = కొత్త ఫోటోల కోసం వేచి ఉంది.
+
+linux.folders.photos.unavailablecount =
+    { $count ->
+        [one] { $display } ఫోటో అందుబాటులో లేదు
+       *[other] { $display } ఫోటోలు అందుబాటులో లేవు
+    }
+
+linux.folders.photos.useselection = మీ జర్నల్‌తో ఫోటోలను ఎంచుకోండి
+
+linux.folders.photos.useselectionoff = ఇప్పటికే ఉన్న ఫోటోలు అలాగే ఉంటాయి. దీన్ని ఆన్ చేయడం ఇకపై చేరే కొత్త ఫోటోలకు మాత్రమే వర్తిస్తుంది.
+
+linux.folders.photos.useselectionon = యాప్ పూర్తి ఫైల్‌లను చదివే ముందు ఏ ఫోటోలు తీసుకురావాలో మీ జర్నల్ ఎంచుకోగలిగేలా solstone యాప్ ఫోటో వివరాలను చదువుతుంది.
+
+linux.folders.photos.waitingdevice =
+    { $count ->
+        [one] ఈ కంప్యూటర్‌లో { $display } ఫోటో వేచి ఉంది
+       *[other] ఈ కంప్యూటర్‌లో { $display } ఫోటోలు వేచి ఉన్నాయి
+    }

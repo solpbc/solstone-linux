@@ -2300,3 +2300,93 @@ linux.home.tile.menu.unpin = होम से हटाएँ
 linux.home.tile.a11y.kind = टाइल
 linux.home.tile.a11y.hint = इस टाइल को खोलती है
 linux.home.tile.a11y.moved = { $count } में से { $position } पर
+
+linux.folders.photos.chooseinjournal = चुनें कि क्या आए
+
+linux.folders.photos.chooseolderinjournal = अपने जर्नल में पुरानी फ़ोटो चुनें
+
+linux.folders.photos.exportgeneric = यह फ़ोटो एक्सपोर्ट जैसा लगता है। विवरण के लिए अपना जर्नल खोलें।
+
+linux.folders.photos.exporttakeout = यह Google Takeout एक्सपोर्ट जैसा लगता है। विवरण के लिए अपना जर्नल खोलें।
+
+linux.folders.photos.futureonlynote = अब से जोड़ी जाने वाली नई फ़ोटो पर लागू होता है। पुरानी फ़ोटो जैसी हैं वैसी रहती हैं, जब तक आप उन्हें स्कैन करके अपने जर्नल में चुन न लें।
+
+linux.folders.photos.heading = इस फ़ोल्डर की फ़ोटो
+
+linux.folders.photos.interpretation = यह किस तरह का फ़ोल्डर है
+
+linux.folders.photos.interpretationnote = व्यक्तिगत फ़ोटो संग्रह से आपका जर्नल इस फ़ोल्डर की तारीख वाली फ़ोटो में से चुन सकता है। मिश्रित फ़ोल्डर में फ़ोटो शामिल नहीं की जातीं, जब तक उनमें तारीख के साथ सकारात्मक रेटिंग, कैप्शन या कीवर्ड न हों, या आप उन्हें अपने जर्नल में शामिल न करें।
+
+linux.folders.photos.keeporiginals = मूल फ़ोटो फ़ाइलें रखें
+
+linux.folders.photos.keeporiginalsnote = चुनी हुई फ़ोटो की छोटी कॉपियाँ डिफ़ॉल्ट रूप से आती हैं। इसे चालू करने पर आगे से नई चुनी गई फ़ोटो की मूल फ़ाइलें (समर्थित फ़ॉर्मैट में 64 MB तक) रखी जाती हैं। आपके जर्नल में पहले से मौजूद फ़ोटो वैसी ही रहती हैं।
+
+linux.folders.photos.mixed = मिश्रित फ़ोल्डर
+
+linux.folders.photos.openjournal = अपने जर्नल में खोलें
+
+linux.folders.photos.personal = व्यक्तिगत फ़ोटो संग्रह
+
+linux.folders.photos.scanolder = पुरानी फ़ोटो स्कैन करें
+
+linux.folders.photos.setupintro = solstone ऐप पहले फ़ोटो विवरण स्कैन करता है ताकि आपका जर्नल यहाँ की गिनती कर सके। आगे से मेल खाती नई फ़ोटो आती रहेंगी, और पुरानी फ़ोटो तब तक वैसी ही रहेंगी जब तक आप अपने जर्नल में न चुनें कि कब तक पीछे जाएँ।
+
+linux.folders.photos.spanactivityonly = यह सीमा इस फ़ोल्डर की बाकी हर चीज़ पर लागू होती है। पुरानी फ़ोटो वैसी ही रहती हैं।
+
+linux.folders.photos.status =
+    { $count ->
+        [one] चुनी गई { $selected } फ़ोटो में से { $inJournal } आपके जर्नल में
+       *[other] चुनी गई { $selected } फ़ोटो में से { $inJournal } आपके जर्नल में
+    }
+
+linux.folders.photos.statuschoose = स्कैन पूरा हुआ। संख्या देखने और क्या आए यह चुनने के लिए अपना जर्नल खोलें।
+
+linux.folders.photos.statusinjournal =
+    { $count ->
+        [one] आपके जर्नल में { $display } फ़ोटो
+       *[other] आपके जर्नल में { $display } फ़ोटो
+    }
+
+linux.folders.photos.statusnewonlyolder = नई फ़ोटो की प्रतीक्षा है। संख्या देखने और पुरानी फ़ोटो चुनने के लिए अपना जर्नल खोलें।
+
+linux.folders.photos.statusnone = अभी कोई फ़ोटो नहीं चुनी गई।
+
+linux.folders.photos.statusolderscanned = पुरानी फ़ोटो स्कैन हो गईं। संख्या देखने और यह चुनने के लिए कि कब तक पीछे जाएँ, अपना जर्नल खोलें।
+
+linux.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } मूल फ़ाइल चुनी गई
+       *[other] { $display } मूल फ़ाइलें चुनी गईं
+    }
+
+linux.folders.photos.statuspaused = फ़ोटो चयन रुका है। कोई फ़ोटो नहीं आ रही।
+
+linux.folders.photos.statusscanning = फ़ोटो विवरण स्कैन हो रहे हैं… स्कैन के दौरान कोई फ़ोटो नहीं आती।
+
+linux.folders.photos.statusscanpaused = फ़ोटो स्कैन रुका है। विवरण स्कैन पूरा करने के लिए फिर शुरू करें।
+
+linux.folders.photos.statusundated =
+    { $count ->
+        [one] खींचने की तारीख के बिना { $display } फ़ोटो। अपने जर्नल में समीक्षा करें।
+       *[other] खींचने की तारीख के बिना { $display } फ़ोटो। अपने जर्नल में समीक्षा करें।
+    }
+
+linux.folders.photos.statuswaitingnew = नई फ़ोटो की प्रतीक्षा है।
+
+linux.folders.photos.unavailablecount =
+    { $count ->
+        [one] { $display } फ़ोटो उपलब्ध नहीं
+       *[other] { $display } फ़ोटो उपलब्ध नहीं
+    }
+
+linux.folders.photos.useselection = अपने जर्नल के साथ फ़ोटो चुनें
+
+linux.folders.photos.useselectionoff = मौजूदा फ़ोटो जैसी हैं वैसी रहती हैं। इसे चालू करने पर यह सिर्फ़ अब से जोड़ी जाने वाली नई फ़ोटो पर लागू होता है।
+
+linux.folders.photos.useselectionon = solstone ऐप फ़ोटो विवरण पढ़ता है ताकि ऐप के पूरी फ़ाइलें पढ़ने से पहले आपका जर्नल चुन सके कि कौन-सी फ़ोटो लानी हैं।
+
+linux.folders.photos.waitingdevice =
+    { $count ->
+        [one] इस कंप्यूटर पर { $display } फ़ोटो प्रतीक्षा में
+       *[other] इस कंप्यूटर पर { $display } फ़ोटो प्रतीक्षा में
+    }

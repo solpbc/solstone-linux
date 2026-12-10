@@ -2302,3 +2302,87 @@ linux.home.tile.origin.file = ဖိုင်မှ ထည့်ထားသည�
 linux.home.tile.origin.record = @{ $handle } မှ
 
 linux.home.tile.origin.record.nohandle = အများသုံး tile
+
+linux.folders.photos.chooseinjournal = ဝင်လာမည့်အရာ ရွေးပါ
+
+linux.folders.photos.chooseolderinjournal = သင့်ဂျာနယ်တွင် ဓာတ်ပုံအဟောင်းများ ရွေးပါ
+
+linux.folders.photos.exportgeneric = ဤအရာသည် ဓာတ်ပုံ ထုတ်ယူမှု ဖြစ်ပုံရသည်။ အသေးစိတ်အတွက် သင့်ဂျာနယ်ကို ဖွင့်ပါ။
+
+linux.folders.photos.exporttakeout = ဤအရာသည် Google Takeout ထုတ်ယူမှု ဖြစ်ပုံရသည်။ အသေးစိတ်အတွက် သင့်ဂျာနယ်ကို ဖွင့်ပါ။
+
+linux.folders.photos.futureonlynote = နောက်ပိုင်း ထည့်သည့် ဓာတ်ပုံအသစ်များအတွက် သက်ရောက်သည်။ ဓာတ်ပုံအဟောင်းများကို သင့်ဂျာနယ်တွင် ရွေးရန် စကင်မဖတ်ပါက ရှိနေသည့်အတိုင်း ဆက်ရှိမည်။
+
+linux.folders.photos.heading = ဤဖိုင်တွဲရှိ ဓာတ်ပုံများ
+
+linux.folders.photos.interpretation = ဤဖိုင်တွဲ အမျိုးအစား
+
+linux.folders.photos.interpretationnote = ကိုယ်ပိုင် ဓာတ်ပုံစုတွင် ဤဖိုင်တွဲရှိ ရက်စွဲပါ ဓာတ်ပုံများမှ သင့်ဂျာနယ်က ရွေးနိုင်သည်။ ရောနှော ဖိုင်တွဲတွင် ရက်စွဲပါပြီး အပြုသဘော အဆင့်သတ်မှတ်ချက်၊ စာတန်း သို့မဟုတ် သော့ချက်စကားလုံး ပါသည့် ဓာတ်ပုံများနှင့် သင့်ဂျာနယ်တွင် သင် ထည့်သွင်းသည့် ဓာတ်ပုံများမှလွဲ၍ ကျန်ဓာတ်ပုံများကို ချန်ထားသည်။
+
+linux.folders.photos.keeporiginals = မူရင်း ဓာတ်ပုံဖိုင်များ သိမ်းထားပါ
+
+linux.folders.photos.keeporiginalsnote = ရွေးထားသည့် ဓာတ်ပုံများ၏ မိတ္တူအသေးများသည် မူလသတ်မှတ်ချက်အရ ဝင်လာသည်။ ဤအရာကို ဖွင့်ထားလျှင် နောက်ပိုင်း အသစ်ရွေးသည့် ဓာတ်ပုံများအတွက် မူရင်းဖိုင်များ (ပံ့ပိုးသည့် ဖော်မတ်တွင် 64 MB အထိ) ကို သိမ်းထားမည်။ သင့်ဂျာနယ်ထဲတွင် ရှိပြီးသား ဓာတ်ပုံများ ရှိနေသည့်အတိုင်း ဆက်ရှိမည်။
+
+linux.folders.photos.mixed = ရောနှော ဖိုင်တွဲ
+
+linux.folders.photos.openjournal = သင့်ဂျာနယ်တွင် ဖွင့်ပါ
+
+linux.folders.photos.personal = ကိုယ်ပိုင် ဓာတ်ပုံစု
+
+linux.folders.photos.scanolder = ဓာတ်ပုံအဟောင်းများ စကင်ဖတ်
+
+linux.folders.photos.setupintro = ဤနေရာရှိ အရာများကို သင့်ဂျာနယ် ရေတွက်နိုင်ရန် solstone အက်ပ်က ဓာတ်ပုံ အသေးစိတ်များကို ဦးစွာ စကင်ဖတ်သည်။ ကိုက်ညီသည့် ဓာတ်ပုံအသစ်များ နောက်ပိုင်း ဝင်လာမည်ဖြစ်ပြီး ဓာတ်ပုံအဟောင်းများသည် သင့်ဂျာနယ်တွင် မည်မျှနောက်ပြန်ယူမည်ကို မရွေးမချင်း ရှိနေသည့်အတိုင်း ဆက်ရှိမည်။
+
+linux.folders.photos.spanactivityonly = ဤအပိုင်းအခြားသည် ဤဖိုင်တွဲရှိ ကျန်အရာအားလုံးအတွက် အကျုံးဝင်သည်။ ဓာတ်ပုံအဟောင်းများ ရှိနေသည့်အတိုင်း ဆက်ရှိမည်။
+
+linux.folders.photos.status =
+    { $count ->
+       *[other] ရွေးထားသည့် ဓာတ်ပုံ { $selected } ပုံအနက် { $inJournal } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+linux.folders.photos.statuschoose = စကင်ဖတ်မှု ပြီးပြီ။ အရေအတွက်ကြည့်ပြီး ဝင်လာမည့်အရာ ရွေးရန် သင့်ဂျာနယ်ကို ဖွင့်ပါ။
+
+linux.folders.photos.statusinjournal =
+    { $count ->
+       *[other] သင့်ဂျာနယ်ထဲတွင် ဓာတ်ပုံ { $display } ပုံ ရှိသည်
+    }
+
+linux.folders.photos.statusnewonlyolder = ဓာတ်ပုံအသစ်များကို စောင့်နေသည်။ အရေအတွက်ကြည့်ပြီး ဓာတ်ပုံအဟောင်းများ ရွေးရန် သင့်ဂျာနယ်ကို ဖွင့်ပါ။
+
+linux.folders.photos.statusnone = ရွေးထားသည့် ဓာတ်ပုံ မရှိသေးပါ။
+
+linux.folders.photos.statusolderscanned = ဓာတ်ပုံအဟောင်းများ စကင်ဖတ်ပြီးပြီ။ အရေအတွက်ကြည့်ပြီး မည်မျှနောက်ပြန်ယူမည်ကို ရွေးရန် သင့်ဂျာနယ်ကို ဖွင့်ပါ။
+
+linux.folders.photos.statusoriginals =
+    { $count ->
+       *[other] မူရင်းဖိုင် { $display } ဖိုင် ရွေးထားသည်
+    }
+
+linux.folders.photos.statuspaused = ဓာတ်ပုံ ရွေးချယ်မှု ခဏရပ်ထားသည်။ ဓာတ်ပုံ မဝင်ပါ။
+
+linux.folders.photos.statusscanning = ဓာတ်ပုံ အသေးစိတ်များ စကင်ဖတ်နေသည်… စကင်ဖတ်နေစဉ် ဓာတ်ပုံ မဝင်ပါ။
+
+linux.folders.photos.statusscanpaused = ဓာတ်ပုံ စကင်ဖတ်မှု ခဏရပ်ထားသည်။ အသေးစိတ် စကင်ဖတ်မှု ပြီးစီးစေရန် ဆက်လုပ်ပါ။
+
+linux.folders.photos.statusundated =
+    { $count ->
+       *[other] ရိုက်ကူးရက်စွဲ မပါသည့် ဓာတ်ပုံ { $display } ပုံ။ သင့်ဂျာနယ်တွင် ပြန်စစ်ပါ။
+    }
+
+linux.folders.photos.statuswaitingnew = ဓာတ်ပုံအသစ်များကို စောင့်နေသည်။
+
+linux.folders.photos.unavailablecount =
+    { $count ->
+       *[other] ဓာတ်ပုံ { $display } ပုံ မရနိုင်ပါ
+    }
+
+linux.folders.photos.useselection = သင့်ဂျာနယ်ဖြင့် ဓာတ်ပုံများ ရွေးပါ
+
+linux.folders.photos.useselectionoff = ရှိပြီးသား ဓာတ်ပုံများ ရှိနေသည့်အတိုင်း ဆက်ရှိမည်။ ဤအရာကို ဖွင့်ခြင်းသည် နောက်ပိုင်း ထည့်သည့် ဓာတ်ပုံအသစ်များအတွက်သာ သက်ရောက်သည်။
+
+linux.folders.photos.useselectionon = အက်ပ်က ဖိုင်အပြည့်အစုံကို မဖတ်မီ မည်သည့်ဓာတ်ပုံများ ထည့်သွင်းမည်ကို သင့်ဂျာနယ် ရွေးနိုင်ရန် solstone အက်ပ်က ဓာတ်ပုံ အသေးစိတ်များကို ဖတ်သည်။
+
+linux.folders.photos.waitingdevice =
+    { $count ->
+       *[other] ဤကွန်ပျူတာတွင် ဓာတ်ပုံ { $display } ပုံ စောင့်နေသည်
+    }

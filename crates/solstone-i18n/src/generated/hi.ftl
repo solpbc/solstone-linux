@@ -1150,88 +1150,88 @@ m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = बदलाव इ�
 
 m6c696e75782e666f6c646572732e706175736564666f6c646572 = आपने इस फ़ोल्डर का सिंक रोक दिया है। आपके फिर शुरू करने तक बदलाव इसी कंप्यूटर पर इंतज़ार में रहते हैं।
 
-m6c696e75782e666f6c646572732e70686f746f732e63686f6f7365696e6a6f75726e616c = choose what comes in
+m6c696e75782e666f6c646572732e70686f746f732e63686f6f7365696e6a6f75726e616c = चुनें कि क्या आए
 
-m6c696e75782e666f6c646572732e70686f746f732e63686f6f73656f6c646572696e6a6f75726e616c = choose older photos in your journal
+m6c696e75782e666f6c646572732e70686f746f732e63686f6f73656f6c646572696e6a6f75726e616c = अपने जर्नल में पुरानी फ़ोटो चुनें
 
-m6c696e75782e666f6c646572732e70686f746f732e6578706f727467656e65726963 = this looks like a photo export. open your journal for details.
+m6c696e75782e666f6c646572732e70686f746f732e6578706f727467656e65726963 = यह फ़ोटो एक्सपोर्ट जैसा लगता है। विवरण के लिए अपना जर्नल खोलें।
 
-m6c696e75782e666f6c646572732e70686f746f732e6578706f727474616b656f7574 = this looks like a Google Takeout export. open your journal for details.
+m6c696e75782e666f6c646572732e70686f746f732e6578706f727474616b656f7574 = यह Google Takeout एक्सपोर्ट जैसा लगता है। विवरण के लिए अपना जर्नल खोलें।
 
-m6c696e75782e666f6c646572732e70686f746f732e6675747572656f6e6c796e6f7465 = applies to new photos added going forward. older photos stay as they are unless you scan them to choose in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e6675747572656f6e6c796e6f7465 = अब से जोड़ी जाने वाली नई फ़ोटो पर लागू होता है। पुरानी फ़ोटो जैसी हैं वैसी रहती हैं, जब तक आप उन्हें स्कैन करके अपने जर्नल में चुन न लें।
 
-m6c696e75782e666f6c646572732e70686f746f732e68656164696e67 = photos in this folder
+m6c696e75782e666f6c646572732e70686f746f732e68656164696e67 = इस फ़ोल्डर की फ़ोटो
 
-m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e = what kind of folder this is
+m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e = यह किस तरह का फ़ोल्डर है
 
-m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e6e6f7465 = personal photo collections let your journal choose from dated photos in this folder. mixed folders leave photos out unless they're dated and have a positive rating, caption, or keywords, or you include them in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e696e746572707265746174696f6e6e6f7465 = व्यक्तिगत फ़ोटो संग्रह से आपका जर्नल इस फ़ोल्डर की तारीख वाली फ़ोटो में से चुन सकता है। मिश्रित फ़ोल्डर में फ़ोटो शामिल नहीं की जातीं, जब तक उनमें तारीख के साथ सकारात्मक रेटिंग, कैप्शन या कीवर्ड न हों, या आप उन्हें अपने जर्नल में शामिल न करें।
 
-m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c73 = keep original photo files
+m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c73 = मूल फ़ोटो फ़ाइलें रखें
 
-m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c736e6f7465 = small copies of chosen photos come in by default. turning this on keeps original files (up to 64 MB in supported formats) going forward for newly chosen photos. photos already in your journal stay as they are.
+m6c696e75782e666f6c646572732e70686f746f732e6b6565706f726967696e616c736e6f7465 = चुनी हुई फ़ोटो की छोटी कॉपियाँ डिफ़ॉल्ट रूप से आती हैं। इसे चालू करने पर आगे से नई चुनी गई फ़ोटो की मूल फ़ाइलें (समर्थित फ़ॉर्मैट में 64 MB तक) रखी जाती हैं। आपके जर्नल में पहले से मौजूद फ़ोटो वैसी ही रहती हैं।
 
-m6c696e75782e666f6c646572732e70686f746f732e6d69786564 = mixed folder
+m6c696e75782e666f6c646572732e70686f746f732e6d69786564 = मिश्रित फ़ोल्डर
 
-m6c696e75782e666f6c646572732e70686f746f732e6f70656e6a6f75726e616c = open in your journal
+m6c696e75782e666f6c646572732e70686f746f732e6f70656e6a6f75726e616c = अपने जर्नल में खोलें
 
-m6c696e75782e666f6c646572732e70686f746f732e706572736f6e616c = personal photo collection
+m6c696e75782e666f6c646572732e70686f746f732e706572736f6e616c = व्यक्तिगत फ़ोटो संग्रह
 
-m6c696e75782e666f6c646572732e70686f746f732e7363616e6f6c646572 = scan older photos
+m6c696e75782e666f6c646572732e70686f746f732e7363616e6f6c646572 = पुरानी फ़ोटो स्कैन करें
 
-m6c696e75782e666f6c646572732e70686f746f732e7365747570696e74726f = the solstone app scans photo details first so your journal can count what's here. new matching photos come in going forward, and older photos stay as they are until you choose how far back in your journal.
+m6c696e75782e666f6c646572732e70686f746f732e7365747570696e74726f = solstone ऐप पहले फ़ोटो विवरण स्कैन करता है ताकि आपका जर्नल यहाँ की गिनती कर सके। आगे से मेल खाती नई फ़ोटो आती रहेंगी, और पुरानी फ़ोटो तब तक वैसी ही रहेंगी जब तक आप अपने जर्नल में न चुनें कि कब तक पीछे जाएँ।
 
-m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = this range covers everything else in this folder. older photos stay as they are.
+m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = यह सीमा इस फ़ोल्डर की बाकी हर चीज़ पर लागू होती है। पुरानी फ़ोटो वैसी ही रहती हैं।
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573 = { $i18nCategory ->
-    [one] { $inJournal } of { $selected } chosen photo in your journal
-   *[other] { $inJournal } of { $selected } chosen photos in your journal
+    [one] चुनी गई { $selected } फ़ोटो में से { $inJournal } आपके जर्नल में
+   *[other] चुनी गई { $selected } फ़ोटो में से { $inJournal } आपके जर्नल में
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e73746174757363686f6f7365 = scan done. open your journal to see counts and choose what comes in.
+m6c696e75782e666f6c646572732e70686f746f732e73746174757363686f6f7365 = स्कैन पूरा हुआ। संख्या देखने और क्या आए यह चुनने के लिए अपना जर्नल खोलें।
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573696e6a6f75726e616c = { $i18nCategory ->
-    [one] 1 photo in your journal
-   *[other] { $display } photos in your journal
+    [one] आपके जर्नल में { $display } फ़ोटो
+   *[other] आपके जर्नल में { $display } फ़ोटो
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736e65776f6e6c796f6c646572 = waiting for new photos. open your journal to see counts and choose older photos.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736e65776f6e6c796f6c646572 = नई फ़ोटो की प्रतीक्षा है। संख्या देखने और पुरानी फ़ोटो चुनने के लिए अपना जर्नल खोलें।
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736e6f6e65 = no chosen photos yet.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736e6f6e65 = अभी कोई फ़ोटो नहीं चुनी गई।
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475736f6c6465727363616e6e6564 = older photos scanned. open your journal to see counts and choose how far back.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475736f6c6465727363616e6e6564 = पुरानी फ़ोटो स्कैन हो गईं। संख्या देखने और यह चुनने के लिए कि कब तक पीछे जाएँ, अपना जर्नल खोलें।
 
 m6c696e75782e666f6c646572732e70686f746f732e7374617475736f726967696e616c73 = { $i18nCategory ->
-    [one] 1 original file chosen
-   *[other] { $display } original files chosen
+    [one] { $display } मूल फ़ाइल चुनी गई
+   *[other] { $display } मूल फ़ाइलें चुनी गईं
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e737461747573706175736564 = photo selection is paused. no photos are coming in.
+m6c696e75782e666f6c646572732e70686f746f732e737461747573706175736564 = फ़ोटो चयन रुका है। कोई फ़ोटो नहीं आ रही।
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e6e696e67 = scanning photo details… no photos are coming in during the scan.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e6e696e67 = फ़ोटो विवरण स्कैन हो रहे हैं… स्कैन के दौरान कोई फ़ोटो नहीं आती।
 
-m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e706175736564 = photo scan paused. resume to finish scanning details.
+m6c696e75782e666f6c646572732e70686f746f732e7374617475737363616e706175736564 = फ़ोटो स्कैन रुका है। विवरण स्कैन पूरा करने के लिए फिर शुरू करें।
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573756e6461746564 = { $i18nCategory ->
-    [one] 1 photo without a date taken. review in your journal.
-   *[other] { $display } photos without a date taken. review in your journal.
+    [one] खींचने की तारीख के बिना { $display } फ़ोटो। अपने जर्नल में समीक्षा करें।
+   *[other] खींचने की तारीख के बिना { $display } फ़ोटो। अपने जर्नल में समीक्षा करें।
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e676e6577 = waiting for new photos.
+m6c696e75782e666f6c646572732e70686f746f732e73746174757377616974696e676e6577 = नई फ़ोटो की प्रतीक्षा है।
 
 m6c696e75782e666f6c646572732e70686f746f732e756e617661696c61626c65636f756e74 = { $i18nCategory ->
-    [one] 1 photo unavailable
-   *[other] { $display } photos unavailable
+    [one] { $display } फ़ोटो उपलब्ध नहीं
+   *[other] { $display } फ़ोटो उपलब्ध नहीं
 }
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e = choose photos with your journal
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e = अपने जर्नल के साथ फ़ोटो चुनें
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6666 = existing photos stay as they are. turning this on applies only to new photos added going forward.
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6666 = मौजूदा फ़ोटो जैसी हैं वैसी रहती हैं। इसे चालू करने पर यह सिर्फ़ अब से जोड़ी जाने वाली नई फ़ोटो पर लागू होता है।
 
-m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6e = the solstone app reads photo details so your journal can choose which photos to bring in before the app reads full files.
+m6c696e75782e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6e = solstone ऐप फ़ोटो विवरण पढ़ता है ताकि ऐप के पूरी फ़ाइलें पढ़ने से पहले आपका जर्नल चुन सके कि कौन-सी फ़ोटो लानी हैं।
 
 m6c696e75782e666f6c646572732e70686f746f732e77616974696e67646576696365 = { $i18nCategory ->
-    [one] 1 photo waiting on this computer
-   *[other] { $display } photos waiting on this computer
+    [one] इस कंप्यूटर पर { $display } फ़ोटो प्रतीक्षा में
+   *[other] इस कंप्यूटर पर { $display } फ़ोटो प्रतीक्षा में
 }
 
 m6c696e75782e666f6c646572732e70726576696577 = प्रीव्यू

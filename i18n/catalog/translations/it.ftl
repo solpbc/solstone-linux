@@ -2349,3 +2349,99 @@ linux.home.tile.origin.file = aggiunto da un file
 linux.home.tile.origin.record = da @{ $handle }
 
 linux.home.tile.origin.record.nohandle = un riquadro pubblico
+
+linux.folders.photos.chooseinjournal = scegli cosa importare
+
+linux.folders.photos.chooseolderinjournal = scegli foto meno recenti nel tuo diario
+
+linux.folders.photos.exportgeneric = questa sembra un'esportazione di foto. apri il tuo diario per i dettagli.
+
+linux.folders.photos.exporttakeout = questa sembra un'esportazione di Google Takeout. apri il tuo diario per i dettagli.
+
+linux.folders.photos.futureonlynote = vale per le nuove foto aggiunte d'ora in poi. le foto meno recenti restano come sono, a meno che tu non le analizzi per sceglierle nel tuo diario.
+
+linux.folders.photos.heading = foto in questa cartella
+
+linux.folders.photos.interpretation = che tipo di cartella è
+
+linux.folders.photos.interpretationnote = le raccolte personali di foto permettono al tuo diario di scegliere tra le foto con data in questa cartella. le cartelle miste escludono le foto a meno che non abbiano, oltre a una data, una valutazione positiva, una didascalia o parole chiave, oppure che tu le includa nel tuo diario.
+
+linux.folders.photos.keeporiginals = conserva i file originali delle foto
+
+linux.folders.photos.keeporiginalsnote = per impostazione predefinita entrano piccole copie delle foto scelte. attivando questa opzione vengono conservati i file originali (fino a 64 MB nei formati supportati) per le nuove foto scelte d'ora in poi. le foto già nel tuo diario restano come sono.
+
+linux.folders.photos.mixed = cartella mista
+
+linux.folders.photos.openjournal = apri nel tuo diario
+
+linux.folders.photos.personal = raccolta personale di foto
+
+linux.folders.photos.scanolder = analizza le foto meno recenti
+
+linux.folders.photos.setupintro = l'app di solstone analizza prima i dettagli delle foto così il tuo diario può contare cosa c'è qui. le nuove foto idonee arrivano d'ora in poi, mentre quelle meno recenti restano come sono finché non scegli nel tuo diario fino a quando risalire.
+
+linux.folders.photos.spanactivityonly = questo intervallo copre tutto il resto in questa cartella. le foto meno recenti restano come sono.
+
+linux.folders.photos.status =
+    { $count ->
+        [one] { $inJournal } su { $selected } foto scelta nel tuo diario
+        [many] { $inJournal } su { $selected } di foto scelte nel tuo diario
+       *[other] { $inJournal } su { $selected } foto scelte nel tuo diario
+    }
+
+linux.folders.photos.statuschoose = scansione completata. apri il tuo diario per vedere i conteggi e scegliere cosa importare.
+
+linux.folders.photos.statusinjournal =
+    { $count ->
+        [one] { $display } foto nel tuo diario
+        [many] { $display } di foto nel tuo diario
+       *[other] { $display } foto nel tuo diario
+    }
+
+linux.folders.photos.statusnewonlyolder = in attesa di nuove foto. apri il tuo diario per vedere i conteggi e scegliere le foto meno recenti.
+
+linux.folders.photos.statusnone = ancora nessuna foto scelta.
+
+linux.folders.photos.statusolderscanned = foto meno recenti analizzate. apri il tuo diario per vedere i conteggi e scegliere fino a quando risalire.
+
+linux.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } file originale scelto
+        [many] { $display } di file originali scelti
+       *[other] { $display } file originali scelti
+    }
+
+linux.folders.photos.statuspaused = la selezione delle foto è in pausa. non stanno arrivando foto.
+
+linux.folders.photos.statusscanning = scansione dei dettagli delle foto in corso… nessuna foto arriva durante la scansione.
+
+linux.folders.photos.statusscanpaused = scansione delle foto in pausa. riprendi per completare la scansione dei dettagli.
+
+linux.folders.photos.statusundated =
+    { $count ->
+        [one] { $display } foto senza data di scatto. rivedila nel tuo diario.
+        [many] { $display } di foto senza data di scatto. rivedile nel tuo diario.
+       *[other] { $display } foto senza data di scatto. rivedile nel tuo diario.
+    }
+
+linux.folders.photos.statuswaitingnew = in attesa di nuove foto.
+
+linux.folders.photos.unavailablecount =
+    { $count ->
+        [one] { $display } foto non disponibile
+        [many] { $display } di foto non disponibili
+       *[other] { $display } foto non disponibili
+    }
+
+linux.folders.photos.useselection = scegli le foto con il tuo diario
+
+linux.folders.photos.useselectionoff = le foto esistenti restano come sono. attivare questa opzione vale solo per le nuove foto aggiunte d'ora in poi.
+
+linux.folders.photos.useselectionon = l'app di solstone legge i dettagli delle foto così il tuo diario può scegliere quali foto importare prima che l'app legga i file completi.
+
+linux.folders.photos.waitingdevice =
+    { $count ->
+        [one] { $display } foto in attesa su questo computer
+        [many] { $display } di foto in attesa su questo computer
+       *[other] { $display } foto in attesa su questo computer
+    }
