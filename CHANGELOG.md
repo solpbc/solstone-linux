@@ -5,9 +5,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.69] - 2026-12-11
+
 ### Fixed
 
-- with screenshots turned off, the app no longer rereads your desktop's settings hundreds of times a second. it now rests until you turn them on.
+- with screenshots off or not yet set up, the app no longer rechecks where your screenshots folder is hundreds of times a second.
 
 ## [2.0.68] - 2026-12-10
 
