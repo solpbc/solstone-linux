@@ -8,6 +8,7 @@ members = [
     "crates/solstone-vault",
     "crates/solstone-folder-sync",
     "crates/solstone-import-archive",
+    "crates/solstone-import-transfer",
 ]
 # Vendored from solstone-browser with the browser contract; see vendor/contracts/native-browser/adoption.json.
 exclude = ["vendor/crates/native-browser-frame", "vendor/solstone-core-structured-exports"]
