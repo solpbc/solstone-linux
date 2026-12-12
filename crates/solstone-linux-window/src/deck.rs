@@ -143,6 +143,10 @@ struct DeckFixture {
     drop_slot: Option<String>,
 }
 
+type TakeoutPhotosObserver = Rc<dyn Fn(Option<&str>)>;
+#[allow(dead_code)]
+type TakeoutPhotosDispatcher = Rc<dyn Fn(&str, &str)>;
+
 struct DeckRuntime {
     last_active_bg: BTreeSet<TileId>,
     found_vaults: Vec<solstone_linux::obsidian::FoundVault>,
@@ -159,9 +163,13 @@ struct DeckRuntime {
     last_discovery_seen_key: Option<String>,
     discovery_import_visible_cycle: bool,
     discovery_busy: bool,
+    discovery_in_flight: u32,
+    discovery_cancelling: bool,
+    discovery_action_seq: u64,
     discovery_transport_error: Option<String>,
     discovery_cancelled_notice: bool,
     discovery_stopped_folder: Option<String>,
+    takeout_photos_observer: Option<TakeoutPhotosObserver>,
     deck_fixture: Option<DeckFixture>,
 }
 
@@ -278,6 +286,7 @@ struct ServiceSnap {
     folders: Option<solstone_linux::folders::FoldersDocument>,
     imports: Option<solstone_linux::import::ImportDocument>,
     import_discovery: Option<shell_model::discovery_model::ImportDiscoveryState>,
+    takeout_photos_raw: Option<String>,
     kept: String,
     /// The running app's own pause: `Some(bounded)` while it is paused.
     pause_bounded: Option<bool>,
@@ -305,6 +314,7 @@ impl ServiceSnap {
             folders: None,
             imports: None,
             import_discovery: None,
+            takeout_photos_raw: None,
             kept: text!("linux.window.nothingyet").to_owned(),
             pause_bounded: None,
             mark: None,
@@ -721,9 +731,13 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             last_discovery_seen_key: None,
             discovery_import_visible_cycle: false,
             discovery_busy: false,
+            discovery_in_flight: 0,
+            discovery_cancelling: false,
+            discovery_action_seq: 0,
             discovery_transport_error: None,
             discovery_cancelled_notice: false,
             discovery_stopped_folder: None,
+            takeout_photos_observer: None,
             deck_fixture,
         })),
         tiles: Rc::new(RefCell::new(initial_tiles)),
@@ -736,6 +750,16 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         ui.page.imports.set_on_journal_opened(Rc::new(move || {
             catalog.borrow_mut().dirty_on_focus = true;
         }));
+    }
+
+    // Wire import discovery UI actions directly onto ControlClient::import_discovery_action.
+    {
+        let state_disc = Rc::clone(&state);
+        ui.page
+            .imports
+            .set_on_discovery_action(Rc::new(move |action, id| {
+                dispatch_import_discovery_action(&state_disc, action, id);
+            }));
     }
 
     // Tile click & keyboard activation (Enter, Space, or assistive tech).
@@ -3478,6 +3502,9 @@ fn apply_view(state: &DeckState, view: &View) {
         ui.page
             .imports
             .refresh_discovery(discovery_input_from_snap(&snap, Some(&rt)));
+        if let Some(observer) = rt.takeout_photos_observer.as_ref() {
+            observer(snap.takeout_photos_raw.as_deref());
+        }
     }
     maybe_record_discovery_seen(state, &snap);
     let import_doc = (view.service == ServiceReading::Answering)
@@ -4699,7 +4726,7 @@ fn maybe_record_discovery_seen(state: &DeckState, snap: &ServiceSnap) {
         let already = state.runtime.borrow().discovery_import_visible_cycle;
         if should_send_discovery_enter(window_shown, false, is_import_pane, already) {
             state.runtime.borrow_mut().discovery_import_visible_cycle = true;
-            // Passive `enter` (no id) dispatches once per visible entry even when unseen == 0.
+            request_import_discovery_passive("enter", "");
         }
     }
     let next_seen = {
@@ -4712,12 +4739,196 @@ fn maybe_record_discovery_seen(state: &DeckState, snap: &ServiceSnap) {
             rt.last_discovery_seen_key.as_deref(),
         )
     };
-    if let Some((_repeat_id, dedup_key)) = next_seen {
+    if let Some((repeat_id, dedup_key)) = next_seen {
         state.runtime.borrow_mut().last_discovery_seen_key = Some(dedup_key);
-        // Live D-Bus `seen(repeat_id)` plugs in once ControlClient::import_discovery_action is wired.
+        request_import_discovery_passive("seen", &repeat_id);
     } else if snap.import_discovery.as_ref().is_none_or(|d| d.unseen == 0) {
         state.runtime.borrow_mut().last_discovery_seen_key = None;
     }
+}
+
+fn take_import_discovery(doc: shell_model::discovery_model::ImportDiscoveryState) {
+    SERVICE.with(|slot| {
+        if let Some(snap) = slot.borrow().as_ref() {
+            let mut snap = snap.borrow_mut();
+            if snap.reading == ServiceReading::Answering {
+                snap.import_discovery = Some(doc);
+            }
+        }
+    });
+    refresh_now();
+}
+
+fn request_import_discovery_passive(action: &'static str, id: &str) {
+    let id = id.to_owned();
+    glib::MainContext::default().spawn_local(async move {
+        if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
+            && let Ok(owner) = client.get_owner().await
+            && let Ok(raw) = client
+                .expect_owner(owner)
+                .import_discovery_action(action, &id)
+                .await
+            && let Some(parsed) = shell_model::discovery_model::parse_state(&raw)
+        {
+            take_import_discovery(parsed);
+        }
+    });
+}
+
+fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Option<String>) {
+    let is_cancel = action == "cancel";
+    let prev_repeat_folder = {
+        let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+        snap.import_discovery
+            .as_ref()
+            .and_then(|d| d.repeat_check.as_ref())
+            .map(|c| {
+                let d = shell_model::discovery_model::folder_display_name(&c.location);
+                if d.is_empty() { c.location.clone() } else { d }
+            })
+    };
+
+    let my_seq = {
+        let mut rt = state.runtime.borrow_mut();
+        if is_cancel {
+            if rt.discovery_cancelling {
+                return;
+            }
+            rt.discovery_cancelling = true;
+        } else {
+            if rt.discovery_busy {
+                return;
+            }
+            rt.discovery_in_flight = rt.discovery_in_flight.saturating_add(1);
+            rt.discovery_busy = true;
+        }
+        rt.discovery_action_seq = rt.discovery_action_seq.wrapping_add(1);
+        rt.discovery_transport_error = None;
+        if matches!(
+            action,
+            "check_downloads" | "check_folder" | "check_now" | "retry" | "close"
+        ) {
+            rt.discovery_cancelled_notice = false;
+            rt.discovery_stopped_folder = None;
+        }
+        rt.discovery_action_seq
+    };
+    refresh(state);
+
+    let state = Rc::clone(state);
+    let action_owned = action.to_owned();
+    let id_owned = id.unwrap_or_default();
+    glib::MainContext::default().spawn_local(async move {
+        let result = async {
+            let client = solstone_linux::dbus_client::ControlClient::session().await?;
+            let owner = client.get_owner().await?;
+            client
+                .expect_owner(owner)
+                .import_discovery_action(&action_owned, &id_owned)
+                .await
+        }
+        .await;
+
+        let is_latest = state.runtime.borrow().discovery_action_seq == my_seq;
+        match result {
+            Ok(raw) => {
+                if is_latest {
+                    if let Some(parsed) = shell_model::discovery_model::parse_state(&raw) {
+                        let still_checking = parsed.one_time.as_ref().is_some_and(|c| {
+                            c.phase == shell_model::discovery_model::DiscoveryPhase::Checking
+                        }) || parsed.repeat_check.as_ref().is_some_and(|c| {
+                            c.phase == shell_model::discovery_model::DiscoveryPhase::Checking
+                        });
+                        {
+                            let mut rt = state.runtime.borrow_mut();
+                            if is_cancel && parsed.issue.is_none() && !still_checking {
+                                rt.discovery_cancelled_notice = true;
+                            }
+                            if action_owned == "stop"
+                                && parsed.repeat_check.is_none()
+                                && parsed.issue.is_none()
+                                && let Some(prev) = prev_repeat_folder
+                            {
+                                rt.discovery_cancelled_notice = false;
+                                rt.discovery_stopped_folder = Some(prev);
+                            }
+                        }
+                        take_import_discovery(parsed);
+                    }
+                    if action_owned == "confirm" {
+                        request_import_reconcile();
+                    }
+                } else if let Ok(client) =
+                    solstone_linux::dbus_client::ControlClient::session().await
+                    && let Ok(owner) = client.get_owner().await
+                    && let Ok(fresh) = client.expect_owner(owner).import_discovery_state().await
+                    && let Some(parsed) = shell_model::discovery_model::parse_state(&fresh)
+                {
+                    take_import_discovery(parsed);
+                }
+            }
+            Err(_) => {
+                if is_latest {
+                    state.runtime.borrow_mut().discovery_transport_error =
+                        Some(solstone_linux::import::step_error().to_owned());
+                }
+            }
+        }
+
+        {
+            let mut rt = state.runtime.borrow_mut();
+            if is_cancel {
+                rt.discovery_cancelling = false;
+            } else {
+                rt.discovery_in_flight = rt.discovery_in_flight.saturating_sub(1);
+                rt.discovery_busy = rt.discovery_in_flight > 0;
+            }
+        }
+        refresh(&state);
+    });
+}
+
+/// Isolated Takeout Photos slot attach point: mounts a caller-provided widget inside
+/// `import_page.takeout_photos_slot`, feeds it live polled `TakeoutPhotosState` JSON,
+/// and returns a dispatcher wired directly to `ControlClient::takeout_photos_action`.
+#[allow(dead_code)]
+fn attach_takeout_photos_slot(
+    state: &Rc<DeckState>,
+    widget: &impl IsA<gtk::Widget>,
+    observer: TakeoutPhotosObserver,
+) -> TakeoutPhotosDispatcher {
+    while let Some(child) = state.ui.page.imports.takeout_photos_slot.first_child() {
+        state.ui.page.imports.takeout_photos_slot.remove(&child);
+    }
+    state.ui.page.imports.takeout_photos_slot.append(widget);
+    state.ui.page.imports.takeout_photos_slot.set_visible(true);
+    state.runtime.borrow_mut().takeout_photos_observer = Some(observer);
+
+    let state_action = Rc::clone(state);
+    Rc::new(move |action: &str, id: &str| {
+        let action_owned = action.to_owned();
+        let id_owned = id.to_owned();
+        let state_inner = Rc::clone(&state_action);
+        glib::MainContext::default().spawn_local(async move {
+            if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
+                && let Ok(owner) = client.get_owner().await
+                && let Ok(raw) = client
+                    .expect_owner(owner)
+                    .takeout_photos_action(&action_owned, &id_owned)
+                    .await
+            {
+                SERVICE.with(|slot| {
+                    if let Some(snap) = slot.borrow().as_ref() {
+                        let mut snap = snap.borrow_mut();
+                        if snap.reading == ServiceReading::Answering {
+                            snap.takeout_photos_raw = Some(raw);
+                        }
+                    }
+                });
+                refresh(&state_inner);
+            }
+        });
+    })
 }
 
 fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
@@ -6630,6 +6841,7 @@ fn apply_document(
         queue: doc.queue_count,
         imports: None,
         import_discovery: None,
+        takeout_photos_raw: None,
         others: Vec::new(),
         obsidian: decoded.as_ref().map(|document| document.status.state),
         obsidian_vault: decoded
@@ -6697,6 +6909,12 @@ async fn fetch_service() -> Result<ServiceSnap, ControlClientError> {
         .await
         .ok()
         .and_then(|raw| serde_json::from_str(&raw).ok());
+    snap.import_discovery = client
+        .import_discovery_state()
+        .await
+        .ok()
+        .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
+    snap.takeout_photos_raw = client.takeout_photos_state().await.ok();
     solstone_linux::dbus_client::verify_owner(Some(&client.get_owner().await?), &owner)?;
     Ok(snap)
 }
