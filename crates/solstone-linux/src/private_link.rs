@@ -3032,10 +3032,15 @@ impl PrivateLinkCapability {
         if let Some(reading) = self.fresh_tiles_status(max_age) {
             return Some(reading);
         }
-        match self.system_status_optional(SYSTEM_STATUS_TIMEOUT).await {
-            Ok(_) => self.fresh_tiles_status(SYSTEM_STATUS_TIMEOUT + max_age),
-            Err(_) => None,
-        }
+        self.request_tiles_status().await
+    }
+
+    /// New session admission must use this response, never an observation
+    /// from before the open or from another caller's concurrent poll.
+    pub(crate) async fn request_tiles_status(&self) -> Option<crate::tiles::StatusReading> {
+        let json = self.system_status_json(SYSTEM_STATUS_TIMEOUT).await.ok()?;
+        // A malformed 200 is reachable but carries no authorization.
+        Some(crate::tiles::decode_status(&json.unwrap_or_default()))
     }
 
     pub(crate) async fn tiles_pins_get(&self, if_none_match: Option<&str>) -> LinkOutcome {
@@ -4122,6 +4127,18 @@ impl PrivateLinkCapability {
         &self,
         timeout: Duration,
     ) -> Result<Option<String>, LinkOutcome> {
+        Ok(self
+            .system_status_json(timeout)
+            .await?
+            .as_ref()
+            .and_then(|json| json.get("version")?.get("current")?.as_str())
+            .and_then(sanitize_journal_version))
+    }
+
+    async fn system_status_json(
+        &self,
+        timeout: Duration,
+    ) -> Result<Option<serde_json::Value>, LinkOutcome> {
         let outcome = self
             .send_optional(
                 "GET",
@@ -4138,18 +4155,7 @@ impl PrivateLinkCapability {
                 };
                 self.observe_source_status(&json);
                 self.observe_tiles_status(&json);
-                let Some(raw_version) = json
-                    .get("version")
-                    .and_then(|v| v.get("current"))
-                    .and_then(serde_json::Value::as_str)
-                else {
-                    return Ok(None);
-                };
-                if let Some(sanitized) = sanitize_journal_version(raw_version) {
-                    Ok(Some(sanitized))
-                } else {
-                    Ok(None)
-                }
+                Ok(Some(json))
             }
             LinkOutcome::Success { status, body } => Err(LinkOutcome::Success { status, body }),
             other => Err(other),

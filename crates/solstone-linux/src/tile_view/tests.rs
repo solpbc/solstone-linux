@@ -83,6 +83,12 @@ fn locks_let_only_the_right_entries_through() {
     }
     assert!(lock_allows(Entry::Dashboard, &off));
     assert!(lock_allows(Entry::Dashboard, &value));
+    for invalid in [json!(""), json!(true), json!(12), json!({})] {
+        assert!(!lock_allows(
+            Entry::Dashboard,
+            &LockRevision::Value(invalid)
+        ));
+    }
     assert!(!lock_allows(Entry::Dashboard, &LockRevision::Null));
     assert!(!lock_allows(Entry::Dashboard, &LockRevision::Absent));
 }
@@ -1246,5 +1252,257 @@ mod live {
         drop(window);
         tokio::time::sleep(Duration::from_millis(200)).await;
         assert!(rig.notices().is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn admission_checks_the_actual_response_after_the_session_opens() {
+        for (code, body) in [
+            (200, json!({"capabilities":["tiles"],"tiles_pins_rev":REV,"dashboard_lock_revision":"locked"}).to_string()),
+            (200, json!({"capabilities":["tiles"],"tiles_pins_rev":REV,"dashboard_lock_revision":null}).to_string()),
+            (200, json!({"capabilities":["tiles"],"tiles_pins_rev":REV}).to_string()),
+            (200, "{}".into()),
+            (200, "{".into()),
+            (500, String::new()),
+        ] {
+            let mut rig=Rig::start().await;
+            assert_eq!(rig.view.open(TILE_A, Entry::Card).await, Answer::Opened);
+            let mut window=rig.window().await;
+            let journal=rig.journal.clone();
+            // Don't call Rig::set: the cached answer must still be "off".
+            rig.peer.set_handler(move |req| {
+                if req.path==STATUS {Some(PeerResponse::plain(code,body.as_bytes().to_vec()))}
+                else {respond(&journal,req)}
+            });
+            window.say("sealed").await;
+            let lines=if code==500 {
+                let lines=window.until("notice").await;
+                assert_eq!(b64_decode(lines.last().unwrap().split(' ').nth(1).unwrap()).unwrap(),Notice::Offline.text().as_bytes());
+                rig.view.close();
+                lines
+            } else {window.ended().await};
+            assert!(!lines.iter().any(|line| line=="show" || line.starts_with("res ")));
+            rig.wait_closed(SID).await;
+            assert_eq!(rig.posts("/close").len(),1);
+            assert!(rig.posts("/data").is_empty());
+            assert_eq!(rig.posts(STATUS).len(),2);
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn replacement_admission_follows_the_new_session() {
+        for offline in [false, true] {
+            let mut rig = Rig::start().await;
+            rig.view.open(TILE_A, Entry::Card).await;
+            let mut window = rig.window().await;
+            window.open().await;
+            rig.journal.lock().unwrap().data.push_back((
+                404,
+                json!({"error":"x","reason_code":"session_not_found","detail":"x"}),
+            ));
+            let journal = rig.journal.clone();
+            let renewed = AtomicBool::new(false);
+            rig.peer.set_handler(move |req| {
+                if req.path.ends_with("/sessions/open") {
+                    renewed.store(true, Ordering::SeqCst);
+                }
+                if req.path == STATUS && renewed.load(Ordering::SeqCst) {
+                    if offline {
+                        return Some(PeerResponse::plain(500, Vec::new()));
+                    }
+                    journal.lock().unwrap().lock = json!("locked");
+                }
+                respond(&journal, req)
+            });
+            window.say(&data_line(1, &json!({}))).await;
+            if offline {
+                window.until("notice").await;
+                rig.view.close();
+            } else {
+                window.ended().await;
+            }
+            rig.wait_closed(SID_2).await;
+            assert_eq!(rig.posts("/close").len(), 1);
+            assert_eq!(rig.posts("/data").len(), 1);
+            assert!(rig.desk.opened.lock().unwrap().is_empty());
+        }
+    }
+
+    fn hold_record(rig: &Rig) -> Arc<AtomicBool> {
+        let gate = Arc::new(AtomicBool::new(false));
+        let hold = gate.clone();
+        let journal = rig.journal.clone();
+        rig.peer.set_handler(move |req|{
+            if req.path.ends_with("/data") && req.path.contains(SID_2) {
+                let body=json!({"tile_reply":{"ok":true},"host_action":{"kind":"open_record","dashboard_path":"/app/entities/e1"}});
+                return Some(PeerResponse::plain(200,body.to_string().into_bytes()).with_nonblocking_gate(hold.clone()));
+            }
+            respond(&journal,req)
+        });
+        gate
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_retired_read_cannot_navigate_after_renewal() {
+        for action in ["reload", "close", "lock"] {
+            let mut rig = Rig::start().await;
+            rig.view.open(TILE_A, Entry::Card).await;
+            let mut window = rig.window().await;
+            window.open().await;
+            rig.journal.lock().unwrap().data.push_back((
+                404,
+                json!({"error":"x","reason_code":"session_not_found","detail":"x"}),
+            ));
+            let gate = hold_record(&rig);
+            window.say(&data_line(1, &json!({}))).await;
+            wait_for(|| rig.posts("/data").len() == 2).await;
+            match action {
+                "reload" => window.say("reload").await,
+                "close" => window.say("closed").await,
+                _ => rig.view.close(),
+            }
+            if action == "reload" {
+                window.say("input").await;
+                window.say(&data_line(2, &json!({}))).await;
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            } else {
+                wait_for(|| rig.view.inner.as_ref().unwrap().same_tile(TILE_A).is_none()).await;
+            }
+            gate.store(true, Ordering::SeqCst);
+            rig.peer.notify_response_gates();
+            if action == "reload" {
+                let lines = window.until("reply").await;
+                assert!(lines.last().unwrap().starts_with("reply 2 ok"));
+                assert_eq!(*rig.desk.opened.lock().unwrap(), vec!["/app/entities/e1"]);
+                rig.view.close();
+            } else {
+                assert!(!window.ended().await.iter().any(|l| l.starts_with("reply ")));
+                assert!(rig.desk.opened.lock().unwrap().is_empty());
+            }
+            rig.wait_closed(SID_2).await;
+        }
+    }
+
+    async fn wait_for(ready: impl Fn() -> bool) {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while !ready() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_due_status_check_precedes_queued_reads() {
+        let mut rig = Rig::start().await;
+        Arc::get_mut(rig.view.inner.as_mut().unwrap())
+            .unwrap()
+            .status_every = Duration::from_millis(200);
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        let journal = rig.journal.clone();
+        let gate = Arc::new(AtomicBool::new(false));
+        let hold = gate.clone();
+        rig.peer.set_handler(move |req| {
+            let answer = respond(&journal, req)?;
+            Some(if req.path.ends_with("/data") {
+                answer.with_nonblocking_gate(hold.clone())
+            } else {
+                answer
+            })
+        });
+        for n in 1..=8 {
+            window.say(&data_line(n, &json!({}))).await;
+        }
+        wait_for(|| !rig.posts("/data").is_empty()).await;
+        rig.set(|j| j.lock = json!("locked"));
+        tokio::time::sleep(Duration::from_millis(350)).await;
+        gate.store(true, Ordering::SeqCst);
+        rig.peer.notify_response_gates();
+        window.ended().await;
+        rig.wait_closed(SID).await;
+        assert_eq!(rig.posts("/data").len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn an_interrupted_package_prunes_and_reuses_verified_blobs() {
+        let mut rig = Rig::start().await;
+        let state = rig.view.inner.as_ref().unwrap().state_dir.clone();
+        assert!(crate::tiles::ensure_blobs_dir(&state));
+        let old = cache_path(&state, &raw_cid(b"old")).unwrap();
+        std::fs::File::create(&old)
+            .unwrap()
+            .set_len(CACHE_CAP)
+            .unwrap();
+        let journal = rig.journal.clone();
+        rig.peer.set_handler(move |req| {
+            if req.path.ends_with("/package") {
+                let body = package(TILE_A, MANIFEST, &[("/", PAGE), ("/second", b"xx")]);
+                return Some(PeerResponse::plain(200, body.to_string().into_bytes()));
+            }
+            respond(&journal, req)
+        });
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.say("sealed").await;
+        window.until("notice").await;
+        assert!(!old.exists());
+        let cid = raw_cid(PAGE);
+        assert_eq!(
+            std::fs::read(cache_path(&state, &cid).unwrap()).unwrap(),
+            PAGE
+        );
+        rig.view.close();
+        rig.wait_closed(SID).await;
+        let journal = rig.journal.clone();
+        rig.peer.set_handler(move |req| respond(&journal, req));
+        rig.view.open(TILE_A, Entry::Card).await;
+        rig.window().await.open().await;
+        assert_eq!(rig.posts(&cid).len(), 1);
+        rig.view.close();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_new_installation_cannot_inherit_pending_admission_or_assets() {
+        let mut rig = Rig::start().await;
+        let inner = rig.view.inner.clone().unwrap();
+        let old = inner.upload.capture_association();
+        inner.upload.install_capability(rig.cap.clone());
+        assert!(
+            inner
+                .take_slot(
+                    TILE_A,
+                    Entry::Card,
+                    LockRevision::Value(json!("off")),
+                    None,
+                    0,
+                    old
+                )
+                .is_none()
+        );
+        assert!(rig.posts("/sessions/open").is_empty());
+        let gate = Arc::new(AtomicBool::new(false));
+        let hold = gate.clone();
+        let journal = rig.journal.clone();
+        rig.peer.set_handler(move |req| {
+            let answer = respond(&journal, req)?;
+            Some(if req.path.contains("/blobs/") {
+                answer.with_nonblocking_gate(hold.clone())
+            } else {
+                answer
+            })
+        });
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.say("sealed").await;
+        wait_for(|| !rig.posts(&raw_cid(PAGE)).is_empty()).await;
+        inner.upload.install_capability(rig.cap.clone());
+        crate::tiles::forget(&inner.state_dir);
+        gate.store(true, Ordering::SeqCst);
+        rig.peer.notify_response_gates();
+        window.ended().await;
+        rig.wait_closed(SID).await;
+        assert!(!crate::tiles::blobs_dir(&inner.state_dir).exists());
     }
 }

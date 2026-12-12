@@ -252,6 +252,7 @@ struct Inner {
     away: AtomicBool,
     /// LOCKED_IDLE, except where a test sets its own.
     locked_idle: Mutex<Duration>,
+    status_every: Duration,
     slot: Mutex<Option<Slot>>,
 }
 
@@ -354,6 +355,7 @@ impl TileViewHandle {
                 lock_epoch: AtomicU64::new(0),
                 away: AtomicBool::new(false),
                 locked_idle: Mutex::new(LOCKED_IDLE),
+                status_every: STATUS_EVERY,
                 slot: Mutex::new(None),
             })),
         }
@@ -424,8 +426,10 @@ impl TileViewHandle {
 fn lock_allows(entry: Entry, lock: &LockRevision) -> bool {
     match lock {
         LockRevision::Value(serde_json::Value::String(rev)) if rev == "off" => true,
-        LockRevision::Value(_) => entry == Entry::Dashboard,
-        LockRevision::Null | LockRevision::Absent => false,
+        LockRevision::Value(serde_json::Value::String(rev)) => {
+            entry == Entry::Dashboard && !rev.is_empty()
+        }
+        _ => false,
     }
 }
 
@@ -456,7 +460,11 @@ impl Inner {
         }
         let notices = entry != Entry::Dashboard;
         // Status only: no pins, no icons, not behind the pins read.
+        let assoc = self.upload.capture_association();
         let reading = self.tiles.open_reading().await;
+        if !self.upload.association_is_current(&assoc) {
+            return Answer::Unavailable("not_available");
+        }
         match &reading.availability {
             Availability::Off | Availability::Unavailable => return Answer::Unsupported(None),
             Availability::Unknown => {
@@ -489,7 +497,7 @@ impl Inner {
         // Locked, or nobody at the desk, while this open was being read: the
         // slot is only taken if no close came since `epoch`.
         let Some((generation, outcome)) =
-            self.take_slot(tile_id, entry, reading.lock_revision, pin, epoch)
+            self.take_slot(tile_id, entry, reading.lock_revision, pin, epoch, assoc)
         else {
             return Answer::Unavailable("locked");
         };
@@ -523,6 +531,7 @@ impl Inner {
         lock: LockRevision,
         pin: Option<PinItem>,
         epoch: u64,
+        assoc: crate::upload::CapturedAssociation,
     ) -> Option<(u64, watch::Receiver<Option<Answer>>)> {
         let (control, controls) = mpsc::unbounded_channel();
         let ended = Arc::new(AtomicBool::new(false));
@@ -533,7 +542,9 @@ impl Inner {
             // A close bumps the epoch under this same lock, so it either comes
             // first (and this open stops) or finds this slot and ends it.
             let mut slot = self.slot.lock().unwrap_or_else(|p| p.into_inner());
-            if self.lock_epoch.load(Ordering::SeqCst) != epoch {
+            if self.lock_epoch.load(Ordering::SeqCst) != epoch
+                || !self.upload.association_is_current(&assoc)
+            {
                 return None;
             }
             let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
@@ -552,6 +563,7 @@ impl Inner {
         }
         let me = Arc::clone(self);
         let open = Open {
+            assoc,
             generation,
             tile_id: tile_id.to_owned(),
             entry,
@@ -655,6 +667,7 @@ async fn wait_outcome(
 
 /// One accepted open, as Show runs it.
 struct Open {
+    assoc: crate::upload::CapturedAssociation,
     generation: u64,
     tile_id: String,
     entry: Entry,
@@ -1018,17 +1031,13 @@ async fn unless_closed<T>(
 }
 
 impl Inner {
-    fn capability(&self) -> Option<PrivateLinkCapability> {
-        if self.upload.is_revoked() {
-            return None;
-        }
-        self.upload.capture_association().capability.clone()
-    }
-
     async fn show(self: &Arc<Self>, open: Open, mut controls: mpsc::UnboundedReceiver<Control>) {
         let notices = open.entry != Entry::Dashboard;
-        let assoc = self.upload.capture_association();
-        let live = || self.current(open.generation) && self.upload.association_is_current(&assoc);
+        let live = || {
+            self.current(open.generation)
+                && self.upload.association_is_current(&open.assoc)
+                && !self.upload.is_revoked()
+        };
         // Before the window: the dashboard gets the status, card and link a
         // notice. An open already ended by a close says nothing more.
         let stop = |stop: Stop| {
@@ -1059,7 +1068,7 @@ impl Inner {
             manifest_cid: package.manifest_cid.clone(),
             cap,
             session: Some(session.id.clone()),
-            assoc: assoc.clone(),
+            assoc: open.assoc.clone(),
             ended: Arc::clone(&open.ended),
             idle_out: false,
         };
@@ -1087,7 +1096,7 @@ impl Inner {
             .load(&mut window, &relay, &package, &session, &live)
             .await
         {
-            Loaded::Shown => prune_cache(&self.state_dir, &package.cids()),
+            Loaded::Shown => {}
             Loaded::Failed(notice) => {
                 tracing::info!(?notice, "a tile didn't load");
                 relay.end_in_window(&mut window, Some(notice)).await;
@@ -1106,7 +1115,10 @@ impl Inner {
         controls: &mut mpsc::UnboundedReceiver<Control>,
         live: &(dyn Fn() -> bool + Sync),
     ) -> Result<Prepared, Stop> {
-        let cap = self.capability().ok_or(Stop::Offline)?;
+        if !live() {
+            return Err(Stop::Gone);
+        }
+        let cap = open.assoc.capability.clone().ok_or(Stop::Offline)?;
         let mut package = unless_closed(controls, self.fetch_package(&cap, &open.tile_id))
             .await
             .ok_or(Stop::Gone)??;
@@ -1228,25 +1240,30 @@ impl Inner {
         let fetched = window
             .while_open(tokio::time::timeout(
                 LOAD_DEADLINE,
-                self.fetch_assets(&relay.cap, package),
+                self.fetch_assets(relay, package),
             ))
             .await;
+        // Verified partial downloads are reusable too. Account for them
+        // even when the window closed or a later resource timed out.
+        prune_cache(&self.state_dir, &package.cids());
+        if !live() {
+            return Loaded::Closed;
+        }
         let assets = match fetched {
             None => return Loaded::Closed,
             Some(Err(_)) => return Loaded::Failed(Notice::Offline),
             Some(Ok(Err(notice))) => return Loaded::Failed(notice),
             Some(Ok(Ok(assets))) => assets,
         };
+        // The lock may have moved while the assets came.
+        // D4 only keeps an already admitted view while unreachable.
+        let status = window.while_open(relay.cap.request_tiles_status()).await;
         if !live() {
             return Loaded::Closed;
         }
-        // The lock may have moved while the assets came.
-        // Unreachable keeps the tile, as while it is open (D4).
-        let status = window
-            .while_open(relay.cap.tiles_status(crate::tiles::STATUS_REUSE))
-            .await;
         match status {
             None => return Loaded::Closed,
+            Some(None) => return Loaded::Failed(Notice::Offline),
             Some(Some(reading))
                 if !matches!(reading.availability, Availability::On { .. })
                     || reading.lock_revision != relay.lock =>
@@ -1287,18 +1304,15 @@ impl Inner {
         Loaded::Shown
     }
 
-    async fn fetch_assets(
-        &self,
-        cap: &PrivateLinkCapability,
-        package: &Package,
-    ) -> Result<Vec<Vec<u8>>, Notice> {
+    async fn fetch_assets(&self, relay: &Relay, package: &Package) -> Result<Vec<Vec<u8>>, Notice> {
         let mut assets = Vec::with_capacity(package.resources.len());
         for resource in &package.resources {
             if let Some(bytes) = cached_asset(&self.state_dir, resource) {
                 assets.push(bytes);
                 continue;
             }
-            let outcome = cap
+            let outcome = relay
+                .cap
                 .tiles_asset_get(&resource.cid, resource.size as usize, ASSET_TIMEOUT)
                 .await;
             let bytes = match outcome {
@@ -1313,7 +1327,11 @@ impl Inner {
                 return Err(Notice::Closed);
             }
             // Kept as it arrives: a later open resumes here.
-            keep_asset(&self.state_dir, &resource.cid, &bytes);
+            self.upload
+                .with_sources_current(&relay.assoc, || {
+                    keep_asset(&self.state_dir, &resource.cid, &bytes);
+                })
+                .ok_or(Notice::Closed)?;
             assets.push(bytes);
         }
         Ok(assets)
@@ -1844,7 +1862,7 @@ enum Read {
 impl Relay {
     /// The actor: one window message at a time, until the tile closes.
     async fn run(mut self, mut window: Window) {
-        let mut ticks = tokio::time::interval(STATUS_EVERY);
+        let mut ticks = tokio::time::interval(self.inner.status_every);
         ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         ticks.tick().await;
         window.touch();
@@ -1853,6 +1871,8 @@ impl Relay {
             let idle = tokio::time::sleep_until(window.idle_deadline());
             let keep = tokio::select! {
                 biased;
+                // A continually ready helper queue must not starve revocation.
+                _ = ticks.tick() => self.session.is_none() || self.still_allowed().await,
                 control = window.controls.recv() => match control {
                     Some(Control::Present) => {
                         // Picked again: that counts as the owner's input.
@@ -1869,7 +1889,6 @@ impl Relay {
                     Ok(Some(text)) => self.on_line(&mut window, &text).await,
                     Err(Interrupt::Gone) => false,
                 },
-                _ = ticks.tick() => self.session.is_none() || self.still_allowed().await,
                 // Behind the lock, nobody touched the tile for LOCKED_IDLE.
                 () = idle, if locked => !window.idle_out(),
             };
@@ -1924,7 +1943,7 @@ impl Relay {
                     // Its host is gone and already answered it `closed`.
                     return true;
                 }
-                let line = match self.read(window, payload).await {
+                let line = match self.read(window, id, payload).await {
                     Read::Dropped => return !window.kill.killed(),
                     Read::Done(Ok(reply)) => format!("reply {id} ok {}", b64_encode(&reply)),
                     Read::Done(Err(code)) => format!("reply {id} err {code}"),
@@ -1951,7 +1970,7 @@ impl Relay {
     /// Relay one read. The tile's bytes go to the journal unchanged. A plain
     /// read is dropped when a close comes first; a D5 reopen is let finish, so
     /// the session it opens is closed with the tile.
-    async fn read(&mut self, window: &mut Window, payload: &str) -> Read {
+    async fn read(&mut self, window: &mut Window, id: u64, payload: &str) -> Read {
         let Some(body) = b64_decode(payload).filter(|b| b.len() <= MAX_TILE_JSON) else {
             return Read::Done(Err("denied"));
         };
@@ -1985,9 +2004,12 @@ impl Relay {
             }
         };
         let (answer, record) = match read_answer(&outcome) {
-            (ReadAnswer::SessionGone, _) => self.after_expiry(window, body).await,
+            (ReadAnswer::SessionGone, _) => self.after_expiry(window, id, body).await,
             other => other,
         };
+        if self.cancelled(window, id) {
+            return Read::Dropped;
+        }
         if let Some(path) = record {
             self.inner.desk.open_journal(path);
         }
@@ -1998,17 +2020,26 @@ impl Relay {
         })
     }
 
+    fn cancelled(&self, window: &Window, id: u64) -> bool {
+        window.kill.killed()
+            || window.is_stale(id)
+            || (self.session.is_some() && self.ended.load(Ordering::SeqCst))
+            || (!lock_is_off(&self.lock) && window.idle_out())
+            || self.inner.upload.is_revoked()
+            || !self.inner.upload.association_is_current(&self.assoc)
+    }
+
     /// D5: the journal forgot this tile's session. Reopen once if only the
     /// idle time ran out; otherwise end the tile.
     async fn after_expiry(
         &mut self,
         window: &mut Window,
+        id: u64,
         body: Vec<u8>,
     ) -> (ReadAnswer, Option<String>) {
         // The journal already forgot it: nothing to close.
         self.session = None;
-        self.cap.forget_tiles_status();
-        let status = self.cap.tiles_status(Duration::ZERO).await;
+        let status = self.cap.request_tiles_status().await;
         let package = self.cap.tiles_package_get(&self.tile_id).await;
         let expiry = judge_expiry(
             &self.lock,
@@ -2023,15 +2054,33 @@ impl Relay {
                     Some(session) => {
                         let same = session.manifest_cid == self.manifest_cid;
                         self.session = Some(session.id.clone());
-                        if same && !window.kill.killed() {
-                            let (answer, record) =
-                                read_answer(&self.cap.tiles_session_data(&session.id, body).await);
-                            if answer != ReadAnswer::SessionGone {
-                                return (answer, record);
+                        if !same {
+                            Some(Notice::Closed)
+                        } else {
+                            match self.cap.request_tiles_status().await {
+                                None => Some(Notice::Offline),
+                                Some(reading)
+                                    if !matches!(reading.availability, Availability::On { .. })
+                                        || reading.lock_revision != self.lock =>
+                                {
+                                    None
+                                }
+                                Some(_) => {
+                                    // A reload keeps the new session but retires the old request.
+                                    if self.cancelled(window, id) {
+                                        return (ReadAnswer::SessionGone, None);
+                                    }
+                                    let result = read_answer(
+                                        &self.cap.tiles_session_data(&session.id, body).await,
+                                    );
+                                    if result.0 != ReadAnswer::SessionGone {
+                                        return result;
+                                    }
+                                    self.session = None;
+                                    Some(Notice::Closed)
+                                }
                             }
-                            self.session = None;
                         }
-                        Some(Notice::Closed)
                     }
                     None => Some(Notice::Closed),
                 },
