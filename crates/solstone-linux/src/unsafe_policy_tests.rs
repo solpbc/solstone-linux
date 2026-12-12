@@ -1347,7 +1347,12 @@ fn repository_unsafe_inventory_matches_reviewed_seams() {
     assert!(inventory.files_inspected >= 50, "{inventory:#?}");
     assert!(inventory.nested_src_files >= 10, "{inventory:#?}");
     assert!(inventory.build_scripts >= 1, "{inventory:#?}");
-    assert_eq!(inventory.members, 8);
+    assert_eq!(inventory.members, 9);
+    assert!(
+        inventory
+            .files
+            .contains(&PathBuf::from("crates/solstone-import-transfer/src/lib.rs"))
+    );
     if let Err(error) = reviewed_seams_error(&inventory) {
         panic!("{error}");
     }

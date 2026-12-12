@@ -31,6 +31,8 @@ def main() -> None:
     }
     files["LICENSE"] = git("show", f"{rev}:LICENSE")
     manifest = git("show", f"{rev}:crates/{CRATE}/Cargo.toml")
+    # A standalone copy has no Linux workspace. Keep the crate's own unsafe prohibition.
+    manifest = manifest.replace(b"[lints]\nworkspace = true\n", b'[lints.rust]\nunsafe_code = "forbid"\n')
     files["Cargo.toml"] = f"# From solpbc/solstone-linux {rev}\n".encode() + manifest
     dest = args.desktop / "vendor" / CRATE
     if not (args.desktop / "Makefile").is_file() or dest.is_symlink() or dest.parent.is_symlink():
