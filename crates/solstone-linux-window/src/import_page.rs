@@ -651,6 +651,10 @@ impl ImportPage {
         *self.chooser.borrow_mut() = Some(chooser);
     }
 
+    pub(crate) fn is_discovery_card_visible(&self) -> bool {
+        self.discovery_card.is_visible()
+    }
+
     /// Updates the `find exports` discovery card with its own structural fingerprint,
     /// completely independent of `minute_bucket()` ticks so 2s polls and 60s rollovers
     /// never destroy open `gtk::Expander` disclosures or focused inline confirmation controls.
@@ -1099,7 +1103,10 @@ impl ImportPage {
                     input.busy,
                 );
                 let page3 = self.clone();
-                stop.connect_clicked(move |_| page3.emit_discovery_action("stop", None));
+                let stop_id = check.id.clone();
+                stop.connect_clicked(move |_| {
+                    page3.emit_discovery_action("stop", Some(stop_id.clone()))
+                });
                 actions.append(&stop);
             } else if is_cloud {
                 block.append(&name_label(&message!(
@@ -1227,7 +1234,9 @@ impl ImportPage {
                 input.busy,
             );
             let p3 = self.clone();
-            turn_off.connect_clicked(move |_| p3.emit_discovery_action("stop", None));
+            let stop_id = check.id.clone();
+            turn_off
+                .connect_clicked(move |_| p3.emit_discovery_action("stop", Some(stop_id.clone())));
             header_actions.append(&turn_off);
         } else if has_repeat_sibling && let Some(rep_folder) = repeat_folder {
             block.append(&name_label(&message!(
