@@ -2452,11 +2452,24 @@ mod tests {
                 SleepInhibit::disabled(),
                 Arc::new(move |_| Some(tight_free)),
             );
+            // The restored prefix must also be hashed. Wait for the verifier
+            // before using the short status deadline for publication.
+            let hashed = Arc::new(tokio::sync::Notify::new());
+            let signal = Arc::clone(&hashed);
+            let expected = payload.len() as u64;
+            daemon2.set_verify_chunk_hook(Some(Arc::new(move |total| {
+                if total == expected {
+                    signal.notify_one();
+                }
+            })));
             let resp: serde_json::Value =
                 serde_json::from_str(&daemon2.start(&start_req).await).unwrap();
             assert_eq!(resp["phase"], "transferring", "case={case_label}: {resp}");
             assert_eq!(resp["bytes_written"], split as u64, "case={case_label}");
 
+            tokio::time::timeout(Duration::from_secs(15), hashed.notified())
+                .await
+                .expect("verification read the complete archive");
             let saved = wait_for_phase(&daemon2, &export_id, "saved").await;
             assert_eq!(saved["verified"], true, "case={case_label}");
             assert_eq!(fs::read(&dest).unwrap(), payload, "case={case_label}");
