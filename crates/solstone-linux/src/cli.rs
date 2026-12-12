@@ -2897,6 +2897,9 @@ mod tests {
         use crate::sync_health::{ErrorType, SyncFacts, save_facts};
         let t = tempfile::tempdir().unwrap();
         let config = status_config(&t);
+        // Keep the exact output independent of the host's live logind session.
+        crate::config::set_owner_switch(&paths(&t), crate::config::OwnerSwitch::Screen, false)
+            .unwrap();
         save_facts(
             &config.state_dir(),
             &SyncFacts {
@@ -2917,8 +2920,9 @@ mod tests {
             ""
         };
         let journal_row = crate::journal_mark::journal_status_row(&config.config_dir);
+        let desktop_off = text!("linux.terminal.control.screenoffstatus");
         let expected = format!(
-            "config: {}\n{journal_row}\njournal version: unknown\nstream: test-stream\n\ncache:  {}\n        0 segments across 0 day(s), 0.0 MB\nsync: offline; held on this device; will retry\n{browser}terminal: off\n\nservice: active\n",
+            "config: {}\n{journal_row}\njournal version: unknown\nstream: test-stream\n\ncache:  {}\n        0 segments across 0 day(s), 0.0 MB\nsync: offline; held on this device; will retry\n{browser}terminal: off\n{desktop_off}\n\nservice: active\n",
             config.config_path().display(),
             config.captures_dir().display()
         );
