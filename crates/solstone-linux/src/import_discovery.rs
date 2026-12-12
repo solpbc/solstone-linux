@@ -93,13 +93,15 @@ impl Service {
             loop{
                 let mut action=tokio::select!{
                     _=timer.tick()=>"tick",
-                    event=sleep.changed()=>{if event.is_err(){break} if *sleep.borrow(){"lock"}else{"wake"}},
+                    event=sleep.changed()=>{if event.is_err(){break}
+ if *sleep.borrow(){"lock"}else{"wake"}},
                     event=desktop.changed()=>{if event.is_err(){break} let previous=away;away=desktop.borrow().away;if !away && previous{"wake"}else{"status"}}
                 };
                 let Some(d)=weak.upgrade()else{break};
                 let pair=d.pair();
                 let binding=pair.as_ref().map_or("",|p|p.binding.as_str());
-                if binding!=last_pair{
+                let changed=binding!=last_pair;
+ if changed{
                     d.clear_photos();
                     last_pair=binding.to_owned();
                     action="wake";
@@ -109,7 +111,7 @@ impl Service {
                     if !away && !*sleep.borrow() && matches!(action,"wake"|"tick") && d.engine.subscribed(){
                         tokio::spawn(async move{d.action(action,"",None).await;});
                     }
-                }else if !last_pair.is_empty() || d.engine.subscribed(){
+                }else if changed || d.engine.subscribed(){
                     d.engine.update("","",None,true)
                 }
             }
@@ -277,6 +279,7 @@ impl Service {
                 let engine = self.engine.clone();
                 let copy = choice.clone();
                 let client = self.client.clone();
+                let captured = pair.captured.clone();
                 let guard = Arc::new(move || {
                     client.association_is_current(&pair.captured) && engine.current(&copy)
                 });
@@ -292,6 +295,7 @@ impl Service {
                                 .into_owned(),
                             file,
                             guard,
+                            captured,
                         )
                         .await
                 } else {

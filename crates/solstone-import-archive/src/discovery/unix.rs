@@ -228,3 +228,65 @@ impl Root {
         at(&self.0, name, true).map(Self)
     }
 }
+
+#[cfg(target_os = "macos")]
+impl super::Choice {
+    /// Freeze an explicitly chosen export for the existing Swift packager.
+    /// Only copy the supported layout, through the original directory handle.
+    pub fn snapshot_journal(&self, target: &Path, current: &dyn Fn() -> bool) -> Result<()> {
+        if self.kind != "journal_folder" || !self.unchanged() {
+            return Err("changed");
+        }
+        let root = Root(self.file.try_clone().map_err(|_| "access")?);
+        let mut left = 2u64 << 30;
+        let mut copy = |dir: &Root, name: &str, to: &Path| -> Result<()> {
+            if !current() {
+                return Err("changed");
+            }
+            let f = dir.file(name)?;
+            let before = scan::stamp(&f)?;
+            let mut out = std::fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(to)
+                .map_err(|_| "failed")?;
+            let n = std::io::copy(&mut (&f).take(left + 1), &mut out).map_err(|_| "failed")?;
+            left = left.checked_sub(n).ok_or("limit")?;
+            if scan::stamp(&f)? != before || n != f.metadata().map_err(|_| "access")?.len() {
+                return Err("changed");
+            }
+            Ok(())
+        };
+        fs::create_dir(target).map_err(|_| "failed")?;
+        if let Err(e) = copy(&root, "index.html", &target.join("index.html"))
+            && e != "gone"
+        {
+            return Err(e);
+        }
+        for folder in ["Entries", "Resources"] {
+            let dir = match root.folder(folder) {
+                Err("gone") if folder == "Resources" => continue,
+                other => other?,
+            };
+            let stamp = scan::stamp(&dir.0)?;
+            let (to, (names, partial)) = (target.join(folder), dir.names(&|| !current())?);
+            if partial {
+                return Err("limit");
+            }
+            fs::create_dir(&to).map_err(|_| "failed")?;
+            for name in names {
+                if folder == "Entries" && !name.to_ascii_lowercase().ends_with(".html") {
+                    continue;
+                }
+                copy(&dir, &name, &to.join(&name))?;
+            }
+            if scan::stamp(&dir.0)? != stamp {
+                return Err("changed");
+            }
+        }
+        if !self.unchanged() {
+            return Err("changed");
+        }
+        Ok(())
+    }
+}

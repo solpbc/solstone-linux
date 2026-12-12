@@ -348,7 +348,12 @@ pub(crate) struct Handoff {
 enum PickedFile {
     Path(String),
     Open(String, File),
-    Discovered(String, File, Arc<dyn Fn() -> bool + Send + Sync>),
+    Discovered(
+        String,
+        File,
+        Arc<dyn Fn() -> bool + Send + Sync>,
+        Box<crate::upload::CapturedAssociation>,
+    ),
 }
 
 impl PickedFile {
@@ -360,7 +365,7 @@ impl PickedFile {
     fn open(self) -> io::Result<File> {
         match self {
             Self::Path(path) => regular_file(Path::new(&path)),
-            Self::Open(_, file) | Self::Discovered(_, file, _) if file.metadata()?.is_file() => {
+            Self::Open(_, file) | Self::Discovered(_, file, ..) if file.metadata()?.is_file() => {
                 Ok(file)
             }
             Self::Open(..) | Self::Discovered(..) => Err(ioe("not a regular file")),
@@ -1067,9 +1072,18 @@ impl ImportHandle {
         name: String,
         file: File,
         current: Arc<dyn Fn() -> bool + Send + Sync>,
+        captured: crate::upload::CapturedAssociation,
     ) -> bool {
-        self.add_selected(vec![PickedFile::Discovered(name, file, current)], None)
-            .await["outcome"]
+        self.add_selected(
+            vec![PickedFile::Discovered(
+                name,
+                file,
+                current,
+                Box::new(captured),
+            )],
+            None,
+        )
+        .await["outcome"]
             == "queued"
     }
 
@@ -1298,7 +1312,11 @@ impl ImportHandle {
         handoff: Option<Handoff>,
     ) -> io::Result<Result<Item, String>> {
         let guard = match &selected {
-            PickedFile::Discovered(_, _, check) => Some(check.clone()),
+            PickedFile::Discovered(_, _, check, _) => Some(check.clone()),
+            _ => None,
+        };
+        let captured = match &selected {
+            PickedFile::Discovered(_, _, _, assoc) => Some(assoc.clone()),
             _ => None,
         };
         let path_buf = selected.name().to_owned();
@@ -1421,7 +1439,19 @@ impl ImportHandle {
                 }
                 item.size = size;
                 item.phase = Phase::Pending;
-                self.publish(item.clone())?;
+                if let Some(captured) = captured {
+                    let published = self.client.upgrade().and_then(|client| {
+                        client.with_sources_current(&captured, || self.publish(item.clone()))
+                    });
+                    if let Some(result) = published {
+                        result?
+                    } else {
+                        self.cleanup(&item.id)?;
+                        return Err(ioe("changed"));
+                    }
+                } else {
+                    self.publish(item.clone())?;
+                }
                 if let Some(state_dir) = &self.state_dir {
                     crate::source_intake::add_import(state_dir, &item.id);
                 }
