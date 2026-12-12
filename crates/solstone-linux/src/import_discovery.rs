@@ -449,4 +449,111 @@ mod tests {
         );
         assert_eq!(downloads(home, ""), None);
     }
+
+    #[tokio::test]
+    async fn discovery_only_fetches_catalog_and_rejects_reinstalled_authority() {
+        use crate::{
+            private_link::start_private_link_for_test, private_link_test_peer::PrivateLinkPeer,
+            test_support::MutableClock,
+        };
+        let peer = PrivateLinkPeer::start().await;
+        let (_state, owner) = start_private_link_for_test(peer.credential(), "desktop").await;
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let client = Arc::new(UploadClient::new(
+            &config,
+            owner.capability(),
+            Arc::new(MutableClock::new(0., 0.)),
+        ));
+        let capability = client.capture_association().capability.unwrap();
+        crate::private_file::ensure_private_directory(&config.config_dir).unwrap();
+        crate::journal_mark::write_pairing_answer(
+            &config.config_dir,
+            capability.writer().pairing_id(),
+        )
+        .unwrap();
+        let (lock, desktop) = watch::channel(StateSnapshot {
+            mode: crate::observer::Mode::Idle,
+            paused: false,
+            segment_open: false,
+            captures_today: 0,
+            total_size_mb: 0,
+            pause_until: None,
+            segment_start_mono: None,
+            process_start_mono: 0.,
+            session: Default::default(),
+            activity_through_pause: false,
+            away: false,
+            screen_starting: false,
+            screen_start_failure: None,
+            screen_retry_seq: 0,
+        });
+        let home = temp.path();
+        let root = home.join("private-root");
+        std::fs::create_dir(&root).unwrap();
+        let data = root.join("sensitive.enex");
+        let file = std::fs::File::create(&data).unwrap();
+        file.set_len(128).unwrap();
+        file.set_modified(std::time::SystemTime::now() - Duration::from_secs(10))
+            .unwrap();
+        drop(file);
+        let service = Service {
+            client: client.clone(),
+            config: config.config_dir,
+            private: home.to_owned(),
+            desktop,
+            engine: Arc::new(Discovery::new(home, home.to_owned(), Some(root))),
+            photos: Mutex::default(),
+        };
+        let folders = FoldersHandle::default();
+        let state = || serde_json::from_str::<Value>(&service.state(&folders)).unwrap();
+        const PATH: &str = "/app/sources/api/catalog";
+        peer.set_route(PATH, 404, vec![]);
+        service.action("enter", "", None).await;
+        assert_eq!(state()["capability_issue"], "unsupported");
+        peer.set_route(
+            PATH,
+            200,
+            serde_json::to_vec(
+                &json!({"version":1,"import_discovery":{"version":1,"formats":["enex"]}}),
+            )
+            .unwrap(),
+        );
+        service.action("check_downloads", "", None).await;
+        let checked = state();
+        assert_eq!(
+            checked["one_time"]["rows"][0]["name"], "sensitive.enex",
+            "{checked}"
+        );
+        let row = checked["one_time"]["rows"][0]["id"].as_str().unwrap();
+        service.action("choose", row, None).await;
+        assert!(state()["confirmation"].is_object());
+        lock.send_modify(|s| s.away = true);
+        assert_eq!(state()["unseen"], 0);
+        assert!(state()["one_time"].is_null());
+        lock.send_modify(|s| s.away = false);
+        client.install_capability(capability);
+        service
+            .action(
+                "enable_repeat",
+                checked["one_time"]["id"].as_str().unwrap(),
+                None,
+            )
+            .await;
+        assert!(state()["confirmation"].is_null());
+        assert!(!service.engine.subscribed());
+        let requests = peer.requests();
+        assert_eq!(requests.len(), 3);
+        for r in requests {
+            assert_eq!(r.path, PATH);
+            assert_eq!(r.method, "GET");
+            assert!(r.body.is_empty());
+            assert!(!format!("{:?}", r.headers).contains("sensitive"));
+        }
+        peer.shutdown().await;
+    }
 }
