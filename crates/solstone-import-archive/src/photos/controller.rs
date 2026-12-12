@@ -124,7 +124,7 @@ struct View {
     phase: Value,
     confirmed: bool,
     completion: Option<Value>,
-    scanned: usize,
+    candidates: usize,
     counts: Counts,
 }
 
@@ -389,7 +389,7 @@ impl Worker<'_> {
             v.counts = serde_json::from_value(local.clone()).map_err(|_| Error::InvalidReply)?;
         }
         if let Some(n) = s["scanned_total"].as_u64() {
-            v.scanned = n as usize
+            v.candidates = n as usize
         }
         let phase = match s["kind"].as_str() {
             Some("scanning") => {
@@ -399,7 +399,10 @@ impl Worker<'_> {
                     scan["parts_total"] = n.clone();
                 }
                 if let Some(n) = s.get("photos_found") {
-                    scan["items_checked"] = n.clone();
+                    scan["items_checked"] = json!(
+                        v.counts
+                            .checked(n.as_u64().ok_or(Error::InvalidReply)? as usize)
+                    );
                     scan["photos_found"] = n.clone();
                     scan["parts_done"] = scan["parts_total"].clone();
                 }
@@ -409,7 +412,7 @@ impl Worker<'_> {
             }
             Some("selection_ready") if review => json!({
                 "kind":"selection_ready","run_id":self.id,"input_kind":self.input.kind(),"has_tgz":self.input.tgz(),
-                "scanned_total":v.scanned,"selected_count":s["selected_count"],"days_count":s["days_count"],
+                "scanned_total":v.counts.checked(v.candidates),"selected_count":s["selected_count"],"days_count":s["days_count"],
                 "locally_collapsed_copies":v.counts.duplicates,"unreadable_items":v.counts.unreadable,
                 "unsupported_format_items":v.counts.unsupported,"can_confirm":true
             }),
@@ -419,8 +422,8 @@ impl Worker<'_> {
                 "received_count":s["received"],"matched_on_receipt":s["linked"],"suppressed_at_receipt":s["suppressed_at_receipt"],
                 "pending_to_deliver":s["pending_to_deliver"],"left_out_at_receipt":s["left_out"],"can_cancel":kind=="sending",
                 "skipped_unreadable":v.counts.unreadable,"skipped_unsupported_format":v.counts.unsupported,
-                "locally_collapsed_copies":v.counts.duplicates,"scanned_total":v.scanned,
-                "left_out_total":v.scanned.saturating_sub(s["selected_count"].as_u64().unwrap_or_default() as usize),
+                "locally_collapsed_copies":v.counts.duplicates,"scanned_total":v.counts.checked(v.candidates),
+                "left_out_total":v.candidates.saturating_sub(s["selected_count"].as_u64().unwrap_or_default() as usize),
                 "import_id":s["import_id"]
             }),
             _ => return Err(Error::InvalidReply),
@@ -457,22 +460,53 @@ impl Worker<'_> {
             Some("transferring") => "transferring",
             _ => "scanning",
         };
-        let received = last["received_count"].as_u64().unwrap_or(0);
-        let linked = last["matched_on_receipt"].as_u64().unwrap_or(0);
-        v.phase=match result{
-            Ok(())=>v.completion.take().unwrap_or_else(||json!({"kind":"failed","reason":"other","can_retry":false,"received_count":received})),
-            Err(Error::Cancelled)=>json!({"kind":"cancelled","stage_before_cancel":stage,"received_count":received,"matched_on_receipt":linked,"import_id":last["import_id"]}),
-            Err(e) if stage=="transferring" || matches!(e,Error::Expired|Error::Unavailable|Error::Changed|Error::Conflict)=>{
-                let reason=match e{Error::Changed=>"source_changed",Error::Unavailable=>"journal_offline",_=>"journal_error"};
-                json!({"kind":"interrupted","reason":reason,"stage_before_interrupt":if stage=="transferring"{stage}else{"scanning"},
-                    "received_count":received,"matched_on_receipt":linked,"chosen_total":last["chosen_total"],"remaining_count":last["pending_to_deliver"],
-                    "auto_resumes_when_online":false,"can_resume_in_place":e!=Error::Changed,"can_relocate":true,"import_id":last["import_id"]})
-            },
-            Err(e)=>{
-                let reason=match e{Error::Unsupported=>"journal_unsupported",Error::Scan(_)=>"unreadable_archive",Error::InvalidReply=>"selection_failed",_=>"other"};
-                json!({"kind":"failed","reason":reason,"can_retry":false,"received_count":received,"matched_on_receipt":linked})
+        let mut phase = match result {
+            Ok(()) => v
+                .completion
+                .take()
+                .unwrap_or_else(|| json!({"kind":"failed","reason":"other","can_retry":false})),
+            Err(Error::Cancelled) => json!({"kind":"cancelled","stage_before_cancel":stage}),
+            Err(e)
+                if stage == "transferring"
+                    || matches!(
+                        e,
+                        Error::Expired | Error::Unavailable | Error::Changed | Error::Conflict
+                    ) =>
+            {
+                let reason = match e {
+                    Error::Changed => "source_changed",
+                    Error::Unavailable => "journal_offline",
+                    _ => "journal_error",
+                };
+                json!({
+                    "kind":"interrupted", "reason":reason,
+                    "stage_before_interrupt":if stage=="transferring"{stage}else{"scanning"},
+                    "chosen_total":last["chosen_total"], "remaining_count":last["pending_to_deliver"],
+                    "auto_resumes_when_online":false, "can_resume_in_place":e!=Error::Changed, "can_relocate":true
+                })
+            }
+            Err(e) => {
+                let reason = match e {
+                    Error::Unsupported => "journal_unsupported",
+                    Error::Scan(_) => "unreadable_archive",
+                    Error::InvalidReply => "selection_failed",
+                    _ => "other",
+                };
+                json!({"kind":"failed","reason":reason,"can_retry":false})
             }
         };
+        if result.is_err() {
+            for key in [
+                "received_count",
+                "matched_on_receipt",
+                "suppressed_at_receipt",
+                "left_out_at_receipt",
+            ] {
+                phase[key] = v.phase.get(key).cloned().unwrap_or_else(|| json!(0));
+            }
+            phase["import_id"] = v.phase["import_id"].clone();
+        }
+        v.phase = phase;
         drop(v);
         if !self.state.closed.load(Ordering::Acquire) {
             self.state.peer.changed()
@@ -518,6 +552,44 @@ impl Host for Worker<'_> {
             Some("progress") => self.present(&msg, false),
             Some("review") => self.present(&msg, true),
             _ => Err(Error::InvalidReply),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    struct Stub;
+    impl Peer for Stub {
+        fn current(&self) -> bool {
+            true
+        }
+        fn capability(&self) -> Result<Value, Error> {
+            unreachable!()
+        }
+        fn post(&self, _: &Value) -> Result<Value, Error> {
+            unreachable!()
+        }
+        fn changed(&self) {}
+    }
+    #[test]
+    fn partial_run_preserves_all_acknowledged_dispositions() {
+        let dir = tempfile::tempdir().unwrap();
+        let controller = Controller::new(dir.path(), Arc::new(Stub));
+        let input = Input::Files(vec![]);
+        let worker = Worker {
+            state: &controller.shared,
+            input: &input,
+            id: key(),
+        };
+        for error in [Error::Cancelled, Error::Unavailable] {
+            worker.present(&json!({"state":{"kind":"sending","selected_count":12,"received":1,"linked":2,"suppressed_at_receipt":3,"left_out":4,"pending_to_deliver":2}}),false).unwrap();
+            worker.finish(Err(error));
+            let state = controller.state();
+            assert_eq!(state["received_count"], 1);
+            assert_eq!(state["matched_on_receipt"], 2);
+            assert_eq!(state["suppressed_at_receipt"], 3);
+            assert_eq!(state["left_out_at_receipt"], 4);
         }
     }
 }

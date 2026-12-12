@@ -74,6 +74,19 @@ pub struct Counts {
     pub unreadable: usize,
 }
 
+impl Counts {
+    // Each recognized still contributes once. An undated candidate is
+    // already in the inventory and a malformed sidecar is a separate warning.
+    fn checked(&self, candidates: usize) -> usize {
+        candidates
+            + self.duplicates
+            + self.trashed
+            + self.ambiguous
+            + self.unreadable
+            + self.unsupported
+    }
+}
+
 struct Source<L> {
     locator: L,
     directory: String,
