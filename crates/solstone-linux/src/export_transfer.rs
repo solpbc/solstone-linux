@@ -2454,22 +2454,27 @@ mod tests {
             );
             // The restored prefix must also be hashed. Wait for the verifier
             // before using the short status deadline for publication.
-            let hashed = Arc::new(tokio::sync::Notify::new());
-            let signal = Arc::clone(&hashed);
-            let expected = payload.len() as u64;
+            let (signal, mut hashed) = watch::channel(0);
             daemon2.set_verify_chunk_hook(Some(Arc::new(move |total| {
-                if total == expected {
-                    signal.notify_one();
-                }
+                signal.send_replace(total);
             })));
             let resp: serde_json::Value =
                 serde_json::from_str(&daemon2.start(&start_req).await).unwrap();
             assert_eq!(resp["phase"], "transferring", "case={case_label}: {resp}");
             assert_eq!(resp["bytes_written"], split as u64, "case={case_label}");
 
-            tokio::time::timeout(Duration::from_secs(15), hashed.notified())
-                .await
-                .expect("verification read the complete archive");
+            let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+            while *hashed.borrow_and_update() < payload.len() as u64 {
+                let stall = tokio::time::Instant::now() + Duration::from_secs(2);
+                let progress = tokio::time::timeout_at(deadline.min(stall), hashed.changed()).await;
+                if !matches!(progress, Ok(Ok(()))) {
+                    let last = daemon2.status(&start_req);
+                    panic!(
+                        "verification stalled after {} bytes; last status: {last}",
+                        *hashed.borrow()
+                    );
+                }
+            }
             let saved = wait_for_phase(&daemon2, &export_id, "saved").await;
             assert_eq!(saved["verified"], true, "case={case_label}");
             assert_eq!(fs::read(&dest).unwrap(), payload, "case={case_label}");
