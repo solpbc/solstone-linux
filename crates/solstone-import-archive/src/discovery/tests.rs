@@ -228,3 +228,69 @@ fn pairing_lock_and_partial_rescan_preserve_only_eligible_state() {
     assert!(!d.subscribed());
     assert!(!d.path.exists());
 }
+
+#[test]
+fn loss_of_repeat_root_hides_stale_rows_even_on_reveal() {
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    add(&root.join("a.enex"), b"x");
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    let state = d.state();
+    fs::rename(root, dir.path().join("moved")).unwrap();
+    assert!(
+        d.action("pair", "reveal", id(&state["repeat_check"]["rows"][0]))
+            .is_err()
+    );
+    let state = d.state();
+    assert_eq!(state["repeat_check"]["phase"], "paused");
+    assert_eq!(state["repeat_check"]["rows"], json!([]));
+    assert_eq!(state["unseen"], 0);
+    act(&d, "wake", "");
+    assert_eq!(d.state(), state);
+}
+
+#[test]
+fn replacement_and_stop_invalidate_confirmation_before_publication() {
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    add(&root.join("a.enex"), b"x");
+    d.authority("pair", (1, 1));
+    act(&d, "check_downloads", "");
+    act(&d, "choose", id(&d.state()["one_time"]["rows"][0]));
+    let state = d.state();
+    d.authority("pair", (3, 1));
+    assert!(
+        d.action("pair", "confirm", id(&state["confirmation"]))
+            .is_err()
+    );
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    act(&d, "choose", id(&d.state()["repeat_check"]["rows"][0]));
+    let Effect::Import(choice) = act(&d, "confirm", id(&d.state()["confirmation"])) else {
+        panic!()
+    };
+    act(&d, "stop", "");
+    assert!(!d.current(&choice));
+    assert!(d.publish(&choice, || panic!("invalidated grant")).is_err());
+}
+
+#[test]
+fn late_suppression_failure_is_visible_after_acceptance() {
+    let dir = temp();
+    let d = service(&dir);
+    add(&d.downloads.as_ref().unwrap().join("a.enex"), b"x");
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    act(&d, "choose", id(&d.state()["repeat_check"]["rows"][0]));
+    let Effect::Import(choice) = act(&d, "confirm", id(&d.state()["confirmation"])) else {
+        panic!()
+    };
+    fs::remove_file(&d.path).unwrap();
+    fs::create_dir(&d.path).unwrap();
+    assert!(d.finish(&choice, true).is_err());
+    assert_eq!(d.state()["issue"], "failed");
+    assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
+}

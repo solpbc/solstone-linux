@@ -152,7 +152,8 @@ pub(super) fn folder_key(file: &File, cancel: &dyn Fn() -> bool) -> Result<Strin
 }
 #[cfg(target_os = "macos")]
 fn journal_folder(file: &File, cancel: &dyn Fn() -> bool) -> Result<String> {
-    let entries = Root(file.try_clone().map_err(|_| "access")?).folder("Entries")?;
+    let root = Root(file.try_clone().map_err(|_| "access")?);
+    let entries = root.folder("Entries")?;
     let (mut names, partial) = entries.names(cancel)?;
     if partial {
         return Err("limit");
@@ -170,6 +171,32 @@ fn journal_folder(file: &File, cancel: &dyn Fn() -> bool) -> Result<String> {
     }
     if stamps.is_empty() {
         return Err("unsupported");
+    }
+    match root.file("index.html") {
+        Ok(index) => stamps.push(("index/index.html".into(), stamp(&index)?)),
+        Err("gone") => {}
+        Err(e) => return Err(e),
+    }
+    match root.folder("Resources") {
+        Ok(dir) => {
+            stamps.push(("Resources/".into(), stamp(&dir.0)?));
+            let (mut resources, partial) = dir.names(cancel)?;
+            if partial || resources.len() + stamps.len() > MAX_VISITS {
+                return Err("limit");
+            }
+            resources.sort();
+            for resource in resources {
+                if cancel() {
+                    return Err("limit");
+                }
+                stamps.push((
+                    format!("Resources/{resource}"),
+                    stamp(&dir.file(&resource)?)?,
+                ));
+            }
+        }
+        Err("gone") => {}
+        Err(e) => return Err(e),
     }
     Ok(sha256_hex(
         &serde_json::to_vec(&(entries.id()?, stamps)).map_err(|_| "unreadable")?,
@@ -453,9 +480,9 @@ impl Check {
         ticket: &str,
         action: &str,
     ) -> Result<Vec<Choice>> {
-        let root = Root::open(&self.memory.location)?;
-        if root.id()? != self.memory.root {
-            return Err("changed");
+        let root = Root::open(&self.memory.location).map_err(|_| "root_lost")?;
+        if root.id().as_ref() != Ok(&self.memory.root) {
+            return Err("root_lost");
         }
         if self
             .stop
@@ -466,7 +493,7 @@ impl Check {
         }
         let _ = candidate(&root, &item.name)?;
         self.cache.clear();
-        self.scan(formats, false)?;
+        self.scan(formats, false).map_err(|_| "root_lost")?;
         let fresh = self
             .items
             .iter()

@@ -201,6 +201,8 @@ impl Service {
         };
         self.engine
             .update(&p.binding, p.mark["words"].as_str()?, v.as_ref(), false);
+        self.engine
+            .authority(&p.binding, p.captured.authority_epoch());
         let ready = v.as_ref().is_some_and(|v| {
             v["takeout_photos"]["version"] == 1 && v["takeout_photos"]["mode"] == "in_place"
         });
@@ -285,6 +287,9 @@ impl Service {
             return;
         };
         if !self.active(&pair) {
+            if let Effect::Import(choice) = effect {
+                let _ = self.engine.finish(&choice, false);
+            }
             return;
         }
         match effect {

@@ -1468,7 +1468,11 @@ impl ImportHandle {
                         self.cleanup_retired(&dir)?;
                         return Err(error);
                     }
-                    File::open(root)?.sync_all()?;
+                    // The rename has transferred custody. A subsequent fsync error cannot
+                    // be reported as a refusal while a recoverable item is on disk.
+                    if File::open(root).and_then(|f| f.sync_all()).is_err() {
+                        tracing::warn!("import queue directory sync failed after publication");
+                    }
                     self.state
                         .lock()
                         .unwrap_or_else(|p| p.into_inner())
@@ -5757,7 +5761,7 @@ mod tests {
                 false,
             );
             engine.action("pair", "check_downloads", "").unwrap();
-            let view = engine.state();
+            let view = engine.state_for("pair");
             engine
                 .action(
                     "pair",
@@ -5771,7 +5775,9 @@ mod tests {
                 .action(
                     "pair",
                     "confirm",
-                    engine.state()["confirmation"]["id"].as_str().unwrap(),
+                    engine.state_for("pair")["confirmation"]["id"]
+                        .as_str()
+                        .unwrap(),
                 )
                 .unwrap()
             else {

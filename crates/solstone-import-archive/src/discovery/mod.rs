@@ -121,6 +121,7 @@ impl Memory {
 
 #[derive(Default)]
 struct State {
+    authority: Option<(u64, u64)>,
     binding: String,
     mark: String,
     formats: Formats,
@@ -138,8 +139,8 @@ impl State {
     fn interrupt(&mut self) {
         if let Some(cancel) = self.inspecting.take() {
             cancel.store(true, Ordering::Release);
-            self.pending = None;
         }
+        self.pending = None;
     }
     fn cancel(&mut self) {
         for c in self.once.iter_mut().chain(&mut self.repeat) {
@@ -301,6 +302,24 @@ impl Discovery {
             .ok_or("changed")?;
         c.memory.bookmark = Some(data.to_owned());
         Ok(())
+    }
+    /// A client generation lives only for this process. Do not tie durable repeat settings to a connection.
+    pub fn authority(&self, binding: &str, epoch: (u64, u64)) {
+        let mut s = self.guard();
+        if s.binding == binding
+            && s.authority
+                .replace(epoch)
+                .is_some_and(|prior| prior != epoch)
+        {
+            s.cancel();
+            s.once = None;
+            if let Some(c) = s.repeat.as_mut() {
+                c.items.clear();
+                c.cache.clear();
+                c.needs_refresh = true;
+            }
+            s.last_run = None;
+        }
     }
     pub fn subscribed(&self) -> bool {
         self.guard().repeat.is_some()
@@ -562,6 +581,21 @@ impl Discovery {
                 }
                 s.inspecting = None;
                 s.pending = None;
+                if fresh.as_ref().is_err_and(|e| *e == "root_lost") {
+                    let repeat = s.repeat.as_ref().is_some_and(|c| c.id == checked.id);
+                    let target = if repeat { &mut s.repeat } else { &mut s.once };
+                    if let Some(c) = target.as_mut().filter(|c| c.id == checked.id) {
+                        c.cancel();
+                        c.items.clear();
+                        c.cache.clear();
+                        c.memory.paused = true;
+                        c.reasons = BTreeSet::from(["access"]);
+                        if repeat {
+                            c.memory.save(&self.path)?;
+                        }
+                    }
+                    return Err("access");
+                }
                 let mut choices = fresh?;
                 if s.mark != mark || s.binding != binding || s.locked || s.find(&row)?.1 != &item {
                     return Err("changed");
@@ -614,6 +648,20 @@ impl Discovery {
     pub fn current(&self, choice: &Choice) -> bool {
         self.pending(choice) && choice.unchanged() && self.pending(choice)
     }
+    pub fn publish(
+        &self,
+        choice: &Choice,
+        publish: impl FnOnce() -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        if !choice.unchanged() {
+            return Err(std::io::Error::other("changed"));
+        }
+        let s = self.guard();
+        if s.locked || s.pending.as_ref() != Some(&choice.ticket) || s.binding != choice.binding {
+            return Err(std::io::Error::other("changed"));
+        }
+        publish()
+    }
     pub fn pending(&self, choice: &Choice) -> bool {
         let s = self.guard();
         !s.locked && s.pending.as_ref() == Some(&choice.ticket) && choice.binding == s.binding
@@ -626,6 +674,7 @@ impl Discovery {
         s.pending = None;
         if accepted {
             Self::remember(&mut s, &choice.key, "accepted", &self.path)
+                .inspect_err(|_| s.issue = Some("failed"))
         } else {
             s.issue = Some("failed");
             Ok(())
