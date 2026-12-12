@@ -160,7 +160,15 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
         if let Some(d) = &self.catalog.discovery
             && id.len() <= 65536
         {
-            d.photos_action(&action, &id).await;
+            if action == "open_review" {
+                if d.can_open_review().await {
+                    self.window_control
+                        .open_journal_at_path("/app/import/#takeout-photos")
+                        .await;
+                }
+            } else {
+                d.photos_action(&action, &id).await;
+            }
         }
         self.takeout_photos_state()
     }

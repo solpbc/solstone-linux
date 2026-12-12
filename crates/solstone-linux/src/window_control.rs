@@ -3192,7 +3192,11 @@ impl WindowControlHandler {
 pub fn valid_sources_or_import_path(path: &str) -> bool {
     if matches!(
         path,
-        "/app/sources/" | "/app/sources/#add" | "/app/import/" | "/app/import/?action=drop"
+        "/app/sources/"
+            | "/app/sources/#add"
+            | "/app/import/"
+            | "/app/import/?action=drop"
+            | "/app/import/#takeout-photos"
     ) {
         return true;
     }
@@ -5387,6 +5391,7 @@ mod tests {
             "/app/sources/apple_photos",
             "/app/import/",
             "/app/import/?action=drop",
+            "/app/import/#takeout-photos",
             "/app/import/#guide/day_one",
             "/app/import/#guide/old_blogs",
             "/app/import/#guide/apple-notes",
@@ -5424,6 +5429,7 @@ mod tests {
             "/app/sources/email#x",
             "/app/sources/?add=calendar",
             "/app/sources/#other",
+            "/app/import/#takeout-photos/other",
             "/app/import/#guide/",
             "/app/import/#guide/-bad",
             "/app/import/#guide/day_one/extra",
