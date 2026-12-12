@@ -29,7 +29,7 @@ def main() -> None:
         package = "solstone-folder-eligibility"
         names = ["src/eligibility.rs"]
         if (args.desktop / "Rust").is_dir() or (args.desktop / "ImportArchive").is_dir():
-            names.extend(["ffi/folder.rs", "ffi/folder.h"])
+            names.append("ffi/folder.h")
         files = {name: git("show", f"{rev}:crates/solstone-folder-sync/{name}") for name in names}
         files["linux.rev"] = f"{rev}\n".encode()
         files["LICENSE"] = git("show", f"{rev}:LICENSE")
