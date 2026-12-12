@@ -72,11 +72,9 @@ impl Service {
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home.join(".config"));
         let dirs = std::fs::read_to_string(xdg.join("user-dirs.dirs")).unwrap_or_default();
-        let engine = Arc::new(Discovery::new(
-            &private,
-            home.clone(),
-            downloads(&home, &dirs),
-        ));
+        let engine = Arc::new(
+            Discovery::new(&private, home.clone(), downloads(&home, &dirs)).with_photos_slot(),
+        );
         let service = Arc::new(Self {
             client,
             config: config.config_dir.clone(),
