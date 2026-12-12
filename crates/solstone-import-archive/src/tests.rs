@@ -225,6 +225,8 @@ fn claims_are_tentative_and_independent_of_order() {
         negative,
         Listing {
             archive_bytes: negative.archive_bytes,
+            entries: negative.entries,
+            directory_bytes: negative.directory_bytes,
             other: true,
             ..Default::default()
         }
@@ -493,4 +495,23 @@ fn impossible_end_stops_at_first_probe_and_files_cannot_be_parents() {
             .unwrap()
             .keep
     );
+}
+
+#[test]
+fn unmatched_sibling_product_is_never_counted() {
+    let sample = build(
+        &["Takeout/Keep/a.json", "Takeout/Blogger/Blogs/x/not.atom"],
+        b"abcd",
+        false,
+        false,
+        0,
+    );
+    let evidence = crate::listing::scan(&Source {
+        input: &sample,
+        len: sample.bytes.len() as u64,
+        cancel: &|| false,
+    })
+    .unwrap();
+    assert!(evidence.keep && evidence.other && !evidence.blogger);
+    assert_eq!((evidence.keep_bytes, evidence.blogger_bytes), (4, 0));
 }

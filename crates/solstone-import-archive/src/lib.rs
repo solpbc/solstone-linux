@@ -5,6 +5,7 @@
 
 mod chosen;
 mod directory;
+pub mod discovery;
 mod listing;
 pub mod photos;
 

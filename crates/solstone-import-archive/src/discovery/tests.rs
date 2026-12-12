@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+use super::*;
+use crate::tests::sample_zip;
+use tempfile::TempDir;
+
+fn catalog() -> Value {
+    json!({"version":1,"import_discovery":{"version":1,"formats":["keep","blogger","gemini","health","journal","enex","chat"]}})
+}
+fn service(dir: &TempDir) -> Discovery {
+    let home = dir.path().canonicalize().unwrap();
+    let root = home.join("Descargas");
+    fs::create_dir_all(&root).unwrap();
+    let d = Discovery::new(&home, home.clone(), Some(root));
+    d.update("pair", "a b", Some(&catalog()), false);
+    d
+}
+fn add(path: &Path, data: &[u8]) {
+    fs::write(path, data).unwrap();
+    File::options()
+        .write(true)
+        .open(path)
+        .unwrap()
+        .set_modified(SystemTime::now() - std::time::Duration::from_secs(10))
+        .unwrap();
+}
+fn act(d: &Discovery, op: &str, id: &str) -> Effect {
+    d.action("pair", op, id).unwrap()
+}
+fn id(v: &Value) -> &str {
+    v["id"].as_str().unwrap()
+}
+
+#[test]
+fn baseline_arrival_rename_stop_and_relaunch() {
+    let dir = TempDir::new().unwrap();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    add(&root.join("one.enex"), b"not opened");
+    act(&d, "check_downloads", "");
+    let v = d.state();
+    assert_eq!(v["one_time"]["phase"], "complete", "{v}");
+    act(&d, "enable_repeat", id(&v["one_time"]));
+    assert_eq!(d.state()["unseen"], 0);
+    let initial = d.state();
+    add(&root.join("two.enex"), b"two");
+    act(&d, "check_now", "");
+    act(&d, "seen", id(&initial["repeat_check"]));
+    let v = d.state();
+    assert_eq!(v["unseen"], 1);
+    act(&d, "dismiss", id(&v["repeat_check"]["rows"][1]));
+    fs::rename(root.join("two.enex"), root.join("three.enex")).unwrap();
+    let d = service(&dir);
+    act(&d, "tick", "");
+    let v = d.state();
+    assert_eq!(v["repeat_check"]["rows"][1]["dismissed"], true);
+    assert_eq!(v["unseen"], 0);
+    act(&d, "recover", id(&v["repeat_check"]["rows"][1]));
+    act(
+        &d,
+        "check_folder",
+        dir.path().join("missing").to_str().unwrap(),
+    );
+    assert_eq!(d.state()["one_time"]["phase"], "unavailable");
+    assert!(d.state()["repeat_check"].is_object());
+    d.update("pair", "a b", None, true);
+    assert_eq!(d.state(), json!({"unseen":0,"capability_issue":"offline"}));
+    d.update("pair", "a b", None, false);
+    fs::rename(root, dir.path().join("moved")).unwrap();
+    fs::create_dir(root).unwrap();
+    act(&d, "check_now", "");
+    assert_eq!(d.state()["repeat_check"]["phase"], "paused");
+    assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
+    act(&d, "stop", "");
+    assert!(!service(&dir).subscribed());
+}
+#[test]
+fn one_shot_rechecks_and_hands_off_only_the_checked_object() {
+    let dir = TempDir::new().unwrap();
+    let d = service(&dir);
+    let path = d.downloads.as_ref().unwrap().join("test.zip");
+    let keep = sample_zip("Takeout/Keep/test.json", b"x");
+    add(&path, &keep);
+    act(&d, "check_downloads", "");
+    act(&d, "choose", id(&d.state()["one_time"]["rows"][0]));
+    let confirm = d.state()["confirmation"].clone();
+    fs::rename(&path, dir.path().join("old")).unwrap();
+    add(&path, &keep);
+    assert!(d.action("pair", "confirm", id(&confirm)).is_err());
+    act(&d, "check_downloads", "");
+    act(&d, "choose", id(&d.state()["one_time"]["rows"][0]));
+    let c = d.state()["confirmation"].clone();
+    let Effect::Import(mut choice) = act(&d, "confirm", id(&c)) else {
+        panic!()
+    };
+    assert!(d.current(&choice));
+    let mut data = vec![];
+    choice.file.read_to_end(&mut data).unwrap();
+    assert_eq!(data, keep);
+    d.finish(&choice, true).unwrap();
+    assert_eq!(d.state()["one_time"]["rows"], json!([]));
+    assert!(d.action("pair", "confirm", id(&c)).is_err());
+}
+#[test]
+fn fresh_part_evidence_invalidates_an_ordinary_confirmation() {
+    let dir = TempDir::new().unwrap();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    for name in ["takeout-20261211-001.zip", "takeout-20261211-003.zip"] {
+        add(&root.join(name), &sample_zip("Takeout/Keep/n.json", b"n"));
+    }
+    act(&d, "check_downloads", "");
+    let v = d.state();
+    assert_eq!(v["one_time"]["rows"][0]["gap"], true);
+    act(&d, "choose", id(&v["one_time"]["rows"][0]));
+    let c = d.state()["confirmation"].clone();
+    add(
+        &root.join("takeout-20261211-005.zip"),
+        &sample_zip("Takeout/Google Photos/photo.jpg", b"x"),
+    );
+    assert!(d.action("pair", "confirm", id(&c)).is_err());
+    act(&d, "check_downloads", "");
+    assert_eq!(d.state()["one_time"]["rows"], json!([]));
+}
+#[test]
+fn no_grant_broadening_or_capability_inference() {
+    let dir = TempDir::new().unwrap();
+    let d = service(&dir);
+    assert!(
+        d.action("pair", "check_folder", dir.path().to_str().unwrap())
+            .is_err()
+    );
+    let root = d.downloads.as_ref().unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(dir.path().join("private"), root.join("linked.zip")).unwrap();
+    add(&root.join("wrong.zip"), b"bad");
+    add(&root.join(".hidden.enex"), b"x");
+    act(&d, "check_downloads", "");
+    let v = d.state();
+    assert_eq!(v["one_time"]["phase"], "partial");
+    assert_eq!(v["one_time"]["rows"], json!([]));
+    for invalid in [
+        json!({}),
+        json!({"version":1,"import_discovery":{"version":2,"formats":["keep"]}}),
+        json!({"version":1,"import_discovery":{"version":1,"formats":["keep",false]}}),
+    ] {
+        d.update("pair", "a b", Some(&invalid), false);
+        assert_eq!(d.state()["capability_issue"], "unsupported");
+        assert!(d.action("pair", "check_downloads", "").is_err());
+    }
+}

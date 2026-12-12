@@ -1,0 +1,561 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+//! Local Import results. Nothing here has a journal client or a queue.
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs::{self, File},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Instant, SystemTime, UNIX_EPOCH},
+};
+
+#[cfg(unix)]
+mod unix;
+#[cfg(unix)]
+use unix::{Root, identity};
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use windows::{Root, identity};
+mod scan;
+use scan::{Check, Item};
+
+const MAX_VISITS: usize = 10000;
+const MAX_ROWS: usize = 128;
+const MAX_MEMORY: usize = 512;
+pub type Result<T> = std::result::Result<T, &'static str>;
+fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+fn token() -> String {
+    format!(
+        "{:016x}{:016x}",
+        getrandom::u64().expect("system random"),
+        getrandom::u64().expect("system random")
+    )
+}
+
+#[derive(Default, Clone, PartialEq, Eq)]
+struct Formats(BTreeSet<String>);
+impl Formats {
+    fn from_catalog(catalog: &Value) -> Self {
+        let d = &catalog["import_discovery"];
+        if catalog["version"].as_u64() != Some(1) || d["version"].as_u64() != Some(1) {
+            return Self::default();
+        }
+        let Ok(mut formats) = serde_json::from_value::<BTreeSet<String>>(d["formats"].clone())
+        else {
+            return Self::default();
+        };
+        formats.retain(|s| {
+            matches!(
+                s.as_str(),
+                "keep" | "blogger" | "gemini" | "chat" | "enex" | "journal" | "health"
+            )
+        });
+        if catalog["takeout_photos"]["version"].as_u64() == Some(1)
+            && catalog["takeout_photos"]["mode"] == "in_place"
+        {
+            formats.insert("takeout_photos".into());
+        }
+        Self(formats)
+    }
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+struct Memory {
+    binding: String,
+    location: PathBuf,
+    root: String,
+    last_success: Option<u64>,
+    paused: bool,
+    known: BTreeMap<String, String>,
+}
+
+impl Memory {
+    fn save(&self, path: &Path) -> Result<()> {
+        let tmp = path.with_extension(token());
+        let mut options = fs::OpenOptions::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut write = || -> std::io::Result<()> {
+            let mut file = options.create_new(true).write(true).open(&tmp)?;
+            file.write_all(&serde_json::to_vec(self)?)?;
+            file.sync_all()?;
+            drop(file);
+            fs::rename(&tmp, path)?;
+            #[cfg(unix)]
+            File::open(path.parent().unwrap())?.sync_all()?;
+            Ok(())
+        };
+        write().map_err(|_| {
+            let _ = fs::remove_file(tmp);
+            "failed"
+        })
+    }
+    fn load(path: &Path) -> Option<Self> {
+        let m = fs::symlink_metadata(path).ok()?;
+        if !m.is_file() || m.len() > 131072 {
+            return None;
+        }
+        let v: Self = serde_json::from_reader(File::open(path).ok()?.take(131073)).ok()?;
+        (v.known.len() <= MAX_MEMORY && !v.root.is_empty()).then_some(v)
+    }
+}
+
+#[derive(Default)]
+struct State {
+    binding: String,
+    mark: String,
+    formats: Formats,
+    capability_issue: Option<&'static str>,
+    locked: bool,
+    once: Option<Check>,
+    repeat: Option<Check>,
+    issue: Option<&'static str>,
+    confirm: Option<Value>,
+    pending: Option<String>,
+    last_run: Option<Instant>,
+}
+impl State {
+    fn cancel(&mut self) {
+        for c in self.once.iter_mut().chain(&mut self.repeat) {
+            c.cancel()
+        }
+        self.confirm = None;
+        self.pending = None;
+    }
+    fn find(&self, id: &str) -> Result<(&Check, &Item)> {
+        self.once
+            .iter()
+            .chain(&self.repeat)
+            .filter(|c| !c.running() && !c.memory.paused)
+            .find_map(|c| c.items.iter().find(|r| r.id == id).map(|r| (c, r)))
+            .ok_or("changed")
+    }
+}
+
+/// Per-app instance. Execute actions on blocking workers, never on the UI thread.
+pub struct Discovery {
+    state: Mutex<State>,
+    path: PathBuf,
+    home: PathBuf,
+    downloads: Option<PathBuf>,
+}
+pub enum Effect {
+    None,
+    Reveal(PathBuf),
+    Import(Choice),
+    Photos(Vec<Choice>),
+}
+pub struct Choice {
+    pub file: File,
+    pub path: PathBuf,
+    pub length: u64,
+    pub kind: String,
+    binding: String,
+    key: String,
+    ticket: String,
+    stamp: String,
+}
+impl Choice {
+    pub fn unchanged(&self) -> bool {
+        scan::stamp(&self.file).is_ok_and(|s| s == self.stamp)
+    }
+}
+impl Discovery {
+    pub fn new(private: &Path, home: PathBuf, downloads: Option<PathBuf>) -> Self {
+        Self {
+            path: private.join("import-discovery.json"),
+            home,
+            downloads,
+            state: Mutex::default(),
+        }
+    }
+    fn guard(&self) -> std::sync::MutexGuard<'_, State> {
+        self.state.lock().expect("discovery state")
+    }
+    fn location(&self, path: &Path) -> Result<()> {
+        if !path.is_absolute()
+            || path.parent().is_none()
+            || self.home.as_os_str().is_empty()
+            || self.home.starts_with(path)
+            || path.components().count() > 128
+            || path
+                .components()
+                .any(|c| matches!(c, std::path::Component::ParentDir))
+        {
+            return Err("home");
+        }
+        #[cfg(windows)]
+        if self
+            .home
+            .to_string_lossy()
+            .eq_ignore_ascii_case(&path.to_string_lossy())
+        {
+            return Err("home");
+        }
+        Ok(())
+    }
+    fn erase(&self) -> Result<()> {
+        match fs::remove_file(&self.path) {
+            Ok(()) => {
+                #[cfg(unix)]
+                File::open(self.path.parent().unwrap())
+                    .and_then(|d| d.sync_all())
+                    .map_err(|_| "failed")?;
+                Ok(())
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            _ => Err("failed"),
+        }
+    }
+    /// An empty binding invalidates all prior state. A missing catalog means offline.
+    pub fn update(&self, binding: &str, mark: &str, catalog: Option<&Value>, locked: bool) {
+        let mut s = self.guard();
+        if s.binding != binding || binding.is_empty() {
+            s.cancel();
+            *s = State {
+                binding: binding.to_owned(),
+                capability_issue: Some("offline"),
+                ..Default::default()
+            };
+            if let Some(m) = Memory::load(&self.path) {
+                if !binding.is_empty() && m.binding == binding && self.location(&m.location).is_ok()
+                {
+                    s.repeat = Some(Check::new(m));
+                } else if self.erase().is_err() {
+                    s.issue = Some("failed")
+                }
+            }
+        }
+        s.locked = locked || mark.is_empty() || binding.is_empty();
+        if s.locked || mark != s.mark {
+            s.cancel()
+        }
+        s.mark = mark.to_owned();
+        if let Some(v) = catalog {
+            let formats = Formats::from_catalog(v);
+            if formats != s.formats {
+                s.cancel();
+                s.once = None;
+                if let Some(c) = s.repeat.as_mut() {
+                    c.items.clear();
+                    c.cache.clear()
+                }
+                s.last_run = None;
+            }
+            s.capability_issue = formats.0.is_empty().then_some("unsupported");
+            s.formats = formats;
+        }
+    }
+    pub fn subscribed(&self) -> bool {
+        self.guard().repeat.is_some()
+    }
+    pub fn state(&self) -> Value {
+        let s = self.guard();
+        if s.locked || s.binding.is_empty() {
+            return json!({"unseen":0,"capability_issue":"offline"});
+        }
+        let default = self
+            .downloads
+            .as_deref()
+            .ok_or("unavailable")
+            .and_then(|p| self.location(p).map(|_| p));
+        let unseen = s.repeat.as_ref().map_or(0, |c| {
+            c.items
+                .iter()
+                .filter(|r| c.memory.known.get(&r.key).is_some_and(|a| a == "new"))
+                .count()
+        });
+        json!({"unseen":unseen,"one_time":s.once.as_ref().map(|c|c.view(false)),
+            "repeat_check":s.repeat.as_ref().map(|c|c.view(true)),
+            "issue":s.issue,"confirmation":s.confirm,"capability_issue":s.capability_issue,
+            "default_location":default.ok(),"default_unavailable_reason":default.err()})
+    }
+    fn begin(&self, s: &mut State, action: &str, id: &str) -> Result<Option<(Check, bool)>> {
+        let repeat = matches!(action, "check_now" | "tick" | "enter" | "wake");
+        if repeat {
+            if s.repeat
+                .as_ref()
+                .is_none_or(|c| c.running() || (c.memory.paused && action != "check_now"))
+                || s.confirm.is_some()
+                || s.pending.is_some()
+            {
+                return Ok(None);
+            }
+            if s.last_run.is_some_and(|t| {
+                t.elapsed().as_secs()
+                    < match action {
+                        "tick" => 900,
+                        "enter" | "wake" => 5,
+                        _ => 0,
+                    }
+            }) {
+                return Ok(None);
+            }
+        }
+        if s.formats.0.is_empty() {
+            return Err("unavailable");
+        }
+        if !repeat && action != "retry" {
+            let location = if action == "check_downloads" {
+                self.downloads.clone().ok_or("access")?
+            } else {
+                PathBuf::from(id)
+            };
+            self.location(&location).map_err(|_| "access")?;
+            if let Some(old) = s.once.as_mut() {
+                old.cancel()
+            }
+            s.once = Some(Check::new(Memory {
+                location,
+                binding: s.binding.clone(),
+                ..Default::default()
+            }));
+            s.confirm = None;
+        }
+        if repeat {
+            s.last_run = Some(Instant::now())
+        }
+        let check = if repeat { &mut s.repeat } else { &mut s.once }
+            .as_mut()
+            .ok_or("changed")?;
+        if action == "retry" && id != check.id {
+            return Err("changed");
+        }
+        if check.running() {
+            return Ok(None);
+        }
+        check.id = token();
+        check.stop = Some(Arc::new(AtomicBool::new(false)));
+        Ok(Some((check.clone(), repeat)))
+    }
+    pub fn action(&self, binding: &str, action: &str, id: &str) -> Result<Effect> {
+        let result = self.run(binding, action, id);
+        if let Err(issue) = result.as_ref() {
+            let mut s = self.guard();
+            if s.binding == binding && !s.locked {
+                s.issue = Some(*issue);
+                s.confirm = None
+            }
+        }
+        result
+    }
+    fn run(&self, binding: &str, action: &str, id: &str) -> Result<Effect> {
+        let mut s = self.guard();
+        if s.locked || s.binding != binding || binding.is_empty() {
+            return Err("unavailable");
+        }
+        if !matches!(action, "tick" | "wake" | "enter" | "seen") {
+            s.issue = None
+        }
+        let formats = s.formats.clone();
+        match action {
+            "check_folder" | "check_downloads" | "check_now" | "enter" | "wake" | "tick"
+            | "retry" => {
+                let Some((mut result, repeat)) = self.begin(&mut s, action, id)? else {
+                    return Ok(Effect::None);
+                };
+                drop(s);
+                let outcome = result.scan(&formats, repeat);
+                let mut s = self.guard();
+                let target = if repeat { &mut s.repeat } else { &mut s.once };
+                let Some(old) = target.as_ref().filter(|c| c.id == result.id && c.running()) else {
+                    return Ok(Effect::None);
+                };
+                result.stop = None;
+                if outcome.is_err() {
+                    result.items.clear();
+                    result.memory = old.memory.clone();
+                    result.memory.paused = true;
+                    result.reasons = BTreeSet::from(["access"]);
+                }
+                *target = Some(result);
+                if repeat {
+                    s.repeat.as_ref().unwrap().memory.save(&self.path)?
+                }
+            }
+            "enable_repeat" => {
+                let mut next = s
+                    .once
+                    .as_ref()
+                    .filter(|c| c.id == id && c.eligible())
+                    .ok_or("changed")?
+                    .clone();
+                next.items.retain(|r| !r.oversize);
+                next.id = token();
+                next.memory.save(&self.path)?;
+                if let Some(old) = s.repeat.as_mut() {
+                    old.cancel()
+                }
+                s.repeat = Some(next);
+                s.once = None;
+                s.confirm = None;
+                s.last_run = Some(Instant::now());
+            }
+            "close" | "cancel" => {
+                if s.once.as_ref().is_some_and(|c| c.id == id) {
+                    s.once.as_mut().unwrap().cancel();
+                    s.once = None;
+                } else if action == "cancel" {
+                    s.repeat
+                        .as_mut()
+                        .filter(|c| c.id == id)
+                        .ok_or("changed")?
+                        .cancel();
+                }
+                s.confirm = None;
+            }
+            "stop" => {
+                if let Some(c) = s.repeat.as_mut() {
+                    c.cancel()
+                }
+                s.confirm = None;
+                self.erase()?;
+                s.repeat = None;
+            }
+            "seen" => {
+                if let Some(c) = s.repeat.as_mut().filter(|c| c.id == id && !c.running()) {
+                    for v in c.memory.known.values_mut() {
+                        if v == "new" {
+                            *v = "seen".into()
+                        }
+                    }
+                    c.memory.save(&self.path)?;
+                }
+            }
+            "leave" => s.confirm = None,
+            "dismiss" | "recover" => {
+                let key = s.find(id)?.1.key.clone();
+                s.confirm = None;
+                Self::remember(
+                    &mut s,
+                    &key,
+                    if action == "dismiss" {
+                        "dismissed"
+                    } else {
+                        "seen"
+                    },
+                    &self.path,
+                )?;
+            }
+            "choose" | "confirm" | "reveal" | "prepare_photos" => {
+                if s.pending.is_some() {
+                    return Err("changed");
+                }
+                let mut row = id.to_owned();
+                if action == "confirm" {
+                    let confirm = s
+                        .confirm
+                        .take()
+                        .filter(|c| c["id"] == id && c["destination"] == s.mark)
+                        .ok_or("changed")?;
+                    row = confirm["row_id"].as_str().ok_or("changed")?.to_owned();
+                }
+                let (c, item) = s.find(&row)?;
+                if action != "reveal"
+                    && (item.oversize
+                        || item.dismissed
+                        || (action == "prepare_photos") != (item.kind == "takeout_photos"))
+                {
+                    return Err("unavailable");
+                }
+                let item = item.clone();
+                let mut checked = c.clone();
+                let ticket = token();
+                let mark = s.mark.clone();
+                s.pending = Some(ticket.clone());
+                drop(s);
+                let fresh = checked.recheck(&formats, &item, &ticket, action);
+                let mut s = self.guard();
+                if s.pending.as_ref() != Some(&ticket) {
+                    return Err("changed");
+                }
+                s.pending = None;
+                let mut choices = fresh?;
+                if s.mark != mark || s.binding != binding || s.locked || s.find(&row)?.1 != &item {
+                    return Err("changed");
+                }
+                match action {
+                    "reveal" => return Ok(Effect::Reveal(choices.remove(0).path)),
+                    "prepare_photos" => return Ok(Effect::Photos(choices)),
+                    "confirm" => {
+                        s.pending = Some(ticket);
+                        return Ok(Effect::Import(choices.remove(0)));
+                    }
+                    _ => {
+                        let scope = if cfg!(target_os = "macos")
+                            && matches!(item.kind.as_str(), "journal" | "journal_folder")
+                        {
+                            "journal_package"
+                        } else {
+                            "whole_file"
+                        };
+                        s.confirm = Some(
+                            json!({"id":ticket,"row_id":row,"destination":mark,"scope":scope}),
+                        );
+                    }
+                }
+            }
+            _ => return Err("unavailable"),
+        }
+        Ok(Effect::None)
+    }
+    fn remember(s: &mut State, key: &str, value: &str, path: &Path) -> Result<()> {
+        for c in s.once.iter_mut().chain(&mut s.repeat) {
+            if c.memory.known.contains_key(key) {
+                c.cancel();
+                c.memory.known.insert(key.into(), value.into());
+                if value == "accepted" {
+                    c.items.retain(|r| r.key != key)
+                }
+                for r in &mut c.items {
+                    if r.key == key {
+                        r.dismissed = value == "dismissed"
+                    }
+                }
+            }
+        }
+        if let Some(c) = s.repeat.as_ref() {
+            c.memory.save(path)?
+        }
+        Ok(())
+    }
+    pub fn current(&self, choice: &Choice) -> bool {
+        let s = self.guard();
+        !s.locked
+            && s.pending.as_ref() == Some(&choice.ticket)
+            && choice.binding == s.binding
+            && choice.unchanged()
+    }
+    pub fn finish(&self, choice: &Choice, accepted: bool) -> Result<()> {
+        let mut s = self.guard();
+        if s.pending.as_ref() != Some(&choice.ticket) {
+            return Err("changed");
+        }
+        s.pending = None;
+        if accepted {
+            Self::remember(&mut s, &choice.key, "accepted", &self.path)
+        } else {
+            s.issue = Some("failed");
+            Ok(())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
