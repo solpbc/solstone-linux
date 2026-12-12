@@ -252,7 +252,23 @@ impl super::Choice {
                 .write(true)
                 .open(to)
                 .map_err(|_| "failed")?;
-            let n = std::io::copy(&mut (&f).take(left + 1), &mut out).map_err(|_| "failed")?;
+            let mut n = 0;
+            let mut input = (&f).take(left + 1);
+            loop {
+                if !current() {
+                    return Err("changed");
+                }
+                let space = rustix::fs::fstatvfs(&out).map_err(err)?;
+                if space.f_bavail.saturating_mul(space.f_frsize) < (260 << 20) {
+                    return Err("failed");
+                }
+                let copied = std::io::copy(&mut input.by_ref().take(4 << 20), &mut out)
+                    .map_err(|_| "failed")?;
+                n += copied;
+                if copied < 4 << 20 {
+                    break;
+                }
+            }
             left = left.checked_sub(n).ok_or("limit")?;
             if scan::stamp(&f)? != before || n != f.metadata().map_err(|_| "access")?.len() {
                 return Err("changed");
