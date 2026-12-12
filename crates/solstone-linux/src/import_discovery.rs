@@ -310,7 +310,7 @@ impl Service {
                 let copy = choice.clone();
                 let captured = pair.captured.clone();
                 let guard = Arc::new(move |paths: Option<(&Path, &Path)>| match paths {
-                    Some((from, to)) => engine.publish(&copy, || std::fs::rename(from, to)),
+                    Some((from, to)) => engine.publish_rename(&copy, from, to),
                     None if engine.current(&copy) => Ok(()),
                     None => Err(std::io::Error::other("changed")),
                 });

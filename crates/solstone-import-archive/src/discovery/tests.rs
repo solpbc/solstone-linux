@@ -438,3 +438,28 @@ fn suspend_during_restore_preserves_subscription_until_real_unpair() {
     cold.update("", "", None, true);
     assert!(!service(&dir).subscribed());
 }
+
+#[test]
+fn failed_queue_directory_sync_does_not_persist_acceptance() {
+    let dir = temp();
+    let d = service(&dir);
+    add(&d.downloads.as_ref().unwrap().join("a.enex"), b"x");
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    act(&d, "choose", id(&d.state()["repeat_check"]["rows"][0]));
+    let Effect::Import(choice) = act(&d, "confirm", id(&d.state()["confirmation"])) else {
+        panic!()
+    };
+    d.publish_checked(&choice, || {
+        fs::write(dir.path().join("queue"), b"x").map(|_| false)
+    })
+    .unwrap();
+    assert_eq!(d.state()["issue"], "failed");
+    assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
+    d.suspend();
+    d.finish(&choice, true).unwrap();
+    let restored = service(&dir);
+    act(&restored, "tick", "");
+    assert_eq!(restored.state()["repeat_check"]["rows"][0]["kind"], "enex");
+    assert_eq!(fs::read(dir.path().join("queue")).unwrap(), b"x");
+}

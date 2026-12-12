@@ -1467,14 +1467,6 @@ impl ImportHandle {
                         self.cleanup_retired(&dir)?;
                         return Err(error);
                     }
-                    // The rename has transferred custody. A subsequent fsync error cannot
-                    // be reported as a refusal while a recoverable item is on disk.
-                    if File::open(root).and_then(|f| f.sync_all()).is_err() {
-                        tracing::warn!("import queue directory sync failed after publication");
-                        item.phase = Phase::Refused;
-                        item.refusal = Some(local_refusal(text!("linux.import.noroom")));
-                        let _ = self.persist(&item);
-                    }
                     self.state
                         .lock()
                         .unwrap_or_else(|p| p.into_inner())
@@ -5794,7 +5786,7 @@ mod tests {
                     "notes.enex".into(),
                     choice.file.try_clone().unwrap(),
                     Arc::new(move |paths| match paths {
-                        Some((from, to)) => e.publish(&c, || fs::rename(from, to)),
+                        Some((from, to)) => e.publish_rename(&c, from, to),
                         None if e.current(&c) => Ok(()),
                         None => Err(ioe("changed")),
                     }),

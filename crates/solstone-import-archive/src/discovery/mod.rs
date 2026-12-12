@@ -680,6 +680,24 @@ impl Discovery {
         choice: &Choice,
         publish: impl FnOnce() -> std::io::Result<()>,
     ) -> std::io::Result<()> {
+        self.publish_checked(choice, || publish().map(|_| true))
+    }
+
+    /// Publish a Unix queue entry and flush its directory before persisting suppression.
+    #[cfg(unix)]
+    pub fn publish_rename(&self, choice: &Choice, from: &Path, to: &Path) -> std::io::Result<()> {
+        let dir = File::open(to.parent().ok_or_else(|| std::io::Error::other("queue"))?)?;
+        self.publish_checked(choice, || {
+            std::fs::rename(from, to)?;
+            Ok(dir.sync_all().is_ok())
+        })
+    }
+
+    fn publish_checked(
+        &self,
+        choice: &Choice,
+        publish: impl FnOnce() -> std::io::Result<bool>,
+    ) -> std::io::Result<()> {
         if !choice.unchanged() {
             return Err(std::io::Error::other("changed"));
         }
@@ -687,12 +705,21 @@ impl Discovery {
         if s.locked || s.pending.as_ref() != Some(&choice.ticket) || s.binding != choice.binding {
             return Err(std::io::Error::other("changed"));
         }
-        publish()?;
+        let durable = publish()?;
         // The queue owns the bytes from here. A late lock or dismissal must
         // not revoke acceptance while the adapter is updating its own view.
         s.pending = None;
         s.published = Some(choice.ticket.clone());
-        if Self::remember(&mut s, &choice.key, "accepted", &self.path).is_err() {
+        if !durable {
+            // Custody transferred, but the entry may not survive a crash. Retire the
+            // live rows only. Even a later save must leave the repeat key eligible.
+            let state = &mut *s;
+            for check in state.once.iter_mut().chain(&mut state.repeat) {
+                check.cancel();
+                check.items.retain(|r| r.key != choice.key);
+            }
+            s.issue = Some("failed");
+        } else if Self::remember(&mut s, &choice.key, "accepted", &self.path).is_err() {
             s.issue = Some("failed");
         }
         Ok(())
