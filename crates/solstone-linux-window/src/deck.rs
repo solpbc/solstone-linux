@@ -158,6 +158,10 @@ struct DeckRuntime {
     last_quiet_ids: Vec<TileId>,
     last_discovery_seen_key: Option<String>,
     discovery_import_visible_cycle: bool,
+    discovery_busy: bool,
+    discovery_transport_error: Option<String>,
+    discovery_cancelled_notice: bool,
+    discovery_stopped_folder: Option<String>,
     deck_fixture: Option<DeckFixture>,
 }
 
@@ -716,6 +720,10 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             last_quiet_ids: Vec::new(),
             last_discovery_seen_key: None,
             discovery_import_visible_cycle: false,
+            discovery_busy: false,
+            discovery_transport_error: None,
+            discovery_cancelled_notice: false,
+            discovery_stopped_folder: None,
             deck_fixture,
         })),
         tiles: Rc::new(RefCell::new(initial_tiles)),
@@ -991,6 +999,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             home_tiles::on_focus(&state_focus);
             maybe_scan_obsidian_vaults(&state_focus);
             maybe_scan_browser_custody(&state_focus);
+            let snap = effective_snap(state_focus.runtime.borrow().deck_fixture.as_ref());
+            maybe_record_discovery_seen(&state_focus, &snap);
         }
     });
     focus_window.connect_map(move |window| {
@@ -1419,7 +1429,7 @@ impl Page {
             self.imports
                 .refresh(imports, extra_staged, view.offline, &view.intake);
             self.imports
-                .refresh_discovery(discovery_input_from_snap(snap));
+                .refresh_discovery(discovery_input_from_snap(snap, None));
         }
         self.word.set_text(shell_model::state_label(word));
         paint_word(&self.word, word);
@@ -3464,9 +3474,10 @@ fn apply_view(state: &DeckState, view: &View) {
         ui.page
             .imports
             .refresh(imports, &extra_staged, view.offline, &view.intake);
+        let rt = state.runtime.borrow();
         ui.page
             .imports
-            .refresh_discovery(discovery_input_from_snap(&snap));
+            .refresh_discovery(discovery_input_from_snap(&snap, Some(&rt)));
     }
     maybe_record_discovery_seen(state, &snap);
     let import_doc = (view.service == ServiceReading::Answering)
@@ -3546,11 +3557,15 @@ fn apply_view(state: &DeckState, view: &View) {
         }
     }
     if let Some(import_tile) = ui.tiles.iter().find(|tile| tile.id == TileId::Import) {
-        let discovery_unseen = snap
-            .import_discovery
-            .as_ref()
-            .map(|d| d.unseen)
-            .unwrap_or(0);
+        let discovery_unseen =
+            if view.service == ServiceReading::Answering && snap.durable == "confirmed" {
+                snap.import_discovery
+                    .as_ref()
+                    .map(|d| d.unseen)
+                    .unwrap_or(0)
+            } else {
+                0
+            };
         let model = shell_model::import_tile_model_with_discovery(
             import_doc,
             &extra_staged,
@@ -4294,6 +4309,8 @@ fn apply_layout(state: &Rc<DeckState>) {
     } else {
         ui.pane.remove_css_class("sol-flush");
     }
+    let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    maybe_record_discovery_seen(state, &snap);
 }
 
 fn place_tiles(state: &Rc<DeckState>, visible_ids: &[TileId], cols: i32) {
@@ -4609,7 +4626,10 @@ fn current_snap() -> ServiceSnap {
     })
 }
 
-fn discovery_input_from_snap(snap: &ServiceSnap) -> crate::import_page::DiscoveryViewInput {
+fn discovery_input_from_snap(
+    snap: &ServiceSnap,
+    rt: Option<&DeckRuntime>,
+) -> crate::import_page::DiscoveryViewInput {
     let pairing_status = match snap.durable.as_str() {
         "confirmed" => shell_model::discovery_model::DiscoveryPairingStatus::Ready,
         "awaiting_confirmation" => {
@@ -4617,6 +4637,7 @@ fn discovery_input_from_snap(snap: &ServiceSnap) -> crate::import_page::Discover
         }
         _ => shell_model::discovery_model::DiscoveryPairingStatus::Unpaired,
     };
+    let ready = pairing_status == shell_model::discovery_model::DiscoveryPairingStatus::Ready;
     crate::import_page::DiscoveryViewInput {
         state: snap.import_discovery.clone(),
         pairing_status: Some(pairing_status),
@@ -4625,10 +4646,18 @@ fn discovery_input_from_snap(snap: &ServiceSnap) -> crate::import_page::Discover
         } else {
             None
         },
-        busy: false,
-        transport_error: None,
-        cancelled_notice: false,
-        stopped_folder: None,
+        busy: rt.is_some_and(|r| r.discovery_busy),
+        transport_error: if ready {
+            rt.and_then(|r| r.discovery_transport_error.clone())
+        } else {
+            None
+        },
+        cancelled_notice: ready && rt.is_some_and(|r| r.discovery_cancelled_notice),
+        stopped_folder: if ready {
+            rt.and_then(|r| r.discovery_stopped_folder.clone())
+        } else {
+            None
+        },
     }
 }
 
@@ -4647,49 +4676,45 @@ fn should_mark_discovery_seen(
     is_import_pane: bool,
     state: Option<&shell_model::discovery_model::ImportDiscoveryState>,
     last_seen_id: Option<&str>,
-) -> Option<String> {
+) -> Option<(String, String)> {
     if !window_visible || minimized || !is_import_pane {
         return None;
     }
-    let repeat_id = shell_model::discovery_model::seen_check_id(state?)?;
-    if last_seen_id == Some(repeat_id.as_str()) {
+    let state = state?;
+    let repeat_id = shell_model::discovery_model::seen_check_id(state)?;
+    let dedup_key = shell_model::discovery_model::seen_key(state)?;
+    if last_seen_id == Some(dedup_key.as_str()) {
         return None;
     }
-    Some(repeat_id)
+    Some((repeat_id, dedup_key))
 }
 
 fn maybe_record_discovery_seen(state: &DeckState, snap: &ServiceSnap) {
-    let window_visible = state.ui.window.is_visible();
-    let minimized = state
-        .ui
-        .window
-        .surface()
-        .and_downcast::<gtk::gdk::Toplevel>()
-        .is_some_and(|t| t.state().contains(gtk::gdk::ToplevelState::MINIMIZED));
+    let window_shown = crate::sun_bg::shown(&state.ui.window);
     let is_import_pane = state.row.get() == ShelfRow::Home
         && state.selected.get() == Some(SelectedPane::Tile(TileId::Import));
-    if !window_visible || minimized || !is_import_pane {
+    if !window_shown || !is_import_pane {
         state.runtime.borrow_mut().discovery_import_visible_cycle = false;
     } else {
         let already = state.runtime.borrow().discovery_import_visible_cycle;
-        if should_send_discovery_enter(window_visible, minimized, is_import_pane, already) {
+        if should_send_discovery_enter(window_shown, false, is_import_pane, already) {
             state.runtime.borrow_mut().discovery_import_visible_cycle = true;
-            // Live D-Bus `enter` (no id) dispatches once per visible entry even when unseen == 0.
+            // Passive `enter` (no id) dispatches once per visible entry even when unseen == 0.
         }
     }
-    let next_id = {
+    let next_seen = {
         let rt = state.runtime.borrow();
         should_mark_discovery_seen(
-            window_visible,
-            minimized,
+            window_shown,
+            false,
             is_import_pane,
             snap.import_discovery.as_ref(),
             rt.last_discovery_seen_key.as_deref(),
         )
     };
-    if let Some(repeat_id) = next_id {
-        state.runtime.borrow_mut().last_discovery_seen_key = Some(repeat_id);
-        // Live D-Bus `seen(repeat_id)` plugs in here once VPE lands `ControlClient::import_discovery_action`.
+    if let Some((_repeat_id, dedup_key)) = next_seen {
+        state.runtime.borrow_mut().last_discovery_seen_key = Some(dedup_key);
+        // Live D-Bus `seen(repeat_id)` plugs in once ControlClient::import_discovery_action is wired.
     } else if snap.import_discovery.as_ref().is_none_or(|d| d.unseen == 0) {
         state.runtime.borrow_mut().last_discovery_seen_key = None;
     }
@@ -4797,7 +4822,8 @@ fn load_deck_fixture() -> Option<DeckFixture> {
     let import_discovery = obj
         .get("import_discovery")
         .cloned()
-        .and_then(|v| serde_json::from_value(v).ok());
+        .and_then(|v| serde_json::from_value(v).ok())
+        .map(shell_model::discovery_model::normalize_state);
     let mark = obj
         .get("mark")
         .cloned()
@@ -6985,13 +7011,36 @@ mod tests {
             should_mark_discovery_seen(true, false, false, Some(&state), None),
             None
         );
-        let key = should_mark_discovery_seen(true, false, true, Some(&state), None)
-            .expect("visible import pane dispatches seen with repeat_check.id once");
-        assert_eq!(key, "rep-1");
+        let zero_unseen = shell_model::discovery_model::ImportDiscoveryState {
+            unseen: 0,
+            ..state.clone()
+        };
         assert_eq!(
-            should_mark_discovery_seen(true, false, true, Some(&state), Some(&key)),
+            should_mark_discovery_seen(true, false, true, Some(&zero_unseen), None),
             None
         );
+        let (repeat_id, dedup_key) =
+            should_mark_discovery_seen(true, false, true, Some(&state), None)
+                .expect("visible import pane dispatches seen with repeat_check.id once");
+        assert_eq!(repeat_id, "rep-1");
+        assert_eq!(
+            should_mark_discovery_seen(true, false, true, Some(&state), Some(&dedup_key)),
+            None
+        );
+        // Advancing last_success or unseen with same repeat_check.id re-dispatches seen(rep-1).
+        let advanced = shell_model::discovery_model::ImportDiscoveryState {
+            unseen: 3,
+            repeat_check: Some(shell_model::discovery_model::ImportDiscoveryCheck {
+                last_success: Some(1_765_400_900),
+                ..state.repeat_check.clone().unwrap()
+            }),
+            ..state
+        };
+        let (repeat_id2, dedup_key2) =
+            should_mark_discovery_seen(true, false, true, Some(&advanced), Some(&dedup_key))
+                .expect("advanced last_success/unseen re-dispatches seen");
+        assert_eq!(repeat_id2, "rep-1");
+        assert_ne!(dedup_key2, dedup_key);
         // Passive enter fires once per visible entry even when unseen == 0.
         assert!(should_send_discovery_enter(true, false, true, false));
         assert!(!should_send_discovery_enter(true, false, true, true));

@@ -1017,15 +1017,6 @@ pub fn import_tile_model_with_discovery(
 ) -> ImportTileModel {
     let files = text!("linux.window.files").to_owned();
     let Some(doc) = doc else {
-        if discovery_unseen > 0 {
-            let count = clamp_cardinal(discovery_unseen);
-            return ImportTileModel {
-                state: ImportTileState::Idle,
-                state_label: None,
-                sub_line: message!("linux.import.tilediscovery", "count" => count),
-                accessible_label: message!("linux.import.tilediscoverya11y", "count" => count),
-            };
-        }
         return ImportTileModel {
             state: ImportTileState::Idle,
             state_label: None,
@@ -1446,8 +1437,7 @@ pub mod discovery_model {
     }
 
     #[must_use]
-    pub fn parse_state(raw: &str) -> Option<ImportDiscoveryState> {
-        let mut state = serde_json::from_str::<ImportDiscoveryState>(raw).ok()?;
+    pub fn normalize_state(mut state: ImportDiscoveryState) -> ImportDiscoveryState {
         for check in [state.one_time.as_mut(), state.repeat_check.as_mut()]
             .into_iter()
             .flatten()
@@ -1463,7 +1453,13 @@ pub mod discovery_model {
                 }
             }
         }
-        Some(state)
+        state
+    }
+
+    #[must_use]
+    pub fn parse_state(raw: &str) -> Option<ImportDiscoveryState> {
+        let state = serde_json::from_str::<ImportDiscoveryState>(raw).ok()?;
+        Some(normalize_state(state))
     }
 
     #[must_use]
@@ -1536,6 +1532,19 @@ pub mod discovery_model {
         row.can_choose && !row.oversize
     }
 
+    #[must_use]
+    pub fn can_render_whole_file_confirmation(
+        row: &ImportDiscoveryRow,
+        confirmation: Option<&ImportDiscoveryConfirmation>,
+    ) -> bool {
+        confirmation.is_some_and(|c| c.row_id == row.id)
+            && row_can_choose(row)
+            && matches!(
+                row_action_mode(row),
+                DiscoveryRowActionMode::WholeFileConfirm { .. }
+            )
+    }
+
     /// Returns the rotating `repeat_check.id` to acknowledge via `seen(id)` so
     /// late arrivals remain unseen when `repeat_check.id` rotates.
     #[must_use]
@@ -1551,9 +1560,19 @@ pub mod discovery_model {
         }
     }
 
+    /// Deduplication key spanning `(repeat_check.id, last_success, unseen)` so repeat
+    /// refreshes that advance `last_success` or `unseen` before `unseen` clears still
+    /// re-dispatch `seen(repeat_check.id)`.
     #[must_use]
     pub fn seen_key(state: &ImportDiscoveryState) -> Option<String> {
-        seen_check_id(state)
+        let repeat_id = seen_check_id(state)?;
+        let last = state
+            .repeat_check
+            .as_ref()
+            .and_then(|c| c.last_success)
+            .map(|ts| ts.to_string())
+            .unwrap_or_default();
+        Some(format!("{repeat_id}|{last}|{}", state.unseen))
     }
 
     #[must_use]
@@ -1629,7 +1648,9 @@ pub mod discovery_model {
                     let mut max_part = 0u32;
                     let mut any_gap = false;
                     for r in all_group {
-                        if let Some(p) = r.part {
+                        if let Some(p) = r.part
+                            && (1..=MAX_SPLIT_PART_NUMBER).contains(&p)
+                        {
                             all_present.insert(p);
                             if p > max_part {
                                 max_part = p;
@@ -1643,12 +1664,7 @@ pub mod discovery_model {
                     let missing_parts: Vec<u32> = (1..=capped_max)
                         .filter(|p| !all_present.contains(p))
                         .collect();
-                    let present_parts: Vec<u32> = active_group
-                        .iter()
-                        .filter_map(|r| r.part)
-                        .collect::<BTreeSet<_>>()
-                        .into_iter()
-                        .collect();
+                    let present_parts: Vec<u32> = all_present.into_iter().collect();
                     active.push(GroupedActiveItem::Split(SplitRowGroup {
                         key: format!("group:{gid}"),
                         rows: active_group,
@@ -1657,12 +1673,12 @@ pub mod discovery_model {
                         missing_parts,
                     }));
                 } else {
-                    let capped_part = part.min(MAX_SPLIT_PART_NUMBER);
+                    let capped_part = part.clamp(1, MAX_SPLIT_PART_NUMBER);
                     let missing_parts: Vec<u32> = (1..capped_part).collect();
                     active.push(GroupedActiveItem::Split(SplitRowGroup {
                         key: format!("row:{}", row.id),
                         rows: vec![row],
-                        present_parts: vec![part],
+                        present_parts: vec![capped_part],
                         has_gap: row.gap && !missing_parts.is_empty(),
                         missing_parts,
                     }));
@@ -1697,7 +1713,7 @@ pub mod discovery_model {
             }
             DiscoveryRowKind::Enex => text!("linux.import.discovery.kindenex"),
             DiscoveryRowKind::Chat => text!("linux.import.discovery.kindchat"),
-            DiscoveryRowKind::TakeoutPhotos => text!("linux.import.discovery.heading"),
+            DiscoveryRowKind::TakeoutPhotos => "",
         }
     }
 
@@ -1737,10 +1753,12 @@ pub mod discovery_model {
         if !row.mixed || row.oversize {
             return None;
         }
-        if row.kind == DiscoveryRowKind::Gemini {
-            Some(text!("linux.import.discovery.mixedcaveatgemini"))
-        } else {
-            Some(text!("linux.import.discovery.mixedcaveattakeout"))
+        match row.kind {
+            DiscoveryRowKind::Gemini => Some(text!("linux.import.discovery.mixedcaveatgemini")),
+            DiscoveryRowKind::Keep | DiscoveryRowKind::Blogger | DiscoveryRowKind::KeepBlogger => {
+                Some(text!("linux.import.discovery.mixedcaveattakeout"))
+            }
+            _ => None,
         }
     }
 
@@ -1839,12 +1857,13 @@ pub mod discovery_model {
             return false;
         };
         let norm = |s: &str| {
-            s.split_whitespace()
+            s.replace('\u{00B7}', " \u{00B7} ")
+                .split_whitespace()
                 .collect::<Vec<_>>()
                 .join(" ")
                 .to_lowercase()
         };
-        let joined = format!("{} · {}", words[0], words[1]);
+        let joined = format!("{} \u{00B7} {}", words[0], words[1]);
         norm(&joined) == norm(destination)
     }
 }
@@ -3759,9 +3778,15 @@ mod tests {
     }
 
     #[test]
-    fn discovery_tile_precedence_3a_and_empty_split_rules() {
-        use crate::import::ImportDocument;
+    fn discovery_tile_precedence_and_empty_split_rules() {
+        use crate::import::{ImportDocument, ImportRow};
         use discovery_model::*;
+
+        // When queue state is unavailable (None), fail closed to plain idle ("files").
+        let no_doc = import_tile_model_with_discovery(None, &[], false, 3);
+        assert_eq!(no_doc.state, ImportTileState::Idle);
+        assert_eq!(no_doc.sub_line, text!("linux.window.files"));
+
         let idle_doc = ImportDocument {
             v: 1,
             paired_confirmed: true,
@@ -3774,19 +3799,73 @@ mod tests {
             idle_unseen.sub_line,
             message!("linux.import.tilediscovery", "count" => 2i64)
         );
+        assert_eq!(
+            idle_unseen.accessible_label,
+            message!("linux.import.tilediscoverya11y", "count" => 2i64)
+        );
 
         let idle_zero = import_tile_model_with_discovery(Some(&idle_doc), &[], false, 0);
         assert_eq!(idle_zero.sub_line, text!("linux.window.files"));
 
-        let active_doc = ImportDocument {
+        // Every active status beats unseen discovery count (worst-signal-wins).
+        let mk_import_row = |state: &str| ImportRow {
+            id: "r1".into(),
+            name: "export.zip".into(),
+            state: state.into(),
+            ..Default::default()
+        };
+        let attention_doc = ImportDocument {
+            v: 1,
+            paired_confirmed: true,
+            needs_attention: 1,
+            rows: vec![mk_import_row("needs attention")],
+            ..Default::default()
+        };
+        assert_eq!(
+            import_tile_model_with_discovery(Some(&attention_doc), &[], false, 5).state,
+            ImportTileState::NeedsAttention
+        );
+        let review_doc = ImportDocument {
+            v: 1,
+            paired_confirmed: true,
+            ready_to_review: 1,
+            rows: vec![mk_import_row("ready to review")],
+            ..Default::default()
+        };
+        assert_eq!(
+            import_tile_model_with_discovery(Some(&review_doc), &[], false, 5).state,
+            ImportTileState::ReadyToReview
+        );
+        let sending_doc = ImportDocument {
+            v: 1,
+            paired_confirmed: true,
+            rows: vec![mk_import_row("sending")],
+            ..Default::default()
+        };
+        assert_eq!(
+            import_tile_model_with_discovery(Some(&sending_doc), &[], false, 5).state,
+            ImportTileState::Sending
+        );
+        let paused_doc = ImportDocument {
+            v: 1,
+            paired_confirmed: true,
+            rows: vec![mk_import_row("paused")],
+            ..Default::default()
+        };
+        assert_eq!(
+            import_tile_model_with_discovery(Some(&paused_doc), &[], false, 5).state,
+            ImportTileState::Paused
+        );
+        let waiting_doc = ImportDocument {
             v: 1,
             paired_confirmed: true,
             waiting: 1,
             ..Default::default()
         };
-        let active_beats_unseen =
-            import_tile_model_with_discovery(Some(&active_doc), &[], false, 5);
-        assert_eq!(active_beats_unseen.state, ImportTileState::Waiting);
+        assert_eq!(
+            import_tile_model_with_discovery(Some(&waiting_doc), &[], false, 5).state,
+            ImportTileState::Waiting
+        );
 
         let mk_row =
             |id: &str, part: Option<u32>, group_id: Option<&str>, gap: bool, dismissed: bool| {
@@ -3825,14 +3904,57 @@ mod tests {
         }
         if let GroupedActiveItem::Split(g2) = &grouped[1] {
             assert!(g2.missing_parts.is_empty());
+            assert_eq!(g2.present_parts, vec![1, 2, 3]);
             assert!(!g2.has_gap);
         } else {
             panic!("expected split group 2");
         }
 
-        // Size-absent 2A confirmation copy has no double spaces
+        // Size-absent inline confirmation copy has no double spaces
         let no_size = mk_row("u1", None, None, false, false);
         assert!(!confirmation_body_text(&no_size).contains("  "));
+
+        // row_can_choose, TakeoutPhotos isolation, and whole-file confirmation boundaries
+        let not_choosable = ImportDiscoveryRow {
+            can_choose: false,
+            ..mk_row("nc", None, None, false, false)
+        };
+        assert!(!row_can_choose(&not_choosable));
+        let oversize_choosable = ImportDiscoveryRow {
+            oversize: true,
+            can_choose: true,
+            ..mk_row("ov", None, None, false, false)
+        };
+        assert!(!row_can_choose(&oversize_choosable));
+        let photos_row = ImportDiscoveryRow {
+            kind: DiscoveryRowKind::TakeoutPhotos,
+            mixed: true,
+            can_choose: true,
+            ..mk_row("tp", None, None, false, false)
+        };
+        assert!(row_can_choose(&photos_row));
+        assert_eq!(row_kind_label(DiscoveryRowKind::TakeoutPhotos), "");
+        assert_eq!(row_mixed_caveat(&photos_row), None);
+        let cfm_photos = ImportDiscoveryConfirmation {
+            id: "c-tp".into(),
+            row_id: "tp".into(),
+            destination: "amber · pine".into(),
+            scope: DiscoveryConfirmationScope::WholeFile,
+        };
+        assert!(!can_render_whole_file_confirmation(
+            &photos_row,
+            Some(&cfm_photos)
+        ));
+        let cfm_oversize = ImportDiscoveryConfirmation {
+            id: "c-ov".into(),
+            row_id: "ov".into(),
+            destination: "amber · pine".into(),
+            scope: DiscoveryConfirmationScope::WholeFile,
+        };
+        assert!(!can_render_whole_file_confirmation(
+            &oversize_choosable,
+            Some(&cfm_oversize)
+        ));
 
         // All four empty/partial shapes distinct
         let clean = ImportDiscoveryCheck {
@@ -3859,10 +3981,14 @@ mod tests {
         };
         assert_eq!(check_empty_kind(&all_dis), DiscoveryEmptyKind::AllDismissed);
 
-        // Mark destination match check
+        // Mark destination match handles both spaced and compact middot
         assert!(mark_matches_destination(
             Some(&["amber".to_owned(), "pine".to_owned()]),
             "amber · pine"
+        ));
+        assert!(mark_matches_destination(
+            Some(&["amber".to_owned(), "pine".to_owned()]),
+            "amber·pine"
         ));
         assert!(!mark_matches_destination(
             Some(&["amber".to_owned(), "pine".to_owned()]),

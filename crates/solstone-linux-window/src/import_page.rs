@@ -24,8 +24,8 @@ use crate::deck::{MarkKind, apply_mark_kind, fact_row, labeled_button, mark_widg
 const RECENT_DISPLAY_LIMIT: usize = 5;
 
 type JournalOpenedCallback = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
-type DiscoveryActionHandler = Rc<RefCell<Option<Rc<dyn Fn(&str, Option<String>)>>>>;
-type DiscoveryRetryCapabilitiesHandler = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+pub type DiscoveryActionCallback = Rc<dyn Fn(&str, Option<String>)>;
+type DiscoveryActionHandler = Rc<RefCell<Option<DiscoveryActionCallback>>>;
 type ImportModelCache = Rc<RefCell<Option<(String, String, bool, u64)>>>;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -53,6 +53,7 @@ pub struct ImportPage {
     device_section: gtk::Box,
     queue_hold: gtk::Label,
     rows: gtk::Box,
+    #[allow(dead_code)]
     pub takeout_photos_slot: gtk::Box,
     discovery_card: gtk::Box,
     recent_section: gtk::Box,
@@ -69,7 +70,6 @@ pub struct ImportPage {
     extra_staged: Rc<RefCell<Vec<CatalogStagedReview>>>,
     on_journal_opened: JournalOpenedCallback,
     on_discovery_action: DiscoveryActionHandler,
-    on_discovery_retry_caps: DiscoveryRetryCapabilitiesHandler,
     model: ImportModelCache,
     discovery_input: Rc<RefCell<DiscoveryViewInput>>,
     discovery_fingerprint: Rc<RefCell<Option<String>>>,
@@ -123,12 +123,70 @@ pub fn file_paths(files: impl IntoIterator<Item = gio::File>) -> Vec<String> {
         .collect()
 }
 
-/// Strictly extracts a local filesystem path from a GTK folder picker selection.
-/// Returns `None` for non-local URIs (e.g. `smb://`, `sftp://`) so discovery never
-/// dispatches raw URIs to `check_folder`.
+/// Strictly extracts a UTF-8 local filesystem path from a GTK folder picker selection.
+/// Returns `None` for non-local URIs (e.g. `smb://`, `sftp://`) and non-UTF-8 paths so
+/// discovery never dispatches raw URIs or lossy replacement characters to `check_folder`.
 #[must_use]
 pub fn local_folder_path(file: &gio::File) -> Option<String> {
-    file.path().map(|p| p.to_string_lossy().into_owned())
+    file.path().and_then(|p| p.to_str().map(str::to_owned))
+}
+
+#[must_use]
+fn discovery_card_visible(input: &DiscoveryViewInput, store_down: bool) -> bool {
+    !store_down && input.state.is_some()
+}
+
+#[must_use]
+fn discovery_can_dispatch_action(busy: bool, action: &str) -> bool {
+    !busy || action == "cancel"
+}
+
+#[must_use]
+fn discovery_opt_in_visible(
+    is_repeat: bool,
+    has_repeat_sibling: bool,
+    check: &discovery_model::ImportDiscoveryCheck,
+    dismissed_check_id: Option<&str>,
+) -> bool {
+    !is_repeat
+        && !has_repeat_sibling
+        && check.can_repeat
+        && dismissed_check_id != Some(check.id.as_str())
+}
+
+#[must_use]
+fn discovery_switch_confirm_visible(
+    is_repeat: bool,
+    has_repeat_sibling: bool,
+    check: &discovery_model::ImportDiscoveryCheck,
+    switch_confirm_id: Option<&str>,
+) -> bool {
+    !is_repeat
+        && has_repeat_sibling
+        && check.can_repeat
+        && switch_confirm_id == Some(check.id.as_str())
+}
+
+#[must_use]
+fn discovery_fingerprint_key(
+    input: &DiscoveryViewInput,
+    store_down: bool,
+    switch_confirm_id: Option<&str>,
+    optin_dismissed_id: Option<&str>,
+) -> String {
+    format!(
+        "{}|{:?}|{:?}|{:?}|{}|{:?}|{}|{:?}|{:?}|{:?}",
+        store_down,
+        input.state,
+        input.pairing_status,
+        input.local_mark.as_ref().map(|m| &m.words),
+        input.busy,
+        input.transport_error,
+        input.cancelled_notice,
+        input.stopped_folder,
+        switch_confirm_id,
+        optin_dismissed_id,
+    )
 }
 
 pub fn drop_paths(value: &glib::Value) -> Option<Vec<String>> {
@@ -493,7 +551,6 @@ impl ImportPage {
             extra_staged: Rc::default(),
             on_journal_opened: Rc::default(),
             on_discovery_action: Rc::default(),
-            on_discovery_retry_caps: Rc::default(),
             model: Rc::default(),
             discovery_input: Rc::default(),
             discovery_fingerprint: Rc::default(),
@@ -542,28 +599,25 @@ impl ImportPage {
         *self.on_journal_opened.borrow_mut() = Some(cb);
     }
 
-    pub fn set_on_discovery_action(&self, cb: Rc<dyn Fn(&str, Option<String>)>) {
+    #[allow(dead_code)]
+    pub fn set_on_discovery_action(&self, cb: DiscoveryActionCallback) {
         *self.on_discovery_action.borrow_mut() = Some(cb);
     }
 
-    pub fn set_on_discovery_retry_capabilities(&self, cb: Rc<dyn Fn()>) {
-        *self.on_discovery_retry_caps.borrow_mut() = Some(cb);
-    }
-
     fn emit_discovery_action(&self, action: &str, id: Option<String>) {
+        if !discovery_can_dispatch_action(self.discovery_input.borrow().busy, action) {
+            return;
+        }
         if let Some(cb) = self.on_discovery_action.borrow().as_ref() {
             cb(action, id);
         }
     }
 
-    fn emit_discovery_retry_caps(&self) {
-        if let Some(cb) = self.on_discovery_retry_caps.borrow().as_ref() {
-            cb();
-        }
-    }
-
     pub fn open_discovery_folder_picker(&self) {
-        if self.chooser.borrow().is_some() {
+        if self.store_down.get()
+            || self.discovery_input.borrow().busy
+            || self.chooser.borrow().is_some()
+        {
             return;
         }
         let Some(window) = self
@@ -599,20 +653,39 @@ impl ImportPage {
 
     /// Updates the `find exports` discovery card with its own structural fingerprint,
     /// completely independent of `minute_bucket()` ticks so 2s polls and 60s rollovers
-    /// never destroy open `gtk::Expander` disclosures or focused `2A` controls.
+    /// never destroy open `gtk::Expander` disclosures or focused inline confirmation controls.
     pub fn refresh_discovery(&self, input: DiscoveryViewInput) {
+        let store_down = self.store_down.get();
         let one_time_id = input
             .state
             .as_ref()
             .and_then(|s| s.one_time.as_ref())
             .map(|c| c.id.clone());
-        let has_repeat = input
+        let repeat_id = input
             .state
             .as_ref()
             .and_then(|s| s.repeat_check.as_ref())
-            .is_some();
+            .map(|c| c.id.clone());
+        let has_repeat = repeat_id.is_some();
 
         // Discard view-local transient state immediately when checks disappear (OS lock / close / stop).
+        {
+            let mut open = self.discovery_open_expanders.borrow_mut();
+            if input.state.is_none() || (one_time_id.is_none() && repeat_id.is_none()) {
+                open.retain(|k| !k.starts_with("skipped-") && !k.starts_with("dismissed-"));
+            } else {
+                open.retain(|k| {
+                    if let Some(cid) = k
+                        .strip_prefix("skipped-")
+                        .or_else(|| k.strip_prefix("dismissed-"))
+                    {
+                        one_time_id.as_deref() == Some(cid) || repeat_id.as_deref() == Some(cid)
+                    } else {
+                        true
+                    }
+                });
+            }
+        }
         {
             let mut sw = self.discovery_switch_confirm.borrow_mut();
             if one_time_id.is_none() || !has_repeat || sw.as_ref() != one_time_id.as_ref() {
@@ -626,17 +699,20 @@ impl ImportPage {
             }
         }
 
-        let fingerprint = format!(
-            "{:?}|{:?}|{:?}|{}|{:?}|{}|{:?}|{:?}|{:?}",
-            input.state,
-            input.pairing_status,
-            input.local_mark.as_ref().map(|m| &m.words),
-            input.busy,
-            input.transport_error,
-            input.cancelled_notice,
-            input.stopped_folder,
-            *self.discovery_switch_confirm.borrow(),
-            *self.discovery_optin_dismissed.borrow(),
+        let visible = discovery_card_visible(&input, store_down);
+        self.discovery_card.set_visible(visible);
+        if !visible {
+            *self.discovery_fingerprint.borrow_mut() = None;
+            *self.discovery_input.borrow_mut() = input;
+            clear_box(&self.discovery_card);
+            return;
+        }
+
+        let fingerprint = discovery_fingerprint_key(
+            &input,
+            store_down,
+            self.discovery_switch_confirm.borrow().as_deref(),
+            self.discovery_optin_dismissed.borrow().as_deref(),
         );
         if self.discovery_fingerprint.borrow().as_ref() == Some(&fingerprint) {
             return;
@@ -747,7 +823,7 @@ impl ImportPage {
                         input.busy,
                     );
                     let page = self.clone();
-                    btn.connect_clicked(move |_| page.emit_discovery_retry_caps());
+                    btn.connect_clicked(move |_| page.emit_discovery_action("enter", None));
                     self.discovery_card.append(&btn);
                 } else if !has_checks {
                     self.build_discovery_idle(state, input.busy);
@@ -954,7 +1030,7 @@ impl ImportPage {
                 None,
                 &format!("discovery-cancel-{}", check.id),
                 false,
-                input.busy,
+                false,
             );
             let page = self.clone();
             let cid = check.id.clone();
@@ -1226,11 +1302,12 @@ impl ImportPage {
         block.append(&header_actions);
 
         // Two-step inline switch repeat folder confirmation
-        if !is_repeat
-            && has_repeat_sibling
-            && check.can_repeat
-            && let Some(old_folder) = repeat_folder
-            && self.discovery_switch_confirm.borrow().as_deref() == Some(check.id.as_str())
+        if discovery_switch_confirm_visible(
+            is_repeat,
+            has_repeat_sibling,
+            check,
+            self.discovery_switch_confirm.borrow().as_deref(),
+        ) && let Some(old_folder) = repeat_folder
         {
             let sw = gtk::Box::new(gtk::Orientation::Vertical, 6);
             sw.add_css_class("sol-discovery-confirm");
@@ -1447,24 +1524,27 @@ impl ImportPage {
         }
 
         // Separate repeat opt-in card (one-time only, when repeat is off)
-        if !is_repeat
-            && !has_repeat_sibling
-            && check.can_repeat
-            && self.discovery_optin_dismissed.borrow().as_deref() != Some(check.id.as_str())
-        {
+        if discovery_opt_in_visible(
+            is_repeat,
+            has_repeat_sibling,
+            check,
+            self.discovery_optin_dismissed.borrow().as_deref(),
+        ) {
             let opt = gtk::Box::new(gtk::Orientation::Vertical, 6);
             opt.add_css_class("sol-discovery-optin");
             opt.append(&name_label(&message!(
                 "linux.import.discovery.repeatoptinheading",
                 "folder" => folder
             )));
-            opt.append(&label(
-                &if empty_kind == discovery_model::DiscoveryEmptyKind::EmptyClean {
-                    message!("linux.import.discovery.repeatoptinempty", "folder" => folder)
-                } else {
-                    message!("linux.import.discovery.repeatoptinmatches", "folder" => folder)
-                },
-            ));
+            opt.append(&label(&if matches!(
+                empty_kind,
+                discovery_model::DiscoveryEmptyKind::EmptyClean
+                    | discovery_model::DiscoveryEmptyKind::EmptyPartial
+            ) {
+                message!("linux.import.discovery.repeatoptinempty", "folder" => folder)
+            } else {
+                message!("linux.import.discovery.repeatoptinmatches", "folder" => folder)
+            }));
             let oactions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
             let enable = self.discovery_button(
                 &message!("linux.import.discovery.repeatoptinenable", "folder" => folder),
@@ -1510,14 +1590,17 @@ impl ImportPage {
     ) -> gtk::Box {
         let rbox = gtk::Box::new(gtk::Orientation::Vertical, 4);
         rbox.add_css_class("sol-discovery-row");
-        let is_confirming = confirmation.is_some_and(|c| c.row_id == row.id);
+        let is_confirming = discovery_model::can_render_whole_file_confirmation(row, confirmation);
 
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let titles = gtk::Box::new(gtk::Orientation::Vertical, 2);
         titles.set_hexpand(true);
-        let kind_lbl = label(discovery_model::row_kind_label(row.kind));
-        kind_lbl.add_css_class("sol-faint");
-        titles.append(&kind_lbl);
+        let kind_text = discovery_model::row_kind_label(row.kind);
+        if !kind_text.is_empty() {
+            let kind_lbl = label(kind_text);
+            kind_lbl.add_css_class("sol-faint");
+            titles.append(&kind_lbl);
+        }
         titles.append(&name_label(&row.name));
         head.append(&titles);
         if row.oversize {
@@ -1571,9 +1654,12 @@ impl ImportPage {
             dl.add_css_class("sol-faint");
             rbox.append(&dl);
         } else {
-            let reason = label(discovery_model::row_reason_text(row));
-            reason.add_css_class("sol-faint");
-            rbox.append(&reason);
+            let reason_text = discovery_model::row_reason_text(row);
+            if !reason_text.is_empty() {
+                let reason = label(reason_text);
+                reason.add_css_class("sol-faint");
+                rbox.append(&reason);
+            }
             if !is_confirming && let Some(caveat) = discovery_model::row_mixed_caveat(row) {
                 let cv = label(caveat);
                 cv.add_css_class("sol-ink");
@@ -1581,7 +1667,7 @@ impl ImportPage {
             }
         }
 
-        if let Some(confirm) = confirmation.filter(|c| c.row_id == row.id) {
+        if is_confirming && let Some(confirm) = confirmation {
             let cbox = gtk::Box::new(gtk::Orientation::Vertical, 6);
             cbox.add_css_class("sol-discovery-confirm");
 
@@ -2331,6 +2417,20 @@ fn warning(row: &ImportRow) -> &'static str {
     }
 }
 
+fn focus_descendant_by_name(root: &impl IsA<gtk::Widget>, target: &str) -> bool {
+    let mut child = root.first_child();
+    while let Some(widget) = child {
+        if widget.widget_name() == target {
+            return widget.grab_focus();
+        }
+        if focus_descendant_by_name(&widget, target) {
+            return true;
+        }
+        child = widget.next_sibling();
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2652,18 +2752,75 @@ mod tests {
         let remote = gio::File::for_uri("smb://server.example/share/exports");
         assert_eq!(local_folder_path(&remote), None);
     }
-}
 
-fn focus_descendant_by_name(root: &impl IsA<gtk::Widget>, target: &str) -> bool {
-    let mut child = root.first_child();
-    while let Some(widget) = child {
-        if widget.widget_name() == target {
-            return widget.grab_focus();
-        }
-        if focus_descendant_by_name(&widget, target) {
-            return true;
-        }
-        child = widget.next_sibling();
+    #[test]
+    fn discovery_view_helpers_enforce_fail_closed_busy_cancel_optin_switch_and_fingerprint() {
+        let idle = DiscoveryViewInput {
+            state: Some(discovery_model::ImportDiscoveryState {
+                default_location: Some("/home/alex/Downloads".into()),
+                ..Default::default()
+            }),
+            pairing_status: Some(discovery_model::DiscoveryPairingStatus::Ready),
+            ..Default::default()
+        };
+        assert!(discovery_card_visible(&idle, false));
+        assert!(!discovery_card_visible(&idle, true));
+        assert!(!discovery_card_visible(
+            &DiscoveryViewInput::default(),
+            false
+        ));
+
+        // Cancel is allowed while busy; other actions are blocked while busy.
+        assert!(discovery_can_dispatch_action(false, "check_downloads"));
+        assert!(!discovery_can_dispatch_action(true, "check_downloads"));
+        assert!(discovery_can_dispatch_action(true, "cancel"));
+
+        // Opt-in and two-step switch visibility obey can_repeat & sibling state.
+        let one_time = discovery_model::ImportDiscoveryCheck {
+            id: "one-b".into(),
+            location: "/home/alex/Backups".into(),
+            phase: discovery_model::DiscoveryPhase::Complete,
+            last_success: Some(1_765_400_000),
+            skipped: 0,
+            reasons: vec![],
+            can_repeat: true,
+            overlaps_folders: true,
+            rows: vec![],
+        };
+        assert!(discovery_opt_in_visible(false, false, &one_time, None));
+        assert!(!discovery_opt_in_visible(
+            false,
+            false,
+            &one_time,
+            Some("one-b")
+        ));
+        assert!(!discovery_opt_in_visible(false, true, &one_time, None));
+        assert!(!discovery_switch_confirm_visible(
+            false, true, &one_time, None
+        ));
+        assert!(discovery_switch_confirm_visible(
+            false,
+            true,
+            &one_time,
+            Some("one-b")
+        ));
+        let non_repeat = discovery_model::ImportDiscoveryCheck {
+            can_repeat: false,
+            ..one_time
+        };
+        assert!(!discovery_opt_in_visible(false, false, &non_repeat, None));
+        assert!(!discovery_switch_confirm_visible(
+            false,
+            true,
+            &non_repeat,
+            Some("one-b")
+        ));
+
+        // Fingerprint is purely structural (stable across clock ticks, sensitive to state changes).
+        let fp1 = discovery_fingerprint_key(&idle, false, None, None);
+        let fp2 = discovery_fingerprint_key(&idle, false, None, None);
+        assert_eq!(fp1, fp2);
+        let fp3 = discovery_fingerprint_key(&idle, false, Some("one-b"), None);
+        assert_ne!(fp1, fp3);
     }
-    false
 }
