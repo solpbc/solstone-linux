@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. section label.",
+  "context": "Glow on Linux. section label.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "8a4dd143b8f3b8fb5e086ac0a0a1cd9d6534d806e1287bb9e1a7b75a83aeba8e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

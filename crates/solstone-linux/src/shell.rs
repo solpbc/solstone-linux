@@ -275,6 +275,17 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
         match runtime.block_on(connection.object_server().at(OBSERVER_PATH, interface)) {
             Ok(_) => {
                 interface_served = true;
+                #[cfg(feature = "glow")]
+                if runtime
+                    .block_on(
+                        connection
+                            .object_server()
+                            .at(OBSERVER_PATH, crate::dbus_service::Glow),
+                    )
+                    .is_err()
+                {
+                    tracing::warn!("Private input control unavailable");
+                }
                 match runtime.block_on(
                     connection
                         .object_server()
@@ -674,6 +685,11 @@ impl DesktopShell {
             if self.interface_served
                 && let Some(connection) = &self.connection
             {
+                #[cfg(feature = "glow")]
+                let _ = connection
+                    .object_server()
+                    .remove::<crate::dbus_service::Glow, _>(OBSERVER_PATH)
+                    .await;
                 connection
                     .object_server()
                     .remove::<Observer1<SystemClock, CommandSender>, _>(OBSERVER_PATH)

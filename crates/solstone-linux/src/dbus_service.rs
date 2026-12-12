@@ -55,6 +55,16 @@ impl<C: Clock, O: ObserverCommands> Observer1<C, O> {
     }
 }
 
+#[cfg(feature = "glow")]
+pub(crate) struct Glow;
+#[cfg(feature = "glow")]
+#[interface(name = "org.solpbc.solstone.Glow1")]
+impl Glow {
+    fn glow(&self, request: String) -> String {
+        crate::glow::action(&request).unwrap_or_default()
+    }
+}
+
 #[interface(name = "org.solpbc.solstone.Observer1")]
 impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<C, O> {
     #[zbus(property(emits_changed_signal = "false"), name = "Status")]

@@ -53,6 +53,7 @@ url = "=2.5.9"
 roxmltree = "0.21"
 
 [features]
+glow = []
 default = ["browser"]
 # `browser` is enabled by default for production host mode and registrations;
 # `browser-dev-host` also admits the unpacked development extension, and no

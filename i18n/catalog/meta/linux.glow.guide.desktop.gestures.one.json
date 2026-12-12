@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. bullet 1 (voice/type).",
+  "context": "Glow on Linux. bullet 1 (voice/type).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 204,
+  "source_revision": "9c24a71c87723f665ef01f2c1684242c252eeeadd035962605abd59ef1dc14f4",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

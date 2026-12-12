@@ -177,10 +177,17 @@ impl ControlClient {
             verify_owner(Some(&initial_owner), expected)?;
         }
 
+        let interface = crate::desktop_component::OBSERVER_BUS_NAME;
+        #[cfg(feature = "glow")]
+        let interface = if method == "Glow" {
+            "org.solpbc.solstone.Glow1"
+        } else {
+            interface
+        };
         let call_future = self.connection.call_method(
             Some(initial_owner.as_str()),
             crate::shell::OBSERVER_PATH,
-            Some(crate::desktop_component::OBSERVER_BUS_NAME),
+            Some(interface),
             method,
             body,
         );
@@ -291,6 +298,10 @@ impl ControlClient {
     pub async fn sources_catalog(&self, locale: &str) -> Result<String, ControlClientError> {
         self.call_method("SourcesCatalog", &(locale,), OPEN_JOURNAL_TIMEOUT)
             .await
+    }
+    #[cfg(feature = "glow")]
+    pub async fn glow(&self, request: &str) -> Result<String, ControlClientError> {
+        self.call_method("Glow", &(request,), DEFAULT_TIMEOUT).await
     }
     /// Whether tiles are on and the pinned list, as a tiles document.
     pub async fn tile_pins(&self) -> Result<String, ControlClientError> {

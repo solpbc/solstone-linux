@@ -32,6 +32,7 @@ def main():
     parser.add_argument("--webkit-lib-dir", type=Path, default=None)
     parser.add_argument("--sdk", type=Path, default=None)
     parser.add_argument("--out", type=Path, default=HERE / "out")
+    parser.add_argument("--glow", action="store_true")
     options = parser.parse_args()
 
     out = options.out
@@ -156,6 +157,7 @@ def main():
             cc,
             *cflags,
             "-pie",
+            *(["-DSOLSTONE_GLOW"] if options.glow else []),
             str(HERE / "tile_window.c"),
             str(archive),
             "-o",

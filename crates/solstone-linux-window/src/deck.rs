@@ -70,6 +70,8 @@ const GLYPH_SIDE: &str =
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ShelfRow {
+    #[cfg(feature = "glow")]
+    Glow,
     Home,
     Journal,
     Computer,
@@ -638,12 +640,17 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     chrome.body.append(&updates);
     chrome.body.append(&help_slot);
     // The shelf glyph sits on the window, not in this slot.
+    #[cfg(not(feature = "glow"))]
     chrome.header_extra.set_visible(false);
     place_shelf_button(&chrome.body, &shelf_button);
 
     let shelf_rows = fill_shelf(&chrome.shelf);
 
+    #[cfg(feature = "glow")]
+    let glow = glow::Panel::mount(window, chrome);
     let ui = Rc::new(Ui {
+        #[cfg(feature = "glow")]
+        glow,
         window: window.clone(),
         shelf: chrome.shelf.clone(),
         body: chrome.body.clone(),
@@ -1272,7 +1279,11 @@ pub fn show_screen() {
     });
 }
 
+#[cfg(feature = "glow")]
+mod glow;
 struct Ui {
+    #[cfg(feature = "glow")]
+    glow: glow::Panel,
     window: gtk::ApplicationWindow,
     shelf: gtk::Box,
     body: gtk::Box,
@@ -2679,6 +2690,8 @@ fn fill_shelf(shelf: &gtk::Box) -> Vec<ShelfWidgets> {
             ShelfRow::Computer,
             GLYPH_DEVICE,
         ),
+        #[cfg(feature = "glow")]
+        (text!("linux.glow.name"), ShelfRow::Glow, GLYPH_HOME),
         (
             text!("linux.window.updates"),
             ShelfRow::Updates,
@@ -3335,6 +3348,10 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
 
 fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
     state.row.set(which);
+    #[cfg(feature = "glow")]
+    if which == ShelfRow::Glow {
+        glow::settings(state);
+    }
     if which == ShelfRow::Home {
         state.selected.set(None);
         state.page_open.set(false);
@@ -3544,6 +3561,8 @@ fn refresh(state: &Rc<DeckState>) {
     let snap = effective_snap(fixture.as_ref());
     reconcile_catalog_lifecycle(state, &next, &snap);
     home_tiles::reconcile(state, &next, &snap);
+    #[cfg(feature = "glow")]
+    glow::refresh(state);
     apply_view(state, &next);
     let extra_staged = current_extra_staged(state, &next, &snap);
     match state.selected.get() {
@@ -4371,6 +4390,8 @@ fn apply_layout(state: &Rc<DeckState>) {
     ui.journal_slot.set_visible(journal);
     ui.help_slot.set_visible(row == ShelfRow::Help);
     ui.computer.set_visible(computer);
+    #[cfg(feature = "glow")]
+    ui.glow.layout(row, &ui.shelf_rows);
     let updates = row == ShelfRow::Updates;
     if updates {
         paint_updates(ui);
@@ -4518,6 +4539,8 @@ fn shelf_label(row: ShelfRow) -> &'static str {
         ShelfRow::Home => text!("linux.window.home.vcb176487"),
         ShelfRow::Journal => text!("linux.window.yourjournal"),
         ShelfRow::Computer => text!("linux.window.thiscomputer"),
+        #[cfg(feature = "glow")]
+        ShelfRow::Glow => text!("linux.glow.name"),
         ShelfRow::Updates => text!("linux.window.updates"),
         ShelfRow::Help => text!("linux.window.help"),
     }

@@ -1481,6 +1481,19 @@ impl Engine {
 
     /// Compute preview counts and estimate items from an already-completed walk.
     /// Never reads bytes from non-local files (`!file.resident`).
+    #[cfg(feature = "glow")]
+    fn without_glow(&self, root: &Path, mut walk: WalkOutcome) -> WalkOutcome {
+        let recent = self.load_recents();
+        walk.files.retain(|file| {
+            !file.is_screenshot
+                || !(crate::glow::visibility::excluded(&self.state_dir, file.metadata.modified_ms)
+                    || recent
+                        .saved_ms(&root.join(&file.rel_path))
+                        .is_some_and(|t| crate::glow::visibility::excluded(&self.state_dir, t)))
+        });
+        walk
+    }
+
     pub fn preview_from_walk(
         &mut self,
         folder_id: &str,
@@ -1514,6 +1527,8 @@ impl Engine {
             }
         };
 
+        #[cfg(feature = "glow")]
+        let walk = self.without_glow(&root, walk);
         if self.ledger.folders[idx].mode == FolderMode::SettingUp {
             self.ledger.folders[idx].limited_mount = walk.limited_mount;
         } else {
@@ -1807,6 +1822,8 @@ impl Engine {
         let was_returning = self.ledger.folders[idx].returning;
         let restored_paused = self.ledger.folders[idx].pause_during_setup;
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
+        #[cfg(feature = "glow")]
+        let walk = self.without_glow(&root, walk);
         let photo_walk_snapshot = if shared_photo_path && kinds.photos {
             Some((walked_to_photo_files(&walk.files), walk.complete))
         } else {
@@ -2481,6 +2498,8 @@ impl Engine {
             }
         };
 
+        #[cfg(feature = "glow")]
+        let walk = self.without_glow(&root, walk);
         let photo_walk_snapshot = if shared_photo_path && kinds.photos {
             Some((walked_to_photo_files(&walk.files), walk.complete))
         } else {
@@ -3514,6 +3533,20 @@ impl Engine {
         let ext = candidate.metadata.extension.as_deref();
         let actual_size = staged.size_bytes;
         let is_screenshot = candidate.is_screenshot_from_recents || staged.is_gnome_screenshot;
+        #[cfg(feature = "glow")]
+        if is_screenshot
+            && (crate::glow::visibility::excluded(&self.state_dir, candidate.metadata.modified_ms)
+                || self
+                    .load_recents()
+                    .saved_ms(&self.ledger.folders[idx].path.join(&candidate.rel_path))
+                    .is_some_and(|t| crate::glow::visibility::excluded(&self.state_dir, t)))
+        {
+            let _ = fs::remove_file(staged_path);
+            self.ledger.folders[idx]
+                .mount_candidates
+                .retain(|c| c.rel_path != candidate.rel_path);
+            return false;
+        }
         let note_bytes = if classification_limit(ext, &self.supported)
             .map(|lim| lim.min(self.supported.max_content_bytes))
             .is_some_and(|lim| actual_size <= lim)
@@ -5997,6 +6030,43 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+        }
+    }
+
+    #[cfg(feature = "glow")]
+    #[test]
+    fn glow_folder_filter_keeps_adjacent_and_manual_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let glow = tmp.path().join("glow");
+        fs::create_dir(&glow).unwrap();
+        fs::write(glow.join("visibility"), b"[[4000,9000]]").unwrap();
+        let engine = Engine::open(
+            tmp.path().join("folders"),
+            tmp.path().to_owned(),
+            TestClock::new(12000, 0),
+        );
+        for local in [true, false] {
+            let files = [
+                ("before", 3000),
+                ("inside", 5000),
+                ("photo", 5000),
+                ("after", 11000),
+            ]
+            .into_iter()
+            .map(|(name, ms)| {
+                let mut f = synthetic_walk_file(name, 300, ms, local, 1);
+                f.is_screenshot = name != "photo";
+                f
+            })
+            .collect();
+            let kept = engine.without_glow(tmp.path(), fuse_walk(files, !local));
+            assert_eq!(
+                kept.files
+                    .iter()
+                    .map(|f| f.rel_path.as_str())
+                    .collect::<Vec<_>>(),
+                ["before", "photo", "after"]
+            );
         }
     }
 

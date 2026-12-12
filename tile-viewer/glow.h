@@ -1,0 +1,257 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+/* Compiled into the sealed helper only for builds with private input.
+ * The native editor is a sibling of the page. It never has a web origin. */
+static GtkWidget *editor, *mode_button, *mic_notice, *sheet, *close_button;
+static gboolean at_corner;
+
+static void reveal_action(GObject *object, GParamSpec *spec, gpointer data) {
+    (void)object; (void)spec; (void)data;
+    gtk_widget_set_opacity(close_button, at_corner || gtk_widget_has_focus(close_button) ? 1 : 0);
+    gtk_widget_set_opacity(mode_button, gtk_widget_has_focus(mode_button) ? 1 : 0);
+}
+static gboolean active, revealed, typing;
+static guint timeout_id;
+
+static gboolean dismiss_notice(gpointer data) {
+    (void)data;
+    timeout_id = 0;
+    gtk_widget_set_visible(mic_notice, FALSE);
+    return G_SOURCE_REMOVE;
+}
+
+static void show_mic_notice(const char *reason) {
+    if (timeout_id) g_source_remove(timeout_id);
+    gtk_label_set_text(GTK_LABEL(mic_notice), text_for(reason));
+    gtk_widget_set_visible(mic_notice, TRUE);
+    timeout_id = g_timeout_add_seconds(6, dismiss_notice, NULL);
+}
+
+static void glow_pointer(int x, int y, gboolean inside, gboolean tap) {
+    if (!active || !app.host) return;
+    g_autofree char *signal = g_strdup_printf(
+        "{\"type\":\"glow.pointer\",\"x\":%d,\"y\":%d,\"active\":%s,\"tap\":%s}",
+        x, y, inside ? "true" : "false", tap ? "true" : "false");
+    sol_tile_host_send_json(app.host, signal);
+}
+
+static void hover(GtkEventControllerMotion *motion, double x, double y, gpointer data) {
+    (void)motion; (void)data;
+    at_corner = y < 90 && x > gtk_widget_get_width(app.frame) - 90;
+    reveal_action(NULL, NULL, NULL);
+    glow_pointer((int)x, (int)y, TRUE, FALSE);
+}
+
+static void leave(GtkEventControllerMotion *motion, gpointer data) {
+    (void)motion; (void)data;
+    at_corner = FALSE;
+    reveal_action(NULL, NULL, NULL);
+    glow_pointer(0, 0, FALSE, FALSE);
+}
+
+static void toggle_mode(GtkButton *button, gpointer data) {
+    (void)button; (void)data;
+    if (!active) return;
+    send_line(typing ? "voice" : "typing");
+}
+
+static void tap_scene(GtkGestureClick *gesture, int count, double x, double y, gpointer data) {
+    (void)gesture; (void)count; (void)data;
+    if (!active) return;
+    int w = gtk_widget_get_width(app.frame);
+    int h = gtk_widget_get_height(app.frame);
+    int edge = CLAMP((int)(MIN(w, h) * .16 + .5), 48, 96);
+    gboolean band = x < edge || x > w-edge || y < edge || y > h-edge;
+    glow_pointer((int)x, (int)y, TRUE, TRUE);
+    if (typing == band) toggle_mode(NULL, NULL);
+}
+
+static gboolean caret_signal(gpointer data) {
+    if (!active || !app.host || !typing || app.closing) return G_SOURCE_REMOVE;
+    GtkTextView *view = GTK_TEXT_VIEW(editor);
+    GtkTextBuffer *buffer = gtk_text_view_get_buffer(view);
+    GtkTextIter caret;
+    GdkRectangle r;
+    gtk_text_buffer_get_iter_at_mark(buffer, &caret, gtk_text_buffer_get_insert(buffer));
+    gtk_text_view_get_iter_location(view, &caret, &r);
+    int x, y;
+    gtk_text_view_buffer_to_window_coords(view, GTK_TEXT_WINDOW_WIDGET, r.x, r.y+r.height/2, &x, &y);
+    graphene_rect_t bounds;
+    if (!gtk_widget_compute_bounds(editor, GTK_WIDGET(app.window), &bounds)) return G_SOURCE_REMOVE;
+    int left = (int)bounds.origin.x, top = (int)bounds.origin.y;
+    g_autofree char *signal = g_strdup_printf(
+        "{\"type\":\"glow.typing\",\"event\":\"%s\",\"caret\":{\"x\":%d,\"y\":%d,\"valid\":true},"
+        "\"zone\":{\"left\":%d,\"top\":%d,\"right\":%d,\"bottom\":%d,\"hasText\":%s}}",
+        data ? "key" : "caret", left+x, top+y, left, top, left+(int)bounds.size.width,
+        top+(int)bounds.size.height, gtk_text_buffer_get_char_count(buffer) ? "true" : "false");
+    sol_tile_host_send_json(app.host, signal);
+    return G_SOURCE_REMOVE;
+}
+
+static void caret_moved(GObject *buffer, GParamSpec *pspec, gpointer data) {
+    (void)buffer; (void)pspec; (void)data;
+    g_idle_add(caret_signal, NULL);
+}
+
+static void changed(GtkTextBuffer *buffer, gpointer data) {
+    (void)data;
+    if (!active || app.closing) return;
+    gtk_widget_set_visible(mic_notice, FALSE);
+    send_line("edit");
+    GtkTextIter start, end;
+    gtk_text_buffer_get_bounds(buffer, &start, &end);
+    g_autofree char *text = gtk_text_buffer_get_text(buffer, &start, &end, TRUE);
+    size_t len = strlen(text);
+    for (size_t pos = 0; pos < len; pos += 49152) {
+        g_autofree char *chunk = g_base64_encode((const guchar *)text+pos, MIN(len-pos,49152));
+        g_autofree char *line = g_strconcat("bytes ", chunk, NULL);
+        send_line(line);
+    }
+    send_line("end");
+    g_idle_add(caret_signal, GINT_TO_POINTER(1));
+}
+
+static void mode_set(gboolean night) {
+    typing = night;
+    if (night) gtk_widget_add_css_class(GTK_WIDGET(app.window), "night");
+    else gtk_widget_remove_css_class(GTK_WIDGET(app.window), "night");
+    gtk_widget_set_opacity(sheet, night ? 1.0 : 0.0);
+    gtk_widget_set_can_target(sheet, night);
+    gtk_widget_set_visible(mic_notice, FALSE);
+    gtk_button_set_icon_name(GTK_BUTTON(mode_button), night ? "audio-input-microphone-symbolic" : "input-keyboard-symbolic");
+    label_widget(mode_button, text_for(night ? "voice" : "typing"));
+    gtk_widget_grab_focus(editor);
+    if (night) g_idle_add(caret_signal, NULL);
+}
+
+static gboolean key_pressed(GtkEventControllerKey *keys, guint keyval, guint code,
+                            GdkModifierType state, gpointer data) {
+    (void)keys; (void)code; (void)state; (void)data;
+    if (state & GDK_CONTROL_MASK) {
+        if (keyval == GDK_KEY_w) { finish(0); return TRUE; }
+        if ((state & GDK_SHIFT_MASK) && keyval == GDK_KEY_M) {
+            if (typing) toggle_mode(NULL, NULL);
+            return TRUE;
+        }
+    }
+    if (keyval == GDK_KEY_F11) {
+        if (gtk_window_is_fullscreen(app.window)) gtk_window_unfullscreen(app.window);
+        else gtk_window_fullscreen(app.window);
+        return TRUE;
+    }
+    if (keyval == GDK_KEY_Escape) { finish(0); return TRUE; }
+    return FALSE;
+}
+
+static void focus_change(GtkWindow *w, GParamSpec *pspec, gpointer data) {
+    (void)pspec; (void)data;
+    if (app.closing) return;
+    if (!gtk_window_is_active(w)) {
+        if (active) finish(0);
+    } else if (revealed && !active) {
+        active = TRUE;
+        gtk_text_view_set_editable(GTK_TEXT_VIEW(editor), TRUE);
+        gtk_widget_grab_focus(editor);
+        send_line("active");
+    }
+}
+
+static void close_glow(GtkWidget *widget, gpointer data) {
+    (void)widget; (void)data;
+    if (!app.closing) finish(0);
+}
+
+static GtkWidget *action_button(GtkWidget *overlay, const char *icon, const char *key,
+                                GtkAlign align, GCallback action) {
+    GtkWidget *button = gtk_button_new_from_icon_name(icon);
+    label_widget(button, text_for(key));
+    gtk_widget_set_size_request(button, 44, 44);
+    gtk_widget_set_halign(button, GTK_ALIGN_END);
+    gtk_widget_set_valign(button, align);
+    gtk_widget_set_margin_top(button, 16);
+    gtk_widget_set_margin_bottom(button, 16);
+    gtk_widget_set_margin_end(button, 16);
+    g_signal_connect(button, "clicked", action, NULL);
+    gtk_overlay_add_overlay(GTK_OVERLAY(overlay), button);
+    return button;
+}
+
+static void glow_window(void) {
+    app.window = GTK_WINDOW(gtk_window_new());
+    gtk_window_set_title(app.window, text_for("name"));
+    gtk_window_set_default_size(app.window, 760, 540);
+    gtk_widget_set_size_request(GTK_WIDGET(app.window), 420, 340);
+    gtk_window_set_decorated(app.window, FALSE);
+    gtk_window_set_resizable(app.window, TRUE);
+    GtkWidget *overlay = gtk_overlay_new();
+    gtk_window_set_child(app.window, overlay);
+    app.frame = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_overlay_set_child(GTK_OVERLAY(overlay), app.frame);
+
+    sheet = gtk_scrolled_window_new();
+    gtk_widget_set_size_request(sheet, 300, 220);
+    gtk_widget_set_halign(sheet, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(sheet, GTK_ALIGN_CENTER);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sheet), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(sheet), 300);
+    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(sheet), 220);
+    editor = gtk_text_view_new();
+    gtk_text_view_set_left_margin(GTK_TEXT_VIEW(editor), 8);
+    gtk_text_view_set_right_margin(GTK_TEXT_VIEW(editor), 8);
+    gtk_text_view_set_top_margin(GTK_TEXT_VIEW(editor), 8);
+    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(editor), GTK_WRAP_WORD_CHAR);
+    gtk_text_view_set_accepts_tab(GTK_TEXT_VIEW(editor), FALSE);
+    gtk_text_view_set_input_hints(GTK_TEXT_VIEW(editor), GTK_INPUT_HINT_PRIVATE | GTK_INPUT_HINT_NO_SPELLCHECK);
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(editor), FALSE);
+    gtk_accessible_update_property(GTK_ACCESSIBLE(editor), GTK_ACCESSIBLE_PROPERTY_LABEL, text_for("editor"), -1);
+    GtkTextBuffer *buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(editor));
+    gtk_text_buffer_set_enable_undo(buffer, FALSE);
+    g_signal_connect(buffer, "changed", G_CALLBACK(changed), NULL);
+    g_signal_connect(buffer, "notify::cursor-position", G_CALLBACK(caret_moved), NULL);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sheet), editor);
+    gtk_overlay_add_overlay(GTK_OVERLAY(overlay), sheet);
+    GtkCssProvider *css = gtk_css_provider_new();
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+    gtk_css_provider_load_from_data(css,
+        "textview, textview text { background: transparent; color: #fefcf7; font-size: 20px; caret-color: white; }"
+        "button { background: rgba(254,252,247,.85); color: #382e26; border-radius: 24px; border: none; box-shadow: none; }"
+        ".night button, .night .card { background: #18222d; color: #fefcf7; }"
+        ".night .card { border-radius: 16px; padding: 8px 14px; }", -1);
+    G_GNUC_END_IGNORE_DEPRECATIONS
+    gtk_style_context_add_provider_for_display(gtk_widget_get_display(editor), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    gtk_widget_add_css_class(editor, "glow-editor");
+    g_object_unref(css);
+
+    close_button = action_button(overlay, "window-close-symbolic", "close", GTK_ALIGN_START, G_CALLBACK(close_glow));
+    mode_button = action_button(overlay, "input-keyboard-symbolic", "typing", GTK_ALIGN_END, G_CALLBACK(toggle_mode));
+    gtk_widget_set_can_target(mode_button, FALSE);
+    g_signal_connect(mode_button, "notify::has-focus", G_CALLBACK(reveal_action), NULL);
+    g_signal_connect(close_button, "notify::has-focus", G_CALLBACK(reveal_action), NULL);
+    reveal_action(NULL, NULL, NULL);
+    mic_notice = gtk_label_new(text_for("lost"));
+    gtk_widget_set_halign(mic_notice, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(mic_notice, GTK_ALIGN_START);
+    gtk_widget_set_margin_top(mic_notice, 24);
+    gtk_label_set_wrap(GTK_LABEL(mic_notice), TRUE);
+    gtk_label_set_max_width_chars(GTK_LABEL(mic_notice), 32);
+    gtk_widget_add_css_class(mic_notice, "card");
+    gtk_overlay_add_overlay(GTK_OVERLAY(overlay), mic_notice);
+    mode_set(TRUE);
+
+    GtkEventController *motion = gtk_event_controller_motion_new();
+    gtk_event_controller_set_propagation_phase(motion, GTK_PHASE_CAPTURE);
+    g_signal_connect(motion, "motion", G_CALLBACK(hover), NULL);
+    g_signal_connect(motion, "leave", G_CALLBACK(leave), NULL);
+    gtk_widget_add_controller(overlay, motion);
+    GtkGesture *click = gtk_gesture_click_new();
+    g_signal_connect(click, "pressed", G_CALLBACK(tap_scene), NULL);
+    gtk_widget_add_controller(app.frame, GTK_EVENT_CONTROLLER(click));
+    GtkEventController *keys = gtk_event_controller_key_new();
+    gtk_event_controller_set_propagation_phase(keys, GTK_PHASE_CAPTURE);
+    g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), NULL);
+    gtk_widget_add_controller(overlay, keys);
+    g_signal_connect(app.window, "close-request", G_CALLBACK(on_close_request), NULL);
+    g_signal_connect(app.window, "unmap", G_CALLBACK(close_glow), NULL);
+    g_signal_connect(app.window, "notify::is-active", G_CALLBACK(focus_change), NULL);
+}

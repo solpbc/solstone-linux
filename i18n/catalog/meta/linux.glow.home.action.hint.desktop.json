@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. accessibility hint on phase-one desktops (no camera).",
+  "context": "Glow on Linux. accessibility hint on phase-one desktops (no camera).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 112,
+  "source_revision": "b849a96d8d2aa93751ae71e2a39b91ec886970e1bdb7e0562fe9fb01a421a9fa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

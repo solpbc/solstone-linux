@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. default option.",
+  "context": "Glow on Linux. default option.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "6327e7e6098050cb05754edce68161e24a155e1924997366c0f91fe57ef1e759",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

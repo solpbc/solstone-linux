@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. menu item.",
+  "context": "Glow on Linux. menu item.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "6e8be3c9e3621adefb34691d28e5a5378363675efaf11947efd070726abca9aa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

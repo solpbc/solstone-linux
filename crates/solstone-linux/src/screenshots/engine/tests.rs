@@ -502,3 +502,30 @@ fn an_unreadable_folder_does_not_retire_waiting_screenshots() {
     engine.tick().unwrap();
     assert_eq!(deliver_all(&mut engine), vec!["waiting.png"]);
 }
+
+#[cfg(feature = "glow")]
+#[test]
+fn glow_screenshot_window_applies_to_later_scans() {
+    let desk = Desk::new();
+    let root = desk.state.parent().unwrap().join("glow");
+    fs::create_dir(&root).unwrap();
+    fs::write(
+        root.join("visibility"),
+        format!("[[{},{}]]", NOW - 2 * HOUR, NOW - HOUR),
+    )
+    .unwrap();
+    desk.gnome("before.png", NOW - 3 * HOUR);
+    desk.gnome("inside.png", NOW - 2 * HOUR + 3000);
+    desk.spectacle("Screenshot_20261113_020000.png", NOW - HOUR - 4000);
+    desk.gnome("after.png", NOW - 6000);
+    let mut engine = desk.engine();
+    engine.turn_on().unwrap();
+    assert_eq!(engine.count(Span::Last30Days), Some(2));
+    drop(engine);
+    let mut engine = desk.engine();
+    assert_eq!(engine.count(Span::Last30Days), Some(2));
+    assert!(engine.confirm(Span::Last30Days).unwrap());
+    let mut sent = deliver_all(&mut engine);
+    sent.sort();
+    assert_eq!(sent, vec!["after.png", "before.png"]);
+}

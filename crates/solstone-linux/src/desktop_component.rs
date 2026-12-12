@@ -141,6 +141,8 @@ impl DesktopComponent {
     pub fn perform_desktop_command(&self, command: crate::tray::TrayCommand) -> Result<(), String> {
         match command {
             // Handled by the observer before a command reaches this point.
+            #[cfg(feature = "glow")]
+            crate::tray::TrayCommand::Glow => Ok(()),
             crate::tray::TrayCommand::SetDesktopCapture(_) => Ok(()),
             crate::tray::TrayCommand::OpenJournal => self
                 .open_journal

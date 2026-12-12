@@ -427,6 +427,8 @@ impl UploadClient {
             self.inner.revoked.store(false, Ordering::Release);
         }
         capability.facts().republish_current();
+        #[cfg(feature = "glow")]
+        crate::glow::connected();
     }
 
     pub async fn upload_segment(

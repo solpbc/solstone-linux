@@ -70,6 +70,9 @@ typedef struct {
 } App;
 
 static App app;
+#ifdef SOLSTONE_GLOW
+static gboolean glow;
+#endif
 
 /* The channel to the app. Moved off stdin and stdout at start, close-on-exec,
  * so WebKit's own processes never inherit it and can't speak for the bar. */
@@ -227,6 +230,13 @@ static gboolean build_host(void) {
     g_signal_connect(view, "run-color-chooser", G_CALLBACK(on_color_chooser), NULL);
     gtk_widget_set_hexpand(view, TRUE);
     gtk_widget_set_vexpand(view, TRUE);
+#ifdef SOLSTONE_GLOW
+    if (glow) {
+        gtk_widget_set_can_target(view, FALSE);
+        gtk_widget_set_sensitive(view, FALSE);
+        gtk_widget_set_focusable(view, FALSE);
+    }
+#endif
     gtk_box_append(GTK_BOX(app.frame), view);
     return TRUE;
 }
@@ -429,10 +439,34 @@ static void show_loading(void) {
     gtk_window_present(app.window);
 }
 
+#ifdef SOLSTONE_GLOW
+#include "glow.h"
+#endif
+
 /* ---- the channel ---- */
 
 static gboolean handle(char **f, guint n) {
     const char *verb = f[0];
+#ifdef SOLSTONE_GLOW
+    if (!app.name && n == 1 && !strcmp(verb, "glow")) { glow = TRUE; return TRUE; }
+    if (glow && app.shown && n == 1) {
+        if (!strcmp(verb, "reveal") && !revealed) {
+            gboolean animate = TRUE;
+            g_object_get(gtk_settings_get_default(), "gtk-enable-animations", &animate, NULL);
+            if (!animate) sol_tile_host_send_json(app.host, "{\"type\":\"glow.state\",\"reducedMotion\":true}");
+            revealed = TRUE;
+            gtk_window_present(app.window);
+            focus_change(app.window, NULL, NULL);
+            return TRUE;
+        }
+        if (!strcmp(verb, "voice")) { mode_set(FALSE); return TRUE; }
+        if (!strcmp(verb, "typing")) { mode_set(TRUE); return TRUE; }
+        if (!strcmp(verb, "lost") || !strcmp(verb, "missing") || !strcmp(verb, "selected") || !strcmp(verb, "unavailable")) {
+            show_mic_notice(verb);
+            return TRUE;
+        }
+    }
+#endif
     if (strcmp(verb, "close") == 0 && n == 1) {
         finish(0);
         return TRUE;
@@ -482,6 +516,9 @@ static gboolean handle(char **f, guint n) {
         app.name = decode_text(f[1]);
         app.origin = decode_text(f[2]);
         if (!app.name || !app.origin || !parse_cid_hex(f[3], app.manifest_cid)) return FALSE;
+#ifdef SOLSTONE_GLOW
+        if (glow) { glow_window(); return TRUE; }
+#endif
         show_loading();
         return TRUE;
     }

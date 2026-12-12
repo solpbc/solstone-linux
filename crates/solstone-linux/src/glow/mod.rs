@@ -1,0 +1,286 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+//! Personal input. The daemon owns both the ordinary capture hold and the send queue.
+mod link;
+mod scene;
+mod store;
+pub(crate) mod visibility;
+
+use serde::Serialize;
+use std::{
+    fs::{self, File},
+    io,
+    path::Path,
+};
+
+fn ensure(path: &Path) -> io::Result<()> {
+    crate::private_file::ensure_private_directory(path).map_err(io::Error::other)
+}
+fn sync(path: &Path) -> io::Result<()> {
+    File::open(path)?.sync_all()
+}
+fn write(path: &Path, data: &[u8]) -> io::Result<()> {
+    crate::private_file::atomic_write_bytes(path, data).map_err(|e| match e {
+        crate::private_file::PrivateFileError::Io { kind, .. } => io::Error::from(kind),
+        _ => io::Error::other(e),
+    })
+}
+fn save(path: &Path, value: &impl Serialize) -> io::Result<()> {
+    write(path, &serde_json::to_vec(value)?)
+}
+
+fn bounded(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
+    use std::io::Read;
+    let mut buf = Vec::new();
+    File::open(path)?
+        .take(limit as u64 + 1)
+        .read_to_end(&mut buf)?;
+    if buf.len() > limit {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(buf)
+}
+
+pub(crate) fn connected() {
+    if let Some(service) = SERVICE.get() {
+        service.wake.notify_one();
+    }
+}
+pub(crate) fn forget(state: &Path) {
+    for name in ["cache", "settings", "progress", "conflicts"] {
+        let path = state.join("glow").join(name);
+        if let Err(e) = fs::remove_file(path)
+            && e.kind() != io::ErrorKind::NotFound
+        {
+            tracing::warn!("Could not clear local scene state");
+        }
+    }
+    let _ = sync(&state.join("glow"));
+    if let Some(service) = SERVICE.get()
+        && service.root == state.join("glow")
+    {
+        service.wake.notify_one();
+    }
+}
+
+mod live;
+pub use crate::audio::pulse::glow_devices;
+use crate::{tray::TrayCommand, upload::UploadClient};
+use serde::Deserialize;
+use serde_json::json;
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc, OnceLock,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+};
+use tokio::sync::Notify;
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Settings {
+    pub pair: String,
+    pub garden: bool,
+    pub sensitivity: f32,
+    pub microphone: Option<String>,
+    pub guided: bool,
+}
+
+struct Service {
+    root: PathBuf,
+    client: Arc<UploadClient>,
+    tx: mpsc::Sender<TrayCommand>,
+    wake: Arc<Notify>,
+    busy: AtomicBool,
+    failed: AtomicBool,
+    save_failed: AtomicBool,
+    full: AtomicBool,
+    guide: std::sync::Mutex<Option<std::time::Instant>>,
+}
+static SERVICE: OnceLock<Service> = OnceLock::new();
+
+impl Service {
+    fn peer(&self) -> Option<link::Peer> {
+        link::Peer::current(&self.client, &self.root)
+    }
+    fn settings(&self, pair: &str) -> Settings {
+        bounded(&self.root.join("settings"), 8192)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<Settings>(&b).ok())
+            .filter(|s| s.pair == pair)
+            .unwrap_or_else(|| Settings {
+                pair: pair.into(),
+                garden: false,
+                sensitivity: 3.0,
+                microphone: None,
+                guided: false,
+            })
+    }
+}
+
+pub(crate) fn start(
+    runtime: &tokio::runtime::Runtime,
+    state: PathBuf,
+    client: Arc<UploadClient>,
+    tx: mpsc::Sender<TrayCommand>,
+) -> io::Result<()> {
+    let root = state.join("glow");
+    ensure(&root)?;
+    for entry in fs::read_dir(&root)?.flatten() {
+        if entry.file_name().to_string_lossy().starts_with("done-") {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+    visibility::set(&root, false)?;
+    let failed = store::recover(&root).is_err();
+    let wake = Arc::new(Notify::new());
+    // The pairing supervisor installs the saved capability asynchronously.
+    if client.is_revoked() {
+        forget(&state);
+    }
+    let service = Service {
+        root: root.clone(),
+        client: client.clone(),
+        tx,
+        wake: wake.clone(),
+        busy: false.into(),
+        guide: Default::default(),
+        failed: failed.into(),
+        save_failed: failed.into(),
+        full: false.into(),
+    };
+    if SERVICE.set(service).is_ok() {
+        runtime.spawn(link::worker(client, root, wake));
+    }
+    Ok(())
+}
+
+pub(crate) fn action(request: &str) -> Option<String> {
+    let s = SERVICE.get()?;
+    let peer = s.peer()?;
+    let settings = s.settings(&peer.pair);
+    if !peer.active() {
+        return None;
+    }
+    let ready = peer.scene(settings.garden).is_some();
+    let tray = || {
+        s.guide
+            .lock()
+            .ok()?
+            .take()
+            .map(|t| t.elapsed().as_secs() < 15)
+    };
+    match request {
+        "available" if ready => Some("ok".into()),
+        "retry" => {
+            s.wake.notify_one();
+            Some("ok".into())
+        }
+        "tray" => {
+            if ready && settings.guided {
+                return action("open");
+            }
+            *s.guide.lock().ok()? = Some(std::time::Instant::now());
+            crate::cli::spawn_window_from_tray();
+            Some("ok".into())
+        }
+        "status" => Some(
+            json!({
+                "settings":settings,
+                "ready":ready,
+                "failed":s.failed.load(Ordering::Acquire),
+                "full":s.full.load(Ordering::Acquire),
+                "online":peer.online(),
+                "conflict":!peer.conflicts().is_empty(),
+                "storage":s.save_failed.load(Ordering::Acquire) || (s.root.join("live").exists() && !s.busy.load(Ordering::Acquire)),
+                "tray":tray().unwrap_or(false)
+            })
+            .to_string(),
+        ),
+        "open" if settings.guided && ready => {
+            if s.busy.swap(true, Ordering::AcqRel) {
+                return None;
+            }
+            if s.tx.send(TrayCommand::Glow).is_err() {
+                s.busy.store(false, Ordering::Release);
+                return None;
+            }
+            Some("ok".into())
+        }
+        _ => {
+            let new: Settings = serde_json::from_str(request).ok()?;
+            if new.pair != peer.pair
+                || request.len() > 8192
+                || !(0.5..=8.0).contains(&new.sensitivity)
+            {
+                return None;
+            }
+            s.client
+                .with_association_current(&peer.assoc, || save(&s.root.join("settings"), &new))?
+                .ok()?;
+            Some("ok".into())
+        }
+    }
+}
+
+pub(crate) struct Running {
+    cancel: Arc<AtomicBool>,
+    task: tokio::task::JoinHandle<io::Result<()>>,
+    pub epoch: u64,
+}
+impl Running {
+    pub(crate) fn launch(runtime: &tokio::runtime::Runtime, epoch: u64) -> Option<Self> {
+        let service = SERVICE.get()?;
+        let peer = service.peer()?;
+        let settings = service.settings(&peer.pair);
+        if !settings.guided {
+            return None;
+        }
+        if store::recover(&service.root).is_err() {
+            service.save_failed.store(true, Ordering::Release);
+            return None;
+        }
+        let scene = peer.scene(settings.garden)?;
+        visibility::set(&service.root, true).ok()?;
+        let cancel = Arc::new(AtomicBool::new(false));
+        let stop = cancel.clone();
+        let task = runtime.spawn(async move {
+            let result = live::run(&service.root, peer, scene, settings, stop).await;
+            visibility::set(&service.root, false)?;
+            store::freeze(&service.root)?;
+            service.wake.notify_one();
+            result
+        });
+        Some(Self {
+            cancel,
+            task,
+            epoch,
+        })
+    }
+    pub(crate) fn done(&self) -> bool {
+        self.task.is_finished()
+    }
+    pub(crate) fn finish(self, runtime: &tokio::runtime::Runtime) {
+        self.cancel.store(true, Ordering::Release);
+        let result = runtime.block_on(self.task);
+        if let Some(service) = SERVICE.get() {
+            service.full.store(
+                matches!(&result,Ok(Err(e)) if e.kind()==io::ErrorKind::StorageFull),
+                Ordering::Release,
+            );
+        }
+        let ok = matches!(result, Ok(Ok(())));
+        finished(ok);
+    }
+}
+pub(crate) fn finished(ok: bool) {
+    if let Some(service) = SERVICE.get() {
+        if ok {
+            service.save_failed.store(false, Ordering::Release);
+        }
+        service.failed.store(!ok, Ordering::Release);
+        service.busy.store(false, Ordering::Release);
+    }
+}

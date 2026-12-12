@@ -1,0 +1,526 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+use super::{
+    bounded, save,
+    scene::{Bundle, Scene},
+    store,
+};
+use crate::upload::{CapturedAssociation, UploadClient};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
+
+#[derive(Default, Deserialize, Serialize)]
+struct Cache {
+    pair: String,
+    active: bool,
+    success: Option<u64>,
+    bundle: Option<Bundle>,
+}
+
+pub(super) struct Peer {
+    client: Arc<UploadClient>,
+    pub assoc: CapturedAssociation,
+    pub pair: String,
+    root: PathBuf,
+}
+fn cache(path: &Path, pair: &str) -> Cache {
+    bounded(path, 600 * 1024)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Cache>(&b).ok())
+        .filter(|c| c.pair == pair)
+        .unwrap_or_else(|| Cache {
+            pair: pair.into(),
+            ..Cache::default()
+        })
+}
+fn supported(body: &[u8]) -> Option<bool> {
+    #[derive(Deserialize)]
+    struct Status {
+        capabilities: Vec<String>,
+    }
+    Some(
+        serde_json::from_slice::<Status>(body)
+            .ok()?
+            .capabilities
+            .iter()
+            .any(|s| s == "glow"),
+    )
+}
+
+impl Peer {
+    pub fn current(client: &Arc<UploadClient>, root: &Path) -> Option<Self> {
+        let assoc = client.capture_association();
+        let pair = assoc.capability.as_ref()?.writer().pairing_id().to_owned();
+        let peer = Self {
+            client: client.clone(),
+            assoc,
+            pair,
+            root: root.into(),
+        };
+        peer.valid().then_some(peer)
+    }
+
+    pub fn valid(&self) -> bool {
+        let Some(cap) = &self.assoc.capability else {
+            return false;
+        };
+        let f = cap.facts().snapshot();
+        !self.client.is_revoked()
+            && !f.terminal_revocation
+            && !f.pairing_required
+            && !f.private_state_invalid
+            && !f.journal_mark_held
+            && self.client.association_is_current(&self.assoc)
+    }
+    fn commit(&self, f: impl FnOnce() -> io::Result<()>) -> Option<()> {
+        if !self.valid() {
+            return None;
+        }
+        self.client.with_association_current(&self.assoc, f)?.ok()
+    }
+    pub fn online(&self) -> bool {
+        self.assoc.capability.as_ref().is_some_and(|cap| {
+            let f = cap.facts().snapshot();
+            f.carrier_proven && !f.transport_unavailable
+        })
+    }
+    pub fn active(&self) -> bool {
+        self.valid() && cache(&self.root.join("cache"), &self.pair).active
+    }
+    pub fn scene(&self, garden: bool) -> Option<Scene> {
+        let c = cache(&self.root.join("cache"), &self.pair);
+        if !c.active || !self.valid() {
+            return None;
+        }
+        c.bundle?.scene(garden)
+    }
+    async fn request(&self, path: &str, body: Vec<u8>) -> Option<(u16, Vec<u8>)> {
+        if !self.valid() {
+            return None;
+        }
+        let result = self
+            .assoc
+            .capability
+            .as_ref()?
+            .glow_request(path, body)
+            .await?;
+        self.valid().then_some(result)
+    }
+
+    async fn refresh(&self) -> Option<()> {
+        let (200, body) = self.request("/api/system/status", vec![]).await? else {
+            return None;
+        };
+        let active = supported(&body)?;
+        let file = self.root.join("cache");
+        let mut c = cache(&file, &self.pair);
+        let now = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .ok()?
+            .as_secs();
+        let due = active && c.success.is_none_or(|t| now.saturating_sub(t) >= 86400);
+        if active != c.active {
+            c.active = active;
+
+            self.commit(|| save(&file, &c))?;
+        }
+        if !active {
+            return None;
+        }
+        if due {
+            match self
+                .request("/app/devices/ingest/glow/bundle", vec![])
+                .await
+            {
+                Some((200, body)) => {
+                    if let Ok(b) = serde_json::from_slice::<Bundle>(&body)
+                        && b.scene(false).is_some()
+                    {
+                        c.bundle = Some(b);
+                        c.success = Some(now);
+                        self.commit(|| save(&file, &c))?;
+                    }
+                }
+                Some((404 | 405, _)) => return None,
+                _ => {}
+            }
+        }
+        Some(())
+    }
+
+    pub(super) fn conflicts(&self) -> Vec<String> {
+        bounded(&self.root.join("conflicts"), 512 * 1024)
+            .ok()
+            .and_then(|data| serde_json::from_slice::<(String, Vec<String>)>(&data).ok())
+            .filter(|(pair, _)| pair == &self.pair)
+            .map(|(_, ids)| ids)
+            .unwrap_or_default()
+    }
+
+    async fn send(&self, dir: &Path, id: &str) -> Option<()> {
+        let finish = bounded(&dir.join("finish"), 4 << 20).ok()?;
+        let meta: Value = serde_json::from_slice(&finish).ok()?;
+        let count = meta["parts"].as_u64()?;
+        if count == 0 || meta["id"] != id {
+            return None;
+        }
+        let progress = self.root.join("progress");
+        let key = (&self.pair, id);
+        let mut index = bounded(&progress, 4096)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<(String, String, u64)>(&b).ok())
+            .filter(|p| p.0 == *key.0 && p.1 == key.1 && p.2 <= count)
+            .map_or(0, |p| p.2);
+        loop {
+            let (path, body, part) = if index == count {
+                ("/app/devices/ingest/glow/finish", finish.clone(), None)
+            } else {
+                (
+                    "/app/devices/ingest/glow/part",
+                    bounded(&dir.join(index.to_string()), 4 << 20).ok()?,
+                    Some(index),
+                )
+            };
+            let digest = format!("{:x}", Sha256::digest(&body));
+            if body.is_empty() {
+                return None;
+            }
+            if part.is_some() {
+                let encoded: Value = serde_json::from_slice(&body).ok()?;
+                if encoded["id"] != id || encoded["index"] != index {
+                    return None;
+                }
+            }
+            let (status, reply) = self.request(path, body).await?;
+            let result: Value = serde_json::from_slice(&reply).ok()?;
+            if status == 409 && result["reason_code"] == "glow_conflict" {
+                let mut conflicts = self.conflicts();
+                conflicts.push(id.to_owned());
+                self.commit(|| save(&self.root.join("conflicts"), &(&self.pair, conflicts)))?;
+                return None;
+            }
+            if status == 409 && incomplete(&result) {
+                self.commit(|| save(&progress, &(key.0, key.1, 0)))?;
+                return None;
+            }
+            if !receipt(status, &result, id, part, &digest) {
+                return None;
+            }
+            if part.is_none() {
+                return self.commit(|| store::retire(&self.root, dir));
+            }
+            index += 1;
+            self.commit(|| save(&progress, &(key.0, key.1, index)))?;
+        }
+    }
+}
+
+fn incomplete(v: &Value) -> bool {
+    v["reason_code"] == "glow_incomplete"
+}
+fn receipt(status: u16, result: &Value, id: &str, index: Option<u64>, digest: &str) -> bool {
+    matches!(status, 200 | 201)
+        && result["id"] == id
+        && result["sha256"] == digest
+        && match index {
+            Some(i) => result["index"] == i,
+            None => result.get("index").is_none(),
+        }
+}
+
+pub(super) async fn worker(
+    client: Arc<UploadClient>,
+    root: PathBuf,
+    wake: Arc<tokio::sync::Notify>,
+) {
+    let mut delay = 15;
+    loop {
+        let mut delivered = false;
+        if let Some(peer) = Peer::current(&client, &root)
+            && peer.refresh().await.is_some()
+            && let Ok(entries) = fs::read_dir(&root)
+        {
+            let mut dirs: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+            dirs.sort();
+            let conflicts = peer.conflicts();
+            for path in dirs {
+                if let Some(id) = path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .and_then(|s| s.strip_prefix("ready-"))
+                {
+                    if conflicts.iter().any(|entry| entry == id) {
+                        continue;
+                    }
+                    if peer.send(&path, id).await.is_none() {
+                        if peer.conflicts().iter().any(|entry| entry == id) {
+                            continue;
+                        }
+                        break;
+                    }
+                    delivered = true;
+                }
+            }
+        }
+        if delivered {
+            delay = 15
+        }
+        tokio::select! {
+           _=tokio::time::sleep(Duration::from_secs(delay))=>delay=(delay*2).min(300),
+           _=wake.notified()=>delay=15,
+        }
+    }
+}
+
+#[test]
+fn glow_status_and_receipts() {
+    use serde_json::json;
+    assert_eq!(supported(br#"{"capabilities":["glow",null]}"#), None);
+    assert_eq!(supported(br#"{"capabilities":["glows"]}"#), Some(false));
+    assert_eq!(supported(br#"{"capabilities":["glow"]}"#), Some(true));
+    let part = json!({"id":"a","sha256":"s","index":2});
+    assert!(receipt(201, &part, "a", Some(2), "s"));
+    for (code, id, i, h) in [
+        (202, "a", Some(2), "s"),
+        (200, "b", Some(2), "s"),
+        (200, "a", Some(2), "x"),
+        (200, "a", None, "s"),
+        (200, "a", Some(1), "s"),
+    ] {
+        assert!(!receipt(code, &part, id, i, h));
+    }
+    assert!(receipt(
+        200,
+        &json!({"id":"a","sha256":"s"}),
+        "a",
+        None,
+        "s"
+    ));
+}
+
+#[cfg(all(test, feature = "full-tests"))]
+#[tokio::test]
+async fn glow_peer_replay_and_retirement() {
+    use crate::{
+        config::Config, private_link::start_private_link_for_test,
+        private_link_test_peer::PrivateLinkPeer, test_support::MutableClock,
+    };
+    use serde_json::json;
+    let remote = PrivateLinkPeer::start().await;
+    let (_link, owner) = start_private_link_for_test(remote.credential(), "desktop").await;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("glow");
+    super::ensure(&root).unwrap();
+    let config = Config {
+        base_dir: tmp.path().join("data"),
+        config_dir: tmp.path().join("config"),
+        ..Config::default()
+    };
+    let client = Arc::new(UploadClient::new(
+        &config,
+        owner.capability(),
+        Arc::new(MutableClock::new(0.0, 0.0)),
+    ));
+    let peer = Peer::current(&client, &root).unwrap();
+    const STATUS: &str = "/api/system/status";
+    const BUNDLE: &str = "/app/devices/ingest/glow/bundle";
+    const PART: &str = "/app/devices/ingest/glow/part";
+    const FINISH: &str = "/app/devices/ingest/glow/finish";
+    let calls = |path: &str| remote.requests().iter().filter(|r| r.path == path).count();
+    remote.set_route(STATUS, 200, br#"{"capabilities":[]}"#.to_vec());
+    assert!(peer.refresh().await.is_none());
+    assert_eq!(calls(BUNDLE), 0);
+    remote.set_route(
+        STATUS,
+        200,
+        br#"{"capabilities":["glow"],"dashboard_locked":true}"#.to_vec(),
+    );
+    remote.set_route(BUNDLE, 200, b"{}".to_vec());
+    assert!(peer.refresh().await.is_some());
+    assert!(peer.refresh().await.is_some());
+    assert_eq!(calls(BUNDLE), 2);
+    assert!(peer.scene(true).is_none());
+    let mut c = cache(&root.join("cache"), &peer.pair);
+    c.success = Some(
+        SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+    );
+    save(&root.join("cache"), &c).unwrap();
+    assert!(peer.refresh().await.is_some());
+    assert_eq!(calls(BUNDLE), 2);
+    let mut draft = store::Draft::open(&root, "2026-12-12T23:59:58.000-07:00".into()).unwrap();
+    draft.mode(10, true).unwrap();
+    draft.replace(20, "café".into()).unwrap();
+    drop(draft);
+    store::freeze(&root).unwrap();
+    let dir = fs::read_dir(&root)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.join("finish").is_file())
+        .unwrap();
+    let finish = fs::read(dir.join("finish")).unwrap();
+    let f: Value = serde_json::from_slice(&finish).unwrap();
+    let id = f["id"].as_str().unwrap();
+    let part = fs::read(dir.join("0")).unwrap();
+    let receipt = |b: &[u8]| json!({"id":id,"sha256":format!("{:x}",Sha256::digest(b))});
+    let mut ack = receipt(&part);
+    ack["index"] = json!(0);
+    remote.set_route(PART, 201, b"{}".to_vec());
+    assert!(peer.send(&dir, id).await.is_none());
+    assert_eq!(calls(FINISH), 0);
+    remote.set_route(PART, 200, serde_json::to_vec(&ack).unwrap());
+    remote.set_route(
+        FINISH,
+        409,
+        br#"{"reason_code":"glow_incomplete"}"#.to_vec(),
+    );
+    assert!(peer.send(&dir, id).await.is_none());
+    remote.set_route(FINISH, 200, serde_json::to_vec(&receipt(&part)).unwrap());
+    assert!(peer.send(&dir, id).await.is_none());
+    assert!(dir.exists());
+    assert_eq!(calls(PART), 3);
+    let gate = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let response = serde_json::to_vec(&receipt(&finish)).unwrap();
+    remote.set_pending_route(FINISH, 201, response.clone(), gate.clone(), true);
+    let n = remote.requests().len();
+    let (late, _) = tokio::join!(peer.send(&dir, id), async {
+        remote.wait_for_requests(n + 1).await;
+        client.install_capability(owner.capability());
+        gate.store(true, std::sync::atomic::Ordering::Release);
+        remote.notify_response_gates();
+    });
+    assert!(late.is_none());
+    assert!(dir.exists());
+    assert_eq!(calls(PART), 3);
+    remote.set_route(FINISH, 409, br#"{"reason_code":"glow_conflict"}"#.to_vec());
+    let current = Peer::current(&client, &root).unwrap();
+    assert!(current.send(&dir, id).await.is_none());
+    assert_eq!(current.conflicts(), [id]);
+    assert!(dir.exists());
+    super::forget(tmp.path());
+    assert!(current.conflicts().is_empty());
+    assert!(!root.join("cache").exists());
+    remote.set_route(FINISH, 200, response);
+    let current = Peer::current(&client, &root).unwrap();
+    current.refresh().await.unwrap();
+    current.send(&dir, id).await.unwrap();
+    assert_eq!(calls(PART), 4);
+    assert!(!dir.exists());
+    for request in remote.requests() {
+        if request.path == PART || request.path == FINISH {
+            assert_eq!(request.method, "POST");
+            assert!(
+                request.headers.iter().any(|(k, v)| k
+                    .eq_ignore_ascii_case("x-solstone-protocol-version")
+                    && v == "3")
+            );
+            assert_eq!(
+                &request.body,
+                if request.path == PART { &part } else { &finish }
+            );
+        }
+    }
+}
+
+#[cfg(all(test, feature = "full-tests"))]
+#[tokio::test]
+#[ignore = "requires a private display, isolated Pulse server and sealed helper"]
+async fn glow_sealed_session() {
+    use crate::{
+        config::Config, private_link::start_private_link_for_test,
+        private_link_test_peer::PrivateLinkPeer, test_support::MutableClock,
+    };
+    let lab = PathBuf::from(std::env::var_os("GLOW_TEST_FIXTURE").unwrap());
+    let body = fs::read(lab.join("bundle.json")).unwrap();
+    let remote = PrivateLinkPeer::start().await;
+    let (_link, owner) = start_private_link_for_test(remote.credential(), "desktop").await;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("glow");
+    super::ensure(&root).unwrap();
+    let config = Config {
+        base_dir: tmp.path().join("data"),
+        config_dir: tmp.path().join("config"),
+        ..Config::default()
+    };
+    let client = Arc::new(UploadClient::new(
+        &config,
+        owner.capability(),
+        Arc::new(MutableClock::new(0.0, 0.0)),
+    ));
+    let peer = Peer::current(&client, &root).unwrap();
+    const STATUS: &str = "/api/system/status";
+    const BUNDLE: &str = "/app/devices/ingest/glow/bundle";
+    remote.set_route(
+        STATUS,
+        200,
+        br#"{"capabilities":["glow"],"dashboard_locked":true}"#.to_vec(),
+    );
+    remote.set_route(BUNDLE, 503, vec![]);
+    peer.refresh().await.unwrap();
+    assert!(peer.scene(false).is_none());
+    remote.set_route(BUNDLE, 200, body);
+    peer.refresh().await.unwrap();
+    remote.set_route(STATUS, 200, br#"{"capabilities":[]}"#.to_vec());
+    assert!(peer.refresh().await.is_none());
+    assert!(peer.scene(false).is_none());
+    remote.set_route(
+        STATUS,
+        200,
+        br#"{"capabilities":["glow"],"dashboard_locked":true}"#.to_vec(),
+    );
+    peer.refresh().await.unwrap();
+    assert_eq!(
+        remote
+            .requests()
+            .iter()
+            .filter(|r| r.path == BUNDLE)
+            .count(),
+        2
+    );
+    remote.set_route(STATUS, 503, vec![]);
+    assert!(peer.refresh().await.is_none());
+    let raw = fs::read(root.join("cache")).unwrap();
+    let mut bad: Value = serde_json::from_slice(&raw).unwrap();
+    bad["bundle"]["garden"] = Value::String("bad".into());
+    save(&root.join("cache"), &bad).unwrap();
+    assert!(peer.scene(false).is_none());
+    super::write(&root.join("cache"), &raw).unwrap();
+    let scene = peer.scene(false).unwrap();
+    assert_eq!(scene.words, ["marigold"]);
+    assert!(peer.scene(true).is_some());
+    let settings = super::Settings {
+        pair: peer.pair.clone(),
+        garden: false,
+        sensitivity: 3.0,
+        microphone: Some("labMic".into()),
+        guided: true,
+    };
+    super::live::run(&root, peer, scene, settings, Arc::default())
+        .await
+        .unwrap();
+    store::freeze(&root).unwrap();
+    let send = fs::read_dir(&root)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.join("finish").is_file())
+        .unwrap();
+    super::forget(root.parent().unwrap());
+    assert!(!root.join("cache").exists());
+    let output = lab.join("send");
+    fs::create_dir(&output).unwrap();
+    for entry in fs::read_dir(send).unwrap().flatten() {
+        fs::copy(entry.path(), output.join(entry.file_name())).unwrap();
+    }
+}

@@ -483,6 +483,15 @@ impl Engine {
                 && reading.seen == seen
             {
                 if let Some(found) = &reading.found {
+                    #[cfg(feature = "glow")]
+                    if crate::glow::visibility::excluded(&self.dir, found.captured_ms)
+                        || crate::glow::visibility::excluded(
+                            &self.dir,
+                            (seen.mtime_ns / 1_000_000) as i64,
+                        )
+                    {
+                        return Ok(());
+                    }
                     look.found.push(found.clone());
                 }
                 return Ok(());
@@ -502,6 +511,12 @@ impl Engine {
                 Proof::Recent { saved_ms } => (saved_ms, TakenFrom::Platform),
                 Proof::Gnome => ((seen.mtime_ns / 1_000_000) as i64, TakenFrom::File),
             };
+            #[cfg(feature = "glow")]
+            if crate::glow::visibility::excluded(&self.dir, captured_ms)
+                || crate::glow::visibility::excluded(&self.dir, (seen.mtime_ns / 1_000_000) as i64)
+            {
+                return Ok(());
+            }
             match hash_local_file(&path) {
                 Ok(id) => {
                     let found = Found {
@@ -746,6 +761,10 @@ impl Engine {
             .items
             .iter()
             .filter(|(_, item)| {
+                #[cfg(feature = "glow")]
+                if crate::glow::visibility::excluded(&self.dir, item.captured_ms) {
+                    return false;
+                }
                 item.state == ItemState::Waiting
                     && !self.deferred.contains(&item.path)
                     && item.retry_at_ms.is_none_or(|at| at <= now)

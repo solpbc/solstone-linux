@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. accessible label for the typing surface (no visible placeholder text).",
+  "context": "Glow on Linux. accessible label for the typing surface (no visible placeholder text).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "384eeb81f7d79a0c52868ca9c3af40b50173d33116bfaa6e713bd70537495461",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

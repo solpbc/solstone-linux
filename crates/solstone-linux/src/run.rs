@@ -636,6 +636,8 @@ fn run_capture(
         supervisor.attach_new_pairing(Arc::new(move || {
             crate::shared_sources::forget(&source_cache_dir);
             crate::tiles::forget(&source_cache_dir);
+            #[cfg(feature = "glow")]
+            crate::glow::forget(&source_cache_dir);
             restart_obsidian.restart_send();
             restart_screenshots.restart_setup();
             restart_folders.restart_setup();
@@ -711,6 +713,17 @@ fn run_capture(
     let window_control_until_linked_stage = window_control.clone();
     let quit_pending = Arc::new(AtomicBool::new(false));
     let router_open_journal = open_journal.clone();
+    #[cfg(feature = "glow")]
+    if crate::glow::start(
+        runtime,
+        observer.config.state_dir(),
+        upload.clone(),
+        observer_commands.clone(),
+    )
+    .is_err()
+    {
+        tracing::warn!("Could not start private input");
+    }
     let command_router = thread::Builder::new()
         .name("tray-commands".into())
         .spawn(move || {
@@ -781,6 +794,8 @@ fn run_capture(
         // watchdog can cover that work. This log marks the later point after both have completed.
         tracing::info!("observer initialization complete");
     }
+    #[cfg(feature = "glow")]
+    let mut glow: Option<crate::glow::Running> = None;
     let mut next_tick = Instant::now() + TICK_INTERVAL;
     // Startup can include portal consent and observer initialization. Once the tick loop is
     // ready, its successful five-second ticks own the watchdog heartbeat.
@@ -815,12 +830,68 @@ fn run_capture(
             thread::sleep(next_tick.saturating_duration_since(now));
             Err(RecvTimeoutError::Timeout)
         } else {
-            command_receiver.recv_timeout(next_tick.saturating_duration_since(now))
+            let timeout = next_tick.saturating_duration_since(now);
+            #[cfg(feature = "glow")]
+            let timeout = if glow.is_some() {
+                timeout.min(Duration::from_millis(100))
+            } else {
+                timeout
+            };
+            command_receiver.recv_timeout(timeout)
         };
         if stopped.load(Ordering::Acquire) {
             break;
         }
+        #[cfg(feature = "glow")]
+        if glow
+            .as_ref()
+            .is_some_and(|g| g.done() || Some(g.epoch) != observer.glow_epoch())
+        {
+            if let Some(active) = glow.take() {
+                active.finish(runtime);
+            }
+            observer.release_glow();
+            next_tick = Instant::now();
+        }
         match wake {
+            #[cfg(feature = "glow")]
+            Ok(TrayCommand::Glow) => {
+                let epoch = observer.glow_epoch();
+                if let Some(epoch) = epoch {
+                    let started = Instant::now();
+                    match observer.hold_for_glow() {
+                        Ok(true) => {
+                            // A cached unlocked sample from before admission is insufficient.
+                            while started.elapsed() < Duration::from_secs(2)
+                                && !stopped.load(Ordering::Acquire)
+                            {
+                                let current = observer.glow_epoch();
+                                if crate::observer::ActivityProbe::activity_facts(
+                                    &observer.backends.activity,
+                                )
+                                .sampled
+                                .is_some_and(|at| at >= started)
+                                {
+                                    if current == Some(epoch) {
+                                        glow = crate::glow::Running::launch(runtime, epoch);
+                                    }
+                                    break;
+                                }
+                                thread::sleep(Duration::from_millis(20));
+                            }
+                        }
+                        Err(e) => run_result = Err(e),
+                        _ => {}
+                    }
+                }
+                if glow.is_none() {
+                    crate::glow::finished(false);
+                    observer.release_glow();
+                    next_tick = Instant::now();
+                }
+            }
+            #[cfg(feature = "glow")]
+            Err(RecvTimeoutError::Timeout) if Instant::now() < next_tick => continue,
             Ok(command) => {
                 run_result = dispatch_wake(
                     &mut observer,
@@ -845,6 +916,10 @@ fn run_capture(
         }
     }
     runtime.block_on(shared.stop());
+    #[cfg(feature = "glow")]
+    if let Some(active) = glow.take() {
+        active.finish(runtime);
+    }
     observer.stop_activity_intake();
     if let Err(error) = notifier.stopping() {
         tracing::warn!(%error, "Failed to notify systemd stopping state");
@@ -1395,6 +1470,8 @@ enum CaptureMute {
 /// The audio devices, opened when capture first starts and closed while desktop
 /// capture is off.
 struct LazyAudio {
+    #[cfg(feature = "glow")]
+    detached: bool,
     capture: Option<PulseAudioCapture>,
     probe: SharedMuteProbe,
 }
@@ -1402,6 +1479,8 @@ struct LazyAudio {
 impl LazyAudio {
     fn new(probe: SharedMuteProbe) -> Self {
         Self {
+            #[cfg(feature = "glow")]
+            detached: false,
             capture: None,
             probe,
         }
@@ -1433,8 +1512,19 @@ impl AudioCapture for LazyAudio {
     fn stop(&mut self) {
         self.set_probe(None);
         if let Some(mut audio) = self.capture.take() {
+            #[cfg(feature = "glow")]
+            {
+                self.detached |= !audio.stop_checked();
+            }
+            #[cfg(not(feature = "glow"))]
             audio.stop();
         }
+    }
+
+    #[cfg(feature = "glow")]
+    fn stop_for_glow(&mut self) -> bool {
+        self.stop();
+        !self.detached
     }
 
     fn ensure_started(&mut self) -> Result<(), String> {
@@ -1500,6 +1590,13 @@ impl VideoCapture for CaptureVideo {
 }
 
 impl AudioCapture for CaptureAudio {
+    #[cfg(feature = "glow")]
+    fn stop_for_glow(&mut self) -> bool {
+        match self {
+            Self::Live(a) => a.stop_for_glow(),
+            Self::Idle => true,
+        }
+    }
     fn drain(&mut self) -> crate::chunking::DrainedChunk {
         match self {
             Self::Live(audio) => audio.drain(),

@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. section / control label.",
+  "context": "Glow on Linux. section / control label.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "de71bc35f866635024db9952f02b52cc2907915c8d42b7523d163c49c0ffc950",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

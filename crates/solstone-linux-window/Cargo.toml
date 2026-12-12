@@ -6,6 +6,9 @@ license.workspace = true
 rust-version.workspace = true
 publish = false
 
+[features]
+glow = ["solstone-linux/glow"]
+
 [lints]
 workspace = true
 

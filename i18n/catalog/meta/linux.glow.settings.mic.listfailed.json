@@ -1,0 +1,17 @@
+{
+  "description": "Error reading audio inputs.",
+  "context": "Linux Glow settings. The audio service did not return a list of microphones.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "eaca3300c32e56427cb23f1caeb056759d8fb38319891bacd8ed2a01f88e6e26",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

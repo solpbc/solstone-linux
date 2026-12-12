@@ -122,6 +122,10 @@ pub trait AudioCapture {
     fn audio_available(&self) -> bool;
     fn fatal_error(&self) -> Option<String>;
     fn stop(&mut self);
+    #[cfg(feature = "glow")]
+    fn stop_for_glow(&mut self) -> bool {
+        false
+    }
     /// Opens the audio stream if it is not open yet. Called as capture starts.
     fn ensure_started(&mut self) -> Result<(), String> {
         Ok(())
@@ -335,6 +339,8 @@ pub struct ObserverState {
     /// Sequence number bumped after each explicit owner retry completes.
     pub screen_retry_seq: u64,
     /// The main pause is holding desktop activity, and the desktop readers know it.
+    #[cfg(feature = "glow")]
+    pub(crate) glow_held: bool,
     pub activity_held: bool,
     /// Screen and audio are paused while desktop activity keeps going on its own,
     /// because the owner chose to keep activity on through the pause.
@@ -429,6 +435,8 @@ where
                 video_start_failures: 0,
                 screen_start_failure: None,
                 screen_retry_seq: 0,
+                #[cfg(feature = "glow")]
+                glow_held: false,
                 activity_held: starting.paused,
                 activity_alone: false,
                 pending_audio_seconds: 0,
@@ -547,6 +555,10 @@ where
     /// The main pause holds desktop activity, unless the owner chose to keep
     /// activity on through it.
     fn activity_paused(&self) -> bool {
+        #[cfg(feature = "glow")]
+        if self.state.glow_held {
+            return true;
+        }
         self.state.paused
             && !self
                 .activity
@@ -603,6 +615,11 @@ where
             self.resume();
         }
         self.sync_activity_hold(wall_millis(self.backends.clock.wall_seconds()));
+        #[cfg(feature = "glow")]
+        if self.state.glow_held {
+            self.publish();
+            return Ok(());
+        }
         if self.config.activity_only {
             return self.tick_activity_only();
         }
@@ -812,6 +829,45 @@ where
 
     /// No live session: close any open segment with what it already holds, discard
     /// audio as it arrives, and stay idle until a session is live again.
+    #[cfg(feature = "glow")]
+    pub(crate) fn glow_epoch(&mut self) -> Option<u64> {
+        let a = self.backends.activity.probe().ok()?;
+        let f = self.backends.activity.activity_facts();
+        if !a.session.is_live()
+            || a.screen_locked
+            || a.power_save
+            || f.bound.lock_signal().is_none()
+            || f.session_epoch != a.session_epoch
+            || f.sampled?.elapsed()
+                > if self.state.glow_held {
+                    std::time::Duration::from_secs(2)
+                } else {
+                    crate::activity::POLL_INTERVAL * 2
+                }
+        {
+            return None;
+        }
+        Some(a.session_epoch)
+    }
+
+    #[cfg(feature = "glow")]
+    pub(crate) fn hold_for_glow(&mut self) -> Result<bool, ObserverError> {
+        crate::activity::watch_lock(true);
+        self.state.glow_held = true;
+        self.sync_activity_hold(wall_millis(self.backends.clock.wall_seconds()));
+        self.wait_for_session()?;
+        self.state.activity_alone = false;
+        self.backends.video.release();
+        Ok(self.backends.audio.stop_for_glow())
+    }
+
+    #[cfg(feature = "glow")]
+    pub(crate) fn release_glow(&mut self) {
+        crate::activity::watch_lock(false);
+        self.state.glow_held = false;
+        self.sync_activity_hold(wall_millis(self.backends.clock.wall_seconds()));
+    }
+
     fn wait_for_session(&mut self) -> Result<(), ObserverError> {
         // The segment open when the session left closes here, with desktop activity
         // up to that instant; so do intervals a pause carried past its segment.
@@ -1656,6 +1712,11 @@ pub(crate) mod tests {
         }
     }
     impl AudioCapture for FakeAudio {
+        #[cfg(feature = "glow")]
+        fn stop_for_glow(&mut self) -> bool {
+            self.stop();
+            self.fatal.is_none()
+        }
         fn drain(&mut self) -> DrainedChunk {
             self.drains.set(self.drains.get() + 1);
             self.chunks.pop_front().unwrap_or_else(empty)
@@ -1670,8 +1731,15 @@ pub(crate) mod tests {
             self.stopped.set(true)
         }
     }
-    struct FakeActivity(VecDeque<Result<ActivityState, String>>);
+    struct FakeActivity(
+        VecDeque<Result<ActivityState, String>>,
+        #[cfg(feature = "glow")] crate::activity::ActivityFacts,
+    );
     impl ActivityProbe for FakeActivity {
+        #[cfg(feature = "glow")]
+        fn activity_facts(&self) -> crate::activity::ActivityFacts {
+            self.1.clone()
+        }
         fn probe(&mut self) -> Result<ActivityState, String> {
             self.0.pop_front().unwrap_or(Ok(active()))
         }
@@ -1873,7 +1941,11 @@ pub(crate) mod tests {
                 probe_release: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 probe_started: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             },
-            activity: FakeActivity(VecDeque::new()),
+            activity: FakeActivity(
+                VecDeque::new(),
+                #[cfg(feature = "glow")]
+                Default::default(),
+            ),
             mute: FakeMute(VecDeque::new()),
             writer: writes.clone(),
             events: events.clone(),
@@ -3840,6 +3912,63 @@ pub(crate) mod tests {
             assert_eq!(reads.get(), 0);
             assert!(activity_jsonl_paths(f.observer.config.base_dir.as_path()).is_empty());
         }
+    }
+
+    #[cfg(feature = "glow")]
+    #[test]
+    fn glow_requires_a_fresh_unlocked_same_session() {
+        let mut f = fixture(false);
+        let obs = &mut f.observer;
+        obs.state.glow_held = true;
+        let now = std::time::Instant::now();
+        obs.backends.activity.1.sampled = Some(now);
+        assert_eq!(obs.glow_epoch(), None);
+        obs.backends.activity.1.bound.logind_lock = true;
+        let epoch = obs.glow_epoch().unwrap();
+        obs.backends.activity.0.push_back(Ok(idle()));
+        assert_eq!(obs.glow_epoch(), None);
+        obs.backends.activity.1.sampled = Some(now - std::time::Duration::from_secs(3));
+        assert_eq!(obs.glow_epoch(), None);
+        obs.backends.activity.1.sampled = Some(now);
+        obs.backends.activity.1.session_epoch = epoch + 1;
+        assert_eq!(obs.glow_epoch(), None);
+        obs.backends.activity.0.push_back(Ok(ActivityState {
+            session_epoch: epoch + 1,
+            ..active()
+        }));
+        assert_eq!(obs.glow_epoch(), Some(epoch + 1));
+    }
+
+    #[cfg(feature = "glow")]
+    #[test]
+    fn glow_hold_wins_over_pause_expiration_and_restart() {
+        let mut f = fixture(false);
+        let (_prefs, reads) = install_screen_activity(&mut f, true, true);
+        at(&mut f, 1.);
+        initialize(&mut f);
+        at(&mut f, 2.);
+        f.observer.tick().unwrap();
+        assert!(f.observer.hold_for_glow().unwrap());
+        assert!(f.observer.backends.audio.stopped.get());
+        assert_eq!(f.stops.get(), 1);
+        let count = reads.get();
+        assert!(count > 0);
+        f.observer.pause(1);
+        at(&mut f, 5.);
+        f.observer.tick().unwrap();
+        f.observer.retry_screen().unwrap();
+        f.observer.set_desktop_capture(false).unwrap();
+        f.observer.set_desktop_capture(true).unwrap();
+        f.observer.resume();
+        f.observer.tick().unwrap();
+        assert_eq!(f.starts.get(), 1);
+        assert_eq!(reads.get(), count);
+        f.observer.release_glow();
+        at(&mut f, 8.);
+        f.observer.tick().unwrap();
+        assert_eq!(f.starts.get(), 2);
+        f.observer.backends.audio.fatal = Some("detached".into());
+        assert!(!f.observer.hold_for_glow().unwrap());
     }
 
     #[test]

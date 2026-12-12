@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. lead paragraph (mic + voice learning, zero camera/face mention).",
+  "context": "Glow on Linux. lead paragraph (mic + voice learning, zero camera/face mention).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 280,
+  "source_revision": "d7dcaba785294c5382b8742a0231a74811e721d5cdd12e46cb7f50c2ac7f3b4d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

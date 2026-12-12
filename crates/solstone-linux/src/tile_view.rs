@@ -154,7 +154,7 @@ pub(crate) struct HelperIo {
     pub(crate) child: Option<tokio::process::Child>,
 }
 
-struct SystemLauncher;
+pub(crate) struct SystemLauncher;
 
 impl SystemLauncher {
     fn program() -> io::Result<PathBuf> {
@@ -163,7 +163,7 @@ impl SystemLauncher {
         Ok(parent.join("solstone-linux-tile"))
     }
 
-    fn command() -> io::Result<tokio::process::Command> {
+    pub(crate) fn command() -> io::Result<tokio::process::Command> {
         let mut command = tokio::process::Command::new(Self::program()?);
         // Started by the running app, which may predate the desktop's display.
         command
@@ -2186,7 +2186,7 @@ pub fn valid_tile_record_path(path: &str) -> bool {
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-fn b64_encode(bytes: &[u8]) -> String {
+pub(crate) fn b64_encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
         let b = [
@@ -2206,7 +2206,7 @@ fn b64_encode(bytes: &[u8]) -> String {
     out
 }
 
-fn b64_decode(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn b64_decode(text: &str) -> Option<Vec<u8>> {
     let bytes = text.as_bytes();
     if !bytes.len().is_multiple_of(4) {
         return None;

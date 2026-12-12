@@ -381,6 +381,11 @@ impl AudioCapture for PulseAudioCapture {
     }
 
     fn stop(&mut self) {
+        self.stop_checked();
+    }
+}
+impl PulseAudioCapture {
+    pub(crate) fn stop_checked(&mut self) -> bool {
         self.stopped.store(true, Ordering::Release);
         if let Some(worker) = self.worker.take() {
             worker.thread().unpark();
@@ -405,7 +410,9 @@ impl AudioCapture for PulseAudioCapture {
             // mainloop; dropping the handle detaches this process-owned worker,
             // which the process exit immediately following observer shutdown ends.
             drop(worker);
+            return matches!(stopped, Some(Ok(())));
         }
+        true
     }
 }
 

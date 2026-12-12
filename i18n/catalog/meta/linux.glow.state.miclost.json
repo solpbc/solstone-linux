@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. quiet inline pill when mic disconnects mid-glow (switches to typing mode).",
+  "context": "Glow on Linux. quiet inline pill when mic disconnects mid-glow (switches to typing mode).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 88,
+  "source_revision": "546f607fcfe07fc668608901e1e928edfaf5f23f1dfff87cf55308faf4e9912e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

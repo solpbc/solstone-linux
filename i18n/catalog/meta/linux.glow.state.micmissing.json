@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. quiet inline pill when no mic hardware found.",
+  "context": "Glow on Linux. quiet inline pill when no mic hardware found.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 66,
+  "source_revision": "aeb67cbd7f764fd923f92fd4c7438ab883433650c49c6c439b5e99d4ffba53cf",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

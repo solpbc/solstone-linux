@@ -3257,6 +3257,27 @@ impl PrivateLinkCapability {
     /// Like `send_optional_bounded`, but an error answer keeps the journal's
     /// `reason_code`, so the caller reads it instead of guessing from the status.
     /// 403 and a refused gateway keep today's meaning.
+    #[cfg(feature = "glow")]
+    pub(crate) async fn glow_request(&self, path: &str, body: Vec<u8>) -> Option<(u16, Vec<u8>)> {
+        let method = if body.is_empty() { "GET" } else { "POST" };
+        let response = self
+            .execute_optional_http(
+                method,
+                path,
+                &[
+                    ("Cache-Control", "no-store"),
+                    ("Content-Type", "application/json"),
+                ],
+                body,
+                Duration::from_secs(45),
+                |_| OptionalBodyPlan::Strict { limit: 512 * 1024 },
+            )
+            .await
+            .ok()?
+            .ok()?;
+        Some((response.status.as_u16(), response.body.unwrap_or_default()))
+    }
+
     async fn send_tiles_api(
         &self,
         method: &str,

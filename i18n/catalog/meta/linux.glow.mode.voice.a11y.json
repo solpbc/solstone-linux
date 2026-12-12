@@ -1,0 +1,17 @@
+{
+  "description": "Glow on Linux. accessible action to switch to voice mode.",
+  "context": "Glow on Linux. accessible action to switch to voice mode.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "0fa0e6c274758667f25654df3e0f6d8df8a059297e9b66dcab6805f61c6224a7",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

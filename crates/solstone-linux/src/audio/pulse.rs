@@ -297,6 +297,7 @@ pub(crate) fn run_pulse(
             sender.clone(),
             Arc::clone(&threshold_reached),
             Arc::clone(&failures),
+            false,
         )?;
         start_stream(
             &mut session,
@@ -305,6 +306,7 @@ pub(crate) fn run_pulse(
             sender.clone(),
             Arc::clone(&threshold_reached),
             Arc::clone(&failures),
+            false,
         )
     })
     .map_err(|error| PulseRunError::Setup(error.to_string()))?;
@@ -660,6 +662,7 @@ fn start_stream(
     sender: mpsc::Sender<PulseMessage>,
     restart: Arc<AtomicBool>,
     failures: Arc<FailureCounter>,
+    fixed: bool,
 ) -> Result<(), AnyError> {
     let spec = Spec {
         format: Format::F32le,
@@ -688,8 +691,18 @@ fn start_stream(
     mainloop.lock();
     let connect_result = stream.lock().expect("stream lock").connect_record(
         Some(source_name),
-        None,
-        StreamFlagSet::ADJUST_LATENCY,
+        fixed.then_some(&pulse::def::BufferAttr {
+            maxlength: u32::MAX,
+            tlength: u32::MAX,
+            prebuf: u32::MAX,
+            minreq: u32::MAX,
+            fragsize: 1280,
+        }),
+        if fixed {
+            StreamFlagSet::ADJUST_LATENCY | StreamFlagSet::DONT_MOVE
+        } else {
+            StreamFlagSet::ADJUST_LATENCY
+        },
     );
     mainloop.unlock();
     connect_result?;
@@ -717,6 +730,87 @@ fn start_stream(
         .copied();
     mainloop.unlock();
     info!(?leg, ?attributes, "negotiated PulseAudio buffer attributes");
+    Ok(())
+}
+
+#[cfg(feature = "glow")]
+pub fn glow_devices() -> Option<Vec<String>> {
+    let mut session = PulseSession::connect().ok()?;
+    Some(
+        query_sources(&mut session.mainloop, &session.context)
+            .ok()?
+            .into_iter()
+            .filter(|s| s.monitor_of_sink.is_none() && s.monitor_of_sink_name.is_none())
+            .filter_map(|s| s.name)
+            .collect(),
+    )
+}
+
+#[cfg(feature = "glow")]
+pub(crate) fn glow_input(
+    selected: Option<String>,
+    tx: tokio::sync::mpsc::Sender<Vec<i16>>,
+    stop: Arc<AtomicBool>,
+) -> Result<(), AnyError> {
+    let mut session = PulseSession::connect()?;
+    let (answer, rx) = mpsc::channel();
+    session.mainloop.lock();
+    let op = session.context.introspect().get_server_info(move |server| {
+        let _ = answer.send(server.default_source_name.as_deref().map(str::to_owned));
+    });
+    session.mainloop.unlock();
+    let name = rx.recv_timeout(PULSE_TIMEOUT);
+    release_locked(&mut session.mainloop, op);
+    let name = selected.or(name?).ok_or("no microphone")?;
+    let sources = query_sources(&mut session.mainloop, &session.context)?;
+    if !sources.iter().any(|s| {
+        s.name.as_ref() == Some(&name)
+            && s.monitor_of_sink.is_none()
+            && s.monitor_of_sink_name.is_none()
+    }) {
+        return Err("no microphone".into());
+    }
+    if stop.load(Ordering::Acquire) {
+        return Ok(());
+    }
+    let (sender, rx) = mpsc::channel();
+    start_stream(
+        &mut session,
+        &name,
+        AudioLeg::Microphone,
+        sender,
+        Arc::default(),
+        Arc::default(),
+        true,
+    )?;
+    let mut last = Instant::now();
+    while !stop.load(Ordering::Acquire) {
+        match rx.recv_timeout(Duration::from_millis(25)) {
+            Ok(PulseMessage::Block(block)) => {
+                let pcm = block
+                    .samples
+                    .into_iter()
+                    .map(|x| (x * 32768.0) as i16)
+                    .collect();
+                if tx.try_send(pcm).is_err() {
+                    break;
+                }
+                last = Instant::now();
+            }
+            Ok(PulseMessage::Failed(_)) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            _ => {
+                if last.elapsed() > Duration::from_secs(2) {
+                    break;
+                }
+            }
+        }
+    }
+    if !stop.load(Ordering::Acquire)
+        && let Ok(sources) = query_sources(&mut session.mainloop, &session.context)
+        && !sources.iter().any(|s| s.name.as_ref() == Some(&name))
+    {
+        return Err("no microphone".into());
+    }
     Ok(())
 }
 

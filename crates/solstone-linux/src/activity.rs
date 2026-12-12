@@ -17,6 +17,18 @@ use crate::observer::{ActivityProbe, ActivityState};
 
 pub const DBUS_TIMEOUT: Duration = Duration::from_secs(2);
 pub const POLL_INTERVAL: Duration = Duration::from_secs(5);
+
+#[cfg(feature = "glow")]
+static WATCH: std::sync::OnceLock<thread::Thread> = std::sync::OnceLock::new();
+#[cfg(feature = "glow")]
+static WATCHING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+#[cfg(feature = "glow")]
+pub(crate) fn watch_lock(enabled: bool) {
+    WATCHING.store(enabled, std::sync::atomic::Ordering::Release);
+    if let Some(t) = WATCH.get() {
+        t.unpark();
+    }
+}
 pub const IDLE_THRESHOLD: Duration = Duration::from_secs(600);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -528,6 +540,8 @@ pub fn state(lock: bool, power: PowerObservation, user_idle: bool) -> ActivitySt
 
 #[derive(Clone, Debug, Default)]
 pub struct ActivityFacts {
+    #[cfg(feature = "glow")]
+    pub sampled: Option<std::time::Instant>,
     pub bound: BoundBackends,
     pub kind: Option<DesktopKind>,
     pub display: Option<String>,
@@ -593,6 +607,8 @@ impl CompositeActivityProbe {
         if let Err(error) = thread::Builder::new()
             .name("solstone-activity".into())
             .spawn(move || {
+                #[cfg(feature = "glow")]
+                let _ = WATCH.set(thread::current());
                 run_worker(
                     dbus::NativeActivitySources::following(desktop, session_type, follower),
                     worker_latest,
@@ -637,6 +653,8 @@ fn run_worker(mut ops: impl ActivityOps, latest: Arc<Mutex<(ActivityState, Activ
         let (kind, display) = ops.desktop_facts();
         let (desktop_token, sway_socket) = ops.route_facts();
         let published_facts = ActivityFacts {
+            #[cfg(feature = "glow")]
+            sampled: Some(std::time::Instant::now()),
             bound,
             kind,
             display,
@@ -654,6 +672,11 @@ fn run_worker(mut ops: impl ActivityOps, latest: Arc<Mutex<(ActivityState, Activ
                 tracing::warn!("No activity backends available — running in always-capture mode");
             }
             reported = true;
+        }
+        #[cfg(feature = "glow")]
+        if WATCHING.load(std::sync::atomic::Ordering::Acquire) {
+            thread::park_timeout(Duration::from_millis(250));
+            continue;
         }
         thread::park_timeout(POLL_INTERVAL);
     }

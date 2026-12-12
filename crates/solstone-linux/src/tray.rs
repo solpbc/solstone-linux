@@ -15,6 +15,8 @@ mod generated {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TrayCommand {
+    #[cfg(feature = "glow")]
+    Glow,
     Pause(u64),
     PauseIndefinite,
     Resume,
@@ -139,6 +141,19 @@ impl Tray for KsniTray {
             );
         }
         rows.push(item(menu_status_line(&self.model), false));
+        #[cfg(feature = "glow")]
+        if crate::glow::action("available").is_some() {
+            rows.push(
+                StandardItem {
+                    label: text!("linux.glow.menu.item").into(),
+                    activate: Box::new(|_: &mut KsniTray| {
+                        crate::glow::action("tray");
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            )
+        }
         if self.model.pause_visible {
             rows.push(
                 SubMenu {
