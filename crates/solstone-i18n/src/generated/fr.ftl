@@ -1670,9 +1670,9 @@ m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7
 
 m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = l’app solstone n’a pas pu ouvrir { $folder }. vérifie les autorisations du dossier ou choisis un autre dossier.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = l’app solstone ignore les dossiers cloud, redirigés ou distants pour que la vérification ne déclenche pas de téléchargements. choisis plutôt un dossier local.
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = essaie un autre dossier sur cet ordinateur ou sélectionne toi-même le fichier d’exportation.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = { $folder } n’est pas un dossier local
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = l’app solstone ne peut pas vérifier { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e6f74686572686561646572 = vérification ponctuelle · { $folder }
 
@@ -1692,9 +1692,9 @@ m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 
 
 m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = vérification en pause · l’app solstone ne peut pas accéder à { $folder }
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = l’app solstone n’a pas pu confirmer { $folder } à son emplacement local d’origine et ignore les dossiers cloud, redirigés ou distants pour que la vérification ne déclenche pas de téléchargements. choisis plutôt un dossier local.
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = essaie un autre dossier sur cet ordinateur ou sélectionne toi-même le fichier d’exportation dans { $folder }.
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = vérification en pause · { $folder } a été déplacé ou n’est pas local
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = vérification en pause · l’app solstone ne peut pas vérifier { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = la liste du ZIP correspond à un export Blogger.
 

@@ -1670,9 +1670,9 @@ m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7
 
 m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = l'app di solstone non è riuscita ad aprire { $folder }. controlla i permessi della cartella o scegli un'altra cartella.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = l'app di solstone salta cartelle cloud, reindirizzate o remote così il controllo non avvia download. scegli invece una cartella locale.
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = prova un'altra cartella su questo computer o scegli manualmente il file di esportazione.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = { $folder } non è una cartella locale
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = l'app di solstone non può controllare { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e6f74686572686561646572 = controllo singolo · { $folder }
 
@@ -1692,9 +1692,9 @@ m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 
 
 m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = controllo in pausa · l'app di solstone non può accedere a { $folder }
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = l'app di solstone non ha potuto confermare { $folder } nella sua posizione locale originale e salta cartelle cloud, reindirizzate o remote così il controllo non avvia download. scegli invece una cartella locale.
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = prova un'altra cartella su questo computer o scegli manualmente il file di esportazione da { $folder }.
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = controllo in pausa · { $folder } si è spostata o non è locale
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = controllo in pausa · l'app di solstone non può controllare { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = l'elenco ZIP corrisponde a un'esportazione Blogger.
 

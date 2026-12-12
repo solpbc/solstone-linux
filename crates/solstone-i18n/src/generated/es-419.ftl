@@ -1670,9 +1670,9 @@ m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7
 
 m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = la app de solstone no pudo abrir { $folder }. revisa los permisos de la carpeta o elige otra carpeta.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = la app de solstone omite carpetas en la nube, redirigidas o remotas para que la revisión no active descargas. elige una carpeta local en su lugar.
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = prueba con otra carpeta de esta computadora o elige el archivo de exportación manualmente.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = { $folder } no es una carpeta local
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = la app de solstone no puede revisar { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e6f74686572686561646572 = revisión única · { $folder }
 
@@ -1692,9 +1692,9 @@ m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 
 
 m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = revisión pausada · la app de solstone no puede acceder a { $folder }
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = la app de solstone no pudo confirmar { $folder } en su ubicación local original y omite carpetas en la nube, redirigidas o remotas para que la revisión no active descargas. elige una carpeta local en su lugar.
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = prueba con otra carpeta de esta computadora o elige manualmente el archivo de exportación de { $folder }.
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = revisión pausada · { $folder } se movió o no es local
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = revisión pausada · la app de solstone no puede revisar { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = la lista del ZIP coincide con una exportación de Blogger.
 
