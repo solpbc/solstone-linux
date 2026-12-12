@@ -45,14 +45,20 @@ def main() -> None:
         # A standalone copy has no Linux workspace. Keep the crate's own unsafe prohibition.
         manifest = manifest.replace(b"[lints]\nworkspace = true\n", b'[lints.rust]\nunsafe_code = "forbid"\n')
         files["Cargo.toml"] = f"# From solpbc/solstone-linux {rev}\n".encode() + manifest
-    dest = args.desktop / "vendor" / package
+    base = args.desktop
+    if args.folder_eligibility and (base / "crates/folders-source").is_dir():
+        # Windows checks that every source module stays in its workspace member.
+        base = base / "crates/folders-source"
+        if base.is_symlink() or base.parent.is_symlink():
+            parser.error("expected a local folders-source crate")
+    dest = base / "vendor" / package
     if not (args.desktop / "Makefile").is_file() or dest.is_symlink() or dest.parent.is_symlink():
         parser.error("expected a desktop checkout with a local vendor directory")
     for entry in dest.rglob("*"):
         if entry.is_symlink() or (entry.is_file() and entry.relative_to(dest).as_posix() not in files):
             parser.error(f"unexpected file, review before updating: {entry}")
     files["../" + package + ".sha256"] = "".join(
-        f"{hashlib.sha256(data).hexdigest()}  vendor/{package}/{name}\n"
+        f"{hashlib.sha256(data).hexdigest()}  {dest.relative_to(args.desktop).as_posix()}/{name}\n"
         for name, data in sorted(files.items())
     ).encode()
     for name, data in files.items():
