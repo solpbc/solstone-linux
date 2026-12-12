@@ -829,7 +829,7 @@ pub(crate) enum SupervisorCommand {
         responder: oneshot::Sender<String>,
     },
     OpenJournal {
-        path: String,
+        destination: Box<dyn FnOnce() -> Option<String> + Send>,
         opener: Option<CustomOpener>,
         responder: oneshot::Sender<String>,
     },
@@ -1980,11 +1980,14 @@ impl WindowControlSupervisor {
                 let _ = responder.send(doc);
             }
             SupervisorCommand::OpenJournal {
-                path,
+                destination,
                 opener,
                 responder,
             } => {
-                let doc = self.handle_open_journal(&path, opener).await;
+                let doc = match destination() {
+                    Some(path) => self.handle_open_journal(&path, opener).await,
+                    None => self.assemble_current(None),
+                };
                 let _ = responder.send(doc);
             }
             SupervisorCommand::RetryHeldInvite { opener, responder } => {
@@ -3105,11 +3108,6 @@ impl WindowControlHandler {
         self.request_open_journal("/").await
     }
 
-    pub(crate) async fn open_takeout_review(&self, phase: &serde_json::Value, id: &str) {
-        if let Some(path) = solstone_import_archive::discovery::photos_review_path(phase, id) {
-            self.request_open_journal(&path).await;
-        }
-    }
     pub async fn open_journal_at_path(&self, path: &str) -> String {
         if !valid_journal_path(path) {
             return self.fallback_unavailable();
@@ -3164,13 +3162,23 @@ impl WindowControlHandler {
     }
 
     async fn request_open_journal(&self, path: &str) -> String {
+        let path = path.to_owned();
+        self.open_when_current(Box::new(move || Some(path))).await
+    }
+
+    // Pair replacement is serialized by the supervisor. Resolve sensitive
+    // review links only after earlier pairing commands have completed.
+    pub(crate) async fn open_when_current(
+        &self,
+        destination: Box<dyn FnOnce() -> Option<String> + Send>,
+    ) -> String {
         let Some(ref tx) = self.inner.tx else {
             return self.get_control_state();
         };
         let (resp_tx, resp_rx) = oneshot::channel();
         if tx
             .send(SupervisorCommand::OpenJournal {
-                path: path.to_owned(),
+                destination,
                 opener: self.inner.custom_opener.clone(),
                 responder: resp_tx,
             })

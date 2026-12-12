@@ -397,9 +397,27 @@ impl Service {
         };
         json!({"service_available":true,"availability":if p.ready{"ready"}else{"journal_offline"},"destination_mark":p.pair.mark,"phase":p.controller.state()}).to_string()
     }
-    pub async fn review_phase(&self) -> Option<Value> {
-        self.refresh(true).await?;
-        Some(self.controller(false)?.state())
+    pub async fn open_review(
+        self: &Arc<Self>,
+        id: String,
+        window: &crate::window_control::WindowControlHandler,
+    ) {
+        let Some(pair) = self.refresh(true).await else {
+            return;
+        };
+        let Some(controller) = self.controller(false) else {
+            return;
+        };
+        let service = self.clone();
+        window
+            .open_when_current(Box::new(move || {
+                if !service.active(&pair) || !Arc::ptr_eq(&service.controller(false)?, &controller)
+                {
+                    return None;
+                }
+                discovery::photos_review_path(&controller.state(), &id)
+            }))
+            .await;
     }
     pub async fn photos_action(&self, action: &str, id: &str) {
         if matches!(action, "confirm_import" | "select_range") {
