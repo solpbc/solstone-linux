@@ -830,8 +830,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
                 let paired =
                     snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
                 widget_for_observer.update(raw, paired);
-                let active_vis = widget_for_observer.active_widget().is_visible();
-                let idle_vis = widget_for_observer.idle_widget().is_visible();
+                // Effective visibility includes the very slots we need to reveal.
+                let active_vis = widget_for_observer.active_widget().get_visible();
+                let idle_vis = widget_for_observer.idle_widget().get_visible();
                 state_for_observer
                     .ui
                     .page
