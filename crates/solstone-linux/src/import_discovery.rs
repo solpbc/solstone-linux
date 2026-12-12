@@ -201,10 +201,6 @@ impl Service {
                 return None;
             }
         };
-        self.engine
-            .update(&p.binding, p.mark["words"].as_str()?, v.as_ref(), false);
-        self.engine
-            .authority(&p.binding, p.captured.authority_epoch());
         let availability = match v.as_ref() {
             None => "journal_offline",
             Some(v) if discovery::dashboard_photos(&v["takeout_photos"]) => "ready",
@@ -243,7 +239,19 @@ impl Service {
                 || {},
             )));
         }
-        if availability == "service_unavailable"
+        if slot.controller.as_ref().is_some_and(|c| !c.storage_ready()) {
+            slot.availability = "service_unavailable";
+        }
+        self.engine.update_local(
+            &p.binding,
+            p.mark["words"].as_str()?,
+            v.as_ref(),
+            false,
+            slot.availability == "ready" && slot.controller.is_some(),
+        );
+        self.engine
+            .authority(&p.binding, p.captured.authority_epoch());
+        if slot.availability == "service_unavailable"
             && let Some(c) = slot.controller.take()
         {
             tokio::task::spawn_blocking(move || drop(c));
@@ -563,7 +571,9 @@ mod tests {
             config: config.config_dir,
             private: home.to_owned(),
             desktop,
-            engine: Arc::new(Discovery::new(home, home.to_owned(), Some(root))),
+            engine: Arc::new(
+                Discovery::new(home, home.to_owned(), Some(root.clone())).with_photos_slot(),
+            ),
             photos: Mutex::default(),
         };
         let folders = FoldersHandle::default();
@@ -640,10 +650,54 @@ mod tests {
         let sentinel = target.join("takeout-photos.json");
         std::fs::write(&sentinel, b"must survive").unwrap();
         std::os::unix::fs::symlink(&target, home.join(service.pair().unwrap().binding)).unwrap();
-        peer.set_route(PATH,200,serde_json::to_vec(&json!({"version":1,"takeout_photos":{"version":2,"mode":"in_place","review":"dashboard"}})).unwrap());
-        service.action("enter", "", None).await;
+        peer.set_route(PATH,200,serde_json::to_vec(&json!({"version":1,"import_discovery":{"version":1,"formats":["keep"]},"takeout_photos":{"version":2,"mode":"in_place","review":"dashboard"}})).unwrap());
+        #[cfg(feature = "full-tests")]
+        {
+            let zip = root.join("mixed.zip");
+            assert!(
+                std::process::Command::new("python3")
+                    .args([
+                        "-c",
+                        r#"
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1],"w") as z:
+ z.writestr("Keep/one.json","{}")
+ z.writestr("Google Photos/Album/still.jpg","fixture")
+"#
+                    ])
+                    .arg(&zip)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            std::fs::File::options()
+                .write(true)
+                .open(&zip)
+                .unwrap()
+                .set_modified(std::time::SystemTime::now() - Duration::from_secs(10))
+                .unwrap();
+        }
+        service.action("check_downloads", "", None).await;
+        assert_eq!(state()["one_time"]["rows"], json!([]));
         assert_eq!(photos()["availability"], "service_unavailable");
         assert!(service.controller(true).is_none());
+        #[cfg(feature = "full-tests")]
+        {
+            std::fs::remove_file(home.join(service.pair().unwrap().binding)).unwrap();
+            service.action("check_downloads", "", None).await;
+            let view = state();
+            let row = &view["one_time"]["rows"][0];
+            assert_eq!(row["kind"], "takeout_photos");
+            let id = row["id"].as_str().unwrap();
+            service.action("prepare_photos", id, None).await;
+            assert_eq!(photos()["phase"]["kind"], "preparing");
+            assert!(state()["confirmation"].is_null());
+            assert!(
+                peer.requests()
+                    .iter()
+                    .all(|r| r.path == PATH && r.method == "GET")
+            );
+        }
         service.clear_photos();
         assert_eq!(std::fs::read(&sentinel).unwrap(), b"must survive");
         peer.shutdown().await;
