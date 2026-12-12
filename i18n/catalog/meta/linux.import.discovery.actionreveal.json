@@ -1,0 +1,17 @@
+{
+  "description": "Show candidate file in file manager (Linux).",
+  "context": "Show candidate file in file manager (Linux).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "c4a268314516168e88cc1441b2d6271e884b4944f1a1668922c0a78bede9578c",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

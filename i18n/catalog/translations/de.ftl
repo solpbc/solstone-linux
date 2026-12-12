@@ -2394,3 +2394,274 @@ linux.folders.photos.waitingdevice =
         [one] { $display } Foto wartet auf diesem Computer
        *[other] { $display } Fotos warten auf diesem Computer
     }
+
+linux.import.discovery.a11ydismiss = { $name } verwerfen
+
+linux.import.discovery.a11yimport = { $name } importieren
+
+linux.import.discovery.a11yrecover = { $name } wieder anzeigen
+
+linux.import.discovery.a11yreveal = { $name } in Dateien zeigen
+
+linux.import.discovery.actioncancel = abbrechen
+
+linux.import.discovery.actioncheckagain = erneut prüfen
+
+linux.import.discovery.actioncheckanother = anderen Ordner prüfen…
+
+linux.import.discovery.actioncheckdefault = { $folder } prüfen
+
+linux.import.discovery.actionchecknow = jetzt prüfen
+
+linux.import.discovery.actionchooseanother = anderen Ordner wählen…
+
+linux.import.discovery.actionchoosefolder = Ordner wählen…
+
+linux.import.discovery.actionchooselocal = lokalen Ordner wählen…
+
+linux.import.discovery.actionclose = Ergebnisse schließen
+
+linux.import.discovery.actiondismiss = verwerfen
+
+linux.import.discovery.actionimport = importieren…
+
+linux.import.discovery.actionreveal = in Dateien zeigen
+
+linux.import.discovery.actionshowagain = wieder anzeigen
+
+linux.import.discovery.actionswitchrepeat = wiederholte Prüfungen auf { $folder } umstellen
+
+linux.import.discovery.actiontryagain = erneut versuchen
+
+linux.import.discovery.actionturnoff = ausschalten
+
+linux.import.discovery.alldismissed = alle Vorschläge aus dieser Prüfung wurden verworfen.
+
+linux.import.discovery.cancelled = Prüfung abgebrochen.
+
+linux.import.discovery.checkedheader = { $folder } geprüft · { $when }
+
+linux.import.discovery.checkingdetail = Dateinamen und lokale ZIP-Dateilisten werden gelesen.
+
+linux.import.discovery.checkingfolder = { $folder } wird geprüft…
+
+linux.import.discovery.confirmbtnentire = gesamte Datei importieren
+
+linux.import.discovery.confirmbtnfile = Datei importieren
+
+linux.import.discovery.confirmbtnleave = hier lassen
+
+linux.import.discovery.confirmdestination = Ziel
+
+linux.import.discovery.confirmhealthsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal hält sie eine Stunde lang bereit, damit du sie vor dem Hinzufügen prüfen und bestätigen kannst, und entfernt die hochgeladene Kopie automatisch, sobald der Vorgang endet.
+
+linux.import.discovery.confirmhealthunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal. dein Journal hält sie eine Stunde lang bereit, damit du sie vor dem Hinzufügen prüfen und bestätigen kannst, und entfernt die hochgeladene Kopie automatisch, sobald der Vorgang endet.
+
+linux.import.discovery.confirmmixedbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+linux.import.discovery.confirmmixedbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+linux.import.discovery.confirmmixedgeminisized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Gemini-Aktivitäten übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für Gemini in deinem Journal eingeschaltet.
+
+linux.import.discovery.confirmmixedgeminiunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Gemini-Aktivitäten übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für Gemini in deinem Journal eingeschaltet.
+
+linux.import.discovery.confirmmixedkeepbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep und Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+linux.import.discovery.confirmmixedkeepbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep und Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+linux.import.discovery.confirmmixedkeepsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+linux.import.discovery.confirmmixedkeepunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+linux.import.discovery.confirmregularautoremovesized = diese Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+linux.import.discovery.confirmregularautoremoveunsized = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+linux.import.discovery.confirmregularkeepablesized = diese Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
+
+linux.import.discovery.confirmregularkeepableunsized = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
+
+linux.import.discovery.defermark = bestätige die mark deines Journals, bevor du nach Exporten suchst. du kannst Dateien weiterhin manuell wählen.
+
+linux.import.discovery.deferoffline = dein Journal ist gerade nicht erreichbar, daher kann diese App nicht prüfen, welche Exportformate es unterstützt. wähle Dateien manuell oder versuche es erneut, sobald eine Verbindung besteht.
+
+linux.import.discovery.deferunpaired = verbinde ein Journal, um hier Exporte zu finden. dein Journal teilt dieser App mit, welche Formate es unterstützt. du kannst Dateien weiterhin manuell wählen.
+
+linux.import.discovery.deferunsupported = aktualisiere dein Journal, um hier unterstützte Exporte zu finden. du kannst Dateien weiterhin manuell wählen.
+
+linux.import.discovery.detailsb1 = sieht sich nur Dateien direkt im gewählten Ordner und die Dateilisten in lokalen ZIP-Dateien dort an.
+
+linux.import.discovery.detailsb2 = liest niemals Inhalte von Einträgen, entpackt keine Archive und sendet keine Dateinamen, Pfade oder Treffer von diesem Computer weg.
+
+linux.import.discovery.detailsb3 = überspringt reine Cloud-Platzhalter, laufende Downloads, versteckte Dateien, Links sowie verschlüsselte oder unlesbare Archive.
+
+linux.import.discovery.detailsb4 = bleibt getrennt von deinen synchronisierten Ordnern; das Ausschalten der Prüfung lässt sie unverändert.
+
+linux.import.discovery.detailstoggle = was die Prüfung ansieht
+
+linux.import.discovery.dismissedtoggle = verworfen ({ $count })
+
+linux.import.discovery.emptyclean = keine unterstützten Exporte in { $folder } gefunden.
+
+linux.import.discovery.emptypartial = keine unterstützten Exporte in { $folder } gefunden, einige Elemente konnten jedoch nicht geprüft werden.
+
+linux.import.discovery.heading = Exporte finden
+
+linux.import.discovery.issueaccess = die solstone-App konnte dieses Element nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
+
+linux.import.discovery.issuechanged = dieses Element hat sich seit der letzten Prüfung geändert. prüfe die aktualisierten Angaben und wähle es erneut.
+
+linux.import.discovery.issuefailed = dieses Element konnte nicht für den Import vorbereitet werden. prüfe erneut und versuche es noch einmal.
+
+linux.import.discovery.issuegone = dieses Element ist nicht mehr in { $folder }. prüfe erneut, um die Liste zu aktualisieren.
+
+linux.import.discovery.issueunavailable = dein Journal konnte für diesen Import nicht bestätigt werden. prüfe die Verbindung zu deinem Journal und versuche es erneut.
+
+linux.import.discovery.kindblogger = möglicher Blogger-Export
+
+linux.import.discovery.kindchat = möglicher Chat-Export
+
+linux.import.discovery.kindenex = möglicher Evernote-Export
+
+linux.import.discovery.kindgemini = möglicher Gemini-Aktivitäten-Export
+
+linux.import.discovery.kindhealth = möglicher Apple Health-Export
+
+linux.import.discovery.kindjournal = möglicher Apple Journal-Export
+
+linux.import.discovery.kindkeep = möglicher Google Keep-Export
+
+linux.import.discovery.kindkeepblogger = möglicher Google Keep- und Blogger-Export
+
+linux.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+linux.import.discovery.metaunsized = { $folder } · { $date }
+
+linux.import.discovery.mixedcaveatgemini = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder, außer Originale behalten ist für Gemini eingeschaltet.
+
+linux.import.discovery.mixedcaveattakeout = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder.
+
+linux.import.discovery.onetimeaccess = die solstone-App konnte { $folder } nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
+
+linux.import.discovery.onetimecloudbody = die solstone-App überspringt Cloud-, umgeleitete oder entfernte Ordner, damit die Prüfung keine Downloads auslöst. wähle stattdessen einen lokalen Ordner.
+
+linux.import.discovery.onetimecloudheadline = { $folder } ist kein lokaler Ordner
+
+linux.import.discovery.otherheader = einmalige Prüfung · { $folder }
+
+linux.import.discovery.othersubnote = wiederholte Prüfungen bleiben auf { $repeatfolder }.
+
+linux.import.discovery.overlaponetime = { $folder } wird auch unter Ordner synchronisiert. die Exportprüfung hier ist davon getrennt und lässt die Synchronisierung unter Ordner unverändert.
+
+linux.import.discovery.overlaprepeat = { $folder } wird auch unter Ordner synchronisiert. die Exportprüfung hier ist davon getrennt; das Ausschalten hier lässt die Synchronisierung unter Ordner weiterlaufen.
+
+linux.import.discovery.oversizechip = zu groß
+
+linux.import.discovery.oversizedetailsized = { $size } · diese Datei überschreitet das Importlimit von { $limit }. wenn der Dienst kleinere Exporte anbietet, fordere stattdessen einen kleineren an.
+
+linux.import.discovery.oversizedetailunsized = diese Datei überschreitet das Importlimit von { $limit }. wenn der Dienst kleinere Exporte anbietet, fordere stattdessen einen kleineren an.
+
+linux.import.discovery.pausedaccessbody = frühere Vorschläge wurden ausgeblendet. stelle den Zugriff wieder her oder wähle einen anderen Ordner, um weiterzuprüfen.
+
+linux.import.discovery.pausedaccessheadline = Prüfung pausiert · die solstone-App kann nicht auf { $folder } zugreifen
+
+linux.import.discovery.pausedcloudbody = die solstone-App konnte { $folder } nicht an seinem ursprünglichen lokalen Ort bestätigen und überspringt Cloud-, umgeleitete oder entfernte Ordner, damit die Prüfung keine Downloads auslöst. wähle stattdessen einen lokalen Ordner.
+
+linux.import.discovery.pausedcloudheadline = Prüfung pausiert · { $folder } wurde verschoben oder ist nicht lokal
+
+linux.import.discovery.reasonblogger = ZIP-Liste passt zu einem Blogger-Export.
+
+linux.import.discovery.reasonchat = ZIP-Liste enthält conversations.json. dein Journal erkennt, ob es sich um ChatGPT oder Claude handelt.
+
+linux.import.discovery.reasonenex = .enex-Datei.
+
+linux.import.discovery.reasongemini = ZIP-Liste passt zu einem Gemini-Aktivitäten-Export.
+
+linux.import.discovery.reasonhealth = ZIP-Liste passt zu einem Apple Health-Export.
+
+linux.import.discovery.reasonjournalfolder = Ordner passt zum Aufbau eines Apple Journal-Exports.
+
+linux.import.discovery.reasonjournalzip = ZIP-Liste passt zu einem Apple Journal-Export.
+
+linux.import.discovery.reasonkeep = ZIP-Liste passt zu einem Google Keep-Export.
+
+linux.import.discovery.reasonkeepblogger = ZIP-Liste passt zu Google Keep und Blogger.
+
+linux.import.discovery.reasonmixedblogger = ZIP-Liste passt zu Blogger zusammen mit weiteren Dateien.
+
+linux.import.discovery.reasonmixedgemini = ZIP-Liste passt zu Gemini-Aktivitäten zusammen mit weiteren Dateien.
+
+linux.import.discovery.reasonmixedkeep = ZIP-Liste passt zu Google Keep zusammen mit weiteren Dateien.
+
+linux.import.discovery.reasonmixedkeepblogger = ZIP-Liste passt zu Google Keep und Blogger zusammen mit weiteren Dateien.
+
+linux.import.discovery.repeatactiveidle = { $folder } wird automatisch geprüft
+
+linux.import.discovery.repeatmeta = zuletzt geprüft { $when }
+
+linux.import.discovery.repeatmetapartial = zuletzt geprüft { $when } · einige Elemente übersprungen
+
+linux.import.discovery.repeatoptinempty = falls du einen Export angefordert hast, der noch nicht da ist, prüfe { $folder } erneut beim Start der solstone-App, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien und zeigen unter Import eine Zahl, sobald ein neuer Export eintrifft.
+
+linux.import.discovery.repeatoptinenable = { $folder } weiter prüfen
+
+linux.import.discovery.repeatoptinheading = { $folder } weiter prüfen?
+
+linux.import.discovery.repeatoptinmatches = prüfe { $folder } erneut beim Start der solstone-App, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien. die Ergebnisse dieser Prüfung bleiben unverändert; nur später neu eintreffende Exporte zeigen eine Zahl unter Import.
+
+linux.import.discovery.repeatoptinnotnow = jetzt nicht
+
+linux.import.discovery.scopedefault = prüfe { $folder } auf Exporte, die dein Journal importieren kann. die Prüfung liest Dateinamen und Dateilisten in lokalen ZIP-Dateien dort, auch in nicht zugehörigen ZIP-Dateien; Inhalte bleiben geschlossen, und nichts gelangt in dein Journal, bis du ein Element wählst.
+
+linux.import.discovery.scopemanual = wähle einen lokalen Ordner, um ihn auf Exporte zu prüfen, die dein Journal importieren kann. die Prüfung liest Dateinamen und Dateilisten in lokalen ZIP-Dateien dort, auch in nicht zugehörigen ZIP-Dateien; Inhalte bleiben geschlossen, und nichts gelangt in dein Journal, bis du ein Element wählst.
+
+linux.import.discovery.skippedbody = die solstone-App überspringt Cloud-Platzhalter, damit nichts von selbst heruntergeladen wird, ebenso laufende Downloads, Links, versteckte Elemente, verschlüsselte oder unlesbare ZIP-Dateien, Archive über dem Listenlimit und verbleibende Elemente, wenn ein sehr großer Ordner das Prüflimit erreicht.
+
+linux.import.discovery.skippedcounted = { $count ->
+    [one] { $count } Element in { $folder } übersprungen, das nicht geprüft werden konnte.
+   *[other] { $count } Elemente in { $folder } übersprungen, die nicht geprüft werden konnten.
+}
+
+linux.import.discovery.skippedlimit = einige Elemente in { $folder } konnten nicht geprüft werden.
+
+linux.import.discovery.skippedtoggle = warum einige Elemente übersprungen wurden
+
+linux.import.discovery.splitgap = { $count ->
+    [one] Teil { $missing } fehlt hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
+   *[other] die Teile { $missing } fehlen hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
+}
+
+linux.import.discovery.splitguidance = für einen sauberen Import fordere einen kleineren Google Takeout-Export nur mit dem gewünschten Produkt an.
+
+linux.import.discovery.splitheading = { $count ->
+    [one] möglicher geteilter Export · { $count } Teil gefunden
+   *[other] möglicher geteilter Export · { $count } Teile gefunden
+}
+
+linux.import.discovery.splitunknown = { $count ->
+    [one] nur Teil { $parts } ist hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
+   *[other] nur die Teile { $parts } sind hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
+}
+
+linux.import.discovery.stopped = Prüfung von { $folder } beendet und gespeicherte Vorschläge sowie Verwerfungen gelöscht. bereits gewählte Importe bleiben unberührt.
+
+linux.import.discovery.switchbody = die Prüfung von { $oldfolder } wird beendet und gespeicherte Verwerfungen werden gelöscht. bereits gewählte Importe bleiben unberührt.
+
+linux.import.discovery.switchconfirm = Ordner wechseln
+
+linux.import.discovery.switchheading = wiederholte Prüfungen auf { $newfolder } umstellen?
+
+linux.import.discovery.switchkeep = { $oldfolder } behalten
+
+linux.import.discovery.xdghome = auf diesem Computer ist kein eigener Ordner Downloads eingerichtet. die solstone-App prüft nicht deinen gesamten persönlichen Ordner; wähle stattdessen einen bestimmten Ordner.
+
+linux.import.tilediscovery = { $count ->
+    [one] { $count } möglicher Export
+   *[other] { $count } mögliche Exporte
+}
+
+linux.import.tilediscoverya11y = { $count ->
+    [one] Import, { $count } möglicher Export
+   *[other] Import, { $count } mögliche Exporte
+}
+

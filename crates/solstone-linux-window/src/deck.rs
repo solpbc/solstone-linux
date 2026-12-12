@@ -129,6 +129,8 @@ struct DeckFixture {
     add_more_search: Option<String>,
     discovery_vaults: Option<Vec<String>>,
     imports: Option<solstone_linux::import::ImportDocument>,
+    import_discovery: Option<shell_model::discovery_model::ImportDiscoveryState>,
+    mark: Option<MarkRenderDocument>,
     others: Option<Vec<solstone_linux::shared_sources::OtherVault>>,
     catalog: Option<SourcesCatalogDocument>,
     /// A synthetic tiles document, icons by content address, and an order.
@@ -154,6 +156,8 @@ struct DeckRuntime {
     quiet_render_key: Option<QuietRenderKey>,
     quiet_rows_by_id: BTreeMap<TileId, gtk::Button>,
     last_quiet_ids: Vec<TileId>,
+    last_discovery_seen_key: Option<String>,
+    discovery_import_visible_cycle: bool,
     deck_fixture: Option<DeckFixture>,
 }
 
@@ -269,6 +273,7 @@ struct ServiceSnap {
     screenshots: Option<solstone_linux::screenshots::ScreenshotsDocument>,
     folders: Option<solstone_linux::folders::FoldersDocument>,
     imports: Option<solstone_linux::import::ImportDocument>,
+    import_discovery: Option<shell_model::discovery_model::ImportDiscoveryState>,
     kept: String,
     /// The running app's own pause: `Some(bounded)` while it is paused.
     pause_bounded: Option<bool>,
@@ -295,6 +300,7 @@ impl ServiceSnap {
             screenshots: None,
             folders: None,
             imports: None,
+            import_discovery: None,
             kept: text!("linux.window.nothingyet").to_owned(),
             pause_bounded: None,
             mark: None,
@@ -708,6 +714,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             quiet_render_key: None,
             quiet_rows_by_id: BTreeMap::new(),
             last_quiet_ids: Vec::new(),
+            last_discovery_seen_key: None,
+            discovery_import_visible_cycle: false,
             deck_fixture,
         })),
         tiles: Rc::new(RefCell::new(initial_tiles)),
@@ -1410,6 +1418,8 @@ impl Page {
         if imports_shown && let Some(imports) = &snap.imports {
             self.imports
                 .refresh(imports, extra_staged, view.offline, &view.intake);
+            self.imports
+                .refresh_discovery(discovery_input_from_snap(snap));
         }
         self.word.set_text(shell_model::state_label(word));
         paint_word(&self.word, word);
@@ -3454,7 +3464,11 @@ fn apply_view(state: &DeckState, view: &View) {
         ui.page
             .imports
             .refresh(imports, &extra_staged, view.offline, &view.intake);
+        ui.page
+            .imports
+            .refresh_discovery(discovery_input_from_snap(&snap));
     }
+    maybe_record_discovery_seen(state, &snap);
     let import_doc = (view.service == ServiceReading::Answering)
         .then_some(snap.imports.as_ref())
         .flatten();
@@ -3532,8 +3546,17 @@ fn apply_view(state: &DeckState, view: &View) {
         }
     }
     if let Some(import_tile) = ui.tiles.iter().find(|tile| tile.id == TileId::Import) {
-        let model =
-            shell_model::import_tile_model_with_staged(import_doc, &extra_staged, view.offline);
+        let discovery_unseen = snap
+            .import_discovery
+            .as_ref()
+            .map(|d| d.unseen)
+            .unwrap_or(0);
+        let model = shell_model::import_tile_model_with_discovery(
+            import_doc,
+            &extra_staged,
+            view.offline,
+            discovery_unseen,
+        );
         paint_import_tile(import_tile, &model);
     }
     let ids = [
@@ -4586,6 +4609,92 @@ fn current_snap() -> ServiceSnap {
     })
 }
 
+fn discovery_input_from_snap(snap: &ServiceSnap) -> crate::import_page::DiscoveryViewInput {
+    let pairing_status = match snap.durable.as_str() {
+        "confirmed" => shell_model::discovery_model::DiscoveryPairingStatus::Ready,
+        "awaiting_confirmation" => {
+            shell_model::discovery_model::DiscoveryPairingStatus::MarkUnconfirmed
+        }
+        _ => shell_model::discovery_model::DiscoveryPairingStatus::Unpaired,
+    };
+    crate::import_page::DiscoveryViewInput {
+        state: snap.import_discovery.clone(),
+        pairing_status: Some(pairing_status),
+        local_mark: if snap.durable == "confirmed" {
+            snap.mark.clone()
+        } else {
+            None
+        },
+        busy: false,
+        transport_error: None,
+        cancelled_notice: false,
+        stopped_folder: None,
+    }
+}
+
+fn should_send_discovery_enter(
+    window_visible: bool,
+    minimized: bool,
+    is_import_pane: bool,
+    already_entered: bool,
+) -> bool {
+    window_visible && !minimized && is_import_pane && !already_entered
+}
+
+fn should_mark_discovery_seen(
+    window_visible: bool,
+    minimized: bool,
+    is_import_pane: bool,
+    state: Option<&shell_model::discovery_model::ImportDiscoveryState>,
+    last_seen_id: Option<&str>,
+) -> Option<String> {
+    if !window_visible || minimized || !is_import_pane {
+        return None;
+    }
+    let repeat_id = shell_model::discovery_model::seen_check_id(state?)?;
+    if last_seen_id == Some(repeat_id.as_str()) {
+        return None;
+    }
+    Some(repeat_id)
+}
+
+fn maybe_record_discovery_seen(state: &DeckState, snap: &ServiceSnap) {
+    let window_visible = state.ui.window.is_visible();
+    let minimized = state
+        .ui
+        .window
+        .surface()
+        .and_downcast::<gtk::gdk::Toplevel>()
+        .is_some_and(|t| t.state().contains(gtk::gdk::ToplevelState::MINIMIZED));
+    let is_import_pane = state.row.get() == ShelfRow::Home
+        && state.selected.get() == Some(SelectedPane::Tile(TileId::Import));
+    if !window_visible || minimized || !is_import_pane {
+        state.runtime.borrow_mut().discovery_import_visible_cycle = false;
+    } else {
+        let already = state.runtime.borrow().discovery_import_visible_cycle;
+        if should_send_discovery_enter(window_visible, minimized, is_import_pane, already) {
+            state.runtime.borrow_mut().discovery_import_visible_cycle = true;
+            // Live D-Bus `enter` (no id) dispatches once per visible entry even when unseen == 0.
+        }
+    }
+    let next_id = {
+        let rt = state.runtime.borrow();
+        should_mark_discovery_seen(
+            window_visible,
+            minimized,
+            is_import_pane,
+            snap.import_discovery.as_ref(),
+            rt.last_discovery_seen_key.as_deref(),
+        )
+    };
+    if let Some(repeat_id) = next_id {
+        state.runtime.borrow_mut().last_discovery_seen_key = Some(repeat_id);
+        // Live D-Bus `seen(repeat_id)` plugs in here once VPE lands `ControlClient::import_discovery_action`.
+    } else if snap.import_discovery.as_ref().is_none_or(|d| d.unseen == 0) {
+        state.runtime.borrow_mut().last_discovery_seen_key = None;
+    }
+}
+
 fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
     let mut snap = current_snap();
     apply_screen_fixture(&mut snap);
@@ -4614,6 +4723,12 @@ fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
                 paired_confirmed: snap.durable == "confirmed",
                 ..solstone_linux::import::ImportDocument::default()
             });
+        }
+        if let Some(disc) = &fx.import_discovery {
+            snap.import_discovery = Some(disc.clone());
+        }
+        if let Some(mark) = &fx.mark {
+            snap.mark = Some(mark.clone());
         }
         if let Some(others) = &fx.others {
             snap.others = others.clone();
@@ -4679,6 +4794,14 @@ fn load_deck_fixture() -> Option<DeckFixture> {
         .get("imports")
         .cloned()
         .and_then(|v| serde_json::from_value(v).ok());
+    let import_discovery = obj
+        .get("import_discovery")
+        .cloned()
+        .and_then(|v| serde_json::from_value(v).ok());
+    let mark = obj
+        .get("mark")
+        .cloned()
+        .and_then(|v| serde_json::from_value(v).ok());
     let others = obj
         .get("others")
         .cloned()
@@ -4733,6 +4856,8 @@ fn load_deck_fixture() -> Option<DeckFixture> {
         add_more_search: text_field("add_more_search"),
         discovery_vaults,
         imports,
+        import_discovery,
+        mark,
         others,
         catalog,
         tiles,
@@ -5468,6 +5593,71 @@ window.sol-dark button.sol-action.sol-primary:hover {\
 }\
 window.sol-dark .sol-import-row {\
   border-bottom-color: rgba(255, 244, 230, 0.12);\
+}\
+.sol-import-discovery-card {\
+  background-color: rgba(58, 46, 36, 0.03);\
+  border: 1px solid rgba(58, 46, 36, 0.14);\
+  border-radius: 14px;\
+  padding: 12px 14px;\
+}\
+window.sol-dark .sol-import-discovery-card {\
+  background-color: rgba(255, 244, 230, 0.04);\
+  border-color: rgba(255, 244, 230, 0.14);\
+}\
+.sol-discovery-other,\
+.sol-discovery-split,\
+.sol-discovery-optin {\
+  background-color: rgba(58, 46, 36, 0.035);\
+  border: 1px solid rgba(58, 46, 36, 0.12);\
+  border-radius: 10px;\
+  padding: 10px 12px;\
+}\
+window.sol-dark .sol-discovery-other,\
+window.sol-dark .sol-discovery-split,\
+window.sol-dark .sol-discovery-optin {\
+  background-color: rgba(255, 244, 230, 0.045);\
+  border-color: rgba(255, 244, 230, 0.13);\
+}\
+.sol-discovery-row {\
+  padding-top: 8px;\
+  border-top: 1px solid rgba(58, 46, 36, 0.10);\
+}\
+window.sol-dark .sol-discovery-row {\
+  border-top-color: rgba(255, 244, 230, 0.12);\
+}\
+.sol-discovery-confirm {\
+  background-color: rgba(232, 145, 58, 0.11);\
+  border: 1px solid rgba(232, 145, 58, 0.42);\
+  border-radius: 10px;\
+  padding: 10px 12px;\
+}\
+window.sol-dark .sol-discovery-confirm {\
+  background-color: rgba(232, 145, 58, 0.14);\
+  border-color: rgba(232, 145, 58, 0.45);\
+}\
+.sol-discovery-banner {\
+  background-color: rgba(58, 46, 36, 0.05);\
+  border: 1px solid rgba(58, 46, 36, 0.14);\
+  border-radius: 8px;\
+  padding: 8px 10px;\
+}\
+window.sol-dark .sol-discovery-banner {\
+  background-color: rgba(255, 244, 230, 0.06);\
+  border-color: rgba(255, 244, 230, 0.15);\
+}\
+.sol-discovery-path {\
+  font-family: monospace;\
+  font-size: 12px;\
+}\
+.sol-discovery-chip {\
+  border: 1px solid rgba(58, 46, 36, 0.2);\
+  border-radius: 999px;\
+  padding: 2px 8px;\
+  font-size: 11px;\
+  font-weight: 600;\
+}\
+window.sol-dark .sol-discovery-chip {\
+  border-color: rgba(255, 244, 230, 0.22);\
 }\
 progressbar.sol-import-progress {\
   margin: 2px 0;\
@@ -6413,6 +6603,7 @@ fn apply_document(
         last_sync: doc.last_delivery.as_ref().and_then(|item| item.at),
         queue: doc.queue_count,
         imports: None,
+        import_discovery: None,
         others: Vec::new(),
         obsidian: decoded.as_ref().map(|document| document.status.state),
         obsidian_vault: decoded
@@ -6762,5 +6953,50 @@ mod tests {
             tray_from_capture("waiting", true, Some(&login)),
             Some(TrayStatus::Waiting(SessionPresence::LoginUnavailable))
         );
+    }
+
+    #[test]
+    fn discovery_seen_gate_checks_visibility_minimized_pane_and_dedupes() {
+        let state = shell_model::discovery_model::ImportDiscoveryState {
+            unseen: 2,
+            repeat_check: Some(shell_model::discovery_model::ImportDiscoveryCheck {
+                id: "rep-1".into(),
+                location: "/home/alex/Downloads".into(),
+                phase: shell_model::discovery_model::DiscoveryPhase::Complete,
+                last_success: Some(1_765_400_000),
+                skipped: 0,
+                reasons: vec![],
+                can_repeat: false,
+                overlaps_folders: false,
+                rows: vec![],
+            }),
+            ..Default::default()
+        };
+        // Negative twins: hidden, minimized, wrong pane, zero unseen, duplicate key
+        assert_eq!(
+            should_mark_discovery_seen(false, false, true, Some(&state), None),
+            None
+        );
+        assert_eq!(
+            should_mark_discovery_seen(true, true, true, Some(&state), None),
+            None
+        );
+        assert_eq!(
+            should_mark_discovery_seen(true, false, false, Some(&state), None),
+            None
+        );
+        let key = should_mark_discovery_seen(true, false, true, Some(&state), None)
+            .expect("visible import pane dispatches seen with repeat_check.id once");
+        assert_eq!(key, "rep-1");
+        assert_eq!(
+            should_mark_discovery_seen(true, false, true, Some(&state), Some(&key)),
+            None
+        );
+        // Passive enter fires once per visible entry even when unseen == 0.
+        assert!(should_send_discovery_enter(true, false, true, false));
+        assert!(!should_send_discovery_enter(true, false, true, true));
+        assert!(!should_send_discovery_enter(false, false, true, false));
+        assert!(!should_send_discovery_enter(true, true, true, false));
+        assert!(!should_send_discovery_enter(true, false, false, false));
     }
 }

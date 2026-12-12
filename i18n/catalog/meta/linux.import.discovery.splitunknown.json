@@ -1,0 +1,31 @@
+{
+  "description": "Unknown total parts note in a split multi-part export.",
+  "context": "Unknown total parts note in a split multi-part export.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "parts",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "23b5b617f016c223122d4d25d151ae73b23f7f75ffcca93ef8e60ebd1deb866a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

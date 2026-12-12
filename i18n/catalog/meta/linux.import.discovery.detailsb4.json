@@ -1,0 +1,17 @@
+{
+  "description": "Fourth detail bullet for discovery scope.",
+  "context": "Fourth detail bullet for discovery scope.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "ff06b077f22d953ed0815915d22f8925be229918ced7471817361bbd1c593645",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -6,12 +6,14 @@ use solstone_i18n::{message, text};
 use solstone_linux::{
     dbus_client::ControlClient,
     import::{ImportDocument, ImportRow, RecentReceipt, RemoveConfirmation},
-    shell_model,
+    shell_model::{self, discovery_model},
     source_intake::IntakeFile,
     sources_catalog::CatalogStagedReview,
+    window_control::MarkRenderDocument,
 };
 use std::{
     cell::{Cell, RefCell},
+    collections::HashSet,
     path::PathBuf,
     rc::Rc,
     time::{SystemTime, UNIX_EPOCH},
@@ -22,7 +24,20 @@ use crate::deck::{MarkKind, apply_mark_kind, fact_row, labeled_button, mark_widg
 const RECENT_DISPLAY_LIMIT: usize = 5;
 
 type JournalOpenedCallback = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+type DiscoveryActionHandler = Rc<RefCell<Option<Rc<dyn Fn(&str, Option<String>)>>>>;
+type DiscoveryRetryCapabilitiesHandler = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 type ImportModelCache = Rc<RefCell<Option<(String, String, bool, u64)>>>;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DiscoveryViewInput {
+    pub state: Option<discovery_model::ImportDiscoveryState>,
+    pub pairing_status: Option<discovery_model::DiscoveryPairingStatus>,
+    pub local_mark: Option<MarkRenderDocument>,
+    pub busy: bool,
+    pub transport_error: Option<String>,
+    pub cancelled_notice: bool,
+    pub stopped_folder: Option<String>,
+}
 
 #[derive(Clone)]
 pub struct ImportPage {
@@ -38,6 +53,8 @@ pub struct ImportPage {
     device_section: gtk::Box,
     queue_hold: gtk::Label,
     rows: gtk::Box,
+    pub takeout_photos_slot: gtk::Box,
+    discovery_card: gtk::Box,
     recent_section: gtk::Box,
     recent_rows: gtk::Box,
     recent_empty: gtk::Label,
@@ -51,7 +68,14 @@ pub struct ImportPage {
     last_offline: Rc<Cell<bool>>,
     extra_staged: Rc<RefCell<Vec<CatalogStagedReview>>>,
     on_journal_opened: JournalOpenedCallback,
+    on_discovery_action: DiscoveryActionHandler,
+    on_discovery_retry_caps: DiscoveryRetryCapabilitiesHandler,
     model: ImportModelCache,
+    discovery_input: Rc<RefCell<DiscoveryViewInput>>,
+    discovery_fingerprint: Rc<RefCell<Option<String>>>,
+    discovery_open_expanders: Rc<RefCell<HashSet<String>>>,
+    discovery_switch_confirm: Rc<RefCell<Option<String>>>,
+    discovery_optin_dismissed: Rc<RefCell<Option<String>>>,
     chooser: Rc<RefCell<Option<gtk::FileChooserNative>>>,
 }
 
@@ -97,6 +121,14 @@ pub fn file_paths(files: impl IntoIterator<Item = gio::File>) -> Vec<String> {
                 .into_owned()
         })
         .collect()
+}
+
+/// Strictly extracts a local filesystem path from a GTK folder picker selection.
+/// Returns `None` for non-local URIs (e.g. `smb://`, `sftp://`) so discovery never
+/// dispatches raw URIs to `check_folder`.
+#[must_use]
+pub fn local_folder_path(file: &gio::File) -> Option<String> {
+    file.path().map(|p| p.to_string_lossy().into_owned())
 }
 
 pub fn drop_paths(value: &glib::Value) -> Option<Vec<String>> {
@@ -385,6 +417,14 @@ impl ImportPage {
         device_section.append(&rows);
         device_section.set_visible(false);
 
+        let takeout_photos_slot = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        takeout_photos_slot.set_widget_name("takeout-photos-active-run-slot");
+        takeout_photos_slot.set_visible(false);
+
+        let discovery_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
+        discovery_card.add_css_class("sol-import-discovery-card");
+        discovery_card.set_widget_name("find-exports-discovery-card");
+
         let recent_section = gtk::Box::new(gtk::Orientation::Vertical, 6);
         let recent_heading = section(text!("linux.window.recent"));
         recent_section.append(&recent_heading);
@@ -419,6 +459,8 @@ impl ImportPage {
         widget.append(&notice);
         widget.append(&review_card);
         widget.append(&device_section);
+        widget.append(&takeout_photos_slot);
+        widget.append(&discovery_card);
         widget.append(&recent_section);
         widget.append(&facts_box);
 
@@ -435,6 +477,8 @@ impl ImportPage {
             device_section,
             queue_hold,
             rows,
+            takeout_photos_slot,
+            discovery_card,
             recent_section,
             recent_rows,
             recent_empty,
@@ -448,7 +492,14 @@ impl ImportPage {
             last_offline: Rc::default(),
             extra_staged: Rc::default(),
             on_journal_opened: Rc::default(),
+            on_discovery_action: Rc::default(),
+            on_discovery_retry_caps: Rc::default(),
             model: Rc::default(),
+            discovery_input: Rc::default(),
+            discovery_fingerprint: Rc::default(),
+            discovery_open_expanders: Rc::default(),
+            discovery_switch_confirm: Rc::default(),
+            discovery_optin_dismissed: Rc::default(),
             chooser: Rc::default(),
         };
 
@@ -489,6 +540,1153 @@ impl ImportPage {
 
     pub fn set_on_journal_opened(&self, cb: Rc<dyn Fn()>) {
         *self.on_journal_opened.borrow_mut() = Some(cb);
+    }
+
+    pub fn set_on_discovery_action(&self, cb: Rc<dyn Fn(&str, Option<String>)>) {
+        *self.on_discovery_action.borrow_mut() = Some(cb);
+    }
+
+    pub fn set_on_discovery_retry_capabilities(&self, cb: Rc<dyn Fn()>) {
+        *self.on_discovery_retry_caps.borrow_mut() = Some(cb);
+    }
+
+    fn emit_discovery_action(&self, action: &str, id: Option<String>) {
+        if let Some(cb) = self.on_discovery_action.borrow().as_ref() {
+            cb(action, id);
+        }
+    }
+
+    fn emit_discovery_retry_caps(&self) {
+        if let Some(cb) = self.on_discovery_retry_caps.borrow().as_ref() {
+            cb();
+        }
+    }
+
+    pub fn open_discovery_folder_picker(&self) {
+        if self.chooser.borrow().is_some() {
+            return;
+        }
+        let Some(window) = self
+            .choose
+            .root()
+            .or_else(|| self.widget.root())
+            .and_downcast::<gtk::Window>()
+        else {
+            return;
+        };
+        let chooser = gtk::FileChooserNative::new(
+            Some(text!("linux.import.discovery.actionchoosefolder")),
+            Some(&window),
+            gtk::FileChooserAction::SelectFolder,
+            Some(text!("linux.import.discovery.actionchoosefolder")),
+            Some(text!("linux.window.cancel")),
+        );
+        let page = self.clone();
+        let chooser_for_close = self.chooser.clone();
+        chooser.connect_response(move |chooser, response| {
+            if response == gtk::ResponseType::Accept
+                && let Some(file) = chooser.file()
+                && let Some(path) = local_folder_path(&file)
+            {
+                page.emit_discovery_action("check_folder", Some(path));
+            }
+            chooser.destroy();
+            chooser_for_close.borrow_mut().take();
+        });
+        chooser.show();
+        *self.chooser.borrow_mut() = Some(chooser);
+    }
+
+    /// Updates the `find exports` discovery card with its own structural fingerprint,
+    /// completely independent of `minute_bucket()` ticks so 2s polls and 60s rollovers
+    /// never destroy open `gtk::Expander` disclosures or focused `2A` controls.
+    pub fn refresh_discovery(&self, input: DiscoveryViewInput) {
+        let one_time_id = input
+            .state
+            .as_ref()
+            .and_then(|s| s.one_time.as_ref())
+            .map(|c| c.id.clone());
+        let has_repeat = input
+            .state
+            .as_ref()
+            .and_then(|s| s.repeat_check.as_ref())
+            .is_some();
+
+        // Discard view-local transient state immediately when checks disappear (OS lock / close / stop).
+        {
+            let mut sw = self.discovery_switch_confirm.borrow_mut();
+            if one_time_id.is_none() || !has_repeat || sw.as_ref() != one_time_id.as_ref() {
+                *sw = None;
+            }
+        }
+        {
+            let mut opt = self.discovery_optin_dismissed.borrow_mut();
+            if one_time_id.is_none() || opt.as_ref() != one_time_id.as_ref() {
+                *opt = None;
+            }
+        }
+
+        let fingerprint = format!(
+            "{:?}|{:?}|{:?}|{}|{:?}|{}|{:?}|{:?}|{:?}",
+            input.state,
+            input.pairing_status,
+            input.local_mark.as_ref().map(|m| &m.words),
+            input.busy,
+            input.transport_error,
+            input.cancelled_notice,
+            input.stopped_folder,
+            *self.discovery_switch_confirm.borrow(),
+            *self.discovery_optin_dismissed.borrow(),
+        );
+        if self.discovery_fingerprint.borrow().as_ref() == Some(&fingerprint) {
+            return;
+        }
+        *self.discovery_fingerprint.borrow_mut() = Some(fingerprint);
+        *self.discovery_input.borrow_mut() = input.clone();
+        self.rebuild_discovery_card(&input);
+    }
+
+    fn rerender_discovery_local(&self) {
+        let input = self.discovery_input.borrow().clone();
+        *self.discovery_fingerprint.borrow_mut() = None;
+        self.refresh_discovery(input);
+    }
+
+    fn rebuild_discovery_card(&self, input: &DiscoveryViewInput) {
+        let focused_name = self
+            .discovery_card
+            .root()
+            .and_then(|r| r.focus())
+            .filter(|w| w.is_ancestor(&self.discovery_card))
+            .map(|w| w.widget_name().to_string())
+            .filter(|n| !n.is_empty());
+
+        clear_box(&self.discovery_card);
+
+        let heading = section(text!("linux.import.discovery.heading"));
+        self.discovery_card.append(&heading);
+
+        if input.cancelled_notice {
+            let b = label(text!("linux.import.discovery.cancelled"));
+            b.add_css_class("sol-discovery-banner");
+            self.discovery_card.append(&b);
+        }
+        if let Some(folder) = &input.stopped_folder
+            && input
+                .state
+                .as_ref()
+                .and_then(|s| s.repeat_check.as_ref())
+                .is_none()
+        {
+            let b = label(&message!("linux.import.discovery.stopped", "folder" => folder));
+            b.add_css_class("sol-discovery-banner");
+            self.discovery_card.append(&b);
+        }
+        if let Some(issue) = input.state.as_ref().and_then(|s| s.issue) {
+            let fallback_folder = input
+                .state
+                .as_ref()
+                .and_then(|s| {
+                    s.one_time
+                        .as_ref()
+                        .map(|c| c.location.as_str())
+                        .or_else(|| s.repeat_check.as_ref().map(|c| c.location.as_str()))
+                        .or(s.default_location.as_deref())
+                })
+                .map(discovery_model::folder_display_name)
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| text!("linux.window.folders").to_owned());
+            let b = label(&discovery_model::issue_message_text(
+                issue,
+                &fallback_folder,
+            ));
+            b.add_css_class("sol-discovery-banner");
+            b.add_css_class("sol-attn");
+            self.discovery_card.append(&b);
+        }
+        if let Some(err) = &input.transport_error {
+            let b = label(err);
+            b.add_css_class("sol-discovery-banner");
+            b.add_css_class("sol-attn");
+            self.discovery_card.append(&b);
+        }
+
+        let state = input.state.as_ref();
+        let has_checks = state.is_some_and(|s| s.one_time.is_some() || s.repeat_check.is_some());
+        let pairing = input
+            .pairing_status
+            .unwrap_or(discovery_model::DiscoveryPairingStatus::Ready);
+
+        match pairing {
+            discovery_model::DiscoveryPairingStatus::Unpaired => {
+                self.discovery_card
+                    .append(&label(text!("linux.import.discovery.deferunpaired")));
+            }
+            discovery_model::DiscoveryPairingStatus::MarkUnconfirmed => {
+                self.discovery_card
+                    .append(&label(text!("linux.import.discovery.defermark")));
+            }
+            discovery_model::DiscoveryPairingStatus::Ready => {
+                if !has_checks
+                    && state.and_then(|s| s.capability_issue)
+                        == Some(discovery_model::DiscoveryCapabilityIssue::Unsupported)
+                {
+                    self.discovery_card
+                        .append(&label(text!("linux.import.discovery.deferunsupported")));
+                } else if !has_checks
+                    && state.and_then(|s| s.capability_issue)
+                        == Some(discovery_model::DiscoveryCapabilityIssue::Offline)
+                {
+                    self.discovery_card
+                        .append(&label(text!("linux.import.discovery.deferoffline")));
+                    let btn = self.discovery_button(
+                        text!("linux.import.discovery.actiontryagain"),
+                        None,
+                        "discovery-cap-retry",
+                        false,
+                        input.busy,
+                    );
+                    let page = self.clone();
+                    btn.connect_clicked(move |_| page.emit_discovery_retry_caps());
+                    self.discovery_card.append(&btn);
+                } else if !has_checks {
+                    self.build_discovery_idle(state, input.busy);
+                } else if let Some(st) = state {
+                    let repeat_folder = st.repeat_check.as_ref().map(|c| {
+                        let d = discovery_model::folder_display_name(&c.location);
+                        if d.is_empty() { c.location.clone() } else { d }
+                    });
+                    if let Some(repeat) = &st.repeat_check {
+                        self.discovery_card
+                            .append(&self.build_discovery_check_block(
+                                repeat,
+                                true,
+                                false,
+                                None,
+                                st.confirmation.as_ref(),
+                                input,
+                            ));
+                    }
+                    if let Some(one_time) = &st.one_time {
+                        self.discovery_card
+                            .append(&self.build_discovery_check_block(
+                                one_time,
+                                false,
+                                st.repeat_check.is_some(),
+                                repeat_folder.as_deref(),
+                                st.confirmation.as_ref(),
+                                input,
+                            ));
+                    }
+                }
+            }
+        }
+
+        if let Some(name) = focused_name {
+            focus_descendant_by_name(&self.discovery_card, &name);
+        }
+    }
+
+    fn discovery_button(
+        &self,
+        title: &str,
+        a11y: Option<&str>,
+        focus_name: &str,
+        primary: bool,
+        busy: bool,
+    ) -> gtk::Button {
+        let btn = if let Some(a11y_label) = a11y {
+            labeled_button(title, a11y_label)
+        } else {
+            gtk::Button::with_label(title)
+        };
+        btn.add_css_class("sol-action");
+        if primary {
+            btn.add_css_class("sol-primary");
+        }
+        btn.set_halign(gtk::Align::Start);
+        btn.set_widget_name(focus_name);
+        btn.set_sensitive(!busy);
+        btn
+    }
+
+    fn discovery_expander(
+        &self,
+        key: &str,
+        title: &str,
+        child: &impl IsA<gtk::Widget>,
+    ) -> gtk::Expander {
+        let exp = gtk::Expander::new(Some(title));
+        exp.add_css_class("sol-discovery-expander");
+        exp.set_widget_name(&format!("discovery-exp-{key}"));
+        exp.set_expanded(self.discovery_open_expanders.borrow().contains(key));
+        exp.set_child(Some(child));
+        let open_set = self.discovery_open_expanders.clone();
+        let owned_key = key.to_owned();
+        exp.connect_expanded_notify(move |e| {
+            let mut set = open_set.borrow_mut();
+            if e.is_expanded() {
+                set.insert(owned_key.clone());
+            } else {
+                set.remove(&owned_key);
+            }
+        });
+        exp
+    }
+
+    fn build_discovery_idle(
+        &self,
+        state: Option<&discovery_model::ImportDiscoveryState>,
+        busy: bool,
+    ) {
+        let default_loc = state.and_then(|s| s.default_location.as_deref());
+        let unavail = state.and_then(|s| s.default_unavailable_reason);
+
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        if let Some(loc) = default_loc.filter(|s| !s.is_empty()) {
+            let folder = discovery_model::folder_display_name(loc);
+            let folder = if folder.is_empty() {
+                loc.to_owned()
+            } else {
+                folder
+            };
+            self.discovery_card.append(&label(&message!(
+                "linux.import.discovery.scopedefault",
+                "folder" => folder
+            )));
+            let path_lbl = label(loc);
+            path_lbl.add_css_class("sol-faint");
+            path_lbl.add_css_class("sol-discovery-path");
+            self.discovery_card.append(&path_lbl);
+
+            let check_btn = self.discovery_button(
+                &message!("linux.import.discovery.actioncheckdefault", "folder" => folder),
+                None,
+                "discovery-check-downloads",
+                true,
+                busy,
+            );
+            let page = self.clone();
+            check_btn.connect_clicked(move |_| page.emit_discovery_action("check_downloads", None));
+            actions.append(&check_btn);
+
+            let choose_btn = self.discovery_button(
+                text!("linux.import.discovery.actionchooseanother"),
+                None,
+                "discovery-choose-another",
+                false,
+                busy,
+            );
+            let page2 = self.clone();
+            choose_btn.connect_clicked(move |_| page2.open_discovery_folder_picker());
+            actions.append(&choose_btn);
+        } else {
+            if unavail == Some(discovery_model::DiscoveryDefaultUnavailableReason::Home) {
+                self.discovery_card
+                    .append(&label(text!("linux.import.discovery.xdghome")));
+            } else {
+                self.discovery_card
+                    .append(&label(text!("linux.import.discovery.scopemanual")));
+            }
+            let choose_btn = self.discovery_button(
+                text!("linux.import.discovery.actionchoosefolder"),
+                None,
+                "discovery-choose-folder",
+                true,
+                busy,
+            );
+            let page = self.clone();
+            choose_btn.connect_clicked(move |_| page.open_discovery_folder_picker());
+            actions.append(&choose_btn);
+        }
+        self.discovery_card.append(&actions);
+
+        let bullets = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        for key in [
+            text!("linux.import.discovery.detailsb1"),
+            text!("linux.import.discovery.detailsb2"),
+            text!("linux.import.discovery.detailsb3"),
+            text!("linux.import.discovery.detailsb4"),
+        ] {
+            let line = label(&format!("• {key}"));
+            line.add_css_class("sol-faint");
+            bullets.append(&line);
+        }
+        let exp = self.discovery_expander(
+            "what-looks-at",
+            text!("linux.import.discovery.detailstoggle"),
+            &bullets,
+        );
+        self.discovery_card.append(&exp);
+    }
+
+    fn build_discovery_check_block(
+        &self,
+        check: &discovery_model::ImportDiscoveryCheck,
+        is_repeat: bool,
+        has_repeat_sibling: bool,
+        repeat_folder: Option<&str>,
+        confirmation: Option<&discovery_model::ImportDiscoveryConfirmation>,
+        input: &DiscoveryViewInput,
+    ) -> gtk::Box {
+        let folder = {
+            let d = discovery_model::folder_display_name(&check.location);
+            if d.is_empty() {
+                check.location.clone()
+            } else {
+                d
+            }
+        };
+        let block = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        if !is_repeat && has_repeat_sibling {
+            block.add_css_class("sol-discovery-other");
+        }
+
+        if check.phase == discovery_model::DiscoveryPhase::Checking {
+            let status = name_label(&message!(
+                "linux.import.discovery.checkingfolder",
+                "folder" => folder
+            ));
+            let detail = label(text!("linux.import.discovery.checkingdetail"));
+            detail.add_css_class("sol-faint");
+            let cancel = self.discovery_button(
+                text!("linux.import.discovery.actioncancel"),
+                None,
+                &format!("discovery-cancel-{}", check.id),
+                false,
+                input.busy,
+            );
+            let page = self.clone();
+            let cid = check.id.clone();
+            cancel
+                .connect_clicked(move |_| page.emit_discovery_action("cancel", Some(cid.clone())));
+            block.append(&status);
+            block.append(&detail);
+            block.append(&cancel);
+            return block;
+        }
+
+        if matches!(
+            check.phase,
+            discovery_model::DiscoveryPhase::Paused | discovery_model::DiscoveryPhase::Unavailable
+        ) {
+            let is_cloud = check.reasons.iter().any(|r| r == "cloud");
+            let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            if is_repeat {
+                let headline = if is_cloud {
+                    message!("linux.import.discovery.pausedcloudheadline", "folder" => folder)
+                } else {
+                    message!("linux.import.discovery.pausedaccessheadline", "folder" => folder)
+                };
+                let body = if is_cloud {
+                    message!("linux.import.discovery.pausedcloudbody", "folder" => folder)
+                } else {
+                    text!("linux.import.discovery.pausedaccessbody").to_owned()
+                };
+                let h = name_label(&headline);
+                h.add_css_class("sol-attn");
+                block.append(&h);
+                block.append(&label(&body));
+
+                let choose = self.discovery_button(
+                    if is_cloud {
+                        text!("linux.import.discovery.actionchooselocal")
+                    } else {
+                        text!("linux.import.discovery.actionchooseanother")
+                    },
+                    None,
+                    &format!("discovery-paused-choose-{}", check.id),
+                    true,
+                    input.busy,
+                );
+                let page = self.clone();
+                choose.connect_clicked(move |_| page.open_discovery_folder_picker());
+                actions.append(&choose);
+
+                if !is_cloud {
+                    let retry = self.discovery_button(
+                        text!("linux.import.discovery.actiontryagain"),
+                        None,
+                        &format!("discovery-paused-retry-{}", check.id),
+                        false,
+                        input.busy,
+                    );
+                    let page2 = self.clone();
+                    retry.connect_clicked(move |_| page2.emit_discovery_action("check_now", None));
+                    actions.append(&retry);
+                }
+                let stop = self.discovery_button(
+                    text!("linux.import.discovery.actionturnoff"),
+                    None,
+                    &format!("discovery-paused-stop-{}", check.id),
+                    false,
+                    input.busy,
+                );
+                let page3 = self.clone();
+                stop.connect_clicked(move |_| page3.emit_discovery_action("stop", None));
+                actions.append(&stop);
+            } else if is_cloud {
+                block.append(&name_label(&message!(
+                    "linux.import.discovery.onetimecloudheadline",
+                    "folder" => folder
+                )));
+                block.append(&label(text!("linux.import.discovery.onetimecloudbody")));
+                let choose = self.discovery_button(
+                    text!("linux.import.discovery.actionchooselocal"),
+                    None,
+                    &format!("discovery-cloud-choose-{}", check.id),
+                    true,
+                    input.busy,
+                );
+                let page = self.clone();
+                choose.connect_clicked(move |_| page.open_discovery_folder_picker());
+                actions.append(&choose);
+                let close = self.discovery_button(
+                    text!("linux.import.discovery.actionclose"),
+                    None,
+                    &format!("discovery-close-{}", check.id),
+                    false,
+                    input.busy,
+                );
+                let page2 = self.clone();
+                let cid = check.id.clone();
+                close.connect_clicked(move |_| {
+                    page2.emit_discovery_action("close", Some(cid.clone()))
+                });
+                actions.append(&close);
+            } else {
+                block.append(&label(&message!(
+                    "linux.import.discovery.onetimeaccess",
+                    "folder" => folder
+                )));
+                let choose = self.discovery_button(
+                    text!("linux.import.discovery.actionchooseanother"),
+                    None,
+                    &format!("discovery-access-choose-{}", check.id),
+                    true,
+                    input.busy,
+                );
+                let page = self.clone();
+                choose.connect_clicked(move |_| page.open_discovery_folder_picker());
+                actions.append(&choose);
+                let retry = self.discovery_button(
+                    text!("linux.import.discovery.actiontryagain"),
+                    None,
+                    &format!("discovery-retry-{}", check.id),
+                    false,
+                    input.busy,
+                );
+                let page2 = self.clone();
+                let cid = check.id.clone();
+                retry.connect_clicked(move |_| {
+                    page2.emit_discovery_action("retry", Some(cid.clone()))
+                });
+                actions.append(&retry);
+                let close = self.discovery_button(
+                    text!("linux.import.discovery.actionclose"),
+                    None,
+                    &format!("discovery-close-{}", check.id),
+                    false,
+                    input.busy,
+                );
+                let page3 = self.clone();
+                let cid2 = check.id.clone();
+                close.connect_clicked(move |_| {
+                    page3.emit_discovery_action("close", Some(cid2.clone()))
+                });
+                actions.append(&close);
+            }
+            block.append(&actions);
+            return block;
+        }
+
+        // Complete or partial header
+        let when = check
+            .last_success
+            .and_then(|ts| shell_model::relative_unix_now(ts as f64))
+            .unwrap_or_else(|| text!("linux.window.justnow").to_owned());
+        let header_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        if is_repeat {
+            block.append(&name_label(&message!(
+                "linux.import.discovery.repeatactiveidle",
+                "folder" => folder
+            )));
+            let meta = label(
+                &if check.phase == discovery_model::DiscoveryPhase::Partial {
+                    message!("linux.import.discovery.repeatmetapartial", "when" => when)
+                } else {
+                    message!("linux.import.discovery.repeatmeta", "when" => when)
+                },
+            );
+            meta.add_css_class("sol-faint");
+            block.append(&meta);
+
+            let check_now = self.discovery_button(
+                text!("linux.import.discovery.actionchecknow"),
+                None,
+                &format!("discovery-check-now-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p1 = self.clone();
+            check_now.connect_clicked(move |_| p1.emit_discovery_action("check_now", None));
+            header_actions.append(&check_now);
+
+            let check_other = self.discovery_button(
+                text!("linux.import.discovery.actioncheckanother"),
+                None,
+                &format!("discovery-check-another-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p2 = self.clone();
+            check_other.connect_clicked(move |_| p2.open_discovery_folder_picker());
+            header_actions.append(&check_other);
+
+            let turn_off = self.discovery_button(
+                text!("linux.import.discovery.actionturnoff"),
+                None,
+                &format!("discovery-stop-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p3 = self.clone();
+            turn_off.connect_clicked(move |_| p3.emit_discovery_action("stop", None));
+            header_actions.append(&turn_off);
+        } else if has_repeat_sibling && let Some(rep_folder) = repeat_folder {
+            block.append(&name_label(&message!(
+                "linux.import.discovery.otherheader",
+                "folder" => folder
+            )));
+            let sub = label(&message!(
+                "linux.import.discovery.othersubnote",
+                "repeatfolder" => rep_folder
+            ));
+            sub.add_css_class("sol-faint");
+            block.append(&sub);
+
+            if check.can_repeat
+                && self.discovery_switch_confirm.borrow().as_deref() != Some(check.id.as_str())
+            {
+                let sw_btn = self.discovery_button(
+                    &message!("linux.import.discovery.actionswitchrepeat", "folder" => folder),
+                    None,
+                    &format!("discovery-switch-open-{}", check.id),
+                    false,
+                    input.busy,
+                );
+                let p = self.clone();
+                let cid = check.id.clone();
+                sw_btn.connect_clicked(move |_| {
+                    *p.discovery_switch_confirm.borrow_mut() = Some(cid.clone());
+                    p.rerender_discovery_local();
+                });
+                header_actions.append(&sw_btn);
+            }
+            let close = self.discovery_button(
+                text!("linux.import.discovery.actionclose"),
+                None,
+                &format!("discovery-close-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p2 = self.clone();
+            let cid = check.id.clone();
+            close.connect_clicked(move |_| p2.emit_discovery_action("close", Some(cid.clone())));
+            header_actions.append(&close);
+        } else {
+            block.append(&name_label(&message!(
+                "linux.import.discovery.checkedheader",
+                "folder" => folder,
+                "when" => when
+            )));
+            let other = self.discovery_button(
+                text!("linux.import.discovery.actionchooseanother"),
+                None,
+                &format!("discovery-choose-another-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p1 = self.clone();
+            other.connect_clicked(move |_| p1.open_discovery_folder_picker());
+            header_actions.append(&other);
+
+            let close = self.discovery_button(
+                text!("linux.import.discovery.actionclose"),
+                None,
+                &format!("discovery-close-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p2 = self.clone();
+            let cid = check.id.clone();
+            close.connect_clicked(move |_| p2.emit_discovery_action("close", Some(cid.clone())));
+            header_actions.append(&close);
+        }
+        block.append(&header_actions);
+
+        // Two-step inline switch repeat folder confirmation
+        if !is_repeat
+            && has_repeat_sibling
+            && check.can_repeat
+            && let Some(old_folder) = repeat_folder
+            && self.discovery_switch_confirm.borrow().as_deref() == Some(check.id.as_str())
+        {
+            let sw = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            sw.add_css_class("sol-discovery-confirm");
+            sw.append(&name_label(&message!(
+                "linux.import.discovery.switchheading",
+                "newfolder" => folder
+            )));
+            sw.append(&label(&message!(
+                "linux.import.discovery.switchbody",
+                "oldfolder" => old_folder
+            )));
+            let sw_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let go = self.discovery_button(
+                text!("linux.import.discovery.switchconfirm"),
+                None,
+                &format!("discovery-switch-confirm-{}", check.id),
+                true,
+                input.busy,
+            );
+            let p1 = self.clone();
+            let cid = check.id.clone();
+            go.connect_clicked(move |_| {
+                *p1.discovery_switch_confirm.borrow_mut() = None;
+                p1.emit_discovery_action("enable_repeat", Some(cid.clone()));
+            });
+            sw_actions.append(&go);
+
+            let keep = self.discovery_button(
+                &message!("linux.import.discovery.switchkeep", "oldfolder" => old_folder),
+                None,
+                &format!("discovery-switch-keep-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p2 = self.clone();
+            keep.connect_clicked(move |_| {
+                *p2.discovery_switch_confirm.borrow_mut() = None;
+                p2.rerender_discovery_local();
+            });
+            sw_actions.append(&keep);
+            sw.append(&sw_actions);
+            block.append(&sw);
+        }
+
+        if check.overlaps_folders {
+            let note = label(&if is_repeat {
+                message!("linux.import.discovery.overlaprepeat", "folder" => folder)
+            } else {
+                message!("linux.import.discovery.overlaponetime", "folder" => folder)
+            });
+            note.add_css_class("sol-faint");
+            block.append(&note);
+        }
+
+        let (active, dismissed) = discovery_model::group_check_rows(&check.rows);
+        let empty_kind = discovery_model::check_empty_kind(check);
+        match empty_kind {
+            discovery_model::DiscoveryEmptyKind::HasRows => {
+                for item in active {
+                    match item {
+                        discovery_model::GroupedActiveItem::Single(row) => {
+                            block.append(&self.build_discovery_row(
+                                row,
+                                &folder,
+                                confirmation,
+                                input,
+                            ));
+                        }
+                        discovery_model::GroupedActiveItem::Split(group) => {
+                            let gbox = gtk::Box::new(gtk::Orientation::Vertical, 6);
+                            gbox.add_css_class("sol-discovery-split");
+                            gbox.append(&name_label(&message!(
+                                "linux.import.discovery.splitheading",
+                                "count" => group.rows.len() as i64
+                            )));
+                            let split_note = if group.has_gap {
+                                message!(
+                                    "linux.import.discovery.splitgap",
+                                    "count" => group.missing_parts.len() as i64,
+                                    "missing" => discovery_model::format_part_numbers(&group.missing_parts)
+                                )
+                            } else {
+                                message!(
+                                    "linux.import.discovery.splitunknown",
+                                    "count" => group.present_parts.len() as i64,
+                                    "parts" => discovery_model::format_part_numbers(&group.present_parts)
+                                )
+                            };
+                            gbox.append(&label(&split_note));
+                            let guidance = label(text!("linux.import.discovery.splitguidance"));
+                            guidance.add_css_class("sol-faint");
+                            gbox.append(&guidance);
+                            for r in group.rows {
+                                gbox.append(&self.build_discovery_row(
+                                    r,
+                                    &folder,
+                                    confirmation,
+                                    input,
+                                ));
+                            }
+                            block.append(&gbox);
+                        }
+                    }
+                }
+            }
+            discovery_model::DiscoveryEmptyKind::AllDismissed => {
+                let empty = label(text!("linux.import.discovery.alldismissed"));
+                empty.add_css_class("sol-faint");
+                block.append(&empty);
+            }
+            discovery_model::DiscoveryEmptyKind::EmptyPartial => {
+                let empty = label(&message!(
+                    "linux.import.discovery.emptypartial",
+                    "folder" => folder
+                ));
+                empty.add_css_class("sol-faint");
+                block.append(&empty);
+                let retry = self.discovery_button(
+                    text!("linux.import.discovery.actioncheckagain"),
+                    None,
+                    &format!("discovery-retry-empty-{}", check.id),
+                    false,
+                    input.busy,
+                );
+                let p = self.clone();
+                let cid = check.id.clone();
+                retry.connect_clicked(move |_| {
+                    if is_repeat {
+                        p.emit_discovery_action("check_now", None);
+                    } else {
+                        p.emit_discovery_action("retry", Some(cid.clone()));
+                    }
+                });
+                block.append(&retry);
+            }
+            discovery_model::DiscoveryEmptyKind::EmptyClean => {
+                let empty = label(&message!(
+                    "linux.import.discovery.emptyclean",
+                    "folder" => folder
+                ));
+                empty.add_css_class("sol-faint");
+                block.append(&empty);
+            }
+            discovery_model::DiscoveryEmptyKind::Other => {}
+        }
+
+        if let Some(skipped) = discovery_model::skipped_summary_kind(check) {
+            let pbox = gtk::Box::new(gtk::Orientation::Vertical, 4);
+            let summary = match skipped {
+                discovery_model::SkippedSummaryKind::Limit => {
+                    message!("linux.import.discovery.skippedlimit", "folder" => folder)
+                }
+                discovery_model::SkippedSummaryKind::Counted(n) => {
+                    message!("linux.import.discovery.skippedcounted", "count" => n as i64, "folder" => folder)
+                }
+            };
+            let sl = label(&summary);
+            sl.add_css_class("sol-faint");
+            pbox.append(&sl);
+            let body = label(text!("linux.import.discovery.skippedbody"));
+            body.add_css_class("sol-faint");
+            pbox.append(&self.discovery_expander(
+                &format!("skipped-{}", check.id),
+                text!("linux.import.discovery.skippedtoggle"),
+                &body,
+            ));
+            block.append(&pbox);
+        }
+
+        if !dismissed.is_empty() {
+            let dlist = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            for row in &dismissed {
+                let drow = gtk::Box::new(gtk::Orientation::Vertical, 4);
+                let kind_lbl = label(discovery_model::row_kind_label(row.kind));
+                kind_lbl.add_css_class("sol-faint");
+                drow.append(&kind_lbl);
+                drow.append(&name_label(&row.name));
+                let dactions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                let recover = self.discovery_button(
+                    text!("linux.import.discovery.actionshowagain"),
+                    Some(&message!("linux.import.discovery.a11yrecover", "name" => &row.name)),
+                    &format!("discovery-recover-{}", row.id),
+                    false,
+                    input.busy,
+                );
+                let p1 = self.clone();
+                let rid = row.id.clone();
+                recover.connect_clicked(move |_| {
+                    p1.emit_discovery_action("recover", Some(rid.clone()))
+                });
+                dactions.append(&recover);
+
+                let reveal = self.discovery_button(
+                    text!("linux.import.discovery.actionreveal"),
+                    Some(&message!("linux.import.discovery.a11yreveal", "name" => &row.name)),
+                    &format!("discovery-reveal-dis-{}", row.id),
+                    false,
+                    input.busy,
+                );
+                let p2 = self.clone();
+                let rid2 = row.id.clone();
+                reveal.connect_clicked(move |_| {
+                    p2.emit_discovery_action("reveal", Some(rid2.clone()))
+                });
+                dactions.append(&reveal);
+                drow.append(&dactions);
+                dlist.append(&drow);
+            }
+            block.append(&self.discovery_expander(
+                &format!("dismissed-{}", check.id),
+                &message!("linux.import.discovery.dismissedtoggle", "count" => dismissed.len().to_string()),
+                &dlist,
+            ));
+        }
+
+        // Separate repeat opt-in card (one-time only, when repeat is off)
+        if !is_repeat
+            && !has_repeat_sibling
+            && check.can_repeat
+            && self.discovery_optin_dismissed.borrow().as_deref() != Some(check.id.as_str())
+        {
+            let opt = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            opt.add_css_class("sol-discovery-optin");
+            opt.append(&name_label(&message!(
+                "linux.import.discovery.repeatoptinheading",
+                "folder" => folder
+            )));
+            opt.append(&label(
+                &if empty_kind == discovery_model::DiscoveryEmptyKind::EmptyClean {
+                    message!("linux.import.discovery.repeatoptinempty", "folder" => folder)
+                } else {
+                    message!("linux.import.discovery.repeatoptinmatches", "folder" => folder)
+                },
+            ));
+            let oactions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let enable = self.discovery_button(
+                &message!("linux.import.discovery.repeatoptinenable", "folder" => folder),
+                None,
+                &format!("discovery-enable-repeat-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p1 = self.clone();
+            let cid = check.id.clone();
+            enable.connect_clicked(move |_| {
+                p1.emit_discovery_action("enable_repeat", Some(cid.clone()))
+            });
+            oactions.append(&enable);
+
+            let not_now = self.discovery_button(
+                text!("linux.import.discovery.repeatoptinnotnow"),
+                None,
+                &format!("discovery-optin-dismiss-{}", check.id),
+                false,
+                input.busy,
+            );
+            let p2 = self.clone();
+            let cid2 = check.id.clone();
+            not_now.connect_clicked(move |_| {
+                *p2.discovery_optin_dismissed.borrow_mut() = Some(cid2.clone());
+                p2.rerender_discovery_local();
+            });
+            oactions.append(&not_now);
+            opt.append(&oactions);
+            block.append(&opt);
+        }
+
+        block
+    }
+
+    fn build_discovery_row(
+        &self,
+        row: &discovery_model::ImportDiscoveryRow,
+        folder: &str,
+        confirmation: Option<&discovery_model::ImportDiscoveryConfirmation>,
+        input: &DiscoveryViewInput,
+    ) -> gtk::Box {
+        let rbox = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        rbox.add_css_class("sol-discovery-row");
+        let is_confirming = confirmation.is_some_and(|c| c.row_id == row.id);
+
+        let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let titles = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        titles.set_hexpand(true);
+        let kind_lbl = label(discovery_model::row_kind_label(row.kind));
+        kind_lbl.add_css_class("sol-faint");
+        titles.append(&kind_lbl);
+        titles.append(&name_label(&row.name));
+        head.append(&titles);
+        if row.oversize {
+            let chip = label(text!("linux.import.discovery.oversizechip"));
+            chip.add_css_class("sol-discovery-chip");
+            chip.set_valign(gtk::Align::Start);
+            head.append(&chip);
+        }
+        rbox.append(&head);
+
+        let date_str = row.modified.and_then(|ts| {
+            glib::DateTime::from_unix_local(ts as i64)
+                .ok()
+                .and_then(|dt| dt.format("%b %-d, %Y").ok())
+                .map(|s| s.to_string())
+        });
+        let meta_text = match (row.size, date_str.as_deref()) {
+            (Some(sz), Some(dt)) => message!(
+                "linux.import.discovery.metasized",
+                "folder" => folder,
+                "size" => discovery_model::format_binary_size(sz),
+                "date" => dt
+            ),
+            (None, Some(dt)) => message!(
+                "linux.import.discovery.metaunsized",
+                "folder" => folder,
+                "date" => dt
+            ),
+            (Some(sz), None) => format!("{folder} · {}", discovery_model::format_binary_size(sz)),
+            (None, None) => folder.to_owned(),
+        };
+        let meta = label(&meta_text);
+        meta.add_css_class("sol-faint");
+        rbox.append(&meta);
+
+        if row.oversize {
+            let limit = discovery_model::format_binary_size(
+                row.size_limit
+                    .unwrap_or(discovery_model::DEFAULT_TRANSFER_LIMIT_BYTES),
+            );
+            let detail = if let Some(sz) = row.size {
+                message!(
+                    "linux.import.discovery.oversizedetailsized",
+                    "size" => discovery_model::format_binary_size(sz),
+                    "limit" => limit
+                )
+            } else {
+                message!("linux.import.discovery.oversizedetailunsized", "limit" => limit)
+            };
+            let dl = label(&detail);
+            dl.add_css_class("sol-faint");
+            rbox.append(&dl);
+        } else {
+            let reason = label(discovery_model::row_reason_text(row));
+            reason.add_css_class("sol-faint");
+            rbox.append(&reason);
+            if !is_confirming && let Some(caveat) = discovery_model::row_mixed_caveat(row) {
+                let cv = label(caveat);
+                cv.add_css_class("sol-ink");
+                rbox.append(&cv);
+            }
+        }
+
+        if let Some(confirm) = confirmation.filter(|c| c.row_id == row.id) {
+            let cbox = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            cbox.add_css_class("sol-discovery-confirm");
+
+            let dest_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            dest_row.set_valign(gtk::Align::Center);
+            let dlabel = label(text!("linux.import.discovery.confirmdestination"));
+            dlabel.add_css_class("sol-faint");
+            dest_row.append(&dlabel);
+
+            if let Some(mark) = &input.local_mark
+                && discovery_model::mark_matches_destination(
+                    Some(&mark.words),
+                    &confirm.destination,
+                )
+            {
+                let chips = crate::mark_card::mark_chips_area();
+                crate::mark_card::show_mark_chips(&chips, mark);
+                dest_row.append(&chips);
+            }
+            dest_row.append(&name_label(&confirm.destination));
+            cbox.append(&dest_row);
+
+            let cbody = label(&discovery_model::confirmation_body_text(row));
+            cbody.add_css_class("sol-ink");
+            cbox.append(&cbody);
+
+            let cactions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let go = self.discovery_button(
+                discovery_model::confirmation_primary_label(row),
+                None,
+                &format!("discovery-confirm-{}", confirm.id),
+                true,
+                input.busy,
+            );
+            let p1 = self.clone();
+            let cid = confirm.id.clone();
+            go.connect_clicked(move |_| p1.emit_discovery_action("confirm", Some(cid.clone())));
+            cactions.append(&go);
+
+            let leave = self.discovery_button(
+                text!("linux.import.discovery.confirmbtnleave"),
+                None,
+                &format!("discovery-leave-{}", row.id),
+                false,
+                input.busy,
+            );
+            let p2 = self.clone();
+            leave.connect_clicked(move |_| p2.emit_discovery_action("leave", None));
+            cactions.append(&leave);
+
+            cbox.append(&cactions);
+            rbox.append(&cbox);
+        } else {
+            let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            actions.set_margin_top(4);
+            if discovery_model::row_can_choose(row) {
+                let action_name = match discovery_model::row_action_mode(row) {
+                    discovery_model::DiscoveryRowActionMode::TakeoutPhotosInPlace { .. } => {
+                        "prepare_photos"
+                    }
+                    _ => "choose",
+                };
+                let choose = self.discovery_button(
+                    text!("linux.import.discovery.actionimport"),
+                    Some(&message!("linux.import.discovery.a11yimport", "name" => &row.name)),
+                    &format!("discovery-choose-{}", row.id),
+                    true,
+                    input.busy,
+                );
+                let p = self.clone();
+                let rid = row.id.clone();
+                choose.connect_clicked(move |_| {
+                    p.emit_discovery_action(action_name, Some(rid.clone()))
+                });
+                actions.append(&choose);
+            }
+            let reveal = self.discovery_button(
+                text!("linux.import.discovery.actionreveal"),
+                Some(&message!("linux.import.discovery.a11yreveal", "name" => &row.name)),
+                &format!("discovery-reveal-{}", row.id),
+                false,
+                input.busy,
+            );
+            let p2 = self.clone();
+            let rid2 = row.id.clone();
+            reveal.connect_clicked(move |_| p2.emit_discovery_action("reveal", Some(rid2.clone())));
+            actions.append(&reveal);
+
+            let dismiss = self.discovery_button(
+                text!("linux.import.discovery.actiondismiss"),
+                Some(&message!("linux.import.discovery.a11ydismiss", "name" => &row.name)),
+                &format!("discovery-dismiss-{}", row.id),
+                false,
+                input.busy,
+            );
+            let p3 = self.clone();
+            let rid3 = row.id.clone();
+            dismiss
+                .connect_clicked(move |_| p3.emit_discovery_action("dismiss", Some(rid3.clone())));
+            actions.append(&dismiss);
+
+            rbox.append(&actions);
+        }
+
+        rbox
     }
 
     pub fn open_file_picker(&self) {
@@ -1442,4 +2640,30 @@ mod tests {
             Some(text!("linux.import.fileunreadable"))
         );
     }
+
+    #[test]
+    fn local_folder_path_accepts_local_and_rejects_non_local_uris() {
+        let local = gio::File::for_path("/tmp/solstone-test-folder");
+        assert_eq!(
+            local_folder_path(&local).as_deref(),
+            Some("/tmp/solstone-test-folder")
+        );
+
+        let remote = gio::File::for_uri("smb://server.example/share/exports");
+        assert_eq!(local_folder_path(&remote), None);
+    }
+}
+
+fn focus_descendant_by_name(root: &impl IsA<gtk::Widget>, target: &str) -> bool {
+    let mut child = root.first_child();
+    while let Some(widget) = child {
+        if widget.widget_name() == target {
+            return widget.grab_focus();
+        }
+        if focus_descendant_by_name(&widget, target) {
+            return true;
+        }
+        child = widget.next_sibling();
+    }
+    false
 }
