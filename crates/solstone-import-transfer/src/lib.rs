@@ -6,6 +6,7 @@
 //! evidence. Only the latter can resolve an unanswered write.
 #![forbid(unsafe_code)]
 
+pub mod download;
 pub mod mobile;
 
 use std::time::Duration;
