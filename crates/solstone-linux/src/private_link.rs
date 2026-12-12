@@ -2652,6 +2652,23 @@ fn parse_optional_response_head(head_bytes: &[u8]) -> Result<ParsedOptionalRespo
     })
 }
 
+fn export_header(
+    headers: &reqwest::header::HeaderMap,
+    name: reqwest::header::HeaderName,
+) -> Result<Option<String>, ExportOpenError> {
+    let mut values = headers.get_all(name).iter();
+    let Some(value) = values.next() else {
+        return Ok(None);
+    };
+    if values.next().is_some() {
+        return Err(ExportOpenError::TransportUnavailable);
+    }
+    value
+        .to_str()
+        .map(|v| Some(v.to_owned()))
+        .map_err(|_| ExportOpenError::TransportUnavailable)
+}
+
 fn status_has_empty_body(status: StatusCode) -> bool {
     status == StatusCode::NO_CONTENT || status == StatusCode::NOT_MODIFIED
 }
@@ -3751,17 +3768,15 @@ impl PrivateLinkCapability {
         if status == StatusCode::FORBIDDEN || self.refused_gateway(status) {
             return Err(ExportOpenError::Forbidden);
         }
-        let content_length = response.content_length();
-        let content_range = response
-            .headers()
-            .get(reqwest::header::CONTENT_RANGE)
-            .and_then(|v| v.to_str().ok())
-            .map(str::to_owned);
-        let etag = response
-            .headers()
-            .get(reqwest::header::ETAG)
-            .and_then(|v| v.to_str().ok())
-            .map(str::to_owned);
+        let headers = response.headers();
+        let content_length = export_header(headers, reqwest::header::CONTENT_LENGTH)?
+            .map(|raw| {
+                raw.parse::<u64>()
+                    .map_err(|_| ExportOpenError::TransportUnavailable)
+            })
+            .transpose()?;
+        let content_range = export_header(headers, reqwest::header::CONTENT_RANGE)?;
+        let etag = export_header(headers, reqwest::header::ETAG)?;
         let transport = self.inner.opener.last_transport().unwrap_or("local");
         Ok(ExportDownloadStream {
             response,
@@ -5576,6 +5591,25 @@ async fn start_private_link_session_inner(
 
 #[cfg(test)]
 pub(crate) mod tests {
+    #[test]
+    fn export_headers_reject_ambiguous_or_non_text_values() {
+        use reqwest::header::{CONTENT_RANGE, ETAG, HeaderMap, HeaderValue};
+        for name in [ETAG, CONTENT_RANGE] {
+            let mut headers = HeaderMap::new();
+            assert_eq!(super::export_header(&headers, name.clone()).unwrap(), None);
+            headers.insert(name.clone(), HeaderValue::from_static("\"a\""));
+            assert!(
+                super::export_header(&headers, name.clone())
+                    .unwrap()
+                    .is_some()
+            );
+            headers.append(name.clone(), HeaderValue::from_static("\"b\""));
+            assert!(super::export_header(&headers, name.clone()).is_err());
+            headers.insert(name.clone(), HeaderValue::from_bytes(&[0xff]).unwrap());
+            assert!(super::export_header(&headers, name).is_err());
+        }
+    }
+
     use super::*;
     use crate::private_file::DurableWriteStage;
     use crate::private_link_test_peer::PrivateLinkPeer;
