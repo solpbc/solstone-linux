@@ -1384,6 +1384,8 @@ pub mod discovery_model {
         pub default_location: Option<String>,
         #[serde(default)]
         pub default_unavailable_reason: Option<DiscoveryDefaultUnavailableReason>,
+        #[serde(default)]
+        pub stopped: bool,
     }
 
     #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1460,6 +1462,17 @@ pub mod discovery_model {
     pub fn parse_state(raw: &str) -> Option<ImportDiscoveryState> {
         let state = serde_json::from_str::<ImportDiscoveryState>(raw).ok()?;
         Some(normalize_state(state))
+    }
+
+    #[must_use]
+    pub fn is_state_locked_or_cleared(state: &ImportDiscoveryState) -> bool {
+        state.one_time.is_none()
+            && state.repeat_check.is_none()
+            && state.default_location.is_none()
+            && state.default_unavailable_reason.is_none()
+            && state.issue.is_none()
+            && state.capability_issue.is_none()
+            && !state.stopped
     }
 
     #[must_use]
@@ -4000,5 +4013,13 @@ mod tests {
             Some(&["amber".to_owned(), "pine".to_owned()]),
             "other · mark"
         ));
+
+        // Optional top-level stopped ack parses cleanly and defaults to false when absent.
+        let stopped_ack = parse_state(r#"{"unseen":0,"stopped":true}"#).unwrap();
+        assert!(stopped_ack.stopped);
+        assert!(!is_state_locked_or_cleared(&stopped_ack));
+        let locked_empty = parse_state(r#"{"unseen":0}"#).unwrap();
+        assert!(!locked_empty.stopped);
+        assert!(is_state_locked_or_cleared(&locked_empty));
     }
 }
