@@ -129,11 +129,15 @@ impl Notice {
 // ---------------------------------------------------------------------------
 // the outside world, as the view needs it
 
+type RecordDestination = Box<dyn FnOnce() -> Option<String> + Send>;
+
 /// The desktop the view acts on: notices and the journal window.
 pub(crate) trait Desk: Send + Sync {
     fn notify(&self, notice: Notice);
     /// Open the journal window at a path already checked by this module.
     fn open_journal(&self, path: String);
+    /// Resolve only when earlier pairing commands have run.
+    fn open_record(&self, destination: RecordDestination);
 }
 
 /// Starts the sealed window. The real one runs `solstone-linux-tile`.
@@ -218,6 +222,13 @@ impl Desk for SystemDesk {
             {
                 tracing::debug!(%error, "could not show a tile notice");
             }
+        });
+    }
+
+    fn open_record(&self, destination: RecordDestination) {
+        let window = self.window.clone();
+        tokio::spawn(async move {
+            window.open_when_current(destination).await;
         });
     }
 
@@ -1694,6 +1705,7 @@ impl Window {
     /// End the window now. A window that went on its own, unasked, gets the
     /// closed-tile notice on the desktop: nothing ends silently.
     async fn end(mut self) {
+        self.ended.store(true, Ordering::SeqCst);
         self.send("close".to_owned());
         if let Some(mut child) = self.child.take() {
             let _ = child.start_kill();
@@ -1787,11 +1799,11 @@ fn read_answer(outcome: &TilesApiOutcome) -> (ReadAnswer, Option<String>) {
                 .filter(|p| valid_tile_record_path(p))
                 .map(str::to_owned);
             let Some(reply) = value.get("tile_reply") else {
-                return (ReadAnswer::Error("denied"), record);
+                return (ReadAnswer::Error("denied"), None);
             };
             match serde_json::to_vec(reply) {
                 Ok(bytes) if bytes.len() <= MAX_TILE_JSON => (ReadAnswer::Reply(bytes), record),
-                _ => (ReadAnswer::Error("denied"), record),
+                _ => (ReadAnswer::Error("denied"), None),
             }
         }
         TilesApiOutcome::Rejected {
@@ -2011,7 +2023,32 @@ impl Relay {
             return Read::Dropped;
         }
         if let Some(path) = record {
-            self.inner.desk.open_journal(path);
+            // The supervisor may queue this behind a pairing change. Never
+            // give it an unconditional path from a retired request.
+            let inner = Arc::downgrade(&self.inner);
+            let assoc = self.assoc.clone();
+            let ended = Arc::clone(&self.ended);
+            let kill = Arc::clone(&window.kill);
+            let stale = Arc::clone(&window.stale_below);
+            let input = Arc::clone(&window.last_input);
+            self.inner.desk.open_record(Box::new(move || {
+                let inner = inner.upgrade()?;
+                if locked {
+                    let idle = *inner.locked_idle.lock().unwrap_or_else(|p| p.into_inner());
+                    let last = *input.lock().unwrap_or_else(|p| p.into_inner());
+                    if idle_expired(last + idle, tokio::time::Instant::now()) {
+                        return None;
+                    }
+                }
+                if ended.load(Ordering::SeqCst)
+                    || kill.killed()
+                    || id < stale.load(Ordering::SeqCst)
+                    || inner.upload.is_revoked()
+                {
+                    return None;
+                }
+                inner.upload.with_sources_current(&assoc, || path)
+            }));
         }
         Read::Done(match answer {
             ReadAnswer::Reply(bytes) => Ok(bytes),
@@ -2098,8 +2135,8 @@ impl Relay {
     /// End the tile: its session closes now. With a line, the window keeps it
     /// in the tile's place until the owner closes it; without, the window goes.
     async fn end_in_window(&mut self, window: &mut Window, notice: Option<Notice>) {
-        self.close_session().await;
         self.ended.store(true, Ordering::SeqCst);
+        self.close_session().await;
         match notice {
             Some(notice) => window.notice(notice),
             None => window.kill.kill(),

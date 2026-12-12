@@ -281,7 +281,13 @@ fn a_read_answer_never_carries_host_action_to_the_tile() {
         read_answer(&ok(json!({"other": 1}))).0,
         ReadAnswer::Error("denied")
     );
+    let action = json!({"kind":"open_record","dashboard_path":"/app/entities/x"});
+    assert_eq!(read_answer(&ok(json!({"host_action":action}))).1, None);
     let huge = "x".repeat(MAX_TILE_JSON + 1);
+    assert_eq!(
+        read_answer(&ok(json!({"host_action":action, "tile_reply": huge}))).1,
+        None
+    );
     assert_eq!(
         read_answer(&ok(json!({"tile_reply": huge}))).0,
         ReadAnswer::Error("denied")
@@ -536,12 +542,22 @@ mod live {
     struct FakeDesk {
         notices: Mutex<Vec<Notice>>,
         opened: Mutex<Vec<String>>,
+        hold_records: AtomicBool,
+        pending: Mutex<Vec<RecordDestination>>,
     }
 
     impl Desk for FakeDesk {
         fn notify(&self, notice: Notice) {
             self.notices.lock().unwrap().push(notice);
         }
+        fn open_record(&self, destination: RecordDestination) {
+            if self.hold_records.load(Ordering::SeqCst) {
+                self.pending.lock().unwrap().push(destination);
+            } else if let Some(path) = destination() {
+                self.open_journal(path);
+            }
+        }
+
         fn open_journal(&self, path: String) {
             self.opened.lock().unwrap().push(path);
         }
@@ -1504,5 +1520,57 @@ mod live {
         window.ended().await;
         rig.wait_closed(SID).await;
         assert!(!crate::tiles::blobs_dir(&inner.state_dir).exists());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn queued_records_resolve_only_for_the_original_live_view() {
+        let mut rig = Rig::start().await;
+        rig.desk.hold_records.store(true, Ordering::SeqCst);
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        let record = json!({"tile_reply":{"ok":true},"host_action":{"kind":"open_record","dashboard_path":"/app/entities/e1"}});
+        for (i, action) in ["reload", "current", "replace", "close"]
+            .into_iter()
+            .enumerate()
+        {
+            if action == "close" {
+                rig.view.close();
+                window.ended().await;
+                rig.view.open(TILE_A, Entry::Card).await;
+                window = rig.window().await;
+                window.open().await;
+            }
+            rig.journal
+                .lock()
+                .unwrap()
+                .data
+                .push_back((200, record.clone()));
+            window.say(&data_line(2 * i as u64 + 1, &json!({}))).await;
+            window.until("reply").await;
+            let resolve = rig.desk.pending.lock().unwrap().pop().unwrap();
+            match action {
+                "reload" => {
+                    window.say("reload").await;
+                    // A subsequent request is a barrier for the window reader.
+                    window.say(&data_line(2, &json!({}))).await;
+                    window.until("reply").await;
+                }
+                "replace" => rig
+                    .view
+                    .inner
+                    .as_ref()
+                    .unwrap()
+                    .upload
+                    .install_capability(rig.cap.clone()),
+                "close" => rig.view.close(),
+                _ => {}
+            }
+            assert_eq!(
+                resolve().as_deref(),
+                (action == "current").then_some("/app/entities/e1"),
+                "{action}"
+            );
+        }
     }
 }
