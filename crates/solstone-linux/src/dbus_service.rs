@@ -161,7 +161,11 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     }
     async fn takeout_photos_action(&self, action: String, id: String) -> String {
         if let Some(d) = &self.catalog.discovery
-            && id.len() <= 65536
+            && (id.len() <= 65536
+                || matches!(
+                    action.as_str(),
+                    "pick_archives" | "add_more_parts" | "pick_folder" | "relocate_export"
+                ))
         {
             if action == "open_review" {
                 d.open_review(id, &self.window_control).await;

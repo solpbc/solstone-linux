@@ -453,40 +453,20 @@ impl Service {
         let Some(c) = self.controller(local) else {
             return;
         };
+        if id.len() > 65536 {
+            let _ = c.reject_pick(action, true);
+            return;
+        }
         let (action, id) = (action.to_owned(), id.to_owned());
         let _ = tokio::task::spawn_blocking(move || match action.as_str() {
             "pick_folder" => {
-                let path = PathBuf::from(id);
-                if std::env::home_dir().is_some_and(|h| !h.starts_with(&path))
-                    && let Ok(grant) = discovery::DirectoryGrant::open(&path)
-                {
-                    let _ = c.prepare_directory(grant, "manual");
-                }
+                let _ = c.pick(&action, &[PathBuf::from(id)]);
             }
             "pick_archives" | "add_more_parts" | "relocate_export" => {
-                let Ok(paths) = serde_json::from_str::<Vec<PathBuf>>(&id) else {
-                    return;
+                let _ = match serde_json::from_str::<Vec<PathBuf>>(&id) {
+                    Ok(paths) => c.pick(&action, &paths),
+                    Err(_) => c.reject_pick(&action, false),
                 };
-                if paths.is_empty() || paths.len() > 128 {
-                    return;
-                }
-                let mut files = vec![];
-                for path in paths {
-                    let Ok(file) = discovery::open_archive(&path) else {
-                        return;
-                    };
-                    let Ok(m) = file.metadata() else { return };
-                    files.push(OwnedGrant {
-                        file,
-                        length: m.len(),
-                        relative_name: path.file_name().unwrap().to_string_lossy().into_owned(),
-                    })
-                }
-                if action == "add_more_parts" {
-                    let _ = c.add(files);
-                } else {
-                    let _ = c.prepare(files, "manual");
-                }
             }
             _ => {
                 let _ = c.action(&action, &id);
@@ -689,6 +669,22 @@ with zipfile.ZipFile(sys.argv[1],"w") as z:
             let id = row["id"].as_str().unwrap();
             service.action("prepare_photos", id, None).await;
             assert_eq!(photos()["phase"]["kind"], "preparing");
+            service
+                .photos_action("add_more_parts", &"x".repeat(65537))
+                .await;
+            assert_eq!(photos()["phase"]["blocking_issue"]["kind"], "picker_limit");
+            service.photos_action("pick_archives", "null").await;
+            assert_eq!(
+                photos()["phase"]["blocking_issue"]["kind"],
+                "unreadable_input"
+            );
+            service
+                .photos_action(
+                    "pick_archives",
+                    &json!([root.join("mixed.zip")]).to_string(),
+                )
+                .await;
+            assert_eq!(photos()["phase"]["can_start_scan"], true);
             assert!(state()["confirmation"].is_null());
             assert!(
                 peer.requests()

@@ -13,7 +13,7 @@ use solstone_linux::takeout_photos_model::{
     TakeoutPreparingIssue, TakeoutReceiptCounts, TakeoutScanningStage, classify_empty_selection,
     format_byte_size, is_valid_review_id, parse_state,
 };
-use std::{cell::RefCell, path::PathBuf, rc::Rc};
+use std::{cell::RefCell, rc::Rc};
 
 /// Scoped CSS rules to append to the deck stylesheet at Phase 2 integration.
 pub const TAKEOUT_PHOTOS_CSS: &str = "\
@@ -1994,23 +1994,23 @@ impl TakeoutPhotosWidget {
         chooser.connect_response(move |dialog, response| {
             if response == gtk::ResponseType::Accept {
                 let files = dialog.files();
-                let mut paths = Vec::new();
-                for idx in 0..files.n_items() {
-                    if let Some(obj) = files.item(idx)
-                        && let Ok(file) = obj.downcast::<gio::File>()
-                    {
-                        let path = file
-                            .path()
-                            .unwrap_or_else(|| PathBuf::from(file.uri().as_str()))
-                            .to_string_lossy()
-                            .into_owned();
-                        paths.push(path);
-                    }
-                }
-                if !paths.is_empty() {
-                    let encoded = encode_archive_paths_id(&paths);
-                    (on_action)(verb, &encoded);
-                }
+                let paths: Option<Vec<_>> = (0..files.n_items())
+                    .map(|idx| {
+                        files
+                            .item(idx)?
+                            .downcast::<gio::File>()
+                            .ok()?
+                            .path()?
+                            .into_os_string()
+                            .into_string()
+                            .ok()
+                    })
+                    .collect();
+                // A failed path conversion must reject the whole pick. Never
+                // replace a filename with a lossy approximation or skip a part.
+                let encoded =
+                    paths.map_or_else(|| "null".to_owned(), |p| encode_archive_paths_id(&p));
+                (on_action)(verb, &encoded);
             }
             slot.borrow_mut().take();
         });
@@ -2043,17 +2043,13 @@ impl TakeoutPhotosWidget {
         let on_action = Rc::clone(&self.on_action);
         let slot = Rc::clone(&self.chooser);
         chooser.connect_response(move |dialog, response| {
-            if response == gtk::ResponseType::Accept
-                && let Some(file) = dialog.file()
-            {
-                let path = file
-                    .path()
-                    .unwrap_or_else(|| PathBuf::from(file.uri().as_str()))
-                    .to_string_lossy()
-                    .into_owned();
-                if !path.is_empty() {
-                    (on_action)("pick_folder", &path);
-                }
+            if response == gtk::ResponseType::Accept {
+                let path = dialog
+                    .file()
+                    .and_then(|file| file.path())
+                    .and_then(|path| path.into_os_string().into_string().ok())
+                    .unwrap_or_default();
+                (on_action)("pick_folder", &path);
             }
             slot.borrow_mut().take();
         });
