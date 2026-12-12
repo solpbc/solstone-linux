@@ -3849,7 +3849,13 @@ mod tests {
         let paused_doc = ImportDocument {
             v: 1,
             paired_confirmed: true,
-            rows: vec![mk_import_row("paused")],
+            rows: vec![ImportRow {
+                resumable: true,
+                bytes_sent: 512,
+                bytes_total: 1024,
+                transfer_phase: Some("paused".into()),
+                ..mk_import_row("waiting")
+            }],
             ..Default::default()
         };
         assert_eq!(
