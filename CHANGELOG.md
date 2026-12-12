@@ -9,6 +9,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - in import, you can check Downloads or another local folder for exports your journal supports. the app reads file lists inside ZIP files on this computer. you can check once or turn on repeat checks. you choose what to send.
 
+### Fixed
+
+- in folders you share, the solstone app for linux now skips the contents of a recognized Whisper or Fireflies export if a line is too long for your journal to read.
+
 ## [2.0.69] - 2026-12-11
 
 ### Fixed

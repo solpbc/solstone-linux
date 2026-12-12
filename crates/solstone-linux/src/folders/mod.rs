@@ -11,7 +11,6 @@ pub mod engine;
 pub(crate) mod local;
 pub mod metadata;
 pub mod note_diff;
-mod structured_exports;
 pub mod types;
 pub mod wire;
 

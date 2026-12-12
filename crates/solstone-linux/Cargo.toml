@@ -12,6 +12,7 @@ repository = "https://github.com/solpbc/solstone-linux"
 workspace = true
 
 [dependencies]
+solstone-core-structured-exports = { version = "0.1.0", path = "../../vendor/solstone-core-structured-exports" }
 solstone-i18n = { version = "2.0.45", path = "../solstone-i18n" }
 clap.workspace = true
 tracing.workspace = true

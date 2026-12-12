@@ -5026,7 +5026,7 @@ fn classification_limit(ext: Option<&str>, supported: &SupportedList) -> Option<
     if supported.transcript_extensions.contains(ext)
         && matches!(ext, "json" | "html" | "csv" | "tsv")
     {
-        Some(super::structured_exports::MAX_STRUCTURED_EXPORT_BYTES as u64)
+        Some(solstone_core_structured_exports::MAX_STRUCTURED_EXPORT_BYTES as u64)
     } else if supported.note_extensions.contains(ext)
         || (supported.transcript_extensions.contains(ext) && !matches!(ext, "vtt" | "srt"))
     {
