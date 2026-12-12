@@ -342,12 +342,14 @@ mod operation {
     #[derive(Default)]
     struct Fixture<'a> {
         ops: RefCell<Vec<String>>,
+        checkpoints: RefCell<Vec<bool>>,
         reviewed: Cell<bool>,
         decline: bool,
         invalid: bool,
         mismatch: bool,
         unsupported: bool,
         changed: Option<&'a dyn Fn()>,
+        on_confirm: Option<&'a dyn Fn()>,
     }
     impl Host for Fixture<'_> {
         fn cancelled(&self) -> bool {
@@ -370,6 +372,9 @@ mod operation {
                     }
                     "checkpoint" => {
                         assert!(self.reviewed.get());
+                        self.checkpoints
+                            .borrow_mut()
+                            .push(!message["value"].is_null());
                         json!({})
                     }
                     _ => panic!(),
@@ -381,6 +386,11 @@ mod operation {
             if op != "copy" {
                 assert!(!message.to_string().contains("original_sha256"));
                 assert!(!message.to_string().contains("jpeg"));
+            }
+            if op == "confirm"
+                && let Some(change) = self.on_confirm
+            {
+                change();
             }
             let complete = op == "finish";
             Ok(match op {
@@ -406,6 +416,48 @@ mod operation {
                 "cancel" => json!({"cancelled":true}),
                 _ => panic!(),
             })
+        }
+    }
+
+    #[test]
+    fn staging_limit_stops_a_confirmed_tgz_before_any_copy() {
+        let input = file(&tgz(&[(IMAGE, &picture(22)), (JSON, SIDE)]));
+        let grants = [Grant {
+            file: &input,
+            length: input.metadata().unwrap().len(),
+            relative_name: "export.tgz",
+        }];
+        let fixture = Fixture::default();
+        assert_eq!(
+            worker::run_with_budget(&grants, &fixture, 1),
+            Err(Error::Limit)
+        );
+        assert_eq!(
+            *fixture.ops.borrow(),
+            ["start", "batch", "seal", "status", "confirm", "cancel"]
+        );
+        assert_eq!(*fixture.checkpoints.borrow(), [true, false]);
+        let fixture = Fixture::default();
+        run(&grants, &fixture).unwrap();
+        assert!(fixture.ops.borrow().iter().any(|op| op == "copy"));
+    }
+
+    #[test]
+    fn expansion_limit_differs_from_damaged_or_cancelled_gzip() {
+        let scan = |bytes: Vec<u8>, cancel: bool| {
+            TgzSet::scan(vec![part(1, Cursor::new(bytes))], &|| cancel).err()
+        };
+        let at_limit = tgz(&[(IMAGE, &vec![0; 1024 * 1024 - 1536])]);
+        assert_eq!(scan(at_limit.clone(), false), None);
+        assert_eq!(scan(at_limit.clone(), true), Some(ScanError::Cancelled));
+        let mut corrupt = at_limit;
+        corrupt.pop();
+        assert_eq!(scan(corrupt, false), Some(ScanError::Unreadable));
+        for size in [1024 * 1024 - 1024, 1024 * 1024 + 1024] {
+            assert_eq!(
+                scan(tgz(&[(IMAGE, &vec![0; size])]), false),
+                Some(ScanError::Limit)
+            );
         }
     }
 
@@ -467,14 +519,71 @@ mod operation {
         }
     }
 
+    fn scratch_directory() -> tempfile::TempDir {
+        #[cfg(target_os = "macos")]
+        let tmp = tempfile::tempdir_in("/private/tmp");
+        #[cfg(not(target_os = "macos"))]
+        let tmp = tempfile::tempdir();
+        tmp.unwrap()
+    }
+
+    #[test]
+    fn empty_folder_is_not_an_unsupported_journal() {
+        let dir = scratch_directory();
+        let root = crate::discovery::DirectoryGrant::open(dir.path()).unwrap();
+        assert_eq!(
+            run_directory(&root, &Fixture::default()),
+            Err(Error::Scan(ScanError::NoPhotos))
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn pinned_directory_refuses_a_replacement_before_scanning() {
+        let dir = scratch_directory();
+        let path = dir.path().join("folder");
+        fs::create_dir(&path).unwrap();
+        let root = crate::discovery::DirectoryGrant::open(&path).unwrap();
+        fs::rename(&path, dir.path().join("old")).unwrap();
+        fs::create_dir(&path).unwrap();
+        let fixture = Fixture::default();
+        assert_eq!(run_directory(&root, &fixture), Err(Error::Changed));
+        assert!(fixture.ops.borrow().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn changing_an_album_after_review_stops_the_selected_read() {
+        let dir = scratch_directory();
+        let album = dir.path().join("Takeout/Google Foto/Album");
+        fs::create_dir_all(&album).unwrap();
+        fs::write(dir.path().join(JSON), SIDE).unwrap();
+        fs::write(dir.path().join(IMAGE), picture(44)).unwrap();
+        let root = crate::discovery::DirectoryGrant::open(dir.path()).unwrap();
+        let replace = || {
+            let parent = album.parent().unwrap();
+            let old = dir.path().join("old");
+            fs::rename(parent, &old).unwrap();
+            fs::create_dir(parent).unwrap();
+            fs::rename(old.join("Album"), &album).unwrap();
+        };
+        let fixture = Fixture {
+            on_confirm: Some(&replace),
+            ..Default::default()
+        };
+        assert_eq!(run_directory(&root, &fixture), Err(Error::Changed));
+        assert!(!fixture.ops.borrow().iter().any(|op| op == "copy"));
+    }
+
     #[test]
     fn directory_is_bounded_and_rechecked_after_review() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = scratch_directory();
         let album = dir.path().join("Takeout/Google Foto/Album");
         fs::create_dir_all(&album).unwrap();
         let side = dir.path().join(JSON);
         fs::write(&side, SIDE).unwrap();
         fs::write(dir.path().join(IMAGE), picture(44)).unwrap();
+        fs::write(album.join(".DS_Store"), b"").unwrap();
         for i in 0..256 {
             fs::write(album.join(format!("ignore{i}.txt")), b"").unwrap()
         }
@@ -483,20 +592,22 @@ mod operation {
             dir.path().join("Takeout").as_path(),
             album.parent().unwrap(),
         ] {
-            run_directory(root, &Fixture::default()).unwrap();
+            let grant = crate::discovery::DirectoryGrant::open(root).unwrap();
+            run_directory(&grant, &Fixture::default()).unwrap();
         }
+        let root = crate::discovery::DirectoryGrant::open(dir.path()).unwrap();
         let change = || fs::write(&side, [SIDE, b" "].concat()).unwrap();
         let fixture = Fixture {
             changed: Some(&change),
             ..Default::default()
         };
-        assert_eq!(run_directory(dir.path(), &fixture), Err(Error::Changed));
+        assert_eq!(run_directory(&root, &fixture), Err(Error::Changed));
         assert!(!fixture.ops.borrow().iter().any(|op| op == "copy"));
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(&side, album.join("link.json")).unwrap();
             assert_eq!(
-                run_directory(dir.path(), &Fixture::default()),
+                run_directory(&root, &Fixture::default()),
                 Err(Error::Scan(ScanError::UnsafePath))
             );
         }
@@ -574,6 +685,44 @@ mod controls {
             length: input.metadata().unwrap().len(),
             file: input,
             relative_name: format!("export-{n:03}.tar.gz"),
+        }
+    }
+
+    #[test]
+    fn limit_on_prepare_or_add_blocks_start_and_preserves_prior_recovery() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = json!({"run":"a".repeat(64),"fingerprint":"b".repeat(64)});
+        let store = Checkpoint::new(dir.path());
+        store.save(&old).unwrap();
+        for add in [false, true] {
+            let (signal, events) = mpsc::channel();
+            let peer = Arc::new(Journal {
+                signal,
+                calls: Mutex::new(vec![]),
+                current: AtomicBool::new(true),
+            });
+            let ctrl = Controller::new(dir.path(), peer.clone());
+            assert_eq!(ctrl.state()["reason"], "app_restarted");
+            if add {
+                ctrl.prepare(vec![part(1)], "manual").unwrap();
+                events.try_recv().unwrap();
+                ctrl.add(vec![part(1025)]).unwrap();
+            } else {
+                ctrl.prepare(vec![part(1025)], "manual").unwrap();
+            }
+            events.try_recv().unwrap();
+            let state = ctrl.state();
+            assert_eq!(state["kind"], "failed");
+            assert_eq!(state["reason"], "limit");
+            assert_eq!(state["input_kind"], "archives");
+            assert_eq!(state["has_tgz"], true);
+            assert_eq!(state["can_retry"], false);
+            for action in ["start_scan", "retry_run", "rescan_to_resume"] {
+                assert_eq!(ctrl.action(action, ""), Err(Error::Conflict));
+            }
+            assert!(peer.calls.lock().unwrap().is_empty());
+            ctrl.action("dismiss_run", "").unwrap();
+            assert_eq!(store.load().unwrap(), old);
         }
     }
 

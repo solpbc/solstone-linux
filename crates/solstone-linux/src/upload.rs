@@ -174,6 +174,12 @@ pub(crate) struct CapturedAssociation {
     installation_generation: u64,
 }
 
+impl CapturedAssociation {
+    pub(crate) fn authority_epoch(&self) -> (u64, u64) {
+        (self.installation_generation, self.epoch)
+    }
+}
+
 struct CapturedCapability {
     capability: PrivateLinkCapability,
     identity_key: String,

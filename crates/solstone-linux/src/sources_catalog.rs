@@ -137,6 +137,10 @@ pub struct CatalogDeviceSource {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct SourcesCatalog {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub import_discovery: Option<Box<serde_json::Value>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub takeout_photos: Option<Box<serde_json::Value>>,
     #[serde(default)]
     pub version: u32,
     #[serde(default)]
@@ -235,6 +239,7 @@ pub(crate) fn classify_catalog_outcome(outcome: &LinkOutcome) -> SourcesCatalogS
 /// Daemon-side read-only catalog fetcher exposed over D-Bus.
 #[derive(Clone, Default)]
 pub struct CatalogHandle {
+    pub(crate) discovery: Option<Arc<crate::import_discovery::Service>>,
     upload: Option<Arc<UploadClient>>,
 }
 
@@ -243,6 +248,7 @@ impl CatalogHandle {
     pub fn new(upload: Arc<UploadClient>) -> Self {
         Self {
             upload: Some(upload),
+            discovery: None,
         }
     }
 

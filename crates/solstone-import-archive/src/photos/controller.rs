@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
     fs::File,
-    path::{Path, PathBuf},
+    path::Path,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -31,7 +31,7 @@ pub struct OwnedGrant {
 
 enum Input {
     Files(Vec<OwnedGrant>),
-    Folder(PathBuf),
+    Folder(crate::discovery::DirectoryGrant),
 }
 
 fn key() -> String {
@@ -50,7 +50,17 @@ impl Input {
     fn tgz(&self) -> bool {
         matches!(self,Self::Files(files) if files.iter().any(|g|worker::is_tgz(&g.relative_name)))
     }
+    fn capacity_failure(&self) -> Value {
+        json!({"kind":"failed","reason":"limit","can_retry":false,"input_kind":self.kind(),
+        "has_tgz":self.tgz(),"received_count":0,"matched_on_receipt":0,"suppressed_at_receipt":0,"left_out_at_receipt":0})
+    }
     fn prepare(&self, source: &str) -> Result<Value, Error> {
+        match self.preparation(source) {
+            Err(Error::Limit) => Ok(self.capacity_failure()),
+            other => other,
+        }
+    }
+    fn preparation(&self, source: &str) -> Result<Value, Error> {
         let mut issue = Value::Null;
         let mut items = vec![];
         let mut size = 0u64;
@@ -58,15 +68,20 @@ impl Input {
         let mut series = None;
         match self {
             Self::Files(files) => {
-                if files.is_empty() || files.len() > 1024 {
+                if files.is_empty() {
+                    return Err(Error::Scan(ScanError::Incomplete));
+                }
+                if files.len() > 1024 {
                     return Err(Error::Limit);
                 }
                 for file in files {
                     let part = worker::part(&file.relative_name, ())?;
                     let tgz = worker::is_tgz(&file.relative_name);
+                    if part.number > 1024 {
+                        return Err(Error::Limit);
+                    }
                     if !numbers.insert(part.number)
                         || part.number == 0
-                        || part.number > 1024
                         || (files.len() > 1 && part.series.is_empty())
                         || series
                             .replace((&file.relative_name, tgz))
@@ -91,6 +106,7 @@ impl Input {
             }
             Self::Folder(path) => {
                 let name = path
+                    .path()
                     .file_name()
                     .and_then(|s| s.to_str())
                     .ok_or(Error::Unsupported)?;
@@ -203,7 +219,7 @@ impl Controller {
         let phase = input.prepare(source)?;
         self.update(|c, v| {
             c.idle()?;
-            c.input = Some(Arc::new(input));
+            c.input = (phase["kind"] == "preparing").then(|| Arc::new(input));
             *v = View {
                 phase,
                 ..View::default()
@@ -214,7 +230,14 @@ impl Controller {
     pub fn prepare(&self, files: Vec<OwnedGrant>, source: &str) -> Result<(), Error> {
         self.replace(Input::Files(files), source)
     }
-    pub fn prepare_directory(&self, root: PathBuf, source: &str) -> Result<(), Error> {
+    pub fn prepare_directory(
+        &self,
+        root: crate::discovery::DirectoryGrant,
+        source: &str,
+    ) -> Result<(), Error> {
+        if !root.current() {
+            return Err(Error::Changed);
+        }
         self.replace(Input::Folder(root), source)
     }
     pub fn add(&self, files: Vec<OwnedGrant>) -> Result<(), Error> {
@@ -227,7 +250,12 @@ impl Controller {
             let previous = existing.len();
             existing.extend(files);
             match input.prepare(source) {
-                Ok(phase) => v.phase = phase,
+                Ok(phase) => {
+                    if phase["kind"] == "failed" {
+                        c.input = None;
+                    }
+                    v.phase = phase
+                }
                 Err(e) => {
                     if let Input::Files(f) = input {
                         f.truncate(previous)
@@ -279,7 +307,10 @@ impl Controller {
                     ) =>
                 {
                     c.idle()?;
-                    self.shared.store.clear()?;
+                    // A preparation/scan failure may concern a different export.
+                    if v.phase["reason"] != "limit" {
+                        self.shared.store.clear()?;
+                    }
                     c.input = None;
                     *v = View {
                         phase: json!({"kind":"idle"}),
@@ -466,8 +497,9 @@ impl Worker<'_> {
                 .take()
                 .unwrap_or_else(|| json!({"kind":"failed","reason":"other","can_retry":false})),
             Err(Error::Cancelled) => json!({"kind":"cancelled","stage_before_cancel":stage}),
+            Err(Error::Limit) => self.input.capacity_failure(),
             Err(e)
-                if stage == "transferring"
+                if (stage == "transferring" && !matches!(e, Error::Scan(_)))
                     || matches!(
                         e,
                         Error::Expired | Error::Unavailable | Error::Changed | Error::Conflict
@@ -488,6 +520,7 @@ impl Worker<'_> {
             Err(e) => {
                 let reason = match e {
                     Error::Unsupported => "journal_unsupported",
+                    Error::Scan(ScanError::NoPhotos) => "no_photos",
                     Error::Scan(_) => "unreadable_archive",
                     Error::InvalidReply => "selection_failed",
                     _ => "other",
@@ -495,6 +528,9 @@ impl Worker<'_> {
                 json!({"kind":"failed","reason":reason,"can_retry":false})
             }
         };
+        if phase["kind"] == "failed" {
+            phase["input_kind"] = json!(self.input.kind());
+        }
         if result.is_err() {
             for key in [
                 "received_count",
@@ -582,10 +618,17 @@ mod tests {
             input: &input,
             id: key(),
         };
-        for error in [Error::Cancelled, Error::Unavailable] {
+        for error in [Error::Cancelled, Error::Unavailable, Error::Limit] {
             worker.present(&json!({"state":{"kind":"sending","selected_count":12,"received":1,"linked":2,"suppressed_at_receipt":3,"left_out":4,"pending_to_deliver":2}}),false).unwrap();
             worker.finish(Err(error));
             let state = controller.state();
+            if error == Error::Limit {
+                assert_eq!(state["reason"], "limit");
+                assert_eq!(state["can_retry"], false);
+            } else if error == Error::Unavailable {
+                assert_eq!(state["reason"], "journal_offline");
+                assert_eq!(state["can_resume_in_place"], true);
+            }
             assert_eq!(state["received_count"], 1);
             assert_eq!(state["matched_on_receipt"], 2);
             assert_eq!(state["suppressed_at_receipt"], 3);

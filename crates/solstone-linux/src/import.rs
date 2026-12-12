@@ -345,22 +345,31 @@ pub(crate) struct Handoff {
     pub context: serde_json::Map<String, Value>,
 }
 
+type PublishDiscovery = Arc<dyn Fn(Option<(&Path, &Path)>) -> io::Result<()> + Send + Sync>;
 enum PickedFile {
     Path(String),
     Open(String, File),
+    Discovered(
+        String,
+        File,
+        PublishDiscovery,
+        Box<crate::upload::CapturedAssociation>,
+    ),
 }
 
 impl PickedFile {
     fn name(&self) -> &Path {
         match self {
-            Self::Path(path) | Self::Open(path, _) => Path::new(path),
+            Self::Path(path) | Self::Open(path, _) | Self::Discovered(path, ..) => Path::new(path),
         }
     }
     fn open(self) -> io::Result<File> {
         match self {
             Self::Path(path) => regular_file(Path::new(&path)),
-            Self::Open(_, file) if file.metadata()?.is_file() => Ok(file),
-            Self::Open(..) => Err(ioe("not a regular file")),
+            Self::Open(_, file) | Self::Discovered(_, file, ..) if file.metadata()?.is_file() => {
+                Ok(file)
+            }
+            Self::Open(..) | Self::Discovered(..) => Err(ioe("not a regular file")),
         }
     }
 }
@@ -893,7 +902,11 @@ impl ImportHandle {
             for entry in fs::read_dir(root)? {
                 let entry = entry?;
                 let id = entry.file_name().to_string_lossy().into_owned();
-                if id.strip_prefix(".removed-").is_some_and(valid_id) {
+                if id
+                    .strip_prefix(".removed-")
+                    .or_else(|| id.strip_prefix(".discovery-"))
+                    .is_some_and(valid_id)
+                {
                     retired.push(entry.path());
                     continue;
                 }
@@ -1057,6 +1070,26 @@ impl ImportHandle {
             .await;
         matches!(result["outcome"].as_str(), Some("queued" | "refused"))
             && result["store_error"] != true
+    }
+
+    pub(crate) async fn add_discovered(
+        &self,
+        name: String,
+        file: File,
+        current: PublishDiscovery,
+        captured: crate::upload::CapturedAssociation,
+    ) -> bool {
+        self.add_selected(
+            vec![PickedFile::Discovered(
+                name,
+                file,
+                current,
+                Box::new(captured),
+            )],
+            None,
+        )
+        .await["outcome"]
+            == "queued"
     }
 
     pub(crate) async fn add_open_files(
@@ -1283,6 +1316,14 @@ impl ImportHandle {
         selected: PickedFile,
         handoff: Option<Handoff>,
     ) -> io::Result<Result<Item, String>> {
+        let guard = match &selected {
+            PickedFile::Discovered(_, _, check, _) => Some(check.clone()),
+            _ => None,
+        };
+        let captured = match &selected {
+            PickedFile::Discovered(_, _, _, assoc) => Some(assoc.clone()),
+            _ => None,
+        };
         let path_buf = selected.name().to_owned();
         let path = path_buf.as_path();
         let root = self
@@ -1290,7 +1331,11 @@ impl ImportHandle {
             .as_ref()
             .ok_or_else(|| ioe("import store unavailable"))?;
         let id = new_id()?;
-        let dir = root.join(&id);
+        let dir = if guard.is_some() {
+            root.join(format!(".discovery-{id}"))
+        } else {
+            root.join(&id)
+        };
         ensure_private_directory(&dir).map_err(ioe)?;
         let convertible = is_convertible_photo(path);
         let original_name = path
@@ -1316,8 +1361,13 @@ impl ImportHandle {
             sha256: None,
             upload: None,
         };
-        self.publish(item.clone())?;
+        if guard.is_none() {
+            self.publish(item.clone())?;
+        }
         let copied = (|| {
+            if guard.as_ref().is_some_and(|valid| valid(None).is_err()) {
+                return Err(ioe("changed"));
+            }
             let mut source = selected.open()?;
             let size = source.metadata()?.len();
             if size > FILE_LIMIT {
@@ -1378,8 +1428,16 @@ impl ImportHandle {
             } else {
                 copied
             };
+            if let Some(valid) = guard.as_ref()
+                && (copied != size || valid(None).is_err())
+            {
+                return Err(ioe("changed"));
+            }
             fs::rename(dir.join("payload.part"), dir.join("payload"))?;
             File::open(&dir)?.sync_all()?;
+            if guard.as_ref().is_some_and(|valid| valid(None).is_err()) {
+                return Err(ioe("changed"));
+            }
             Ok::<_, io::Error>(final_size)
         })();
         match copied {
@@ -1390,7 +1448,34 @@ impl ImportHandle {
                 }
                 item.size = size;
                 item.phase = Phase::Pending;
-                self.publish(item.clone())?;
+                if let Some(captured) = captured {
+                    // The fully synced private staging directory stays invisible to delivery.
+                    // Hold the association only across the final rename. Status reads take the same lock.
+                    let result = (|| -> io::Result<()> {
+                        atomic_write_bytes(&dir.join("item.json"), &encode(&item)?).map_err(ioe)?;
+                        let publish = guard.as_ref().ok_or_else(|| ioe("changed"))?;
+                        self.client
+                            .upgrade()
+                            .and_then(|client| {
+                                client.with_sources_current(&captured, || {
+                                    publish(Some((&dir, &root.join(&item.id))))
+                                })
+                            })
+                            .ok_or_else(|| ioe("changed"))?
+                    })();
+                    if let Err(error) = result {
+                        self.cleanup_retired(&dir)?;
+                        return Err(error);
+                    }
+                    self.state
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .items
+                        .insert(item.id.clone(), item.clone());
+                    self.publish_status();
+                } else {
+                    self.publish(item.clone())?;
+                }
                 if let Some(state_dir) = &self.state_dir {
                     crate::source_intake::add_import(state_dir, &item.id);
                 }
@@ -1406,6 +1491,10 @@ impl ImportHandle {
                     }
                     _ => "this couldn't be read. add it again",
                 };
+                if guard.is_some() {
+                    self.cleanup_retired(&dir)?;
+                    return Ok(Err(reason.to_owned()));
+                }
                 // Nothing was taken, so the pre-copy record goes the way a removal does:
                 // a tombstone first, so a crash during cleanup never brings it back.
                 let id = item.id.clone();
@@ -5637,6 +5726,117 @@ mod tests {
                 let _ = self.session.shutdown().await;
                 self.peer.shutdown().await;
             }
+        }
+
+        #[tokio::test]
+        async fn discovery_and_manual_import_use_the_same_paired_delivery() {
+            use solstone_import_archive::discovery::{Discovery, Effect};
+            let h = Harness::new().await;
+            let root = h.temp.path().join("Descargas");
+            fs::create_dir(&root).unwrap();
+            let path = root.join("notes.enex");
+            let bytes = b"<en-export><note><title>synthetic</title></note></en-export>";
+            fs::write(&path, bytes).unwrap();
+            File::options()
+                .write(true)
+                .open(&path)
+                .unwrap()
+                .set_modified(std::time::SystemTime::now() - Duration::from_secs(30))
+                .unwrap();
+            let engine = Arc::new(Discovery::new(
+                h.temp.path(),
+                h.temp.path().to_owned(),
+                Some(root),
+            ));
+            engine.update(
+                "pair",
+                "a b",
+                Some(&json!({"version":1,"import_discovery":{"version":1,"formats":["enex"]}})),
+                false,
+            );
+            engine.action("pair", "check_downloads", "").unwrap();
+            let view = engine.state_for("pair");
+            engine
+                .action(
+                    "pair",
+                    "choose",
+                    view["one_time"]["rows"][0]["id"].as_str().unwrap(),
+                )
+                .unwrap();
+            assert_eq!((h.saves(), h.starts()), (0, 0));
+            assert!(h.handle.document().rows.is_empty());
+            let Effect::Import(choice) = engine
+                .action(
+                    "pair",
+                    "confirm",
+                    engine.state_for("pair")["confirmation"]["id"]
+                        .as_str()
+                        .unwrap(),
+                )
+                .unwrap()
+            else {
+                panic!()
+            };
+            let choice = Arc::new(choice);
+            let e = engine.clone();
+            let c = choice.clone();
+            let handle = h.handle.clone().with_status_sink(Arc::new(|_| {}));
+            let accepted = handle
+                .add_discovered(
+                    "notes.enex".into(),
+                    choice.file.try_clone().unwrap(),
+                    Arc::new(move |paths| match paths {
+                        Some((from, to)) => e.publish_rename(&c, from, to),
+                        None if e.current(&c) => Ok(()),
+                        None => Err(ioe("changed")),
+                    }),
+                    h.client.capture_association(),
+                )
+                .await;
+            assert!(accepted);
+            engine.finish(&choice, true).unwrap();
+            h.pass().await;
+            assert_eq!((h.saves(), h.starts()), (1, 1));
+            assert!(h.handle.add_files(vec![path.display().to_string()]).await);
+            h.pass().await;
+            assert_eq!((h.saves(), h.starts()), (2, 2));
+            for r in h
+                .peer
+                .requests()
+                .iter()
+                .filter(|r| r.path == "/app/import/api/save")
+            {
+                assert!(r.body.windows(bytes.len()).any(|b| b == bytes));
+            }
+            h.close().await;
+        }
+
+        #[tokio::test]
+        async fn discovered_change_before_commit_leaves_no_item() {
+            let h = Harness::new().await;
+            let path = h.temp.path().join("notes.enex");
+            fs::write(&path, b"test").unwrap();
+            let permit = Arc::new(AtomicBool::new(true));
+            let accepted = h
+                .handle
+                .add_discovered(
+                    "notes.enex".into(),
+                    File::open(&path).unwrap(),
+                    Arc::new(move |_| {
+                        if permit.swap(false, Ordering::AcqRel) {
+                            Ok(())
+                        } else {
+                            Err(ioe("changed"))
+                        }
+                    }),
+                    h.client.capture_association(),
+                )
+                .await;
+            assert!(!accepted);
+            assert!(h.handle.document().rows.is_empty());
+            h.pass().await;
+            assert_eq!((h.saves(), h.starts()), (0, 0));
+            h.close().await;
         }
 
         #[tokio::test]

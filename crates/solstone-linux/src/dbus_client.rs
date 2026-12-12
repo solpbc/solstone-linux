@@ -324,6 +324,38 @@ impl ControlClient {
             .await
     }
 
+    pub async fn import_discovery_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("ImportDiscoveryState", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+    pub async fn import_discovery_action(
+        &self,
+        action: &str,
+        id: &str,
+    ) -> Result<String, ControlClientError> {
+        self.call_method(
+            "ImportDiscoveryAction",
+            &(action, id),
+            Duration::from_secs(24 * 60 * 60),
+        )
+        .await
+    }
+    pub async fn takeout_photos_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("TakeoutPhotosState", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+    pub async fn takeout_photos_action(
+        &self,
+        action: &str,
+        id: &str,
+    ) -> Result<String, ControlClientError> {
+        self.call_method(
+            "TakeoutPhotosAction",
+            &(action, id),
+            Duration::from_secs(120),
+        )
+        .await
+    }
     pub async fn import_state(&self) -> Result<String, ControlClientError> {
         self.call_method("ImportState", &(), DEFAULT_TIMEOUT).await
     }
