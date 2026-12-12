@@ -18,7 +18,8 @@ pub(super) fn identity(file: &File) -> Result<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn local_root(path: &Path) -> Result<()> {
+fn local_root(path: &Path) -> Result<BTreeSet<u64>> {
+    let mut allowed = BTreeSet::new();
     // Reject remote and automounted ancestors before looking up the path.
     let mounts = std::fs::read_to_string("/proc/self/mountinfo").map_err(|_| "access")?;
     for line in mounts.lines() {
@@ -31,28 +32,36 @@ fn local_root(path: &Path) -> Result<()> {
             .replace("\\011", "\t")
             .replace("\\012", "\n")
             .replace("\\134", "\\");
-        if path.starts_with(mount)
-            && !matches!(
-                system.split_whitespace().next(),
-                Some(
-                    "ext4"
-                        | "ext3"
-                        | "ext2"
-                        | "btrfs"
-                        | "xfs"
-                        | "zfs"
-                        | "tmpfs"
-                        | "f2fs"
-                        | "vfat"
-                        | "exfat"
-                        | "ntfs3"
-                )
+        if !path.starts_with(mount) {
+            continue;
+        }
+        allowed.insert(
+            fields
+                .split_whitespace()
+                .next()
+                .and_then(|v| v.parse().ok())
+                .ok_or("cloud")?,
+        );
+        if !matches!(
+            system.split_whitespace().next(),
+            Some(
+                "ext4"
+                    | "ext3"
+                    | "ext2"
+                    | "btrfs"
+                    | "xfs"
+                    | "zfs"
+                    | "tmpfs"
+                    | "f2fs"
+                    | "vfat"
+                    | "exfat"
+                    | "ntfs3"
             )
-        {
+        ) {
             return Err("cloud");
         }
     }
-    Ok(())
+    Ok(allowed)
 }
 
 fn at(parent: &File, name: &str, directory: bool) -> Result<File> {
@@ -60,9 +69,25 @@ fn at(parent: &File, name: &str, directory: bool) -> Result<File> {
     let stat_flags = AtFlags::SYMLINK_NOFOLLOW | AtFlags::NO_AUTOMOUNT;
     #[cfg(target_os = "macos")]
     let stat_flags = AtFlags::SYMLINK_NOFOLLOW;
+    #[cfg(target_os = "linux")]
+    if !directory {
+        use rustix::fs::{ResolveFlags, openat2};
+        let _pin = openat2(
+            parent,
+            name,
+            OFlags::PATH | OFlags::CLOEXEC,
+            Mode::empty(),
+            ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_XDEV | ResolveFlags::BENEATH,
+        )
+        .map_err(|_| "cloud")?;
+    }
     let st = statat(parent, name, stat_flags).map_err(err)?;
     #[cfg(target_os = "macos")]
-    if st.st_flags & 0x4000_8000 != 0 {
+    if st.st_flags & 0x4000_8000 != 0
+        || (name != "Users"
+            && name != "private"
+            && parent.metadata().map_err(|_| "access")?.dev() != st.st_dev as u64)
+    {
         return Err("cloud");
     }
     if FileType::from_raw_mode(st.st_mode)
@@ -110,11 +135,17 @@ pub(super) struct Root(pub File);
 impl Root {
     pub fn open(path: &Path) -> Result<Self> {
         #[cfg(target_os = "linux")]
-        local_root(path)?;
+        let allowed = local_root(path)?;
         #[cfg(target_os = "macos")]
         if !(path.starts_with("/Users") || path.starts_with("/private/tmp"))
-            || path.to_string_lossy().contains("/Library/CloudStorage")
-            || path.to_string_lossy().contains("/Library/Mobile Documents")
+            || path
+                .to_string_lossy()
+                .to_lowercase()
+                .contains("/library/cloudstorage")
+            || path
+                .to_string_lossy()
+                .to_lowercase()
+                .contains("/library/mobile documents")
         {
             return Err("cloud");
         }
@@ -130,7 +161,42 @@ impl Root {
             let std::path::Component::Normal(s) = component else {
                 return Err("access");
             };
-            file = at(&file, s.to_str().ok_or("access")?, true)?;
+            #[cfg(target_os = "linux")]
+            {
+                use rustix::fs::{ResolveFlags, StatxFlags, openat2, statx};
+                let pin = openat2(
+                    &file,
+                    s,
+                    OFlags::PATH | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                    Mode::empty(),
+                    ResolveFlags::NO_SYMLINKS | ResolveFlags::BENEATH,
+                )
+                .map_err(err)?;
+                let m = statx(
+                    &pin,
+                    "",
+                    AtFlags::EMPTY_PATH | AtFlags::NO_AUTOMOUNT,
+                    StatxFlags::MNT_ID,
+                )
+                .map_err(err)?;
+                if !allowed.contains(&m.stx_mnt_id) {
+                    return Err("cloud");
+                }
+                file = File::from(
+                    openat2(
+                        &pin,
+                        ".",
+                        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                        Mode::empty(),
+                        ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_XDEV | ResolveFlags::BENEATH,
+                    )
+                    .map_err(err)?,
+                );
+            }
+            #[cfg(target_os = "macos")]
+            {
+                file = at(&file, s.to_str().ok_or("access")?, true)?;
+            }
         }
         Ok(Self(file))
     }

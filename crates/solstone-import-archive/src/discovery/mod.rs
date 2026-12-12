@@ -128,14 +128,22 @@ struct State {
     issue: Option<&'static str>,
     confirm: Option<Value>,
     pending: Option<String>,
+    inspecting: Option<Arc<AtomicBool>>,
     last_run: Option<Instant>,
 }
 impl State {
+    fn interrupt(&mut self) {
+        if let Some(cancel) = self.inspecting.take() {
+            cancel.store(true, Ordering::Release);
+            self.pending = None;
+        }
+    }
     fn cancel(&mut self) {
         for c in self.once.iter_mut().chain(&mut self.repeat) {
             c.cancel()
         }
         self.confirm = None;
+        self.interrupt();
         self.pending = None;
     }
     fn find(&self, id: &str) -> Result<(&Check, &Item)> {
@@ -173,6 +181,12 @@ pub struct Choice {
 }
 impl Choice {
     pub fn unchanged(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        if self.kind == "journal_folder"
+            && scan::folder_key(&self.file, &|| false).as_ref() != Ok(&self.key)
+        {
+            return false;
+        }
         scan::stamp(&self.file).is_ok_and(|s| s == self.stamp)
     }
 }
@@ -253,6 +267,7 @@ impl Discovery {
                 s.cancel();
                 s.once = None;
                 if let Some(c) = s.repeat.as_mut() {
+                    c.needs_refresh = true;
                     c.items.clear();
                     c.cache.clear()
                 }
@@ -363,6 +378,21 @@ impl Discovery {
         if !matches!(action, "tick" | "wake" | "enter" | "seen") {
             s.issue = None
         }
+        if matches!(
+            action,
+            "close"
+                | "cancel"
+                | "stop"
+                | "leave"
+                | "check_folder"
+                | "check_downloads"
+                | "enable_repeat"
+                | "dismiss"
+                | "recover"
+                | "retry"
+        ) {
+            s.interrupt()
+        }
         let formats = s.formats.clone();
         match action {
             "check_folder" | "check_downloads" | "check_now" | "enter" | "wake" | "tick"
@@ -378,11 +408,12 @@ impl Discovery {
                     return Ok(Effect::None);
                 };
                 result.stop = None;
-                if outcome.is_err() {
+                if let Err(reason) = outcome {
                     result.items.clear();
                     result.memory = old.memory.clone();
                     result.memory.paused = true;
-                    result.reasons = BTreeSet::from(["access"]);
+                    result.reasons =
+                        BTreeSet::from([if reason == "cloud" { "cloud" } else { "access" }]);
                 }
                 *target = Some(result);
                 if repeat {
@@ -430,8 +461,10 @@ impl Discovery {
             }
             "seen" => {
                 if let Some(c) = s.repeat.as_mut().filter(|c| c.id == id && !c.running()) {
-                    for v in c.memory.known.values_mut() {
-                        if v == "new" {
+                    for r in &c.items {
+                        if let Some(v) = c.memory.known.get_mut(&r.key)
+                            && v == "new"
+                        {
                             *v = "seen".into()
                         }
                     }
@@ -478,6 +511,8 @@ impl Discovery {
                 let mut checked = c.clone();
                 let ticket = token();
                 let mark = s.mark.clone();
+                checked.stop = Some(Arc::new(AtomicBool::new(false)));
+                s.inspecting = checked.stop.clone();
                 s.pending = Some(ticket.clone());
                 drop(s);
                 let fresh = checked.recheck(&formats, &item, &ticket, action);
@@ -485,6 +520,7 @@ impl Discovery {
                 if s.pending.as_ref() != Some(&ticket) {
                     return Err("changed");
                 }
+                s.inspecting = None;
                 s.pending = None;
                 let mut choices = fresh?;
                 if s.mark != mark || s.binding != binding || s.locked || s.find(&row)?.1 != &item {
@@ -555,6 +591,21 @@ impl Discovery {
             Ok(())
         }
     }
+}
+
+/// For a separate owner-picked local archive. Do not enumerate siblings.
+pub fn open_archive(path: &Path) -> Result<File> {
+    if !path.is_absolute() {
+        return Err("access");
+    }
+    let name = path.file_name().and_then(|s| s.to_str()).ok_or("access")?;
+    Root::open(path.parent().ok_or("access")?)?.file(name)
+}
+pub fn check_directory(path: &Path) -> Result<()> {
+    if !path.is_absolute() || path.parent().is_none() {
+        return Err("access");
+    }
+    Root::open(path).map(|_| ())
 }
 
 #[cfg(test)]

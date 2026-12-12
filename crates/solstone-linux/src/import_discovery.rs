@@ -1,0 +1,412 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+use crate::{
+    PhotosLink,
+    config::Config,
+    folders::FoldersHandle,
+    import::ImportHandle,
+    observer::StateSnapshot,
+    sources_catalog::{CatalogHandle, SourcesCatalogStatus},
+    upload::{CapturedAssociation, UploadClient},
+};
+use serde_json::{Value, json};
+use solstone_import_archive::{
+    discovery::{self, Discovery, Effect},
+    photos::{Controller, OwnedGrant},
+};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+use tokio::sync::watch;
+
+fn downloads(home: &Path, config: &str) -> Option<PathBuf> {
+    let value = config
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("XDG_DOWNLOAD_DIR="))?;
+    let path = value.strip_prefix('"')?.strip_suffix('"')?;
+    if path.contains(['\\', '"', '`']) {
+        return None;
+    }
+    if let Some(rel) = path.strip_prefix("$HOME/") {
+        return Some(home.join(rel));
+    }
+    let path = PathBuf::from(path);
+    path.is_absolute().then_some(path)
+}
+
+struct Pair {
+    binding: String,
+    mark: Value,
+    captured: CapturedAssociation,
+}
+struct Photos {
+    pair: Pair,
+    controller: Arc<Controller>,
+    ready: bool,
+}
+pub(crate) struct Service {
+    client: Arc<UploadClient>,
+    config: PathBuf,
+    private: PathBuf,
+    desktop: watch::Receiver<StateSnapshot>,
+    engine: Arc<Discovery>,
+    photos: Mutex<Option<Photos>>,
+}
+impl Service {
+    pub fn start(
+        runtime: &tokio::runtime::Runtime,
+        client: Arc<UploadClient>,
+        config: &Config,
+        mut desktop: watch::Receiver<StateSnapshot>,
+        mut sleep: watch::Receiver<bool>,
+    ) -> Option<Arc<Self>> {
+        let private = config.state_dir().join("local-import");
+        crate::private_file::ensure_private_directory(&private).ok()?;
+        let home = std::env::home_dir()?;
+        let xdg = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| home.join(".config"));
+        let dirs = std::fs::read_to_string(xdg.join("user-dirs.dirs")).unwrap_or_default();
+        let engine = Arc::new(Discovery::new(
+            &private,
+            home.clone(),
+            downloads(&home, &dirs),
+        ));
+        let service = Arc::new(Self {
+            client,
+            config: config.config_dir.clone(),
+            private,
+            engine,
+            photos: Mutex::default(),
+            desktop: desktop.clone(),
+        });
+        let weak = Arc::downgrade(&service);
+        runtime.spawn(async move{
+            let mut timer=tokio::time::interval(Duration::from_secs(900));
+            timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            let mut away=desktop.borrow().away;
+            let mut last_pair=String::new();
+            loop{
+                let mut action=tokio::select!{
+                    _=timer.tick()=>"tick",
+                    event=sleep.changed()=>{if event.is_err(){break} if *sleep.borrow(){"lock"}else{"wake"}},
+                    event=desktop.changed()=>{if event.is_err(){break} let previous=away;away=desktop.borrow().away;if !away && previous{"wake"}else{"status"}}
+                };
+                let Some(d)=weak.upgrade()else{break};
+                let pair=d.pair();
+                let binding=pair.as_ref().map_or("",|p|p.binding.as_str());
+                if binding!=last_pair{
+                    d.clear_photos();
+                    last_pair=binding.to_owned();
+                    action="wake";
+                }
+                if let Some(p)=pair{
+                    d.engine.update(&p.binding,p.mark["words"].as_str().unwrap_or_default(),None,away||*sleep.borrow());
+                    if !away && !*sleep.borrow() && matches!(action,"wake"|"tick") && d.engine.subscribed(){
+                        tokio::spawn(async move{d.action(action,"",None).await;});
+                    }
+                }else if !last_pair.is_empty() || d.engine.subscribed(){
+                    d.engine.update("","",None,true)
+                }
+            }
+        });
+        Some(service)
+    }
+    fn pair(&self) -> Option<Pair> {
+        let assoc = self.client.capture_association();
+        let cap = assoc.capability.as_ref()?;
+        let facts = cap.facts().snapshot();
+        if self.client.is_revoked()
+            || facts.terminal_revocation
+            || facts.journal_mark_held
+            || facts.pairing_required
+        {
+            return None;
+        }
+        let writer = cap.writer();
+        if !crate::journal_mark::is_pairing_confirmed(&self.config, writer.pairing_id()) {
+            return None;
+        }
+        let spec = crate::mark_cache::render_spec(&crate::journal_mark::mark_jid(
+            &writer.current_credential(),
+        ))?;
+        let binding = solstone_folder_sync::files::sha256_hex(
+            format!("{}:{}", writer.identity_key(), writer.pairing_id()).as_bytes(),
+        );
+        let mark = json!({"words":spec.words.join(" · "),"chips":[{"hex":spec.icon1.color.hex,"rotated":spec.icon1.rot!=0},{"hex":spec.icon2.color.hex,"rotated":spec.icon2.rot!=0}]});
+        Some(Pair {
+            binding,
+            mark,
+            captured: assoc,
+        })
+    }
+    fn active(&self, p: &Pair) -> bool {
+        !self.desktop.borrow().away
+            && self.client.association_is_current(&p.captured)
+            && !self.client.is_revoked()
+    }
+    fn clear_photos(&self) {
+        if let Some(old) = self.photos.lock().unwrap().take() {
+            tokio::task::spawn_blocking(move || {
+                let _ = old.controller.clear();
+            });
+        }
+    }
+    async fn refresh(&self, fresh: bool) -> Option<Pair> {
+        let p = self.pair()?;
+        if !self.active(&p) {
+            return None;
+        }
+        let catalog = CatalogHandle::new(self.client.clone())
+            .fetch_document("")
+            .await;
+        if !self.active(&p) {
+            return None;
+        }
+        let v = match catalog.status {
+            SourcesCatalogStatus::Ok { catalog } => Some(
+                json!({"version":catalog.version,"import_discovery":catalog.import_discovery,"takeout_photos":catalog.takeout_photos}),
+            ),
+            SourcesCatalogStatus::Unsupported => Some(Value::Null),
+            SourcesCatalogStatus::Offline => None,
+            _ => {
+                self.engine.update("", "", None, true);
+                self.clear_photos();
+                return None;
+            }
+        };
+        self.engine
+            .update(&p.binding, p.mark["words"].as_str()?, v.as_ref(), false);
+        let ready = v.as_ref().is_some_and(|v| {
+            v["takeout_photos"]["version"] == 1 && v["takeout_photos"]["mode"] == "in_place"
+        });
+        let mut photos = self.photos.lock().unwrap();
+        if photos
+            .as_ref()
+            .is_some_and(|a| !self.client.association_is_current(&a.pair.captured))
+        {
+            let old = photos.take().unwrap();
+            tokio::task::spawn_blocking(move || {
+                let _ = old.controller.clear();
+            });
+        }
+        if photos.is_none() && ready {
+            let dir = self.private.join(&p.binding);
+            crate::private_file::ensure_private_directory(&dir).ok()?;
+            let controller = PhotosLink::new(self.client.clone()).controller(
+                &dir,
+                tokio::runtime::Handle::current(),
+                || {},
+            );
+            *photos = Some(Photos {
+                pair: self.pair()?,
+                controller: Arc::new(controller),
+                ready,
+            });
+        }
+        if let Some(a) = photos.as_mut() {
+            a.ready = ready
+        }
+        if fresh && v.is_none() {
+            let _ = self.engine.action(&p.binding, "offline", "");
+            return None;
+        }
+        Some(p)
+    }
+    pub fn state(&self, folders: &FoldersHandle) -> String {
+        if self.desktop.borrow().away || self.pair().is_none() {
+            return json!({"unseen":0,"capability_issue":"offline"}).to_string();
+        }
+        let mut state = self.engine.state();
+        if state["one_time"].is_object() || state["repeat_check"].is_object() {
+            let data: Value = serde_json::from_str(&folders.state_json()).unwrap_or_default();
+            for key in ["one_time", "repeat_check"] {
+                if let Some(location) = state[key]["location"].as_str() {
+                    let overlap = data["folders"].as_array().is_some_and(|rows| {
+                        rows.iter()
+                            .filter_map(|r| r["path"].as_str())
+                            .any(|p| Path::new(location).starts_with(p))
+                    });
+                    state[key]["overlaps_folders"] = json!(overlap);
+                }
+            }
+        }
+        state.to_string()
+    }
+    pub async fn action(&self, action: &str, id: &str, imports: Option<&ImportHandle>) {
+        let fresh = matches!(action, "choose" | "confirm" | "prepare_photos");
+        let p = if fresh
+            || matches!(
+                action,
+                "check_folder"
+                    | "check_downloads"
+                    | "retry"
+                    | "check_now"
+                    | "enter"
+                    | "tick"
+                    | "wake"
+            ) {
+            self.refresh(fresh).await
+        } else {
+            self.pair()
+        };
+        let Some(pair) = p.filter(|p| self.active(p)) else {
+            return;
+        };
+        let engine = self.engine.clone();
+        let (binding, op, arg) = (pair.binding.clone(), action.to_owned(), id.to_owned());
+        let Ok(Ok(effect)) =
+            tokio::task::spawn_blocking(move || engine.action(&binding, &op, &arg)).await
+        else {
+            return;
+        };
+        if !self.active(&pair) {
+            return;
+        }
+        match effect {
+            Effect::None => {}
+            Effect::Reveal(path) => {
+                crate::export_transfer::reveal_saved_file(&path).await;
+            }
+            Effect::Import(choice) => {
+                let choice = Arc::new(choice);
+                let engine = self.engine.clone();
+                let copy = choice.clone();
+                let client = self.client.clone();
+                let guard = Arc::new(move || {
+                    client.association_is_current(&pair.captured) && engine.current(&copy)
+                });
+                let accepted = if let (Some(imports), Ok(file)) = (imports, choice.file.try_clone())
+                {
+                    imports
+                        .add_discovered(
+                            choice
+                                .path
+                                .file_name()
+                                .unwrap()
+                                .to_string_lossy()
+                                .into_owned(),
+                            file,
+                            guard,
+                        )
+                        .await
+                } else {
+                    false
+                };
+                let _ = self.engine.finish(&choice, accepted);
+            }
+            Effect::Photos(items) => {
+                if let Some(controller) = self.controller() {
+                    let grants = items
+                        .into_iter()
+                        .map(|c| OwnedGrant {
+                            file: c.file,
+                            length: c.length,
+                            relative_name: c
+                                .path
+                                .file_name()
+                                .unwrap()
+                                .to_string_lossy()
+                                .into_owned(),
+                        })
+                        .collect();
+                    let _ = tokio::task::spawn_blocking(move || {
+                        controller.prepare(grants, "discovery")
+                    })
+                    .await;
+                }
+            }
+        }
+    }
+    fn controller(&self) -> Option<Arc<Controller>> {
+        self.photos
+            .lock()
+            .unwrap()
+            .as_ref()
+            .filter(|p| p.ready && self.active(&p.pair))
+            .map(|p| p.controller.clone())
+    }
+    pub fn photos_state(&self) -> String {
+        let guard = self.photos.lock().unwrap();
+        let Some(p) = guard.as_ref().filter(|p| self.active(&p.pair)) else {
+            return json!({"service_available":false,"availability":"service_unavailable","destination_mark":null,"phase":{"kind":"idle"}}).to_string();
+        };
+        json!({"service_available":true,"availability":if p.ready{"ready"}else{"journal_offline"},"destination_mark":p.pair.mark,"phase":p.controller.state()}).to_string()
+    }
+    pub async fn photos_action(&self, action: &str, id: &str) {
+        if action == "start_from_discovery" {
+            self.action("prepare_photos", id, None).await;
+            return;
+        }
+        if matches!(
+            action,
+            "start_scan" | "confirm_import" | "retry_run" | "rescan_to_resume"
+        ) && self.refresh(true).await.is_none()
+        {
+            return;
+        }
+        let Some(c) = self.controller() else { return };
+        let (action, id) = (action.to_owned(), id.to_owned());
+        let _ = tokio::task::spawn_blocking(move || match action.as_str() {
+            "pick_folder" => {
+                let path = PathBuf::from(id);
+                if std::env::home_dir().is_some_and(|h| !h.starts_with(&path))
+                    && discovery::check_directory(&path).is_ok()
+                {
+                    let _ = c.prepare_directory(path, "manual");
+                }
+            }
+            "pick_archives" | "add_more_parts" | "relocate_export" => {
+                let Ok(paths) = serde_json::from_str::<Vec<PathBuf>>(&id) else {
+                    return;
+                };
+                if paths.is_empty() || paths.len() > 128 {
+                    return;
+                }
+                let mut files = vec![];
+                for path in paths {
+                    let Ok(file) = discovery::open_archive(&path) else {
+                        return;
+                    };
+                    let Ok(m) = file.metadata() else { return };
+                    files.push(OwnedGrant {
+                        file,
+                        length: m.len(),
+                        relative_name: path.file_name().unwrap().to_string_lossy().into_owned(),
+                    })
+                }
+                if action == "add_more_parts" {
+                    let _ = c.add(files);
+                } else {
+                    let _ = c.prepare(files, "manual");
+                }
+            }
+            _ => {
+                let _ = c.action(&action, &id);
+            }
+        })
+        .await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn xdg_is_explicit() {
+        let home = Path::new("/home/example");
+        assert_eq!(
+            downloads(home, "XDG_DOWNLOAD_DIR=\"$HOME/Descargas\""),
+            Some(home.join("Descargas"))
+        );
+        assert_eq!(
+            downloads(home, "XDG_DOWNLOAD_DIR=\"$HOME/\""),
+            Some(home.to_owned())
+        );
+        assert_eq!(downloads(home, ""), None);
+    }
+}

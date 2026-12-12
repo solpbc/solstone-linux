@@ -135,21 +135,32 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     fn get_control_state(&self) -> String {
         self.window_control.get_control_state()
     }
-    fn import_discovery_state(&self)->String{
-        self.catalog.discovery.as_ref().map_or_else(||r#"{"unseen":0,"capability_issue":"offline"}"#.into(),|d|d.state(&self.folders))
+    fn import_discovery_state(&self) -> String {
+        self.catalog.discovery.as_ref().map_or_else(
+            || r#"{"unseen":0,"capability_issue":"offline"}"#.into(),
+            |d| d.state(&self.folders),
+        )
     }
-    async fn import_discovery_action(&self,action:String,id:String)->String{
-        if let Some(d)=&self.catalog.discovery && id.len()<=4096 && !matches!(action.as_str(),"tick"|"wake"){
-            d.action(&action,&id,Some(&self.imports)).await;
+    async fn import_discovery_action(&self, action: String, id: String) -> String {
+        if let Some(d) = &self.catalog.discovery
+            && id.len() <= 4096
+            && !matches!(action.as_str(), "tick" | "wake")
+        {
+            d.action(&action, &id, Some(&self.imports)).await;
         }
         self.import_discovery_state()
     }
-    fn takeout_photos_state(&self)->String{
-        self.catalog.discovery.as_ref().map_or_else(||"{}".into(),|d|d.photos_state())
+    fn takeout_photos_state(&self) -> String {
+        self.catalog
+            .discovery
+            .as_ref()
+            .map_or_else(|| "{}".into(), |d| d.photos_state())
     }
-    async fn takeout_photos_action(&self,action:String,id:String)->String{
-        if let Some(d)=&self.catalog.discovery && id.len()<=65536{
-            d.photos_action(&action,&id).await;
+    async fn takeout_photos_action(&self, action: String, id: String) -> String {
+        if let Some(d) = &self.catalog.discovery
+            && id.len() <= 65536
+        {
+            d.photos_action(&action, &id).await;
         }
         self.takeout_photos_state()
     }

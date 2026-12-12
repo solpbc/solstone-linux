@@ -9,7 +9,10 @@ fn catalog() -> Value {
     json!({"version":1,"import_discovery":{"version":1,"formats":["keep","blogger","gemini","health","journal","enex","chat"]}})
 }
 fn service(dir: &TempDir) -> Discovery {
+    #[cfg(unix)]
     let home = dir.path().canonicalize().unwrap();
+    #[cfg(windows)]
+    let home = dir.path().to_owned();
     let root = home.join("Descargas");
     fs::create_dir_all(&root).unwrap();
     let d = Discovery::new(&home, home.clone(), Some(root));
@@ -34,7 +37,7 @@ fn id(v: &Value) -> &str {
 
 #[test]
 fn baseline_arrival_rename_stop_and_relaunch() {
-    let dir = TempDir::new().unwrap();
+    let dir = temp();
     let d = service(&dir);
     let root = d.downloads.as_ref().unwrap();
     add(&root.join("one.enex"), b"not opened");
@@ -77,7 +80,7 @@ fn baseline_arrival_rename_stop_and_relaunch() {
 }
 #[test]
 fn one_shot_rechecks_and_hands_off_only_the_checked_object() {
-    let dir = TempDir::new().unwrap();
+    let dir = temp();
     let d = service(&dir);
     let path = d.downloads.as_ref().unwrap().join("test.zip");
     let keep = sample_zip("Takeout/Keep/test.json", b"x");
@@ -104,7 +107,7 @@ fn one_shot_rechecks_and_hands_off_only_the_checked_object() {
 }
 #[test]
 fn fresh_part_evidence_invalidates_an_ordinary_confirmation() {
-    let dir = TempDir::new().unwrap();
+    let dir = temp();
     let d = service(&dir);
     let root = d.downloads.as_ref().unwrap();
     for name in ["takeout-20261211-001.zip", "takeout-20261211-003.zip"] {
@@ -125,7 +128,7 @@ fn fresh_part_evidence_invalidates_an_ordinary_confirmation() {
 }
 #[test]
 fn no_grant_broadening_or_capability_inference() {
-    let dir = TempDir::new().unwrap();
+    let dir = temp();
     let d = service(&dir);
     assert!(
         d.action("pair", "check_folder", dir.path().to_str().unwrap())
@@ -149,4 +152,12 @@ fn no_grant_broadening_or_capability_inference() {
         assert_eq!(d.state()["capability_issue"], "unsupported");
         assert!(d.action("pair", "check_downloads", "").is_err());
     }
+}
+
+fn temp() -> TempDir {
+    #[cfg(target_os = "macos")]
+    let dir = TempDir::new_in("/private/tmp");
+    #[cfg(not(target_os = "macos"))]
+    let dir = TempDir::new();
+    dir.unwrap()
 }

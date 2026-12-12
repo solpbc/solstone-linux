@@ -736,8 +736,14 @@ fn run_capture(
         view.watch_away(tray_receiver.clone());
         view
     };
-    let mut catalog=crate::sources_catalog::CatalogHandle::new(Arc::clone(&upload));
-    catalog.discovery=crate::import_discovery::Service::start(runtime,Arc::clone(&upload), &observer.config, tray_receiver.clone(),discovery_sleep_rx);
+    let mut catalog = crate::sources_catalog::CatalogHandle::new(Arc::clone(&upload));
+    catalog.discovery = crate::import_discovery::Service::start(
+        runtime,
+        Arc::clone(&upload),
+        &observer.config,
+        tray_receiver.clone(),
+        discovery_sleep_rx,
+    );
     let desktop_shell = crate::shell::start(
         runtime,
         ShellInputs {

@@ -33,6 +33,7 @@ pub(super) struct Item {
 pub(super) struct Check {
     pub id: String,
     pub memory: Memory,
+    pub needs_refresh: bool,
     pub items: Vec<Item>,
     pub reasons: BTreeSet<&'static str>,
     skipped: u32,
@@ -68,7 +69,7 @@ fn classify(f: Listing, formats: &Formats) -> Result<Option<(&'static str, bool)
             Err("unsupported")
         };
     }
-    if f.possible_photos && (f.keep || f.blogger || f.gemini) {
+    if f.possible_photos {
         return Err("unsupported");
     }
     if [f.keep || f.blogger || f.gemini, f.health, f.journal, f.chat]
@@ -146,6 +147,10 @@ fn candidate(root: &Root, name: &str) -> Result<File> {
     root.file(name)
 }
 #[cfg(target_os = "macos")]
+pub(super) fn folder_key(file: &File, cancel: &dyn Fn() -> bool) -> Result<String> {
+    Ok(format!("{}:{}", key(file)?, journal_folder(file, cancel)?))
+}
+#[cfg(target_os = "macos")]
 fn journal_folder(file: &File, cancel: &dyn Fn() -> bool) -> Result<String> {
     let entries = Root(file.try_clone().map_err(|_| "access")?).folder("Entries")?;
     let (mut names, partial) = entries.names(cancel)?;
@@ -186,6 +191,7 @@ impl Check {
         Self {
             id: token(),
             memory,
+            needs_refresh: true,
             items: vec![],
             reasons: BTreeSet::new(),
             skipped: 0,
@@ -207,7 +213,7 @@ impl Check {
     pub fn view(&self, repeat: bool) -> Value {
         let phase = if self.running() {
             "checking"
-        } else if self.memory.paused || self.memory.last_success.is_none() {
+        } else if self.needs_refresh || self.memory.paused || self.memory.last_success.is_none() {
             if repeat { "paused" } else { "unavailable" }
         } else if self.reasons.is_empty() {
             "complete"
@@ -401,7 +407,15 @@ impl Check {
         if Root::open(&self.memory.location)?.id()? != self.memory.root {
             return Err("changed");
         }
+        if !self.reasons.is_empty() || !blocked.is_empty() {
+            next.clone_from(&self.memory.known)
+        }
         self.items.retain_mut(|item| {
+            if next.len() >= MAX_MEMORY && !next.contains_key(&item.key) {
+                self.reasons.insert("limit");
+                self.skipped += 1;
+                return false;
+            }
             if let Some(series) = &item.series {
                 if (partial || blocked.contains(series)) && item.kind != "takeout_photos" {
                     self.reasons.insert("unsupported");
@@ -425,17 +439,10 @@ impl Check {
             item.dismissed = status == "dismissed";
             status != "accepted"
         });
-        if !self.reasons.is_empty() {
-            for (k, v) in &self.memory.known {
-                if next.len() >= MAX_MEMORY {
-                    break;
-                }
-                next.entry(k.clone()).or_insert_with(|| v.clone());
-            }
-        }
         self.cache = cache;
         self.memory.known = next;
         self.memory.paused = false;
+        self.needs_refresh = false;
         self.memory.last_success = Some(now());
         Ok(())
     }
@@ -448,6 +455,13 @@ impl Check {
     ) -> Result<Vec<Choice>> {
         let root = Root::open(&self.memory.location)?;
         if root.id()? != self.memory.root {
+            return Err("changed");
+        }
+        if self
+            .stop
+            .as_ref()
+            .is_some_and(|s| s.load(Ordering::Acquire))
+        {
             return Err("changed");
         }
         let _ = candidate(&root, &item.name)?;
