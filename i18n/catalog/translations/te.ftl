@@ -2409,3 +2409,274 @@ linux.folders.photos.waitingdevice =
         [one] ఈ కంప్యూటర్‌లో { $display } ఫోటో వేచి ఉంది
        *[other] ఈ కంప్యూటర్‌లో { $display } ఫోటోలు వేచి ఉన్నాయి
     }
+
+linux.import.discovery.a11ydismiss = { $name } తీసివేయండి
+
+linux.import.discovery.a11yimport = { $name } ఇంపోర్ట్ చేయండి
+
+linux.import.discovery.a11yrecover = { $name } మళ్ళీ చూపండి
+
+linux.import.discovery.a11yreveal = ఫైల్‌లలో { $name } చూపండి
+
+linux.import.discovery.actioncancel = రద్దు చేయండి
+
+linux.import.discovery.actioncheckagain = మళ్ళీ తనిఖీ చేయండి
+
+linux.import.discovery.actioncheckanother = మరో ఫోల్డర్ తనిఖీ చేయండి…
+
+linux.import.discovery.actioncheckdefault = { $folder }ని తనిఖీ చేయండి
+
+linux.import.discovery.actionchecknow = ఇప్పుడే తనిఖీ చేయండి
+
+linux.import.discovery.actionchooseanother = మరో ఫోల్డర్ ఎంచుకోండి…
+
+linux.import.discovery.actionchoosefolder = ఫోల్డర్ ఎంచుకోండి…
+
+linux.import.discovery.actionchooselocal = లోకల్ ఫోల్డర్ ఎంచుకోండి…
+
+linux.import.discovery.actionclose = ఫలితాలు మూసివేయండి
+
+linux.import.discovery.actiondismiss = తీసివేయండి
+
+linux.import.discovery.actionimport = ఇంపోర్ట్ చేయండి…
+
+linux.import.discovery.actionreveal = ఫైల్‌లలో చూపండి
+
+linux.import.discovery.actionshowagain = మళ్ళీ చూపండి
+
+linux.import.discovery.actionswitchrepeat = పునరావృత తనిఖీలను { $folder }కి మార్చండి
+
+linux.import.discovery.actiontryagain = మళ్ళీ ప్రయత్నించండి
+
+linux.import.discovery.actionturnoff = ఆఫ్ చేయండి
+
+linux.import.discovery.alldismissed = ఈ తనిఖీలోని అన్ని సూచనలు తీసివేయబడ్డాయి.
+
+linux.import.discovery.cancelled = తనిఖీ రద్దు చేయబడింది.
+
+linux.import.discovery.checkedheader = { $folder } తనిఖీ చేయబడింది · { $when }
+
+linux.import.discovery.checkingdetail = ఫైల్ పేర్లు మరియు లోకల్ ZIP ఫైల్ జాబితాలను చదువుతోంది.
+
+linux.import.discovery.checkingfolder = { $folder } తనిఖీ అవుతోంది…
+
+linux.import.discovery.confirmbtnentire = మొత్తం ఫైల్ ఇంపోర్ట్ చేయండి
+
+linux.import.discovery.confirmbtnfile = ఫైల్ ఇంపోర్ట్ చేయండి
+
+linux.import.discovery.confirmbtnleave = ఇక్కడే ఉంచండి
+
+linux.import.discovery.confirmdestination = గమ్యం
+
+linux.import.discovery.confirmhealthsized = ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmhealthunsized = ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmmixedbloggersized = ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmmixedbloggerunsized = ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmmixedgeminisized = ఈ ఇంపోర్ట్ Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmmixedgeminiunsized = ఈ ఇంపోర్ట్ Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmmixedkeepbloggersized = ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmmixedkeepbloggerunsized = ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmmixedkeepsized = ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmmixedkeepunsized = ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+linux.import.discovery.defermark = ఎక్స్‌పోర్ట్‌లను తనిఖీ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+
+linux.import.discovery.deferoffline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు, కాబట్టి ఏ ఎక్స్‌పోర్ట్ ఫార్మాట్‌లకు మద్దతు ఉందో ఈ యాప్ నిర్ధారించలేదు. ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోండి లేదా కనెక్ట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
+
+linux.import.discovery.deferunpaired = ఇక్కడ ఎక్స్‌పోర్ట్‌లను కనుగొనడానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఏ ఫార్మాట్‌లకు మద్దతు ఉందో మీ జర్నల్ ఈ యాప్‌కు చెబుతుంది. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+
+linux.import.discovery.deferunsupported = ఇక్కడ మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లను కనుగొనడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+
+linux.import.discovery.detailsb1 = మీరు ఎంచుకున్న ఫోల్డర్‌లో నేరుగా ఉన్న ఫైల్‌లను మరియు అక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను మాత్రమే చూస్తుంది.
+
+linux.import.discovery.detailsb2 = ఎంట్రీల కంటెంట్‌ను ఎప్పుడూ చదవదు, ఆర్కైవ్‌లను ఎక్స్‌ట్రాక్ట్ చేయదు మరియు ఫైల్ పేర్లు, పాత్‌లు లేదా సరిపోలికలను ఈ కంప్యూటర్ బయటకు పంపదు.
+
+linux.import.discovery.detailsb3 = క్లౌడ్-మాత్రమే ప్లేస్‌హోల్డర్‌లు, కొనసాగుతున్న డౌన్‌లోడ్‌లు, దాచిన ఫైల్‌లు, లింక్‌లు మరియు ఎన్‌క్రిప్ట్ లేదా చదవలేని ఆర్కైవ్‌లను దాటవేస్తుంది.
+
+linux.import.discovery.detailsb4 = మీ సింక్ అవుతున్న ఫోల్డర్‌లకు వేరుగా ఉంటుంది; తనిఖీని ఆఫ్ చేసినా అవి అలాగే ఉంటాయి.
+
+linux.import.discovery.detailstoggle = తనిఖీ ఏమి చూస్తుంది
+
+linux.import.discovery.dismissedtoggle = తీసివేసినవి ({ $count })
+
+linux.import.discovery.emptyclean = { $folder }లో మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లు ఏవీ కనబడలేదు.
+
+linux.import.discovery.emptypartial = { $folder }లో మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
+
+linux.import.discovery.heading = ఎక్స్‌పోర్ట్‌లను కనుగొనండి
+
+linux.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన్ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+
+linux.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను చూసి మళ్ళీ ఎంచుకోండి.
+
+linux.import.discovery.issuefailed = ఈ అంశాన్ని ఇంపోర్ట్ కోసం సిద్ధం చేయలేకపోయాము. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
+
+linux.import.discovery.issuegone = ఆ అంశం ఇక { $folder }లో లేదు. జాబితాను రిఫ్రెష్ చేయడానికి మళ్ళీ తనిఖీ చేయండి.
+
+linux.import.discovery.issueunavailable = ఈ ఇంపోర్ట్ కోసం మీ జర్నల్‌ను నిర్ధారించలేకపోయాము. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
+
+linux.import.discovery.kindblogger = సంభావ్య Blogger ఎక్స్‌పోర్ట్
+
+linux.import.discovery.kindchat = సంభావ్య చాట్ ఎక్స్‌పోర్ట్
+
+linux.import.discovery.kindenex = సంభావ్య Evernote ఎక్స్‌పోర్ట్
+
+linux.import.discovery.kindgemini = సంభావ్య Gemini యాక్టివిటీ ఎక్స్‌పోర్ట్
+
+linux.import.discovery.kindhealth = సంభావ్య Apple Health ఎక్స్‌పోర్ట్
+
+linux.import.discovery.kindjournal = సంభావ్య Apple Journal ఎక్స్‌పోర్ట్
+
+linux.import.discovery.kindkeep = సంభావ్య Google Keep ఎక్స్‌పోర్ట్
+
+linux.import.discovery.kindkeepblogger = సంభావ్య Google Keep మరియు Blogger ఎక్స్‌పోర్ట్
+
+linux.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+linux.import.discovery.metaunsized = { $folder } · { $date }
+
+linux.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+
+linux.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+
+linux.import.discovery.onetimeaccess = solstone యాప్ { $folder }ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+
+linux.import.discovery.onetimecloudbody = తనిఖీ డౌన్‌లోడ్‌లను ప్రారంభించకుండా solstone యాప్ క్లౌడ్-ఆధారిత, రీడైరెక్ట్ చేసిన లేదా రిమోట్ ఫోల్డర్‌లను దాటవేస్తుంది. బదులుగా లోకల్ ఫోల్డర్ ఎంచుకోండి.
+
+linux.import.discovery.onetimecloudheadline = { $folder } లోకల్ ఫోల్డర్ కాదు
+
+linux.import.discovery.otherheader = ఒకసారి తనిఖీ · { $folder }
+
+linux.import.discovery.othersubnote = పునరావృత తనిఖీలు { $repeatfolder }లోనే ఉంటాయి.
+
+linux.import.discovery.overlaponetime = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు ఫోల్డర్‌లులో సింక్‌ను మార్చదు.
+
+linux.import.discovery.overlaprepeat = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది ఫోల్డర్‌లులో సింక్ అవుతూనే ఉంటుంది.
+
+linux.import.discovery.oversizechip = చాలా పెద్దది
+
+linux.import.discovery.oversizedetailsized = { $size } · ఈ ఫైల్ { $limit } ఇంపోర్ట్ పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎక్స్‌పోర్ట్‌లను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
+
+linux.import.discovery.oversizedetailunsized = ఈ ఫైల్ { $limit } ఇంపోర్ట్ పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎక్స్‌పోర్ట్‌లను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
+
+linux.import.discovery.pausedaccessbody = మునుపటి సూచనలు దాచబడ్డాయి. తనిఖీని మళ్ళీ ప్రారంభించడానికి యాక్సెస్ పునరుద్ధరించండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+
+linux.import.discovery.pausedaccessheadline = తనిఖీ విరామంలో ఉంది · solstone యాప్ { $folder }ని యాక్సెస్ చేయలేదు
+
+linux.import.discovery.pausedcloudbody = solstone యాప్ { $folder }ని దాని అసలు లోకల్ స్థానంలో నిర్ధారించలేకపోయింది మరియు తనిఖీ డౌన్‌లోడ్‌లను ప్రారంభించకుండా క్లౌడ్-ఆధారిత, రీడైరెక్ట్ చేసిన లేదా రిమోట్ ఫోల్డర్‌లను దాటవేస్తుంది. బదులుగా లోకల్ ఫోల్డర్ ఎంచుకోండి.
+
+linux.import.discovery.pausedcloudheadline = తనిఖీ విరామంలో ఉంది · { $folder } మారింది లేదా లోకల్ కాదు
+
+linux.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+linux.import.discovery.reasonchat = ZIP జాబితాలో conversations.json ఉంది. అది ChatGPT లేదా Claude అనేది మీ జర్నల్ గుర్తిస్తుంది.
+
+linux.import.discovery.reasonenex = .enex ఫైల్.
+
+linux.import.discovery.reasongemini = ZIP జాబితా Gemini యాక్టివిటీ ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+linux.import.discovery.reasonhealth = ZIP జాబితా Apple Health ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+linux.import.discovery.reasonjournalfolder = ఫోల్డర్ Apple Journal ఎక్స్‌పోర్ట్ నిర్మాణంతో సరిపోలుతోంది.
+
+linux.import.discovery.reasonjournalzip = ZIP జాబితా Apple Journal ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+linux.import.discovery.reasonkeep = ZIP జాబితా Google Keep ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+linux.import.discovery.reasonkeepblogger = ZIP జాబితా Google Keep మరియు Bloggerతో సరిపోలుతోంది.
+
+linux.import.discovery.reasonmixedblogger = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Bloggerతో సరిపోలుతోంది.
+
+linux.import.discovery.reasonmixedgemini = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Gemini యాక్టివిటీతో సరిపోలుతోంది.
+
+linux.import.discovery.reasonmixedkeep = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Google Keepతో సరిపోలుతోంది.
+
+linux.import.discovery.reasonmixedkeepblogger = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Google Keep మరియు Bloggerతో సరిపోలుతోంది.
+
+linux.import.discovery.repeatactiveidle = { $folder } ఆటోమేటిక్‌గా తనిఖీ అవుతోంది
+
+linux.import.discovery.repeatmeta = చివరి తనిఖీ { $when }
+
+linux.import.discovery.repeatmetapartial = చివరి తనిఖీ { $when } · కొన్ని అంశాలు దాటవేయబడ్డాయి
+
+linux.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎక్స్‌పోర్ట్‌ను అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు ఇంపోర్ట్ తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎక్స్‌పోర్ట్ వచ్చినప్పుడు ఇంపోర్ట్‌పై సంఖ్యను చూపుతాయి.
+
+linux.import.discovery.repeatoptinenable = { $folder }ని తనిఖీ చేస్తూ ఉండండి
+
+linux.import.discovery.repeatoptinheading = { $folder }ని తనిఖీ చేస్తూ ఉండాలా?
+
+linux.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు ఇంపోర్ట్ తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీ ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎక్స్‌పోర్ట్‌లు మాత్రమే ఇంపోర్ట్‌పై సంఖ్యను చూపుతాయి.
+
+linux.import.discovery.repeatoptinnotnow = ఇప్పుడు కాదు
+
+linux.import.discovery.scopedefault = మీ జర్నల్ ఇంపోర్ట్ చేయగల ఎక్స్‌పోర్ట్‌ల కోసం { $folder }ని తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+
+linux.import.discovery.scopemanual = మీ జర్నల్ ఇంపోర్ట్ చేయగల ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+
+linux.import.discovery.skippedbody = ఏదీ దానంతట అదే డౌన్‌లోడ్ కాకుండా solstone యాప్ క్లౌడ్ ప్లేస్‌హోల్డర్‌లను దాటవేస్తుంది; అలాగే కొనసాగుతున్న డౌన్‌లోడ్‌లు, లింక్‌లు, దాచిన అంశాలు, ఎన్‌క్రిప్ట్ లేదా చదవలేని ZIP ఫైల్‌లు, జాబితా పరిమితికి మించిన ఆర్కైవ్‌లు మరియు చాలా పెద్ద ఫోల్డర్ తనిఖీ పరిమితికి చేరితే మిగిలిన అంశాలను దాటవేస్తుంది.
+
+linux.import.discovery.skippedcounted = { $count ->
+    [one] తనిఖీ చేయలేని { $count } అంశం { $folder }లో దాటవేయబడింది.
+   *[other] తనిఖీ చేయలేని { $count } అంశాలు { $folder }లో దాటవేయబడ్డాయి.
+}
+
+linux.import.discovery.skippedlimit = { $folder }లోని కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
+
+linux.import.discovery.skippedtoggle = కొన్ని అంశాలు ఎందుకు దాటవేయబడ్డాయి
+
+linux.import.discovery.splitgap = { $count ->
+    [one] భాగం { $missing } ఇక్కడ లేదు, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
+   *[other] భాగాలు { $missing } ఇక్కడ లేవు, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
+}
+
+linux.import.discovery.splitguidance = సజావుగా ఇంపోర్ట్ చేయడానికి, మీకు కావలసిన ఉత్పత్తితో మాత్రమే చిన్న Google Takeout ఎక్స్‌పోర్ట్‌ను అభ్యర్థించండి.
+
+linux.import.discovery.splitheading = { $count ->
+    [one] సంభావ్య విభజించిన ఎక్స్‌పోర్ట్ · { $count } భాగం కనబడింది
+   *[other] సంభావ్య విభజించిన ఎక్స్‌పోర్ట్ · { $count } భాగాలు కనబడ్డాయి
+}
+
+linux.import.discovery.splitunknown = { $count ->
+    [one] ఇక్కడ భాగం { $parts } మాత్రమే ఉంది, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
+   *[other] ఇక్కడ భాగాలు { $parts } మాత్రమే ఉన్నాయి, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
+}
+
+linux.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, తీసివేతలు తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న ఇంపోర్ట్‌లపై ప్రభావం ఉండదు.
+
+linux.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు సేవ్ చేసిన తీసివేతలు తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న ఇంపోర్ట్‌లపై ప్రభావం ఉండదు.
+
+linux.import.discovery.switchconfirm = ఫోల్డర్ మార్చండి
+
+linux.import.discovery.switchheading = పునరావృత తనిఖీలను { $newfolder }కి మార్చాలా?
+
+linux.import.discovery.switchkeep = { $oldfolder }నే ఉంచండి
+
+linux.import.discovery.xdghome = ఈ కంప్యూటర్‌లో ప్రత్యేక Downloads ఫోల్డర్ సెట్ చేయలేదు. solstone యాప్ మీ మొత్తం హోమ్ ఫోల్డర్‌ను తనిఖీ చేయదు; బదులుగా నిర్దిష్ట ఫోల్డర్ ఎంచుకోండి.
+
+linux.import.tilediscovery = { $count ->
+    [one] { $count } సంభావ్య ఎక్స్‌పోర్ట్
+   *[other] { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
+}
+
+linux.import.tilediscoverya11y = { $count ->
+    [one] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్
+   *[other] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
+}
+

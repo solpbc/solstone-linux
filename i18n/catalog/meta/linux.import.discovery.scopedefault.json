@@ -1,0 +1,22 @@
+{
+  "description": "Discovery entry scope when default Downloads folder is known (Windows and Linux).",
+  "context": "Discovery entry scope when default Downloads folder is known (Windows and Linux).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "folder",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "4244c258cd439cf3f7f17e8faf77d1067bd00c1437ee4a01a67a5bf960b95c2e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

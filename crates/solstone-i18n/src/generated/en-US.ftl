@@ -1501,6 +1501,266 @@ m6c696e75782e696d706f72742e636865636b696e6766696c65 = checking file
 
 m6c696e75782e696d706f72742e64656c697665726564 = in your journal.
 
+m6c696e75782e696d706f72742e646973636f766572792e613131796469736d697373 = dismiss { $name }
+
+m6c696e75782e696d706f72742e646973636f766572792e61313179696d706f7274 = import { $name }
+
+m6c696e75782e696d706f72742e646973636f766572792e613131797265636f766572 = show { $name } again
+
+m6c696e75782e696d706f72742e646973636f766572792e6131317972657665616c = show { $name } in files
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e63616e63656c = cancel
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636865636b616761696e = check again
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636865636b616e6f74686572 = check another folder…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636865636b64656661756c74 = check { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636865636b6e6f77 = check now
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e63686f6f7365616e6f74686572 = choose another folder…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e63686f6f7365666f6c646572 = choose a folder…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e63686f6f73656c6f63616c = choose a local folder…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636c6f7365 = close results
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e6469736d697373 = dismiss
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e696d706f7274 = import…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e72657665616c = show in files
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e73686f77616761696e = show again
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e737769746368726570656174 = switch repeat checks to { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e747279616761696e = try again
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e7475726e6f6666 = turn off
+
+m6c696e75782e696d706f72742e646973636f766572792e616c6c6469736d6973736564 = all suggestions from this check are dismissed.
+
+m6c696e75782e696d706f72742e646973636f766572792e63616e63656c6c6564 = check cancelled.
+
+m6c696e75782e696d706f72742e646973636f766572792e636865636b6564686561646572 = checked { $folder } · { $when }
+
+m6c696e75782e696d706f72742e646973636f766572792e636865636b696e6764657461696c = reading file names and local ZIP file lists.
+
+m6c696e75782e696d706f72742e646973636f766572792e636865636b696e67666f6c646572 = checking { $folder }…
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d62746e656e74697265 = import entire file
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d62746e66696c65 = import file
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d62746e6c65617665 = leave it here
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d64657374696e6174696f6e = destination
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6865616c746873697a6564 = the entire { $size } file goes to your journal for import processing. your journal holds it for an hour so you can preview and confirm before adding anything, and removes the uploaded copy automatically once the run ends.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6865616c7468756e73697a6564 = the entire file goes to your journal for import processing. your journal holds it for an hour so you can preview and confirm before adding anything, and removes the uploaded copy automatically once the run ends.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d69786564626c6f6767657273697a6564 = the entire { $size } file goes to your journal for import processing, even though this import only brings in Blogger. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d69786564626c6f67676572756e73697a6564 = the entire file goes to your journal for import processing, even though this import only brings in Blogger. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d6978656467656d696e6973697a6564 = the entire { $size } file goes to your journal for import processing, even though this import only brings in Gemini activity. your journal checks it and removes the uploaded copy automatically once import finishes, unless keep originals is turned on for Gemini in your journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d6978656467656d696e69756e73697a6564 = the entire file goes to your journal for import processing, even though this import only brings in Gemini activity. your journal checks it and removes the uploaded copy automatically once import finishes, unless keep originals is turned on for Gemini in your journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570626c6f6767657273697a6564 = the entire { $size } file goes to your journal for import processing, even though this import only brings in Google Keep and Blogger. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570626c6f67676572756e73697a6564 = the entire file goes to your journal for import processing, even though this import only brings in Google Keep and Blogger. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b65657073697a6564 = the entire { $size } file goes to your journal for import processing, even though this import only brings in Google Keep. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570756e73697a6564 = the entire file goes to your journal for import processing, even though this import only brings in Google Keep. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726175746f72656d6f766573697a6564 = this { $size } file goes to your journal for import processing. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726175746f72656d6f7665756e73697a6564 = this file goes to your journal for import processing. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c6573697a6564 = this { $size } file goes to your journal for import processing. your journal checks it and removes the uploaded copy automatically once import finishes, unless keep originals is turned on for this format in your journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564 = this file goes to your journal for import processing. your journal checks it and removes the uploaded copy automatically once import finishes, unless keep originals is turned on for this format in your journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e64656665726d61726b = confirm your journal's mark before checking for exports. you can still choose files manually.
+
+m6c696e75782e696d706f72742e646973636f766572792e64656665726f66666c696e65 = your journal isn't reachable right now, so this app can't confirm which export formats it supports. choose files manually, or try again once connected.
+
+m6c696e75782e696d706f72742e646973636f766572792e6465666572756e706169726564 = connect a journal to find exports here. your journal tells this app which formats it supports. you can still choose files manually.
+
+m6c696e75782e696d706f72742e646973636f766572792e6465666572756e737570706f72746564 = update your journal to find supported exports here. you can still choose files manually.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736231 = looks only at files directly inside the folder you choose and the file lists inside local ZIP files there.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736232 = never reads entry contents, extracts archives, or sends file names, paths, or matches off this computer.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736233 = skips cloud-only placeholders, active downloads, hidden files, links, and encrypted or unreadable archives.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736234 = stays separate from your syncing folders; turning checking off leaves them untouched.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c73746f67676c65 = what checking looks at
+
+m6c696e75782e696d706f72742e646973636f766572792e6469736d6973736564746f67676c65 = dismissed ({ $count })
+
+m6c696e75782e696d706f72742e646973636f766572792e656d707479636c65616e = no supported exports found in { $folder }.
+
+m6c696e75782e696d706f72742e646973636f766572792e656d7074797061727469616c = no supported exports found in { $folder }, though some items couldn't be checked.
+
+m6c696e75782e696d706f72742e646973636f766572792e68656164696e67 = find exports
+
+m6c696e75782e696d706f72742e646973636f766572792e6973737565616363657373 = the solstone app couldn't open this item. check folder permissions or choose another folder.
+
+m6c696e75782e696d706f72742e646973636f766572792e69737375656368616e676564 = this item changed since the last check. review the updated details and choose again.
+
+m6c696e75782e696d706f72742e646973636f766572792e69737375656661696c6564 = couldn't prepare this item for import. check again and try once more.
+
+m6c696e75782e696d706f72742e646973636f766572792e6973737565676f6e65 = that item is no longer in { $folder }. check again to refresh the list.
+
+m6c696e75782e696d706f72742e646973636f766572792e6973737565756e617661696c61626c65 = your journal couldn't be confirmed for this import. check your journal connection and try again.
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e64626c6f67676572 = possible Blogger export
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e6463686174 = possible chat export
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e64656e6578 = possible Evernote export
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e6467656d696e69 = possible Gemini activity export
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646865616c7468 = possible Apple Health export
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646a6f75726e616c = possible Apple Journal export
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646b656570 = possible Google Keep export
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646b656570626c6f67676572 = possible Google Keep and Blogger export
+
+m6c696e75782e696d706f72742e646973636f766572792e6d65746173697a6564 = { $folder } · { $size } · { $date }
+
+m6c696e75782e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $folder } · { $date }
+
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = mixed ZIP · choosing this brings the entire file to your journal for import processing; your journal removes the uploaded copy once done unless keep originals is turned on for Gemini.
+
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = mixed ZIP · choosing this brings the entire file to your journal for import processing; your journal removes the uploaded copy once done.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = the solstone app couldn't open { $folder }. check folder permissions, or choose another folder.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = the solstone app skips cloud-backed, redirected, or remote folders so checking doesn't trigger downloads. choose a local folder instead.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = { $folder } isn't a local folder
+
+m6c696e75782e696d706f72742e646973636f766572792e6f74686572686561646572 = one-time check · { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e6f746865727375626e6f7465 = repeat checks stay on { $repeatfolder }.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f7665726c61706f6e6574696d65 = { $folder } is also syncing in folders. checking for exports here is separate and leaves syncing in folders untouched.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f7665726c6170726570656174 = { $folder } is also syncing in folders. checking for exports here is separate; turning this off leaves it syncing in folders.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6563686970 = too large
+
+m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6564657461696c73697a6564 = { $size } · this file is over the { $limit } import limit. if the service offers smaller exports, request one instead.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6564657461696c756e73697a6564 = this file is over the { $limit } import limit. if the service offers smaller exports, request one instead.
+
+m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 = previous suggestions were hidden. restore access or choose another folder to resume checking.
+
+m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = checking paused · the solstone app can't access { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = the solstone app couldn't confirm { $folder } in its original local spot, and skips cloud-backed, redirected, or remote folders so checking doesn't trigger downloads. choose a local folder instead.
+
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = checking paused · { $folder } moved or isn't local
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = ZIP list matches a Blogger export.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e63686174 = ZIP list includes conversations.json. your journal works out whether it's ChatGPT or Claude.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e656e6578 = .enex file.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e67656d696e69 = ZIP list matches a Gemini activity export.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6865616c7468 = ZIP list matches an Apple Health export.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c666f6c646572 = folder matches an Apple Journal export layout.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c7a6970 = ZIP list matches an Apple Journal export.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6b656570 = ZIP list matches a Google Keep export.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6b656570626c6f67676572 = ZIP list matches Google Keep and Blogger.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d69786564626c6f67676572 = ZIP list matches Blogger alongside other files.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d6978656467656d696e69 = ZIP list matches Gemini activity alongside other files.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570 = ZIP list matches Google Keep alongside other files.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572 = ZIP list matches Google Keep and Blogger alongside other files.
+
+m6c696e75782e696d706f72742e646973636f766572792e72657065617461637469766569646c65 = checking { $folder } automatically
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746d657461 = last checked { $when }
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c = last checked { $when } · some items skipped
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = if you requested an export that hasn't arrived yet, check { $folder } again when the solstone app starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too, and show a count on import when a new export lands.
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = keep checking { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = keep checking { $folder }?
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = check { $folder } again when the solstone app starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too. the results from this check stay as they are; only new exports arriving later show a count on import.
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = not now
+
+m6c696e75782e696d706f72742e646973636f766572792e73636f706564656661756c74 = check { $folder } for exports your journal can import. checking reads file names and the file lists inside local ZIP files there, including unrelated ZIP files; entry contents stay closed, and nothing goes to your journal until you choose an item.
+
+m6c696e75782e696d706f72742e646973636f766572792e73636f70656d616e75616c = choose a local folder to check for exports your journal can import. checking reads file names and the file lists inside local ZIP files there, including unrelated ZIP files; entry contents stay closed, and nothing goes to your journal until you choose an item.
+
+m6c696e75782e696d706f72742e646973636f766572792e736b6970706564626f6479 = the solstone app skips cloud placeholders so nothing downloads on its own, along with active downloads, links, hidden items, encrypted or unreadable ZIP files, archives past the listing limit, and remaining items if a very large folder hits the check limit.
+
+m6c696e75782e696d706f72742e646973636f766572792e736b6970706564636f756e746564 = { $i18nCategory ->
+    [one] skipped { NUMBER($count, useGrouping: 0) } item in { $folder } that couldn't be checked.
+   *[other] skipped { NUMBER($count, useGrouping: 0) } items in { $folder } that couldn't be checked.
+}
+
+m6c696e75782e696d706f72742e646973636f766572792e736b69707065646c696d6974 = some items in { $folder } couldn't be checked.
+
+m6c696e75782e696d706f72742e646973636f766572792e736b6970706564746f67676c65 = why some items were skipped
+
+m6c696e75782e696d706f72742e646973636f766572792e73706c6974676170 = { $i18nCategory ->
+    [one] part { $missing } isn't here, and the total number of parts isn't known. the solstone app doesn't combine parts automatically.
+   *[other] parts { $missing } aren't here, and the total number of parts isn't known. the solstone app doesn't combine parts automatically.
+}
+
+m6c696e75782e696d706f72742e646973636f766572792e73706c697467756964616e6365 = to import cleanly, request a smaller Google Takeout export with just the product you want.
+
+m6c696e75782e696d706f72742e646973636f766572792e73706c697468656164696e67 = { $i18nCategory ->
+    [one] possible split export · { NUMBER($count, useGrouping: 0) } part found
+   *[other] possible split export · { NUMBER($count, useGrouping: 0) } parts found
+}
+
+m6c696e75782e696d706f72742e646973636f766572792e73706c6974756e6b6e6f776e = { $i18nCategory ->
+    [one] only part { $parts } is here, and the total number of parts isn't known. the solstone app doesn't combine parts automatically.
+   *[other] only parts { $parts } are here, and the total number of parts isn't known. the solstone app doesn't combine parts automatically.
+}
+
+m6c696e75782e696d706f72742e646973636f766572792e73746f70706564 = stopped checking { $folder } and cleared its saved suggestions and dismissals. imports you already chose aren't affected.
+
+m6c696e75782e696d706f72742e646973636f766572792e737769746368626f6479 = checking { $oldfolder } will stop, and its saved dismissals will clear. imports you already chose aren't affected.
+
+m6c696e75782e696d706f72742e646973636f766572792e737769746368636f6e6669726d = switch folder
+
+m6c696e75782e696d706f72742e646973636f766572792e73776974636868656164696e67 = switch repeat checks to { $newfolder }?
+
+m6c696e75782e696d706f72742e646973636f766572792e7377697463686b656570 = keep { $oldfolder }
+
+m6c696e75782e696d706f72742e646973636f766572792e786467686f6d65 = no separate Downloads folder is set on this computer. the solstone app won't check your whole home folder; choose a specific folder instead.
+
 m6c696e75782e696d706f72742e65787069726564 = expired
 
 m6c696e75782e696d706f72742e6578706c616e6174696f6e = adds any file you choose here or drop on this window. your journal works out what it is.
@@ -1646,6 +1906,16 @@ m6c696e75782e696d706f72742e737465706572726f72 = this step couldn't finish. try a
 m6c696e75782e696d706f72742e73746f72656572726f72 = couldn't read imports on this device. nothing has been removed. restart the solstone app to try again.
 
 m6c696e75782e696d706f72742e74696c652e61313179 = import, { $state }. { $detail }.
+
+m6c696e75782e696d706f72742e74696c65646973636f76657279 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } possible export
+   *[other] { NUMBER($count, useGrouping: 0) } possible exports
+}
+
+m6c696e75782e696d706f72742e74696c65646973636f7665727961313179 = { $i18nCategory ->
+    [one] import, { NUMBER($count, useGrouping: 0) } possible export
+   *[other] import, { NUMBER($count, useGrouping: 0) } possible exports
+}
 
 m6c696e75782e696d706f72742e7472796e6f772e61313179 = try { $name } now
 

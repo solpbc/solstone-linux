@@ -45,6 +45,22 @@ fn token() -> String {
     )
 }
 
+/// Only a journal with dashboard confirmation can authorize the Photos workflow.
+pub fn dashboard_photos(value: &Value) -> bool {
+    value == &json!({"version":2,"mode":"in_place","review":"dashboard"})
+}
+
+/// Build only the current review destination, never an arbitrary path from the UI.
+pub fn photos_review_path(phase: &Value, id: &str) -> Option<String> {
+    (phase["kind"] == "ready_to_review"
+        && id.len() == 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && phase["review_id"].as_str() == Some(id))
+    .then(|| format!("/app/import/#takeout-photos/{id}"))
+}
+
 #[derive(Default, Clone, PartialEq, Eq)]
 struct Formats(BTreeSet<String>);
 impl Formats {
@@ -63,9 +79,7 @@ impl Formats {
                 "keep" | "blogger" | "gemini" | "chat" | "enex" | "journal" | "health"
             )
         });
-        if catalog["takeout_photos"]["version"].as_u64() == Some(1)
-            && catalog["takeout_photos"]["mode"] == "in_place"
-        {
+        if dashboard_photos(&catalog["takeout_photos"]) {
             formats.insert("takeout_photos".into());
         }
         Self(formats)
@@ -357,7 +371,7 @@ impl Discovery {
     pub fn state_for(&self, binding: &str) -> Value {
         let s = self.guard();
         if s.locked || s.binding.is_empty() || s.binding != binding {
-            return json!({"unseen":0,"capability_issue":"offline"});
+            return json!({"unseen":0,"capability_issue":"offline","locked":true});
         }
         let default = self
             .downloads
@@ -437,7 +451,7 @@ impl Discovery {
         let result = self.run(binding, action, id);
         if let Err(issue) = result.as_ref() {
             let mut s = self.guard();
-            if s.binding == binding && !s.locked {
+            if s.binding == binding && !s.locked && *issue != "stale_stop" {
                 s.issue = Some(match *issue {
                     "gone" | "access" | "unavailable" | "failed" => *issue,
                     _ => "changed",
@@ -451,6 +465,9 @@ impl Discovery {
         let mut s = self.guard();
         if s.locked || s.binding != binding || binding.is_empty() {
             return Err("unavailable");
+        }
+        if action == "stop" && s.repeat.as_ref().is_none_or(|c| c.id != id) {
+            return Err("stale_stop");
         }
         if !matches!(action, "tick" | "wake" | "enter" | "seen") {
             s.issue = None

@@ -1,0 +1,17 @@
+{
+  "description": "Tentative listing reason for Evernote file.",
+  "context": "Tentative listing reason for Evernote file.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "b4145112f7a1322b22072e7d8d53f16b3c82b98d07f1ab70b3282caa491d57c5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

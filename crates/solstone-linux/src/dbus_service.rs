@@ -146,6 +146,9 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
             && id.len() <= 4096
             && !matches!(action.as_str(), "tick" | "wake")
         {
+            if action == "stop" {
+                return d.stop(&id, &self.folders).await;
+            }
             d.action(&action, &id, Some(&self.imports)).await;
         }
         self.import_discovery_state()
@@ -160,7 +163,11 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
         if let Some(d) = &self.catalog.discovery
             && id.len() <= 65536
         {
-            d.photos_action(&action, &id).await;
+            if action == "open_review" {
+                d.open_review(id, &self.window_control).await;
+            } else {
+                d.photos_action(&action, &id).await;
+            }
         }
         self.takeout_photos_state()
     }

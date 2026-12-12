@@ -68,14 +68,17 @@ fn baseline_arrival_rename_stop_and_relaunch() {
     assert_eq!(d.state()["one_time"]["phase"], "unavailable");
     assert!(d.state()["repeat_check"].is_object());
     d.update("pair", "a b", None, true);
-    assert_eq!(d.state(), json!({"unseen":0,"capability_issue":"offline"}));
+    assert_eq!(
+        d.state(),
+        json!({"unseen":0,"capability_issue":"offline","locked":true})
+    );
     d.update("pair", "a b", None, false);
     fs::rename(root, dir.path().join("moved")).unwrap();
     fs::create_dir(root).unwrap();
     act(&d, "check_now", "");
     assert_eq!(d.state()["repeat_check"]["phase"], "paused");
     assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
-    act(&d, "stop", "");
+    act(&d, "stop", id(&d.state()["repeat_check"]));
     assert!(!service(&dir).subscribed());
 }
 #[test]
@@ -185,7 +188,7 @@ fn uncertain_sibling_or_unreadable_part_prevents_ordinary_transfer() {
         assert_eq!(state["one_time"]["rows"], json!([]));
     }
     let mut enabled = catalog();
-    enabled["takeout_photos"] = json!({"version":1,"mode":"in_place"});
+    enabled["takeout_photos"] = json!({"version":2,"mode":"in_place","review":"dashboard"});
     d.update("pair", "a b", Some(&enabled), false);
     add(
         &sibling,
@@ -195,6 +198,18 @@ fn uncertain_sibling_or_unreadable_part_prevents_ordinary_transfer() {
     let state = d.state();
     assert_eq!(state["one_time"]["rows"], json!([]));
     let d = d.with_photos_slot();
+    for invalid in [
+        json!({"version":1,"mode":"in_place"}),
+        json!({"version":2,"mode":"in_place"}),
+        json!({"version":2,"mode":"in_place","review":"desktop"}),
+    ] {
+        let mut old = catalog();
+        old["takeout_photos"] = invalid;
+        d.update("pair", "a b", Some(&old), false);
+        act(&d, "check_downloads", "");
+        assert_eq!(d.state()["one_time"]["rows"], json!([]));
+        assert!(d.state()["capability_issue"].is_null());
+    }
     d.update("pair", "a b", Some(&enabled), false);
     act(&d, "check_downloads", "");
     let state = d.state();
@@ -279,7 +294,9 @@ fn replacement_and_stop_invalidate_confirmation_before_publication() {
     let Effect::Import(choice) = act(&d, "confirm", id(&d.state()["confirmation"])) else {
         panic!()
     };
-    act(&d, "stop", "");
+    assert!(d.action("pair", "stop", "stale").is_err());
+    assert!(d.current(&choice));
+    act(&d, "stop", id(&d.state()["repeat_check"]));
     assert!(!d.current(&choice));
     assert!(d.publish(&choice, || panic!("invalidated grant")).is_err());
 }
@@ -467,4 +484,163 @@ fn failed_queue_directory_sync_does_not_persist_acceptance() {
     act(&restored, "tick", "");
     assert_eq!(restored.state()["repeat_check"]["rows"][0]["kind"], "enex");
     assert_eq!(fs::read(dir.path().join("queue")).unwrap(), b"x");
+}
+
+#[test]
+fn busy_folder_is_partial_and_a_settled_export_can_be_rechecked_offline() {
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    for n in 0..=MAX_ROWS {
+        add(&root.join(format!("{n:03}.enex")), b"example");
+    }
+    act(&d, "check_downloads", "");
+    let view = d.state();
+    assert_eq!(view["one_time"]["rows"].as_array().unwrap().len(), MAX_ROWS);
+    assert_eq!(view["one_time"]["phase"], "partial");
+    assert_eq!(view["one_time"]["reasons"], json!(["limit"]));
+    act(&d, "enable_repeat", id(&view["one_time"]));
+    assert_eq!(d.state()["unseen"], 0);
+
+    let other = d.home.join("chosen");
+    fs::create_dir(&other).unwrap();
+    let path = other.join("arriving.enex");
+    fs::write(&path, b"partial").unwrap();
+    File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(SystemTime::now() + std::time::Duration::from_secs(60))
+        .unwrap();
+    add(&other.join("never.zip.part"), b"partial");
+    act(&d, "check_folder", other.to_str().unwrap());
+    assert_eq!(d.state()["one_time"]["reasons"], json!(["busy"]));
+    assert_eq!(d.state()["one_time"]["rows"], json!([]));
+    add(&path, b"whole");
+    d.update("pair", "a b", None, false);
+    act(&d, "retry", id(&d.state()["one_time"]));
+    let view = d.state();
+    assert_eq!(view["one_time"]["rows"][0]["name"], "arriving.enex");
+    assert_eq!(view["repeat_check"]["location"], json!(root));
+    let private = fs::read_to_string(&d.path).unwrap();
+    assert!(!private.contains(".enex"));
+    assert!(!private.contains("arriving"));
+    act(&d, "enable_repeat", id(&view["one_time"]));
+    assert_eq!(d.state()["repeat_check"]["location"], json!(other));
+    assert_eq!(d.state()["unseen"], 0);
+}
+
+#[cfg(unix)]
+#[test]
+fn revoked_permissions_pause_until_explicit_check() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    add(&root.join("one.enex"), b"example");
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    let permissions = fs::metadata(root).unwrap().permissions();
+    fs::set_permissions(root, fs::Permissions::from_mode(0o000)).unwrap();
+    // Privileged test containers can still enumerate mode 000.
+    let denied = fs::read_dir(root).is_err();
+    act(&d, "check_now", "");
+    fs::set_permissions(root, permissions).unwrap();
+    if !denied {
+        eprintln!("mode 000 readable, withdrawing the test directory instead");
+        let hidden = dir.path().join("offline");
+        fs::rename(root, &hidden).unwrap();
+        act(&d, "check_now", "");
+        fs::rename(&hidden, root).unwrap();
+    }
+    assert_eq!(d.state()["repeat_check"]["phase"], "paused");
+    assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
+    let restored = service(&dir);
+    for op in ["tick", "wake", "enter"] {
+        act(&restored, op, "");
+        assert_eq!(restored.state()["repeat_check"]["phase"], "paused");
+        assert_eq!(restored.state()["repeat_check"]["rows"], json!([]));
+    }
+    act(&restored, "check_now", "");
+    assert_eq!(
+        restored.state()["repeat_check"]["rows"][0]["name"],
+        "one.enex"
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn provider_roots_are_rejected_before_lookup() {
+    for name in ["CloudStorage", "Mobile Documents"] {
+        let p = PathBuf::from(format!("/Users/absent/Library/{name}/Descargas"));
+        assert!(matches!(Root::open(&p), Err("cloud")));
+    }
+}
+
+#[test]
+fn unrelated_listing_is_cached_only_in_memory_and_replacement_is_rechecked() {
+    let dir = temp();
+    let d = service(&dir);
+    let path = d.downloads.as_ref().unwrap().join("unrelated.zip");
+    add(&path, &sample_zip("other/note.txt", b"example"));
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    let reads = scan::listing_reads();
+    act(&d, "check_now", "");
+    assert_eq!(scan::listing_reads(), reads);
+    assert_eq!(d.guard().repeat.as_ref().unwrap().cache.len(), 1);
+    assert!(d.guard().repeat.as_ref().unwrap().memory.known.is_empty());
+    fs::remove_file(&path).unwrap();
+    add(&path, &sample_zip("Takeout/Keep/entry.json", b"data"));
+    act(&d, "check_now", "");
+    assert_eq!(d.state()["unseen"], 1);
+}
+
+#[test]
+fn dashboard_link_requires_the_live_lowercase_review_id() {
+    let id = "ab01".repeat(16);
+    let phase = json!({"kind":"ready_to_review","review_id":id});
+    assert_eq!(
+        photos_review_path(&phase, &id),
+        Some(format!("/app/import/#takeout-photos/{id}"))
+    );
+    assert!(photos_review_path(&phase, &"a".repeat(64)).is_none());
+    assert!(photos_review_path(&json!({"kind":"idle","review_id":id}), &id).is_none());
+    for invalid in [
+        String::new(),
+        id.to_uppercase(),
+        id[..63].into(),
+        "../.".repeat(16),
+    ] {
+        assert!(
+            photos_review_path(
+                &json!({"kind":"ready_to_review","review_id":invalid}),
+                &invalid
+            )
+            .is_none()
+        );
+    }
+}
+
+#[test]
+fn offline_stop_requires_a_real_grant_and_successful_removal() {
+    let dir = temp();
+    let d = service(&dir);
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    let cold = Discovery::new(&d.home, d.home.clone(), d.downloads.clone());
+    cold.update("pair", "a b", None, false);
+    let view = cold.state();
+    let grant = id(&view["repeat_check"]);
+    assert_eq!(view["capability_issue"], "offline");
+    fs::remove_file(&cold.path).unwrap();
+    fs::create_dir(&cold.path).unwrap();
+    assert!(cold.action("pair", "stop", grant).is_err());
+    assert!(cold.subscribed());
+    fs::remove_dir(&cold.path).unwrap();
+    act(&cold, "stop", grant);
+    assert_eq!(cold.state().get("repeat_check"), Some(&Value::Null));
+    assert!(!cold.subscribed());
+    cold.suspend();
+    assert!(cold.state().get("repeat_check").is_none());
 }

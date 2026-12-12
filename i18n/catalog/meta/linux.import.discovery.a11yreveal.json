@@ -1,0 +1,22 @@
+{
+  "description": "Accessible label for show in files button (Linux).",
+  "context": "Accessible label for show in files button (Linux).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "d6509f8eaee957ed835444f9dcf4328bb7b73f8f9773b0d90720eee5c8aeecd3",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -2376,3 +2376,268 @@ linux.folders.photos.waitingdevice =
     { $count ->
        *[other] 这台电脑上有 { $display } 张照片等待处理
     }
+
+linux.import.discovery.a11ydismiss = 忽略 { $name }
+
+linux.import.discovery.a11yimport = 导入 { $name }
+
+linux.import.discovery.a11yrecover = 重新显示 { $name }
+
+linux.import.discovery.a11yreveal = 在文件中显示 { $name }
+
+linux.import.discovery.actioncancel = 取消
+
+linux.import.discovery.actioncheckagain = 再次检查
+
+linux.import.discovery.actioncheckanother = 检查其他文件夹…
+
+linux.import.discovery.actioncheckdefault = 检查 { $folder }
+
+linux.import.discovery.actionchecknow = 立即检查
+
+linux.import.discovery.actionchooseanother = 选择其他文件夹…
+
+linux.import.discovery.actionchoosefolder = 选择文件夹…
+
+linux.import.discovery.actionchooselocal = 选择本地文件夹…
+
+linux.import.discovery.actionclose = 关闭结果
+
+linux.import.discovery.actiondismiss = 忽略
+
+linux.import.discovery.actionimport = 导入…
+
+linux.import.discovery.actionreveal = 在文件中显示
+
+linux.import.discovery.actionshowagain = 重新显示
+
+linux.import.discovery.actionswitchrepeat = 将重复检查切换到 { $folder }
+
+linux.import.discovery.actiontryagain = 重试
+
+linux.import.discovery.actionturnoff = 关闭
+
+linux.import.discovery.alldismissed = 本次检查的所有建议都已忽略。
+
+linux.import.discovery.cancelled = 已取消检查。
+
+linux.import.discovery.checkedheader = 已检查 { $folder } · { $when }
+
+linux.import.discovery.checkingdetail = 正在读取文件名和本地 ZIP 文件列表。
+
+linux.import.discovery.checkingfolder = 正在检查 { $folder }…
+
+linux.import.discovery.confirmbtnentire = 导入整个文件
+
+linux.import.discovery.confirmbtnfile = 导入文件
+
+linux.import.discovery.confirmbtnleave = 留在原处
+
+linux.import.discovery.confirmdestination = 目标
+
+linux.import.discovery.confirmhealthsized = 整个 { $size } 文件会传到你的 journal 进行导入处理。你的 journal 会将其保留一小时，让你在添加任何内容前预览并确认，运行结束后会自动删除上传的副本。
+
+linux.import.discovery.confirmhealthunsized = 整个文件会传到你的 journal 进行导入处理。你的 journal 会将其保留一小时，让你在添加任何内容前预览并确认，运行结束后会自动删除上传的副本。
+
+linux.import.discovery.confirmmixedbloggersized = 尽管本次导入只接收 Blogger，整个 { $size } 文件仍会传到你的 journal 进行导入处理。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+
+linux.import.discovery.confirmmixedbloggerunsized = 尽管本次导入只接收 Blogger，整个文件仍会传到你的 journal 进行导入处理。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+
+linux.import.discovery.confirmmixedgeminisized = 尽管本次导入只接收 Gemini 活动，整个 { $size } 文件仍会传到你的 journal 进行导入处理。你的 journal 会检查它，除非你的 journal 为 Gemini 开启了保留原始文件，否则导入完成后会自动删除上传的副本。
+
+linux.import.discovery.confirmmixedgeminiunsized = 尽管本次导入只接收 Gemini 活动，整个文件仍会传到你的 journal 进行导入处理。你的 journal 会检查它，除非你的 journal 为 Gemini 开启了保留原始文件，否则导入完成后会自动删除上传的副本。
+
+linux.import.discovery.confirmmixedkeepbloggersized = 尽管本次导入只接收 Google Keep 和 Blogger，整个 { $size } 文件仍会传到你的 journal 进行导入处理。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+
+linux.import.discovery.confirmmixedkeepbloggerunsized = 尽管本次导入只接收 Google Keep 和 Blogger，整个文件仍会传到你的 journal 进行导入处理。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+
+linux.import.discovery.confirmmixedkeepsized = 尽管本次导入只接收 Google Keep，整个 { $size } 文件仍会传到你的 journal 进行导入处理。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+
+linux.import.discovery.confirmmixedkeepunsized = 尽管本次导入只接收 Google Keep，整个文件仍会传到你的 journal 进行导入处理。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+
+linux.import.discovery.confirmregularautoremovesized = 这个 { $size } 文件会传到你的 journal 进行导入处理。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+
+linux.import.discovery.confirmregularautoremoveunsized = 这个文件会传到你的 journal 进行导入处理。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+
+linux.import.discovery.confirmregularkeepablesized = 这个 { $size } 文件会传到你的 journal 进行导入处理。你的 journal 会检查它，除非你的 journal 为此格式开启了保留原始文件，否则导入完成后会自动删除上传的副本。
+
+linux.import.discovery.confirmregularkeepableunsized = 这个文件会传到你的 journal 进行导入处理。你的 journal 会检查它，除非你的 journal 为此格式开启了保留原始文件，否则导入完成后会自动删除上传的副本。
+
+linux.import.discovery.defermark = 请先确认你的 journal 标记再查找导出。你仍可手动选择文件。
+
+linux.import.discovery.deferoffline = 目前无法连接你的 journal，因此此应用无法确认支持哪些导出格式。请手动选择文件，或在连接后重试。
+
+linux.import.discovery.deferunpaired = 连接 journal 即可在这里查找导出。你的 journal 会告诉此应用支持哪些格式。你仍可手动选择文件。
+
+linux.import.discovery.deferunsupported = 更新你的 journal 即可在这里查找支持的导出。你仍可手动选择文件。
+
+linux.import.discovery.detailsb1 = 仅查看你所选文件夹直接包含的文件，以及那里本地 ZIP 文件内的文件列表。
+
+linux.import.discovery.detailsb2 = 绝不读取条目内容、解压归档，或将文件名、路径或匹配项发送出这台电脑。
+
+linux.import.discovery.detailsb3 = 跳过仅云端占位符、正在下载的文件、隐藏文件、链接，以及加密或无法读取的归档。
+
+linux.import.discovery.detailsb4 = 与你正在同步的文件夹保持分开；关闭检查不会影响它们。
+
+linux.import.discovery.detailstoggle = 检查会查看哪些内容
+
+linux.import.discovery.dismissedtoggle = 已忽略（{ $count }）
+
+linux.import.discovery.emptyclean = 在 { $folder } 中未找到支持的导出。
+
+linux.import.discovery.emptypartial = 在 { $folder } 中未找到支持的导出，但有部分项目未能检查。
+
+linux.import.discovery.heading = 查找导出
+
+linux.import.discovery.issueaccess = solstone 应用无法打开此项目。请检查文件夹权限或选择其他文件夹。
+
+linux.import.discovery.issuechanged = 此项目自上次检查后已发生变化。请查看更新后的详情并重新选择。
+
+linux.import.discovery.issuefailed = 无法为此项目做好导入准备。请再次检查后再试一次。
+
+linux.import.discovery.issuegone = 该项目已不在 { $folder } 中。请再次检查以刷新列表。
+
+linux.import.discovery.issueunavailable = 无法为此次导入确认你的 journal。请检查 journal 连接后重试。
+
+linux.import.discovery.kindblogger = 可能的 Blogger 导出
+
+linux.import.discovery.kindchat = 可能的聊天导出
+
+linux.import.discovery.kindenex = 可能的 Evernote 导出
+
+linux.import.discovery.kindgemini = 可能的 Gemini 活动导出
+
+linux.import.discovery.kindhealth = 可能的 Apple Health 导出
+
+linux.import.discovery.kindjournal = 可能的 Apple Journal 导出
+
+linux.import.discovery.kindkeep = 可能的 Google Keep 导出
+
+linux.import.discovery.kindkeepblogger = 可能的 Google Keep 和 Blogger 导出
+
+linux.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+linux.import.discovery.metaunsized = { $folder } · { $date }
+
+linux.import.discovery.mixedcaveatgemini = 混合 ZIP · 选择此项会将整个文件传到你的 journal 进行导入处理；除非已为 Gemini 开启保留原始文件，否则完成后你的 journal 会删除上传的副本。
+
+linux.import.discovery.mixedcaveattakeout = 混合 ZIP · 选择此项会将整个文件传到你的 journal 进行导入处理；完成后你的 journal 会删除上传的副本。
+
+linux.import.discovery.onetimeaccess = solstone 应用无法打开 { $folder }。请检查文件夹权限，或选择其他文件夹。
+
+linux.import.discovery.onetimecloudbody = solstone 应用会跳过云端、重定向或远程文件夹，以免检查触发下载。请改为选择本地文件夹。
+
+linux.import.discovery.onetimecloudheadline = { $folder } 不是本地文件夹
+
+linux.import.discovery.otherheader = 单次检查 · { $folder }
+
+linux.import.discovery.othersubnote = 重复检查仍保留在 { $repeatfolder }。
+
+linux.import.discovery.overlaponetime = { $folder } 也在“文件夹”中同步。在这里查找导出与之分开，不会影响“文件夹”中的同步。
+
+linux.import.discovery.overlaprepeat = { $folder } 也在“文件夹”中同步。在这里查找导出与之分开；关闭此项会让它继续在“文件夹”中同步。
+
+linux.import.discovery.oversizechip = 过大
+
+linux.import.discovery.oversizedetailsized = { $size } · 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，请改为申请较小的导出。
+
+linux.import.discovery.oversizedetailunsized = 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，请改为申请较小的导出。
+
+linux.import.discovery.pausedaccessbody = 之前的建议已隐藏。恢复访问权限或选择其他文件夹即可继续检查。
+
+linux.import.discovery.pausedaccessheadline = 检查已暂停 · solstone 应用无法访问 { $folder }
+
+linux.import.discovery.pausedcloudbody = solstone 应用无法在原本地位置确认 { $folder }，并会跳过云端、重定向或远程文件夹，以免检查触发下载。请改为选择本地文件夹。
+
+linux.import.discovery.pausedcloudheadline = 检查已暂停 · { $folder } 已移动或不是本地文件夹
+
+linux.import.discovery.reasonblogger = ZIP 列表匹配 Blogger 导出。
+
+linux.import.discovery.reasonchat = ZIP 列表包含 conversations.json。你的 journal 会判断它来自 ChatGPT 还是 Claude。
+
+linux.import.discovery.reasonenex = .enex 文件。
+
+linux.import.discovery.reasongemini = ZIP 列表匹配 Gemini 活动导出。
+
+linux.import.discovery.reasonhealth = ZIP 列表匹配 Apple Health 导出。
+
+linux.import.discovery.reasonjournalfolder = 文件夹匹配 Apple Journal 导出结构。
+
+linux.import.discovery.reasonjournalzip = ZIP 列表匹配 Apple Journal 导出。
+
+linux.import.discovery.reasonkeep = ZIP 列表匹配 Google Keep 导出。
+
+linux.import.discovery.reasonkeepblogger = ZIP 列表匹配 Google Keep 和 Blogger。
+
+linux.import.discovery.reasonmixedblogger = ZIP 列表匹配 Blogger 以及其他文件。
+
+linux.import.discovery.reasonmixedgemini = ZIP 列表匹配 Gemini 活动以及其他文件。
+
+linux.import.discovery.reasonmixedkeep = ZIP 列表匹配 Google Keep 以及其他文件。
+
+linux.import.discovery.reasonmixedkeepblogger = ZIP 列表匹配 Google Keep 和 Blogger 以及其他文件。
+
+linux.import.discovery.repeatactiveidle = 正在自动检查 { $folder }
+
+linux.import.discovery.repeatmeta = 上次检查 { $when }
+
+linux.import.discovery.repeatmetapartial = 上次检查 { $when } · 已跳过部分项目
+
+linux.import.discovery.repeatoptinempty = 如果你申请的导出尚未到达，可在 solstone 应用启动时、这台电脑唤醒时、打开导入时，以及应用运行期间大约每 15 分钟再次检查 { $folder }。重复检查同样会查看这里本地 ZIP 文件内的文件列表，并在新导出到达时在导入上显示数量。
+
+linux.import.discovery.repeatoptinenable = 继续检查 { $folder }
+
+linux.import.discovery.repeatoptinheading = 继续检查 { $folder } 吗？
+
+linux.import.discovery.repeatoptinmatches = 在 solstone 应用启动时、这台电脑唤醒时、打开导入时，以及应用运行期间大约每 15 分钟再次检查 { $folder }。重复检查同样会查看这里本地 ZIP 文件内的文件列表。本次检查的结果保持不变；只有之后新到达的导出才会在导入上显示数量。
+
+linux.import.discovery.repeatoptinnotnow = 暂不
+
+linux.import.discovery.scopedefault = 在 { $folder } 中查找你的 journal 可导入的导出。检查会读取那里的文件名以及本地 ZIP 文件内的文件列表（包括不相关的 ZIP 文件）；条目内容保持关闭，在你选择项目之前不会向你的 journal 发送任何内容。
+
+linux.import.discovery.scopemanual = 选择一个本地文件夹，查找你的 journal 可导入的导出。检查会读取那里的文件名以及本地 ZIP 文件内的文件列表（包括不相关的 ZIP 文件）；条目内容保持关闭，在你选择项目之前不会向你的 journal 发送任何内容。
+
+linux.import.discovery.skippedbody = solstone 应用会跳过云端占位符以免自行触发下载，同时也会跳过正在下载的文件、链接、隐藏项目、加密或无法读取的 ZIP 文件、超出列表上限的归档，以及超大文件夹达到检查上限后的剩余项目。
+
+linux.import.discovery.skippedcounted = { $count ->
+   *[other] 已跳过 { $folder } 中 { $count } 个未能检查的项目。
+}
+
+linux.import.discovery.skippedlimit = { $folder } 中有部分项目未能检查。
+
+linux.import.discovery.skippedtoggle = 为什么跳过了部分项目
+
+linux.import.discovery.splitgap = { $count ->
+   *[other] 此处缺少第 { $missing } 卷，且总卷数未知。solstone 应用不会自动合并分卷。
+}
+
+linux.import.discovery.splitguidance = 为了顺畅导入，请重新申请只包含所需产品的较小 Google Takeout 导出。
+
+linux.import.discovery.splitheading = { $count ->
+   *[other] 可能的分卷导出 · 找到 { $count } 个分卷
+}
+
+linux.import.discovery.splitunknown = { $count ->
+   *[other] 此处只有第 { $parts } 卷，且总卷数未知。solstone 应用不会自动合并分卷。
+}
+
+linux.import.discovery.stopped = 已停止检查 { $folder }，并清除了其保存的建议和忽略记录。你已经选择的导入不受影响。
+
+linux.import.discovery.switchbody = 将停止检查 { $oldfolder }，并清除其保存的忽略记录。你已经选择的导入不受影响。
+
+linux.import.discovery.switchconfirm = 切换文件夹
+
+linux.import.discovery.switchheading = 将重复检查切换到 { $newfolder } 吗？
+
+linux.import.discovery.switchkeep = 保留 { $oldfolder }
+
+linux.import.discovery.xdghome = 这台电脑未设置单独的下载文件夹。solstone 应用不会检查你的整个主文件夹；请改为选择特定文件夹。
+
+linux.import.tilediscovery = { $count ->
+   *[other] { $count } 个可能的导出
+}
+
+linux.import.tilediscoverya11y = { $count ->
+   *[other] 导入，{ $count } 个可能的导出
+}
+

@@ -150,10 +150,12 @@ mod tests {
         peer.set_route(
             "/app/sources/api/catalog",
             200,
-            br#"{"takeout_photos":{"version":1,"mode":"in_place"}}"#.to_vec(),
+            br#"{"takeout_photos":{"version":2,"mode":"in_place","review":"dashboard"}}"#.to_vec(),
         );
-        assert_eq!(link.capability().await.unwrap()["mode"], "in_place");
-        let body = json!({"version":1,"action":{"op":"seal"}});
+        assert!(solstone_import_archive::discovery::dashboard_photos(
+            &link.capability().await.unwrap()
+        ));
+        let body = json!({"version":2,"action":{"op":"seal"}});
         let reply = json!({"pending":(0..45000).collect::<Vec<usize>>()});
         peer.set_route(PATH, 200, reply.to_string().into_bytes());
         assert_eq!(link.post(&body).await.unwrap(), reply);

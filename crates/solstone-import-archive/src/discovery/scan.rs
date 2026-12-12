@@ -2,6 +2,14 @@
 // Copyright (c) 2026 sol pbc
 
 use super::*;
+
+#[cfg(test)]
+thread_local! { static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+#[cfg(test)]
+pub(super) fn listing_reads() -> usize {
+    READS.get()
+}
+
 use crate::{Listing, Source, listing};
 use solstone_folder_sync::files::sha256_hex;
 use std::time::Duration;
@@ -284,7 +292,7 @@ impl Check {
         }
         let before = stamp(&file)?;
         let key = key(&file)?;
-        let mut evidence = None;
+
         let (kind, mixed) = if enex {
             ("enex", false)
         } else if folder {
@@ -300,6 +308,8 @@ impl Check {
                 if budget.bytes == 0 {
                     return Err("limit");
                 }
+                #[cfg(test)]
+                READS.set(READS.get() + 1);
                 let outcome = listing::scan_bounded(
                     &Source {
                         input: &file,
@@ -325,7 +335,12 @@ impl Check {
                     }
                 }
             };
-            evidence = Some(facts);
+            // Keep only bounded in-memory evidence, including negative matches.
+            // Never reopen unchanged unrelated ZIP listings on a repeat pass.
+            if stamp(&file)? != before {
+                return Err("busy");
+            }
+            cache.insert(before.clone(), facts);
             let Some(pair) = classify(facts, formats)? else {
                 return Ok(None);
             };
@@ -333,9 +348,6 @@ impl Check {
         };
         if stamp(&file)? != before {
             return Err("busy");
-        }
-        if let Some(f) = evidence {
-            cache.insert(before.clone(), f);
         }
         #[cfg(target_os = "macos")]
         let key = if folder {
