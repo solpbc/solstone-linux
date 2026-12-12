@@ -2680,3 +2680,328 @@ linux.import.tilediscoverya11y = { $count ->
    *[other] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
 }
 
+linux.window.takeoutphotos.action.addmissingparts = లేని భాగాలను చేర్చండి…
+linux.window.takeoutphotos.action.addmoreparts = మరిన్ని భాగాలు చేర్చండి…
+linux.window.takeoutphotos.action.cancel = రద్దు చేయండి
+linux.window.takeoutphotos.action.cancelimport = ఇంపోర్ట్ రద్దు చేయండి
+linux.window.takeoutphotos.action.cancelscan = స్కాన్ రద్దు చేయండి
+linux.window.takeoutphotos.action.chooseanotherfolder = మరో ఫోల్డర్ ఎంచుకోండి…
+linux.window.takeoutphotos.action.choosearchives = ఆర్కైవ్ భాగాలు ఎంచుకోండి…
+linux.window.takeoutphotos.action.chooseexporttoresume = కొనసాగించడానికి ఎక్స్‌పోర్ట్ ఎంచుకోండి…
+linux.window.takeoutphotos.action.choosefolder = విప్పిన ఫోల్డర్ ఎంచుకోండి…
+linux.window.takeoutphotos.action.close = మూసివేయండి
+linux.window.takeoutphotos.action.dismiss = వదిలివేయండి
+linux.window.takeoutphotos.action.done = పూర్తి
+linux.window.takeoutphotos.action.locateexport = ఎక్స్‌పోర్ట్ కనుగొనండి…
+linux.window.takeoutphotos.action.openreview = మీ జర్నల్‌లో సమీక్షించండి
+linux.window.takeoutphotos.action.openupdates = అప్‌డేట్‌లు తెరవండి
+linux.window.takeoutphotos.action.remove = తీసివేయండి
+linux.window.takeoutphotos.action.removea11y = ఎంపిక నుండి { $name } తీసివేయండి
+linux.window.takeoutphotos.action.rescantoresume = కొనసాగించడానికి మళ్ళీ స్కాన్ చేయండి
+linux.window.takeoutphotos.action.scanagain = మళ్ళీ స్కాన్ చేయండి
+linux.window.takeoutphotos.action.scanexport = ఎక్స్‌పోర్ట్ స్కాన్ చేయండి
+linux.window.takeoutphotos.action.startfreshscan = కొత్త స్కాన్ మొదలుపెట్టండి
+linux.window.takeoutphotos.action.stophere = ఇక్కడ ఆపండి
+linux.window.takeoutphotos.action.tryagain = మళ్ళీ ప్రయత్నించండి
+linux.window.takeoutphotos.action.viewinjournal = మీ జర్నల్‌లో చూడండి
+linux.window.takeoutphotos.availability.featuredisabled = ఈ బిల్డ్‌లో Google Takeout ఫోటో స్కాన్ ఇంకా సిద్ధంగా లేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.availability.markunconfirmed = Google Takeout ఎక్స్‌పోర్ట్ స్కాన్ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు అలా చేసే వరకు మీ జర్నల్‌కు ఏమీ వెళ్ళదు.
+linux.window.takeoutphotos.availability.offline = ఇప్పుడు మీ జర్నల్‌తో కనెక్ట్ కాలేదు. గుర్తుండిపోయే ఫోటోలలో వేటిని తీసుకురావాలో మీ జర్నల్ ఎంచుకుంటుంది కాబట్టి solstone యాప్‌కు అది అవసరం. కనెక్ట్ అయ్యాక మళ్ళీ ప్రయత్నించండి.
+linux.window.takeoutphotos.availability.serviceunavailable = Google Takeout ఫోటో స్కాన్ ఇప్పుడు అందుబాటులో లేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.availability.unpaired = Google Takeout ఫోటోలను ఇంపోర్ట్ చేయడానికి జర్నల్‌ను కనెక్ట్ చేయండి. గుర్తుండిపోయే ఏ ఫోటోలను తీసుకురావాలో మీ జర్నల్ ఎంచుకుంటుంది.
+linux.window.takeoutphotos.cancelconfirm.heading = ఫోటోలు తీసుకురావడం ఆపాలా?
+linux.window.takeoutphotos.cancelconfirm.keepgoing = కొనసాగించండి
+linux.window.takeoutphotos.cancelconfirm.matched = { $count ->
+    [one] 1 ఫోటో ఇప్పటికే మీ జర్నల్‌లోని ఫోటోతో సరిపోయింది. ఆ లింక్ అలాగే ఉంటుంది.
+   *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌లోని ఫోటోలతో సరిపోయాయి. ఆ లింక్‌లు అలాగే ఉంటాయి.
+}
+linux.window.takeoutphotos.cancelconfirm.received = { $count ->
+    [one] 1 ఫోటో ఇప్పటికే మీ జర్నల్‌కు చేరింది, అక్కడే ఉంటుంది; మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+   *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌కు చేరాయి, అక్కడే ఉంటాయి; మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+}
+linux.window.takeoutphotos.cancelconfirm.remaining = { $count ->
+    [one] మిగిలిన 1 ఫోటోను తీసుకురాదు.
+   *[other] మిగిలిన { $display } ఫోటోలను తీసుకురాదు.
+}
+linux.window.takeoutphotos.cancelconfirm.stop = ఫోటోలు తీసుకురావడం ఆపండి
+linux.window.takeoutphotos.cancelconfirm.untouched = మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.cancelled.bodynone = మీ జర్నల్‌కు ఏమీ చేరలేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.cancelled.heading = ఇంపోర్ట్ రద్దయింది
+linux.window.takeoutphotos.cancelled.nomore = ఇక ఏ ఫోటోలూ రావు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.cancelled.received = { $count ->
+    [one] ఇప్పటికే చేరిన 1 ఫోటో మీ జర్నల్‌లోనే ఉంటుంది.
+   *[other] ఇప్పటికే చేరిన { $display } ఫోటోలు మీ జర్నల్‌లోనే ఉంటాయి.
+}
+linux.window.takeoutphotos.cancelled.stoppedheading = ఇంపోర్ట్ ఆగింది
+linux.window.takeoutphotos.completed.availability = { $count ->
+    [one] మీ జర్నల్ ఆ ఫోటోను ఉంచుకుంటే, దాన్ని వివరించాక ఆ ఫోటో సంబంధిత తేదీ కింద కనిపిస్తుంది.
+   *[other] మీ జర్నల్ ఉంచుకున్న ఫోటోలు, జర్నల్ వాటిని వివరించాక ఆయా తేదీల కింద కనిపిస్తాయి.
+}
+linux.window.takeoutphotos.completed.localdups = { $count ->
+    [one] ఈ ఎక్స్‌పోర్ట్‌లోని 1 నకలు కాపీని లోకల్‌గా అదనపు ఫోటోగా పరిగణించలేదు.
+   *[other] ఈ ఎక్స్‌పోర్ట్‌లోని { $display } నకలు కాపీలను లోకల్‌గా అదనపు ఫోటోలుగా పరిగణించలేదు.
+}
+linux.window.takeoutphotos.completed.maincopyplain = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది.
+linux.window.takeoutphotos.completed.maincopyreceived = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది. మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+linux.window.takeoutphotos.completed.matched.allbody = { $count ->
+    [one] ఎంచుకున్న ఆ 1 ఫోటో మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోతో సరిపోయింది, మరో కాపీ చేర్చకుండానే లింక్ అయింది.
+   *[other] ఎంచుకున్న { $display } ఫోటోలూ మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోలతో సరిపోయాయి, మరో కాపీ చేర్చకుండానే లింక్ అయ్యాయి.
+}
+linux.window.takeoutphotos.completed.matched.heading = Google Takeout ఫోటోలు సరిపోయాయి
+linux.window.takeoutphotos.completed.matched.partialbody = { $count ->
+    [one] ఎంచుకున్న 1 ఫోటో మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోతో సరిపోయింది, మరో కాపీ చేర్చకుండానే లింక్ అయింది.
+   *[other] ఎంచుకున్న { $display } ఫోటోలు మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోలతో సరిపోయాయి, మరో కాపీ చేర్చకుండానే లింక్ అయ్యాయి.
+}
+linux.window.takeoutphotos.completed.otherleftout = { $count ->
+    [one] ఎంచుకున్న మరో 1 ఫోటో ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడింది, ఈసారీ చేరలేదు.
+   *[other] ఎంచుకున్న మరో { $display } ఫోటోలు ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడ్డాయి, ఈసారీ చేరలేదు.
+}
+linux.window.takeoutphotos.completed.othermatched = { $count ->
+    [one] ఎంచుకున్న మరో 1 ఫోటో మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోతో సరిపోయింది, మరో కాపీ చేర్చకుండానే లింక్ అయింది.
+   *[other] ఎంచుకున్న మరో { $display } ఫోటోలు మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోలతో సరిపోయాయి, మరో కాపీ చేర్చకుండానే లింక్ అయ్యాయి.
+}
+linux.window.takeoutphotos.completed.othersuppressed = { $count ->
+    [one] ఎంచుకున్న మరో 1 ఫోటో ఇంతకుముందు మీ జర్నల్ నుండి తీసివేయబడింది, ఈసారీ చేరలేదు.
+   *[other] ఎంచుకున్న మరో { $display } ఫోటోలు ఇంతకుముందు మీ జర్నల్ నుండి తీసివేయబడ్డాయి, ఈసారీ చేరలేదు.
+}
+linux.window.takeoutphotos.completed.received.heading = Google Takeout ఫోటోలు చేరాయి
+linux.window.takeoutphotos.completed.received.plain = { $count ->
+    [one] 1 ఫోటో మీ జర్నల్‌కు చేరింది.
+   *[other] { $display } ఫోటోలు మీ జర్నల్‌కు చేరాయి.
+}
+linux.window.takeoutphotos.completed.received.single = { $count ->
+    [one] 1 ఫోటో మీ జర్నల్‌కు చేరింది ({ $date }).
+   *[other] { $display } ఫోటోలు మీ జర్నల్‌కు చేరాయి ({ $date }).
+}
+linux.window.takeoutphotos.completed.received.span = { $display } ఫోటోలు మీ జర్నల్‌కు చేరాయి ({ $earliest } నుండి { $latest } వరకు).
+linux.window.takeoutphotos.completed.stayedout.allleftout = { $count ->
+    [one] ఎంచుకున్న ఆ 1 ఫోటో ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడింది, ఈసారీ చేరలేదు.
+   *[other] ఎంచుకున్న { $display } ఫోటోలూ ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడ్డాయి, ఈసారీ చేరలేదు.
+}
+linux.window.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
+    [one] ఎంచుకున్న ఆ 1 ఫోటో ఇంతకుముందు మీ జర్నల్ నుండి తీసివేయబడింది, ఈసారీ చేరలేదు.
+   *[other] ఎంచుకున్న { $display } ఫోటోలూ ఇంతకుముందు మీ జర్నల్ నుండి తీసివేయబడ్డాయి, ఈసారీ చేరలేదు.
+}
+linux.window.takeoutphotos.completed.stayedout.heading = కొత్త ఫోటోలేవీ చేరలేదు
+linux.window.takeoutphotos.destination = గమ్యం
+linux.window.takeoutphotos.details.leftoutreceipt = { $count ->
+    [one] మీ జర్నల్‌లో ఇంతకుముందు 1 మినహాయించబడింది (ఈసారీ చేరలేదు)
+   *[other] మీ జరర్నల్‌లో ఇంతకుముందు { $display } మినహాయించబడ్డాయి (ఈసారీ చేరలేదు)
+}
+linux.window.takeoutphotos.details.linked = { $count ->
+    [one] మీ జర్నల్‌లో ఇప్పటికే ఉన్నదానితో 1 సరిపోయింది (లింక్ అయింది)
+   *[other] మీ జర్నల్‌లో ఇప్పటికే ఉన్నవాటితో { $display } సరిపోయాయి (లింక్ అయ్యాయి)
+}
+linux.window.takeoutphotos.details.localdups = { $count ->
+    [one] ఎక్స్‌పోర్ట్‌లో 1 నకలు కాపీని అదనపు ఫోటోగా పరిగణించలేదు
+   *[other] ఎక్స్‌పోర్ట్‌లో { $display } నకలు కాపీలను అదనపు ఫోటోలుగా పరిగణించలేదు
+}
+linux.window.takeoutphotos.details.otherleftout = { $count ->
+    [one] మరో 1 అంశం మినహాయించబడింది
+   *[other] మరో { $display } అంశాలు మినహాయించబడ్డాయి
+}
+linux.window.takeoutphotos.details.summary = ఇంపోర్ట్ వివరాలు
+linux.window.takeoutphotos.details.suppressed = { $count ->
+    [one] మీ జర్నల్ నుండి ఇంతకుముందు 1 తీసివేయబడింది (తిరిగి చేరలేదు)
+   *[other] మీ జర్నల్ నుండి ఇంతకుముందు { $display } తీసివేయబడ్డాయి (తిరిగి చేరలేదు)
+}
+linux.window.takeoutphotos.details.unreadable = { $count ->
+    [one] చదవలేని 1 అంశాన్ని దాటవేసింది
+   *[other] చదవలేని { $display } అంశాలను దాటవేసింది
+}
+linux.window.takeoutphotos.details.unsupported = { $count ->
+    [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
+   *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
+}
+linux.window.takeoutphotos.empty.noeligible.body = ఈ ఎక్స్‌పోర్ట్‌లో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.empty.noeligible.heading = సరిచూడటానికి అర్హమైన ఫోటోలు లేవు
+linux.window.takeoutphotos.empty.nomemorable.body = { $count ->
+    [one] సరిచూసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+   *[other] సరిచూసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+}
+linux.window.takeoutphotos.empty.nomemorable.heading = తీసుకురావడానికి గుర్తుండిపోయే ఫోటోలు లేవు
+linux.window.takeoutphotos.empty.nophotos.body = ఈ ఎక్స్‌పోర్ట్‌లో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.empty.nophotos.heading = సరిచూడటానికి ఫోటోలు కనబడలేదు
+linux.window.takeoutphotos.failed.archive.body = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎక్స్‌పోర్ట్ కోరండి. తర్వాత మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.archive.bodypartial = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎక్స్‌పోర్ట్ కోరండి. తర్వాత మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.archive.heading = ఈ ఆర్కైవ్‌ను చదవలేకపోయింది
+linux.window.takeoutphotos.failed.encrypted.body = solstone యాప్‌కు పాస్‌వర్డ్‌తో రక్షించిన ఆర్కైవ్‌ను స్కాన్ చేయడం సాధ్యం కాదు. ముందు దాన్ని విప్పి, బదులుగా ఆ ఫోల్డర్‌ను ఎంచుకోండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.encrypted.heading = ఎన్‌క్రిప్ట్ చేసిన ఆర్కైవ్‌ను చదవలేకపోయింది
+linux.window.takeoutphotos.failed.folder.body = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.folder.bodypartial = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి, మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.folder.heading = ఈ ఎక్స్‌పోర్ట్ ఫోల్డర్‌ను చదవలేకపోయింది
+linux.window.takeoutphotos.failed.generic.body = ఇంపోర్ట్ పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.failed.generic.bodymsg = { $errorMessage } మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.failed.generic.bodypartial = ఇంపోర్ట్ పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.generic.heading = Google Takeout ఫోటోల ఇంపోర్ట్ పూర్తి చేయలేకపోయింది
+linux.window.takeoutphotos.failed.limit.body = ఉన్న చోటు నుండే ఒకేసారి ఇంపోర్ట్ చేయగలిగే దానికంటే ఈ ఎక్స్‌పోర్ట్‌లో ఫైల్‌లు లేదా డేటా ఎక్కువగా ఉన్నాయి. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.limit.bodypartial = ఉన్న చోటు నుండే ఒకేసారి ఇంపోర్ట్ చేయగల పరిమితిని ఈ ఎక్స్‌పోర్ట్ దాటింది. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.limit.heading = ఒకేసారి ఇంపోర్ట్ చేయడానికి ఎక్స్‌పోర్ట్ చాలా పెద్దది
+linux.window.takeoutphotos.failed.limittgz.body = ఈ TGZ ఎక్స్‌పోర్ట్, TGZ ఇంపోర్ట్ పరిమితిని దాటింది. ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.limittgz.bodypartial = ఈ TGZ ఎక్స్‌పోర్ట్, TGZ ఇంపోర్ట్ పరిమితిని దాటింది. మిగిలిన ఫోటోలను తీసుకురావడానికి ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.limittgz.heading = TGZ ఇంపోర్ట్‌కు ఎక్స్‌పోర్ట్ చాలా పెద్దది
+linux.window.takeoutphotos.failed.space.body = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, తర్వాత మళ్ళీ మొదలుపెట్టండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.space.bodypartial = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.space.heading = మీ జర్నల్‌కు చోటు సరిపోదు
+linux.window.takeoutphotos.heading = Google Takeout ఫోటోలు
+linux.window.takeoutphotos.how.b1 = మీ ZIP లేదా TGZ భాగాల నుండి లేదా విప్పిన ఎక్స్‌పోర్ట్ ఫోల్డర్ నుండి ఫోటోల తేదీలు, స్థానాలు, ఫేవరెట్‌లతో పాటు ఏయే అంశాలు స్క్రీన్‌షాట్‌లు, ఏవి పంచుకున్నవి, ఏవి ట్రాష్‌లో ఉన్నాయన్న వివరాలను solstone యాప్ లోకల్‌గా చదువుతుంది.
+linux.window.takeoutphotos.how.b2 = ఆ వివరాల ఆధారంగా మాత్రమే మీ జర్నల్ ఆయా రోజులకు సంబంధించిన గుర్తుండిపోయే ఫోటోలను ఎంచుకుంటుంది; ఫైల్ పాత్‌లు, ఫైల్ పేర్లు, ఆల్బమ్ పేర్లు, వ్యక్తుల జాబితాలు ఈ కంప్యూటర్‌లోనే ఉంటాయి.
+linux.window.takeoutphotos.how.b3 = మీరు నిర్ధారించే వరకు ఏ ఫోటో చిత్రాలూ మీ జర్నల్‌లోకి వెళ్ళవు, ఆ తర్వాతే ఎంచుకున్న ఫోటోల చిన్న కాపీలు మాత్రమే వస్తాయి.
+linux.window.takeoutphotos.how.b4 = పంచుకున్న ఫోటోలలో మీరు ఫేవరెట్‌లుగా గుర్తించనివి చేరవు.
+linux.window.takeoutphotos.how.b5 = ఈ వెర్షన్ JPEG, PNG ఫోటోలను చదువుతుంది; వీడియోలను దాటవేస్తుంది, HEIC లాంటి ఇతర ఫోటో ఫార్మాట్‌లను దాటవేసి లెక్కిస్తుంది.
+linux.window.takeoutphotos.how.b6 = మీరు నిర్ధారించాక ఎంచుకున్న ఫోటోల కోసం TGZ ఆర్కైవ్‌లను లోకల్‌గా రెండోసారి చదవాల్సి ఉంటుంది.
+linux.window.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎక్స్‌పోర్ట్‌ను సరిచూస్తూ ఉండదు.
+linux.window.takeoutphotos.how.trigger = స్కాన్ ఎలా పని చేస్తుంది
+linux.window.takeoutphotos.interrupted.changedheading = పాజ్ అయి ఉంది · ఎక్స్‌పోర్ట్ మారింది
+linux.window.takeoutphotos.interrupted.changedscanbody = స్కాన్ జరుగుతున్నప్పుడు ఎక్స్‌పోర్ట్ మారింది, కాబట్టి కొత్త స్కాన్ మొదలుపెట్టండి. మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు.
+linux.window.takeoutphotos.interrupted.changedtransferbody = స్కాన్ చేసిన తర్వాత ఎక్స్‌పోర్ట్ మారింది, కాబట్టి మిగిలిన ఫోటోలను తీసుకురావడానికి కొత్త స్కాన్ మొదలుపెట్టండి.
+linux.window.takeoutphotos.interrupted.errorbodyinplace = ఈ ఇంపోర్ట్ పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.errorbodyrechoose = ఈ ఇంపోర్ట్ పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.missingbody = మళ్ళీ స్కాన్ చేసి మిగిలిన వాటిని తీసుకురావడం పూర్తి చేయడానికి, డ్రైవ్‌ను మళ్ళీ కనెక్ట్ చేయండి లేదా మారని ఎక్స్‌పోర్ట్‌ను కనుగొనండి.
+linux.window.takeoutphotos.interrupted.missingheading = కొనసాగించడం సాధ్యం కాలేదు · ఎక్స్‌పోర్ట్ కనబడలేదు
+linux.window.takeoutphotos.interrupted.offlineautobody = ఈ రన్ గడువు ముగిసేలోపు మీ జర్నల్ మళ్ళీ కనెక్ట్ అయితే ఇంపోర్ట్ దానంతట అదే కొనసాగుతుంది; లేకపోతే పూర్తి చేయడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయవచ్చు.
+linux.window.takeoutphotos.interrupted.offlineautoheading = పాజ్ అయి ఉంది · మీ జర్నల్ కోసం వేచి ఉంది
+linux.window.takeoutphotos.interrupted.offlinemanualheading = పాజ్ అయి ఉంది · జర్నల్‌తో కనెక్ట్ కాలేదు
+linux.window.takeoutphotos.interrupted.offlinemanualinplacebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.offlinemanualrechoosebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.restartbodyinplace = { $count ->
+    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. దాన్ని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+}
+linux.window.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
+    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, ఆ ఫోటోను తీసుకురావడాన్ని నిర్ధారించండి.
+   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన వాటిని తీసుకురావడాన్ని నిర్ధారించండి.
+}
+linux.window.takeoutphotos.interrupted.restartbodyunknown = మీ మునుపటి ఇంపోర్ట్ పూర్తి కాలేదు. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.restartheadingcounts = { $count ->
+    [one] ఎంచుకున్న 1 ఫోటోలో { $doneDisplay } వద్ద ఇంపోర్ట్ పాజ్ అయి ఉంది
+   *[other] ఎంచుకున్న { $totalDisplay } ఫోటోలలో { $doneDisplay } వద్ద ఇంపోర్ట్ పాజ్ అయి ఉంది
+}
+linux.window.takeoutphotos.interrupted.restartheadingplain = ఇంపోర్ట్ పాజ్ అయి ఉంది
+linux.window.takeoutphotos.interrupted.scanbody = మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.interrupted.scanheading = స్కాన్ పూర్తి కాలేదు
+linux.window.takeoutphotos.issue.cloud.body = డౌన్‌లోడ్‌లు మొదలవకుండా ఉండేందుకు solstone యాప్ క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లను తెరవదు. ముందు పూర్తి ఎక్స్‌పోర్ట్‌ను లోకల్‌గా డౌన్‌లోడ్ చేసి, తర్వాత దాన్ని మళ్ళీ ఎంచుకోండి.
+linux.window.takeoutphotos.issue.cloud.heading = { $count ->
+    [one] 1 ఫైల్ ఈ కంప్యూటర్‌కు డౌన్‌లోడ్ కాలేదు
+   *[other] { $display } ఫైల్‌లు ఈ కంప్యూటర్‌కు డౌన్‌లోడ్ కాలేదు
+}
+linux.window.takeoutphotos.issue.gap.bodyplural = Google Takeout ఒక భాగంలో ఫోటోను, మరో భాగంలో దాని తేదీ ఫైల్‌ను ఉంచవచ్చు. వేర్వేరు భాగాల్లో ఉన్నా ఫోటోలను వాటి తేదీ ఫైల్‌లతో సరిపోల్చడానికి, స్కాన్ చేసే ముందు ఈ భాగాలను చేర్చండి: { $missing }.
+linux.window.takeoutphotos.issue.gap.bodysingular = Google Takeout ఒక భాగంలో ఫోటోను, మరో భాగంలో దాని తేదీ ఫైల్‌ను ఉంచవచ్చు. వేర్వేరు భాగాల్లో ఉన్నా ఫోటోలను వాటి తేదీ ఫైల్‌లతో సరిపోల్చడానికి, స్కాన్ చేసే ముందు ఈ భాగాన్ని చేర్చండి: { $missing }.
+linux.window.takeoutphotos.issue.gap.headingplural = భాగాలు { $missing } లేవు
+linux.window.takeoutphotos.issue.gap.headingsingular = భాగం { $missing } లేదు
+linux.window.takeoutphotos.issue.location.body = షార్ట్‌కట్, అలియాస్ లేదా నెట్‌వర్క్ ఫోల్డర్ కాకుండా, లోకల్ డ్రైవ్‌లోని ఫైల్‌లను లేదా ఫోల్డర్‌ను ఎంచుకోండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.issue.location.heading = మద్దతు లేని ఎక్స్‌పోర్ట్ స్థానం
+linux.window.takeoutphotos.issue.mixed.body = ఒకే Google Takeout ఎక్స్‌పోర్ట్ నుండి వేర్వేరు నంబర్‌లు ఉన్న ZIP లేదా TGZ భాగాలను ఎంచుకోండి.
+linux.window.takeoutphotos.issue.mixed.heading = ఈ భాగాలను కలిపి స్కాన్ చేయడం సాధ్యం కాదు
+linux.window.takeoutphotos.issue.notphotos.body = మీరు ఎంచుకున్న దానిలో solstone యాప్‌కు Google Photos ఎక్స్‌పోర్ట్ కనబడలేదు. మీ ఫైల్‌లు ఏ మార్పూ లేకుండా అలాగే ఉంటాయి.
+linux.window.takeoutphotos.issue.notphotos.bodysuggested = ఇది Google Photos కాకుండా { $kind } లాగా కనిపిస్తోంది. బదులుగా "ఫైల్‌లు ఎంచుకోండి…" ఆప్షన్‌తో దీన్ని ఎంచుకోండి.
+linux.window.takeoutphotos.issue.notphotos.heading = ఇక్కడ Google Photos కనబడలేదు
+linux.window.takeoutphotos.issue.unreadable.body = solstone యాప్ ఈ లోకల్ ఎక్స్‌పోర్ట్‌ను తెరవలేకపోయింది. ఫైల్‌లు లోకల్ డ్రైవ్‌లో చదవగలిగే స్థితిలో ఉన్నాయో సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.issue.unreadable.heading = మీరు ఎంచుకున్నదాన్ని చదవలేకపోయింది
+linux.window.takeoutphotos.picker.helper = ఒకే ఎక్స్‌పోర్ట్‌లోని అన్ని ZIP లేదా TGZ భాగాలను ఎంచుకోండి, లేదా విప్పిన Google Takeout ఫోల్డర్‌ను ఎంచుకోండి.
+linux.window.takeoutphotos.preparing.archives = { $count ->
+    [one] 1 ఆర్కైవ్ భాగం ఎంపిక అయింది ({ $size })
+   *[other] { $display } ఆర్కైవ్ భాగాలు ఎంపిక అయ్యాయి ({ $size })
+}
+linux.window.takeoutphotos.preparing.folder = విప్పిన ఎక్స్‌పోర్ట్ ఫోల్డర్: { $folder }
+linux.window.takeoutphotos.preparing.tgznote = TGZ భాగాలను మొదటి నుండి చివరి వరకు నేరుగా చదువుతుంది, కాబట్టి స్కాన్ చేయడానికి ఒకసారి, ఎంచుకున్న ఫోటోలను తీసుకురావడానికి మరోసారి ఆర్కైవ్‌ను లోకల్‌గా చదువుతుంది.
+linux.window.takeoutphotos.preparing.unknowntotal = { $count ->
+    [one] భాగం { $parts } ఎంపిక అయింది. ఎక్స్‌పోర్ట్‌లో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
+   *[other] భాగాలు { $parts } ఎంపిక అయ్యాయి. ఎక్స్‌పోర్ట్‌లో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
+}
+linux.window.takeoutphotos.prescan.disclosure = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, మీ ప్రధాన కాపీగా అలాగే ఉంటుంది. solstone యాప్ మొత్తం ఆర్కైవ్‌ను ఎప్పుడూ కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలు మాత్రమే చిన్న కాపీలుగా వస్తాయి. పెద్ద ఎక్స్‌పోర్ట్‌ను లోకల్‌గా చదవడానికి కొంత సమయం పట్టవచ్చు.
+linux.window.takeoutphotos.recap.leftout = { $count ->
+    [one] ఎంచుకున్న 1 ఫోటో ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడింది, ఈసారీ చేరలేదు.
+   *[other] ఎంచుకున్న { $display } ఫోటోలు ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడ్డాయి, ఈసారీ చేరలేదు.
+}
+linux.window.takeoutphotos.recap.matched = { $count ->
+    [one] ఎంచుకున్న 1 ఫోటో మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోతో సరిపోయింది, లింక్ అయి ఉంటుంది.
+   *[other] ఎంచుకున్న { $display } ఫోటోలు మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోలతో సరిపోయాయి, లింక్ అయి ఉంటాయి.
+}
+linux.window.takeoutphotos.recap.none = ఇంకా కొత్త ఫోటోలేవీ చేరలేదు.
+linux.window.takeoutphotos.recap.received = { $count ->
+    [one] 1 ఫోటో ఇప్పటికే మీ జర్నల్‌కు చేరింది, అక్కడే ఉంటుంది.
+   *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌కు చేరాయి, అక్కడే ఉంటాయి.
+}
+linux.window.takeoutphotos.recap.suppressed = { $count ->
+    [one] ఎంచుకున్న వాటిలో ఇంతకుముందు మీ జర్నల్ నుండి తీసివేసిన 1 ఫోటో తిరిగి చేరలేదు.
+   *[other] ఎంచుకున్న వాటిలో ఇంతకుముందు మీ జర్నల్ నుండి తీసివేసిన { $display } ఫోటోలు తిరిగి చేరలేదు.
+}
+linux.window.takeoutphotos.review.body = మీ స్కాన్ పూర్తయింది. ఏమీ రాకముందే మీ జర్నల్‌లో ఎంచుకున్న ఫోటోలు, తేదీ పరిధి, వివరాలను సమీక్షించండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.review.bodyresuming = మార్పులేవీ లేని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయడం పూర్తయింది. మిగిలి ఉన్న ఫోటోలేవైనా తీసుకురావడానికి మీ జర్నల్‌లో నిర్ధారించండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.review.heading = మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది
+linux.window.takeoutphotos.review.headingresuming = మీ జర్నల్‌లో నిర్ధారించడానికి సిద్ధంగా ఉంది
+linux.window.takeoutphotos.scan.localdetail = ఫోటో వివరాలను చదువుతూ తేదీలను లోకల్‌గా సరిపోలుస్తోంది. ఇంకా ఏ ఫోటోలూ తీసుకురాలేదు.
+linux.window.takeoutphotos.scan.localheading = మీ ఎక్స్‌పోర్ట్‌ను ఉన్న చోటే స్కాన్ చేస్తోంది…
+linux.window.takeoutphotos.scan.partcounter = మొత్తం { $total } భాగాల్లో భాగం { $done }
+linux.window.takeoutphotos.scan.photoschecked = { $count ->
+    [one] 1 ఫోటో సరిచూసింది
+   *[other] { $display } ఫోటోలు సరిచూసింది
+}
+linux.window.takeoutphotos.scan.photosfound = { $count ->
+    [one] 1 ఫోటో దొరికింది
+   *[other] { $display } ఫోటోలు దొరికాయి
+}
+linux.window.takeoutphotos.scan.selectingdetail = ఆ వివరాల ఆధారంగా మీ రోజులకు సంబంధించిన ఫోటోలను మీ జర్నల్ ఎంచుకుంటోంది. ఇంకా ఏ ఫోటోలూ తీసుకురాలేదు.
+linux.window.takeoutphotos.scan.selectingheading = మీ జర్నల్‌తో గుర్తుండిపోయే ఫోటోలను ఎంచుకుంటోంది…
+linux.window.takeoutphotos.scan.unreadableskipped = { $count ->
+    [one] చదవలేని 1 అంశాన్ని దాటవేసింది
+   *[other] చదవలేని { $display } అంశాలను దాటవేసింది
+}
+linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
+    [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
+   *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
+}
+linux.window.takeoutphotos.tile.attention = Google Takeout ఫోటోలు · ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి
+linux.window.takeoutphotos.tile.paused = Google Takeout ఫోటోలు
+linux.window.takeoutphotos.tile.review = Google Takeout ఫోటోలను సమీక్షించండి
+linux.window.takeoutphotos.tile.scanning = Google Takeout ఫోటోలు
+linux.window.takeoutphotos.tile.scanningword = స్కాన్ చేస్తోంది
+linux.window.takeoutphotos.tile.sending = { $count ->
+    [one] 1 Google Takeout ఫోటోలో { $doneDisplay }
+   *[other] { $totalDisplay } Google Takeout ఫోటోలలో { $doneDisplay }
+}
+linux.window.takeoutphotos.transfer.arrived = { $count ->
+    [one] 1 ఫోటో మీ జర్నల్‌కు చేరింది.
+   *[other] { $display } ఫోటోలు మీ జర్నల్‌కు చేరాయి.
+}
+linux.window.takeoutphotos.transfer.availability = మీ జర్నల్ తాను ఉంచుకున్న ఫోటోలను వివరించాక అవి ఆయా రోజుల్లో కనిపిస్తాయి.
+linux.window.takeoutphotos.transfer.heading = ఎంచుకున్న ఫోటోలను తీసుకొస్తోంది…
+linux.window.takeoutphotos.transfer.linked = { $count ->
+    [one] 1 ఫోటో మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోతో సరిపోయింది, మరో కాపీ చేర్చకుండానే లింక్ అయింది.
+   *[other] { $display } ఫోటోలు మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోలతో సరిపోయాయి, మరో కాపీ చేర్చకుండానే లింక్ అయ్యాయి.
+}
+linux.window.takeoutphotos.transfer.progressarrived = { $count ->
+    [one] మొత్తం 1 ఫోటో · మీ జర్నల్‌కు చేరినవి: { $doneDisplay }
+   *[other] మొత్తం { $totalDisplay } ఫోటోలు · మీ జర్నల్‌కు చేరినవి: { $doneDisplay }
+}
+linux.window.takeoutphotos.transfer.progressfinished = { $count ->
+    [one] ఎంచుకున్న 1 ఫోటో · పూర్తయినవి: { $doneDisplay }
+   *[other] ఎంచుకున్న { $totalDisplay } ఫోటోలు · పూర్తయినవి: { $doneDisplay }
+}
+linux.window.takeoutphotos.transfer.tgznote = మీ TGZ ఆర్కైవ్ నుండి ఎంచుకున్న ఫోటోలను లోకల్‌గా చదువుతోంది.
+linux.window.takeoutphotos.transfer.unreadableskipped = { $count ->
+    [one] స్కాన్‌లో చదవలేని 1 అంశాన్ని దాటవేసింది.
+   *[other] స్కాన్‌లో చదవలేని { $display } అంశాలను దాటవేసింది.
+}
+linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->
+    [one] స్కాన్‌లో మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది.
+   *[other] స్కాన్‌లో మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది.
+}
+linux.window.takeoutphotos.unsupported.body = Google Takeout ఎక్స్‌పోర్ట్‌ను ఉన్న చోటే స్కాన్ చేసినప్పుడు ఫోటోలను ఎంచుకోవడానికి మీ జర్నల్‌కు అప్‌డేట్ కావాలి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది. దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.unsupported.heading = Google Takeout ఫోటోలను ఇంపోర్ట్ చేయడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి
+linux.window.takeoutphotos.discovery.kindphotos = సంభావ్య Google Photos ఎక్స్‌పోర్ట్
+linux.window.takeoutphotos.discovery.kindphotosmixedzip = సంభావ్య Google Photos ఎక్స్‌పోర్ట్ · మిశ్రమ ZIP
+linux.window.takeoutphotos.discovery.kindphotosmixedexport = సంభావ్య Google Photos ఎక్స్‌పోర్ట్ · మిశ్రమ ఎక్స్‌పోర్ట్
+linux.window.takeoutphotos.discovery.reasonphotos = ZIP జాబితా Google Photosతో సరిపోతుంది.
+linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
+    [one] ZIP జాబితా 1 భాగంలో Google Photosతో సరిపోతుంది.
+   *[other] ZIP జాబితాలు { $display } భాగాలలో Google Photosతో సరిపోతాయి.
+}
+linux.window.takeoutphotos.discovery.guarantee = ఉన్న చోటే స్కాన్ చేస్తుంది. మొత్తం ఆర్కైవ్‌ను కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది, మీ ఎక్స్‌పోర్ట్ ప్రధాన కాపీగా ఉంటుంది.
+linux.window.takeoutphotos.discovery.mixedcaveat = ఈ ఎక్స్‌పోర్ట్‌లోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ ఇంపోర్ట్ కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎక్స్‌పోర్ట్ కోరండి.
+linux.window.takeoutphotos.discovery.action.scanphotos = ఫోటోలు స్కాన్ చేయండి…
+linux.window.takeoutphotos.discovery.a11y.scanphotos = { $name } నుండి ఫోటోలను సమీక్షించి స్కాన్ చేయండి

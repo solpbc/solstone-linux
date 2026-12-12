@@ -1015,8 +1015,73 @@ pub fn import_tile_model_with_discovery(
     offline: bool,
     discovery_unseen: u64,
 ) -> ImportTileModel {
+    import_tile_model_with_photos(doc, catalog_reviews, offline, discovery_unseen, None)
+}
+
+/// Same worst-signal-wins rules as [`import_tile_model_with_discovery`], incorporating an
+/// active one-time in-place Google Takeout photos run when present (`needs attention` >
+/// `ready to review` > `sending` > `scanning` > `paused` > `waiting` > idle).
+#[must_use]
+pub fn import_tile_model_with_photos(
+    doc: Option<&crate::import::ImportDocument>,
+    catalog_reviews: &[crate::sources_catalog::CatalogStagedReview],
+    offline: bool,
+    discovery_unseen: u64,
+    takeout_photos_raw: Option<&str>,
+) -> ImportTileModel {
+    use crate::takeout_photos_model::{TakeoutTilePriority, parse_state, tile_signal};
+    let tp_signal = takeout_photos_raw.and_then(|raw| tile_signal(&parse_state(raw)));
+    let tp_subline = |sig: &crate::takeout_photos_model::TakeoutPhotosTileSignal| -> String {
+        if let (Some(done), Some(total)) = (sig.done_count, sig.total_count) {
+            let done_s = done.to_string();
+            let total_s = total.to_string();
+            solstone_i18n::cardinal(
+                sig.subline_key,
+                total as i64,
+                &[
+                    ("doneDisplay", solstone_i18n::Value::String(&done_s)),
+                    ("totalDisplay", solstone_i18n::Value::String(&total_s)),
+                ],
+            )
+        } else {
+            solstone_i18n::render(solstone_i18n::locale(), sig.subline_key, &[])
+        }
+    };
     let files = text!("linux.window.files").to_owned();
     let Some(doc) = doc else {
+        if let Some(sig) = tp_signal.as_ref() {
+            let sub_line = tp_subline(sig);
+            let (state, state_label) = match sig.priority {
+                TakeoutTilePriority::NeedsAttention => (
+                    ImportTileState::NeedsAttention,
+                    text!("linux.import.attention"),
+                ),
+                TakeoutTilePriority::ReadyToReview => (
+                    ImportTileState::ReadyToReview,
+                    text!("linux.import.readytoreview"),
+                ),
+                TakeoutTilePriority::Sending => {
+                    (ImportTileState::Sending, text!("linux.import.sending"))
+                }
+                TakeoutTilePriority::Scanning => (
+                    ImportTileState::Waiting,
+                    text!("linux.window.takeoutphotos.tile.scanningword"),
+                ),
+                TakeoutTilePriority::Paused => {
+                    (ImportTileState::Paused, text!("linux.import.paused"))
+                }
+            };
+            return ImportTileModel {
+                state,
+                state_label: Some(state_label),
+                accessible_label: message!(
+                    "linux.import.tile.a11y",
+                    "state" => state_label,
+                    "detail" => sub_line
+                ),
+                sub_line,
+            };
+        }
         return ImportTileModel {
             state: ImportTileState::Idle,
             state_label: None,
@@ -1053,6 +1118,24 @@ pub fn import_tile_model_with_discovery(
         };
     }
 
+    if let Some(sig) = tp_signal
+        .as_ref()
+        .filter(|s| s.priority == TakeoutTilePriority::NeedsAttention)
+    {
+        let sub_line = tp_subline(sig);
+        let state_label = text!("linux.import.attention");
+        return ImportTileModel {
+            state: ImportTileState::NeedsAttention,
+            state_label: Some(state_label),
+            accessible_label: message!(
+                "linux.import.tile.a11y",
+                "state" => state_label,
+                "detail" => sub_line
+            ),
+            sub_line,
+        };
+    }
+
     let review_rows: Vec<&crate::import::ImportRow> =
         doc.rows.iter().filter(|r| is_local_review_row(r)).collect();
     let extra_staged = merge_staged_reviews(&doc.rows, catalog_reviews);
@@ -1070,6 +1153,24 @@ pub fn import_tile_model_with_discovery(
         } else {
             message!("linux.import.nreadyinjournal", "count" => total_review_count)
         };
+        let state_label = text!("linux.import.readytoreview");
+        return ImportTileModel {
+            state: ImportTileState::ReadyToReview,
+            state_label: Some(state_label),
+            accessible_label: message!(
+                "linux.import.tile.a11y",
+                "state" => state_label,
+                "detail" => sub_line
+            ),
+            sub_line,
+        };
+    }
+
+    if let Some(sig) = tp_signal
+        .as_ref()
+        .filter(|s| s.priority == TakeoutTilePriority::ReadyToReview)
+    {
+        let sub_line = tp_subline(sig);
         let state_label = text!("linux.import.readytoreview");
         return ImportTileModel {
             state: ImportTileState::ReadyToReview,
@@ -1168,6 +1269,42 @@ pub fn import_tile_model_with_discovery(
         };
     }
 
+    if let Some(sig) = tp_signal
+        .as_ref()
+        .filter(|s| s.priority == TakeoutTilePriority::Sending)
+    {
+        let sub_line = tp_subline(sig);
+        let state_label = text!("linux.import.sending");
+        return ImportTileModel {
+            state: ImportTileState::Sending,
+            state_label: Some(state_label),
+            accessible_label: message!(
+                "linux.import.tile.a11y",
+                "state" => state_label,
+                "detail" => sub_line
+            ),
+            sub_line,
+        };
+    }
+
+    if let Some(sig) = tp_signal
+        .as_ref()
+        .filter(|s| s.priority == TakeoutTilePriority::Scanning)
+    {
+        let sub_line = tp_subline(sig);
+        let state_label = text!("linux.window.takeoutphotos.tile.scanningword");
+        return ImportTileModel {
+            state: ImportTileState::Waiting,
+            state_label: Some(state_label),
+            accessible_label: message!(
+                "linux.import.tile.a11y",
+                "state" => state_label,
+                "detail" => sub_line
+            ),
+            sub_line,
+        };
+    }
+
     if let Some(paused_row) = active_rows
         .iter()
         .copied()
@@ -1190,6 +1327,24 @@ pub fn import_tile_model_with_discovery(
                 "total" => total_size
             )
         };
+        let state_label = text!("linux.import.paused");
+        return ImportTileModel {
+            state: ImportTileState::Paused,
+            state_label: Some(state_label),
+            accessible_label: message!(
+                "linux.import.tile.a11y",
+                "state" => state_label,
+                "detail" => sub_line
+            ),
+            sub_line,
+        };
+    }
+
+    if let Some(sig) = tp_signal
+        .as_ref()
+        .filter(|s| s.priority == TakeoutTilePriority::Paused)
+    {
+        let sub_line = tp_subline(sig);
         let state_label = text!("linux.import.paused");
         return ImportTileModel {
             state: ImportTileState::Paused,
@@ -1731,8 +1886,30 @@ pub mod discovery_model {
             }
             DiscoveryRowKind::Enex => text!("linux.import.discovery.kindenex"),
             DiscoveryRowKind::Chat => text!("linux.import.discovery.kindchat"),
-            DiscoveryRowKind::TakeoutPhotos => "",
+            DiscoveryRowKind::TakeoutPhotos => {
+                text!("linux.window.takeoutphotos.discovery.kindphotos")
+            }
         }
+    }
+
+    #[must_use]
+    pub fn row_kind_label_for_row(row: &ImportDiscoveryRow) -> &'static str {
+        if row.kind != DiscoveryRowKind::TakeoutPhotos {
+            return row_kind_label(row.kind);
+        }
+        if row.mixed {
+            if row.group_id.is_some() || row.part.is_some() {
+                return text!("linux.window.takeoutphotos.discovery.kindphotosmixedexport");
+            }
+            return text!("linux.window.takeoutphotos.discovery.kindphotosmixedzip");
+        }
+        text!("linux.window.takeoutphotos.discovery.kindphotos")
+    }
+
+    #[must_use]
+    pub fn row_guarantee_text(row: &ImportDiscoveryRow) -> Option<&'static str> {
+        (row.kind == DiscoveryRowKind::TakeoutPhotos)
+            .then(|| text!("linux.window.takeoutphotos.discovery.guarantee"))
     }
 
     #[must_use]
@@ -1762,7 +1939,9 @@ pub mod discovery_model {
             DiscoveryRowKind::JournalFolder => text!("linux.import.discovery.reasonjournalfolder"),
             DiscoveryRowKind::Enex => text!("linux.import.discovery.reasonenex"),
             DiscoveryRowKind::Chat => text!("linux.import.discovery.reasonchat"),
-            DiscoveryRowKind::TakeoutPhotos => "",
+            DiscoveryRowKind::TakeoutPhotos => {
+                text!("linux.window.takeoutphotos.discovery.reasonphotos")
+            }
         }
     }
 
@@ -1775,6 +1954,9 @@ pub mod discovery_model {
             DiscoveryRowKind::Gemini => Some(text!("linux.import.discovery.mixedcaveatgemini")),
             DiscoveryRowKind::Keep | DiscoveryRowKind::Blogger | DiscoveryRowKind::KeepBlogger => {
                 Some(text!("linux.import.discovery.mixedcaveattakeout"))
+            }
+            DiscoveryRowKind::TakeoutPhotos => {
+                Some(text!("linux.window.takeoutphotos.discovery.mixedcaveat"))
             }
             _ => None,
         }
@@ -3957,8 +4139,15 @@ mod tests {
             ..mk_row("tp", None, None, false, false)
         };
         assert!(row_can_choose(&photos_row));
-        assert_eq!(row_kind_label(DiscoveryRowKind::TakeoutPhotos), "");
-        assert_eq!(row_mixed_caveat(&photos_row), None);
+        assert!(!row_kind_label(DiscoveryRowKind::TakeoutPhotos).is_empty());
+        assert!(!row_kind_label_for_row(&photos_row).is_empty());
+        assert!(!row_reason_text(&photos_row).is_empty());
+        assert!(row_guarantee_text(&photos_row).is_some());
+        assert!(row_mixed_caveat(&photos_row).is_some());
+        assert_ne!(
+            row_mixed_caveat(&photos_row),
+            Some(text!("linux.import.discovery.mixedcaveattakeout"))
+        );
         let cfm_photos = ImportDiscoveryConfirmation {
             id: "c-tp".into(),
             row_id: "tp".into(),

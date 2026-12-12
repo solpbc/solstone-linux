@@ -1,0 +1,16 @@
+{
+  "description": "Heading for generic Takeout photos import failure.",
+  "context": "linux desktop Import, Google Takeout photos.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "deb90c3b5a8fcc692149b091beb474fe69d9bc06fbf1b6775d5e0ced04a81d1b",
+  "risk": "routine",
+  "auto_merge": true
+}

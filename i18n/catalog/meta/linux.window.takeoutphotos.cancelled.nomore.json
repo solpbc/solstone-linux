@@ -1,0 +1,16 @@
+{
+  "description": "Closing sentence after mid-transfer stop.",
+  "context": "linux desktop Import, Google Takeout photos.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "6a937df230064a7d8ed062b2cffdd548fd044b1f23ff98820c0d5542954fecda",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -20308,6 +20308,3354 @@
       "selector": null
     },
     {
+      "id": "linux.window.takeoutphotos.action.addmissingparts",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6164646d697373696e677061727473",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.addmoreparts",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6164646d6f72657061727473",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.cancel",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63616e63656c",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.cancelimport",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63616e63656c696d706f7274",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.cancelscan",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63616e63656c7363616e",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.chooseanotherfolder",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f7365616e6f74686572666f6c646572",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.choosearchives",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f73656172636869766573",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.chooseexporttoresume",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f73656578706f7274746f726573756d65",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.choosefolder",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f7365666f6c646572",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.close",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e636c6f7365",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.dismiss",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6469736d697373",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.done",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e646f6e65",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.locateexport",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6c6f636174656578706f7274",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.openreview",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6f70656e726576696577",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.openupdates",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6f70656e75706461746573",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.remove",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e72656d6f7665",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.removea11y",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e72656d6f766561313179",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.rescantoresume",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e72657363616e746f726573756d65",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.scanagain",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e7363616e616761696e",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.scanexport",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e7363616e6578706f7274",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.startfreshscan",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e737461727466726573687363616e",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.stophere",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e73746f7068657265",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.tryagain",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e747279616761696e",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.action.viewinjournal",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e76696577696e6a6f75726e616c",
+      "namespace": "linux.window.takeoutphotos.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.availability.featuredisabled",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e6665617475726564697361626c6564",
+      "namespace": "linux.window.takeoutphotos.availability",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.availability.markunconfirmed",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e6d61726b756e636f6e6669726d6564",
+      "namespace": "linux.window.takeoutphotos.availability",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.availability.offline",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e6f66666c696e65",
+      "namespace": "linux.window.takeoutphotos.availability",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.availability.serviceunavailable",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e73657276696365756e617661696c61626c65",
+      "namespace": "linux.window.takeoutphotos.availability",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.availability.unpaired",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e756e706169726564",
+      "namespace": "linux.window.takeoutphotos.availability",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelconfirm.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.cancelconfirm",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelconfirm.keepgoing",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e6b656570676f696e67",
+      "namespace": "linux.window.takeoutphotos.cancelconfirm",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelconfirm.matched",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e6d617463686564",
+      "namespace": "linux.window.takeoutphotos.cancelconfirm",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelconfirm.received",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e7265636569766564",
+      "namespace": "linux.window.takeoutphotos.cancelconfirm",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelconfirm.remaining",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e72656d61696e696e67",
+      "namespace": "linux.window.takeoutphotos.cancelconfirm",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelconfirm.stop",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e73746f70",
+      "namespace": "linux.window.takeoutphotos.cancelconfirm",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelconfirm.untouched",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e756e746f7563686564",
+      "namespace": "linux.window.takeoutphotos.cancelconfirm",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelled.bodynone",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e626f64796e6f6e65",
+      "namespace": "linux.window.takeoutphotos.cancelled",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelled.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.cancelled",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelled.nomore",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e6e6f6d6f7265",
+      "namespace": "linux.window.takeoutphotos.cancelled",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelled.received",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e7265636569766564",
+      "namespace": "linux.window.takeoutphotos.cancelled",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.cancelled.stoppedheading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e73746f7070656468656164696e67",
+      "namespace": "linux.window.takeoutphotos.cancelled",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.availability",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e617661696c6162696c697479",
+      "namespace": "linux.window.takeoutphotos.completed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.localdups",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6c6f63616c64757073",
+      "namespace": "linux.window.takeoutphotos.completed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.maincopyplain",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f7079706c61696e",
+      "namespace": "linux.window.takeoutphotos.completed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.maincopyreceived",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f70797265636569766564",
+      "namespace": "linux.window.takeoutphotos.completed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.matched.allbody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e616c6c626f6479",
+      "namespace": "linux.window.takeoutphotos.completed.matched",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.matched.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.completed.matched",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.matched.partialbody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e7061727469616c626f6479",
+      "namespace": "linux.window.takeoutphotos.completed.matched",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.otherleftout",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6f746865726c6566746f7574",
+      "namespace": "linux.window.takeoutphotos.completed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.othermatched",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6f746865726d617463686564",
+      "namespace": "linux.window.takeoutphotos.completed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.othersuppressed",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6f7468657273757070726573736564",
+      "namespace": "linux.window.takeoutphotos.completed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.received.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.completed.received",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.received.plain",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e706c61696e",
+      "namespace": "linux.window.takeoutphotos.completed.received",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.received.single",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e73696e676c65",
+      "namespace": "linux.window.takeoutphotos.completed.received",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.received.span",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e7370616e",
+      "namespace": "linux.window.takeoutphotos.completed.received",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "earliest",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "latest",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.stayedout.allleftout",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c6c6566746f7574",
+      "namespace": "linux.window.takeoutphotos.completed.stayedout",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.stayedout.allsuppressed",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c73757070726573736564",
+      "namespace": "linux.window.takeoutphotos.completed.stayedout",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.completed.stayedout.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.completed.stayedout",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.destination",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657374696e6174696f6e",
+      "namespace": "linux.window.takeoutphotos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.details.leftoutreceipt",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e6c6566746f757472656365697074",
+      "namespace": "linux.window.takeoutphotos.details",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.details.linked",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e6c696e6b6564",
+      "namespace": "linux.window.takeoutphotos.details",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.details.localdups",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e6c6f63616c64757073",
+      "namespace": "linux.window.takeoutphotos.details",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.details.otherleftout",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e6f746865726c6566746f7574",
+      "namespace": "linux.window.takeoutphotos.details",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.details.summary",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e73756d6d617279",
+      "namespace": "linux.window.takeoutphotos.details",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.details.suppressed",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e73757070726573736564",
+      "namespace": "linux.window.takeoutphotos.details",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.details.unreadable",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e756e7265616461626c65",
+      "namespace": "linux.window.takeoutphotos.details",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.details.unsupported",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e756e737570706f72746564",
+      "namespace": "linux.window.takeoutphotos.details",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.a11y.scanphotos",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e613131792e7363616e70686f746f73",
+      "namespace": "linux.window.takeoutphotos.discovery.a11y",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.action.scanphotos",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73",
+      "namespace": "linux.window.takeoutphotos.discovery.action",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.guarantee",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e67756172616e746565",
+      "namespace": "linux.window.takeoutphotos.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.kindphotos",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73",
+      "namespace": "linux.window.takeoutphotos.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.kindphotosmixedexport",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274",
+      "namespace": "linux.window.takeoutphotos.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.kindphotosmixedzip",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970",
+      "namespace": "linux.window.takeoutphotos.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.mixedcaveat",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174",
+      "namespace": "linux.window.takeoutphotos.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.reasonphotos",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73",
+      "namespace": "linux.window.takeoutphotos.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.discovery.reasonphotosgroup",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f7367726f7570",
+      "namespace": "linux.window.takeoutphotos.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.empty.noeligible.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e626f6479",
+      "namespace": "linux.window.takeoutphotos.empty.noeligible",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.empty.noeligible.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.empty.noeligible",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.empty.nomemorable.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f6d656d6f7261626c652e626f6479",
+      "namespace": "linux.window.takeoutphotos.empty.nomemorable",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.empty.nomemorable.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f6d656d6f7261626c652e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.empty.nomemorable",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.empty.nophotos.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f70686f746f732e626f6479",
+      "namespace": "linux.window.takeoutphotos.empty.nophotos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.empty.nophotos.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f70686f746f732e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.empty.nophotos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.archive.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e617263686976652e626f6479",
+      "namespace": "linux.window.takeoutphotos.failed.archive",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.archive.bodypartial",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e617263686976652e626f64797061727469616c",
+      "namespace": "linux.window.takeoutphotos.failed.archive",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.archive.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e617263686976652e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.failed.archive",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.encrypted.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e656e637279707465642e626f6479",
+      "namespace": "linux.window.takeoutphotos.failed.encrypted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.encrypted.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e656e637279707465642e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.failed.encrypted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.folder.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f6479",
+      "namespace": "linux.window.takeoutphotos.failed.folder",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.folder.bodypartial",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f64797061727469616c",
+      "namespace": "linux.window.takeoutphotos.failed.folder",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.folder.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.failed.folder",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.generic.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f6479",
+      "namespace": "linux.window.takeoutphotos.failed.generic",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.generic.bodymsg",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
+      "namespace": "linux.window.takeoutphotos.failed.generic",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.generic.bodypartial",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
+      "namespace": "linux.window.takeoutphotos.failed.generic",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.generic.bodypartialmsg",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
+      "namespace": "linux.window.takeoutphotos.failed.generic",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.generic.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.failed.generic",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.limit.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d69742e626f6479",
+      "namespace": "linux.window.takeoutphotos.failed.limit",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.limit.bodypartial",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d69742e626f64797061727469616c",
+      "namespace": "linux.window.takeoutphotos.failed.limit",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.limit.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d69742e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.failed.limit",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.limittgz.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e626f6479",
+      "namespace": "linux.window.takeoutphotos.failed.limittgz",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.limittgz.bodypartial",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e626f64797061727469616c",
+      "namespace": "linux.window.takeoutphotos.failed.limittgz",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.limittgz.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.failed.limittgz",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.space.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e73706163652e626f6479",
+      "namespace": "linux.window.takeoutphotos.failed.space",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.space.bodypartial",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e73706163652e626f64797061727469616c",
+      "namespace": "linux.window.takeoutphotos.failed.space",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.failed.space.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e73706163652e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.failed.space",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e68656164696e67",
+      "namespace": "linux.window.takeoutphotos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.how.b1",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6231",
+      "namespace": "linux.window.takeoutphotos.how",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.how.b2",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6232",
+      "namespace": "linux.window.takeoutphotos.how",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.how.b3",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6233",
+      "namespace": "linux.window.takeoutphotos.how",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.how.b4",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6234",
+      "namespace": "linux.window.takeoutphotos.how",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.how.b5",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6235",
+      "namespace": "linux.window.takeoutphotos.how",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.how.b6",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6236",
+      "namespace": "linux.window.takeoutphotos.how",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.how.b7",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6237",
+      "namespace": "linux.window.takeoutphotos.how",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.how.trigger",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e74726967676572",
+      "namespace": "linux.window.takeoutphotos.how",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.changedheading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6368616e67656468656164696e67",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.changedscanbody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6368616e6765647363616e626f6479",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.changedtransferbody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6368616e6765647472616e73666572626f6479",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.errorbodyinplace",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c616365",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.errorbodyinplacemsg",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.errorbodyrechoose",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.missingbody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e67626f6479",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.missingheading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e6768656164696e67",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.offlineautobody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656175746f626f6479",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.offlineautoheading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656175746f68656164696e67",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.offlinemanualheading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c68656164696e67",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.offlinemanualinplacebody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c696e706c616365626f6479",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.offlinemanualrechoosebody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c726563686f6f7365626f6479",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.restartbodyinplace",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479696e706c616365",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.restartbodyrechoose",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479726563686f6f7365",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.restartbodyunknown",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479756e6b6e6f776e",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.restartheadingcounts",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e7265737461727468656164696e67636f756e7473",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "doneDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "totalDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.restartheadingplain",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e7265737461727468656164696e67706c61696e",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.scanbody",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e7363616e626f6479",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.interrupted.scanheading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e7363616e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.interrupted",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.cloud.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e636c6f75642e626f6479",
+      "namespace": "linux.window.takeoutphotos.issue.cloud",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.cloud.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e636c6f75642e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.issue.cloud",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.gap.bodyplural",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e626f6479706c7572616c",
+      "namespace": "linux.window.takeoutphotos.issue.gap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.gap.bodysingular",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e626f647973696e67756c6172",
+      "namespace": "linux.window.takeoutphotos.issue.gap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.gap.headingplural",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e68656164696e67706c7572616c",
+      "namespace": "linux.window.takeoutphotos.issue.gap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.gap.headingsingular",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e68656164696e6773696e67756c6172",
+      "namespace": "linux.window.takeoutphotos.issue.gap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.location.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e626f6479",
+      "namespace": "linux.window.takeoutphotos.issue.location",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.location.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.issue.location",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.mixed.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6d697865642e626f6479",
+      "namespace": "linux.window.takeoutphotos.issue.mixed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.mixed.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6d697865642e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.issue.mixed",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.notphotos.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479",
+      "namespace": "linux.window.takeoutphotos.issue.notphotos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.notphotos.bodysuggested",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479737567676573746564",
+      "namespace": "linux.window.takeoutphotos.issue.notphotos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "kind",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.notphotos.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.issue.notphotos",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.unreadable.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479",
+      "namespace": "linux.window.takeoutphotos.issue.unreadable",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.issue.unreadable.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.issue.unreadable",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.picker.helper",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7069636b65722e68656c706572",
+      "namespace": "linux.window.takeoutphotos.picker",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.preparing.archives",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e707265706172696e672e6172636869766573",
+      "namespace": "linux.window.takeoutphotos.preparing",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.preparing.folder",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e707265706172696e672e666f6c646572",
+      "namespace": "linux.window.takeoutphotos.preparing",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.preparing.tgznote",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e707265706172696e672e74677a6e6f7465",
+      "namespace": "linux.window.takeoutphotos.preparing",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.preparing.unknowntotal",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e707265706172696e672e756e6b6e6f776e746f74616c",
+      "namespace": "linux.window.takeoutphotos.preparing",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "parts",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.prescan.disclosure",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7072657363616e2e646973636c6f73757265",
+      "namespace": "linux.window.takeoutphotos.prescan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.recap.leftout",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e6c6566746f7574",
+      "namespace": "linux.window.takeoutphotos.recap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.recap.matched",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e6d617463686564",
+      "namespace": "linux.window.takeoutphotos.recap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.recap.none",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e6e6f6e65",
+      "namespace": "linux.window.takeoutphotos.recap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.recap.received",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e7265636569766564",
+      "namespace": "linux.window.takeoutphotos.recap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.recap.suppressed",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e73757070726573736564",
+      "namespace": "linux.window.takeoutphotos.recap",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.review.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7265766965772e626f6479",
+      "namespace": "linux.window.takeoutphotos.review",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.review.bodyresuming",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7265766965772e626f6479726573756d696e67",
+      "namespace": "linux.window.takeoutphotos.review",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.review.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7265766965772e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.review",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.review.headingresuming",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7265766965772e68656164696e67726573756d696e67",
+      "namespace": "linux.window.takeoutphotos.review",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.localdetail",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e6c6f63616c64657461696c",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.localheading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e6c6f63616c68656164696e67",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.partcounter",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e70617274636f756e746572",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.photoschecked",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e70686f746f73636865636b6564",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.photosfound",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e70686f746f73666f756e64",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.selectingdetail",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e73656c656374696e6764657461696c",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.selectingheading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e73656c656374696e6768656164696e67",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.unreadableskipped",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e7265616461626c65736b6970706564",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.scan.unsupportedskipped",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f72746564736b6970706564",
+      "namespace": "linux.window.takeoutphotos.scan",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.tile.attention",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e",
+      "namespace": "linux.window.takeoutphotos.tile",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.tile.paused",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e706175736564",
+      "namespace": "linux.window.takeoutphotos.tile",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.tile.review",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e726576696577",
+      "namespace": "linux.window.takeoutphotos.tile",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.tile.scanning",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e7363616e6e696e67",
+      "namespace": "linux.window.takeoutphotos.tile",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.tile.scanningword",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e7363616e6e696e67776f7264",
+      "namespace": "linux.window.takeoutphotos.tile",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.tile.sending",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e73656e64696e67",
+      "namespace": "linux.window.takeoutphotos.tile",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "doneDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "totalDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.arrived",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e61727269766564",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.availability",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e617661696c6162696c697479",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.linked",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e6c696e6b6564",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.progressarrived",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e70726f677265737361727269766564",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "doneDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "totalDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.progressfinished",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e70726f677265737366696e6973686564",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "doneDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "totalDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.tgznote",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e74677a6e6f7465",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.unreadableskipped",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e756e7265616461626c65736b6970706564",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.transfer.unsupportedskipped",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e756e737570706f72746564736b6970706564",
+      "namespace": "linux.window.takeoutphotos.transfer",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.window.takeoutphotos.unsupported.body",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e756e737570706f727465642e626f6479",
+      "namespace": "linux.window.takeoutphotos.unsupported",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.takeoutphotos.unsupported.heading",
+      "resource": "m6c696e75782e77696e646f772e74616b656f757470686f746f732e756e737570706f727465642e68656164696e67",
+      "namespace": "linux.window.takeoutphotos.unsupported",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.technicaldetails",
       "resource": "m6c696e75782e77696e646f772e746563686e6963616c64657461696c73",
       "namespace": "linux.window",

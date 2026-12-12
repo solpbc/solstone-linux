@@ -1,0 +1,30 @@
+{
+  "description": "Blocking heading when cloud-only placeholder files are selected.",
+  "context": "linux desktop Import, Google Takeout photos.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 260,
+  "source_revision": "a026acbe8645340e66d940c492be628f19754e634b83d8b98dd404a9951f6a3e",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

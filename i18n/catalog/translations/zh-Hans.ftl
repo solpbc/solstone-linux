@@ -2641,3 +2641,283 @@ linux.import.tilediscoverya11y = { $count ->
    *[other] 导入，{ $count } 个可能的导出
 }
 
+linux.window.takeoutphotos.action.addmissingparts = 添加缺失的分卷…
+linux.window.takeoutphotos.action.addmoreparts = 添加更多分卷…
+linux.window.takeoutphotos.action.cancel = 取消
+linux.window.takeoutphotos.action.cancelimport = 取消导入
+linux.window.takeoutphotos.action.cancelscan = 取消扫描
+linux.window.takeoutphotos.action.chooseanotherfolder = 选择其他文件夹…
+linux.window.takeoutphotos.action.choosearchives = 选择归档分卷…
+linux.window.takeoutphotos.action.chooseexporttoresume = 选择要继续的导出文件…
+linux.window.takeoutphotos.action.choosefolder = 选择已解压文件夹…
+linux.window.takeoutphotos.action.close = 关闭
+linux.window.takeoutphotos.action.dismiss = 关闭
+linux.window.takeoutphotos.action.done = 完成
+linux.window.takeoutphotos.action.locateexport = 定位导出文件…
+linux.window.takeoutphotos.action.openreview = 在你的 journal 里检查
+linux.window.takeoutphotos.action.openupdates = 打开更新
+linux.window.takeoutphotos.action.remove = 移除
+linux.window.takeoutphotos.action.removea11y = 从选择中移除 { $name }
+linux.window.takeoutphotos.action.rescantoresume = 重新扫描并继续
+linux.window.takeoutphotos.action.scanagain = 重新扫描
+linux.window.takeoutphotos.action.scanexport = 扫描导出文件
+linux.window.takeoutphotos.action.startfreshscan = 开始全新扫描
+linux.window.takeoutphotos.action.stophere = 在此停止
+linux.window.takeoutphotos.action.tryagain = 重试
+linux.window.takeoutphotos.action.viewinjournal = 在你的 journal 里查看
+linux.window.takeoutphotos.availability.featuredisabled = 此构建版本尚未支持 Google Takeout 照片扫描。你的导出文件留在原处，不会被复制。
+linux.window.takeoutphotos.availability.markunconfirmed = 扫描 Google Takeout 导出前，先确认你的 journal 标记。在此之前，不会有任何内容送到你的 journal。
+linux.window.takeoutphotos.availability.offline = 现在连不上你的 journal。solstone 应用需要你的 journal 来选出要导入哪些值得记住的照片。连接后再重试。
+linux.window.takeoutphotos.availability.serviceunavailable = 目前无法使用 Google Takeout 照片扫描。你的导出文件留在原处，不会被复制。
+linux.window.takeoutphotos.availability.unpaired = 连接 journal 即可导入 Google Takeout 照片。你的 journal 会选出要导入哪些值得记住的照片。
+linux.window.takeoutphotos.cancelconfirm.heading = 停止导入照片？
+linux.window.takeoutphotos.cancelconfirm.keepgoing = 继续导入
+linux.window.takeoutphotos.cancelconfirm.matched = { $count ->
+   *[other] 已有 { $display } 张照片匹配到你的 journal 里的照片，并保持关联。
+}
+linux.window.takeoutphotos.cancelconfirm.received = { $count ->
+   *[other] 已有 { $display } 张照片到达你的 journal，并会留在那里；你可以在你的 journal 里检查这次导入，或删除单张照片。
+}
+linux.window.takeoutphotos.cancelconfirm.remaining = { $count ->
+   *[other] 剩余的 { $display } 张照片将不会导入。
+}
+linux.window.takeoutphotos.cancelconfirm.stop = 停止导入照片
+linux.window.takeoutphotos.cancelconfirm.untouched = 你的导出文件保持原样。
+linux.window.takeoutphotos.cancelled.bodynone = 没有向你的 journal 添加任何内容。你的导出文件留在原处。
+linux.window.takeoutphotos.cancelled.heading = 导入已取消
+linux.window.takeoutphotos.cancelled.nomore = 不会再有照片导入。你的导出文件留在原处。
+linux.window.takeoutphotos.cancelled.received = { $count ->
+   *[other] 已到达的 { $display } 张照片会留在你的 journal 里。
+}
+linux.window.takeoutphotos.cancelled.stoppedheading = 导入已停止
+linux.window.takeoutphotos.completed.availability = { $count ->
+   *[other] 你的 journal 保存的照片，在完成描述后会显示在对应日期上。
+}
+linux.window.takeoutphotos.completed.localdups = { $count ->
+   *[other] 这份导出中有 { $display } 份重复副本已在本机合并。
+}
+linux.window.takeoutphotos.completed.maincopyplain = 你的导出文件留在原处，作为你的主副本。
+linux.window.takeoutphotos.completed.maincopyreceived = 你的导出文件留在原处，作为你的主副本。你可以在你的 journal 里检查这次导入，或删除单张照片。
+linux.window.takeoutphotos.completed.matched.allbody = { $count ->
+   *[other] 所选 { $display } 张照片已全部匹配到你的 journal 里已有的照片，并已关联，未添加新副本。
+}
+linux.window.takeoutphotos.completed.matched.heading = Google Takeout 照片已匹配
+linux.window.takeoutphotos.completed.matched.partialbody = { $count ->
+   *[other] 有 { $display } 张所选照片匹配到你的 journal 里已有的照片，并已关联，未添加新副本。
+}
+linux.window.takeoutphotos.completed.otherleftout = { $count ->
+   *[other] 另有 { $display } 张所选照片此前已在你的 journal 里排除，仍保持排除。
+}
+linux.window.takeoutphotos.completed.othermatched = { $count ->
+   *[other] 另有 { $display } 张所选照片匹配到你的 journal 里已有的照片，并已关联，未添加新副本。
+}
+linux.window.takeoutphotos.completed.othersuppressed = { $count ->
+   *[other] 另有 { $display } 张所选照片此前已从你的 journal 移除，仍保持排除。
+}
+linux.window.takeoutphotos.completed.received.heading = 已收到 Google Takeout 照片
+linux.window.takeoutphotos.completed.received.plain = { $count ->
+   *[other] { $display } 张照片已到达你的 journal。
+}
+linux.window.takeoutphotos.completed.received.single = { $count ->
+   *[other] { $display } 张照片已到达你的 journal（{ $date }）。
+}
+linux.window.takeoutphotos.completed.received.span = { $display } 张照片已到达你的 journal（{ $earliest } 至 { $latest }）。
+linux.window.takeoutphotos.completed.stayedout.allleftout = { $count ->
+   *[other] 所选 { $display } 张照片此前已全部在你的 journal 里排除，仍保持排除。
+}
+linux.window.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
+   *[other] 所选 { $display } 张照片此前已全部从你的 journal 移除，仍保持排除。
+}
+linux.window.takeoutphotos.completed.stayedout.heading = 未添加新照片
+linux.window.takeoutphotos.destination = 目的地
+linux.window.takeoutphotos.details.leftoutreceipt = { $count ->
+   *[other] { $display } 张此前已在你的 journal 里排除（仍保持排除）
+}
+linux.window.takeoutphotos.details.linked = { $count ->
+   *[other] { $display } 张匹配到你的 journal 里已有的照片（已关联）
+}
+linux.window.takeoutphotos.details.localdups = { $count ->
+   *[other] { $display } 份重复副本已在导出中合并
+}
+linux.window.takeoutphotos.details.otherleftout = { $count ->
+   *[other] { $display } 项其他内容已排除
+}
+linux.window.takeoutphotos.details.summary = 导入详细信息
+linux.window.takeoutphotos.details.suppressed = { $count ->
+   *[other] { $display } 张此前已从你的 journal 移除（仍保持排除）
+}
+linux.window.takeoutphotos.details.unreadable = { $count ->
+   *[other] { $display } 项无法读取的内容已跳过
+}
+linux.window.takeoutphotos.details.unsupported = { $count ->
+   *[other] { $display } 张不受支持格式的照片已跳过
+}
+linux.window.takeoutphotos.empty.noeligible.body = solstone 应用在这份导出中没有找到可检查的 JPEG 或 PNG 照片。你的导出文件保持原样。
+linux.window.takeoutphotos.empty.noeligible.heading = 没有符合条件的照片可检查
+linux.window.takeoutphotos.empty.nomemorable.body = { $count ->
+   *[other] 已检查 { $display } 张照片，其中没有筛出值得记住的照片。你的导出文件保持原样。
+}
+linux.window.takeoutphotos.empty.nomemorable.heading = 没有值得记住的照片可导入
+linux.window.takeoutphotos.empty.nophotos.body = solstone 应用在这份导出中没有找到可检查的照片文件。你的导出文件保持原样。
+linux.window.takeoutphotos.empty.nophotos.heading = 未找到可检查的照片
+linux.window.takeoutphotos.failed.archive.body = 有一个或多个归档分卷似乎已损坏或不完整。重新下载受影响的分卷，或从 Google Takeout 重新申请一份新的导出，然后重试。没有复制任何内容。
+linux.window.takeoutphotos.failed.archive.bodypartial = 有一个或多个归档分卷似乎已损坏或不完整。重新下载受影响的分卷，或从 Google Takeout 重新申请一份新的导出，然后重新扫描即可导入剩余照片。你的导出文件留在原处。
+linux.window.takeoutphotos.failed.archive.heading = 无法读取这个归档文件
+linux.window.takeoutphotos.failed.encrypted.body = solstone 应用无法扫描受密码保护的归档文件。先解压，再改选解压后的文件夹。没有复制任何内容。
+linux.window.takeoutphotos.failed.encrypted.heading = 无法读取加密归档文件
+linux.window.takeoutphotos.failed.folder.body = solstone 应用未能读完这个文件夹。检查其中是否都是可读的本机文件，不含快捷方式、别名或仅在云端的占位符，然后重试。没有复制任何内容。
+linux.window.takeoutphotos.failed.folder.bodypartial = solstone 应用未能读完这个文件夹。检查其中是否都是可读的本机文件，不含快捷方式、别名或仅在云端的占位符，然后重新扫描即可导入剩余照片。你的导出文件留在原处。
+linux.window.takeoutphotos.failed.folder.heading = 无法读取此导出文件夹
+linux.window.takeoutphotos.failed.generic.body = 导入完成前出了点问题。你的导出文件留在原处，不会被复制。
+linux.window.takeoutphotos.failed.generic.bodymsg = { $errorMessage } 你的导出文件留在原处，不会被复制。
+linux.window.takeoutphotos.failed.generic.bodypartial = 导入完成前出了点问题。你的导出文件留在原处。
+linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } 你的导出文件留在原处。
+linux.window.takeoutphotos.failed.generic.heading = 未能完成 Google Takeout 照片导入
+linux.window.takeoutphotos.failed.limit.body = 这份导出的文件数量或数据量超过了单次就地导入的上限。从 Google Takeout 重新申请一份范围更小的完整导出，不要省略带编号的分卷。没有复制任何内容。
+linux.window.takeoutphotos.failed.limit.bodypartial = 这份导出超过了单次就地导入的上限。从 Google Takeout 重新申请一份范围更小的完整导出，不要省略带编号的分卷。你的导出文件留在原处。
+linux.window.takeoutphotos.failed.limit.heading = 导出文件太大，无法一次导入
+linux.window.takeoutphotos.failed.limittgz.body = 这份 TGZ 导出超过了 TGZ 导入的上限。先解压后选择文件夹，或从 Google Takeout 重新申请 ZIP 格式或范围更小的完整导出。没有复制任何内容。
+linux.window.takeoutphotos.failed.limittgz.bodypartial = 这份 TGZ 导出超过了 TGZ 导入的上限。先解压后选择文件夹，或从 Google Takeout 重新申请 ZIP 格式或范围更小的完整导出，再来导入剩余照片。你的导出文件留在原处。
+linux.window.takeoutphotos.failed.limittgz.heading = 导出文件太大，无法按 TGZ 导入
+linux.window.takeoutphotos.failed.space.body = 先在你的 journal 所在位置腾出可用空间，再重新开始。你的导出文件留在原处。
+linux.window.takeoutphotos.failed.space.bodypartial = 先在你的 journal 所在位置腾出可用空间，再重新扫描未改动的导出文件即可导入其余照片。你的导出文件留在原处。
+linux.window.takeoutphotos.failed.space.heading = 你的 journal 可用空间不足
+linux.window.takeoutphotos.heading = Google Takeout 照片
+linux.window.takeoutphotos.how.b1 = solstone 应用会在本机从你的 ZIP 或 TGZ 分卷或已解压的导出文件夹中，读取照片的日期、位置、收藏状态，以及每一项是否为截图、共享照片或在回收站中。
+linux.window.takeoutphotos.how.b2 = 你的 journal 仅凭这些详细信息，就会选出哪些值得记住的照片属于你的每一天；文件路径、文件名、相册名称和人物列表都会留在这台电脑上。
+linux.window.takeoutphotos.how.b3 = 在你确认之前，不会有任何照片图像进入你的 journal；确认后，也只会导入所选照片的小尺寸副本。
+linux.window.takeoutphotos.how.b4 = 除非你已收藏，否则共享照片会保持排除。
+linux.window.takeoutphotos.how.b5 = 此版本会读取 JPEG 和 PNG 照片；视频会跳过，HEIC 等其他照片格式也会跳过并计入数量。
+linux.window.takeoutphotos.how.b6 = 确认后，TGZ 归档文件还需要在本机再读取一次所选照片。
+linux.window.takeoutphotos.how.b7 = 不会下载仅在云端的占位符，也绝不会登录 Google，或自行持续检查你的导出文件。
+linux.window.takeoutphotos.how.trigger = 扫描如何运作
+linux.window.takeoutphotos.interrupted.changedheading = 已暂停 · 导出文件已更改
+linux.window.takeoutphotos.interrupted.changedscanbody = 由于导出文件在扫描期间发生了变化，需要开始全新扫描。没有任何内容进入你的 journal。
+linux.window.takeoutphotos.interrupted.changedtransferbody = 由于导出文件在扫描后发生了变化，需要开始全新扫描来导入剩余照片。
+linux.window.takeoutphotos.interrupted.errorbodyinplace = 这次导入在完成前中断了。重新扫描未改动的导出文件并再次确认，即可导入剩余照片。
+linux.window.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } 重新扫描未改动的导出文件并再次确认，即可导入剩余照片。
+linux.window.takeoutphotos.interrupted.errorbodyrechoose = 这次导入在完成前中断了。再次选择未改动的导出文件并重新扫描，然后确认导入剩余照片。
+linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } 再次选择未改动的导出文件并重新扫描，然后确认导入剩余照片。
+linux.window.takeoutphotos.interrupted.missingbody = 重新连接磁盘，或定位未改动的导出文件，然后重新扫描并完成剩余照片的导入。
+linux.window.takeoutphotos.interrupted.missingheading = 无法继续 · 找不到导出文件
+linux.window.takeoutphotos.interrupted.offlineautobody = 如果你的 journal 在这次运行过期前重新连接，导入会自动继续；否则你可以重新扫描未改动的导出文件来完成导入。
+linux.window.takeoutphotos.interrupted.offlineautoheading = 已暂停 · 正在等待你的 journal
+linux.window.takeoutphotos.interrupted.offlinemanualheading = 已暂停 · 连不上你的 journal
+linux.window.takeoutphotos.interrupted.offlinemanualinplacebody = 连不上你的 journal。重新连接后，重新扫描未改动的导出文件并再次确认，即可导入剩余照片。
+linux.window.takeoutphotos.interrupted.offlinemanualrechoosebody = 连不上你的 journal。重新连接后，再次选择未改动的导出文件并重新扫描，然后确认导入剩余照片。
+linux.window.takeoutphotos.interrupted.restartbodyinplace = { $count ->
+   *[other] 还有 { $display } 张照片待导入。重新扫描未改动的导出文件并再次确认，即可导入剩余照片。
+}
+linux.window.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
+   *[other] 还有 { $display } 张照片待导入。再次选择未改动的导出文件并重新扫描，然后确认导入剩余照片。
+}
+linux.window.takeoutphotos.interrupted.restartbodyunknown = 你上一次的导入没有完成。再次选择未改动的导出文件并重新扫描，然后确认导入剩余照片。
+linux.window.takeoutphotos.interrupted.restartheadingcounts = { $count ->
+   *[other] 导入已暂停（{ $doneDisplay } / { $totalDisplay } 张所选照片）
+}
+linux.window.takeoutphotos.interrupted.restartheadingplain = 导入已暂停
+linux.window.takeoutphotos.interrupted.scanbody = 没有任何内容进入你的 journal。你的导出文件留在原处。
+linux.window.takeoutphotos.interrupted.scanheading = 扫描未完成
+linux.window.takeoutphotos.issue.cloud.body = 为了避免触发下载，solstone 应用不会打开仅在云端的占位符。先将完整导出下载到本机，再重新选择。
+linux.window.takeoutphotos.issue.cloud.heading = { $count ->
+   *[other] 有 { $display } 个文件尚未下载到这台电脑
+}
+linux.window.takeoutphotos.issue.gap.bodyplural = Google Takeout 可能会把照片和对应的日期文件分别放在不同的分卷中。扫描前先添加分卷 { $missing }，让照片能跨分卷匹配对应的日期文件。
+linux.window.takeoutphotos.issue.gap.bodysingular = Google Takeout 可能会把照片和对应的日期文件分别放在不同的分卷中。扫描前先添加分卷 { $missing }，让照片能跨分卷匹配对应的日期文件。
+linux.window.takeoutphotos.issue.gap.headingplural = 缺少分卷 { $missing }
+linux.window.takeoutphotos.issue.gap.headingsingular = 缺少分卷 { $missing }
+linux.window.takeoutphotos.issue.location.body = 选择本机磁盘上的文件或文件夹，不要选择快捷方式、别名或网络文件夹。没有复制任何内容。
+linux.window.takeoutphotos.issue.location.heading = 不支持的导出位置
+linux.window.takeoutphotos.issue.mixed.body = 选择来自同一份 Google Takeout 导出、编号不重复的 ZIP 或 TGZ 分卷。
+linux.window.takeoutphotos.issue.mixed.heading = 这些分卷无法一起扫描
+linux.window.takeoutphotos.issue.notphotos.body = solstone 应用在你选择的内容中没有找到 Google Photos 导出。你的文件保持原样。
+linux.window.takeoutphotos.issue.notphotos.bodysuggested = 这看起来像是 { $kind }，而不是 Google Photos。改用“选择文件…”重新选择。
+linux.window.takeoutphotos.issue.notphotos.heading = 这里没有找到 Google Photos
+linux.window.takeoutphotos.issue.unreadable.body = solstone 应用无法打开这份本机导出。检查这些文件在本机磁盘上是否可读，然后重试。没有复制任何内容。
+linux.window.takeoutphotos.issue.unreadable.heading = 无法读取你选择的内容
+linux.window.takeoutphotos.picker.helper = 选择同一份导出的全部 ZIP 或 TGZ 分卷，或选择已解压的 Google Takeout 文件夹。
+linux.window.takeoutphotos.preparing.archives = { $count ->
+   *[other] 已选择 { $display } 个归档分卷（{ $size }）
+}
+linux.window.takeoutphotos.preparing.folder = 已解压的导出文件夹：{ $folder }
+linux.window.takeoutphotos.preparing.tgznote = TGZ 分卷只能顺序通读，因此扫描和导入所选照片时，都会在本机各读取一次归档文件。
+linux.window.takeoutphotos.preparing.unknowntotal = { $count ->
+   *[other] 已选择分卷 { $parts }。Google Takeout 不会说明一份导出共有多少个分卷，因此扫描前先添加其余分卷。
+}
+linux.window.takeoutphotos.prescan.disclosure = 你的导出文件会留在原处，仍是你的主副本。solstone 应用绝不会复制整个归档文件，只有值得记住的照片会以小尺寸副本导入。大型导出文件在本机读取可能需要一段时间。
+linux.window.takeoutphotos.recap.leftout = { $count ->
+   *[other] 所选照片中有 { $display } 张此前已在你的 journal 里排除，仍保持排除。
+}
+linux.window.takeoutphotos.recap.matched = { $count ->
+   *[other] 所选照片中有 { $display } 张匹配到你的 journal 里已有的照片，已保持关联。
+}
+linux.window.takeoutphotos.recap.none = 还没有新照片到达。
+linux.window.takeoutphotos.recap.received = { $count ->
+   *[other] 已有 { $display } 张照片到达你的 journal，并会留在那里。
+}
+linux.window.takeoutphotos.recap.suppressed = { $count ->
+   *[other] 所选照片中有 { $display } 张此前已从你的 journal 移除，仍保持排除。
+}
+linux.window.takeoutphotos.review.body = 扫描已完成。导入任何照片前，先在你的 journal 里检查所选照片、日期范围和详细信息。你的导出文件留在原处。
+linux.window.takeoutphotos.review.bodyresuming = 未改动的导出文件已重新扫描完成。在你的 journal 里确认即可导入剩余照片。你的导出文件留在原处。
+linux.window.takeoutphotos.review.heading = 可以在你的 journal 里检查了
+linux.window.takeoutphotos.review.headingresuming = 可以在你的 journal 里确认了
+linux.window.takeoutphotos.scan.localdetail = 正在本机读取照片详细信息并匹配日期。尚未导入任何照片。
+linux.window.takeoutphotos.scan.localheading = 正在就地扫描你的导出文件…
+linux.window.takeoutphotos.scan.partcounter = 第 { $done } / { $total } 个分卷
+linux.window.takeoutphotos.scan.photoschecked = { $count ->
+   *[other] 已检查 { $display } 张照片
+}
+linux.window.takeoutphotos.scan.photosfound = { $count ->
+   *[other] 已找到 { $display } 张照片
+}
+linux.window.takeoutphotos.scan.selectingdetail = 你的 journal 正在根据这些详细信息，选出属于你每一天的照片。尚未导入任何照片。
+linux.window.takeoutphotos.scan.selectingheading = 正在由你的 journal 选出值得记住的照片…
+linux.window.takeoutphotos.scan.unreadableskipped = { $count ->
+   *[other] { $display } 项无法读取的内容已跳过
+}
+linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
+   *[other] { $display } 张不受支持格式的照片已跳过
+}
+linux.window.takeoutphotos.tile.attention = Google Takeout 照片 · 打开“导入”查看原因
+linux.window.takeoutphotos.tile.paused = Google Takeout 照片
+linux.window.takeoutphotos.tile.review = 检查 Google Takeout 照片
+linux.window.takeoutphotos.tile.scanning = Google Takeout 照片
+linux.window.takeoutphotos.tile.scanningword = 正在扫描
+linux.window.takeoutphotos.tile.sending = { $count ->
+   *[other] { $doneDisplay } / { $totalDisplay } 张 Google Takeout 照片
+}
+linux.window.takeoutphotos.transfer.arrived = { $count ->
+   *[other] { $display } 张照片已到达你的 journal。
+}
+linux.window.takeoutphotos.transfer.availability = 你的 journal 保存的照片，在完成描述后会显示在对应日期上。
+linux.window.takeoutphotos.transfer.heading = 正在导入所选照片…
+linux.window.takeoutphotos.transfer.linked = { $count ->
+   *[other] { $display } 张照片匹配到你的 journal 里已有的照片，并已关联，未添加新副本。
+}
+linux.window.takeoutphotos.transfer.progressarrived = { $count ->
+   *[other] 已有 { $doneDisplay } / { $totalDisplay } 张照片到达你的 journal
+}
+linux.window.takeoutphotos.transfer.progressfinished = { $count ->
+   *[other] 已完成 { $doneDisplay } / { $totalDisplay } 张所选照片
+}
+linux.window.takeoutphotos.transfer.tgznote = 正在本机从你的 TGZ 归档文件中读取所选照片。
+linux.window.takeoutphotos.transfer.unreadableskipped = { $count ->
+   *[other] 扫描期间跳过了 { $display } 项无法读取的内容。
+}
+linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->
+   *[other] 扫描期间跳过了 { $display } 张不受支持格式的照片。
+}
+linux.window.takeoutphotos.unsupported.body = 你的 journal 需要更新，才能从 Google Takeout 就地扫描中选出照片。你的导出文件留在原处，不会被复制。
+linux.window.takeoutphotos.unsupported.heading = 更新你的 journal 即可导入 Google Takeout 照片
+linux.window.takeoutphotos.discovery.kindphotos = 可能的 Google Photos 导出
+linux.window.takeoutphotos.discovery.kindphotosmixedzip = 可能的 Google Photos 导出 · 混合 ZIP 文件
+linux.window.takeoutphotos.discovery.kindphotosmixedexport = 可能的 Google Photos 导出 · 混合导出
+linux.window.takeoutphotos.discovery.reasonphotos = ZIP 文件的条目列表与 Google Photos 匹配。
+linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
+   *[other] { $display } 个 ZIP 分卷的条目列表与 Google Photos 匹配。
+}
+linux.window.takeoutphotos.discovery.guarantee = 就地扫描。不会复制整个归档文件，只会导入值得记住的照片，你的导出文件仍是主副本。
+linux.window.takeoutphotos.discovery.mixedcaveat = 这份导出中的其他 Google Takeout 产品不会在此导入。如需导入另一个受支持的 Google Takeout 产品，单独申请一份不含 Google Photos 的导出。
+linux.window.takeoutphotos.discovery.action.scanphotos = 扫描照片…
+linux.window.takeoutphotos.discovery.a11y.scanphotos = 检查并扫描来自 { $name } 的照片

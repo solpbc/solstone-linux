@@ -53,9 +53,9 @@ pub struct ImportPage {
     device_section: gtk::Box,
     queue_hold: gtk::Label,
     rows: gtk::Box,
-    #[allow(dead_code)]
     pub takeout_photos_slot: gtk::Box,
     discovery_card: gtk::Box,
+    pub takeout_photos_idle_slot: gtk::Box,
     recent_section: gtk::Box,
     recent_rows: gtk::Box,
     recent_empty: gtk::Label,
@@ -483,6 +483,10 @@ impl ImportPage {
         discovery_card.add_css_class("sol-import-discovery-card");
         discovery_card.set_widget_name("find-exports-discovery-card");
 
+        let takeout_photos_idle_slot = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        takeout_photos_idle_slot.set_widget_name("takeout-photos-idle-slot");
+        takeout_photos_idle_slot.set_visible(false);
+
         let recent_section = gtk::Box::new(gtk::Orientation::Vertical, 6);
         let recent_heading = section(text!("linux.window.recent"));
         recent_section.append(&recent_heading);
@@ -519,6 +523,7 @@ impl ImportPage {
         widget.append(&device_section);
         widget.append(&takeout_photos_slot);
         widget.append(&discovery_card);
+        widget.append(&takeout_photos_idle_slot);
         widget.append(&recent_section);
         widget.append(&facts_box);
 
@@ -537,6 +542,7 @@ impl ImportPage {
             rows,
             takeout_photos_slot,
             discovery_card,
+            takeout_photos_idle_slot,
             recent_section,
             recent_rows,
             recent_empty,
@@ -1411,6 +1417,20 @@ impl ImportPage {
                                 )
                             };
                             gbox.append(&label(&split_note));
+                            if !group.rows.is_empty()
+                                && group.rows.iter().all(|r| {
+                                    r.kind == discovery_model::DiscoveryRowKind::TakeoutPhotos
+                                })
+                            {
+                                let count_s = group.rows.len().to_string();
+                                let photos_reason = label(&solstone_i18n::cardinal(
+                                    "linux.window.takeoutphotos.discovery.reasonphotosgroup",
+                                    group.rows.len() as i64,
+                                    &[("display", solstone_i18n::Value::String(&count_s))],
+                                ));
+                                photos_reason.add_css_class("sol-faint");
+                                gbox.append(&photos_reason);
+                            }
                             let guidance = label(text!("linux.import.discovery.splitguidance"));
                             guidance.add_css_class("sol-faint");
                             gbox.append(&guidance);
@@ -1611,7 +1631,7 @@ impl ImportPage {
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let titles = gtk::Box::new(gtk::Orientation::Vertical, 2);
         titles.set_hexpand(true);
-        let kind_text = discovery_model::row_kind_label(row.kind);
+        let kind_text = discovery_model::row_kind_label_for_row(row);
         if !kind_text.is_empty() {
             let kind_lbl = label(kind_text);
             kind_lbl.add_css_class("sol-faint");
@@ -1677,6 +1697,11 @@ impl ImportPage {
                 reason.add_css_class("sol-faint");
                 rbox.append(&reason);
             }
+            if let Some(guarantee_text) = discovery_model::row_guarantee_text(row) {
+                let guarantee = label(guarantee_text);
+                guarantee.add_css_class("sol-faint");
+                rbox.append(&guarantee);
+            }
             if !is_confirming && let Some(caveat) = discovery_model::row_mixed_caveat(row) {
                 let cv = label(caveat);
                 cv.add_css_class("sol-ink");
@@ -1741,15 +1766,28 @@ impl ImportPage {
             let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
             actions.set_margin_top(4);
             if discovery_model::row_can_choose(row) {
-                let action_name = match discovery_model::row_action_mode(row) {
-                    discovery_model::DiscoveryRowActionMode::TakeoutPhotosInPlace { .. } => {
-                        "prepare_photos"
-                    }
-                    _ => "choose",
+                let is_photos = matches!(
+                    discovery_model::row_action_mode(row),
+                    discovery_model::DiscoveryRowActionMode::TakeoutPhotosInPlace { .. }
+                );
+                let action_name = if is_photos {
+                    "prepare_photos"
+                } else {
+                    "choose"
+                };
+                let btn_label = if is_photos {
+                    text!("linux.window.takeoutphotos.discovery.action.scanphotos")
+                } else {
+                    text!("linux.import.discovery.actionimport")
+                };
+                let a11y_label = if is_photos {
+                    message!("linux.window.takeoutphotos.discovery.a11y.scanphotos", "name" => &row.name)
+                } else {
+                    message!("linux.import.discovery.a11yimport", "name" => &row.name)
                 };
                 let choose = self.discovery_button(
-                    text!("linux.import.discovery.actionimport"),
-                    Some(&message!("linux.import.discovery.a11yimport", "name" => &row.name)),
+                    btn_label,
+                    Some(&a11y_label),
                     &format!("discovery-choose-{}", row.id),
                     true,
                     input.busy,
