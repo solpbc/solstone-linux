@@ -193,6 +193,11 @@ fn uncertain_sibling_or_unreadable_part_prevents_ordinary_transfer() {
     );
     act(&d, "check_downloads", "");
     let state = d.state();
+    assert_eq!(state["one_time"]["rows"], json!([]));
+    let d = d.with_photos_slot();
+    d.update("pair", "a b", Some(&enabled), false);
+    act(&d, "check_downloads", "");
+    let state = d.state();
     let rows = state["one_time"]["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["kind"], "takeout_photos");

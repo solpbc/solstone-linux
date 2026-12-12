@@ -163,6 +163,7 @@ impl State {
 
 /// Per-app instance. Execute actions on blocking workers, never on the UI thread.
 pub struct Discovery {
+    photos_slot: bool,
     state: Mutex<State>,
     path: PathBuf,
     home: PathBuf,
@@ -198,11 +199,18 @@ impl Choice {
 impl Discovery {
     pub fn new(private: &Path, home: PathBuf, downloads: Option<PathBuf>) -> Self {
         Self {
+            photos_slot: false,
             path: private.join("import-discovery.json"),
             home,
             downloads,
             state: Mutex::default(),
         }
+    }
+    /// Only the app that has attached the local Photos review controls may offer this action.
+    #[must_use]
+    pub fn with_photos_slot(mut self) -> Self {
+        self.photos_slot = true;
+        self
     }
     fn guard(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().expect("discovery state")
@@ -267,7 +275,10 @@ impl Discovery {
         }
         s.mark = mark.to_owned();
         if let Some(v) = catalog {
-            let formats = Formats::from_catalog(v);
+            let mut formats = Formats::from_catalog(v);
+            if !self.photos_slot {
+                formats.0.remove("takeout_photos");
+            }
             if formats != s.formats {
                 s.cancel();
                 s.once = None;
