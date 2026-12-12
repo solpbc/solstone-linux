@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use solstone_i18n::{message, text};
+use solstone_import_transfer::{self as transfer, Answer as Marker, Policy, Window};
 use std::{
     collections::{BTreeMap, HashSet},
     fs::{self, File, OpenOptions},
@@ -33,11 +34,10 @@ const RESUMABLE_CAPABILITY: &str = "resumable_import_uploads";
 const DEFAULT_RESUMABLE_THRESHOLD_BYTES: u64 = 16 * 1024 * 1024;
 const DEFAULT_RESUMABLE_CHUNK_BYTES: u64 = 4 * 1024 * 1024;
 const DEFAULT_RESUMABLE_MAX_FILE_BYTES: u64 = FILE_LIMIT;
-const MIN_RESUMABLE_CHUNK_BYTES: u64 = 1024;
-const MAX_RESUMABLE_CHUNK_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_RESUMABLE_CHUNK_BYTES: u64 = transfer::MAX_CHUNK;
 const MAX_UPLOAD_FILENAME_BYTES: usize = 128;
-const RESUMABLE_BACKOFF_SECS: [u64; 6] = [1, 2, 5, 10, 30, 60];
-const MAX_CHUNK_CHECKSUM_RETRIES: u32 = 3;
+use transfer::RETRY_SECONDS as RESUMABLE_BACKOFF_SECS;
+const MAX_CHUNK_CHECKSUM_RETRIES: u32 = transfer::CHECKSUM_RETRIES;
 const MAX_OFFSET_RESYNC_STEPS: u32 = 8;
 static MONO_ORIGIN: OnceLock<Instant> = OnceLock::new();
 /// The window binary converts a HEIC/HEIF photo into a JPEG with the desktop's
@@ -126,13 +126,6 @@ fn bounded_upload_filename(name: &str) -> String {
     }
 }
 
-fn is_confirmation_required_kind(kind: Option<&str>) -> bool {
-    matches!(
-        kind,
-        Some("body_confirmation_required" | "confirmation_required")
-    ) || kind.is_some_and(|k| k.ends_with("_confirmation_required"))
-}
-
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 enum Phase {
@@ -179,38 +172,48 @@ struct ResumableUpload {
 }
 
 impl ResumableUpload {
-    fn reconcile(&mut self, next_offset: u64, advertised_chunk: u64) {
-        if let Some(attempted) = self.timed_out_chunk_bytes.take()
-            && next_offset == self.remote_offset
-        {
-            // The journal confirmed no bytes from this PUT. Further timeouts can shrink
-            // the piece again. Always leave at least a 1 KiB ceiling for tiny tail pieces.
-            self.retry_chunk_limit =
-                Some((attempted / 2).clamp(MIN_RESUMABLE_CHUNK_BYTES, 512 * 1024));
+    fn window(&self) -> Window {
+        Window {
+            advertised: self.chunk_bytes,
+            limit: self.retry_chunk_limit,
         }
-        self.chunk_bytes = advertised_chunk;
+    }
+    fn reconcile(&mut self, next_offset: u64, advertised: u64) -> bool {
+        let Some(window) = (Window {
+            advertised,
+            ..self.window()
+        })
+        .resumed(
+            Policy::Prompt,
+            Some(self.remote_offset),
+            self.timed_out_chunk_bytes,
+            next_offset,
+            self.total_bytes,
+        ) else {
+            return false;
+        };
+        self.timed_out_chunk_bytes = None;
+        self.retry_chunk_limit = window.limit;
+        self.chunk_bytes = advertised;
         self.remote_offset = next_offset;
+        true
     }
 
     fn acknowledge_chunk(&mut self, next_offset: u64, elapsed: Duration) {
+        // The wire adapter already verified this exact PUT.
         let accepted = next_offset - self.remote_offset;
+        self.retry_chunk_limit = self
+            .window()
+            .after_receipt(Policy::Prompt, 0, accepted, elapsed)
+            .0
+            .limit;
         self.remote_offset = next_offset;
-        if let Some(limit) = self.retry_chunk_limit
-            && accepted == limit
-            && elapsed <= Duration::from_secs(4)
-        {
-            // Double only on a prompt journal receipt. A slow but working link
-            // can keep sending small pieces without paying another timeout.
-            let next_limit = limit.saturating_mul(2);
-            self.retry_chunk_limit = (next_limit < self.chunk_bytes).then_some(next_limit);
-        }
     }
 
     fn next_chunk_len(&self) -> usize {
-        let limit = self
-            .chunk_bytes
-            .min(self.retry_chunk_limit.unwrap_or(self.chunk_bytes));
-        (self.total_bytes - self.remote_offset).min(limit) as usize
+        self.window()
+            .next_len(self.remote_offset, self.total_bytes)
+            .unwrap_or_default() as usize
     }
 }
 
@@ -3023,8 +3026,13 @@ impl ImportHandle {
                         chunk_bytes,
                     } => {
                         let advanced = next_offset > existing_upload.remote_offset;
-                        if let Some(upload) = &mut item.upload {
-                            upload.reconcile(next_offset, chunk_bytes);
+                        if !item
+                            .upload
+                            .as_mut()
+                            .is_some_and(|upload| upload.reconcile(next_offset, chunk_bytes))
+                        {
+                            self.schedule_resumable_backoff(&item.id, true);
+                            return Ok(ResumableStep::Done);
                         }
                         self.publish(item.clone())?;
                         if advanced {
@@ -3250,6 +3258,10 @@ impl ImportHandle {
                 }
                 let offset = upload.remote_offset;
                 let chunk_len = upload.next_chunk_len();
+                if chunk_len == 0 {
+                    self.schedule_resumable_backoff(&item.id, true);
+                    return Ok(ResumableStep::Done);
+                }
                 let read_path = payload_path.clone();
                 let expected_size = item.size;
                 let chunk_read = tokio::task::spawn_blocking(move || {
@@ -3321,7 +3333,13 @@ impl ImportHandle {
                 {
                     return Ok(ResumableStep::Done);
                 }
-                match classify_upload_chunk_reply(outcome, offset + chunk_len as u64, item.size) {
+                match classify_upload_chunk_reply(
+                    outcome,
+                    &upload.upload_id,
+                    offset,
+                    chunk_len as u64,
+                    item.size,
+                ) {
                     UploadChunkReply::Accepted { next_offset } => {
                         checksum_retries = 0;
                         offset_resyncs = 0;
@@ -4013,21 +4031,16 @@ enum ReconcileDecision {
 }
 
 fn classify_reconcile_200(root: &Value) -> ReconcileDecision {
-    if matches!(
-        root.get("status").and_then(Value::as_str),
-        Some("running" | "success" | "failed" | "unconfirmed" | "noted" | "unavailable")
+    let saved = &root["saved_start"];
+    if transfer::confirmed(
+        root["status"].as_str().unwrap_or_default(),
+        saved["active"].as_bool() == Some(true),
+        saved["state"].as_str().unwrap_or_default(),
     ) {
-        return ReconcileDecision::Confirmed;
+        ReconcileDecision::Confirmed
+    } else {
+        ReconcileDecision::Keep
     }
-    if let Some(saved_start) = root.get("saved_start") {
-        if saved_start.get("active").and_then(Value::as_bool) == Some(true) {
-            return ReconcileDecision::Confirmed;
-        }
-        if saved_start.get("state").and_then(Value::as_str) == Some("consumed") {
-            return ReconcileDecision::Confirmed;
-        }
-    }
-    ReconcileDecision::Keep
 }
 
 struct Sending {
@@ -4128,7 +4141,7 @@ fn read_payload_chunk(
 }
 
 fn resumable_backoff_ms(step: usize) -> i64 {
-    let base_secs = RESUMABLE_BACKOFF_SECS[step.min(RESUMABLE_BACKOFF_SECS.len() - 1)];
+    let base_secs = transfer::retry_seconds(step);
     let base_ms = base_secs * 1000;
     let mut random_bytes = [0u8; 2];
     let rand_u16 =
@@ -4288,7 +4301,16 @@ fn classify_upload_create_reply(
                 }
                 return UploadCreateReply::Transient;
             }
-            Some("already_imported") => {
+            Some(word)
+                if transfer::create_duplicate(
+                    code,
+                    word,
+                    root["reason_code"].as_str().unwrap_or_default(),
+                    root["kind"].as_str().unwrap_or_default(),
+                    root.get("import_id")
+                        .is_some_and(|v| v.is_null() || v.is_string()),
+                ) =>
+            {
                 return UploadCreateReply::AlreadyImported(json_string(&root, "import_id"));
             }
             _ => return UploadCreateReply::Transient,
@@ -4378,7 +4400,9 @@ enum UploadChunkReply {
 
 fn classify_upload_chunk_reply(
     outcome: LinkOutcome,
-    expected_end: u64,
+    upload_id: &str,
+    offset: u64,
+    sent: u64,
     expected_total: u64,
 ) -> UploadChunkReply {
     let LinkOutcome::Success { status, body } = outcome else {
@@ -4399,8 +4423,17 @@ fn classify_upload_chunk_reply(
     }
     if code == 200 {
         if let Some(next_offset) = root.get("next_offset").and_then(Value::as_u64)
-            && next_offset == expected_end
-            && next_offset <= expected_total
+            && root["upload_id"].as_str() == Some(upload_id)
+            && let Some(reported) = root["total_bytes"].as_u64()
+            && let Some(complete) = root["complete"].as_bool()
+            && transfer::valid_receipt(
+                offset,
+                expected_total,
+                sent,
+                next_offset,
+                reported,
+                complete,
+            )
         {
             return UploadChunkReply::Accepted { next_offset };
         }
@@ -4614,22 +4647,22 @@ fn parse_reply(outcome: LinkOutcome, start: bool, fallback_timestamp: Option<&st
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
     };
-    if status.as_u16() == 400
-        && root["reason_code"] == "invalid_operation_for_state"
-        && root["kind"] == "already_imported"
-    {
+    let marker = transfer::answer(
+        status.as_u16(),
+        start,
+        root["status"].as_str().unwrap_or_default(),
+        root["reason_code"].as_str().unwrap_or_default(),
+        root["kind"].as_str().unwrap_or_default(),
+    );
+    if marker == Marker::Duplicate {
         return Answer::Delivered(string("import_id"));
     }
     if status.as_u16() == 200 {
-        if start
-            && root["status"] == "ok"
-            && string("task_id").is_some()
-            && string("import_id").is_some()
+        if marker == Marker::Started && string("task_id").is_some() && string("import_id").is_some()
         {
             return Answer::Delivered(string("import_id"));
         }
-        if !start
-            && root["status"] == "staged"
+        if marker == Marker::Staged
             && let (Some(path), Some(timestamp)) = (string("path"), string("timestamp"))
         {
             return Answer::Saved { path, timestamp };
@@ -4644,7 +4677,7 @@ fn parse_reply(outcome: LinkOutcome, start: bool, fallback_timestamp: Option<&st
     if start && status.as_u16() == 409 && reason_code.as_deref() == Some("import_preview_required")
     {
         let candidate_id = string("import_id").or_else(|| fallback_timestamp.map(str::to_owned));
-        if is_confirmation_required_kind(kind.as_deref())
+        if marker == Marker::Review
             && let Some(import_id) = candidate_id.filter(|id| valid_import_id(id))
         {
             return Answer::ReadyToReview {
@@ -5413,6 +5446,48 @@ mod tests {
     }
 
     #[test]
+    fn rejected_receipts_cannot_skip_a_piece_or_end_custody() {
+        let answer = |value: Value| LinkOutcome::Success {
+            status: StatusCode::OK,
+            body: value.to_string().into_bytes(),
+        };
+        let duplicate = |body| {
+            classify_upload_create_reply(answer(body), true, 16, ResumableConfig::default_limits())
+        };
+        assert!(matches!(
+            duplicate(json!({"status":"already_imported"})),
+            UploadCreateReply::Transient
+        ));
+        assert!(matches!(
+            duplicate(
+                json!({"status":"already_imported","reason_code":"invalid_operation_for_state","kind":"already_imported","import_id":null})
+            ),
+            UploadCreateReply::AlreadyImported(None)
+        ));
+        let good = json!({"upload_id":"upload","total_bytes":16,"next_offset":8,"complete":false});
+        for (key, bad) in [
+            ("upload_id", json!("foreign")),
+            ("total_bytes", json!(17)),
+            ("complete", json!(true)),
+            ("next_offset", json!(8.5)),
+            ("next_offset", json!(7)),
+            ("next_offset", json!(9)),
+            ("next_offset", json!(0)),
+        ] {
+            let mut value = good.clone();
+            value[key] = bad;
+            assert!(matches!(
+                classify_upload_chunk_reply(answer(value), "upload", 0, 8, 16),
+                UploadChunkReply::Transient
+            ));
+        }
+        assert!(matches!(
+            classify_upload_chunk_reply(answer(good), "upload", 0, 8, 16),
+            UploadChunkReply::Accepted { next_offset: 8 }
+        ));
+    }
+
+    #[test]
     fn resumable_classifiers_cover_fallback_507_404_409_422_and_dedup() {
         let cfg = ResumableConfig::default_limits();
 
@@ -5454,6 +5529,8 @@ mod tests {
                     status: StatusCode::NOT_FOUND,
                     body: br#"{"reason_code":"upload_not_found","error":"expired"}"#.to_vec(),
                 },
+                "upload",
+                0,
                 0,
                 32 * 1024 * 1024,
             ),
@@ -5485,6 +5562,8 @@ mod tests {
                     body: br#"{"reason_code":"insufficient_journal_space","error":"no room"}"#
                         .to_vec(),
                 },
+                "upload",
+                0,
                 0,
                 32 * 1024 * 1024,
             ),
@@ -5509,6 +5588,8 @@ mod tests {
                     status: StatusCode::CONFLICT,
                     body: br#"{"reason_code":"journal_busy","error":"busy"}"#.to_vec(),
                 },
+                "upload",
+                0,
                 0,
                 32 * 1024 * 1024,
             ),
@@ -5520,6 +5601,8 @@ mod tests {
                     status: StatusCode::CONFLICT,
                     body: br#"{"reason_code":"offset_mismatch","next_offset":8388608}"#.to_vec(),
                 },
+                "upload",
+                0,
                 4194304,
                 32 * 1024 * 1024,
             ),
@@ -5533,6 +5616,8 @@ mod tests {
                     status: StatusCode::CONFLICT,
                     body: Vec::new(),
                 },
+                "upload",
+                0,
                 4194304,
                 32 * 1024 * 1024,
             ),
@@ -5547,6 +5632,8 @@ mod tests {
                     body: br#"{"reason_code":"chunk_checksum_mismatch","error":"bad chunk"}"#
                         .to_vec(),
                 },
+                "upload",
+                0,
                 0,
                 32 * 1024 * 1024,
             ),
