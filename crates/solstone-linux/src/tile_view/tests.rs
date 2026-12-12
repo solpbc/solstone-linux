@@ -179,6 +179,7 @@ fn a_package_is_checked_before_any_byte_is_fetched() {
         "/a/../b",
         "/a//b",
         "/.well-known/web-tiles/data.js",
+        "/.well-known/web-tiles/solstone.js",
         "/a b",
         "/é",
     ] {

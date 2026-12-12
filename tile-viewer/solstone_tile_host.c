@@ -420,36 +420,121 @@ static SoupMessageHeaders *build_headers(const char *mime, const char *extra_csp
     return hdrs;
 }
 
-/* Serve verified in-memory resources + reserved /.well-known/web-tiles/{data,pin-store}.js */
-static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
-    SolTileHost *h = user_data;
-    const char *method = webkit_uri_scheme_request_get_http_method(req);
-    const char *uri_str = webkit_uri_scheme_request_get_uri(req);
-    if (!is_live(h) || webkit_uri_scheme_request_get_web_view(req) != h->view ||
-        g_strcmp0(method, "GET") != 0 || !uri_str) {
-        GError *e = g_error_new_literal(G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED, "denied");
-        webkit_uri_scheme_request_finish_error(req, e);
-        g_error_free(e);
-        return;
+static const char *const SOLSTONE_MODULE_PATH = "/.well-known/web-tiles/solstone.js";
+static const char *const SOLSTONE_MODULE_MIME = "text/javascript; charset=utf-8";
+static const char *const SOLSTONE_MODULE_SOURCE =
+    "export const proto = 'solstone.journal.tile'\n"
+    "export const v = 1\n";
+
+static SolTileRouteKind resolve_route_table(
+    gboolean live,
+    const char *method,
+    const char *uri_str,
+    const char *root_url,
+    gboolean has_pin_store,
+    GHashTable *assets,
+    const OwnedAsset **asset_out,
+    const char **static_body_out,
+    const char **static_mime_out)
+{
+    if (asset_out) *asset_out = NULL;
+    if (static_body_out) *static_body_out = NULL;
+    if (static_mime_out) *static_mime_out = NULL;
+
+    if (!live || g_strcmp0(method, "GET") != 0 || !uri_str || !root_url) {
+        return SOL_TILE_ROUTE_DENIED;
     }
     /* Strip optional #fragment; forbid ?query and non-matching origin. */
     g_autofree char *clean_uri = g_strdup(uri_str);
     char *hash = strchr(clean_uri, '#');
     if (hash) *hash = '\0';
-    if (strchr(clean_uri, '?') != NULL || !g_str_has_prefix(clean_uri, h->root_url)) {
-        GError *e = g_error_new_literal(G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED, "bad url");
+    size_t root_len = strlen(root_url);
+    if (root_len == 0 || root_url[root_len - 1] != '/' ||
+        strchr(clean_uri, '?') != NULL || !g_str_has_prefix(clean_uri, root_url)) {
+        return SOL_TILE_ROUTE_DENIED;
+    }
+    const char *path = clean_uri + root_len - 1; /* starts at '/' */
+
+    if (strcmp(path, "/.well-known/web-tiles/data.js") == 0) {
+        return SOL_TILE_ROUTE_DATA_JS;
+    }
+    if (strcmp(path, SOLSTONE_MODULE_PATH) == 0) {
+        if (static_body_out) *static_body_out = SOLSTONE_MODULE_SOURCE;
+        if (static_mime_out) *static_mime_out = SOLSTONE_MODULE_MIME;
+        return SOL_TILE_ROUTE_SOLSTONE_JS;
+    }
+    if (strcmp(path, "/.well-known/web-tiles/pin-store.js") == 0 && has_pin_store) {
+        return SOL_TILE_ROUTE_PIN_STORE_JS;
+    }
+    const OwnedAsset *a = assets ? g_hash_table_lookup(assets, path) : NULL;
+    if (a) {
+        if (asset_out) *asset_out = a;
+        return SOL_TILE_ROUTE_ASSET;
+    }
+    return SOL_TILE_ROUTE_NOT_FOUND;
+}
+
+SolTileRouteKind sol_tile_resolve_route(
+    gboolean live,
+    const char *method,
+    const char *uri,
+    const char *root_url,
+    gboolean has_pin_store,
+    const SolTilePackage *pkg,
+    const char **static_body_out,
+    const char **static_mime_out)
+{
+    return resolve_route_table(
+        live,
+        method,
+        uri,
+        root_url,
+        has_pin_store,
+        pkg ? pkg->assets : NULL,
+        NULL,
+        static_body_out,
+        static_mime_out);
+}
+
+/* Serve verified in-memory resources + reserved /.well-known/web-tiles/{data,solstone,pin-store}.js */
+static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
+    SolTileHost *h = user_data;
+    if (!h) {
+        GError *e = g_error_new_literal(G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED, "denied");
         webkit_uri_scheme_request_finish_error(req, e);
         g_error_free(e);
         return;
     }
-    const char *path = clean_uri + strlen(h->root_url) - 1; /* starts at '/' */
+    const char *method = webkit_uri_scheme_request_get_http_method(req);
+    const char *uri_str = webkit_uri_scheme_request_get_uri(req);
+    gboolean live = is_live(h) && webkit_uri_scheme_request_get_web_view(req) == h->view;
+    const OwnedAsset *asset = NULL;
+    const char *static_body = NULL;
+    const char *static_mime = NULL;
+    SolTileRouteKind route = resolve_route_table(
+        live,
+        method,
+        uri_str,
+        h->root_url,
+        h->pref_get_fn != NULL || h->pref_put_fn != NULL,
+        h->assets,
+        &asset,
+        &static_body,
+        &static_mime);
+
+    if (route == SOL_TILE_ROUTE_DENIED) {
+        GError *e = g_error_new_literal(G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED, "denied");
+        webkit_uri_scheme_request_finish_error(req, e);
+        g_error_free(e);
+        return;
+    }
 
     g_autoptr(GBytes) body = NULL;
     const char *mime = "text/plain; charset=utf-8";
     const char *extra_csp = NULL;
     guint status = 200;
 
-    if (strcmp(path, "/.well-known/web-tiles/data.js") == 0) {
+    if (route == SOL_TILE_ROUTE_DATA_JS) {
         g_autofree char *js = g_strdup_printf(
             "const tok = '%s';\n"
             "const listeners = new Set();\n"
@@ -487,7 +572,10 @@ static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
         gsize js_len = strlen(js);
         body = g_bytes_new_take(g_steal_pointer(&js), js_len);
         mime = "text/javascript; charset=utf-8";
-    } else if (strcmp(path, "/.well-known/web-tiles/pin-store.js") == 0 && (h->pref_get_fn || h->pref_put_fn)) {
+    } else if (route == SOL_TILE_ROUTE_SOLSTONE_JS) {
+        body = g_bytes_new_static(static_body, strlen(static_body));
+        mime = static_mime;
+    } else if (route == SOL_TILE_ROUTE_PIN_STORE_JS) {
         g_autofree char *js = g_strdup_printf(
             "const tok = '%s';\n"
             "const pending = new Map();\n"
@@ -512,16 +600,13 @@ static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
         gsize js_len = strlen(js);
         body = g_bytes_new_take(g_steal_pointer(&js), js_len);
         mime = "text/javascript; charset=utf-8";
+    } else if (route == SOL_TILE_ROUTE_ASSET && asset) {
+        body = g_bytes_ref(asset->data);
+        mime = asset->mime;
+        extra_csp = asset->extra_csp;
     } else {
-        OwnedAsset *a = g_hash_table_lookup(h->assets, path);
-        if (a) {
-            body = g_bytes_ref(a->data);
-            mime = a->mime;
-            extra_csp = a->extra_csp;
-        } else {
-            status = 404;
-            body = g_bytes_new_static("", 0);
-        }
+        status = 404;
+        body = g_bytes_new_static("", 0);
     }
 
     gsize len = 0;

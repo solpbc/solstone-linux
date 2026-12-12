@@ -120,14 +120,19 @@ static void test_package(void) {
         "/../secret",
         "/assets/../../etc/passwd",
         "/.well-known/web-tiles/data.js",
+        "/.well-known/web-tiles/solstone.js",
         "relative.html",
         "/a//b",
     };
     for (size_t i = 0; i < sizeof bad_paths / sizeof bad_paths[0]; i++) {
-        in = html_asset(bad_paths[i], body, sizeof body - 1, cid);
+        uint8_t root_cid[36];
+        SolTileAssetInput pair[2] = {
+            html_asset("/", body, sizeof body - 1, root_cid),
+            html_asset(bad_paths[i], body, sizeof body - 1, cid),
+        };
         err = NULL;
-        pkg = sol_tile_package_new(&in, 1, manifest, &err);
-        expect(pkg == NULL && err != NULL, bad_paths[i]);
+        pkg = sol_tile_package_new(pair, 2, manifest, &err);
+        expect(pkg == NULL && err != NULL && strstr(err, "invalid or reserved path") != NULL, bad_paths[i]);
         g_free(err);
     }
 }
@@ -370,6 +375,137 @@ static void test_seal(void) {
     (void)!system(cmd);
 }
 
+static void test_route_dispatch(void) {
+    const uint8_t body[] = "<!doctype html><title>t</title>";
+    uint8_t cid[36];
+    uint8_t manifest[36];
+    memset(manifest, 0x22, sizeof manifest);
+    SolTileAssetInput in = html_asset("/", body, sizeof body - 1, cid);
+    char *err = NULL;
+    SolTilePackage *pkg = sol_tile_package_new(&in, 1, manifest, &err);
+    expect(pkg != NULL && err == NULL, "route: package fixture");
+    g_free(err);
+    if (!pkg) return;
+
+    const char *root = "tile://11111111-2222-4333-8444-555555555555/";
+    const char *marker_uri = "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/solstone.js";
+    const char *expected_src =
+        "export const proto = 'solstone.journal.tile'\n"
+        "export const v = 1\n";
+    const char *out_body = NULL;
+    const char *out_mime = NULL;
+
+    expect(
+        sol_tile_resolve_route(TRUE, "GET", marker_uri, root, FALSE, pkg, &out_body, &out_mime) == SOL_TILE_ROUTE_SOLSTONE_JS &&
+            out_body != NULL && strcmp(out_body, expected_src) == 0 &&
+            out_mime != NULL && strcmp(out_mime, "text/javascript; charset=utf-8") == 0,
+        "route: solstone.js served with exact body and mime without pin store");
+    expect(
+        sol_tile_resolve_route(TRUE, "GET", marker_uri, root, FALSE, pkg, NULL, NULL) == SOL_TILE_ROUTE_SOLSTONE_JS,
+        "route: solstone.js tolerates NULL out-params");
+    expect(
+        sol_tile_resolve_route(
+            TRUE,
+            "GET",
+            "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/solstone.js#frag",
+            root,
+            FALSE,
+            pkg,
+            &out_body,
+            &out_mime) == SOL_TILE_ROUTE_SOLSTONE_JS,
+        "route: solstone.js ignores fragment");
+    expect(
+        sol_tile_resolve_route(
+            TRUE,
+            "GET",
+            "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/data.js",
+            root,
+            FALSE,
+            pkg,
+            NULL,
+            NULL) == SOL_TILE_ROUTE_DATA_JS,
+        "route: data.js resolves");
+    expect(
+        sol_tile_resolve_route(
+            TRUE,
+            "GET",
+            "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/pin-store.js",
+            root,
+            FALSE,
+            pkg,
+            NULL,
+            NULL) == SOL_TILE_ROUTE_NOT_FOUND,
+        "route: pin-store.js 404 when disabled");
+    expect(
+        sol_tile_resolve_route(
+            TRUE,
+            "GET",
+            "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/pin-store.js",
+            root,
+            TRUE,
+            pkg,
+            NULL,
+            NULL) == SOL_TILE_ROUTE_PIN_STORE_JS,
+        "route: pin-store.js resolves when enabled");
+    expect(
+        sol_tile_resolve_route(TRUE, "GET", root, root, FALSE, pkg, NULL, NULL) == SOL_TILE_ROUTE_ASSET,
+        "route: root package asset resolves");
+    expect(
+        sol_tile_resolve_route(
+            TRUE,
+            "GET",
+            "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/unknown.js",
+            root,
+            FALSE,
+            pkg,
+            NULL,
+            NULL) == SOL_TILE_ROUTE_NOT_FOUND,
+        "route: unknown well-known returns 404");
+
+    /* Closed/deauthorized, query string, non-GET, or wrong origin return DENIED, never 404. */
+    expect(
+        sol_tile_resolve_route(FALSE, "GET", marker_uri, root, FALSE, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
+        "route: not-live solstone.js denied (never 404)");
+    expect(
+        sol_tile_resolve_route(
+            TRUE,
+            "GET",
+            "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/solstone.js?x=1",
+            root,
+            FALSE,
+            pkg,
+            NULL,
+            NULL) == SOL_TILE_ROUTE_DENIED,
+        "route: query solstone.js denied");
+    expect(
+        sol_tile_resolve_route(TRUE, "POST", marker_uri, root, FALSE, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
+        "route: non-GET solstone.js denied");
+    expect(
+        sol_tile_resolve_route(
+            TRUE,
+            "GET",
+            "tile://other-origin/.well-known/web-tiles/solstone.js",
+            root,
+            FALSE,
+            pkg,
+            NULL,
+            NULL) == SOL_TILE_ROUTE_DENIED,
+        "route: wrong-origin solstone.js denied");
+    expect(
+        sol_tile_resolve_route(
+            TRUE,
+            "GET",
+            "tile://11111111-2222-4333-8444-555555555555.evil/.well-known/web-tiles/solstone.js",
+            "tile://11111111-2222-4333-8444-555555555555",
+            FALSE,
+            pkg,
+            NULL,
+            NULL) == SOL_TILE_ROUTE_DENIED,
+        "route: root_url missing trailing slash denied");
+
+    sol_tile_package_free(pkg);
+}
+
 static void test_send_signature(void) {
     gboolean (*send_json)(SolTileHost *, const char *) = sol_tile_host_send_json;
     expect(send_json != NULL, "send_json symbol present");
@@ -382,6 +518,7 @@ int main(void) {
     test_queue();
     test_read_table();
     test_seal();
+    test_route_dispatch();
     test_send_signature();
     gboolean (*complete)(SolTileHost *, guint64, const char *, const char *) = sol_tile_host_complete_read;
     expect(complete != NULL, "complete_read symbol present");

@@ -94,8 +94,27 @@ guint sol_tile_host_denied_notifications(SolTileHost *host);
 void sol_tile_host_close(SolTileHost *host);
 void sol_tile_host_free(SolTileHost *host);
 
-/* Exposed for header-audit checks. */
+/* Exposed for header-audit and route-dispatch checks. */
 const char *sol_tile_host_csp(void);
 const char *sol_tile_host_permissions_policy(void);
+
+typedef enum {
+    SOL_TILE_ROUTE_DENIED = 0,
+    SOL_TILE_ROUTE_DATA_JS,
+    SOL_TILE_ROUTE_SOLSTONE_JS,
+    SOL_TILE_ROUTE_PIN_STORE_JS,
+    SOL_TILE_ROUTE_ASSET,
+    SOL_TILE_ROUTE_NOT_FOUND,
+} SolTileRouteKind;
+
+SolTileRouteKind sol_tile_resolve_route(
+    gboolean live,
+    const char *method,
+    const char *uri,
+    const char *root_url,
+    gboolean has_pin_store,
+    const SolTilePackage *pkg,
+    const char **static_body_out,
+    const char **static_mime_out);
 
 #endif
