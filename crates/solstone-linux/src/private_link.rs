@@ -2066,9 +2066,43 @@ impl OpenJournalCapability {
         )
     }
 
+    pub(crate) fn open_tile_record(
+        &self,
+        path: &str,
+        current: impl Fn() -> bool,
+    ) -> Result<(), ()> {
+        if !crate::tile_view::valid_tile_record_path(path) {
+            return Err(());
+        }
+        self.open_guarded(
+            path,
+            current,
+            crate::journal_viewer::JournalViewer::open,
+            launch_journal_browser_in_scope,
+        )
+    }
+
     pub(crate) fn open_at_path_with<V, B>(
         &self,
         path: &str,
+        try_viewer: V,
+        try_browser: B,
+    ) -> Result<(), ()>
+    where
+        V: FnOnce(
+            &mut Option<crate::journal_viewer::JournalViewer>,
+            &str,
+            &crate::journal_viewer::ViewerLaunchConfig,
+        ) -> io::Result<()>,
+        B: FnOnce(&str) -> Result<(), ()>,
+    {
+        self.open_guarded(path, || true, try_viewer, try_browser)
+    }
+
+    fn open_guarded<V, B>(
+        &self,
+        path: &str,
+        current: impl Fn() -> bool,
         try_viewer: V,
         try_browser: B,
     ) -> Result<(), ()>
@@ -2108,7 +2142,8 @@ impl OpenJournalCapability {
                 crate::journal_viewer::PresentOutcome::NotOpen => {}
             }
         }
-        if !viewer_refused_present
+        if current()
+            && !viewer_refused_present
             && self
                 .open_inner(path, |url| {
                     if !Self::context_is_live(&target) {
@@ -2116,6 +2151,9 @@ impl OpenJournalCapability {
                         return Err(());
                     }
                     let mut viewer = target.viewer.lock().map_err(|_| ())?;
+                    if !current() {
+                        return Err(());
+                    }
                     try_viewer(&mut viewer, url, &config).map_err(|_| ())
                 })
                 .is_ok()
@@ -2128,10 +2166,18 @@ impl OpenJournalCapability {
             Self::drop_viewer(&target);
             return Err(());
         }
+        // A failed viewer can block for several seconds. Tile authority
+        // may have ended while the pairing itself remains live.
+        if !current() {
+            return Err(());
+        }
         // A failed viewer may already have redeemed its bootstrap. Ask the
         // live pairing for a new single-use URL to the same destination.
         self.open_inner(path, |url| {
             if !Self::context_is_live(&target) {
+                return Err(());
+            }
+            if !current() {
                 return Err(());
             }
             try_browser(url)
@@ -7931,6 +7977,32 @@ pub(crate) mod tests {
         );
         drop(replacement_target);
         assert!(!access.available());
+    }
+
+    #[test]
+    fn tile_record_refusal_rechecks_the_view_before_browser_fallback() {
+        let (_target, capability) = open_journal_fixture("private-target");
+        for (live, retire) in [(false, false), (true, true), (true, false)] {
+            let current = std::cell::Cell::new(live);
+            let mut viewed = false;
+            let mut browsed = false;
+            let result = capability.open_guarded(
+                "/app/transcripts/20261206",
+                || current.get(),
+                |_, _, _| {
+                    viewed = true;
+                    current.set(!retire);
+                    Err(io::Error::other("viewer refused"))
+                },
+                |_| {
+                    browsed = true;
+                    Ok(())
+                },
+            );
+            assert_eq!(viewed, live);
+            assert_eq!(browsed, live && !retire);
+            assert_eq!(result.is_ok(), browsed);
+        }
     }
 
     #[test]

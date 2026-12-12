@@ -129,7 +129,7 @@ impl Notice {
 // ---------------------------------------------------------------------------
 // the outside world, as the view needs it
 
-type RecordDestination = Box<dyn FnOnce() -> Option<String> + Send>;
+pub(crate) type RecordDestination = Box<dyn Fn() -> Option<String> + Send>;
 
 /// The desktop the view acts on: notices and the journal window.
 pub(crate) trait Desk: Send + Sync {
@@ -228,7 +228,7 @@ impl Desk for SystemDesk {
     fn open_record(&self, destination: RecordDestination) {
         let window = self.window.clone();
         tokio::spawn(async move {
-            window.open_when_current(destination).await;
+            window.open_tile_record(destination).await;
         });
     }
 
@@ -2047,7 +2047,7 @@ impl Relay {
                 {
                     return None;
                 }
-                inner.upload.with_sources_current(&assoc, || path)
+                inner.upload.with_sources_current(&assoc, || path.clone())
             }));
         }
         Read::Done(match answer {
