@@ -4786,20 +4786,33 @@ fn discovery_passive_surface_ready(
             .is_some_and(|d| !shell_model::discovery_model::is_state_locked_or_cleared(d))
 }
 
-fn should_accept_passive_discovery_reply(
-    rt: &DeckRuntime,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PassiveReplyDisposition {
+    IgnoreStale,
+    ApplyLockedRedaction,
+    ApplyUnlocked,
+}
+
+fn apply_passive_discovery_reply(
+    rt: &mut DeckRuntime,
     pre_gen: u64,
     pre_pairing: Option<&DiscoveryPairingFingerprint>,
     live_snap: &ServiceSnap,
     reply: &shell_model::discovery_model::ImportDiscoveryState,
-) -> bool {
+) -> PassiveReplyDisposition {
     if rt.discovery_pairing_gen != pre_gen || pre_pairing.is_none() {
-        return false;
+        return PassiveReplyDisposition::IgnoreStale;
     }
     if discovery_pairing_fingerprint(live_snap).as_ref() != pre_pairing {
-        return false;
+        return PassiveReplyDisposition::IgnoreStale;
     }
-    !reply.locked
+    if reply.locked || shell_model::discovery_model::is_state_locked_or_cleared(reply) {
+        clear_discovery_transient_state(rt);
+        rt.discovery_unlocked_active = false;
+        rt.discovery_pairing_gen = rt.discovery_pairing_gen.wrapping_add(1);
+        return PassiveReplyDisposition::ApplyLockedRedaction;
+    }
+    PassiveReplyDisposition::ApplyUnlocked
 }
 
 fn should_send_discovery_enter(
@@ -4984,20 +4997,19 @@ fn request_import_discovery_enter(
         .await;
         let live_snap = effective_snap(runtime.borrow().deck_fixture.as_ref());
         if let Some(doc) = parsed {
-            let accept = {
-                let rt = runtime.borrow();
-                should_accept_passive_discovery_reply(
-                    &rt,
-                    pre_gen,
-                    pre_pairing.as_ref(),
-                    &live_snap,
-                    &doc,
-                )
-            };
-            if accept {
-                take_import_discovery(doc);
-            } else if doc.locked {
-                clear_discovery_transient_state(&mut runtime.borrow_mut());
+            let disposition = apply_passive_discovery_reply(
+                &mut runtime.borrow_mut(),
+                pre_gen,
+                pre_pairing.as_ref(),
+                &live_snap,
+                &doc,
+            );
+            match disposition {
+                PassiveReplyDisposition::ApplyUnlocked
+                | PassiveReplyDisposition::ApplyLockedRedaction => {
+                    take_import_discovery(doc);
+                }
+                PassiveReplyDisposition::IgnoreStale => {}
             }
         } else {
             let mut rt = runtime.borrow_mut();
@@ -5030,33 +5042,31 @@ fn request_import_discovery_seen(
         }
         .await;
         let live_snap = effective_snap(runtime.borrow().deck_fixture.as_ref());
-        let accept_doc = {
+        let install_doc = {
             let mut rt = runtime.borrow_mut();
             if let Some(doc) = parsed.as_ref() {
-                if should_accept_passive_discovery_reply(
-                    &rt,
+                match apply_passive_discovery_reply(
+                    &mut rt,
                     pre_gen,
                     pre_pairing.as_ref(),
                     &live_snap,
                     doc,
                 ) {
-                    finish_discovery_seen_ack(&mut rt, &dedup_key, Some(doc));
-                    true
-                } else {
-                    if rt.discovery_seen_inflight_key.as_deref() == Some(dedup_key.as_str()) {
-                        rt.discovery_seen_inflight_key = None;
+                    PassiveReplyDisposition::ApplyUnlocked => {
+                        finish_discovery_seen_ack(&mut rt, &dedup_key, Some(doc));
+                        true
                     }
-                    if doc.locked {
-                        clear_discovery_transient_state(&mut rt);
-                    }
-                    false
+                    PassiveReplyDisposition::ApplyLockedRedaction => true,
+                    PassiveReplyDisposition::IgnoreStale => false,
                 }
             } else {
-                finish_discovery_seen_ack(&mut rt, &dedup_key, None);
+                if rt.discovery_pairing_gen == pre_gen {
+                    finish_discovery_seen_ack(&mut rt, &dedup_key, None);
+                }
                 false
             }
         };
-        if accept_doc && let Some(doc) = parsed {
+        if install_doc && let Some(doc) = parsed {
             take_import_discovery(doc);
         }
     });
@@ -5177,14 +5187,18 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
                     {
                         let live_snap =
                             effective_snap(state.runtime.borrow().deck_fixture.as_ref());
-                        let accept = should_accept_passive_discovery_reply(
-                            &state.runtime.borrow(),
+                        let disposition = apply_passive_discovery_reply(
+                            &mut state.runtime.borrow_mut(),
                             recheck_gen,
                             recheck_pairing.as_ref(),
                             &live_snap,
                             &parsed,
                         );
-                        if accept {
+                        if matches!(
+                            disposition,
+                            PassiveReplyDisposition::ApplyUnlocked
+                                | PassiveReplyDisposition::ApplyLockedRedaction
+                        ) {
                             take_import_discovery(parsed);
                         }
                     }
@@ -7674,36 +7688,58 @@ mod tests {
             &locked_snap
         ));
 
-        // Passive reply guard rejects stale lock/pair generation and locked replies.
+        // Passive reply guard: current-gen unlocked reply installs; current-gen locked enter installs
+        // locked redaction & invalidates generation; late pre-lock unlocked seen reply is then rejected
+        // without installing stale rows or latching last_discovery_seen_key.
         let mut passive_rt = empty_test_runtime();
         reconcile_discovery_transient_state(&mut passive_rt, &snap);
         let pre_gen = passive_rt.discovery_pairing_gen;
         let fp_a = discovery_pairing_fingerprint(&snap);
-        assert!(should_accept_passive_discovery_reply(
-            &passive_rt,
-            pre_gen,
-            fp_a.as_ref(),
-            &snap,
-            &state,
-        ));
-        assert!(!should_accept_passive_discovery_reply(
-            &passive_rt,
-            pre_gen,
-            fp_a.as_ref(),
-            &snap,
-            &locked_offline_state,
-        ));
-        // After a lock transition bumps discovery_pairing_gen, a late passive reply from pre_gen is rejected.
+        passive_rt.discovery_seen_inflight_key = Some("rep-1:1765400000:2".into());
+        passive_rt.discovery_stopped_folder = Some("Downloads".into());
+
+        // Unlocked reply on current gen applies normally.
+        assert_eq!(
+            apply_passive_discovery_reply(&mut passive_rt, pre_gen, fp_a.as_ref(), &snap, &state),
+            PassiveReplyDisposition::ApplyUnlocked
+        );
+
+        // Locked `enter` reply on current gen applies locked redaction, clears transient state,
+        // and bumps discovery_pairing_gen so prior rows & confirmation are immediately wiped.
+        assert_eq!(
+            apply_passive_discovery_reply(
+                &mut passive_rt,
+                pre_gen,
+                fp_a.as_ref(),
+                &snap,
+                &locked_offline_state,
+            ),
+            PassiveReplyDisposition::ApplyLockedRedaction
+        );
+        let post_lock_gen = passive_rt.discovery_pairing_gen;
+        assert_ne!(post_lock_gen, pre_gen);
+        assert!(!passive_rt.discovery_unlocked_active);
+        assert_eq!(passive_rt.discovery_stopped_folder, None);
+        assert_eq!(passive_rt.discovery_seen_inflight_key, None);
+        assert_eq!(passive_rt.last_discovery_seen_key, None);
+
+        // Late unlocked `seen` reply from pre_gen arrives after locked `enter`: MUST be ignored
+        // without changing generation, latching seen, or overwriting the locked state.
+        assert_eq!(
+            apply_passive_discovery_reply(&mut passive_rt, pre_gen, fp_a.as_ref(), &snap, &state),
+            PassiveReplyDisposition::IgnoreStale
+        );
+        assert_eq!(passive_rt.discovery_pairing_gen, post_lock_gen);
+        assert_eq!(passive_rt.last_discovery_seen_key, None);
+
+        // Even after unlocking again, a delayed reply from pre_gen stays rejected.
         reconcile_discovery_transient_state(&mut passive_rt, &locked_snap);
         reconcile_discovery_transient_state(&mut passive_rt, &snap);
         assert_ne!(passive_rt.discovery_pairing_gen, pre_gen);
-        assert!(!should_accept_passive_discovery_reply(
-            &passive_rt,
-            pre_gen,
-            fp_a.as_ref(),
-            &snap,
-            &state,
-        ));
+        assert_eq!(
+            apply_passive_discovery_reply(&mut passive_rt, pre_gen, fp_a.as_ref(), &snap, &state),
+            PassiveReplyDisposition::IgnoreStale
+        );
 
         let zero_unseen = shell_model::discovery_model::ImportDiscoveryState {
             unseen: 0,
