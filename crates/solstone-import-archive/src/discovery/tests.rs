@@ -468,3 +468,90 @@ fn failed_queue_directory_sync_does_not_persist_acceptance() {
     assert_eq!(restored.state()["repeat_check"]["rows"][0]["kind"], "enex");
     assert_eq!(fs::read(dir.path().join("queue")).unwrap(), b"x");
 }
+
+#[test]
+fn busy_folder_is_partial_and_a_settled_export_can_be_rechecked_offline() {
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    for n in 0..=MAX_ROWS {
+        add(&root.join(format!("{n:03}.enex")), b"example");
+    }
+    act(&d, "check_downloads", "");
+    let view = d.state();
+    assert_eq!(view["one_time"]["rows"].as_array().unwrap().len(), MAX_ROWS);
+    assert_eq!(view["one_time"]["phase"], "partial");
+    assert_eq!(view["one_time"]["reasons"], json!(["limit"]));
+    act(&d, "enable_repeat", id(&view["one_time"]));
+    assert_eq!(d.state()["unseen"], 0);
+
+    let other = d.home.join("chosen");
+    fs::create_dir(&other).unwrap();
+    let path = other.join("arriving.enex");
+    fs::write(&path, b"partial").unwrap();
+    File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(SystemTime::now() + std::time::Duration::from_secs(60))
+        .unwrap();
+    add(&other.join("never.zip.part"), b"partial");
+    act(&d, "check_folder", other.to_str().unwrap());
+    assert_eq!(d.state()["one_time"]["reasons"], json!(["busy"]));
+    assert_eq!(d.state()["one_time"]["rows"], json!([]));
+    add(&path, b"whole");
+    d.update("pair", "a b", None, false);
+    act(&d, "retry", id(&d.state()["one_time"]));
+    let view = d.state();
+    assert_eq!(view["one_time"]["rows"][0]["name"], "arriving.enex");
+    assert_eq!(view["repeat_check"]["location"], json!(root));
+    let private = fs::read_to_string(&d.path).unwrap();
+    assert!(!private.contains(".enex"));
+    assert!(!private.contains("arriving"));
+    act(&d, "enable_repeat", id(&view["one_time"]));
+    assert_eq!(d.state()["repeat_check"]["location"], json!(other));
+    assert_eq!(d.state()["unseen"], 0);
+}
+
+#[cfg(unix)]
+#[test]
+fn revoked_permissions_pause_until_explicit_check() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    add(&root.join("one.enex"), b"example");
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    let permissions = fs::metadata(root).unwrap().permissions();
+    fs::set_permissions(root, fs::Permissions::from_mode(0o000)).unwrap();
+    // Privileged test containers can still enumerate mode 000.
+    let denied = fs::read_dir(root).is_err();
+    act(&d, "check_now", "");
+    fs::set_permissions(root, permissions).unwrap();
+    if !denied {
+        return;
+    }
+    assert_eq!(d.state()["repeat_check"]["phase"], "paused");
+    assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
+    let restored = service(&dir);
+    for op in ["tick", "wake", "enter"] {
+        act(&restored, op, "");
+        assert_eq!(restored.state()["repeat_check"]["phase"], "paused");
+        assert_eq!(restored.state()["repeat_check"]["rows"], json!([]));
+    }
+    act(&restored, "check_now", "");
+    assert_eq!(
+        restored.state()["repeat_check"]["rows"][0]["name"],
+        "one.enex"
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn provider_roots_are_rejected_before_lookup() {
+    for name in ["CloudStorage", "Mobile Documents"] {
+        let p = PathBuf::from(format!("/Users/absent/Library/{name}/Descargas"));
+        assert!(matches!(Root::open(&p), Err("cloud")));
+    }
+}
