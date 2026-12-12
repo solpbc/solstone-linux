@@ -641,11 +641,57 @@ pub fn open_archive(path: &Path) -> Result<File> {
     let name = path.file_name().and_then(|s| s.to_str()).ok_or("access")?;
     Root::open(path.parent().ok_or("access")?)?.file(name)
 }
-pub fn check_directory(path: &Path) -> Result<()> {
-    if !path.is_absolute() || path.parent().is_none() {
+/// Holds the selected root and, on Windows, non-deletable ancestor handles.
+pub struct DirectoryGrant {
+    root: Root,
+    path: PathBuf,
+    identity: String,
+}
+impl DirectoryGrant {
+    pub fn open(path: &Path) -> Result<Self> {
+        if !path.is_absolute()
+            || path.parent().is_none()
+            || path.components().count() > 128
+            || path
+                .components()
+                .any(|c| matches!(c, std::path::Component::ParentDir))
+        {
+            return Err("access");
+        }
+        let root = Root::open(path)?;
+        let identity = root.id()?;
+        Ok(Self {
+            root,
+            path: path.to_owned(),
+            identity,
+        })
+    }
+    pub fn current(&self) -> bool {
+        Root::open(&self.path).and_then(|r| r.id()).as_ref() == Ok(&self.identity)
+    }
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+    pub fn file(&self) -> &File {
+        #[cfg(unix)]
+        {
+            &self.root.0
+        }
+        #[cfg(windows)]
+        {
+            self.root.parents.last().expect("non-root path")
+        }
+    }
+}
+#[cfg(unix)]
+pub fn open_child(parent: &File, name: &str, directory: bool) -> Result<File> {
+    if name.is_empty() || name.starts_with('.') || name.contains('/') {
         return Err("access");
     }
-    Root::open(path).map(|_| ())
+    unix::at(parent, name, directory, false)
+}
+pub fn check_directory(path: &Path) -> Result<()> {
+    DirectoryGrant::open(path).map(|_| ())
 }
 
 #[cfg(test)]

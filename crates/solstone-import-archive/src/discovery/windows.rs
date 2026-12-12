@@ -61,7 +61,7 @@ fn open(path: &Path, dir: bool) -> Result<File> {
 }
 pub(super) struct Root {
     path: PathBuf,
-    parents: Vec<File>,
+    pub(super) parents: Vec<File>,
 }
 impl Root {
     pub fn open(path: &Path) -> Result<Self> {

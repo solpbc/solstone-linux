@@ -64,14 +64,15 @@ fn local_root(path: &Path) -> Result<BTreeSet<u64>> {
     Ok(allowed)
 }
 
-fn at(parent: &File, name: &str, directory: bool) -> Result<File> {
+pub(super) fn at(parent: &File, name: &str, directory: bool, system_root: bool) -> Result<File> {
     #[cfg(target_os = "linux")]
     let stat_flags = AtFlags::SYMLINK_NOFOLLOW | AtFlags::NO_AUTOMOUNT;
     #[cfg(target_os = "macos")]
     let stat_flags = AtFlags::SYMLINK_NOFOLLOW;
     #[cfg(target_os = "linux")]
-    if !directory {
+    {
         use rustix::fs::{ResolveFlags, openat2};
+        let _ = system_root;
         let _pin = openat2(
             parent,
             name,
@@ -84,9 +85,7 @@ fn at(parent: &File, name: &str, directory: bool) -> Result<File> {
     let st = statat(parent, name, stat_flags).map_err(err)?;
     #[cfg(target_os = "macos")]
     if st.st_flags & 0x4000_8000 != 0
-        || (name != "Users"
-            && name != "private"
-            && parent.metadata().map_err(|_| "access")?.dev() != st.st_dev as u64)
+        || (!system_root && parent.metadata().map_err(|_| "access")?.dev() != st.st_dev as u64)
     {
         return Err("cloud");
     }
@@ -106,10 +105,7 @@ fn at(parent: &File, name: &str, directory: bool) -> Result<File> {
     #[cfg(target_os = "linux")]
     let fd = {
         use rustix::fs::{ResolveFlags, openat2};
-        let mut resolve = ResolveFlags::NO_SYMLINKS | ResolveFlags::BENEATH;
-        if !directory {
-            resolve |= ResolveFlags::NO_XDEV;
-        }
+        let resolve = ResolveFlags::NO_SYMLINKS | ResolveFlags::BENEATH | ResolveFlags::NO_XDEV;
         openat2(parent, name, flags, Mode::empty(), resolve).map_err(err)?
     };
     #[cfg(target_os = "macos")]
@@ -157,7 +153,9 @@ impl Root {
             )
             .map_err(err)?,
         );
-        for component in path.components().skip(1) {
+        for (depth, component) in path.components().enumerate().skip(1) {
+            #[cfg(target_os = "linux")]
+            let _ = depth;
             let std::path::Component::Normal(s) = component else {
                 return Err("access");
             };
@@ -195,7 +193,7 @@ impl Root {
             }
             #[cfg(target_os = "macos")]
             {
-                file = at(&file, s.to_str().ok_or("access")?, true)?;
+                file = at(&file, s.to_str().ok_or("access")?, true, depth == 1)?;
             }
         }
         Ok(Self(file))
@@ -221,11 +219,11 @@ impl Root {
         Ok((names, partial))
     }
     pub fn file(&self, name: &str) -> Result<File> {
-        at(&self.0, name, false)
+        at(&self.0, name, false, false)
     }
     #[cfg(target_os = "macos")]
     pub fn folder(&self, name: &str) -> Result<Self> {
-        at(&self.0, name, true).map(Self)
+        at(&self.0, name, true, false).map(Self)
     }
 }
 
