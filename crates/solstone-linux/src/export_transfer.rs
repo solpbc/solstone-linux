@@ -2197,6 +2197,42 @@ mod tests {
         assert_eq!(fs::read(&dest).unwrap(), payload);
     }
 
+    #[tokio::test]
+    async fn short_range_with_complete_body_leaves_partial_for_resume() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dest = tmp.path().join("archive.zip");
+        fs::write(&dest, b"previous").unwrap();
+        let part = sibling_part_path(tmp.path(), "exp_short", 1);
+        fs::write(&part, b"arc").unwrap();
+        let opener = Arc::new(ScriptedOpener::new(vec![Ok(OpenedExportStream {
+            status: 206,
+            content_length: None,
+            content_range: Some("bytes 3-5/7".into()),
+            etag: Some("\"a\"".into()),
+            transport: "local",
+            body: Box::new(ScriptedStream {
+                chunks: VecDeque::from([Ok(b"hive".to_vec())]),
+            }),
+        })]));
+        let handle = ExportTransferHandle::with_opener_for_test(
+            opener.clone(),
+            SleepInhibit::disabled(),
+            Arc::new(|_| Some(500 * 1024 * 1024)),
+        );
+        let request = serde_json::json!({
+            "id":"1","export_id":"exp_short","download_path":"/app/export/api/ready/exp_short/download",
+            "size_bytes":7,"sha256":sha_hex(b"archive"),"etag":"\"a\"","destination_path": dest,
+        });
+        let _ = handle.start(&request.to_string()).await;
+        let _ = wait_for_phase(&handle, "exp_short", "paused").await;
+        assert_eq!(
+            *opener.seen_ranges.lock().unwrap(),
+            vec![(Some("bytes=3-".into()), Some("\"a\"".into()))]
+        );
+        assert_eq!(fs::read(part).unwrap(), b"arc");
+        assert_eq!(fs::read(dest).unwrap(), b"previous");
+    }
+
     fn has_any_part_file(dir: &Path, export_id: &str) -> bool {
         let prefix = format!(".solstone-export-{export_id}");
         fs::read_dir(dir)
