@@ -139,13 +139,21 @@ pub struct TgzSet<R> {
 struct Bounded<'a, R> {
     reader: R,
     remaining: u64,
+    exhausted: &'a std::cell::Cell<bool>,
     cancel: &'a dyn Fn() -> bool,
 }
 
 impl<R: Read> Read for Bounded<'_, R> {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        if (self.cancel)() || self.remaining == 0 {
+        if (self.cancel)() {
             return Err(std::io::Error::other("read stopped"));
+        }
+        if self.remaining == 0 && !buf.is_empty() {
+            if self.reader.read(&mut buf[..1])? == 0 {
+                return Ok(0);
+            }
+            self.exhausted.set(true);
+            return Err(std::io::Error::other("expanded size limit"));
         }
         let size = (buf.len().min(65536) as u64).min(self.remaining);
         let n = self.reader.read(&mut buf[..size as usize])?;
@@ -159,54 +167,59 @@ fn walk<R: Read + Seek>(
     cancel: &dyn Fn() -> bool,
     mut member: impl FnMut(usize, &str, u64, &mut dyn Read) -> Result<(), ScanError>,
 ) -> Result<(), ScanError> {
-    let error = |_: std::io::Error| {
-        if cancel() {
-            ScanError::Cancelled
-        } else {
-            ScanError::Unreadable
+    let exhausted = std::cell::Cell::new(false);
+    let result = (|| {
+        let error = |_: std::io::Error| ScanError::Unreadable;
+        let length = reader.seek(std::io::SeekFrom::End(0)).map_err(error)?;
+        reader.rewind().map_err(error)?;
+        let decoder = flate2::read::MultiGzDecoder::new(reader);
+        let mut tar = tar::Archive::new(Bounded {
+            reader: decoder,
+            exhausted: &exhausted,
+            remaining: length.saturating_mul(128).clamp(1024 * 1024, MAX_TOTAL),
+            cancel,
+        });
+        for (i, entry) in tar.entries().map_err(error)?.raw(true).enumerate() {
+            if i >= MAX_ENTRIES {
+                return Err(ScanError::Limit);
+            }
+            let mut entry = entry.map_err(error)?;
+            let kind = entry.header().entry_type();
+            let path = entry.path_bytes();
+            let name = std::str::from_utf8(&path)
+                .map_err(|_| ScanError::UnsafePath)?
+                .to_owned();
+            if kind.is_dir() {
+                relative(name.trim_end_matches('/'))?;
+                continue;
+            }
+            if !kind.is_file() {
+                return Err(ScanError::UnsafePath);
+            }
+            relative(&name)?;
+            member(i, &name, entry.size(), &mut entry)?;
         }
-    };
-    let length = reader.seek(std::io::SeekFrom::End(0)).map_err(error)?;
-    reader.rewind().map_err(error)?;
-    let decoder = flate2::read::MultiGzDecoder::new(reader);
-    let mut tar = tar::Archive::new(Bounded {
-        reader: decoder,
-        remaining: length.saturating_mul(128).clamp(1024 * 1024, MAX_TOTAL),
-        cancel,
-    });
-    for (i, entry) in tar.entries().map_err(error)?.raw(true).enumerate() {
-        if i >= MAX_ENTRIES {
-            return Err(ScanError::Limit);
+        // Verify gzip CRC and reject hidden data after the tar end marker.
+        let mut tail = tar.into_inner();
+        let mut buf = [0; 8192];
+        loop {
+            let n = tail.read(&mut buf).map_err(error)?;
+            if n == 0 {
+                break;
+            }
+            if buf[..n].iter().any(|b| *b != 0) {
+                return Err(ScanError::Unreadable);
+            }
         }
-        let mut entry = entry.map_err(error)?;
-        let kind = entry.header().entry_type();
-        let path = entry.path_bytes();
-        let name = std::str::from_utf8(&path)
-            .map_err(|_| ScanError::UnsafePath)?
-            .to_owned();
-        if kind.is_dir() {
-            relative(name.trim_end_matches('/'))?;
-            continue;
-        }
-        if !kind.is_file() {
-            return Err(ScanError::UnsafePath);
-        }
-        relative(&name)?;
-        member(i, &name, entry.size(), &mut entry)?;
+        Ok(())
+    })();
+    if cancel() {
+        Err(ScanError::Cancelled)
+    } else if exhausted.get() {
+        Err(ScanError::Limit)
+    } else {
+        result
     }
-    // Verify gzip CRC and reject hidden data after the tar end marker.
-    let mut tail = tar.into_inner();
-    let mut buf = [0; 8192];
-    loop {
-        let n = tail.read(&mut buf).map_err(error)?;
-        if n == 0 {
-            break;
-        }
-        if buf[..n].iter().any(|b| *b != 0) {
-            return Err(ScanError::Unreadable);
-        }
-    }
-    Ok(())
 }
 
 fn read_member(input: &mut dyn Read, size: u64, limit: u64) -> Result<Vec<u8>, ScanError> {

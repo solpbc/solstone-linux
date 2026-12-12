@@ -128,7 +128,18 @@ pub(super) fn part<T>(name: &str, source: T) -> Result<Part<T>, Error> {
 }
 
 pub fn run(files: &[Grant<'_>], host: &dyn Host) -> Result<(), Error> {
-    if files.is_empty() || files.len() > 1024 {
+    run_with_budget(files, host, 128 * 1024 * 1024)
+}
+
+pub(super) fn run_with_budget(
+    files: &[Grant<'_>],
+    host: &dyn Host,
+    mut budget: usize,
+) -> Result<(), Error> {
+    if files.is_empty() {
+        return Err(Error::Scan(ScanError::Incomplete));
+    }
+    if files.len() > 1024 {
         return Err(Error::Limit);
     }
     let resume = ready(host)?;
@@ -156,15 +167,20 @@ pub fn run(files: &[Grant<'_>], host: &dyn Host) -> Result<(), Error> {
             .collect::<Result<_, _>>()?;
         let mut set = TgzSet::scan(parts, &cancel)?;
         let (mut tx, pending) = review(set.inventory(), identity, host, &resume, verify)?;
-        let mut budget = 128 * 1024 * 1024usize;
         let mut staged = BTreeMap::new();
-        set.stage(set.inventory().fingerprint(), &pending, &cancel, |i, p| {
+        let result = set.stage(set.inventory().fingerprint(), &pending, &cancel, |i, p| {
             budget = budget
                 .checked_sub(p.jpeg.len() + 256)
                 .ok_or(ScanError::Limit)?;
             staged.insert(i, p);
             Ok(())
-        })?;
+        });
+        if result == Err(ScanError::Limit) {
+            // This confirmed selection cannot be staged. Leave uncertain
+            // network acknowledgements and unrelated checkpoints alone.
+            host.request(json!({"op":"checkpoint","value":null}))?;
+        }
+        result?;
         verify()?;
         tx.deliver(pending, |i| staged.remove(&i).ok_or(Error::Changed))
     } else {
