@@ -1388,21 +1388,26 @@ impl ImportPage {
                         discovery_model::GroupedActiveItem::Split(group) => {
                             let gbox = gtk::Box::new(gtk::Orientation::Vertical, 6);
                             gbox.add_css_class("sol-discovery-split");
-                            gbox.append(&name_label(&message!(
+                            gbox.append(&name_label(&solstone_i18n::cardinal(
                                 "linux.import.discovery.splitheading",
-                                "count" => group.rows.len() as i64
+                                group.rows.len() as i64,
+                                &[],
                             )));
                             let split_note = if group.has_gap {
-                                message!(
+                                let missing =
+                                    discovery_model::format_part_numbers(&group.missing_parts);
+                                solstone_i18n::cardinal(
                                     "linux.import.discovery.splitgap",
-                                    "count" => group.missing_parts.len() as i64,
-                                    "missing" => discovery_model::format_part_numbers(&group.missing_parts)
+                                    group.missing_parts.len() as i64,
+                                    &[("missing", solstone_i18n::Value::String(&missing))],
                                 )
                             } else {
-                                message!(
+                                let parts =
+                                    discovery_model::format_part_numbers(&group.present_parts);
+                                solstone_i18n::cardinal(
                                     "linux.import.discovery.splitunknown",
-                                    "count" => group.present_parts.len() as i64,
-                                    "parts" => discovery_model::format_part_numbers(&group.present_parts)
+                                    group.present_parts.len() as i64,
+                                    &[("parts", solstone_i18n::Value::String(&parts))],
                                 )
                             };
                             gbox.append(&label(&split_note));
@@ -1469,9 +1474,11 @@ impl ImportPage {
                 discovery_model::SkippedSummaryKind::Limit => {
                     message!("linux.import.discovery.skippedlimit", "folder" => folder)
                 }
-                discovery_model::SkippedSummaryKind::Counted(n) => {
-                    message!("linux.import.discovery.skippedcounted", "count" => n as i64, "folder" => folder)
-                }
+                discovery_model::SkippedSummaryKind::Counted(n) => solstone_i18n::cardinal(
+                    "linux.import.discovery.skippedcounted",
+                    n as i64,
+                    &[("folder", solstone_i18n::Value::String(&folder))],
+                ),
             };
             let sl = label(&summary);
             sl.add_css_class("sol-faint");
@@ -1614,6 +1621,7 @@ impl ImportPage {
         head.append(&titles);
         if row.oversize {
             let chip = label(text!("linux.import.discovery.oversizechip"));
+            chip.set_wrap(false);
             chip.add_css_class("sol-discovery-chip");
             chip.set_valign(gtk::Align::Start);
             head.append(&chip);
@@ -2831,5 +2839,47 @@ mod tests {
         assert_eq!(fp1, fp2);
         let fp3 = discovery_fingerprint_key(&idle, false, Some("one-b"), None);
         assert_ne!(fp1, fp3);
+
+        // Cardinal discovery messages render real localized copy, never raw key IDs.
+        let heading1 = solstone_i18n::cardinal("linux.import.discovery.splitheading", 1, &[]);
+        let heading2 = solstone_i18n::cardinal("linux.import.discovery.splitheading", 2, &[]);
+        assert_eq!(heading1, "possible split export · 1 part found");
+        assert_eq!(heading2, "possible split export · 2 parts found");
+        let gap1 = solstone_i18n::cardinal(
+            "linux.import.discovery.splitgap",
+            1,
+            &[("missing", solstone_i18n::Value::String("1"))],
+        );
+        let gap2 = solstone_i18n::cardinal(
+            "linux.import.discovery.splitgap",
+            2,
+            &[("missing", solstone_i18n::Value::String("1, 3"))],
+        );
+        assert!(gap1.contains("part 1 isn't here") && !gap1.contains("linux.import."));
+        assert!(gap2.contains("parts 1, 3 aren't here") && !gap2.contains("linux.import."));
+        let unk1 = solstone_i18n::cardinal(
+            "linux.import.discovery.splitunknown",
+            1,
+            &[("parts", solstone_i18n::Value::String("1"))],
+        );
+        let unk2 = solstone_i18n::cardinal(
+            "linux.import.discovery.splitunknown",
+            2,
+            &[("parts", solstone_i18n::Value::String("1, 2"))],
+        );
+        assert!(unk1.contains("only part 1 is here") && !unk1.contains("linux.import."));
+        assert!(unk2.contains("only parts 1, 2 are here") && !unk2.contains("linux.import."));
+        let skip1 = solstone_i18n::cardinal(
+            "linux.import.discovery.skippedcounted",
+            1,
+            &[("folder", solstone_i18n::Value::String("Downloads"))],
+        );
+        let skip3 = solstone_i18n::cardinal(
+            "linux.import.discovery.skippedcounted",
+            3,
+            &[("folder", solstone_i18n::Value::String("Downloads"))],
+        );
+        assert!(skip1.contains("skipped 1 item") && !skip1.contains("linux.import."));
+        assert!(skip3.contains("skipped 3 items") && !skip3.contains("linux.import."));
     }
 }

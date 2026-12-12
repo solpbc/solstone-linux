@@ -1228,8 +1228,8 @@ pub fn import_tile_model_with_discovery(
         return ImportTileModel {
             state: ImportTileState::Idle,
             state_label: None,
-            sub_line: message!("linux.import.tilediscovery", "count" => count),
-            accessible_label: message!("linux.import.tilediscoverya11y", "count" => count),
+            sub_line: solstone_i18n::cardinal("linux.import.tilediscovery", count, &[]),
+            accessible_label: solstone_i18n::cardinal("linux.import.tilediscoverya11y", count, &[]),
         };
     }
 
@@ -3810,17 +3810,17 @@ mod tests {
             paired_confirmed: true,
             ..Default::default()
         };
+        let idle_one = import_tile_model_with_discovery(Some(&idle_doc), &[], false, 1);
+        assert_eq!(idle_one.sub_line, "1 possible export");
+        assert_eq!(idle_one.accessible_label, "import, 1 possible export");
+
         let idle_unseen = import_tile_model_with_discovery(Some(&idle_doc), &[], false, 2);
         assert_eq!(idle_unseen.state, ImportTileState::Idle);
         assert_eq!(idle_unseen.state_label, None);
-        assert_eq!(
-            idle_unseen.sub_line,
-            message!("linux.import.tilediscovery", "count" => 2i64)
-        );
-        assert_eq!(
-            idle_unseen.accessible_label,
-            message!("linux.import.tilediscoverya11y", "count" => 2i64)
-        );
+        assert_eq!(idle_unseen.sub_line, "2 possible exports");
+        assert_eq!(idle_unseen.accessible_label, "import, 2 possible exports");
+        assert!(!idle_unseen.sub_line.contains("linux.import."));
+        assert!(!idle_unseen.accessible_label.contains("linux.import."));
 
         let idle_zero = import_tile_model_with_discovery(Some(&idle_doc), &[], false, 0);
         assert_eq!(idle_zero.sub_line, text!("linux.window.files"));
