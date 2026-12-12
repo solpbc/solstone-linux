@@ -45,7 +45,7 @@ struct Pair {
 }
 struct Photos {
     pair: Pair,
-    controller: Arc<Controller>,
+    controller: Option<Arc<Controller>>,
     availability: &'static str,
 }
 pub(crate) struct Service {
@@ -172,7 +172,9 @@ impl Service {
     fn clear_photos(&self) {
         if let Some(old) = self.photos.lock().unwrap().take() {
             tokio::task::spawn_blocking(move || {
-                let _ = old.controller.clear();
+                if let Some(c) = old.controller {
+                    let _ = c.clear();
+                }
             });
         }
     }
@@ -215,7 +217,9 @@ impl Service {
         {
             let old = photos.take().unwrap();
             tokio::task::spawn_blocking(move || {
-                let _ = old.controller.clear();
+                if let Some(c) = old.controller {
+                    let _ = c.clear();
+                }
             });
         }
         let dir = self.private.join(&p.binding);
@@ -226,20 +230,23 @@ impl Service {
         } else {
             availability
         };
-        if photos.is_none() {
-            let controller = PhotosLink::new(self.client.clone()).controller(
+        let slot = photos.get_or_insert_with(|| Photos {
+            pair: p.clone(),
+            controller: None,
+            availability,
+        });
+        slot.availability = availability;
+        if slot.controller.is_none() && availability == "ready" {
+            slot.controller = Some(Arc::new(PhotosLink::new(self.client.clone()).controller(
                 &dir,
                 tokio::runtime::Handle::current(),
                 || {},
-            );
-            *photos = Some(Photos {
-                pair: p.clone(),
-                controller: Arc::new(controller),
-                availability,
-            });
+            )));
         }
-        if let Some(a) = photos.as_mut() {
-            a.availability = availability
+        if availability == "service_unavailable"
+            && let Some(c) = slot.controller.take()
+        {
+            tokio::task::spawn_blocking(move || drop(c));
         }
         if fresh && v.is_none() {
             let _ = self.engine.action(&p.binding, "offline", "");
@@ -249,7 +256,7 @@ impl Service {
     }
     pub fn state(&self, folders: &FoldersHandle) -> String {
         let Some(pair) = self.pair().filter(|p| self.active(p)) else {
-            return json!({"unseen":0,"capability_issue":"offline"}).to_string();
+            return json!({"unseen":0,"capability_issue":"offline","locked":true}).to_string();
         };
         self.engine
             .authority(&pair.binding, pair.captured.authority_epoch());
@@ -283,11 +290,7 @@ impl Service {
             Ok(Ok(Effect::None))
         );
         let mut view: Value = serde_json::from_str(&self.state(folders)).unwrap_or_default();
-        if stopped
-            && self.active(&pair)
-            && view["repeat_check"].is_null()
-            && view["capability_issue"] != "offline"
-        {
+        if stopped && self.active(&pair) && view.get("repeat_check") == Some(&Value::Null) {
             view["stopped"] = json!(true);
         }
         view.to_string()
@@ -396,14 +399,14 @@ impl Service {
             .unwrap()
             .as_ref()
             .filter(|p| (local || p.availability == "ready") && self.active(&p.pair))
-            .map(|p| p.controller.clone())
+            .and_then(|p| p.controller.clone())
     }
     pub fn photos_state(&self) -> String {
         let guard = self.photos.lock().unwrap();
         let Some(p) = guard.as_ref().filter(|p| self.active(&p.pair)) else {
             return json!({"service_available":false,"availability":"service_unavailable","destination_mark":null,"phase":{"kind":"idle"}}).to_string();
         };
-        json!({"service_available":p.availability!="service_unavailable","availability":p.availability,"destination_mark":p.pair.mark,"phase":p.controller.state()}).to_string()
+        json!({"service_available":p.availability!="service_unavailable","availability":p.availability,"destination_mark":p.pair.mark,"phase":p.controller.as_ref().map_or_else(||json!({"kind":"idle"}),|c|c.state())}).to_string()
     }
     pub async fn open_review(
         self: &Arc<Self>,
@@ -632,6 +635,17 @@ mod tests {
         let stopped: Value = serde_json::from_str(&service.stop(&repeat, &folders).await).unwrap();
         assert_eq!(stopped["stopped"], true);
         assert!(!service.engine.subscribed());
+        let target = home.join("outside");
+        std::fs::create_dir(&target).unwrap();
+        let sentinel = target.join("takeout-photos.json");
+        std::fs::write(&sentinel, b"must survive").unwrap();
+        std::os::unix::fs::symlink(&target, home.join(service.pair().unwrap().binding)).unwrap();
+        peer.set_route(PATH,200,serde_json::to_vec(&json!({"version":1,"takeout_photos":{"version":2,"mode":"in_place","review":"dashboard"}})).unwrap());
+        service.action("enter", "", None).await;
+        assert_eq!(photos()["availability"], "service_unavailable");
+        assert!(service.controller(true).is_none());
+        service.clear_photos();
+        assert_eq!(std::fs::read(&sentinel).unwrap(), b"must survive");
         peer.shutdown().await;
     }
 }
