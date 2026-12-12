@@ -132,6 +132,7 @@ struct State {
     issue: Option<&'static str>,
     confirm: Option<Value>,
     pending: Option<String>,
+    published: Option<String>,
     inspecting: Option<Arc<AtomicBool>>,
     last_run: Option<Instant>,
 }
@@ -321,6 +322,12 @@ impl Discovery {
             s.last_run = None;
         }
     }
+    /// Suspend even while pairing restoration is incomplete. Never erase the saved grant.
+    pub fn suspend(&self) {
+        let mut s = self.guard();
+        s.locked = true;
+        s.cancel();
+    }
     pub fn due(&self) -> bool {
         let s = self.guard();
         !s.locked
@@ -420,7 +427,10 @@ impl Discovery {
         if let Err(issue) = result.as_ref() {
             let mut s = self.guard();
             if s.binding == binding && !s.locked {
-                s.issue = Some(*issue);
+                s.issue = Some(match *issue {
+                    "gone" | "access" | "unavailable" | "failed" => *issue,
+                    _ => "changed",
+                });
                 s.confirm = None
             }
         }
@@ -466,7 +476,7 @@ impl Discovery {
                     return Ok(Effect::None);
                 };
                 drop(s);
-                let outcome = result.scan(&formats, repeat);
+                let outcome = result.scan(&formats, repeat, action == "check_now");
                 let mut s = self.guard();
                 let target = if repeat { &mut s.repeat } else { &mut s.once };
                 let Some(old) = target.as_ref().filter(|c| c.id == result.id && c.running()) else {
@@ -673,11 +683,19 @@ impl Discovery {
         if !choice.unchanged() {
             return Err(std::io::Error::other("changed"));
         }
-        let s = self.guard();
+        let mut s = self.guard();
         if s.locked || s.pending.as_ref() != Some(&choice.ticket) || s.binding != choice.binding {
             return Err(std::io::Error::other("changed"));
         }
-        publish()
+        publish()?;
+        // The queue owns the bytes from here. A late lock or dismissal must
+        // not revoke acceptance while the adapter is updating its own view.
+        s.pending = None;
+        s.published = Some(choice.ticket.clone());
+        if Self::remember(&mut s, &choice.key, "accepted", &self.path).is_err() {
+            s.issue = Some("failed");
+        }
+        Ok(())
     }
     pub fn pending(&self, choice: &Choice) -> bool {
         let s = self.guard();
@@ -685,6 +703,10 @@ impl Discovery {
     }
     pub fn finish(&self, choice: &Choice, accepted: bool) -> Result<()> {
         let mut s = self.guard();
+        if s.published.as_ref() == Some(&choice.ticket) {
+            s.published = None;
+            return Ok(());
+        }
         if s.pending.as_ref() != Some(&choice.ticket) {
             return Err("changed");
         }

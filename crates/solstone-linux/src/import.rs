@@ -1471,6 +1471,9 @@ impl ImportHandle {
                     // be reported as a refusal while a recoverable item is on disk.
                     if File::open(root).and_then(|f| f.sync_all()).is_err() {
                         tracing::warn!("import queue directory sync failed after publication");
+                        item.phase = Phase::Refused;
+                        item.refusal = Some(local_refusal(text!("linux.import.noroom")));
+                        let _ = self.persist(&item);
                     }
                     self.state
                         .lock()
@@ -5790,11 +5793,10 @@ mod tests {
                 .add_discovered(
                     "notes.enex".into(),
                     choice.file.try_clone().unwrap(),
-                    Arc::new(move |paths| {
-                        e.publish(&c, || match paths {
-                            Some((from, to)) => fs::rename(from, to),
-                            None => Ok(()),
-                        })
+                    Arc::new(move |paths| match paths {
+                        Some((from, to)) => e.publish(&c, || fs::rename(from, to)),
+                        None if e.current(&c) => Ok(()),
+                        None => Err(ioe("changed")),
                     }),
                     h.client.capture_association(),
                 )

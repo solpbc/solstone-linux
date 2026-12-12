@@ -401,3 +401,40 @@ fn apple_folder_snapshot_rejects_replaced_resources_and_lost_access() {
     assert_eq!(d.state()["repeat_check"]["phase"], "paused");
     assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
 }
+
+#[test]
+fn committed_choice_is_suppressed_even_if_lock_precedes_completion() {
+    let dir = temp();
+    let d = service(&dir);
+    add(&d.downloads.as_ref().unwrap().join("a.enex"), b"x");
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    act(&d, "choose", id(&d.state()["repeat_check"]["rows"][0]));
+    let Effect::Import(choice) = act(&d, "confirm", id(&d.state()["confirmation"])) else {
+        panic!()
+    };
+    d.publish(&choice, || fs::write(dir.path().join("queue"), b"x"))
+        .unwrap();
+    d.suspend();
+    d.finish(&choice, true).unwrap();
+    let restored = service(&dir);
+    act(&restored, "tick", "");
+    assert_eq!(restored.state()["repeat_check"]["rows"], json!([]));
+    assert_eq!(fs::read(dir.path().join("queue")).unwrap(), b"x");
+}
+#[test]
+fn suspend_during_restore_preserves_subscription_until_real_unpair() {
+    let dir = temp();
+    let d = service(&dir);
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    let home = d.home.clone();
+    let cold = Discovery::new(&home, home.clone(), d.downloads.clone());
+    cold.suspend();
+    cold.update("pair", "", None, true);
+    cold.suspend();
+    cold.update("pair", "a b", Some(&catalog()), false);
+    assert!(cold.subscribed());
+    cold.update("", "", None, true);
+    assert!(!service(&dir).subscribed());
+}

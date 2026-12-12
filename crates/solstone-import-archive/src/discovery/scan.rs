@@ -372,7 +372,7 @@ impl Check {
         }))
     }
 
-    pub fn scan(&mut self, formats: &Formats, repeat: bool) -> Result<()> {
+    pub fn scan(&mut self, formats: &Formats, repeat: bool, manual: bool) -> Result<()> {
         let stop = self.stop.clone().unwrap_or_default();
         let mut budget = Budget {
             end: Instant::now() + Duration::from_secs(12),
@@ -453,7 +453,7 @@ impl Check {
                 item.group_id = Some(group.clone());
                 item.gap = parts.last().copied().unwrap_or(0) as usize != parts.len();
             }
-            if repeat && item.oversize {
+            if repeat && !manual && item.oversize {
                 return false;
             }
             let status = self
@@ -461,7 +461,11 @@ impl Check {
                 .known
                 .get(&item.key)
                 .map(String::as_str)
-                .unwrap_or(if repeat { "new" } else { "seen" });
+                .unwrap_or(if repeat && !item.oversize {
+                    "new"
+                } else {
+                    "seen"
+                });
             next.insert(item.key.clone(), status.to_owned());
             item.dismissed = status == "dismissed";
             status != "accepted"
@@ -493,7 +497,7 @@ impl Check {
         }
         let _ = candidate(&root, &item.name)?;
         self.cache.clear();
-        self.scan(formats, false).map_err(|_| "root_lost")?;
+        self.scan(formats, false, false).map_err(|_| "root_lost")?;
         let fresh = self
             .items
             .iter()

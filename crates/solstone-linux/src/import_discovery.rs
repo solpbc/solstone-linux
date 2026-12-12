@@ -243,6 +243,8 @@ impl Service {
         let Some(pair) = self.pair().filter(|p| self.active(p)) else {
             return json!({"unseen":0,"capability_issue":"offline"}).to_string();
         };
+        self.engine
+            .authority(&pair.binding, pair.captured.authority_epoch());
         let mut state = self.engine.state_for(&pair.binding);
         if state["one_time"].is_object() || state["repeat_check"].is_object() {
             let data: Value = serde_json::from_str(&folders.state_json()).unwrap_or_default();
@@ -282,6 +284,8 @@ impl Service {
         let Some(pair) = p.filter(|p| self.active(p)) else {
             return;
         };
+        self.engine
+            .authority(&pair.binding, pair.captured.authority_epoch());
         let engine = self.engine.clone();
         let (binding, op, arg) = (pair.binding.clone(), action.to_owned(), id.to_owned());
         let Ok(Ok(effect)) =
@@ -305,11 +309,10 @@ impl Service {
                 let engine = self.engine.clone();
                 let copy = choice.clone();
                 let captured = pair.captured.clone();
-                let guard = Arc::new(move |paths: Option<(&Path, &Path)>| {
-                    engine.publish(&copy, || match paths {
-                        Some((from, to)) => std::fs::rename(from, to),
-                        None => Ok(()),
-                    })
+                let guard = Arc::new(move |paths: Option<(&Path, &Path)>| match paths {
+                    Some((from, to)) => engine.publish(&copy, || std::fs::rename(from, to)),
+                    None if engine.current(&copy) => Ok(()),
+                    None => Err(std::io::Error::other("changed")),
                 });
                 let accepted = if let (Some(imports), Ok(file)) = (imports, choice.file.try_clone())
                 {
