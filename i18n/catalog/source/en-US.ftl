@@ -1273,3 +1273,274 @@ linux.home.tile.menu.unpin = remove from home
 linux.home.tile.a11y.kind = tile
 linux.home.tile.a11y.hint = opens this tile
 linux.home.tile.a11y.moved = moved to { $position } of { $count }
+
+linux.import.discovery.a11ydismiss = dismiss { $name }
+
+linux.import.discovery.a11yimport = import { $name }
+
+linux.import.discovery.a11yrecover = show { $name } again
+
+linux.import.discovery.a11yreveal = show { $name } in files
+
+linux.import.discovery.actioncancel = cancel
+
+linux.import.discovery.actioncheckagain = check again
+
+linux.import.discovery.actioncheckanother = check another folder…
+
+linux.import.discovery.actioncheckdefault = check { $folder }
+
+linux.import.discovery.actionchecknow = check now
+
+linux.import.discovery.actionchooseanother = choose another folder…
+
+linux.import.discovery.actionchoosefolder = choose a folder…
+
+linux.import.discovery.actionchooselocal = choose a local folder…
+
+linux.import.discovery.actionclose = close results
+
+linux.import.discovery.actiondismiss = dismiss
+
+linux.import.discovery.actionimport = import…
+
+linux.import.discovery.actionreveal = show in files
+
+linux.import.discovery.actionshowagain = show again
+
+linux.import.discovery.actionswitchrepeat = switch repeat checks to { $folder }
+
+linux.import.discovery.actiontryagain = try again
+
+linux.import.discovery.actionturnoff = turn off
+
+linux.import.discovery.alldismissed = all suggestions from this check are dismissed.
+
+linux.import.discovery.cancelled = check cancelled.
+
+linux.import.discovery.checkedheader = checked { $folder } · { $when }
+
+linux.import.discovery.checkingdetail = reading file names and local ZIP file lists.
+
+linux.import.discovery.checkingfolder = checking { $folder }…
+
+linux.import.discovery.confirmbtnentire = import entire file
+
+linux.import.discovery.confirmbtnfile = import file
+
+linux.import.discovery.confirmbtnleave = leave it here
+
+linux.import.discovery.confirmdestination = destination
+
+linux.import.discovery.confirmhealthsized = the entire { $size } file goes to your journal for import processing. your journal holds it for an hour so you can preview and confirm before adding anything, and removes the uploaded copy automatically once the run ends.
+
+linux.import.discovery.confirmhealthunsized = the entire file goes to your journal for import processing. your journal holds it for an hour so you can preview and confirm before adding anything, and removes the uploaded copy automatically once the run ends.
+
+linux.import.discovery.confirmmixedbloggersized = the entire { $size } file goes to your journal for import processing, even though this import only brings in Blogger. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+linux.import.discovery.confirmmixedbloggerunsized = the entire file goes to your journal for import processing, even though this import only brings in Blogger. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+linux.import.discovery.confirmmixedgeminisized = the entire { $size } file goes to your journal for import processing, even though this import only brings in Gemini activity. your journal checks it and removes the uploaded copy automatically once import finishes, unless keep originals is turned on for Gemini in your journal.
+
+linux.import.discovery.confirmmixedgeminiunsized = the entire file goes to your journal for import processing, even though this import only brings in Gemini activity. your journal checks it and removes the uploaded copy automatically once import finishes, unless keep originals is turned on for Gemini in your journal.
+
+linux.import.discovery.confirmmixedkeepbloggersized = the entire { $size } file goes to your journal for import processing, even though this import only brings in Google Keep and Blogger. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+linux.import.discovery.confirmmixedkeepbloggerunsized = the entire file goes to your journal for import processing, even though this import only brings in Google Keep and Blogger. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+linux.import.discovery.confirmmixedkeepsized = the entire { $size } file goes to your journal for import processing, even though this import only brings in Google Keep. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+linux.import.discovery.confirmmixedkeepunsized = the entire file goes to your journal for import processing, even though this import only brings in Google Keep. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+linux.import.discovery.confirmregularautoremovesized = this { $size } file goes to your journal for import processing. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+linux.import.discovery.confirmregularautoremoveunsized = this file goes to your journal for import processing. your journal checks it and removes the uploaded copy automatically once import finishes.
+
+linux.import.discovery.confirmregularkeepablesized = this { $size } file goes to your journal for import processing. your journal checks it and removes the uploaded copy automatically once import finishes, unless keep originals is turned on for this format in your journal.
+
+linux.import.discovery.confirmregularkeepableunsized = this file goes to your journal for import processing. your journal checks it and removes the uploaded copy automatically once import finishes, unless keep originals is turned on for this format in your journal.
+
+linux.import.discovery.defermark = confirm your journal's mark before checking for exports. you can still choose files manually.
+
+linux.import.discovery.deferoffline = your journal isn't reachable right now, so this app can't confirm which export formats it supports. choose files manually, or try again once connected.
+
+linux.import.discovery.deferunpaired = connect a journal to find exports here. your journal tells this app which formats it supports. you can still choose files manually.
+
+linux.import.discovery.deferunsupported = update your journal to find supported exports here. you can still choose files manually.
+
+linux.import.discovery.detailsb1 = looks only at files directly inside the folder you choose and the file lists inside local ZIP files there.
+
+linux.import.discovery.detailsb2 = never reads entry contents, extracts archives, or sends file names, paths, or matches off this computer.
+
+linux.import.discovery.detailsb3 = skips cloud-only placeholders, active downloads, hidden files, links, and encrypted or unreadable archives.
+
+linux.import.discovery.detailsb4 = stays separate from your syncing folders; turning checking off leaves them untouched.
+
+linux.import.discovery.detailstoggle = what checking looks at
+
+linux.import.discovery.dismissedtoggle = dismissed ({ $count })
+
+linux.import.discovery.emptyclean = no supported exports found in { $folder }.
+
+linux.import.discovery.emptypartial = no supported exports found in { $folder }, though some items couldn't be checked.
+
+linux.import.discovery.heading = find exports
+
+linux.import.discovery.issueaccess = the solstone app couldn't open this item. check folder permissions or choose another folder.
+
+linux.import.discovery.issuechanged = this item changed since the last check. review the updated details and choose again.
+
+linux.import.discovery.issuefailed = couldn't prepare this item for import. check again and try once more.
+
+linux.import.discovery.issuegone = that item is no longer in { $folder }. check again to refresh the list.
+
+linux.import.discovery.issueunavailable = your journal couldn't be confirmed for this import. check your journal connection and try again.
+
+linux.import.discovery.kindblogger = possible Blogger export
+
+linux.import.discovery.kindchat = possible chat export
+
+linux.import.discovery.kindenex = possible Evernote export
+
+linux.import.discovery.kindgemini = possible Gemini activity export
+
+linux.import.discovery.kindhealth = possible Apple Health export
+
+linux.import.discovery.kindjournal = possible Apple Journal export
+
+linux.import.discovery.kindkeep = possible Google Keep export
+
+linux.import.discovery.kindkeepblogger = possible Google Keep and Blogger export
+
+linux.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+linux.import.discovery.metaunsized = { $folder } · { $date }
+
+linux.import.discovery.mixedcaveatgemini = mixed ZIP · choosing this brings the entire file to your journal for import processing; your journal removes the uploaded copy once done unless keep originals is turned on for Gemini.
+
+linux.import.discovery.mixedcaveattakeout = mixed ZIP · choosing this brings the entire file to your journal for import processing; your journal removes the uploaded copy once done.
+
+linux.import.discovery.onetimeaccess = the solstone app couldn't open { $folder }. check folder permissions, or choose another folder.
+
+linux.import.discovery.onetimecloudbody = the solstone app skips cloud-backed, redirected, or remote folders so checking doesn't trigger downloads. choose a local folder instead.
+
+linux.import.discovery.onetimecloudheadline = { $folder } isn't a local folder
+
+linux.import.discovery.otherheader = one-time check · { $folder }
+
+linux.import.discovery.othersubnote = repeat checks stay on { $repeatfolder }.
+
+linux.import.discovery.overlaponetime = { $folder } is also syncing in folders. checking for exports here is separate and leaves syncing in folders untouched.
+
+linux.import.discovery.overlaprepeat = { $folder } is also syncing in folders. checking for exports here is separate; turning this off leaves it syncing in folders.
+
+linux.import.discovery.oversizechip = too large
+
+linux.import.discovery.oversizedetailsized = { $size } · this file is over the { $limit } import limit. if the service offers smaller exports, request one instead.
+
+linux.import.discovery.oversizedetailunsized = this file is over the { $limit } import limit. if the service offers smaller exports, request one instead.
+
+linux.import.discovery.pausedaccessbody = previous suggestions were hidden. restore access or choose another folder to resume checking.
+
+linux.import.discovery.pausedaccessheadline = checking paused · the solstone app can't access { $folder }
+
+linux.import.discovery.pausedcloudbody = the solstone app couldn't confirm { $folder } in its original local spot, and skips cloud-backed, redirected, or remote folders so checking doesn't trigger downloads. choose a local folder instead.
+
+linux.import.discovery.pausedcloudheadline = checking paused · { $folder } moved or isn't local
+
+linux.import.discovery.reasonblogger = ZIP list matches a Blogger export.
+
+linux.import.discovery.reasonchat = ZIP list includes conversations.json. your journal works out whether it's ChatGPT or Claude.
+
+linux.import.discovery.reasonenex = .enex file.
+
+linux.import.discovery.reasongemini = ZIP list matches a Gemini activity export.
+
+linux.import.discovery.reasonhealth = ZIP list matches an Apple Health export.
+
+linux.import.discovery.reasonjournalfolder = folder matches an Apple Journal export layout.
+
+linux.import.discovery.reasonjournalzip = ZIP list matches an Apple Journal export.
+
+linux.import.discovery.reasonkeep = ZIP list matches a Google Keep export.
+
+linux.import.discovery.reasonkeepblogger = ZIP list matches Google Keep and Blogger.
+
+linux.import.discovery.reasonmixedblogger = ZIP list matches Blogger alongside other files.
+
+linux.import.discovery.reasonmixedgemini = ZIP list matches Gemini activity alongside other files.
+
+linux.import.discovery.reasonmixedkeep = ZIP list matches Google Keep alongside other files.
+
+linux.import.discovery.reasonmixedkeepblogger = ZIP list matches Google Keep and Blogger alongside other files.
+
+linux.import.discovery.repeatactiveidle = checking { $folder } automatically
+
+linux.import.discovery.repeatmeta = last checked { $when }
+
+linux.import.discovery.repeatmetapartial = last checked { $when } · some items skipped
+
+linux.import.discovery.repeatoptinempty = if you requested an export that hasn't arrived yet, check { $folder } again when the solstone app starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too, and show a count on import when a new export lands.
+
+linux.import.discovery.repeatoptinenable = keep checking { $folder }
+
+linux.import.discovery.repeatoptinheading = keep checking { $folder }?
+
+linux.import.discovery.repeatoptinmatches = check { $folder } again when the solstone app starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too. the results from this check stay as they are; only new exports arriving later show a count on import.
+
+linux.import.discovery.repeatoptinnotnow = not now
+
+linux.import.discovery.scopedefault = check { $folder } for exports your journal can import. checking reads file names and the file lists inside local ZIP files there, including unrelated ZIP files; entry contents stay closed, and nothing goes to your journal until you choose an item.
+
+linux.import.discovery.scopemanual = choose a local folder to check for exports your journal can import. checking reads file names and the file lists inside local ZIP files there, including unrelated ZIP files; entry contents stay closed, and nothing goes to your journal until you choose an item.
+
+linux.import.discovery.skippedbody = the solstone app skips cloud placeholders so nothing downloads on its own, along with active downloads, links, hidden items, encrypted or unreadable ZIP files, archives past the listing limit, and remaining items if a very large folder hits the check limit.
+
+linux.import.discovery.skippedcounted = { $count ->
+    [one] skipped { $count } item in { $folder } that couldn't be checked.
+   *[other] skipped { $count } items in { $folder } that couldn't be checked.
+}
+
+linux.import.discovery.skippedlimit = some items in { $folder } couldn't be checked.
+
+linux.import.discovery.skippedtoggle = why some items were skipped
+
+linux.import.discovery.splitgap = { $count ->
+    [one] part { $missing } isn't here, and the total number of parts isn't known. the solstone app doesn't combine parts automatically.
+   *[other] parts { $missing } aren't here, and the total number of parts isn't known. the solstone app doesn't combine parts automatically.
+}
+
+linux.import.discovery.splitguidance = to import cleanly, request a smaller Google Takeout export with just the product you want.
+
+linux.import.discovery.splitheading = { $count ->
+    [one] possible split export · { $count } part found
+   *[other] possible split export · { $count } parts found
+}
+
+linux.import.discovery.splitunknown = { $count ->
+    [one] only part { $parts } is here, and the total number of parts isn't known. the solstone app doesn't combine parts automatically.
+   *[other] only parts { $parts } are here, and the total number of parts isn't known. the solstone app doesn't combine parts automatically.
+}
+
+linux.import.discovery.stopped = stopped checking { $folder } and cleared its saved suggestions and dismissals. imports you already chose aren't affected.
+
+linux.import.discovery.switchbody = checking { $oldfolder } will stop, and its saved dismissals will clear. imports you already chose aren't affected.
+
+linux.import.discovery.switchconfirm = switch folder
+
+linux.import.discovery.switchheading = switch repeat checks to { $newfolder }?
+
+linux.import.discovery.switchkeep = keep { $oldfolder }
+
+linux.import.discovery.xdghome = no separate Downloads folder is set on this computer. the solstone app won't check your whole home folder; choose a specific folder instead.
+
+linux.import.tilediscovery = { $count ->
+    [one] { $count } possible export
+   *[other] { $count } possible exports
+}
+
+linux.import.tilediscoverya11y = { $count ->
+    [one] import, { $count } possible export
+   *[other] import, { $count } possible exports
+}
+

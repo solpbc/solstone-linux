@@ -1,0 +1,22 @@
+{
+  "description": "Permission denied message on one-time check (Windows and Linux).",
+  "context": "Permission denied message on one-time check (Windows and Linux).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "folder",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "74bdd6f94080e904abd4324f0a37b3782f4bc95228556d05ba07b8711f3506a9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1522,6 +1522,270 @@ m6c696e75782e696d706f72742e636865636b696e6766696c65 = vérification du fichier e
 
 m6c696e75782e696d706f72742e64656c697665726564 = dans ton journal.
 
+m6c696e75782e696d706f72742e646973636f766572792e613131796469736d697373 = masquer { $name }
+
+m6c696e75782e696d706f72742e646973636f766572792e61313179696d706f7274 = importer { $name }
+
+m6c696e75782e696d706f72742e646973636f766572792e613131797265636f766572 = afficher de nouveau { $name }
+
+m6c696e75782e696d706f72742e646973636f766572792e6131317972657665616c = afficher { $name } dans les fichiers
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e63616e63656c = annuler
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636865636b616761696e = vérifier de nouveau
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636865636b616e6f74686572 = vérifier un autre dossier…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636865636b64656661756c74 = vérifier { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636865636b6e6f77 = vérifier maintenant
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e63686f6f7365616e6f74686572 = choisir un autre dossier…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e63686f6f7365666f6c646572 = choisir un dossier…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e63686f6f73656c6f63616c = choisir un dossier local…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e636c6f7365 = fermer les résultats
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e6469736d697373 = masquer
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e696d706f7274 = importer…
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e72657665616c = afficher dans les fichiers
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e73686f77616761696e = afficher de nouveau
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e737769746368726570656174 = passer les vérifications répétées sur { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e747279616761696e = réessayer
+
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e7475726e6f6666 = désactiver
+
+m6c696e75782e696d706f72742e646973636f766572792e616c6c6469736d6973736564 = toutes les suggestions de cette vérification sont masquées.
+
+m6c696e75782e696d706f72742e646973636f766572792e63616e63656c6c6564 = vérification annulée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636865636b6564686561646572 = { $folder } vérifié · { $when }
+
+m6c696e75782e696d706f72742e646973636f766572792e636865636b696e6764657461696c = lecture des noms de fichiers et des listes de fichiers ZIP locaux.
+
+m6c696e75782e696d706f72742e646973636f766572792e636865636b696e67666f6c646572 = vérification de { $folder }…
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d62746e656e74697265 = importer tout le fichier
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d62746e66696c65 = importer le fichier
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d62746e6c65617665 = laisser ici
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d64657374696e6174696f6e = destination
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6865616c746873697a6564 = tout le fichier de { $size } part vers ton journal pour le traitement d’importation. ton journal le conserve une heure pour te laisser prévisualiser et confirmer avant d’ajouter quoi que ce soit, puis supprime automatiquement la copie envoyée dès la fin du traitement.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6865616c7468756e73697a6564 = tout le fichier part vers ton journal pour le traitement d’importation. ton journal le conserve une heure pour te laisser prévisualiser et confirmer avant d’ajouter quoi que ce soit, puis supprime automatiquement la copie envoyée dès la fin du traitement.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d69786564626c6f6767657273697a6564 = tout le fichier de { $size } part vers ton journal pour le traitement d’importation, même si cette importation ne reprend que Blogger. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d69786564626c6f67676572756e73697a6564 = tout le fichier part vers ton journal pour le traitement d’importation, même si cette importation ne reprend que Blogger. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d6978656467656d696e6973697a6564 = tout le fichier de { $size } part vers ton journal pour le traitement d’importation, même si cette importation ne reprend que l’activité Gemini. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée, sauf si garder les fichiers d’origine est activé pour Gemini dans ton journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d6978656467656d696e69756e73697a6564 = tout le fichier part vers ton journal pour le traitement d’importation, même si cette importation ne reprend que l’activité Gemini. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée, sauf si garder les fichiers d’origine est activé pour Gemini dans ton journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570626c6f6767657273697a6564 = tout le fichier de { $size } part vers ton journal pour le traitement d’importation, même si cette importation ne reprend que Google Keep et Blogger. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570626c6f67676572756e73697a6564 = tout le fichier part vers ton journal pour le traitement d’importation, même si cette importation ne reprend que Google Keep et Blogger. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b65657073697a6564 = tout le fichier de { $size } part vers ton journal pour le traitement d’importation, même si cette importation ne reprend que Google Keep. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570756e73697a6564 = tout le fichier part vers ton journal pour le traitement d’importation, même si cette importation ne reprend que Google Keep. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726175746f72656d6f766573697a6564 = ce fichier de { $size } part vers ton journal pour le traitement d’importation. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726175746f72656d6f7665756e73697a6564 = ce fichier part vers ton journal pour le traitement d’importation. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c6573697a6564 = ce fichier de { $size } part vers ton journal pour le traitement d’importation. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée, sauf si garder les fichiers d’origine est activé pour ce format dans ton journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564 = ce fichier part vers ton journal pour le traitement d’importation. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée, sauf si garder les fichiers d’origine est activé pour ce format dans ton journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e64656665726d61726b = confirme la marque de ton journal avant de chercher des exports. tu peux toujours choisir des fichiers manuellement.
+
+m6c696e75782e696d706f72742e646973636f766572792e64656665726f66666c696e65 = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois connecté.
+
+m6c696e75782e696d706f72742e646973636f766572792e6465666572756e706169726564 = connecte un journal pour trouver des exports ici. ton journal indique à cette app les formats qu’il prend en charge. tu peux toujours choisir des fichiers manuellement.
+
+m6c696e75782e696d706f72742e646973636f766572792e6465666572756e737570706f72746564 = mets à jour ton journal pour trouver des exports pris en charge ici. tu peux toujours choisir des fichiers manuellement.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736231 = regarde uniquement les fichiers directement dans le dossier choisi et les listes de fichiers dans les ZIP locaux présents.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736232 = ne lit jamais le contenu des entrées, ne décompresse aucune archive et n’envoie ni noms de fichiers, ni chemins, ni résultats hors de cet ordinateur.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736233 = ignore les fichiers présents uniquement dans le cloud, les téléchargements en cours, les fichiers cachés, les liens et les archives chiffrées ou illisibles.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736234 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
+
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c73746f67676c65 = ce que regarde la vérification
+
+m6c696e75782e696d706f72742e646973636f766572792e6469736d6973736564746f67676c65 = masqués ({ $count })
+
+m6c696e75782e696d706f72742e646973636f766572792e656d707479636c65616e = aucun export pris en charge trouvé dans { $folder }.
+
+m6c696e75782e696d706f72742e646973636f766572792e656d7074797061727469616c = aucun export pris en charge trouvé dans { $folder }, mais certains éléments n’ont pas pu être vérifiés.
+
+m6c696e75782e696d706f72742e646973636f766572792e68656164696e67 = trouver des exports
+
+m6c696e75782e696d706f72742e646973636f766572792e6973737565616363657373 = l’app solstone n’a pas pu ouvrir cet élément. vérifie les autorisations du dossier ou choisis un autre dossier.
+
+m6c696e75782e696d706f72742e646973636f766572792e69737375656368616e676564 = cet élément a changé depuis la dernière vérification. vérifie les détails mis à jour puis choisis de nouveau.
+
+m6c696e75782e696d706f72742e646973636f766572792e69737375656661696c6564 = impossible de préparer cet élément pour l’importation. vérifie de nouveau et réessaie.
+
+m6c696e75782e696d706f72742e646973636f766572792e6973737565676f6e65 = cet élément n’est plus dans { $folder }. vérifie de nouveau pour actualiser la liste.
+
+m6c696e75782e696d706f72742e646973636f766572792e6973737565756e617661696c61626c65 = impossible de confirmer ton journal pour cette importation. vérifie la connexion avec ton journal et réessaie.
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e64626c6f67676572 = export Blogger possible
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e6463686174 = export de discussion possible
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e64656e6578 = export Evernote possible
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e6467656d696e69 = export d’activité Gemini possible
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646865616c7468 = export Apple Health possible
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646a6f75726e616c = export Apple Journal possible
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646b656570 = export Google Keep possible
+
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646b656570626c6f67676572 = export Google Keep et Blogger possible
+
+m6c696e75782e696d706f72742e646973636f766572792e6d65746173697a6564 = { $folder } · { $size } · { $date }
+
+m6c696e75782e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $folder } · { $date }
+
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
+
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = l’app solstone n’a pas pu ouvrir { $folder }. vérifie les autorisations du dossier ou choisis un autre dossier.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = l’app solstone ignore les dossiers cloud, redirigés ou distants pour que la vérification ne déclenche pas de téléchargements. choisis plutôt un dossier local.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = { $folder } n’est pas un dossier local
+
+m6c696e75782e696d706f72742e646973636f766572792e6f74686572686561646572 = vérification ponctuelle · { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e6f746865727375626e6f7465 = les vérifications répétées restent sur { $repeatfolder }.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f7665726c61706f6e6574696d65 = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée et laisse la synchronisation dans dossiers intacte.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f7665726c6170726570656174 = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans dossiers.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6563686970 = trop volumineux
+
+m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6564657461696c73697a6564 = { $size } · ce fichier dépasse la limite d’importation de { $limit }. si le service propose des exports plus petits, demande plutôt un export plus petit.
+
+m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6564657461696c756e73697a6564 = ce fichier dépasse la limite d’importation de { $limit }. si le service propose des exports plus petits, demande plutôt un export plus petit.
+
+m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 = les suggestions précédentes ont été masquées. rétablis l’accès ou choisis un autre dossier pour reprendre la vérification.
+
+m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = vérification en pause · l’app solstone ne peut pas accéder à { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = l’app solstone n’a pas pu confirmer { $folder } à son emplacement local d’origine et ignore les dossiers cloud, redirigés ou distants pour que la vérification ne déclenche pas de téléchargements. choisis plutôt un dossier local.
+
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = vérification en pause · { $folder } a été déplacé ou n’est pas local
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = la liste du ZIP correspond à un export Blogger.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e63686174 = la liste du ZIP inclut conversations.json. ton journal détermine s’il s’agit de ChatGPT ou de Claude.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e656e6578 = fichier .enex.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e67656d696e69 = la liste du ZIP correspond à un export d’activité Gemini.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6865616c7468 = la liste du ZIP correspond à un export Apple Health.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c666f6c646572 = le dossier correspond à la structure d’un export Apple Journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c7a6970 = la liste du ZIP correspond à un export Apple Journal.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6b656570 = la liste du ZIP correspond à un export Google Keep.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6b656570626c6f67676572 = la liste du ZIP correspond à Google Keep et Blogger.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d69786564626c6f67676572 = la liste du ZIP correspond à Blogger avec d’autres fichiers.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d6978656467656d696e69 = la liste du ZIP correspond à une activité Gemini avec d’autres fichiers.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570 = la liste du ZIP correspond à Google Keep avec d’autres fichiers.
+
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572 = la liste du ZIP correspond à Google Keep et Blogger avec d’autres fichiers.
+
+m6c696e75782e696d706f72742e646973636f766572792e72657065617461637469766569646c65 = vérification automatique de { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746d657461 = dernière vérification { $when }
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c = dernière vérification { $when } · certains éléments ignorés
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = si tu as demandé un export qui n’est pas encore arrivé, vérifie de nouveau { $folder } au démarrage de l’app solstone, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici et affichent un nombre sur importation dès qu’un nouvel export arrive.
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = continuer à vérifier { $folder }
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = continuer à vérifier { $folder } ?
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = vérifie de nouveau { $folder } au démarrage de l’app solstone, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
+
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = pas maintenant
+
+m6c696e75782e696d706f72742e646973636f766572792e73636f706564656661756c74 = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+
+m6c696e75782e696d706f72742e646973636f766572792e73636f70656d616e75616c = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+
+m6c696e75782e696d706f72742e646973636f766572792e736b6970706564626f6479 = l’app solstone ignore les fichiers cloud pour qu’aucun téléchargement ne se déclenche tout seul, ainsi que les téléchargements en cours, les liens, les éléments cachés, les fichiers ZIP chiffrés ou illisibles, les archives dépassant la limite de liste et les éléments restants si un très grand dossier atteint la limite de vérification.
+
+m6c696e75782e696d706f72742e646973636f766572792e736b6970706564636f756e746564 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } élément ignoré dans { $folder } car il n’a pas pu être vérifié.
+    [many] { NUMBER($count, useGrouping: 0) } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
+   *[other] { NUMBER($count, useGrouping: 0) } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
+}
+
+m6c696e75782e696d706f72742e646973636f766572792e736b69707065646c696d6974 = certains éléments dans { $folder } n’ont pas pu être vérifiés.
+
+m6c696e75782e696d706f72742e646973636f766572792e736b6970706564746f67676c65 = pourquoi certains éléments ont été ignorés
+
+m6c696e75782e696d706f72742e646973636f766572792e73706c6974676170 = { $i18nCategory ->
+    [one] la partie { $missing } manque ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
+    [many] les parties { $missing } manquent ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
+   *[other] les parties { $missing } manquent ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
+}
+
+m6c696e75782e696d706f72742e646973636f766572792e73706c697467756964616e6365 = pour importer proprement, demande un export Google Takeout plus petit contenant uniquement le produit voulu.
+
+m6c696e75782e696d706f72742e646973636f766572792e73706c697468656164696e67 = { $i18nCategory ->
+    [one] export fractionné possible · { NUMBER($count, useGrouping: 0) } partie trouvée
+    [many] export fractionné possible · { NUMBER($count, useGrouping: 0) } parties trouvées
+   *[other] export fractionné possible · { NUMBER($count, useGrouping: 0) } parties trouvées
+}
+
+m6c696e75782e696d706f72742e646973636f766572792e73706c6974756e6b6e6f776e = { $i18nCategory ->
+    [one] seule la partie { $parts } est présente ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
+    [many] seules les parties { $parts } sont présentes ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
+   *[other] seules les parties { $parts } sont présentes ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
+}
+
+m6c696e75782e696d706f72742e646973636f766572792e73746f70706564 = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
+
+m6c696e75782e696d706f72742e646973636f766572792e737769746368626f6479 = la vérification de { $oldfolder } s’arrêtera et ses éléments masqués enregistrés seront effacés. les importations déjà choisies ne sont pas touchées.
+
+m6c696e75782e696d706f72742e646973636f766572792e737769746368636f6e6669726d = changer de dossier
+
+m6c696e75782e696d706f72742e646973636f766572792e73776974636868656164696e67 = passer les vérifications répétées sur { $newfolder } ?
+
+m6c696e75782e696d706f72742e646973636f766572792e7377697463686b656570 = garder { $oldfolder }
+
+m6c696e75782e696d706f72742e646973636f766572792e786467686f6d65 = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
+
 m6c696e75782e696d706f72742e65787069726564 = expiré
 
 m6c696e75782e696d706f72742e6578706c616e6174696f6e = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
@@ -1677,6 +1941,18 @@ m6c696e75782e696d706f72742e737465706572726f72 = cette étape n’a pas abouti. r
 m6c696e75782e696d706f72742e73746f72656572726f72 = impossible de lire les importations sur cet appareil. rien n’a été supprimé. redémarre l’app solstone pour réessayer.
 
 m6c696e75782e696d706f72742e74696c652e61313179 = importation, { $state }. { $detail }.
+
+m6c696e75782e696d706f72742e74696c65646973636f76657279 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } export possible
+    [many] { NUMBER($count, useGrouping: 0) } exports possibles
+   *[other] { NUMBER($count, useGrouping: 0) } exports possibles
+}
+
+m6c696e75782e696d706f72742e74696c65646973636f7665727961313179 = { $i18nCategory ->
+    [one] importation, { NUMBER($count, useGrouping: 0) } export possible
+    [many] importation, { NUMBER($count, useGrouping: 0) } exports possibles
+   *[other] importation, { NUMBER($count, useGrouping: 0) } exports possibles
+}
 
 m6c696e75782e696d706f72742e7472796e6f772e61313179 = essayer { $name } maintenant
 

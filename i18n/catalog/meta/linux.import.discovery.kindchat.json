@@ -1,0 +1,17 @@
+{
+  "description": "Tentative candidate label for ambiguous chat export.",
+  "context": "Tentative candidate label for ambiguous chat export.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "02b4e7fae660cda817f52d4549a8d4aac11398440c72e0777d48c9fdb83bce5d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

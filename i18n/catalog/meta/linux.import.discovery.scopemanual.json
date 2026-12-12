@@ -1,0 +1,17 @@
+{
+  "description": "Discovery entry scope when no default Downloads folder is usable (Windows and Linux).",
+  "context": "Discovery entry scope when no default Downloads folder is usable (Windows and Linux).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "bf96a4a1b430187abd60fd65ce5f14e9cfdac94681aa9912c3de2111dee56d78",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

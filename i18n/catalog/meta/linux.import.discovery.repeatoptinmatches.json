@@ -1,0 +1,22 @@
+{
+  "description": "Repeat opt-in body when check found matches (Windows and Linux).",
+  "context": "Repeat opt-in body when check found matches (Windows and Linux).",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "folder",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "29c1591b9becfe67f2887b6b3451becc959b8add80479a44e0a01249a49a0292",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
