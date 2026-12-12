@@ -3137,7 +3137,13 @@ impl ImportHandle {
             {
                 return Ok(ResumableStep::Done);
             }
-            match classify_upload_create_reply(outcome, advertises_resumable, item.size, config) {
+            match classify_upload_create_reply(
+                outcome,
+                advertises_resumable,
+                &item.id,
+                item.size,
+                config,
+            ) {
                 UploadCreateReply::FallbackToSave => {
                     self.state
                         .lock()
@@ -4245,6 +4251,7 @@ enum UploadCreateReply {
 fn classify_upload_create_reply(
     outcome: LinkOutcome,
     advertises_resumable: bool,
+    expected_item: &str,
     expected_total: u64,
     config: ResumableConfig,
 ) -> UploadCreateReply {
@@ -4278,6 +4285,8 @@ fn classify_upload_create_reply(
                     json_string(&root, "upload_id").filter(|id| valid_upload_id(id)),
                     root.get("next_offset").and_then(Value::as_u64),
                 ) && next_offset <= expected_total
+                    && root["client_item_id"].as_str() == Some(expected_item)
+                    && root["total_bytes"].as_u64() == Some(expected_total)
                 {
                     let chunk_bytes = root
                         .get("chunk_bytes")
@@ -4658,9 +4667,12 @@ fn parse_reply(outcome: LinkOutcome, start: bool, fallback_timestamp: Option<&st
         return Answer::Delivered(string("import_id"));
     }
     if status.as_u16() == 200 {
-        if marker == Marker::Started && string("task_id").is_some() && string("import_id").is_some()
+        if marker == Marker::Started
+            && string("task_id").is_some()
+            && let Some(id) = string("import_id")
+            && Some(id.as_str()) == fallback_timestamp
         {
-            return Answer::Delivered(string("import_id"));
+            return Answer::Delivered(Some(id));
         }
         if marker == Marker::Staged
             && let (Some(path), Some(timestamp)) = (string("path"), string("timestamp"))
@@ -5451,19 +5463,39 @@ mod tests {
             status: StatusCode::OK,
             body: value.to_string().into_bytes(),
         };
-        let duplicate = |body| {
-            classify_upload_create_reply(answer(body), true, 16, ResumableConfig::default_limits())
+        let create = |body| {
+            classify_upload_create_reply(
+                answer(body),
+                true,
+                "item",
+                16,
+                ResumableConfig::default_limits(),
+            )
         };
         assert!(matches!(
-            duplicate(json!({"status":"already_imported"})),
+            create(json!({"status":"already_imported"})),
             UploadCreateReply::Transient
         ));
         assert!(matches!(
-            duplicate(
+            create(
                 json!({"status":"already_imported","reason_code":"invalid_operation_for_state","kind":"already_imported","import_id":null})
             ),
             UploadCreateReply::AlreadyImported(None)
         ));
+        let open = json!({"status":"open","client_item_id":"item","total_bytes":16,
+            "next_offset":0,"chunk_bytes":8,"upload_id":"550e8400-e29b-41d4-a716-446655440000"});
+        assert!(matches!(
+            create(open.clone()),
+            UploadCreateReply::Open { .. }
+        ));
+        for (key, value) in [
+            ("client_item_id", json!("other")),
+            ("total_bytes", json!(17)),
+        ] {
+            let mut foreign = open.clone();
+            foreign[key] = value;
+            assert!(matches!(create(foreign), UploadCreateReply::Transient));
+        }
         let good = json!({"upload_id":"upload","total_bytes":16,"next_offset":8,"complete":false});
         for (key, bad) in [
             ("upload_id", json!("foreign")),
@@ -5500,6 +5532,7 @@ mod tests {
                         body: Vec::new(),
                     },
                     false,
+                    "item",
                     32 * 1024 * 1024,
                     cfg,
                 ),
@@ -5515,6 +5548,7 @@ mod tests {
                     body: br#"{"reason_code":"upload_not_found","error":"expired"}"#.to_vec(),
                 },
                 true,
+                "item",
                 32 * 1024 * 1024,
                 cfg,
             ),
@@ -5546,6 +5580,7 @@ mod tests {
                         .to_vec(),
                 },
                 true,
+                "item",
                 32 * 1024 * 1024,
                 cfg,
             ),
@@ -5660,6 +5695,7 @@ mod tests {
                         .to_vec(),
                 },
                 true,
+                "item",
                 32 * 1024 * 1024,
                 cfg,
             ),
@@ -5674,6 +5710,7 @@ mod tests {
                         .to_vec(),
                 },
                 true,
+                "item",
                 32 * 1024 * 1024,
                 cfg,
             ),
@@ -5923,6 +5960,23 @@ mod tests {
             assert!(h.handle.document().rows.is_empty());
             h.pass().await;
             assert_eq!((h.saves(), h.starts()), (0, 0));
+            h.close().await;
+        }
+
+        #[tokio::test]
+        async fn another_imports_start_receipt_keeps_the_saved_copy() {
+            let h = Harness::new().await;
+            h.peer.set_route(
+                "/app/import/api/start",
+                200,
+                br#"{"status":"ok","task_id":"task","import_id":"other"}"#.to_vec(),
+            );
+            let id = h.add(b"held bytes").await;
+            h.pass().await;
+            assert_eq!((h.saves(), h.starts()), (1, 1));
+            assert_eq!(h.handle.document().rows.len(), 1);
+            let file = h.handle.root.as_ref().unwrap().join(&id).join("payload");
+            assert_eq!(fs::read(file).unwrap(), b"held bytes");
             h.close().await;
         }
 
