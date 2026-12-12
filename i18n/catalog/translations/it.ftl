@@ -2594,9 +2594,9 @@ linux.import.discovery.mixedcaveattakeout = ZIP misto · scegliendo questo l'int
 
 linux.import.discovery.onetimeaccess = l'app di solstone non è riuscita ad aprire { $folder }. controlla i permessi della cartella o scegli un'altra cartella.
 
-linux.import.discovery.onetimecloudbody = l'app di solstone salta cartelle cloud, reindirizzate o remote così il controllo non avvia download. scegli invece una cartella locale.
+linux.import.discovery.onetimecloudbody = prova un'altra cartella su questo computer o scegli manualmente il file di esportazione.
 
-linux.import.discovery.onetimecloudheadline = { $folder } non è una cartella locale
+linux.import.discovery.onetimecloudheadline = l'app di solstone non può controllare { $folder }
 
 linux.import.discovery.otherheader = controllo singolo · { $folder }
 
@@ -2616,9 +2616,9 @@ linux.import.discovery.pausedaccessbody = i suggerimenti precedenti sono stati n
 
 linux.import.discovery.pausedaccessheadline = controllo in pausa · l'app di solstone non può accedere a { $folder }
 
-linux.import.discovery.pausedcloudbody = l'app di solstone non ha potuto confermare { $folder } nella sua posizione locale originale e salta cartelle cloud, reindirizzate o remote così il controllo non avvia download. scegli invece una cartella locale.
+linux.import.discovery.pausedcloudbody = prova un'altra cartella su questo computer o scegli manualmente il file di esportazione da { $folder }.
 
-linux.import.discovery.pausedcloudheadline = controllo in pausa · { $folder } si è spostata o non è locale
+linux.import.discovery.pausedcloudheadline = controllo in pausa · l'app di solstone non può controllare { $folder }
 
 linux.import.discovery.reasonblogger = l'elenco ZIP corrisponde a un'esportazione Blogger.
 
