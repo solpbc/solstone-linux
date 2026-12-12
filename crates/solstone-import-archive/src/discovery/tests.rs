@@ -185,7 +185,7 @@ fn uncertain_sibling_or_unreadable_part_prevents_ordinary_transfer() {
         assert_eq!(state["one_time"]["rows"], json!([]));
     }
     let mut enabled = catalog();
-    enabled["takeout_photos"] = json!({"version":1,"mode":"in_place"});
+    enabled["takeout_photos"] = json!({"version":2,"mode":"in_place","review":"dashboard"});
     d.update("pair", "a b", Some(&enabled), false);
     add(
         &sibling,
@@ -195,6 +195,18 @@ fn uncertain_sibling_or_unreadable_part_prevents_ordinary_transfer() {
     let state = d.state();
     assert_eq!(state["one_time"]["rows"], json!([]));
     let d = d.with_photos_slot();
+    for invalid in [
+        json!({"version":1,"mode":"in_place"}),
+        json!({"version":2,"mode":"in_place"}),
+        json!({"version":2,"mode":"in_place","review":"desktop"}),
+    ] {
+        let mut old = catalog();
+        old["takeout_photos"] = invalid;
+        d.update("pair", "a b", Some(&old), false);
+        act(&d, "check_downloads", "");
+        assert_eq!(d.state()["one_time"]["rows"], json!([]));
+        assert!(d.state()["capability_issue"].is_null());
+    }
     d.update("pair", "a b", Some(&enabled), false);
     act(&d, "check_downloads", "");
     let state = d.state();
@@ -554,4 +566,21 @@ fn provider_roots_are_rejected_before_lookup() {
         let p = PathBuf::from(format!("/Users/absent/Library/{name}/Descargas"));
         assert!(matches!(Root::open(&p), Err("cloud")));
     }
+}
+
+#[test]
+fn unrelated_listing_is_cached_only_in_memory_and_replacement_is_rechecked() {
+    let dir = temp();
+    let d = service(&dir);
+    let path = d.downloads.as_ref().unwrap().join("unrelated.zip");
+    add(&path, &sample_zip("other/note.txt", b"example"));
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    act(&d, "check_now", "");
+    assert_eq!(d.guard().repeat.as_ref().unwrap().cache.len(), 1);
+    assert!(d.guard().repeat.as_ref().unwrap().memory.known.is_empty());
+    fs::remove_file(&path).unwrap();
+    add(&path, &sample_zip("Takeout/Keep/entry.json", b"data"));
+    act(&d, "check_now", "");
+    assert_eq!(d.state()["unseen"], 1);
 }

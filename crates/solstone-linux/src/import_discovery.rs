@@ -203,9 +203,9 @@ impl Service {
             .update(&p.binding, p.mark["words"].as_str()?, v.as_ref(), false);
         self.engine
             .authority(&p.binding, p.captured.authority_epoch());
-        let ready = v.as_ref().is_some_and(|v| {
-            v["takeout_photos"]["version"] == 1 && v["takeout_photos"]["mode"] == "in_place"
-        });
+        let ready = v
+            .as_ref()
+            .is_some_and(|v| discovery::dashboard_photos(&v["takeout_photos"]));
         let mut photos = self.photos.lock().unwrap();
         if photos
             .as_ref()
@@ -375,14 +375,15 @@ impl Service {
         json!({"service_available":true,"availability":if p.ready{"ready"}else{"journal_offline"},"destination_mark":p.pair.mark,"phase":p.controller.state()}).to_string()
     }
     pub async fn photos_action(&self, action: &str, id: &str) {
+        if matches!(action, "confirm_import" | "select_range") {
+            return;
+        }
         if action == "start_from_discovery" {
             self.action("prepare_photos", id, None).await;
             return;
         }
-        if matches!(
-            action,
-            "start_scan" | "confirm_import" | "retry_run" | "rescan_to_resume"
-        ) && self.refresh(true).await.is_none()
+        if matches!(action, "start_scan" | "retry_run" | "rescan_to_resume")
+            && self.refresh(true).await.is_none()
         {
             return;
         }
