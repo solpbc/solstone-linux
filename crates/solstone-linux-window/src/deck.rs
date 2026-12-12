@@ -170,6 +170,8 @@ struct DeckRuntime {
     discovery_seen_inflight_key: Option<String>,
     discovery_import_visible_cycle: bool,
     discovery_pairing_fingerprint: Option<DiscoveryPairingFingerprint>,
+    discovery_pairing_gen: u64,
+    discovery_unlocked_active: bool,
     discovery_busy: bool,
     discovery_in_flight: u32,
     discovery_cancelling: bool,
@@ -740,6 +742,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             discovery_seen_inflight_key: None,
             discovery_import_visible_cycle: false,
             discovery_pairing_fingerprint: None,
+            discovery_pairing_gen: 0,
+            discovery_unlocked_active: false,
             discovery_busy: false,
             discovery_in_flight: 0,
             discovery_cancelling: false,
@@ -4712,10 +4716,17 @@ fn reconcile_discovery_transient_state(rt: &mut DeckRuntime, snap: &ServiceSnap)
         .import_discovery
         .as_ref()
         .is_none_or(shell_model::discovery_model::is_state_locked_or_cleared);
-    if next_fp.is_none() || rt.discovery_pairing_fingerprint != next_fp || locked_or_missing {
+    let next_unlocked = next_fp.is_some() && !locked_or_missing;
+    let pairing_changed = rt.discovery_pairing_fingerprint != next_fp;
+    let lock_transition = rt.discovery_unlocked_active != next_unlocked;
+    if pairing_changed || lock_transition {
+        rt.discovery_pairing_gen = rt.discovery_pairing_gen.wrapping_add(1);
+    }
+    if !next_unlocked || pairing_changed {
         clear_discovery_transient_state(rt);
     }
     rt.discovery_pairing_fingerprint = next_fp;
+    rt.discovery_unlocked_active = next_unlocked;
 }
 
 fn discovery_input_from_snap(
@@ -4768,9 +4779,27 @@ fn discovery_passive_surface_ready(
         && !minimized
         && is_import_pane
         && card_visible
-        && snap.reading == ServiceReading::Answering
-        && snap.imports.as_ref().is_some_and(|d| !d.store_error)
-        && snap.import_discovery.is_some()
+        && discovery_pairing_fingerprint(snap).is_some()
+        && snap
+            .import_discovery
+            .as_ref()
+            .is_some_and(|d| !shell_model::discovery_model::is_state_locked_or_cleared(d))
+}
+
+fn should_accept_passive_discovery_reply(
+    rt: &DeckRuntime,
+    pre_gen: u64,
+    pre_pairing: Option<&DiscoveryPairingFingerprint>,
+    live_snap: &ServiceSnap,
+    reply: &shell_model::discovery_model::ImportDiscoveryState,
+) -> bool {
+    if rt.discovery_pairing_gen != pre_gen || pre_pairing.is_none() {
+        return false;
+    }
+    if discovery_pairing_fingerprint(live_snap).as_ref() != pre_pairing {
+        return false;
+    }
+    !reply.locked
 }
 
 fn should_send_discovery_enter(
@@ -4820,20 +4849,34 @@ struct DiscoveryActionOutcome<'a> {
     action: &'a str,
     stop_id: Option<&'a str>,
     prev_repeat_folder: Option<String>,
+    pre_gen: u64,
     pre_pairing: Option<&'a DiscoveryPairingFingerprint>,
     live_snap: &'a ServiceSnap,
     parsed: &'a shell_model::discovery_model::ImportDiscoveryState,
 }
 
-fn apply_discovery_action_reply(rt: &mut DeckRuntime, outcome: DiscoveryActionOutcome<'_>) {
+/// Evaluates an explicit action reply against pairing/lock generation and explicit `stopped`/`locked`
+/// flags. Returns `true` only when the reply belongs to the current live generation and may be
+/// stored via `take_import_discovery`; returns `false` for stale/rejected replies from a prior lock
+/// or pairing generation so late replies never overwrite current state.
+fn apply_discovery_action_reply(rt: &mut DeckRuntime, outcome: DiscoveryActionOutcome<'_>) -> bool {
     let live_pairing = discovery_pairing_fingerprint(outcome.live_snap);
-    let same_healthy_pairing =
-        outcome.pre_pairing.is_some() && live_pairing.as_ref() == outcome.pre_pairing;
-    if !same_healthy_pairing
-        || shell_model::discovery_model::is_state_locked_or_cleared(outcome.parsed)
-    {
+    let same_generation_and_pairing = rt.discovery_pairing_gen == outcome.pre_gen
+        && outcome.pre_pairing.is_some()
+        && live_pairing.as_ref() == outcome.pre_pairing;
+    if !same_generation_and_pairing {
         clear_discovery_transient_state(rt);
-        return;
+        return false;
+    }
+    if shell_model::discovery_model::is_state_locked_or_cleared(outcome.parsed) {
+        clear_discovery_transient_state(rt);
+        if rt.discovery_unlocked_active {
+            rt.discovery_unlocked_active = false;
+            rt.discovery_pairing_gen = rt.discovery_pairing_gen.wrapping_add(1);
+        }
+        // Only apply a locked redaction on the current live generation so pre-lock rows
+        // clear immediately; never emit stopped/cancelled notices.
+        return outcome.parsed.locked;
     }
     let still_checking = outcome
         .parsed
@@ -4850,6 +4893,7 @@ fn apply_discovery_action_reply(rt: &mut DeckRuntime, outcome: DiscoveryActionOu
     }
     if outcome.action == "stop"
         && outcome.parsed.stopped
+        && !outcome.parsed.locked
         && outcome.stop_id.is_some_and(|id| !id.is_empty())
         && outcome.parsed.repeat_check.is_none()
         && outcome.parsed.issue.is_none()
@@ -4858,6 +4902,7 @@ fn apply_discovery_action_reply(rt: &mut DeckRuntime, outcome: DiscoveryActionOu
         rt.discovery_cancelled_notice = false;
         rt.discovery_stopped_folder = Some(prev);
     }
+    true
 }
 
 fn maybe_record_discovery_seen(state: &DeckState, snap: &ServiceSnap) {
@@ -4867,13 +4912,17 @@ fn maybe_record_discovery_seen(state: &DeckState, snap: &ServiceSnap) {
     let card_visible = state.ui.page.imports.is_discovery_card_visible();
     let surface_ready =
         discovery_passive_surface_ready(window_shown, false, is_import_pane, card_visible, snap);
+    let pre_pairing = discovery_pairing_fingerprint(snap);
     if !surface_ready {
         state.runtime.borrow_mut().discovery_import_visible_cycle = false;
     } else {
-        let already = state.runtime.borrow().discovery_import_visible_cycle;
+        let (already, pre_gen) = {
+            let rt = state.runtime.borrow();
+            (rt.discovery_import_visible_cycle, rt.discovery_pairing_gen)
+        };
         if should_send_discovery_enter(window_shown, false, is_import_pane, already) {
             state.runtime.borrow_mut().discovery_import_visible_cycle = true;
-            request_import_discovery_enter(Rc::clone(&state.runtime));
+            request_import_discovery_enter(Rc::clone(&state.runtime), pre_gen, pre_pairing.clone());
         }
     }
     let next_seen = {
@@ -4884,10 +4933,17 @@ fn maybe_record_discovery_seen(state: &DeckState, snap: &ServiceSnap) {
             rt.last_discovery_seen_key.as_deref(),
             rt.discovery_seen_inflight_key.as_deref(),
         )
+        .map(|(rid, key)| (rid, key, rt.discovery_pairing_gen))
     };
-    if let Some((repeat_id, dedup_key)) = next_seen {
+    if let Some((repeat_id, dedup_key, pre_gen)) = next_seen {
         state.runtime.borrow_mut().discovery_seen_inflight_key = Some(dedup_key.clone());
-        request_import_discovery_seen(Rc::clone(&state.runtime), repeat_id, dedup_key);
+        request_import_discovery_seen(
+            Rc::clone(&state.runtime),
+            repeat_id,
+            dedup_key,
+            pre_gen,
+            pre_pairing,
+        );
     } else if snap.import_discovery.as_ref().is_none_or(|d| d.unseen == 0) {
         let mut rt = state.runtime.borrow_mut();
         rt.last_discovery_seen_key = None;
@@ -4907,7 +4963,11 @@ fn take_import_discovery(doc: shell_model::discovery_model::ImportDiscoveryState
     refresh_now();
 }
 
-fn request_import_discovery_enter(runtime: Rc<RefCell<DeckRuntime>>) {
+fn request_import_discovery_enter(
+    runtime: Rc<RefCell<DeckRuntime>>,
+    pre_gen: u64,
+    pre_pairing: Option<DiscoveryPairingFingerprint>,
+) {
     glib::MainContext::default().spawn_local(async move {
         let parsed = async {
             let client = solstone_linux::dbus_client::ControlClient::session()
@@ -4922,10 +4982,28 @@ fn request_import_discovery_enter(runtime: Rc<RefCell<DeckRuntime>>) {
             shell_model::discovery_model::parse_state(&raw)
         }
         .await;
+        let live_snap = effective_snap(runtime.borrow().deck_fixture.as_ref());
         if let Some(doc) = parsed {
-            take_import_discovery(doc);
+            let accept = {
+                let rt = runtime.borrow();
+                should_accept_passive_discovery_reply(
+                    &rt,
+                    pre_gen,
+                    pre_pairing.as_ref(),
+                    &live_snap,
+                    &doc,
+                )
+            };
+            if accept {
+                take_import_discovery(doc);
+            } else if doc.locked {
+                clear_discovery_transient_state(&mut runtime.borrow_mut());
+            }
         } else {
-            runtime.borrow_mut().discovery_import_visible_cycle = false;
+            let mut rt = runtime.borrow_mut();
+            if rt.discovery_pairing_gen == pre_gen {
+                rt.discovery_import_visible_cycle = false;
+            }
         }
     });
 }
@@ -4934,6 +5012,8 @@ fn request_import_discovery_seen(
     runtime: Rc<RefCell<DeckRuntime>>,
     repeat_id: String,
     dedup_key: String,
+    pre_gen: u64,
+    pre_pairing: Option<DiscoveryPairingFingerprint>,
 ) {
     glib::MainContext::default().spawn_local(async move {
         let parsed = async {
@@ -4949,8 +5029,34 @@ fn request_import_discovery_seen(
             shell_model::discovery_model::parse_state(&raw)
         }
         .await;
-        finish_discovery_seen_ack(&mut runtime.borrow_mut(), &dedup_key, parsed.as_ref());
-        if let Some(doc) = parsed {
+        let live_snap = effective_snap(runtime.borrow().deck_fixture.as_ref());
+        let accept_doc = {
+            let mut rt = runtime.borrow_mut();
+            if let Some(doc) = parsed.as_ref() {
+                if should_accept_passive_discovery_reply(
+                    &rt,
+                    pre_gen,
+                    pre_pairing.as_ref(),
+                    &live_snap,
+                    doc,
+                ) {
+                    finish_discovery_seen_ack(&mut rt, &dedup_key, Some(doc));
+                    true
+                } else {
+                    if rt.discovery_seen_inflight_key.as_deref() == Some(dedup_key.as_str()) {
+                        rt.discovery_seen_inflight_key = None;
+                    }
+                    if doc.locked {
+                        clear_discovery_transient_state(&mut rt);
+                    }
+                    false
+                }
+            } else {
+                finish_discovery_seen_ack(&mut rt, &dedup_key, None);
+                false
+            }
+        };
+        if accept_doc && let Some(doc) = parsed {
             take_import_discovery(doc);
         }
     });
@@ -4958,9 +5064,11 @@ fn request_import_discovery_seen(
 
 fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Option<String>) {
     let is_cancel = action == "cancel";
-    let (pre_pairing, prev_repeat_id, prev_repeat_folder) = {
-        let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    let (pre_pairing, pre_gen, prev_repeat_id, prev_repeat_folder) = {
+        let rt = state.runtime.borrow();
+        let snap = effective_snap(rt.deck_fixture.as_ref());
         let pairing = discovery_pairing_fingerprint(&snap);
+        let pairing_gen = rt.discovery_pairing_gen;
         let repeat = snap
             .import_discovery
             .as_ref()
@@ -4973,8 +5081,8 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
                 )
             });
         match repeat {
-            Some((rid, folder)) => (pairing, Some(rid), Some(folder)),
-            None => (pairing, None, None),
+            Some((rid, folder)) => (pairing, pairing_gen, Some(rid), Some(folder)),
+            None => (pairing, pairing_gen, None, None),
         }
     };
     let effective_id = if action == "stop" {
@@ -5031,7 +5139,7 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
                     if let Some(parsed) = shell_model::discovery_model::parse_state(&raw) {
                         let live_snap =
                             effective_snap(state.runtime.borrow().deck_fixture.as_ref());
-                        {
+                        let should_apply = {
                             let mut rt = state.runtime.borrow_mut();
                             apply_discovery_action_reply(
                                 &mut rt,
@@ -5039,30 +5147,56 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
                                     action: &action_owned,
                                     stop_id: effective_id.as_deref(),
                                     prev_repeat_folder,
+                                    pre_gen,
                                     pre_pairing: pre_pairing.as_ref(),
                                     live_snap: &live_snap,
                                     parsed: &parsed,
                                 },
-                            );
+                            )
+                        };
+                        if should_apply {
+                            take_import_discovery(parsed);
+                            if action_owned == "confirm" {
+                                request_import_reconcile();
+                            }
                         }
-                        take_import_discovery(parsed);
                     }
-                    if action_owned == "confirm" {
-                        request_import_reconcile();
+                } else {
+                    let (recheck_gen, recheck_pairing) = {
+                        let rt = state.runtime.borrow();
+                        let snap = effective_snap(rt.deck_fixture.as_ref());
+                        (
+                            rt.discovery_pairing_gen,
+                            discovery_pairing_fingerprint(&snap),
+                        )
+                    };
+                    if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
+                        && let Ok(owner) = client.get_owner().await
+                        && let Ok(fresh) = client.expect_owner(owner).import_discovery_state().await
+                        && let Some(parsed) = shell_model::discovery_model::parse_state(&fresh)
+                    {
+                        let live_snap =
+                            effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+                        let accept = should_accept_passive_discovery_reply(
+                            &state.runtime.borrow(),
+                            recheck_gen,
+                            recheck_pairing.as_ref(),
+                            &live_snap,
+                            &parsed,
+                        );
+                        if accept {
+                            take_import_discovery(parsed);
+                        }
                     }
-                } else if let Ok(client) =
-                    solstone_linux::dbus_client::ControlClient::session().await
-                    && let Ok(owner) = client.get_owner().await
-                    && let Ok(fresh) = client.expect_owner(owner).import_discovery_state().await
-                    && let Some(parsed) = shell_model::discovery_model::parse_state(&fresh)
-                {
-                    take_import_discovery(parsed);
                 }
             }
             Err(_) => {
                 if is_latest {
-                    state.runtime.borrow_mut().discovery_transport_error =
-                        Some(solstone_linux::import::step_error().to_owned());
+                    let mut rt = state.runtime.borrow_mut();
+                    if rt.discovery_pairing_gen == pre_gen {
+                        rt.discovery_transport_error =
+                            Some(solstone_linux::import::step_error().to_owned());
+                    }
                 }
             }
         }
@@ -7409,6 +7543,8 @@ mod tests {
             discovery_seen_inflight_key: None,
             discovery_import_visible_cycle: false,
             discovery_pairing_fingerprint: None,
+            discovery_pairing_gen: 0,
+            discovery_unlocked_active: false,
             discovery_busy: false,
             discovery_in_flight: 0,
             discovery_cancelling: false,
@@ -7438,11 +7574,21 @@ mod tests {
         snap.mark = Some(solstone_linux::window_control::MarkRenderDocument {
             icon1: solstone_linux::window_control::MarkIconDocument {
                 name: "sun".into(),
-                color: "#d97706".into(),
+                svg: "<svg/>".into(),
+                color: solstone_linux::window_control::MarkColorDocument {
+                    name: "amber".into(),
+                    hex: "#d97706".into(),
+                },
+                rot: 0,
             },
             icon2: solstone_linux::window_control::MarkIconDocument {
                 name: "pine".into(),
-                color: "#15803d".into(),
+                svg: "<svg/>".into(),
+                color: solstone_linux::window_control::MarkColorDocument {
+                    name: "pine".into(),
+                    hex: "#15803d".into(),
+                },
+                rot: 0,
             },
             words: [mark_word.into(), "pine".into()],
         });
@@ -7498,6 +7644,65 @@ mod tests {
         offline.reading = ServiceReading::Checking;
         assert!(!discovery_passive_surface_ready(
             true, false, true, true, &offline
+        ));
+        // Unpaired, unconfirmed pairing, or locked discovery state all fail closed (no enter loop or seen).
+        let mut unpaired = snap.clone();
+        unpaired.durable = "unpaired".into();
+        assert!(!discovery_passive_surface_ready(
+            true, false, true, true, &unpaired
+        ));
+        let mut unconfirmed_doc = snap.clone();
+        unconfirmed_doc.imports.as_mut().unwrap().paired_confirmed = false;
+        assert!(!discovery_passive_surface_ready(
+            true,
+            false,
+            true,
+            true,
+            &unconfirmed_doc
+        ));
+        let locked_offline_state = shell_model::discovery_model::ImportDiscoveryState {
+            capability_issue: Some(shell_model::discovery_model::DiscoveryCapabilityIssue::Offline),
+            locked: true,
+            ..Default::default()
+        };
+        let locked_snap = healthy_discovery_snap(Some(locked_offline_state.clone()), "amber");
+        assert!(!discovery_passive_surface_ready(
+            true,
+            false,
+            true,
+            true,
+            &locked_snap
+        ));
+
+        // Passive reply guard rejects stale lock/pair generation and locked replies.
+        let mut passive_rt = empty_test_runtime();
+        reconcile_discovery_transient_state(&mut passive_rt, &snap);
+        let pre_gen = passive_rt.discovery_pairing_gen;
+        let fp_a = discovery_pairing_fingerprint(&snap);
+        assert!(should_accept_passive_discovery_reply(
+            &passive_rt,
+            pre_gen,
+            fp_a.as_ref(),
+            &snap,
+            &state,
+        ));
+        assert!(!should_accept_passive_discovery_reply(
+            &passive_rt,
+            pre_gen,
+            fp_a.as_ref(),
+            &snap,
+            &locked_offline_state,
+        ));
+        // After a lock transition bumps discovery_pairing_gen, a late passive reply from pre_gen is rejected.
+        reconcile_discovery_transient_state(&mut passive_rt, &locked_snap);
+        reconcile_discovery_transient_state(&mut passive_rt, &snap);
+        assert_ne!(passive_rt.discovery_pairing_gen, pre_gen);
+        assert!(!should_accept_passive_discovery_reply(
+            &passive_rt,
+            pre_gen,
+            fp_a.as_ref(),
+            &snap,
+            &state,
         ));
 
         let zero_unseen = shell_model::discovery_model::ImportDiscoveryState {
@@ -7591,67 +7796,121 @@ mod tests {
         let fp_a = discovery_pairing_fingerprint(&snap_a).expect("paired snap has fingerprint");
         let mut rt = empty_test_runtime();
         reconcile_discovery_transient_state(&mut rt, &snap_a);
+        let gen_a = rt.discovery_pairing_gen;
 
-        // False stop: locked/offline empty reply (stopped=false, repeat_check=None, issue=None) must NOT show receipt.
-        let locked_reply = shell_model::discovery_model::ImportDiscoveryState::default();
-        apply_discovery_action_reply(
+        // False stop: locked-offline redacted reply (locked=true, capability_issue=offline) rejects notice
+        // and bumps generation so pre-lock state cannot linger.
+        let locked_offline = shell_model::discovery_model::ImportDiscoveryState {
+            capability_issue: Some(shell_model::discovery_model::DiscoveryCapabilityIssue::Offline),
+            locked: true,
+            ..Default::default()
+        };
+        assert!(apply_discovery_action_reply(
             &mut rt,
             DiscoveryActionOutcome {
                 action: "stop",
                 stop_id: Some("rep-1"),
                 prev_repeat_folder: Some("Downloads".into()),
+                pre_gen: gen_a,
                 pre_pairing: Some(&fp_a),
                 live_snap: &snap_a,
-                parsed: &locked_reply,
+                parsed: &locked_offline,
             },
-        );
+        ));
         assert_eq!(rt.discovery_stopped_folder, None);
+        assert_ne!(rt.discovery_pairing_gen, gen_a);
 
-        // False stop: non-empty unlocked reply without stopped=true (e.g. stale/wrong grant id) must NOT show receipt.
-        apply_discovery_action_reply(
+        // Late explicit reply arriving from the pre-lock generation MUST be rejected (should_apply == false)
+        // so take_import_discovery is never called with stale data.
+        reconcile_discovery_transient_state(&mut rt, &snap_a);
+        let gen_a2 = rt.discovery_pairing_gen;
+        assert!(!apply_discovery_action_reply(
             &mut rt,
             DiscoveryActionOutcome {
-                action: "stop",
-                stop_id: Some("rep-1"),
-                prev_repeat_folder: Some("Downloads".into()),
+                action: "check_downloads",
+                stop_id: None,
+                prev_repeat_folder: None,
+                pre_gen: gen_a,
                 pre_pairing: Some(&fp_a),
                 live_snap: &snap_a,
                 parsed: &idle,
             },
-        );
+        ));
+
+        // False stop: locked/empty reply (stopped=false, locked=false) must NOT show receipt or apply stale state.
+        let locked_reply = shell_model::discovery_model::ImportDiscoveryState::default();
+        assert!(!apply_discovery_action_reply(
+            &mut rt,
+            DiscoveryActionOutcome {
+                action: "stop",
+                stop_id: Some("rep-1"),
+                prev_repeat_folder: Some("Downloads".into()),
+                pre_gen: gen_a2,
+                pre_pairing: Some(&fp_a),
+                live_snap: &snap_a,
+                parsed: &locked_reply,
+            },
+        ));
         assert_eq!(rt.discovery_stopped_folder, None);
 
-        // False stop: pairing changed mid-flight rejects even stopped=true.
+        // Re-enter unlocked state for remaining checks.
+        reconcile_discovery_transient_state(&mut rt, &snap_a);
+        let gen_a3 = rt.discovery_pairing_gen;
+
+        // False stop: non-empty unlocked reply without stopped=true (e.g. stale/wrong grant id) must NOT show receipt.
+        assert!(apply_discovery_action_reply(
+            &mut rt,
+            DiscoveryActionOutcome {
+                action: "stop",
+                stop_id: Some("rep-1"),
+                prev_repeat_folder: Some("Downloads".into()),
+                pre_gen: gen_a3,
+                pre_pairing: Some(&fp_a),
+                live_snap: &snap_a,
+                parsed: &idle,
+            },
+        ));
+        assert_eq!(rt.discovery_stopped_folder, None);
+
+        // False stop: pairing changed mid-flight rejects even stopped=true and returns false (never applies stale reply).
         let snap_b = healthy_discovery_snap(Some(idle.clone()), "cedar");
         let explicit_stopped = shell_model::discovery_model::ImportDiscoveryState {
             stopped: true,
             ..idle.clone()
         };
-        apply_discovery_action_reply(
+        assert!(!apply_discovery_action_reply(
             &mut rt,
             DiscoveryActionOutcome {
                 action: "stop",
                 stop_id: Some("rep-1"),
                 prev_repeat_folder: Some("Downloads".into()),
+                pre_gen: gen_a3,
                 pre_pairing: Some(&fp_a),
                 live_snap: &snap_b,
                 parsed: &explicit_stopped,
             },
-        );
+        ));
         assert_eq!(rt.discovery_stopped_folder, None);
 
-        // Real stop: explicit stopped=true with matching stop_id and same healthy pairing shows receipt.
-        apply_discovery_action_reply(
+        // Real unlocked offline stop (capability_issue=offline, stopped=true, locked=false) succeeds under same pairing & gen!
+        let unlocked_offline_stopped = shell_model::discovery_model::ImportDiscoveryState {
+            capability_issue: Some(shell_model::discovery_model::DiscoveryCapabilityIssue::Offline),
+            stopped: true,
+            locked: false,
+            ..Default::default()
+        };
+        assert!(apply_discovery_action_reply(
             &mut rt,
             DiscoveryActionOutcome {
                 action: "stop",
                 stop_id: Some("rep-1"),
                 prev_repeat_folder: Some("Downloads".into()),
+                pre_gen: gen_a3,
                 pre_pairing: Some(&fp_a),
                 live_snap: &snap_a,
-                parsed: &explicit_stopped,
+                parsed: &unlocked_offline_stopped,
             },
-        );
+        ));
         assert_eq!(rt.discovery_stopped_folder.as_deref(), Some("Downloads"));
 
         // Preserved in discovery_input_from_snap when runtime is supplied (as show_tile now does).
@@ -7664,8 +7923,8 @@ mod tests {
         assert!(view_input.cancelled_notice);
         assert_eq!(view_input.stopped_folder.as_deref(), Some("Downloads"));
 
-        // Lock / empty discovery state clears stopped_folder, cancelled_notice, and transport_error.
-        let locked_snap = healthy_discovery_snap(Some(locked_reply), "amber");
+        // Locked-offline redacted state clears stopped_folder, cancelled_notice, and transport_error.
+        let locked_snap = healthy_discovery_snap(Some(locked_offline), "amber");
         reconcile_discovery_transient_state(&mut rt, &locked_snap);
         assert_eq!(rt.discovery_stopped_folder, None);
         assert!(!rt.discovery_cancelled_notice);
