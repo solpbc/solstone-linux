@@ -639,6 +639,30 @@ mod tests {
                 (FileKind::Transcript, DeliveryMode::MetadataOnly)
             );
         }
+        assert_eq!(
+            classify(
+                "csv",
+                "Speaker, \"Start Time\", \"End Time\", Sentence\nA,00:01,00:03,Hi",
+                off,
+                &rules
+            ),
+            (FileKind::Other, DeliveryMode::MetadataOnly)
+        );
+        for suffix in [0, 0xff] {
+            let mut damaged = valid.as_bytes().to_vec();
+            damaged.push(suffix);
+            assert_eq!(
+                classify_file(
+                    Some("tsv"),
+                    damaged.len() as u64,
+                    false,
+                    Some(&damaged),
+                    off,
+                    &rules
+                ),
+                (FileKind::Other, DeliveryMode::MetadataOnly)
+            );
+        }
         let too_long = format!("start\tend\ttext\n0\t1\t{}", "x".repeat(8180));
         for kinds in [all, off] {
             assert_eq!(
