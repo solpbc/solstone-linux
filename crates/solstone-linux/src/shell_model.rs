@@ -1386,6 +1386,8 @@ pub mod discovery_model {
         pub default_unavailable_reason: Option<DiscoveryDefaultUnavailableReason>,
         #[serde(default)]
         pub stopped: bool,
+        #[serde(default)]
+        pub locked: bool,
     }
 
     #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1466,6 +1468,9 @@ pub mod discovery_model {
 
     #[must_use]
     pub fn is_state_locked_or_cleared(state: &ImportDiscoveryState) -> bool {
+        if state.locked {
+            return true;
+        }
         state.one_time.is_none()
             && state.repeat_check.is_none()
             && state.default_location.is_none()
@@ -4014,12 +4019,24 @@ mod tests {
             "other · mark"
         ));
 
-        // Optional top-level stopped ack parses cleanly and defaults to false when absent.
+        // Optional top-level stopped and locked flags parse cleanly and distinguish locked-offline from unlocked-offline stop.
         let stopped_ack = parse_state(r#"{"unseen":0,"stopped":true}"#).unwrap();
         assert!(stopped_ack.stopped);
+        assert!(!stopped_ack.locked);
         assert!(!is_state_locked_or_cleared(&stopped_ack));
+        let unlocked_offline_stop =
+            parse_state(r#"{"unseen":0,"capability_issue":"offline","stopped":true}"#).unwrap();
+        assert!(unlocked_offline_stop.stopped);
+        assert!(!unlocked_offline_stop.locked);
+        assert!(!is_state_locked_or_cleared(&unlocked_offline_stop));
+        let locked_offline =
+            parse_state(r#"{"unseen":0,"capability_issue":"offline","locked":true}"#).unwrap();
+        assert!(locked_offline.locked);
+        assert!(!locked_offline.stopped);
+        assert!(is_state_locked_or_cleared(&locked_offline));
         let locked_empty = parse_state(r#"{"unseen":0}"#).unwrap();
         assert!(!locked_empty.stopped);
+        assert!(!locked_empty.locked);
         assert!(is_state_locked_or_cleared(&locked_empty));
     }
 }
