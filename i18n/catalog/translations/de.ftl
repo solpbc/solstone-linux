@@ -2665,3 +2665,328 @@ linux.import.tilediscoverya11y = { $count ->
    *[other] Import, { $count } mögliche Exporte
 }
 
+linux.window.takeoutphotos.action.addmissingparts = fehlende Teile hinzufügen…
+linux.window.takeoutphotos.action.addmoreparts = weitere Teile hinzufügen…
+linux.window.takeoutphotos.action.cancel = abbrechen
+linux.window.takeoutphotos.action.cancelimport = Import abbrechen
+linux.window.takeoutphotos.action.cancelscan = Scan abbrechen
+linux.window.takeoutphotos.action.chooseanotherfolder = anderen Ordner wählen…
+linux.window.takeoutphotos.action.choosearchives = Archivteile wählen…
+linux.window.takeoutphotos.action.chooseexporttoresume = Export zum Fortsetzen wählen…
+linux.window.takeoutphotos.action.choosefolder = entpackten Ordner wählen…
+linux.window.takeoutphotos.action.close = schließen
+linux.window.takeoutphotos.action.dismiss = verwerfen
+linux.window.takeoutphotos.action.done = fertig
+linux.window.takeoutphotos.action.locateexport = Export suchen…
+linux.window.takeoutphotos.action.openreview = in deinem Journal prüfen
+linux.window.takeoutphotos.action.openupdates = Aktualisierungen öffnen
+linux.window.takeoutphotos.action.remove = entfernen
+linux.window.takeoutphotos.action.removea11y = { $name } aus der Auswahl entfernen
+linux.window.takeoutphotos.action.rescantoresume = zum Fortsetzen erneut scannen
+linux.window.takeoutphotos.action.scanagain = erneut scannen
+linux.window.takeoutphotos.action.scanexport = Export scannen
+linux.window.takeoutphotos.action.startfreshscan = neuen Scan starten
+linux.window.takeoutphotos.action.stophere = hier stoppen
+linux.window.takeoutphotos.action.tryagain = erneut versuchen
+linux.window.takeoutphotos.action.viewinjournal = in deinem Journal anzeigen
+linux.window.takeoutphotos.availability.featuredisabled = das Scannen von Google Takeout-Fotos ist in dieser Version noch nicht bereit. dein Export bleibt, wo er ist, und wird nicht kopiert.
+linux.window.takeoutphotos.availability.markunconfirmed = bestätige die mark deines Journals, bevor du einen Google Takeout-Export scannst. vorher gelangt nichts in dein Journal.
+linux.window.takeoutphotos.availability.offline = dein Journal ist gerade nicht erreichbar. die solstone-App braucht dein Journal, damit es auswählt, welche erinnerungswürdigen Fotos übernommen werden. versuch es noch einmal, sobald die Verbindung wieder steht.
+linux.window.takeoutphotos.availability.serviceunavailable = das Scannen von Google Takeout-Fotos ist gerade nicht verfügbar. dein Export bleibt, wo er ist, und wird nicht kopiert.
+linux.window.takeoutphotos.availability.unpaired = verbinde ein Journal, um Google Takeout-Fotos zu importieren. dein Journal wählt aus, welche erinnerungswürdigen Fotos übernommen werden.
+linux.window.takeoutphotos.cancelconfirm.heading = Übernehmen von Fotos stoppen?
+linux.window.takeoutphotos.cancelconfirm.keepgoing = weitermachen
+linux.window.takeoutphotos.cancelconfirm.matched = { $count ->
+    [one] 1 Foto stimmte bereits mit einem Foto in deinem Journal überein und bleibt verknüpft.
+   *[other] { $display } Fotos stimmten bereits mit Fotos in deinem Journal überein und bleiben verknüpft.
+}
+linux.window.takeoutphotos.cancelconfirm.received = { $count ->
+    [one] 1 Foto ist bereits in deinem Journal angekommen und bleibt dort; du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
+   *[other] { $display } Fotos sind bereits in deinem Journal angekommen und bleiben dort; du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
+}
+linux.window.takeoutphotos.cancelconfirm.remaining = { $count ->
+    [one] 1 verbleibendes Foto wird nicht übernommen.
+   *[other] { $display } verbleibende Fotos werden nicht übernommen.
+}
+linux.window.takeoutphotos.cancelconfirm.stop = Übernehmen von Fotos stoppen
+linux.window.takeoutphotos.cancelconfirm.untouched = dein Export bleibt unverändert.
+linux.window.takeoutphotos.cancelled.bodynone = deinem Journal wurde nichts hinzugefügt. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.cancelled.heading = Import abgebrochen
+linux.window.takeoutphotos.cancelled.nomore = es werden keine weiteren Fotos übernommen. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.cancelled.received = { $count ->
+    [one] 1 Foto, das bereits angekommen ist, bleibt in deinem Journal.
+   *[other] { $display } Fotos, die bereits angekommen sind, bleiben in deinem Journal.
+}
+linux.window.takeoutphotos.cancelled.stoppedheading = Import gestoppt
+linux.window.takeoutphotos.completed.availability = { $count ->
+    [one] wenn dein Journal es behält, erscheint es an seinem Tag, sobald dein Journal es beschrieben hat.
+   *[other] Fotos, die dein Journal behält, erscheinen an ihren Tagen, sobald dein Journal sie beschrieben hat.
+}
+linux.window.takeoutphotos.completed.localdups = { $count ->
+    [one] 1 doppelte Kopie in diesem Export wurde lokal zusammengefasst.
+   *[other] { $display } doppelte Kopien in diesem Export wurden lokal zusammengefasst.
+}
+linux.window.takeoutphotos.completed.maincopyplain = dein Export bleibt als deine Hauptkopie, wo er ist.
+linux.window.takeoutphotos.completed.maincopyreceived = dein Export bleibt als deine Hauptkopie, wo er ist. du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
+linux.window.takeoutphotos.completed.matched.allbody = { $count ->
+    [one] das 1 gewählte Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+   *[other] alle { $display } gewählten Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
+}
+linux.window.takeoutphotos.completed.matched.heading = Google Takeout-Fotos zugeordnet
+linux.window.takeoutphotos.completed.matched.partialbody = { $count ->
+    [one] 1 gewähltes Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+   *[other] { $display } gewählte Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
+}
+linux.window.takeoutphotos.completed.otherleftout = { $count ->
+    [one] 1 weiteres gewähltes Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
+   *[other] { $display } weitere gewählte Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+}
+linux.window.takeoutphotos.completed.othermatched = { $count ->
+    [one] 1 weiteres gewähltes Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+   *[other] { $display } weitere gewählte Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
+}
+linux.window.takeoutphotos.completed.othersuppressed = { $count ->
+    [one] 1 weiteres gewähltes Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
+   *[other] { $display } weitere gewählte Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+}
+linux.window.takeoutphotos.completed.received.heading = Google Takeout-Fotos empfangen
+linux.window.takeoutphotos.completed.received.plain = { $count ->
+    [one] 1 Foto ist in deinem Journal angekommen.
+   *[other] { $display } Fotos sind in deinem Journal angekommen.
+}
+linux.window.takeoutphotos.completed.received.single = { $count ->
+    [one] 1 Foto ist in deinem Journal angekommen ({ $date }).
+   *[other] { $display } Fotos sind in deinem Journal angekommen ({ $date }).
+}
+linux.window.takeoutphotos.completed.received.span = { $display } Fotos sind in deinem Journal angekommen ({ $earliest } bis { $latest }).
+linux.window.takeoutphotos.completed.stayedout.allleftout = { $count ->
+    [one] das 1 gewählte Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
+   *[other] alle { $display } gewählten Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+}
+linux.window.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
+    [one] das 1 gewählte Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
+   *[other] alle { $display } gewählten Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+}
+linux.window.takeoutphotos.completed.stayedout.heading = keine neuen Fotos hinzugefügt
+linux.window.takeoutphotos.destination = Ziel
+linux.window.takeoutphotos.details.leftoutreceipt = { $count ->
+    [one] 1 zuvor in deinem Journal ausgelassen (blieb draußen)
+   *[other] { $display } zuvor in deinem Journal ausgelassen (blieben draußen)
+}
+linux.window.takeoutphotos.details.linked = { $count ->
+    [one] 1 Übereinstimmung bereits in deinem Journal (verknüpft)
+   *[other] { $display } Übereinstimmungen bereits in deinem Journal (verknüpft)
+}
+linux.window.takeoutphotos.details.localdups = { $count ->
+    [one] 1 doppelte Kopie im Export zusammengefasst
+   *[other] { $display } doppelte Kopien im Export zusammengefasst
+}
+linux.window.takeoutphotos.details.otherleftout = { $count ->
+    [one] 1 weiteres Element ausgelassen
+   *[other] { $display } weitere Elemente ausgelassen
+}
+linux.window.takeoutphotos.details.summary = Importdetails
+linux.window.takeoutphotos.details.suppressed = { $count ->
+    [one] 1 zuvor aus deinem Journal entfernt (blieb draußen)
+   *[other] { $display } zuvor aus deinem Journal entfernt (blieben draußen)
+}
+linux.window.takeoutphotos.details.unreadable = { $count ->
+    [one] 1 unlesbares Element übersprungen
+   *[other] { $display } unlesbare Elemente übersprungen
+}
+linux.window.takeoutphotos.details.unsupported = { $count ->
+    [one] 1 Foto in einem nicht unterstützten Format übersprungen
+   *[other] { $display } Fotos in nicht unterstützten Formaten übersprungen
+}
+linux.window.takeoutphotos.empty.noeligible.body = die solstone-App hat in diesem Export keine geeigneten JPEG- oder PNG-Fotos zum Prüfen gefunden. dein Export bleibt unverändert.
+linux.window.takeoutphotos.empty.noeligible.heading = keine geeigneten Fotos zum Prüfen
+linux.window.takeoutphotos.empty.nomemorable.body = { $count ->
+    [one] beim 1 geprüften Foto war kein erinnerungswürdiges Foto dabei. dein Export bleibt unverändert.
+   *[other] unter den { $display } geprüften Fotos waren keine erinnerungswürdigen Fotos. dein Export bleibt unverändert.
+}
+linux.window.takeoutphotos.empty.nomemorable.heading = keine erinnerungswürdigen Fotos zum Übernehmen
+linux.window.takeoutphotos.empty.nophotos.body = die solstone-App hat in diesem Export keine Fotodateien zum Prüfen gefunden. dein Export bleibt unverändert.
+linux.window.takeoutphotos.empty.nophotos.heading = keine Fotos zum Prüfen gefunden
+linux.window.takeoutphotos.failed.archive.body = ein oder mehrere Archivteile wirken beschädigt oder unvollständig. lade den betroffenen Teil erneut herunter oder fordere einen neuen Export bei Google Takeout an, und versuch es dann noch einmal. nichts wurde kopiert.
+linux.window.takeoutphotos.failed.archive.bodypartial = ein oder mehrere Archivteile wirken beschädigt oder unvollständig. lade den betroffenen Teil erneut herunter oder fordere einen neuen Export bei Google Takeout an, und scanne dann erneut, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.failed.archive.heading = dieses Archiv konnte nicht gelesen werden
+linux.window.takeoutphotos.failed.encrypted.body = die solstone-App kann kein passwortgeschütztes Archiv scannen. entpacke es zuerst und wähle stattdessen den Ordner. nichts wurde kopiert.
+linux.window.takeoutphotos.failed.encrypted.heading = verschlüsseltes Archiv konnte nicht gelesen werden
+linux.window.takeoutphotos.failed.folder.body = die solstone-App konnte das Lesen dieses Ordners nicht abschließen. prüfe, ob er lesbare lokale Dateien ohne Verknüpfungen, Aliasse oder reine Cloud-Platzhalter enthält, und versuch es dann noch einmal. nichts wurde kopiert.
+linux.window.takeoutphotos.failed.folder.bodypartial = die solstone-App konnte das Lesen dieses Ordners nicht abschließen. prüfe, ob er lesbare lokale Dateien ohne Verknüpfungen, Aliasse oder reine Cloud-Platzhalter enthält, und scanne dann erneut, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.failed.folder.heading = dieser Exportordner konnte nicht gelesen werden
+linux.window.takeoutphotos.failed.generic.body = da ist etwas schiefgelaufen, bevor der Import abgeschlossen war. dein Export bleibt, wo er ist, und wird nicht kopiert.
+linux.window.takeoutphotos.failed.generic.bodymsg = { $errorMessage } dein Export bleibt, wo er ist, und wird nicht kopiert.
+linux.window.takeoutphotos.failed.generic.bodypartial = da ist etwas schiefgelaufen, bevor der Import abgeschlossen war. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.failed.generic.heading = Import von Google Takeout-Fotos konnte nicht abgeschlossen werden
+linux.window.takeoutphotos.failed.limit.body = dieser Export enthält mehr Dateien oder Daten, als ein einzelner Import direkt am Speicherort fassen kann. fordere bei Google Takeout einen enger eingegrenzten vollständigen Export an, statt nummerierte Teile auszulassen. nichts wurde kopiert.
+linux.window.takeoutphotos.failed.limit.bodypartial = dieser Export hat das Limit für einen einzelnen Import direkt am Speicherort überschritten. fordere bei Google Takeout einen enger eingegrenzten vollständigen Export an, statt nummerierte Teile auszulassen. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.failed.limit.heading = Export ist zu groß, um ihn auf einmal zu importieren
+linux.window.takeoutphotos.failed.limittgz.body = dieser TGZ-Export hat das Limit für einen TGZ-Import überschritten. entpacke ihn zuerst und wähle den Ordner, oder fordere bei Google Takeout einen ZIP-Export oder einen enger eingegrenzten vollständigen Export an. nichts wurde kopiert.
+linux.window.takeoutphotos.failed.limittgz.bodypartial = dieser TGZ-Export hat das Limit für einen TGZ-Import überschritten. entpacke ihn zuerst und wähle den Ordner, oder fordere bei Google Takeout einen ZIP-Export oder einen enger eingegrenzten vollständigen Export an, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.failed.limittgz.heading = Export ist zu groß für einen TGZ-Import
+linux.window.takeoutphotos.failed.space.body = gib am Speicherort deines Journals Speicherplatz frei und starte dann erneut. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.failed.space.bodypartial = gib am Speicherort deines Journals Speicherplatz frei und scanne dann deinen unveränderten Export erneut, um den Rest zu übernehmen. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.failed.space.heading = nicht genug Speicherplatz für dein Journal
+linux.window.takeoutphotos.heading = Google Takeout-Fotos
+linux.window.takeoutphotos.how.b1 = die solstone-App liest aus deinen ZIP- oder TGZ-Teilen oder einem entpackten Exportordner lokal Datums- und Ortsangaben von Fotos, Favoriten sowie, ob ein Element ein Bildschirmfoto, geteilt oder im Papierkorb ist.
+linux.window.takeoutphotos.how.b2 = dein Journal wählt allein anhand dieser Angaben aus, welche erinnerungswürdigen Fotos zu deinen Tagen gehören; Dateipfade, Dateinamen, Albumnamen und Personenlisten bleiben auf diesem Computer.
+linux.window.takeoutphotos.how.b3 = es gelangen keine Bilddateien in dein Journal, bevor du bestätigst, und danach werden nur kleine Kopien der gewählten Fotos übernommen.
+linux.window.takeoutphotos.how.b4 = geteilte Fotos bleiben draußen, außer du hast sie als Favoriten markiert.
+linux.window.takeoutphotos.how.b5 = diese Version liest JPEG- und PNG-Fotos; Videos werden übersprungen, und andere Fotoformate wie HEIC werden übersprungen und gezählt.
+linux.window.takeoutphotos.how.b6 = TGZ-Archive brauchen nach deiner Bestätigung einen zweiten lokalen Lesedurchlauf für die gewählten Fotos.
+linux.window.takeoutphotos.how.b7 = reine Cloud-Platzhalter werden nicht heruntergeladen; eine Anmeldung bei Google findet nie statt, und dein Export wird nie von selbst weiter geprüft.
+linux.window.takeoutphotos.how.trigger = so funktioniert das Scannen
+linux.window.takeoutphotos.interrupted.changedheading = pausiert · Export geändert
+linux.window.takeoutphotos.interrupted.changedscanbody = da sich der Export während des Scans geändert hat, starte einen neuen Scan. es ist nichts in dein Journal gelangt.
+linux.window.takeoutphotos.interrupted.changedtransferbody = da sich der Export seit dem Scannen geändert hat, starte einen neuen Scan, um verbleibende Fotos zu übernehmen.
+linux.window.takeoutphotos.interrupted.errorbodyinplace = etwas hat diesen Import unterbrochen, bevor er abgeschlossen war. scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.
+linux.window.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.
+linux.window.takeoutphotos.interrupted.errorbodyrechoose = etwas hat diesen Import unterbrochen, bevor er abgeschlossen war. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
+linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
+linux.window.takeoutphotos.interrupted.missingbody = verbinde das Laufwerk erneut oder suche den unveränderten Export, um erneut zu scannen und den Rest zu übernehmen.
+linux.window.takeoutphotos.interrupted.missingheading = Fortsetzen nicht möglich · Export nicht gefunden
+linux.window.takeoutphotos.interrupted.offlineautobody = wird automatisch fortgesetzt, wenn sich dein Journal wieder verbindet, bevor dieser Durchlauf abläuft; sonst kannst du deinen unveränderten Export zum Abschließen erneut scannen.
+linux.window.takeoutphotos.interrupted.offlineautoheading = pausiert · wartet auf dein Journal
+linux.window.takeoutphotos.interrupted.offlinemanualheading = pausiert · Journal nicht erreichbar
+linux.window.takeoutphotos.interrupted.offlinemanualinplacebody = dein Journal war nicht erreichbar. sobald es sich wieder verbindet, scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.
+linux.window.takeoutphotos.interrupted.offlinemanualrechoosebody = dein Journal war nicht erreichbar. sobald es sich wieder verbindet, wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
+linux.window.takeoutphotos.interrupted.restartbodyinplace = { $count ->
+    [one] 1 Foto ist noch zu übernehmen. scanne deinen unveränderten Export erneut und bestätige noch einmal, um es zu übernehmen.
+   *[other] { $display } Fotos sind noch zu übernehmen. scanne deinen unveränderten Export erneut und bestätige noch einmal, um den Rest zu übernehmen.
+}
+linux.window.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
+    [one] 1 Foto ist noch zu übernehmen. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen zu bestätigen.
+   *[other] { $display } Fotos sind noch zu übernehmen. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen des Rests zu bestätigen.
+}
+linux.window.takeoutphotos.interrupted.restartbodyunknown = dein vorheriger Import wurde nicht abgeschlossen. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
+linux.window.takeoutphotos.interrupted.restartheadingcounts = { $count ->
+    [one] Import pausiert bei { $doneDisplay } von 1 gewähltem Foto
+   *[other] Import pausiert bei { $doneDisplay } von { $totalDisplay } gewählten Fotos
+}
+linux.window.takeoutphotos.interrupted.restartheadingplain = Import pausiert
+linux.window.takeoutphotos.interrupted.scanbody = es ist nichts in dein Journal gelangt. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.interrupted.scanheading = Scan wurde nicht abgeschlossen
+linux.window.takeoutphotos.issue.cloud.body = die solstone-App öffnet keine reinen Cloud-Platzhalter, um keine Downloads auszulösen. lade zuerst den vollständigen Export lokal herunter und wähle ihn dann erneut.
+linux.window.takeoutphotos.issue.cloud.heading = { $count ->
+    [one] 1 Datei ist nicht auf diesen Computer heruntergeladen
+   *[other] { $display } Dateien sind nicht auf diesen Computer heruntergeladen
+}
+linux.window.takeoutphotos.issue.gap.bodyplural = Google Takeout kann ein Foto in einen Teil und die zugehörige Datumsdatei in einen anderen legen. füge vor dem Scannen die Teile { $missing } hinzu, damit Fotos über Teile hinweg ihren Datumsdateien zugeordnet werden.
+linux.window.takeoutphotos.issue.gap.bodysingular = Google Takeout kann ein Foto in einen Teil und die zugehörige Datumsdatei in einen anderen legen. füge vor dem Scannen Teil { $missing } hinzu, damit Fotos über Teile hinweg ihren Datumsdateien zugeordnet werden.
+linux.window.takeoutphotos.issue.gap.headingplural = Teile { $missing } fehlen
+linux.window.takeoutphotos.issue.gap.headingsingular = Teil { $missing } fehlt
+linux.window.takeoutphotos.issue.location.body = wähle Dateien oder einen Ordner auf einem lokalen Laufwerk, keine Verknüpfung, keinen Alias und keinen Netzwerkordner. nichts wurde kopiert.
+linux.window.takeoutphotos.issue.location.heading = nicht unterstützter Exportspeicherort
+linux.window.takeoutphotos.issue.mixed.body = wähle eindeutige, nummerierte ZIP- oder TGZ-Teile aus einem einzigen Google Takeout-Export.
+linux.window.takeoutphotos.issue.mixed.heading = diese Teile können nicht zusammen gescannt werden
+linux.window.takeoutphotos.issue.notphotos.body = die solstone-App hat in deiner Auswahl keinen Google Fotos-Export gefunden. deine Dateien bleiben unverändert.
+linux.window.takeoutphotos.issue.notphotos.bodysuggested = das sieht eher nach { $kind } als nach Google Fotos aus. wähle es stattdessen über "Dateien wählen…".
+linux.window.takeoutphotos.issue.notphotos.heading = hier keine Google Fotos gefunden
+linux.window.takeoutphotos.issue.unreadable.body = die solstone-App konnte diesen lokalen Export nicht öffnen. prüfe, ob die Dateien auf einem lokalen Laufwerk lesbar sind, und versuch es noch einmal. nichts wurde kopiert.
+linux.window.takeoutphotos.issue.unreadable.heading = deine Auswahl konnte nicht gelesen werden
+linux.window.takeoutphotos.picker.helper = wähle alle ZIP- oder TGZ-Teile eines Exports aus oder wähle einen entpackten Google Takeout-Ordner.
+linux.window.takeoutphotos.preparing.archives = { $count ->
+    [one] 1 Archivteil ausgewählt ({ $size })
+   *[other] { $display } Archivteile ausgewählt ({ $size })
+}
+linux.window.takeoutphotos.preparing.folder = entpackter Exportordner: { $folder }
+linux.window.takeoutphotos.preparing.tgznote = TGZ-Teile werden der Reihe nach vollständig gelesen, daher lesen das Scannen und das Übernehmen der gewählten Fotos das Archiv jeweils einmal lokal.
+linux.window.takeoutphotos.preparing.unknowntotal = { $count ->
+    [one] Teil { $parts } ist ausgewählt. Google Takeout gibt nicht an, wie viele Teile ein Export hat, also füge vor dem Scannen alle übrigen Teile hinzu.
+   *[other] Teile { $parts } sind ausgewählt. Google Takeout gibt nicht an, wie viele Teile ein Export hat, also füge vor dem Scannen alle übrigen Teile hinzu.
+}
+linux.window.takeoutphotos.prescan.disclosure = dein Export bleibt genau dort, wo er ist, und bleibt deine Hauptkopie. die solstone-App kopiert nie das gesamte Archiv, und nur erinnerungswürdige Fotos werden als kleine Kopien übernommen. bei einem großen Export kann das lokale Lesen eine Weile dauern.
+linux.window.takeoutphotos.recap.leftout = { $count ->
+    [one] 1 gewähltes Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
+   *[other] { $display } gewählte Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+}
+linux.window.takeoutphotos.recap.matched = { $count ->
+    [one] 1 gewähltes Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und bleibt verknüpft.
+   *[other] { $display } gewählte Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und bleiben verknüpft.
+}
+linux.window.takeoutphotos.recap.none = es sind noch keine neuen Fotos angekommen.
+linux.window.takeoutphotos.recap.received = { $count ->
+    [one] 1 Foto ist bereits in deinem Journal angekommen und bleibt dort.
+   *[other] { $display } Fotos sind bereits in deinem Journal angekommen und bleiben dort.
+}
+linux.window.takeoutphotos.recap.suppressed = { $count ->
+    [one] 1 gewähltes Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
+   *[other] { $display } gewählte Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+}
+linux.window.takeoutphotos.review.body = dein Scan ist abgeschlossen. prüfe die gewählten Fotos, den Zeitraum und die Details in deinem Journal, bevor etwas hereinkommt. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.review.bodyresuming = der erneute Scan deines unveränderten Exports ist abgeschlossen. bestätige in deinem Journal, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
+linux.window.takeoutphotos.review.heading = bereit zum Prüfen in deinem Journal
+linux.window.takeoutphotos.review.headingresuming = bereit zum Bestätigen in deinem Journal
+linux.window.takeoutphotos.scan.localdetail = Fotodetails und Datumsangaben werden lokal gelesen und zugeordnet. noch keine Fotos übernommen.
+linux.window.takeoutphotos.scan.localheading = dein Export wird direkt am Speicherort gescannt…
+linux.window.takeoutphotos.scan.partcounter = Teil { $done } von { $total }
+linux.window.takeoutphotos.scan.photoschecked = { $count ->
+    [one] 1 Foto geprüft
+   *[other] { $display } Fotos geprüft
+}
+linux.window.takeoutphotos.scan.photosfound = { $count ->
+    [one] 1 Foto gefunden
+   *[other] { $display } Fotos gefunden
+}
+linux.window.takeoutphotos.scan.selectingdetail = dein Journal wählt anhand dieser Angaben aus, welche Fotos zu deinen Tagen gehören. noch keine Fotos übernommen.
+linux.window.takeoutphotos.scan.selectingheading = erinnerungswürdige Fotos werden mit deinem Journal ausgewählt…
+linux.window.takeoutphotos.scan.unreadableskipped = { $count ->
+    [one] 1 unlesbares Element übersprungen
+   *[other] { $display } unlesbare Elemente übersprungen
+}
+linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
+    [one] 1 Foto in einem nicht unterstützten Format übersprungen
+   *[other] { $display } Fotos in nicht unterstützten Formaten übersprungen
+}
+linux.window.takeoutphotos.tile.attention = Google Takeout-Fotos · öffne den Import, um zu sehen, warum
+linux.window.takeoutphotos.tile.paused = Google Takeout-Fotos
+linux.window.takeoutphotos.tile.review = Google Takeout-Fotos prüfen
+linux.window.takeoutphotos.tile.scanning = Google Takeout-Fotos
+linux.window.takeoutphotos.tile.scanningword = wird gescannt
+linux.window.takeoutphotos.tile.sending = { $count ->
+    [one] { $doneDisplay } von 1 Google Takeout-Foto
+   *[other] { $doneDisplay } von { $totalDisplay } Google Takeout-Fotos
+}
+linux.window.takeoutphotos.transfer.arrived = { $count ->
+    [one] 1 Foto ist in deinem Journal angekommen.
+   *[other] { $display } Fotos sind in deinem Journal angekommen.
+}
+linux.window.takeoutphotos.transfer.availability = Fotos, die dein Journal behält, erscheinen an ihren Tagen, sobald dein Journal sie beschrieben hat.
+linux.window.takeoutphotos.transfer.heading = gewählte Fotos werden übernommen…
+linux.window.takeoutphotos.transfer.linked = { $count ->
+    [one] 1 Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+   *[other] { $display } Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
+}
+linux.window.takeoutphotos.transfer.progressarrived = { $count ->
+    [one] { $doneDisplay } von 1 Foto in deinem Journal angekommen
+   *[other] { $doneDisplay } von { $totalDisplay } Fotos in deinem Journal angekommen
+}
+linux.window.takeoutphotos.transfer.progressfinished = { $count ->
+    [one] { $doneDisplay } von 1 gewähltem Foto abgeschlossen
+   *[other] { $doneDisplay } von { $totalDisplay } gewählten Fotos abgeschlossen
+}
+linux.window.takeoutphotos.transfer.tgznote = gewählte Fotos werden lokal aus deinem TGZ-Archiv gelesen.
+linux.window.takeoutphotos.transfer.unreadableskipped = { $count ->
+    [one] 1 unlesbares Element wurde während des Scans übersprungen.
+   *[other] { $display } unlesbare Elemente wurden während des Scans übersprungen.
+}
+linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->
+    [one] 1 Foto in einem nicht unterstützten Format wurde während des Scans übersprungen.
+   *[other] { $display } Fotos in nicht unterstützten Formaten wurden während des Scans übersprungen.
+}
+linux.window.takeoutphotos.unsupported.body = dein Journal braucht eine Aktualisierung, um Fotos aus einem Google Takeout-Scan direkt am Speicherort auszuwählen. dein Export bleibt, wo er ist, und wird nicht kopiert.
+linux.window.takeoutphotos.unsupported.heading = aktualisiere dein Journal, um Google Takeout-Fotos zu importieren
+linux.window.takeoutphotos.discovery.kindphotos = möglicher Google Photos-Export
+linux.window.takeoutphotos.discovery.kindphotosmixedzip = möglicher Google Photos-Export · gemischte ZIP-Datei
+linux.window.takeoutphotos.discovery.kindphotosmixedexport = möglicher Google Photos-Export · gemischter Export
+linux.window.takeoutphotos.discovery.reasonphotos = ZIP-Liste passt zu Google Photos.
+linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
+    [one] ZIP-Liste passt in 1 Teil zu Google Photos.
+   *[other] ZIP-Listen passen in { $display } Teilen zu Google Photos.
+}
+linux.window.takeoutphotos.discovery.guarantee = gescannt wird direkt am Speicherort. es wird nicht das gesamte Archiv kopiert, nur erinnerungswürdige Fotos werden importiert, und dein Export bleibt die Hauptkopie.
+linux.window.takeoutphotos.discovery.mixedcaveat = andere Google Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Photos an, um ein anderes unterstütztes Google Takeout-Produkt zu importieren.
+linux.window.takeoutphotos.discovery.action.scanphotos = Fotos scannen…
+linux.window.takeoutphotos.discovery.a11y.scanphotos = Fotos aus { $name } prüfen und scannen

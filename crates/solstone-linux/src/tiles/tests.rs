@@ -676,6 +676,21 @@ mod handle {
         assert_eq!(doc.pins.len(), 1);
         assert_eq!(requests_to(&peer, PINS), before);
 
+        // A broken status response cannot authorize an open or delete the cache.
+        assert!(ensure_blobs_dir(&state));
+        let asset = blobs_dir(&state).join(&icon_cid);
+        std::fs::write(&asset, &icon).unwrap();
+        for bad in [b"{".to_vec(), b"null".to_vec()] {
+            cap.forget_tiles_status();
+            peer.set_route(STATUS, 200, bad);
+            let doc = handle.pins_document().await;
+            assert_eq!(doc.availability, Availability::Unreadable);
+            assert_eq!(doc.pins.len(), 1);
+            assert_eq!(handle.icon(&icon_cid), icon);
+            assert_eq!(std::fs::read(&asset).unwrap(), icon);
+            assert_eq!(requests_to(&peer, PINS), before);
+        }
+
         // A relaunch while the journal doesn't answer: the kept list, quieter.
         let relaunched = TilesHandle::new(Arc::clone(&upload), state.clone());
         cap.forget_tiles_status();
@@ -722,6 +737,7 @@ mod handle {
         let doc = handle.pins_document().await;
         assert_eq!(doc.availability, Availability::Off);
         assert!(handle.icon(&icon_cid).is_empty());
+        assert!(!asset.exists());
         cap.forget_tiles_status();
         peer.set_route(STATUS, 500, Vec::new());
         let doc = handle.pins_document().await;

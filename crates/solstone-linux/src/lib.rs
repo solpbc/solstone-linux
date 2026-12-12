@@ -76,6 +76,7 @@ pub mod sun_arc;
 pub mod support;
 pub mod sync;
 pub mod sync_health;
+pub mod takeout_photos_model;
 pub mod terminal;
 pub mod tile_view;
 pub mod tiles;

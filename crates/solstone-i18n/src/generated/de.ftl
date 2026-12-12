@@ -2648,6 +2648,521 @@ m6c696e75782e77696e646f772e737461747573 = Status
 
 m6c696e75782e77696e646f772e7374617475732e766166663132393065 = ‹ Status
 
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6164646d697373696e677061727473 = fehlende Teile hinzufügen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6164646d6f72657061727473 = weitere Teile hinzufügen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63616e63656c = abbrechen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63616e63656c696d706f7274 = Import abbrechen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63616e63656c7363616e = Scan abbrechen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f7365616e6f74686572666f6c646572 = anderen Ordner wählen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f73656172636869766573 = Archivteile wählen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f73656578706f7274746f726573756d65 = Export zum Fortsetzen wählen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f7365666f6c646572 = entpackten Ordner wählen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e636c6f7365 = schließen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6469736d697373 = verwerfen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e646f6e65 = fertig
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6c6f636174656578706f7274 = Export suchen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6f70656e726576696577 = in deinem Journal prüfen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6f70656e75706461746573 = Aktualisierungen öffnen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e72656d6f7665 = entfernen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e72656d6f766561313179 = { $name } aus der Auswahl entfernen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e72657363616e746f726573756d65 = zum Fortsetzen erneut scannen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e7363616e616761696e = erneut scannen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e7363616e6578706f7274 = Export scannen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e737461727466726573687363616e = neuen Scan starten
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e73746f7068657265 = hier stoppen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e747279616761696e = erneut versuchen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e76696577696e6a6f75726e616c = in deinem Journal anzeigen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e6665617475726564697361626c6564 = das Scannen von Google Takeout-Fotos ist in dieser Version noch nicht bereit. dein Export bleibt, wo er ist, und wird nicht kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e6d61726b756e636f6e6669726d6564 = bestätige die mark deines Journals, bevor du einen Google Takeout-Export scannst. vorher gelangt nichts in dein Journal.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e6f66666c696e65 = dein Journal ist gerade nicht erreichbar. die solstone-App braucht dein Journal, damit es auswählt, welche erinnerungswürdigen Fotos übernommen werden. versuch es noch einmal, sobald die Verbindung wieder steht.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e73657276696365756e617661696c61626c65 = das Scannen von Google Takeout-Fotos ist gerade nicht verfügbar. dein Export bleibt, wo er ist, und wird nicht kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e617661696c6162696c6974792e756e706169726564 = verbinde ein Journal, um Google Takeout-Fotos zu importieren. dein Journal wählt aus, welche erinnerungswürdigen Fotos übernommen werden.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e68656164696e67 = Übernehmen von Fotos stoppen?
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e6b656570676f696e67 = weitermachen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e6d617463686564 = { $i18nCategory ->
+    [one] 1 Foto stimmte bereits mit einem Foto in deinem Journal überein und bleibt verknüpft.
+   *[other] { $display } Fotos stimmten bereits mit Fotos in deinem Journal überein und bleiben verknüpft.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e7265636569766564 = { $i18nCategory ->
+    [one] 1 Foto ist bereits in deinem Journal angekommen und bleibt dort; du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
+   *[other] { $display } Fotos sind bereits in deinem Journal angekommen und bleiben dort; du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e72656d61696e696e67 = { $i18nCategory ->
+    [one] 1 verbleibendes Foto wird nicht übernommen.
+   *[other] { $display } verbleibende Fotos werden nicht übernommen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e73746f70 = Übernehmen von Fotos stoppen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e756e746f7563686564 = dein Export bleibt unverändert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e626f64796e6f6e65 = deinem Journal wurde nichts hinzugefügt. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e68656164696e67 = Import abgebrochen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e6e6f6d6f7265 = es werden keine weiteren Fotos übernommen. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e7265636569766564 = { $i18nCategory ->
+    [one] 1 Foto, das bereits angekommen ist, bleibt in deinem Journal.
+   *[other] { $display } Fotos, die bereits angekommen sind, bleiben in deinem Journal.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e63616e63656c6c65642e73746f7070656468656164696e67 = Import gestoppt
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e617661696c6162696c697479 = { $i18nCategory ->
+    [one] wenn dein Journal es behält, erscheint es an seinem Tag, sobald dein Journal es beschrieben hat.
+   *[other] Fotos, die dein Journal behält, erscheinen an ihren Tagen, sobald dein Journal sie beschrieben hat.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6c6f63616c64757073 = { $i18nCategory ->
+    [one] 1 doppelte Kopie in diesem Export wurde lokal zusammengefasst.
+   *[other] { $display } doppelte Kopien in diesem Export wurden lokal zusammengefasst.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f7079706c61696e = dein Export bleibt als deine Hauptkopie, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f70797265636569766564 = dein Export bleibt als deine Hauptkopie, wo er ist. du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e616c6c626f6479 = { $i18nCategory ->
+    [one] das 1 gewählte Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+   *[other] alle { $display } gewählten Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e68656164696e67 = Google Takeout-Fotos zugeordnet
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e7061727469616c626f6479 = { $i18nCategory ->
+    [one] 1 gewähltes Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+   *[other] { $display } gewählte Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6f746865726c6566746f7574 = { $i18nCategory ->
+    [one] 1 weiteres gewähltes Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
+   *[other] { $display } weitere gewählte Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6f746865726d617463686564 = { $i18nCategory ->
+    [one] 1 weiteres gewähltes Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+   *[other] { $display } weitere gewählte Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e6f7468657273757070726573736564 = { $i18nCategory ->
+    [one] 1 weiteres gewähltes Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
+   *[other] { $display } weitere gewählte Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e68656164696e67 = Google Takeout-Fotos empfangen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e706c61696e = { $i18nCategory ->
+    [one] 1 Foto ist in deinem Journal angekommen.
+   *[other] { $display } Fotos sind in deinem Journal angekommen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e73696e676c65 = { $i18nCategory ->
+    [one] 1 Foto ist in deinem Journal angekommen ({ $date }).
+   *[other] { $display } Fotos sind in deinem Journal angekommen ({ $date }).
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e7370616e = { $display } Fotos sind in deinem Journal angekommen ({ $earliest } bis { $latest }).
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c6c6566746f7574 = { $i18nCategory ->
+    [one] das 1 gewählte Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
+   *[other] alle { $display } gewählten Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c73757070726573736564 = { $i18nCategory ->
+    [one] das 1 gewählte Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
+   *[other] alle { $display } gewählten Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e68656164696e67 = keine neuen Fotos hinzugefügt
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657374696e6174696f6e = Ziel
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e6c6566746f757472656365697074 = { $i18nCategory ->
+    [one] 1 zuvor in deinem Journal ausgelassen (blieb draußen)
+   *[other] { $display } zuvor in deinem Journal ausgelassen (blieben draußen)
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e6c696e6b6564 = { $i18nCategory ->
+    [one] 1 Übereinstimmung bereits in deinem Journal (verknüpft)
+   *[other] { $display } Übereinstimmungen bereits in deinem Journal (verknüpft)
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e6c6f63616c64757073 = { $i18nCategory ->
+    [one] 1 doppelte Kopie im Export zusammengefasst
+   *[other] { $display } doppelte Kopien im Export zusammengefasst
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e6f746865726c6566746f7574 = { $i18nCategory ->
+    [one] 1 weiteres Element ausgelassen
+   *[other] { $display } weitere Elemente ausgelassen
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e73756d6d617279 = Importdetails
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e73757070726573736564 = { $i18nCategory ->
+    [one] 1 zuvor aus deinem Journal entfernt (blieb draußen)
+   *[other] { $display } zuvor aus deinem Journal entfernt (blieben draußen)
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e756e7265616461626c65 = { $i18nCategory ->
+    [one] 1 unlesbares Element übersprungen
+   *[other] { $display } unlesbare Elemente übersprungen
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e756e737570706f72746564 = { $i18nCategory ->
+    [one] 1 Foto in einem nicht unterstützten Format übersprungen
+   *[other] { $display } Fotos in nicht unterstützten Formaten übersprungen
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e613131792e7363616e70686f746f73 = Fotos aus { $name } prüfen und scannen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73 = Fotos scannen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = gescannt wird direkt am Speicherort. es wird nicht das gesamte Archiv kopiert, nur erinnerungswürdige Fotos werden importiert, und dein Export bleibt die Hauptkopie.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = möglicher Google Photos-Export
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = möglicher Google Photos-Export · gemischter Export
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = möglicher Google Photos-Export · gemischte ZIP-Datei
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = andere Google Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Photos an, um ein anderes unterstütztes Google Takeout-Produkt zu importieren.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73 = ZIP-Liste passt zu Google Photos.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f7367726f7570 = { $i18nCategory ->
+    [one] ZIP-Liste passt in 1 Teil zu Google Photos.
+   *[other] ZIP-Listen passen in { $display } Teilen zu Google Photos.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e626f6479 = die solstone-App hat in diesem Export keine geeigneten JPEG- oder PNG-Fotos zum Prüfen gefunden. dein Export bleibt unverändert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e68656164696e67 = keine geeigneten Fotos zum Prüfen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f6d656d6f7261626c652e626f6479 = { $i18nCategory ->
+    [one] beim 1 geprüften Foto war kein erinnerungswürdiges Foto dabei. dein Export bleibt unverändert.
+   *[other] unter den { $display } geprüften Fotos waren keine erinnerungswürdigen Fotos. dein Export bleibt unverändert.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f6d656d6f7261626c652e68656164696e67 = keine erinnerungswürdigen Fotos zum Übernehmen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f70686f746f732e626f6479 = die solstone-App hat in diesem Export keine Fotodateien zum Prüfen gefunden. dein Export bleibt unverändert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f70686f746f732e68656164696e67 = keine Fotos zum Prüfen gefunden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e617263686976652e626f6479 = ein oder mehrere Archivteile wirken beschädigt oder unvollständig. lade den betroffenen Teil erneut herunter oder fordere einen neuen Export bei Google Takeout an, und versuch es dann noch einmal. nichts wurde kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e617263686976652e626f64797061727469616c = ein oder mehrere Archivteile wirken beschädigt oder unvollständig. lade den betroffenen Teil erneut herunter oder fordere einen neuen Export bei Google Takeout an, und scanne dann erneut, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e617263686976652e68656164696e67 = dieses Archiv konnte nicht gelesen werden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e656e637279707465642e626f6479 = die solstone-App kann kein passwortgeschütztes Archiv scannen. entpacke es zuerst und wähle stattdessen den Ordner. nichts wurde kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e656e637279707465642e68656164696e67 = verschlüsseltes Archiv konnte nicht gelesen werden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f6479 = die solstone-App konnte das Lesen dieses Ordners nicht abschließen. prüfe, ob er lesbare lokale Dateien ohne Verknüpfungen, Aliasse oder reine Cloud-Platzhalter enthält, und versuch es dann noch einmal. nichts wurde kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f64797061727469616c = die solstone-App konnte das Lesen dieses Ordners nicht abschließen. prüfe, ob er lesbare lokale Dateien ohne Verknüpfungen, Aliasse oder reine Cloud-Platzhalter enthält, und scanne dann erneut, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e68656164696e67 = dieser Exportordner konnte nicht gelesen werden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f6479 = da ist etwas schiefgelaufen, bevor der Import abgeschlossen war. dein Export bleibt, wo er ist, und wird nicht kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367 = { $errorMessage } dein Export bleibt, wo er ist, und wird nicht kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c = da ist etwas schiefgelaufen, bevor der Import abgeschlossen war. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367 = { $errorMessage } dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e67656e657269632e68656164696e67 = Import von Google Takeout-Fotos konnte nicht abgeschlossen werden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d69742e626f6479 = dieser Export enthält mehr Dateien oder Daten, als ein einzelner Import direkt am Speicherort fassen kann. fordere bei Google Takeout einen enger eingegrenzten vollständigen Export an, statt nummerierte Teile auszulassen. nichts wurde kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d69742e626f64797061727469616c = dieser Export hat das Limit für einen einzelnen Import direkt am Speicherort überschritten. fordere bei Google Takeout einen enger eingegrenzten vollständigen Export an, statt nummerierte Teile auszulassen. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d69742e68656164696e67 = Export ist zu groß, um ihn auf einmal zu importieren
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e626f6479 = dieser TGZ-Export hat das Limit für einen TGZ-Import überschritten. entpacke ihn zuerst und wähle den Ordner, oder fordere bei Google Takeout einen ZIP-Export oder einen enger eingegrenzten vollständigen Export an. nichts wurde kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e626f64797061727469616c = dieser TGZ-Export hat das Limit für einen TGZ-Import überschritten. entpacke ihn zuerst und wähle den Ordner, oder fordere bei Google Takeout einen ZIP-Export oder einen enger eingegrenzten vollständigen Export an, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e68656164696e67 = Export ist zu groß für einen TGZ-Import
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e73706163652e626f6479 = gib am Speicherort deines Journals Speicherplatz frei und starte dann erneut. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e73706163652e626f64797061727469616c = gib am Speicherort deines Journals Speicherplatz frei und scanne dann deinen unveränderten Export erneut, um den Rest zu übernehmen. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e73706163652e68656164696e67 = nicht genug Speicherplatz für dein Journal
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e68656164696e67 = Google Takeout-Fotos
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6231 = die solstone-App liest aus deinen ZIP- oder TGZ-Teilen oder einem entpackten Exportordner lokal Datums- und Ortsangaben von Fotos, Favoriten sowie, ob ein Element ein Bildschirmfoto, geteilt oder im Papierkorb ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6232 = dein Journal wählt allein anhand dieser Angaben aus, welche erinnerungswürdigen Fotos zu deinen Tagen gehören; Dateipfade, Dateinamen, Albumnamen und Personenlisten bleiben auf diesem Computer.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6233 = es gelangen keine Bilddateien in dein Journal, bevor du bestätigst, und danach werden nur kleine Kopien der gewählten Fotos übernommen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6234 = geteilte Fotos bleiben draußen, außer du hast sie als Favoriten markiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6235 = diese Version liest JPEG- und PNG-Fotos; Videos werden übersprungen, und andere Fotoformate wie HEIC werden übersprungen und gezählt.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6236 = TGZ-Archive brauchen nach deiner Bestätigung einen zweiten lokalen Lesedurchlauf für die gewählten Fotos.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e6237 = reine Cloud-Platzhalter werden nicht heruntergeladen; eine Anmeldung bei Google findet nie statt, und dein Export wird nie von selbst weiter geprüft.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e686f772e74726967676572 = so funktioniert das Scannen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6368616e67656468656164696e67 = pausiert · Export geändert
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6368616e6765647363616e626f6479 = da sich der Export während des Scans geändert hat, starte einen neuen Scan. es ist nichts in dein Journal gelangt.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6368616e6765647472616e73666572626f6479 = da sich der Export seit dem Scannen geändert hat, starte einen neuen Scan, um verbleibende Fotos zu übernehmen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c616365 = etwas hat diesen Import unterbrochen, bevor er abgeschlossen war. scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367 = { $errorMessage } scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365 = etwas hat diesen Import unterbrochen, bevor er abgeschlossen war. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367 = { $errorMessage } wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e67626f6479 = verbinde das Laufwerk erneut oder suche den unveränderten Export, um erneut zu scannen und den Rest zu übernehmen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e6768656164696e67 = Fortsetzen nicht möglich · Export nicht gefunden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656175746f626f6479 = wird automatisch fortgesetzt, wenn sich dein Journal wieder verbindet, bevor dieser Durchlauf abläuft; sonst kannst du deinen unveränderten Export zum Abschließen erneut scannen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656175746f68656164696e67 = pausiert · wartet auf dein Journal
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c68656164696e67 = pausiert · Journal nicht erreichbar
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c696e706c616365626f6479 = dein Journal war nicht erreichbar. sobald es sich wieder verbindet, scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c726563686f6f7365626f6479 = dein Journal war nicht erreichbar. sobald es sich wieder verbindet, wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479696e706c616365 = { $i18nCategory ->
+    [one] 1 Foto ist noch zu übernehmen. scanne deinen unveränderten Export erneut und bestätige noch einmal, um es zu übernehmen.
+   *[other] { $display } Fotos sind noch zu übernehmen. scanne deinen unveränderten Export erneut und bestätige noch einmal, um den Rest zu übernehmen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479726563686f6f7365 = { $i18nCategory ->
+    [one] 1 Foto ist noch zu übernehmen. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen zu bestätigen.
+   *[other] { $display } Fotos sind noch zu übernehmen. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen des Rests zu bestätigen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479756e6b6e6f776e = dein vorheriger Import wurde nicht abgeschlossen. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e7265737461727468656164696e67636f756e7473 = { $i18nCategory ->
+    [one] Import pausiert bei { $doneDisplay } von 1 gewähltem Foto
+   *[other] Import pausiert bei { $doneDisplay } von { $totalDisplay } gewählten Fotos
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e7265737461727468656164696e67706c61696e = Import pausiert
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e7363616e626f6479 = es ist nichts in dein Journal gelangt. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e696e7465727275707465642e7363616e68656164696e67 = Scan wurde nicht abgeschlossen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e636c6f75642e626f6479 = die solstone-App öffnet keine reinen Cloud-Platzhalter, um keine Downloads auszulösen. lade zuerst den vollständigen Export lokal herunter und wähle ihn dann erneut.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e636c6f75642e68656164696e67 = { $i18nCategory ->
+    [one] 1 Datei ist nicht auf diesen Computer heruntergeladen
+   *[other] { $display } Dateien sind nicht auf diesen Computer heruntergeladen
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e626f6479706c7572616c = Google Takeout kann ein Foto in einen Teil und die zugehörige Datumsdatei in einen anderen legen. füge vor dem Scannen die Teile { $missing } hinzu, damit Fotos über Teile hinweg ihren Datumsdateien zugeordnet werden.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e626f647973696e67756c6172 = Google Takeout kann ein Foto in einen Teil und die zugehörige Datumsdatei in einen anderen legen. füge vor dem Scannen Teil { $missing } hinzu, damit Fotos über Teile hinweg ihren Datumsdateien zugeordnet werden.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e68656164696e67706c7572616c = Teile { $missing } fehlen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e68656164696e6773696e67756c6172 = Teil { $missing } fehlt
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e626f6479 = wähle Dateien oder einen Ordner auf einem lokalen Laufwerk, keine Verknüpfung, keinen Alias und keinen Netzwerkordner. nichts wurde kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e68656164696e67 = nicht unterstützter Exportspeicherort
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6d697865642e626f6479 = wähle eindeutige, nummerierte ZIP- oder TGZ-Teile aus einem einzigen Google Takeout-Export.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6d697865642e68656164696e67 = diese Teile können nicht zusammen gescannt werden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479 = die solstone-App hat in deiner Auswahl keinen Google Fotos-Export gefunden. deine Dateien bleiben unverändert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479737567676573746564 = das sieht eher nach { $kind } als nach Google Fotos aus. wähle es stattdessen über "Dateien wählen…".
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67 = hier keine Google Fotos gefunden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479 = die solstone-App konnte diesen lokalen Export nicht öffnen. prüfe, ob die Dateien auf einem lokalen Laufwerk lesbar sind, und versuch es noch einmal. nichts wurde kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e68656164696e67 = deine Auswahl konnte nicht gelesen werden
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7069636b65722e68656c706572 = wähle alle ZIP- oder TGZ-Teile eines Exports aus oder wähle einen entpackten Google Takeout-Ordner.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e707265706172696e672e6172636869766573 = { $i18nCategory ->
+    [one] 1 Archivteil ausgewählt ({ $size })
+   *[other] { $display } Archivteile ausgewählt ({ $size })
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e707265706172696e672e666f6c646572 = entpackter Exportordner: { $folder }
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e707265706172696e672e74677a6e6f7465 = TGZ-Teile werden der Reihe nach vollständig gelesen, daher lesen das Scannen und das Übernehmen der gewählten Fotos das Archiv jeweils einmal lokal.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e707265706172696e672e756e6b6e6f776e746f74616c = { $i18nCategory ->
+    [one] Teil { $parts } ist ausgewählt. Google Takeout gibt nicht an, wie viele Teile ein Export hat, also füge vor dem Scannen alle übrigen Teile hinzu.
+   *[other] Teile { $parts } sind ausgewählt. Google Takeout gibt nicht an, wie viele Teile ein Export hat, also füge vor dem Scannen alle übrigen Teile hinzu.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7072657363616e2e646973636c6f73757265 = dein Export bleibt genau dort, wo er ist, und bleibt deine Hauptkopie. die solstone-App kopiert nie das gesamte Archiv, und nur erinnerungswürdige Fotos werden als kleine Kopien übernommen. bei einem großen Export kann das lokale Lesen eine Weile dauern.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e6c6566746f7574 = { $i18nCategory ->
+    [one] 1 gewähltes Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
+   *[other] { $display } gewählte Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e6d617463686564 = { $i18nCategory ->
+    [one] 1 gewähltes Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und bleibt verknüpft.
+   *[other] { $display } gewählte Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und bleiben verknüpft.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e6e6f6e65 = es sind noch keine neuen Fotos angekommen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e7265636569766564 = { $i18nCategory ->
+    [one] 1 Foto ist bereits in deinem Journal angekommen und bleibt dort.
+   *[other] { $display } Fotos sind bereits in deinem Journal angekommen und bleiben dort.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e72656361702e73757070726573736564 = { $i18nCategory ->
+    [one] 1 gewähltes Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
+   *[other] { $display } gewählte Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7265766965772e626f6479 = dein Scan ist abgeschlossen. prüfe die gewählten Fotos, den Zeitraum und die Details in deinem Journal, bevor etwas hereinkommt. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7265766965772e626f6479726573756d696e67 = der erneute Scan deines unveränderten Exports ist abgeschlossen. bestätige in deinem Journal, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7265766965772e68656164696e67 = bereit zum Prüfen in deinem Journal
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7265766965772e68656164696e67726573756d696e67 = bereit zum Bestätigen in deinem Journal
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e6c6f63616c64657461696c = Fotodetails und Datumsangaben werden lokal gelesen und zugeordnet. noch keine Fotos übernommen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e6c6f63616c68656164696e67 = dein Export wird direkt am Speicherort gescannt…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e70617274636f756e746572 = Teil { $done } von { $total }
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e70686f746f73636865636b6564 = { $i18nCategory ->
+    [one] 1 Foto geprüft
+   *[other] { $display } Fotos geprüft
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e70686f746f73666f756e64 = { $i18nCategory ->
+    [one] 1 Foto gefunden
+   *[other] { $display } Fotos gefunden
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e73656c656374696e6764657461696c = dein Journal wählt anhand dieser Angaben aus, welche Fotos zu deinen Tagen gehören. noch keine Fotos übernommen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e73656c656374696e6768656164696e67 = erinnerungswürdige Fotos werden mit deinem Journal ausgewählt…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e7265616461626c65736b6970706564 = { $i18nCategory ->
+    [one] 1 unlesbares Element übersprungen
+   *[other] { $display } unlesbare Elemente übersprungen
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f72746564736b6970706564 = { $i18nCategory ->
+    [one] 1 Foto in einem nicht unterstützten Format übersprungen
+   *[other] { $display } Fotos in nicht unterstützten Formaten übersprungen
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = Google Takeout-Fotos · öffne den Import, um zu sehen, warum
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e706175736564 = Google Takeout-Fotos
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e726576696577 = Google Takeout-Fotos prüfen
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e7363616e6e696e67 = Google Takeout-Fotos
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e7363616e6e696e67776f7264 = wird gescannt
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e73656e64696e67 = { $i18nCategory ->
+    [one] { $doneDisplay } von 1 Google Takeout-Foto
+   *[other] { $doneDisplay } von { $totalDisplay } Google Takeout-Fotos
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e61727269766564 = { $i18nCategory ->
+    [one] 1 Foto ist in deinem Journal angekommen.
+   *[other] { $display } Fotos sind in deinem Journal angekommen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e617661696c6162696c697479 = Fotos, die dein Journal behält, erscheinen an ihren Tagen, sobald dein Journal sie beschrieben hat.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e68656164696e67 = gewählte Fotos werden übernommen…
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e6c696e6b6564 = { $i18nCategory ->
+    [one] 1 Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+   *[other] { $display } Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e70726f677265737361727269766564 = { $i18nCategory ->
+    [one] { $doneDisplay } von 1 Foto in deinem Journal angekommen
+   *[other] { $doneDisplay } von { $totalDisplay } Fotos in deinem Journal angekommen
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e70726f677265737366696e6973686564 = { $i18nCategory ->
+    [one] { $doneDisplay } von 1 gewähltem Foto abgeschlossen
+   *[other] { $doneDisplay } von { $totalDisplay } gewählten Fotos abgeschlossen
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e74677a6e6f7465 = gewählte Fotos werden lokal aus deinem TGZ-Archiv gelesen.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e756e7265616461626c65736b6970706564 = { $i18nCategory ->
+    [one] 1 unlesbares Element wurde während des Scans übersprungen.
+   *[other] { $display } unlesbare Elemente wurden während des Scans übersprungen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e7472616e736665722e756e737570706f72746564736b6970706564 = { $i18nCategory ->
+    [one] 1 Foto in einem nicht unterstützten Format wurde während des Scans übersprungen.
+   *[other] { $display } Fotos in nicht unterstützten Formaten wurden während des Scans übersprungen.
+}
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e756e737570706f727465642e626f6479 = dein Journal braucht eine Aktualisierung, um Fotos aus einem Google Takeout-Scan direkt am Speicherort auszuwählen. dein Export bleibt, wo er ist, und wird nicht kopiert.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e756e737570706f727465642e68656164696e67 = aktualisiere dein Journal, um Google Takeout-Fotos zu importieren
+
 m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = technische Details
 
 m6c696e75782e77696e646f772e7465726d696e616c = Terminal

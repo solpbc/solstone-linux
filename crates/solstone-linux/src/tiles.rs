@@ -119,7 +119,11 @@ pub fn decode_status(status: &serde_json::Value) -> StatusReading {
     let advertised = crate::private_link::capabilities_from_status(status)
         .iter()
         .any(|c| c == CAPABILITY);
-    let availability = if !advertised {
+    // A malformed reply carries no authority to open a tile or erase the
+    // last good list. An older journal can send a valid object without tiles.
+    let availability = if !status.is_object() {
+        Availability::Unreadable
+    } else if !advertised {
         Availability::Off
     } else {
         match status.get(REVISION_FIELD) {

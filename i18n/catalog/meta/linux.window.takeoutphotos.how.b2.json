@@ -1,0 +1,16 @@
+{
+  "description": "How scanning works bullet 2 naming local metadata boundary.",
+  "context": "linux desktop Import, Google Takeout photos.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 332,
+  "source_revision": "4a3a64bf1de07ec2d87d6e98aa1123c8379b6772d1e639203e51924d9b21e5a1",
+  "risk": "routine",
+  "auto_merge": true
+}

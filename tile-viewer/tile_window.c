@@ -217,7 +217,7 @@ static gboolean on_color_chooser(WebKitWebView *view, WebKitColorChooserRequest 
 
 static gboolean build_host(void) {
     g_autofree char *err = NULL;
-    app.host = sol_tile_host_new(app.pkg, NULL, on_read, NULL, NULL, on_ready, NULL, NULL, FALSE, &err);
+    app.host = sol_tile_host_new(app.pkg, NULL, on_read, NULL, NULL, on_ready, NULL, NULL, TRUE, &err);
     if (!app.host) return FALSE;
     GtkWidget *view = sol_tile_host_widget(app.host);
     g_signal_connect(view, "web-process-terminated", G_CALLBACK(on_web_gone), NULL);

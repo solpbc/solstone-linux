@@ -828,6 +828,7 @@ pub(crate) enum SupervisorCommand {
         value: String,
         responder: oneshot::Sender<String>,
     },
+    OpenTileRecord(crate::tile_view::RecordDestination),
     OpenJournal {
         destination: Box<dyn FnOnce() -> Option<String> + Send>,
         opener: Option<CustomOpener>,
@@ -1978,6 +1979,21 @@ impl WindowControlSupervisor {
             } => {
                 let doc = self.handle_write_setting(field, value).await;
                 let _ = responder.send(doc);
+            }
+            SupervisorCommand::OpenTileRecord(destination) => {
+                let confirmed =
+                    self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable == "confirmed";
+                if confirmed && let Some(path) = destination() {
+                    let capability = self.open_journal.snapshot();
+                    // A record is already resolved. Never treat it as a held
+                    // invitation or discard its guard in the blocking queue.
+                    let _ = tokio::task::spawn_blocking(move || {
+                        capability?.open_tile_record(&path, || {
+                            destination().as_deref() == Some(path.as_str())
+                        })
+                    })
+                    .await;
+                }
             }
             SupervisorCommand::OpenJournal {
                 destination,
@@ -3159,6 +3175,14 @@ impl WindowControlHandler {
         resp_rx
             .await
             .unwrap_or_else(|_| self.fallback_unavailable())
+    }
+
+    pub(crate) async fn open_tile_record(&self, destination: crate::tile_view::RecordDestination) {
+        if let Some(tx) = &self.inner.tx {
+            let _ = tx
+                .send(SupervisorCommand::OpenTileRecord(destination))
+                .await;
+        }
     }
 
     async fn request_open_journal(&self, path: &str) -> String {

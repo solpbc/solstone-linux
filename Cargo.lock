@@ -3819,6 +3819,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "solstone-import-transfer"
+version = "0.1.0"
+
+[[package]]
 name = "solstone-linux"
 version = "2.0.69"
 dependencies = [
@@ -3854,6 +3858,7 @@ dependencies = [
  "solstone-folder-sync",
  "solstone-i18n",
  "solstone-import-archive",
+ "solstone-import-transfer",
  "solstone-terminal",
  "solstone-vault",
  "spl-core",

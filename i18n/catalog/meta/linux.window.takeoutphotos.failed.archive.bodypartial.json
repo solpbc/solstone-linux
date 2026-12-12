@@ -1,0 +1,16 @@
+{
+  "description": "Corrupt archive failure body with prior receipts.",
+  "context": "linux desktop Import, Google Takeout photos.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 414,
+  "source_revision": "b701a087ec9085607a93fde33d633b75ec90e2b8554836250b5381e33a998016",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -776,6 +776,79 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             }));
     }
 
+    // Mount the one-time in-place Google Takeout photos active-run and idle cards.
+    {
+        let dispatcher_slot: Rc<RefCell<Option<TakeoutPhotosDispatcher>>> =
+            Rc::new(RefCell::new(None));
+        let dispatch_ref = Rc::clone(&dispatcher_slot);
+        let state_open_import = Rc::clone(&state);
+        let state_open_updates = Rc::clone(&state);
+        let tp_widget = crate::takeout_photos::TakeoutPhotosWidget::new(
+            crate::takeout_photos::TakeoutPhotosStrings::live(),
+            Rc::new(move |action, id| {
+                if let Some(dispatch) = dispatch_ref.borrow().as_ref() {
+                    dispatch(action, id);
+                }
+            }),
+            Rc::new(move |import_id| {
+                let state = Rc::clone(&state_open_import);
+                glib::MainContext::default().spawn_local(async move {
+                    if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
+                        && let Ok(reply) = client
+                            .open_journal_at_path(&format!("/app/import/{import_id}"))
+                            .await
+                        && crate::copy_map::map_open_journal_outcome(&reply).is_none()
+                    {
+                        state.catalog.borrow_mut().dirty_on_focus = true;
+                    }
+                });
+            }),
+            Rc::new(move || {
+                show_shelf_row(&state_open_updates, ShelfRow::Updates);
+            }),
+        );
+        state
+            .ui
+            .page
+            .imports
+            .takeout_photos_idle_slot
+            .append(tp_widget.idle_widget());
+        state
+            .ui
+            .page
+            .imports
+            .takeout_photos_idle_slot
+            .set_visible(true);
+        let widget_for_observer = tp_widget.clone();
+        let state_for_observer = Rc::clone(&state);
+        let dispatcher = attach_takeout_photos_slot(
+            &state,
+            tp_widget.active_widget(),
+            Rc::new(move |raw| {
+                let snap =
+                    effective_snap(state_for_observer.runtime.borrow().deck_fixture.as_ref());
+                let paired =
+                    snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
+                widget_for_observer.update(raw, paired);
+                let active_vis = widget_for_observer.active_widget().is_visible();
+                let idle_vis = widget_for_observer.idle_widget().is_visible();
+                state_for_observer
+                    .ui
+                    .page
+                    .imports
+                    .takeout_photos_slot
+                    .set_visible(active_vis);
+                state_for_observer
+                    .ui
+                    .page
+                    .imports
+                    .takeout_photos_idle_slot
+                    .set_visible(idle_vis);
+            }),
+        );
+        *dispatcher_slot.borrow_mut() = Some(dispatcher);
+    }
+
     // Tile click & keyboard activation (Enter, Space, or assistive tech).
     for tile in &ui.tiles {
         let id = tile.id;
@@ -3623,11 +3696,18 @@ fn apply_view(state: &DeckState, view: &View) {
             } else {
                 0
             };
-        let model = shell_model::import_tile_model_with_discovery(
+        let takeout_photos_raw =
+            if view.service == ServiceReading::Answering && snap.durable == "confirmed" {
+                snap.takeout_photos_raw.as_deref()
+            } else {
+                None
+            };
+        let model = shell_model::import_tile_model_with_photos(
             import_doc,
             &extra_staged,
             view.offline,
             discovery_unseen,
+            takeout_photos_raw,
         );
         paint_import_tile(import_tile, &model);
     }
@@ -5169,6 +5249,22 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
                             if action_owned == "confirm" {
                                 request_import_reconcile();
                             }
+                            if action_owned == "prepare_photos"
+                                && let Ok(client) =
+                                    solstone_linux::dbus_client::ControlClient::session().await
+                                && let Ok(owner) = client.get_owner().await
+                                && let Ok(tp_raw) =
+                                    client.expect_owner(owner).takeout_photos_state().await
+                            {
+                                SERVICE.with(|slot| {
+                                    if let Some(snap) = slot.borrow().as_ref() {
+                                        let mut snap = snap.borrow_mut();
+                                        if snap.reading == ServiceReading::Answering {
+                                            snap.takeout_photos_raw = Some(tp_raw);
+                                        }
+                                    }
+                                });
+                            }
                         }
                     }
                 } else {
@@ -5231,7 +5327,6 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
 /// Isolated Takeout Photos slot attach point: mounts a caller-provided widget inside
 /// `import_page.takeout_photos_slot`, feeds it live polled `TakeoutPhotosState` JSON,
 /// and returns a dispatcher wired directly to `ControlClient::takeout_photos_action`.
-#[allow(dead_code)]
 fn attach_takeout_photos_slot(
     state: &Rc<DeckState>,
     widget: &impl IsA<gtk::Widget>,
@@ -6483,7 +6578,11 @@ button.sol-quiet-toggle:focus-visible, button.sol-quiet-row:focus-visible,\
 
 fn install_deck_css(window: &gtk::ApplicationWindow) {
     let provider = gtk::CssProvider::new();
-    provider.load_from_data(&format!("{DECK_CSS}{}", home_tiles::TILE_CSS));
+    provider.load_from_data(&format!(
+        "{DECK_CSS}{}{}",
+        home_tiles::TILE_CSS,
+        crate::takeout_photos::TAKEOUT_PHOTOS_CSS
+    ));
     gtk::style_context_add_provider_for_display(
         &gtk::prelude::WidgetExt::display(window),
         &provider,

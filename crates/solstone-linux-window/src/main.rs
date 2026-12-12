@@ -14,6 +14,7 @@ mod logs;
 mod mark_card;
 mod screenshots_page;
 mod sun_bg;
+mod takeout_photos;
 mod ui;
 
 use gtk::gio::prelude::*;
