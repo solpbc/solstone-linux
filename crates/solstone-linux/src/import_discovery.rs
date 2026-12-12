@@ -46,7 +46,7 @@ struct Pair {
 struct Photos {
     pair: Pair,
     controller: Arc<Controller>,
-    ready: bool,
+    availability: &'static str,
 }
 pub(crate) struct Service {
     client: Arc<UploadClient>,
@@ -203,9 +203,11 @@ impl Service {
             .update(&p.binding, p.mark["words"].as_str()?, v.as_ref(), false);
         self.engine
             .authority(&p.binding, p.captured.authority_epoch());
-        let ready = v
-            .as_ref()
-            .is_some_and(|v| discovery::dashboard_photos(&v["takeout_photos"]));
+        let availability = match v.as_ref() {
+            None => "journal_offline",
+            Some(v) if discovery::dashboard_photos(&v["takeout_photos"]) => "ready",
+            Some(_) => "journal_unsupported",
+        };
         let mut photos = self.photos.lock().unwrap();
         if photos
             .as_ref()
@@ -216,9 +218,15 @@ impl Service {
                 let _ = old.controller.clear();
             });
         }
-        if photos.is_none() && ready {
-            let dir = self.private.join(&p.binding);
-            crate::private_file::ensure_private_directory(&dir).ok()?;
+        let dir = self.private.join(&p.binding);
+        let availability = if availability == "ready"
+            && crate::private_file::ensure_private_directory(&dir).is_err()
+        {
+            "service_unavailable"
+        } else {
+            availability
+        };
+        if photos.is_none() {
             let controller = PhotosLink::new(self.client.clone()).controller(
                 &dir,
                 tokio::runtime::Handle::current(),
@@ -227,11 +235,11 @@ impl Service {
             *photos = Some(Photos {
                 pair: p.clone(),
                 controller: Arc::new(controller),
-                ready,
+                availability,
             });
         }
         if let Some(a) = photos.as_mut() {
-            a.ready = ready
+            a.availability = availability
         }
         if fresh && v.is_none() {
             let _ = self.engine.action(&p.binding, "offline", "");
@@ -387,7 +395,7 @@ impl Service {
             .lock()
             .unwrap()
             .as_ref()
-            .filter(|p| (local || p.ready) && self.active(&p.pair))
+            .filter(|p| (local || p.availability == "ready") && self.active(&p.pair))
             .map(|p| p.controller.clone())
     }
     pub fn photos_state(&self) -> String {
@@ -395,7 +403,7 @@ impl Service {
         let Some(p) = guard.as_ref().filter(|p| self.active(&p.pair)) else {
             return json!({"service_available":false,"availability":"service_unavailable","destination_mark":null,"phase":{"kind":"idle"}}).to_string();
         };
-        json!({"service_available":true,"availability":if p.ready{"ready"}else{"journal_offline"},"destination_mark":p.pair.mark,"phase":p.controller.state()}).to_string()
+        json!({"service_available":p.availability!="service_unavailable","availability":p.availability,"destination_mark":p.pair.mark,"phase":p.controller.state()}).to_string()
     }
     pub async fn open_review(
         self: &Arc<Self>,
@@ -561,6 +569,9 @@ mod tests {
         peer.set_route(PATH, 404, vec![]);
         service.action("enter", "", None).await;
         assert_eq!(state()["capability_issue"], "unsupported");
+        let photos = || serde_json::from_str::<Value>(&service.photos_state()).unwrap();
+        assert_eq!(photos()["availability"], "journal_unsupported");
+        assert!(service.controller(false).is_none());
         peer.set_route(
             PATH,
             200,
@@ -571,6 +582,7 @@ mod tests {
         );
         service.action("check_downloads", "", None).await;
         let checked = state();
+        assert_eq!(photos()["availability"], "journal_unsupported");
         assert_eq!(
             checked["one_time"]["rows"][0]["name"], "sensitive.enex",
             "{checked}"
