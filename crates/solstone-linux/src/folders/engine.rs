@@ -5304,6 +5304,63 @@ mod tests {
     use std::sync::atomic::{AtomicI64, Ordering};
 
     #[test]
+    fn only_ordinary_table_is_estimated_and_staged_with_transcripts_disabled() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("selected");
+        fs::create_dir(&root).unwrap();
+        let table = b"id\tname\n0\tHi".as_slice();
+        for (name, bytes) in [
+            ("table.tsv", table),
+            ("valid.tsv", b" start\tend\ttext \n0\t1\tHi"),
+            ("damaged.tsv", b" start\tend\ttext \nx\t1\tHi"),
+            ("unfinished.tsv.part", table),
+        ] {
+            fs::write(root.join(name), bytes).unwrap();
+            set_mtime_ms(&root.join(name), 1_795_689_290_000);
+        }
+        let clock = TestClock::new(1_795_689_600_000, 0);
+        let mut engine = Engine::open(dir.path().join("state"), dir.path().to_owned(), clock);
+        let mut rules = SupportedList::default();
+        rules.transcript_extensions.insert("tsv".into());
+        rules.document_extensions.insert("tsv".into());
+        engine.set_supported_list(rules);
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                transcripts: false,
+                other: false,
+                ..FolderKinds::default()
+            },
+        );
+        let (summary, items) = engine.preview_folder_with_items(&id, Span::All).unwrap();
+        assert_eq!(summary.content_items, 1);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].path, "table.tsv");
+        assert!(items[0].has_content);
+        assert_eq!(items[0].kind_hint.as_deref(), Some("documents"));
+        assert_eq!(
+            items[0].content_hash,
+            Some(solstone_folder_sync::files::sha256_hex(table))
+        );
+        assert!(engine.next_delivery(false).is_none());
+
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.scan_all();
+        let delivery = engine.next_delivery(false).unwrap();
+        assert_eq!(delivery.events.len(), 1);
+        assert_eq!(delivery.content_files.len(), 1);
+        assert_eq!(delivery.content_files[0].rel_path, "table.tsv");
+        let stage = tempfile::tempdir().unwrap();
+        let parts = crate::upload::stage_folder_segment(&delivery, stage.path()).unwrap();
+        assert_eq!(parts.len(), 2);
+        assert_eq!(fs::read(&parts[1]).unwrap(), table);
+        engine.record_outcome(&delivery, DeliveryOutcome::Delivered);
+        engine.scan_all();
+        assert!(engine.next_delivery(false).is_none());
+    }
+
+    #[test]
     fn supported_refresh_rechecks_waiting_office_and_chat_files() {
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path().join("Docs");
