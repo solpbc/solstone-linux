@@ -2,7 +2,6 @@
 // Copyright (c) 2026 sol pbc
 
 use crate::{Error, Result, Source, check};
-use std::collections::HashSet;
 
 pub(super) struct Record {
     pub name: String,
@@ -52,11 +51,7 @@ fn bounds(src: &Source<'_>) -> Result<(u64, u64, u64)> {
     if size != MAX32 && start != MAX32 && start.checked_add(size) == Some(end) {
         return Ok((start, size, count));
     }
-    if count != MAX16
-        && size != MAX32
-        && start != MAX32
-        && start.checked_add(size) != end.checked_sub(76)
-    {
+    if size != MAX32 && start != MAX32 && start.checked_add(size) != end.checked_sub(76) {
         return Err(Error::Invalid);
     }
     let locator = end.checked_sub(20).ok_or(Error::Invalid)?;
@@ -191,19 +186,35 @@ pub(super) fn directory(src: &Source<'_>, chosen: bool) -> Result<Vec<Record>> {
         return Err(Error::Invalid);
     }
     drop(bytes);
-    let mut names = HashSet::with_capacity(records.len());
-    for r in &records {
-        check(src.cancel)?;
-        let raw = r.name.trim_end_matches('/');
-        let relative = raw
-            .strip_prefix("Takeout/")
-            .filter(|v| v.contains('/'))
-            .unwrap_or(raw);
-        if !names.insert(relative) {
-            return Err(Error::Invalid);
+    // Sorting by component keeps every descendant adjacent to its parent.
+    // Check both the physical namespace and Takeout's product-relative names.
+    for normalize in [false, true] {
+        let mut names = Vec::with_capacity(records.len());
+        for item in &records {
+            check(src.cancel)?;
+            let raw = item.name.trim_end_matches('/');
+            let key = if normalize {
+                raw.strip_prefix("Takeout/").unwrap_or(raw)
+            } else {
+                raw
+            };
+            names.push((key, item.name.ends_with('/')));
+        }
+        names.sort_unstable_by(|a, b| a.0.split('/').cmp(b.0.split('/')));
+        for pair in names.windows(2) {
+            check(src.cancel)?;
+            let (parent, is_dir) = pair[0];
+            let child = pair[1].0;
+            if child == parent
+                || (!is_dir
+                    && child
+                        .strip_prefix(parent)
+                        .is_some_and(|s| s.starts_with('/')))
+            {
+                return Err(Error::Invalid);
+            }
         }
     }
-    drop(names);
     records.sort_unstable_by_key(|r| r.offset);
     let mut end = start;
     for r in records.iter_mut().rev() {

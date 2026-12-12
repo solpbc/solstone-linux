@@ -461,3 +461,36 @@ fn zip64_member_sizes_and_descriptor() {
         .unwrap();
     assert_eq!(out, b"yes");
 }
+
+pub(crate) fn sample_zip(name: &str, data: &[u8]) -> Vec<u8> {
+    build(&[name], data, false, false, 0).bytes
+}
+
+#[test]
+fn impossible_end_stops_at_first_probe_and_files_cannot_be_parents() {
+    let mut z = Sample {
+        bytes: sample_zip(K, b"x"),
+        ..Default::default()
+    };
+    let end = z.bytes.len() - 22;
+    d(&mut z.bytes, end + 8, u32::MAX);
+    d(&mut z.bytes, end + 16, 4);
+    assert_eq!(z.scan(), Err(Error::Invalid));
+    assert_eq!(*z.reads.borrow(), [(end as u64, 22)]);
+    for names in [
+        ["Keep", "Keep/note.json"],
+        ["Keep/note.json", "Keep"],
+        ["Takeout/Keep", K],
+    ] {
+        assert_eq!(
+            build(&names, b"", false, false, 0).scan(),
+            Err(Error::Invalid)
+        );
+    }
+    assert!(
+        build(&["Keep/", "Keep/note.json"], b"", false, false, 0)
+            .scan()
+            .unwrap()
+            .keep
+    );
+}
