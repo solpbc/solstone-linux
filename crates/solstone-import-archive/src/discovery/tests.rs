@@ -157,7 +157,9 @@ fn no_grant_broadening_or_capability_inference() {
 fn temp() -> TempDir {
     #[cfg(target_os = "macos")]
     let dir = TempDir::new_in("/private/tmp");
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    let dir = TempDir::new_in(std::env::current_dir().unwrap());
+    #[cfg(target_os = "linux")]
     let dir = TempDir::new();
     dir.unwrap()
 }

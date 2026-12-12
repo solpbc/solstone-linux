@@ -84,7 +84,14 @@ pub(super) fn at(parent: &File, name: &str, directory: bool, system_root: bool) 
     }
     let st = statat(parent, name, stat_flags).map_err(err)?;
     #[cfg(target_os = "macos")]
-    if st.st_flags & 0x4000_8000 != 0
+    // macOS marks the system ancestor of /private/tmp hidden. It is never a candidate.
+    let denied = if system_root && name == "private" {
+        0x4000_0000
+    } else {
+        0x4000_8000
+    };
+    #[cfg(target_os = "macos")]
+    if st.st_flags & denied != 0
         || (!system_root && parent.metadata().map_err(|_| "access")?.dev() != st.st_dev as u64)
     {
         return Err("cloud");
@@ -115,7 +122,7 @@ pub(super) fn at(parent: &File, name: &str, directory: bool, system_root: bool) 
     #[cfg(target_os = "macos")]
     {
         use std::os::macos::fs::MetadataExt as MacMetadata;
-        if MacMetadata::st_flags(&m) & 0x4000_8000 != 0
+        if MacMetadata::st_flags(&m) & denied != 0
             || rustix::fs::fstatfs(&f).map_err(err)?.f_flags & 0x1000 == 0
         {
             return Err("cloud");
