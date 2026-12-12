@@ -6,6 +6,7 @@
 mod chosen;
 mod directory;
 mod listing;
+pub mod photos;
 
 pub use chosen::{ChosenZip, Locator, Member};
 pub use listing::{Listing, inspect};
