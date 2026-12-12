@@ -3106,6 +3106,10 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f7
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67 = no se encontró Google Photos aquí
 
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e626f6479 = puedes elegir hasta 128 partes del archivo comprimido a la vez, por lo que se anuló esta selección, incluidas las partes elegidas antes. vuelve a elegir todas las partes en lotes de hasta 128, usando "agregar más partes…" antes de iniciar un solo escaneo. este límite no significa que necesites una exportación nueva, y las importaciones anteriores y cualquier importación en pausa permanecen intactas.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e68656164696e67 = se eligieron demasiadas partes del archivo comprimido a la vez
+
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479 = la app de solstone no pudo abrir esta exportación local. revisa que los archivos sean legibles en una unidad local y vuelve a intentarlo. no se copió nada.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e68656164696e67 = no se pudo leer lo que elegiste

@@ -94,6 +94,7 @@ pub enum TakeoutPreparingIssue {
         suggested_ordinary_kind: Option<String>,
     },
     UnsupportedLocation,
+    PickerLimit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -294,10 +295,11 @@ impl TakeoutPhotosDocument {
         matches!(
             &self.phase,
             TakeoutPhotosPhase::Preparing {
+                items,
                 blocking_issue: None,
                 can_start_scan: true,
                 ..
-            }
+            } if !items.is_empty()
         )
     }
 
@@ -550,6 +552,7 @@ fn parse_blocking_issue(val: &Value) -> Option<TakeoutPreparingIssue> {
             suggested_ordinary_kind: non_empty_str(obj.get("suggested_ordinary_kind")),
         }),
         "unsupported_location" => Some(TakeoutPreparingIssue::UnsupportedLocation),
+        "picker_limit" => Some(TakeoutPreparingIssue::PickerLimit),
         _ => None,
     }
 }
@@ -579,7 +582,7 @@ fn parse_phase(val: &Value) -> Option<TakeoutPhotosPhase> {
             };
             let input_kind = TakeoutInputKind::parse(obj.get("input_kind").and_then(Value::as_str))
                 .unwrap_or(TakeoutInputKind::Archives);
-            let items = obj
+            let items: Vec<TakeoutInputItem> = obj
                 .get("items")
                 .and_then(Value::as_array)
                 .map(|arr| {
@@ -603,12 +606,14 @@ fn parse_phase(val: &Value) -> Option<TakeoutPhotosPhase> {
                         .collect()
                 })
                 .unwrap_or_default();
+            let has_raw_blocking_issue = obj.get("blocking_issue").is_some_and(|v| !v.is_null());
             let blocking_issue = obj.get("blocking_issue").and_then(parse_blocking_issue);
             let can_start_scan = obj
                 .get("can_start_scan")
                 .and_then(Value::as_bool)
                 .unwrap_or(false)
-                && blocking_issue.is_none();
+                && !has_raw_blocking_issue
+                && !items.is_empty();
             Some(TakeoutPhotosPhase::Preparing {
                 source,
                 input_kind,
