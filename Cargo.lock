@@ -3798,12 +3798,14 @@ dependencies = [
  "flate2",
  "image",
  "jiff",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
  "sha2",
  "solstone-folder-sync",
  "tar",
  "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3840,6 +3842,7 @@ dependencies = [
  "sha2",
  "solstone-folder-sync",
  "solstone-i18n",
+ "solstone-import-archive",
  "solstone-terminal",
  "solstone-vault",
  "spl-core",

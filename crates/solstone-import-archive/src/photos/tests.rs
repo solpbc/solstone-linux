@@ -329,3 +329,316 @@ fn limits_refuse_before_read_and_unsupported_stills_never_compete() {
     assert_eq!(mix.counts.unsupported, 1);
     assert_eq!(mix.counts.duplicates, 0);
 }
+
+mod operation {
+    use super::*;
+    use serde_json::{Value, json};
+    use std::{
+        cell::{Cell, RefCell},
+        fs,
+    };
+    use transport::Error;
+
+    #[derive(Default)]
+    struct Fixture<'a> {
+        ops: RefCell<Vec<String>>,
+        reviewed: Cell<bool>,
+        decline: bool,
+        invalid: bool,
+        mismatch: bool,
+        unsupported: bool,
+        changed: Option<&'a dyn Fn()>,
+    }
+    impl Host for Fixture<'_> {
+        fn cancelled(&self) -> bool {
+            false
+        }
+        fn request(&self, message: Value) -> Result<Value, Error> {
+            let op = message["op"].as_str().unwrap();
+            if op != "post" {
+                return Ok(match op {
+                    "prepare" if self.unsupported => json!({}),
+                    "prepare" => json!({"capability":{"version":1,"mode":"in_place"}}),
+                    "progress" => json!({}),
+                    "review" => {
+                        assert_eq!(message["state"]["selected_count"], 1);
+                        if let Some(change) = self.changed {
+                            change()
+                        }
+                        self.reviewed.set(true);
+                        json!({"confirmed":!self.decline})
+                    }
+                    "checkpoint" => {
+                        assert!(self.reviewed.get());
+                        json!({})
+                    }
+                    _ => panic!(),
+                });
+            }
+            let action = &message["body"]["action"];
+            let op = action["op"].as_str().unwrap();
+            self.ops.borrow_mut().push(op.into());
+            if op != "copy" {
+                assert!(!message.to_string().contains("original_sha256"));
+                assert!(!message.to_string().contains("jpeg"));
+            }
+            let complete = op == "finish";
+            Ok(match op {
+                "start" => json!({"run":"0".repeat(64)}),
+                "batch" => json!({"next":action["rows"].as_array().unwrap().len()}),
+                "seal" | "status" | "confirm" | "finish" => {
+                    let pending = if complete {
+                        vec![]
+                    } else if self.invalid {
+                        vec![999]
+                    } else {
+                        vec![0]
+                    };
+                    json!({"selected":1,"days":1,"pending":pending,"received":usize::from(complete),
+                        "linked":0,"left_out":0,"suppressed":0,"complete":complete,
+                        "import_id":matches!(op,"confirm"|"finish").then_some("20260101_000000")})
+                }
+                "copy" => {
+                    assert!(self.reviewed.get());
+                    assert_eq!(action["ordinal"], 0);
+                    json!({"result":"received","ordinal":usize::from(self.mismatch)})
+                }
+                "cancel" => json!({"cancelled":true}),
+                _ => panic!(),
+            })
+        }
+    }
+
+    #[test]
+    fn only_reviewed_selected_previews_are_sent() {
+        let a = file(&sample_zip(IMAGE, &picture(10)));
+        let b = file(&sample_zip(JSON, SIDE));
+        let grants = [
+            Grant {
+                file: &a,
+                length: a.metadata().unwrap().len(),
+                relative_name: "takeout-001.zip",
+            },
+            Grant {
+                file: &b,
+                length: b.metadata().unwrap().len(),
+                relative_name: "takeout-002.zip",
+            },
+        ];
+        let fixture = Fixture::default();
+        run(&grants, &fixture).unwrap();
+        assert_eq!(
+            *fixture.ops.borrow(),
+            [
+                "start", "batch", "seal", "status", "confirm", "copy", "finish"
+            ]
+        );
+        for fixture in [
+            Fixture {
+                decline: true,
+                ..Default::default()
+            },
+            Fixture {
+                invalid: true,
+                ..Default::default()
+            },
+            Fixture {
+                unsupported: true,
+                ..Default::default()
+            },
+        ] {
+            assert!(run(&grants, &fixture).is_err());
+            assert!(
+                !fixture
+                    .ops
+                    .borrow()
+                    .iter()
+                    .any(|op| op == "copy" || op == "confirm")
+            );
+        }
+        let fixture = Fixture {
+            mismatch: true,
+            ..Default::default()
+        };
+        assert_eq!(run(&grants, &fixture), Err(Error::InvalidReply));
+        assert_eq!(fixture.ops.borrow().last().unwrap(), "cancel");
+        for status in [307, 503] {
+            assert!(transport::response(status, br#"{"complete":true}"#).is_err());
+        }
+    }
+
+    #[test]
+    fn directory_is_bounded_and_rechecked_after_review() {
+        let dir = tempfile::tempdir().unwrap();
+        let album = dir.path().join("Takeout/Google Foto/Album");
+        fs::create_dir_all(&album).unwrap();
+        let side = dir.path().join(JSON);
+        fs::write(&side, SIDE).unwrap();
+        fs::write(dir.path().join(IMAGE), picture(44)).unwrap();
+        for i in 0..256 {
+            fs::write(album.join(format!("ignore{i}.txt")), b"").unwrap()
+        }
+        for root in [
+            dir.path(),
+            dir.path().join("Takeout").as_path(),
+            album.parent().unwrap(),
+        ] {
+            run_directory(root, &Fixture::default()).unwrap();
+        }
+        let change = || fs::write(&side, [SIDE, b" "].concat()).unwrap();
+        let fixture = Fixture {
+            changed: Some(&change),
+            ..Default::default()
+        };
+        assert_eq!(run_directory(dir.path(), &fixture), Err(Error::Changed));
+        assert!(!fixture.ops.borrow().iter().any(|op| op == "copy"));
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&side, album.join("link.json")).unwrap();
+            assert_eq!(
+                run_directory(dir.path(), &Fixture::default()),
+                Err(Error::Scan(ScanError::UnsafePath))
+            );
+        }
+    }
+
+    #[test]
+    fn checkpoint_has_only_the_opaque_run_and_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Checkpoint::new(dir.path());
+        let value = json!({"run":"a".repeat(64),"fingerprint":"b".repeat(64)});
+        assert!(store.load().unwrap().is_null());
+        store.save(&value).unwrap();
+        let mut corrupt = value.clone();
+        corrupt["name"] = json!("private");
+        assert!(store.save(&corrupt).is_err());
+        assert_eq!(store.load().unwrap(), value);
+        store.clear().unwrap();
+        assert!(store.load().unwrap().is_null());
+    }
+}
+
+mod controls {
+    use super::*;
+    use serde_json::{Value, json};
+    use std::{
+        sync::{
+            Arc, Mutex,
+            atomic::{AtomicBool, Ordering},
+            mpsc,
+        },
+        time::Duration,
+    };
+    use transport::Error;
+    struct Journal {
+        signal: mpsc::Sender<()>,
+        calls: Mutex<Vec<String>>,
+        current: AtomicBool,
+    }
+    impl Peer for Journal {
+        fn changed(&self) {
+            let _ = self.signal.send(());
+        }
+        fn current(&self) -> bool {
+            self.current.load(Ordering::Acquire)
+        }
+        fn capability(&self) -> Result<Value, Error> {
+            Ok(json!({"version":1,"mode":"in_place"}))
+        }
+        fn post(&self, body: &Value) -> Result<Value, Error> {
+            let op = body["action"]["op"].as_str().unwrap();
+            self.calls.lock().unwrap().push(op.to_string());
+            Ok(match op {
+                "start" => json!({"run":"a".repeat(64)}),
+                "batch" => json!({"next":1}),
+                "cancel" => json!({"cancelled":true}),
+                "copy" => json!({"ordinal":0,"result":"received"}),
+                _ => {
+                    let done = op == "finish";
+                    let pending = if done { vec![] } else { vec![0] };
+                    json!({"selected":1,"days":1,"pending":pending,"import_id":matches!(op,"confirm"|"finish").then_some("20260101_120000"),"complete":done,"received":usize::from(done),"linked":0,"left_out":0,"suppressed":0})
+                }
+            })
+        }
+    }
+
+    fn part(n: usize) -> OwnedGrant {
+        let data = picture(19);
+        let entries = match n {
+            1 => vec![(IMAGE, data.as_slice())],
+            2 => vec![(JSON, SIDE)],
+            _ => vec![("Takeout/Keep/note.json", b"{}".as_slice())],
+        };
+        let input = file(&tgz(&entries));
+        OwnedGrant {
+            length: input.metadata().unwrap().len(),
+            file: input,
+            relative_name: format!("export-{n:03}.tar.gz"),
+        }
+    }
+
+    #[test]
+    fn explicit_scan_and_review_gate_delivery_and_release_the_slot() {
+        for cancel in [true, false] {
+            let dir = tempfile::tempdir().unwrap();
+            let (signal, events) = mpsc::channel();
+            let journal = Arc::new(Journal {
+                signal,
+                calls: Mutex::new(vec![]),
+                current: AtomicBool::new(true),
+            });
+            let controller = Controller::new(dir.path(), journal.clone());
+            let wait = |phase: &str| {
+                loop {
+                    let state = controller.state();
+                    if state["kind"] == phase {
+                        return state;
+                    }
+                    events.recv_timeout(Duration::from_secs(5)).unwrap();
+                }
+            };
+            controller
+                .prepare(vec![part(1), part(3)], "manual")
+                .unwrap();
+            assert_eq!(
+                controller.state()["blocking_issue"]["missing_numbers"],
+                json!([2])
+            );
+            assert_eq!(controller.action("start_scan", ""), Err(Error::Conflict));
+            controller.add(vec![part(2)]).unwrap();
+            assert!(journal.calls.lock().unwrap().is_empty());
+            controller.action("start_scan", "").unwrap();
+            let offer = wait("selection_ready");
+            assert_eq!(
+                controller.action("confirm_import", "stale"),
+                Err(Error::Conflict)
+            );
+            assert_eq!(controller.action("start_scan", ""), Err(Error::Conflict));
+            if cancel {
+                controller.action("cancel_run", "").unwrap();
+                wait("cancelled");
+                assert_eq!(
+                    *journal.calls.lock().unwrap(),
+                    ["start", "batch", "seal", "cancel"]
+                );
+            } else {
+                controller
+                    .action("confirm_import", offer["run_id"].as_str().unwrap())
+                    .unwrap();
+                let done = wait("completed");
+                assert_eq!(done["received_count"], 1);
+                assert_eq!(done["matched_on_receipt"], 0);
+                assert!(done.get("available_count").is_none());
+                assert_eq!(
+                    *journal.calls.lock().unwrap(),
+                    [
+                        "start", "batch", "seal", "status", "confirm", "copy", "finish"
+                    ]
+                );
+            }
+            controller.clear().unwrap();
+            assert_eq!(controller.state()["kind"], "idle");
+            assert!(Checkpoint::new(dir.path()).load().unwrap().is_null());
+        }
+    }
+}

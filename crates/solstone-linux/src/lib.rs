@@ -50,6 +50,7 @@ pub mod pipeline;
 pub mod positions;
 mod private_file;
 mod private_link;
+pub use private_link::takeout_photos::PhotosLink;
 mod private_link_access;
 mod private_link_metadata;
 mod private_link_optional;

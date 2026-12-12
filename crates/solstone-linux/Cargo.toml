@@ -43,6 +43,7 @@ notify-rust = { version = "=4.18.0", default-features = false, features = ["z-wi
 zbus = { version = "=5.17.0", features = ["tokio"] }
 sd-notify = "0.5.0"
 solstone-folder-sync = { version = "0.1.0", path = "../solstone-folder-sync" }
+solstone-import-archive = { version = "0.1.0", path = "../solstone-import-archive" }
 solstone-vault = { version = "0.1.0", path = "../solstone-vault" }
 solstone-terminal = { version = "2.0.0", path = "../solstone-terminal" }
 native-browser-frame = { version = "1.0.0", path = "../../vendor/crates/native-browser-frame" }

@@ -4,7 +4,16 @@
 //! Owner-initiated Google Photos import. Only facts and selected, reduced
 //! copies cross the client boundary. Locators belong to the open input set.
 
+mod checkpoint;
 mod companion;
+mod controller;
+pub use controller::{Controller, OwnedGrant, Peer};
+mod directory;
+pub use checkpoint::Checkpoint;
+pub use directory::run_directory;
+pub mod transport;
+mod worker;
+pub use worker::{Grant, Host, run};
 
 use std::collections::BTreeMap;
 use std::io::Cursor;
@@ -53,9 +62,11 @@ pub struct Facts {
     pub screenshot: bool,
 }
 
-#[derive(Clone, Default, Debug, PartialEq, Eq)]
+#[derive(serde::Deserialize, Serialize, Clone, Default, Debug, PartialEq, Eq)]
 pub struct Counts {
     pub unsupported: usize,
+    pub videos: usize,
+    pub metadata_errors: usize,
     pub undated: usize,
     pub duplicates: usize,
     pub trashed: usize,
@@ -258,6 +269,10 @@ impl<L> Scan<L> {
         let json = match ext.to_ascii_lowercase().as_str() {
             "json" => true,
             "jpg" | "jpeg" | "png" => false,
+            "mp4" | "mov" | "m4v" | "avi" | "webm" | "3gp" | "mkv" => {
+                self.counts.videos += 1;
+                return Ok(());
+            }
             "heic" | "heif" | "webp" | "tif" | "tiff" | "bmp" | "gif" | "avif" | "dng" => {
                 self.counts.unsupported += 1;
                 return Ok(());
@@ -285,7 +300,7 @@ impl<L> Scan<L> {
                     .or_default()
                     .push(sidecar),
                 Ok(None) => (),
-                Err(()) => self.counts.unreadable += 1,
+                Err(()) => self.counts.metadata_errors += 1,
             }
             return Ok(());
         }

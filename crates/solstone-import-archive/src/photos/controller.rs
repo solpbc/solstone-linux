@@ -1,0 +1,523 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+use super::*;
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeSet,
+    fs::File,
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Condvar, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+    thread::{self, JoinHandle},
+    time::Duration,
+};
+use transport::Error;
+
+pub trait Peer: Send + Sync {
+    fn current(&self) -> bool;
+    fn capability(&self) -> Result<Value, Error>;
+    fn post(&self, body: &Value) -> Result<Value, Error>;
+    fn changed(&self);
+}
+
+pub struct OwnedGrant {
+    pub file: File,
+    pub length: u64,
+    pub relative_name: String,
+}
+
+enum Input {
+    Files(Vec<OwnedGrant>),
+    Folder(PathBuf),
+}
+
+fn key() -> String {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed).to_string()
+}
+
+impl Input {
+    fn kind(&self) -> &'static str {
+        if matches!(self, Self::Folder(_)) {
+            "folder"
+        } else {
+            "archives"
+        }
+    }
+    fn tgz(&self) -> bool {
+        matches!(self,Self::Files(files) if files.iter().any(|g|worker::is_tgz(&g.relative_name)))
+    }
+    fn prepare(&self, source: &str) -> Result<Value, Error> {
+        let mut issue = Value::Null;
+        let mut items = vec![];
+        let mut size = 0u64;
+        let mut numbers = BTreeSet::new();
+        let mut series = None;
+        match self {
+            Self::Files(files) => {
+                if files.is_empty() || files.len() > 1024 {
+                    return Err(Error::Limit);
+                }
+                for file in files {
+                    let part = worker::part(&file.relative_name, ())?;
+                    let tgz = worker::is_tgz(&file.relative_name);
+                    if !numbers.insert(part.number)
+                        || part.number == 0
+                        || part.number > 1024
+                        || (files.len() > 1 && part.series.is_empty())
+                        || series
+                            .replace((&file.relative_name, tgz))
+                            .is_some_and(|(old, t)| {
+                                t != tgz
+                                    || worker::part(old, ()).is_ok_and(|p| p.series != part.series)
+                            })
+                    {
+                        issue = json!({"kind":"mixed_series"});
+                    }
+                    size = size.checked_add(file.length).ok_or(Error::Limit)?;
+                    items.push(json!({"id":key(),"display_name":file.relative_name,"size_bytes":file.length,"part_number":part.number,"is_tgz":tgz}));
+                }
+                if issue.is_null() {
+                    let gaps = (1..=*numbers.last().unwrap())
+                        .filter(|n| !numbers.contains(n))
+                        .collect::<Vec<_>>();
+                    if !gaps.is_empty() {
+                        issue = json!({"kind":"missing_parts","missing_numbers":gaps})
+                    }
+                }
+            }
+            Self::Folder(path) => {
+                let name = path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .ok_or(Error::Unsupported)?;
+                items.push(json!({"id":key(),"display_name":name,"size_bytes":null,"part_number":null,"is_tgz":false}));
+            }
+        }
+        Ok(
+            json!({"kind":"preparing","source":source,"input_kind":self.kind(),"items":items,"total_bytes":matches!(self,Self::Files(_)).then_some(size),"has_tgz":self.tgz(),"unknown_total_parts":matches!(self,Self::Files(_)),"blocking_issue":issue,"can_start_scan":issue.is_null()}),
+        )
+    }
+    fn process(&self, host: &dyn Host) -> Result<(), Error> {
+        match self {
+            Self::Folder(path) => run_directory(path, host),
+            Self::Files(files) => {
+                let grants = files
+                    .iter()
+                    .map(|g| Grant {
+                        file: &g.file,
+                        length: g.length,
+                        relative_name: &g.relative_name,
+                    })
+                    .collect::<Vec<_>>();
+                run(&grants, host)
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+struct View {
+    phase: Value,
+    confirmed: bool,
+    completion: Option<Value>,
+    scanned: usize,
+    counts: Counts,
+}
+
+struct Shared {
+    peer: Arc<dyn Peer>,
+    store: Checkpoint,
+    view: Mutex<View>,
+    review: Condvar,
+    stop: AtomicBool,
+    closed: AtomicBool,
+}
+
+pub struct Controller {
+    shared: Arc<Shared>,
+    current: Mutex<Current>,
+}
+#[derive(Default)]
+struct Current {
+    input: Option<Arc<Input>>,
+    worker: Option<JoinHandle<()>>,
+}
+
+impl Controller {
+    pub fn new(dir: &Path, peer: Arc<dyn Peer>) -> Self {
+        let store = Checkpoint::new(dir);
+        let phase = match store.load() {
+            Ok(Value::Null) => json!({"kind":"idle"}),
+            Ok(_) => {
+                json!({"kind":"interrupted","stage_before_interrupt":"transferring","reason":"app_restarted","auto_resumes_when_online":false,"can_resume_in_place":false,"can_relocate":true})
+            }
+            Err(_) => {
+                json!({"kind":"failed","reason":"other","can_retry":false,"received_count":null})
+            }
+        };
+        let shared = Shared {
+            peer,
+            store,
+            view: Mutex::new(View {
+                phase,
+                ..View::default()
+            }),
+            review: Condvar::new(),
+            stop: AtomicBool::new(false),
+            closed: AtomicBool::new(false),
+        };
+        Self {
+            shared: Arc::new(shared),
+            current: Mutex::new(Current::default()),
+        }
+    }
+    pub fn state(&self) -> Value {
+        self.shared.view.lock().unwrap().phase.clone()
+    }
+    fn update(
+        &self,
+        change: impl FnOnce(&mut Current, &mut View) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        if self.shared.closed.load(Ordering::Acquire) {
+            return Err(Error::Unavailable);
+        }
+        let mut current = self.current.try_lock().map_err(|_| Error::Conflict)?;
+        if self.shared.closed.load(Ordering::Acquire) {
+            return Err(Error::Unavailable);
+        }
+        let mut view = self.shared.view.lock().unwrap();
+        change(&mut current, &mut view)?;
+        drop(view);
+        drop(current);
+        self.shared.peer.changed();
+        Ok(())
+    }
+    fn replace(&self, input: Input, source: &str) -> Result<(), Error> {
+        if !matches!(source, "manual" | "drop" | "discovery") {
+            return Err(Error::InvalidReply);
+        }
+        let phase = input.prepare(source)?;
+        self.update(|c, v| {
+            c.idle()?;
+            c.input = Some(Arc::new(input));
+            *v = View {
+                phase,
+                ..View::default()
+            };
+            Ok(())
+        })
+    }
+    pub fn prepare(&self, files: Vec<OwnedGrant>, source: &str) -> Result<(), Error> {
+        self.replace(Input::Files(files), source)
+    }
+    pub fn prepare_directory(&self, root: PathBuf, source: &str) -> Result<(), Error> {
+        self.replace(Input::Folder(root), source)
+    }
+    pub fn add(&self, files: Vec<OwnedGrant>) -> Result<(), Error> {
+        self.update(|c, v| {
+            let source = v.phase["source"].as_str().ok_or(Error::Conflict)?;
+            let input = c.files()?;
+            let Input::Files(existing) = input else {
+                return Err(Error::Conflict);
+            };
+            let previous = existing.len();
+            existing.extend(files);
+            match input.prepare(source) {
+                Ok(phase) => v.phase = phase,
+                Err(e) => {
+                    if let Input::Files(f) = input {
+                        f.truncate(previous)
+                    }
+                    return Err(e);
+                }
+            }
+            Ok(())
+        })
+    }
+    pub fn action(&self, action: &str, id: &str) -> Result<(), Error> {
+        self.update(|c, v| {
+            let phase = v.phase["kind"].as_str().unwrap_or("");
+            match action {
+                "remove_input_item" if phase == "preparing" => {
+                    let i = v.phase["items"]
+                        .as_array()
+                        .and_then(|a| a.iter().position(|item| item["id"] == id))
+                        .ok_or(Error::Conflict)?;
+                    let input = c.files()?;
+                    if let Input::Files(files) = input
+                        && files.len() > 1
+                    {
+                        files.remove(i);
+                        v.phase =
+                            input.prepare(v.phase["source"].as_str().ok_or(Error::Conflict)?)?;
+                    } else {
+                        c.input = None;
+                        v.phase = json!({"kind":"idle"});
+                    }
+                }
+                "confirm_import"
+                    if phase == "selection_ready" && v.phase["run_id"] == id && !v.confirmed =>
+                {
+                    v.confirmed = true;
+                    v.phase["can_confirm"] = json!(false);
+                    self.shared.review.notify_all();
+                }
+                "cancel_run"
+                    if matches!(phase, "scanning" | "selection_ready" | "transferring") =>
+                {
+                    self.shared.stop.store(true, Ordering::Release);
+                    self.shared.review.notify_all();
+                }
+                "dismiss_run"
+                    if matches!(
+                        phase,
+                        "completed" | "cancelled" | "failed" | "interrupted" | "preparing"
+                    ) =>
+                {
+                    c.idle()?;
+                    self.shared.store.clear()?;
+                    c.input = None;
+                    *v = View {
+                        phase: json!({"kind":"idle"}),
+                        ..View::default()
+                    };
+                }
+                "start_scan" if phase == "preparing" && v.phase["can_start_scan"] == true => {
+                    self.start(c, v)?
+                }
+                "rescan_to_resume" if matches!(phase, "interrupted" | "cancelled") => {
+                    self.start(c, v)?
+                }
+                "retry_run" if phase == "failed" && v.phase["can_retry"] == true => {
+                    self.start(c, v)?
+                }
+                _ => return Err(Error::Conflict),
+            }
+            Ok(())
+        })
+    }
+
+    fn start(&self, c: &mut Current, v: &mut View) -> Result<(), Error> {
+        c.idle()?;
+        let input = c.input.clone().ok_or(Error::Conflict)?;
+        let shared = self.shared.clone();
+        shared.stop.store(false, Ordering::Release);
+        let start = json!({"kind":"scanning","stage":"reading_local","input_kind":input.kind(),"has_tgz":input.tgz(),"parts_done":0,"parts_total":v.phase["items"].as_array().map_or(0,Vec::len),"items_checked":0,"photos_found":0,"can_cancel":true});
+        let worker = thread::Builder::new()
+            .name("photo-import".into())
+            .spawn(move || {
+                let worker = Worker {
+                    state: &shared,
+                    input: &input,
+                    id: key(),
+                };
+                let result = input.process(&worker);
+                worker.finish(result);
+            })
+            .map_err(|_| Error::Unavailable)?;
+        c.worker = Some(worker);
+        *v = View {
+            phase: start,
+            ..View::default()
+        };
+        Ok(())
+    }
+
+    fn stop(&self) -> Result<(), Error> {
+        self.shared.closed.store(true, Ordering::Release);
+        let mut c = self.current.lock().unwrap();
+        self.shared.stop.store(true, Ordering::Release);
+        {
+            let _view = self.shared.view.lock().unwrap();
+            self.shared.review.notify_all();
+        }
+        let worker = c.worker.take();
+        c.input = None;
+        drop(c);
+        if let Some(worker) = worker {
+            worker.join().map_err(|_| Error::Unavailable)?;
+        }
+        self.shared.view.lock().unwrap().phase = json!({"kind":"idle"});
+        Ok(())
+    }
+    pub fn clear(&self) -> Result<(), Error> {
+        let result = self.stop();
+        result.and(self.shared.store.clear())
+    }
+}
+
+impl Drop for Controller {
+    fn drop(&mut self) {
+        let _ = self.stop();
+    }
+}
+
+impl Current {
+    fn idle(&mut self) -> Result<(), Error> {
+        if self.worker.as_ref().is_some_and(|w| !w.is_finished()) {
+            return Err(Error::Conflict);
+        }
+        if let Some(w) = self.worker.take() {
+            w.join().map_err(|_| Error::Unavailable)?
+        }
+        Ok(())
+    }
+    fn files(&mut self) -> Result<&mut Input, Error> {
+        self.idle()?;
+        self.input
+            .as_mut()
+            .and_then(Arc::get_mut)
+            .ok_or(Error::Conflict)
+    }
+}
+
+struct Worker<'a> {
+    state: &'a Shared,
+    input: &'a Input,
+    id: String,
+}
+
+impl Worker<'_> {
+    fn present(&self, msg: &Value, review: bool) -> Result<Value, Error> {
+        let s = &msg["state"];
+        let mut v = self.state.view.lock().unwrap();
+        if let Some(local) = s.get("local") {
+            v.counts = serde_json::from_value(local.clone()).map_err(|_| Error::InvalidReply)?;
+        }
+        if let Some(n) = s["scanned_total"].as_u64() {
+            v.scanned = n as usize
+        }
+        let phase = match s["kind"].as_str() {
+            Some("scanning") => {
+                let mut scan = v.phase.clone();
+                scan["stage"] = s["stage"].clone();
+                if let Some(n) = s.get("parts_total") {
+                    scan["parts_total"] = n.clone();
+                }
+                if let Some(n) = s.get("photos_found") {
+                    scan["items_checked"] = n.clone();
+                    scan["photos_found"] = n.clone();
+                    scan["parts_done"] = scan["parts_total"].clone();
+                }
+                scan["unsupported_format_skipped"] = json!(v.counts.unsupported);
+                scan["unreadable_skipped"] = json!(v.counts.unreadable);
+                scan
+            }
+            Some("selection_ready") if review => json!({
+                "kind":"selection_ready","run_id":self.id,"input_kind":self.input.kind(),"has_tgz":self.input.tgz(),
+                "scanned_total":v.scanned,"selected_count":s["selected_count"],"days_count":s["days_count"],
+                "locally_collapsed_copies":v.counts.duplicates,"unreadable_items":v.counts.unreadable,
+                "unsupported_format_items":v.counts.unsupported,"can_confirm":true
+            }),
+            Some(kind @ ("sending" | "completed")) => json!({
+                "kind":if kind=="sending"{"transferring"}else{"completed"},
+                "run_id":self.id,"has_tgz":self.input.tgz(),"chosen_total":s["selected_count"],
+                "received_count":s["received"],"matched_on_receipt":s["linked"],"suppressed_at_receipt":s["suppressed_at_receipt"],
+                "pending_to_deliver":s["pending_to_deliver"],"left_out_at_receipt":s["left_out"],"can_cancel":kind=="sending",
+                "skipped_unreadable":v.counts.unreadable,"skipped_unsupported_format":v.counts.unsupported,
+                "locally_collapsed_copies":v.counts.duplicates,"scanned_total":v.scanned,
+                "left_out_total":v.scanned.saturating_sub(s["selected_count"].as_u64().unwrap_or_default() as usize),
+                "import_id":s["import_id"]
+            }),
+            _ => return Err(Error::InvalidReply),
+        };
+        if phase["kind"] == "completed" {
+            v.completion = Some(phase);
+            return Ok(Value::Null);
+        }
+        v.phase = phase;
+        drop(v);
+        self.state.peer.changed();
+        if !review {
+            return Ok(Value::Null);
+        }
+        let v = self.state.view.lock().unwrap();
+        let (v, wait) = self
+            .state
+            .review
+            .wait_timeout_while(v, Duration::from_secs(25 * 60), |v| {
+                !v.confirmed && !self.state.stop.load(Ordering::Acquire)
+            })
+            .unwrap();
+        if wait.timed_out() {
+            return Err(Error::Expired);
+        }
+        Ok(json!({"confirmed":v.confirmed}))
+    }
+
+    fn finish(&self, result: Result<(), Error>) {
+        let mut v = self.state.view.lock().unwrap();
+        let last = &v.phase;
+        let stage = match last["kind"].as_str() {
+            Some("selection_ready") => "selection",
+            Some("transferring") => "transferring",
+            _ => "scanning",
+        };
+        let received = last["received_count"].as_u64().unwrap_or(0);
+        let linked = last["matched_on_receipt"].as_u64().unwrap_or(0);
+        v.phase=match result{
+            Ok(())=>v.completion.take().unwrap_or_else(||json!({"kind":"failed","reason":"other","can_retry":false,"received_count":received})),
+            Err(Error::Cancelled)=>json!({"kind":"cancelled","stage_before_cancel":stage,"received_count":received,"matched_on_receipt":linked,"import_id":last["import_id"]}),
+            Err(e) if stage=="transferring" || matches!(e,Error::Expired|Error::Unavailable|Error::Changed|Error::Conflict)=>{
+                let reason=match e{Error::Changed=>"source_changed",Error::Unavailable=>"journal_offline",_=>"journal_error"};
+                json!({"kind":"interrupted","reason":reason,"stage_before_interrupt":if stage=="transferring"{stage}else{"scanning"},
+                    "received_count":received,"matched_on_receipt":linked,"chosen_total":last["chosen_total"],"remaining_count":last["pending_to_deliver"],
+                    "auto_resumes_when_online":false,"can_resume_in_place":e!=Error::Changed,"can_relocate":true,"import_id":last["import_id"]})
+            },
+            Err(e)=>{
+                let reason=match e{Error::Unsupported=>"journal_unsupported",Error::Scan(_)=>"unreadable_archive",Error::InvalidReply=>"selection_failed",_=>"other"};
+                json!({"kind":"failed","reason":reason,"can_retry":false,"received_count":received,"matched_on_receipt":linked})
+            }
+        };
+        drop(v);
+        if !self.state.closed.load(Ordering::Acquire) {
+            self.state.peer.changed()
+        }
+    }
+}
+
+impl Host for Worker<'_> {
+    fn cancelled(&self) -> bool {
+        self.state.stop.load(Ordering::Acquire) || !self.state.peer.current()
+    }
+    fn request(&self, msg: Value) -> Result<Value, Error> {
+        let peer = &self.state.peer;
+        if !peer.current() {
+            return Err(Error::Unavailable);
+        }
+        match msg["op"].as_str() {
+            Some("prepare") => {
+                let capability = peer.capability()?;
+                if self.cancelled() {
+                    return Err(Error::Cancelled);
+                }
+                Ok(json!({"capability":capability,"resume":self.state.store.load()?}))
+            }
+            Some("post") => {
+                let body = &msg["body"];
+                if body["action"]["op"] != "cancel" && self.cancelled() {
+                    return Err(Error::Cancelled);
+                }
+                let reply = peer.post(body)?;
+                if !peer.current() {
+                    return Err(Error::Unavailable);
+                }
+                Ok(reply)
+            }
+            Some("checkpoint") => {
+                if self.cancelled() && !msg["value"].is_null() {
+                    return Err(Error::Cancelled);
+                }
+                self.state.store.save(&msg["value"])?;
+                Ok(Value::Null)
+            }
+            Some("progress") => self.present(&msg, false),
+            Some("review") => self.present(&msg, true),
+            _ => Err(Error::InvalidReply),
+        }
+    }
+}

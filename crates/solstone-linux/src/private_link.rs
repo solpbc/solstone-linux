@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+pub(crate) mod takeout_photos;
+
 use std::{
     fmt,
     fs::{self, File},
