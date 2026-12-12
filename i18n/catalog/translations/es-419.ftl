@@ -2584,9 +2584,9 @@ linux.import.discovery.mixedcaveattakeout = ZIP mixto · elegir esto lleva todo 
 
 linux.import.discovery.onetimeaccess = la app de solstone no pudo abrir { $folder }. revisa los permisos de la carpeta o elige otra carpeta.
 
-linux.import.discovery.onetimecloudbody = la app de solstone omite carpetas en la nube, redirigidas o remotas para que la revisión no active descargas. elige una carpeta local en su lugar.
+linux.import.discovery.onetimecloudbody = prueba con otra carpeta de esta computadora o elige el archivo de exportación manualmente.
 
-linux.import.discovery.onetimecloudheadline = { $folder } no es una carpeta local
+linux.import.discovery.onetimecloudheadline = la app de solstone no puede revisar { $folder }
 
 linux.import.discovery.otherheader = revisión única · { $folder }
 
@@ -2606,9 +2606,9 @@ linux.import.discovery.pausedaccessbody = se ocultaron las sugerencias anteriore
 
 linux.import.discovery.pausedaccessheadline = revisión pausada · la app de solstone no puede acceder a { $folder }
 
-linux.import.discovery.pausedcloudbody = la app de solstone no pudo confirmar { $folder } en su ubicación local original y omite carpetas en la nube, redirigidas o remotas para que la revisión no active descargas. elige una carpeta local en su lugar.
+linux.import.discovery.pausedcloudbody = prueba con otra carpeta de esta computadora o elige manualmente el archivo de exportación de { $folder }.
 
-linux.import.discovery.pausedcloudheadline = revisión pausada · { $folder } se movió o no es local
+linux.import.discovery.pausedcloudheadline = revisión pausada · la app de solstone no puede revisar { $folder }
 
 linux.import.discovery.reasonblogger = la lista del ZIP coincide con una exportación de Blogger.
 

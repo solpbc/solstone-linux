@@ -1649,9 +1649,9 @@ m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7
 
 m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = the solstone app couldn't open { $folder }. check folder permissions, or choose another folder.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = the solstone app skips cloud-backed, redirected, or remote folders so checking doesn't trigger downloads. choose a local folder instead.
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = try another folder on this computer, or choose the export file yourself.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = { $folder } isn't a local folder
+m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = the solstone app can't check { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e6f74686572686561646572 = one-time check · { $folder }
 
@@ -1671,9 +1671,9 @@ m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 
 
 m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = checking paused · the solstone app can't access { $folder }
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = the solstone app couldn't confirm { $folder } in its original local spot, and skips cloud-backed, redirected, or remote folders so checking doesn't trigger downloads. choose a local folder instead.
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = try another folder on this computer, or choose the export file from { $folder } yourself.
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = checking paused · { $folder } moved or isn't local
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = checking paused · the solstone app can't check { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = ZIP list matches a Blogger export.
 
