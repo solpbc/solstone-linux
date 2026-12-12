@@ -301,10 +301,12 @@ impl Service {
                 let choice = Arc::new(choice);
                 let engine = self.engine.clone();
                 let copy = choice.clone();
-                let client = self.client.clone();
                 let captured = pair.captured.clone();
-                let guard = Arc::new(move || {
-                    client.association_is_current(&pair.captured) && engine.current(&copy)
+                let guard = Arc::new(move |paths: Option<(&Path, &Path)>| {
+                    engine.publish(&copy, || match paths {
+                        Some((from, to)) => std::fs::rename(from, to),
+                        None => Ok(()),
+                    })
                 });
                 let accepted = if let (Some(imports), Ok(file)) = (imports, choice.file.try_clone())
                 {

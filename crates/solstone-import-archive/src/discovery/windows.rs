@@ -93,6 +93,13 @@ impl Root {
             path: path.to_owned(),
         })
     }
+    pub fn open_chain(path: &Path, chain: &mut Vec<String>) -> Result<Self> {
+        let root = Self::open(path)?;
+        for f in &root.parents {
+            chain.push(identity(f)?);
+        }
+        Ok(root)
+    }
     pub fn id(&self) -> Result<String> {
         identity(self.parents.last().ok_or("access")?)
     }

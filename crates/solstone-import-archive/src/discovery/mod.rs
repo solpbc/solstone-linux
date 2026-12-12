@@ -694,7 +694,7 @@ pub fn open_archive(path: &Path) -> Result<File> {
 pub struct DirectoryGrant {
     root: Root,
     path: PathBuf,
-    identity: String,
+    chain: Vec<String>,
 }
 impl DirectoryGrant {
     pub fn open(path: &Path) -> Result<Self> {
@@ -707,16 +707,16 @@ impl DirectoryGrant {
         {
             return Err("access");
         }
-        let root = Root::open(path)?;
-        let identity = root.id()?;
+        let mut chain = Vec::new();
+        let root = Root::open_chain(path, &mut chain)?;
         Ok(Self {
             root,
             path: path.to_owned(),
-            identity,
+            chain,
         })
     }
     pub fn current(&self) -> bool {
-        Root::open(&self.path).and_then(|r| r.id()).as_ref() == Ok(&self.identity)
+        Self::open(&self.path).is_ok_and(|r| r.chain == self.chain)
     }
     pub fn path(&self) -> &Path {
         &self.path

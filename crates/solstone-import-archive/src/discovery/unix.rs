@@ -130,6 +130,9 @@ pub(super) fn at(parent: &File, name: &str, directory: bool, system_root: bool) 
 pub(super) struct Root(pub File);
 impl Root {
     pub fn open(path: &Path) -> Result<Self> {
+        Self::open_chain(path, &mut Vec::new())
+    }
+    pub fn open_chain(path: &Path, chain: &mut Vec<String>) -> Result<Self> {
         #[cfg(target_os = "linux")]
         let allowed = local_root(path)?;
         #[cfg(target_os = "macos")]
@@ -195,6 +198,7 @@ impl Root {
             {
                 file = at(&file, s.to_str().ok_or("access")?, true, depth == 1)?;
             }
+            chain.push(identity(&file)?);
         }
         Ok(Self(file))
     }

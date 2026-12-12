@@ -345,13 +345,14 @@ pub(crate) struct Handoff {
     pub context: serde_json::Map<String, Value>,
 }
 
+type PublishDiscovery = Arc<dyn Fn(Option<(&Path, &Path)>) -> io::Result<()> + Send + Sync>;
 enum PickedFile {
     Path(String),
     Open(String, File),
     Discovered(
         String,
         File,
-        Arc<dyn Fn() -> bool + Send + Sync>,
+        PublishDiscovery,
         Box<crate::upload::CapturedAssociation>,
     ),
 }
@@ -1075,7 +1076,7 @@ impl ImportHandle {
         &self,
         name: String,
         file: File,
-        current: Arc<dyn Fn() -> bool + Send + Sync>,
+        current: PublishDiscovery,
         captured: crate::upload::CapturedAssociation,
     ) -> bool {
         self.add_selected(
@@ -1364,7 +1365,7 @@ impl ImportHandle {
             self.publish(item.clone())?;
         }
         let copied = (|| {
-            if guard.as_ref().is_some_and(|valid| !valid()) {
+            if guard.as_ref().is_some_and(|valid| valid(None).is_err()) {
                 return Err(ioe("changed"));
             }
             let mut source = selected.open()?;
@@ -1428,13 +1429,13 @@ impl ImportHandle {
                 copied
             };
             if let Some(valid) = guard.as_ref()
-                && (copied != size || !valid())
+                && (copied != size || valid(None).is_err())
             {
                 return Err(ioe("changed"));
             }
             fs::rename(dir.join("payload.part"), dir.join("payload"))?;
             File::open(&dir)?.sync_all()?;
-            if guard.as_ref().is_some_and(|valid| !valid()) {
+            if guard.as_ref().is_some_and(|valid| valid(None).is_err()) {
                 return Err(ioe("changed"));
             }
             Ok::<_, io::Error>(final_size)
@@ -1452,14 +1453,12 @@ impl ImportHandle {
                     // Hold the association only across the final rename. Status reads take the same lock.
                     let result = (|| -> io::Result<()> {
                         atomic_write_bytes(&dir.join("item.json"), &encode(&item)?).map_err(ioe)?;
-                        if guard.as_ref().is_none_or(|valid| !valid()) {
-                            return Err(ioe("changed"));
-                        }
+                        let publish = guard.as_ref().ok_or_else(|| ioe("changed"))?;
                         self.client
                             .upgrade()
                             .and_then(|client| {
                                 client.with_sources_current(&captured, || {
-                                    fs::rename(&dir, root.join(&item.id))
+                                    publish(Some((&dir, &root.join(&item.id))))
                                 })
                             })
                             .ok_or_else(|| ioe("changed"))?
@@ -5791,7 +5790,12 @@ mod tests {
                 .add_discovered(
                     "notes.enex".into(),
                     choice.file.try_clone().unwrap(),
-                    Arc::new(move || e.current(&c)),
+                    Arc::new(move |paths| {
+                        e.publish(&c, || match paths {
+                            Some((from, to)) => fs::rename(from, to),
+                            None => Ok(()),
+                        })
+                    }),
                     h.client.capture_association(),
                 )
                 .await;
@@ -5824,7 +5828,13 @@ mod tests {
                 .add_discovered(
                     "notes.enex".into(),
                     File::open(&path).unwrap(),
-                    Arc::new(move || permit.swap(false, Ordering::AcqRel)),
+                    Arc::new(move |_| {
+                        if permit.swap(false, Ordering::AcqRel) {
+                            Ok(())
+                        } else {
+                            Err(ioe("changed"))
+                        }
+                    }),
                     h.client.capture_association(),
                 )
                 .await;
