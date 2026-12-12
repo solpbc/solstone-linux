@@ -394,6 +394,7 @@ fn run_capture(
             self.sleep.release_all();
         }
     }
+    let discovery_sleep_rx = sleep_inhibit.subscribe();
     let folder_sleep_rx = sleep_inhibit.subscribe();
     let _sleep_watch_guard = SleepWatchGuard {
         sleep: sleep_inhibit.clone(),
@@ -735,6 +736,8 @@ fn run_capture(
         view.watch_away(tray_receiver.clone());
         view
     };
+    let mut catalog=crate::sources_catalog::CatalogHandle::new(Arc::clone(&upload));
+    catalog.discovery=crate::import_discovery::Service::start(runtime,Arc::clone(&upload), &observer.config, tray_receiver.clone(),discovery_sleep_rx);
     let desktop_shell = crate::shell::start(
         runtime,
         ShellInputs {
@@ -756,7 +759,7 @@ fn run_capture(
             folders: folders.clone(),
             imports: sync.import_handle(),
             exports,
-            catalog: crate::sources_catalog::CatalogHandle::new(Arc::clone(&upload)),
+            catalog,
             tiles,
             tile_view,
         },

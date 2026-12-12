@@ -32,6 +32,7 @@ pub mod export_transfer;
 pub mod folders;
 pub mod held_social_join;
 pub mod import;
+mod import_discovery;
 pub mod journal_link;
 mod journal_mark;
 mod journal_origin;

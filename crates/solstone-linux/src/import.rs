@@ -348,19 +348,20 @@ pub(crate) struct Handoff {
 enum PickedFile {
     Path(String),
     Open(String, File),
+    Discovered(String, File, Arc<dyn Fn() -> bool + Send + Sync>),
 }
 
 impl PickedFile {
     fn name(&self) -> &Path {
         match self {
-            Self::Path(path) | Self::Open(path, _) => Path::new(path),
+            Self::Path(path) | Self::Open(path, _) | Self::Discovered(path, ..) => Path::new(path),
         }
     }
     fn open(self) -> io::Result<File> {
         match self {
             Self::Path(path) => regular_file(Path::new(&path)),
-            Self::Open(_, file) if file.metadata()?.is_file() => Ok(file),
-            Self::Open(..) => Err(ioe("not a regular file")),
+            Self::Open(_, file) | Self::Discovered(_,file,_) if file.metadata()?.is_file() => Ok(file),
+            Self::Open(..) | Self::Discovered(..) => Err(ioe("not a regular file")),
         }
     }
 }
@@ -1059,6 +1060,10 @@ impl ImportHandle {
             && result["store_error"] != true
     }
 
+    pub(crate) async fn add_discovered(&self, name:String, file:File, current:Arc<dyn Fn()->bool+Send+Sync>)->bool {
+        self.add_selected(vec![PickedFile::Discovered(name,file,current)],None).await["outcome"]=="queued"
+    }
+
     pub(crate) async fn add_open_files(
         &self,
         files: Vec<(String, File)>,
@@ -1283,6 +1288,7 @@ impl ImportHandle {
         selected: PickedFile,
         handoff: Option<Handoff>,
     ) -> io::Result<Result<Item, String>> {
+        let guard=match &selected {PickedFile::Discovered(_,_,check)=>Some(check.clone()),_=>None};
         let path_buf = selected.name().to_owned();
         let path = path_buf.as_path();
         let root = self
@@ -1316,8 +1322,9 @@ impl ImportHandle {
             sha256: None,
             upload: None,
         };
-        self.publish(item.clone())?;
+        if guard.is_none(){self.publish(item.clone())?;}
         let copied = (|| {
+            if guard.as_ref().is_some_and(|valid| !valid()){return Err(ioe("changed"))}
             let mut source = selected.open()?;
             let size = source.metadata()?.len();
             if size > FILE_LIMIT {
@@ -1378,8 +1385,10 @@ impl ImportHandle {
             } else {
                 copied
             };
+            if let Some(valid)=guard.as_ref() && (copied!=size || !valid()) {return Err(ioe("changed"))}
             fs::rename(dir.join("payload.part"), dir.join("payload"))?;
             File::open(&dir)?.sync_all()?;
+            if guard.as_ref().is_some_and(|valid| !valid()){return Err(ioe("changed"))}
             Ok::<_, io::Error>(final_size)
         })();
         match copied {

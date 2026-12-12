@@ -1792,7 +1792,7 @@ fn file_uri_for_path(path: &Path) -> String {
     uri
 }
 
-async fn reveal_saved_file(path: &Path) -> bool {
+pub(crate) async fn reveal_saved_file(path: &Path) -> bool {
     let uri = file_uri_for_path(path);
     let dbus_result = tokio::time::timeout(FILE_MANAGER_TIMEOUT, async move {
         let connection = zbus::Connection::session().await?;
