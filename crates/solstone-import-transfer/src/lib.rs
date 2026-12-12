@@ -6,6 +6,8 @@
 //! evidence. Only the latter can resolve an unanswered write.
 #![forbid(unsafe_code)]
 
+pub mod mobile;
+
 use std::time::Duration;
 
 pub const RETRY_SECONDS: [u64; 6] = [1, 2, 5, 10, 30, 60];
