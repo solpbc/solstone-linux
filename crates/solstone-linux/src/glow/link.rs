@@ -86,6 +86,20 @@ impl Peer {
         }
         self.client.with_association_current(&self.assoc, f)?.ok()
     }
+    // The guide and the settings pane can both commit preferences.
+    pub(super) fn update_settings(&self, update: impl FnOnce(&mut super::Settings)) -> Option<()> {
+        static WRITER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = WRITER.lock().ok()?;
+        if !self.active() {
+            return None;
+        }
+        self.commit(|| {
+            let mut current = super::Settings::read(&self.root, &self.pair)?;
+            update(&mut current);
+            current.persist(&self.root, &crate::private_file::NoWriteFault)
+        })
+    }
+
     pub fn online(&self) -> bool {
         self.assoc.capability.as_ref().is_some_and(|cap| {
             let f = cap.facts().snapshot();
@@ -499,17 +513,67 @@ async fn glow_sealed_session() {
     let scene = peer.scene(false).unwrap();
     assert_eq!(scene.words, ["marigold"]);
     assert!(peer.scene(true).is_some());
-    let settings = super::Settings {
-        pair: peer.pair.clone(),
-        garden: false,
-        sensitivity: 3.0,
-        microphone: Some("labMic".into()),
-        guided: true,
-    };
-    super::live::run(&root, peer, scene, settings, Arc::default())
-        .await
-        .unwrap();
-    store::freeze(&root).unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    assert!(
+        super::SERVICE
+            .set(super::Service {
+                root: root.clone(),
+                client,
+                tx,
+                wake: Arc::default(),
+                busy: false.into(),
+                failed: false.into(),
+                save_failed: false.into(),
+                full: false.into(),
+            })
+            .is_ok()
+    );
+    let mut settings = super::Settings::read(&root, &peer.pair).unwrap();
+    settings.garden = lab.join("garden").exists();
+    settings.microphone = Some("labMic".into());
+    let request = serde_json::to_string(&settings).unwrap();
+    let location = root.join("settings");
+    super::write(&location, b"{").unwrap();
+    assert!(peer.update_settings(|s| s.guided = true).is_none());
+    assert!(super::action("tray").is_none());
+    let status: Value = serde_json::from_str(&super::action("status").unwrap()).unwrap();
+    assert_eq!(status["failed"], true);
+    assert_eq!(fs::read(&location).unwrap(), b"{");
+    fs::remove_file(&location).unwrap();
+    fs::create_dir(&location).unwrap();
+    assert!(super::action(&request).is_none());
+    fs::remove_dir(&location).unwrap();
+    super::action(&request).unwrap();
+    assert!(!super::Settings::read(&root, &peer.pair).unwrap().guided);
+    super::action("tray").unwrap();
+    assert!(matches!(rx.try_recv(), Ok(super::TrayCommand::Glow)));
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let opening = super::Running::launch(&runtime, 1).unwrap();
+    if lab.join("withdraw").exists() {
+        tokio::time::sleep(std::time::Duration::from_secs(7)).await;
+        assert!(!opening.done());
+        assert!(!root.join("live").exists());
+        remote.set_route(STATUS, 200, br#"{"capabilities":[]}"#.to_vec());
+        assert!(peer.refresh().await.is_none());
+    }
+    let result = opening.task.await;
+    runtime.shutdown_background();
+    result.unwrap().unwrap();
+    if lab.join("cancel").exists() || lab.join("withdraw").exists() {
+        assert!(!super::Settings::read(&root, &peer.pair).unwrap().guided);
+        assert!(!root.join("live").exists());
+        assert!(
+            !fs::read_dir(&root)
+                .unwrap()
+                .any(|e| e.unwrap().path().join("finish").exists())
+        );
+        return;
+    }
+    // An edit from a pane opened before the guide must not reset acknowledgement.
+    super::action(&request).unwrap();
+    let saved = super::Settings::read(&root, &peer.pair).unwrap();
+    assert!(saved.guided);
+    assert_eq!(saved.microphone, settings.microphone);
     let send = fs::read_dir(&root)
         .unwrap()
         .flatten()

@@ -459,6 +459,8 @@ static gboolean handle(char **f, guint n) {
             focus_change(app.window, NULL, NULL);
             return TRUE;
         }
+        if (!strcmp(verb, "enter")) { guide_reply(TRUE); return TRUE; }
+        if (!strcmp(verb, "retry")) { guide_reply(FALSE); return TRUE; }
         if (!strcmp(verb, "voice")) { mode_set(FALSE); return TRUE; }
         if (!strcmp(verb, "typing")) { mode_set(TRUE); return TRUE; }
         if (!strcmp(verb, "lost") || !strcmp(verb, "missing") || !strcmp(verb, "selected") || !strcmp(verb, "unavailable")) {

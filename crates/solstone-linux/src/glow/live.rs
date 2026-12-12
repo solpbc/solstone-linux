@@ -147,10 +147,14 @@ pub(super) async fn run(
     let mut out = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
     let mut input = BufReader::new(child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?).lines();
     let mut session: Option<Session> = None;
-    let begin = Instant::now();
+    let mut begin = Instant::now();
     let mut heartbeat = tokio::time::interval(Duration::from_millis(40));
     heartbeat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut ready = false;
+    let mut reading = false;
+    let mut checked = begin;
+    let mut accepted = settings.guided;
+    let mut cancelled = false;
     let mut last_wall = std::time::SystemTime::now();
     let result:io::Result<()>=async{
         loop{
@@ -175,6 +179,16 @@ pub(super) async fn run(
                                 ("lost",text!("linux.glow.state.miclost")),("missing",text!("linux.glow.state.micmissing")),
                                 ("selected",text!("linux.glow.state.micselectedmissing")),("unavailable",text!("linux.glow.state.micunavailable"))
                             ]{line(&mut out,&format!("text {name} {}",b64_encode(value.as_bytes()))).await?;}
+                            if !settings.guided {
+                                for (name,value) in [
+                                    ("guide",text!("linux.glow.guide.desktop.title")),
+                                    ("body",text!("linux.glow.guide.desktop.body")),
+                                    ("first",text!("linux.glow.guide.desktop.gestures.one")),
+                                    ("second",text!("linux.glow.guide.desktop.gestures.two.focusends")),
+                                    ("accept",text!("linux.glow.guide.desktop.cta")),
+                                    ("saveFailed",text!("linux.glow.settings.savefailed"))
+                                ]{line(&mut out,&format!("text {name} {}",b64_encode(value.as_bytes()))).await?;}
+                            }
                             line(&mut out,&scene.commands).await?;
                         }
                         "opened"=>{}
@@ -192,7 +206,15 @@ pub(super) async fn run(
                                 line(&mut out,"reveal").await?;
                             }
                         }
-                        "active" if ready && session.is_none()=>{
+                        "reading" if ready && !accepted => reading = true,
+                        "accept" if reading && !accepted => {
+                            if !peer.active() {cancelled=true; break}
+                            accepted = peer.update_settings(|s| s.guided = true).is_some();
+                            if accepted {begin=Instant::now();}
+                            line(&mut out,if accepted { "enter" } else { "retry" }).await?;
+                        }
+                        "active" if ready && accepted && session.is_none()=>{
+                            if stop.load(Ordering::Acquire) || !peer.active() {break}
                             let start=Instant::now();
                             let when={
                                 let now=crate::local_time::now();
@@ -202,7 +224,10 @@ pub(super) async fn run(
                             session=Some(Session{draft,start,last:start,mic:None,level:0.,writing:vec![]});
                             if let Some(s)=session.as_mut(){s.mode(false,&settings,&mut out).await?;}
                         }
-                        "closed"=>break,
+                        "closed"=>{
+                            cancelled = reading;
+                            break
+                        },
                         _=>{
                             let Some(s)=session.as_mut() else{return Err(io::ErrorKind::InvalidData.into())};
                             match verb{
@@ -262,6 +287,11 @@ pub(super) async fn run(
                                 line(&mut out,reason).await?;
                             }
                         }
+                    }else if reading && !accepted {
+                        if checked.elapsed()>=Duration::from_millis(250) {
+                            if !peer.active(){cancelled=true; break}
+                            checked=Instant::now();
+                        }
                     }else if begin.elapsed()>Duration::from_secs(20){return Err(io::ErrorKind::TimedOut.into())}
                 }
             }
@@ -271,6 +301,8 @@ pub(super) async fn run(
     let _ = child.start_kill();
     let closed = if let Some(s) = &mut session {
         s.close().await
+    } else if cancelled || stop.load(Ordering::Acquire) || !peer.valid() {
+        Ok(())
     } else {
         Err(io::ErrorKind::NotConnected.into())
     };

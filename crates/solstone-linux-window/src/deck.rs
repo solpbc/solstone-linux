@@ -2685,13 +2685,13 @@ fn fill_shelf(shelf: &gtk::Box) -> Vec<ShelfWidgets> {
             ShelfRow::Journal,
             GLYPH_JOURNAL,
         ),
+        #[cfg(feature = "glow")]
+        (text!("linux.glow.name"), ShelfRow::Glow, GLYPH_HOME),
         (
             text!("linux.window.thiscomputer"),
             ShelfRow::Computer,
             GLYPH_DEVICE,
         ),
-        #[cfg(feature = "glow")]
-        (text!("linux.glow.name"), ShelfRow::Glow, GLYPH_HOME),
         (
             text!("linux.window.updates"),
             ShelfRow::Updates,

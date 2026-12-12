@@ -15,9 +15,10 @@ pub(super) struct Panel {
     open: gtk::Button,
     page: gtk::ScrolledWindow,
     notice: gtk::Label,
-    enabled: Cell<bool>,
+    enabled: Rc<Cell<bool>>,
     ready: Cell<bool>,
     loading: Cell<bool>,
+    failures: Failures,
 }
 
 async fn action(request: &str) -> Option<String> {
@@ -49,6 +50,20 @@ fn button(content: &str) -> gtk::Button {
 
 impl Panel {
     pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) -> Self {
+        let css = gtk::CssProvider::new();
+        css.load_from_data("
+            .glow-guide { background: #FEFCF8; border: 1px solid #E2D7BF; }
+            .glow-guide-dark { background: #2B231C; border: 1px solid #514840; }
+            .glow-guide label.sol-ink { color: #1A1A1A; }
+            .glow-guide-dark label.sol-ink { color: #FCF3E4; }
+            button.glow-accept { background: #E8913A; color: #1A1A1A; border-radius: 22px; padding: 0 24px; }
+            button.glow-scene:checked { outline: 2px solid #B06A1A; outline-offset: -2px; }
+        ");
+        gtk::style_context_add_provider_for_display(
+            &gtk::prelude::WidgetExt::display(window),
+            &css,
+            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 2,
+        );
         let page = gtk::ScrolledWindow::builder()
             .hexpand(true)
             .vexpand(true)
@@ -56,45 +71,35 @@ impl Panel {
             .hscrollbar_policy(gtk::PolicyType::Never)
             .build();
         chrome.body.append(&page);
-        let open = button(text!("linux.glow.name"));
-        open.add_css_class("pill");
+        let open = button(text!("linux.glow.menu.item"));
         open.set_tooltip_text(Some(text!("linux.glow.home.action.hint.desktop")));
-        open.set_visible(false);
+        open.set_halign(gtk::Align::Start);
         let notice = label("");
         notice.set_visible(false);
         notice.set_max_width_chars(32);
         chrome.header_extra.append(&notice);
-        chrome.header_extra.append(&open);
-        let parent = window.downgrade();
+        let enabled = Rc::new(Cell::new(false));
         let error = notice.clone();
         open.connect_clicked(move |_| {
-            let Some(parent) = parent.upgrade() else {
-                return;
-            };
             let error = error.clone();
             glib::MainContext::default().spawn_local(async move {
-                let Some(v) = status().await else { return };
-                if v["ready"] != true {
-                    error.set_label(text!("linux.glow.state.notready"));
+                let _guard = SETTINGS.lock().await;
+                if action("open").await.is_none() {
+                    error.set_label(text!("linux.glow.state.openfailed"));
                     error.set_visible(true);
-                    return;
-                }
-                if v["settings"]["guided"] == true {
-                    if action("open").await.is_none() {
-                        error.set_label(text!("linux.glow.state.openfailed"));
-                        error.set_visible(true);
-                    }
-                } else {
-                    guide(&parent, v["settings"].clone(), true);
                 }
             });
         });
         let key = gtk::EventControllerKey::new();
+        key.set_propagation_phase(gtk::PropagationPhase::Capture);
         let trigger = open.clone();
+        let available = enabled.clone();
         key.connect_key_pressed(move |_, k, _, m| {
             if k == gtk::gdk::Key::g
-                && m.contains(gtk::gdk::ModifierType::CONTROL_MASK)
-                && trigger.is_visible()
+                && m.intersection(gtk::accelerator_get_default_mod_mask())
+                    == gtk::gdk::ModifierType::CONTROL_MASK
+                && available.get()
+                && trigger.is_sensitive()
             {
                 trigger.emit_clicked();
                 return glib::Propagation::Stop;
@@ -106,15 +111,15 @@ impl Panel {
             open,
             notice,
             page,
-            enabled: false.into(),
+            enabled,
             ready: false.into(),
             loading: false.into(),
+            failures: Failures::default(),
         }
     }
 
     pub fn layout(&self, row: ShelfRow, shelf: &[ShelfWidgets]) {
-        self.open
-            .set_visible(self.enabled.get() && self.ready.get() && row == ShelfRow::Home);
+        self.open.set_sensitive(self.ready.get());
         self.page
             .set_visible(self.enabled.get() && row == ShelfRow::Glow);
         for item in shelf {
@@ -147,9 +152,6 @@ pub(super) fn refresh(state: &Rc<DeckState>) {
             panel.notice.set_visible(false);
             return;
         };
-        if value["tray"] == true {
-            panel.open.emit_clicked();
-        }
         if value["failed"] == true {
             panel.notice.set_label(if value["full"] == true {
                 text!("linux.glow.state.savefailed.storagefull")
@@ -170,7 +172,7 @@ pub(super) fn refresh(state: &Rc<DeckState>) {
     });
 }
 
-fn guide(window: &gtk::ApplicationWindow, mut settings: Value, launch: bool) {
+fn guide(window: &gtk::ApplicationWindow) {
     let dialog = gtk::Dialog::builder()
         .transient_for(window)
         .modal(true)
@@ -191,23 +193,28 @@ fn guide(window: &gtk::ApplicationWindow, mut settings: Value, launch: bool) {
         text.set_max_width_chars(48);
         area.append(&text);
     }
-    settings["guided"] = true.into();
-    dialog.add_button(
-        text!("linux.glow.guide.desktop.cta"),
-        gtk::ResponseType::Accept,
-    );
-    dialog.set_default_response(gtk::ResponseType::Accept);
-    dialog.connect_response(move |d, reply| {
-        d.close();
-        if reply == gtk::ResponseType::Accept && launch {
-            let settings = settings.to_string();
-            glib::MainContext::default().spawn_local(async move {
-                if action(&settings).await.is_some() {
-                    action("open").await;
-                }
-            });
+    let dark = dialog.settings().is_gtk_application_prefer_dark_theme()
+        || dialog
+            .settings()
+            .gtk_theme_name()
+            .is_some_and(|name| name.to_lowercase().contains("dark"));
+    dialog.add_css_class(if dark {
+        "glow-guide-dark"
+    } else {
+        "glow-guide"
+    });
+    let accept = button(text!("linux.glow.guide.desktop.cta"));
+    accept.add_css_class("glow-accept");
+    accept.set_halign(gtk::Align::Start);
+    area.append(&accept);
+    dialog.set_default_widget(Some(&accept));
+    let weak = dialog.downgrade();
+    accept.connect_clicked(move |_| {
+        if let Some(dialog) = weak.upgrade() {
+            dialog.close();
         }
     });
+    dialog.connect_response(|d, _| d.destroy());
     dialog.present();
 }
 
@@ -219,19 +226,44 @@ fn inset(area: &gtk::Box) {
     area.set_spacing(14);
 }
 
-type Choices = Rc<RefCell<Settings>>;
-fn change(settings: &Choices, edit: impl FnOnce(&mut Settings)) {
-    edit(&mut settings.borrow_mut());
-    let current = settings.clone();
-    glib::MainContext::default().spawn_local(async move {
-        let Ok(client) = ControlClient::session().await else {
-            return;
-        };
-        let Ok(body) = serde_json::to_string(&*current.borrow()) else {
-            return;
-        };
-        let _ = client.glow(&body).await;
-    });
+// Order opens, writes and page reloads even across navigation.
+static SETTINGS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+type Failures = Rc<RefCell<(String, [bool; 3])>>;
+
+#[derive(Clone)]
+struct Choices {
+    failures: Failures,
+    current: Rc<RefCell<Settings>>,
+    errors: [gtk::Label; 3],
+}
+impl Choices {
+    fn change(&self, field: usize, edit: impl FnOnce(&mut Settings)) {
+        edit(&mut self.current.borrow_mut());
+        let body = serde_json::to_string(&*self.current.borrow());
+        let errors = self.errors.clone();
+        let pair = self.current.borrow().pair.clone();
+        let failures = self.failures.clone();
+        glib::MainContext::default().spawn_local(async move {
+            let _guard = SETTINGS.lock().await;
+            let saved = match body {
+                Ok(body) => action(&body).await.is_some(),
+                Err(_) => false,
+            };
+            let mut state = failures.borrow_mut();
+            if state.0 != pair {
+                return;
+            }
+            if saved {
+                state.1.fill(false);
+            } else {
+                state.1[field] = true;
+            }
+            for (error, visible) in errors.iter().zip(state.1) {
+                error.set_visible(visible);
+            }
+        });
+    }
 }
 
 fn scene_option(name: &str, garden: bool) -> gtk::ToggleButton {
@@ -281,30 +313,50 @@ fn scene_option(name: &str, garden: bool) -> gtk::ToggleButton {
         }
     });
     card.append(&picture);
-    let caption = gtk::Label::new(Some(name));
+    let caption = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    caption.append(&gtk::Label::new(Some(name)));
+    let check = gtk::Image::from_icon_name("object-select-symbolic");
+    check.set_visible(false);
+    caption.append(&check);
     card.append(&caption);
     button.set_child(Some(&card));
-    button.connect_toggled(move |b| {
-        if b.is_active() {
-            b.add_css_class("suggested-action");
-        } else {
-            b.remove_css_class("suggested-action");
-        }
-    });
+    button.add_css_class("glow-scene");
+    button.connect_toggled(move |b| check.set_visible(b.is_active()));
     button
 }
 
 pub(super) fn settings(state: &Rc<DeckState>) {
     let page = state.ui.glow.page.clone();
-    page.set_child(None::<&gtk::Widget>);
+    let failures = state.ui.glow.failures.clone();
+    let open = state.ui.glow.open.clone();
+    let area = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    page.set_child(Some(&area));
     let window = state.ui.window.clone();
     glib::MainContext::default().spawn_local(async move {
+        let guard = SETTINGS.lock().await;
         let Some(value) = status().await else { return };
+        drop(guard);
+        if area.parent().is_none() {
+            return;
+        }
         let Ok(saved) = serde_json::from_value::<Settings>(value["settings"].clone()) else {
+            inset(&area);
+            area.append(&label(text!("linux.glow.state.openfailed")));
             return;
         };
-        let current = Rc::new(RefCell::new(saved.clone()));
-        let area = gtk::Box::new(gtk::Orientation::Vertical, 14);
+        if failures.borrow().0 != saved.pair {
+            *failures.borrow_mut() = (saved.pair.clone(), [false; 3]);
+        }
+        let visible = failures.borrow().1;
+        let current = Choices {
+            failures,
+            current: Rc::new(RefCell::new(saved.clone())),
+            errors: std::array::from_fn(|field| {
+                let error = label(text!("linux.glow.settings.savefailed"));
+                error.set_visible(visible[field]);
+                error
+            }),
+        };
         area.add_css_class("sol-pane");
         inset(&area);
         let title = label(text!("linux.glow.name"));
@@ -334,12 +386,13 @@ pub(super) fn settings(state: &Rc<DeckState>) {
             let choices = current.clone();
             option.connect_toggled(move |b| {
                 if b.is_active() {
-                    change(&choices, |s| s.garden = second)
+                    choices.change(0, |s| s.garden = second)
                 }
             });
             pair.append(&option);
         }
         area.append(&pair);
+        area.append(&current.errors[0]);
         area.append(&label(text!("linux.glow.settings.sensitivity.heading")));
         let slider = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.5, 8., 0.5);
         slider.set_draw_value(true);
@@ -352,28 +405,33 @@ pub(super) fn settings(state: &Rc<DeckState>) {
         area.append(&slider);
         area.append(&label(text!("linux.glow.settings.sensitivity.help")));
         area.append(&reset);
+        area.append(&current.errors[1]);
         let choices = current.clone();
         let weak = reset.downgrade();
         slider.connect_value_changed(move |slider| {
             if let Some(reset) = weak.upgrade() {
                 reset.set_visible(slider.value() != 3.);
             }
-            change(&choices, |s| s.sensitivity = slider.value() as f32);
+            choices.change(1, |s| s.sensitivity = slider.value() as f32);
         });
         area.append(&label(text!("linux.glow.settings.inputs.heading")));
         area.append(&label(text!("linux.glow.settings.mic.label")));
         let devices = gtk::ComboBoxText::new();
         devices.append(Some(""), text!("linux.glow.settings.mic.default"));
         area.append(&devices);
+        area.append(&current.errors[2]);
+        if let Some(old) = open.parent().and_downcast::<gtk::Box>() {
+            old.remove(&open);
+        }
+        area.append(&open);
         let replay = button(text!("linux.glow.settings.guide.button"));
         let parent = window.downgrade();
         replay.connect_clicked(move |_| {
             if let Some(w) = parent.upgrade() {
-                guide(&w, Value::Null, false)
+                guide(&w)
             }
         });
         area.append(&replay);
-        page.set_child(Some(&area));
         let Ok(Some(names)) = gtk::gio::spawn_blocking(solstone_linux::glow::glow_devices).await
         else {
             devices.set_visible(false);
@@ -399,7 +457,7 @@ pub(super) fn settings(state: &Rc<DeckState>) {
                 .active_id()
                 .filter(|s| !s.is_empty())
                 .map(|s| s.to_string());
-            change(&current, |s| s.microphone = selected);
+            current.change(2, |s| s.microphone = selected);
         });
     });
 }

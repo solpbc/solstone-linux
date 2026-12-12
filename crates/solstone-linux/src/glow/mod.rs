@@ -97,7 +97,6 @@ struct Service {
     failed: AtomicBool,
     save_failed: AtomicBool,
     full: AtomicBool,
-    guide: std::sync::Mutex<Option<std::time::Instant>>,
 }
 static SERVICE: OnceLock<Service> = OnceLock::new();
 
@@ -105,18 +104,47 @@ impl Service {
     fn peer(&self) -> Option<link::Peer> {
         link::Peer::current(&self.client, &self.root)
     }
-    fn settings(&self, pair: &str) -> Settings {
-        bounded(&self.root.join("settings"), 8192)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Settings>(&b).ok())
-            .filter(|s| s.pair == pair)
-            .unwrap_or_else(|| Settings {
-                pair: pair.into(),
-                garden: false,
-                sensitivity: 3.0,
-                microphone: None,
-                guided: false,
-            })
+}
+
+impl Settings {
+    fn persist(
+        &self,
+        root: &Path,
+        fault: &dyn crate::private_file::DurableWriteFault,
+    ) -> io::Result<()> {
+        use crate::private_file::{PrivateFileError, atomic_write_bytes_with_fault};
+        let path = root.join("settings");
+        let bytes = serde_json::to_vec(self)?;
+        match atomic_write_bytes_with_fault(&path, &bytes, fault) {
+            Ok(()) => Ok(()),
+            // The rename has already happened. Confirm durability before admitting input.
+            Err(PrivateFileError::Io {
+                target: "directory",
+                operation: "fsync",
+                ..
+            }) => sync(root),
+            Err(error) => Err(io::Error::other(error)),
+        }
+    }
+
+    fn read(root: &Path, pair: &str) -> io::Result<Self> {
+        match bounded(&root.join("settings"), 8192) {
+            Ok(bytes) => {
+                let saved: Self = serde_json::from_slice(&bytes)?;
+                if saved.pair == pair {
+                    return Ok(saved);
+                }
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        Ok(Self {
+            pair: pair.into(),
+            garden: false,
+            sensitivity: 3.0,
+            microphone: None,
+            guided: false,
+        })
     }
 }
 
@@ -146,7 +174,6 @@ pub(crate) fn start(
         tx,
         wake: wake.clone(),
         busy: false.into(),
-        guide: Default::default(),
         failed: failed.into(),
         save_failed: failed.into(),
         full: false.into(),
@@ -160,46 +187,33 @@ pub(crate) fn start(
 pub(crate) fn action(request: &str) -> Option<String> {
     let s = SERVICE.get()?;
     let peer = s.peer()?;
-    let settings = s.settings(&peer.pair);
     if !peer.active() {
         return None;
     }
-    let ready = peer.scene(settings.garden).is_some();
-    let tray = || {
-        s.guide
-            .lock()
-            .ok()?
-            .take()
-            .map(|t| t.elapsed().as_secs() < 15)
-    };
+    // Keep the settings row visible on read failure, but never substitute a device.
+    let settings = Settings::read(&s.root, &peer.pair).ok();
+    let ready = settings
+        .as_ref()
+        .is_some_and(|v| peer.scene(v.garden).is_some());
     match request {
         "available" if ready => Some("ok".into()),
         "retry" => {
             s.wake.notify_one();
             Some("ok".into())
         }
-        "tray" => {
-            if ready && settings.guided {
-                return action("open");
-            }
-            *s.guide.lock().ok()? = Some(std::time::Instant::now());
-            crate::cli::spawn_window_from_tray();
-            Some("ok".into())
-        }
         "status" => Some(
             json!({
                 "settings":settings,
                 "ready":ready,
-                "failed":s.failed.load(Ordering::Acquire),
+                "failed":settings.is_none() || s.failed.load(Ordering::Acquire),
                 "full":s.full.load(Ordering::Acquire),
                 "online":peer.online(),
                 "conflict":!peer.conflicts().is_empty(),
                 "storage":s.save_failed.load(Ordering::Acquire) || (s.root.join("live").exists() && !s.busy.load(Ordering::Acquire)),
-                "tray":tray().unwrap_or(false)
             })
             .to_string(),
         ),
-        "open" if settings.guided && ready => {
+        "open" | "tray" if ready => {
             if s.busy.swap(true, Ordering::AcqRel) {
                 return None;
             }
@@ -210,16 +224,17 @@ pub(crate) fn action(request: &str) -> Option<String> {
             Some("ok".into())
         }
         _ => {
-            let new: Settings = serde_json::from_str(request).ok()?;
+            let mut new: Settings = serde_json::from_str(request).ok()?;
             if new.pair != peer.pair
                 || request.len() > 8192
                 || !(0.5..=8.0).contains(&new.sensitivity)
             {
                 return None;
             }
-            s.client
-                .with_association_current(&peer.assoc, || save(&s.root.join("settings"), &new))?
-                .ok()?;
+            peer.update_settings(|current| {
+                new.guided = current.guided;
+                *current = new;
+            })?;
             Some("ok".into())
         }
     }
@@ -234,9 +249,10 @@ impl Running {
     pub(crate) fn launch(runtime: &tokio::runtime::Runtime, epoch: u64) -> Option<Self> {
         let service = SERVICE.get()?;
         let peer = service.peer()?;
-        let settings = service.settings(&peer.pair);
-        if !settings.guided {
-            return None;
+        let settings = Settings::read(&service.root, &peer.pair).ok()?;
+        // A previous acknowledgement may have failed after rename.
+        if settings.guided {
+            sync(&service.root).ok()?;
         }
         if store::recover(&service.root).is_err() {
             service.save_failed.store(true, Ordering::Release);
@@ -283,4 +299,26 @@ pub(crate) fn finished(ok: bool) {
         service.failed.store(!ok, Ordering::Release);
         service.busy.store(false, Ordering::Release);
     }
+}
+
+#[test]
+fn glow_acknowledgement_confirms_rename_after_sync_fault() {
+    use crate::private_file::{DurableWriteFault, DurableWriteStage};
+    struct FailSync;
+    impl DurableWriteFault for FailSync {
+        fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+            if stage == DurableWriteStage::DirSync {
+                return Err(io::Error::other("injected"));
+            }
+            Ok(())
+        }
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let mut settings = Settings::read(tmp.path(), "pair").unwrap();
+    settings.guided = true;
+    settings.microphone = Some("chosen".into());
+    settings.persist(tmp.path(), &FailSync).unwrap();
+    let saved = Settings::read(tmp.path(), "pair").unwrap();
+    assert!(saved.guided);
+    assert_eq!(saved.microphone, settings.microphone);
 }

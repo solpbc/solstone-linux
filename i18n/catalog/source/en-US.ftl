@@ -1906,3 +1906,4 @@ linux.glow.state.savefailed.generic = a glow couldn't be saved on this device. t
 linux.glow.state.sendconflict = a glow couldn't be added to your journal and stayed on this device.
 linux.glow.state.notready.retry = try again
 linux.glow.settings.mic.listfailed = couldn't list microphones
+linux.glow.settings.savefailed = couldn't save your glow settings. try again in a moment.

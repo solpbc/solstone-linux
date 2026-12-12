@@ -4,7 +4,8 @@
 /* Compiled into the sealed helper only for builds with private input.
  * The native editor is a sibling of the page. It never has a web origin. */
 static GtkWidget *editor, *mode_button, *mic_notice, *sheet, *close_button;
-static gboolean at_corner;
+static gboolean at_corner, reading;
+static GtkWidget *guide_card, *accept_button, *save_error;
 
 static void reveal_action(GObject *object, GParamSpec *spec, gpointer data) {
     (void)object; (void)spec; (void)data;
@@ -135,25 +136,54 @@ static gboolean key_pressed(GtkEventControllerKey *keys, guint keyval, guint cod
             return TRUE;
         }
     }
-    if (keyval == GDK_KEY_F11) {
-        if (gtk_window_is_fullscreen(app.window)) gtk_window_unfullscreen(app.window);
-        else gtk_window_fullscreen(app.window);
-        return TRUE;
-    }
+    if (keyval == GDK_KEY_F11) return TRUE;
     if (keyval == GDK_KEY_Escape) { finish(0); return TRUE; }
     return FALSE;
+}
+
+static void start_input(void) {
+    if (app.closing || !gtk_window_is_active(app.window) || active) return;
+    active = TRUE;
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(editor), TRUE);
+    gtk_widget_grab_focus(editor);
+    send_line("active");
+}
+
+static void accept_guide(GtkButton *button, gpointer data) {
+    (void)data;
+    if (!reading || app.closing || !gtk_window_is_active(app.window) ||
+        !gtk_widget_get_sensitive(GTK_WIDGET(button))) return;
+    gtk_widget_set_sensitive(GTK_WIDGET(button), FALSE);
+    send_line("accept");
+}
+
+static void guide_reply(gboolean saved) {
+    if (!reading || app.closing) return;
+    if (!saved) {
+        gtk_widget_set_visible(save_error, TRUE);
+        gtk_widget_set_sensitive(accept_button, TRUE);
+        gtk_widget_grab_focus(accept_button);
+        return;
+    }
+    reading = FALSE;
+    gtk_window_set_default_widget(app.window, NULL);
+    gtk_widget_set_visible(guide_card, FALSE);
+    gtk_widget_set_visible(mode_button, TRUE);
+    gtk_widget_set_visible(sheet, TRUE);
+    start_input();
 }
 
 static void focus_change(GtkWindow *w, GParamSpec *pspec, gpointer data) {
     (void)pspec; (void)data;
     if (app.closing) return;
     if (!gtk_window_is_active(w)) {
-        if (active) finish(0);
-    } else if (revealed && !active) {
-        active = TRUE;
-        gtk_text_view_set_editable(GTK_TEXT_VIEW(editor), TRUE);
-        gtk_widget_grab_focus(editor);
-        send_line("active");
+        if (active || reading) finish(0);
+    } else if (revealed && !active && !reading) {
+        if (guide_card) {
+            reading = TRUE;
+            gtk_widget_grab_focus(accept_button);
+            send_line("reading");
+        } else start_input();
     }
 }
 
@@ -180,8 +210,25 @@ static GtkWidget *action_button(GtkWidget *overlay, const char *icon, const char
 static void glow_window(void) {
     app.window = GTK_WINDOW(gtk_window_new());
     gtk_window_set_title(app.window, text_for("name"));
-    gtk_window_set_default_size(app.window, 760, 540);
-    gtk_widget_set_size_request(GTK_WIDGET(app.window), 420, 340);
+    GdkDisplay *display = gtk_widget_get_display(GTK_WIDGET(app.window));
+    GdkSeat *seat = gdk_display_get_default_seat(display);
+    GdkDevice *pointer = seat ? gdk_seat_get_pointer(seat) : NULL;
+    GdkSurface *surface = pointer ? gdk_device_get_surface_at_position(pointer, NULL, NULL) : NULL;
+    GdkMonitor *monitor = surface ? gdk_display_get_monitor_at_surface(display, surface) : NULL;
+    if (monitor) {
+        gtk_window_fullscreen_on_monitor(app.window, monitor);
+    } else {
+        // On Wayland the compositor knows the active output. A single display
+        // also has an unambiguous initial size without a window manager.
+        GListModel *monitors = gdk_display_get_monitors(display);
+        if (g_list_model_get_n_items(monitors) == 1) {
+            g_autoptr(GdkMonitor) only = g_list_model_get_item(monitors, 0);
+            GdkRectangle rect;
+            gdk_monitor_get_geometry(only, &rect);
+            gtk_window_set_default_size(app.window, rect.width, rect.height);
+        }
+        gtk_window_fullscreen(app.window);
+    }
     gtk_window_set_decorated(app.window, FALSE);
     gtk_window_set_resizable(app.window, TRUE);
     GtkWidget *overlay = gtk_overlay_new();
@@ -215,9 +262,12 @@ static void glow_window(void) {
     G_GNUC_BEGIN_IGNORE_DEPRECATIONS
     gtk_css_provider_load_from_data(css,
         "textview, textview text { background: transparent; color: #fefcf7; font-size: 20px; caret-color: white; }"
-        "button { background: rgba(254,252,247,.85); color: #382e26; border-radius: 24px; border: none; box-shadow: none; }"
-        ".night button, .night .card { background: #18222d; color: #fefcf7; }"
-        ".night .card { border-radius: 16px; padding: 8px 14px; }", -1);
+        "button { background: #FEFCF7; color: #1A1A1A; padding: 0; border-radius: 50%; border: none; box-shadow: none; }"
+        ".night button { background: #181E2A; color: #FCF3E4; }"
+        ".card { background: #1E1916; color: #FCF3E4; border: 1px solid #484038; border-radius: 16px; padding: 8px 14px; }"
+        ".guide { background: #FEFCF8; color: #1A1A1A; border: 1px solid #E2D7BF; padding: 24px; border-radius: 18px; }"
+        ".guide.dark { background: #2B231C; color: #FCF3E4; border-color: #514840; }"
+        ".guide button.accept { background: #E8913A; color: #1A1A1A; border-radius: 22px; padding: 10px 24px; font-weight: bold; }", -1);
     G_GNUC_END_IGNORE_DEPRECATIONS
     gtk_style_context_add_provider_for_display(gtk_widget_get_display(editor), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     gtk_widget_add_css_class(editor, "glow-editor");
@@ -238,6 +288,40 @@ static void glow_window(void) {
     gtk_widget_add_css_class(mic_notice, "card");
     gtk_overlay_add_overlay(GTK_OVERLAY(overlay), mic_notice);
     mode_set(TRUE);
+    if (*text_for("guide")) {
+        gtk_widget_set_visible(sheet, FALSE);
+        gtk_widget_set_visible(mode_button, FALSE);
+        guide_card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 14);
+        gtk_widget_set_halign(guide_card, GTK_ALIGN_CENTER);
+        gtk_widget_set_valign(guide_card, GTK_ALIGN_CENTER);
+        gtk_widget_add_css_class(guide_card, "guide");
+        // Use the resolved foreground, including theme overrides in the
+        // isolated helper where the desktop portal is unavailable.
+        GdkRGBA ink;
+        G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+        gtk_style_context_get_color(gtk_widget_get_style_context(GTK_WIDGET(app.window)), &ink);
+        G_GNUC_END_IGNORE_DEPRECATIONS
+        if (ink.red + ink.green + ink.blue > 1.5)
+            gtk_widget_add_css_class(guide_card, "dark");
+        const char *keys[] = {"guide", "body", "first", "second", "saveFailed"};
+        for (guint i = 0; i < G_N_ELEMENTS(keys); ++i) {
+            GtkWidget *line = gtk_label_new(text_for(keys[i]));
+            gtk_label_set_xalign(GTK_LABEL(line), 0);
+            gtk_label_set_max_width_chars(GTK_LABEL(line), 46);
+            gtk_label_set_wrap(GTK_LABEL(line), TRUE);
+            if (!i) gtk_widget_add_css_class(line, "title-2");
+            gtk_box_append(GTK_BOX(guide_card), line);
+            save_error = line;
+        }
+        gtk_widget_set_visible(save_error, FALSE);
+        accept_button = gtk_button_new_with_label(text_for("accept"));
+        gtk_widget_set_halign(accept_button, GTK_ALIGN_START);
+        gtk_widget_add_css_class(accept_button, "accept");
+        gtk_box_append(GTK_BOX(guide_card), accept_button);
+        gtk_overlay_add_overlay(GTK_OVERLAY(overlay), guide_card);
+        g_signal_connect(accept_button, "clicked", G_CALLBACK(accept_guide), NULL);
+        gtk_window_set_default_widget(app.window, accept_button);
+    }
 
     GtkEventController *motion = gtk_event_controller_motion_new();
     gtk_event_controller_set_propagation_phase(motion, GTK_PHASE_CAPTURE);

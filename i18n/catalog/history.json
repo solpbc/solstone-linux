@@ -10258,6 +10258,18 @@
       "selector": null
     },
     {
+      "id": "linux.glow.settings.savefailed",
+      "resource": "m6c696e75782e676c6f772e73657474696e67732e736176656661696c6564",
+      "namespace": "linux.glow.settings",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.glow.settings.scene.garden",
       "resource": "m6c696e75782e676c6f772e73657474696e67732e7363656e652e67617264656e",
       "namespace": "linux.glow.settings.scene",
