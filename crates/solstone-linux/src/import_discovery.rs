@@ -374,11 +374,9 @@ impl Service {
         };
         json!({"service_available":true,"availability":if p.ready{"ready"}else{"journal_offline"},"destination_mark":p.pair.mark,"phase":p.controller.state()}).to_string()
     }
-    pub async fn can_open_review(&self) -> bool {
-        self.refresh(true).await.is_some()
-            && self
-                .controller(false)
-                .is_some_and(|c| c.state()["kind"] == "ready_to_review")
+    pub async fn review_phase(&self) -> Option<Value> {
+        self.refresh(true).await?;
+        Some(self.controller(false)?.state())
     }
     pub async fn photos_action(&self, action: &str, id: &str) {
         if matches!(action, "confirm_import" | "select_range") {
