@@ -37,6 +37,7 @@ fn downloads(home: &Path, config: &str) -> Option<PathBuf> {
     path.is_absolute().then_some(path)
 }
 
+#[derive(Clone)]
 struct Pair {
     binding: String,
     mark: Value,
@@ -85,34 +86,51 @@ impl Service {
             desktop: desktop.clone(),
         });
         let weak = Arc::downgrade(&service);
-        runtime.spawn(async move{
-            let mut timer=tokio::time::interval(Duration::from_secs(900));
+        runtime.spawn(async move {
+            let mut timer = tokio::time::interval(Duration::from_secs(900));
             timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-            let mut away=desktop.borrow().away;
-            let mut last_pair=String::new();
-            loop{
-                let mut action=tokio::select!{
-                    _=timer.tick()=>"tick",
-                    event=sleep.changed()=>{if event.is_err(){break}
- if *sleep.borrow(){"lock"}else{"wake"}},
-                    event=desktop.changed()=>{if event.is_err(){break} let previous=away;away=desktop.borrow().away;if !away && previous{"wake"}else{"status"}}
-                };
-                let Some(d)=weak.upgrade()else{break};
-                let pair=d.pair();
-                let binding=pair.as_ref().map_or("",|p|p.binding.as_str());
-                let changed=binding!=last_pair;
- if changed{
-                    d.clear_photos();
-                    last_pair=binding.to_owned();
-                    action="wake";
-                }
-                if let Some(p)=pair{
-                    d.engine.update(&p.binding,p.mark["words"].as_str().unwrap_or_default(),None,away||*sleep.borrow());
-                    if !away && !*sleep.borrow() && matches!(action,"wake"|"tick") && d.engine.subscribed(){
-                        tokio::spawn(async move{d.action(action,"",None).await;});
+            let mut away = desktop.borrow().away;
+            let mut last_pair = String::new();
+            loop {
+                let mut action = tokio::select! {
+                    _ = timer.tick() => "tick",
+                    event = sleep.changed() => {
+                        if event.is_err() { break }
+                        if *sleep.borrow() { "lock" } else { "wake" }
+                    },
+                    event = desktop.changed() => {
+                        if event.is_err() { break }
+                        let previous = away;
+                        away = desktop.borrow().away;
+                        if !away && previous { "wake" } else { "status" }
                     }
-                }else if changed || d.engine.subscribed(){
-                    d.engine.update("","",None,true)
+                };
+                let Some(d) = weak.upgrade() else { break };
+                let pair = d.pair();
+                let binding = pair.as_ref().map_or("", |p| p.binding.as_str());
+                let changed = binding != last_pair;
+                if changed {
+                    if !last_pair.is_empty() {
+                        d.clear_photos();
+                    }
+                    last_pair = binding.to_owned();
+                    action = "wake";
+                }
+                if let Some(p) = pair {
+                    let locked = away || *sleep.borrow();
+                    d.engine.update(
+                        &p.binding,
+                        p.mark["words"].as_str().unwrap_or_default(),
+                        None,
+                        locked,
+                    );
+                    if !locked && matches!(action, "wake" | "tick") && d.engine.subscribed() {
+                        tokio::spawn(async move {
+                            d.action(action, "", None).await;
+                        });
+                    }
+                } else if changed || d.engine.subscribed() {
+                    d.engine.update("", "", None, true)
                 }
             }
         });
@@ -205,7 +223,7 @@ impl Service {
                 || {},
             );
             *photos = Some(Photos {
-                pair: self.pair()?,
+                pair: p.clone(),
                 controller: Arc::new(controller),
                 ready,
             });
@@ -220,10 +238,10 @@ impl Service {
         Some(p)
     }
     pub fn state(&self, folders: &FoldersHandle) -> String {
-        if self.desktop.borrow().away || self.pair().is_none() {
+        let Some(pair) = self.pair().filter(|p| self.active(p)) else {
             return json!({"unseen":0,"capability_issue":"offline"}).to_string();
-        }
-        let mut state = self.engine.state();
+        };
+        let mut state = self.engine.state_for(&pair.binding);
         if state["one_time"].is_object() || state["repeat_check"].is_object() {
             let data: Value = serde_json::from_str(&folders.state_json()).unwrap_or_default();
             for key in ["one_time", "repeat_check"] {
@@ -304,7 +322,7 @@ impl Service {
                 let _ = self.engine.finish(&choice, accepted);
             }
             Effect::Photos(items) => {
-                if let Some(controller) = self.controller() {
+                if let Some(controller) = self.controller(false) {
                     let grants = items
                         .into_iter()
                         .map(|c| OwnedGrant {
@@ -326,12 +344,12 @@ impl Service {
             }
         }
     }
-    fn controller(&self) -> Option<Arc<Controller>> {
+    fn controller(&self, local: bool) -> Option<Arc<Controller>> {
         self.photos
             .lock()
             .unwrap()
             .as_ref()
-            .filter(|p| p.ready && self.active(&p.pair))
+            .filter(|p| (local || p.ready) && self.active(&p.pair))
             .map(|p| p.controller.clone())
     }
     pub fn photos_state(&self) -> String {
@@ -353,7 +371,10 @@ impl Service {
         {
             return;
         }
-        let Some(c) = self.controller() else { return };
+        let local = matches!(action, "dismiss_run" | "cancel_run" | "remove_input_item");
+        let Some(c) = self.controller(local) else {
+            return;
+        };
         let (action, id) = (action.to_owned(), id.to_owned());
         let _ = tokio::task::spawn_blocking(move || match action.as_str() {
             "pick_folder" => {

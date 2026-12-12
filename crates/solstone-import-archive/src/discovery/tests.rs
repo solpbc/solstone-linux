@@ -161,3 +161,70 @@ fn temp() -> TempDir {
     let dir = TempDir::new();
     dir.unwrap()
 }
+
+#[test]
+fn uncertain_sibling_or_unreadable_part_prevents_ordinary_transfer() {
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    add(
+        &root.join("takeout-date-001.zip"),
+        &sample_zip("Keep/a.json", b"a"),
+    );
+    let sibling = root.join("takeout-date-002.zip");
+    for bytes in [
+        sample_zip("Takeout/Unknown/Album/file.jpg", b"b"),
+        b"incomplete".to_vec(),
+    ] {
+        add(&sibling, &bytes);
+        act(&d, "check_downloads", "");
+        let state = d.state();
+        assert_eq!(state["one_time"]["phase"], "partial");
+        assert_eq!(state["one_time"]["rows"], json!([]));
+    }
+    let mut enabled = catalog();
+    enabled["takeout_photos"] = json!({"version":1,"mode":"in_place"});
+    d.update("pair", "a b", Some(&enabled), false);
+    add(
+        &sibling,
+        &sample_zip("Takeout/Google Photos/Album/file.jpg", b"b"),
+    );
+    act(&d, "check_downloads", "");
+    let state = d.state();
+    let rows = state["one_time"]["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["kind"], "takeout_photos");
+    assert!(d.action("pair", "choose", id(&rows[0])).is_err());
+    assert!(matches!(
+        act(&d, "prepare_photos", id(&rows[0])),
+        Effect::Photos(_)
+    ));
+}
+
+#[test]
+fn pairing_lock_and_partial_rescan_preserve_only_eligible_state() {
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    add(&root.join("one.enex"), b"content");
+    act(&d, "check_downloads", "");
+    act(&d, "enable_repeat", id(&d.state()["one_time"]));
+    act(&d, "dismiss", id(&d.state()["repeat_check"]["rows"][0]));
+    add(&root.join("broken.zip"), b"broken");
+    act(&d, "check_now", "");
+    let state = d.state();
+    assert_eq!(state["repeat_check"]["phase"], "partial");
+    assert_eq!(state["repeat_check"]["rows"][0]["dismissed"], true);
+    assert!(!d.state_for("other")["repeat_check"].is_object());
+    act(&d, "recover", id(&state["repeat_check"]["rows"][0]));
+    act(&d, "choose", id(&state["repeat_check"]["rows"][0]));
+    let Effect::Import(choice) = act(&d, "confirm", id(&d.state()["confirmation"])) else {
+        panic!()
+    };
+    d.update("pair", "a b", None, true);
+    assert!(!d.current(&choice));
+    d.update("other", "other mark", Some(&catalog()), false);
+    assert!(d.finish(&choice, true).is_err());
+    assert!(!d.subscribed());
+    assert!(!d.path.exists());
+}

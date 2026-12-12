@@ -515,3 +515,27 @@ fn unmatched_sibling_product_is_never_counted() {
     assert!(evidence.keep && evidence.other && !evidence.blogger);
     assert_eq!((evidence.keep_bytes, evidence.blogger_bytes), (4, 0));
 }
+
+#[test]
+fn apple_resources_and_unmatched_blogger_are_not_takeout_evidence() {
+    let cases = [
+        (
+            [
+                "AppleJournalEntries/Entries/a.html",
+                "AppleJournalEntries/Resources/photo.jpg",
+            ],
+            true,
+        ),
+        (["Takeout/Keep/a.json", "Takeout/Blogger/notes.txt"], false),
+    ];
+    for (names, journal) in cases {
+        let archive = build(&names, b"content", false, false, 0);
+        let mut file = tempfile::tempfile().unwrap();
+        std::io::Write::write_all(&mut file, &archive.bytes).unwrap();
+        let info = crate::inspect(&file, archive.bytes.len() as u64, &|| false).unwrap();
+        assert_eq!(info.journal, journal);
+        assert!(!info.possible_photos);
+        assert_eq!(info.blogger_bytes, 0);
+        assert_eq!(info.keep, !journal);
+    }
+}

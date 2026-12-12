@@ -901,7 +901,11 @@ impl ImportHandle {
             for entry in fs::read_dir(root)? {
                 let entry = entry?;
                 let id = entry.file_name().to_string_lossy().into_owned();
-                if id.strip_prefix(".removed-").is_some_and(valid_id) {
+                if id
+                    .strip_prefix(".removed-")
+                    .or_else(|| id.strip_prefix(".discovery-"))
+                    .is_some_and(valid_id)
+                {
                     retired.push(entry.path());
                     continue;
                 }
@@ -1326,7 +1330,11 @@ impl ImportHandle {
             .as_ref()
             .ok_or_else(|| ioe("import store unavailable"))?;
         let id = new_id()?;
-        let dir = root.join(&id);
+        let dir = if guard.is_some() {
+            root.join(format!(".discovery-{id}"))
+        } else {
+            root.join(&id)
+        };
         ensure_private_directory(&dir).map_err(ioe)?;
         let convertible = is_convertible_photo(path);
         let original_name = path
@@ -1440,15 +1448,33 @@ impl ImportHandle {
                 item.size = size;
                 item.phase = Phase::Pending;
                 if let Some(captured) = captured {
-                    let published = self.client.upgrade().and_then(|client| {
-                        client.with_sources_current(&captured, || self.publish(item.clone()))
-                    });
-                    if let Some(result) = published {
-                        result?
-                    } else {
-                        self.cleanup(&item.id)?;
-                        return Err(ioe("changed"));
+                    // The fully synced private staging directory stays invisible to delivery.
+                    // Hold the association only across the final rename. Status reads take the same lock.
+                    let result = (|| -> io::Result<()> {
+                        atomic_write_bytes(&dir.join("item.json"), &encode(&item)?).map_err(ioe)?;
+                        if guard.as_ref().is_none_or(|valid| !valid()) {
+                            return Err(ioe("changed"));
+                        }
+                        self.client
+                            .upgrade()
+                            .and_then(|client| {
+                                client.with_sources_current(&captured, || {
+                                    fs::rename(&dir, root.join(&item.id))
+                                })
+                            })
+                            .ok_or_else(|| ioe("changed"))?
+                    })();
+                    if let Err(error) = result {
+                        self.cleanup_retired(&dir)?;
+                        return Err(error);
                     }
+                    File::open(root)?.sync_all()?;
+                    self.state
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .items
+                        .insert(item.id.clone(), item.clone());
+                    self.publish_status();
                 } else {
                     self.publish(item.clone())?;
                 }
@@ -1467,6 +1493,10 @@ impl ImportHandle {
                     }
                     _ => "this couldn't be read. add it again",
                 };
+                if guard.is_some() {
+                    self.cleanup_retired(&dir)?;
+                    return Ok(Err(reason.to_owned()));
+                }
                 // Nothing was taken, so the pre-copy record goes the way a removal does:
                 // a tombstone first, so a crash during cleanup never brings it back.
                 let id = item.id.clone();
@@ -5698,6 +5728,105 @@ mod tests {
                 let _ = self.session.shutdown().await;
                 self.peer.shutdown().await;
             }
+        }
+
+        #[tokio::test]
+        async fn discovery_and_manual_import_use_the_same_paired_delivery() {
+            use solstone_import_archive::discovery::{Discovery, Effect};
+            let h = Harness::new().await;
+            let root = h.temp.path().join("Descargas");
+            fs::create_dir(&root).unwrap();
+            let path = root.join("notes.enex");
+            let bytes = b"<en-export><note><title>synthetic</title></note></en-export>";
+            fs::write(&path, bytes).unwrap();
+            File::options()
+                .write(true)
+                .open(&path)
+                .unwrap()
+                .set_modified(std::time::SystemTime::now() - Duration::from_secs(30))
+                .unwrap();
+            let engine = Arc::new(Discovery::new(
+                h.temp.path(),
+                h.temp.path().to_owned(),
+                Some(root),
+            ));
+            engine.update(
+                "pair",
+                "a b",
+                Some(&json!({"version":1,"import_discovery":{"version":1,"formats":["enex"]}})),
+                false,
+            );
+            engine.action("pair", "check_downloads", "").unwrap();
+            let view = engine.state();
+            engine
+                .action(
+                    "pair",
+                    "choose",
+                    view["one_time"]["rows"][0]["id"].as_str().unwrap(),
+                )
+                .unwrap();
+            assert_eq!((h.saves(), h.starts()), (0, 0));
+            assert!(h.handle.document().rows.is_empty());
+            let Effect::Import(choice) = engine
+                .action(
+                    "pair",
+                    "confirm",
+                    engine.state()["confirmation"]["id"].as_str().unwrap(),
+                )
+                .unwrap()
+            else {
+                panic!()
+            };
+            let choice = Arc::new(choice);
+            let e = engine.clone();
+            let c = choice.clone();
+            let handle = h.handle.clone().with_status_sink(Arc::new(|_| {}));
+            let accepted = handle
+                .add_discovered(
+                    "notes.enex".into(),
+                    choice.file.try_clone().unwrap(),
+                    Arc::new(move || e.current(&c)),
+                    h.client.capture_association(),
+                )
+                .await;
+            assert!(accepted);
+            engine.finish(&choice, true).unwrap();
+            h.pass().await;
+            assert_eq!((h.saves(), h.starts()), (1, 1));
+            assert!(h.handle.add_files(vec![path.display().to_string()]).await);
+            h.pass().await;
+            assert_eq!((h.saves(), h.starts()), (2, 2));
+            for r in h
+                .peer
+                .requests()
+                .iter()
+                .filter(|r| r.path == "/app/import/api/save")
+            {
+                assert!(r.body.windows(bytes.len()).any(|b| b == bytes));
+            }
+            h.close().await;
+        }
+
+        #[tokio::test]
+        async fn discovered_change_before_commit_leaves_no_item() {
+            let h = Harness::new().await;
+            let path = h.temp.path().join("notes.enex");
+            fs::write(&path, b"test").unwrap();
+            let permit = Arc::new(AtomicBool::new(true));
+            let accepted = h
+                .handle
+                .add_discovered(
+                    "notes.enex".into(),
+                    File::open(&path).unwrap(),
+                    Arc::new(move || permit.swap(false, Ordering::AcqRel)),
+                    h.client.capture_association(),
+                )
+                .await;
+            assert!(!accepted);
+            assert!(h.handle.document().rows.is_empty());
+            h.pass().await;
+            assert_eq!((h.saves(), h.starts()), (0, 0));
+            h.close().await;
         }
 
         #[tokio::test]

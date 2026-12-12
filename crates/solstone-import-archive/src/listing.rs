@@ -137,6 +137,7 @@ pub(super) fn scan_bounded(src: &Source<'_>, budget: u64) -> Result<Listing> {
             {
                 facts.journal = true
             }
+            _ if path.starts_with("AppleJournalEntries/Resources/") => {}
             _ if is_photos_root(root) => {}
             _ => {
                 facts.other = true;

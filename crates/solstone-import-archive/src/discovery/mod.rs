@@ -280,9 +280,13 @@ impl Discovery {
     pub fn subscribed(&self) -> bool {
         self.guard().repeat.is_some()
     }
-    pub fn state(&self) -> Value {
+    #[cfg(test)]
+    fn state(&self) -> Value {
+        self.state_for("pair")
+    }
+    pub fn state_for(&self, binding: &str) -> Value {
         let s = self.guard();
-        if s.locked || s.binding.is_empty() {
+        if s.locked || s.binding.is_empty() || s.binding != binding {
             return json!({"unseen":0,"capability_issue":"offline"});
         }
         let default = self
@@ -471,6 +475,7 @@ impl Discovery {
                     c.memory.save(&self.path)?;
                 }
             }
+            "offline" => return Err("unavailable"),
             "leave" => s.confirm = None,
             "dismiss" | "recover" => {
                 let key = s.find(id)?.1.key.clone();
@@ -572,11 +577,11 @@ impl Discovery {
         Ok(())
     }
     pub fn current(&self, choice: &Choice) -> bool {
+        self.pending(choice) && choice.unchanged() && self.pending(choice)
+    }
+    pub fn pending(&self, choice: &Choice) -> bool {
         let s = self.guard();
-        !s.locked
-            && s.pending.as_ref() == Some(&choice.ticket)
-            && choice.binding == s.binding
-            && choice.unchanged()
+        !s.locked && s.pending.as_ref() == Some(&choice.ticket) && choice.binding == s.binding
     }
     pub fn finish(&self, choice: &Choice, accepted: bool) -> Result<()> {
         let mut s = self.guard();
