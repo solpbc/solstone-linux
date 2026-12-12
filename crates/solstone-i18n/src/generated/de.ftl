@@ -3026,6 +3026,10 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f7
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67 = hier keine Google Fotos gefunden
 
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e626f6479 = du kannst bis zu 128 Archivteile auf einmal wählen, daher wurde diese Auswahl geleert, einschließlich aller zuvor gewählten Teile. wähle alle Teile erneut in Gruppen von bis zu 128 und nutze "weitere Teile hinzufügen…", bevor du einen einzelnen Scan startest. diese Grenze bedeutet nicht, dass du einen neuen Export brauchst, und frühere Importe sowie jeder pausierte Import bleiben unberührt.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e68656164696e67 = zu viele Archivteile auf einmal gewählt
+
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479 = die solstone-App konnte diesen lokalen Export nicht öffnen. prüfe, ob die Dateien auf einem lokalen Laufwerk lesbar sind, und versuch es noch einmal. nichts wurde kopiert.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e68656164696e67 = deine Auswahl konnte nicht gelesen werden

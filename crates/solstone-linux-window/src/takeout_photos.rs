@@ -354,23 +354,27 @@ pub fn project_active_card(
             }
             lines.push(strings.text("linux.window.takeoutphotos.prescan.disclosure"));
             if *input_kind == TakeoutInputKind::Folder {
-                let folder = items
+                if let Some(folder) = items
                     .first()
-                    .map(|i| i.display_name.clone())
-                    .unwrap_or_default();
-                lines.push(strings.msg(
-                    "linux.window.takeoutphotos.preparing.folder",
-                    &[("folder", folder)],
-                ));
-            } else {
-                let size = total_bytes.map(format_byte_size).unwrap_or_default();
+                    .map(|i| i.display_name.trim())
+                    .filter(|name| !name.is_empty())
+                {
+                    lines.push(strings.msg(
+                        "linux.window.takeoutphotos.preparing.folder",
+                        &[("folder", folder.to_owned())],
+                    ));
+                }
+            } else if !items.is_empty()
+                && let Some(bytes) = *total_bytes
+            {
+                let size = format_byte_size(bytes);
                 lines.push(strings.plural_with(
                     "linux.window.takeoutphotos.preparing.archives",
                     items.len() as u64,
                     &[("size", size)],
                 ));
             }
-            if *has_tgz {
+            if *has_tgz && !items.is_empty() {
                 lines.push(strings.text("linux.window.takeoutphotos.preparing.tgznote"));
             }
             if *input_kind == TakeoutInputKind::Archives
@@ -506,9 +510,29 @@ pub fn project_active_card(
                             a11y_label: None,
                         });
                     }
+                    TakeoutPreparingIssue::PickerLimit => {
+                        lines.push(
+                            strings.text("linux.window.takeoutphotos.issue.pickerlimit.heading"),
+                        );
+                        lines.push(
+                            strings.text("linux.window.takeoutphotos.issue.pickerlimit.body"),
+                        );
+                        buttons.push(TakeoutButtonSpec {
+                            label: strings.text("linux.window.takeoutphotos.action.choosearchives"),
+                            style: TakeoutButtonStyle::Secondary,
+                            enabled: true,
+                            action: TakeoutUiAction::PickArchives("pick_archives"),
+                            a11y_label: None,
+                        });
+                    }
                 }
+                let dismiss_key = if matches!(issue, TakeoutPreparingIssue::PickerLimit) {
+                    "linux.window.takeoutphotos.action.close"
+                } else {
+                    "linux.window.takeoutphotos.action.cancel"
+                };
                 buttons.push(TakeoutButtonSpec {
-                    label: strings.text("linux.window.takeoutphotos.action.cancel"),
+                    label: strings.text(dismiss_key),
                     style: TakeoutButtonStyle::Quiet,
                     enabled: true,
                     action: TakeoutUiAction::Backend {
@@ -2252,6 +2276,113 @@ mod tests {
     }
 
     #[test]
+    fn picker_limit_and_zero_item_preparing_omit_empty_summaries_and_offer_exact_actions() {
+        let strings = echo_strings();
+
+        // picker_limit with empty items, null/0 total_bytes, and has_tgz: true
+        for total_bytes_json in ["null", "0"] {
+            let raw = format!(
+                r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"preparing","source":"manual","input_kind":"archives","items":[],"total_bytes":{total_bytes_json},"has_tgz":true,"unknown_total_parts":false,"blocking_issue":{{"kind":"picker_limit"}},"can_start_scan":true}}}}"#
+            );
+            let doc = parse_state(&raw);
+            assert!(!doc.can_start_scan());
+            let card = project_active_card(&doc, &strings, false).expect("picker_limit card");
+            assert_eq!(card.tone, TakeoutCardTone::Attention);
+            assert!(
+                card.lines
+                    .iter()
+                    .any(|l| l == "[linux.window.takeoutphotos.issue.pickerlimit.heading]")
+            );
+            assert!(
+                card.lines
+                    .iter()
+                    .any(|l| l == "[linux.window.takeoutphotos.issue.pickerlimit.body]")
+            );
+            assert!(!card.lines.iter().any(|l| l.contains("preparing.archives")
+                || l.contains("preparing.folder")
+                || l.contains("preparing.tgznote")));
+            assert_eq!(card.buttons.len(), 2);
+            assert_eq!(
+                card.buttons[0].action,
+                TakeoutUiAction::PickArchives("pick_archives")
+            );
+            assert_eq!(
+                card.buttons[0].label,
+                "[linux.window.takeoutphotos.action.choosearchives]"
+            );
+            assert_eq!(
+                card.buttons[1].action,
+                TakeoutUiAction::Backend {
+                    action: "dismiss_run",
+                    id: String::new(),
+                }
+            );
+            assert_eq!(
+                card.buttons[1].label,
+                "[linux.window.takeoutphotos.action.close]"
+            );
+        }
+
+        // Zero-item unreadable_input (archives) and unsupported_location (folder) omit empty summaries
+        let unreadable = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"archives","items":[],"total_bytes":null,"has_tgz":true,"unknown_total_parts":false,"blocking_issue":{"kind":"unreadable_input"},"can_start_scan":false}}"#,
+        );
+        let unreadable_card =
+            project_active_card(&unreadable, &strings, false).expect("unreadable card");
+        assert!(
+            !unreadable_card
+                .lines
+                .iter()
+                .any(|l| l.contains("preparing.archives")
+                    || l.contains("preparing.folder")
+                    || l.contains("preparing.tgznote"))
+        );
+
+        let unsupported = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"folder","items":[],"total_bytes":null,"has_tgz":true,"unknown_total_parts":false,"blocking_issue":{"kind":"unsupported_location"},"can_start_scan":false}}"#,
+        );
+        let unsupported_card =
+            project_active_card(&unsupported, &strings, false).expect("unsupported card");
+        assert!(
+            !unsupported_card
+                .lines
+                .iter()
+                .any(|l| l.contains("preparing.folder")
+                    || l.contains("preparing.archives")
+                    || l.contains("preparing.tgznote"))
+        );
+
+        // Positive twins: non-empty archives with total_bytes & has_tgz, and non-empty folder render summaries
+        let tgz_archive = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"archives","items":[{"id":"1","display_name":"takeout-001.tgz","size_bytes":2048,"part_number":1,"is_tgz":true}],"total_bytes":2048,"has_tgz":true,"unknown_total_parts":false,"blocking_issue":null,"can_start_scan":true}}"#,
+        );
+        let tgz_card = project_active_card(&tgz_archive, &strings, false).expect("tgz card");
+        assert!(
+            tgz_card
+                .lines
+                .iter()
+                .any(|l| l.contains("preparing.archives"))
+        );
+        assert!(
+            tgz_card
+                .lines
+                .iter()
+                .any(|l| l.contains("preparing.tgznote"))
+        );
+
+        let folder = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"folder","items":[{"id":"f1","display_name":"Takeout","size_bytes":null,"part_number":null,"is_tgz":false}],"total_bytes":null,"has_tgz":false,"unknown_total_parts":false,"blocking_issue":null,"can_start_scan":true}}"#,
+        );
+        let folder_card = project_active_card(&folder, &strings, false).expect("folder card");
+        assert!(
+            folder_card
+                .lines
+                .iter()
+                .any(|l| l.contains("preparing.folder") && l.contains("Takeout"))
+        );
+    }
+
+    #[test]
     fn live_catalog_renders_all_takeout_photos_card_states_without_raw_keys() {
         let strings = TakeoutPhotosStrings::live();
         let rid = valid_review_id();
@@ -2260,6 +2391,9 @@ mod tests {
             r#"{"service_available":true,"availability":"journal_unsupported","phase":{"kind":"idle"}}"#.to_owned(),
             r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"archives","items":[{"id":"1","display_name":"takeout-001.zip","size_bytes":2048,"part_number":1,"is_tgz":false}],"total_bytes":2048,"has_tgz":false,"unknown_total_parts":true,"blocking_issue":null,"can_start_scan":true}}"#.to_owned(),
             r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"archives","items":[{"id":"1","display_name":"takeout-001.zip","size_bytes":2048,"part_number":1,"is_tgz":false}],"total_bytes":2048,"has_tgz":false,"unknown_total_parts":true,"blocking_issue":{"kind":"missing_parts","missing_numbers":[2]},"can_start_scan":false}}"#.to_owned(),
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"archives","items":[],"total_bytes":null,"has_tgz":false,"unknown_total_parts":false,"blocking_issue":{"kind":"picker_limit"},"can_start_scan":false}}"#.to_owned(),
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"archives","items":[],"total_bytes":null,"has_tgz":false,"unknown_total_parts":false,"blocking_issue":{"kind":"unreadable_input"},"can_start_scan":false}}"#.to_owned(),
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"folder","items":[],"total_bytes":null,"has_tgz":false,"unknown_total_parts":false,"blocking_issue":{"kind":"unsupported_location"},"can_start_scan":false}}"#.to_owned(),
             r#"{"service_available":true,"availability":"ready","phase":{"kind":"scanning","stage":"reading_local","input_kind":"archives","has_tgz":false,"parts_done":1,"parts_total":2,"items_checked":10,"photos_found":8,"unsupported_format_skipped":1,"unreadable_skipped":1,"fraction":0.5,"can_cancel":true}}"#.to_owned(),
             format!(r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"ready_to_review","review_id":"{rid}","input_kind":"archives","has_tgz":false,"can_cancel":true,"resuming":false}}}}"#),
             format!(r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"transferring","run_id":"r1","import_id":"{VALID_IMPORT_ID}","has_tgz":false,"chosen_total":10,"received_count":4,"matched_on_receipt":0,"suppressed_at_receipt":0,"left_out_at_receipt":0,"pending_to_deliver":6,"skipped_unsupported_format":1,"skipped_unreadable":1,"can_cancel":true}}}}"#),

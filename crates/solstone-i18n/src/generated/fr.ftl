@@ -3106,6 +3106,10 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f7
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67 = aucune exportation Google Photos trouvée ici
 
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e626f6479 = tu peux choisir jusqu’à 128 parties d’archive à la fois, cette sélection a donc été vidée, y compris les parties choisies précédemment. choisis à nouveau toutes les parties par lots de 128 maximum, en utilisant "ajouter d’autres parties…" avant de lancer une seule analyse. cette limite ne signifie pas que tu as besoin d’une nouvelle exportation, et les importations précédentes ainsi que toute importation en pause restent intactes.
+
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e68656164696e67 = trop de parties d’archive choisies en une fois
+
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479 = l’app solstone n’a pas pu ouvrir cette exportation locale. vérifie que les fichiers sont lisibles sur un lecteur local et réessaie. rien n’a été copié.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e756e7265616461626c652e68656164696e67 = impossible de lire ce que tu as choisi

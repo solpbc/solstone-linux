@@ -71,9 +71,29 @@ fn enforces_scan_start_positive_and_negative_twins() {
             r#"{"kind":"missing_parts","missing_numbers":[2]}"#,
             true,
         ),
+        mk(true, "ready", r#"{"kind":"picker_limit"}"#, true),
+        mk(true, "ready", r#"{"kind":"future_issue"}"#, true),
+        r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"archives","items":[],"total_bytes":null,"has_tgz":false,"unknown_total_parts":false,"blocking_issue":null,"can_start_scan":true}}"#.to_owned(),
     ] {
         assert!(!parse_state(&raw).can_start_scan(), "must block: {raw}");
     }
+
+    let picker_limit = parse_state(
+        r#"{"service_available":true,"availability":"ready","phase":{"kind":"preparing","source":"manual","input_kind":"archives","items":[],"total_bytes":null,"has_tgz":false,"unknown_total_parts":false,"blocking_issue":{"kind":"picker_limit"},"can_start_scan":false}}"#,
+    );
+    assert!(matches!(
+        &picker_limit.phase,
+        TakeoutPhotosPhase::Preparing {
+            input_kind: TakeoutInputKind::Archives,
+            items,
+            total_bytes: None,
+            blocking_issue: Some(TakeoutPreparingIssue::PickerLimit),
+            can_start_scan: false,
+            ..
+        } if items.is_empty()
+    ));
+    assert!(!picker_limit.can_start_scan());
+    assert_eq!(tile_signal(&picker_limit), None);
 }
 
 #[test]
