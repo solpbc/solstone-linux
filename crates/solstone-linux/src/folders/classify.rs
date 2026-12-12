@@ -305,19 +305,16 @@ pub fn classify_file(
         FileKind::Other
     };
 
-    let within_size = size_bytes <= supported.max_content_bytes;
-    let delivery = if file_kind == FileKind::Other {
-        if kinds.other {
-            DeliveryMode::MetadataOnly
-        } else {
-            DeliveryMode::Ignore
-        }
-    } else if kinds.enabled_for(file_kind) && within_size {
-        DeliveryMode::Content
-    } else if kinds.enabled_for(file_kind) || kinds.other {
-        DeliveryMode::MetadataOnly
-    } else {
-        DeliveryMode::Ignore
+    use solstone_folder_sync::eligibility::{Delivery, delivery};
+    let delivery = match delivery(
+        kinds.enabled_for(file_kind),
+        kinds.other,
+        size_bytes <= supported.max_content_bytes,
+        file_kind == FileKind::Other,
+    ) {
+        Delivery::Ignore => DeliveryMode::Ignore,
+        Delivery::MetadataOnly => DeliveryMode::MetadataOnly,
+        Delivery::Content => DeliveryMode::Content,
     };
 
     (file_kind, delivery)
