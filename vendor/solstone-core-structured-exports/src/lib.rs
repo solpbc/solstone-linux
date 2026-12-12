@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-//! Byte-slice structured export recognizers from the journal's
-//! core/crates/solstone-core-import/src/structured_exports.rs at 97652c1e.
-//! Keep the parser limits and signatures in sync. The folder grant owns all I/O.
+//! Bounded recognizers and turn parsers for structured chat and transcript exports
+//! (JSON, CSV, TSV, and HTML).
+//!
+#![forbid(unsafe_code)]
 
 use jiff::Timestamp;
 use jiff::civil::{Date, DateTime, Time};
@@ -45,7 +46,7 @@ const MAX_UNIX_SECONDS: i64 = 4_102_444_800;
 
 /// Timing carried by one parsed structured export turn.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum StructuredTiming {
+pub enum StructuredTiming {
     Sent(Timestamp),
     NoSendInstant,
     Caption { start: String, end: String },
@@ -53,15 +54,82 @@ pub(crate) enum StructuredTiming {
 
 /// One turn parsed from a structured export.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct StructuredTurn {
-    pub(crate) speaker: Option<String>,
-    pub(crate) text: String,
-    pub(crate) offset: u64,
-    pub(crate) timing: StructuredTiming,
+pub struct StructuredTurn {
+    pub speaker: Option<String>,
+    pub text: String,
+    pub offset: u64,
+    pub timing: StructuredTiming,
+}
+
+/// CSV, TSV and HTML are also document formats. A recognized transcript
+/// with malformed or oversized rows must not fall back to a document.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Recognition {
+    NoMatch,
+    Unreadable,
+    Transcript,
+}
+
+/// Recognize bounded transcript bytes for a lower-case file extension.
+/// File access and the decision to offer a file stay with the caller.
+pub fn recognize(extension: &str, bytes: &[u8]) -> Recognition {
+    let Some(text) = decode_structured_utf8(bytes) else {
+        return Recognition::NoMatch;
+    };
+    let mut telegram_layout = false;
+    let turns = match extension {
+        "json" => parse_slack_json(text)
+            .or_else(|| parse_telegram_json(text))
+            .or_else(|| parse_whisper_json(text))
+            .or_else(|| parse_macwhisper_json(text))
+            .or_else(|| parse_podcast_transcript_json(text)),
+        "csv" => parse_fireflies_csv(text),
+        "tsv" => parse_whisper_tsv(text),
+        "html" => telegram_html(text, &mut telegram_layout),
+        _ => None,
+    };
+    // The journal's spoken row budget includes both formatted cues and
+    // the speaker. Written messages use the larger chat limit at parse time.
+    let Some(rows) = turns else {
+        // Preserve strong format evidence even when a later cell or tag
+        // fails. Ordinary tables and pages remain eligible as documents.
+        let signature = match extension {
+            "tsv" => strip_bom(text)
+                .lines()
+                .find(|line| !line.trim().is_empty())
+                .is_some_and(|line| line.trim() == WHISPER_HEADER),
+            "csv" => strip_bom(text)
+                .lines()
+                .find(|line| !line.trim().is_empty())
+                .and_then(parse_bounded_csv)
+                .is_some_and(|rows| rows.first().is_some_and(|row| fireflies_header(row))),
+            "html" => telegram_layout,
+            _ => false,
+        };
+        return if signature {
+            Recognition::Unreadable
+        } else {
+            Recognition::NoMatch
+        };
+    };
+    if rows.iter().all(|row| match &row.timing {
+        StructuredTiming::Caption { start, end } => {
+            row.text.len()
+                + row.speaker.as_deref().unwrap_or_default().len()
+                + start.len()
+                + end.len()
+                <= MAX_SPOKEN_TURN_BYTES
+        }
+        _ => true,
+    }) {
+        Recognition::Transcript
+    } else {
+        Recognition::Unreadable
+    }
 }
 
 /// Decode a structured export as strict UTF-8 (allowing a UTF-8 BOM, rejecting NUL bytes).
-pub(crate) fn decode_structured_utf8(bytes: &[u8]) -> Option<&str> {
+pub fn decode_structured_utf8(bytes: &[u8]) -> Option<&str> {
     if bytes.len() > MAX_STRUCTURED_EXPORT_BYTES {
         return None;
     }
@@ -168,8 +236,10 @@ fn is_uuid(value: &str) -> bool {
     })
 }
 
+const WHISPER_HEADER: &str = "start\tend\ttext";
+
 /// OpenAI Whisper CLI `.tsv` output (`start\tend\ttext` with millisecond integer offsets).
-pub(crate) fn parse_whisper_tsv(text: &str) -> Option<Vec<StructuredTurn>> {
+pub fn parse_whisper_tsv(text: &str) -> Option<Vec<StructuredTurn>> {
     if text.len() > MAX_STRUCTURED_EXPORT_BYTES {
         return None;
     }
@@ -177,7 +247,7 @@ pub(crate) fn parse_whisper_tsv(text: &str) -> Option<Vec<StructuredTurn>> {
         .lines()
         .map(|line| line.trim_end_matches('\r'))
         .filter(|line| !line.trim().is_empty());
-    if lines.next()?.trim() != "start\tend\ttext" {
+    if lines.next()?.trim() != WHISPER_HEADER {
         return None;
     }
     let mut turns = Vec::new();
@@ -211,7 +281,7 @@ pub(crate) fn parse_whisper_tsv(text: &str) -> Option<Vec<StructuredTurn>> {
 }
 
 /// OpenAI Whisper CLI `.json` output (`text`, `language`, `segments` with second offsets).
-pub(crate) fn parse_whisper_json(text: &str) -> Option<Vec<StructuredTurn>> {
+pub fn parse_whisper_json(text: &str) -> Option<Vec<StructuredTurn>> {
     let root = parse_bounded_json(text, b'{')?;
     let obj = root.as_object()?;
     if !obj.get("text").is_some_and(Value::is_string)
@@ -263,7 +333,7 @@ pub(crate) fn parse_whisper_json(text: &str) -> Option<Vec<StructuredTurn>> {
 }
 
 /// MacWhisper structured `.json` export (`text`, `segments` with UUID IDs, `speaker`, or `words`).
-pub(crate) fn parse_macwhisper_json(text: &str) -> Option<Vec<StructuredTurn>> {
+pub fn parse_macwhisper_json(text: &str) -> Option<Vec<StructuredTurn>> {
     let root = parse_bounded_json(text, b'{')?;
     let obj = root.as_object()?;
     if !obj.get("text").is_some_and(Value::is_string) {
@@ -354,16 +424,16 @@ fn parse_numeric_or_string_seconds(value: &Value) -> Option<u64> {
 }
 
 /// Podcasting 2.0 JSON transcript (`version`, `segments[].{startTime, endTime, body, speaker}`).
-pub(crate) fn parse_podcast_transcript_json(text: &str) -> Option<Vec<StructuredTurn>> {
+pub fn parse_podcast_transcript_json(text: &str) -> Option<Vec<StructuredTurn>> {
     let root = parse_bounded_json(text, b'{')?;
     let obj = root.as_object()?;
     let version = obj.get("version").and_then(Value::as_str)?;
     if version.is_empty()
         || version.len() > 32
         || !version.contains('.')
-        || !version
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || byte == b'.')
+        || version
+            .split('.')
+            .any(|part| part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()))
     {
         return None;
     }
@@ -517,7 +587,7 @@ fn extract_telegram_text(value: &Value) -> Option<String> {
 
 /// Telegram Desktop single-chat JSON export (`result.json` from Export chat history).
 /// Whole-account multi-chat exports (`chats.list` / `personal_information`) are refused.
-pub(crate) fn parse_telegram_json(text: &str) -> Option<Vec<StructuredTurn>> {
+pub fn parse_telegram_json(text: &str) -> Option<Vec<StructuredTurn>> {
     let root = parse_bounded_json(text, b'{')?;
     let obj = root.as_object()?;
     if obj.contains_key("chats") || obj.contains_key("personal_information") {
@@ -625,7 +695,7 @@ fn parse_slack_ts(raw: &str) -> Option<Timestamp> {
 }
 
 /// Slack channel export JSON (top-level array of Slack message objects).
-pub(crate) fn parse_slack_json(text: &str) -> Option<Vec<StructuredTurn>> {
+pub fn parse_slack_json(text: &str) -> Option<Vec<StructuredTurn>> {
     let root = parse_bounded_json(text, b'[')?;
     let items = root.as_array()?;
     if items.is_empty() || items.len() > MAX_TURNS {
@@ -881,21 +951,18 @@ fn parse_clock_ms(raw: &str) -> Option<u64> {
     seconds.checked_mul(1_000)?.checked_add(frac_ms)
 }
 
+fn fireflies_header(header: &[String]) -> bool {
+    header.len() == 4
+        && header[0].trim().eq_ignore_ascii_case("speaker")
+        && header[1].trim().eq_ignore_ascii_case("start time")
+        && header[2].trim().eq_ignore_ascii_case("end time")
+        && header[3].trim().eq_ignore_ascii_case("sentence")
+}
+
 /// Fireflies CSV transcript export (`Speaker, Start Time, End Time, Sentence`).
-pub(crate) fn parse_fireflies_csv(text: &str) -> Option<Vec<StructuredTurn>> {
+pub fn parse_fireflies_csv(text: &str) -> Option<Vec<StructuredTurn>> {
     let rows = parse_bounded_csv(text)?;
-    if rows.len() < 2 {
-        return None;
-    }
-    let header = &rows[0];
-    if header.len() != 4 {
-        return None;
-    }
-    if !header[0].trim().eq_ignore_ascii_case("speaker")
-        || !header[1].trim().eq_ignore_ascii_case("start time")
-        || !header[2].trim().eq_ignore_ascii_case("end time")
-        || !header[3].trim().eq_ignore_ascii_case("sentence")
-    {
+    if rows.len() < 2 || !fireflies_header(&rows[0]) {
         return None;
     }
     let mut turns = Vec::with_capacity(rows.len().saturating_sub(1).min(1024));
@@ -1054,7 +1121,15 @@ fn parse_telegram_html_title_time(title: &str) -> Option<StructuredTiming> {
         let r = rest.strip_prefix('-')?;
         (-1i32, r)
     };
+    // Only split compact offsets at ASCII byte boundaries. Signs within
+    // a component would also defeat the upper bounds before arithmetic.
+    if !digits.bytes().all(|b| b.is_ascii_digit() || b == b':') {
+        return None;
+    }
     let (oh, om) = if let Some((h, m)) = digits.split_once(':') {
+        if !(1..=2).contains(&h.len()) || m.len() != 2 {
+            return None;
+        }
         (h.parse::<i32>().ok()?, m.parse::<i32>().ok()?)
     } else if digits.len() == 4 {
         (
@@ -1202,7 +1277,11 @@ fn parse_html_tag(raw_inside: &str) -> Option<ParsedTag<'_>> {
 }
 
 /// Telegram Desktop HTML chat export (`messages.html`).
-pub(crate) fn parse_telegram_html(text: &str) -> Option<Vec<StructuredTurn>> {
+pub fn parse_telegram_html(text: &str) -> Option<Vec<StructuredTurn>> {
+    telegram_html(text, &mut false)
+}
+
+fn telegram_html(text: &str, saw_default_msg: &mut bool) -> Option<Vec<StructuredTurn>> {
     if text.len() > MAX_STRUCTURED_EXPORT_BYTES {
         return None;
     }
@@ -1230,7 +1309,6 @@ pub(crate) fn parse_telegram_html(text: &str) -> Option<Vec<StructuredTurn>> {
 
     let mut saw_page = false;
     let mut saw_history = false;
-    let mut saw_default_msg = false;
 
     let mut last_sender: Option<String> = None;
     let mut current_sender: Option<String> = None;
@@ -1412,7 +1490,7 @@ pub(crate) fn parse_telegram_html(text: &str) -> Option<Vec<StructuredTurn>> {
                         skip_depth = Some(cur_depth);
                     } else if has_css_class(classes, "default") {
                         msg_depth = Some(cur_depth);
-                        saw_default_msg = true;
+                        *saw_default_msg = true;
                         let joined = has_css_class(classes, "joined");
                         current_sender = if joined { last_sender.clone() } else { None };
                         current_time = None;
@@ -1492,5 +1570,8 @@ pub(crate) fn parse_telegram_html(text: &str) -> Option<Vec<StructuredTurn>> {
         return None;
     }
 
-    (saw_page && saw_history && saw_default_msg && !turns.is_empty()).then_some(turns)
+    (saw_page && saw_history && *saw_default_msg && !turns.is_empty()).then_some(turns)
 }
+
+#[cfg(test)]
+mod tests;

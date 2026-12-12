@@ -3769,6 +3769,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "solstone-core-structured-exports"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "serde_json",
+]
+
+[[package]]
 name = "solstone-folder-sync"
 version = "0.1.0"
 dependencies = [
@@ -3840,6 +3848,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "solstone-core-structured-exports",
  "solstone-folder-sync",
  "solstone-i18n",
  "solstone-import-archive",

@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- in folders you share, the solstone app for linux now skips the contents of a recognized Whisper or Fireflies export if a line is too long for your journal to read.
+
 ## [2.0.69] - 2026-12-11
 
 ### Fixed
