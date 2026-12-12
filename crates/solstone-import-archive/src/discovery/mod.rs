@@ -321,6 +321,14 @@ impl Discovery {
             s.last_run = None;
         }
     }
+    pub fn due(&self) -> bool {
+        let s = self.guard();
+        !s.locked
+            && s.repeat
+                .as_ref()
+                .is_some_and(|c| !c.running() && !c.memory.paused)
+            && s.last_run.is_none_or(|t| t.elapsed().as_secs() >= 900)
+    }
     pub fn subscribed(&self) -> bool {
         self.guard().repeat.is_some()
     }
@@ -442,6 +450,15 @@ impl Discovery {
             s.interrupt()
         }
         let formats = s.formats.clone();
+        let same_location = s.repeat.as_ref().is_some_and(|c| {
+            !c.memory.paused
+                && match action {
+                    "check_downloads" => self.downloads.as_ref() == Some(&c.memory.location),
+                    "check_folder" => Path::new(id) == c.memory.location,
+                    _ => false,
+                }
+        });
+        let action = if same_location { "check_now" } else { action };
         match action {
             "check_folder" | "check_downloads" | "check_now" | "enter" | "wake" | "tick"
             | "retry" => {
@@ -738,9 +755,6 @@ pub fn open_child(parent: &File, name: &str, directory: bool) -> Result<File> {
         return Err("access");
     }
     unix::at(parent, name, directory, false)
-}
-pub fn check_directory(path: &Path) -> Result<()> {
-    DirectoryGrant::open(path).map(|_| ())
 }
 
 #[cfg(test)]

@@ -87,7 +87,7 @@ impl Service {
         });
         let weak = Arc::downgrade(&service);
         runtime.spawn(async move {
-            let mut timer = tokio::time::interval(Duration::from_secs(900));
+            let mut timer = tokio::time::interval(Duration::from_secs(60));
             timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             let mut away = desktop.borrow().away;
             let mut last_pair = String::new();
@@ -260,6 +260,9 @@ impl Service {
         state.to_string()
     }
     pub async fn action(&self, action: &str, id: &str, imports: Option<&ImportHandle>) {
+        if action == "tick" && !self.engine.due() {
+            return;
+        }
         let fresh = matches!(action, "choose" | "confirm" | "prepare_photos");
         let p = if fresh
             || matches!(
@@ -329,7 +332,9 @@ impl Service {
                 let _ = self.engine.finish(&choice, accepted);
             }
             Effect::Photos(items) => {
-                if let Some(controller) = self.controller(false) {
+                if let Some(controller) = self.controller(false)
+                    && self.active(&pair)
+                {
                     let grants = items
                         .into_iter()
                         .map(|c| OwnedGrant {
@@ -387,9 +392,9 @@ impl Service {
             "pick_folder" => {
                 let path = PathBuf::from(id);
                 if std::env::home_dir().is_some_and(|h| !h.starts_with(&path))
-                    && discovery::check_directory(&path).is_ok()
+                    && let Ok(grant) = discovery::DirectoryGrant::open(&path)
                 {
-                    let _ = c.prepare_directory(path, "manual");
+                    let _ = c.prepare_directory(grant, "manual");
                 }
             }
             "pick_archives" | "add_more_parts" | "relocate_export" => {
