@@ -79,6 +79,9 @@ struct Memory {
     root: String,
     last_success: Option<u64>,
     paused: bool,
+    #[cfg(target_os = "macos")]
+    #[serde(default)]
+    bookmark: Option<String>,
     known: BTreeMap<String, String>,
 }
 
@@ -214,7 +217,7 @@ impl Discovery {
         {
             return Err("home");
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         if self
             .home
             .to_string_lossy()
@@ -276,6 +279,28 @@ impl Discovery {
             s.capability_issue = formats.0.is_empty().then_some("unsupported");
             s.formats = formats;
         }
+    }
+    #[cfg(target_os = "macos")]
+    pub fn bookmark(&self, binding: &str) -> Option<String> {
+        let s = self.guard();
+        if s.locked || s.binding != binding {
+            return None;
+        }
+        s.repeat.as_ref()?.memory.bookmark.clone()
+    }
+    #[cfg(target_os = "macos")]
+    pub fn set_bookmark(&self, binding: &str, id: &str, data: &str) -> Result<()> {
+        let mut s = self.guard();
+        if s.locked || binding != s.binding || data.is_empty() || data.len() > 32768 {
+            return Err("access");
+        }
+        let c = s
+            .once
+            .as_mut()
+            .filter(|c| c.id == id && c.eligible())
+            .ok_or("changed")?;
+        c.memory.bookmark = Some(data.to_owned());
+        Ok(())
     }
     pub fn subscribed(&self) -> bool {
         self.guard().repeat.is_some()
@@ -472,6 +497,16 @@ impl Discovery {
                             *v = "seen".into()
                         }
                     }
+                    c.memory.save(&self.path)?;
+                }
+            }
+            #[cfg(target_os = "macos")]
+            "missing_grant" => {
+                if let Some(c) = s.repeat.as_mut().filter(|c| c.id == id) {
+                    c.cancel();
+                    c.items.clear();
+                    c.reasons = BTreeSet::from(["access"]);
+                    c.memory.paused = true;
                     c.memory.save(&self.path)?;
                 }
             }
