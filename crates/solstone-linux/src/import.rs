@@ -7188,13 +7188,20 @@ mod tests {
                 .to_string()
                 .into_bytes(),
             );
-            peer.set_route(
-                "/app/import/api/start",
-                200,
-                br#"{"status":"ok","task_id":"t1","import_id":"20261125_120000"}"#.to_vec(),
-            );
             let handler_state = Arc::clone(&state);
             peer.set_handler(move |req: &PeerRequest| {
+                if req.path == "/app/import/api/start" && req.method == "POST" {
+                    let body: Value = serde_json::from_slice(&req.body).unwrap();
+                    let id = body["timestamp"].as_str().unwrap();
+                    // The small one-shot file and the committed upload are separate imports.
+                    assert!(matches!(id, "saved" | "20261125_120000"));
+                    return Some(PeerResponse::plain(
+                        200,
+                        json!({"status":"ok","task_id":"t1","import_id":id})
+                            .to_string()
+                            .into_bytes(),
+                    ));
+                }
                 if req.path == "/app/import/api/uploads" && req.method == "POST" {
                     let mut st = handler_state.lock().unwrap();
                     let body: Value = serde_json::from_slice(&req.body).unwrap_or(Value::Null);
@@ -7602,6 +7609,7 @@ mod tests {
             assert!(h.handle.document().rows.is_empty());
             assert!(!h.handle.root.as_ref().unwrap().join(&large_id).exists());
             assert_eq!(h.saves(), 1, "large file must not use /save");
+            assert_eq!(h.starts(), 2, "one start for each file");
             {
                 let st = mock.lock().unwrap();
                 assert!(
