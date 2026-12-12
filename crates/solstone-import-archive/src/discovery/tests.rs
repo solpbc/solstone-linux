@@ -294,3 +294,108 @@ fn late_suppression_failure_is_visible_after_acceptance() {
     assert_eq!(d.state()["issue"], "failed");
     assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
 }
+
+#[test]
+fn journal_catalog_and_limits_agree_with_desktop() {
+    let vectors: Value = serde_json::from_str(include_str!("catalog-v1.json")).unwrap();
+    assert_eq!(vectors["desktop"], catalog()["import_discovery"]);
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    add(
+        &root.join("chat.zip"),
+        &sample_zip("conversations.json", b"[]"),
+    );
+    for projection in vectors["projections"].as_array().unwrap() {
+        let formats = &projection["formats"];
+        let c = json!({"version":1,"import_discovery":{"version":1,"formats":formats}});
+        d.update("pair", "a b", Some(&c), false);
+        let result = d.action("pair", "check_downloads", "");
+        let ids = formats.as_array().unwrap();
+        assert_eq!(result.is_err(), ids.is_empty());
+        assert_eq!(
+            d.state()["one_time"]["rows"][0]["kind"] == "chat",
+            ids.iter().any(|v| v == "chat")
+        );
+    }
+    let limits = &vectors["local_limits"];
+    d.update("pair", "a b", Some(&catalog()), false);
+    let file = root.join("large.enex");
+    File::create(&file)
+        .unwrap()
+        .set_len(limits["enex_bytes"].as_u64().unwrap() + 1)
+        .unwrap();
+    File::options()
+        .write(true)
+        .open(&file)
+        .unwrap()
+        .set_modified(SystemTime::now() - std::time::Duration::from_secs(10))
+        .unwrap();
+    act(&d, "check_downloads", "");
+    let rows = d.state()["one_time"]["rows"].clone();
+    assert_eq!(rows[1]["oversize"], true);
+    assert_eq!(rows[1]["size_limit"], limits["enex_bytes"]);
+    assert_eq!(rows[0]["size_limit"], limits["regular_file_bytes"]);
+    assert!(d.action("pair", "choose", id(&rows[1])).is_err());
+}
+#[cfg(unix)]
+#[test]
+fn restored_directory_under_another_parent_is_not_the_same_grant() {
+    let dir = temp();
+    let d = service(&dir);
+    let root = d.downloads.as_ref().unwrap();
+    let path = root.join("chosen");
+    fs::create_dir(&path).unwrap();
+    let grant = DirectoryGrant::open(&path).unwrap();
+    assert!(grant.current());
+    let old = dir.path().join("old");
+    fs::rename(root, &old).unwrap();
+    fs::create_dir(root).unwrap();
+    fs::rename(old.join("chosen"), &path).unwrap();
+    assert!(!grant.current());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn apple_folder_snapshot_rejects_replaced_resources_and_lost_access() {
+    let dir = temp();
+    let d = service(&dir);
+    let folder = d.downloads.as_ref().unwrap().join("AppleJournalEntries");
+    fs::create_dir_all(folder.join("Entries")).unwrap();
+    fs::create_dir_all(folder.join("Resources")).unwrap();
+    add(&folder.join("Entries/note.html"), b"note");
+    let media = folder.join("Resources/photo.jpg");
+    add(&media, b"original");
+    File::open(&folder)
+        .unwrap()
+        .set_modified(SystemTime::now() - std::time::Duration::from_secs(10))
+        .unwrap();
+    act(&d, "check_downloads", "");
+    let initial = d.state();
+    act(&d, "choose", id(&initial["one_time"]["rows"][0]));
+    assert_eq!(d.state()["confirmation"]["scope"], "journal_package");
+    let Effect::Import(choice) = act(&d, "confirm", id(&d.state()["confirmation"])) else {
+        panic!()
+    };
+    let target = dir.path().join("checked");
+    choice
+        .snapshot_journal(&target, &|| d.pending(&choice))
+        .unwrap();
+    assert_eq!(
+        fs::read(target.join("Resources/photo.jpg")).unwrap(),
+        b"original"
+    );
+    fs::rename(&media, dir.path().join("old")).unwrap();
+    add(&media, b"replacement");
+    assert!(!d.current(&choice));
+    assert!(
+        choice
+            .snapshot_journal(&dir.path().join("changed"), &|| true)
+            .is_err()
+    );
+    d.finish(&choice, false).unwrap();
+    act(&d, "enable_repeat", id(&initial["one_time"]));
+    act(&d, "missing_grant", id(&d.state()["repeat_check"]));
+    assert_eq!(d.state()["repeat_check"]["phase"], "paused");
+    assert_eq!(d.state()["repeat_check"]["rows"], json!([]));
+}
