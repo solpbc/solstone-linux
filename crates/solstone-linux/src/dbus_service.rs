@@ -146,6 +146,9 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
             && id.len() <= 4096
             && !matches!(action.as_str(), "tick" | "wake")
         {
+            if action == "stop" {
+                return d.stop(&id, &self.folders).await;
+            }
             d.action(&action, &id, Some(&self.imports)).await;
         }
         self.import_discovery_state()

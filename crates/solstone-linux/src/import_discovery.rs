@@ -261,6 +261,29 @@ impl Service {
         }
         state.to_string()
     }
+    pub async fn stop(&self, id: &str, folders: &FoldersHandle) -> String {
+        let Some(pair) = self.pair().filter(|p| self.active(p) && !id.is_empty()) else {
+            return self.state(folders);
+        };
+        self.engine
+            .authority(&pair.binding, pair.captured.authority_epoch());
+        let engine = self.engine.clone();
+        let binding = pair.binding.clone();
+        let id = id.to_owned();
+        let stopped = matches!(
+            tokio::task::spawn_blocking(move || engine.action(&binding, "stop", &id)).await,
+            Ok(Ok(Effect::None))
+        );
+        let mut view: Value = serde_json::from_str(&self.state(folders)).unwrap_or_default();
+        if stopped
+            && self.active(&pair)
+            && view["repeat_check"].is_null()
+            && view["capability_issue"] != "offline"
+        {
+            view["stopped"] = json!(true);
+        }
+        view.to_string()
+    }
     pub async fn action(&self, action: &str, id: &str, imports: Option<&ImportHandle>) {
         if action == "tick" && !self.engine.due() {
             return;
@@ -559,6 +582,26 @@ mod tests {
             assert!(r.body.is_empty());
             assert!(!format!("{:?}", r.headers).contains("sensitive"));
         }
+        service.action("check_downloads", "", None).await;
+        service
+            .action(
+                "enable_repeat",
+                state()["one_time"]["id"].as_str().unwrap(),
+                None,
+            )
+            .await;
+        let repeat = state()["repeat_check"]["id"].as_str().unwrap().to_owned();
+        lock.send_modify(|s| s.away = true);
+        let locked: Value = serde_json::from_str(&service.stop(&repeat, &folders).await).unwrap();
+        assert!(locked["stopped"].is_null());
+        assert!(service.engine.subscribed());
+        lock.send_modify(|s| s.away = false);
+        let stale: Value = serde_json::from_str(&service.stop("stale", &folders).await).unwrap();
+        assert!(stale["stopped"].is_null());
+        assert!(service.engine.subscribed());
+        let stopped: Value = serde_json::from_str(&service.stop(&repeat, &folders).await).unwrap();
+        assert_eq!(stopped["stopped"], true);
+        assert!(!service.engine.subscribed());
         peer.shutdown().await;
     }
 }
