@@ -41,6 +41,7 @@ const MAX_ENTRIES: usize = 1_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScanError {
+    NoPhotos,
     Limit,
     UnsafePath,
     Changed,

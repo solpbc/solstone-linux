@@ -348,6 +348,7 @@ mod operation {
         mismatch: bool,
         unsupported: bool,
         changed: Option<&'a dyn Fn()>,
+        on_confirm: Option<&'a dyn Fn()>,
     }
     impl Host for Fixture<'_> {
         fn cancelled(&self) -> bool {
@@ -381,6 +382,11 @@ mod operation {
             if op != "copy" {
                 assert!(!message.to_string().contains("original_sha256"));
                 assert!(!message.to_string().contains("jpeg"));
+            }
+            if op == "confirm"
+                && let Some(change) = self.on_confirm
+            {
+                change();
             }
             let complete = op == "finish";
             Ok(match op {
@@ -467,14 +473,71 @@ mod operation {
         }
     }
 
+    fn scratch_directory() -> tempfile::TempDir {
+        #[cfg(target_os = "macos")]
+        let tmp = tempfile::tempdir_in("/private/tmp");
+        #[cfg(not(target_os = "macos"))]
+        let tmp = tempfile::tempdir();
+        tmp.unwrap()
+    }
+
+    #[test]
+    fn empty_folder_is_not_an_unsupported_journal() {
+        let dir = scratch_directory();
+        let root = crate::discovery::DirectoryGrant::open(dir.path()).unwrap();
+        assert_eq!(
+            run_directory(&root, &Fixture::default()),
+            Err(Error::Scan(ScanError::NoPhotos))
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn pinned_directory_refuses_a_replacement_before_scanning() {
+        let dir = scratch_directory();
+        let path = dir.path().join("folder");
+        fs::create_dir(&path).unwrap();
+        let root = crate::discovery::DirectoryGrant::open(&path).unwrap();
+        fs::rename(&path, dir.path().join("old")).unwrap();
+        fs::create_dir(&path).unwrap();
+        let fixture = Fixture::default();
+        assert_eq!(run_directory(&root, &fixture), Err(Error::Changed));
+        assert!(fixture.ops.borrow().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn changing_an_album_after_review_stops_the_selected_read() {
+        let dir = scratch_directory();
+        let album = dir.path().join("Takeout/Google Foto/Album");
+        fs::create_dir_all(&album).unwrap();
+        fs::write(dir.path().join(JSON), SIDE).unwrap();
+        fs::write(dir.path().join(IMAGE), picture(44)).unwrap();
+        let root = crate::discovery::DirectoryGrant::open(dir.path()).unwrap();
+        let replace = || {
+            let parent = album.parent().unwrap();
+            let old = dir.path().join("old");
+            fs::rename(parent, &old).unwrap();
+            fs::create_dir(parent).unwrap();
+            fs::rename(old.join("Album"), &album).unwrap();
+        };
+        let fixture = Fixture {
+            on_confirm: Some(&replace),
+            ..Default::default()
+        };
+        assert_eq!(run_directory(&root, &fixture), Err(Error::Changed));
+        assert!(!fixture.ops.borrow().iter().any(|op| op == "copy"));
+    }
+
     #[test]
     fn directory_is_bounded_and_rechecked_after_review() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = scratch_directory();
         let album = dir.path().join("Takeout/Google Foto/Album");
         fs::create_dir_all(&album).unwrap();
         let side = dir.path().join(JSON);
         fs::write(&side, SIDE).unwrap();
         fs::write(dir.path().join(IMAGE), picture(44)).unwrap();
+        fs::write(album.join(".DS_Store"), b"").unwrap();
         for i in 0..256 {
             fs::write(album.join(format!("ignore{i}.txt")), b"").unwrap()
         }
@@ -483,20 +546,22 @@ mod operation {
             dir.path().join("Takeout").as_path(),
             album.parent().unwrap(),
         ] {
-            run_directory(root, &Fixture::default()).unwrap();
+            let grant = crate::discovery::DirectoryGrant::open(root).unwrap();
+            run_directory(&grant, &Fixture::default()).unwrap();
         }
+        let root = crate::discovery::DirectoryGrant::open(dir.path()).unwrap();
         let change = || fs::write(&side, [SIDE, b" "].concat()).unwrap();
         let fixture = Fixture {
             changed: Some(&change),
             ..Default::default()
         };
-        assert_eq!(run_directory(dir.path(), &fixture), Err(Error::Changed));
+        assert_eq!(run_directory(&root, &fixture), Err(Error::Changed));
         assert!(!fixture.ops.borrow().iter().any(|op| op == "copy"));
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(&side, album.join("link.json")).unwrap();
             assert_eq!(
-                run_directory(dir.path(), &Fixture::default()),
+                run_directory(&root, &Fixture::default()),
                 Err(Error::Scan(ScanError::UnsafePath))
             );
         }

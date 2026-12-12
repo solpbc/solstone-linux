@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
     fs::File,
-    path::{Path, PathBuf},
+    path::Path,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -31,7 +31,7 @@ pub struct OwnedGrant {
 
 enum Input {
     Files(Vec<OwnedGrant>),
-    Folder(PathBuf),
+    Folder(crate::discovery::DirectoryGrant),
 }
 
 fn key() -> String {
@@ -91,6 +91,7 @@ impl Input {
             }
             Self::Folder(path) => {
                 let name = path
+                    .path()
                     .file_name()
                     .and_then(|s| s.to_str())
                     .ok_or(Error::Unsupported)?;
@@ -214,7 +215,14 @@ impl Controller {
     pub fn prepare(&self, files: Vec<OwnedGrant>, source: &str) -> Result<(), Error> {
         self.replace(Input::Files(files), source)
     }
-    pub fn prepare_directory(&self, root: PathBuf, source: &str) -> Result<(), Error> {
+    pub fn prepare_directory(
+        &self,
+        root: crate::discovery::DirectoryGrant,
+        source: &str,
+    ) -> Result<(), Error> {
+        if !root.current() {
+            return Err(Error::Changed);
+        }
         self.replace(Input::Folder(root), source)
     }
     pub fn add(&self, files: Vec<OwnedGrant>) -> Result<(), Error> {
@@ -488,6 +496,7 @@ impl Worker<'_> {
             Err(e) => {
                 let reason = match e {
                     Error::Unsupported => "journal_unsupported",
+                    Error::Scan(ScanError::NoPhotos) => "no_photos",
                     Error::Scan(_) => "unreadable_archive",
                     Error::InvalidReply => "selection_failed",
                     _ => "other",
@@ -495,6 +504,9 @@ impl Worker<'_> {
                 json!({"kind":"failed","reason":reason,"can_retry":false})
             }
         };
+        if phase["kind"] == "failed" {
+            phase["input_kind"] = json!(self.input.kind());
+        }
         if result.is_err() {
             for key in [
                 "received_count",

@@ -4,7 +4,8 @@
 //! Enumerate only the granted product. Retain relative names and stamps,
 //! opening at most one chain of directories and one file at a time.
 use super::*;
-use std::{fs::File, io::Read, path::Path};
+use crate::discovery::DirectoryGrant;
+use std::{fs::File, io::Read};
 use transport::{Error, progress, ready};
 use worker::{review, stamp};
 
@@ -15,30 +16,15 @@ fn changed<T>(_: T) -> ScanError {
 #[cfg(unix)]
 mod platform {
     use super::*;
-    use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, open, openat, statat};
+    use rustix::fs::{AtFlags, Dir, FileType, statat};
 
     pub struct Folder(File);
     impl Folder {
-        pub fn root(path: &Path) -> Result<Self, ScanError> {
-            let dir = open(
-                path,
-                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-                Mode::empty(),
-            )
-            .map_err(changed)?;
-            let root = Self(dir.into());
-            root.local()?;
-            Ok(root)
+        pub fn root(root: &DirectoryGrant) -> Result<Self, ScanError> {
+            Ok(Self(root.file().try_clone().map_err(changed)?))
         }
-        fn local(&self) -> Result<(), ScanError> {
-            #[cfg(target_os = "macos")]
-            {
-                use std::os::macos::fs::MetadataExt;
-                if self.0.metadata().map_err(changed)?.st_flags() & 0x4000_0000 != 0 {
-                    return Err(ScanError::Unreadable);
-                }
-            }
-            Ok(())
+        pub fn handle(&self) -> &File {
+            &self.0
         }
         pub fn visit(
             &self,
@@ -54,7 +40,10 @@ mod platform {
             Ok(())
         }
         pub fn directory(&self, name: &str) -> Result<bool, ScanError> {
-            let st = statat(&self.0, name, AtFlags::SYMLINK_NOFOLLOW).map_err(changed)?;
+            let flags = AtFlags::SYMLINK_NOFOLLOW;
+            #[cfg(target_os = "linux")]
+            let flags = flags | AtFlags::NO_AUTOMOUNT;
+            let st = statat(&self.0, name, flags).map_err(changed)?;
             #[cfg(target_os = "macos")]
             if st.st_flags & 0x4000_0000 != 0 {
                 return Err(ScanError::Unreadable);
@@ -65,23 +54,13 @@ mod platform {
                 _ => Err(ScanError::UnsafePath),
             }
         }
-        fn open(&self, name: &str, flags: OFlags) -> Result<File, ScanError> {
-            let fd = openat(
-                &self.0,
-                name,
-                flags | OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
-                Mode::empty(),
-            )
-            .map_err(changed)?;
-            Ok(fd.into())
-        }
         pub fn child(&self, name: &str) -> Result<Self, ScanError> {
-            let sub = Self(self.open(name, OFlags::DIRECTORY)?);
-            sub.local()?;
-            Ok(sub)
+            crate::discovery::open_child(&self.0, name, true)
+                .map(Self)
+                .map_err(changed)
         }
         pub fn file(&self, name: &str) -> Result<File, ScanError> {
-            self.open(name, OFlags::empty())
+            crate::discovery::open_child(&self.0, name, false).map_err(changed)
         }
     }
 }
@@ -92,7 +71,7 @@ mod platform {
     use std::{
         fs::{self, OpenOptions},
         os::windows::fs::{MetadataExt, OpenOptionsExt},
-        path::PathBuf,
+        path::{Path, PathBuf},
     };
     use windows_sys::Win32::Storage::FileSystem::{
         FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_NO_RECALL,
@@ -133,11 +112,14 @@ mod platform {
         _guard: File,
     }
     impl Folder {
-        pub fn root(path: &Path) -> Result<Self, ScanError> {
+        pub fn root(root: &DirectoryGrant) -> Result<Self, ScanError> {
             Ok(Self {
-                path: path.into(),
-                _guard: open(path, true)?,
+                path: root.path().to_owned(),
+                _guard: root.file().try_clone().map_err(changed)?,
             })
+        }
+        pub fn handle(&self) -> &File {
+            &self._guard
         }
         pub fn visit(
             &self,
@@ -157,7 +139,11 @@ mod platform {
             local(&fs::symlink_metadata(self.path.join(name)).map_err(changed)?)
         }
         pub fn child(&self, name: &str) -> Result<Self, ScanError> {
-            Self::root(&self.path.join(name))
+            let path = self.path.join(name);
+            Ok(Self {
+                _guard: open(&path, true)?,
+                path,
+            })
         }
         pub fn file(&self, name: &str) -> Result<File, ScanError> {
             open(&self.path.join(name), false)
@@ -175,8 +161,56 @@ struct Listing<'a> {
     product: bool,
 }
 
+fn identity(f: &File) -> Result<[u8; 16], ScanError> {
+    #[cfg(unix)]
+    let (volume, id) = {
+        use std::os::unix::fs::MetadataExt;
+        let m = f.metadata().map_err(changed)?;
+        (m.dev(), m.ino())
+    };
+    #[cfg(windows)]
+    let (volume, id) = {
+        let m = winapi_util::file::information(f).map_err(changed)?;
+        (m.volume_serial_number(), m.file_index())
+    };
+    if id == 0 {
+        return Err(ScanError::Changed);
+    }
+    let mut bytes = [0; 16];
+    bytes[..8].copy_from_slice(&volume.to_be_bytes());
+    bytes[8..].copy_from_slice(&id.to_be_bytes());
+    Ok(bytes)
+}
+#[cfg(test)]
+#[test]
+fn refuses_a_replacement_before_reading_its_bytes() {
+    use std::io::{Seek, Write};
+    let mut first = tempfile::tempfile().unwrap();
+    let mut replacement = tempfile::tempfile().unwrap();
+    first.write_all(b"first").unwrap();
+    replacement.write_all(b"other").unwrap();
+    replacement.rewind().unwrap();
+    struct NoReads;
+    impl Host for NoReads {
+        fn cancelled(&self) -> bool {
+            panic!("unexpected read")
+        }
+        fn request(&self, _: serde_json::Value) -> Result<serde_json::Value, Error> {
+            unreachable!()
+        }
+    }
+    assert_eq!(
+        read(&replacement, &checked(&first).unwrap(), 64, &NoReads),
+        Err(ScanError::Changed)
+    );
+    assert_eq!(replacement.stream_position().unwrap(), 0);
+}
+
 fn checked(f: &File) -> Result<Vec<u8>, ScanError> {
-    stamp(&f.metadata().map_err(changed)?).map_err(changed)
+    let value = stamp(&f.metadata().map_err(changed)?).map_err(changed)?;
+    #[cfg(windows)]
+    let value = [value, identity(f)?.to_vec()].concat();
+    Ok(value)
 }
 fn read(f: &File, expected: &[u8], limit: u64, host: &dyn Host) -> Result<Vec<u8>, ScanError> {
     if checked(f)? != expected {
@@ -201,15 +235,18 @@ fn read(f: &File, expected: &[u8], limit: u64, host: &dyn Host) -> Result<Vec<u8
     Ok(bytes)
 }
 
-type Location = (String, Vec<u8>);
+type Location = (String, Vec<u8>, [u8; 32]);
 impl Listing<'_> {
     fn visit(
         &mut self,
         folder: &Folder,
+        mut chain: Sha256,
         prefix: &str,
         in_product: bool,
         scan: &mut Option<Scan<Location>>,
     ) -> Result<(), ScanError> {
+        chain.update(identity(folder.handle())?);
+        self.digest.update(chain.clone().finalize());
         let mut names = Vec::new();
         folder.visit(|name| {
             if self.host.cancelled() {
@@ -223,7 +260,9 @@ impl Listing<'_> {
                 .budget
                 .checked_sub(128 + name.len() + prefix.len())
                 .ok_or(ScanError::Limit)?;
-            names.push(name.to_owned());
+            if !name.starts_with('.') {
+                names.push(name.to_owned());
+            }
             Ok(())
         })?;
         names.sort();
@@ -243,7 +282,7 @@ impl Listing<'_> {
             relative(&path)?;
             if folder.directory(&name)? {
                 self.product |= product;
-                self.visit(&folder.child(&name)?, &path, product, scan)?;
+                self.visit(&folder.child(&name)?, chain.clone(), &path, product, scan)?;
             } else if in_product {
                 let f = folder.file(&name)?;
                 let id = checked(&f)?;
@@ -252,9 +291,12 @@ impl Listing<'_> {
                 self.digest.update(&id);
                 if let Some(scan) = scan {
                     let size = f.metadata().map_err(changed)?.len();
-                    scan.member(&path, size, (path.clone(), id.clone()), |limit| {
-                        read(&f, &id, limit, self.host)
-                    })?;
+                    scan.member(
+                        &path,
+                        size,
+                        (path.clone(), id.clone(), chain.clone().finalize().into()),
+                        |limit| read(&f, &id, limit, self.host),
+                    )?;
                 }
             }
         }
@@ -264,17 +306,38 @@ impl Listing<'_> {
 
 fn reopen(
     folder: &Folder,
+    mut chain: Sha256,
+    expected_chain: &[u8; 32],
     path: &str,
     expected: &[u8],
     host: &dyn Host,
 ) -> Result<Vec<u8>, ScanError> {
+    chain.update(identity(folder.handle())?);
     if let Some((name, rest)) = path.split_once('/') {
-        return reopen(&folder.child(name)?, rest, expected, host);
+        return reopen(
+            &folder.child(name)?,
+            chain,
+            expected_chain,
+            rest,
+            expected,
+            host,
+        );
+    }
+    if &<[u8; 32]>::from(chain.finalize()) != expected_chain {
+        return Err(ScanError::Changed);
     }
     read(&folder.file(path)?, expected, MAX_STILL, host)
 }
 
-pub fn run_directory(root: &Path, host: &dyn Host) -> Result<(), Error> {
+pub fn run_directory(root: &DirectoryGrant, host: &dyn Host) -> Result<(), Error> {
+    let current = || {
+        if root.current() {
+            Ok(())
+        } else {
+            Err(ScanError::Changed)
+        }
+    };
+    current()?;
     let resume = ready(host)?;
     let cancel = || host.cancelled();
     progress(
@@ -283,10 +346,12 @@ pub fn run_directory(root: &Path, host: &dyn Host) -> Result<(), Error> {
     )?;
     let folder = Folder::root(root)?;
     let product = root
+        .path()
         .file_name()
         .and_then(|n| n.to_str())
         .filter(|n| crate::listing::is_photos_root(n));
     let visit = |scan: &mut Option<Scan<Location>>| -> Result<[u8; 32], Error> {
+        current()?;
         let mut listing = Listing {
             host,
             budget: MAX_INDEX / 2,
@@ -294,9 +359,16 @@ pub fn run_directory(root: &Path, host: &dyn Host) -> Result<(), Error> {
             digest: Sha256::new(),
             product: product.is_some(),
         };
-        listing.visit(&folder, product.unwrap_or(""), product.is_some(), scan)?;
+        listing.visit(
+            &folder,
+            Sha256::new(),
+            product.unwrap_or(""),
+            product.is_some(),
+            scan,
+        )?;
+        current()?;
         if !listing.product {
-            return Err(Error::Unsupported);
+            return Err(Error::Scan(ScanError::NoPhotos));
         }
         Ok(listing.digest.finalize().into())
     };
@@ -315,13 +387,16 @@ pub fn run_directory(root: &Path, host: &dyn Host) -> Result<(), Error> {
         Ok(inventory.preview(
             inventory.fingerprint(),
             i,
-            |(path, id)| {
+            |(path, id, chain)| {
+                current()?;
                 let path = if product.is_some() {
                     path.split_once('/').ok_or(ScanError::UnsafePath)?.1
                 } else {
                     path
                 };
-                reopen(&folder, path, id, host)
+                let bytes = reopen(&folder, Sha256::new(), chain, path, id, host)?;
+                current()?;
+                Ok(bytes)
             },
             &cancel,
         )?)
