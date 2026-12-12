@@ -642,3 +642,30 @@ mod controls {
         }
     }
 }
+
+#[test]
+fn photos_checked_counts_files_once_without_counting_companions_or_video() {
+    let a = picture(9);
+    let inventory = loose(&[
+        (IMAGE, &a),
+        ("Google Photos/duplicate.jpg", &a),
+        ("Google Photos/a.heic", b"x"),
+        ("Google Photos/b.jpg", b"?"),
+        ("Google Photos/c.mov", b"x"),
+        ("Google Photos/b.json", b"{"),
+    ]);
+    let c = &inventory.counts;
+    assert_eq!(inventory.items.len(), 1);
+    assert_eq!(
+        (
+            c.undated,
+            c.duplicates,
+            c.unsupported,
+            c.unreadable,
+            c.metadata_errors,
+            c.videos
+        ),
+        (1, 1, 1, 1, 1, 1)
+    );
+    assert_eq!(c.checked(inventory.items.len()), 4);
+}
