@@ -7,6 +7,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Added
 
+- choose open glow from the solstone tray menu to speak or type a thought.
 - in import, you can check Downloads or another local folder for exports your journal supports. the app reads file lists inside ZIP files on this computer. you can check once or turn on repeat checks. you choose what to send.
 - you can now bring Google Takeout photos into your journal from import in the solstone app on linux, once your journal is updated. the solstone app scans ZIP or TGZ parts or an unpacked export in place without copying the whole archive, and only small copies of the memorable photos your journal chooses come in. your export stays where it is as your main copy.
 

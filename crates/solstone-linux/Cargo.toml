@@ -54,7 +54,7 @@ roxmltree = "0.21"
 
 [features]
 glow = []
-default = ["browser"]
+default = ["browser", "glow"]
 # `browser` is enabled by default for production host mode and registrations;
 # `browser-dev-host` also admits the unpacked development extension, and no
 # release target sets it.

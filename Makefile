@@ -190,7 +190,7 @@ shellcheck:
 # Dormant tile host. Not a dependency of `ci`: machines that run `make ci`
 # do not have the bundled WebKitGTK tree extracted.
 build-tile-viewer:
-	python3 tile-viewer/build.py
+	python3 tile-viewer/build.py --glow
 
 test-tile-viewer: build-tile-viewer
 	tile-viewer/out/test_tile_host

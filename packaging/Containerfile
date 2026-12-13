@@ -30,7 +30,7 @@ RUN mkdir -p packaging/journal-root \
     && install -Dm644 journal-viewer/apparmor packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-journal \
     && python3 journal-viewer/build.py packaging/journal-root/opt/solstone-webkit/bin/journal \
         --launcher packaging/journal-root/usr/bin/solstone-linux-journal \
-    && python3 tile-viewer/build.py --sdk /opt/solstone-journal-dist --out /tmp/tile-out \
+    && python3 tile-viewer/build.py --glow --sdk /opt/solstone-journal-dist --out /tmp/tile-out \
     && install -Dm755 /tmp/tile-out/tile packaging/journal-root/opt/solstone-webkit/bin/tile \
     && install -Dm644 /tmp/tile-out/libsol_block_primary.so packaging/journal-root/opt/solstone-webkit/tile/libsol_block_primary.so \
     && install -Dm644 tile-viewer/nsswitch.conf packaging/journal-root/opt/solstone-webkit/tile/nsswitch.conf \
