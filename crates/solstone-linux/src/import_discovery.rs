@@ -696,4 +696,99 @@ with zipfile.ZipFile(sys.argv[1],"w") as z:
         assert_eq!(std::fs::read(&sentinel).unwrap(), b"must survive");
         peer.shutdown().await;
     }
+
+    #[test]
+    fn small_mixed_takeout_opt_in_gate_keeps_default_model_safe_and_offers_notes_when_enabled() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().canonicalize().unwrap();
+        let downloads = home.join("Downloads");
+        std::fs::create_dir_all(&downloads).unwrap();
+        let zip_path = downloads.join("takeout-20261212T000000Z-001.zip");
+        {
+            let entries: &[(&str, &[u8])] = &[
+                ("Takeout/Keep/note.json", &[b'k'; 9000]),
+                ("Takeout/Google Photos/Album/a.jpg", &[b'p'; 500]),
+            ];
+            let mut bytes = Vec::new();
+            let mut cd = Vec::new();
+            for (name, data) in entries {
+                let off = bytes.len() as u32;
+                let n = name.len() as u16;
+                let len = data.len() as u32;
+                let mut lh = [0u8; 30];
+                lh[0..4].copy_from_slice(&0x04034b50u32.to_le_bytes());
+                lh[4..6].copy_from_slice(&20u16.to_le_bytes());
+                lh[18..22].copy_from_slice(&len.to_le_bytes());
+                lh[22..26].copy_from_slice(&len.to_le_bytes());
+                lh[26..28].copy_from_slice(&n.to_le_bytes());
+                let mut ch = [0u8; 46];
+                ch[0..4].copy_from_slice(&0x02014b50u32.to_le_bytes());
+                ch[6..30].copy_from_slice(&lh[4..28]);
+                ch[42..46].copy_from_slice(&off.to_le_bytes());
+                cd.extend_from_slice(&ch);
+                cd.extend_from_slice(name.as_bytes());
+                bytes.extend_from_slice(&lh);
+                bytes.extend_from_slice(name.as_bytes());
+                bytes.extend_from_slice(data);
+            }
+            let cd_start = bytes.len() as u32;
+            let cd_len = cd.len() as u32;
+            bytes.extend_from_slice(&cd);
+            let mut eocd = [0u8; 22];
+            eocd[0..4].copy_from_slice(&0x06054b50u32.to_le_bytes());
+            eocd[8..10].copy_from_slice(&(entries.len() as u16).to_le_bytes());
+            eocd[10..12].copy_from_slice(&(entries.len() as u16).to_le_bytes());
+            eocd[12..16].copy_from_slice(&cd_len.to_le_bytes());
+            eocd[16..20].copy_from_slice(&cd_start.to_le_bytes());
+            bytes.extend_from_slice(&eocd);
+            std::fs::write(&zip_path, bytes).unwrap();
+        }
+        std::fs::File::options()
+            .write(true)
+            .open(&zip_path)
+            .unwrap()
+            .set_modified(std::time::SystemTime::now() - Duration::from_secs(10))
+            .unwrap();
+        let catalog = json!({
+            "version": 1,
+            "import_discovery": {"version": 1, "formats": ["keep", "blogger"]},
+            "takeout_photos": {"version": 2, "mode": "in_place", "review": "dashboard"},
+        });
+
+        // Default off: current shell_model::discovery_model::parse_state decodes cleanly.
+        let default_engine =
+            Discovery::new(&home, home.clone(), Some(downloads.clone())).with_photos_slot();
+        default_engine.update_local("pair", "a b", Some(&catalog), false, true);
+        default_engine
+            .action("pair", "check_downloads", "")
+            .unwrap();
+        let raw = default_engine.state_for("pair").to_string();
+        let parsed = crate::shell_model::discovery_model::parse_state(&raw)
+            .expect("default-off state must decode under current shell_model");
+        assert_eq!(parsed.one_time.unwrap().rows.len(), 1);
+
+        // Opted in: offers Keep whole-ZIP send with whole_file_with_photos confirmation scope.
+        let opted_in = Discovery::new(&home, home.clone(), Some(downloads))
+            .with_photos_slot()
+            .with_small_mixed_notes_slot();
+        opted_in.update_local("pair", "a b", Some(&catalog), false, true);
+        opted_in.action("pair", "check_downloads", "").unwrap();
+        let state = opted_in.state_for("pair");
+        let row = &state["one_time"]["rows"][0];
+        assert_eq!(row["kind"], "takeout_photos");
+        assert_eq!(row["includes_photos"], true);
+        assert_eq!(row["whole_zip_notes_kind"], "keep");
+        let row_id = row["id"].as_str().unwrap();
+        opted_in.action("pair", "choose", row_id).unwrap();
+        let confirm = opted_in.state_for("pair")["confirmation"].clone();
+        assert_eq!(confirm["scope"], "whole_file_with_photos");
+        let Effect::Import(choice) = opted_in
+            .action("pair", "confirm", confirm["id"].as_str().unwrap())
+            .unwrap()
+        else {
+            panic!("expected Effect::Import");
+        };
+        assert_eq!(choice.kind, "keep");
+        opted_in.finish(&choice, true).unwrap();
+    }
 }
