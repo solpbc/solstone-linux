@@ -1,0 +1,26 @@
+{
+  "description": "Accessible label for a non-clickable recent import receipt row when the journal confirmed the import completed.",
+  "context": "Accessible label for a non-clickable recent import receipt row when the journal confirmed the import completed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "when",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "9912537b8a5057d9411d0f1c71abce9da6a9cf21fc873e3ea1237e28ad20ef06",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

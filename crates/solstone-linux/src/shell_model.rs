@@ -2406,7 +2406,41 @@ pub fn import_cancel_a11y(name: &str) -> String {
 
 #[must_use]
 pub fn import_recent_row_a11y(name: &str, when: &str) -> String {
-    message!("linux.import.recentrow.a11y", "name" => name, "when" => when)
+    import_recent_row_outcome_a11y(
+        name,
+        when,
+        crate::import::RecentReceiptOutcome::Arrived,
+        true,
+    )
+}
+
+#[must_use]
+pub fn import_recent_row_outcome_a11y(
+    name: &str,
+    when: &str,
+    outcome: crate::import::RecentReceiptOutcome,
+    openable: bool,
+) -> String {
+    match (outcome, openable) {
+        (crate::import::RecentReceiptOutcome::Arrived, true) => {
+            message!("linux.import.recentrow.a11y", "name" => name, "when" => when)
+        }
+        (crate::import::RecentReceiptOutcome::Arrived, false) => {
+            message!("linux.import.recent.arrived.plain.a11y", "name" => name, "when" => when)
+        }
+        (crate::import::RecentReceiptOutcome::Completed, true) => {
+            message!("linux.import.recent.complete.a11y", "name" => name, "when" => when)
+        }
+        (crate::import::RecentReceiptOutcome::Completed, false) => {
+            message!("linux.import.recent.complete.plain.a11y", "name" => name, "when" => when)
+        }
+        (crate::import::RecentReceiptOutcome::Failed, true) => {
+            message!("linux.import.recent.failed.a11y", "name" => name, "when" => when)
+        }
+        (crate::import::RecentReceiptOutcome::Failed, false) => {
+            message!("linux.import.recent.failed.plain.a11y", "name" => name, "when" => when)
+        }
+    }
 }
 
 /// One steady background feeder on this computer evaluated for Home deck placement.
@@ -3012,10 +3046,38 @@ mod tests {
         assert_eq!(import_remove_a11y("holiday.mov"), "remove holiday.mov");
         assert_eq!(import_try_now_a11y("holiday.mov"), "try holiday.mov now");
         assert_eq!(import_cancel_a11y("archive.zip"), "cancel archive.zip");
+        let outcomes = [
+            crate::import::RecentReceiptOutcome::Arrived,
+            crate::import::RecentReceiptOutcome::Completed,
+            crate::import::RecentReceiptOutcome::Failed,
+        ];
         assert_eq!(
             import_recent_row_a11y("notes.pdf", "4 min ago"),
-            "notes.pdf, in your journal, 4 min ago. open in your journal."
+            import_recent_row_outcome_a11y(
+                "notes.pdf",
+                "4 min ago",
+                crate::import::RecentReceiptOutcome::Arrived,
+                true,
+            )
         );
+        let mut openable_labels = Vec::new();
+        let mut plain_labels = Vec::new();
+        for outcome in outcomes {
+            let openable = import_recent_row_outcome_a11y("notes.pdf", "4 min ago", outcome, true);
+            let plain = import_recent_row_outcome_a11y("notes.pdf", "4 min ago", outcome, false);
+            assert!(openable.contains("notes.pdf") && openable.contains("4 min ago"));
+            assert!(plain.contains("notes.pdf") && plain.contains("4 min ago"));
+            assert!(!openable.contains("linux.import.") && !plain.contains("linux.import."));
+            assert_ne!(openable, plain);
+            openable_labels.push(openable);
+            plain_labels.push(plain);
+        }
+        assert_ne!(openable_labels[0], openable_labels[1]);
+        assert_ne!(openable_labels[0], openable_labels[2]);
+        assert_ne!(openable_labels[1], openable_labels[2]);
+        assert_ne!(plain_labels[0], plain_labels[1]);
+        assert_ne!(plain_labels[0], plain_labels[2]);
+        assert_ne!(plain_labels[1], plain_labels[2]);
     }
 
     #[test]

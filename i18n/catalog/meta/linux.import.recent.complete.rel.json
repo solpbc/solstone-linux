@@ -1,0 +1,22 @@
+{
+  "description": "Recent receipt subtitle with relative delivery time when the journal confirmed the import completed.",
+  "context": "Recent receipt subtitle with relative delivery time when the journal confirmed the import completed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "when",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 50,
+  "source_revision": "e8e6ec34341e94ec0f64c2b1e885f1fad4076761598998c3cca5688529e66309",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

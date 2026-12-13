@@ -5,7 +5,7 @@ use gtk::{gio, glib, prelude::*};
 use solstone_i18n::{message, text};
 use solstone_linux::{
     dbus_client::ControlClient,
-    import::{ImportDocument, ImportRow, RecentReceipt, RemoveConfirmation},
+    import::{ImportDocument, ImportRow, RecentReceipt, RecentReceiptOutcome, RemoveConfirmation},
     shell_model::{self, discovery_model},
     source_intake::IntakeFile,
     sources_catalog::CatalogStagedReview,
@@ -19,7 +19,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use crate::deck::{MarkKind, apply_mark_kind, fact_row, labeled_button, mark_widget};
+use crate::deck::{
+    MarkKind, apply_mark_kind, fact_row, labeled_button, labeled_group_box, mark_widget,
+};
 
 const RECENT_DISPLAY_LIMIT: usize = 5;
 
@@ -352,12 +354,54 @@ fn device_row_detail(row: &ImportRow) -> Option<String> {
     }
 }
 
-fn recent_subtitle(when: &str) -> String {
-    if when.is_empty() {
-        text!("linux.import.delivered").to_owned()
-    } else {
-        message!("linux.import.inyourjournalrel", "when" => when)
+fn recent_mark_kind(outcome: RecentReceiptOutcome) -> MarkKind {
+    match outcome {
+        RecentReceiptOutcome::Arrived => MarkKind::Arrived,
+        RecentReceiptOutcome::Completed => MarkKind::Good,
+        RecentReceiptOutcome::Failed => MarkKind::Diamond,
     }
+}
+
+fn recent_subtitle_class(outcome: RecentReceiptOutcome) -> &'static str {
+    match outcome {
+        RecentReceiptOutcome::Arrived | RecentReceiptOutcome::Completed => "sol-faint",
+        RecentReceiptOutcome::Failed => "sol-attn",
+    }
+}
+
+fn recent_subtitle(outcome: RecentReceiptOutcome, when: &str) -> String {
+    match outcome {
+        RecentReceiptOutcome::Arrived => {
+            if when.is_empty() {
+                text!("linux.import.delivered").to_owned()
+            } else {
+                message!("linux.import.inyourjournalrel", "when" => when)
+            }
+        }
+        RecentReceiptOutcome::Completed => {
+            if when.is_empty() {
+                text!("linux.import.recent.complete").to_owned()
+            } else {
+                message!("linux.import.recent.complete.rel", "when" => when)
+            }
+        }
+        RecentReceiptOutcome::Failed => {
+            if when.is_empty() {
+                text!("linux.import.recent.failed").to_owned()
+            } else {
+                message!("linux.import.recent.failed.rel", "when" => when)
+            }
+        }
+    }
+}
+
+fn recent_accessible_label(receipt: &RecentReceipt, rel: &str, openable: bool) -> String {
+    let when = if rel.is_empty() {
+        text!("linux.about.now")
+    } else {
+        rel
+    };
+    shell_model::import_recent_row_outcome_a11y(&receipt.filename, when, receipt.outcome, openable)
 }
 
 pub(crate) fn import_facts(file: &IntakeFile) -> (Option<String>, Option<String>) {
@@ -2321,11 +2365,17 @@ impl ImportPage {
 
     fn build_recent_row(&self, receipt: &RecentReceipt) -> gtk::Widget {
         let rel = shell_model::format_relative_millis(receipt.delivered_at_epoch_ms);
-        let sub_text = recent_subtitle(&rel);
+        let sub_text = recent_subtitle(receipt.outcome, &rel);
+        let target = recent_target_path(receipt);
+        let a11y = recent_accessible_label(receipt, &rel, target.is_some());
 
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let content = if target.is_some() {
+            gtk::Box::new(gtk::Orientation::Horizontal, 8)
+        } else {
+            labeled_group_box(gtk::Orientation::Horizontal, 8, &a11y)
+        };
         let mark = mark_widget();
-        apply_mark_kind(&mark, MarkKind::Good);
+        apply_mark_kind(&mark, recent_mark_kind(receipt.outcome));
         mark.set_valign(gtk::Align::Start);
         mark.set_margin_top(4);
         content.append(&mark);
@@ -2334,24 +2384,16 @@ impl ImportPage {
         lines.set_hexpand(true);
         lines.append(&name_label(&receipt.filename));
         let sub = label(&sub_text);
-        sub.add_css_class("sol-faint");
+        sub.add_css_class(recent_subtitle_class(receipt.outcome));
         lines.append(&sub);
         content.append(&lines);
 
-        if let Some(target) = recent_target_path(receipt) {
+        if let Some(target) = target {
             let chevron = gtk::Label::new(Some("›"));
             chevron.add_css_class("sol-faint");
             chevron.set_valign(gtk::Align::Center);
             content.append(&chevron);
 
-            let a11y = shell_model::import_recent_row_a11y(
-                &receipt.filename,
-                if rel.is_empty() {
-                    text!("linux.about.now")
-                } else {
-                    &rel
-                },
-            );
             let button = labeled_button("", &a11y);
             button.add_css_class("sol-recent-row");
             button.set_has_frame(false);
@@ -2725,6 +2767,7 @@ mod tests {
             import_id: Some("20261121_181500".into()),
             instance_id: "inst".into(),
             delivered_at_epoch_ms: 1_700_000_000_000,
+            outcome: RecentReceiptOutcome::Arrived,
         };
         assert_eq!(
             recent_target_path(&good).as_deref(),
@@ -2735,6 +2778,91 @@ mod tests {
             ..good.clone()
         };
         assert_eq!(recent_target_path(&bad), None);
+
+        // Recent row markers, classes, subtitles, and a11y labels distinguish all three outcomes.
+        assert_eq!(
+            recent_mark_kind(RecentReceiptOutcome::Arrived),
+            MarkKind::Arrived
+        );
+        assert_ne!(
+            recent_mark_kind(RecentReceiptOutcome::Arrived),
+            MarkKind::Good
+        );
+        assert_ne!(
+            recent_mark_kind(RecentReceiptOutcome::Arrived),
+            MarkKind::Ring
+        );
+        assert_ne!(
+            recent_mark_kind(RecentReceiptOutcome::Arrived),
+            MarkKind::Diamond
+        );
+        assert_eq!(
+            recent_mark_kind(RecentReceiptOutcome::Completed),
+            MarkKind::Good
+        );
+        assert_eq!(
+            recent_mark_kind(RecentReceiptOutcome::Failed),
+            MarkKind::Diamond
+        );
+        assert_eq!(
+            recent_subtitle_class(RecentReceiptOutcome::Arrived),
+            "sol-faint"
+        );
+        assert_eq!(
+            recent_subtitle_class(RecentReceiptOutcome::Completed),
+            "sol-faint"
+        );
+        assert_eq!(
+            recent_subtitle_class(RecentReceiptOutcome::Failed),
+            "sol-attn"
+        );
+
+        let outcomes = [
+            RecentReceiptOutcome::Arrived,
+            RecentReceiptOutcome::Completed,
+            RecentReceiptOutcome::Failed,
+        ];
+        let mut rel_subtitles = Vec::new();
+        let mut bare_subtitles = Vec::new();
+        let mut openable_a11y = Vec::new();
+        let mut plain_a11y = Vec::new();
+        for outcome in outcomes {
+            let receipt = RecentReceipt {
+                outcome,
+                ..good.clone()
+            };
+            let rel_sub = recent_subtitle(outcome, "4 min ago");
+            let bare_sub = recent_subtitle(outcome, "");
+            assert!(rel_sub.contains("4 min ago") && !rel_sub.contains("linux.import."));
+            assert!(!bare_sub.is_empty() && !bare_sub.contains("linux.import."));
+            assert_ne!(rel_sub, bare_sub);
+            rel_subtitles.push(rel_sub);
+            bare_subtitles.push(bare_sub);
+
+            let open = recent_accessible_label(&receipt, "4 min ago", true);
+            let plain = recent_accessible_label(&receipt, "4 min ago", false);
+            let fallback_plain = recent_accessible_label(&receipt, "", false);
+            assert!(open.contains("export.zip") && open.contains("4 min ago"));
+            assert!(plain.contains("export.zip") && plain.contains("4 min ago"));
+            assert!(fallback_plain.contains("export.zip"));
+            assert!(!fallback_plain.contains("linux.import."));
+            assert!(!open.contains("linux.import.") && !plain.contains("linux.import."));
+            assert_ne!(open, plain);
+            openable_a11y.push(open);
+            plain_a11y.push(plain);
+        }
+        assert_ne!(rel_subtitles[0], rel_subtitles[1]);
+        assert_ne!(rel_subtitles[0], rel_subtitles[2]);
+        assert_ne!(rel_subtitles[1], rel_subtitles[2]);
+        assert_ne!(bare_subtitles[0], bare_subtitles[1]);
+        assert_ne!(bare_subtitles[0], bare_subtitles[2]);
+        assert_ne!(bare_subtitles[1], bare_subtitles[2]);
+        assert_ne!(openable_a11y[0], openable_a11y[1]);
+        assert_ne!(openable_a11y[0], openable_a11y[2]);
+        assert_ne!(openable_a11y[1], openable_a11y[2]);
+        assert_ne!(plain_a11y[0], plain_a11y[1]);
+        assert_ne!(plain_a11y[0], plain_a11y[2]);
+        assert_ne!(plain_a11y[1], plain_a11y[2]);
 
         let doc = ImportDocument::default();
         assert_eq!(queue_hold_line(&doc, false), None);

@@ -2167,6 +2167,28 @@ pub(crate) fn labeled_button(visible_label: &str, accessible_label: &str) -> gtk
     button
 }
 
+/// A non-interactive container box with accessible role `group` and an explicit
+/// accessible name set through GtkBuilder (for GTK 4.6 compatibility).
+pub(crate) fn labeled_group_box(
+    orientation: gtk::Orientation,
+    spacing: i32,
+    accessible_label: &str,
+) -> gtk::Box {
+    let a11y = gtk::glib::markup_escape_text(accessible_label);
+    let interface = format!(
+        r#"<interface><object class="GtkBox" id="box">
+          <property name="accessible-role">group</property>
+          <accessibility><property name="label">{a11y}</property></accessibility>
+        </object></interface>"#
+    );
+    let box_: gtk::Box = gtk::Builder::from_string(&interface)
+        .object("box")
+        .expect("the labeled box interface names its only object");
+    box_.set_orientation(orientation);
+    box_.set_spacing(spacing);
+    box_
+}
+
 /// Display a text caption inside a button without overwriting its accessible name.
 fn set_button_caption(button: &gtk::Button, caption: &str) {
     let label = gtk::Label::new(Some(caption));
@@ -6731,8 +6753,11 @@ fn raster_glyph(paths: &str, dark: bool, px: i32) -> Option<gtk::cairo::ImageSur
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum MarkKind {
     Dot,
-    /// The status pill when the journal is caught up. Source tiles stay orange.
+    /// The status pill when the journal is caught up, and confirmed completed imports.
     Good,
+    /// Calm neutral rounded-square outline for imports that reached the journal before
+    /// the journal confirms complete or failed.
+    Arrived,
     OtherDevice,
     /// Brand-orange bullseye for `ready to review` (distinct shape + color).
     Review,
@@ -6774,6 +6799,7 @@ pub(crate) fn apply_mark_kind(area: &gtk::DrawingArea, kind: MarkKind) {
     for class in [
         "sol-mark-on",
         "sol-mark-good",
+        "sol-mark-arrived",
         "sol-mark-ring",
         "sol-mark-other",
         "sol-mark-review",
@@ -6786,6 +6812,7 @@ pub(crate) fn apply_mark_kind(area: &gtk::DrawingArea, kind: MarkKind) {
     let class = match kind {
         MarkKind::Dot => "sol-mark-on",
         MarkKind::Good => "sol-mark-good",
+        MarkKind::Arrived => "sol-mark-arrived",
         MarkKind::Ring => "sol-mark-ring",
         MarkKind::OtherDevice => "sol-mark-other",
         MarkKind::Review => "sol-mark-review",
@@ -6810,6 +6837,8 @@ fn draw_mark(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, width: i32, heig
         MarkKind::Bars
     } else if area.has_css_class("sol-mark-good") {
         MarkKind::Good
+    } else if area.has_css_class("sol-mark-arrived") {
+        MarkKind::Arrived
     } else if area.has_css_class("sol-mark-on") || area.has_css_class("sol-on") {
         MarkKind::Dot
     } else {
@@ -6834,6 +6863,37 @@ fn draw_mark(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, width: i32, heig
             cr.set_source_rgb(63.0 / 255.0, 157.0 / 255.0, 106.0 / 255.0);
             cr.arc(cx, cy, radius, 0.0, std::f64::consts::TAU);
             let _ = cr.fill();
+        }
+        MarkKind::Arrived => {
+            let (red, green, blue) = ink_rgb(dark);
+            cr.set_source_rgba(red, green, blue, 0.72);
+            cr.set_line_width(1.4);
+            let half = radius * 0.92;
+            let corner = (half * 0.42).min(1.6);
+            let left = cx - half;
+            let right = cx + half;
+            let top = cy - half;
+            let bottom = cy + half;
+            let quarter = std::f64::consts::FRAC_PI_2;
+            cr.new_sub_path();
+            cr.arc(right - corner, top + corner, corner, -quarter, 0.0);
+            cr.arc(right - corner, bottom - corner, corner, 0.0, quarter);
+            cr.arc(
+                left + corner,
+                bottom - corner,
+                corner,
+                quarter,
+                std::f64::consts::PI,
+            );
+            cr.arc(
+                left + corner,
+                top + corner,
+                corner,
+                std::f64::consts::PI,
+                3.0 * quarter,
+            );
+            cr.close_path();
+            let _ = cr.stroke();
         }
         MarkKind::OtherDevice => {
             let (r, g, b) = ink_rgb(dark);

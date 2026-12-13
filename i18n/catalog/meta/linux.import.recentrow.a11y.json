@@ -19,7 +19,7 @@
   ],
   "format_intent": "text",
   "max_length": 120,
-  "source_revision": "082c8f018a094b90e12a6fb592b3c9fac73e323d0ae0aae417a02a9a02638c8e",
+  "source_revision": "24dae19561d9f260db2948960b406011df3e4a4c2cb4e053b99fd54d0ff8a9b3",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

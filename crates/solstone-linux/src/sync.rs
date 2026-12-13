@@ -41,7 +41,7 @@ pub const CIRCUIT_COOLDOWN_MAX: f64 = 300.0;
 pub const CONTACT_FLUSH_INTERVAL: f64 = 30.0;
 /// A reconciliation pass runs this often when nothing triggers one sooner.
 const PASS_INTERVAL: f64 = 60.0;
-/// Periodic check for staged imports awaiting owner confirmation, even when waiting == 0.
+/// Periodic check for staged imports awaiting owner confirmation or unresolved recent receipts.
 const REVIEW_RECONCILE_INTERVAL: f64 = 10.0;
 /// The shortest sleep between worker turns, so no state can make the loop spin.
 const MIN_WAKE: f64 = 0.5;
@@ -935,7 +935,8 @@ impl SyncWorker {
                         self.record_failure(Some(ErrorType::Auth), Some(i64::from(status)));
                     }
                 }
-                if self.imports.has_review_items()
+                if (self.imports.has_review_items()
+                    || self.imports.has_unresolved_recent_receipts())
                     && self.clock.monotonic_seconds() - self.last_review_reconcile
                         >= REVIEW_RECONCILE_INTERVAL
                 {
@@ -1004,7 +1005,10 @@ impl SyncWorker {
             STATUS_CHECK_INTERVAL - quiet_for
         };
         let mut wake = until_pass.min(until_check);
-        if self.imports.has_review_items() && !self.circuit_open_permanent && !self.circuit_open {
+        if (self.imports.has_review_items() || self.imports.has_unresolved_recent_receipts())
+            && !self.circuit_open_permanent
+            && !self.circuit_open
+        {
             let until_review = REVIEW_RECONCILE_INTERVAL
                 - (self.clock.monotonic_seconds() - self.last_review_reconcile);
             wake = wake.min(until_review);
@@ -5352,6 +5356,104 @@ mod tests {
         worker.facts.lock().unwrap().last_successful_contact = Some(now - 20.0);
         assert_eq!(worker.next_wake(), Duration::from_secs_f64(MIN_WAKE));
         assert!(worker.check_due());
+    }
+
+    #[tokio::test]
+    async fn recent_receipt_timer_stops_once_settled_while_explicit_reconcile_still_clears_404() {
+        let temp = tempfile::tempdir().unwrap();
+        let (server, mut worker) = test_worker(&temp, Vec::new()).await;
+        let triggered = Arc::new(AtomicBool::new(false));
+        worker.imports = import_custody(
+            &worker.config,
+            &worker.client,
+            SyncTrigger {
+                notify: Arc::new(Notify::new()),
+                pending_trigger: Arc::clone(&triggered),
+            },
+            worker.facts.clone(),
+            crate::sleep_inhibit::SleepInhibit::disabled(),
+        );
+        let source = temp.path().join("recent.txt");
+        fs::write(&source, b"recent receipt payload").unwrap();
+        assert!(
+            worker
+                .imports
+                .add_files(vec![source.display().to_string()])
+                .await
+        );
+        server.set_route(
+            "/api/system/status",
+            200,
+            json!({"version":{"current":"2.0.52"}}),
+        );
+        server.set_route(
+            "/app/import/api/save",
+            200,
+            json!({
+                "status": "staged",
+                "path": "/imports/20261121_224001/recent.txt",
+                "timestamp": "20261121_224001"
+            }),
+        );
+        server.set_route(
+            "/app/import/api/start",
+            200,
+            json!({"status": "ok", "task_id": "t1", "import_id": "20261121_224001"}),
+        );
+        worker.execute_pass().await.unwrap();
+
+        assert!(!worker.circuit_open && !worker.circuit_open_permanent);
+        assert!(!worker.imports.has_review_items());
+        assert!(worker.imports.has_unresolved_recent_receipts());
+        assert!(worker.imports.has_recent_receipt_candidates());
+        assert_eq!(
+            worker.imports.document().recent_receipts[0].outcome,
+            crate::import::RecentReceiptOutcome::Arrived
+        );
+
+        let now = worker.clock.wall_seconds();
+        let mono = worker.clock.monotonic_seconds();
+        worker.facts.lock().unwrap().last_successful_contact = Some(now);
+        worker.last_pass = mono;
+        worker.last_check = mono;
+        worker.last_review_reconcile = mono;
+        assert_eq!(
+            worker.next_wake(),
+            Duration::from_secs_f64(REVIEW_RECONCILE_INTERVAL)
+        );
+
+        server.set_route(
+            "/app/import/api/20261121_224001",
+            200,
+            json!({"timestamp": "20261121_224001", "status": "success"}),
+        );
+        worker
+            .imports
+            .reconcile_reviews(&worker.client, &worker.running)
+            .await;
+        assert_eq!(
+            worker.imports.document().recent_receipts[0].outcome,
+            crate::import::RecentReceiptOutcome::Completed
+        );
+        assert!(!worker.imports.has_unresolved_recent_receipts());
+        assert!(worker.imports.has_recent_receipt_candidates());
+        assert_eq!(
+            worker.next_wake(),
+            Duration::from_secs_f64(STATUS_CHECK_INTERVAL)
+        );
+
+        triggered.store(false, Ordering::Release);
+        worker.imports.request_reconcile();
+        assert!(triggered.load(Ordering::Acquire));
+        server.set_route("/app/import/api/20261121_224001", 404, json!({}));
+        worker
+            .imports
+            .reconcile_reviews(&worker.client, &worker.running)
+            .await;
+        assert_eq!(
+            worker.imports.document().recent_receipts[0].outcome,
+            crate::import::RecentReceiptOutcome::Arrived
+        );
     }
 
     // An unanswered check never makes the worker spin: the next one waits a full interval,

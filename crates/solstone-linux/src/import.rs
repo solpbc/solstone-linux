@@ -325,6 +325,15 @@ struct Item {
     upload: Option<ResumableUpload>,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum RecentReceiptOutcome {
+    #[default]
+    Arrived,
+    Completed,
+    Failed,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct RecentReceipt {
     pub filename: String,
@@ -332,6 +341,8 @@ pub struct RecentReceipt {
     pub import_id: Option<String>,
     pub instance_id: String,
     pub delivered_at_epoch_ms: i64,
+    #[serde(default)]
+    pub outcome: RecentReceiptOutcome,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -562,6 +573,7 @@ pub struct ImportHandle {
     state_dir: Option<PathBuf>,
     state: Arc<Mutex<Store>>,
     adding: Arc<AtomicBool>,
+    explicit_reconcile: Arc<AtomicBool>,
     client: Weak<UploadClient>,
     trigger: Option<crate::sync::SyncTrigger>,
     sleep: crate::sleep_inhibit::SleepInhibit,
@@ -821,6 +833,24 @@ impl ImportHandle {
         i64::try_from(origin.elapsed().as_millis()).unwrap_or(i64::MAX)
     }
 
+    fn current_instance_id(&self) -> Option<String> {
+        let client = self.client.upgrade()?;
+        if client.is_revoked() {
+            return None;
+        }
+        let capability = client.capability()?;
+        let facts = capability.facts().snapshot();
+        if facts.journal_mark_held
+            || facts.terminal_revocation
+            || facts.private_state_invalid
+            || facts.config_sanitation_failed
+            || facts.pairing_required
+        {
+            return None;
+        }
+        Some(capability.writer().identity_key().to_owned())
+    }
+
     pub(crate) fn has_review_items(&self) -> bool {
         let state = self.state.lock().unwrap_or_else(|p| p.into_inner());
         state.items.values().any(|item| {
@@ -832,11 +862,49 @@ impl ImportHandle {
         })
     }
 
+    pub(crate) fn has_unresolved_recent_receipts(&self) -> bool {
+        if self.root.is_none() {
+            return false;
+        }
+        let Some(instance_id) = self.current_instance_id() else {
+            return false;
+        };
+        let now_ms = self.now_ms();
+        let state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        if state.failed {
+            return false;
+        }
+        visible_recent_receipts_for_instance(&state.recent_receipts, &instance_id, now_ms)
+            .into_iter()
+            .any(|r| {
+                r.outcome == RecentReceiptOutcome::Arrived
+                    && r.import_id.as_deref().is_some_and(valid_import_id)
+            })
+    }
+
+    pub(crate) fn has_recent_receipt_candidates(&self) -> bool {
+        if self.root.is_none() {
+            return false;
+        }
+        let Some(instance_id) = self.current_instance_id() else {
+            return false;
+        };
+        let now_ms = self.now_ms();
+        let state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        if state.failed {
+            return false;
+        }
+        visible_recent_receipts_for_instance(&state.recent_receipts, &instance_id, now_ms)
+            .into_iter()
+            .any(|r| r.import_id.as_deref().is_some_and(valid_import_id))
+    }
+
     pub(crate) fn request_reconcile(&self) {
-        if self.has_review_items()
-            && let Some(trigger) = &self.trigger
-        {
-            trigger.trigger();
+        if self.has_review_items() || self.has_recent_receipt_candidates() {
+            self.explicit_reconcile.store(true, Ordering::Release);
+            if let Some(trigger) = &self.trigger {
+                trigger.trigger();
+            }
         }
     }
 
@@ -1696,14 +1764,8 @@ impl ImportHandle {
             });
         }
         if ready && let Some(inst) = current_instance_id.as_deref() {
-            let mut filtered: Vec<RecentReceipt> = state
-                .recent_receipts
-                .iter()
-                .filter(|r| r.instance_id == inst)
-                .cloned()
-                .collect();
-            prune_recent_receipts(&mut filtered, now_ms);
-            document.recent_receipts = filtered;
+            document.recent_receipts =
+                visible_recent_receipts_for_instance(&state.recent_receipts, inst, now_ms);
         }
         document.queue_hold = if capability.is_none() {
             Some(text!("linux.import.waitforjournal").to_owned())
@@ -2329,6 +2391,13 @@ impl ImportHandle {
             else {
                 break;
             };
+            if !running.load(Ordering::Acquire)
+                || self.sleep.is_sleeping()
+                || client.is_revoked()
+                || !client.association_is_current(&association)
+            {
+                break;
+            }
             if outcome
                 .status_code()
                 .is_some_and(|code| matches!(code, 401 | 403))
@@ -2389,6 +2458,155 @@ impl ImportHandle {
                 _ => {}
             }
         }
+        if !running.load(Ordering::Acquire)
+            || self.sleep.is_sleeping()
+            || client.is_revoked()
+            || !client.association_is_current(&association)
+            || self
+                .state
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .auth_status
+                .is_some()
+        {
+            return;
+        }
+        let include_settled = self.explicit_reconcile.swap(false, Ordering::AcqRel);
+        let now_ms = self.now_ms();
+        let recent_candidates: Vec<String> = {
+            let state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+            if state.failed {
+                return;
+            }
+            let mut seen = HashSet::new();
+            visible_recent_receipts_for_instance(
+                &state.recent_receipts,
+                &current_instance_id,
+                now_ms,
+            )
+            .into_iter()
+            .filter(|r| include_settled || r.outcome == RecentReceiptOutcome::Arrived)
+            .filter_map(|r| r.import_id)
+            .filter(|id| valid_import_id(id) && seen.insert(id.clone()))
+            .collect()
+        };
+        for receipt_import_id in recent_candidates {
+            if !running.load(Ordering::Acquire)
+                || self.sleep.is_sleeping()
+                || client.is_revoked()
+                || !client.association_is_current(&association)
+                || self
+                    .state
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .auth_status
+                    .is_some()
+            {
+                break;
+            }
+            let Some(outcome) = guarded(
+                client,
+                &association,
+                running,
+                &self.sleep,
+                capability.import_status(&receipt_import_id),
+            )
+            .await
+            else {
+                break;
+            };
+            if !running.load(Ordering::Acquire)
+                || self.sleep.is_sleeping()
+                || client.is_revoked()
+                || !client.association_is_current(&association)
+            {
+                break;
+            }
+            if outcome
+                .status_code()
+                .is_some_and(|code| matches!(code, 401 | 403))
+            {
+                self.auth_answer(client, &association, &outcome);
+                break;
+            }
+            let LinkOutcome::Success { status, body } = outcome else {
+                continue;
+            };
+            let next_outcome = match status.as_u16() {
+                404 => RecentReceiptOutcome::Arrived,
+                200 => {
+                    let Ok(root) = serde_json::from_slice::<Value>(&body) else {
+                        continue;
+                    };
+                    match classify_recent_receipt_200(&root, &receipt_import_id) {
+                        RecentReceiptPollDecision::Outcome(decided) => decided,
+                        RecentReceiptPollDecision::Transient => continue,
+                    }
+                }
+                _ => continue,
+            };
+            if !client.association_is_current(&association) {
+                break;
+            }
+            match self.update_recent_receipt_outcome(
+                &current_instance_id,
+                &receipt_import_id,
+                next_outcome,
+            ) {
+                Ok(true) => self.publish_status(),
+                Ok(false) => {}
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        "recent import receipt outcome retained after local storage failure"
+                    );
+                }
+            }
+        }
+    }
+
+    fn update_recent_receipt_outcome(
+        &self,
+        instance_id: &str,
+        import_id: &str,
+        outcome: RecentReceiptOutcome,
+    ) -> io::Result<bool> {
+        let root = self
+            .root
+            .as_ref()
+            .ok_or_else(|| ioe("import store unavailable"))?;
+        let _recent_guard = self.recent_lock.lock().unwrap_or_else(|p| p.into_inner());
+        let (journal, mut receipts) = {
+            let state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+            if state.failed {
+                return Ok(false);
+            }
+            (
+                state.delivered_journal.clone(),
+                state.recent_receipts.clone(),
+            )
+        };
+        let mut changed = false;
+        for receipt in &mut receipts {
+            if receipt.instance_id == instance_id
+                && receipt.import_id.as_deref() == Some(import_id)
+                && receipt.outcome != outcome
+            {
+                receipt.outcome = outcome;
+                changed = true;
+            }
+        }
+        if !changed {
+            return Ok(false);
+        }
+        let file = RecentFile {
+            journal,
+            receipts: receipts.clone(),
+        };
+        atomic_write_bytes(&root.join("recent.json"), &encode(&file)?).map_err(ioe)?;
+        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        state.recent_receipts = receipts;
+        Ok(true)
     }
 
     fn confirm_reconciled_delivery(
@@ -3967,6 +4185,7 @@ impl ImportHandle {
                     import_id: valid_row.clone(),
                     instance_id: journal.to_owned(),
                     delivered_at_epoch_ms: now_ms,
+                    outcome: RecentReceiptOutcome::Arrived,
                 },
             );
             prune_recent_receipts(&mut receipts, now_ms);
@@ -4017,6 +4236,20 @@ fn parse_recent_file(value: Value, now_ms: i64) -> io::Result<RecentFile> {
     Ok(file)
 }
 
+fn visible_recent_receipts_for_instance(
+    receipts: &[RecentReceipt],
+    instance_id: &str,
+    now_ms: i64,
+) -> Vec<RecentReceipt> {
+    let mut filtered: Vec<RecentReceipt> = receipts
+        .iter()
+        .filter(|r| r.instance_id == instance_id)
+        .cloned()
+        .collect();
+    prune_recent_receipts(&mut filtered, now_ms);
+    filtered
+}
+
 fn prune_recent_receipts(receipts: &mut Vec<RecentReceipt>, now_ms: i64) {
     receipts.retain(|r| {
         !r.filename.is_empty()
@@ -4046,6 +4279,57 @@ fn classify_reconcile_200(root: &Value) -> ReconcileDecision {
         ReconcileDecision::Confirmed
     } else {
         ReconcileDecision::Keep
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RecentReceiptPollDecision {
+    Outcome(RecentReceiptOutcome),
+    Transient,
+}
+
+fn classify_recent_receipt_200(root: &Value, expected_id: &str) -> RecentReceiptPollDecision {
+    let Some(obj) = root.as_object() else {
+        return RecentReceiptPollDecision::Transient;
+    };
+    let Some(timestamp) = obj.get("timestamp").and_then(Value::as_str) else {
+        return RecentReceiptPollDecision::Transient;
+    };
+    if timestamp != expected_id {
+        return RecentReceiptPollDecision::Transient;
+    }
+    if let Some(import_id_val) = obj.get("import_id")
+        && !import_id_val.is_null()
+        && import_id_val.as_str() != Some(expected_id)
+    {
+        return RecentReceiptPollDecision::Transient;
+    }
+    let Some(status) = obj.get("status").and_then(Value::as_str) else {
+        return RecentReceiptPollDecision::Transient;
+    };
+    if status.is_empty() {
+        return RecentReceiptPollDecision::Transient;
+    }
+    let body_state = match obj.get("body_state") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) => Some(s.as_str()),
+        Some(_) => return RecentReceiptPollDecision::Transient,
+    };
+    if let Some(body) = body_state {
+        let outcome = match body {
+            "saved" if status == "success" => RecentReceiptOutcome::Completed,
+            "failed" => RecentReceiptOutcome::Failed,
+            _ => RecentReceiptOutcome::Arrived,
+        };
+        return RecentReceiptPollDecision::Outcome(outcome);
+    }
+    match status {
+        "success" => RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Completed),
+        "failed" => RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Failed),
+        "pending" | "running" | "unconfirmed" | "noted" | "unavailable" => {
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Arrived)
+        }
+        _ => RecentReceiptPollDecision::Transient,
     }
 }
 
@@ -4997,6 +5281,7 @@ mod tests {
             import_id: Some("20261120_100000".into()),
             instance_id: "inst-a".into(),
             delivered_at_epoch_ms: now - RECENT_WINDOW_MS - 1,
+            outcome: RecentReceiptOutcome::Arrived,
         }];
         for i in 0..7 {
             list.push(RecentReceipt {
@@ -5008,6 +5293,7 @@ mod tests {
                 },
                 instance_id: "inst-a".into(),
                 delivered_at_epoch_ms: now - (7 - i as i64) * 1000,
+                outcome: RecentReceiptOutcome::Arrived,
             });
         }
         prune_recent_receipts(&mut list, now);
@@ -5019,6 +5305,165 @@ mod tests {
         );
         assert_eq!(list[4].filename, "file-2.zip");
         assert_eq!(list[4].import_id.as_deref(), Some("20261121_120002"));
+    }
+
+    #[test]
+    fn recent_json_without_outcome_decodes_to_arrived_and_round_trips_outcomes() {
+        let now = 2_000_000_000_000i64;
+        let legacy = json!({
+            "journal": "inst-a",
+            "receipts": [
+                {
+                    "filename": "notes.pdf",
+                    "import_id": "20261121_120001",
+                    "instance_id": "inst-a",
+                    "delivered_at_epoch_ms": now - 1000
+                },
+                {
+                    "filename": "done.pdf",
+                    "import_id": "20261121_120002",
+                    "instance_id": "inst-a",
+                    "delivered_at_epoch_ms": now - 500,
+                    "outcome": "completed"
+                },
+                {
+                    "filename": "broken.pdf",
+                    "import_id": "20261121_120003",
+                    "instance_id": "inst-a",
+                    "delivered_at_epoch_ms": now - 250,
+                    "outcome": "failed"
+                }
+            ]
+        });
+        let parsed = parse_recent_file(legacy, now).unwrap();
+        assert_eq!(parsed.receipts.len(), 3);
+        assert_eq!(parsed.receipts[0].outcome, RecentReceiptOutcome::Failed);
+        assert_eq!(parsed.receipts[1].outcome, RecentReceiptOutcome::Completed);
+        assert_eq!(parsed.receipts[2].outcome, RecentReceiptOutcome::Arrived);
+        let reencoded = serde_json::to_value(&parsed).unwrap();
+        let reparsed = parse_recent_file(reencoded, now).unwrap();
+        assert_eq!(reparsed.receipts, parsed.receipts);
+    }
+
+    #[test]
+    fn recent_receipt_200_classification_follows_canonical_precedence() {
+        let id = "20261121_181500";
+        let other = "20261121_181501";
+
+        // body_state is evaluated before status.
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "status": "failed", "body_state": "didnt_start"}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Arrived)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "status": "failed", "body_state": null}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Failed)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "status": "noted", "body_state": "failed"}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Failed)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "status": "success", "body_state": "saved"}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Completed)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "status": "running", "body_state": "saved"}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Arrived)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "status": "success", "body_state": "partly_saved"}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Arrived)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "status": "failed", "body_state": "stopped"}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Arrived)
+        );
+
+        // Status-only classification when body_state is absent or null.
+        assert_eq!(
+            classify_recent_receipt_200(&json!({"timestamp": id, "status": "success"}), id),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Completed)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(&json!({"timestamp": id, "status": "failed"}), id),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Failed)
+        );
+        for non_terminal in ["pending", "running", "unconfirmed", "noted", "unavailable"] {
+            assert_eq!(
+                classify_recent_receipt_200(&json!({"timestamp": id, "status": non_terminal}), id),
+                RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Arrived),
+                "status {non_terminal} should stay arrived"
+            );
+        }
+
+        // import_id optional or null allowed; matching allowed; mismatched or non-string rejected.
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "import_id": null, "status": "success"}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Completed)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "import_id": id, "status": "success"}),
+                id
+            ),
+            RecentReceiptPollDecision::Outcome(RecentReceiptOutcome::Completed)
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "import_id": other, "status": "success"}),
+                id
+            ),
+            RecentReceiptPollDecision::Transient
+        );
+        assert_eq!(
+            classify_recent_receipt_200(
+                &json!({"timestamp": id, "import_id": 42, "status": "success"}),
+                id
+            ),
+            RecentReceiptPollDecision::Transient
+        );
+
+        // Malformed, unrecognized, or mismatched-timestamp responses stay transient.
+        for bad in [
+            json!([]),
+            json!("ok"),
+            json!(null),
+            json!({"status": "success"}),
+            json!({"timestamp": other, "status": "success"}),
+            json!({"timestamp": id, "status": ""}),
+            json!({"timestamp": id, "status": "unrecognized"}),
+            json!({"timestamp": id, "status": "success", "body_state": 123}),
+        ] {
+            assert_eq!(
+                classify_recent_receipt_200(&bad, id),
+                RecentReceiptPollDecision::Transient
+            );
+        }
     }
 
     #[cfg(feature = "full-tests")]
@@ -6740,6 +7185,316 @@ mod tests {
                     .join("payload")
                     .exists()
             );
+            h.close().await;
+        }
+
+        #[tokio::test]
+        async fn recent_receipts_reconcile_without_reviews_and_explicit_404_clears() {
+            let mut h = Harness::new().await;
+            let now = Arc::new(std::sync::atomic::AtomicI64::new(1_765_000_000_000));
+            let now_read = Arc::clone(&now);
+            h.handle = h
+                .handle
+                .with_clock_ms(Arc::new(move || now_read.load(Ordering::Acquire)));
+
+            // Deliver two files without any review items.
+            h.peer.set_route(
+                "/app/import/api/save",
+                200,
+                br#"{"status":"staged","path":"/imports/20261121_221001/a.txt","timestamp":"20261121_221001"}"#
+                    .to_vec(),
+            );
+            h.peer.set_route(
+                "/app/import/api/start",
+                200,
+                br#"{"status":"ok","task_id":"t1","import_id":"20261121_221001"}"#.to_vec(),
+            );
+            h.add(b"first").await;
+            h.pass().await;
+
+            now.fetch_add(1_000, Ordering::AcqRel);
+            h.peer.set_route(
+                "/app/import/api/20261121_221001",
+                200,
+                br#"{"timestamp":"20261121_221001","status":"running"}"#.to_vec(),
+            );
+            h.peer.set_route(
+                "/app/import/api/save",
+                200,
+                br#"{"status":"staged","path":"/imports/20261121_221002/b.txt","timestamp":"20261121_221002"}"#
+                    .to_vec(),
+            );
+            h.peer.set_route(
+                "/app/import/api/start",
+                200,
+                br#"{"status":"ok","task_id":"t2","import_id":"20261121_221002"}"#.to_vec(),
+            );
+            h.add(b"second").await;
+            h.pass().await;
+
+            assert!(!h.handle.has_review_items());
+            assert!(h.handle.has_unresolved_recent_receipts());
+            assert!(h.handle.has_recent_receipt_candidates());
+            let doc = h.handle.document();
+            assert_eq!(doc.recent_receipts.len(), 2);
+            assert_eq!(
+                doc.recent_receipts[0].outcome,
+                RecentReceiptOutcome::Arrived
+            );
+            assert_eq!(
+                doc.recent_receipts[1].outcome,
+                RecentReceiptOutcome::Arrived
+            );
+
+            // Reconcile transitions one to Completed and one to Failed with zero review items.
+            h.peer.set_route(
+                "/app/import/api/20261121_221002",
+                200,
+                br#"{"timestamp":"20261121_221002","status":"success"}"#.to_vec(),
+            );
+            h.peer.set_route(
+                "/app/import/api/20261121_221001",
+                200,
+                br#"{"timestamp":"20261121_221001","status":"failed"}"#.to_vec(),
+            );
+            h.handle.reconcile_reviews(&h.client, &h.running).await;
+
+            let doc = h.handle.document();
+            assert_eq!(
+                doc.recent_receipts[0].import_id.as_deref(),
+                Some("20261121_221002")
+            );
+            assert_eq!(
+                doc.recent_receipts[0].outcome,
+                RecentReceiptOutcome::Completed
+            );
+            assert_eq!(
+                doc.recent_receipts[1].import_id.as_deref(),
+                Some("20261121_221001")
+            );
+            assert_eq!(doc.recent_receipts[1].outcome, RecentReceiptOutcome::Failed);
+            assert!(!h.handle.has_unresolved_recent_receipts());
+            assert!(h.handle.has_recent_receipt_candidates());
+
+            // Settled outcomes survive reload from recent.json.
+            let reloaded = ImportHandle::new(
+                h.handle.root.clone().unwrap(),
+                &h.client,
+                SyncTrigger::default(),
+            )
+            .with_clock_ms({
+                let now_read = Arc::clone(&now);
+                Arc::new(move || now_read.load(Ordering::Acquire))
+            });
+            reloaded.restore().unwrap();
+            assert_eq!(
+                reloaded.document().recent_receipts[0].outcome,
+                RecentReceiptOutcome::Completed
+            );
+            assert_eq!(
+                reloaded.document().recent_receipts[1].outcome,
+                RecentReceiptOutcome::Failed
+            );
+
+            // Non-explicit reconcile does not re-poll already-settled receipts.
+            let prefix = "/app/import/api/20261121_2210";
+            let gets_before = h
+                .peer
+                .requests()
+                .iter()
+                .filter(|r| r.method == "GET" && r.path.starts_with(prefix))
+                .count();
+            h.handle.reconcile_reviews(&h.client, &h.running).await;
+            let gets_after = h
+                .peer
+                .requests()
+                .iter()
+                .filter(|r| r.method == "GET" && r.path.starts_with(prefix))
+                .count();
+            assert_eq!(gets_after, gets_before);
+
+            // Explicit request_reconcile checks settled receipts and clears 404 back to Arrived.
+            h.peer
+                .set_route("/app/import/api/20261121_221002", 404, b"{}".to_vec());
+            h.handle.request_reconcile();
+            h.handle.reconcile_reviews(&h.client, &h.running).await;
+            let doc = h.handle.document();
+            assert_eq!(
+                doc.recent_receipts[0].outcome,
+                RecentReceiptOutcome::Arrived
+            );
+            assert_eq!(doc.recent_receipts[1].outcome, RecentReceiptOutcome::Failed);
+            assert!(h.handle.has_unresolved_recent_receipts());
+
+            h.close().await;
+        }
+
+        #[tokio::test]
+        async fn reconcile_recent_receipts_403_halts_batch_before_second_receipt() {
+            let mut h = Harness::new().await;
+            let now = Arc::new(std::sync::atomic::AtomicI64::new(1_765_000_000_000));
+            let now_read = Arc::clone(&now);
+            h.handle = h
+                .handle
+                .with_clock_ms(Arc::new(move || now_read.load(Ordering::Acquire)));
+
+            h.peer.set_route(
+                "/app/import/api/save",
+                200,
+                br#"{"status":"staged","path":"/imports/20261121_222001/a.txt","timestamp":"20261121_222001"}"#
+                    .to_vec(),
+            );
+            h.peer.set_route(
+                "/app/import/api/start",
+                200,
+                br#"{"status":"ok","task_id":"t1","import_id":"20261121_222001"}"#.to_vec(),
+            );
+            h.add(b"first").await;
+            h.pass().await;
+
+            now.fetch_add(1_000, Ordering::AcqRel);
+            h.peer.set_route(
+                "/app/import/api/20261121_222001",
+                200,
+                br#"{"timestamp":"20261121_222001","status":"running"}"#.to_vec(),
+            );
+            h.peer.set_route(
+                "/app/import/api/save",
+                200,
+                br#"{"status":"staged","path":"/imports/20261121_222002/b.txt","timestamp":"20261121_222002"}"#
+                    .to_vec(),
+            );
+            h.peer.set_route(
+                "/app/import/api/start",
+                200,
+                br#"{"status":"ok","task_id":"t2","import_id":"20261121_222002"}"#.to_vec(),
+            );
+            h.add(b"second").await;
+            h.pass().await;
+
+            let second_gets_before = h
+                .peer
+                .requests()
+                .iter()
+                .filter(|r| r.method == "GET" && r.path == "/app/import/api/20261121_222001")
+                .count();
+            h.peer
+                .set_route("/app/import/api/20261121_222002", 403, b"{}".to_vec());
+            h.peer.set_route(
+                "/app/import/api/20261121_222001",
+                200,
+                br#"{"timestamp":"20261121_222001","status":"success"}"#.to_vec(),
+            );
+
+            h.handle.reconcile_reviews(&h.client, &h.running).await;
+
+            assert!(h.client.is_revoked());
+            assert_eq!(h.handle.take_auth_status(), Some(403));
+            let first_gets = h
+                .peer
+                .requests()
+                .iter()
+                .filter(|r| r.method == "GET" && r.path == "/app/import/api/20261121_222002")
+                .count();
+            let second_gets_after = h
+                .peer
+                .requests()
+                .iter()
+                .filter(|r| r.method == "GET" && r.path == "/app/import/api/20261121_222001")
+                .count();
+            assert_eq!(first_gets, 1);
+            assert_eq!(
+                second_gets_after, second_gets_before,
+                "403 must halt recent receipt batch before querying the next receipt"
+            );
+            let stored = h.handle.state.lock().unwrap().recent_receipts.clone();
+            assert!(
+                stored
+                    .iter()
+                    .all(|r| r.outcome == RecentReceiptOutcome::Arrived)
+            );
+            h.close().await;
+        }
+
+        #[tokio::test]
+        async fn reconcile_recent_receipts_discards_response_when_pairing_changes_in_flight() {
+            let h = Harness::new().await;
+            h.peer.set_route(
+                "/app/import/api/save",
+                200,
+                br#"{"status":"staged","path":"/imports/20261121_223001/a.txt","timestamp":"20261121_223001"}"#
+                    .to_vec(),
+            );
+            h.peer.set_route(
+                "/app/import/api/start",
+                200,
+                br#"{"status":"ok","task_id":"t1","import_id":"20261121_223001"}"#.to_vec(),
+            );
+            h.add(b"in flight").await;
+            h.pass().await;
+            assert_eq!(
+                h.handle.document().recent_receipts[0].outcome,
+                RecentReceiptOutcome::Arrived
+            );
+
+            let gate = Arc::new(AtomicBool::new(false));
+            h.peer.set_pending_route(
+                "/app/import/api/20261121_223001",
+                200,
+                br#"{"timestamp":"20261121_223001","status":"success"}"#.to_vec(),
+                gate.clone(),
+                false,
+            );
+            let handle = h.handle.clone();
+            let client = h.client.clone();
+            let running = h.running.clone();
+            let task = tokio::spawn(async move {
+                handle.reconcile_reviews(&client, &running).await;
+            });
+            tokio::time::timeout(Duration::from_secs(10), async {
+                while !h
+                    .peer
+                    .requests()
+                    .iter()
+                    .any(|r| r.method == "GET" && r.path == "/app/import/api/20261121_223001")
+                {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .unwrap();
+
+            // Switch pairing while the GET is in flight, then release the old journal's 200.
+            let peer_b = PrivateLinkPeer::start().await;
+            let session_b = start_private_link_session(
+                &h.temp.path().join("link-b-recent"),
+                peer_b.credential(),
+                "desktop",
+            )
+            .await
+            .unwrap();
+            h.client.prepare_new_owner();
+            h.client.install_capability(session_b.capability());
+            gate.store(true, Ordering::Release);
+            h.peer.notify_response_gates();
+            tokio::time::timeout(Duration::from_secs(5), task)
+                .await
+                .unwrap()
+                .unwrap();
+
+            assert!(h.handle.document().recent_receipts.is_empty());
+            assert!(
+                !peer_b
+                    .requests()
+                    .iter()
+                    .any(|r| r.path == "/app/import/api/20261121_223001")
+            );
+            let stored = h.handle.state.lock().unwrap().recent_receipts.clone();
+            assert_eq!(stored.len(), 1);
+            assert_eq!(stored[0].outcome, RecentReceiptOutcome::Arrived);
+
+            let _ = session_b.shutdown().await;
+            peer_b.shutdown().await;
             h.close().await;
         }
 

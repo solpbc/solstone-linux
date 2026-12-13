@@ -1,0 +1,26 @@
+{
+  "description": "Accessible label for a clickable recent import receipt row when the journal confirmed the import failed.",
+  "context": "Accessible label for a clickable recent import receipt row when the journal confirmed the import failed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "when",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "3e76d7b0781e74e136eac375e8e6d3abf3e9c4df356385b855ffb90f059ab5f7",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

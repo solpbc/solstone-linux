@@ -1,0 +1,17 @@
+{
+  "description": "Recent receipt subtitle when the journal confirmed the import completed, without a relative time.",
+  "context": "Recent receipt subtitle when the journal confirmed the import completed, without a relative time.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "b121718556016c9f147964e70c8d5c14d4c185e9df7138701433c2ba0fc28a1b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
