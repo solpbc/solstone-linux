@@ -1,0 +1,10 @@
+[package]
+name = "solstone-notice-presentation"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+rust-version = "1.97.1"
+publish = false
+
+[lints]
+workspace = true
