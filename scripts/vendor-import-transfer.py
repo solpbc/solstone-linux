@@ -23,9 +23,37 @@ def main() -> None:
     parser.add_argument("--rev", default="HEAD")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--folder-eligibility", action="store_true")
+    parser.add_argument("--notice-presentation", action="store_true")
     args = parser.parse_args()
+    if args.folder_eligibility and args.notice_presentation:
+        parser.error("choose one export")
     rev = git("rev-parse", "--verify", "--end-of-options", args.rev + "^{commit}").decode().strip()
-    if args.folder_eligibility:
+    if args.notice_presentation:
+        package = "solstone-notice-presentation"
+        prefix = f"{rev}:crates/{package}"
+        try:
+            source_names = git("ls-tree", "-r", "--name-only", f"{prefix}/src").decode().splitlines()
+            vector_names = git("ls-tree", "-r", "--name-only", f"{prefix}/vectors").decode().splitlines()
+            manifest = git("show", f"{prefix}/Cargo.toml")
+        except subprocess.CalledProcessError:
+            parser.error(f"notice presentation is not in {rev}")
+        if "lib.rs" not in source_names or "presentation.tsv" not in vector_names:
+            parser.error(f"notice presentation is not in {rev}")
+        files = {
+            f"src/{name}": git("show", f"{prefix}/src/{name}") for name in source_names
+        }
+        files.update(
+            {
+                f"vectors/{name}": git("show", f"{prefix}/vectors/{name}")
+                for name in vector_names
+            }
+        )
+        files["LICENSE"] = git("show", f"{rev}:LICENSE")
+        manifest = manifest.replace(
+            b"[lints]\nworkspace = true\n", b'[lints.rust]\nunsafe_code = "forbid"\n'
+        )
+        files["Cargo.toml"] = f"# From solpbc/solstone-linux {rev}\n".encode() + manifest
+    elif args.folder_eligibility:
         package = "solstone-folder-eligibility"
         names = ["src/eligibility.rs"]
         if (args.desktop / "Rust").is_dir() or (args.desktop / "ImportArchive").is_dir():
