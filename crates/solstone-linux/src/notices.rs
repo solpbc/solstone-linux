@@ -626,11 +626,8 @@ fn pairing_blocked(book: &Book, pairing: Option<&str>) -> bool {
 }
 
 fn accept_reset(book: &mut Book, generation: &str, revision: u64) -> bool {
-    let changed = book
-        .generation
-        .as_ref()
-        .is_some_and(|current| current != generation);
-    if !changed {
+    // The journal also sets reset when the same generation drops a prefix.
+    if book.generation.is_none() {
         return false;
     }
     let decision = decide(Fact {
@@ -855,9 +852,15 @@ async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: 
             wait: CHANGES_WAIT,
         }
     };
+    let sent_pairing = feed.pairing();
     let Some(http) = wait_fetch(stopped, feed, read).await else {
         return false;
     };
+    // The changes document has no pairing field. A body that arrives after
+    // the pairing moved belongs to the previous scope.
+    if feed.pairing() != sent_pairing {
+        return true;
+    }
     if fail_status(&http) {
         return pause(stopped, feed, BACKOFF).await;
     }
@@ -1093,7 +1096,11 @@ fn parse_change_row(value: &serde_json::Value) -> Option<ChangeRow> {
 
 fn parse_detail(body: &[u8]) -> Option<ItemView> {
     let value: serde_json::Value = serde_json::from_slice(body).ok()?;
-    parse_item(&value, Arrival::Live)
+    let item = value
+        .get("item")
+        .filter(|item| item.is_object())
+        .unwrap_or(&value);
+    parse_item(item, Arrival::Live)
 }
 
 fn parse_item(value: &serde_json::Value, arrival: Arrival) -> Option<ItemView> {
@@ -1262,6 +1269,7 @@ mod tests {
         finish_idle: bool,
         next_handle: u64,
         preference_off_on_changes: bool,
+        pairing_after_changes: Option<String>,
     }
 
     impl Drive {
@@ -1291,6 +1299,7 @@ mod tests {
                 finish_idle: false,
                 next_handle: 0,
                 preference_off_on_changes: false,
+                pairing_after_changes: None,
             }
         }
     }
@@ -1325,6 +1334,14 @@ mod tests {
         async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp> {
             if self.preference_off_on_changes && matches!(read, NoticeRead::Changes { .. }) {
                 self.preference = false;
+            }
+            if matches!(read, NoticeRead::Changes { .. })
+                && let Some(next) = self.pairing_after_changes.take()
+            {
+                *self
+                    .pairing
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner()) = Some(next);
             }
             self.reads.push(read.clone());
             if matches!(read, NoticeRead::Probe) {
@@ -1417,6 +1434,24 @@ mod tests {
 
     fn detail(id: &str, revision: u64, state: &str, read: bool) -> NoticeHttp {
         answered(200, &item_json(id, revision, state, read, false))
+    }
+
+    fn detail_envelope(
+        id: &str,
+        item_revision: Option<u64>,
+        envelope_revision: u64,
+        state: &str,
+        read: bool,
+    ) -> NoticeHttp {
+        let item_revision = item_revision
+            .map(|revision| format!(r#","revision":{revision}"#))
+            .unwrap_or_default();
+        answered(
+            200,
+            &format!(
+                r#"{{"protocol_version":1,"item":{{"id":"{id}","title":"Hello","body":"There","state":"{state}","read":{read}{item_revision}}},"generation":"g1","revision":{envelope_revision}}}"#
+            ),
+        )
     }
 
     fn book_ready() -> Book {
@@ -2027,6 +2062,100 @@ mod tests {
         assert!(book.pending.is_none());
     }
 
+    #[tokio::test]
+    async fn a_same_generation_reset_catches_up_without_posting() {
+        let old = item_json(ID, 4, "active", false, true);
+        let mut drive = Drive::new(vec![
+            changes(40, true, ""),
+            collection(40, &old),
+            changes(41, false, &upsert(ID, 5, true)),
+            detail(ID, 5, "active", false),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 3);
+        book.revisions.insert(ID.into(), 4);
+        book.settled.insert(ID.into());
+        let book = drive_book(&stopped, book, &mut drive).await;
+        assert_eq!(drive.closed, vec![3]);
+        assert_eq!(drive.shown.len(), 1);
+        assert_eq!(book.cursor, Some(41));
+        assert_eq!(book.generation.as_deref(), Some("g1"));
+        assert!(book.outstanding.contains_key(ID));
+        match &drive.reads[2] {
+            NoticeRead::Changes { since, .. } => assert_eq!(*since, 40),
+            other => panic!("expected the post-reset changes read, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_detail_envelope_posts_the_item_revision_only() {
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            changes(
+                12,
+                false,
+                &format!("{},{}", upsert(ID, 5, true), upsert(OTHER, 6, true)),
+            ),
+            detail_envelope(ID, Some(5), 50, "active", false),
+            detail_envelope(OTHER, None, 99, "active", false),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let book = drive_book(&stopped, Book::default(), &mut drive).await;
+        assert_eq!(drive.shown.len(), 1);
+        assert_eq!(book.revisions.get(ID).copied(), Some(5));
+        assert!(!book.revisions.contains_key(OTHER));
+        assert!(book.revisions.values().all(|revision| *revision != 99));
+        assert_eq!(book.cursor, Some(12));
+    }
+
+    #[tokio::test]
+    async fn a_pairing_change_during_the_wait_ignores_the_reset() {
+        let mut drive = Drive::new(vec![answered(
+            200,
+            r#"{"generation":"g2","revision":40,"reset":true,"items":[]}"#,
+        )]);
+        drive.pairing_after_changes = Some("other".into());
+        let mut initial = book_ready();
+        initial.outstanding.insert(ID.into(), 3);
+        initial.settled.insert(ID.into());
+        let book = Mutex::new(initial);
+        let stopped = AtomicBool::new(false);
+        let keep = super::changes(&stopped, &book, &mut drive).await;
+        assert!(keep);
+        let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(book.cursor, Some(10));
+        assert_eq!(book.generation.as_deref(), Some("g1"));
+        assert_eq!(book.outstanding.get(ID), Some(&3));
+        assert!(book.settled.contains(ID));
+        assert!(drive.shown.is_empty());
+        assert!(drive.closed.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_pairing_change_during_the_wait_does_not_post() {
+        let mut drive = Drive::new(vec![
+            changes(12, false, &upsert(ID, 5, true)),
+            detail(ID, 5, "active", false),
+        ]);
+        drive.pairing_after_changes = Some("other".into());
+        let book = Mutex::new(book_ready());
+        let stopped = AtomicBool::new(false);
+        let keep = super::changes(&stopped, &book, &mut drive).await;
+        assert!(keep);
+        let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(book.cursor, Some(10));
+        assert!(drive.shown.is_empty());
+        assert!(
+            drive
+                .reads
+                .iter()
+                .all(|read| !matches!(read, NoticeRead::Detail(_)))
+        );
+    }
+
     #[test]
     fn a_previous_pairing_and_a_reset_false_generation_change_nothing() {
         let mut book = book_ready();
@@ -2042,7 +2171,7 @@ mod tests {
         };
         assert!(pairing_blocked(&book, foreign.pairing.as_deref()));
         assert!(generation_blocked(&book, "g2", false));
-        assert!(!accept_reset(&mut book, "g1", 11));
+        assert!(!generation_blocked(&book, "g1", true));
         assert!(book.settled.contains(ID));
         assert_eq!(book.pending.as_deref(), Some("pair"));
         assert_eq!(book.outstanding.get(ID), Some(&4));
