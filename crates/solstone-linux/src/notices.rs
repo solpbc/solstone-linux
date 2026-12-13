@@ -89,7 +89,7 @@ pub(crate) async fn present_notice(
 ) -> Result<notify_rust::NotificationHandle, notify_rust::error::Error> {
     notify_rust::Notification::new()
         .appname(solstone_i18n::text!("linux.metadata.name"))
-        .summary(&notice_text(title))
+        .summary(title)
         .body(&notice_text(body))
         .action(
             "default",
@@ -782,9 +782,14 @@ async fn release_unsupported_park<F: NoticeFeed>(
 }
 
 async fn probe<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
+    let sent_pairing = feed.pairing();
     let Some(http) = wait_fetch(stopped, feed, NoticeRead::Probe).await else {
         return false;
     };
+    if feed.pairing() != sent_pairing {
+        lock_book(book).pending = None;
+        return true;
+    }
     let class = classify_list(&http);
     if class != ListClass::ListV1 {
         let unsupported = {
@@ -800,6 +805,10 @@ async fn probe<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &m
     let Some(ready) = wait_fetch(stopped, feed, NoticeRead::Ready).await else {
         return false;
     };
+    if feed.pairing() != sent_pairing {
+        lock_book(book).pending = None;
+        return true;
+    }
     let mut current = lock_book(book);
     current.support = combine(ListClass::ListV1, Some(&ready));
     open_if_pending(&mut current, feed);
@@ -907,7 +916,7 @@ async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: 
             true
         }
         Next::Apply(items) => {
-            match apply_change_rows(book, feed, &items).await {
+            match apply_change_rows(book, feed, &parsed.generation, &items).await {
                 ChangeApply::Stop => return false,
                 ChangeApply::Backoff => return pause(stopped, feed, BACKOFF).await,
                 ChangeApply::Stale => return true,
@@ -984,6 +993,7 @@ async fn show_for<F: NoticeFeed>(feed: &mut F, item: &ItemView, decision: Decisi
 async fn apply_change_rows<F: NoticeFeed>(
     book: &Mutex<Book>,
     feed: &mut F,
+    generation: &str,
     rows: &[ChangeRow],
 ) -> ChangeApply {
     let sent_pairing = feed.pairing();
@@ -1008,6 +1018,18 @@ async fn apply_change_rows<F: NoticeFeed>(
         let Some(mut item) = parse_detail(body) else {
             return ChangeApply::Backoff;
         };
+        if item.id != row.id {
+            return ChangeApply::Backoff;
+        }
+        let envelope: serde_json::Value =
+            serde_json::from_slice(body).unwrap_or(serde_json::Value::Null);
+        if let Some(found) = envelope
+            .get("generation")
+            .and_then(serde_json::Value::as_str)
+            && found != generation
+        {
+            return ChangeApply::Backoff;
+        }
         item.alert = row.alert;
         item.arrival = Arrival::Live;
         items.push(item);
@@ -1290,6 +1312,7 @@ mod tests {
         pairing_after_changes: Option<String>,
         pairing_after_detail: Option<String>,
         pairing_after_collection: Option<String>,
+        pairing_after_probe: Option<String>,
     }
 
     impl Drive {
@@ -1322,6 +1345,7 @@ mod tests {
                 pairing_after_changes: None,
                 pairing_after_detail: None,
                 pairing_after_collection: None,
+                pairing_after_probe: None,
             }
         }
     }
@@ -1375,6 +1399,14 @@ mod tests {
             }
             if matches!(read, NoticeRead::Collection)
                 && let Some(next) = self.pairing_after_collection.take()
+            {
+                *self
+                    .pairing
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner()) = Some(next);
+            }
+            if matches!(read, NoticeRead::Probe)
+                && let Some(next) = self.pairing_after_probe.take()
             {
                 *self
                     .pairing
@@ -1480,6 +1512,7 @@ mod tests {
         envelope_revision: u64,
         state: &str,
         read: bool,
+        generation: &str,
     ) -> NoticeHttp {
         let item_revision = item_revision
             .map(|revision| format!(r#","revision":{revision}"#))
@@ -1487,7 +1520,7 @@ mod tests {
         answered(
             200,
             &format!(
-                r#"{{"protocol_version":1,"item":{{"id":"{id}","title":"Hello","body":"There","state":"{state}","read":{read}{item_revision}}},"generation":"g1","revision":{envelope_revision}}}"#
+                r#"{{"protocol_version":1,"item":{{"id":"{id}","title":"Hello","body":"There","state":"{state}","read":{read}{item_revision}}},"generation":"{generation}","revision":{envelope_revision}}}"#
             ),
         )
     }
@@ -1578,18 +1611,17 @@ mod tests {
         assert!(body.contains("show_async"));
         assert!(!body.contains("DISPLAY"));
         assert!(!body.contains("WAYLAND_DISPLAY"));
-        let raw = r#"<a href="https://example">go</a> & more"#;
-        let stored = notice_text(raw);
+        let title = "Tom & Jerry";
+        let raw = r#"<a href="https://example">go</a>"#;
         let mut note = notify_rust::Notification::new();
-        note.summary(&stored);
-        note.body(&stored);
-        assert_eq!(
-            note.summary,
-            "&lt;a href=\"https://example\"&gt;go&lt;/a&gt; &amp; more"
-        );
-        assert_eq!(note.body, note.summary);
+        note.summary(title);
+        note.body(&notice_text(raw));
+        assert_eq!(note.summary, "Tom & Jerry");
+        assert!(!note.summary.contains("&amp;"));
+        assert_eq!(note.body, "&lt;a href=\"https://example\"&gt;go&lt;/a&gt;");
         assert!(!note.body.contains("<a"));
-        assert!(body.contains("notice_text"));
+        assert!(body.contains(".summary(title)"));
+        assert!(body.contains("notice_text(body)"));
         let fetch = src.find("async fn fetch_notice").expect("fetch");
         let fetch_end = src[fetch..]
             .find("\nasync fn ")
@@ -2149,8 +2181,8 @@ mod tests {
                 false,
                 &format!("{},{}", upsert(ID, 5, true), upsert(OTHER, 6, true)),
             ),
-            detail_envelope(ID, Some(5), 50, "active", false),
-            detail_envelope(OTHER, None, 99, "active", false),
+            detail_envelope(ID, Some(5), 50, "active", false, "g1"),
+            detail_envelope(OTHER, None, 99, "active", false, "g1"),
         ]);
         let stopped = AtomicBool::new(false);
         let book = drive_book(&stopped, Book::default(), &mut drive).await;
@@ -2362,8 +2394,8 @@ mod tests {
         assert!(book.seen_read.contains(ID));
     }
 
-    #[test]
-    fn empty_title_refuses_without_settling() {
+    #[tokio::test]
+    async fn empty_title_refuses_without_settling() {
         let mut book = book_ready();
         let mut item = parse_item(
             &serde_json::from_str(&item_json(ID, 3, "event", false, true)).unwrap(),
@@ -2373,23 +2405,94 @@ mod tests {
         item.title.clear();
         let decision = decide_item(&book, &item);
         assert_eq!(decision.effect, Effect::Local);
-        let show = if item.title.is_empty() {
-            Show::Refused
-        } else {
-            Show::Posted(1)
-        };
+        let mut drive = Drive::new(vec![]);
+        let show = super::show_for(&mut drive, &item, decision).await;
+        assert!(matches!(show, Show::Refused));
+        assert!(drive.shown.is_empty());
         commit(&mut book, &item, decision, show);
         assert!(book.outstanding.is_empty());
         assert!(!book.settled.contains(ID));
-        assert_eq!(book.revisions.get(ID), Some(&3));
+        assert_eq!(book.revisions.get(ID).copied(), Some(3));
     }
 
-    #[test]
-    fn click_without_a_hub_uses_the_offline_line() {
-        let _now = AtomicU64::new(0);
-        let answer = ClickAnswer::Copy(COPY_OFFLINE);
-        assert!(click_json(&answer).contains(COPY_OFFLINE));
-        assert!(!click_json(&answer).contains("opened"));
+    #[tokio::test]
+    async fn click_without_a_hub_uses_the_offline_line() {
+        let body = super::click().await;
+        assert!(body.contains(COPY_OFFLINE));
+        assert!(!body.contains("opened"));
+    }
+
+    #[tokio::test]
+    async fn a_probe_that_changes_pairing_does_not_open_history() {
+        let mut drive = Drive::new(vec![list_v1(), ready_v1()]);
+        drive.pairing_after_probe = Some("other".into());
+        let mut initial = book_ready();
+        initial.support = Support::Unknown;
+        initial.pending = Some("pair".into());
+        let book = Mutex::new(initial);
+        let stopped = AtomicBool::new(false);
+        let keep = super::probe(&stopped, &book, &mut drive).await;
+        assert!(keep);
+        let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
+        assert!(drive.opened.is_empty());
+        assert!(book.pending.is_none());
+        assert_eq!(book.support, Support::Unknown);
+    }
+
+    #[tokio::test]
+    async fn a_detail_for_a_different_id_does_not_post_or_advance() {
+        let mut drive = Drive::new(vec![
+            changes(12, false, &upsert(ID, 5, true)),
+            detail(OTHER, 5, "active", false),
+        ]);
+        let book = Mutex::new(book_ready());
+        let stopped = AtomicBool::new(false);
+        let keep = super::changes(&stopped, &book, &mut drive).await;
+        assert!(keep);
+        let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(book.cursor, Some(10));
+        assert!(drive.shown.is_empty());
+        assert!(book.revisions.is_empty());
+        assert!(drive.sleeps.iter().any(|sleep| *sleep >= BACKOFF));
+    }
+
+    #[tokio::test]
+    async fn a_detail_from_another_generation_does_not_post_or_advance() {
+        let mut drive = Drive::new(vec![
+            changes(12, false, &upsert(ID, 5, true)),
+            detail_envelope(ID, Some(5), 50, "active", false, "g9"),
+        ]);
+        let book = Mutex::new(book_ready());
+        let stopped = AtomicBool::new(false);
+        let keep = super::changes(&stopped, &book, &mut drive).await;
+        assert!(keep);
+        let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(book.cursor, Some(10));
+        assert!(drive.shown.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_body_with_the_previous_pairing_changes_nothing() {
+        let mut drive = Drive::new(vec![answered(
+            200,
+            r#"{"generation":"g2","revision":40,"reset":true,"pairing":"old","items":[]}"#,
+        )]);
+        let mut initial = book_ready();
+        initial.outstanding.insert(ID.into(), 3);
+        initial.settled.insert(ID.into());
+        initial.pending = Some("pair".into());
+        let book = Mutex::new(initial);
+        let stopped = AtomicBool::new(false);
+        let keep = super::changes(&stopped, &book, &mut drive).await;
+        assert!(keep);
+        let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(book.cursor, Some(10));
+        assert_eq!(book.generation.as_deref(), Some("g1"));
+        assert_eq!(book.outstanding.get(ID), Some(&3));
+        assert!(book.settled.contains(ID));
+        assert_eq!(book.pending.as_deref(), Some("pair"));
+        assert!(drive.closed.is_empty());
+        assert!(drive.shown.is_empty());
     }
 
     #[test]
