@@ -355,6 +355,11 @@ fn run_capture(
         None
     };
     let open_journal = crate::private_link::OpenJournalAccess::default();
+    runtime.spawn(crate::notices::attach(
+        Arc::clone(&stopped),
+        Arc::clone(&upload),
+        open_journal.clone(),
+    ));
     if process_epoch.is_none() {
         upload.publish_link_fact(crate::private_link::LinkFact::PrivateStateInvalid);
     }

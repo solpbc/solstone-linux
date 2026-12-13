@@ -77,6 +77,9 @@
           <arg name="path" direction="in" type="s" />
           <arg direction="out" type="s" />
         </method>
+      <method name="NoticeHistory">
+          <arg direction="out" type="s" />
+        </method>
       <method name="OpenJournal">
           <arg direction="out" type="s" />
         </method>

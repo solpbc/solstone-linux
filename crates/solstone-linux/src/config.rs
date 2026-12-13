@@ -714,6 +714,8 @@ enum ConfigOverlay<'a> {
     /// in-memory config that may be older than a hand edit, so it must never write its
     /// whole settings snapshot back over the file.
     PanelIconOffer(bool),
+    /// One key, written from the alert switch. Not a field of `Config`.
+    JournalNoticeAlerts(bool),
     GuidedField(&'a str, Value),
     Sanitize,
 }
@@ -956,6 +958,9 @@ fn write_config_merge(
         ConfigOverlay::PanelIconOffer(value) => {
             map.insert("panel_icon_offer".into(), Value::Bool(value));
             panel_icon_offer = value;
+        }
+        ConfigOverlay::JournalNoticeAlerts(value) => {
+            map.insert("journal_notice_alerts".into(), Value::Bool(value));
         }
         ConfigOverlay::GuidedField(key, value) => {
             let normalized = match key {
@@ -1310,6 +1315,28 @@ pub fn panel_icon_offer_enabled(paths: &ConfigPaths) -> bool {
 /// unmodelled or hand-added -- exactly as the file has it.
 pub fn set_panel_icon_offer(paths: &ConfigPaths, value: bool) -> io::Result<Config> {
     write_config_merge(paths, ConfigOverlay::PanelIconOffer(value), &NoWriteFault)
+}
+
+/// Read the journal-notice alert switch. Absent, unreadable, or any non-boolean is off.
+/// A missing file stays missing.
+pub fn journal_notice_alerts_enabled(paths: &ConfigPaths) -> bool {
+    let resolved = resolve_config_paths(paths);
+    let Ok(text) = fs::read_to_string(resolved.config_path()) else {
+        return false;
+    };
+    serde_json::from_str::<Value>(&text)
+        .ok()
+        .and_then(|value| value.get("journal_notice_alerts").and_then(Value::as_bool))
+        .unwrap_or(false)
+}
+
+/// Persist the journal-notice alert switch alone. Other keys stay as they are.
+pub fn set_journal_notice_alerts(paths: &ConfigPaths, value: bool) -> io::Result<Config> {
+    write_config_merge(
+        paths,
+        ConfigOverlay::JournalNoticeAlerts(value),
+        &NoWriteFault,
+    )
 }
 
 /// The two owner switches the deck can write. One key, leaving every other key as it is.
@@ -1881,6 +1908,61 @@ mod tests {
         save_config(&config).unwrap();
         load(root).config
     }
+    #[test]
+    fn journal_notice_alerts_default_off_and_the_settings_form_does_not_write_them() {
+        let root = tempfile::tempdir().unwrap();
+        let paths = paths(root.path());
+        assert!(!journal_notice_alerts_enabled(&paths));
+        assert!(!root.path().join("cfg").join("config.json").exists());
+
+        write(
+            root.path(),
+            json!({
+                "config_version": CONFIG_VERSION,
+                "journal_notice_alerts": "true",
+                "panel_icon_offer": false,
+            }),
+        );
+        assert!(!journal_notice_alerts_enabled(&paths));
+        assert!(!panel_icon_offer_enabled(&paths));
+        let loaded = load(root.path()).config;
+        assert!(
+            serde_json::to_value(&loaded)
+                .unwrap()
+                .get("journal_notice_alerts")
+                .is_none()
+        );
+        save_settings_explicit(&loaded, SettingsExplicit::NONE).unwrap();
+        let kept: Value = serde_json::from_str(
+            &fs::read_to_string(root.path().join("cfg").join("config.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(kept["journal_notice_alerts"], json!("true"));
+        assert_eq!(kept["panel_icon_offer"], json!(false));
+
+        let bare = tempfile::tempdir().unwrap();
+        write(bare.path(), json!({ "config_version": CONFIG_VERSION }));
+        save_settings_explicit(&load(bare.path()).config, SettingsExplicit::NONE).unwrap();
+        let bare_saved: Value = serde_json::from_str(
+            &fs::read_to_string(bare.path().join("cfg").join("config.json")).unwrap(),
+        )
+        .unwrap();
+        assert!(bare_saved.get("journal_notice_alerts").is_none());
+
+        set_journal_notice_alerts(&paths, true).unwrap();
+        assert!(journal_notice_alerts_enabled(&paths));
+        let written: Value = serde_json::from_str(
+            &fs::read_to_string(root.path().join("cfg").join("config.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(written["journal_notice_alerts"], json!(true));
+        assert_eq!(written["panel_icon_offer"], json!(false));
+        assert_eq!(written[CONFIG_VERSION_KEY], json!(CONFIG_VERSION));
+        set_panel_icon_offer(&paths, true).unwrap();
+        assert!(panel_icon_offer_enabled(&paths));
+        assert!(journal_notice_alerts_enabled(&paths));
+    }
+
     fn warning_fields(loaded: &LoadedConfig) -> Vec<Option<&'static str>> {
         loaded
             .warnings

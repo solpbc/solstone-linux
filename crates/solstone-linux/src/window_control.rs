@@ -3262,7 +3262,9 @@ fn valid_catalog_slug(slug: &str) -> bool {
 }
 
 pub fn valid_journal_path(path: &str) -> bool {
-    valid_sources_or_import_path(path) || crate::journal_link::valid_path(path)
+    valid_sources_or_import_path(path)
+        || crate::journal_link::valid_path(path)
+        || crate::notices::valid_notice_history_path(path)
 }
 
 #[cfg(test)]
@@ -7213,5 +7215,27 @@ mod tests {
         assert_eq!(model.owner, "failed");
         assert_eq!(model.fault.as_deref(), Some("owner-stop-failed"));
         harness_fail.shutdown().await;
+    }
+
+    #[test]
+    fn valid_journal_path_admits_the_two_notice_history_shapes() {
+        let id = "0123456789abcdef0123456789abcdef";
+        assert!(valid_journal_path("/app/notifications/"));
+        assert!(valid_journal_path(&format!("/app/notifications/{id}")));
+        assert!(valid_journal_path("/app/sources/"));
+        assert!(!valid_journal_path("/app/sources/../settings"));
+        for bad in [
+            "/app/notifications",
+            "/app/notifications/ready.json",
+            "/app/notifications/abc",
+            &format!("/app/notifications/{id}aa"),
+            "/app/notifications/0123456789ABCDEF0123456789ABCDEF",
+            "/app/notifications/?x=1",
+            &format!("/app/notifications/{id}?x=1"),
+            "/app/notifications/#x",
+            "/app/notifications/../settings",
+        ] {
+            assert!(!valid_journal_path(bad), "{bad}");
+        }
     }
 }

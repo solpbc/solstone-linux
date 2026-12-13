@@ -273,6 +273,10 @@ impl ControlClient {
             .await
     }
 
+    pub async fn notice_history(&self) -> Result<String, ControlClientError> {
+        self.call_method("NoticeHistory", &(), Duration::from_secs(40))
+            .await
+    }
     pub async fn open_journal_at_path(&self, path: &str) -> Result<String, ControlClientError> {
         self.call_method("OpenJournalAtPath", &(path,), OPEN_JOURNAL_TIMEOUT)
             .await

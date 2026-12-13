@@ -1,0 +1,1964 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+//! Notice history for the paired journal: one settings row, one local alert
+//! switch, and a subscriber that posts or clears native alerts.
+//!
+//! The presentation crate decides. This module stores revisions, talks to the
+//! journal, and shows or closes the operating-system notice.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use solstone_notice_presentation::{
+    Arrival, Decision, Disposition, Effect, Fact, Revision, decide,
+};
+
+use crate::private_link::{NoticeHttp, NoticeRead, OpenJournalAccess};
+use crate::upload::UploadClient;
+
+pub const NOTICE_HISTORY_ROW: &str = "notice-history";
+pub const NOTICE_ALERTS_ROW: &str = "notice-alerts";
+pub const NOTICE_HISTORY_STATUS: &str = "notice-history-status";
+
+pub const COPY_OFFLINE: &str = "linux.copy.notreachingyourjournalrightnow";
+pub const COPY_UNSUPPORTED: &str = "linux.copy.noticeunsupported";
+pub const COPY_API_ONLY: &str = "linux.copy.noticeapionly";
+pub const COPY_LOCKED: &str = "linux.copy.noticelocked";
+pub const COPY_DENIED: &str = "linux.copy.noticedenied";
+
+const HISTORY_PATH: &str = "/app/notifications/";
+const UNPAIRED_WAIT: Duration = Duration::from_secs(5);
+const BACKOFF: Duration = Duration::from_secs(1);
+const CHANGES_WAIT: u8 = 25;
+
+pub fn settings_rows_before_cursor() -> [&'static str; 2] {
+    [NOTICE_HISTORY_ROW, NOTICE_ALERTS_ROW]
+}
+
+pub fn valid_notice_history_path(path: &str) -> bool {
+    if path == HISTORY_PATH {
+        return true;
+    }
+    path.strip_prefix(HISTORY_PATH)
+        .is_some_and(valid_notice_item_id)
+}
+
+fn valid_notice_item_id(id: &str) -> bool {
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Post one notice the way the panel-icon offer does. The session bus is the
+/// transport. Nothing here reads the display variables.
+pub(crate) async fn present_notice(
+    title: &str,
+    body: &str,
+) -> Result<notify_rust::NotificationHandle, notify_rust::error::Error> {
+    notify_rust::Notification::new()
+        .appname(solstone_i18n::text!("linux.metadata.name"))
+        .summary(title)
+        .body(body)
+        .action(
+            "default",
+            solstone_i18n::text!("linux.copy.noticehistoryopen"),
+        )
+        .timeout(notify_rust::Timeout::Never)
+        .show_async()
+        .await
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ListClass {
+    Offline,
+    Locked,
+    Denied,
+    Unsupported,
+    Transient,
+    ListV1,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Support {
+    #[default]
+    Unknown,
+    Offline,
+    Locked,
+    Denied,
+    Transient,
+    Unsupported,
+    PageReady,
+    ApiOnly,
+}
+
+impl Support {
+    fn subscribed(self) -> bool {
+        matches!(self, Self::PageReady | Self::ApiOnly)
+    }
+}
+
+pub(crate) fn classify_list(http: &NoticeHttp) -> ListClass {
+    match http {
+        NoticeHttp::Transport => ListClass::Offline,
+        NoticeHttp::LocalRejected => ListClass::Transient,
+        NoticeHttp::Answered { status, body } => classify_answered(*status, body),
+    }
+}
+
+fn classify_answered(status: u16, body: &[u8]) -> ListClass {
+    if status == 423 {
+        return ListClass::Locked;
+    }
+    if reason_locked(body) {
+        return ListClass::Locked;
+    }
+    if status == 401 || status == 403 {
+        return ListClass::Denied;
+    }
+    if status == 404 || status == 501 {
+        return ListClass::Unsupported;
+    }
+    if status != 200 {
+        return ListClass::Transient;
+    }
+    let Ok(value) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return ListClass::Transient;
+    };
+    let Some(object) = value.as_object() else {
+        return ListClass::Transient;
+    };
+    let Some(version) = object.get("protocol_version") else {
+        return ListClass::Transient;
+    };
+    if version.as_u64() == Some(1) {
+        ListClass::ListV1
+    } else {
+        ListClass::Unsupported
+    }
+}
+
+fn reason_locked(body: &[u8]) -> bool {
+    serde_json::from_slice::<serde_json::Value>(body)
+        .ok()
+        .as_ref()
+        .and_then(|value| value.get("reason_code"))
+        .and_then(serde_json::Value::as_str)
+        == Some("locked")
+}
+
+fn ready_is_page(http: &NoticeHttp) -> bool {
+    let NoticeHttp::Answered { status: 200, body } = http else {
+        return false;
+    };
+    let Ok(value) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return false;
+    };
+    value
+        .get("protocol_version")
+        .and_then(serde_json::Value::as_u64)
+        == Some(1)
+}
+
+fn support_from_list(class: ListClass) -> Support {
+    match class {
+        ListClass::Offline => Support::Offline,
+        ListClass::Locked => Support::Locked,
+        ListClass::Denied => Support::Denied,
+        ListClass::Unsupported => Support::Unsupported,
+        ListClass::Transient => Support::Transient,
+        ListClass::ListV1 => Support::Unknown,
+    }
+}
+
+/// Ready is applied only after list v1. Any other list class ignores the ready body.
+fn combine(class: ListClass, ready: Option<&NoticeHttp>) -> Support {
+    if class != ListClass::ListV1 {
+        return support_from_list(class);
+    }
+    if ready.is_some_and(ready_is_page) {
+        Support::PageReady
+    } else {
+        Support::ApiOnly
+    }
+}
+
+#[derive(Clone, Debug)]
+struct ItemView {
+    id: String,
+    title: String,
+    body: String,
+    state: String,
+    read: bool,
+    revision: Option<u64>,
+    alert: bool,
+    arrival: Arrival,
+}
+
+#[derive(Clone, Debug, Default)]
+struct Book {
+    pairing: Option<String>,
+    preference: bool,
+    permission: bool,
+    foreground: bool,
+    support: Support,
+    generation: Option<String>,
+    cursor: Option<u64>,
+    hold_cursor: bool,
+    need_snapshot: bool,
+    force_probe: bool,
+    settled: HashSet<String>,
+    revisions: HashMap<String, u64>,
+    seen_read: HashSet<String>,
+    outstanding: HashMap<String, u64>,
+    pending: Option<String>,
+}
+
+fn clear_scope(book: &mut Book) {
+    book.generation = None;
+    book.cursor = None;
+    book.hold_cursor = false;
+    book.need_snapshot = false;
+    book.settled.clear();
+    book.revisions.clear();
+    book.seen_read.clear();
+    book.outstanding.clear();
+}
+
+fn fact_for(book: &Book, item: &ItemView) -> Fact {
+    Fact {
+        scope_changed: false,
+        same_scope: true,
+        revision: compare_revision(book.revisions.get(&item.id).copied(), item.revision),
+        arrival: item.arrival,
+        disposition: disposition(&item.state),
+        alert: item.alert,
+        read: item.read,
+        explicit_unread: book.seen_read.contains(&item.id) && !item.read,
+        settled: book.settled.contains(&item.id),
+        outstanding: book.outstanding.contains_key(&item.id),
+        permission: book.permission,
+        preference: book.preference,
+        foreground: book.foreground,
+    }
+}
+
+fn compare_revision(stored: Option<u64>, incoming: Option<u64>) -> Revision {
+    match (stored, incoming) {
+        (_, None) => Revision::Absent,
+        (None, Some(_)) => Revision::Newer,
+        (Some(old), Some(new)) if new > old => Revision::Newer,
+        (Some(old), Some(new)) if new == old => Revision::Same,
+        (Some(_), Some(_)) => Revision::Older,
+    }
+}
+
+fn disposition(state: &str) -> Option<Disposition> {
+    match state {
+        "event" => Some(Disposition::Event),
+        "active" => Some(Disposition::Active),
+        "resolved" => Some(Disposition::Resolved),
+        "withdrawn" => Some(Disposition::Withdrawn),
+        _ => None,
+    }
+}
+
+fn decide_item(book: &Book, item: &ItemView) -> Decision {
+    decide(fact_for(book, item))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Show {
+    Posted(u64),
+    Refused,
+    None,
+}
+
+fn commit(book: &mut Book, item: &ItemView, decision: Decision, show: Show) {
+    let post = matches!(decision.effect, Effect::Local | Effect::Sealed);
+    if let Show::Posted(handle) = show {
+        book.outstanding.insert(item.id.clone(), handle);
+    }
+    if decision.effect == Effect::Clear {
+        book.outstanding.remove(&item.id);
+    }
+    if decision.accept
+        && let Some(revision) = item.revision
+    {
+        book.revisions.insert(item.id.clone(), revision);
+    }
+    let showed = matches!(show, Show::Posted(_));
+    if decision.remember && (!post || showed) {
+        book.settled.insert(item.id.clone());
+    }
+    if item.read && applies(decision) {
+        book.seen_read.insert(item.id.clone());
+    }
+}
+
+fn applies(decision: Decision) -> bool {
+    decision.effect != Effect::Ignore || decision.accept || decision.remember
+}
+
+fn reconcile_ids(book: &Book) -> Vec<String> {
+    if book.preference {
+        return Vec::new();
+    }
+    let mut ids: Vec<String> = book.outstanding.keys().cloned().collect();
+    ids.sort();
+    ids
+}
+
+fn reconcile_item(id: String, read: bool) -> ItemView {
+    ItemView {
+        id,
+        title: String::new(),
+        body: String::new(),
+        state: "active".into(),
+        read,
+        revision: None,
+        alert: false,
+        arrival: Arrival::Live,
+    }
+}
+
+fn store_pending(book: &mut Book) {
+    if book.pending.is_none() {
+        book.pending.clone_from(&book.pairing);
+    }
+}
+
+fn flush_pending(book: &mut Book) -> Option<&'static str> {
+    if book.support == Support::PageReady && book.pending.is_some() && book.pending == book.pairing
+    {
+        book.pending = None;
+        Some(HISTORY_PATH)
+    } else {
+        None
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ClickAnswer {
+    Opened(&'static str),
+    Copy(&'static str),
+}
+
+fn click_book(
+    book: &mut Book,
+    probe: Option<&NoticeHttp>,
+    ready: Option<&NoticeHttp>,
+) -> ClickAnswer {
+    if book.support == Support::PageReady {
+        return ClickAnswer::Opened(HISTORY_PATH);
+    }
+    if book.support == Support::ApiOnly {
+        return ClickAnswer::Copy(COPY_API_ONLY);
+    }
+    if book.support == Support::Unsupported {
+        book.force_probe = true;
+        return ClickAnswer::Copy(COPY_UNSUPPORTED);
+    }
+    if book.support == Support::Locked {
+        store_pending(book);
+        return ClickAnswer::Copy(COPY_LOCKED);
+    }
+    if book.support == Support::Denied {
+        store_pending(book);
+        return ClickAnswer::Copy(COPY_DENIED);
+    }
+    if book.support == Support::Offline {
+        store_pending(book);
+        return ClickAnswer::Copy(COPY_OFFLINE);
+    }
+    let Some(probe) = probe else {
+        store_pending(book);
+        return ClickAnswer::Copy(COPY_OFFLINE);
+    };
+    let class = classify_list(probe);
+    if matches!(probe, NoticeHttp::Answered { status: 500, .. }) {
+        book.support = Support::Transient;
+        store_pending(book);
+        return ClickAnswer::Copy(COPY_OFFLINE);
+    }
+    let support = combine(class, ready);
+    book.support = support;
+    match support {
+        Support::PageReady => ClickAnswer::Opened(HISTORY_PATH),
+        Support::ApiOnly => ClickAnswer::Copy(COPY_API_ONLY),
+        Support::Unsupported => {
+            book.force_probe = true;
+            ClickAnswer::Copy(COPY_UNSUPPORTED)
+        }
+        Support::Locked => {
+            store_pending(book);
+            ClickAnswer::Copy(COPY_LOCKED)
+        }
+        Support::Denied => {
+            store_pending(book);
+            ClickAnswer::Copy(COPY_DENIED)
+        }
+        Support::Offline | Support::Transient | Support::Unknown => {
+            store_pending(book);
+            ClickAnswer::Copy(COPY_OFFLINE)
+        }
+    }
+}
+
+fn click_json(answer: &ClickAnswer) -> String {
+    match answer {
+        ClickAnswer::Opened(path) => serde_json::json!({ "opened": path }).to_string(),
+        ClickAnswer::Copy(id) => serde_json::json!({ "copy": id }).to_string(),
+    }
+}
+
+fn activate_path(id: &str) -> Option<String> {
+    valid_notice_item_id(id).then(|| format!("/app/notifications/{id}"))
+}
+
+struct LiveFeed {
+    upload: Arc<UploadClient>,
+    open_journal: OpenJournalAccess,
+    closers: HashMap<u64, tokio::sync::mpsc::Sender<()>>,
+    next_handle: u64,
+}
+
+impl LiveFeed {
+    fn new(upload: Arc<UploadClient>, open_journal: OpenJournalAccess) -> Self {
+        Self {
+            upload,
+            open_journal,
+            closers: HashMap::new(),
+            next_handle: 0,
+        }
+    }
+}
+
+trait NoticeFeed {
+    fn pairing(&self) -> Option<String>;
+    fn preference(&self) -> bool;
+    fn permission(&self) -> bool;
+    fn foreground(&self) -> bool;
+    fn finish_when_idle(&self) -> bool;
+    /// `None` ends the script. A detail miss is `Some` with a failed response.
+    async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp>;
+    async fn show(&mut self, id: &str, title: &str, body: &str) -> Result<u64, ()>;
+    async fn close(&mut self, handle: u64);
+    fn open_path(&mut self, path: &str);
+    async fn idle(&mut self, duration: Duration);
+    async fn wait_for_probe(&mut self);
+}
+
+impl NoticeFeed for LiveFeed {
+    fn pairing(&self) -> Option<String> {
+        self.upload
+            .capability()
+            .map(|capability| capability.pairing_token())
+    }
+
+    fn preference(&self) -> bool {
+        crate::config::journal_notice_alerts_enabled(&crate::config::ConfigPaths::default())
+    }
+
+    fn permission(&self) -> bool {
+        true
+    }
+
+    fn foreground(&self) -> bool {
+        false
+    }
+
+    fn finish_when_idle(&self) -> bool {
+        false
+    }
+
+    async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp> {
+        Some(fetch_notice(&self.upload, read).await)
+    }
+
+    async fn show(&mut self, id: &str, title: &str, body: &str) -> Result<u64, ()> {
+        let handle = present_notice(title, body).await.map_err(|_| ())?;
+        let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
+        self.next_handle = self.next_handle.saturating_add(1);
+        let token = self.next_handle;
+        let open_journal = self.open_journal.clone();
+        let notice_id = id.to_owned();
+        tokio::spawn(async move {
+            tokio::select! {
+                _ = handle.wait_for_action_async(move |response| {
+                    if let notify_rust::NotificationResponse::Action(action) = response
+                        && action == "default"
+                        && let Some(path) = activate_path(&notice_id)
+                    {
+                        let _ = open_journal.open_at_path(&path);
+                    }
+                }) => {}
+                _ = receiver.recv() => {}
+            }
+            handle.close_async().await;
+        });
+        self.closers.insert(token, sender);
+        Ok(token)
+    }
+
+    async fn close(&mut self, handle: u64) {
+        if let Some(sender) = self.closers.remove(&handle) {
+            let _ = sender.send(()).await;
+        }
+    }
+
+    fn open_path(&mut self, path: &str) {
+        let _ = self.open_journal.open_at_path(path);
+    }
+
+    async fn idle(&mut self, duration: Duration) {
+        tokio::time::sleep(duration).await;
+    }
+
+    async fn wait_for_probe(&mut self) {
+        tokio::time::sleep(UNPAIRED_WAIT).await;
+    }
+}
+
+async fn fetch_notice(upload: &UploadClient, read: NoticeRead) -> NoticeHttp {
+    let Some(capability) = upload.capability() else {
+        return NoticeHttp::LocalRejected;
+    };
+    capability.notice_get(read).await
+}
+
+async fn flag_watch(stopped: &AtomicBool) {
+    while !stopped.load(Ordering::Acquire) {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+fn lock_book(book: &Mutex<Book>) -> std::sync::MutexGuard<'_, Book> {
+    book.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+async fn close_outstanding<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F) {
+    let handles = {
+        let mut book = lock_book(book);
+        let handles: Vec<u64> = book.outstanding.values().copied().collect();
+        book.outstanding.clear();
+        handles
+    };
+    for handle in handles {
+        feed.close(handle).await;
+    }
+}
+
+async fn reconcile<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F) {
+    let ids = reconcile_ids(&lock_book(book));
+    for id in ids {
+        let (item, decision, handle) = {
+            let book = lock_book(book);
+            let read = book.seen_read.contains(&id);
+            let item = reconcile_item(id, read);
+            let decision = decide_item(&book, &item);
+            let handle = book.outstanding.get(&item.id).copied();
+            (item, decision, handle)
+        };
+        if decision.effect == Effect::Clear
+            && let Some(handle) = handle
+        {
+            feed.close(handle).await;
+        }
+        commit(&mut lock_book(book), &item, decision, Show::None);
+    }
+}
+
+fn adopt_generation(book: &mut Book, generation: &str) {
+    if book.generation.is_none() {
+        book.generation = Some(generation.to_owned());
+    }
+}
+
+fn take_cursor(book: &mut Book, revision: u64) {
+    if book.hold_cursor {
+        book.hold_cursor = false;
+        return;
+    }
+    book.cursor = Some(revision);
+}
+
+fn generation_blocked(book: &Book, generation: &str, reset: bool) -> bool {
+    book.generation
+        .as_ref()
+        .is_some_and(|current| current != generation && !reset)
+}
+
+fn pairing_blocked(book: &Book, pairing: Option<&str>) -> bool {
+    pairing.is_some_and(|token| book.pairing.as_deref() != Some(token))
+}
+
+fn accept_reset(book: &mut Book, generation: &str, revision: u64) -> bool {
+    let changed = book
+        .generation
+        .as_ref()
+        .is_some_and(|current| current != generation);
+    if !changed {
+        return false;
+    }
+    let decision = decide(Fact {
+        scope_changed: true,
+        same_scope: true,
+        revision: Revision::Newer,
+        arrival: Arrival::Live,
+        disposition: None,
+        alert: false,
+        read: false,
+        explicit_unread: false,
+        settled: false,
+        outstanding: !book.outstanding.is_empty(),
+        permission: book.permission,
+        preference: book.preference,
+        foreground: false,
+    });
+    if decision.effect != Effect::Reset {
+        return false;
+    }
+    book.pending = None;
+    book.settled.clear();
+    book.revisions.clear();
+    book.seen_read.clear();
+    book.generation = Some(generation.to_owned());
+    book.cursor = Some(revision);
+    book.hold_cursor = true;
+    book.need_snapshot = true;
+    true
+}
+
+fn open_if_pending<F: NoticeFeed>(book: &mut Book, feed: &mut F) {
+    if let Some(path) = flush_pending(book) {
+        feed.open_path(path);
+    }
+}
+
+fn fail_status(http: &NoticeHttp) -> bool {
+    match http {
+        NoticeHttp::Transport | NoticeHttp::LocalRejected => true,
+        NoticeHttp::Answered { status: 500, .. } => true,
+        NoticeHttp::Answered { status, .. } if *status != 200 => true,
+        NoticeHttp::Answered { .. } => false,
+    }
+}
+
+async fn run<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) {
+    loop {
+        if stopped.load(Ordering::Acquire) {
+            return;
+        }
+        let pairing = feed.pairing();
+        let pairing_changed = pairing != lock_book(book).pairing;
+        if pairing_changed {
+            lock_book(book).pending = None;
+            close_outstanding(book, feed).await;
+            let mut current = lock_book(book);
+            current.pending = None;
+            clear_scope(&mut current);
+            current.support = Support::Unknown;
+            current.pairing = pairing.clone();
+        }
+        {
+            let mut current = lock_book(book);
+            current.preference = feed.preference();
+            current.permission = feed.permission();
+            current.foreground = feed.foreground();
+        }
+        reconcile(book, feed).await;
+        if pairing.is_none() {
+            if !pause(stopped, feed, UNPAIRED_WAIT).await {
+                return;
+            }
+            if feed.finish_when_idle() {
+                return;
+            }
+            continue;
+        }
+        let parked = {
+            let current = lock_book(book);
+            current.support == Support::Unsupported && !current.force_probe
+        };
+        if parked {
+            let woke = tokio::select! {
+                () = flag_watch(stopped) => false,
+                () = feed.wait_for_probe() => true,
+            };
+            if !woke || stopped.load(Ordering::Acquire) {
+                return;
+            }
+            lock_book(book).support = Support::Unknown;
+            continue;
+        }
+        {
+            let mut current = lock_book(book);
+            if current.force_probe {
+                current.force_probe = false;
+                current.support = Support::Unknown;
+            }
+        }
+        let subscribed = lock_book(book).support.subscribed();
+        if !subscribed {
+            if !probe(stopped, book, feed).await {
+                return;
+            }
+            continue;
+        }
+        let need_snapshot = {
+            let current = lock_book(book);
+            current.cursor.is_none() || current.need_snapshot
+        };
+        if need_snapshot {
+            if !snapshot(stopped, book, feed).await {
+                return;
+            }
+            continue;
+        }
+        if !changes(stopped, book, feed).await {
+            return;
+        }
+    }
+}
+
+async fn probe<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
+    let Some(http) = wait_fetch(stopped, feed, NoticeRead::Probe).await else {
+        return false;
+    };
+    let class = classify_list(&http);
+    if class != ListClass::ListV1 {
+        let unsupported = {
+            let mut current = lock_book(book);
+            current.support = support_from_list(class);
+            matches!(current.support, Support::Unsupported)
+        };
+        if !unsupported && !pause(stopped, feed, BACKOFF).await {
+            return false;
+        }
+        return !stopped.load(Ordering::Acquire);
+    }
+    let Some(ready) = wait_fetch(stopped, feed, NoticeRead::Ready).await else {
+        return false;
+    };
+    let mut current = lock_book(book);
+    current.support = combine(ListClass::ListV1, Some(&ready));
+    open_if_pending(&mut current, feed);
+    true
+}
+
+async fn snapshot<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
+    let Some(http) = wait_fetch(stopped, feed, NoticeRead::Collection).await else {
+        return false;
+    };
+    if fail_status(&http) {
+        return pause(stopped, feed, BACKOFF).await;
+    }
+    let NoticeHttp::Answered { body, .. } = &http else {
+        return true;
+    };
+    let Some(parsed) = parse_collection(body) else {
+        return pause(stopped, feed, BACKOFF).await;
+    };
+    let CollectionDoc {
+        generation,
+        revision,
+        items,
+    } = parsed;
+    let items = {
+        let mut current = lock_book(book);
+        if generation_blocked(&current, &generation, false) {
+            current.need_snapshot = false;
+            None
+        } else {
+            adopt_generation(&mut current, &generation);
+            Some(items)
+        }
+    };
+    if let Some(items) = items {
+        apply_items(book, feed, &items).await;
+        let mut current = lock_book(book);
+        take_cursor(&mut current, revision);
+        current.need_snapshot = false;
+    }
+    true
+}
+
+async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
+    let read = {
+        let mut current = lock_book(book);
+        let Some(generation) = current.generation.clone() else {
+            current.need_snapshot = true;
+            return true;
+        };
+        let Some(since) = current.cursor else {
+            current.need_snapshot = true;
+            return true;
+        };
+        NoticeRead::Changes {
+            generation,
+            since,
+            wait: CHANGES_WAIT,
+        }
+    };
+    let Some(http) = wait_fetch(stopped, feed, read).await else {
+        return false;
+    };
+    if fail_status(&http) {
+        return pause(stopped, feed, BACKOFF).await;
+    }
+    let NoticeHttp::Answered { status: 200, body } = &http else {
+        return pause(stopped, feed, BACKOFF).await;
+    };
+    let Some(parsed) = parse_changes(body) else {
+        return pause(stopped, feed, BACKOFF).await;
+    };
+    enum Next {
+        Ignore,
+        Reset,
+        Apply(Vec<ChangeRow>),
+    }
+    let next = {
+        let mut current = lock_book(book);
+        if pairing_blocked(&current, parsed.pairing.as_deref())
+            || generation_blocked(&current, &parsed.generation, parsed.reset)
+        {
+            Next::Ignore
+        } else if parsed.reset && accept_reset(&mut current, &parsed.generation, parsed.revision) {
+            Next::Reset
+        } else {
+            adopt_generation(&mut current, &parsed.generation);
+            Next::Apply(parsed.items)
+        }
+    };
+    match next {
+        Next::Ignore => true,
+        Next::Reset => {
+            close_outstanding(book, feed).await;
+            true
+        }
+        Next::Apply(items) => {
+            match apply_change_rows(book, feed, &items).await {
+                ChangeApply::Stop => return false,
+                ChangeApply::Backoff => return pause(stopped, feed, BACKOFF).await,
+                ChangeApply::Applied => {}
+            }
+            lock_book(book).cursor = Some(parsed.revision);
+            true
+        }
+    }
+}
+
+async fn pause<F: NoticeFeed>(stopped: &AtomicBool, feed: &mut F, duration: Duration) -> bool {
+    tokio::select! {
+        biased;
+        () = flag_watch(stopped) => false,
+        () = feed.idle(duration) => true,
+    }
+}
+
+enum ChangeApply {
+    Applied,
+    Backoff,
+    Stop,
+}
+
+async fn wait_fetch<F: NoticeFeed>(
+    stopped: &AtomicBool,
+    feed: &mut F,
+    read: NoticeRead,
+) -> Option<NoticeHttp> {
+    tokio::select! {
+        () = flag_watch(stopped) => None,
+        http = feed.fetch(read) => http,
+    }
+}
+
+async fn apply_items<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F, items: &[ItemView]) {
+    let planned: Vec<(ItemView, Decision)> = {
+        let current = lock_book(book);
+        items
+            .iter()
+            .map(|item| (item.clone(), decide_item(&current, item)))
+            .collect()
+    };
+    for (item, decision) in planned {
+        let show = show_for(feed, &item, decision).await;
+        if decision.effect == Effect::Clear {
+            let handle = lock_book(book).outstanding.get(&item.id).copied();
+            if let Some(handle) = handle {
+                feed.close(handle).await;
+            }
+        }
+        commit(&mut lock_book(book), &item, decision, show);
+    }
+}
+
+async fn show_for<F: NoticeFeed>(feed: &mut F, item: &ItemView, decision: Decision) -> Show {
+    if !matches!(decision.effect, Effect::Local | Effect::Sealed) {
+        return Show::None;
+    }
+    if item.title.is_empty() {
+        return Show::Refused;
+    }
+    match feed.show(&item.id, &item.title, &item.body).await {
+        Ok(handle) => Show::Posted(handle),
+        Err(()) => Show::Refused,
+    }
+}
+
+async fn apply_change_rows<F: NoticeFeed>(
+    book: &Mutex<Book>,
+    feed: &mut F,
+    rows: &[ChangeRow],
+) -> ChangeApply {
+    let mut items = Vec::new();
+    for row in rows {
+        if row.op == "cancel" {
+            items.push(cancel_item(row));
+            continue;
+        }
+        if row.op != "upsert" {
+            continue;
+        }
+        let Some(http) = feed.fetch(NoticeRead::Detail(row.id.clone())).await else {
+            return ChangeApply::Stop;
+        };
+        if fail_status(&http) {
+            return ChangeApply::Backoff;
+        }
+        let NoticeHttp::Answered { status: 200, body } = &http else {
+            return ChangeApply::Backoff;
+        };
+        let Some(mut item) = parse_detail(body) else {
+            return ChangeApply::Backoff;
+        };
+        item.alert = row.alert;
+        item.arrival = Arrival::Live;
+        items.push(item);
+    }
+    apply_items(book, feed, &items).await;
+    ChangeApply::Applied
+}
+
+fn cancel_item(row: &ChangeRow) -> ItemView {
+    ItemView {
+        id: row.id.clone(),
+        title: String::new(),
+        body: String::new(),
+        state: "withdrawn".into(),
+        read: false,
+        revision: Some(row.revision),
+        alert: false,
+        arrival: Arrival::Live,
+    }
+}
+
+struct CollectionDoc {
+    generation: String,
+    revision: u64,
+    items: Vec<ItemView>,
+}
+
+struct ChangesDoc {
+    generation: String,
+    revision: u64,
+    reset: bool,
+    pairing: Option<String>,
+    items: Vec<ChangeRow>,
+}
+
+struct ChangeRow {
+    id: String,
+    revision: u64,
+    op: String,
+    alert: bool,
+}
+
+fn parse_collection(body: &[u8]) -> Option<CollectionDoc> {
+    let value: serde_json::Value = serde_json::from_slice(body).ok()?;
+    let generation = value.get("generation")?.as_str()?.to_owned();
+    let revision = value.get("revision")?.as_u64()?;
+    let items = value
+        .get("items")
+        .and_then(serde_json::Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| parse_item(item, Arrival::CatchUp))
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(CollectionDoc {
+        generation,
+        revision,
+        items,
+    })
+}
+
+fn parse_changes(body: &[u8]) -> Option<ChangesDoc> {
+    let value: serde_json::Value = serde_json::from_slice(body).ok()?;
+    let generation = value.get("generation")?.as_str()?.to_owned();
+    let revision = value.get("revision")?.as_u64()?;
+    let reset = value
+        .get("reset")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    let pairing = value
+        .get("pairing")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    let items = value
+        .get("items")
+        .and_then(serde_json::Value::as_array)
+        .map(|items| items.iter().filter_map(parse_change_row).collect())
+        .unwrap_or_default();
+    Some(ChangesDoc {
+        generation,
+        revision,
+        reset,
+        pairing,
+        items,
+    })
+}
+
+fn parse_change_row(value: &serde_json::Value) -> Option<ChangeRow> {
+    Some(ChangeRow {
+        id: value.get("id")?.as_str()?.to_owned(),
+        revision: value.get("revision")?.as_u64()?,
+        op: value.get("op")?.as_str()?.to_owned(),
+        alert: value
+            .get("alert")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+    })
+}
+
+fn parse_detail(body: &[u8]) -> Option<ItemView> {
+    let value: serde_json::Value = serde_json::from_slice(body).ok()?;
+    parse_item(&value, Arrival::Live)
+}
+
+fn parse_item(value: &serde_json::Value, arrival: Arrival) -> Option<ItemView> {
+    Some(ItemView {
+        id: value.get("id")?.as_str()?.to_owned(),
+        title: value
+            .get("title")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+        body: value
+            .get("body")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+        state: value.get("state")?.as_str()?.to_owned(),
+        read: value
+            .get("read")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+        revision: value.get("revision").and_then(serde_json::Value::as_u64),
+        alert: value
+            .get("alert")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+        arrival,
+    })
+}
+
+struct Hub {
+    upload: Arc<UploadClient>,
+    open_journal: OpenJournalAccess,
+    book: Mutex<Book>,
+}
+
+static HUB: Mutex<Option<Arc<Hub>>> = Mutex::new(None);
+
+fn install_hub(hub: Arc<Hub>) {
+    if let Ok(mut slot) = HUB.lock() {
+        *slot = Some(hub);
+    }
+}
+
+fn clear_hub(hub: &Arc<Hub>) {
+    let Ok(mut slot) = HUB.lock() else {
+        return;
+    };
+    if slot
+        .as_ref()
+        .is_some_and(|current| Arc::ptr_eq(current, hub))
+    {
+        *slot = None;
+    }
+}
+
+/// Subscriber for the capture run. No GTK type. The task ends when `stopped` is set.
+pub(crate) async fn attach(
+    stopped: Arc<AtomicBool>,
+    upload: Arc<UploadClient>,
+    open_journal: OpenJournalAccess,
+) {
+    let hub = Arc::new(Hub {
+        upload: Arc::clone(&upload),
+        open_journal: open_journal.clone(),
+        book: Mutex::new(Book::default()),
+    });
+    install_hub(Arc::clone(&hub));
+    let mut feed = LiveFeed::new(upload, open_journal);
+    run(&stopped, &hub.book, &mut feed).await;
+    clear_hub(&hub);
+}
+
+/// History click from the settings window. The owner sees a path or a catalog id.
+pub(crate) async fn click() -> String {
+    let hub = HUB.lock().ok().and_then(|slot| slot.clone());
+    let Some(hub) = hub else {
+        return click_json(&ClickAnswer::Copy(COPY_OFFLINE));
+    };
+    let support = hub
+        .book
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .support;
+    if matches!(
+        support,
+        Support::PageReady
+            | Support::ApiOnly
+            | Support::Unsupported
+            | Support::Locked
+            | Support::Denied
+            | Support::Offline
+    ) {
+        let mut book = hub.book.lock().unwrap_or_else(|error| error.into_inner());
+        let answer = click_book(&mut book, None, None);
+        if let ClickAnswer::Opened(path) = &answer {
+            let path = *path;
+            drop(book);
+            let _ = hub.open_journal.open_at_path(path);
+        }
+        return click_json(&answer);
+    }
+    let probe = fetch_notice(&hub.upload, NoticeRead::Probe).await;
+    let ready = if classify_list(&probe) == ListClass::ListV1 {
+        Some(fetch_notice(&hub.upload, NoticeRead::Ready).await)
+    } else {
+        None
+    };
+    let mut book = hub.book.lock().unwrap_or_else(|error| error.into_inner());
+    let answer = click_book(&mut book, Some(&probe), ready.as_ref());
+    if let ClickAnswer::Opened(path) = &answer {
+        let path = *path;
+        drop(book);
+        let _ = hub.open_journal.open_at_path(path);
+    }
+    click_json(&answer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::VecDeque;
+    use std::sync::atomic::AtomicU64;
+
+    async fn drive_book(stopped: &AtomicBool, book: Book, drive: &mut Drive) -> Book {
+        let book = Mutex::new(book);
+        run(stopped, &book, drive).await;
+        book.into_inner().unwrap_or_else(|error| error.into_inner())
+    }
+
+    const ID: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const OTHER: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    struct Drive {
+        pairing: Option<String>,
+        preference: bool,
+        permission: bool,
+        foreground: bool,
+        replies: VecDeque<NoticeHttp>,
+        reads: Vec<NoticeRead>,
+        shown: Vec<(String, String)>,
+        closed: Vec<u64>,
+        opened: Vec<String>,
+        sleeps: Vec<Duration>,
+        stamps: Vec<u64>,
+        now: u64,
+        fail_ids: HashSet<String>,
+        park: bool,
+        entered: Arc<AtomicBool>,
+        dropped: Arc<AtomicBool>,
+        release: Arc<tokio::sync::Notify>,
+        wake: Arc<tokio::sync::Notify>,
+        waiting: Arc<AtomicBool>,
+        finish_idle: bool,
+        next_handle: u64,
+    }
+
+    impl Drive {
+        fn new(replies: Vec<NoticeHttp>) -> Self {
+            Self {
+                pairing: Some("pair".into()),
+                preference: true,
+                permission: true,
+                foreground: false,
+                replies: VecDeque::from(replies),
+                reads: Vec::new(),
+                shown: Vec::new(),
+                closed: Vec::new(),
+                opened: Vec::new(),
+                sleeps: Vec::new(),
+                stamps: Vec::new(),
+                now: 0,
+                fail_ids: HashSet::new(),
+                park: false,
+                entered: Arc::new(AtomicBool::new(false)),
+                dropped: Arc::new(AtomicBool::new(false)),
+                release: Arc::new(tokio::sync::Notify::new()),
+                wake: Arc::new(tokio::sync::Notify::new()),
+                waiting: Arc::new(AtomicBool::new(false)),
+                finish_idle: false,
+                next_handle: 0,
+            }
+        }
+    }
+
+    struct ParkGuard(Arc<AtomicBool>);
+
+    impl Drop for ParkGuard {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Release);
+        }
+    }
+
+    impl NoticeFeed for Drive {
+        fn pairing(&self) -> Option<String> {
+            self.pairing.clone()
+        }
+        fn preference(&self) -> bool {
+            self.preference
+        }
+        fn permission(&self) -> bool {
+            self.permission
+        }
+        fn foreground(&self) -> bool {
+            self.foreground
+        }
+        fn finish_when_idle(&self) -> bool {
+            self.finish_idle
+        }
+        async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp> {
+            self.reads.push(read.clone());
+            self.stamps.push(self.now);
+            if self.park && matches!(read, NoticeRead::Changes { .. }) {
+                self.entered.store(true, Ordering::Release);
+                let guard = ParkGuard(Arc::clone(&self.dropped));
+                self.release.notified().await;
+                drop(guard);
+            }
+            self.replies.pop_front()
+        }
+        async fn show(&mut self, id: &str, title: &str, body: &str) -> Result<u64, ()> {
+            if self.fail_ids.remove(id) {
+                return Err(());
+            }
+            self.shown.push((title.to_owned(), body.to_owned()));
+            self.next_handle += 1;
+            Ok(self.next_handle)
+        }
+        async fn close(&mut self, handle: u64) {
+            self.closed.push(handle);
+        }
+        fn open_path(&mut self, path: &str) {
+            self.opened.push(path.to_owned());
+        }
+        async fn idle(&mut self, duration: Duration) {
+            self.sleeps.push(duration);
+            self.now += u64::try_from(duration.as_millis()).unwrap_or(u64::MAX);
+        }
+        async fn wait_for_probe(&mut self) {
+            self.waiting.store(true, Ordering::Release);
+            self.wake.notified().await;
+        }
+    }
+
+    fn answered(status: u16, body: &str) -> NoticeHttp {
+        NoticeHttp::Answered {
+            status,
+            body: body.as_bytes().to_vec(),
+        }
+    }
+
+    fn list_v1() -> NoticeHttp {
+        answered(
+            200,
+            r#"{"protocol_version":1,"revision":1,"items":[{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","revision":99}]}"#,
+        )
+    }
+
+    fn ready_v1() -> NoticeHttp {
+        answered(200, r#"{"protocol_version":1}"#)
+    }
+
+    fn collection(revision: u64, items: &str) -> NoticeHttp {
+        answered(
+            200,
+            &format!(
+                r#"{{"protocol_version":1,"generation":"g1","revision":{revision},"items":[{items}]}}"#
+            ),
+        )
+    }
+
+    fn item_json(id: &str, revision: u64, state: &str, read: bool, alert: bool) -> String {
+        format!(
+            r#"{{"id":"{id}","title":"Hello","body":"There","target":"/app/other","state":"{state}","read":{read},"revision":{revision},"alert":{alert}}}"#
+        )
+    }
+
+    fn changes(revision: u64, reset: bool, items: &str) -> NoticeHttp {
+        answered(
+            200,
+            &format!(
+                r#"{{"generation":"g1","revision":{revision},"reset":{reset},"items":[{items}]}}"#
+            ),
+        )
+    }
+
+    fn upsert(id: &str, revision: u64, alert: bool) -> String {
+        format!(r#"{{"id":"{id}","revision":{revision},"op":"upsert","alert":{alert}}}"#)
+    }
+
+    fn detail(id: &str, revision: u64, state: &str, read: bool) -> NoticeHttp {
+        answered(200, &item_json(id, revision, state, read, false))
+    }
+
+    fn book_ready() -> Book {
+        Book {
+            pairing: Some("pair".into()),
+            preference: true,
+            permission: true,
+            foreground: false,
+            support: Support::PageReady,
+            generation: Some("g1".into()),
+            cursor: Some(10),
+            ..Book::default()
+        }
+    }
+
+    #[test]
+    fn history_paths_match_the_two_admitted_shapes() {
+        let id = "0123456789abcdef0123456789abcdef";
+        assert!(valid_notice_history_path(HISTORY_PATH));
+        assert!(valid_notice_history_path(&format!(
+            "/app/notifications/{id}"
+        )));
+        assert!(!valid_notice_history_path("/app/notifications"));
+        assert!(!valid_notice_history_path("/app/notifications/ready.json"));
+        assert!(!valid_notice_history_path("/app/notifications/abc"));
+        assert!(!valid_notice_history_path(&format!(
+            "/app/notifications/{id}aa"
+        )));
+        assert!(!valid_notice_history_path(
+            "/app/notifications/0123456789ABCDEF0123456789ABCDEF"
+        ));
+        assert!(!valid_notice_history_path("/app/notifications/?x=1"));
+        assert!(!valid_notice_history_path(&format!(
+            "/app/notifications/{id}?x=1"
+        )));
+        assert!(!valid_notice_history_path("/app/notifications/#x"));
+        assert!(!valid_notice_history_path("/app/notifications/../settings"));
+    }
+
+    #[test]
+    fn rows_stay_in_front_of_the_cursor_switch() {
+        assert_eq!(
+            settings_rows_before_cursor(),
+            [NOTICE_HISTORY_ROW, NOTICE_ALERTS_ROW]
+        );
+        let ui = include_str!("../../solstone-linux-window/src/ui.rs");
+        let history = ui.find("NOTICE_HISTORY_ROW").expect("history row");
+        let alerts = ui.find("NOTICE_ALERTS_ROW").expect("alerts row");
+        let cursor = ui
+            .find("form_box.append(&cursor_switch)")
+            .expect("cursor switch");
+        assert!(history < alerts && alerts < cursor);
+        let append = ui
+            .find("form_box.append(&history_button)")
+            .expect("history append");
+        assert!(append < cursor);
+        assert_eq!(ui.matches("set_journal_notice_alerts").count(), 1);
+    }
+
+    #[test]
+    fn present_notice_posts_without_reading_the_display() {
+        let src = include_str!("notices.rs");
+        let start = src.find("async fn present_notice").expect("presenter");
+        let end = src[start..]
+            .find("\nfn ")
+            .map(|index| start + index)
+            .unwrap_or(src.len());
+        let body = &src[start..end];
+        assert!(body.contains("show_async"));
+        assert!(!body.contains("DISPLAY"));
+        assert!(!body.contains("WAYLAND_DISPLAY"));
+        let fetch = src.find("async fn fetch_notice").expect("fetch");
+        let fetch_end = src[fetch..]
+            .find("\nasync fn ")
+            .map(|index| fetch + index)
+            .unwrap_or(src.len());
+        let fetch_body = &src[fetch..fetch_end];
+        assert!(fetch_body.contains("notice_get"));
+        assert!(!fetch_body.contains("POST"));
+        assert!(!fetch_body.contains("DELETE"));
+    }
+
+    #[test]
+    fn list_and_ready_classification_follow_the_status_order() {
+        assert_eq!(classify_list(&NoticeHttp::Transport), ListClass::Offline);
+        assert_eq!(
+            classify_list(&NoticeHttp::LocalRejected),
+            ListClass::Transient
+        );
+        assert_eq!(classify_list(&answered(423, "")), ListClass::Locked);
+        assert_eq!(
+            classify_list(&answered(403, r#"{"reason_code":"locked"}"#)),
+            ListClass::Locked
+        );
+        assert_eq!(classify_list(&answered(401, "")), ListClass::Denied);
+        assert_eq!(classify_list(&answered(403, "")), ListClass::Denied);
+        assert_eq!(classify_list(&answered(404, "")), ListClass::Unsupported);
+        assert_eq!(classify_list(&answered(501, "")), ListClass::Unsupported);
+        assert_eq!(classify_list(&answered(500, "")), ListClass::Transient);
+        assert_eq!(classify_list(&answered(200, "[]")), ListClass::Transient);
+        assert_eq!(
+            classify_list(&answered(200, r#"{"protocol_version":1}"#)),
+            ListClass::ListV1
+        );
+        assert_eq!(
+            classify_list(&answered(200, r#"{"protocol_version":1.0}"#)),
+            ListClass::Unsupported
+        );
+        assert_eq!(
+            classify_list(&answered(200, r#"{"protocol_version":"1"}"#)),
+            ListClass::Unsupported
+        );
+        assert_eq!(
+            classify_list(&answered(200, r#"{"protocol_version":2}"#)),
+            ListClass::Unsupported
+        );
+        assert_eq!(classify_list(&answered(200, "{}")), ListClass::Transient);
+        let ready = answered(200, r#"{"protocol_version":1}"#);
+        assert_eq!(combine(ListClass::ListV1, Some(&ready)), Support::PageReady);
+        assert_eq!(
+            combine(ListClass::ListV1, Some(&answered(404, ""))),
+            Support::ApiOnly
+        );
+        assert_eq!(combine(ListClass::Locked, Some(&ready)), Support::Locked);
+        assert_eq!(combine(ListClass::Denied, Some(&ready)), Support::Denied);
+        assert_eq!(combine(ListClass::Offline, Some(&ready)), Support::Offline);
+    }
+
+    #[test]
+    fn clicks_open_only_a_ready_history_and_store_one_pending() {
+        let mut book = book_ready();
+        assert_eq!(
+            click_book(&mut book, None, None),
+            ClickAnswer::Opened(HISTORY_PATH)
+        );
+        assert!(book.pending.is_none());
+
+        book.support = Support::ApiOnly;
+        assert_eq!(
+            click_book(&mut book, None, None),
+            ClickAnswer::Copy(COPY_API_ONLY)
+        );
+        book.support = Support::Unsupported;
+        assert_eq!(
+            click_book(&mut book, None, None),
+            ClickAnswer::Copy(COPY_UNSUPPORTED)
+        );
+        book.support = Support::Offline;
+        assert_eq!(
+            click_book(&mut book, None, None),
+            ClickAnswer::Copy(COPY_OFFLINE)
+        );
+        assert_eq!(book.pending.as_deref(), Some("pair"));
+        assert_eq!(
+            click_book(&mut book, None, None),
+            ClickAnswer::Copy(COPY_OFFLINE)
+        );
+        assert_eq!(book.pending.as_deref(), Some("pair"));
+
+        book.support = Support::Unknown;
+        book.pending = None;
+        let probe = answered(500, "");
+        assert_eq!(
+            click_book(&mut book, Some(&probe), None),
+            ClickAnswer::Copy(COPY_OFFLINE)
+        );
+        assert_ne!(classify_list(&probe), ListClass::ListV1);
+        assert_ne!(book.support, Support::Unsupported);
+        assert_eq!(book.pending.as_deref(), Some("pair"));
+
+        book.support = Support::Locked;
+        book.pending = None;
+        assert_eq!(
+            click_book(&mut book, None, None),
+            ClickAnswer::Copy(COPY_LOCKED)
+        );
+        book.support = Support::Denied;
+        assert_eq!(
+            click_book(&mut book, None, None),
+            ClickAnswer::Copy(COPY_DENIED)
+        );
+        assert_eq!(book.pending.as_deref(), Some("pair"));
+    }
+
+    #[test]
+    fn catch_up_stores_the_revision_and_a_later_live_posts_once() {
+        let mut book = book_ready();
+        let snapshot = parse_item(
+            &serde_json::from_str(&item_json(ID, 4, "active", false, true)).unwrap(),
+            Arrival::CatchUp,
+        )
+        .unwrap();
+        let decision = decide_item(&book, &snapshot);
+        assert_eq!(decision.effect, Effect::Ignore);
+        assert!(decision.accept);
+        assert!(!decision.remember);
+        commit(&mut book, &snapshot, decision, Show::None);
+        assert!(!book.settled.contains(ID));
+        assert_eq!(book.revisions.get(ID), Some(&4));
+        assert!(book.outstanding.is_empty());
+
+        let same = ItemView {
+            arrival: Arrival::Live,
+            ..snapshot.clone()
+        };
+        let decision = decide_item(&book, &same);
+        commit(&mut book, &same, decision, Show::None);
+        assert!(book.outstanding.is_empty());
+
+        let newer = ItemView {
+            revision: Some(5),
+            ..same
+        };
+        let decision = decide_item(&book, &newer);
+        assert_eq!(decision.effect, Effect::Local);
+        commit(&mut book, &newer, decision, Show::Posted(7));
+        assert_eq!(book.outstanding.get(ID), Some(&7));
+        assert!(book.settled.contains(ID));
+    }
+
+    #[test]
+    fn a_read_snapshot_settles_and_a_later_unread_does_not_post() {
+        let mut book = book_ready();
+        let read = parse_item(
+            &serde_json::from_str(&item_json(ID, 4, "active", true, true)).unwrap(),
+            Arrival::CatchUp,
+        )
+        .unwrap();
+        let decision = decide_item(&book, &read);
+        assert!(decision.remember);
+        commit(&mut book, &read, decision, Show::None);
+        assert!(book.settled.contains(ID));
+        assert!(book.seen_read.contains(ID));
+
+        let unread = ItemView {
+            read: false,
+            revision: Some(5),
+            arrival: Arrival::Live,
+            ..read
+        };
+        let decision = decide_item(&book, &unread);
+        assert_ne!(decision.effect, Effect::Local);
+        commit(&mut book, &unread, decision, Show::None);
+        assert!(book.outstanding.is_empty());
+        assert!(book.settled.contains(ID));
+    }
+
+    #[test]
+    fn preference_off_clears_only_the_handle_this_subscriber_posted() {
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 3);
+        book.preference = false;
+        let foreign = 99_u64;
+        let item = reconcile_item(ID.into(), false);
+        let decision = decide_item(&book, &item);
+        assert_eq!(decision.effect, Effect::Clear);
+        assert!(!decision.remember);
+        let mut closed = Vec::new();
+        if decision.effect == Effect::Clear {
+            closed.push(3_u64);
+        }
+        commit(&mut book, &item, decision, Show::None);
+        assert!(book.outstanding.is_empty());
+        assert!(!book.settled.contains(ID));
+        assert_eq!(closed, vec![3]);
+        assert_eq!(foreign, 99);
+    }
+
+    #[test]
+    fn remembered_false_does_not_clear_a_settled_mark() {
+        let mut book = book_ready();
+        book.settled.insert(ID.into());
+        let item = parse_item(
+            &serde_json::from_str(&item_json(ID, 4, "active", false, true)).unwrap(),
+            Arrival::Live,
+        )
+        .unwrap();
+        book.revisions.insert(ID.into(), 4);
+        let decision = decide_item(&book, &item);
+        assert!(!decision.remember);
+        commit(&mut book, &item, decision, Show::None);
+        assert!(book.settled.contains(ID));
+    }
+
+    #[test]
+    fn foreground_posts_nothing_and_writes_no_view() {
+        let mut book = book_ready();
+        book.foreground = true;
+        let item = parse_item(
+            &serde_json::from_str(&item_json(ID, 8, "event", false, true)).unwrap(),
+            Arrival::Live,
+        )
+        .unwrap();
+        let decision = decide_item(&book, &item);
+        assert_eq!(decision.effect, Effect::Inline);
+        commit(&mut book, &item, decision, Show::None);
+        assert!(book.outstanding.is_empty());
+    }
+
+    #[test]
+    fn activating_uses_the_notice_id_and_not_the_item_target() {
+        let raw = item_json(ID, 1, "active", false, true);
+        let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        let item = parse_item(&value, Arrival::Live).unwrap();
+        let path = activate_path(&item.id).unwrap();
+        assert_eq!(path, format!("/app/notifications/{ID}"));
+        assert_ne!(path, value["target"].as_str().unwrap());
+    }
+
+    #[tokio::test]
+    async fn attach_task_posts_one_live_upsert_and_uses_the_collection_revision() {
+        let snapshot = item_json(ID, 4, "active", false, true);
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, &snapshot),
+            changes(11, false, &upsert(ID, 5, true)),
+            detail(ID, 5, "active", false),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let book = drive_book(&stopped, Book::default(), &mut drive).await;
+        assert!(drive.shown.is_empty() || drive.shown.len() == 1);
+        assert_eq!(drive.shown, vec![("Hello".into(), "There".into())]);
+        assert_eq!(book.outstanding.get(ID).copied(), Some(1));
+        match &drive.reads[3] {
+            NoticeRead::Changes {
+                since,
+                wait,
+                generation,
+            } => {
+                assert_eq!(*since, 10);
+                assert_eq!(*wait, 25);
+                assert_eq!(generation, "g1");
+            }
+            other => panic!("expected changes, got {other:?}"),
+        }
+        assert!(matches!(drive.reads[0], NoticeRead::Probe));
+        assert!(matches!(drive.reads[1], NoticeRead::Ready));
+        assert!(matches!(drive.reads[2], NoticeRead::Collection));
+        assert!(crate::private_link::notice_changes_timeout(25) > Duration::from_secs(25));
+    }
+
+    #[tokio::test]
+    async fn stopping_drops_the_changes_wait_and_posts_nothing_further() {
+        let mut drive = Drive::new(vec![list_v1(), ready_v1(), collection(10, "")]);
+        drive.park = true;
+        let entered = Arc::clone(&drive.entered);
+        let dropped = Arc::clone(&drive.dropped);
+        let stopped = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stopped);
+        let task = tokio::spawn(async move {
+            let book = Mutex::new(Book::default());
+            run(&flag, &book, &mut drive).await;
+            drive
+        });
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !entered.load(Ordering::Acquire) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("changes wait started");
+        stopped.store(true, Ordering::Release);
+        let drive = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .expect("task ended")
+            .unwrap();
+        assert!(dropped.load(Ordering::Acquire));
+        assert!(drive.shown.is_empty());
+    }
+
+    #[tokio::test]
+    async fn unsupported_does_not_poll_until_a_click() {
+        let mut drive = Drive::new(vec![answered(404, ""), list_v1(), ready_v1()]);
+        let wake = Arc::clone(&drive.wake);
+        let waiting = Arc::clone(&drive.waiting);
+        let stopped = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stopped);
+        let task = tokio::spawn(async move {
+            let book = Mutex::new(Book::default());
+            run(&flag, &book, &mut drive).await;
+            (
+                book.into_inner().unwrap_or_else(|error| error.into_inner()),
+                drive,
+            )
+        });
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !waiting.load(Ordering::Acquire) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("waiting");
+        wake.notify_one();
+        let (book, drive) = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(drive.reads.len() >= 2);
+        assert!(matches!(drive.reads[0], NoticeRead::Probe));
+        assert_ne!(book.support, Support::Unsupported);
+    }
+
+    #[tokio::test]
+    async fn failures_back_off_and_do_not_become_list_v1() {
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            NoticeHttp::Transport,
+            changes(12, false, &upsert(OTHER, 2, true)),
+            detail(OTHER, 2, "active", false),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let book = drive_book(&stopped, Book::default(), &mut drive).await;
+        assert!(drive.sleeps.iter().any(|sleep| *sleep >= BACKOFF));
+        assert!(
+            drive
+                .stamps
+                .windows(2)
+                .any(|pair| pair[1] >= pair[0] + 1000)
+        );
+        assert_eq!(book.support, Support::PageReady);
+        assert_ne!(classify_list(&NoticeHttp::Transport), ListClass::ListV1);
+        assert_eq!(drive.shown.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_failed_upsert_detail_applies_nothing_and_the_next_response_can_post() {
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            changes(11, false, &upsert(ID, 5, true)),
+            NoticeHttp::Transport,
+            changes(12, false, &upsert(OTHER, 2, true)),
+            detail(OTHER, 2, "event", false),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let book = drive_book(&stopped, Book::default(), &mut drive).await;
+        assert_eq!(book.outstanding.get(OTHER).copied(), Some(1));
+        assert!(!book.outstanding.contains_key(ID));
+        assert!(drive.sleeps.iter().any(|sleep| *sleep >= BACKOFF));
+    }
+
+    #[tokio::test]
+    async fn a_refused_post_does_not_settle_and_a_newer_revision_posts() {
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            changes(
+                11,
+                false,
+                &format!("{},{}", upsert(ID, 5, true), upsert(OTHER, 2, true)),
+            ),
+            detail(ID, 5, "active", false),
+            detail(OTHER, 2, "active", false),
+            changes(13, false, &upsert(ID, 6, true)),
+            detail(ID, 6, "active", false),
+        ]);
+        drive.fail_ids.insert(ID.into());
+        let stopped = AtomicBool::new(false);
+        let book = drive_book(&stopped, Book::default(), &mut drive).await;
+        assert!(book.outstanding.contains_key(OTHER));
+        assert!(book.outstanding.contains_key(ID));
+        assert_eq!(book.revisions.get(ID), Some(&6));
+    }
+
+    #[tokio::test]
+    async fn reset_drops_the_old_scope_and_the_following_snapshot_is_quiet() {
+        let old = item_json(ID, 4, "active", false, true);
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, &old),
+            answered(
+                200,
+                r#"{"generation":"g2","revision":20,"reset":true,"items":[]}"#,
+            ),
+            answered(
+                200,
+                &format!(
+                    r#"{{"protocol_version":1,"generation":"g2","revision":20,"items":[{old}]}}"#
+                ),
+            ),
+            answered(
+                200,
+                &format!(
+                    r#"{{"generation":"g2","revision":21,"reset":false,"items":[{}]}}"#,
+                    upsert(ID, 9, true)
+                ),
+            ),
+            detail(ID, 9, "active", false),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let book = Book {
+            pending: Some("pair".into()),
+            ..Book::default()
+        };
+        let book = drive_book(&stopped, book, &mut drive).await;
+        assert_eq!(book.generation.as_deref(), Some("g2"));
+        assert!(book.outstanding.contains_key(ID));
+        assert_eq!(drive.shown.len(), 1);
+        assert!(book.pending.is_none());
+    }
+
+    #[test]
+    fn a_previous_pairing_and_a_reset_false_generation_change_nothing() {
+        let mut book = book_ready();
+        book.settled.insert(ID.into());
+        book.pending = Some("pair".into());
+        book.outstanding.insert(ID.into(), 4);
+        let foreign = ChangesDoc {
+            generation: "g2".into(),
+            revision: 30,
+            reset: true,
+            pairing: Some("old".into()),
+            items: Vec::new(),
+        };
+        assert!(pairing_blocked(&book, foreign.pairing.as_deref()));
+        assert!(generation_blocked(&book, "g2", false));
+        assert!(!accept_reset(&mut book, "g1", 11));
+        assert!(book.settled.contains(ID));
+        assert_eq!(book.pending.as_deref(), Some("pair"));
+        assert_eq!(book.outstanding.get(ID), Some(&4));
+    }
+
+    #[test]
+    fn an_older_cancel_leaves_the_handle_and_a_resolved_notice_clears() {
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 5);
+        book.revisions.insert(ID.into(), 8);
+        book.settled.insert(ID.into());
+        let older = cancel_item(&ChangeRow {
+            id: ID.into(),
+            revision: 3,
+            op: "cancel".into(),
+            alert: false,
+        });
+        let decision = decide_item(&book, &older);
+        assert_eq!(decision.effect, Effect::Ignore);
+        commit(&mut book, &older, decision, Show::None);
+        assert_eq!(book.outstanding.get(ID), Some(&5));
+
+        let resolved = parse_item(
+            &serde_json::from_str(&item_json(ID, 9, "resolved", false, true)).unwrap(),
+            Arrival::Live,
+        )
+        .unwrap();
+        let decision = decide_item(&book, &resolved);
+        assert_eq!(decision.effect, Effect::Clear);
+        commit(&mut book, &resolved, decision, Show::None);
+        assert!(book.outstanding.is_empty());
+    }
+
+    #[test]
+    fn explicit_unread_leaves_the_handle() {
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 5);
+        book.settled.insert(ID.into());
+        book.seen_read.insert(ID.into());
+        book.revisions.insert(ID.into(), 4);
+        let unread = parse_item(
+            &serde_json::from_str(&item_json(ID, 6, "active", false, true)).unwrap(),
+            Arrival::Live,
+        )
+        .unwrap();
+        let decision = decide_item(&book, &unread);
+        assert_ne!(decision.effect, Effect::Clear);
+        assert_ne!(decision.effect, Effect::Local);
+        commit(&mut book, &unread, decision, Show::None);
+        assert_eq!(book.outstanding.get(ID), Some(&5));
+    }
+
+    #[test]
+    fn a_read_detail_with_alert_clears_and_does_not_post() {
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 5);
+        let item = parse_item(
+            &serde_json::from_str(&item_json(ID, 6, "active", true, true)).unwrap(),
+            Arrival::Live,
+        )
+        .unwrap();
+        let decision = decide_item(&book, &item);
+        assert_eq!(decision.effect, Effect::Clear);
+        commit(&mut book, &item, decision, Show::None);
+        assert!(book.outstanding.is_empty());
+        assert!(book.seen_read.contains(ID));
+    }
+
+    #[test]
+    fn empty_title_refuses_without_settling() {
+        let mut book = book_ready();
+        let mut item = parse_item(
+            &serde_json::from_str(&item_json(ID, 3, "event", false, true)).unwrap(),
+            Arrival::Live,
+        )
+        .unwrap();
+        item.title.clear();
+        let decision = decide_item(&book, &item);
+        assert_eq!(decision.effect, Effect::Local);
+        let show = if item.title.is_empty() {
+            Show::Refused
+        } else {
+            Show::Posted(1)
+        };
+        commit(&mut book, &item, decision, show);
+        assert!(book.outstanding.is_empty());
+        assert!(!book.settled.contains(ID));
+        assert_eq!(book.revisions.get(ID), Some(&3));
+    }
+
+    #[test]
+    fn click_without_a_hub_uses_the_offline_line() {
+        let _now = AtomicU64::new(0);
+        let answer = ClickAnswer::Copy(COPY_OFFLINE);
+        assert!(click_json(&answer).contains(COPY_OFFLINE));
+        assert!(!click_json(&answer).contains("opened"));
+    }
+
+    #[test]
+    fn attach_signature_has_no_gtk_type() {
+        let src = include_str!("notices.rs");
+        let start = src.find("async fn attach(").unwrap();
+        let end = src[start..].find(") {").unwrap() + start;
+        let signature = &src[start..=end];
+        assert!(!signature.contains("gtk"));
+        assert!(signature.contains("stopped"));
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Presentation from the copy component.",
+  "context": "Presentation from the copy component.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 51,
+  "source_revision": "940bd84ac7f476a1358e43b1b2fbce5b061229dd486cd6ffd063e8b9f1fede0f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

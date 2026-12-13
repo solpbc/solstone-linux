@@ -583,6 +583,66 @@ pub fn settings_heading() -> &'static str {
 pub fn settings_cursor() -> &'static str {
     text!("linux.copy.drawcursor")
 }
+pub fn notice_history() -> &'static str {
+    text!("linux.copy.noticehistory")
+}
+pub fn notice_history_open() -> &'static str {
+    text!("linux.copy.noticehistoryopen")
+}
+pub fn notice_alerts() -> &'static str {
+    text!("linux.copy.noticealerts")
+}
+pub fn notice_alerts_off() -> &'static str {
+    text!("linux.copy.noticealertsoff")
+}
+pub fn notice_unsupported() -> &'static str {
+    text!("linux.copy.noticeunsupported")
+}
+pub fn notice_api_only() -> &'static str {
+    text!("linux.copy.noticeapionly")
+}
+pub fn notice_locked() -> &'static str {
+    text!("linux.copy.noticelocked")
+}
+pub fn notice_denied() -> &'static str {
+    text!("linux.copy.noticedenied")
+}
+
+/// Map a history-click catalog id to owner text. An unknown id uses the offline line.
+pub fn notice_copy(id: &str) -> &'static str {
+    match id {
+        "linux.copy.noticehistory" => notice_history(),
+        "linux.copy.noticehistoryopen" => notice_history_open(),
+        "linux.copy.noticealerts" => notice_alerts(),
+        "linux.copy.noticealertsoff" => notice_alerts_off(),
+        "linux.copy.noticeunsupported" => notice_unsupported(),
+        "linux.copy.noticeapionly" => notice_api_only(),
+        "linux.copy.noticelocked" => notice_locked(),
+        "linux.copy.noticedenied" => notice_denied(),
+        "linux.copy.notreachingyourjournalrightnow" => journal_offline(),
+        _ => journal_offline(),
+    }
+}
+
+/// Status line for a history click. An opened path yields an empty line.
+pub fn notice_click_line(body: &str) -> &'static str {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(body) else {
+        return journal_offline();
+    };
+    if value
+        .get("opened")
+        .and_then(serde_json::Value::as_str)
+        .is_some()
+    {
+        return "";
+    }
+    notice_copy(
+        value
+            .get("copy")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or(""),
+    )
+}
 pub fn settings_start_paused() -> &'static str {
     text!("linux.copy.startpaused")
 }
@@ -996,6 +1056,14 @@ pub enum CopyKey {
     JournalMarkHeading,
     SettingsHeading,
     SettingsCursor,
+    NoticeHistory,
+    NoticeHistoryOpen,
+    NoticeAlerts,
+    NoticeAlertsOff,
+    NoticeUnsupported,
+    NoticeApiOnly,
+    NoticeLocked,
+    NoticeDenied,
     SettingsStartPaused,
     SettingsSegment,
     SettingsSegmentHelp,
@@ -1200,6 +1268,14 @@ impl CopyKey {
             Self::JournalMarkHeading => journal_mark_heading(),
             Self::SettingsHeading => settings_heading(),
             Self::SettingsCursor => settings_cursor(),
+            Self::NoticeHistory => notice_history(),
+            Self::NoticeHistoryOpen => notice_history_open(),
+            Self::NoticeAlerts => notice_alerts(),
+            Self::NoticeAlertsOff => notice_alerts_off(),
+            Self::NoticeUnsupported => notice_unsupported(),
+            Self::NoticeApiOnly => notice_api_only(),
+            Self::NoticeLocked => notice_locked(),
+            Self::NoticeDenied => notice_denied(),
             Self::SettingsStartPaused => settings_start_paused(),
             Self::SettingsSegment => settings_segment(),
             Self::SettingsSegmentHelp => settings_segment_help(),

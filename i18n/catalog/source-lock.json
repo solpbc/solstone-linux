@@ -15874,6 +15874,62 @@
       ]
     },
     {
+      "id": "linux.copy.noticealerts",
+      "source": "bb6f71ee58d3a9e080c5a4239e69776dab77305cfe5f6f36c6088210e2d0ed07",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.copy.noticealertsoff",
+      "source": "e39d3df237e04292bf5a0167874c342e344c3d0da5614ec08b8daf0f99167362",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.copy.noticeapionly",
+      "source": "6f0a65c92b445edf98659bd565f5820f1ffd7a0126fbfc7058d8bb66f5e329dc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.copy.noticedenied",
+      "source": "95c59c8f506ce81cb0b4c925ddbf64edbb177cab42efae5983b6418a9baa3818",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.copy.noticehistory",
+      "source": "3a8561871072f7bf977e12911ab5e8e8608307a32cb83d1d2572acfc440438a3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.copy.noticehistoryopen",
+      "source": "222a8e9885a498f5117ea2d46f152a105a76ef0a14171cd49d8633fdd9335e27",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.copy.noticelocked",
+      "source": "940bd84ac7f476a1358e43b1b2fbce5b061229dd486cd6ffd063e8b9f1fede0f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.copy.noticeunsupported",
+      "source": "494a765b1eeac1ec486514aab7f77c59bdfa85e80761cbcc2cd7c7e7702b3ee9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.copy.notpaired",
       "source": "91b8fe78249008f9061d0de3420c7ed1676789887a913a210cb62245f58371b7",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

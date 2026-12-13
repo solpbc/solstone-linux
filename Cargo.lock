@@ -3859,6 +3859,7 @@ dependencies = [
  "solstone-i18n",
  "solstone-import-archive",
  "solstone-import-transfer",
+ "solstone-notice-presentation",
  "solstone-terminal",
  "solstone-vault",
  "spl-core",

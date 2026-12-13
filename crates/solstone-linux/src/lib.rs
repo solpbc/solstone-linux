@@ -44,6 +44,7 @@ mod local_time;
 mod mark_cache;
 pub mod matching;
 mod network_watch;
+pub mod notices;
 pub mod observer;
 pub mod obsidian;
 pub mod panel_icon;
