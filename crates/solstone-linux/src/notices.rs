@@ -298,6 +298,14 @@ fn disposition(state: &str) -> Option<Disposition> {
     }
 }
 
+/// Reconciliation compares state at the stored feed revision. A content or
+/// envelope revision must not replace it, and must not look older than it.
+fn keep_feed_revision(book: &Book, item: &mut ItemView) {
+    if let Some(stored) = book.revisions.get(&item.id).copied() {
+        item.revision = Some(stored);
+    }
+}
+
 fn decide_item(book: &Book, item: &ItemView) -> Decision {
     let decision = decide(fact_for(book, item));
     // The history view has to be ready before an alert. Listing alone is not
@@ -457,6 +465,19 @@ fn click_book(
             ClickAnswer::Copy(COPY_OFFLINE)
         }
     }
+}
+
+fn click_fetched(
+    book: &mut Book,
+    sent_pairing: &Option<String>,
+    now_pairing: &Option<String>,
+    probe: &NoticeHttp,
+    ready: Option<&NoticeHttp>,
+) -> ClickAnswer {
+    if sent_pairing != now_pairing {
+        return ClickAnswer::Copy(COPY_OFFLINE);
+    }
+    click_book(book, Some(probe), ready)
 }
 
 fn click_json(answer: &ClickAnswer) -> String {
@@ -889,6 +910,16 @@ async fn snapshot<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed:
     if let Some(items) = items {
         let gap = lock_book(book).gap;
         let page_ids: Vec<String> = items.iter().map(|item| item.id.clone()).collect();
+        let items = {
+            let current = lock_book(book);
+            items
+                .into_iter()
+                .map(|mut item| {
+                    keep_feed_revision(&current, &mut item);
+                    item
+                })
+                .collect::<Vec<_>>()
+        };
         apply_items(book, feed, &items).await;
         if gap && !reconcile_gap(stopped, book, feed, &sent_pairing, &page_ids).await {
             return false;
@@ -947,6 +978,10 @@ async fn reconcile_gap<F: NoticeFeed>(
         if feed.pairing() != *sent_pairing {
             return true;
         }
+        if matches!(http, NoticeHttp::Answered { status: 404, .. }) {
+            clear_missing(book, feed, &id).await;
+            continue;
+        }
         let NoticeHttp::Answered { status: 200, body } = &http else {
             return true;
         };
@@ -958,10 +993,31 @@ async fn reconcile_gap<F: NoticeFeed>(
         }
         item.arrival = Arrival::CatchUp;
         item.alert = false;
+        {
+            let current = lock_book(book);
+            keep_feed_revision(&current, &mut item);
+        }
         apply_items(book, feed, &[item]).await;
     }
     lock_book(book).gap = false;
     true
+}
+
+async fn clear_missing<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F, id: &str) {
+    let item = {
+        let current = lock_book(book);
+        ItemView {
+            id: id.to_owned(),
+            title: String::new(),
+            body: String::new(),
+            state: "withdrawn".into(),
+            read: false,
+            revision: current.revisions.get(id).copied(),
+            alert: false,
+            arrival: Arrival::CatchUp,
+        }
+    };
+    apply_items(book, feed, &[item]).await;
 }
 
 async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
@@ -1365,14 +1421,28 @@ pub(crate) async fn click() -> String {
         }
         return click_json(&answer);
     }
+    let sent_pairing = hub
+        .upload
+        .capability()
+        .map(|capability| capability.pairing_token());
     let probe = fetch_notice(&hub.upload, NoticeRead::Probe).await;
     let ready = if classify_list(&probe) == ListClass::ListV1 {
         Some(fetch_notice(&hub.upload, NoticeRead::Ready).await)
     } else {
         None
     };
+    let now_pairing = hub
+        .upload
+        .capability()
+        .map(|capability| capability.pairing_token());
     let mut book = hub.book.lock().unwrap_or_else(|error| error.into_inner());
-    let answer = click_book(&mut book, Some(&probe), ready.as_ref());
+    let answer = click_fetched(
+        &mut book,
+        &sent_pairing,
+        &now_pairing,
+        &probe,
+        ready.as_ref(),
+    );
     let forced = book.force_probe;
     if let ClickAnswer::Opened(path) = &answer {
         let path = *path;
@@ -2332,13 +2402,13 @@ mod tests {
         const OLDER: &str = "cccccccccccccccccccccccccccccccc";
         let page = format!(
             "{},{}",
-            item_json(ID, 4, "active", false, false),
-            item_json(OTHER, 4, "active", true, false)
+            item_json(ID, 1, "active", false, false),
+            item_json(OTHER, 1, "active", true, false)
         );
         let mut drive = Drive::new(vec![
             changes(40, true, ""),
             collection(40, &page),
-            detail_envelope(OLDER, Some(2), 40, "active", false, "g1"),
+            detail_envelope(OLDER, Some(1), 50, "active", false, "g1"),
         ]);
         let stopped = AtomicBool::new(false);
         let mut book = book_ready();
@@ -2346,7 +2416,7 @@ mod tests {
         book.outstanding.insert(OLDER.into(), 2);
         book.outstanding.insert(OTHER.into(), 3);
         for id in [ID, OLDER, OTHER] {
-            book.revisions.insert(id.into(), 4);
+            book.revisions.insert(id.into(), 12);
             book.settled.insert(id.into());
         }
         let book = drive_book(&stopped, book, &mut drive).await;
@@ -2355,6 +2425,9 @@ mod tests {
         assert_eq!(book.outstanding.get(ID).copied(), Some(1));
         assert_eq!(book.outstanding.get(OLDER).copied(), Some(2));
         assert!(!book.outstanding.contains_key(OTHER));
+        for id in [ID, OLDER, OTHER] {
+            assert_eq!(book.revisions.get(id).copied(), Some(12));
+        }
         assert_eq!(book.cursor, Some(40));
         assert_eq!(book.generation.as_deref(), Some("g1"));
         assert!(drive.reads.iter().any(|read| matches!(
@@ -2365,6 +2438,118 @@ mod tests {
             read,
             NoticeRead::Detail(id) if id == ID || id == OTHER
         )));
+    }
+
+    #[tokio::test]
+    async fn a_read_detail_off_the_page_closes_at_the_feed_revision() {
+        const OLDER: &str = "cccccccccccccccccccccccccccccccc";
+        let page = item_json(ID, 1, "active", false, false);
+        let mut drive = Drive::new(vec![
+            changes(40, true, ""),
+            collection(40, &page),
+            detail_envelope(OLDER, Some(1), 50, "active", true, "g1"),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 1);
+        book.outstanding.insert(OLDER.into(), 2);
+        book.revisions.insert(ID.into(), 12);
+        book.revisions.insert(OLDER.into(), 12);
+        let book = drive_book(&stopped, book, &mut drive).await;
+        assert!(drive.shown.is_empty());
+        assert_eq!(drive.closed, vec![2]);
+        assert_eq!(book.outstanding.get(ID).copied(), Some(1));
+        assert!(!book.outstanding.contains_key(OLDER));
+        assert_eq!(book.revisions.get(ID).copied(), Some(12));
+        assert_eq!(book.revisions.get(OLDER).copied(), Some(12));
+    }
+
+    #[tokio::test]
+    async fn a_missing_detail_clears_that_handle_and_keeps_the_other() {
+        const OLDER: &str = "cccccccccccccccccccccccccccccccc";
+        const GONE: &str = "dddddddddddddddddddddddddddddddd";
+        let page = item_json(ID, 1, "active", false, false);
+        let mut drive = Drive::new(vec![
+            changes(40, true, ""),
+            collection(40, &page),
+            detail_envelope(OLDER, Some(1), 50, "active", false, "g1"),
+            answered(404, ""),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 1);
+        book.outstanding.insert(OLDER.into(), 2);
+        book.outstanding.insert(GONE.into(), 4);
+        for id in [ID, OLDER, GONE] {
+            book.revisions.insert(id.into(), 12);
+        }
+        let book = drive_book(&stopped, book, &mut drive).await;
+        assert!(drive.shown.is_empty());
+        assert_eq!(drive.closed, vec![4]);
+        assert_eq!(book.outstanding.get(ID).copied(), Some(1));
+        assert_eq!(book.outstanding.get(OLDER).copied(), Some(2));
+        assert!(!book.outstanding.contains_key(GONE));
+        assert_eq!(book.revisions.get(GONE).copied(), Some(12));
+        assert!(!book.gap);
+        assert!(drive.sleeps.iter().all(|sleep| *sleep < BACKOFF));
+    }
+
+    #[tokio::test]
+    async fn a_failed_gap_detail_retries_without_closing() {
+        const OLDER: &str = "cccccccccccccccccccccccccccccccc";
+        let page = item_json(ID, 1, "active", false, false);
+        let mut drive = Drive::new(vec![
+            changes(40, true, ""),
+            collection(40, &page),
+            answered(500, ""),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 1);
+        book.outstanding.insert(OLDER.into(), 2);
+        book.revisions.insert(OLDER.into(), 12);
+        let book = drive_book(&stopped, book, &mut drive).await;
+        assert!(drive.closed.is_empty());
+        assert_eq!(book.outstanding.get(OLDER).copied(), Some(2));
+        assert!(book.gap);
+        assert!(drive.sleeps.iter().any(|sleep| *sleep >= BACKOFF));
+    }
+
+    #[test]
+    fn a_click_that_changes_pairing_does_not_open_or_mark_ready() {
+        let mut book = book_ready();
+        book.support = Support::Unknown;
+        book.pending = None;
+        let probe = list_v1();
+        let ready = ready_v1();
+        let answer = super::click_fetched(
+            &mut book,
+            &Some("pair".into()),
+            &Some("other".into()),
+            &probe,
+            Some(&ready),
+        );
+        assert_eq!(answer, ClickAnswer::Copy(COPY_OFFLINE));
+        assert_eq!(book.support, Support::Unknown);
+        assert!(book.pending.is_none());
+        let answer = super::click_fetched(
+            &mut book,
+            &Some("pair".into()),
+            &Some("pair".into()),
+            &probe,
+            Some(&ready),
+        );
+        assert_eq!(answer, ClickAnswer::Opened(HISTORY_PATH));
+        assert_eq!(book.support, Support::PageReady);
+        let source = include_str!("notices.rs");
+        let start = source.find("pub(crate) async fn click()").expect("click");
+        let end = source[start..]
+            .find("\n#[cfg(test)]")
+            .map(|index| start + index)
+            .expect("tests");
+        let body = &source[start..end];
+        assert!(body.contains("click_fetched"));
+        assert!(body.contains("pairing_token"));
     }
 
     #[tokio::test]
