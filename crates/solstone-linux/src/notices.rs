@@ -835,7 +835,7 @@ async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: 
         }
     };
     match next {
-        Next::Ignore => true,
+        Next::Ignore => pause(stopped, feed, BACKOFF).await,
         Next::Reset => {
             close_outstanding(book, feed).await;
             true
@@ -879,7 +879,10 @@ async fn wait_fetch<F: NoticeFeed>(
 
 async fn apply_items<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F, items: &[ItemView]) {
     let planned: Vec<(ItemView, Decision)> = {
-        let current = lock_book(book);
+        let mut current = lock_book(book);
+        current.preference = feed.preference();
+        current.permission = feed.permission();
+        current.foreground = feed.foreground();
         items
             .iter()
             .map(|item| (item.clone(), decide_item(&current, item)))
@@ -1194,6 +1197,7 @@ mod tests {
         waiting: Arc<AtomicBool>,
         finish_idle: bool,
         next_handle: u64,
+        preference_off_on_changes: bool,
     }
 
     impl Drive {
@@ -1220,6 +1224,7 @@ mod tests {
                 waiting: Arc::new(AtomicBool::new(false)),
                 finish_idle: false,
                 next_handle: 0,
+                preference_off_on_changes: false,
             }
         }
     }
@@ -1249,6 +1254,9 @@ mod tests {
             self.finish_idle
         }
         async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp> {
+            if self.preference_off_on_changes && matches!(read, NoticeRead::Changes { .. }) {
+                self.preference = false;
+            }
             self.reads.push(read.clone());
             self.stamps.push(self.now);
             if self.park && matches!(read, NoticeRead::Changes { .. }) {
@@ -1388,6 +1396,10 @@ mod tests {
             .expect("history append");
         assert!(append < cursor);
         assert_eq!(ui.matches("set_journal_notice_alerts").count(), 1);
+        let writer = ui.find("set_journal_notice_alerts").expect("writer");
+        let handler = &ui[writer..writer + 500];
+        assert!(handler.contains("Propagation::Stop"));
+        assert!(handler.contains("SettingsSaveUnavailable"));
     }
 
     #[test]
@@ -1457,6 +1469,37 @@ mod tests {
         assert_eq!(combine(ListClass::Locked, Some(&ready)), Support::Locked);
         assert_eq!(combine(ListClass::Denied, Some(&ready)), Support::Denied);
         assert_eq!(combine(ListClass::Offline, Some(&ready)), Support::Offline);
+        let refused = crate::private_link::notice_status_for_classify(502, true);
+        assert_eq!(
+            classify_list(&NoticeHttp::Answered {
+                status: refused,
+                body: Vec::new(),
+            }),
+            ListClass::Denied
+        );
+        assert_eq!(
+            classify_list(&NoticeHttp::Answered {
+                status: refused,
+                body: br#"{"reason_code":"locked"}"#.to_vec(),
+            }),
+            ListClass::Locked
+        );
+        assert_eq!(
+            classify_list(&NoticeHttp::Answered {
+                status: crate::private_link::notice_status_for_classify(502, false),
+                body: Vec::new(),
+            }),
+            ListClass::Transient
+        );
+        let link = include_str!("private_link.rs");
+        let finish = link.find("async fn finish_notice").expect("finish");
+        let finish_end = link[finish..]
+            .find("async fn send_optional")
+            .map(|index| finish + index)
+            .expect("send");
+        let finish_body = &link[finish..finish_end];
+        assert!(finish_body.contains("refused_gateway"));
+        assert!(finish_body.contains("notice_status_for_classify"));
     }
 
     #[test]
@@ -1578,25 +1621,32 @@ mod tests {
         assert!(book.settled.contains(ID));
     }
 
-    #[test]
-    fn preference_off_clears_only_the_handle_this_subscriber_posted() {
+    #[tokio::test]
+    async fn preference_off_closes_only_the_handle_this_subscriber_posted() {
         let mut book = book_ready();
         book.outstanding.insert(ID.into(), 3);
         book.preference = false;
-        let foreign = 99_u64;
+        let book = Mutex::new(book);
+        let mut drive = Drive::new(vec![]);
+        reconcile(&book, &mut drive).await;
+        assert_eq!(drive.closed, vec![3]);
+        let current = book.lock().unwrap_or_else(|error| error.into_inner());
+        assert!(current.outstanding.is_empty());
+        assert!(!current.settled.contains(ID));
+    }
+
+    #[test]
+    fn permission_off_clears_an_outstanding_handle_without_settling() {
+        let mut book = book_ready();
+        book.permission = false;
+        book.outstanding.insert(ID.into(), 3);
         let item = reconcile_item(ID.into(), false);
         let decision = decide_item(&book, &item);
         assert_eq!(decision.effect, Effect::Clear);
         assert!(!decision.remember);
-        let mut closed = Vec::new();
-        if decision.effect == Effect::Clear {
-            closed.push(3_u64);
-        }
         commit(&mut book, &item, decision, Show::None);
         assert!(book.outstanding.is_empty());
         assert!(!book.settled.contains(ID));
-        assert_eq!(closed, vec![3]);
-        assert_eq!(foreign, 99);
     }
 
     #[test]
@@ -1863,6 +1913,7 @@ mod tests {
     fn an_older_cancel_leaves_the_handle_and_a_resolved_notice_clears() {
         let mut book = book_ready();
         book.outstanding.insert(ID.into(), 5);
+        book.outstanding.insert(OTHER.into(), 99);
         book.revisions.insert(ID.into(), 8);
         book.settled.insert(ID.into());
         let older = cancel_item(&ChangeRow {
@@ -1875,6 +1926,7 @@ mod tests {
         assert_eq!(decision.effect, Effect::Ignore);
         commit(&mut book, &older, decision, Show::None);
         assert_eq!(book.outstanding.get(ID), Some(&5));
+        assert_eq!(book.outstanding.get(OTHER), Some(&99));
 
         let resolved = parse_item(
             &serde_json::from_str(&item_json(ID, 9, "resolved", false, true)).unwrap(),
@@ -1884,7 +1936,45 @@ mod tests {
         let decision = decide_item(&book, &resolved);
         assert_eq!(decision.effect, Effect::Clear);
         commit(&mut book, &resolved, decision, Show::None);
+        assert_eq!(book.outstanding.get(OTHER), Some(&99));
+        assert!(!book.outstanding.contains_key(ID));
+    }
+
+    #[tokio::test]
+    async fn turning_alerts_off_during_the_wait_does_not_post_or_settle() {
+        let mut book = book_ready();
+        book.outstanding.insert(ID.into(), 3);
+        book.revisions.insert(ID.into(), 4);
+        let mut drive = Drive::new(vec![
+            changes(11, false, &upsert(ID, 5, true)),
+            detail(ID, 5, "active", false),
+        ]);
+        drive.preference_off_on_changes = true;
+        let stopped = AtomicBool::new(false);
+        let book = drive_book(&stopped, book, &mut drive).await;
+        assert!(drive.shown.is_empty());
+        assert_eq!(drive.closed, vec![3]);
         assert!(book.outstanding.is_empty());
+        assert!(!book.settled.contains(ID));
+    }
+
+    #[tokio::test]
+    async fn an_ignored_changes_body_backs_off_and_keeps_the_cursor() {
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            answered(
+                200,
+                r#"{"generation":"g2","revision":11,"reset":false,"items":[]}"#,
+            ),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let book = drive_book(&stopped, Book::default(), &mut drive).await;
+        assert_eq!(book.generation.as_deref(), Some("g1"));
+        assert_eq!(book.cursor, Some(10));
+        assert!(drive.shown.is_empty());
+        assert!(drive.sleeps.contains(&BACKOFF));
     }
 
     #[test]

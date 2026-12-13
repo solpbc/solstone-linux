@@ -3151,7 +3151,16 @@ impl PrivateLinkCapability {
     fn refused_gateway(&self, status: StatusCode) -> bool {
         status == StatusCode::BAD_GATEWAY && self.bridge_stopped()
     }
+}
 
+/// A stopped bridge answers 502 for a refusal of this device. Classification
+/// already treats 403 as denied and a locked body as locked, so the refusal
+/// is presented as 403 and the body is left intact. Any other 502 stays 502.
+pub(crate) fn notice_status_for_classify(status: u16, refused_gateway: bool) -> u16 {
+    if refused_gateway { 403 } else { status }
+}
+
+impl PrivateLinkCapability {
     async fn execute_optional_http<F>(
         &self,
         call: OptionalHttpCall<'_>,
@@ -3286,7 +3295,10 @@ impl PrivateLinkCapability {
             Ok(Err(OptionalHttpError::Transport)) => NoticeHttp::Transport,
             Ok(Err(OptionalHttpError::TooLarge)) => NoticeHttp::LocalRejected,
             Ok(Ok(response)) => NoticeHttp::Answered {
-                status: response.status.as_u16(),
+                status: notice_status_for_classify(
+                    response.status.as_u16(),
+                    self.refused_gateway(response.status),
+                ),
                 body: response.body.unwrap_or_default(),
             },
         }
