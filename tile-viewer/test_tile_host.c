@@ -5,6 +5,7 @@
 // read table and the seal's self-check predicates.
 // No WebView is created.
 
+#include "glow_notice.h"
 #include "solstone_tile_host.h"
 #include "tile_seal.h"
 
@@ -506,6 +507,34 @@ static void test_route_dispatch(void) {
     sol_tile_package_free(pkg);
 }
 
+static void test_glow_notice_format(void) {
+    g_autofree char *joined = glow_format_notice("microphone disconnected \xC2\xB7 switched to typing");
+    expect(strcmp(joined,
+                  "microphone\xC2\xA0" "disconnected\xC2\xA0\xC2\xB7 switched\xC2\xA0to\xC2\xA0typing") == 0,
+           "glow notice keeps middot halves intact and breaks only after middot");
+
+    g_autofree char *utf8 = glow_format_notice("caf\xC3\xA9 \xC2\xB7 \xE2\x80\x94 r\xC3\xA9sum\xC3\xA9");
+    expect(strcmp(utf8, "caf\xC3\xA9\xC2\xA0\xC2\xB7 \xE2\x80\x94\xC2\xA0r\xC3\xA9sum\xC3\xA9") == 0,
+           "glow notice preserves multibyte utf-8 around middot");
+
+    g_autofree char *plain = glow_format_notice("microphone access is off");
+    expect(strcmp(plain, "microphone access is off") == 0,
+           "glow notice without middot passes through unchanged");
+
+    g_autofree char *empty = glow_format_notice("");
+    g_autofree char *null_in = glow_format_notice(NULL);
+    expect(strcmp(empty, "") == 0 && strcmp(null_in, "") == 0,
+           "glow notice handles empty and null");
+
+    g_autofree char *trailing = glow_format_notice("a \xC2\xB7  b \xC2\xB7");
+    expect(strcmp(trailing, "a\xC2\xA0\xC2\xB7 \xC2\xA0" "b\xC2\xA0\xC2\xB7") == 0,
+           "glow notice handles consecutive spaces and trailing middot without overread");
+
+    g_autofree char *only_sep = glow_format_notice(" \xC2\xB7 ");
+    expect(strcmp(only_sep, "\xC2\xA0\xC2\xB7 ") == 0,
+           "glow notice handles leading space before middot");
+}
+
 static void test_send_signature(void) {
     gboolean (*send_json)(SolTileHost *, const char *) = sol_tile_host_send_json;
     expect(send_json != NULL, "send_json symbol present");
@@ -519,6 +548,7 @@ int main(void) {
     test_read_table();
     test_seal();
     test_route_dispatch();
+    test_glow_notice_format();
     test_send_signature();
     gboolean (*complete)(SolTileHost *, guint64, const char *, const char *) = sol_tile_host_complete_read;
     expect(complete != NULL, "complete_read symbol present");

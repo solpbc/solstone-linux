@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+#include "glow_notice.h"
+
 /* Compiled into the sealed helper only for builds with private input.
  * The native editor is a sibling of the page. It never has a web origin. */
 static GtkWidget *editor, *mode_button, *mic_notice, *sheet, *close_button;
@@ -24,7 +26,10 @@ static gboolean dismiss_notice(gpointer data) {
 
 static void show_mic_notice(const char *reason) {
     if (timeout_id) g_source_remove(timeout_id);
-    gtk_label_set_text(GTK_LABEL(mic_notice), text_for(reason));
+    const char *raw = text_for(reason);
+    g_autofree char *formatted = glow_format_notice(raw);
+    gtk_label_set_text(GTK_LABEL(mic_notice), formatted);
+    gtk_accessible_update_property(GTK_ACCESSIBLE(mic_notice), GTK_ACCESSIBLE_PROPERTY_LABEL, raw, -1);
     gtk_widget_set_visible(mic_notice, TRUE);
     timeout_id = g_timeout_add_seconds(6, dismiss_notice, NULL);
 }
@@ -262,12 +267,20 @@ static void glow_window(void) {
     G_GNUC_BEGIN_IGNORE_DEPRECATIONS
     gtk_css_provider_load_from_data(css,
         "textview, textview text { background: transparent; color: #fefcf7; font-size: 20px; caret-color: white; }"
-        "button { background: #FEFCF7; color: #1A1A1A; padding: 0; border-radius: 50%; border: none; box-shadow: none; }"
+        "button { background: #FEFCF7; background-image: none; color: #1A1A1A; padding: 0; border-radius: 50%; border: none; box-shadow: none; }"
+        "button:hover, button:active { background-image: none; box-shadow: none; }"
+        "button:focus { outline: none; box-shadow: none; }"
+        "button:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }"
         ".night button { background: #181E2A; color: #FCF3E4; }"
+        ".night button:focus-visible { outline-color: #F2A451; }"
         ".card { background: #1E1916; color: #FCF3E4; border: 1px solid #484038; border-radius: 16px; padding: 8px 14px; }"
         ".guide { background: #FEFCF8; color: #1A1A1A; border: 1px solid #E2D7BF; padding: 24px; border-radius: 18px; }"
         ".guide.dark { background: #2B231C; color: #FCF3E4; border-color: #514840; }"
-        ".guide button.accept { background: #E8913A; color: #1A1A1A; border-radius: 22px; padding: 10px 24px; font-weight: bold; }", -1);
+        ".guide .error { color: #9F2D2D; }"
+        ".guide.dark .error { color: #D7998C; }"
+        ".guide button.accept { background: #E8913A; background-image: none; color: #1A1A1A; border-radius: 22px; padding: 10px 24px; font-weight: bold; }"
+        ".guide button.accept:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }"
+        ".guide.dark button.accept:focus-visible { outline-color: #F2A451; }", -1);
     G_GNUC_END_IGNORE_DEPRECATIONS
     gtk_style_context_add_provider_for_display(gtk_widget_get_display(editor), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     gtk_widget_add_css_class(editor, "glow-editor");
@@ -279,12 +292,18 @@ static void glow_window(void) {
     g_signal_connect(mode_button, "notify::has-focus", G_CALLBACK(reveal_action), NULL);
     g_signal_connect(close_button, "notify::has-focus", G_CALLBACK(reveal_action), NULL);
     reveal_action(NULL, NULL, NULL);
-    mic_notice = gtk_label_new(text_for("lost"));
+    const char *initial_notice = text_for("lost");
+    g_autofree char *formatted_notice = glow_format_notice(initial_notice);
+    mic_notice = gtk_label_new(formatted_notice);
+    gtk_accessible_update_property(GTK_ACCESSIBLE(mic_notice), GTK_ACCESSIBLE_PROPERTY_LABEL, initial_notice, -1);
     gtk_widget_set_halign(mic_notice, GTK_ALIGN_CENTER);
     gtk_widget_set_valign(mic_notice, GTK_ALIGN_START);
     gtk_widget_set_margin_top(mic_notice, 24);
+    gtk_widget_set_margin_start(mic_notice, 76);
+    gtk_widget_set_margin_end(mic_notice, 76);
+    gtk_label_set_justify(GTK_LABEL(mic_notice), GTK_JUSTIFY_CENTER);
     gtk_label_set_wrap(GTK_LABEL(mic_notice), TRUE);
-    gtk_label_set_max_width_chars(GTK_LABEL(mic_notice), 32);
+    gtk_label_set_wrap_mode(GTK_LABEL(mic_notice), PANGO_WRAP_WORD_CHAR);
     gtk_widget_add_css_class(mic_notice, "card");
     gtk_overlay_add_overlay(GTK_OVERLAY(overlay), mic_notice);
     mode_set(TRUE);
@@ -313,6 +332,7 @@ static void glow_window(void) {
             gtk_box_append(GTK_BOX(guide_card), line);
             save_error = line;
         }
+        gtk_widget_add_css_class(save_error, "error");
         gtk_widget_set_visible(save_error, FALSE);
         accept_button = gtk_button_new_with_label(text_for("accept"));
         gtk_widget_set_halign(accept_button, GTK_ALIGN_START);
