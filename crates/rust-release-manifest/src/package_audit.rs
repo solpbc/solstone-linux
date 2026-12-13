@@ -86,11 +86,15 @@ const EXPECTED_NEEDED: [&str; 8] = [
 // is present. Pango is here because the window calls it directly (the mark card's
 // heading weight), and gdk-pixbuf because the window converts a screenshot the
 // journal can't keep (`--convert-screenshot`); the deb and rpm GTK4 dependency
-// already requires both.
-const WINDOW_ALLOWED_NEEDED: [&str; 10] = [
+// already requires both. PulseAudio is here because the window's glow sessions
+// list microphones and record through it directly (`audio/pulse.rs`
+// `glow_devices` and `glow_input`); the daemon already links it, so the deb and
+// rpm runtime dependencies and every proof image already carry libpulse.
+const WINDOW_ALLOWED_NEEDED: [&str; 11] = [
     "libgtk-4.so.1",
     "libpango-1.0.so.0",
     "libgdk_pixbuf-2.0.so.0",
+    "libpulse.so.0",
     "libcairo.so.2",
     "libgio-2.0.so.0",
     "libgobject-2.0.so.0",
