@@ -2540,6 +2540,28 @@ linux.import.discovery.metaunsized = { $folder } · { $date }
 linux.import.discovery.mixedcaveatgemini = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder, außer Originale behalten ist für Gemini eingeschaltet.
 
 linux.import.discovery.mixedcaveattakeout = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder.
+linux.import.discovery.actionimportkeep = Google Keep importieren…
+linux.import.discovery.actionimportblogger = Blogger importieren…
+linux.import.discovery.actionimportkeepblogger = Google Keep und Blogger importieren…
+linux.import.discovery.a11yimportkeep = Google Keep aus { $name } importieren
+linux.import.discovery.a11yimportblogger = Blogger aus { $name } importieren
+linux.import.discovery.a11yimportkeepblogger = Google Keep und Blogger aus { $name } importieren
+linux.import.discovery.reasonphotoskeep = ZIP-Liste passt zu Google Photos und Google Keep.
+linux.import.discovery.reasonphotosblogger = ZIP-Liste passt zu Google Photos und Blogger.
+linux.import.discovery.reasonphotoskeepblogger = ZIP-Liste passt zu Google Photos, Google Keep und Blogger.
+linux.import.discovery.mixedcaveatphotosdualkeep = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep wird übernommen.
+linux.import.discovery.mixedcaveatphotosdualblogger = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Blogger wird übernommen.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep und Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep und Blogger werden übernommen.
+linux.import.discovery.mixedcaveatphotosnoteskeep = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+linux.import.discovery.mixedcaveatphotosnotesblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+linux.import.discovery.confirmwithphotoskeepsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotoskeepunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotosbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotosbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotoskeepbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmbtnsendentire = gesamte Datei senden
 
 linux.import.discovery.onetimeaccess = die solstone-App konnte { $folder } nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
 

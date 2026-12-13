@@ -2522,6 +2522,28 @@ linux.import.discovery.metaunsized = { $folder } · { $date }
 linux.import.discovery.mixedcaveatgemini = 混合 ZIP · 选择此项会将整个文件传到你的 journal 进行导入处理；除非已为 Gemini 开启保留原始文件，否则完成后你的 journal 会删除上传的副本。
 
 linux.import.discovery.mixedcaveattakeout = 混合 ZIP · 选择此项会将整个文件传到你的 journal 进行导入处理；完成后你的 journal 会删除上传的副本。
+linux.import.discovery.actionimportkeep = 导入 Google Keep…
+linux.import.discovery.actionimportblogger = 导入 Blogger…
+linux.import.discovery.actionimportkeepblogger = 导入 Google Keep 和 Blogger…
+linux.import.discovery.a11yimportkeep = 从 { $name } 导入 Google Keep
+linux.import.discovery.a11yimportblogger = 从 { $name } 导入 Blogger
+linux.import.discovery.a11yimportkeepblogger = 从 { $name } 导入 Google Keep 和 Blogger
+linux.import.discovery.reasonphotoskeep = ZIP 列表匹配 Google Photos 和 Google Keep。
+linux.import.discovery.reasonphotosblogger = ZIP 列表匹配 Google Photos 和 Blogger。
+linux.import.discovery.reasonphotoskeepblogger = ZIP 列表匹配 Google Photos、Google Keep 和 Blogger。
+linux.import.discovery.mixedcaveatphotosdualkeep = 扫描照片会就地处理，不复制整个文件，且只会导入值得记住的照片。要导入 Google Keep，整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理，且只会导入 Google Keep。
+linux.import.discovery.mixedcaveatphotosdualblogger = 扫描照片会就地处理，不复制整个文件，且只会导入值得记住的照片。要导入 Blogger，整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理，且只会导入 Blogger。
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = 扫描照片会就地处理，不复制整个文件，且只会导入值得记住的照片。要导入 Google Keep 和 Blogger，整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理，且只会导入 Google Keep 和 Blogger。
+linux.import.discovery.mixedcaveatphotosnoteskeep = 混合 ZIP · 如果选择此项，整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Google Keep，绝不导入 Google Photos，完成后你的 journal 会删除上传的副本。
+linux.import.discovery.mixedcaveatphotosnotesblogger = 混合 ZIP · 如果选择此项，整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Blogger，绝不导入 Google Photos，完成后你的 journal 会删除上传的副本。
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = 混合 ZIP · 如果选择此项，整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Google Keep 和 Blogger，绝不导入 Google Photos，完成后你的 journal 会删除上传的副本。
+linux.import.discovery.confirmwithphotoskeepsized = 整个 { $size } 文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Google Keep，绝不导入 Google Photos。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+linux.import.discovery.confirmwithphotoskeepunsized = 整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Google Keep，绝不导入 Google Photos。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+linux.import.discovery.confirmwithphotosbloggersized = 整个 { $size } 文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Blogger，绝不导入 Google Photos。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+linux.import.discovery.confirmwithphotosbloggerunsized = 整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Blogger，绝不导入 Google Photos。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+linux.import.discovery.confirmwithphotoskeepbloggersized = 整个 { $size } 文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Google Keep 和 Blogger，绝不导入 Google Photos。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = 整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Google Keep 和 Blogger，绝不导入 Google Photos。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
+linux.import.discovery.confirmbtnsendentire = 发送整个文件
 
 linux.import.discovery.onetimeaccess = solstone 应用无法打开 { $folder }。请检查文件夹权限，或选择其他文件夹。
 

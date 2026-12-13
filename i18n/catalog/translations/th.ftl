@@ -2491,6 +2491,28 @@ linux.import.discovery.metaunsized = { $folder } · { $date }
 linux.import.discovery.mixedcaveatgemini = ZIP แบบผสม · การเลือกนี้จะนำไฟล์ทั้งหมดไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และ journal ของคุณจะลบสำเนาที่อัปโหลดเมื่อเสร็จสิ้น เว้นแต่จะเปิดเก็บไฟล์ต้นฉบับไว้สำหรับ Gemini
 
 linux.import.discovery.mixedcaveattakeout = ZIP แบบผสม · การเลือกนี้จะนำไฟล์ทั้งหมดไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และ journal ของคุณจะลบสำเนาที่อัปโหลดเมื่อเสร็จสิ้น
+linux.import.discovery.actionimportkeep = นำเข้า Google Keep…
+linux.import.discovery.actionimportblogger = นำเข้า Blogger…
+linux.import.discovery.actionimportkeepblogger = นำเข้า Google Keep และ Blogger…
+linux.import.discovery.a11yimportkeep = นำเข้า Google Keep จาก { $name }
+linux.import.discovery.a11yimportblogger = นำเข้า Blogger จาก { $name }
+linux.import.discovery.a11yimportkeepblogger = นำเข้า Google Keep และ Blogger จาก { $name }
+linux.import.discovery.reasonphotoskeep = รายชื่อใน ZIP ตรงกับ Google Photos และ Google Keep
+linux.import.discovery.reasonphotosblogger = รายชื่อใน ZIP ตรงกับ Google Photos และ Blogger
+linux.import.discovery.reasonphotoskeepblogger = รายชื่อใน ZIP ตรงกับ Google Photos, Google Keep และ Blogger
+linux.import.discovery.mixedcaveatphotosdualkeep = การสแกนรูปภาพทำงานในตำแหน่งเดิมโดยไม่คัดลอกทั้งไฟล์ และนำเข้าเฉพาะรูปภาพที่น่าจดจำ หากต้องการนำเข้า Google Keep จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และจะนำเข้าเฉพาะ Google Keep
+linux.import.discovery.mixedcaveatphotosdualblogger = การสแกนรูปภาพทำงานในตำแหน่งเดิมโดยไม่คัดลอกทั้งไฟล์ และนำเข้าเฉพาะรูปภาพที่น่าจดจำ หากต้องการนำเข้า Blogger จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และจะนำเข้าเฉพาะ Blogger
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = การสแกนรูปภาพทำงานในตำแหน่งเดิมโดยไม่คัดลอกทั้งไฟล์ และนำเข้าเฉพาะรูปภาพที่น่าจดจำ หากต้องการนำเข้า Google Keep และ Blogger จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และจะนำเข้าเฉพาะ Google Keep และ Blogger
+linux.import.discovery.mixedcaveatphotosnoteskeep = ZIP แบบผสม · หากคุณเลือกตัวเลือกนี้ จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep โดยไม่นำเข้า Google Photos เลย และ journal ของคุณจะนำสำเนาที่อัปโหลดออกเมื่อเสร็จสิ้น
+linux.import.discovery.mixedcaveatphotosnotesblogger = ZIP แบบผสม · หากคุณเลือกตัวเลือกนี้ จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Blogger โดยไม่นำเข้า Google Photos เลย และ journal ของคุณจะนำสำเนาที่อัปโหลดออกเมื่อเสร็จสิ้น
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP แบบผสม · หากคุณเลือกตัวเลือกนี้ จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep และ Blogger โดยไม่นำเข้า Google Photos เลย และ journal ของคุณจะนำสำเนาที่อัปโหลดออกเมื่อเสร็จสิ้น
+linux.import.discovery.confirmwithphotoskeepsized = จะส่งไฟล์ขนาด { $size } ทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+linux.import.discovery.confirmwithphotoskeepunsized = จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+linux.import.discovery.confirmwithphotosbloggersized = จะส่งไฟล์ขนาด { $size } ทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Blogger โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+linux.import.discovery.confirmwithphotosbloggerunsized = จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Blogger โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+linux.import.discovery.confirmwithphotoskeepbloggersized = จะส่งไฟล์ขนาด { $size } ทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep และ Blogger โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep และ Blogger โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+linux.import.discovery.confirmbtnsendentire = ส่งทั้งไฟล์
 
 linux.import.discovery.onetimeaccess = แอป solstone เปิด { $folder } ไม่ได้ ตรวจสอบสิทธิ์โฟลเดอร์ หรือเลือกโฟลเดอร์อื่น
 

@@ -2555,6 +2555,28 @@ linux.import.discovery.metaunsized = { $folder } · { $date }
 linux.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 
 linux.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.actionimportkeep = Google Keep ఇంపోర్ట్ చేయండి…
+linux.import.discovery.actionimportblogger = Blogger ఇంపోర్ట్ చేయండి…
+linux.import.discovery.actionimportkeepblogger = Google Keep మరియు Blogger ఇంపోర్ట్ చేయండి…
+linux.import.discovery.a11yimportkeep = { $name } నుండి Google Keep ఇంపోర్ట్ చేయండి
+linux.import.discovery.a11yimportblogger = { $name } నుండి Blogger ఇంపోర్ట్ చేయండి
+linux.import.discovery.a11yimportkeepblogger = { $name } నుండి Google Keep మరియు Blogger ఇంపోర్ట్ చేయండి
+linux.import.discovery.reasonphotoskeep = ZIP జాబితా Google Photos మరియు Google Keepతో సరిపోలుతోంది.
+linux.import.discovery.reasonphotosblogger = ZIP జాబితా Google Photos మరియు Bloggerతో సరిపోలుతోంది.
+linux.import.discovery.reasonphotoskeepblogger = ZIP జాబితా Google Photos, Google Keep మరియు Bloggerతో సరిపోలుతోంది.
+linux.import.discovery.mixedcaveatphotosdualkeep = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మాత్రమే ఇంపోర్ట్ అవుతుంది.
+linux.import.discovery.mixedcaveatphotosdualblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Blogger ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Blogger మాత్రమే ఇంపోర్ట్ అవుతుంది.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep మరియు Blogger ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మరియు Blogger మాత్రమే ఇంపోర్ట్ అవుతాయి.
+linux.import.discovery.mixedcaveatphotosnoteskeep = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.mixedcaveatphotosnotesblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmbtnsendentire = మొత్తం ఫైల్ పంపండి
 
 linux.import.discovery.onetimeaccess = solstone యాప్ { $folder }ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 

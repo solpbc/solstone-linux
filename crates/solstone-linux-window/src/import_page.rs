@@ -1763,8 +1763,15 @@ impl ImportPage {
             cbox.append(&cactions);
             rbox.append(&cbox);
         } else {
-            let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-            actions.set_margin_top(4);
+            let dual_notes = if row.kind == discovery_model::DiscoveryRowKind::TakeoutPhotos
+                && discovery_model::row_can_choose(row)
+            {
+                discovery_model::effective_photos_notes_kind(row)
+            } else {
+                None
+            };
+            let primary_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            primary_row.set_margin_top(4);
             if discovery_model::row_can_choose(row) {
                 let is_photos = matches!(
                     discovery_model::row_action_mode(row),
@@ -1775,13 +1782,20 @@ impl ImportPage {
                 } else {
                     "choose"
                 };
+                let case_b_notes = (!is_photos)
+                    .then(|| discovery_model::effective_photos_notes_kind(row))
+                    .flatten();
                 let btn_label = if is_photos {
                     text!("linux.window.takeoutphotos.discovery.action.scanphotos")
+                } else if let Some(notes_kind) = case_b_notes {
+                    discovery_model::explicit_notes_action_label(notes_kind)
                 } else {
                     text!("linux.import.discovery.actionimport")
                 };
                 let a11y_label = if is_photos {
                     message!("linux.window.takeoutphotos.discovery.a11y.scanphotos", "name" => &row.name)
+                } else if let Some(notes_kind) = case_b_notes {
+                    discovery_model::explicit_notes_a11y_label(notes_kind, &row.name)
                 } else {
                     message!("linux.import.discovery.a11yimport", "name" => &row.name)
                 };
@@ -1797,7 +1811,25 @@ impl ImportPage {
                 choose.connect_clicked(move |_| {
                     p.emit_discovery_action(action_name, Some(rid.clone()))
                 });
-                actions.append(&choose);
+                primary_row.append(&choose);
+
+                if let Some(notes_kind) = dual_notes {
+                    let notes_a11y =
+                        discovery_model::explicit_notes_a11y_label(notes_kind, &row.name);
+                    let import_notes = self.discovery_button(
+                        discovery_model::explicit_notes_action_label(notes_kind),
+                        Some(&notes_a11y),
+                        &format!("discovery-choose-notes-{}", row.id),
+                        false,
+                        input.busy,
+                    );
+                    let pn = self.clone();
+                    let rid_n = row.id.clone();
+                    import_notes.connect_clicked(move |_| {
+                        pn.emit_discovery_action("choose", Some(rid_n.clone()))
+                    });
+                    primary_row.append(&import_notes);
+                }
             }
             let reveal = self.discovery_button(
                 text!("linux.import.discovery.actionreveal"),
@@ -1809,7 +1841,6 @@ impl ImportPage {
             let p2 = self.clone();
             let rid2 = row.id.clone();
             reveal.connect_clicked(move |_| p2.emit_discovery_action("reveal", Some(rid2.clone())));
-            actions.append(&reveal);
 
             let dismiss = self.discovery_button(
                 text!("linux.import.discovery.actiondismiss"),
@@ -1822,9 +1853,20 @@ impl ImportPage {
             let rid3 = row.id.clone();
             dismiss
                 .connect_clicked(move |_| p3.emit_discovery_action("dismiss", Some(rid3.clone())));
-            actions.append(&dismiss);
 
-            rbox.append(&actions);
+            if dual_notes.is_some() {
+                let stack = gtk::Box::new(gtk::Orientation::Vertical, 6);
+                let secondary_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                secondary_row.append(&reveal);
+                secondary_row.append(&dismiss);
+                stack.append(&primary_row);
+                stack.append(&secondary_row);
+                rbox.append(&stack);
+            } else {
+                primary_row.append(&reveal);
+                primary_row.append(&dismiss);
+                rbox.append(&primary_row);
+            }
         }
 
         rbox

@@ -12023,6 +12023,66 @@
       "selector": null
     },
     {
+      "id": "linux.import.discovery.a11yimportblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e61313179696d706f7274626c6f67676572",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.a11yimportkeep",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e61313179696d706f72746b656570",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.a11yimportkeepblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e61313179696d706f72746b656570626c6f67676572",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.import.discovery.a11yrecover",
       "resource": "m6c696e75782e696d706f72742e646973636f766572792e613131797265636f766572",
       "namespace": "linux.import.discovery",
@@ -12193,6 +12253,42 @@
     {
       "id": "linux.import.discovery.actionimport",
       "resource": "m6c696e75782e696d706f72742e646973636f766572792e616374696f6e696d706f7274",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.actionimportblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e616374696f6e696d706f7274626c6f67676572",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.actionimportkeep",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.actionimportkeepblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570626c6f67676572",
       "namespace": "linux.import.discovery",
       "owner": "linux",
       "tombstone": false,
@@ -12380,6 +12476,18 @@
     {
       "id": "linux.import.discovery.confirmbtnleave",
       "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d62746e6c65617665",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.confirmbtnsendentire",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d62746e73656e64656e74697265",
       "namespace": "linux.import.discovery",
       "owner": "linux",
       "tombstone": false,
@@ -12616,6 +12724,102 @@
     {
       "id": "linux.import.discovery.confirmregularkeepableunsized",
       "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.confirmwithphotosbloggersized",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f6767657273697a6564",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.confirmwithphotosbloggerunsized",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f67676572756e73697a6564",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.confirmwithphotoskeepbloggersized",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f6767657273697a6564",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.confirmwithphotoskeepbloggerunsized",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f67676572756e73697a6564",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.confirmwithphotoskeepsized",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b65657073697a6564",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.confirmwithphotoskeepunsized",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570756e73697a6564",
       "namespace": "linux.import.discovery",
       "owner": "linux",
       "tombstone": false,
@@ -13033,6 +13237,78 @@
     {
       "id": "linux.import.discovery.mixedcaveatgemini",
       "resource": "m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.mixedcaveatphotosdualblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.mixedcaveatphotosdualkeep",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.mixedcaveatphotosdualkeepblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.mixedcaveatphotosnotesblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.mixedcaveatphotosnoteskeep",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.mixedcaveatphotosnoteskeepblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572",
       "namespace": "linux.import.discovery",
       "owner": "linux",
       "tombstone": false,
@@ -13464,6 +13740,42 @@
     {
       "id": "linux.import.discovery.reasonmixedkeepblogger",
       "resource": "m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.reasonphotosblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f73626c6f67676572",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.reasonphotoskeep",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570",
+      "namespace": "linux.import.discovery",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.import.discovery.reasonphotoskeepblogger",
+      "resource": "m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570626c6f67676572",
       "namespace": "linux.import.discovery",
       "owner": "linux",
       "tombstone": false,

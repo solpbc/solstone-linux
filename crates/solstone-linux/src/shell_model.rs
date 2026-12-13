@@ -1457,9 +1457,35 @@ pub mod discovery_model {
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
     #[serde(rename_all = "snake_case")]
+    pub enum DiscoveryWholeZipNotesKind {
+        Keep,
+        Blogger,
+        KeepBlogger,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "snake_case")]
     pub enum DiscoveryConfirmationScope {
         WholeFile,
+        WholeFileWithPhotos,
         JournalPackage,
+        #[serde(other)]
+        Unknown,
+    }
+
+    fn deserialize_whole_zip_notes_kind<'de, D>(
+        deserializer: D,
+    ) -> Result<Option<DiscoveryWholeZipNotesKind>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = Option::<String>::deserialize(deserializer)?;
+        Ok(match raw.as_deref() {
+            Some("keep") => Some(DiscoveryWholeZipNotesKind::Keep),
+            Some("blogger") => Some(DiscoveryWholeZipNotesKind::Blogger),
+            Some("keep_blogger") => Some(DiscoveryWholeZipNotesKind::KeepBlogger),
+            _ => None,
+        })
     }
 
     #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1487,6 +1513,10 @@ pub mod discovery_model {
         pub gap: bool,
         #[serde(default)]
         pub group_id: Option<String>,
+        #[serde(default)]
+        pub includes_photos: bool,
+        #[serde(default, deserialize_with = "deserialize_whole_zip_notes_kind")]
+        pub whole_zip_notes_kind: Option<DiscoveryWholeZipNotesKind>,
     }
 
     #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1605,10 +1635,23 @@ pub mod discovery_model {
                 if row.kind == DiscoveryRowKind::TakeoutPhotos {
                     row.oversize = false;
                 }
+                let part_eligible_for_single_zip = row.part.is_none_or(|p| p == 1);
                 if let Some(p) = row.part
                     && (p == 0 || p > MAX_SPLIT_PART_NUMBER)
                 {
                     row.part = None;
+                }
+                if row.kind != DiscoveryRowKind::TakeoutPhotos
+                    || row.gap
+                    || !part_eligible_for_single_zip
+                {
+                    row.whole_zip_notes_kind = None;
+                }
+                if row.includes_photos
+                    && row.kind != DiscoveryRowKind::TakeoutPhotos
+                    && !part_eligible_for_single_zip
+                {
+                    row.can_choose = false;
                 }
             }
         }
@@ -1702,7 +1745,31 @@ pub mod discovery_model {
         if row.kind == DiscoveryRowKind::TakeoutPhotos {
             return row.can_choose;
         }
+        if row.includes_photos && effective_photos_notes_kind(row).is_none() {
+            return false;
+        }
         row.can_choose && !row.oversize
+    }
+
+    #[must_use]
+    pub fn effective_photos_notes_kind(
+        row: &ImportDiscoveryRow,
+    ) -> Option<DiscoveryWholeZipNotesKind> {
+        if !row.can_choose || row.oversize || row.gap || row.part.is_some_and(|p| p != 1) {
+            return None;
+        }
+        if row.kind == DiscoveryRowKind::TakeoutPhotos {
+            return row.whole_zip_notes_kind;
+        }
+        if row.includes_photos {
+            return match row.kind {
+                DiscoveryRowKind::Keep => Some(DiscoveryWholeZipNotesKind::Keep),
+                DiscoveryRowKind::Blogger => Some(DiscoveryWholeZipNotesKind::Blogger),
+                DiscoveryRowKind::KeepBlogger => Some(DiscoveryWholeZipNotesKind::KeepBlogger),
+                _ => None,
+            };
+        }
+        None
     }
 
     #[must_use]
@@ -1710,12 +1777,57 @@ pub mod discovery_model {
         row: &ImportDiscoveryRow,
         confirmation: Option<&ImportDiscoveryConfirmation>,
     ) -> bool {
-        confirmation.is_some_and(|c| c.row_id == row.id)
-            && row_can_choose(row)
-            && matches!(
+        let Some(confirm) = confirmation else {
+            return false;
+        };
+        if confirm.row_id != row.id || row.dismissed || row.oversize || !row_can_choose(row) {
+            return false;
+        }
+        let is_photos_bearing = row.includes_photos || row.kind == DiscoveryRowKind::TakeoutPhotos;
+        if is_photos_bearing {
+            return confirm.scope == DiscoveryConfirmationScope::WholeFileWithPhotos
+                && effective_photos_notes_kind(row).is_some();
+        }
+        match confirm.scope {
+            DiscoveryConfirmationScope::WholeFile => matches!(
                 row_action_mode(row),
                 DiscoveryRowActionMode::WholeFileConfirm { .. }
-            )
+            ),
+            DiscoveryConfirmationScope::JournalPackage => matches!(
+                row.kind,
+                DiscoveryRowKind::Journal | DiscoveryRowKind::JournalFolder
+            ),
+            DiscoveryConfirmationScope::WholeFileWithPhotos
+            | DiscoveryConfirmationScope::Unknown => false,
+        }
+    }
+
+    #[must_use]
+    pub fn explicit_notes_action_label(kind: DiscoveryWholeZipNotesKind) -> &'static str {
+        match kind {
+            DiscoveryWholeZipNotesKind::Keep => text!("linux.import.discovery.actionimportkeep"),
+            DiscoveryWholeZipNotesKind::Blogger => {
+                text!("linux.import.discovery.actionimportblogger")
+            }
+            DiscoveryWholeZipNotesKind::KeepBlogger => {
+                text!("linux.import.discovery.actionimportkeepblogger")
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn explicit_notes_a11y_label(kind: DiscoveryWholeZipNotesKind, name: &str) -> String {
+        match kind {
+            DiscoveryWholeZipNotesKind::Keep => {
+                message!("linux.import.discovery.a11yimportkeep", "name" => name)
+            }
+            DiscoveryWholeZipNotesKind::Blogger => {
+                message!("linux.import.discovery.a11yimportblogger", "name" => name)
+            }
+            DiscoveryWholeZipNotesKind::KeepBlogger => {
+                message!("linux.import.discovery.a11yimportkeepblogger", "name" => name)
+            }
+        }
     }
 
     /// Returns the rotating `repeat_check.id` to acknowledge via `seen(id)` so
@@ -1908,12 +2020,29 @@ pub mod discovery_model {
 
     #[must_use]
     pub fn row_guarantee_text(row: &ImportDiscoveryRow) -> Option<&'static str> {
-        (row.kind == DiscoveryRowKind::TakeoutPhotos)
-            .then(|| text!("linux.window.takeoutphotos.discovery.guarantee"))
+        if row.kind != DiscoveryRowKind::TakeoutPhotos || effective_photos_notes_kind(row).is_some()
+        {
+            return None;
+        }
+        Some(text!("linux.window.takeoutphotos.discovery.guarantee"))
     }
 
     #[must_use]
     pub fn row_reason_text(row: &ImportDiscoveryRow) -> &'static str {
+        if row.kind == DiscoveryRowKind::TakeoutPhotos {
+            return match effective_photos_notes_kind(row) {
+                Some(DiscoveryWholeZipNotesKind::Keep) => {
+                    text!("linux.import.discovery.reasonphotoskeep")
+                }
+                Some(DiscoveryWholeZipNotesKind::Blogger) => {
+                    text!("linux.import.discovery.reasonphotosblogger")
+                }
+                Some(DiscoveryWholeZipNotesKind::KeepBlogger) => {
+                    text!("linux.import.discovery.reasonphotoskeepblogger")
+                }
+                None => text!("linux.window.takeoutphotos.discovery.reasonphotos"),
+            };
+        }
         if row.mixed {
             match row.kind {
                 DiscoveryRowKind::Keep => return text!("linux.import.discovery.reasonmixedkeep"),
@@ -1947,7 +2076,40 @@ pub mod discovery_model {
 
     #[must_use]
     pub fn row_mixed_caveat(row: &ImportDiscoveryRow) -> Option<&'static str> {
-        if !row.mixed || row.oversize {
+        if row.oversize {
+            return None;
+        }
+        let photos_notes = effective_photos_notes_kind(row);
+        if row.kind == DiscoveryRowKind::TakeoutPhotos {
+            return match photos_notes {
+                Some(DiscoveryWholeZipNotesKind::Keep) => {
+                    Some(text!("linux.import.discovery.mixedcaveatphotosdualkeep"))
+                }
+                Some(DiscoveryWholeZipNotesKind::Blogger) => {
+                    Some(text!("linux.import.discovery.mixedcaveatphotosdualblogger"))
+                }
+                Some(DiscoveryWholeZipNotesKind::KeepBlogger) => Some(text!(
+                    "linux.import.discovery.mixedcaveatphotosdualkeepblogger"
+                )),
+                None => row
+                    .mixed
+                    .then(|| text!("linux.window.takeoutphotos.discovery.mixedcaveat")),
+            };
+        }
+        if let Some(kind) = photos_notes {
+            return Some(match kind {
+                DiscoveryWholeZipNotesKind::Keep => {
+                    text!("linux.import.discovery.mixedcaveatphotosnoteskeep")
+                }
+                DiscoveryWholeZipNotesKind::Blogger => {
+                    text!("linux.import.discovery.mixedcaveatphotosnotesblogger")
+                }
+                DiscoveryWholeZipNotesKind::KeepBlogger => {
+                    text!("linux.import.discovery.mixedcaveatphotosnoteskeepblogger")
+                }
+            });
+        }
+        if row.includes_photos || !row.mixed {
             return None;
         }
         match row.kind {
@@ -1955,15 +2117,41 @@ pub mod discovery_model {
             DiscoveryRowKind::Keep | DiscoveryRowKind::Blogger | DiscoveryRowKind::KeepBlogger => {
                 Some(text!("linux.import.discovery.mixedcaveattakeout"))
             }
-            DiscoveryRowKind::TakeoutPhotos => {
-                Some(text!("linux.window.takeoutphotos.discovery.mixedcaveat"))
-            }
             _ => None,
         }
     }
 
     #[must_use]
     pub fn confirmation_body_text(row: &ImportDiscoveryRow) -> String {
+        if let Some(photos_notes) = effective_photos_notes_kind(row) {
+            return if let Some(size) = row.size {
+                let formatted = format_binary_size(size);
+                match photos_notes {
+                    DiscoveryWholeZipNotesKind::Keep => {
+                        message!("linux.import.discovery.confirmwithphotoskeepsized", "size" => formatted)
+                    }
+                    DiscoveryWholeZipNotesKind::Blogger => {
+                        message!("linux.import.discovery.confirmwithphotosbloggersized", "size" => formatted)
+                    }
+                    DiscoveryWholeZipNotesKind::KeepBlogger => {
+                        message!("linux.import.discovery.confirmwithphotoskeepbloggersized", "size" => formatted)
+                    }
+                }
+            } else {
+                match photos_notes {
+                    DiscoveryWholeZipNotesKind::Keep => {
+                        text!("linux.import.discovery.confirmwithphotoskeepunsized").to_owned()
+                    }
+                    DiscoveryWholeZipNotesKind::Blogger => {
+                        text!("linux.import.discovery.confirmwithphotosbloggerunsized").to_owned()
+                    }
+                    DiscoveryWholeZipNotesKind::KeepBlogger => {
+                        text!("linux.import.discovery.confirmwithphotoskeepbloggerunsized")
+                            .to_owned()
+                    }
+                }
+            };
+        }
         if let Some(size) = row.size {
             let formatted = format_binary_size(size);
             if row.kind == DiscoveryRowKind::Health {
@@ -2029,6 +2217,9 @@ pub mod discovery_model {
 
     #[must_use]
     pub fn confirmation_primary_label(row: &ImportDiscoveryRow) -> &'static str {
+        if effective_photos_notes_kind(row).is_some() {
+            return text!("linux.import.discovery.confirmbtnsendentire");
+        }
         if row.mixed {
             text!("linux.import.discovery.confirmbtnentire")
         } else {
@@ -4089,6 +4280,8 @@ mod tests {
                     part,
                     gap,
                     group_id: group_id.map(str::to_owned),
+                    includes_photos: false,
+                    whole_zip_notes_kind: None,
                 }
             };
 
@@ -4168,6 +4361,367 @@ mod tests {
             &oversize_choosable,
             Some(&cfm_oversize)
         ));
+
+        // Small mixed Takeout with Photos: wire decode, dual-action, Case-B, post-accepted_notes, and fail-closed gating.
+        let parsed_small = parse_state(
+            r#"{
+                "unseen": 0,
+                "one_time": {
+                    "id": "chk-sm",
+                    "location": "/home/alex/Downloads",
+                    "phase": "complete",
+                    "rows": [
+                        {
+                            "id": "dual-keep",
+                            "name": "takeout-small.zip",
+                            "size": 18874368,
+                            "kind": "takeout_photos",
+                            "mixed": true,
+                            "can_choose": true,
+                            "includes_photos": true,
+                            "whole_zip_notes_kind": "keep"
+                        },
+                        {
+                            "id": "bad-kind",
+                            "name": "takeout-bad.zip",
+                            "kind": "takeout_photos",
+                            "mixed": true,
+                            "can_choose": true,
+                            "includes_photos": true,
+                            "whole_zip_notes_kind": "gemini"
+                        },
+                        {
+                            "id": "single-numbered-001",
+                            "name": "takeout-20261212T000000Z-001.zip",
+                            "kind": "takeout_photos",
+                            "mixed": true,
+                            "can_choose": true,
+                            "part": 1,
+                            "gap": false,
+                            "group_id": "g-single",
+                            "includes_photos": true,
+                            "whole_zip_notes_kind": "keep"
+                        },
+                        {
+                            "id": "split-part-2",
+                            "name": "takeout-20261212T000000Z-002.zip",
+                            "kind": "takeout_photos",
+                            "mixed": true,
+                            "can_choose": true,
+                            "part": 2,
+                            "gap": false,
+                            "group_id": "g-split",
+                            "includes_photos": true,
+                            "whole_zip_notes_kind": "keep"
+                        },
+                        {
+                            "id": "gap-part-1",
+                            "name": "takeout-20261212T000000Z-001.zip",
+                            "kind": "takeout_photos",
+                            "mixed": true,
+                            "can_choose": true,
+                            "part": 1,
+                            "gap": true,
+                            "group_id": "g-gap",
+                            "includes_photos": true,
+                            "whole_zip_notes_kind": "keep"
+                        },
+                        {
+                            "id": "part-zero",
+                            "name": "takeout-000.zip",
+                            "kind": "takeout_photos",
+                            "mixed": true,
+                            "can_choose": true,
+                            "part": 0,
+                            "gap": false,
+                            "includes_photos": true,
+                            "whole_zip_notes_kind": "keep"
+                        },
+                        {
+                            "id": "part-overflow",
+                            "name": "takeout-1000.zip",
+                            "kind": "takeout_photos",
+                            "mixed": true,
+                            "can_choose": true,
+                            "part": 1000,
+                            "gap": false,
+                            "includes_photos": true,
+                            "whole_zip_notes_kind": "keep"
+                        },
+                        {
+                            "id": "case-b-kb",
+                            "name": "takeout-kb.zip",
+                            "size": 22000000,
+                            "kind": "keep_blogger",
+                            "mixed": false,
+                            "can_choose": true,
+                            "includes_photos": true,
+                            "whole_zip_notes_kind": "keep_blogger"
+                        },
+                        {
+                            "id": "case-b-part-zero",
+                            "name": "takeout-kb-000.zip",
+                            "kind": "keep",
+                            "mixed": true,
+                            "can_choose": true,
+                            "part": 0,
+                            "gap": false,
+                            "includes_photos": true
+                        },
+                        {
+                            "id": "case-b-part-overflow",
+                            "name": "takeout-kb-1000.zip",
+                            "kind": "keep",
+                            "mixed": true,
+                            "can_choose": true,
+                            "part": 1000,
+                            "gap": false,
+                            "includes_photos": true
+                        }
+                    ]
+                },
+                "confirmation": {
+                    "id": "cfm-sm",
+                    "row_id": "dual-keep",
+                    "destination": "amber · pine",
+                    "scope": "whole_file_with_photos"
+                }
+            }"#,
+        )
+        .expect("small mixed state parses");
+        let sm_rows = &parsed_small.one_time.as_ref().unwrap().rows;
+        assert!(sm_rows[0].includes_photos);
+        assert_eq!(
+            sm_rows[0].whole_zip_notes_kind,
+            Some(DiscoveryWholeZipNotesKind::Keep)
+        );
+        assert_eq!(sm_rows[1].whole_zip_notes_kind, None);
+        assert_eq!(
+            sm_rows[2].whole_zip_notes_kind,
+            Some(DiscoveryWholeZipNotesKind::Keep)
+        );
+        assert_eq!(
+            effective_photos_notes_kind(&sm_rows[2]),
+            Some(DiscoveryWholeZipNotesKind::Keep)
+        );
+        assert_eq!(sm_rows[3].whole_zip_notes_kind, None);
+        assert_eq!(sm_rows[4].whole_zip_notes_kind, None);
+        assert_eq!(sm_rows[5].whole_zip_notes_kind, None);
+        assert_eq!(sm_rows[6].whole_zip_notes_kind, None);
+        assert!(sm_rows[7].includes_photos);
+        assert_eq!(sm_rows[7].whole_zip_notes_kind, None);
+        assert!(!row_can_choose(&sm_rows[8]));
+        assert_eq!(row_mixed_caveat(&sm_rows[8]), None);
+        assert!(!row_can_choose(&sm_rows[9]));
+        assert_eq!(row_mixed_caveat(&sm_rows[9]), None);
+        assert_eq!(
+            parsed_small.confirmation.as_ref().unwrap().scope,
+            DiscoveryConfirmationScope::WholeFileWithPhotos
+        );
+
+        let dual_row = &sm_rows[0];
+        let case_b_row = &sm_rows[7];
+        let mut post_accepted = dual_row.clone();
+        post_accepted.whole_zip_notes_kind = None;
+        let plain_keep = mk_row("plain-keep", None, None, false, false);
+        let gemini_photos = ImportDiscoveryRow {
+            kind: DiscoveryRowKind::Gemini,
+            mixed: true,
+            includes_photos: true,
+            ..mk_row("gem-p", None, None, false, false)
+        };
+
+        // Fail-closed confirmation gate across all scopes and row types.
+        assert!(can_render_whole_file_confirmation(
+            dual_row,
+            parsed_small.confirmation.as_ref()
+        ));
+        let cfm_dual_plain = ImportDiscoveryConfirmation {
+            id: "c-dp".into(),
+            row_id: dual_row.id.clone(),
+            destination: "amber · pine".into(),
+            scope: DiscoveryConfirmationScope::WholeFile,
+        };
+        assert!(!can_render_whole_file_confirmation(
+            dual_row,
+            Some(&cfm_dual_plain)
+        ));
+        assert!(!can_render_whole_file_confirmation(
+            &post_accepted,
+            parsed_small.confirmation.as_ref()
+        ));
+        let cfm_case_b_photos = ImportDiscoveryConfirmation {
+            id: "c-bp".into(),
+            row_id: case_b_row.id.clone(),
+            destination: "amber · pine".into(),
+            scope: DiscoveryConfirmationScope::WholeFileWithPhotos,
+        };
+        let cfm_case_b_plain = ImportDiscoveryConfirmation {
+            scope: DiscoveryConfirmationScope::WholeFile,
+            ..cfm_case_b_photos.clone()
+        };
+        assert!(can_render_whole_file_confirmation(
+            case_b_row,
+            Some(&cfm_case_b_photos)
+        ));
+        assert!(!can_render_whole_file_confirmation(
+            case_b_row,
+            Some(&cfm_case_b_plain)
+        ));
+        let cfm_plain_with_photos = ImportDiscoveryConfirmation {
+            id: "c-pp".into(),
+            row_id: plain_keep.id.clone(),
+            destination: "amber · pine".into(),
+            scope: DiscoveryConfirmationScope::WholeFileWithPhotos,
+        };
+        assert!(!can_render_whole_file_confirmation(
+            &plain_keep,
+            Some(&cfm_plain_with_photos)
+        ));
+        assert!(!row_can_choose(&gemini_photos));
+        assert_eq!(row_mixed_caveat(&gemini_photos), None);
+        let case_b_gap = ImportDiscoveryRow {
+            part: Some(1),
+            gap: true,
+            ..case_b_row.clone()
+        };
+        assert_eq!(effective_photos_notes_kind(&case_b_gap), None);
+        assert!(!row_can_choose(&case_b_gap));
+        assert_eq!(row_mixed_caveat(&case_b_gap), None);
+        let cfm_gem = ImportDiscoveryConfirmation {
+            id: "c-gp".into(),
+            row_id: gemini_photos.id.clone(),
+            destination: "amber · pine".into(),
+            scope: DiscoveryConfirmationScope::WholeFileWithPhotos,
+        };
+        assert!(!can_render_whole_file_confirmation(
+            &gemini_photos,
+            Some(&cfm_gem)
+        ));
+        let cfm_unknown = ImportDiscoveryConfirmation {
+            id: "c-unk".into(),
+            row_id: plain_keep.id.clone(),
+            destination: "amber · pine".into(),
+            scope: DiscoveryConfirmationScope::Unknown,
+        };
+        assert!(!can_render_whole_file_confirmation(
+            &plain_keep,
+            Some(&cfm_unknown)
+        ));
+
+        // Copy routing: dual-action suppresses unqualified Photos guarantee and uses dedicated keys.
+        assert_eq!(row_guarantee_text(dual_row), None);
+        assert_eq!(
+            row_reason_text(dual_row),
+            text!("linux.import.discovery.reasonphotoskeep")
+        );
+        assert_eq!(
+            row_mixed_caveat(dual_row),
+            Some(text!("linux.import.discovery.mixedcaveatphotosdualkeep"))
+        );
+        assert_eq!(
+            confirmation_primary_label(dual_row),
+            text!("linux.import.discovery.confirmbtnsendentire")
+        );
+        assert_eq!(
+            confirmation_body_text(dual_row),
+            message!(
+                "linux.import.discovery.confirmwithphotoskeepsized",
+                "size" => format_binary_size(dual_row.size.unwrap())
+            )
+        );
+        assert!(!confirmation_body_text(dual_row).contains("  "));
+        let dual_unsized = ImportDiscoveryRow {
+            size: None,
+            ..dual_row.clone()
+        };
+        assert_eq!(
+            confirmation_body_text(&dual_unsized),
+            text!("linux.import.discovery.confirmwithphotoskeepunsized")
+        );
+        let dual_blogger_sized = ImportDiscoveryRow {
+            whole_zip_notes_kind: Some(DiscoveryWholeZipNotesKind::Blogger),
+            ..dual_row.clone()
+        };
+        assert_eq!(
+            confirmation_body_text(&dual_blogger_sized),
+            message!(
+                "linux.import.discovery.confirmwithphotosbloggersized",
+                "size" => format_binary_size(dual_blogger_sized.size.unwrap())
+            )
+        );
+        let dual_blogger_unsized = ImportDiscoveryRow {
+            size: None,
+            ..dual_blogger_sized
+        };
+        assert_eq!(
+            confirmation_body_text(&dual_blogger_unsized),
+            text!("linux.import.discovery.confirmwithphotosbloggerunsized")
+        );
+        let dual_not_choosable = ImportDiscoveryRow {
+            can_choose: false,
+            ..dual_row.clone()
+        };
+        assert_eq!(effective_photos_notes_kind(&dual_not_choosable), None);
+        assert_eq!(
+            row_guarantee_text(&dual_not_choosable),
+            Some(text!("linux.window.takeoutphotos.discovery.guarantee"))
+        );
+        assert_eq!(
+            row_mixed_caveat(&dual_not_choosable),
+            Some(text!("linux.window.takeoutphotos.discovery.mixedcaveat"))
+        );
+
+        // Post-accepted_notes restores Photos-only guarantee, reason, and separate-export caveat.
+        assert_eq!(
+            row_guarantee_text(&post_accepted),
+            Some(text!("linux.window.takeoutphotos.discovery.guarantee"))
+        );
+        assert_eq!(
+            row_reason_text(&post_accepted),
+            text!("linux.window.takeoutphotos.discovery.reasonphotos")
+        );
+        assert_eq!(
+            row_mixed_caveat(&post_accepted),
+            Some(text!("linux.window.takeoutphotos.discovery.mixedcaveat"))
+        );
+
+        // Case-B notes row renders Photos-bearing caveat even with mixed == false, and routes
+        // confirmation_body_text to the Photos-inclusive keys (while plain_keep does not).
+        assert_eq!(
+            row_mixed_caveat(case_b_row),
+            Some(text!(
+                "linux.import.discovery.mixedcaveatphotosnoteskeepblogger"
+            ))
+        );
+        assert_eq!(
+            confirmation_primary_label(case_b_row),
+            text!("linux.import.discovery.confirmbtnsendentire")
+        );
+        assert_eq!(
+            confirmation_body_text(case_b_row),
+            message!(
+                "linux.import.discovery.confirmwithphotoskeepbloggersized",
+                "size" => format_binary_size(case_b_row.size.unwrap())
+            )
+        );
+        let case_b_unsized = ImportDiscoveryRow {
+            size: None,
+            ..case_b_row.clone()
+        };
+        assert_eq!(
+            confirmation_body_text(&case_b_unsized),
+            text!("linux.import.discovery.confirmwithphotoskeepbloggerunsized")
+        );
+        assert_eq!(
+            confirmation_body_text(&plain_keep),
+            text!("linux.import.discovery.confirmregularautoremoveunsized")
+        );
+        assert!(!explicit_notes_action_label(DiscoveryWholeZipNotesKind::Keep).is_empty());
+        assert!(
+            !explicit_notes_a11y_label(DiscoveryWholeZipNotesKind::KeepBlogger, "takeout.zip")
+                .is_empty()
+        );
 
         // All four empty/partial shapes distinct
         let clean = ImportDiscoveryCheck {

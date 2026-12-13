@@ -1,0 +1,17 @@
+{
+  "description": "Discovery match reason for a qualifying mixed ZIP containing Google Photos and Blogger.",
+  "context": "Discovery match reason for a qualifying mixed ZIP containing Google Photos and Blogger.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "997a3904f99b1ff3942ba6870a72e19b645c5ea13f51072980a8eb0e6dc48648",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

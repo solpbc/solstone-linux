@@ -2532,6 +2532,28 @@ linux.import.discovery.metaunsized = { $folder } · { $date }
 linux.import.discovery.mixedcaveatgemini = ရောနှော ZIP · ဤအရာကို ရွေးလျှင် ထည့်သွင်းလုပ်ဆောင်ရန် ဖိုင်တစ်ခုလုံး သင့်ဂျာနယ်ထံ ပို့မည်၊ Gemini အတွက် မူရင်းများ သိမ်းထား ဖွင့်မထားပါက ပြီးဆုံးလျှင် တင်ထားသော မိတ္တူကို ဂျာနယ်က ဖျက်ပစ်မည်။
 
 linux.import.discovery.mixedcaveattakeout = ရောနှော ZIP · ဤအရာကို ရွေးလျှင် ထည့်သွင်းလုပ်ဆောင်ရန် ဖိုင်တစ်ခုလုံး သင့်ဂျာနယ်ထံ ပို့မည်၊ ပြီးဆုံးလျှင် တင်ထားသော မိတ္တူကို ဂျာနယ်က ဖျက်ပစ်မည်။
+linux.import.discovery.actionimportkeep = Google Keep ထည့်သွင်း…
+linux.import.discovery.actionimportblogger = Blogger ထည့်သွင်း…
+linux.import.discovery.actionimportkeepblogger = Google Keep နှင့် Blogger ထည့်သွင်း…
+linux.import.discovery.a11yimportkeep = { $name } မှ Google Keep ထည့်သွင်း
+linux.import.discovery.a11yimportblogger = { $name } မှ Blogger ထည့်သွင်း
+linux.import.discovery.a11yimportkeepblogger = { $name } မှ Google Keep နှင့် Blogger ထည့်သွင်း
+linux.import.discovery.reasonphotoskeep = ZIP စာရင်းသည် Google Photos နှင့် Google Keep တို့နှင့် ကိုက်ညီသည်။
+linux.import.discovery.reasonphotosblogger = ZIP စာရင်းသည် Google Photos နှင့် Blogger တို့နှင့် ကိုက်ညီသည်။
+linux.import.discovery.reasonphotoskeepblogger = ZIP စာရင်းသည် Google Photos၊ Google Keep နှင့် Blogger တို့နှင့် ကိုက်ညီသည်။
+linux.import.discovery.mixedcaveatphotosdualkeep = ဓာတ်ပုံများ စကင်ဖတ်ခြင်းသည် ဖိုင်တစ်ခုလုံးကို မကူးယူဘဲ ရှိနေသည့်နေရာတွင်ပင် လုပ်ဆောင်ပြီး အမှတ်ရစရာ ဓာတ်ပုံများသာ ဝင်လာသည်။ Google Keep ထည့်သွင်းရန် Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်ဖြစ်ပြီး Google Keep သာ ဝင်လာသည်။
+linux.import.discovery.mixedcaveatphotosdualblogger = ဓာတ်ပုံများ စကင်ဖတ်ခြင်းသည် ဖိုင်တစ်ခုလုံးကို မကူးယူဘဲ ရှိနေသည့်နေရာတွင်ပင် လုပ်ဆောင်ပြီး အမှတ်ရစရာ ဓာတ်ပုံများသာ ဝင်လာသည်။ Blogger ထည့်သွင်းရန် Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်ဖြစ်ပြီး Blogger သာ ဝင်လာသည်။
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = ဓာတ်ပုံများ စကင်ဖတ်ခြင်းသည် ဖိုင်တစ်ခုလုံးကို မကူးယူဘဲ ရှိနေသည့်နေရာတွင်ပင် လုပ်ဆောင်ပြီး အမှတ်ရစရာ ဓာတ်ပုံများသာ ဝင်လာသည်။ Google Keep နှင့် Blogger ထည့်သွင်းရန် Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်ဖြစ်ပြီး Google Keep နှင့် Blogger တို့သာ ဝင်လာသည်။
+linux.import.discovery.mixedcaveatphotosnoteskeep = ရောနှော ZIP · ဤအရာကို ရွေးလျှင် Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Google Keep ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ၊ ပြီးဆုံးလျှင် တင်ထားသော မိတ္တူကို သင့်ဂျာနယ်က ဖယ်ရှားမည်။
+linux.import.discovery.mixedcaveatphotosnotesblogger = ရောနှော ZIP · ဤအရာကို ရွေးလျှင် Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Blogger ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ၊ ပြီးဆုံးလျှင် တင်ထားသော မိတ္တူကို သင့်ဂျာနယ်က ဖယ်ရှားမည်။
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = ရောနှော ZIP · ဤအရာကို ရွေးလျှင် Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Google Keep နှင့် Blogger တို့ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ၊ ပြီးဆုံးလျှင် တင်ထားသော မိတ္တူကို သင့်ဂျာနယ်က ဖယ်ရှားမည်။
+linux.import.discovery.confirmwithphotoskeepsized = Google Photos အပါအဝင် { $size } ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Google Keep ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖယ်ရှားမည်။
+linux.import.discovery.confirmwithphotoskeepunsized = Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Google Keep ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖယ်ရှားမည်။
+linux.import.discovery.confirmwithphotosbloggersized = Google Photos အပါအဝင် { $size } ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Blogger ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖယ်ရှားမည်။
+linux.import.discovery.confirmwithphotosbloggerunsized = Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Blogger ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖယ်ရှားမည်။
+linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photos အပါအဝင် { $size } ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Google Keep နှင့် Blogger တို့ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖယ်ရှားမည်။
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photos အပါအဝင် ဖိုင်တစ်ခုလုံးသည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ ဤထည့်သွင်းမှုသည် Google Keep နှင့် Blogger တို့ကိုသာ ယူပြီး Google Photos ကို မည်သည့်အခါမျှ မယူပါ။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖယ်ရှားမည်။
+linux.import.discovery.confirmbtnsendentire = ဖိုင်တစ်ခုလုံး ပို့
 
 linux.import.discovery.onetimeaccess = solstone အက်ပ်သည် { $folder } ကို မဖွင့်နိုင်ခဲ့ပါ။ ဖိုင်တွဲခွင့်ပြုချက်များ စစ်ဆေးပါ သို့မဟုတ် အခြားဖိုင်တွဲ ရွေးပါ။
 

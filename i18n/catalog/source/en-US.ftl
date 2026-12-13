@@ -1419,6 +1419,28 @@ linux.import.discovery.metaunsized = { $folder } · { $date }
 linux.import.discovery.mixedcaveatgemini = mixed ZIP · choosing this brings the entire file to your journal for import processing; your journal removes the uploaded copy once done unless keep originals is turned on for Gemini.
 
 linux.import.discovery.mixedcaveattakeout = mixed ZIP · choosing this brings the entire file to your journal for import processing; your journal removes the uploaded copy once done.
+linux.import.discovery.actionimportkeep = import Google Keep…
+linux.import.discovery.actionimportblogger = import Blogger…
+linux.import.discovery.actionimportkeepblogger = import Google Keep and Blogger…
+linux.import.discovery.a11yimportkeep = import Google Keep from { $name }
+linux.import.discovery.a11yimportblogger = import Blogger from { $name }
+linux.import.discovery.a11yimportkeepblogger = import Google Keep and Blogger from { $name }
+linux.import.discovery.reasonphotoskeep = ZIP list matches Google Photos and Google Keep.
+linux.import.discovery.reasonphotosblogger = ZIP list matches Google Photos and Blogger.
+linux.import.discovery.reasonphotoskeepblogger = ZIP list matches Google Photos, Google Keep, and Blogger.
+linux.import.discovery.mixedcaveatphotosdualkeep = scanning photos works in place without copying the whole file, and only memorable photos come in. to import Google Keep, the entire file goes to your journal for import processing, Google Photos included, and only Google Keep comes in.
+linux.import.discovery.mixedcaveatphotosdualblogger = scanning photos works in place without copying the whole file, and only memorable photos come in. to import Blogger, the entire file goes to your journal for import processing, Google Photos included, and only Blogger comes in.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = scanning photos works in place without copying the whole file, and only memorable photos come in. to import Google Keep and Blogger, the entire file goes to your journal for import processing, Google Photos included, and only Google Keep and Blogger come in.
+linux.import.discovery.mixedcaveatphotosnoteskeep = mixed ZIP · if you choose this, the entire file goes to your journal for import processing, Google Photos included. this import only brings in Google Keep, never Google Photos, and your journal removes the uploaded copy once done.
+linux.import.discovery.mixedcaveatphotosnotesblogger = mixed ZIP · if you choose this, the entire file goes to your journal for import processing, Google Photos included. this import only brings in Blogger, never Google Photos, and your journal removes the uploaded copy once done.
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = mixed ZIP · if you choose this, the entire file goes to your journal for import processing, Google Photos included. this import only brings in Google Keep and Blogger, never Google Photos, and your journal removes the uploaded copy once done.
+linux.import.discovery.confirmwithphotoskeepsized = the entire { $size } file goes to your journal for import processing, Google Photos included. this import only brings in Google Keep, never Google Photos. your journal checks it and removes the uploaded copy automatically once import finishes.
+linux.import.discovery.confirmwithphotoskeepunsized = the entire file goes to your journal for import processing, Google Photos included. this import only brings in Google Keep, never Google Photos. your journal checks it and removes the uploaded copy automatically once import finishes.
+linux.import.discovery.confirmwithphotosbloggersized = the entire { $size } file goes to your journal for import processing, Google Photos included. this import only brings in Blogger, never Google Photos. your journal checks it and removes the uploaded copy automatically once import finishes.
+linux.import.discovery.confirmwithphotosbloggerunsized = the entire file goes to your journal for import processing, Google Photos included. this import only brings in Blogger, never Google Photos. your journal checks it and removes the uploaded copy automatically once import finishes.
+linux.import.discovery.confirmwithphotoskeepbloggersized = the entire { $size } file goes to your journal for import processing, Google Photos included. this import only brings in Google Keep and Blogger, never Google Photos. your journal checks it and removes the uploaded copy automatically once import finishes.
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = the entire file goes to your journal for import processing, Google Photos included. this import only brings in Google Keep and Blogger, never Google Photos. your journal checks it and removes the uploaded copy automatically once import finishes.
+linux.import.discovery.confirmbtnsendentire = send entire file
 
 linux.import.discovery.onetimeaccess = the solstone app couldn't open { $folder }. check folder permissions, or choose another folder.
 

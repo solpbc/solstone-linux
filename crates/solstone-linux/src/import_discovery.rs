@@ -73,7 +73,9 @@ impl Service {
             .unwrap_or_else(|| home.join(".config"));
         let dirs = std::fs::read_to_string(xdg.join("user-dirs.dirs")).unwrap_or_default();
         let engine = Arc::new(
-            Discovery::new(&private, home.clone(), downloads(&home, &dirs)).with_photos_slot(),
+            Discovery::new(&private, home.clone(), downloads(&home, &dirs))
+                .with_photos_slot()
+                .with_small_mixed_notes_slot(),
         );
         let service = Arc::new(Self {
             client,
@@ -767,28 +769,89 @@ with zipfile.ZipFile(sys.argv[1],"w") as z:
             .expect("default-off state must decode under current shell_model");
         assert_eq!(parsed.one_time.unwrap().rows.len(), 1);
 
-        // Opted in: offers Keep whole-ZIP send with whole_file_with_photos confirmation scope.
+        // Opted in: offers Keep whole-ZIP send with whole_file_with_photos confirmation scope
+        // and round-trips through shell_model::discovery_model::parse_state at every phase.
         let opted_in = Discovery::new(&home, home.clone(), Some(downloads))
             .with_photos_slot()
             .with_small_mixed_notes_slot();
         opted_in.update_local("pair", "a b", Some(&catalog), false, true);
         opted_in.action("pair", "check_downloads", "").unwrap();
-        let state = opted_in.state_for("pair");
-        let row = &state["one_time"]["rows"][0];
-        assert_eq!(row["kind"], "takeout_photos");
-        assert_eq!(row["includes_photos"], true);
-        assert_eq!(row["whole_zip_notes_kind"], "keep");
-        let row_id = row["id"].as_str().unwrap();
-        opted_in.action("pair", "choose", row_id).unwrap();
-        let confirm = opted_in.state_for("pair")["confirmation"].clone();
-        assert_eq!(confirm["scope"], "whole_file_with_photos");
-        let Effect::Import(choice) = opted_in
-            .action("pair", "confirm", confirm["id"].as_str().unwrap())
-            .unwrap()
+        let state_before = opted_in.state_for("pair").to_string();
+        let parsed_before = crate::shell_model::discovery_model::parse_state(&state_before)
+            .expect("opted-in check state must decode under shell_model");
+        let parsed_row = &parsed_before.one_time.as_ref().unwrap().rows[0];
+        assert_eq!(
+            parsed_row.kind,
+            crate::shell_model::discovery_model::DiscoveryRowKind::TakeoutPhotos
+        );
+        assert!(parsed_row.includes_photos);
+        assert_eq!(
+            parsed_row.whole_zip_notes_kind,
+            Some(crate::shell_model::discovery_model::DiscoveryWholeZipNotesKind::Keep)
+        );
+        assert_eq!(
+            crate::shell_model::discovery_model::effective_photos_notes_kind(parsed_row),
+            Some(crate::shell_model::discovery_model::DiscoveryWholeZipNotesKind::Keep)
+        );
+        assert!(
+            !crate::shell_model::discovery_model::can_render_whole_file_confirmation(
+                parsed_row,
+                parsed_before.confirmation.as_ref()
+            )
+        );
+
+        let row_id = parsed_row.id.clone();
+        opted_in.action("pair", "choose", &row_id).unwrap();
+        let state_confirming = opted_in.state_for("pair").to_string();
+        let parsed_confirming = crate::shell_model::discovery_model::parse_state(&state_confirming)
+            .expect("opted-in confirming state must decode under shell_model");
+        let confirm = parsed_confirming
+            .confirmation
+            .as_ref()
+            .expect("confirmation present after choose");
+        assert_eq!(
+            confirm.scope,
+            crate::shell_model::discovery_model::DiscoveryConfirmationScope::WholeFileWithPhotos
+        );
+        let confirming_row = &parsed_confirming.one_time.as_ref().unwrap().rows[0];
+        assert!(
+            crate::shell_model::discovery_model::can_render_whole_file_confirmation(
+                confirming_row,
+                parsed_confirming.confirmation.as_ref()
+            )
+        );
+
+        let Effect::Import(choice) = opted_in.action("pair", "confirm", &confirm.id).unwrap()
         else {
             panic!("expected Effect::Import");
         };
         assert_eq!(choice.kind, "keep");
         opted_in.finish(&choice, true).unwrap();
+
+        let state_after = opted_in.state_for("pair").to_string();
+        let parsed_after = crate::shell_model::discovery_model::parse_state(&state_after)
+            .expect("post-finish state must decode under shell_model");
+        assert!(parsed_after.confirmation.is_none());
+        let after_row = &parsed_after.one_time.as_ref().unwrap().rows[0];
+        assert_eq!(after_row.whole_zip_notes_kind, None);
+        assert!(
+            !crate::shell_model::discovery_model::can_render_whole_file_confirmation(
+                after_row,
+                parsed_after.confirmation.as_ref()
+            )
+        );
+        let stale_confirm = crate::shell_model::discovery_model::ImportDiscoveryConfirmation {
+            id: confirm.id.clone(),
+            row_id: after_row.id.clone(),
+            destination: confirm.destination.clone(),
+            scope:
+                crate::shell_model::discovery_model::DiscoveryConfirmationScope::WholeFileWithPhotos,
+        };
+        assert!(
+            !crate::shell_model::discovery_model::can_render_whole_file_confirmation(
+                after_row,
+                Some(&stale_confirm)
+            )
+        );
     }
 }

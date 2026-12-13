@@ -2536,6 +2536,28 @@ linux.import.discovery.metaunsized = { $folder } · { $date }
 linux.import.discovery.mixedcaveatgemini = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है; जब तक Gemini के लिए मूल प्रतियाँ रखें चालू न हो, पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
 
 linux.import.discovery.mixedcaveattakeout = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है; पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
+linux.import.discovery.actionimportkeep = Google Keep इंपोर्ट करें…
+linux.import.discovery.actionimportblogger = Blogger इंपोर्ट करें…
+linux.import.discovery.actionimportkeepblogger = Google Keep और Blogger इंपोर्ट करें…
+linux.import.discovery.a11yimportkeep = { $name } से Google Keep इंपोर्ट करें
+linux.import.discovery.a11yimportblogger = { $name } से Blogger इंपोर्ट करें
+linux.import.discovery.a11yimportkeepblogger = { $name } से Google Keep और Blogger इंपोर्ट करें
+linux.import.discovery.reasonphotoskeep = ZIP सूची Google Photos और Google Keep से मेल खाती है।
+linux.import.discovery.reasonphotosblogger = ZIP सूची Google Photos और Blogger से मेल खाती है।
+linux.import.discovery.reasonphotoskeepblogger = ZIP सूची Google Photos, Google Keep और Blogger से मेल खाती है।
+linux.import.discovery.mixedcaveatphotosdualkeep = फ़ोटो स्कैन करने पर पूरी फ़ाइल कॉपी किए बिना मौजूदा जगह पर ही काम होता है, और सिर्फ़ यादगार फ़ोटो आती हैं। Google Keep इंपोर्ट करने के लिए, पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है, और सिर्फ़ Google Keep आता है।
+linux.import.discovery.mixedcaveatphotosdualblogger = फ़ोटो स्कैन करने पर पूरी फ़ाइल कॉपी किए बिना मौजूदा जगह पर ही काम होता है, और सिर्फ़ यादगार फ़ोटो आती हैं। Blogger इंपोर्ट करने के लिए, पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है, और सिर्फ़ Blogger आता है।
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = फ़ोटो स्कैन करने पर पूरी फ़ाइल कॉपी किए बिना मौजूदा जगह पर ही काम होता है, और सिर्फ़ यादगार फ़ोटो आती हैं। Google Keep और Blogger इंपोर्ट करने के लिए, पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है, और सिर्फ़ Google Keep और Blogger आते हैं।
+linux.import.discovery.mixedcaveatphotosnoteskeep = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Google Keep लेता है, Google Photos कभी नहीं, और पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
+linux.import.discovery.mixedcaveatphotosnotesblogger = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Blogger लेता है, Google Photos कभी नहीं, और पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Google Keep और Blogger लेता है, Google Photos कभी नहीं, और पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
+linux.import.discovery.confirmwithphotoskeepsized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Google Keep लेता है, Google Photos कभी नहीं। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+linux.import.discovery.confirmwithphotoskeepunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Google Keep लेता है, Google Photos कभी नहीं। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+linux.import.discovery.confirmwithphotosbloggersized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Blogger लेता है, Google Photos कभी नहीं। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+linux.import.discovery.confirmwithphotosbloggerunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Blogger लेता है, Google Photos कभी नहीं। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+linux.import.discovery.confirmwithphotoskeepbloggersized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Google Keep और Blogger लेता है, Google Photos कभी नहीं। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, जिसमें Google Photos भी शामिल है। यह इंपोर्ट सिर्फ़ Google Keep और Blogger लेता है, Google Photos कभी नहीं। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+linux.import.discovery.confirmbtnsendentire = पूरी फ़ाइल भेजें
 
 linux.import.discovery.onetimeaccess = solstone ऐप { $folder } नहीं खोल सका। फ़ोल्डर की अनुमतियाँ जाँचें या दूसरा फ़ोल्डर चुनें।
 
