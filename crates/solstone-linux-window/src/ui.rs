@@ -2014,24 +2014,35 @@ fn create_settings_page(
         let rendering = Rc::clone(&rendering);
         let alerts_off = alerts_off.clone();
         let save_error_label = save_error_label.clone();
-        alerts_switch.connect_state_set(move |_, state| {
+        alerts_switch.connect_state_set(move |switch, state| {
             if rendering.get() {
                 alerts_off.set_visible(!state);
                 return glib::Propagation::Proceed;
             }
-            if solstone_linux::config::set_journal_notice_alerts(
+            let saved = solstone_linux::config::journal_notice_alerts_enabled(
+                &solstone_linux::config::ConfigPaths::default(),
+            );
+            let wrote = solstone_linux::config::set_journal_notice_alerts(
                 &solstone_linux::config::ConfigPaths::default(),
                 state,
             )
-            .is_err()
-            {
+            .is_ok();
+            let shown = solstone_linux::notices::alert_switch_after_write(saved, state, wrote);
+            if shown.save_failed {
                 save_error_label.set_text(CopyKey::SettingsSaveUnavailable.as_str());
                 save_error_label.set_visible(true);
-                return glib::Propagation::Stop;
+                rendering.set(true);
+                switch.set_active(shown.active);
+                rendering.set(false);
+            } else {
+                save_error_label.set_visible(false);
             }
-            alerts_off.set_visible(!state);
-            save_error_label.set_visible(false);
-            glib::Propagation::Proceed
+            alerts_off.set_visible(shown.show_off_label);
+            if shown.save_failed {
+                glib::Propagation::Stop
+            } else {
+                glib::Propagation::Proceed
+            }
         });
     }
     {

@@ -38,6 +38,26 @@ pub fn settings_rows_before_cursor() -> [&'static str; 2] {
     [NOTICE_HISTORY_ROW, NOTICE_ALERTS_ROW]
 }
 
+/// Where the settings switch sits after the owner moves it.
+///
+/// GTK assigns the handle before `state-set`. Stopping that signal leaves the
+/// handle on the requested side, so a failed write has to put `active` back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AlertSwitch {
+    pub active: bool,
+    pub show_off_label: bool,
+    pub save_failed: bool,
+}
+
+pub fn alert_switch_after_write(saved: bool, requested: bool, wrote: bool) -> AlertSwitch {
+    let active = if wrote { requested } else { saved };
+    AlertSwitch {
+        active,
+        show_off_label: !active,
+        save_failed: !wrote,
+    }
+}
+
 pub fn valid_notice_history_path(path: &str) -> bool {
     if path == HISTORY_PATH {
         return true;
@@ -424,15 +444,21 @@ struct LiveFeed {
     open_journal: OpenJournalAccess,
     closers: HashMap<u64, tokio::sync::mpsc::Sender<()>>,
     next_handle: u64,
+    probe_wake: Arc<tokio::sync::Notify>,
 }
 
 impl LiveFeed {
-    fn new(upload: Arc<UploadClient>, open_journal: OpenJournalAccess) -> Self {
+    fn new(
+        upload: Arc<UploadClient>,
+        open_journal: OpenJournalAccess,
+        probe_wake: Arc<tokio::sync::Notify>,
+    ) -> Self {
         Self {
             upload,
             open_journal,
             closers: HashMap::new(),
             next_handle: 0,
+            probe_wake,
         }
     }
 }
@@ -519,7 +545,10 @@ impl NoticeFeed for LiveFeed {
     }
 
     async fn wait_for_probe(&mut self) {
-        tokio::time::sleep(UNPAIRED_WAIT).await;
+        tokio::select! {
+            () = self.probe_wake.notified() => {}
+            () = tokio::time::sleep(UNPAIRED_WAIT) => {}
+        }
     }
 }
 
@@ -685,14 +714,9 @@ async fn run<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut
             current.support == Support::Unsupported && !current.force_probe
         };
         if parked {
-            let woke = tokio::select! {
-                () = flag_watch(stopped) => false,
-                () = feed.wait_for_probe() => true,
-            };
-            if !woke || stopped.load(Ordering::Acquire) {
+            if !release_unsupported_park(stopped, book, feed, &pairing).await {
                 return;
             }
-            lock_book(book).support = Support::Unknown;
             continue;
         }
         {
@@ -723,6 +747,33 @@ async fn run<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut
             return;
         }
     }
+}
+
+/// A 5s return only re-reads the pairing. It does not probe.
+/// `true` keeps the loop running. `false` means stop.
+async fn release_unsupported_park<F: NoticeFeed>(
+    stopped: &AtomicBool,
+    book: &Mutex<Book>,
+    feed: &mut F,
+    pairing: &Option<String>,
+) -> bool {
+    let woke = tokio::select! {
+        () = flag_watch(stopped) => false,
+        () = feed.wait_for_probe() => true,
+    };
+    if !woke || stopped.load(Ordering::Acquire) {
+        return false;
+    }
+    let clicked = lock_book(book).force_probe;
+    if !clicked && feed.pairing() == *pairing {
+        return true;
+    }
+    if clicked {
+        let mut current = lock_book(book);
+        current.force_probe = false;
+        current.support = Support::Unknown;
+    }
+    true
 }
 
 async fn probe<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
@@ -1076,6 +1127,7 @@ struct Hub {
     upload: Arc<UploadClient>,
     open_journal: OpenJournalAccess,
     book: Mutex<Book>,
+    probe_wake: Arc<tokio::sync::Notify>,
 }
 
 static HUB: Mutex<Option<Arc<Hub>>> = Mutex::new(None);
@@ -1104,13 +1156,15 @@ pub(crate) async fn attach(
     upload: Arc<UploadClient>,
     open_journal: OpenJournalAccess,
 ) {
+    let probe_wake = Arc::new(tokio::sync::Notify::new());
     let hub = Arc::new(Hub {
         upload: Arc::clone(&upload),
         open_journal: open_journal.clone(),
         book: Mutex::new(Book::default()),
+        probe_wake: Arc::clone(&probe_wake),
     });
     install_hub(Arc::clone(&hub));
-    let mut feed = LiveFeed::new(upload, open_journal);
+    let mut feed = LiveFeed::new(upload, open_journal, probe_wake);
     run(&stopped, &hub.book, &mut feed).await;
     clear_hub(&hub);
 }
@@ -1137,10 +1191,14 @@ pub(crate) async fn click() -> String {
     ) {
         let mut book = hub.book.lock().unwrap_or_else(|error| error.into_inner());
         let answer = click_book(&mut book, None, None);
+        let forced = book.force_probe;
         if let ClickAnswer::Opened(path) = &answer {
             let path = *path;
             drop(book);
             let _ = hub.open_journal.open_at_path(path);
+        }
+        if forced {
+            hub.probe_wake.notify_one();
         }
         return click_json(&answer);
     }
@@ -1152,10 +1210,14 @@ pub(crate) async fn click() -> String {
     };
     let mut book = hub.book.lock().unwrap_or_else(|error| error.into_inner());
     let answer = click_book(&mut book, Some(&probe), ready.as_ref());
+    let forced = book.force_probe;
     if let ClickAnswer::Opened(path) = &answer {
         let path = *path;
         drop(book);
         let _ = hub.open_journal.open_at_path(path);
+    }
+    if forced {
+        hub.probe_wake.notify_one();
     }
     click_json(&answer)
 }
@@ -1176,7 +1238,7 @@ mod tests {
     const OTHER: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
     struct Drive {
-        pairing: Option<String>,
+        pairing: Arc<Mutex<Option<String>>>,
         preference: bool,
         permission: bool,
         foreground: bool,
@@ -1195,6 +1257,8 @@ mod tests {
         release: Arc<tokio::sync::Notify>,
         wake: Arc<tokio::sync::Notify>,
         waiting: Arc<AtomicBool>,
+        probes: Arc<AtomicU64>,
+        samples: u8,
         finish_idle: bool,
         next_handle: u64,
         preference_off_on_changes: bool,
@@ -1203,7 +1267,7 @@ mod tests {
     impl Drive {
         fn new(replies: Vec<NoticeHttp>) -> Self {
             Self {
-                pairing: Some("pair".into()),
+                pairing: Arc::new(Mutex::new(Some("pair".into()))),
                 preference: true,
                 permission: true,
                 foreground: false,
@@ -1222,6 +1286,8 @@ mod tests {
                 release: Arc::new(tokio::sync::Notify::new()),
                 wake: Arc::new(tokio::sync::Notify::new()),
                 waiting: Arc::new(AtomicBool::new(false)),
+                probes: Arc::new(AtomicU64::new(0)),
+                samples: 0,
                 finish_idle: false,
                 next_handle: 0,
                 preference_off_on_changes: false,
@@ -1239,7 +1305,10 @@ mod tests {
 
     impl NoticeFeed for Drive {
         fn pairing(&self) -> Option<String> {
-            self.pairing.clone()
+            self.pairing
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .clone()
         }
         fn preference(&self) -> bool {
             self.preference
@@ -1258,6 +1327,9 @@ mod tests {
                 self.preference = false;
             }
             self.reads.push(read.clone());
+            if matches!(read, NoticeRead::Probe) {
+                self.probes.fetch_add(1, Ordering::Release);
+            }
             self.stamps.push(self.now);
             if self.park && matches!(read, NoticeRead::Changes { .. }) {
                 self.entered.store(true, Ordering::Release);
@@ -1286,6 +1358,12 @@ mod tests {
             self.now += u64::try_from(duration.as_millis()).unwrap_or(u64::MAX);
         }
         async fn wait_for_probe(&mut self) {
+            self.samples += 1;
+            // The first return is the 5s pairing sample. It is not a click.
+            if self.samples == 1 {
+                self.sleeps.push(UNPAIRED_WAIT);
+                return;
+            }
             self.waiting.store(true, Ordering::Release);
             self.wake.notified().await;
         }
@@ -1396,10 +1474,23 @@ mod tests {
             .expect("history append");
         assert!(append < cursor);
         assert_eq!(ui.matches("set_journal_notice_alerts").count(), 1);
-        let writer = ui.find("set_journal_notice_alerts").expect("writer");
-        let handler = &ui[writer..writer + 500];
+        let writer = ui.find("alert_switch_after_write").expect("switch state");
+        let handler = &ui[writer..writer + 700];
+        assert!(handler.contains("set_active"));
+        assert!(handler.contains("rendering.set(true)"));
         assert!(handler.contains("Propagation::Stop"));
         assert!(handler.contains("SettingsSaveUnavailable"));
+        let failed = alert_switch_after_write(false, true, false);
+        assert!(!failed.active);
+        assert!(failed.show_off_label);
+        assert!(failed.save_failed);
+        let stayed_on = alert_switch_after_write(true, false, false);
+        assert!(stayed_on.active);
+        assert!(!stayed_on.show_off_label);
+        let written = alert_switch_after_write(false, true, true);
+        assert!(written.active);
+        assert!(!written.show_off_label);
+        assert!(!written.save_failed);
     }
 
     #[test]
@@ -1757,15 +1848,14 @@ mod tests {
         let mut drive = Drive::new(vec![answered(404, ""), list_v1(), ready_v1()]);
         let wake = Arc::clone(&drive.wake);
         let waiting = Arc::clone(&drive.waiting);
+        let probes = Arc::clone(&drive.probes);
+        let book = Arc::new(Mutex::new(Book::default()));
         let stopped = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&stopped);
+        let book_task = Arc::clone(&book);
         let task = tokio::spawn(async move {
-            let book = Mutex::new(Book::default());
-            run(&flag, &book, &mut drive).await;
-            (
-                book.into_inner().unwrap_or_else(|error| error.into_inner()),
-                drive,
-            )
+            run(&flag, &book_task, &mut drive).await;
+            drive
         });
         tokio::time::timeout(Duration::from_secs(2), async {
             while !waiting.load(Ordering::Acquire) {
@@ -1773,15 +1863,64 @@ mod tests {
             }
         })
         .await
-        .expect("waiting");
+        .expect("parked");
+        assert_eq!(probes.load(Ordering::Acquire), 1);
+        {
+            let mut current = book.lock().unwrap_or_else(|error| error.into_inner());
+            current.force_probe = true;
+        }
         wake.notify_one();
-        let (book, drive) = tokio::time::timeout(Duration::from_secs(2), task)
+        let drive = tokio::time::timeout(Duration::from_secs(2), task)
             .await
-            .unwrap()
+            .expect("task ended")
             .unwrap();
-        assert!(drive.reads.len() >= 2);
+        assert_eq!(probes.load(Ordering::Acquire), 2);
         assert!(matches!(drive.reads[0], NoticeRead::Probe));
-        assert_ne!(book.support, Support::Unsupported);
+        assert_eq!(
+            book.lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .support,
+            Support::PageReady
+        );
+    }
+
+    #[tokio::test]
+    async fn unsupported_probes_again_when_the_pairing_changes() {
+        let mut drive = Drive::new(vec![answered(404, ""), list_v1(), ready_v1()]);
+        let wake = Arc::clone(&drive.wake);
+        let waiting = Arc::clone(&drive.waiting);
+        let probes = Arc::clone(&drive.probes);
+        let pairing = Arc::clone(&drive.pairing);
+        let book = Arc::new(Mutex::new(Book::default()));
+        let stopped = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stopped);
+        let book_task = Arc::clone(&book);
+        let task = tokio::spawn(async move {
+            run(&flag, &book_task, &mut drive).await;
+            drive
+        });
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !waiting.load(Ordering::Acquire) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("parked");
+        assert_eq!(probes.load(Ordering::Acquire), 1);
+        *pairing.lock().unwrap_or_else(|error| error.into_inner()) = Some("other".into());
+        wake.notify_one();
+        let _drive = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .expect("task ended")
+            .unwrap();
+        assert_eq!(probes.load(Ordering::Acquire), 2);
+        assert_eq!(
+            book.lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .pairing
+                .as_deref(),
+            Some("other")
+        );
     }
 
     #[tokio::test]
