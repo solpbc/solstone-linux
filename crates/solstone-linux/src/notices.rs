@@ -125,7 +125,7 @@ enum Support {
 
 impl Support {
     fn subscribed(self) -> bool {
-        matches!(self, Self::PageReady | Self::ApiOnly)
+        matches!(self, Self::PageReady)
     }
 }
 
@@ -237,6 +237,9 @@ struct Book {
     cursor: Option<u64>,
     hold_cursor: bool,
     need_snapshot: bool,
+    /// Same-generation reset: reconcile the open notices, including ones the
+    /// first history page does not list.
+    gap: bool,
     force_probe: bool,
     settled: HashSet<String>,
     revisions: HashMap<String, u64>,
@@ -250,6 +253,7 @@ fn clear_scope(book: &mut Book) {
     book.cursor = None;
     book.hold_cursor = false;
     book.need_snapshot = false;
+    book.gap = false;
     book.settled.clear();
     book.revisions.clear();
     book.seen_read.clear();
@@ -295,7 +299,22 @@ fn disposition(state: &str) -> Option<Disposition> {
 }
 
 fn decide_item(book: &Book, item: &ItemView) -> Decision {
-    decide(fact_for(book, item))
+    let decision = decide(fact_for(book, item));
+    // The history view has to be ready before an alert. Listing alone is not
+    // enough, and a suppressed alert is not remembered.
+    if book.support != Support::PageReady
+        && matches!(
+            decision.effect,
+            Effect::Local | Effect::Sealed | Effect::Inline
+        )
+    {
+        return Decision {
+            effect: Effect::Ignore,
+            accept: false,
+            remember: false,
+        };
+    }
+    decision
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -384,6 +403,7 @@ fn click_book(
         return ClickAnswer::Opened(HISTORY_PATH);
     }
     if book.support == Support::ApiOnly {
+        book.force_probe = true;
         return ClickAnswer::Copy(COPY_API_ONLY);
     }
     if book.support == Support::Unsupported {
@@ -416,7 +436,10 @@ fn click_book(
     book.support = support;
     match support {
         Support::PageReady => ClickAnswer::Opened(HISTORY_PATH),
-        Support::ApiOnly => ClickAnswer::Copy(COPY_API_ONLY),
+        Support::ApiOnly => {
+            book.force_probe = true;
+            ClickAnswer::Copy(COPY_API_ONLY)
+        }
         Support::Unsupported => {
             book.force_probe = true;
             ClickAnswer::Copy(COPY_UNSUPPORTED)
@@ -664,7 +687,21 @@ fn accept_reset(book: &mut Book, generation: &str, revision: u64) -> bool {
     book.cursor = Some(revision);
     book.hold_cursor = true;
     book.need_snapshot = true;
+    book.gap = false;
     true
+}
+
+fn same_generation(book: &Book, generation: &str) -> bool {
+    book.generation.as_deref() == Some(generation)
+}
+
+/// A dropped change prefix in the current generation. Outstanding notices stay
+/// up; the following snapshot reconciles them without posting.
+fn accept_gap(book: &mut Book, revision: u64) {
+    book.cursor = Some(revision);
+    book.hold_cursor = true;
+    book.need_snapshot = true;
+    book.gap = true;
 }
 
 fn open_if_pending<F: NoticeFeed>(book: &mut Book, feed: &mut F) {
@@ -716,7 +753,8 @@ async fn run<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut
         }
         let parked = {
             let current = lock_book(book);
-            current.support == Support::Unsupported && !current.force_probe
+            matches!(current.support, Support::Unsupported | Support::ApiOnly)
+                && !current.force_probe
         };
         if parked {
             if !release_unsupported_park(stopped, book, feed, &pairing).await {
@@ -841,6 +879,7 @@ async fn snapshot<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed:
         let mut current = lock_book(book);
         if generation_blocked(&current, &generation, false) {
             current.need_snapshot = false;
+            current.gap = false;
             None
         } else {
             adopt_generation(&mut current, &generation);
@@ -848,11 +887,80 @@ async fn snapshot<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed:
         }
     };
     if let Some(items) = items {
+        let gap = lock_book(book).gap;
+        let page_ids: Vec<String> = items.iter().map(|item| item.id.clone()).collect();
         apply_items(book, feed, &items).await;
-        let mut current = lock_book(book);
-        take_cursor(&mut current, revision);
-        current.need_snapshot = false;
+        if gap && !reconcile_gap(stopped, book, feed, &sent_pairing, &page_ids).await {
+            return false;
+        }
+        if feed.pairing() != sent_pairing {
+            return true;
+        }
+        let still_open = {
+            let mut current = lock_book(book);
+            if current.gap {
+                true
+            } else {
+                take_cursor(&mut current, revision);
+                current.need_snapshot = false;
+                false
+            }
+        };
+        if still_open {
+            return pause(stopped, feed, BACKOFF).await;
+        }
     }
+    true
+}
+
+/// Outstanding ids absent from the first page are read by detail. A failure
+/// leaves the gap set so the snapshot runs again. Nothing here posts.
+async fn reconcile_gap<F: NoticeFeed>(
+    stopped: &AtomicBool,
+    book: &Mutex<Book>,
+    feed: &mut F,
+    sent_pairing: &Option<String>,
+    page_ids: &[String],
+) -> bool {
+    let missing = {
+        let current = lock_book(book);
+        let mut missing: Vec<String> = current
+            .outstanding
+            .keys()
+            .filter(|id| !page_ids.iter().any(|page_id| page_id == *id))
+            .cloned()
+            .collect();
+        missing.sort();
+        missing
+    };
+    let Some(generation) = lock_book(book).generation.clone() else {
+        lock_book(book).gap = false;
+        return true;
+    };
+    for id in missing {
+        if feed.pairing() != *sent_pairing {
+            return true;
+        }
+        let Some(http) = wait_fetch(stopped, feed, NoticeRead::Detail(id.clone())).await else {
+            return false;
+        };
+        if feed.pairing() != *sent_pairing {
+            return true;
+        }
+        let NoticeHttp::Answered { status: 200, body } = &http else {
+            return true;
+        };
+        let Some(mut item) = detail_item(body, &generation) else {
+            return true;
+        };
+        if item.id != id {
+            return true;
+        }
+        item.arrival = Arrival::CatchUp;
+        item.alert = false;
+        apply_items(book, feed, &[item]).await;
+    }
+    lock_book(book).gap = false;
     true
 }
 
@@ -893,6 +1001,7 @@ async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: 
     };
     enum Next {
         Ignore,
+        Gap,
         Reset,
         Apply(Vec<ChangeRow>),
     }
@@ -902,6 +1011,9 @@ async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: 
             || generation_blocked(&current, &parsed.generation, parsed.reset)
         {
             Next::Ignore
+        } else if parsed.reset && same_generation(&current, &parsed.generation) {
+            accept_gap(&mut current, parsed.revision);
+            Next::Gap
         } else if parsed.reset && accept_reset(&mut current, &parsed.generation, parsed.revision) {
             Next::Reset
         } else {
@@ -911,6 +1023,7 @@ async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: 
     };
     match next {
         Next::Ignore => pause(stopped, feed, BACKOFF).await,
+        Next::Gap => true,
         Next::Reset => {
             close_outstanding(book, feed).await;
             true
@@ -1015,23 +1128,17 @@ async fn apply_change_rows<F: NoticeFeed>(
         let NoticeHttp::Answered { status: 200, body } = &http else {
             return ChangeApply::Backoff;
         };
-        let Some(mut item) = parse_detail(body) else {
+        let Some(mut item) = detail_item(body, generation) else {
             return ChangeApply::Backoff;
         };
         if item.id != row.id {
             return ChangeApply::Backoff;
         }
-        let envelope: serde_json::Value =
-            serde_json::from_slice(body).unwrap_or(serde_json::Value::Null);
-        if let Some(found) = envelope
-            .get("generation")
-            .and_then(serde_json::Value::as_str)
-            && found != generation
-        {
-            return ChangeApply::Backoff;
-        }
         item.alert = row.alert;
         item.arrival = Arrival::Live;
+        // The change row orders the notice. The item revision is its content,
+        // and the envelope revision is the collection head.
+        item.revision = Some(row.revision);
         items.push(item);
     }
     if feed.pairing() != sent_pairing {
@@ -1134,12 +1241,21 @@ fn parse_change_row(value: &serde_json::Value) -> Option<ChangeRow> {
     })
 }
 
-fn parse_detail(body: &[u8]) -> Option<ItemView> {
+/// A detail is version 1 only when the envelope names that version, the same
+/// generation, and an `item` object. A bare item is not a detail.
+fn detail_item(body: &[u8], generation: &str) -> Option<ItemView> {
     let value: serde_json::Value = serde_json::from_slice(body).ok()?;
-    let item = value
-        .get("item")
-        .filter(|item| item.is_object())
-        .unwrap_or(&value);
+    if value
+        .get("protocol_version")
+        .and_then(serde_json::Value::as_u64)
+        != Some(1)
+    {
+        return None;
+    }
+    if value.get("generation").and_then(serde_json::Value::as_str) != Some(generation) {
+        return None;
+    }
+    let item = value.get("item").filter(|item| item.is_object())?;
     parse_item(item, Arrival::Live)
 }
 
@@ -1503,7 +1619,11 @@ mod tests {
     }
 
     fn detail(id: &str, revision: u64, state: &str, read: bool) -> NoticeHttp {
-        answered(200, &item_json(id, revision, state, read, false))
+        detail_envelope(id, Some(revision), revision, state, read, "g1")
+    }
+
+    fn cancel(id: &str, revision: u64) -> String {
+        format!(r#"{{"id":"{id}","revision":{revision},"op":"cancel","alert":false}}"#)
     }
 
     fn detail_envelope(
@@ -1724,6 +1844,8 @@ mod tests {
             click_book(&mut book, None, None),
             ClickAnswer::Copy(COPY_API_ONLY)
         );
+        assert!(book.force_probe);
+        book.force_probe = false;
         book.support = Support::Unsupported;
         assert_eq!(
             click_book(&mut book, None, None),
@@ -1764,6 +1886,24 @@ mod tests {
             ClickAnswer::Copy(COPY_DENIED)
         );
         assert_eq!(book.pending.as_deref(), Some("pair"));
+    }
+
+    #[test]
+    fn an_api_only_journal_does_not_decide_an_alert() {
+        let mut book = book_ready();
+        book.support = Support::ApiOnly;
+        let item = parse_item(
+            &serde_json::from_str(&item_json(ID, 8, "event", false, true)).unwrap(),
+            Arrival::Live,
+        )
+        .unwrap();
+        let decision = decide_item(&book, &item);
+        assert_eq!(decision.effect, Effect::Ignore);
+        assert!(!decision.accept);
+        assert!(!decision.remember);
+        book.support = Support::PageReady;
+        let decision = decide_item(&book, &item);
+        assert_eq!(decision.effect, Effect::Local);
     }
 
     #[test]
@@ -2002,6 +2142,49 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_api_only_journal_parks_until_settings_opens() {
+        let mut drive = Drive::new(vec![list_v1(), ready_v1()]);
+        let wake = Arc::clone(&drive.wake);
+        let waiting = Arc::clone(&drive.waiting);
+        let probes = Arc::clone(&drive.probes);
+        let mut initial = book_ready();
+        initial.support = Support::ApiOnly;
+        let book = Arc::new(Mutex::new(initial));
+        let stopped = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stopped);
+        let book_task = Arc::clone(&book);
+        let task = tokio::spawn(async move {
+            run(&flag, &book_task, &mut drive).await;
+            drive
+        });
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !waiting.load(Ordering::Acquire) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("parked");
+        assert_eq!(probes.load(Ordering::Acquire), 0);
+        {
+            let mut current = book.lock().unwrap_or_else(|error| error.into_inner());
+            current.force_probe = true;
+        }
+        wake.notify_one();
+        let drive = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .expect("task ended")
+            .unwrap();
+        assert_eq!(probes.load(Ordering::Acquire), 1);
+        assert!(matches!(drive.reads[0], NoticeRead::Probe));
+        assert_eq!(
+            book.lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .support,
+            Support::PageReady
+        );
+    }
+
+    #[tokio::test]
     async fn unsupported_probes_again_when_the_pairing_changes() {
         let mut drive = Drive::new(vec![answered(404, ""), list_v1(), ready_v1()]);
         let wake = Arc::clone(&drive.wake);
@@ -2130,7 +2313,7 @@ mod tests {
                     upsert(ID, 9, true)
                 ),
             ),
-            detail(ID, 9, "active", false),
+            detail_envelope(ID, Some(9), 9, "active", false, "g2"),
         ]);
         let stopped = AtomicBool::new(false);
         let book = Book {
@@ -2145,52 +2328,122 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_same_generation_reset_catches_up_without_posting() {
-        let old = item_json(ID, 4, "active", false, true);
+    async fn a_same_generation_gap_keeps_unread_and_closes_only_the_read_one() {
+        const OLDER: &str = "cccccccccccccccccccccccccccccccc";
+        let page = format!(
+            "{},{}",
+            item_json(ID, 4, "active", false, false),
+            item_json(OTHER, 4, "active", true, false)
+        );
         let mut drive = Drive::new(vec![
             changes(40, true, ""),
-            collection(40, &old),
-            changes(41, false, &upsert(ID, 5, true)),
-            detail(ID, 5, "active", false),
+            collection(40, &page),
+            detail_envelope(OLDER, Some(2), 40, "active", false, "g1"),
         ]);
         let stopped = AtomicBool::new(false);
         let mut book = book_ready();
-        book.outstanding.insert(ID.into(), 3);
-        book.revisions.insert(ID.into(), 4);
-        book.settled.insert(ID.into());
-        let book = drive_book(&stopped, book, &mut drive).await;
-        assert_eq!(drive.closed, vec![3]);
-        assert_eq!(drive.shown.len(), 1);
-        assert_eq!(book.cursor, Some(41));
-        assert_eq!(book.generation.as_deref(), Some("g1"));
-        assert!(book.outstanding.contains_key(ID));
-        match &drive.reads[2] {
-            NoticeRead::Changes { since, .. } => assert_eq!(*since, 40),
-            other => panic!("expected the post-reset changes read, got {other:?}"),
+        book.outstanding.insert(ID.into(), 1);
+        book.outstanding.insert(OLDER.into(), 2);
+        book.outstanding.insert(OTHER.into(), 3);
+        for id in [ID, OLDER, OTHER] {
+            book.revisions.insert(id.into(), 4);
+            book.settled.insert(id.into());
         }
+        let book = drive_book(&stopped, book, &mut drive).await;
+        assert!(drive.shown.is_empty());
+        assert_eq!(drive.closed, vec![3]);
+        assert_eq!(book.outstanding.get(ID).copied(), Some(1));
+        assert_eq!(book.outstanding.get(OLDER).copied(), Some(2));
+        assert!(!book.outstanding.contains_key(OTHER));
+        assert_eq!(book.cursor, Some(40));
+        assert_eq!(book.generation.as_deref(), Some("g1"));
+        assert!(drive.reads.iter().any(|read| matches!(
+            read,
+            NoticeRead::Detail(id) if id == OLDER
+        )));
+        assert!(!drive.reads.iter().any(|read| matches!(
+            read,
+            NoticeRead::Detail(id) if id == ID || id == OTHER
+        )));
     }
 
     #[tokio::test]
-    async fn a_detail_envelope_posts_the_item_revision_only() {
+    async fn a_different_generation_reset_drops_the_old_scope() {
+        let mut initial = book_ready();
+        initial.outstanding.insert(ID.into(), 7);
+        initial.settled.insert(ID.into());
+        initial.revisions.insert(ID.into(), 4);
+        let book = Mutex::new(initial);
+        let mut drive = Drive::new(vec![answered(
+            200,
+            r#"{"generation":"g2","revision":20,"reset":true,"items":[]}"#,
+        )]);
+        let stopped = AtomicBool::new(false);
+        let keep = super::changes(&stopped, &book, &mut drive).await;
+        assert!(keep);
+        assert_eq!(drive.closed, vec![7]);
+        let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(book.generation.as_deref(), Some("g2"));
+        assert!(book.outstanding.is_empty());
+        assert!(book.settled.is_empty());
+        assert!(book.revisions.is_empty());
+        assert!(book.need_snapshot);
+        assert!(!book.gap);
+    }
+
+    #[tokio::test]
+    async fn a_feed_revision_orders_the_notice_and_an_older_cancel_does_not_close() {
+        let book = Mutex::new(book_ready());
         let mut drive = Drive::new(vec![
-            list_v1(),
-            ready_v1(),
-            collection(10, ""),
-            changes(
-                12,
-                false,
-                &format!("{},{}", upsert(ID, 5, true), upsert(OTHER, 6, true)),
-            ),
-            detail_envelope(ID, Some(5), 50, "active", false, "g1"),
-            detail_envelope(OTHER, None, 99, "active", false, "g1"),
+            changes(12, false, &upsert(ID, 12, true)),
+            detail_envelope(ID, Some(1), 50, "active", false, "g1"),
+            changes(13, false, &cancel(ID, 11)),
+            changes(14, false, &cancel(ID, 13)),
         ]);
         let stopped = AtomicBool::new(false);
-        let book = drive_book(&stopped, Book::default(), &mut drive).await;
+        assert!(super::changes(&stopped, &book, &mut drive).await);
+        {
+            let current = book.lock().unwrap_or_else(|error| error.into_inner());
+            assert_eq!(current.revisions.get(ID).copied(), Some(12));
+            assert_eq!(current.outstanding.get(ID).copied(), Some(1));
+        }
         assert_eq!(drive.shown.len(), 1);
-        assert_eq!(book.revisions.get(ID).copied(), Some(5));
-        assert!(!book.revisions.contains_key(OTHER));
-        assert!(book.revisions.values().all(|revision| *revision != 99));
-        assert_eq!(book.cursor, Some(12));
+        assert!(drive.closed.is_empty());
+        assert!(super::changes(&stopped, &book, &mut drive).await);
+        {
+            let current = book.lock().unwrap_or_else(|error| error.into_inner());
+            assert_eq!(current.revisions.get(ID).copied(), Some(12));
+            assert_eq!(current.outstanding.get(ID).copied(), Some(1));
+        }
+        assert!(drive.closed.is_empty());
+        assert!(super::changes(&stopped, &book, &mut drive).await);
+        let current = book.lock().unwrap_or_else(|error| error.into_inner());
+        assert!(current.outstanding.is_empty());
+        assert_eq!(drive.closed, vec![1]);
+        assert_eq!(current.revisions.get(ID).copied(), Some(13));
+        assert!(
+            !current
+                .revisions
+                .values()
+                .any(|revision| *revision == 1 || *revision == 50)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_bare_detail_is_not_applied() {
+        let book = Mutex::new(book_ready());
+        let mut drive = Drive::new(vec![
+            changes(12, false, &upsert(ID, 12, true)),
+            answered(200, &item_json(ID, 1, "active", false, true)),
+        ]);
+        let stopped = AtomicBool::new(false);
+        let keep = super::changes(&stopped, &book, &mut drive).await;
+        assert!(keep);
+        let current = book.lock().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(current.cursor, Some(10));
+        assert!(current.revisions.is_empty());
+        assert!(drive.shown.is_empty());
+        assert!(drive.sleeps.iter().any(|sleep| *sleep >= BACKOFF));
     }
 
     #[tokio::test]
