@@ -1408,7 +1408,7 @@ linux.import.checkingdetail = die vollständige Datei wird geprüft
 
 linux.import.checkingfile = Datei wird geprüft
 
-linux.import.delivered = in deinem Journal.
+linux.import.delivered = hat dein Journal erreicht
 
 linux.import.expired = abgelaufen
 
@@ -1430,7 +1430,7 @@ linux.import.held = geht gerade nicht ins Journal. der Grund steht dabei.
 
 linux.import.integritymismatch = die Datei ist nicht unversehrt angekommen. Versuche, sie erneut zu senden.
 
-linux.import.inyourjournalrel = in deinem Journal · { $when }
+linux.import.inyourjournalrel = hat dein Journal erreicht · { $when }
 
 linux.import.journalrefusal = dein Journal konnte das nicht annehmen.
 
@@ -1470,7 +1470,7 @@ linux.import.readytoreview = bereit zum Prüfen
 
 linux.import.readytoreviewcount = bereit zum Prüfen: { $count }
 
-linux.import.recentrow.a11y = { $name }, in deinem Journal, { $when }. in deinem Journal öffnen.
+linux.import.recentrow.a11y = { $name }, hat dein Journal erreicht, { $when }. in deinem Journal öffnen.
 
 linux.import.remove.a11y = { $name } entfernen
 
@@ -3014,3 +3014,12 @@ linux.window.takeoutphotos.discovery.guarantee = gescannt wird direkt am Speiche
 linux.window.takeoutphotos.discovery.mixedcaveat = andere Google Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Photos an, um ein anderes unterstütztes Google Takeout-Produkt zu importieren.
 linux.window.takeoutphotos.discovery.action.scanphotos = Fotos scannen…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = Fotos aus { $name } prüfen und scannen
+linux.import.recent.arrived.plain.a11y = { $name }, hat dein Journal erreicht, { $when }.
+linux.import.recent.complete = Import abgeschlossen
+linux.import.recent.complete.rel = Import abgeschlossen · { $when }
+linux.import.recent.complete.a11y = { $name }, Import abgeschlossen, { $when }. in deinem Journal öffnen.
+linux.import.recent.complete.plain.a11y = { $name }, Import abgeschlossen, { $when }.
+linux.import.recent.failed = Import fehlgeschlagen
+linux.import.recent.failed.rel = Import fehlgeschlagen · { $when }
+linux.import.recent.failed.a11y = { $name }, Import fehlgeschlagen, { $when }. in deinem Journal öffnen.
+linux.import.recent.failed.plain.a11y = { $name }, Import fehlgeschlagen, { $when }.

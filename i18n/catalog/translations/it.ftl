@@ -1052,7 +1052,7 @@ linux.import.attention = richiede attenzione
 
 linux.import.cannotconvert = questo dispositivo non può convertire questa foto
 
-linux.import.delivered = nel tuo diario.
+linux.import.delivered = arrivato nel tuo diario
 
 linux.import.expired = scaduta
 
@@ -1070,7 +1070,7 @@ linux.import.filetoolarge = supera le dimensioni accettate dal tuo diario
 
 linux.import.held = per ora questi file non vanno nel tuo diario. il motivo è indicato accanto a ciascuno.
 
-linux.import.inyourjournalrel = nel tuo diario · { $when }
+linux.import.inyourjournalrel = arrivato nel tuo diario · { $when }
 
 linux.import.journalrefusal = il tuo diario non ha potuto accettarlo.
 
@@ -1098,7 +1098,7 @@ linux.import.readytoreview = pronto da rivedere
 
 linux.import.readytoreviewcount = { $count } da rivedere
 
-linux.import.recentrow.a11y = { $name }, nel tuo diario, { $when }. apri nel tuo diario.
+linux.import.recentrow.a11y = { $name }, arrivato nel tuo diario, { $when }. apri nel tuo diario.
 
 linux.import.remove.a11y = rimuovi { $name }
 
@@ -3116,3 +3116,12 @@ linux.window.takeoutphotos.discovery.guarantee = la scansione avviene dove si tr
 linux.window.takeoutphotos.discovery.mixedcaveat = gli altri prodotti Google Takeout in questa esportazione non vengono importati qui. per importare un altro prodotto Google Takeout supportato, richiedi un'esportazione separata senza Google Photos.
 linux.window.takeoutphotos.discovery.action.scanphotos = scansiona foto…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = rivedi e scansiona le foto da { $name }
+linux.import.recent.arrived.plain.a11y = { $name }, arrivato nel tuo diario, { $when }.
+linux.import.recent.complete = importazione completata
+linux.import.recent.complete.rel = importazione completata · { $when }
+linux.import.recent.complete.a11y = { $name }, importazione completata, { $when }. apri nel tuo diario.
+linux.import.recent.complete.plain.a11y = { $name }, importazione completata, { $when }.
+linux.import.recent.failed = importazione non riuscita
+linux.import.recent.failed.rel = importazione non riuscita · { $when }
+linux.import.recent.failed.a11y = { $name }, importazione non riuscita, { $when }. apri nel tuo diario.
+linux.import.recent.failed.plain.a11y = { $name }, importazione non riuscita, { $when }.

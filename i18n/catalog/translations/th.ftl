@@ -1385,7 +1385,7 @@ linux.import.checkingdetail = กำลังตรวจสอบไฟล์�
 
 linux.import.checkingfile = กำลังตรวจสอบไฟล์
 
-linux.import.delivered = อยู่ใน journal ของคุณ
+linux.import.delivered = ส่งถึง journal ของคุณแล้ว
 
 linux.import.expired = หมดอายุ
 
@@ -1407,7 +1407,7 @@ linux.import.held = ตอนนี้ยังไม่ส่งเข้า jo
 
 linux.import.integritymismatch = ไฟล์ที่ได้รับไม่สมบูรณ์ ลองส่งอีกครั้ง
 
-linux.import.inyourjournalrel = อยู่ใน journal ของคุณ · { $when }
+linux.import.inyourjournalrel = ส่งถึง journal ของคุณแล้ว · { $when }
 
 linux.import.journalrefusal = journal ของคุณรับรายการนี้ไม่ได้
 
@@ -1447,7 +1447,7 @@ linux.import.readytoreview = พร้อมให้ตรวจทาน
 
 linux.import.readytoreviewcount = พร้อมให้ตรวจทาน { $count } รายการ
 
-linux.import.recentrow.a11y = { $name } อยู่ใน journal ของคุณ { $when } เปิดใน journal ของคุณ
+linux.import.recentrow.a11y = { $name } ส่งถึง journal ของคุณแล้ว { $when } เปิดใน journal ของคุณ
 
 linux.import.remove.a11y = นำ { $name } ออก
 
@@ -2914,3 +2914,12 @@ linux.window.takeoutphotos.discovery.guarantee = สแกนในตำแห�
 linux.window.takeoutphotos.discovery.mixedcaveat = ที่นี่จะไม่นำเข้าผลิตภัณฑ์อื่นของ Google Takeout ในไฟล์ส่งออกนี้ หากต้องการนำเข้าผลิตภัณฑ์อื่นของ Google Takeout ที่รองรับ ให้ขอไฟล์ส่งออกแยกต่างหากที่ไม่มี Google Photos
 linux.window.takeoutphotos.discovery.action.scanphotos = สแกนรูปภาพ…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = ตรวจทานและสแกนรูปภาพจาก { $name }
+linux.import.recent.arrived.plain.a11y = { $name } ส่งถึง journal ของคุณแล้ว { $when }
+linux.import.recent.complete = นำเข้าเสร็จแล้ว
+linux.import.recent.complete.rel = นำเข้าเสร็จแล้ว · { $when }
+linux.import.recent.complete.a11y = { $name } นำเข้าเสร็จแล้ว { $when } เปิดใน journal ของคุณ
+linux.import.recent.complete.plain.a11y = { $name } นำเข้าเสร็จแล้ว { $when }
+linux.import.recent.failed = นำเข้าไม่สำเร็จ
+linux.import.recent.failed.rel = นำเข้าไม่สำเร็จ · { $when }
+linux.import.recent.failed.a11y = { $name } นำเข้าไม่สำเร็จ { $when } เปิดใน journal ของคุณ
+linux.import.recent.failed.plain.a11y = { $name } นำเข้าไม่สำเร็จ { $when }

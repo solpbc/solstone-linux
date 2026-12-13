@@ -1695,7 +1695,7 @@ linux.import.waitingforjournal = 等待发送到你的 journal。
 
 linux.import.held = 这些项目暂时不会送到你的 journal，每项都说明了原因。
 
-linux.import.delivered = 在你的 journal 里。
+linux.import.delivered = 已送到你的 journal
 
 linux.import.journalrefusal = 你的 journal 无法接收这项内容。
 
@@ -1864,9 +1864,9 @@ linux.import.waitingdetail = 等待发送到你的 journal
 
 linux.import.waitingforjournalshort = 等待你的 journal
 
-linux.import.inyourjournalrel = 在你的 journal 里 · { $when }
+linux.import.inyourjournalrel = 已送到你的 journal · { $when }
 
-linux.import.recentrow.a11y = { $name }，在你的 journal 里，{ $when }。在你的 journal 里打开。
+linux.import.recentrow.a11y = { $name }，已送到你的 journal，{ $when }。在你的 journal 里打开。
 
 linux.import.allhistory = 你的 journal 里的全部导入历史
 
@@ -2945,3 +2945,12 @@ linux.window.takeoutphotos.discovery.guarantee = 就地扫描。不会复制整�
 linux.window.takeoutphotos.discovery.mixedcaveat = 这份导出中的其他 Google Takeout 产品不会在此导入。如需导入另一个受支持的 Google Takeout 产品，单独申请一份不含 Google Photos 的导出。
 linux.window.takeoutphotos.discovery.action.scanphotos = 扫描照片…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = 检查并扫描来自 { $name } 的照片
+linux.import.recent.arrived.plain.a11y = { $name }，已送到你的 journal，{ $when }。
+linux.import.recent.complete = 导入已完成
+linux.import.recent.complete.rel = 导入已完成 · { $when }
+linux.import.recent.complete.a11y = { $name }，导入已完成，{ $when }。在你的 journal 里打开。
+linux.import.recent.complete.plain.a11y = { $name }，导入已完成，{ $when }。
+linux.import.recent.failed = 导入失败
+linux.import.recent.failed.rel = 导入失败 · { $when }
+linux.import.recent.failed.a11y = { $name }，导入失败，{ $when }。在你的 journal 里打开。
+linux.import.recent.failed.plain.a11y = { $name }，导入失败，{ $when }。

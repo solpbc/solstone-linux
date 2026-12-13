@@ -1714,7 +1714,7 @@ linux.import.waitingforjournal = en attente d’envoi vers ton journal.
 
 linux.import.held = ces éléments ne vont pas dans ton journal pour l’instant. chacun indique pourquoi.
 
-linux.import.delivered = dans ton journal.
+linux.import.delivered = arrivé dans ton journal
 
 linux.import.journalrefusal = ton journal n’a pas pu accepter cet élément.
 
@@ -1882,9 +1882,9 @@ linux.import.waitingdetail = en attente d’envoi vers ton journal
 
 linux.import.waitingforjournalshort = en attente de ton journal
 
-linux.import.inyourjournalrel = dans ton journal · { $when }
+linux.import.inyourjournalrel = arrivé dans ton journal · { $when }
 
-linux.import.recentrow.a11y = { $name }, dans ton journal, { $when }. ouvrir dans ton journal.
+linux.import.recentrow.a11y = { $name }, arrivé dans ton journal, { $when }. ouvrir dans ton journal.
 
 linux.import.allhistory = historique complet des importations dans ton journal
 
@@ -3116,3 +3116,12 @@ linux.window.takeoutphotos.discovery.guarantee = l’analyse se fait sur place. 
 linux.window.takeoutphotos.discovery.mixedcaveat = les autres produits Google Takeout de cette exportation ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande une exportation séparée sans Google Photos.
 linux.window.takeoutphotos.discovery.action.scanphotos = analyser les photos…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = vérifier et analyser les photos depuis { $name }
+linux.import.recent.arrived.plain.a11y = { $name }, arrivé dans ton journal, { $when }.
+linux.import.recent.complete = importation terminée
+linux.import.recent.complete.rel = importation terminée · { $when }
+linux.import.recent.complete.a11y = { $name }, importation terminée, { $when }. ouvrir dans ton journal.
+linux.import.recent.complete.plain.a11y = { $name }, importation terminée, { $when }.
+linux.import.recent.failed = échec de l’importation
+linux.import.recent.failed.rel = échec de l’importation · { $when }
+linux.import.recent.failed.a11y = { $name }, échec de l’importation, { $when }. ouvrir dans ton journal.
+linux.import.recent.failed.plain.a11y = { $name }, échec de l’importation, { $when }.

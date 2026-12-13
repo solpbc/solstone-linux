@@ -1677,7 +1677,7 @@ linux.import.waitingforjournal = మీ జర్నల్‌లోకి వె
 
 linux.import.held = ప్రస్తుతం ఇవి మీ జర్నల్‌కు వెళ్లడం లేదు. ఒక్కో దాని పక్కన కారణం కనిపిస్తుంది.
 
-linux.import.delivered = మీ జర్నల్‌లో.
+linux.import.delivered = జర్నల్‌కు చేరింది
 
 linux.import.journalrefusal = మీ జర్నల్ దీన్ని అంగీకరించలేకపోయింది.
 
@@ -1845,9 +1845,9 @@ linux.import.waitingdetail = మీ జర్నల్‌కు వెళ్ల�
 
 linux.import.waitingforjournalshort = మీ జర్నల్ కోసం వేచి ఉంది
 
-linux.import.inyourjournalrel = మీ జర్నల్‌లో · { $when }
+linux.import.inyourjournalrel = జర్నల్‌కు చేరింది · { $when }
 
-linux.import.recentrow.a11y = { $name }, మీ జర్నల్‌లో, { $when }. మీ జర్నల్‌లో తెరవండి.
+linux.import.recentrow.a11y = { $name }, జర్నల్‌కు చేరింది, { $when }. మీ జర్నల్‌లో తెరవండి.
 
 linux.import.allhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
 
@@ -3029,3 +3029,12 @@ linux.window.takeoutphotos.discovery.guarantee = ఉన్న చోటే స�
 linux.window.takeoutphotos.discovery.mixedcaveat = ఈ ఎక్స్‌పోర్ట్‌లోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ ఇంపోర్ట్ కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎక్స్‌పోర్ట్ కోరండి.
 linux.window.takeoutphotos.discovery.action.scanphotos = ఫోటోలు స్కాన్ చేయండి…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = { $name } నుండి ఫోటోలను సమీక్షించి స్కాన్ చేయండి
+linux.import.recent.arrived.plain.a11y = { $name }, జర్నల్‌కు చేరింది, { $when }.
+linux.import.recent.complete = ఇంపోర్ట్ పూర్తయింది
+linux.import.recent.complete.rel = ఇంపోర్ట్ పూర్తయింది · { $when }
+linux.import.recent.complete.a11y = { $name }, ఇంపోర్ట్ పూర్తయింది, { $when }. మీ జర్నల్‌లో తెరవండి.
+linux.import.recent.complete.plain.a11y = { $name }, ఇంపోర్ట్ పూర్తయింది, { $when }.
+linux.import.recent.failed = ఇంపోర్ట్ విఫలమైంది
+linux.import.recent.failed.rel = ఇంపోర్ట్ విఫలమైంది · { $when }
+linux.import.recent.failed.a11y = { $name }, ఇంపోర్ట్ విఫలమైంది, { $when }. మీ జర్నల్‌లో తెరవండి.
+linux.import.recent.failed.plain.a11y = { $name }, ఇంపోర్ట్ విఫలమైంది, { $when }.
