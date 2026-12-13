@@ -2686,7 +2686,11 @@ fn fill_shelf(shelf: &gtk::Box) -> Vec<ShelfWidgets> {
             GLYPH_JOURNAL,
         ),
         #[cfg(feature = "glow")]
-        (text!("linux.glow.name"), ShelfRow::Glow, GLYPH_HOME),
+        (
+            text!("linux.glow.name"),
+            ShelfRow::Glow,
+            add_more_page::catalog_icon_paths("sparkles"),
+        ),
         (
             text!("linux.window.thiscomputer"),
             ShelfRow::Computer,
