@@ -526,21 +526,33 @@ m6c696e75782e636f70792e6e6f7468696e6774686973636f6d70757465726861736b657074 = ri
 
 m6c696e75782e636f70792e6e6f7468696e6777616974696e67676f6573696e746f796f75726a6f75726e616c756e74696c796f75646f = rien de ce qui est en attente n’arrive dans ton journal avant ta confirmation.
 
-m6c696e75782e636f70792e6e6f74696365616c65727473 = alert me about new notices
+m6c696e75782e636f70792e6e6f74696365616c65727473 = notifications on this computer
 
-m6c696e75782e636f70792e6e6f74696365616c657274736f6666 = history stays available. new notices stay quiet until you turn this on.
+m6c696e75782e636f70792e6e6f74696365616c657274736f6666 = off. turn this on to receive desktop banners through your desktop session.
+
+m6c696e75782e636f70792e6e6f74696365616c657274736f6e = on. new notifications appear as desktop banners.
 
 m6c696e75782e636f70792e6e6f746963656170696f6e6c79 = this journal can list notices. its history view isn't ready yet.
 
-m6c696e75782e636f70792e6e6f7469636564656e696564 = this computer can't open notice history.
+m6c696e75782e636f70792e6e6f7469636564656e696564 = this computer can't open notification history.
 
-m6c696e75782e636f70792e6e6f74696365686973746f7279 = notice history
+m6c696e75782e636f70792e6e6f74696365686561646c657373 = command-line installs without a desktop don't show banners. open notification history in your journal instead.
 
-m6c696e75782e636f70792e6e6f74696365686973746f72796f70656e = open notice history
+m6c696e75782e636f70792e6e6f74696365686973746f7279 = notification history
 
-m6c696e75782e636f70792e6e6f746963656c6f636b6564 = unlock your journal, then try notice history again.
+m6c696e75782e636f70792e6e6f74696365686973746f7279626f6479 = open notifications saved in your journal.
 
-m6c696e75782e636f70792e6e6f74696365756e737570706f72746564 = this journal doesn't have notice history yet.
+m6c696e75782e636f70792e6e6f74696365686973746f72796f70656e = open notification history
+
+m6c696e75782e636f70792e6e6f746963656c6f636b6564 = unlock your journal, then try notification history again.
+
+m6c696e75782e636f70792e6e6f74696365706f7274616c = some linux desktops don't open the app when you click a banner. if clicking does nothing, open notification history here.
+
+m6c696e75782e636f70792e6e6f7469636573656374696f6e = notifications
+
+m6c696e75782e636f70792e6e6f74696365756e617661696c61626c65 = no desktop notification service responded in this session. notification history still works here.
+
+m6c696e75782e636f70792e6e6f74696365756e737570706f72746564 = this journal doesn't have notification history yet.
 
 m6c696e75782e636f70792e6e6f74706169726564 = non associé
 

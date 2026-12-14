@@ -4238,6 +4238,18 @@
       "selector": null
     },
     {
+      "id": "linux.copy.noticealertson",
+      "resource": "m6c696e75782e636f70792e6e6f74696365616c657274736f6e",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.copy.noticeapionly",
       "resource": "m6c696e75782e636f70792e6e6f746963656170696f6e6c79",
       "namespace": "linux.copy",
@@ -4262,8 +4274,32 @@
       "selector": null
     },
     {
+      "id": "linux.copy.noticeheadless",
+      "resource": "m6c696e75782e636f70792e6e6f74696365686561646c657373",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.copy.noticehistory",
       "resource": "m6c696e75782e636f70792e6e6f74696365686973746f7279",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.copy.noticehistorybody",
+      "resource": "m6c696e75782e636f70792e6e6f74696365686973746f7279626f6479",
       "namespace": "linux.copy",
       "owner": "linux",
       "tombstone": false,
@@ -4288,6 +4324,42 @@
     {
       "id": "linux.copy.noticelocked",
       "resource": "m6c696e75782e636f70792e6e6f746963656c6f636b6564",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.copy.noticeportal",
+      "resource": "m6c696e75782e636f70792e6e6f74696365706f7274616c",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.copy.noticesection",
+      "resource": "m6c696e75782e636f70792e6e6f7469636573656374696f6e",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.copy.noticeunavailable",
+      "resource": "m6c696e75782e636f70792e6e6f74696365756e617661696c61626c65",
       "namespace": "linux.copy",
       "owner": "linux",
       "tombstone": false,

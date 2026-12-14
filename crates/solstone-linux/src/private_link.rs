@@ -1988,6 +1988,10 @@ impl std::fmt::Debug for OpenJournalCapability {
 }
 
 impl OpenJournalCapability {
+    pub(crate) fn same_target(&self, other: &Self) -> bool {
+        self.target.ptr_eq(&other.target)
+    }
+
     fn available(&self) -> bool {
         self.target.upgrade().is_some_and(|target| {
             if target

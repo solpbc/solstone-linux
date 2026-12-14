@@ -1895,39 +1895,6 @@ fn create_settings_page(
     save_error_label.set_wrap(true);
     save_error_label.set_visible(false);
 
-    let history_button = gtk::Button::with_label(CopyKey::NoticeHistoryOpen.as_str());
-    history_button.set_halign(gtk::Align::Start);
-    history_button.set_widget_name(solstone_linux::notices::NOTICE_HISTORY_ROW);
-    let history_label = gtk::Label::new(Some(CopyKey::NoticeHistory.as_str()));
-    history_label.set_halign(gtk::Align::Start);
-    history_label.set_mnemonic_widget(Some(&history_button));
-    let history_status = gtk::Label::new(None);
-    history_status.set_halign(gtk::Align::Start);
-    history_status.set_wrap(true);
-    history_status.set_visible(false);
-    history_status.set_widget_name(solstone_linux::notices::NOTICE_HISTORY_STATUS);
-    let alerts_switch = gtk::Switch::new();
-    alerts_switch.set_halign(gtk::Align::Start);
-    alerts_switch.set_widget_name(solstone_linux::notices::NOTICE_ALERTS_ROW);
-    let alerts_label = gtk::Label::new(Some(CopyKey::NoticeAlerts.as_str()));
-    alerts_label.set_halign(gtk::Align::Start);
-    alerts_label.set_wrap(true);
-    alerts_label.set_mnemonic_widget(Some(&alerts_switch));
-    let alerts_off = gtk::Label::new(Some(CopyKey::NoticeAlertsOff.as_str()));
-    alerts_off.set_halign(gtk::Align::Start);
-    alerts_off.set_wrap(true);
-    let initial_alerts = solstone_linux::config::journal_notice_alerts_enabled(
-        &solstone_linux::config::ConfigPaths::default(),
-    );
-    alerts_switch.set_active(initial_alerts);
-    alerts_off.set_visible(!initial_alerts);
-
-    form_box.append(&history_label);
-    form_box.append(&history_button);
-    form_box.append(&history_status);
-    form_box.append(&alerts_label);
-    form_box.append(&alerts_switch);
-    form_box.append(&alerts_off);
     form_box.append(&cursor_label);
     form_box.append(&cursor_switch);
     form_box.append(&start_paused_label);
@@ -2007,69 +1974,6 @@ fn create_settings_page(
                     !c.document.saved_available || state != c.document.settings.draw_cursor;
             }
             glib::Propagation::Proceed
-        });
-    }
-
-    {
-        let rendering = Rc::clone(&rendering);
-        let alerts_off = alerts_off.clone();
-        let save_error_label = save_error_label.clone();
-        alerts_switch.connect_state_set(move |switch, state| {
-            if rendering.get() {
-                alerts_off.set_visible(!state);
-                return glib::Propagation::Proceed;
-            }
-            let saved = solstone_linux::config::journal_notice_alerts_enabled(
-                &solstone_linux::config::ConfigPaths::default(),
-            );
-            let wrote = solstone_linux::config::set_journal_notice_alerts(
-                &solstone_linux::config::ConfigPaths::default(),
-                state,
-            )
-            .is_ok();
-            let shown = solstone_linux::notices::alert_switch_after_write(saved, state, wrote);
-            if shown.save_failed {
-                save_error_label.set_text(CopyKey::SettingsSaveUnavailable.as_str());
-                save_error_label.set_visible(true);
-                rendering.set(true);
-                switch.set_active(shown.active);
-                rendering.set(false);
-            } else {
-                save_error_label.set_visible(false);
-            }
-            alerts_off.set_visible(shown.show_off_label);
-            if shown.save_failed {
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
-            }
-        });
-    }
-    {
-        let controller = Rc::clone(&controller);
-        let history_status = history_status.clone();
-        history_button.connect_clicked(move |_| {
-            let Some(owner) = controller.borrow().bus_owner.clone() else {
-                history_status.set_text(solstone_linux::copy::journal_offline());
-                history_status.set_visible(true);
-                return;
-            };
-            let history_status = history_status.clone();
-            glib::MainContext::default().spawn_local(async move {
-                let line = match ControlClient::session().await {
-                    Ok(client) => match client.expect_owner(owner).notice_history().await {
-                        Ok(body) => solstone_linux::copy::notice_click_line(&body),
-                        Err(_) => solstone_linux::copy::journal_offline(),
-                    },
-                    Err(_) => solstone_linux::copy::journal_offline(),
-                };
-                if line.is_empty() {
-                    history_status.set_visible(false);
-                } else {
-                    history_status.set_text(line);
-                    history_status.set_visible(true);
-                }
-            });
         });
     }
 
@@ -2323,13 +2227,6 @@ fn create_settings_page(
             };
 
             rendering.set(true);
-            let saved_alerts = solstone_linux::config::journal_notice_alerts_enabled(
-                &solstone_linux::config::ConfigPaths::default(),
-            );
-            if !alerts_switch.has_focus() && alerts_switch.is_active() != saved_alerts {
-                alerts_switch.set_active(saved_alerts);
-            }
-            alerts_off.set_visible(!alerts_switch.is_active());
             if keys.load_failed.is_some() {
                 load_failed_label.set_visible(true);
                 reload_button.set_visible(true);

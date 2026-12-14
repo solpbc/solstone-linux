@@ -595,6 +595,24 @@ pub fn notice_alerts() -> &'static str {
 pub fn notice_alerts_off() -> &'static str {
     text!("linux.copy.noticealertsoff")
 }
+pub fn notice_alerts_on() -> &'static str {
+    text!("linux.copy.noticealertson")
+}
+pub fn notice_section() -> &'static str {
+    text!("linux.copy.noticesection")
+}
+pub fn notice_history_body() -> &'static str {
+    text!("linux.copy.noticehistorybody")
+}
+pub fn notice_portal() -> &'static str {
+    text!("linux.copy.noticeportal")
+}
+pub fn notice_unavailable() -> &'static str {
+    text!("linux.copy.noticeunavailable")
+}
+pub fn notice_headless() -> &'static str {
+    text!("linux.copy.noticeheadless")
+}
 pub fn notice_unsupported() -> &'static str {
     text!("linux.copy.noticeunsupported")
 }

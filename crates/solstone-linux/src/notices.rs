@@ -16,7 +16,9 @@ use solstone_notice_presentation::{
     Arrival, Decision, Disposition, Effect, Fact, Revision, decide,
 };
 
-use crate::private_link::{NoticeHttp, NoticeRead, OpenJournalAccess};
+use tokio_util::sync::CancellationToken;
+
+use crate::private_link::{NoticeHttp, NoticeRead, OpenJournalAccess, OpenJournalCapability};
 use crate::upload::UploadClient;
 
 pub const NOTICE_HISTORY_ROW: &str = "notice-history";
@@ -55,6 +57,51 @@ pub fn alert_switch_after_write(saved: bool, requested: bool, wrote: bool) -> Al
         active,
         show_off_label: !active,
         save_failed: !wrote,
+    }
+}
+
+/// Which lines the settings card shows. Headless installs explain the missing
+/// banners and do not offer a desktop click fallback. A desktop without a
+/// notification service keeps history and says the service did not respond.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoticeDesk {
+    Desktop { service: bool },
+    Headless,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NoticeCardLines {
+    pub show_on: bool,
+    pub show_off: bool,
+    pub show_portal: bool,
+    pub show_unavailable: bool,
+    pub show_headless: bool,
+}
+
+pub fn notice_desk(display: bool, service: bool) -> NoticeDesk {
+    if display {
+        NoticeDesk::Desktop { service }
+    } else {
+        NoticeDesk::Headless
+    }
+}
+
+pub fn notice_card_lines(alerts_on: bool, desk: NoticeDesk) -> NoticeCardLines {
+    match desk {
+        NoticeDesk::Headless => NoticeCardLines {
+            show_on: false,
+            show_off: false,
+            show_portal: false,
+            show_unavailable: false,
+            show_headless: true,
+        },
+        NoticeDesk::Desktop { service } => NoticeCardLines {
+            show_on: alerts_on,
+            show_off: !alerts_on,
+            show_portal: true,
+            show_unavailable: !service,
+            show_headless: false,
+        },
     }
 }
 
@@ -491,10 +538,41 @@ fn activate_path(id: &str) -> Option<String> {
     valid_notice_item_id(id).then(|| format!("/app/notifications/{id}"))
 }
 
+/// The path a posted banner may open. The opener is the one captured when the
+/// banner was posted. A later pairing, or a handle that has already closed,
+/// opens nothing.
+fn activation_target(
+    origin: Option<&OpenJournalCapability>,
+    current: Option<&OpenJournalCapability>,
+    handle_open: bool,
+    id: &str,
+) -> Option<String> {
+    if !handle_open {
+        return None;
+    }
+    let origin = origin?;
+    let current = current?;
+    if !origin.same_target(current) {
+        return None;
+    }
+    activate_path(id)
+}
+
+struct Posted {
+    sender: tokio::sync::mpsc::Sender<()>,
+    alive: Arc<AtomicBool>,
+}
+
+impl Drop for Posted {
+    fn drop(&mut self) {
+        self.alive.store(false, Ordering::Release);
+    }
+}
+
 struct LiveFeed {
     upload: Arc<UploadClient>,
     open_journal: OpenJournalAccess,
-    closers: HashMap<u64, tokio::sync::mpsc::Sender<()>>,
+    closers: HashMap<u64, Posted>,
     next_handle: u64,
     probe_wake: Arc<tokio::sync::Notify>,
 }
@@ -562,29 +640,46 @@ impl NoticeFeed for LiveFeed {
         let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
         self.next_handle = self.next_handle.saturating_add(1);
         let token = self.next_handle;
-        let open_journal = self.open_journal.clone();
+        let access = self.open_journal.clone();
+        let origin = access.snapshot().ok();
         let notice_id = id.to_owned();
+        let alive = Arc::new(AtomicBool::new(true));
+        let still_open = Arc::clone(&alive);
+        let callback_open = Arc::clone(&alive);
         tokio::spawn(async move {
             tokio::select! {
                 _ = handle.wait_for_action_async(move |response| {
                     if let notify_rust::NotificationResponse::Action(action) = response
                         && action == "default"
-                        && let Some(path) = activate_path(&notice_id)
                     {
-                        let _ = open_journal.open_at_path(&path);
+                        let open = callback_open.load(Ordering::Acquire);
+                        let current = access.snapshot().ok();
+                        if let Some(path) = activation_target(
+                            origin.as_ref(),
+                            current.as_ref(),
+                            open,
+                            &notice_id,
+                        ) && callback_open.load(Ordering::Acquire)
+                            && let Some(pinned) = origin.as_ref()
+                        {
+                            let _ = pinned.open_at_path(&path);
+                        }
                     }
                 }) => {}
-                _ = receiver.recv() => {}
+                _ = receiver.recv() => {
+                    still_open.store(false, Ordering::Release);
+                }
             }
             handle.close_async().await;
         });
-        self.closers.insert(token, sender);
+        self.closers.insert(token, Posted { sender, alive });
         Ok(token)
     }
 
     async fn close(&mut self, handle: u64) {
-        if let Some(sender) = self.closers.remove(&handle) {
-            let _ = sender.send(()).await;
+        if let Some(posted) = self.closers.remove(&handle) {
+            posted.alive.store(false, Ordering::Release);
+            let _ = posted.sender.send(()).await;
         }
     }
 
@@ -609,12 +704,6 @@ async fn fetch_notice(upload: &UploadClient, read: NoticeRead) -> NoticeHttp {
         return NoticeHttp::LocalRejected;
     };
     capability.notice_get(read).await
-}
-
-async fn flag_watch(stopped: &AtomicBool) {
-    while !stopped.load(Ordering::Acquire) {
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
 }
 
 fn lock_book(book: &Mutex<Book>) -> std::sync::MutexGuard<'_, Book> {
@@ -740,9 +829,9 @@ fn fail_status(http: &NoticeHttp) -> bool {
     }
 }
 
-async fn run<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) {
+async fn run<F: NoticeFeed>(stopped: &CancellationToken, book: &Mutex<Book>, feed: &mut F) {
     loop {
-        if stopped.load(Ordering::Acquire) {
+        if stopped.is_cancelled() {
             return;
         }
         let pairing = feed.pairing();
@@ -816,16 +905,16 @@ async fn run<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut
 /// A 5s return only re-reads the pairing. It does not probe.
 /// `true` keeps the loop running. `false` means stop.
 async fn release_unsupported_park<F: NoticeFeed>(
-    stopped: &AtomicBool,
+    stopped: &CancellationToken,
     book: &Mutex<Book>,
     feed: &mut F,
     pairing: &Option<String>,
 ) -> bool {
     let woke = tokio::select! {
-        () = flag_watch(stopped) => false,
+        () = stopped.cancelled() => false,
         () = feed.wait_for_probe() => true,
     };
-    if !woke || stopped.load(Ordering::Acquire) {
+    if !woke || stopped.is_cancelled() {
         return false;
     }
     let clicked = lock_book(book).force_probe;
@@ -840,7 +929,11 @@ async fn release_unsupported_park<F: NoticeFeed>(
     true
 }
 
-async fn probe<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
+async fn probe<F: NoticeFeed>(
+    stopped: &CancellationToken,
+    book: &Mutex<Book>,
+    feed: &mut F,
+) -> bool {
     let sent_pairing = feed.pairing();
     let Some(http) = wait_fetch(stopped, feed, NoticeRead::Probe).await else {
         return false;
@@ -859,7 +952,7 @@ async fn probe<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &m
         if !unsupported && !pause(stopped, feed, BACKOFF).await {
             return false;
         }
-        return !stopped.load(Ordering::Acquire);
+        return !stopped.is_cancelled();
     }
     let Some(ready) = wait_fetch(stopped, feed, NoticeRead::Ready).await else {
         return false;
@@ -874,7 +967,11 @@ async fn probe<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &m
     true
 }
 
-async fn snapshot<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
+async fn snapshot<F: NoticeFeed>(
+    stopped: &CancellationToken,
+    book: &Mutex<Book>,
+    feed: &mut F,
+) -> bool {
     let sent_pairing = feed.pairing();
     let Some(http) = wait_fetch(stopped, feed, NoticeRead::Collection).await else {
         return false;
@@ -947,7 +1044,7 @@ async fn snapshot<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed:
 /// Outstanding ids absent from the first page are read by detail. A failure
 /// leaves the gap set so the snapshot runs again. Nothing here posts.
 async fn reconcile_gap<F: NoticeFeed>(
-    stopped: &AtomicBool,
+    stopped: &CancellationToken,
     book: &Mutex<Book>,
     feed: &mut F,
     sent_pairing: &Option<String>,
@@ -1020,7 +1117,11 @@ async fn clear_missing<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F, id: &str
     apply_items(book, feed, &[item]).await;
 }
 
-async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: &mut F) -> bool {
+async fn changes<F: NoticeFeed>(
+    stopped: &CancellationToken,
+    book: &Mutex<Book>,
+    feed: &mut F,
+) -> bool {
     let read = {
         let mut current = lock_book(book);
         let Some(generation) = current.generation.clone() else {
@@ -1097,10 +1198,14 @@ async fn changes<F: NoticeFeed>(stopped: &AtomicBool, book: &Mutex<Book>, feed: 
     }
 }
 
-async fn pause<F: NoticeFeed>(stopped: &AtomicBool, feed: &mut F, duration: Duration) -> bool {
+async fn pause<F: NoticeFeed>(
+    stopped: &CancellationToken,
+    feed: &mut F,
+    duration: Duration,
+) -> bool {
     tokio::select! {
         biased;
-        () = flag_watch(stopped) => false,
+        () = stopped.cancelled() => false,
         () = feed.idle(duration) => true,
     }
 }
@@ -1113,12 +1218,12 @@ enum ChangeApply {
 }
 
 async fn wait_fetch<F: NoticeFeed>(
-    stopped: &AtomicBool,
+    stopped: &CancellationToken,
     feed: &mut F,
     read: NoticeRead,
 ) -> Option<NoticeHttp> {
     tokio::select! {
-        () = flag_watch(stopped) => None,
+        () = stopped.cancelled() => None,
         http = feed.fetch(read) => http,
     }
 }
@@ -1371,7 +1476,7 @@ fn clear_hub(hub: &Arc<Hub>) {
 
 /// Subscriber for the capture run. No GTK type. The task ends when `stopped` is set.
 pub(crate) async fn attach(
-    stopped: Arc<AtomicBool>,
+    stopped: CancellationToken,
     upload: Arc<UploadClient>,
     open_journal: OpenJournalAccess,
 ) {
@@ -1461,7 +1566,7 @@ mod tests {
     use std::collections::VecDeque;
     use std::sync::atomic::AtomicU64;
 
-    async fn drive_book(stopped: &AtomicBool, book: Book, drive: &mut Drive) -> Book {
+    async fn drive_book(stopped: &CancellationToken, book: Book, drive: &mut Drive) -> Book {
         let book = Mutex::new(book);
         run(stopped, &book, drive).await;
         book.into_inner().unwrap_or_else(|error| error.into_inner())
@@ -1758,24 +1863,29 @@ mod tests {
             settings_rows_before_cursor(),
             [NOTICE_HISTORY_ROW, NOTICE_ALERTS_ROW]
         );
+        let deck = include_str!("../../solstone-linux-window/src/deck.rs");
         let ui = include_str!("../../solstone-linux-window/src/ui.rs");
-        let history = ui.find("NOTICE_HISTORY_ROW").expect("history row");
-        let alerts = ui.find("NOTICE_ALERTS_ROW").expect("alerts row");
-        let cursor = ui
-            .find("form_box.append(&cursor_switch)")
-            .expect("cursor switch");
+        assert_eq!(ui.matches("set_journal_notice_alerts").count(), 0);
+        assert_eq!(deck.matches("set_journal_notice_alerts").count(), 1);
+        let history = deck
+            .find("set_widget_name(NOTICE_HISTORY_ROW)")
+            .expect("history row");
+        let alerts = deck
+            .find("set_widget_name(NOTICE_ALERTS_ROW)")
+            .expect("alerts row");
+        let cursor = deck.find("settings_cursor()").expect("cursor row");
         assert!(history < alerts && alerts < cursor);
-        let append = ui
-            .find("form_box.append(&history_button)")
-            .expect("history append");
-        assert!(append < cursor);
-        assert_eq!(ui.matches("set_journal_notice_alerts").count(), 1);
-        let writer = ui.find("alert_switch_after_write").expect("switch state");
-        let handler = &ui[writer..writer + 700];
+        assert!(deck.find("notice_section()").expect("section") < history);
+        assert!(deck.find("notice_history_body()").expect("body") < history);
+        assert!(deck.contains("notice_history().await"));
+        assert!(deck.contains("notice_click_line"));
+        assert!(deck.contains("expect_owner"));
+        let writer = deck.find("alert_switch_after_write").expect("switch state");
+        let handler = &deck[writer..writer + 900];
         assert!(handler.contains("set_active"));
         assert!(handler.contains("rendering.set(true)"));
         assert!(handler.contains("Propagation::Stop"));
-        assert!(handler.contains("SettingsSaveUnavailable"));
+        assert!(handler.contains("settings_save_unavailable"));
         let failed = alert_switch_after_write(false, true, false);
         assert!(!failed.active);
         assert!(failed.show_off_label);
@@ -1787,6 +1897,20 @@ mod tests {
         assert!(written.active);
         assert!(!written.show_off_label);
         assert!(!written.save_failed);
+        let off = notice_card_lines(false, notice_desk(true, true));
+        assert!(off.show_off && off.show_portal);
+        assert!(!off.show_on && !off.show_unavailable && !off.show_headless);
+        let missing = notice_card_lines(true, notice_desk(true, false));
+        assert!(missing.show_on && missing.show_portal && missing.show_unavailable);
+        assert!(!missing.show_off && !missing.show_headless);
+        let headless = notice_card_lines(true, notice_desk(false, false));
+        assert!(headless.show_headless);
+        assert!(
+            !headless.show_on
+                && !headless.show_off
+                && !headless.show_portal
+                && !headless.show_unavailable
+        );
     }
 
     #[test]
@@ -2108,6 +2232,41 @@ mod tests {
         assert_ne!(path, value["target"].as_str().unwrap());
     }
 
+    #[test]
+    fn a_late_activation_does_not_open_another_journal() {
+        let (keep_origin, origin) = crate::private_link::open_journal_fixture("http://origin.test");
+        let (keep_other, other) = crate::private_link::open_journal_fixture("http://other.test");
+        let path = activation_target(Some(&origin), Some(&origin), true, ID).unwrap();
+        assert_eq!(path, format!("/app/notifications/{ID}"));
+        assert_ne!(path, "/app/other");
+        assert!(activation_target(Some(&origin), Some(&other), true, ID).is_none());
+        assert!(activation_target(Some(&origin), Some(&origin), false, ID).is_none());
+        assert!(activation_target(None, Some(&origin), true, ID).is_none());
+        assert!(activation_target(Some(&origin), None, true, ID).is_none());
+        drop((keep_origin, keep_other));
+    }
+
+    #[test]
+    fn shutdown_waits_on_the_stop_signal_and_the_action_uses_the_pinned_opener() {
+        let src = include_str!("notices.rs");
+        let poll = ["async fn ", "flag_watch"].concat();
+        let timer = ["from_millis", "(20)"].concat();
+        assert!(!src.contains(&poll), "{poll}");
+        assert!(!src.contains(&timer), "{timer}");
+        let feed = src.find("impl NoticeFeed for LiveFeed").expect("live feed");
+        let show = src[feed..].find("async fn show(").expect("show") + feed;
+        let close = src[show..].find("async fn close(").expect("close") + show;
+        let body = &src[show..close];
+        assert!(body.contains("activation_target"));
+        assert!(body.contains("snapshot()"));
+        assert!(body.contains("pinned.open_at_path"));
+        assert!(!body.contains("open_journal.open_at_path"));
+        let close_end = src[close..].find("\n    fn open_path").expect("open") + close;
+        assert!(src[close..close_end].contains("alive.store(false"));
+        assert!(src.contains("stopped.cancelled()"));
+        assert!(src.contains("CancellationToken"));
+    }
+
     #[tokio::test]
     async fn attach_task_posts_one_live_upsert_and_uses_the_collection_revision() {
         let snapshot = item_json(ID, 4, "active", false, true);
@@ -2118,7 +2277,7 @@ mod tests {
             changes(11, false, &upsert(ID, 5, true)),
             detail(ID, 5, "active", false),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let book = drive_book(&stopped, Book::default(), &mut drive).await;
         assert!(drive.shown.is_empty() || drive.shown.len() == 1);
         assert_eq!(drive.shown, vec![("Hello".into(), "There".into())]);
@@ -2147,8 +2306,8 @@ mod tests {
         drive.park = true;
         let entered = Arc::clone(&drive.entered);
         let dropped = Arc::clone(&drive.dropped);
-        let stopped = Arc::new(AtomicBool::new(false));
-        let flag = Arc::clone(&stopped);
+        let stopped = CancellationToken::new();
+        let flag = stopped.clone();
         let task = tokio::spawn(async move {
             let book = Mutex::new(Book::default());
             run(&flag, &book, &mut drive).await;
@@ -2161,7 +2320,7 @@ mod tests {
         })
         .await
         .expect("changes wait started");
-        stopped.store(true, Ordering::Release);
+        stopped.cancel();
         let drive = tokio::time::timeout(Duration::from_secs(2), task)
             .await
             .expect("task ended")
@@ -2177,8 +2336,8 @@ mod tests {
         let waiting = Arc::clone(&drive.waiting);
         let probes = Arc::clone(&drive.probes);
         let book = Arc::new(Mutex::new(Book::default()));
-        let stopped = Arc::new(AtomicBool::new(false));
-        let flag = Arc::clone(&stopped);
+        let stopped = CancellationToken::new();
+        let flag = stopped.clone();
         let book_task = Arc::clone(&book);
         let task = tokio::spawn(async move {
             run(&flag, &book_task, &mut drive).await;
@@ -2220,8 +2379,8 @@ mod tests {
         let mut initial = book_ready();
         initial.support = Support::ApiOnly;
         let book = Arc::new(Mutex::new(initial));
-        let stopped = Arc::new(AtomicBool::new(false));
-        let flag = Arc::clone(&stopped);
+        let stopped = CancellationToken::new();
+        let flag = stopped.clone();
         let book_task = Arc::clone(&book);
         let task = tokio::spawn(async move {
             run(&flag, &book_task, &mut drive).await;
@@ -2262,8 +2421,8 @@ mod tests {
         let probes = Arc::clone(&drive.probes);
         let pairing = Arc::clone(&drive.pairing);
         let book = Arc::new(Mutex::new(Book::default()));
-        let stopped = Arc::new(AtomicBool::new(false));
-        let flag = Arc::clone(&stopped);
+        let stopped = CancellationToken::new();
+        let flag = stopped.clone();
         let book_task = Arc::clone(&book);
         let task = tokio::spawn(async move {
             run(&flag, &book_task, &mut drive).await;
@@ -2303,7 +2462,7 @@ mod tests {
             changes(12, false, &upsert(OTHER, 2, true)),
             detail(OTHER, 2, "active", false),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let book = drive_book(&stopped, Book::default(), &mut drive).await;
         assert!(drive.sleeps.iter().any(|sleep| *sleep >= BACKOFF));
         assert!(
@@ -2328,7 +2487,7 @@ mod tests {
             changes(12, false, &upsert(OTHER, 2, true)),
             detail(OTHER, 2, "event", false),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let book = drive_book(&stopped, Book::default(), &mut drive).await;
         assert_eq!(book.outstanding.get(OTHER).copied(), Some(1));
         assert!(!book.outstanding.contains_key(ID));
@@ -2352,7 +2511,7 @@ mod tests {
             detail(ID, 6, "active", false),
         ]);
         drive.fail_ids.insert(ID.into());
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let book = drive_book(&stopped, Book::default(), &mut drive).await;
         assert!(book.outstanding.contains_key(OTHER));
         assert!(book.outstanding.contains_key(ID));
@@ -2385,7 +2544,7 @@ mod tests {
             ),
             detail_envelope(ID, Some(9), 9, "active", false, "g2"),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let book = Book {
             pending: Some("pair".into()),
             ..Book::default()
@@ -2410,7 +2569,7 @@ mod tests {
             collection(40, &page),
             detail_envelope(OLDER, Some(1), 50, "active", false, "g1"),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let mut book = book_ready();
         book.outstanding.insert(ID.into(), 1);
         book.outstanding.insert(OLDER.into(), 2);
@@ -2449,7 +2608,7 @@ mod tests {
             collection(40, &page),
             detail_envelope(OLDER, Some(1), 50, "active", true, "g1"),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let mut book = book_ready();
         book.outstanding.insert(ID.into(), 1);
         book.outstanding.insert(OLDER.into(), 2);
@@ -2475,7 +2634,7 @@ mod tests {
             detail_envelope(OLDER, Some(1), 50, "active", false, "g1"),
             answered(404, ""),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let mut book = book_ready();
         book.outstanding.insert(ID.into(), 1);
         book.outstanding.insert(OLDER.into(), 2);
@@ -2503,7 +2662,7 @@ mod tests {
             collection(40, &page),
             answered(500, ""),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let mut book = book_ready();
         book.outstanding.insert(ID.into(), 1);
         book.outstanding.insert(OLDER.into(), 2);
@@ -2563,7 +2722,7 @@ mod tests {
             200,
             r#"{"generation":"g2","revision":20,"reset":true,"items":[]}"#,
         )]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::changes(&stopped, &book, &mut drive).await;
         assert!(keep);
         assert_eq!(drive.closed, vec![7]);
@@ -2585,7 +2744,7 @@ mod tests {
             changes(13, false, &cancel(ID, 11)),
             changes(14, false, &cancel(ID, 13)),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         assert!(super::changes(&stopped, &book, &mut drive).await);
         {
             let current = book.lock().unwrap_or_else(|error| error.into_inner());
@@ -2621,7 +2780,7 @@ mod tests {
             changes(12, false, &upsert(ID, 12, true)),
             answered(200, &item_json(ID, 1, "active", false, true)),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::changes(&stopped, &book, &mut drive).await;
         assert!(keep);
         let current = book.lock().unwrap_or_else(|error| error.into_inner());
@@ -2642,7 +2801,7 @@ mod tests {
         initial.outstanding.insert(ID.into(), 3);
         initial.settled.insert(ID.into());
         let book = Mutex::new(initial);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::changes(&stopped, &book, &mut drive).await;
         assert!(keep);
         let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
@@ -2662,7 +2821,7 @@ mod tests {
         ]);
         drive.pairing_after_changes = Some("other".into());
         let book = Mutex::new(book_ready());
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::changes(&stopped, &book, &mut drive).await;
         assert!(keep);
         let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
@@ -2684,7 +2843,7 @@ mod tests {
         ]);
         drive.pairing_after_detail = Some("other".into());
         let book = Mutex::new(book_ready());
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::changes(&stopped, &book, &mut drive).await;
         assert!(keep);
         let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
@@ -2699,7 +2858,7 @@ mod tests {
         let mut drive = Drive::new(vec![collection(40, &old)]);
         drive.pairing_after_collection = Some("other".into());
         let book = Mutex::new(book_ready());
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::snapshot(&stopped, &book, &mut drive).await;
         assert!(keep);
         let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
@@ -2770,7 +2929,7 @@ mod tests {
             detail(ID, 5, "active", false),
         ]);
         drive.preference_off_on_changes = true;
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let book = drive_book(&stopped, book, &mut drive).await;
         assert!(drive.shown.is_empty());
         assert_eq!(drive.closed, vec![3]);
@@ -2789,7 +2948,7 @@ mod tests {
                 r#"{"generation":"g2","revision":11,"reset":false,"items":[]}"#,
             ),
         ]);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let book = drive_book(&stopped, Book::default(), &mut drive).await;
         assert_eq!(book.generation.as_deref(), Some("g1"));
         assert_eq!(book.cursor, Some(10));
@@ -2868,7 +3027,7 @@ mod tests {
         initial.support = Support::Unknown;
         initial.pending = Some("pair".into());
         let book = Mutex::new(initial);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::probe(&stopped, &book, &mut drive).await;
         assert!(keep);
         let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
@@ -2884,7 +3043,7 @@ mod tests {
             detail(OTHER, 5, "active", false),
         ]);
         let book = Mutex::new(book_ready());
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::changes(&stopped, &book, &mut drive).await;
         assert!(keep);
         let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
@@ -2901,7 +3060,7 @@ mod tests {
             detail_envelope(ID, Some(5), 50, "active", false, "g9"),
         ]);
         let book = Mutex::new(book_ready());
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::changes(&stopped, &book, &mut drive).await;
         assert!(keep);
         let book = book.into_inner().unwrap_or_else(|error| error.into_inner());
@@ -2920,7 +3079,7 @@ mod tests {
         initial.settled.insert(ID.into());
         initial.pending = Some("pair".into());
         let book = Mutex::new(initial);
-        let stopped = AtomicBool::new(false);
+        let stopped = CancellationToken::new();
         let keep = super::changes(&stopped, &book, &mut drive).await;
         assert!(keep);
         let book = book.into_inner().unwrap_or_else(|error| error.into_inner());

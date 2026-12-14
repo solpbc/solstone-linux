@@ -3076,6 +3076,178 @@ fn setting_taken(reply: &str) -> bool {
     )
 }
 
+fn desktop_display_present() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some()
+}
+
+async fn notification_service_responded() -> bool {
+    let Some(bus) = gio::bus_get_future(gio::BusType::Session).await.ok() else {
+        return false;
+    };
+    let Ok(reply) = bus
+        .call_future(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "NameHasOwner",
+            Some(&glib::Variant::from((
+                "org.freedesktop.Notifications".to_owned(),
+            ))),
+            None,
+            gio::DBusCallFlags::NONE,
+            800,
+        )
+        .await
+    else {
+        return false;
+    };
+    reply.child_value(0).get::<bool>().unwrap_or(false)
+}
+
+/// Notifications on this computer. History is first. The switch is off until
+/// the owner turns it on, and loading the card does not write that preference.
+fn notice_card() -> gtk::Box {
+    use solstone_linux::notices::{
+        NOTICE_ALERTS_ROW, NOTICE_HISTORY_ROW, NOTICE_HISTORY_STATUS, notice_card_lines,
+        notice_desk,
+    };
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    card.add_css_class("sol-remote-card");
+    card.set_widget_name("notice-card");
+    let section = section_label(solstone_linux::copy::notice_section());
+    let history_title = gtk::Label::new(Some(solstone_linux::copy::notice_history()));
+    history_title.add_css_class("sol-ink");
+    history_title.set_halign(gtk::Align::Start);
+    history_title.set_wrap(true);
+    let history_body = note_label(Some(solstone_linux::copy::notice_history_body()));
+    let history_button = gtk::Button::with_label(solstone_linux::copy::notice_history_open());
+    history_button.add_css_class("sol-action");
+    history_button.set_halign(gtk::Align::Start);
+    history_button.set_widget_name(NOTICE_HISTORY_ROW);
+    history_title.set_mnemonic_widget(Some(&history_button));
+    let history_status = gtk::Label::new(None);
+    history_status.set_halign(gtk::Align::Start);
+    history_status.set_wrap(true);
+    history_status.set_visible(false);
+    history_status.set_widget_name(NOTICE_HISTORY_STATUS);
+    let (toggle_row, alerts_switch) = setting_row(solstone_linux::copy::notice_alerts());
+    alerts_switch.set_widget_name(NOTICE_ALERTS_ROW);
+    let alerts_off = note_label(Some(solstone_linux::copy::notice_alerts_off()));
+    let alerts_on = note_label(Some(solstone_linux::copy::notice_alerts_on()));
+    let portal = note_label(Some(solstone_linux::copy::notice_portal()));
+    let unavailable = note_label(Some(solstone_linux::copy::notice_unavailable()));
+    let headless = note_label(Some(solstone_linux::copy::notice_headless()));
+    let save_note = note_label(None);
+    let initial = solstone_linux::config::journal_notice_alerts_enabled(
+        &solstone_linux::config::ConfigPaths::default(),
+    );
+    let display = desktop_display_present();
+    let service = Rc::new(Cell::new(display));
+    let lines = notice_card_lines(initial, notice_desk(display, service.get()));
+    alerts_switch.set_active(initial);
+    alerts_off.set_visible(lines.show_off);
+    alerts_on.set_visible(lines.show_on);
+    portal.set_visible(lines.show_portal);
+    unavailable.set_visible(lines.show_unavailable);
+    headless.set_visible(lines.show_headless);
+    card.append(&section);
+    card.append(&history_title);
+    card.append(&history_body);
+    card.append(&history_button);
+    card.append(&history_status);
+    card.append(&toggle_row);
+    card.append(&alerts_off);
+    card.append(&alerts_on);
+    card.append(&portal);
+    card.append(&unavailable);
+    card.append(&headless);
+    card.append(&save_note);
+    {
+        let rendering = Rc::new(Cell::new(false));
+        let alerts_off = alerts_off.clone();
+        let alerts_on = alerts_on.clone();
+        let portal = portal.clone();
+        let unavailable = unavailable.clone();
+        let headless = headless.clone();
+        let save_note = save_note.clone();
+        let service = Rc::clone(&service);
+        alerts_switch.connect_state_set(move |switch, state| {
+            if rendering.get() {
+                return glib::Propagation::Proceed;
+            }
+            let saved = solstone_linux::config::journal_notice_alerts_enabled(
+                &solstone_linux::config::ConfigPaths::default(),
+            );
+            let wrote = solstone_linux::config::set_journal_notice_alerts(
+                &solstone_linux::config::ConfigPaths::default(),
+                state,
+            )
+            .is_ok();
+            let shown = solstone_linux::notices::alert_switch_after_write(saved, state, wrote);
+            let lines = notice_card_lines(shown.active, notice_desk(display, service.get()));
+            alerts_off.set_visible(lines.show_off);
+            alerts_on.set_visible(lines.show_on);
+            portal.set_visible(lines.show_portal);
+            unavailable.set_visible(lines.show_unavailable);
+            headless.set_visible(lines.show_headless);
+            if shown.save_failed {
+                save_note.set_text(solstone_linux::copy::settings_save_unavailable());
+                save_note.set_visible(true);
+                rendering.set(true);
+                switch.set_active(shown.active);
+                rendering.set(false);
+                glib::Propagation::Stop
+            } else {
+                save_note.set_visible(false);
+                glib::Propagation::Proceed
+            }
+        });
+    }
+    {
+        let history_status = history_status.clone();
+        history_button.connect_clicked(move |_| {
+            let history_status = history_status.clone();
+            glib::MainContext::default().spawn_local(async move {
+                let line = match solstone_linux::dbus_client::ControlClient::session().await {
+                    Ok(client) => match client.get_owner().await {
+                        Ok(owner) => match client.expect_owner(owner).notice_history().await {
+                            Ok(body) => solstone_linux::copy::notice_click_line(&body),
+                            Err(_) => solstone_linux::copy::journal_offline(),
+                        },
+                        Err(_) => solstone_linux::copy::journal_offline(),
+                    },
+                    Err(_) => solstone_linux::copy::journal_offline(),
+                };
+                if line.is_empty() {
+                    history_status.set_visible(false);
+                } else {
+                    history_status.set_text(line);
+                    history_status.set_visible(true);
+                }
+            });
+        });
+    }
+    if display {
+        let alerts_switch = alerts_switch.clone();
+        let alerts_off = alerts_off.clone();
+        let alerts_on = alerts_on.clone();
+        let portal = portal.clone();
+        let unavailable = unavailable.clone();
+        let headless = headless.clone();
+        glib::MainContext::default().spawn_local(async move {
+            let present = notification_service_responded().await;
+            service.set(present);
+            let lines = notice_card_lines(alerts_switch.is_active(), notice_desk(true, present));
+            alerts_off.set_visible(lines.show_off);
+            alerts_on.set_visible(lines.show_on);
+            portal.set_visible(lines.show_portal);
+            unavailable.set_visible(lines.show_unavailable);
+            headless.set_visible(lines.show_headless);
+        });
+    }
+    card
+}
+
 fn computer_page() -> (gtk::Box, gtk::Switch, gtk::Switch, gtk::Label, gtk::Label) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
     page.add_css_class("sol-pane");
@@ -3090,6 +3262,7 @@ fn computer_page() -> (gtk::Box, gtk::Switch, gtk::Switch, gtk::Label, gtk::Labe
     title.add_css_class("sol-ink");
     title.set_halign(gtk::Align::Start);
     page.append(&title);
+    page.append(&notice_card());
     let (cursor_row, cursor) = setting_row(solstone_linux::copy::settings_cursor());
     let (paused_row, start_paused) = setting_row(solstone_linux::copy::settings_start_paused());
     let (segment_row, segment) = fact_row(solstone_linux::copy::settings_segment());

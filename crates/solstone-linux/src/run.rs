@@ -291,6 +291,7 @@ fn run_capture(
     let stopped = Arc::new(AtomicBool::new(false));
     let activity_prefs = Arc::new(crate::activity_prefs::ActivityPrefs::new(&config));
     let portal_startup_cancellation = CancellationToken::new();
+    let notice_stop = portal_startup_cancellation.clone();
     let stop = || StopRequest {
         stopped: Arc::clone(&stopped),
         portal_startup_cancellation: portal_startup_cancellation.clone(),
@@ -356,7 +357,7 @@ fn run_capture(
     };
     let open_journal = crate::private_link::OpenJournalAccess::default();
     runtime.spawn(crate::notices::attach(
-        Arc::clone(&stopped),
+        notice_stop,
         Arc::clone(&upload),
         open_journal.clone(),
     ));

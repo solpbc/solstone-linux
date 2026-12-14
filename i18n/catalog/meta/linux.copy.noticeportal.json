@@ -1,0 +1,17 @@
+{
+  "description": "Settings on this computer, for the person whose journal it is.",
+  "context": "Linux settings, under this computer. Notification history comes before the local switch.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 121,
+  "source_revision": "2cbc66818bf8b94c999f772120f5b2a14b26952ece2d34ede8f91b79dc56673c",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
