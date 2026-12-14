@@ -678,7 +678,7 @@ trait NoticeFeed {
     fn foreground(&self) -> bool;
     fn finish_when_idle(&self) -> bool;
     /// `None` ends the script. A detail miss is `Some` with a failed response.
-    async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp>;
+    async fn fetch(&mut self, expected: &str, read: NoticeRead) -> Option<NoticeHttp>;
     async fn show(
         &mut self,
         expected_pairing: &str,
@@ -715,8 +715,8 @@ impl NoticeFeed for LiveFeed {
         false
     }
 
-    async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp> {
-        Some(fetch_notice(&self.upload, read).await)
+    async fn fetch(&mut self, expected: &str, read: NoticeRead) -> Option<NoticeHttp> {
+        Some(fetch_notice(&self.upload, read, Some(expected)).await)
     }
 
     async fn show(
@@ -832,10 +832,17 @@ impl NoticeFeed for LiveFeed {
     }
 }
 
-async fn fetch_notice(upload: &UploadClient, read: NoticeRead) -> NoticeHttp {
+async fn fetch_notice(
+    upload: &UploadClient,
+    read: NoticeRead,
+    expected: Option<&str>,
+) -> NoticeHttp {
     let Some(capability) = upload.capability() else {
         return NoticeHttp::LocalRejected;
     };
+    if expected.is_some_and(|token| capability.pairing_token() != token) {
+        return NoticeHttp::LocalRejected;
+    }
     capability.notice_get(read).await
 }
 
@@ -1039,8 +1046,12 @@ async fn probe<F: NoticeFeed>(
     book: &Mutex<Book>,
     feed: &mut F,
 ) -> bool {
-    let sent_pairing = feed.pairing();
-    let Some(http) = wait_fetch(stopped, feed, NoticeRead::Probe).await else {
+    let sent_pairing = lock_book(book).pairing.clone();
+    if sent_pairing.is_none() || feed.pairing() != sent_pairing {
+        return true;
+    }
+    let Some(http) = wait_fetch(stopped, feed, sent_pairing.as_deref(), NoticeRead::Probe).await
+    else {
         return false;
     };
     if feed.pairing() != sent_pairing {
@@ -1059,7 +1070,8 @@ async fn probe<F: NoticeFeed>(
         }
         return !stopped.is_cancelled();
     }
-    let Some(ready) = wait_fetch(stopped, feed, NoticeRead::Ready).await else {
+    let Some(ready) = wait_fetch(stopped, feed, sent_pairing.as_deref(), NoticeRead::Ready).await
+    else {
         return false;
     };
     if feed.pairing() != sent_pairing {
@@ -1097,8 +1109,18 @@ async fn snapshot<F: NoticeFeed>(
     book: &Mutex<Book>,
     feed: &mut F,
 ) -> bool {
-    let sent_pairing = feed.pairing();
-    let Some(http) = wait_fetch(stopped, feed, NoticeRead::Collection).await else {
+    let sent_pairing = lock_book(book).pairing.clone();
+    if sent_pairing.is_none() || feed.pairing() != sent_pairing {
+        return true;
+    }
+    let Some(http) = wait_fetch(
+        stopped,
+        feed,
+        sent_pairing.as_deref(),
+        NoticeRead::Collection,
+    )
+    .await
+    else {
         return false;
     };
     if feed.pairing() != sent_pairing {
@@ -1204,7 +1226,14 @@ async fn reconcile_gap<F: NoticeFeed>(
         if feed.pairing() != *sent_pairing {
             return true;
         }
-        let Some(http) = wait_fetch(stopped, feed, NoticeRead::Detail(id.clone())).await else {
+        let Some(http) = wait_fetch(
+            stopped,
+            feed,
+            sent_pairing.as_deref(),
+            NoticeRead::Detail(id.clone()),
+        )
+        .await
+        else {
             return false;
         };
         if feed.pairing() != *sent_pairing {
@@ -1289,8 +1318,11 @@ async fn changes<F: NoticeFeed>(
             wait: CHANGES_WAIT,
         }
     };
-    let sent_pairing = feed.pairing();
-    let Some(http) = wait_fetch(stopped, feed, read).await else {
+    let sent_pairing = lock_book(book).pairing.clone();
+    if sent_pairing.is_none() || feed.pairing() != sent_pairing {
+        return true;
+    }
+    let Some(http) = wait_fetch(stopped, feed, sent_pairing.as_deref(), read).await else {
         return false;
     };
     // The changes document has no pairing field. A body that arrives after
@@ -1385,11 +1417,13 @@ enum ChangeApply {
 async fn wait_fetch<F: NoticeFeed>(
     stopped: &CancellationToken,
     feed: &mut F,
+    pairing: Option<&str>,
     read: NoticeRead,
 ) -> Option<NoticeHttp> {
+    let expected = pairing?;
     tokio::select! {
         () = stopped.cancelled() => None,
-        http = feed.fetch(read) => http,
+        http = feed.fetch(expected, read) => http,
     }
 }
 
@@ -1484,7 +1518,14 @@ async fn apply_change_rows<F: NoticeFeed>(
         if row.op != "upsert" {
             continue;
         }
-        let Some(http) = wait_fetch(stopped, feed, NoticeRead::Detail(row.id.clone())).await else {
+        let Some(http) = wait_fetch(
+            stopped,
+            feed,
+            sent_pairing.as_deref(),
+            NoticeRead::Detail(row.id.clone()),
+        )
+        .await
+        else {
             return ChangeApply::Stop;
         };
         if feed.pairing() != *sent_pairing {
@@ -1822,7 +1863,7 @@ pub(crate) async fn click() -> String {
         move || open_for_snap.snapshot().ok(),
         move |read| {
             let upload = Arc::clone(&upload_for_fetch);
-            async move { fetch_notice(&upload, read).await }
+            async move { fetch_notice(&upload, read, None).await }
         },
         move |opener, path, expected_pairing| {
             let access = open_for_check.clone();
@@ -1946,7 +1987,8 @@ mod tests {
         fn finish_when_idle(&self) -> bool {
             self.finish_idle
         }
-        async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp> {
+        async fn fetch(&mut self, expected: &str, read: NoticeRead) -> Option<NoticeHttp> {
+            assert_eq!(self.pairing().as_deref(), Some(expected));
             if self.preference_off_on_changes && matches!(read, NoticeRead::Changes { .. }) {
                 self.preference = false;
             }
@@ -3808,6 +3850,9 @@ mod tests {
         initial.support = Support::Unknown;
         let book = Mutex::new(initial);
         assert!(super::probe(&CancellationToken::new(), &book, &mut drive).await);
+        assert!(super::snapshot(&CancellationToken::new(), &book, &mut drive).await);
+        assert!(super::changes(&CancellationToken::new(), &book, &mut drive).await);
+        assert!(drive.reads.is_empty());
         assert!(drive.opened.is_empty());
         assert_eq!(book.into_inner().unwrap().support, Support::Unknown);
     }
