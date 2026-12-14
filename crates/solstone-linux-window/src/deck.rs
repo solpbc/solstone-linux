@@ -3205,8 +3205,15 @@ fn notice_card() -> gtk::Box {
     }
     {
         let history_status = history_status.clone();
-        history_button.connect_clicked(move |_| {
+        let in_flight = Rc::new(Cell::new(false));
+        history_button.connect_clicked(move |button| {
+            if in_flight.replace(true) {
+                return;
+            }
+            button.set_sensitive(false);
+            let button = button.clone();
             let history_status = history_status.clone();
+            let in_flight = Rc::clone(&in_flight);
             glib::MainContext::default().spawn_local(async move {
                 let line = match solstone_linux::dbus_client::ControlClient::session().await {
                     Ok(client) => match client.get_owner().await {
@@ -3224,6 +3231,8 @@ fn notice_card() -> gtk::Box {
                     history_status.set_text(line);
                     history_status.set_visible(true);
                 }
+                button.set_sensitive(true);
+                in_flight.set(false);
             });
         });
     }

@@ -310,7 +310,6 @@ struct Book {
     /// Same-generation reset: reconcile the open notices, including ones the
     /// first history page does not list.
     gap: bool,
-    force_probe: bool,
     settled: HashSet<String>,
     revisions: HashMap<String, u64>,
     seen_read: HashSet<String>,
@@ -477,34 +476,28 @@ fn click_book(
     probe: &NoticeHttp,
     ready: Option<&NoticeHttp>,
 ) -> (ClickAnswer, bool) {
+    let was_parked = matches!(book.support, Support::Unsupported | Support::ApiOnly);
     let class = classify_list(probe);
     let support = combine(class, ready);
     book.support = support;
     match support {
         Support::PageReady => {
-            book.force_probe = false;
             book.pending = None;
             (ClickAnswer::Opened(HISTORY_PATH), true)
         }
-        Support::ApiOnly => {
-            book.force_probe = false;
-            (ClickAnswer::Copy(COPY_API_ONLY), false)
-        }
-        Support::Unsupported => {
-            book.force_probe = false;
-            (ClickAnswer::Copy(COPY_UNSUPPORTED), false)
-        }
+        Support::ApiOnly => (ClickAnswer::Copy(COPY_API_ONLY), false),
+        Support::Unsupported => (ClickAnswer::Copy(COPY_UNSUPPORTED), false),
         Support::Locked => {
             store_pending(book);
-            (ClickAnswer::Copy(COPY_LOCKED), false)
+            (ClickAnswer::Copy(COPY_LOCKED), was_parked)
         }
         Support::Denied => {
             store_pending(book);
-            (ClickAnswer::Copy(COPY_DENIED), false)
+            (ClickAnswer::Copy(COPY_DENIED), was_parked)
         }
         Support::Offline | Support::Transient | Support::Unknown => {
             store_pending(book);
-            (ClickAnswer::Copy(COPY_OFFLINE), false)
+            (ClickAnswer::Copy(COPY_OFFLINE), was_parked)
         }
     }
 }
@@ -533,7 +526,10 @@ enum ClickPlan {
         opener: Option<OpenJournalCapability>,
         wake: bool,
     },
-    Copy(&'static str),
+    Copy {
+        copy: &'static str,
+        wake: bool,
+    },
 }
 
 fn plan_cached_click(
@@ -542,7 +538,6 @@ fn plan_cached_click(
     opener: Option<OpenJournalCapability>,
 ) -> Option<ClickPlan> {
     if book.support == Support::PageReady && now_pairing.is_some() && &book.pairing == now_pairing {
-        book.force_probe = false;
         book.pending = None;
         Some(ClickPlan::Open {
             path: HISTORY_PATH,
@@ -554,6 +549,16 @@ fn plan_cached_click(
     }
 }
 
+async fn open_path_blocking_with<F>(path: &str, open: F) -> Result<(), ()>
+where
+    F: FnOnce(&str) -> Result<(), ()> + Send + 'static,
+{
+    let path = path.to_owned();
+    tokio::task::spawn_blocking(move || open(&path))
+        .await
+        .unwrap_or(Err(()))
+}
+
 async fn open_path_blocking(
     capability: Option<OpenJournalCapability>,
     path: &str,
@@ -561,10 +566,7 @@ async fn open_path_blocking(
     let Some(capability) = capability else {
         return Err(());
     };
-    let path = path.to_owned();
-    tokio::task::spawn_blocking(move || capability.open_at_path(&path))
-        .await
-        .unwrap_or(Err(()))
+    open_path_blocking_with(path, move |target| capability.open_at_path(target)).await
 }
 
 fn click_json(answer: &ClickAnswer) -> String {
@@ -698,12 +700,24 @@ impl NoticeFeed for LiveFeed {
     }
 
     async fn show(&mut self, id: &str, title: &str, body: &str) -> Result<u64, ()> {
+        let access = self.open_journal.clone();
+        let origin = access.snapshot().ok();
+        let origin_pairing = self.pairing();
         let handle = present_notice(title, body).await.map_err(|_| ())?;
+        let still_current = origin_pairing.is_some()
+            && self.pairing() == origin_pairing
+            && match (&origin, access.snapshot().ok()) {
+                (Some(pinned), Some(now)) => pinned.same_target(&now),
+                (None, None) => true,
+                _ => false,
+            };
+        if !still_current {
+            handle.close_async().await;
+            return Err(());
+        }
         let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
         self.next_handle = self.next_handle.saturating_add(1);
         let token = self.next_handle;
-        let access = self.open_journal.clone();
-        let origin = access.snapshot().ok();
         let notice_id = id.to_owned();
         let alive = Arc::new(AtomicBool::new(true));
         let still_open = Arc::clone(&alive);
@@ -927,23 +941,15 @@ async fn run<F: NoticeFeed>(stopped: &CancellationToken, book: &Mutex<Book>, fee
             }
             continue;
         }
-        let parked = {
-            let current = lock_book(book);
-            matches!(current.support, Support::Unsupported | Support::ApiOnly)
-                && !current.force_probe
-        };
+        let parked = matches!(
+            lock_book(book).support,
+            Support::Unsupported | Support::ApiOnly
+        );
         if parked {
-            if !release_unsupported_park(stopped, book, feed, &pairing).await {
+            if !release_unsupported_park(stopped, feed).await {
                 return;
             }
             continue;
-        }
-        {
-            let mut current = lock_book(book);
-            if current.force_probe {
-                current.force_probe = false;
-                current.support = Support::Unknown;
-            }
         }
         let subscribed = lock_book(book).support.subscribed();
         if !subscribed {
@@ -972,35 +978,13 @@ async fn run<F: NoticeFeed>(stopped: &CancellationToken, book: &Mutex<Book>, fee
 /// `true` keeps the loop running. `false` means stop.
 async fn release_unsupported_park<F: NoticeFeed>(
     stopped: &CancellationToken,
-    book: &Mutex<Book>,
     feed: &mut F,
-    pairing: &Option<String>,
 ) -> bool {
     let woke = tokio::select! {
         () = stopped.cancelled() => false,
         () = feed.wait_for_probe() => true,
     };
-    if !woke || stopped.is_cancelled() {
-        return false;
-    }
-    let (support, clicked) = {
-        let current = lock_book(book);
-        (current.support, current.force_probe)
-    };
-    if support == Support::PageReady {
-        return true;
-    }
-    if !clicked && feed.pairing() == *pairing {
-        return true;
-    }
-    if clicked {
-        let mut current = lock_book(book);
-        current.force_probe = false;
-        if current.support != Support::PageReady {
-            current.support = Support::Unknown;
-        }
-    }
-    true
+    woke && !stopped.is_cancelled()
 }
 
 async fn probe<F: NoticeFeed>(
@@ -1109,7 +1093,10 @@ async fn snapshot<F: NoticeFeed>(
                 })
                 .collect::<Vec<_>>()
         };
-        apply_items(book, feed, &items).await;
+        apply_items(stopped, book, feed, &items).await;
+        if stopped.is_cancelled() {
+            return false;
+        }
         if gap && !reconcile_gap(stopped, book, feed, &sent_pairing, &page_ids).await {
             return false;
         }
@@ -1168,7 +1155,10 @@ async fn reconcile_gap<F: NoticeFeed>(
             return true;
         }
         if matches!(http, NoticeHttp::Answered { status: 404, .. }) {
-            clear_missing(book, feed, &id).await;
+            clear_missing(stopped, book, feed, &id).await;
+            if stopped.is_cancelled() {
+                return false;
+            }
             continue;
         }
         let NoticeHttp::Answered { status: 200, body } = &http else {
@@ -1186,13 +1176,21 @@ async fn reconcile_gap<F: NoticeFeed>(
             let current = lock_book(book);
             keep_feed_revision(&current, &mut item);
         }
-        apply_items(book, feed, &[item]).await;
+        apply_items(stopped, book, feed, &[item]).await;
+        if stopped.is_cancelled() {
+            return false;
+        }
     }
     lock_book(book).gap = false;
     true
 }
 
-async fn clear_missing<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F, id: &str) {
+async fn clear_missing<F: NoticeFeed>(
+    stopped: &CancellationToken,
+    book: &Mutex<Book>,
+    feed: &mut F,
+    id: &str,
+) {
     let item = {
         let current = lock_book(book);
         ItemView {
@@ -1206,7 +1204,7 @@ async fn clear_missing<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F, id: &str
             arrival: Arrival::CatchUp,
         }
     };
-    apply_items(book, feed, &[item]).await;
+    apply_items(stopped, book, feed, &[item]).await;
 }
 
 async fn changes<F: NoticeFeed>(
@@ -1283,7 +1281,7 @@ async fn changes<F: NoticeFeed>(
             true
         }
         Next::Apply(items) => {
-            match apply_change_rows(book, feed, &parsed.generation, &items).await {
+            match apply_change_rows(stopped, book, feed, &parsed.generation, &items).await {
                 ChangeApply::Stop => return false,
                 ChangeApply::Backoff => return pause(stopped, feed, BACKOFF).await,
                 ChangeApply::Stale => return true,
@@ -1325,26 +1323,32 @@ async fn wait_fetch<F: NoticeFeed>(
     }
 }
 
-async fn apply_items<F: NoticeFeed>(book: &Mutex<Book>, feed: &mut F, items: &[ItemView]) {
-    let planned: Vec<(ItemView, Decision)> = {
-        let mut current = lock_book(book);
-        current.preference = feed.preference();
-        current.permission = feed.permission();
-        current.foreground = feed.foreground();
-        items
-            .iter()
-            .map(|item| (item.clone(), decide_item(&current, item)))
-            .collect()
-    };
-    for (item, decision) in planned {
-        let show = show_for(feed, &item, decision).await;
-        if decision.effect == Effect::Clear {
-            let handle = lock_book(book).outstanding.get(&item.id).copied();
-            if let Some(handle) = handle {
-                feed.close(handle).await;
-            }
+async fn apply_items<F: NoticeFeed>(
+    stopped: &CancellationToken,
+    book: &Mutex<Book>,
+    feed: &mut F,
+    items: &[ItemView],
+) {
+    for item in items {
+        if stopped.is_cancelled() {
+            return;
         }
-        commit(&mut lock_book(book), &item, decision, show);
+        let (decision, handle) = {
+            let mut current = lock_book(book);
+            current.preference = feed.preference();
+            current.permission = feed.permission();
+            current.foreground = feed.foreground();
+            let decision = decide_item(&current, item);
+            let handle = current.outstanding.get(&item.id).copied();
+            (decision, handle)
+        };
+        let show = show_for(feed, item, decision).await;
+        if decision.effect == Effect::Clear
+            && let Some(handle) = handle
+        {
+            feed.close(handle).await;
+        }
+        commit(&mut lock_book(book), item, decision, show);
     }
 }
 
@@ -1362,6 +1366,7 @@ async fn show_for<F: NoticeFeed>(feed: &mut F, item: &ItemView, decision: Decisi
 }
 
 async fn apply_change_rows<F: NoticeFeed>(
+    stopped: &CancellationToken,
     book: &Mutex<Book>,
     feed: &mut F,
     generation: &str,
@@ -1370,6 +1375,9 @@ async fn apply_change_rows<F: NoticeFeed>(
     let sent_pairing = feed.pairing();
     let mut items = Vec::new();
     for row in rows {
+        if stopped.is_cancelled() {
+            return ChangeApply::Stop;
+        }
         if row.op == "cancel" {
             items.push(cancel_item(row));
             continue;
@@ -1377,7 +1385,7 @@ async fn apply_change_rows<F: NoticeFeed>(
         if row.op != "upsert" {
             continue;
         }
-        let Some(http) = feed.fetch(NoticeRead::Detail(row.id.clone())).await else {
+        let Some(http) = wait_fetch(stopped, feed, NoticeRead::Detail(row.id.clone())).await else {
             return ChangeApply::Stop;
         };
         if fail_status(&http) {
@@ -1399,10 +1407,16 @@ async fn apply_change_rows<F: NoticeFeed>(
         item.revision = Some(row.revision);
         items.push(item);
     }
+    if stopped.is_cancelled() {
+        return ChangeApply::Stop;
+    }
     if feed.pairing() != sent_pairing {
         return ChangeApply::Stale;
     }
-    apply_items(book, feed, &items).await;
+    apply_items(stopped, book, feed, &items).await;
+    if stopped.is_cancelled() {
+        return ChangeApply::Stop;
+    }
     ChangeApply::Applied
 }
 
@@ -1639,12 +1653,17 @@ where
             };
             match answer {
                 ClickAnswer::Opened(path) => ClickPlan::Open { path, opener, wake },
-                ClickAnswer::Copy(copy) => ClickPlan::Copy(copy),
+                ClickAnswer::Copy(copy) => ClickPlan::Copy { copy, wake },
             }
         }
     };
     match plan {
-        ClickPlan::Copy(copy) => click_json(&ClickAnswer::Copy(copy)),
+        ClickPlan::Copy { copy, wake } => {
+            if wake {
+                probe_wake.notify_one();
+            }
+            click_json(&ClickAnswer::Copy(copy))
+        }
         ClickPlan::Open { path, opener, wake } => {
             if wake {
                 probe_wake.notify_one();
@@ -1714,6 +1733,7 @@ mod tests {
         now: u64,
         fail_ids: HashSet<String>,
         park: bool,
+        park_detail: bool,
         entered: Arc<AtomicBool>,
         dropped: Arc<AtomicBool>,
         release: Arc<tokio::sync::Notify>,
@@ -1747,6 +1767,7 @@ mod tests {
                 now: 0,
                 fail_ids: HashSet::new(),
                 park: false,
+                park_detail: false,
                 entered: Arc::new(AtomicBool::new(false)),
                 dropped: Arc::new(AtomicBool::new(false)),
                 release: Arc::new(tokio::sync::Notify::new()),
@@ -1833,7 +1854,9 @@ mod tests {
                 self.probes.fetch_add(1, Ordering::Release);
             }
             self.stamps.push(self.now);
-            if self.park && matches!(read, NoticeRead::Changes { .. }) {
+            if (self.park && matches!(read, NoticeRead::Changes { .. }))
+                || (self.park_detail && matches!(read, NoticeRead::Detail(_)))
+            {
                 self.entered.store(true, Ordering::Release);
                 let guard = ParkGuard(Arc::clone(&self.dropped));
                 self.release.notified().await;
@@ -2216,37 +2239,32 @@ mod tests {
         let list = list_v1();
 
         book.support = Support::ApiOnly;
-        book.force_probe = true;
         book.pending = Some("pair".into());
         assert_eq!(
             click_book(&mut book, &list, Some(&ready)),
             (ClickAnswer::Opened(HISTORY_PATH), true)
         );
         assert_eq!(book.support, Support::PageReady);
-        assert!(!book.force_probe);
         assert!(book.pending.is_none());
 
         book.support = Support::ApiOnly;
-        book.force_probe = true;
         assert_eq!(
             click_book(&mut book, &list, Some(&answered(404, ""))),
             (ClickAnswer::Copy(COPY_API_ONLY), false)
         );
-        assert!(!book.force_probe);
         assert!(book.pending.is_none());
 
         book.support = Support::Unsupported;
-        book.force_probe = true;
         assert_eq!(
             click_book(&mut book, &answered(404, ""), None),
             (ClickAnswer::Copy(COPY_UNSUPPORTED), false)
         );
-        assert!(!book.force_probe);
         assert!(book.pending.is_none());
 
+        // Leaving a parked state for Offline wakes the parked loop once; staying Offline does not.
         assert_eq!(
             click_book(&mut book, &NoticeHttp::Transport, None),
-            (ClickAnswer::Copy(COPY_OFFLINE), false)
+            (ClickAnswer::Copy(COPY_OFFLINE), true)
         );
         assert_eq!(book.pending.as_deref(), Some("pair"));
         assert_eq!(
@@ -2515,6 +2533,11 @@ mod tests {
         let body = &src[show..close];
         assert!(body.contains("open_for_response"));
         assert!(body.contains("snapshot()"));
+        assert!(
+            body.find("access.snapshot()").expect("snapshot")
+                < body.find("present_notice(").expect("present_notice")
+        );
+        assert!(body.contains("handle.close_async().await"));
         assert!(body.contains("pinned.open_at_path_if"));
         assert!(body.contains("spawn_blocking"));
         assert!(!body.contains("open_journal.open_at_path"));
@@ -2588,7 +2611,7 @@ mod tests {
 
     #[tokio::test]
     async fn unsupported_does_not_poll_until_a_click() {
-        let mut drive = Drive::new(vec![answered(404, ""), list_v1(), ready_v1()]);
+        let mut drive = Drive::new(vec![answered(404, ""), collection(10, "")]);
         let wake = Arc::clone(&drive.wake);
         let waiting = Arc::clone(&drive.waiting);
         let probes = Arc::clone(&drive.probes);
@@ -2608,17 +2631,27 @@ mod tests {
         .await
         .expect("parked");
         assert_eq!(probes.load(Ordering::Acquire), 1);
-        {
-            let mut current = book.lock().unwrap_or_else(|error| error.into_inner());
-            current.force_probe = true;
-        }
-        wake.notify_one();
+        let mut replies = VecDeque::from(vec![list_v1(), ready_v1()]);
+        let reply = super::click_with(
+            &book,
+            &wake,
+            || Some("pair".into()),
+            || None,
+            |_| {
+                let next = replies.pop_front().unwrap();
+                async move { next }
+            },
+            |_, _| async { Ok(()) },
+        )
+        .await;
+        assert!(reply.contains(HISTORY_PATH), "{reply}");
         let drive = tokio::time::timeout(Duration::from_secs(2), task)
             .await
             .expect("task ended")
             .unwrap();
-        assert_eq!(probes.load(Ordering::Acquire), 2);
+        assert_eq!(probes.load(Ordering::Acquire), 1);
         assert!(matches!(drive.reads[0], NoticeRead::Probe));
+        assert!(matches!(drive.reads[1], NoticeRead::Collection));
         assert_eq!(
             book.lock()
                 .unwrap_or_else(|error| error.into_inner())
@@ -2651,11 +2684,17 @@ mod tests {
         .await
         .expect("parked");
         assert_eq!(probes.load(Ordering::Acquire), 0);
-        {
-            let mut current = book.lock().unwrap_or_else(|error| error.into_inner());
-            current.force_probe = true;
-        }
-        wake.notify_one();
+        // Click sees a transient offline failure: leaves ApiOnly park and wakes the loop to probe.
+        let reply = super::click_with(
+            &book,
+            &wake,
+            || Some("pair".into()),
+            || None,
+            |_| async { NoticeHttp::Transport },
+            |_, _| async { Ok(()) },
+        )
+        .await;
+        assert!(reply.contains(COPY_OFFLINE), "{reply}");
         let drive = tokio::time::timeout(Duration::from_secs(2), task)
             .await
             .expect("task ended")
@@ -2981,7 +3020,6 @@ mod tests {
         ] {
             let mut initial = book_ready();
             initial.support = initial_support;
-            initial.force_probe = true;
             initial.pending = Some("pair".into());
             let book = Arc::new(Mutex::new(initial));
             let wake = Arc::new(tokio::sync::Notify::new());
@@ -3009,7 +3047,6 @@ mod tests {
             assert_eq!(fetched.len(), 2);
             let current = book.lock().unwrap_or_else(|error| error.into_inner());
             assert_eq!(current.support, Support::PageReady);
-            assert!(!current.force_probe);
             assert!(current.pending.is_none());
         }
 
@@ -3059,7 +3096,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn click_on_still_api_only_or_unsupported_does_not_wake_or_set_force_probe() {
+    async fn click_on_still_api_only_or_unsupported_does_not_wake() {
         for (probe_reply, ready_reply, expected_copy) in [
             (list_v1(), Some(answered(404, "")), COPY_API_ONLY),
             (answered(404, ""), None, COPY_UNSUPPORTED),
@@ -3088,10 +3125,6 @@ mod tests {
             )
             .await;
             assert!(reply.contains(expected_copy), "{reply}");
-            {
-                let current = book.lock().unwrap_or_else(|error| error.into_inner());
-                assert!(!current.force_probe);
-            }
             assert!(
                 tokio::time::timeout(Duration::from_millis(25), woke)
                     .await
@@ -3181,31 +3214,106 @@ mod tests {
 
     #[tokio::test(flavor = "current_thread")]
     async fn blocking_open_runs_off_the_tokio_worker_thread() {
-        let entered = Arc::new(std::sync::Barrier::new(2));
-        let release = Arc::new(std::sync::Barrier::new(2));
-        let entered_worker = Arc::clone(&entered);
-        let release_worker = Arc::clone(&release);
+        let (started_tx, started_rx) = tokio::sync::oneshot::channel::<()>();
+        let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
         let open_task = tokio::spawn(async move {
-            tokio::task::spawn_blocking(move || {
-                entered_worker.wait();
-                release_worker.wait();
-                Ok::<(), ()>(())
+            super::open_path_blocking_with(HISTORY_PATH, move |path| {
+                assert_eq!(path, HISTORY_PATH);
+                let _ = started_tx.send(());
+                let _ = release_rx.recv();
+                Ok(())
             })
             .await
-            .unwrap_or(Err(()))
         });
-        let progress = tokio::spawn(async { 42u8 });
-        // Drive the blocking spawn until the blocking thread hits the barrier.
-        let gate = std::thread::spawn(move || {
-            entered.wait();
-            release.wait();
+        tokio::time::timeout(Duration::from_secs(2), started_rx)
+            .await
+            .expect("blocking opener entered")
+            .expect("started signal");
+        // While open_path_blocking_with is still blocked inside release_rx.recv(),
+        // a concurrent Tokio task on this single-threaded runtime must complete.
+        let progress = tokio::spawn(async {
+            tokio::task::yield_now().await;
+            42u8
         });
-        assert_eq!(progress.await.unwrap(), 42);
-        gate.join().unwrap();
+        let value = tokio::time::timeout(Duration::from_millis(500), progress)
+            .await
+            .expect("concurrent task ran while opener blocked")
+            .unwrap();
+        assert_eq!(value, 42);
+        release_tx.send(()).unwrap();
         assert!(open_task.await.unwrap().is_ok());
 
         // Exercise open_path_blocking directly with None capability.
         assert!(super::open_path_blocking(None, HISTORY_PATH).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn stopping_during_detail_fetch_drops_wait_and_posts_nothing() {
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            changes(11, false, &upsert(ID, 11, true)),
+        ]);
+        drive.park_detail = true;
+        let entered = Arc::clone(&drive.entered);
+        let dropped = Arc::clone(&drive.dropped);
+        let stopped = CancellationToken::new();
+        let flag = stopped.clone();
+        let task = tokio::spawn(async move {
+            let book = Mutex::new(Book::default());
+            run(&flag, &book, &mut drive).await;
+            drive
+        });
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !entered.load(Ordering::Acquire) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("detail fetch started");
+        stopped.cancel();
+        let drive = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .expect("task ended on cancel during detail fetch")
+            .unwrap();
+        assert!(dropped.load(Ordering::Acquire));
+        assert!(drive.shown.is_empty());
+    }
+
+    #[tokio::test]
+    async fn duplicate_id_in_one_batch_posts_once_and_can_cancel_in_same_batch() {
+        let item_detail = detail(ID, 1, "active", false);
+        // Two upserts for the same id in one changes response must post once, not leak a handle.
+        let dup_rows = format!("{},{}", upsert(ID, 11, true), upsert(ID, 12, true));
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            changes(12, false, &dup_rows),
+            item_detail.clone(),
+            item_detail.clone(),
+        ]);
+        let book = Mutex::new(Book::default());
+        run(&CancellationToken::new(), &book, &mut drive).await;
+        assert_eq!(drive.shown.len(), 1);
+        assert!(drive.closed.is_empty());
+        assert_eq!(book.lock().unwrap().outstanding.len(), 1);
+
+        // An upsert followed by a cancel for the same id in one batch posts and then closes it.
+        let cancel_rows = format!("{},{}", upsert(ID, 11, true), cancel(ID, 12));
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            changes(12, false, &cancel_rows),
+            item_detail,
+        ]);
+        let book = Mutex::new(Book::default());
+        run(&CancellationToken::new(), &book, &mut drive).await;
+        assert_eq!(drive.shown.len(), 1);
+        assert_eq!(drive.closed, vec![1]);
+        assert!(book.lock().unwrap().outstanding.is_empty());
     }
 
     #[tokio::test]
