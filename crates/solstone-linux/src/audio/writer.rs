@@ -107,4 +107,50 @@ mod tests {
         assert!(!temp.path().join("mic_audio.flac").exists());
         assert!(!temp.path().join("sys_audio.flac").exists());
     }
+
+    #[test]
+    fn single_leg_monitor_only_writes_valid_flac_and_resets_single_leg_failures() {
+        use crate::audio::backend::FailureCounter;
+        use crate::chunking::{ActiveLegs, AudioLeg, HitGate, LegBlock, StereoAccumulator};
+
+        let legs = ActiveLegs {
+            microphone: false,
+            system: true,
+        };
+        let failures = FailureCounter::default();
+        failures.set_active_legs(legs);
+        assert!(!failures.failed());
+        assert!(failures.block_succeeded(AudioLeg::System));
+        assert_eq!(failures.count(), 0);
+
+        let mut acc = StereoAccumulator::default();
+        acc.set_active_legs(legs);
+        let mut gate = HitGate::default();
+        let mut all_frames = Vec::new();
+        for _ in 0..3 {
+            acc.push(LegBlock::new(AudioLeg::System, vec![0.25; 160]));
+            let drained = acc.drain();
+            assert!(!drained.report.is_imbalanced());
+            assert!(gate.observe(&drained));
+            all_frames.extend_from_slice(drained.interleaved());
+        }
+        assert!(gate.should_save());
+
+        let temp = tempfile::tempdir().unwrap();
+        let mut writer = FlacAudioWriter;
+        writer
+            .write(&all_frames, &audio_output_plan(false), temp.path())
+            .unwrap();
+        let stereo = std::fs::read(temp.path().join("audio.flac")).unwrap();
+        assert!(stereo.starts_with(b"fLaC"));
+        assert!(stereo.len() > 64);
+        writer
+            .write(&all_frames, &audio_output_plan(true), temp.path())
+            .unwrap();
+        assert!(
+            std::fs::read(temp.path().join("sys_audio.flac"))
+                .unwrap()
+                .starts_with(b"fLaC")
+        );
+    }
 }

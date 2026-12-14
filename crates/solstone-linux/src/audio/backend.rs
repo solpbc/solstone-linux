@@ -14,7 +14,7 @@ use std::{
 
 use crate::{
     audio::pulse::{PulseMessage, PulseRunError, run_pulse},
-    chunking::{AudioLeg, DrainedChunk, StereoAccumulator},
+    chunking::{ActiveLegs, AudioLeg, DrainedChunk, StereoAccumulator},
     observer::{AudioCapture, MuteProbe},
 };
 
@@ -65,13 +65,28 @@ impl fmt::Display for AudioDiagnostic {
     }
 }
 
-#[derive(Default)]
 pub(crate) struct FailureCounter {
     consecutive: std::sync::atomic::AtomicU8,
     successful_legs: std::sync::atomic::AtomicU8,
+    expected_mask: std::sync::atomic::AtomicU8,
+}
+
+impl Default for FailureCounter {
+    fn default() -> Self {
+        Self {
+            consecutive: std::sync::atomic::AtomicU8::new(0),
+            successful_legs: std::sync::atomic::AtomicU8::new(0),
+            expected_mask: std::sync::atomic::AtomicU8::new(ActiveLegs::default().bits()),
+        }
+    }
 }
 
 impl FailureCounter {
+    pub(crate) fn set_active_legs(&self, legs: ActiveLegs) {
+        self.expected_mask.store(legs.bits(), Ordering::Release);
+        self.successful_legs.store(0, Ordering::Release);
+    }
+
     pub(crate) fn count(&self) -> u8 {
         self.consecutive.load(Ordering::Acquire)
     }
@@ -91,8 +106,9 @@ impl FailureCounter {
             AudioLeg::Microphone => 1,
             AudioLeg::System => 2,
         };
+        let expected = self.expected_mask.load(Ordering::Acquire);
         let previous = self.successful_legs.fetch_or(bit, Ordering::AcqRel);
-        if previous | bit == 3 {
+        if expected != 0 && ((previous | bit) & expected) == expected {
             self.detected();
             true
         } else {
@@ -136,11 +152,13 @@ impl CaptureState {
             PulseMessage::Ready {
                 muted,
                 mute_failure,
+                active_legs,
             } => {
                 if let Some(reason) = mute_failure {
                     tracing::warn!(%reason, "unmuted (query failed)");
                 }
                 self.muted = muted;
+                self.accumulator.set_active_legs(active_legs);
                 self.set_available(true)
             }
             PulseMessage::MuteChanged {
@@ -473,6 +491,7 @@ mod tests {
             .send(PulseMessage::Ready {
                 muted: false,
                 mute_failure: None,
+                active_legs: ActiveLegs::default(),
             })
             .unwrap();
         shared.pump(&mut |d| seen.push(d));
@@ -482,6 +501,7 @@ mod tests {
             .send(PulseMessage::Ready {
                 muted: false,
                 mute_failure: None,
+                active_legs: ActiveLegs::default(),
             })
             .unwrap();
         shared.pump(&mut |d| seen.push(d));
@@ -515,6 +535,7 @@ mod tests {
             .send(PulseMessage::Ready {
                 muted: true,
                 mute_failure: None,
+                active_legs: ActiveLegs::default(),
             })
             .unwrap();
         sender.send(PulseMessage::Detected).unwrap();
@@ -563,6 +584,7 @@ mod tests {
                 .send(PulseMessage::Ready {
                     muted: false,
                     mute_failure: None,
+                    active_legs: ActiveLegs::default(),
                 })
                 .unwrap();
             let expected = if shared.state.available {
@@ -935,5 +957,32 @@ mod tests {
             &mut waiter
         ));
         assert_eq!(waiter.parks, 1);
+    }
+
+    #[test]
+    fn single_leg_ready_configures_accumulator_and_failure_counter() {
+        let (sender, mut shared) = shared_channel();
+        let legs = ActiveLegs {
+            microphone: false,
+            system: true,
+        };
+        sender
+            .send(PulseMessage::Ready {
+                muted: false,
+                mute_failure: None,
+                active_legs: legs,
+            })
+            .unwrap();
+        sender
+            .send(PulseMessage::Block(LegBlock::new(
+                AudioLeg::System,
+                vec![0.2, -0.2],
+            )))
+            .unwrap();
+        let mut seen = Vec::new();
+        shared.pump(&mut |d| seen.push(d));
+        let drained = shared.state.accumulator.drain();
+        assert_eq!(drained.interleaved(), &[0.0, 0.2, 0.0, -0.2]);
+        assert!(!drained.report.is_imbalanced());
     }
 }

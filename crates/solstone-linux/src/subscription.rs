@@ -149,19 +149,19 @@ mod tests {
 
     fn selection() -> SourceSelection {
         SourceSelection {
-            microphone: SourceDescriptor {
+            microphone: Some(SourceDescriptor {
                 index: 1,
                 name: Some("mic".into()),
                 monitor_of_sink: None,
                 monitor_of_sink_name: None,
-            },
+            }),
             microphone_matches_default_source: Some(false),
-            monitor: SourceDescriptor {
+            monitor: Some(SourceDescriptor {
                 index: 2,
                 name: Some("monitor".into()),
                 monitor_of_sink: Some(7),
                 monitor_of_sink_name: Some("default-sink".into()),
-            },
+            }),
             monitor_matches_default_sink: Some(true),
         }
     }

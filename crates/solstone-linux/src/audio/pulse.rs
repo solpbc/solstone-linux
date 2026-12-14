@@ -15,7 +15,7 @@ use std::{
 
 use crate::{
     audio::backend::FailureCounter,
-    chunking::{AudioLeg, LegBlock, SAMPLE_RATE},
+    chunking::{ActiveLegs, AudioLeg, LegBlock, SAMPLE_RATE},
     sources::{SourceDescriptor, SourceSelection, classify_sources},
     subscription::{
         MuteStatus, SubscriptionAction, SubscriptionEvent, SubscriptionOperation,
@@ -109,6 +109,7 @@ pub(crate) enum PulseMessage {
     Ready {
         muted: bool,
         mute_failure: Option<String>,
+        active_legs: ActiveLegs,
     },
     MuteChanged {
         muted: bool,
@@ -129,21 +130,27 @@ pub(crate) enum PulseRunError {
 
 fn report_selection(selection: &SourceSelection) {
     info!(
-        microphone = ?selection.microphone.name,
-        monitor = ?selection.monitor.name,
-        "selected microphone and monitor sources"
+        microphone = ?selection.microphone.as_ref().and_then(|s| s.name.as_deref()),
+        monitor = ?selection.monitor.as_ref().and_then(|s| s.name.as_deref()),
+        "selected audio sources"
     );
-    match selection.microphone_matches_default_source {
-        Some(true) => {}
-        Some(false) => warn!("chosen microphone is not the default source"),
-        None => {
-            warn!("chosen microphone has no name or server default-source comparison unavailable")
+    if selection.microphone.is_some() {
+        match selection.microphone_matches_default_source {
+            Some(true) => {}
+            Some(false) => warn!("chosen microphone is not the default source"),
+            None => {
+                warn!(
+                    "chosen microphone has no name or server default-source comparison unavailable"
+                )
+            }
         }
     }
-    match selection.monitor_matches_default_sink {
-        Some(true) => {}
-        Some(false) => warn!("chosen monitor is not the default sink monitor"),
-        None => warn!("chosen monitor has no sink name; default-sink comparison unavailable"),
+    if selection.monitor.is_some() {
+        match selection.monitor_matches_default_sink {
+            Some(true) => {}
+            Some(false) => warn!("chosen monitor is not the default sink monitor"),
+            None => warn!("chosen monitor has no sink name; default-sink comparison unavailable"),
+        }
     }
 }
 
@@ -278,36 +285,57 @@ pub(crate) fn run_pulse(
     // callbacks do not spin, so no equivalent delay is needed here.
     let restart = Arc::new(AtomicBool::new(false));
     let threshold_reached = Arc::new(AtomicBool::new(false));
-    let microphone_name = selection
-        .microphone
-        .name
-        .as_deref()
-        .ok_or_else(|| PulseRunError::Degraded("microphone has no name".into()))?;
-    let system_name = selection
-        .monitor
-        .name
-        .as_deref()
-        .ok_or_else(|| PulseRunError::Degraded("monitor has no name".into()))?;
+    let microphone_name = match selection.microphone.as_ref() {
+        Some(desc) => Some(
+            desc.name
+                .as_deref()
+                .ok_or_else(|| PulseRunError::Degraded("microphone has no name".into()))?,
+        ),
+        None => None,
+    };
+    let system_name = match selection.monitor.as_ref() {
+        Some(desc) => Some(
+            desc.name
+                .as_deref()
+                .ok_or_else(|| PulseRunError::Degraded("monitor has no name".into()))?,
+        ),
+        None => None,
+    };
+    let active_legs = ActiveLegs {
+        microphone: microphone_name.is_some(),
+        system: system_name.is_some(),
+    };
+    if !active_legs.microphone && !active_legs.system {
+        return Err(PulseRunError::Degraded(
+            "audio degraded: missing microphone and system monitor sources".into(),
+        ));
+    }
+    failures.set_active_legs(active_legs);
     let (muted, mute_failure) = mute_result(&state.mute_status);
-    initialize_streams(&sender, muted, mute_failure, || {
-        start_stream(
-            &mut session,
-            microphone_name,
-            AudioLeg::Microphone,
-            sender.clone(),
-            Arc::clone(&threshold_reached),
-            Arc::clone(&failures),
-            false,
-        )?;
-        start_stream(
-            &mut session,
-            system_name,
-            AudioLeg::System,
-            sender.clone(),
-            Arc::clone(&threshold_reached),
-            Arc::clone(&failures),
-            false,
-        )
+    initialize_streams(&sender, muted, mute_failure, active_legs, || {
+        if let Some(microphone_name) = microphone_name {
+            start_stream(
+                &mut session,
+                microphone_name,
+                AudioLeg::Microphone,
+                sender.clone(),
+                Arc::clone(&threshold_reached),
+                Arc::clone(&failures),
+                false,
+            )?;
+        }
+        if let Some(system_name) = system_name {
+            start_stream(
+                &mut session,
+                system_name,
+                AudioLeg::System,
+                sender.clone(),
+                Arc::clone(&threshold_reached),
+                Arc::clone(&failures),
+                false,
+            )?;
+        }
+        Ok(())
     })
     .map_err(|error| PulseRunError::Setup(error.to_string()))?;
     info!(default_sink = ?state.default_sink, "PulseAudio capture ready");
@@ -470,12 +498,14 @@ fn initialize_streams<T>(
     sender: &mpsc::Sender<PulseMessage>,
     muted: bool,
     mute_failure: Option<String>,
+    active_legs: ActiveLegs,
     mut setup: impl FnMut() -> Result<T, AnyError>,
 ) -> Result<T, AnyError> {
     let streams = setup()?;
     sender.send(PulseMessage::Ready {
         muted,
         mute_failure,
+        active_legs,
     })?;
     Ok(streams)
 }
@@ -940,15 +970,26 @@ mod tests {
         let sources = collect_source_metadata(&mut events, &clock).unwrap();
         assert_eq!(clock.now(), Duration::from_secs(3));
         let selection = classify_sources(&sources, Some("sink"), None, None).unwrap();
-        assert_eq!(selection.microphone.name.as_deref(), Some("mic"));
-        assert_eq!(selection.monitor.name.as_deref(), Some("sink.monitor"));
+        assert_eq!(
+            selection
+                .microphone
+                .as_ref()
+                .and_then(|s| s.name.as_deref()),
+            Some("mic")
+        );
+        assert_eq!(
+            selection.monitor.as_ref().and_then(|s| s.name.as_deref()),
+            Some("sink.monitor")
+        );
     }
 
     #[test]
     fn failed_stream_setup_never_publishes_ready() {
         let (sender, receiver) = mpsc::channel();
         let result: Result<(), AnyError> =
-            initialize_streams(&sender, false, None, || Err("stream start failed".into()));
+            initialize_streams(&sender, false, None, ActiveLegs::default(), || {
+                Err("stream start failed".into())
+            });
         assert!(result.is_err());
         assert_eq!(receiver.try_iter().count(), 0);
     }
@@ -975,7 +1016,7 @@ mod tests {
         assert!(!failures.failed());
         assert!(!failures.failed());
         let (sender, _receiver) = mpsc::channel();
-        initialize_streams(&sender, false, None, || Ok(())).unwrap();
+        initialize_streams(&sender, false, None, ActiveLegs::default(), || Ok(())).unwrap();
         assert_eq!(failures.count(), 2);
         let restart = AtomicBool::new(false);
         report_read_failure(&sender, &restart, &failures, "three".into());

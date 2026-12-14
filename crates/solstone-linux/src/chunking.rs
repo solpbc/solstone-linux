@@ -14,6 +14,27 @@ pub enum AudioLeg {
     System,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ActiveLegs {
+    pub microphone: bool,
+    pub system: bool,
+}
+
+impl Default for ActiveLegs {
+    fn default() -> Self {
+        Self {
+            microphone: true,
+            system: true,
+        }
+    }
+}
+
+impl ActiveLegs {
+    pub fn bits(self) -> u8 {
+        u8::from(self.microphone) | (u8::from(self.system) << 1)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct LegBlock {
     pub leg: AudioLeg,
@@ -52,12 +73,16 @@ pub struct LegReport {
 pub struct PairingReport {
     pub microphone: LegReport,
     pub system: LegReport,
+    pub active_legs: ActiveLegs,
 }
 
 impl PairingReport {
     pub fn is_imbalanced(&self) -> bool {
-        (self.microphone.received_samples == 0 && self.system.received_samples != 0)
-            || (self.system.received_samples == 0 && self.microphone.received_samples != 0)
+        let one_sided = self.active_legs.microphone
+            && self.active_legs.system
+            && ((self.microphone.received_samples == 0 && self.system.received_samples != 0)
+                || (self.system.received_samples == 0 && self.microphone.received_samples != 0));
+        one_sided
             || self.microphone.dropped_overflow_samples != 0
             || self.system.dropped_overflow_samples != 0
     }
@@ -106,9 +131,20 @@ pub struct StereoAccumulator {
     system: VecDeque<f32>,
     microphone_received: usize,
     system_received: usize,
+    active_legs: ActiveLegs,
 }
 
 impl StereoAccumulator {
+    pub fn set_active_legs(&mut self, legs: ActiveLegs) {
+        if self.active_legs != legs {
+            self.microphone.clear();
+            self.system.clear();
+            self.microphone_received = 0;
+            self.system_received = 0;
+            self.active_legs = legs;
+        }
+    }
+
     pub fn push(&mut self, block: LegBlock) {
         let received = block.samples.len();
         match block.leg {
@@ -124,31 +160,71 @@ impl StereoAccumulator {
     }
 
     pub fn drain(&mut self) -> DrainedChunk {
-        let paired = self.microphone.len().min(self.system.len());
-        let mut interleaved = Vec::with_capacity(paired * 2);
-        for _ in 0..paired {
-            interleaved.push(
-                self.microphone
-                    .pop_front()
-                    .expect("paired microphone sample"),
-            );
-            interleaved.push(self.system.pop_front().expect("paired system sample"));
-        }
-        let microphone_dropped = trim_backlog(&mut self.microphone);
-        let system_dropped = trim_backlog(&mut self.system);
+        let (interleaved, mic_paired, sys_paired, microphone_dropped, system_dropped) =
+            match (self.active_legs.microphone, self.active_legs.system) {
+                (true, true) => {
+                    let paired = self.microphone.len().min(self.system.len());
+                    let mut interleaved = Vec::with_capacity(paired * 2);
+                    for _ in 0..paired {
+                        interleaved.push(
+                            self.microphone
+                                .pop_front()
+                                .expect("paired microphone sample"),
+                        );
+                        interleaved.push(self.system.pop_front().expect("paired system sample"));
+                    }
+                    let microphone_dropped = trim_backlog(&mut self.microphone);
+                    let system_dropped = trim_backlog(&mut self.system);
+                    (
+                        interleaved,
+                        paired,
+                        paired,
+                        microphone_dropped,
+                        system_dropped,
+                    )
+                }
+                (true, false) => {
+                    self.system.clear();
+                    let microphone_dropped = trim_backlog(&mut self.microphone);
+                    let drained = self.microphone.len();
+                    let mut interleaved = Vec::with_capacity(drained * 2);
+                    while let Some(sample) = self.microphone.pop_front() {
+                        interleaved.push(sample);
+                        interleaved.push(0.0);
+                    }
+                    (interleaved, drained, 0, microphone_dropped, 0)
+                }
+                (false, true) => {
+                    self.microphone.clear();
+                    let system_dropped = trim_backlog(&mut self.system);
+                    let drained = self.system.len();
+                    let mut interleaved = Vec::with_capacity(drained * 2);
+                    while let Some(sample) = self.system.pop_front() {
+                        interleaved.push(0.0);
+                        interleaved.push(sample);
+                    }
+                    (interleaved, 0, drained, 0, system_dropped)
+                }
+                (false, false) => {
+                    self.microphone.clear();
+                    self.system.clear();
+                    (Vec::new(), 0, 0, 0, 0)
+                }
+            };
         let report = PairingReport {
             microphone: LegReport {
                 received_samples: self.microphone_received,
-                paired_samples: paired,
+                paired_samples: mic_paired,
                 retained_backlog_samples: self.microphone.len(),
                 dropped_overflow_samples: microphone_dropped,
             },
             system: LegReport {
                 received_samples: self.system_received,
-                paired_samples: paired,
+                paired_samples: sys_paired,
                 retained_backlog_samples: self.system.len(),
                 dropped_overflow_samples: system_dropped,
             },
+            active_legs: self.active_legs,
         };
         self.microphone_received = 0;
         self.system_received = 0;
@@ -320,5 +396,50 @@ mod tests {
             next.report.microphone.retained_backlog_samples,
             MAX_RETAINED_SAMPLES - 1
         );
+    }
+
+    #[test]
+    fn single_leg_monitor_only_drains_and_triggers_hit_gate_without_imbalance() {
+        let mut accumulator = StereoAccumulator::default();
+        accumulator.set_active_legs(ActiveLegs {
+            microphone: false,
+            system: true,
+        });
+        let mut gate = HitGate::default();
+        for _ in 0..MIN_HITS_FOR_SAVE {
+            accumulator.push(LegBlock::new(AudioLeg::System, vec![0.25, -0.25, 0.5]));
+            let drained = accumulator.drain();
+            assert_eq!(drained.interleaved(), &[0.0, 0.25, 0.0, -0.25, 0.0, 0.5]);
+            assert!(!drained.report.is_imbalanced());
+            assert_eq!(drained.report.microphone.paired_samples, 0);
+            assert_eq!(drained.report.system.paired_samples, 3);
+            assert!(gate.observe(&drained));
+        }
+        assert!(gate.should_save());
+
+        // Single-leg overflow still reports imbalanced.
+        accumulator.push(LegBlock::new(
+            AudioLeg::System,
+            vec![0.1; MAX_RETAINED_SAMPLES + 5],
+        ));
+        let overflowed = accumulator.drain();
+        assert_eq!(overflowed.report.system.dropped_overflow_samples, 5);
+        assert!(overflowed.report.is_imbalanced());
+    }
+
+    #[test]
+    fn single_leg_microphone_only_drains_and_hot_plug_clears_stale_backlog() {
+        let mut accumulator = StereoAccumulator::default();
+        accumulator.push(LegBlock::new(AudioLeg::System, vec![0.9, 0.8]));
+        accumulator.set_active_legs(ActiveLegs {
+            microphone: true,
+            system: false,
+        });
+        accumulator.push(LegBlock::new(AudioLeg::Microphone, vec![0.3, -0.4]));
+        let drained = accumulator.drain();
+        assert_eq!(drained.interleaved(), &[0.3, 0.0, -0.4, 0.0]);
+        assert!(!drained.report.is_imbalanced());
+        assert_eq!(drained.report.microphone.paired_samples, 2);
+        assert_eq!(drained.report.system.received_samples, 0);
     }
 }

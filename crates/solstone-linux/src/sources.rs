@@ -11,8 +11,8 @@ pub struct SourceDescriptor {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SourceSelection {
-    pub microphone: SourceDescriptor,
-    pub monitor: SourceDescriptor,
+    pub microphone: Option<SourceDescriptor>,
+    pub monitor: Option<SourceDescriptor>,
     pub microphone_matches_default_source: Option<bool>,
     pub monitor_matches_default_sink: Option<bool>,
 }
@@ -96,34 +96,21 @@ pub fn classify_sources(
             })
             .cloned()
     };
-    let (microphone, monitor) = match (microphone, monitor) {
-        (Some(microphone), Some(monitor)) => (microphone, monitor),
-        (None, Some(_)) => return Err(SourceSelectionError::MissingMicrophone),
-        (Some(_), None) => return Err(SourceSelectionError::MissingMonitor),
-        (None, None) => return Err(SourceSelectionError::MissingBoth),
-    };
-    let monitor_matches_default_sink = default_sink_name.map(|default| {
+    if microphone.is_none() && monitor.is_none() {
+        return Err(SourceSelectionError::MissingBoth);
+    }
+    let monitor_matches_default_sink = monitor.as_ref().and_then(|monitor| {
         monitor
             .monitor_of_sink_name
             .as_deref()
-            .is_some_and(|name| name == default)
+            .and_then(|name| default_sink_name.map(|default| name == default))
     });
-    let monitor_matches_default_sink = if monitor.monitor_of_sink_name.is_none() {
-        None
-    } else {
-        monitor_matches_default_sink
-    };
-    let microphone_matches_default_source = default_source_name.map(|default| {
+    let microphone_matches_default_source = microphone.as_ref().and_then(|microphone| {
         microphone
             .name
             .as_deref()
-            .is_some_and(|name| name == default)
+            .and_then(|name| default_source_name.map(|default| name == default))
     });
-    let microphone_matches_default_source = if microphone.name.is_none() {
-        None
-    } else {
-        microphone_matches_default_source
-    };
     Ok(SourceSelection {
         microphone,
         monitor,
@@ -162,8 +149,8 @@ mod tests {
             monitor(3, "monitor-2", Some("sink-2")),
         ];
         let selected = classify_sources(&sources, Some("sink-1"), None, None).unwrap();
-        assert_eq!(selected.microphone.index, 1);
-        assert_eq!(selected.monitor.index, 2);
+        assert_eq!(selected.microphone.as_ref().unwrap().index, 1);
+        assert_eq!(selected.monitor.as_ref().unwrap().index, 2);
         assert_eq!(selected.monitor_matches_default_sink, Some(true));
     }
 
@@ -178,7 +165,7 @@ mod tests {
             monitor(3, "speakers.monitor", Some("speakers")),
         ];
         let selected = classify_sources(&sources, Some("speakers"), None, None).unwrap();
-        assert_eq!(selected.monitor.index, 3);
+        assert_eq!(selected.monitor.as_ref().unwrap().index, 3);
         assert_eq!(selected.monitor_matches_default_sink, Some(true));
     }
 
@@ -190,7 +177,7 @@ mod tests {
             monitor(3, "b.monitor", Some("sink-b")),
         ];
         let selected = classify_sources(&sources, Some("absent-sink"), None, None).unwrap();
-        assert_eq!(selected.monitor.index, 2);
+        assert_eq!(selected.monitor.as_ref().unwrap().index, 2);
         assert_eq!(selected.monitor_matches_default_sink, Some(false));
     }
 
@@ -202,7 +189,7 @@ mod tests {
             monitor(3, "b.monitor", Some("sink-b")),
         ];
         let selected = classify_sources(&sources, None, None, None).unwrap();
-        assert_eq!(selected.monitor.index, 2);
+        assert_eq!(selected.monitor.as_ref().unwrap().index, 2);
         assert_eq!(selected.monitor_matches_default_sink, None);
     }
 
@@ -210,21 +197,31 @@ mod tests {
     fn monitor_first_order_does_not_swap_roles() {
         let sources = vec![monitor(2, "monitor", Some("other")), microphone(1, "mic")];
         let selected = classify_sources(&sources, Some("default"), None, None).unwrap();
-        assert_eq!(selected.microphone.index, 1);
-        assert_eq!(selected.monitor.index, 2);
+        assert_eq!(selected.microphone.as_ref().unwrap().index, 1);
+        assert_eq!(selected.monitor.as_ref().unwrap().index, 2);
         assert_eq!(selected.monitor_matches_default_sink, Some(false));
     }
 
     #[test]
     fn missing_legs_are_explicit() {
-        assert_eq!(
-            classify_sources(&[monitor(2, "monitor", None)], None, None, None),
-            Err(SourceSelectionError::MissingMicrophone)
-        );
-        assert_eq!(
-            classify_sources(&[microphone(1, "mic")], None, None, None),
-            Err(SourceSelectionError::MissingMonitor)
-        );
+        let monitor_only = classify_sources(
+            &[monitor(2, "monitor", Some("sink"))],
+            Some("sink"),
+            None,
+            None,
+        )
+        .unwrap();
+        assert!(monitor_only.microphone.is_none());
+        assert_eq!(monitor_only.monitor.as_ref().unwrap().index, 2);
+        assert_eq!(monitor_only.microphone_matches_default_source, None);
+        assert_eq!(monitor_only.monitor_matches_default_sink, Some(true));
+
+        let mic_only = classify_sources(&[microphone(1, "mic")], None, Some("mic"), None).unwrap();
+        assert_eq!(mic_only.microphone.as_ref().unwrap().index, 1);
+        assert!(mic_only.monitor.is_none());
+        assert_eq!(mic_only.microphone_matches_default_source, Some(true));
+        assert_eq!(mic_only.monitor_matches_default_sink, None);
+
         assert_eq!(
             classify_sources(&[], None, None, None),
             Err(SourceSelectionError::MissingBoth)
@@ -242,6 +239,8 @@ mod tests {
             classify_sources(&sources, Some("sink"), Some("mic-1"), Some("mic-2"))
                 .unwrap()
                 .microphone
+                .as_ref()
+                .unwrap()
                 .index,
             4
         );
@@ -281,7 +280,7 @@ mod tests {
             None,
         )
         .unwrap();
-        assert_eq!(selected.microphone.index, 2);
+        assert_eq!(selected.microphone.as_ref().unwrap().index, 2);
         assert_eq!(selected.microphone_matches_default_source, Some(true));
     }
 
@@ -298,7 +297,7 @@ mod tests {
             None,
         )
         .unwrap();
-        assert_eq!(selected.microphone.index, 1);
+        assert_eq!(selected.microphone.as_ref().unwrap().index, 1);
         assert_eq!(selected.microphone_matches_default_source, Some(false));
     }
 }
