@@ -8,13 +8,46 @@ import argparse
 import hashlib
 from pathlib import Path
 import subprocess
+import tomllib
 
 CRATE = "solstone-import-transfer"
 ROOT = Path(__file__).resolve().parents[1]
+LINTS_WORKSPACE = b"[lints]\nworkspace = true\n"
+LINTS_STANDALONE = b'[lints.rust]\nunsafe_code = "forbid"\n'
 
 
 def git(*args: str) -> bytes:
     return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def _has_workspace_true(node: object) -> bool:
+    if isinstance(node, dict):
+        if node.get("workspace") is True:
+            return True
+        return any(_has_workspace_true(value) for value in node.values())
+    if isinstance(node, list):
+        return any(_has_workspace_true(item) for item in node)
+    return False
+
+
+def rewrite_standalone_manifest(
+    manifest: bytes, package: str, parser: argparse.ArgumentParser
+) -> bytes:
+    """Rewrite a workspace crate Cargo.toml into a standalone manifest and assert zero workspace refs remain."""
+    if LINTS_WORKSPACE not in manifest:
+        parser.error(f"{package}/Cargo.toml is missing expected `[lints]\\nworkspace = true\\n` block")
+    rewritten = manifest.replace(LINTS_WORKSPACE, LINTS_STANDALONE, 1)
+    try:
+        parsed = tomllib.loads(rewritten.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        parser.error(f"{package}/Cargo.toml failed TOML validation after rewrite: {exc}")
+    lints = parsed.get("lints")
+    rust_lints = lints.get("rust") if isinstance(lints, dict) else None
+    if not isinstance(rust_lints, dict) or rust_lints.get("unsafe_code") != "forbid":
+        parser.error(f"{package}/Cargo.toml missing `[lints.rust] unsafe_code = \"forbid\"` after rewrite")
+    if _has_workspace_true(parsed):
+        parser.error(f"{package}/Cargo.toml still contains `workspace = true` after standalone rewrite")
+    return rewritten
 
 
 def main() -> None:
@@ -49,9 +82,7 @@ def main() -> None:
             }
         )
         files["LICENSE"] = git("show", f"{rev}:LICENSE")
-        manifest = manifest.replace(
-            b"[lints]\nworkspace = true\n", b'[lints.rust]\nunsafe_code = "forbid"\n'
-        )
+        manifest = rewrite_standalone_manifest(manifest, package, parser)
         files["Cargo.toml"] = f"# From solpbc/solstone-linux {rev}\n".encode() + manifest
     elif args.folder_eligibility:
         package = "solstone-folder-eligibility"
@@ -71,7 +102,7 @@ def main() -> None:
         files["LICENSE"] = git("show", f"{rev}:LICENSE")
         manifest = git("show", f"{rev}:crates/{CRATE}/Cargo.toml")
         # A standalone copy has no Linux workspace. Keep the crate's own unsafe prohibition.
-        manifest = manifest.replace(b"[lints]\nworkspace = true\n", b'[lints.rust]\nunsafe_code = "forbid"\n')
+        manifest = rewrite_standalone_manifest(manifest, package, parser)
         files["Cargo.toml"] = f"# From solpbc/solstone-linux {rev}\n".encode() + manifest
     base = args.desktop
     if args.folder_eligibility and (base / "crates/folders-source").is_dir():
