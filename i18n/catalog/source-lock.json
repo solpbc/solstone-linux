@@ -58447,7 +58447,7 @@
     },
     {
       "id": "linux.import.storeerror",
-      "source": "f9676a7da9d7b1e58e930de6a9003692f222ccc27eef35e7598679da3f84f023",
+      "source": "9504e0ce282c2bc51145a44cbbb87b1a77a23a566842a4bc9cfdf9ef0d5c55ba",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -64460,6 +64460,13 @@
       ]
     },
     {
+      "id": "linux.screenshots.unreadable",
+      "source": "7a5fbdc3fd75b5abf383c4a47fc1fe5b78ba9faff8bf32d4892550b26274656e",
+      "contract": "8dcaf354586539218042f25d0f0125811cdf32e53202f1ff970fa3d411ca7b42",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.screenshots.unreadablecount",
       "source": "7694d166f9dbf901a36de055469eb8b46e2b9dc3a345080b7d5accff40413c35",
       "contract": "fc31fca0a587367ffde04ed7f57f0926b9f062460c564e1c9ac4b0043cf99b28",
@@ -67374,6 +67381,13 @@
       ]
     },
     {
+      "id": "linux.shell.browserroomfull",
+      "source": "d3a90cbf7eea73fd371c807ceb8d884b06ef0aca6fbfb6d64e52015e81a59578",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.shell.browserunavailable",
       "source": "2757c2c4631cad113e2911e27afc900d808c717702055cc0bcfc45a2e763cb32",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -69234,6 +69248,13 @@
       ]
     },
     {
+      "id": "linux.shell.screenactivityfailed",
+      "source": "5f08cfd78cb737ffb929cbb027921d42c3f3600f29cc01eca51f566d9f5f2720",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.shell.screenmissingplugin",
       "source": "618163e4e1714b1e4b4d6258e140f5076f886d547ebeddb335a05fcf522f9e1a",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -69544,6 +69565,20 @@
       ]
     },
     {
+      "id": "linux.shell.terminalrestarting",
+      "source": "be6dbab8ced66eb65bcb9276ceba0d11f5ec40cd434aacbd89e519d53d940876",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.shell.terminaltmuxmissing",
+      "source": "21370d0bb294d2dd00f3dcddf6232f0c650595ed1ca4ceec099b2ae197ce2bf3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "915724fc631ed8ec7e4c5b842ccc906c7376b9a6f8c907ad16fc62ddb550ef69",
+      "locales": []
+    },
+    {
       "id": "linux.shell.terminalunavailable",
       "source": "cf49bdae4a578ad4f2c4859d27425c86b652a28ed39f0421a07e76e5daaed783",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -69604,6 +69639,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.shell.terminalwaitinglegacy",
+      "source": "3afa83ad4da9c131f083aefe32f207f8b01aa47f8e9f8e75e523c6b0234b9384",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "915724fc631ed8ec7e4c5b842ccc906c7376b9a6f8c907ad16fc62ddb550ef69",
+      "locales": []
     },
     {
       "id": "linux.shell.tileneedsattention",
@@ -69728,6 +69770,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.shell.withactivity",
+      "source": "37a90e81deb9dd28acf8030e9b719e5d433d2919886a9d80f98ab2c1a291a6f9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "linux.shell.withaudio",
@@ -76055,6 +76104,48 @@
       ]
     },
     {
+      "id": "linux.window.browserdiscard",
+      "source": "1dcc5d3596ee8e00a0c4ee69f5add4d39b7445460131de0cfcb1098bf89c55d5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.browserdiscardcommit",
+      "source": "0de4d54b7a8dbad60b20ab8d71d5bc54f7ad73763fd798dc56ec0a98822d1286",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.browserdiscardconfirm",
+      "source": "f4df47f04b17257d4dd0e9b2aa471313110af41616253046fe196505b7c77df9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.browserdiscarded",
+      "source": "092a1f4ded0eef456180e2cf475a416f2d779c95acc5bc50d89b49fcf6a752c8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.browserdiscardfailed",
+      "source": "c25cabb8a5651f15c4790ed8b06672285d44e5f829bc35c5232bf8d0903850a0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.browserroomfull",
+      "source": "8027c89bdfa35248dad0e9b218b2d3a41a55663995e7daf6fe1a6e6804ebad08",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.window.browsers",
       "source": "952595408ff71064c307af1e8d11ef67ec4024e6e1cf5055e98ae8f57f66e0be",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -78349,6 +78440,13 @@
       ]
     },
     {
+      "id": "linux.window.screenactivityfailed",
+      "source": "6d94a96844e93c214af697fb70fcecf2db325020768b8ff886b0d98815ff13d5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.window.screenaudioandactivitystillon",
       "source": "f3a88edda4749d5168366404277995a9af54aaebd841406dabdf06e7eca58ac1",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -78595,6 +78693,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.window.screenloginunavailabledetail",
+      "source": "6c7e7c9d202759cce33f7e94f7f056f8d19c3c7e65bb806bcd9507edac6e1445",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "ac7e3ddb94015d5a35e7eb66cccaf10359354d9fd8289750bc45f12045233cdb",
+      "locales": []
     },
     {
       "id": "linux.window.screenmissingelements",
@@ -78846,7 +78951,7 @@
     },
     {
       "id": "linux.window.screensound",
-      "source": "91abbcddebf35568ca960f86aa2e9777f8f6d8c103a97a13a79b8b74f688b82c",
+      "source": "0371305bf92c67ac97600816e6e745119344fe3d75703052daa7d81a578c6452",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -79029,6 +79134,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.window.screenunreachabledetail",
+      "source": "29d0f71dd0291660d5279e36fb1db8da741aa19e619d693970fdd63abb4591f2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "linux.window.screenwaiting",
@@ -91553,6 +91665,27 @@
           "protected": "3f8790140ade46394b1e037be1f2dfc6a502aed68a27925ad98047536351f651"
         }
       ]
+    },
+    {
+      "id": "linux.window.terminalrestarting",
+      "source": "6a7a8818aee79890ad5130178c7f94d56cbe7d062f8d4f01442a5614aa70163e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.terminaltmuxmissing",
+      "source": "1bc8b789d74191094811454c38cefe726fd89ebcddf54bed12b1266269b30a9a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "915724fc631ed8ec7e4c5b842ccc906c7376b9a6f8c907ad16fc62ddb550ef69",
+      "locales": []
+    },
+    {
+      "id": "linux.window.terminalwaitinglegacy",
+      "source": "77497744bf27df5615d706654439f98238e3124f78292fc0ffe921d3b82dbc43",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "a32651b400346054c5f9049e248d6be606c5624c83df23947f32a9fa3b5ecbb4",
+      "locales": []
     },
     {
       "id": "linux.window.thecopyisalreadygonesothis",

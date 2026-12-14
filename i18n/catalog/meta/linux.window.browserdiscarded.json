@@ -1,0 +1,17 @@
+{
+  "description": "Inline confirmation receipt after waiting browser pages are discarded.",
+  "context": "Inline confirmation receipt after waiting browser pages are discarded.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "092a1f4ded0eef456180e2cf475a416f2d779c95acc5bc50d89b49fcf6a752c8",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -18,6 +18,7 @@ use crate::{
     desktop_component::{BusNameRequester, ComponentSignal, DesktopComponent, SignalState},
     observer::{Clock, StateSnapshot},
     run::SystemClock,
+    shell_model::TileId,
     sync::SyncSampler,
     sync_health::SyncHealth,
     tray::{KsniTray, TrayCommand},
@@ -180,6 +181,207 @@ struct ShellCells {
 }
 
 #[derive(Clone)]
+struct TraySources {
+    config: Config,
+    window_control: crate::window_control::WindowControlHandler,
+    obsidian: crate::obsidian::ObsidianHandle,
+    screenshots: crate::screenshots::ScreenshotsHandle,
+    folders: crate::folders::FoldersHandle,
+    imports: crate::import::ImportHandle,
+    catalog: crate::sources_catalog::CatalogHandle,
+}
+
+#[derive(Default)]
+struct TrayBrowserTracker {
+    seen_report: bool,
+    ever_active: bool,
+    stale_grace: crate::shell_model::BrowserStaleGrace,
+}
+
+fn collect_tray_attention_sources(
+    snapshot: &StateSnapshot,
+    sources: &TraySources,
+    browser_tracker: &mut TrayBrowserTracker,
+    now_ms: i64,
+    mono_now: std::time::Instant,
+) -> Vec<crate::shell_model::TileId> {
+    let screen_flags = sources.window_control.screen_runtime_flags(snapshot.paused);
+    let takeout_json = sources
+        .catalog
+        .discovery
+        .as_ref()
+        .map(|discovery| discovery.photos_state());
+    collect_tray_attention_from_inputs(
+        snapshot,
+        &sources.config,
+        screen_flags,
+        browser_tracker,
+        now_ms,
+        mono_now,
+        &sources.obsidian.state_json(),
+        &sources.screenshots.state_json(),
+        &sources.folders.state_json(),
+        &sources.imports.state_json(),
+        takeout_json,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_tray_attention_from_inputs(
+    snapshot: &StateSnapshot,
+    config: &Config,
+    screen_flags: (bool, bool, bool, bool),
+    browser_tracker: &mut TrayBrowserTracker,
+    now_ms: i64,
+    mono_now: std::time::Instant,
+    obsidian_json: &str,
+    screenshots_json: &str,
+    folders_json: &str,
+    imports_json: &str,
+    takeout_json: Option<String>,
+) -> Vec<crate::shell_model::TileId> {
+    use crate::shell_model::{self, BrowserHost, StateWord};
+
+    let mut out = Vec::new();
+    let tray_status = tray_model::status(snapshot);
+    let (desktop_capture, activity_only, activity_running, activity_fault) = screen_flags;
+    let screen = shell_model::screen_tile(
+        desktop_capture,
+        activity_only,
+        activity_running,
+        snapshot.audio_available,
+        activity_fault,
+        tray_status,
+    );
+    if screen.word == StateWord::NeedsAttention {
+        out.push(TileId::Screen);
+    }
+
+    if let Some(saved) = crate::terminal::state::TerminalState::read(&config.state_dir())
+        && saved.terminal
+        && shell_model::terminal_tile(
+            true,
+            true,
+            saved.state,
+            saved.escalated_restart(),
+            snapshot.paused,
+        ) == StateWord::NeedsAttention
+    {
+        out.push(TileId::Terminal);
+    }
+
+    #[cfg(feature = "browser")]
+    {
+        let running_path =
+            crate::browser::status::running_path(&crate::browser::custody_root(&config.base_dir));
+        let running = crate::browser::status::load_running(&running_path);
+        if running.is_some() {
+            browser_tracker.seen_report = true;
+        }
+        if running
+            .as_ref()
+            .is_some_and(|s| !s.browsers.is_empty() || s.held_bytes > 0)
+        {
+            browser_tracker.ever_active = true;
+        }
+        let configured = browser_tracker.ever_active
+            || match crate::source_intake::read_rows(
+                &config.state_dir().join(crate::source_intake::FILENAME),
+            ) {
+                crate::source_intake::IntakeFile::Rows(rows) => rows.browsers.total > 0,
+                _ => false,
+            };
+        let updated_at_ms = running.as_ref().map(|s| s.updated_at_ms);
+        let room_full = running.as_ref().is_some_and(|s| s.full);
+        let capture_paused = running.as_ref().is_some_and(|s| s.capture == "paused");
+        let stale_grace_elapsed = browser_tracker.stale_grace.evaluate(
+            configured,
+            true,
+            updated_at_ms,
+            now_ms,
+            browser_tracker.seen_report,
+            mono_now,
+        );
+        let host = BrowserHost {
+            updated_at_ms,
+            now_ms,
+            seen_report: browser_tracker.seen_report,
+            room_full,
+            capture_paused,
+            configured,
+            daemon_answering: true,
+            stale_grace_elapsed,
+        };
+        if shell_model::browsers_tile(host) == StateWord::NeedsAttention {
+            out.push(TileId::Browsers);
+        }
+    }
+
+    out.extend(tray_document_attention(
+        obsidian_json,
+        screenshots_json,
+        folders_json,
+        imports_json,
+        takeout_json,
+    ));
+
+    out
+}
+
+fn tray_document_attention(
+    obsidian_json: &str,
+    screenshots_json: &str,
+    folders_json: &str,
+    imports_json: &str,
+    takeout_json: Option<String>,
+) -> Vec<TileId> {
+    let mut out = Vec::new();
+
+    if crate::obsidian::decode_document(obsidian_json)
+        .is_some_and(|doc| doc.status.state == crate::obsidian::State::NeedsAttention)
+    {
+        out.push(TileId::Obsidian);
+    }
+
+    if crate::screenshots::decode_document(screenshots_json).is_some_and(|doc| {
+        doc.mode == crate::screenshots::Mode::On && (doc.folder_gone || doc.folder_unreadable)
+    }) {
+        out.push(TileId::Screenshots);
+    }
+
+    if crate::folders::decode_document(folders_json)
+        .is_some_and(|doc| doc.folders.iter().any(|folder| folder.attention.is_some()))
+    {
+        out.push(TileId::Folders);
+    }
+
+    let import_attention = serde_json::from_str::<crate::import::ImportDocument>(imports_json)
+        .is_ok_and(|doc| {
+            doc.store_error
+                || doc.needs_attention > 0
+                || doc.rows.iter().any(|r| r.state == "needs attention")
+        });
+    let takeout_attention = takeout_json.is_some_and(|raw| {
+        let doc = crate::takeout_photos_model::parse_state(&raw);
+        crate::takeout_photos_model::tile_signal(&doc).is_some_and(|sig| {
+            sig.priority == crate::takeout_photos_model::TakeoutTilePriority::NeedsAttention
+        })
+    });
+    if import_attention || takeout_attention {
+        out.push(TileId::Import);
+    }
+
+    out
+}
+
+fn unix_ms_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+#[derive(Clone)]
 struct TrayHealth {
     cell: Arc<Mutex<SyncHealth>>,
 }
@@ -249,6 +451,15 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
         .map(|value| value.clone())
         .unwrap_or_else(|error| error.into_inner().clone());
 
+    let tray_sources = TraySources {
+        config: inputs.config.clone(),
+        window_control: inputs.window_control.clone(),
+        obsidian: inputs.obsidian.clone(),
+        screenshots: inputs.screenshots.clone(),
+        folders: inputs.folders.clone(),
+        imports: inputs.imports.clone(),
+        catalog: inputs.catalog.clone(),
+    };
     let mut interface_served = false;
     let (interface, tray_health) = bind_consumers(
         Arc::clone(&inputs.snapshot),
@@ -330,12 +541,21 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
 
     let about_host = crate::about::host_facts();
     let about_config = inputs.config.clone();
+    let mut initial_browser_tracker = TrayBrowserTracker::default();
     let mut initial_model = tray_model::build_with_open_journal(
         &initial_snapshot,
         inputs.clock.monotonic_seconds(),
         &initial_health,
         inputs.open_journal.available(),
     );
+    let initial_attention = collect_tray_attention_sources(
+        &initial_snapshot,
+        &tray_sources,
+        &mut initial_browser_tracker,
+        unix_ms_now(),
+        std::time::Instant::now(),
+    );
+    initial_model.set_attention_sources(initial_attention, &initial_health);
     initial_model.about =
         crate::about::AboutBlock::snapshot(&about_config, &about_host, crate::about::now());
     let tray = KsniTray {
@@ -353,6 +573,8 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
                 inputs.clock,
                 (tray_health, about_host),
                 inputs.open_journal,
+                tray_sources,
+                initial_browser_tracker,
             ));
             let apply_task = tokio::spawn(run_tray_applier(
                 handle,
@@ -391,6 +613,7 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn run_tray_renderer(
     component: DesktopComponent,
     receiver: watch::Receiver<StateSnapshot>,
@@ -398,6 +621,8 @@ async fn run_tray_renderer(
     clock: SystemClock,
     health_and_host: (TrayHealth, crate::about::HostFacts),
     open_journal: crate::private_link::OpenJournalAccess,
+    sources: TraySources,
+    mut browser_tracker: TrayBrowserTracker,
 ) {
     let (health, about_host) = health_and_host;
     let about_config = component.config.clone();
@@ -415,7 +640,16 @@ async fn run_tray_renderer(
                 &health,
                 open_journal.available(),
             );
-            model.about = about.get(&health, std::time::Instant::now(), || {
+            let now_mono = std::time::Instant::now();
+            let attention = collect_tray_attention_sources(
+                snapshot,
+                &sources,
+                &mut browser_tracker,
+                unix_ms_now(),
+                now_mono,
+            );
+            model.set_attention_sources(attention, &health);
+            model.about = about.get(&health, now_mono, || {
                 crate::about::AboutBlock::snapshot(&about_config, &about_host, crate::about::now())
             });
             // The tray redraws on each send, so an unchanged model isn't sent.
@@ -811,6 +1045,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         }
     }
 
@@ -1188,5 +1423,304 @@ mod tests {
         .await;
         assert!(removal_started.load(Ordering::Acquire));
         assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn tray_document_attention_decodes_obsidian_screenshots_folders_imports_and_takeout() {
+        let obsidian_doc = serde_json::to_string(&crate::obsidian::ObsidianDocument {
+            v: 1,
+            status: crate::obsidian::Status {
+                state: crate::obsidian::State::NeedsAttention,
+                vault: Some("Notes".into()),
+                warning: None,
+                last_checked_ms: None,
+                waiting: 0,
+                first_sync: None,
+                not_on_device: 0,
+                too_large: 0,
+                attention: Some(crate::obsidian::Attention::VaultUnreadable),
+            },
+            refusal: None,
+        })
+        .unwrap();
+        let screenshots_doc = serde_json::to_string(&crate::screenshots::ScreenshotsDocument {
+            v: 1,
+            mode: crate::screenshots::Mode::On,
+            folder_unreadable: true,
+            ..Default::default()
+        })
+        .unwrap();
+        let folders_doc = crate::folders::FoldersDocument {
+            v: 1,
+            folders: vec![crate::folders::FolderSummary {
+                id: "f1".into(),
+                name: "Docs".into(),
+                path: "/tmp/docs".into(),
+                label: "Docs".into(),
+                mode: crate::folders::FolderMode::On,
+                returning: false,
+                kinds: crate::folders::FolderKinds::default(),
+                facet: None,
+                overlap: None,
+                attention: Some(crate::folders::FolderAttention::Unreadable),
+                preview: None,
+                progress: None,
+                waiting: 0,
+                items_taken_in: 0,
+                last_taken_in_ms: None,
+                last_checked_ms: None,
+                cant_read: 0,
+                limited_mount: false,
+                read_mount_contents: false,
+                mount_waiting: 0,
+                mount_waiting_bytes: 0,
+                mount_hold: None,
+                fallback_to_details: 0,
+                journal_lists: None,
+                paused_by_computer: false,
+                photo_path_opted_in: false,
+                photo_interpretation: crate::folders::FolderInterpretation::default(),
+                keep_originals: false,
+                photo_history_opted_in: false,
+                has_held_out_photo_history: false,
+                older_photo_history_scanned: false,
+                photo_status: None,
+            }],
+            ..Default::default()
+        }
+        .encoded();
+        let imports_doc = serde_json::to_string(&crate::import::ImportDocument {
+            store_error: true,
+            ..Default::default()
+        })
+        .unwrap();
+
+        let all = tray_document_attention(
+            &obsidian_doc,
+            &screenshots_doc,
+            &folders_doc,
+            &imports_doc,
+            None,
+        );
+        assert_eq!(
+            all,
+            vec![
+                TileId::Obsidian,
+                TileId::Screenshots,
+                TileId::Folders,
+                TileId::Import,
+            ]
+        );
+
+        // Takeout photos fault alone surfaces TileId::Import, while NoPhotos stays calm.
+        let takeout_fault = r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"corrupt_archive","can_retry":false}}"#.to_owned();
+        assert_eq!(
+            tray_document_attention("", "", "", "", Some(takeout_fault)),
+            vec![TileId::Import]
+        );
+        let takeout_calm = r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"no_photos","can_retry":false}}"#.to_owned();
+        assert!(tray_document_attention("", "", "", "", Some(takeout_calm)).is_empty());
+    }
+
+    #[test]
+    fn collect_tray_attention_tracks_live_terminal_screen_toggle_and_browser_grace() {
+        use crate::desktop_session::SessionPresence;
+        use crate::observer::{Mode, ScreenStartFailure, ScreenStartFailureKind};
+        use crate::terminal::state::{EngineState, TerminalState};
+        use std::time::{Duration, Instant};
+
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        std::fs::create_dir_all(config.state_dir()).unwrap();
+
+        let mut snap = StateSnapshot {
+            mode: Mode::Idle,
+            session: SessionPresence::Live,
+            paused: false,
+            segment_open: false,
+            captures_today: 0,
+            total_size_mb: 0,
+            pause_until: None,
+            segment_start_mono: None,
+            process_start_mono: 0.0,
+            activity_through_pause: false,
+            away: false,
+            screen_starting: false,
+            screen_start_failure: Some(ScreenStartFailure {
+                kind: ScreenStartFailureKind::PortalDeclined,
+                consecutive_failures: 1,
+            }),
+            screen_retry_seq: 0,
+            audio_available: true,
+        };
+        let mut tracker = TrayBrowserTracker::default();
+        let mono = Instant::now();
+        let now_ms = 1_700_000_000_000i64;
+
+        // 1. desktop_capture = false suppresses stale ScreenAttention; true surfaces it.
+        assert!(
+            collect_tray_attention_from_inputs(
+                &snap,
+                &config,
+                (false, false, false, false),
+                &mut tracker,
+                now_ms,
+                mono,
+                "",
+                "",
+                "",
+                "",
+                None,
+            )
+            .is_empty()
+        );
+        assert_eq!(
+            collect_tray_attention_from_inputs(
+                &snap,
+                &config,
+                (true, false, false, false),
+                &mut tracker,
+                now_ms,
+                mono,
+                "",
+                "",
+                "",
+                "",
+                None,
+            ),
+            vec![TileId::Screen]
+        );
+        snap.screen_start_failure = None;
+
+        // 2. Runtime TerminalState toggle reflects on the next poll without daemon restart.
+        TerminalState {
+            terminal: true,
+            state: EngineState::WaitingForTmuxApp,
+            tmux_path: None,
+            error: None,
+            ignored_settings: Vec::new(),
+            failures: 0,
+        }
+        .write(&config.state_dir());
+        assert!(
+            collect_tray_attention_from_inputs(
+                &snap,
+                &config,
+                (false, false, false, false),
+                &mut tracker,
+                now_ms,
+                mono,
+                "",
+                "",
+                "",
+                "",
+                None,
+            )
+            .is_empty()
+        );
+        TerminalState {
+            terminal: true,
+            state: EngineState::TmuxNotFound,
+            tmux_path: None,
+            error: None,
+            ignored_settings: Vec::new(),
+            failures: 0,
+        }
+        .write(&config.state_dir());
+        assert_eq!(
+            collect_tray_attention_from_inputs(
+                &snap,
+                &config,
+                (false, false, false, false),
+                &mut tracker,
+                now_ms,
+                mono,
+                "",
+                "",
+                "",
+                "",
+                None,
+            ),
+            vec![TileId::Terminal]
+        );
+        TerminalState {
+            terminal: false,
+            state: EngineState::TmuxNotFound,
+            tmux_path: None,
+            error: None,
+            ignored_settings: Vec::new(),
+            failures: 0,
+        }
+        .write(&config.state_dir());
+        assert!(
+            collect_tray_attention_from_inputs(
+                &snap,
+                &config,
+                (false, false, false, false),
+                &mut tracker,
+                now_ms,
+                mono,
+                "",
+                "",
+                "",
+                "",
+                None,
+            )
+            .is_empty()
+        );
+
+        // 3. Stale browser host stays calm during BrowserStaleGrace, then alerts after grace elapses.
+        #[cfg(feature = "browser")]
+        {
+            let custody_root = crate::browser::custody_root(&config.base_dir);
+            std::fs::create_dir_all(&custody_root).unwrap();
+            let running_path = crate::browser::status::running_path(&custody_root);
+            let stale_doc = crate::browser::status::Running {
+                updated_at_ms: now_ms - 180_000,
+                capture: "permitted".into(),
+                delivery: "idle".into(),
+                failure: None,
+                held_bytes: 0,
+                full: false,
+                browsers: vec!["chrome".into()],
+            };
+            std::fs::write(&running_path, serde_json::to_vec(&stale_doc).unwrap()).unwrap();
+            assert!(
+                collect_tray_attention_from_inputs(
+                    &snap,
+                    &config,
+                    (false, false, false, false),
+                    &mut tracker,
+                    now_ms,
+                    mono,
+                    "",
+                    "",
+                    "",
+                    "",
+                    None,
+                )
+                .is_empty()
+            );
+            assert_eq!(
+                collect_tray_attention_from_inputs(
+                    &snap,
+                    &config,
+                    (false, false, false, false),
+                    &mut tracker,
+                    now_ms,
+                    mono + Duration::from_secs(16),
+                    "",
+                    "",
+                    "",
+                    "",
+                    None,
+                ),
+                vec![TileId::Browsers]
+            );
+        }
     }
 }

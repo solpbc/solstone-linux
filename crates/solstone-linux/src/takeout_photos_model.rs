@@ -378,13 +378,16 @@ pub fn classify_empty_selection(
 
 pub fn tile_signal(doc: &TakeoutPhotosDocument) -> Option<TakeoutPhotosTileSignal> {
     match &doc.phase {
-        TakeoutPhotosPhase::Failed { .. } => Some(TakeoutPhotosTileSignal {
-            priority: TakeoutTilePriority::NeedsAttention,
-            word_key: "linux.deck.state.needsattention",
-            subline_key: "linux.window.takeoutphotos.tile.attention",
-            done_count: None,
-            total_count: None,
-        }),
+        TakeoutPhotosPhase::Failed { reason, .. } => match reason {
+            TakeoutFailureReason::NoPhotos | TakeoutFailureReason::JournalUnsupported => None,
+            _ => Some(TakeoutPhotosTileSignal {
+                priority: TakeoutTilePriority::NeedsAttention,
+                word_key: "linux.deck.state.needsattention",
+                subline_key: "linux.window.takeoutphotos.tile.attention",
+                done_count: None,
+                total_count: None,
+            }),
+        },
         TakeoutPhotosPhase::Interrupted { reason, .. } => match reason {
             TakeoutInterruptReason::SourceMissing
             | TakeoutInterruptReason::SourceChanged
@@ -868,5 +871,30 @@ fn parse_phase(val: &Value) -> Option<TakeoutPhotosPhase> {
             })
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tile_signal_is_calm_for_no_photos_and_journal_unsupported_and_surfaces_real_faults() {
+        for reason in ["no_photos", "journal_unsupported"] {
+            let raw = format!(
+                r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"{reason}","can_retry":false}}}}"#
+            );
+            let doc = parse_state(&raw);
+            assert_eq!(
+                tile_signal(&doc),
+                None,
+                "{reason} must not alarm on the Home tile"
+            );
+        }
+
+        let raw_fault = r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"corrupt_archive","can_retry":false}}"#;
+        let doc_fault = parse_state(raw_fault);
+        let sig = tile_signal(&doc_fault).expect("corrupt archive must surface attention");
+        assert_eq!(sig.priority, TakeoutTilePriority::NeedsAttention);
     }
 }

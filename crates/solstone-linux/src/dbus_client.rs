@@ -394,6 +394,11 @@ impl ControlClient {
         self.call_method("RetryScreen", &(), DEFAULT_TIMEOUT).await
     }
 
+    pub async fn terminal_recheck(&self) -> Result<String, ControlClientError> {
+        self.call_method("TerminalRecheck", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
     pub async fn import_begin_remove(&self, id: &str) -> Result<String, ControlClientError> {
         self.call_method("ImportBeginRemove", &(id,), DEFAULT_TIMEOUT)
             .await
@@ -429,6 +434,11 @@ impl ControlClient {
 
     pub async fn import_reconcile(&self) -> Result<String, ControlClientError> {
         self.call_method("ImportReconcile", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn import_reopen_store(&self) -> Result<String, ControlClientError> {
+        self.call_method("ImportReopenStore", &(), DEFAULT_TIMEOUT)
             .await
     }
 
@@ -495,6 +505,11 @@ impl ControlClient {
 
     pub async fn obsidian_turn_off(&self) -> Result<String, ControlClientError> {
         self.call_method("ObsidianTurnOff", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn obsidian_try_again(&self) -> Result<String, ControlClientError> {
+        self.call_method("ObsidianTryAgain", &(), DEFAULT_TIMEOUT)
             .await
     }
 

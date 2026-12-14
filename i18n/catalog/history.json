@@ -17293,6 +17293,26 @@
       }
     },
     {
+      "id": "linux.screenshots.unreadable",
+      "resource": "m6c696e75782e73637265656e73686f74732e756e7265616461626c65",
+      "namespace": "linux.screenshots",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.screenshots.unreadablecount",
       "resource": "m6c696e75782e73637265656e73686f74732e756e7265616461626c65636f756e74",
       "namespace": "linux.screenshots",
@@ -18141,6 +18161,18 @@
       "selector": null
     },
     {
+      "id": "linux.shell.browserroomfull",
+      "resource": "m6c696e75782e7368656c6c2e62726f77736572726f6f6d66756c6c",
+      "namespace": "linux.shell",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.shell.browserunavailable",
       "resource": "m6c696e75782e7368656c6c2e62726f77736572756e617661696c61626c65",
       "namespace": "linux.shell",
@@ -18674,6 +18706,18 @@
       "selector": null
     },
     {
+      "id": "linux.shell.screenactivityfailed",
+      "resource": "m6c696e75782e7368656c6c2e73637265656e61637469766974796661696c6564",
+      "namespace": "linux.shell",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.shell.screenmissingplugin",
       "resource": "m6c696e75782e7368656c6c2e73637265656e6d697373696e67706c7567696e",
       "namespace": "linux.shell",
@@ -18760,6 +18804,36 @@
       "selector": null
     },
     {
+      "id": "linux.shell.terminalrestarting",
+      "resource": "m6c696e75782e7368656c6c2e7465726d696e616c72657374617274696e67",
+      "namespace": "linux.shell",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.shell.terminaltmuxmissing",
+      "resource": "m6c696e75782e7368656c6c2e7465726d696e616c746d75786d697373696e67",
+      "namespace": "linux.shell",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "tmux"
+        }
+      ],
+      "selector": null
+    },
+    {
       "id": "linux.shell.terminalunavailable",
       "resource": "m6c696e75782e7368656c6c2e7465726d696e616c756e617661696c61626c65",
       "namespace": "linux.shell",
@@ -18769,6 +18843,24 @@
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.shell.terminalwaitinglegacy",
+      "resource": "m6c696e75782e7368656c6c2e7465726d696e616c77616974696e676c6567616379",
+      "namespace": "linux.shell",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "tmux"
+        }
+      ],
       "selector": null
     },
     {
@@ -18794,6 +18886,18 @@
     {
       "id": "linux.shell.untilresume",
       "resource": "m6c696e75782e7368656c6c2e756e74696c726573756d65",
+      "namespace": "linux.shell",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.shell.withactivity",
+      "resource": "m6c696e75782e7368656c6c2e776974686163746976697479",
       "namespace": "linux.shell",
       "owner": "linux",
       "tombstone": false,
@@ -20668,6 +20772,78 @@
       "selector": null
     },
     {
+      "id": "linux.window.browserdiscard",
+      "resource": "m6c696e75782e77696e646f772e62726f7773657264697363617264",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.browserdiscardcommit",
+      "resource": "m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.browserdiscardconfirm",
+      "resource": "m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.browserdiscarded",
+      "resource": "m6c696e75782e77696e646f772e62726f77736572646973636172646564",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.browserdiscardfailed",
+      "resource": "m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.browserroomfull",
+      "resource": "m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.browsers",
       "resource": "m6c696e75782e77696e646f772e62726f7773657273",
       "namespace": "linux.window",
@@ -21178,6 +21354,18 @@
       "selector": null
     },
     {
+      "id": "linux.window.screenactivityfailed",
+      "resource": "m6c696e75782e77696e646f772e73637265656e61637469766974796661696c6564",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.screenaudioandactivitystillon",
       "resource": "m6c696e75782e77696e646f772e73637265656e617564696f616e6461637469766974797374696c6c6f6e",
       "namespace": "linux.window",
@@ -21223,6 +21411,24 @@
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.screenloginunavailabledetail",
+      "resource": "m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c6564657461696c",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "systemd-logind"
+        }
+      ],
       "selector": null
     },
     {
@@ -21333,6 +21539,18 @@
     {
       "id": "linux.window.screenunreachable",
       "resource": "m6c696e75782e77696e646f772e73637265656e756e726561636861626c65",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.screenunreachabledetail",
+      "resource": "m6c696e75782e77696e646f772e73637265656e756e726561636861626c6564657461696c",
       "namespace": "linux.window",
       "owner": "linux",
       "tombstone": false,
@@ -24841,6 +25059,59 @@
           "name": "literal2",
           "kind": "command",
           "value": "SSH"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "id": "linux.window.terminalrestarting",
+      "resource": "m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.terminaltmuxmissing",
+      "resource": "m6c696e75782e77696e646f772e7465726d696e616c746d75786d697373696e67",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "tmux"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "id": "linux.window.terminalwaitinglegacy",
+      "resource": "m6c696e75782e77696e646f772e7465726d696e616c77616974696e676c6567616379",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "tmux"
+        },
+        {
+          "name": "literal2",
+          "kind": "command",
+          "value": "solstone-linux"
         }
       ],
       "selector": null

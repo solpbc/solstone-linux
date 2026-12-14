@@ -80,6 +80,66 @@ pub fn is_browser_segment(segment_dir: &Path) -> bool {
         .is_some_and(|name| name == STREAM_DIR)
 }
 
+/// Discard browser pages waiting on this computer, talking to the running
+/// browser host over its local socket when live or opening custody directly
+/// when the daemon is not running.
+pub fn discard_waiting(base_dir: &Path) -> io::Result<()> {
+    let endpoint = production_endpoint_path()?;
+    discard_waiting_at(base_dir, &endpoint, rustix::process::geteuid().as_raw())
+}
+
+pub fn discard_waiting_at(base_dir: &Path, endpoint: &Path, uid: u32) -> io::Result<()> {
+    use crate::browser::{
+        custody::{Custody, Layout},
+        host::{Connect, connect, write_frame},
+    };
+    use solstone_i18n::text;
+    use std::io::Read;
+
+    match connect(endpoint, uid) {
+        Ok(mut stream) => {
+            write_frame(&mut stream, br#"{"type":"local_discard"}"#)?;
+            let mut length = [0_u8; 4];
+            stream.read_exact(&mut length)?;
+            let length = u32::from_ne_bytes(length) as usize;
+            if length > 4096 {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    text!("linux.cli.discardreplytoolarge"),
+                ));
+            }
+            let mut body = vec![0; length];
+            stream.read_exact(&mut body)?;
+            let reply: serde_json::Value = serde_json::from_slice(&body)
+                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+            if reply["type"] != "local_discard_result" {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    text!("linux.cli.invaliddiscardreply"),
+                ));
+            }
+            if reply["ok"] == true {
+                Ok(())
+            } else {
+                Err(io::Error::other(
+                    reply["error"]
+                        .as_str()
+                        .unwrap_or_else(|| text!("linux.cli.discardfailed")),
+                ))
+            }
+        }
+        Err(Connect::Unavailable) => {
+            let layout = Layout::new(base_dir);
+            let mut custody = Custody::open(layout, jiff::Timestamp::now())?;
+            custody.discard_pending()
+        }
+        Err(Connect::Untrusted) => Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            text!("linux.cli.browserendpointisnottrusted"),
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

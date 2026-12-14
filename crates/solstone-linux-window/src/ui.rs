@@ -46,11 +46,16 @@ pub fn show_settings(app: &gtk::Application) {
 
 /// Opens the window directly on the screen page.
 pub fn show_screen(app: &gtk::Application) {
+    show_source(app, solstone_linux::shell_model::TileId::Screen);
+}
+
+/// Opens the window directly on a specific source page.
+pub fn show_source(app: &gtk::Application, tile: solstone_linux::shell_model::TileId) {
     let Some(window) = app.windows().into_iter().next() else {
         return;
     };
     window.present();
-    crate::deck::show_screen();
+    crate::deck::show_tile(tile);
 }
 
 /// Puts a clicked pairing link on the journal tab. It never pairs: that waits for the press.
@@ -2505,6 +2510,7 @@ fn create_settings_page(
 enum ObsidianOp {
     TurnOn(String),
     TurnOff,
+    TryAgain,
     Continue,
     Cancel,
 }
@@ -2514,6 +2520,7 @@ async fn obsidian_request(op: ObsidianOp) -> Option<String> {
     let result = match op {
         ObsidianOp::TurnOn(path) => client.obsidian_turn_on(&path).await,
         ObsidianOp::TurnOff => client.obsidian_turn_off().await,
+        ObsidianOp::TryAgain => client.obsidian_try_again().await,
         ObsidianOp::Continue => client.obsidian_continue().await,
         ObsidianOp::Cancel => client.obsidian_cancel().await,
     };
@@ -2580,9 +2587,6 @@ fn create_obsidian_section(
     off_box.append(&none_found);
     let choose_button = help_button(solstone_linux::copy::obsidian_choose_folder());
     off_box.append(&choose_button);
-    let refusal_label = obsidian_line(None);
-    refusal_label.set_visible(false);
-    off_box.append(&refusal_label);
     section.append(&off_box);
 
     // The warning before the first send.
@@ -2623,18 +2627,33 @@ fn create_obsidian_section(
     on_box.append(&too_large_label);
     let turn_off_note = obsidian_line(Some(solstone_linux::copy::obsidian_turn_off_note()));
     on_box.append(&turn_off_note);
+    let on_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let on_choose_button = help_button(solstone_linux::copy::obsidian_choose_folder());
+    on_choose_button.set_visible(false);
+    let on_try_again_button = help_button(text!("linux.copy.tryagain"));
+    on_try_again_button.set_visible(false);
     let turn_off_button = help_button(solstone_linux::copy::obsidian_turn_off());
-    on_box.append(&turn_off_button);
+    on_actions.append(&on_choose_button);
+    on_actions.append(&on_try_again_button);
+    on_actions.append(&turn_off_button);
+    on_box.append(&on_actions);
     section.append(&on_box);
+
+    // Keep folder-pick refusals outside off_box so switching vaults from NeedsAttention
+    // surfaces any refusal visibly.
+    let refusal_label = obsidian_line(None);
+    refusal_label.add_css_class("sol-attn");
+    refusal_label.set_visible(false);
+    section.append(&refusal_label);
 
     // The native chooser has to outlive this function, or it closes at once.
     let chooser: Rc<RefCell<Option<gtk::FileChooserNative>>> = Rc::new(RefCell::new(None));
 
-    {
+    for picker_button in [&choose_button, &on_choose_button] {
         let controller = Rc::clone(&controller);
         let changed = Rc::clone(&changed);
         let chooser = Rc::clone(&chooser);
-        choose_button.connect_clicked(move |button| {
+        picker_button.connect_clicked(move |button| {
             let dialog = gtk::FileChooserNative::new(
                 Some(solstone_linux::copy::obsidian_chooser_title()),
                 button.root().and_downcast::<gtk::Window>().as_ref(),
@@ -2666,6 +2685,17 @@ fn create_obsidian_section(
             });
             dialog.show();
             *chooser.borrow_mut() = Some(dialog);
+        });
+    }
+    {
+        let controller = Rc::clone(&controller);
+        let changed = Rc::clone(&changed);
+        on_try_again_button.connect_clicked(move |_| {
+            run_obsidian_op(
+                Rc::clone(&controller),
+                Rc::clone(&changed),
+                ObsidianOp::TryAgain,
+            );
         });
     }
     {
@@ -2840,6 +2870,18 @@ fn create_obsidian_section(
                 format_note_count(status.too_large)
             ));
             too_large_label.set_visible(status.too_large > 0);
+            let show_choose_on_attention = status.state == State::NeedsAttention
+                && matches!(
+                    status.attention,
+                    Some(
+                        solstone_linux::obsidian::Attention::VaultUnreadable
+                            | solstone_linux::obsidian::Attention::PartUnreadable
+                    )
+                );
+            on_choose_button.set_visible(show_choose_on_attention);
+            on_choose_button.set_sensitive(!busy);
+            on_try_again_button.set_visible(status.state == State::NeedsAttention);
+            on_try_again_button.set_sensitive(!busy);
             turn_off_button.set_sensitive(!busy);
         }) as Rc<dyn Fn()>
     };

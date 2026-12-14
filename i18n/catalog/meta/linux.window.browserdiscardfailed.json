@@ -1,0 +1,17 @@
+{
+  "description": "Inline error notice when discarding waiting browser pages fails.",
+  "context": "Inline error notice when discarding waiting browser pages fails.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "c25cabb8a5651f15c4790ed8b06672285d44e5f829bc35c5232bf8d0903850a0",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

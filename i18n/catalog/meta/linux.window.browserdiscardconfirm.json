@@ -1,0 +1,17 @@
+{
+  "description": "Inline confirmation prompt before discarding waiting browser pages.",
+  "context": "Inline confirmation prompt before discarding waiting browser pages.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "f4df47f04b17257d4dd0e9b2aa471313110af41616253046fe196505b7c77df9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

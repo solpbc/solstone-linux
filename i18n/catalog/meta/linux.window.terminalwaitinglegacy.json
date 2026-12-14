@@ -1,0 +1,28 @@
+{
+  "description": "Terminal detail explanation when legacy solstone for tmux is still installed.",
+  "context": "Terminal detail explanation when legacy solstone for tmux is still installed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "77497744bf27df5615d706654439f98238e3124f78292fc0ffe921d3b82dbc43",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "tmux"
+    },
+    {
+      "name": "literal2",
+      "kind": "command",
+      "value": "solstone-linux"
+    }
+  ]
+}

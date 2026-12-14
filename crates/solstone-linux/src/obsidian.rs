@@ -4,7 +4,7 @@
 //! The Obsidian vault source on Linux: the shared engine run as a background task,
 //! delivering over the app's paired upload path as the `obsidian` source.
 
-pub use solstone_vault::{FoundVault, Refusal, State, Status};
+pub use solstone_vault::{Attention, FoundVault, Refusal, State, Status};
 
 use crate::upload::{CapturedAssociation, UploadClient, UploadResult};
 use serde::{Deserialize, Serialize};
@@ -75,6 +75,94 @@ fn off_status() -> Status {
         too_large: 0,
         attention: None,
     }
+}
+
+fn storage_attention_status(vault: Option<String>) -> Status {
+    Status {
+        state: State::NeedsAttention,
+        vault,
+        warning: None,
+        last_checked_ms: None,
+        waiting: 0,
+        first_sync: None,
+        not_on_device: 0,
+        too_large: 0,
+        attention: Some(solstone_vault::Attention::Storage),
+    }
+}
+
+/// Inspect `<root>/source.json` when `Engine::open` failed.
+/// Returns `Some(vault_name)` when the source was configured/enabled or the file
+/// is unreadable/corrupt (meaning `Attention::Storage` must be surfaced rather
+/// than a silent `State::Off`). Returns `None` when no `source.json` exists or
+/// it parses cleanly with `enabled: false`.
+fn source_json_needs_storage_attention(root: &std::path::Path) -> Option<Option<String>> {
+    let path = root.join("source.json");
+    match std::fs::symlink_metadata(&path) {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(_) => return Some(None),
+        Ok(_) => {}
+    }
+    let Ok(bytes) = std::fs::read(&path) else {
+        return Some(None);
+    };
+    #[derive(Deserialize)]
+    struct StrictSourceState {
+        enabled: bool,
+        #[serde(default)]
+        vault_root: Option<String>,
+        #[allow(dead_code)]
+        #[serde(default)]
+        vault_name: Option<String>,
+        #[allow(dead_code)]
+        phase: Phase,
+    }
+    let Ok(parsed) = serde_json::from_slice::<StrictSourceState>(&bytes) else {
+        return Some(None);
+    };
+    if !parsed.enabled {
+        return None;
+    }
+    let vault = parsed
+        .vault_root
+        .as_deref()
+        .and_then(|p| std::path::Path::new(p).file_name())
+        .and_then(|n| n.to_str())
+        .map(str::to_owned);
+    Some(vault)
+}
+
+fn disable_source_json_on_disk(root: &std::path::Path) -> std::io::Result<()> {
+    let path = root.join("source.json");
+    let existing = std::fs::read(&path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .and_then(|value| value.as_object().cloned());
+    let vault_root = existing
+        .as_ref()
+        .and_then(|map| map.get("vault_root"))
+        .and_then(|value| value.as_str())
+        .map(str::to_owned);
+    let vault_name = existing
+        .as_ref()
+        .and_then(|map| map.get("vault_name"))
+        .and_then(|value| value.as_str())
+        .map(str::to_owned);
+    let phase = existing
+        .as_ref()
+        .and_then(|map| map.get("phase"))
+        .and_then(|value| serde_json::from_value::<Phase>(value.clone()).ok())
+        .unwrap_or(Phase::Checking);
+    let doc = serde_json::json!({
+        "enabled": false,
+        "vault_root": vault_root,
+        "vault_name": vault_name,
+        "phase": phase,
+    });
+    std::fs::create_dir_all(root)?;
+    let bytes = serde_json::to_vec(&doc).map_err(std::io::Error::other)?;
+    crate::private_file::atomic_write_bytes(&path, &bytes)
+        .map_err(|err| std::io::Error::other(err.to_string()))
 }
 
 /// The vaults Obsidian itself lists on this computer.
@@ -258,6 +346,7 @@ enum Command {
     TurnOff(oneshot::Sender<ObsidianDocument>),
     Continue(oneshot::Sender<ObsidianDocument>),
     Cancel(oneshot::Sender<ObsidianDocument>),
+    TryAgain(oneshot::Sender<ObsidianDocument>),
 }
 
 /// The running source, as the rest of the app talks to it. Default is a source
@@ -326,6 +415,10 @@ impl ObsidianHandle {
         self.call(Command::Cancel).await
     }
 
+    pub async fn try_again(&self) -> String {
+        self.call(Command::TryAgain).await
+    }
+
     /// The owner paired a journal: the vault's current notes go to it once, as
     /// their first send. Returns at once; the source does it with its own work,
     /// before it scans again.
@@ -362,13 +455,20 @@ pub(crate) fn start(
         client,
         asked: Mutex::new(None),
     };
-    let (handle, mut worker) = spawnable(None, transport, paused);
+    let (handle, mut worker) = spawnable_with_paths(
+        None,
+        transport,
+        paused,
+        Some((root.clone(), state_dir.clone())),
+    );
     // The first read of what's held can be long, so it happens with the source's
     // own work, never in the way of the app starting or of the window.
     let task = runtime.spawn(async move {
+        let open_root = root.clone();
+        let open_state_dir = state_dir.clone();
         match tokio::task::spawn_blocking(move || {
-            Engine::open(root, Arc::new(SystemClock)).map(|mut engine| {
-                crate::source_intake::attach_vault(&mut engine, state_dir);
+            Engine::open(open_root, Arc::new(SystemClock)).map(|mut engine| {
+                crate::source_intake::attach_vault(&mut engine, open_state_dir);
                 engine
             })
         })
@@ -377,19 +477,43 @@ pub(crate) fn start(
             Ok(Ok(engine)) => {
                 worker.engine = Some(engine);
                 worker.publish();
-                worker.run().await;
             }
-            Ok(Err(error)) => tracing::warn!(%error, "Obsidian vault source is unavailable"),
-            Err(error) => tracing::warn!(%error, "Obsidian vault source is unavailable"),
+            Ok(Err(error)) => {
+                tracing::warn!(%error, "Obsidian vault source failed to open");
+                if let Some(vault) = source_json_needs_storage_attention(&root) {
+                    *worker.status.lock().unwrap_or_else(|p| p.into_inner()) =
+                        storage_attention_status(vault);
+                }
+            }
+            Err(error) => {
+                tracing::warn!(%error, "Obsidian vault source failed to open");
+                if let Some(vault) = source_json_needs_storage_attention(&root) {
+                    *worker.status.lock().unwrap_or_else(|p| p.into_inner()) =
+                        storage_attention_status(vault);
+                }
+            }
         }
+        // Keep the worker alive even when Engine::open failed so TryAgain, TurnOn,
+        // and TurnOff remain responsive without restarting the daemon.
+        worker.run().await;
     });
     (handle, Some(task))
 }
 
+#[cfg(test)]
 fn spawnable<T: Transport>(
     engine: Option<Engine>,
     transport: T,
     paused: watch::Receiver<crate::observer::StateSnapshot>,
+) -> (ObsidianHandle, Worker<T>) {
+    spawnable_with_paths(engine, transport, paused, None)
+}
+
+fn spawnable_with_paths<T: Transport>(
+    engine: Option<Engine>,
+    transport: T,
+    paused: watch::Receiver<crate::observer::StateSnapshot>,
+    open_paths: Option<(PathBuf, PathBuf)>,
 ) -> (ObsidianHandle, Worker<T>) {
     let (commands, receiver) = mpsc::channel(8);
     let initial = engine
@@ -414,6 +538,7 @@ fn spawnable<T: Transport>(
     };
     let worker = Worker {
         engine,
+        open_paths,
         transport,
         status,
         paused,
@@ -432,6 +557,7 @@ fn spawnable<T: Transport>(
 
 struct Worker<T: Transport> {
     engine: Option<Engine>,
+    open_paths: Option<(PathBuf, PathBuf)>,
     transport: T,
     status: Arc<Mutex<Status>>,
     paused: watch::Receiver<crate::observer::StateSnapshot>,
@@ -465,9 +591,46 @@ impl<T: Transport> Worker<T> {
         self.paused.borrow().paused
     }
 
+    async fn try_open_engine(&mut self) -> bool {
+        if self.engine.is_some() {
+            return true;
+        }
+        let Some((root, state_dir)) = self.open_paths.clone() else {
+            return false;
+        };
+        let open_root = root.clone();
+        match tokio::task::spawn_blocking(move || {
+            Engine::open(open_root, Arc::new(SystemClock)).map(|mut engine| {
+                crate::source_intake::attach_vault(&mut engine, state_dir);
+                engine
+            })
+        })
+        .await
+        {
+            Ok(Ok(engine)) => {
+                self.engine = Some(engine);
+                true
+            }
+            Ok(Err(error)) => {
+                tracing::warn!(%error, "Obsidian vault source failed to reopen");
+                let vault = source_json_needs_storage_attention(&root).flatten();
+                *self.status.lock().unwrap_or_else(|p| p.into_inner()) =
+                    storage_attention_status(vault);
+                false
+            }
+            Err(error) => {
+                tracing::warn!(%error, "Obsidian vault source failed to reopen");
+                let vault = source_json_needs_storage_attention(&root).flatten();
+                *self.status.lock().unwrap_or_else(|p| p.into_inner()) =
+                    storage_attention_status(vault);
+                false
+            }
+        }
+    }
+
     async fn run(mut self) {
         loop {
-            if self.stop.load(Ordering::Acquire) || self.engine.is_none() {
+            if self.stop.load(Ordering::Acquire) {
                 break;
             }
             self.restart_if_asked().await;
@@ -476,7 +639,7 @@ impl<T: Transport> Worker<T> {
             }
             let busy = self.step().await;
             self.publish();
-            if self.stop.load(Ordering::Acquire) || self.engine.is_none() {
+            if self.stop.load(Ordering::Acquire) {
                 break;
             }
             let wait = if busy { Duration::ZERO } else { TICK };
@@ -519,8 +682,19 @@ impl<T: Transport> Worker<T> {
         self.cancel.store(false, Ordering::Release);
         match command {
             Command::TurnOn { path, reply } => {
+                if self.engine.is_none() && !self.try_open_engine().await {
+                    let _ = reply.send(self.document(None));
+                    return;
+                }
                 let result = self
-                    .with_engine(move |engine| engine.turn_on(std::path::Path::new(&path)))
+                    .with_engine(move |engine| {
+                        let folder = std::path::Path::new(&path);
+                        if engine.is_enabled() {
+                            engine.switch_vault(folder)
+                        } else {
+                            engine.turn_on(folder)
+                        }
+                    })
                     .await;
                 let refusal = match result {
                     Some(Err(solstone_vault::engine::TurnOnError::Refused(refusal))) => {
@@ -540,7 +714,16 @@ impl<T: Transport> Worker<T> {
                 let _ = reply.send(self.document(refusal));
             }
             Command::TurnOff(reply) => {
-                let _ = self.with_engine(|engine| engine.turn_off()).await;
+                if self.engine.is_some() {
+                    let _ = self.with_engine(|engine| engine.turn_off()).await;
+                } else if let Some((root, _)) = self.open_paths.clone() {
+                    let disabled =
+                        tokio::task::spawn_blocking(move || disable_source_json_on_disk(&root))
+                            .await;
+                    if matches!(disabled, Ok(Ok(()))) {
+                        *self.status.lock().unwrap_or_else(|p| p.into_inner()) = off_status();
+                    }
+                }
                 let _ = reply.send(self.document(None));
             }
             Command::Continue(reply) => {
@@ -550,6 +733,29 @@ impl<T: Transport> Worker<T> {
             }
             Command::Cancel(reply) => {
                 let _ = self.with_engine(|engine| engine.cancel_warning()).await;
+                let _ = reply.send(self.document(None));
+            }
+            Command::TryAgain(reply) => {
+                if self.engine.is_none() {
+                    self.try_open_engine().await;
+                }
+                if self.engine.is_some() {
+                    let cancel = Arc::clone(&self.cancel);
+                    let outcome = self
+                        .with_engine(move |engine| engine.scan_with_options(&cancel, true))
+                        .await;
+                    match outcome {
+                        Some(Ok(ScanOutcome::Cancelled)) => {
+                            self.cancel.store(false, Ordering::Release);
+                        }
+                        Some(Err(error)) => {
+                            tracing::warn!(%error, "Obsidian retry scan failed");
+                        }
+                        _ => {}
+                    }
+                    self.next_scan.defer(Duration::ZERO);
+                    self.next_vault_check.defer(Duration::ZERO);
+                }
                 let _ = reply.send(self.document(None));
             }
         }
@@ -696,7 +902,7 @@ impl<T: Transport> Worker<T> {
 mod tests {
     use super::*;
     use crate::observer::{Mode, StateSnapshot};
-    use solstone_vault::{Attention, Clock};
+    use solstone_vault::Clock;
     use std::{collections::VecDeque, fs, path::Path, sync::atomic::AtomicI64};
 
     const T0: i64 = 1_794_155_400_000;
@@ -792,6 +998,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         }
     }
 
@@ -935,7 +1142,7 @@ mod tests {
         f.worker.step().await;
         assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
         let doc = state(&f);
-        assert_eq!(doc.status.attention, Some(Attention::FileRefused));
+        assert_eq!(doc.status.attention, None);
         assert_eq!(doc.status.waiting, 0, "the entry was dropped");
 
         // The next scan reports the note again, and it goes through.
@@ -1134,7 +1341,8 @@ mod tests {
         let delivered = f.journal.delivered.lock().unwrap().clone();
         assert_eq!(delivered.len(), 2, "the bad file doesn't stop the rest");
         let doc = state(&f);
-        assert_eq!(doc.status.state, State::NeedsAttention);
+        assert_eq!(doc.status.state, State::On);
+        assert_eq!(doc.status.attention, None);
         assert_eq!(doc.status.waiting, 0);
     }
 
@@ -1350,5 +1558,152 @@ mod tests {
         assert!(!discovery_dismissed(&config.state_dir()));
         dismiss_discovery(&config.state_dir()).unwrap();
         assert!(discovery_dismissed(&config.state_dir()));
+    }
+
+    #[tokio::test]
+    async fn worker_turn_on_switches_vault_even_when_healthy_and_keeps_current_on_refusal() {
+        let mut f = fixture();
+        write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
+        turn_on(&mut f).await;
+        steps_until_quiet(&mut f).await;
+        f.worker.publish();
+        let first_doc = decode_document(&f.handle.state_json()).unwrap();
+        assert_eq!(first_doc.status.state, State::On);
+        let first_vault = first_doc.status.vault.clone();
+
+        let bad_dir = f._temp.path().join("plain-folder");
+        fs::create_dir_all(&bad_dir).unwrap();
+        let (reply, answer) = oneshot::channel();
+        f.worker
+            .handle(Command::TurnOn {
+                path: bad_dir.to_string_lossy().into_owned(),
+                reply,
+            })
+            .await;
+        let refused = answer.await.unwrap();
+        assert!(refused.refusal.is_some());
+        assert_eq!(refused.status.state, State::On);
+        assert_eq!(refused.status.vault, first_vault);
+
+        let second_vault = f._temp.path().join("SecondVault");
+        fs::create_dir_all(second_vault.join(".obsidian")).unwrap();
+        let (reply, answer) = oneshot::channel();
+        f.worker
+            .handle(Command::TurnOn {
+                path: second_vault.to_string_lossy().into_owned(),
+                reply,
+            })
+            .await;
+        let switched = answer.await.unwrap();
+        assert!(switched.refusal.is_none());
+        assert_eq!(switched.status.vault.as_deref(), Some("SecondVault"));
+    }
+
+    #[tokio::test]
+    async fn engine_open_failure_surfaces_storage_attention_and_recovers_via_commands() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("obsidian-root");
+        let state_dir = temp.path().join("state");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&state_dir).unwrap();
+        // Corrupt / truncated source.json (including `{}` and invalid `phase`) triggers storage attention.
+        fs::write(root.join("source.json"), b"{}").unwrap();
+        assert!(source_json_needs_storage_attention(&root).is_some());
+        fs::write(
+            root.join("source.json"),
+            br#"{"enabled":false,"phase":"corrupt"}"#,
+        )
+        .unwrap();
+        assert!(source_json_needs_storage_attention(&root).is_some());
+        fs::write(root.join("source.json"), b"{corrupt json").unwrap();
+        assert!(source_json_needs_storage_attention(&root).is_some());
+
+        let journal = Arc::new(FakeJournal::default());
+        let (_paused_tx, paused_rx) = watch::channel(snapshot(false));
+        let (handle, mut worker) = spawnable_with_paths(
+            None,
+            journal,
+            paused_rx,
+            Some((root.clone(), state_dir.clone())),
+        );
+        *worker.status.lock().unwrap() = storage_attention_status(None);
+
+        // Read-only root keeps Storage attention when TurnOff cannot persist disabled source.json.
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&root, fs::Permissions::from_mode(0o555)).unwrap();
+            let (reply, answer) = oneshot::channel();
+            worker.handle(Command::TurnOff(reply)).await;
+            let ro_off = answer.await.unwrap();
+            fs::set_permissions(&root, fs::Permissions::from_mode(0o755)).unwrap();
+            assert_eq!(ro_off.status.state, State::NeedsAttention);
+            assert_eq!(ro_off.status.attention, Some(Attention::Storage));
+        }
+
+        // TryAgain while broken keeps Storage attention.
+        let (reply, answer) = oneshot::channel();
+        worker.handle(Command::TryAgain(reply)).await;
+        let still_broken = answer.await.unwrap();
+        assert_eq!(still_broken.status.state, State::NeedsAttention);
+        assert_eq!(still_broken.status.attention, Some(Attention::Storage));
+
+        // TurnOn while broken also keeps Storage attention instead of silent Off.
+        let vault = temp.path().join("MyVault");
+        fs::create_dir_all(vault.join(".obsidian")).unwrap();
+        let (reply, answer) = oneshot::channel();
+        worker
+            .handle(Command::TurnOn {
+                path: vault.to_string_lossy().into_owned(),
+                reply,
+            })
+            .await;
+        let turn_on_broken = answer.await.unwrap();
+        assert_eq!(turn_on_broken.status.state, State::NeedsAttention);
+        assert_eq!(turn_on_broken.status.attention, Some(Attention::Storage));
+
+        // TurnOff writes disabled source.json and transitions cached status to Off.
+        let (reply, answer) = oneshot::channel();
+        worker.handle(Command::TurnOff(reply)).await;
+        let turned_off = answer.await.unwrap();
+        assert_eq!(turned_off.status.state, State::Off);
+
+        // Now source.json is valid (disabled); TryAgain opens the engine cleanly.
+        let (reply, answer) = oneshot::channel();
+        worker.handle(Command::TryAgain(reply)).await;
+        let reopened = answer.await.unwrap();
+        assert_eq!(reopened.status.state, State::Off);
+        assert!(worker.engine.is_some());
+
+        // Syntactically valid JSON with corrupt field types (invalid phase, non-string vault_root)
+        // must also be repaired cleanly by TurnOff so TryAgain opens Engine.
+        let root2 = temp.path().join("obsidian-root-corrupt-fields");
+        let state_dir2 = temp.path().join("state-2");
+        fs::create_dir_all(&root2).unwrap();
+        fs::create_dir_all(&state_dir2).unwrap();
+        fs::write(
+            root2.join("source.json"),
+            br#"{"enabled":true,"phase":"corrupt","vault_root":123,"vault_name":["bad"]}"#,
+        )
+        .unwrap();
+        assert!(source_json_needs_storage_attention(&root2).is_some());
+        let (_paused_tx2, paused_rx2) = watch::channel(snapshot(false));
+        let (_handle2, mut worker2) = spawnable_with_paths(
+            None,
+            Arc::new(FakeJournal::default()),
+            paused_rx2,
+            Some((root2.clone(), state_dir2)),
+        );
+        *worker2.status.lock().unwrap() = storage_attention_status(None);
+        let (reply, answer) = oneshot::channel();
+        worker2.handle(Command::TurnOff(reply)).await;
+        assert_eq!(answer.await.unwrap().status.state, State::Off);
+        assert!(source_json_needs_storage_attention(&root2).is_none());
+        let (reply, answer) = oneshot::channel();
+        worker2.handle(Command::TryAgain(reply)).await;
+        let reopened2 = answer.await.unwrap();
+        assert_eq!(reopened2.status.state, State::Off);
+        assert!(worker2.engine.is_some());
+
+        let _ = handle;
     }
 }

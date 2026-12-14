@@ -2100,7 +2100,7 @@ m6c696e75782e696d706f72742e737461747573726f772e61313179 = importation, { $detail
 
 m6c696e75782e696d706f72742e737465706572726f72 = cette étape n’a pas abouti. réessaie.
 
-m6c696e75782e696d706f72742e73746f72656572726f72 = impossible de lire les importations sur cet appareil. rien n’a été supprimé. redémarre l’app solstone pour réessayer.
+m6c696e75782e696d706f72742e73746f72656572726f72 = couldn't read imports on this computer. nothing has been removed.
 
 m6c696e75782e696d706f72742e74696c652e61313179 = importation, { $state }. { $detail }.
 
@@ -2314,6 +2314,8 @@ m6c696e75782e73637265656e73686f74732e746f74616c = { $i18nCategory ->
    *[other] { $formatted } captures d’écran
 }
 
+m6c696e75782e73637265656e73686f74732e756e7265616461626c65 = can't read { $folder }.
+
 m6c696e75782e73637265656e73686f74732e756e7265616461626c65636f756e74 = { $i18nCategory ->
     [one] impossible de lire { $formatted } capture d’écran.
     [many] impossible de lire { $formatted } de captures d’écran.
@@ -2412,6 +2414,8 @@ m6c696e75782e7368656c6c2e616d6f756e7473696e6365 = { $total }, depuis le { $date 
 
 m6c696e75782e7368656c6c2e617474656e74696f6e = à vérifier
 
+m6c696e75782e7368656c6c2e62726f77736572726f6f6d66756c6c = no room for more browser pages right now.
+
 m6c696e75782e7368656c6c2e62726f77736572756e617661696c61626c65 = la réception des pages web ne peut pas démarrer pour l’instant.
 
 m6c696e75782e7368656c6c2e636865636b696e67 = vérification en cours…
@@ -2496,6 +2500,8 @@ m6c696e75782e7368656c6c2e70617573656c656674 = en pause, encore { $minutes } mi
 
 m6c696e75782e7368656c6c2e7265616479746f7365747570 = à configurer
 
+m6c696e75782e7368656c6c2e73637265656e61637469766974796661696c6564 = couldn't save desktop activity.
+
 m6c696e75782e7368656c6c2e73637265656e6d697373696e67706c7567696e = un plugin { "GStreamer" } est manquant.
 
 m6c696e75782e7368656c6c2e73637265656e73686172696e676e6f74616c6c6f776564 = le partage d’écran n’a pas été autorisé.
@@ -2510,11 +2516,19 @@ m6c696e75782e7368656c6c2e73637265656e73746172746661696c6564 = impossible de dém
 
 m6c696e75782e7368656c6c2e73657474696e677570 = configuration en cours
 
+m6c696e75782e7368656c6c2e7465726d696e616c72657374617274696e67 = terminal intake couldn't stay running.
+
+m6c696e75782e7368656c6c2e7465726d696e616c746d75786d697373696e67 = couldn't find { "tmux" }.
+
 m6c696e75782e7368656c6c2e7465726d696e616c756e617661696c61626c65 = les sessions de terminal ne peuvent pas démarrer pour l’instant.
+
+m6c696e75782e7368656c6c2e7465726d696e616c77616974696e676c6567616379 = solstone for { "tmux" } is still installed.
 
 m6c696e75782e7368656c6c2e74696c656e65656473617474656e74696f6e = { $source } à vérifier
 
 m6c696e75782e7368656c6c2e756e74696c726573756d65 = en pause jusqu’à ce que tu reprennes
+
+m6c696e75782e7368656c6c2e776974686163746976697479 = with activity
 
 m6c696e75782e7368656c6c2e77697468617564696f = avec audio
 
@@ -2752,6 +2766,18 @@ m6c696e75782e77696e646f772e616c6c6361756768747570 = tout est à jour
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
+m6c696e75782e77696e646f772e62726f7773657264697363617264 = discard waiting browser pages
+
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = discard pages
+
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = browser pages still waiting to go into your journal will be removed from this computer.
+
+m6c696e75782e77696e646f772e62726f77736572646973636172646564 = discarded
+
+m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = couldn't finish discarding. what's left is still on this computer.
+
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. no new pages come in until waiting pages go into your journal or you discard them.
+
 m6c696e75782e77696e646f772e62726f7773657273 = navigateurs
 
 m6c696e75782e77696e646f772e62726f7773657273627265617468 = sur les sites que tu autorises, l’extension solstone reçoit le texte de la page et sa mise en page approximative. tout va dans ton journal.
@@ -2826,6 +2852,8 @@ m6c696e75782e77696e646f772e726573756d65 = reprendre
 
 m6c696e75782e77696e646f772e73637265656e = écran
 
+m6c696e75782e77696e646f772e73637265656e61637469766974796661696c6564 = couldn't save desktop activity on this computer. check free space, then choose try again.
+
 m6c696e75782e77696e646f772e73637265656e617564696f616e6461637469766974797374696c6c6f6e = l’audio et l’activité sont toujours activés.
 
 m6c696e75782e77696e646f772e73637265656e617564696f7374696c6c6f6e = l’audio est toujours activé.
@@ -2833,6 +2861,8 @@ m6c696e75782e77696e646f772e73637265656e617564696f7374696c6c6f6e = l’audio est 
 m6c696e75782e77696e646f772e73637265656e627265617468 = tant que cette source est activée, l’app solstone reçoit ce qui s’affiche à l’écran, le son et les informations sur les apps et fenêtres utilisées. tout va dans ton journal.
 
 m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c65 = impossible de vérifier quelle session est au premier plan.
+
+m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c6564657461696c = can't check which session is in front. check that { "systemd-logind" } is running, then choose try again.
 
 m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473 = la réception de l’écran ne peut pas démarrer : éléments { $elements } manquants dans { "GStreamer" }. installe les plugins { "PipeWire" }, good et base de { "GStreamer" } avec ton gestionnaire de paquets, puis choisis "réessayer".
 
@@ -2842,11 +2872,13 @@ m6c696e75782e77696e646f772e73637265656e7265747279696e67 = la réception de l’�
 
 m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = le partage d’écran n’a pas été autorisé. choisis "réessayer" pour partager ton écran.
 
-m6c696e75782e77696e646f772e73637265656e736f756e64 = le son comprend ton microphone et ce que cet ordinateur joue. sans microphone, aucun des deux n’est reçu.
+m6c696e75782e77696e646f772e73637265656e736f756e64 = sound covers your microphone and what this computer plays. if one isn't available, the other still comes in.
 
 m6c696e75782e77696e646f772e73637265656e73746172746661696c6564 = la réception de l’écran n’a pas pu démarrer.
 
 m6c696e75782e77696e646f772e73637265656e756e726561636861626c65 = impossible de joindre ton bureau.
+
+m6c696e75782e77696e646f772e73637265656e756e726561636861626c6564657461696c = can't reach your desktop session. choose try again, or log out and back in.
 
 m6c696e75782e77696e646f772e73637265656e77616974696e67 = en attente de réception de l’écran.
 
@@ -3431,6 +3463,12 @@ m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = détails technique
 m6c696e75782e77696e646f772e7465726d696e616c = terminal
 
 m6c696e75782e77696e646f772e7465726d696e616c627265617468 = l’app solstone reçoit tes sessions { "tmux" }, et tout va dans ton journal. elle nécessite { "tmux" } sur cet ordinateur et fonctionne dans toute session de terminal, y compris si tu t’y connectes via { "SSH" }.
+
+m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = terminal intake couldn't stay running. choose try again.
+
+m6c696e75782e77696e646f772e7465726d696e616c746d75786d697373696e67 = couldn't find { "tmux" } on this computer. install { "tmux" }, then choose try again.
+
+m6c696e75782e77696e646f772e7465726d696e616c77616974696e676c6567616379 = solstone for { "tmux" } is still installed. run { "solstone-linux" } terminal on in a terminal to move it over.
 
 m6c696e75782e77696e646f772e746865636f70796973616c7265616479676f6e65736f74686973 = la copie a déjà disparu. cela retire seulement l’élément de cette liste.
 

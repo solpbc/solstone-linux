@@ -61,6 +61,9 @@ pub struct ScreenshotsDocument {
     pub folder_chosen: bool,
     /// It was there, and isn't now.
     pub folder_gone: bool,
+    /// Repeated scans couldn't read the confirmed folder.
+    #[serde(default)]
+    pub folder_unreadable: bool,
     /// The chooser's frozen count, for this span.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<Count>,
@@ -120,7 +123,7 @@ pub fn word(doc: &ScreenshotsDocument) -> crate::shell_model::StateWord {
     match doc.mode {
         Mode::NotSetUp | Mode::Choosing => StateWord::ReadyToSetUp,
         Mode::Off => StateWord::Off,
-        Mode::On if doc.folder_gone => StateWord::NeedsAttention,
+        Mode::On if doc.folder_gone || doc.folder_unreadable => StateWord::NeedsAttention,
         Mode::On if doc.paused => StateWord::Paused,
         Mode::On => StateWord::On,
     }
@@ -134,6 +137,7 @@ pub fn tile_line(doc: &ScreenshotsDocument) -> Option<String> {
         Mode::NotSetUp | Mode::Choosing => doc.folder.is_some().then(|| copy::s11().to_owned()),
         Mode::Off => None,
         Mode::On if doc.folder_gone => Some(copy::d9(doc.folder_name.as_deref()?)),
+        Mode::On if doc.folder_unreadable => Some(copy::unreadable(doc.folder_name.as_deref()?)),
         Mode::On if doc.paused => Some(copy::s16_computer().to_owned()),
         Mode::On => match doc.progress {
             Some([done, total]) => Some(copy::s5(&group(done), &group(total))),
@@ -270,6 +274,19 @@ struct HandleInner {
 }
 
 impl ScreenshotsHandle {
+    #[cfg(test)]
+    pub(crate) fn with_document(document: ScreenshotsDocument) -> Self {
+        let (commands, _rx) = mpsc::channel(1);
+        Self {
+            inner: Some(Arc::new(HandleInner {
+                commands,
+                status: Arc::new(Mutex::new(document)),
+                wake: Arc::new(Wake::default()),
+                stop: Arc::new(tokio::sync::Notify::new()),
+            })),
+        }
+    }
+
     pub fn state_json(&self) -> String {
         self.inner
             .as_ref()
@@ -560,6 +577,9 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
             folder: folder.as_deref().map(|folder| folder.display().to_string()),
             folder_chosen: ledger.chosen_folder.is_some(),
             folder_gone: ledger.mode == Mode::On && engine.folder_gone(),
+            folder_unreadable: ledger.mode == Mode::On
+                && !engine.folder_gone()
+                && engine.folder_unreadable(),
             count: engine
                 .counted()
                 .map(|(span, n)| Count { span, n: n as u64 }),

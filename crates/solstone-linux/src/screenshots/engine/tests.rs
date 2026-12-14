@@ -503,6 +503,44 @@ fn an_unreadable_folder_does_not_retire_waiting_screenshots() {
     assert_eq!(deliver_all(&mut engine), vec!["waiting.png"]);
 }
 
+#[test]
+fn folder_unreadable_debounces_background_ticks_fails_fast_on_retry_and_yields_to_folder_gone() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let desk = Desk::new();
+    let mut engine = desk.engine();
+    desk.gnome("shot.png", NOW - HOUR);
+    engine.turn_on().unwrap();
+    assert!(engine.confirm(Span::All).unwrap());
+
+    // Make folder unreadable (chmod 000).
+    fs::set_permissions(&desk.shots, fs::Permissions::from_mode(0o000)).unwrap();
+
+    // First background tick stays calm; second sets folder_unreadable.
+    engine.tick().unwrap();
+    assert!(!engine.folder_unreadable());
+    engine.tick().unwrap();
+    assert!(engine.folder_unreadable());
+    assert!(!engine.folder_gone());
+
+    // Restoring permissions and calling retry() clears folder_unreadable immediately.
+    fs::set_permissions(&desk.shots, fs::Permissions::from_mode(0o755)).unwrap();
+    engine.retry().unwrap();
+    assert!(!engine.folder_unreadable());
+
+    // Interactive retry() fails fast on attempt 1 when unreadable.
+    fs::set_permissions(&desk.shots, fs::Permissions::from_mode(0o000)).unwrap();
+    engine.retry().unwrap();
+    assert!(engine.folder_unreadable());
+
+    // Deleting the folder lets folder_gone take precedence and clears folder_unreadable.
+    fs::set_permissions(&desk.shots, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::remove_dir_all(&desk.shots).unwrap();
+    engine.tick().unwrap();
+    assert!(engine.folder_gone());
+    assert!(!engine.folder_unreadable());
+}
+
 #[cfg(feature = "glow")]
 #[test]
 fn glow_screenshot_window_applies_to_later_scans() {

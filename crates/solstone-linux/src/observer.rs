@@ -81,16 +81,16 @@ pub struct ScreenStartFailure {
 }
 
 impl ScreenStartFailure {
-    /// Missing GStreamer elements are deterministic and owner-actionable on attempt 1.
-    /// Declined or refused starts get one quiet automatic retry first and need
-    /// attention from the second consecutive failure.
+    /// Missing GStreamer elements and a declined Wayland screen-sharing prompt
+    /// are owner-actionable on attempt 1 (declined stops background re-prompts
+    /// until the owner explicitly retries). Other transient start failures get
+    /// one quiet automatic retry first and need attention from attempt 2.
     #[must_use]
     pub fn needs_attention(&self) -> bool {
         match self.kind {
-            ScreenStartFailureKind::MissingElements { .. } => self.consecutive_failures >= 1,
-            ScreenStartFailureKind::PortalDeclined | ScreenStartFailureKind::StartFailed => {
-                self.consecutive_failures >= 2
-            }
+            ScreenStartFailureKind::MissingElements { .. }
+            | ScreenStartFailureKind::PortalDeclined => self.consecutive_failures >= 1,
+            ScreenStartFailureKind::StartFailed => self.consecutive_failures >= 2,
         }
     }
 
@@ -254,6 +254,8 @@ pub struct StateSnapshot {
     pub screen_start_failure: Option<ScreenStartFailure>,
     /// Incremented after each explicit owner retry attempt completes.
     pub screen_retry_seq: u64,
+    /// True while audio capture is available (or has not yet failed to start).
+    pub audio_available: bool,
 }
 pub trait StateSink {
     fn publish(&mut self, snapshot: StateSnapshot);
@@ -338,6 +340,10 @@ pub struct ObserverState {
     pub screen_start_failure: Option<ScreenStartFailure>,
     /// Sequence number bumped after each explicit owner retry completes.
     pub screen_retry_seq: u64,
+    /// Set when the owner dismissed/declined the portal screen-share prompt;
+    /// suppresses background video start retries until explicit owner retry or
+    /// toggling desktop capture.
+    pub portal_declined_awaiting_owner: bool,
     /// The main pause is holding desktop activity, and the desktop readers know it.
     #[cfg(feature = "glow")]
     pub(crate) glow_held: bool,
@@ -435,6 +441,7 @@ where
                 video_start_failures: 0,
                 screen_start_failure: None,
                 screen_retry_seq: 0,
+                portal_declined_awaiting_owner: false,
                 #[cfg(feature = "glow")]
                 glow_held: false,
                 activity_held: starting.paused,
@@ -525,7 +532,9 @@ where
         self.state.paused = false;
         self.state.pause_until = None;
         self.state.pause_until_wall = None;
-        self.state.video_retry_after = f64::NEG_INFINITY;
+        if !self.state.portal_declined_awaiting_owner {
+            self.state.video_retry_after = f64::NEG_INFINITY;
+        }
         if let Err(error) = pause_hold::clear(&self.config.state_dir()) {
             tracing::warn!(%error, "Could not remove the recorded pause");
         }
@@ -535,13 +544,21 @@ where
     }
 
     /// Owner asked to try starting screen intake again right away instead of
-    /// waiting out exponential backoff.
+    /// waiting out exponential backoff, or to retry saving desktop activity /
+    /// re-probing an unreachable desktop session.
     pub fn retry_screen(&mut self) -> Result<(), ObserverError> {
+        self.state.portal_declined_awaiting_owner = false;
         self.state.video_retry_after = f64::NEG_INFINITY;
-        let result = if !self.config.activity_only
-            && !self.state.paused
-            && self.session_live()
-            && self.state.mode == Mode::Idle
+        if self
+            .activity
+            .as_ref()
+            .is_some_and(|activity| activity.fault.token().is_some())
+        {
+            let _ = self.persist_activity();
+        }
+        let result = if !self.state.paused
+            && (!self.session_live()
+                || (!self.config.activity_only && self.state.mode == Mode::Idle))
         {
             self.tick()
         } else {
@@ -643,10 +660,13 @@ where
         }
         if self.state.segment_dir.is_none() {
             // Deliberate reference parity: resume-reopen ticks do not drain audio.
-            let target = self.probe_status().unwrap_or(self.state.mode);
+            let mut target = self.probe_status().unwrap_or(self.state.mode);
             if !self.session_live() {
                 self.wait_for_session()?;
                 return Ok(());
+            }
+            if target == Mode::Screencast && self.state.portal_declined_awaiting_owner {
+                target = Mode::Idle;
             }
             if std::mem::take(&mut self.state.waited_for_session) {
                 // Sound gathered while no session was live never goes into a segment.
@@ -686,7 +706,8 @@ where
             tracing::info!("screen stream ended; restarting it after a fresh lock check");
         }
         if target == Mode::Screencast
-            && self.backends.clock.monotonic_seconds() < self.state.video_retry_after
+            && (self.state.portal_declined_awaiting_owner
+                || self.backends.clock.monotonic_seconds() < self.state.video_retry_after)
         {
             target = Mode::Idle;
         }
@@ -708,6 +729,12 @@ where
             || session_transition
         {
             match self.handle_boundary(target) {
+                Err(ObserverError::VideoStart(error))
+                    if self.backends.video.last_start_failure_kind()
+                        == Some(ScreenStartFailureKind::PortalDeclined) =>
+                {
+                    self.note_video_start_failure(&error);
+                }
                 Err(ObserverError::VideoStart(error)) if now < self.state.session_settle_until => {
                     // A desktop that just came to the front can refuse the first start;
                     // keep the segment open for sound and retry on the next tick.
@@ -812,6 +839,7 @@ where
         self.config.desktop_capture = enabled;
         if enabled {
             tracing::info!("desktop capture on");
+            self.state.portal_declined_awaiting_owner = false;
             self.state.video_retry_after = f64::NEG_INFINITY;
             self.publish();
             return Ok(());
@@ -819,6 +847,7 @@ where
         tracing::info!("desktop capture off");
         self.state.video_start_failures = 0;
         self.state.screen_start_failure = None;
+        self.state.portal_declined_awaiting_owner = false;
         self.state.video_retry_after = f64::NEG_INFINITY;
         let result = self.wait_for_session();
         self.state.activity_alone = false;
@@ -886,7 +915,9 @@ where
         self.state.mode = Mode::Idle;
         self.state.cached_is_active = false;
         self.state.waited_for_session = true;
-        self.state.video_retry_after = f64::NEG_INFINITY;
+        if !self.state.portal_declined_awaiting_owner {
+            self.state.video_retry_after = f64::NEG_INFINITY;
+        }
         self.publish();
         Ok(())
     }
@@ -934,7 +965,10 @@ where
         }
         let dir = self.start_segment()?;
         self.state.segment_session_epoch = self.state.cached_activity.session_epoch;
-        if target == Mode::Screencast && !self.state.cached_activity.screen_locked {
+        if target == Mode::Screencast
+            && !self.state.cached_activity.screen_locked
+            && !self.state.portal_declined_awaiting_owner
+        {
             let streams = self
                 .backends
                 .video
@@ -947,6 +981,7 @@ where
             self.state.video_started = true;
             self.state.video_start_failures = 0;
             self.state.screen_start_failure = None;
+            self.state.portal_declined_awaiting_owner = false;
             self.state.screen_open_mono = Some(self.backends.clock.monotonic_seconds());
         }
         Ok(())
@@ -954,7 +989,8 @@ where
 
     /// Screen share didn't start: the portal refused, the owner dismissed its
     /// prompt, or no compositor is reachable yet. Sync and terminal capture run
-    /// regardless, so the app stays up and asks again later, less often each time.
+    /// regardless, so the app stays up; portal refusal waits for an explicit
+    /// owner retry instead of re-prompting in the background.
     fn note_video_start_failure(&mut self, error: &str) {
         self.state.video_start_failures = self.state.video_start_failures.saturating_add(1);
         let kind = self
@@ -963,14 +999,20 @@ where
             .last_start_failure_kind()
             .unwrap_or(ScreenStartFailureKind::StartFailed);
         self.state.screen_start_failure = Some(ScreenStartFailure {
-            kind,
+            kind: kind.clone(),
             consecutive_failures: self.state.video_start_failures,
         });
-        let doublings = self.state.video_start_failures.saturating_sub(1).min(16);
-        let delay =
-            (VIDEO_RETRY_SECONDS * f64::from(1u32 << doublings)).min(VIDEO_RETRY_MAX_SECONDS);
-        tracing::warn!(%error, retry_seconds = delay, "screen share did not start; trying again later");
-        self.state.video_retry_after = self.backends.clock.monotonic_seconds() + delay;
+        if kind == ScreenStartFailureKind::PortalDeclined {
+            tracing::warn!(%error, "screen share prompt declined; waiting for owner retry");
+            self.state.portal_declined_awaiting_owner = true;
+            self.state.video_retry_after = f64::INFINITY;
+        } else {
+            let doublings = self.state.video_start_failures.saturating_sub(1).min(16);
+            let delay =
+                (VIDEO_RETRY_SECONDS * f64::from(1u32 << doublings)).min(VIDEO_RETRY_MAX_SECONDS);
+            tracing::warn!(%error, retry_seconds = delay, "screen share did not start; trying again later");
+            self.state.video_retry_after = self.backends.clock.monotonic_seconds() + delay;
+        }
         self.state.mode = Mode::Idle;
     }
 
@@ -1392,6 +1434,7 @@ where
             activity.sampler.restore_pending(pending[index..].to_vec());
             return Err(ObserverError::Io("activity-write-failed".into()));
         }
+        activity.fault.clear();
         Ok(())
     }
 
@@ -1494,6 +1537,7 @@ where
             screen_starting: false,
             screen_start_failure: self.state.screen_start_failure.clone(),
             screen_retry_seq: self.state.screen_retry_seq,
+            audio_available: self.backends.audio.audio_available(),
         })
     }
 }
@@ -4277,11 +4321,12 @@ pub(crate) mod tests {
         assert_eq!(recovered.screen_start_failure, None);
         assert_eq!(recovered.screen_retry_seq, 1);
 
-        // Declined portal or generic start failure retries quietly on attempt 1, needs attention on attempt 2.
+        // Declined portal needs attention immediately on attempt 1 and NEVER auto-retries in background.
         let mut declined = fixture(false);
         declined.observer.backends.video.fail_start = true;
         declined.observer.backends.video.fail_kind = Some(ScreenStartFailureKind::PortalDeclined);
         declined.observer.initialize().unwrap();
+        let starts_after_decline = declined.starts.get();
         let first = declined
             .states
             .0
@@ -4291,26 +4336,21 @@ pub(crate) mod tests {
             .screen_start_failure
             .clone()
             .expect("first failure recorded");
-        assert!(first.retrying());
-        assert!(!first.needs_attention());
+        assert!(!first.retrying());
+        assert!(first.needs_attention());
+        assert_eq!(first.consecutive_failures, 1);
 
-        // Advance past the 10s first retry interval; attempt 2 flips to needs attention.
-        declined.mono.set(declined.mono.get() + 11.0);
+        // Advancing past 10s, pausing/resuming, or ticking never re-pops the portal prompt.
+        declined.mono.set(declined.mono.get() + 60.0);
         declined.observer.tick().unwrap();
-        let second = declined
-            .states
-            .0
-            .borrow()
-            .last()
-            .unwrap()
-            .screen_start_failure
-            .clone()
-            .expect("second failure recorded");
-        assert!(!second.retrying());
-        assert!(second.needs_attention());
-        assert_eq!(second.consecutive_failures, 2);
+        assert_eq!(declined.starts.get(), starts_after_decline);
+        declined.observer.pause(300);
+        declined.observer.resume();
+        declined.mono.set(declined.mono.get() + 60.0);
+        declined.observer.tick().unwrap();
+        assert_eq!(declined.starts.get(), starts_after_decline);
 
-        // Turning desktop capture off clears the failure state.
+        // Turning desktop capture off clears the failure state and portal-declined gate.
         declined.observer.set_desktop_capture(false).unwrap();
         assert_eq!(
             declined
@@ -4323,6 +4363,37 @@ pub(crate) mod tests {
             None
         );
         assert_eq!(declined.observer.state.video_start_failures, 0);
+
+        // Generic StartFailed retries quietly on attempt 1, needs attention on attempt 2.
+        let mut generic = fixture(false);
+        generic.observer.backends.video.fail_start = true;
+        generic.observer.backends.video.fail_kind = Some(ScreenStartFailureKind::StartFailed);
+        generic.observer.initialize().unwrap();
+        let first_generic = generic
+            .states
+            .0
+            .borrow()
+            .last()
+            .unwrap()
+            .screen_start_failure
+            .clone()
+            .expect("first generic failure recorded");
+        assert!(first_generic.retrying());
+        assert!(!first_generic.needs_attention());
+        generic.mono.set(generic.mono.get() + 11.0);
+        generic.observer.tick().unwrap();
+        let second_generic = generic
+            .states
+            .0
+            .borrow()
+            .last()
+            .unwrap()
+            .screen_start_failure
+            .clone()
+            .expect("second generic failure recorded");
+        assert!(!second_generic.retrying());
+        assert!(second_generic.needs_attention());
+        assert_eq!(second_generic.consecutive_failures, 2);
 
         // Resume reopen start failure records failure and sets Mode::Idle instead of Mode::Screencast.
         let mut resumed = fixture(true);
@@ -4351,5 +4422,142 @@ pub(crate) mod tests {
         assert!(!dir.exists());
         assert_eq!(segment_dirs(&f), 0);
         assert!(f.events.completed.borrow().is_empty());
+    }
+
+    #[test]
+    fn portal_declined_inside_settle_window_latches_and_reopens_segment_without_repopping_video() {
+        let mut f = fixture(false);
+        // Start in an active session at epoch 1 so a segment is open, then trigger a
+        // session-epoch change inside tick() which opens the 30s session_settle_until window.
+        f.observer.backends.activity.0.push_back(Ok(ActivityState {
+            session_epoch: 1,
+            ..away()
+        }));
+        initialize(&mut f);
+        f.observer.backends.video.fail_start = true;
+        f.observer.backends.video.fail_kind = Some(ScreenStartFailureKind::PortalDeclined);
+        f.observer.backends.activity.0.push_back(Ok(ActivityState {
+            session_epoch: 2,
+            ..active()
+        }));
+        f.observer.tick().unwrap();
+        assert!(
+            f.mono.get() < f.observer.state.session_settle_until,
+            "test must exercise PortalDeclined while strictly inside session_settle_until"
+        );
+        let starts_after_decline = f.starts.get();
+        let snap = f.states.0.borrow().last().unwrap().clone();
+        assert!(
+            snap.screen_start_failure
+                .as_ref()
+                .is_some_and(ScreenStartFailure::needs_attention),
+            "PortalDeclined inside settle window must latch immediately"
+        );
+
+        // Subsequent ticks while STILL inside the settle window must NOT re-pop video.
+        f.mono.set(f.mono.get() + 5.0);
+        assert!(f.mono.get() < f.observer.state.session_settle_until);
+        f.observer.backends.activity.0.push_back(Ok(ActivityState {
+            session_epoch: 2,
+            ..active()
+        }));
+        f.observer.tick().unwrap();
+        assert_eq!(f.starts.get(), starts_after_decline);
+
+        // Pausing and resuming reopens the segment for audio/activity without re-popping video.
+        f.observer.pause(300);
+        f.observer.resume();
+        f.mono.set(f.mono.get() + 60.0);
+        f.observer.backends.activity.0.push_back(Ok(ActivityState {
+            session_epoch: 2,
+            ..active()
+        }));
+        f.observer.tick().unwrap();
+        assert_eq!(f.starts.get(), starts_after_decline);
+        assert!(
+            f.observer.state.segment_dir.is_some(),
+            "segment must reopen for audio/activity even while portal_declined gate holds video"
+        );
+
+        // Explicit retry_screen() invokes video.start() and clears the fault on success.
+        f.observer.backends.video.fail_start = false;
+        f.observer.backends.video.fail_kind = None;
+        f.observer.retry_screen().unwrap();
+        assert!(f.starts.get() > starts_after_decline);
+        let recovered = f.states.0.borrow().last().unwrap().clone();
+        assert_eq!(recovered.mode, Mode::Screencast);
+        assert_eq!(recovered.screen_start_failure, None);
+    }
+
+    #[test]
+    fn activity_write_failed_latches_retains_while_unwritable_and_clears_on_retry_screen() {
+        use std::os::unix::fs::PermissionsExt;
+
+        for activity_only in [false, true] {
+            let mut f = fixture(false);
+            let (fault, _) = install_notes(&mut f, true);
+            f.observer.config.activity_only = activity_only;
+            initialize(&mut f);
+            // Advance clock and transition to idle so the open "Notes" interval closes into pending.
+            f.mono.set(f.mono.get() + 10.0);
+            f.wall.set(f.wall.get() + 10.0);
+            let seg_dir = f.observer.state.segment_dir.clone().expect("open segment");
+            fs::set_permissions(&seg_dir, fs::Permissions::from_mode(0o555)).unwrap();
+            f.observer.backends.activity.0.push_back(Ok(idle()));
+
+            // Tick fails persist_activity() and latches ACTIVITY_FAULT.
+            let tick_result = f.observer.tick();
+            if activity_only {
+                tick_result.unwrap();
+            } else {
+                assert!(
+                    matches!(
+                        tick_result,
+                        Err(ObserverError::Io(ref msg)) if msg == "activity-write-failed"
+                    ),
+                    "unwritable segment must fail handle_boundary persist_activity"
+                );
+            }
+            assert_eq!(
+                fault.token().as_deref(),
+                Some(crate::activity_source::ACTIVITY_FAULT),
+                "unwritable segment must latch activity-write-failed (activity_only={activity_only})"
+            );
+
+            // Calling retry_screen() while still unwritable must NOT clear the fault.
+            f.observer.retry_screen().unwrap();
+            assert_eq!(
+                fault.token().as_deref(),
+                Some(crate::activity_source::ACTIVITY_FAULT),
+                "retry_screen must keep fault latched while write still fails"
+            );
+
+            // Restore permissions and call retry_screen(): flushes pending row and clears fault.
+            fs::set_permissions(&seg_dir, fs::Permissions::from_mode(0o755)).unwrap();
+            f.observer.retry_screen().unwrap();
+            assert_eq!(
+                fault.token(),
+                None,
+                "successful persist_activity on retry_screen must clear ActivityFault"
+            );
+            assert!(!activity_jsonl_paths(f.observer.config.base_dir.as_path()).is_empty());
+        }
+    }
+
+    #[test]
+    fn retry_screen_reprobes_session_when_desktop_unreachable() {
+        let mut f = fixture(false);
+        f.observer.backends.activity.0.push_back(Ok(ActivityState {
+            session: SessionPresence::Unreachable,
+            ..active()
+        }));
+        f.observer.initialize().unwrap();
+        assert!(!f.observer.session_live());
+
+        f.observer.backends.activity.0.push_back(Ok(active()));
+        f.observer.retry_screen().unwrap();
+        assert!(f.observer.session_live());
+        let snap = f.states.0.borrow().last().unwrap().clone();
+        assert_eq!(snap.mode, Mode::Screencast);
     }
 }

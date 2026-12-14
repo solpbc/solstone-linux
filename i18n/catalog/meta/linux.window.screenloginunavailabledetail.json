@@ -1,0 +1,23 @@
+{
+  "description": "Screen detail diagnosis when systemd-logind is unavailable.",
+  "context": "Screen detail diagnosis when systemd-logind is unavailable.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "6c7e7c9d202759cce33f7e94f7f056f8d19c3c7e65bb806bcd9507edac6e1445",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "systemd-logind"
+    }
+  ]
+}

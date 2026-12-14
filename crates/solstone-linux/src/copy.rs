@@ -251,6 +251,10 @@ pub mod screenshots {
     pub fn d9(folder: &str) -> String {
         message!("linux.copy.thefolderisntonthiscomputer", "folder" => folder)
     }
+    /// The folder is still on this computer, but repeated checks couldn't read it.
+    pub fn unreadable(folder: &str) -> String {
+        message!("linux.screenshots.unreadable", "folder" => folder)
+    }
     /// D10, in the collapsed detail.
     pub fn d10() -> &'static str {
         text!("linux.copy.d10")

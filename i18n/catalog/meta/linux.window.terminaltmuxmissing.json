@@ -1,0 +1,23 @@
+{
+  "description": "Terminal detail diagnosis when tmux is missing.",
+  "context": "Terminal detail diagnosis when tmux is missing.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "1bc8b789d74191094811454c38cefe726fd89ebcddf54bed12b1266269b30a9a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "tmux"
+    }
+  ]
+}

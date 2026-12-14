@@ -258,7 +258,7 @@ impl Supervisor {
                         settings.log_ignored();
                         self.config.settings = settings;
                     }
-                    Some(Control::Recheck) => self.recheck(&mut engine, &relay).await,
+                    Some(Control::Recheck) => self.recheck(&mut engine, &relay, true).await,
                     Some(Control::Shutdown) | None => break,
                 },
                 ended = wait_for_end(&mut engine) => {
@@ -277,7 +277,7 @@ impl Supervisor {
                     tracing::warn!(error = %detail, tmux = ?tmux_path, "Terminal stopped; restarting");
                     self.fail(detail);
                 }
-                _ = recheck.tick() => self.recheck(&mut engine, &relay).await,
+                _ = recheck.tick() => self.recheck(&mut engine, &relay, false).await,
                 () = sleep_until(retry_at) => self.retry_at = None,
                 () = health.changed.notified() => {}
                 changed = relay.changed() => {
@@ -395,12 +395,14 @@ impl Supervisor {
         self.state = EngineState::Restarting;
     }
 
-    /// The periodic check: the legacy find, then tmux again while it is missing.
-    /// Off or paused, nothing runs for either to change; a start finds again.
+    /// Periodic or interactive re-check: legacy find, then tmux again while missing.
+    /// Interactive re-checks also clear retry backoff and restart a missing-tmux
+    /// engine even when `tmux` resolves to the same path after reinstall.
     async fn recheck(
         &mut self,
         engine: &mut Option<RunningEngine>,
         relay: &watch::Receiver<SyncActivity>,
+        interactive: bool,
     ) {
         if !self.wanted() {
             return;
@@ -410,6 +412,9 @@ impl Supervisor {
             return;
         }
         let Some(running) = engine.as_ref() else {
+            if interactive {
+                self.retry_at = None;
+            }
             return;
         };
         if !self.health.missing.load(Ordering::Acquire) {
@@ -418,10 +423,10 @@ impl Supervisor {
         let Some(found) = self.resolve_tmux() else {
             return;
         };
-        if found == running.tmux_path {
+        if !interactive && found == running.tmux_path {
             return;
         }
-        tracing::info!(tmux = %found.display(), "Terminal moves to another tmux");
+        tracing::info!(tmux = %found.display(), interactive, "Terminal restarts with resolved tmux");
         stop(engine).await;
         self.start(engine, relay, found).await;
     }
@@ -482,6 +487,11 @@ impl Supervisor {
                 .then(|| self.last_error.clone())
                 .flatten(),
             ignored_settings: self.config.settings.ignored.clone(),
+            failures: if self.state == EngineState::Restarting {
+                self.failures
+            } else {
+                0
+            },
         };
         if self.published.as_ref() != Some(&state) {
             state.write(&self.config.state_dir);
@@ -741,6 +751,79 @@ mod tests {
         drop(held);
         wait_for("the engine", || state_is(&harness, EngineState::Running));
         assert_eq!(TerminalState::read(&harness.state).unwrap().error, None);
+        assert_eq!(TerminalState::read(&harness.state).unwrap().failures, 0);
         supervisor.shutdown();
+    }
+
+    #[test]
+    fn failures_escalate_to_threshold_and_interactive_recheck_clears_backoff() {
+        let harness = harness();
+        executable(&harness.bin.join("tmux"));
+        fs::create_dir_all(&harness.state).unwrap();
+        let lock_path = crate::terminal::engine_lock_path(&harness.state);
+        let held = fs::File::create(&lock_path).unwrap();
+        rustix::fs::flock(&held, rustix::fs::FlockOperation::LockExclusive).unwrap();
+        let mut cfg = config(&harness, true);
+        cfg.recheck_interval = Duration::from_millis(60);
+        cfg.backoff_initial = Duration::from_millis(40);
+        cfg.backoff_max = Duration::from_secs(30);
+        let supervisor = TerminalSupervisor::spawn(cfg).unwrap();
+        // Wait for 7 failures (~2.5s elapsed) so the next scheduled backoff is ~2.56s.
+        wait_for("seven failures", || {
+            TerminalState::read(&harness.state)
+                .is_some_and(|s| s.state == EngineState::Restarting && s.failures >= 7)
+        });
+        drop(held);
+        // Periodic recheck ticks (every 60ms) must NOT clear retry_at backoff.
+        thread::sleep(Duration::from_millis(300));
+        assert!(
+            state_is(&harness, EngineState::Restarting),
+            "periodic recheck must preserve retry_at backoff"
+        );
+
+        // Interactive recheck clears backoff and recovers well before the 2.56s timer.
+        let before = StdInstant::now();
+        supervisor.recheck();
+        wait_for("recovered running", || {
+            TerminalState::read(&harness.state)
+                .is_some_and(|s| s.state == EngineState::Running && s.failures == 0)
+        });
+        assert!(
+            before.elapsed() < Duration::from_millis(1500),
+            "interactive recheck must clear backoff instead of waiting for retry_at"
+        );
+        supervisor.shutdown();
+    }
+
+    #[tokio::test]
+    async fn interactive_recheck_restarts_missing_tmux_at_same_path_while_periodic_skips() {
+        let harness = harness();
+        let tmux_path = harness.bin.join("tmux");
+        executable(&tmux_path);
+        let mut supervisor = Supervisor::new(config(&harness, true));
+        let (_tx, relay) = watch::channel(SyncActivity::Idle);
+        let mut engine = None;
+        supervisor
+            .start(&mut engine, &relay, tmux_path.clone())
+            .await;
+        assert!(engine.is_some());
+        let first_started = engine.as_ref().unwrap().started_at;
+
+        // Simulate tmux gone and then reinstalled at the exact same path.
+        supervisor.health.missing.store(true, Ordering::Release);
+        supervisor.recheck(&mut engine, &relay, false).await;
+        assert_eq!(
+            engine.as_ref().unwrap().started_at,
+            first_started,
+            "periodic recheck skips restart when tmux resolves to the same path"
+        );
+
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        supervisor.recheck(&mut engine, &relay, true).await;
+        assert!(
+            engine.as_ref().unwrap().started_at > first_started,
+            "interactive recheck restarts missing tmux even at the same path"
+        );
+        stop(&mut engine).await;
     }
 }

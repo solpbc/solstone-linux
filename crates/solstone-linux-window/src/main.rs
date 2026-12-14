@@ -82,7 +82,15 @@ fn main() {
     app.connect_command_line(|app, command_line| {
         app.activate();
         let args = command_line.arguments();
-        if args
+        let source_tile = args.windows(2).skip(1).find_map(|pair| {
+            (pair[0].to_str() == Some(solstone_linux::cli::WINDOW_SOURCE_ARG))
+                .then(|| pair[1].to_str())
+                .flatten()
+                .and_then(solstone_linux::shell_model::TileId::from_slug)
+        });
+        if let Some(tile) = source_tile {
+            ui::show_source(app, tile);
+        } else if args
             .iter()
             .skip(1)
             .any(|arg| arg.to_str() == Some(solstone_linux::cli::WINDOW_SCREEN_ARG))

@@ -41,6 +41,7 @@
       <method name="ImportRemove"><arg name="id" direction="in" type="s" /><arg name="token" direction="in" type="s" /><arg name="may_have_saved" direction="in" type="b" /><arg direction="out" type="s" /></method>
       <method name="ImportDismissInterrupted"><arg direction="out" type="s" /></method>
       <method name="ImportReconcile"><arg direction="out" type="s" /></method>
+      <method name="ImportReopenStore"><arg direction="out" type="s" /></method>
       <method name="ExportStart"><arg name="payload" direction="in" type="s" /><arg direction="out" type="s" /></method>
       <method name="ExportStatus"><arg name="payload" direction="in" type="s" /><arg direction="out" type="s" /></method>
       <method name="ExportPause"><arg name="payload" direction="in" type="s" /><arg direction="out" type="s" /></method>
@@ -73,6 +74,9 @@
       <method name="ObsidianTurnOff">
           <arg direction="out" type="s" />
         </method>
+      <method name="ObsidianTryAgain">
+          <arg direction="out" type="s" />
+        </method>
       <method name="ObsidianTurnOn">
           <arg name="path" direction="in" type="s" />
           <arg direction="out" type="s" />
@@ -101,6 +105,9 @@
           <arg direction="out" type="s" />
         </method>
       <method name="RetryScreen">
+          <arg direction="out" type="s" />
+        </method>
+      <method name="TerminalRecheck">
           <arg direction="out" type="s" />
         </method>
       <method name="ScreenshotsChooseFolder"><arg name="path" direction="in" type="s" /><arg direction="out" type="s" /></method>

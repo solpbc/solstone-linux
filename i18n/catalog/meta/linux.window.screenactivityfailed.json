@@ -1,0 +1,17 @@
+{
+  "description": "Screen detail diagnosis when desktop activity cannot be saved.",
+  "context": "Screen detail diagnosis when desktop activity cannot be saved.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "6d94a96844e93c214af697fb70fcecf2db325020768b8ff886b0d98815ff13d5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

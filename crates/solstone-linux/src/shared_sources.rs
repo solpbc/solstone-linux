@@ -36,8 +36,10 @@ pub(crate) struct LocalDesktop {
     pub session: crate::desktop_session::SessionPresence,
     pub paused: bool,
     pub screen_needs_attention: bool,
+    pub audio_available: bool,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn local(
     config: &Config,
     desktop: LocalDesktop,
@@ -45,7 +47,8 @@ pub(crate) fn local(
     shots: &crate::screenshots::ScreenshotsHandle,
     folders: &crate::folders::FoldersHandle,
     terminal: bool,
-    browser: bool,
+    browser_connected: bool,
+    browser_room_full: bool,
 ) -> Vec<Entry> {
     use crate::obsidian::State;
     let mut rows = Vec::new();
@@ -73,7 +76,7 @@ pub(crate) fn local(
     {
         add(
             "screenshots",
-            if s.folder_gone {
+            if s.folder_gone || s.folder_unreadable {
                 "needs_attention"
             } else if s.paused {
                 "paused"
@@ -88,10 +91,12 @@ pub(crate) fn local(
         use crate::terminal::state::{EngineState, TerminalState};
         if let Some(t) = TerminalState::read(&config.state_dir()) {
             let state = match t.state {
-                EngineState::Off => None,
+                EngineState::Off | EngineState::WaitingForTmuxApp => None,
                 EngineState::Paused => Some("paused"),
                 EngineState::Running => Some("on"),
-                _ => Some("needs_attention"),
+                EngineState::TmuxNotFound => Some("needs_attention"),
+                EngineState::Restarting if t.escalated_restart() => Some("needs_attention"),
+                EngineState::Restarting => None,
             };
             if let Some(state) = state {
                 add("terminal", state, None);
@@ -111,9 +116,13 @@ pub(crate) fn local(
             },
             None,
         );
-        add("audio", active, None);
+        if desktop.audio_available {
+            add("audio", active, None);
+        }
     }
-    if browser {
+    if browser_room_full {
+        add("browsers", "needs_attention", None);
+    } else if browser_connected {
         add("browsers", active, None);
     }
     if let Some(doc) = crate::folders::decode_document(&folders.state_json()) {
@@ -833,5 +842,135 @@ mod tests {
         append_folder_entries(&mut old_journal_rows, &unsupported, false);
         assert_eq!(old_journal_rows.len(), 1);
         assert_eq!(old_journal_rows[0].source, "obsidian");
+    }
+
+    #[test]
+    fn local_reports_source_health_parity() {
+        use crate::desktop_session::SessionPresence;
+        use crate::terminal::state::{EngineState, TerminalState};
+
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            desktop_capture: true,
+            activity_only: false,
+            ..Config::default()
+        };
+        fs::create_dir_all(config.state_dir()).unwrap();
+
+        let vault = crate::obsidian::ObsidianHandle::default();
+        let shots = crate::screenshots::ScreenshotsHandle::with_document(
+            crate::screenshots::ScreenshotsDocument {
+                v: 1,
+                mode: crate::screenshots::Mode::On,
+                folder_unreadable: true,
+                ..Default::default()
+            },
+        );
+        let folders = crate::folders::FoldersHandle::default();
+
+        // 1. Terminal WaitingForTmuxApp and non-escalated Restarting (failures < 3) stay out of needs_attention;
+        //    escalated Restarting (failures >= 3) and TmuxNotFound report needs_attention.
+        for (state, failures, expected) in [
+            (EngineState::WaitingForTmuxApp, 0, None),
+            (EngineState::Restarting, 2, None),
+            (EngineState::Restarting, 3, Some("needs_attention")),
+            (EngineState::TmuxNotFound, 0, Some("needs_attention")),
+        ] {
+            TerminalState {
+                terminal: true,
+                state,
+                tmux_path: None,
+                error: None,
+                ignored_settings: Vec::new(),
+                failures,
+            }
+            .write(&config.state_dir());
+            let rows = local(
+                &config,
+                LocalDesktop {
+                    session: SessionPresence::Live,
+                    paused: false,
+                    screen_needs_attention: false,
+                    audio_available: true,
+                },
+                &vault,
+                &shots,
+                &folders,
+                true,
+                false,
+                false,
+            );
+            let term = rows
+                .iter()
+                .find(|r| r.source == "terminal")
+                .map(|r| r.state);
+            assert_eq!(
+                term, expected,
+                "terminal state={state:?} failures={failures}"
+            );
+        }
+
+        // 2. audio_available == false omits "audio" while keeping "screen";
+        //    paused with healthy audio preserves "audio": "paused";
+        //    browser_room_full emits ("browsers", "needs_attention") even with !browser_connected.
+        let degraded = local(
+            &config,
+            LocalDesktop {
+                session: SessionPresence::Live,
+                paused: false,
+                screen_needs_attention: false,
+                audio_available: false,
+            },
+            &vault,
+            &shots,
+            &folders,
+            false,
+            false,
+            true,
+        );
+        assert!(
+            degraded
+                .iter()
+                .any(|r| r.source == "screenshots" && r.state == "needs_attention")
+        );
+        assert!(
+            degraded
+                .iter()
+                .any(|r| r.source == "screen" && r.state == "on")
+        );
+        assert!(!degraded.iter().any(|r| r.source == "audio"));
+        assert!(
+            degraded
+                .iter()
+                .any(|r| r.source == "browsers" && r.state == "needs_attention")
+        );
+
+        let paused_ok = local(
+            &config,
+            LocalDesktop {
+                session: SessionPresence::Live,
+                paused: true,
+                screen_needs_attention: false,
+                audio_available: true,
+            },
+            &vault,
+            &shots,
+            &folders,
+            false,
+            true,
+            false,
+        );
+        assert!(
+            paused_ok
+                .iter()
+                .any(|r| r.source == "audio" && r.state == "paused")
+        );
+        assert!(
+            paused_ok
+                .iter()
+                .any(|r| r.source == "browsers" && r.state == "paused")
+        );
     }
 }

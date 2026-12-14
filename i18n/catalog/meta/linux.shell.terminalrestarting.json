@@ -1,0 +1,17 @@
+{
+  "description": "Home terminal tile sub-line when terminal intake fails repeatedly.",
+  "context": "Home terminal tile sub-line when terminal intake fails repeatedly.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "be6dbab8ced66eb65bcb9276ceba0d11f5ec40cd434aacbd89e519d53d940876",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

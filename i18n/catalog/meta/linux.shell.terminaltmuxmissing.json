@@ -1,0 +1,23 @@
+{
+  "description": "Home terminal tile sub-line when tmux is missing.",
+  "context": "Home terminal tile sub-line when tmux is missing.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "21370d0bb294d2dd00f3dcddf6232f0c650595ed1ca4ceec099b2ae197ce2bf3",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "tmux"
+    }
+  ]
+}

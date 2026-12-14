@@ -442,6 +442,7 @@ fn run_capture(
         ),
         screen_start_failure: None,
         screen_retry_seq: 0,
+        audio_available: true,
     };
     let snapshot = Arc::new(Mutex::new(initial_snapshot.clone()));
     let (states, tray_receiver) = WatchStateSink::channel(initial_snapshot);
@@ -716,7 +717,7 @@ fn run_capture(
     let mut observer = Observer::with_starting_pause(config, backends, zone, starting_pause);
     observer.install_activity(
         activity_prefs,
-        activity_fault,
+        Arc::clone(&activity_fault),
         activity_capability,
         Box::new(foreground),
     );
@@ -815,12 +816,18 @@ fn run_capture(
     drop(startup_heartbeat);
     let mut disconnected = false;
     while run_result.is_ok() && !stopped.load(Ordering::Acquire) {
-        let browser_connected = browser.is_some()
-            && crate::browser::status::read_running(
+        let browser_status = if browser.is_some() {
+            crate::browser::status::read_running(
                 &crate::browser::custody::Layout::new(&observer.config.base_dir),
                 jiff::Timestamp::now().as_millisecond(),
             )
+        } else {
+            None
+        };
+        let browser_connected = browser_status
+            .as_ref()
             .is_some_and(|b| !b.browsers.is_empty());
+        let browser_room_full = browser_status.as_ref().is_some_and(|b| b.full);
         shared.update(crate::shared_sources::local(
             &observer.config,
             crate::shared_sources::LocalDesktop {
@@ -830,13 +837,16 @@ fn run_capture(
                     .state
                     .screen_start_failure
                     .as_ref()
-                    .is_some_and(crate::observer::ScreenStartFailure::needs_attention),
+                    .is_some_and(crate::observer::ScreenStartFailure::needs_attention)
+                    || activity_fault.token().is_some(),
+                audio_available: observer.backends.audio.audio_available(),
             },
             &obsidian,
             &screenshots,
             &folders,
             terminal_sync.is_enabled(),
             browser_connected,
+            browser_room_full,
         ));
         let now = Instant::now();
         let wake = if disconnected {
@@ -1480,12 +1490,18 @@ enum CaptureMute {
     Idle,
 }
 
+enum LazyAudioState {
+    NotStarted,
+    Running(PulseAudioCapture),
+    StartFailed,
+}
+
 /// The audio devices, opened when capture first starts and closed while desktop
 /// capture is off.
 struct LazyAudio {
     #[cfg(feature = "glow")]
     detached: bool,
-    capture: Option<PulseAudioCapture>,
+    state: LazyAudioState,
     probe: SharedMuteProbe,
 }
 
@@ -1494,7 +1510,7 @@ impl LazyAudio {
         Self {
             #[cfg(feature = "glow")]
             detached: false,
-            capture: None,
+            state: LazyAudioState::NotStarted,
             probe,
         }
     }
@@ -1506,25 +1522,34 @@ impl LazyAudio {
 
 impl AudioCapture for LazyAudio {
     fn drain(&mut self) -> crate::chunking::DrainedChunk {
-        match &mut self.capture {
-            Some(audio) => audio.drain(),
-            None => crate::chunking::DrainedChunk::silent(),
+        match &mut self.state {
+            LazyAudioState::Running(audio) => audio.drain(),
+            LazyAudioState::NotStarted | LazyAudioState::StartFailed => {
+                crate::chunking::DrainedChunk::silent()
+            }
         }
     }
 
     fn audio_available(&self) -> bool {
-        self.capture
-            .as_ref()
-            .is_some_and(AudioCapture::audio_available)
+        match &self.state {
+            LazyAudioState::NotStarted => true,
+            LazyAudioState::Running(audio) => audio.audio_available(),
+            LazyAudioState::StartFailed => false,
+        }
     }
 
     fn fatal_error(&self) -> Option<String> {
-        self.capture.as_ref().and_then(AudioCapture::fatal_error)
+        match &self.state {
+            LazyAudioState::Running(audio) => audio.fatal_error(),
+            LazyAudioState::NotStarted | LazyAudioState::StartFailed => None,
+        }
     }
 
     fn stop(&mut self) {
         self.set_probe(None);
-        if let Some(mut audio) = self.capture.take() {
+        if let LazyAudioState::Running(mut audio) =
+            std::mem::replace(&mut self.state, LazyAudioState::NotStarted)
+        {
             #[cfg(feature = "glow")]
             {
                 self.detached |= !audio.stop_checked();
@@ -1541,12 +1566,20 @@ impl AudioCapture for LazyAudio {
     }
 
     fn ensure_started(&mut self) -> Result<(), String> {
-        if self.capture.is_none() {
-            let (audio, probe) = PulseAudioCapture::spawn()?;
-            self.capture = Some(audio);
-            self.set_probe(Some(probe));
+        if matches!(self.state, LazyAudioState::Running(_)) {
+            return Ok(());
         }
-        Ok(())
+        match PulseAudioCapture::spawn() {
+            Ok((audio, probe)) => {
+                self.state = LazyAudioState::Running(audio);
+                self.set_probe(Some(probe));
+                Ok(())
+            }
+            Err(error) => {
+                self.state = LazyAudioState::StartFailed;
+                Err(error)
+            }
+        }
     }
 
     fn release(&mut self) {
@@ -2150,6 +2183,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         };
         let (states, receiver) = WatchStateSink::channel(snapshot.clone());
         (
@@ -2378,6 +2412,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         };
         let health = crate::sync_health::derive_health(
             &crate::sync_health::SyncFacts::default(),
@@ -4221,5 +4256,23 @@ mod tests {
             .unwrap();
         assert!(stopped.load(Ordering::Acquire));
         assert_eq!(exit_code_after_run(0, &end), 75);
+    }
+
+    #[test]
+    fn lazy_audio_tracks_not_started_start_failed_and_stop_reset() {
+        let probe: SharedMuteProbe = Arc::new(std::sync::Mutex::new(None));
+        let mut audio = LazyAudio::new(Arc::clone(&probe));
+        assert!(audio.audio_available());
+        assert!(audio.fatal_error().is_none());
+        assert!(audio.drain().interleaved().is_empty());
+
+        audio.state = LazyAudioState::StartFailed;
+        assert!(!audio.audio_available());
+        assert!(audio.fatal_error().is_none());
+        assert!(audio.drain().interleaved().is_empty());
+
+        audio.stop();
+        assert!(matches!(audio.state, LazyAudioState::NotStarted));
+        assert!(audio.audio_available());
     }
 }

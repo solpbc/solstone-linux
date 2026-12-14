@@ -1,0 +1,23 @@
+{
+  "description": "Home terminal tile sub-line when legacy solstone for tmux is still installed.",
+  "context": "Home terminal tile sub-line when legacy solstone for tmux is still installed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "3afa83ad4da9c131f083aefe32f207f8b01aa47f8e9f8e75e523c6b0234b9384",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "tmux"
+    }
+  ]
+}

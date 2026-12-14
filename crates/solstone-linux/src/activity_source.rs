@@ -52,6 +52,10 @@ impl ActivityFault {
         *self.token.lock().unwrap_or_else(|p| p.into_inner()) = Some(ACTIVITY_FAULT.into());
     }
 
+    pub fn clear(&self) {
+        *self.token.lock().unwrap_or_else(|p| p.into_inner()) = None;
+    }
+
     pub fn token(&self) -> Option<String> {
         self.token.lock().unwrap_or_else(|p| p.into_inner()).clone()
     }

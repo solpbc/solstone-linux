@@ -1,0 +1,17 @@
+{
+  "description": "Home screen tile sub-line when desktop activity cannot be saved.",
+  "context": "Home screen tile sub-line when desktop activity cannot be saved.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "5f08cfd78cb737ffb929cbb027921d42c3f3600f29cc01eca51f566d9f5f2720",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

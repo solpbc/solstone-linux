@@ -1,0 +1,17 @@
+{
+  "description": "Screen detail diagnosis when the desktop session cannot be reached.",
+  "context": "Screen detail diagnosis when the desktop session cannot be reached.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "29d0f71dd0291660d5279e36fb1db8da741aa19e619d693970fdd63abb4591f2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -305,6 +305,13 @@ impl Refusal {
     }
 }
 
+const MAX_EXPIRED_UPLOAD_RESETS: u8 = 2;
+const MAX_WHOLE_FILE_MISMATCH_RETRIES: u8 = 1;
+
+fn is_zero_u8(v: &u8) -> bool {
+    *v == 0
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 struct Item {
     id: String,
@@ -323,6 +330,10 @@ struct Item {
     sha256: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     upload: Option<ResumableUpload>,
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    expired_upload_resets: u8,
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    whole_file_mismatch_retries: u8,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -947,17 +958,29 @@ impl ImportHandle {
     }
 
     pub(crate) fn restore(&self) -> io::Result<()> {
+        self.restore_with_reset(false)
+    }
+
+    fn restore_with_reset(&self, reset_failed: bool) -> io::Result<()> {
         let Some(root) = &self.root else {
             return Ok(());
         };
         let now_ms = self.now_ms();
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
         if state.loaded {
-            return if state.failed {
-                Err(ioe("import store unavailable"))
-            } else {
-                Ok(())
-            };
+            if !state.failed {
+                return Ok(());
+            }
+            if !reset_failed {
+                return Err(ioe("import store unavailable"));
+            }
+            state.loaded = false;
+            state.failed = false;
+            state.delivered_journal = None;
+            state.recent_receipts.clear();
+            state.items.clear();
+            state.transfers.clear();
+            state.interrupted = false;
         }
         let mut delivered = Vec::new();
         let mut retired = Vec::new();
@@ -1003,6 +1026,8 @@ impl ImportHandle {
                         review: None,
                         sha256: None,
                         upload: None,
+                        expired_upload_resets: 0,
+                        whole_file_mismatch_retries: 0,
                         refusal: Some(local_refusal("this couldn't be read. add it again")),
                     },
                 };
@@ -1072,6 +1097,13 @@ impl ImportHandle {
         })();
         state.loaded = true;
         state.failed = result.is_err();
+        if result.is_err() {
+            state.delivered_journal = None;
+            state.recent_receipts.clear();
+            state.items.clear();
+            state.transfers.clear();
+            state.interrupted = false;
+        }
         drop(state);
         if result.is_ok() {
             for id in delivered {
@@ -1082,6 +1114,16 @@ impl ImportHandle {
             }
         }
         self.publish_status();
+        result
+    }
+
+    /// Re-attempt opening the local import store after a prior `restore()` failure.
+    /// Strict no-op when the store is already healthy so active transfers are never disturbed.
+    pub fn reopen_store(&self) -> io::Result<()> {
+        let result = self.restore_with_reset(true);
+        if result.is_ok() {
+            self.wake();
+        }
         result
     }
 
@@ -1431,6 +1473,8 @@ impl ImportHandle {
             handoff,
             sha256: None,
             upload: None,
+            expired_upload_resets: 0,
+            whole_file_mismatch_retries: 0,
         };
         if guard.is_none() {
             self.publish(item.clone())?;
@@ -1900,6 +1944,8 @@ impl ImportHandle {
             }
             next.review = None;
             next.refusal = None;
+            next.expired_upload_resets = 0;
+            next.whole_file_mismatch_retries = 0;
             next.phase = Phase::Pending;
             handle.persist(&next)?;
             let keep_upload = next.upload.is_some();
@@ -3133,6 +3179,8 @@ impl ImportHandle {
                 || !valid_upload_id(&u.upload_id)
         }) {
             item.upload = None;
+            item.expired_upload_resets = 0;
+            item.whole_file_mismatch_retries = 0;
             self.publish(item.clone())?;
         }
 
@@ -3269,28 +3317,13 @@ impl ImportHandle {
                         }
                     }
                     UploadStatusReply::NotFound(reason) => {
-                        item.upload = None;
-                        self.state
-                            .lock()
-                            .unwrap_or_else(|p| p.into_inner())
-                            .transfers
-                            .remove(&item.id);
-                        let refusal = Refusal {
-                            reason,
-                            reason_code: Some("upload_not_found".to_owned()),
-                            kind: None,
-                            binding: None,
-                            version: None,
-                            retryable: true,
-                        };
-                        self.retain_answer(
+                        return self.handle_upload_not_found(
                             item,
-                            Answer::Refused(refusal),
+                            reason,
                             binding,
                             version,
                             &instance_id,
-                        )?;
-                        return Ok(ResumableStep::Done);
+                        );
                     }
                     UploadStatusReply::Transient => {
                         self.schedule_resumable_backoff(&item.id, true);
@@ -3617,28 +3650,13 @@ impl ImportHandle {
                                     Some(next_offset)
                                 }
                                 UploadStatusReply::NotFound(reason) => {
-                                    item.upload = None;
-                                    self.state
-                                        .lock()
-                                        .unwrap_or_else(|p| p.into_inner())
-                                        .transfers
-                                        .remove(&item.id);
-                                    let refusal = Refusal {
-                                        reason,
-                                        reason_code: Some("upload_not_found".to_owned()),
-                                        kind: None,
-                                        binding: None,
-                                        version: None,
-                                        retryable: true,
-                                    };
-                                    self.retain_answer(
+                                    return self.handle_upload_not_found(
                                         item,
-                                        Answer::Refused(refusal),
+                                        reason,
                                         binding,
                                         version,
                                         &instance_id,
-                                    )?;
-                                    return Ok(ResumableStep::Done);
+                                    );
                                 }
                                 UploadStatusReply::Transient => {
                                     self.schedule_resumable_backoff(&item.id, true);
@@ -3696,28 +3714,13 @@ impl ImportHandle {
                         return Ok(ResumableStep::Done);
                     }
                     UploadChunkReply::NotFound(reason) => {
-                        item.upload = None;
-                        self.state
-                            .lock()
-                            .unwrap_or_else(|p| p.into_inner())
-                            .transfers
-                            .remove(&item.id);
-                        let refusal = Refusal {
-                            reason,
-                            reason_code: Some("upload_not_found".to_owned()),
-                            kind: None,
-                            binding: None,
-                            version: None,
-                            retryable: true,
-                        };
-                        self.retain_answer(
+                        return self.handle_upload_not_found(
                             item,
-                            Answer::Refused(refusal),
+                            reason,
                             binding,
                             version,
                             &instance_id,
-                        )?;
-                        return Ok(ResumableStep::Done);
+                        );
                     }
                     UploadChunkReply::InsufficientSpace(reason) => {
                         self.state
@@ -3858,6 +3861,14 @@ impl ImportHandle {
                 UploadCommitReply::WholeFileMismatch(reason) => {
                     item.upload = None;
                     item.sha256 = None;
+                    if item.whole_file_mismatch_retries < MAX_WHOLE_FILE_MISMATCH_RETRIES {
+                        item.whole_file_mismatch_retries =
+                            item.whole_file_mismatch_retries.saturating_add(1);
+                        let id = item.id.clone();
+                        self.publish(item)?;
+                        self.schedule_resumable_backoff(&id, true);
+                        return Ok(ResumableStep::Done);
+                    }
                     self.state
                         .lock()
                         .unwrap_or_else(|p| p.into_inner())
@@ -3881,28 +3892,13 @@ impl ImportHandle {
                     return Ok(ResumableStep::Done);
                 }
                 UploadCommitReply::NotFound(reason) => {
-                    item.upload = None;
-                    self.state
-                        .lock()
-                        .unwrap_or_else(|p| p.into_inner())
-                        .transfers
-                        .remove(&item.id);
-                    let refusal = Refusal {
-                        reason,
-                        reason_code: Some("upload_not_found".to_owned()),
-                        kind: None,
-                        binding: None,
-                        version: None,
-                        retryable: true,
-                    };
-                    self.retain_answer(
+                    return self.handle_upload_not_found(
                         item,
-                        Answer::Refused(refusal),
+                        reason,
                         binding,
                         version,
                         &instance_id,
-                    )?;
-                    return Ok(ResumableStep::Done);
+                    );
                 }
                 UploadCommitReply::InsufficientSpace(reason) => {
                     self.state
@@ -3991,6 +3987,8 @@ impl ImportHandle {
             item.review = None;
             item.saved = None;
             item.upload = None;
+            item.expired_upload_resets = 0;
+            item.whole_file_mismatch_retries = 0;
             self.publish(item.clone())?;
             let file = tokio::fs::File::from_std(payload);
             let state = self.state.clone();
@@ -4201,6 +4199,8 @@ impl ImportHandle {
         item.phase = Phase::Delivered;
         item.review = None;
         item.upload = None;
+        item.expired_upload_resets = 0;
+        item.whole_file_mismatch_retries = 0;
         self.persist(&item)?;
         {
             let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
@@ -4220,6 +4220,45 @@ impl ImportHandle {
         self.cleanup(&item.id)?;
         self.publish_status();
         Ok(())
+    }
+
+    fn handle_upload_not_found(
+        &self,
+        mut item: Item,
+        reason: String,
+        binding: &str,
+        version: Option<&str>,
+        instance_id: &str,
+    ) -> io::Result<ResumableStep> {
+        item.upload = None;
+        if item.expired_upload_resets < MAX_EXPIRED_UPLOAD_RESETS {
+            item.expired_upload_resets = item.expired_upload_resets.saturating_add(1);
+            let id = item.id.clone();
+            self.publish(item)?;
+            self.schedule_resumable_backoff(&id, true);
+            return Ok(ResumableStep::Done);
+        }
+        self.state
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .transfers
+            .remove(&item.id);
+        let refusal = Refusal {
+            reason,
+            reason_code: Some("upload_not_found".to_owned()),
+            kind: None,
+            binding: None,
+            version: None,
+            retryable: true,
+        };
+        self.retain_answer(
+            item,
+            Answer::Refused(refusal),
+            binding,
+            version,
+            instance_id,
+        )?;
+        Ok(ResumableStep::Done)
     }
 }
 
@@ -4543,7 +4582,7 @@ fn classify_upload_create_reply(
         return UploadCreateReply::Transient;
     };
     let code = status.as_u16();
-    if matches!(code, 401 | 403) {
+    if matches!(code, 401 | 403 | 408 | 429) {
         return UploadCreateReply::Transient;
     }
     let root: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
@@ -4559,7 +4598,12 @@ fn classify_upload_create_reply(
     if matches!(code, 404 | 405) && !advertises_resumable {
         return UploadCreateReply::FallbackToSave;
     }
-    if code == 409 && json_string(&root, "reason_code").as_deref() == Some("journal_busy") {
+    if code == 409
+        && (matches!(
+            json_string(&root, "reason_code").as_deref(),
+            Some("journal_busy" | "already_running")
+        ) || json_string(&root, "kind").as_deref() == Some("already_running"))
+    {
         return UploadCreateReply::Transient;
     }
     if matches!(code, 200 | 201) {
@@ -4632,7 +4676,7 @@ fn classify_upload_status_reply(
         return UploadStatusReply::Transient;
     };
     let code = status.as_u16();
-    if matches!(code, 401 | 403) {
+    if matches!(code, 401 | 403 | 408 | 429) {
         return UploadStatusReply::Transient;
     }
     let root: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
@@ -4645,7 +4689,12 @@ fn classify_upload_status_reply(
     if code >= 500 {
         return UploadStatusReply::Transient;
     }
-    if code == 409 && json_string(&root, "reason_code").as_deref() == Some("journal_busy") {
+    if code == 409
+        && (matches!(
+            json_string(&root, "reason_code").as_deref(),
+            Some("journal_busy" | "already_running")
+        ) || json_string(&root, "kind").as_deref() == Some("already_running"))
+    {
         return UploadStatusReply::Transient;
     }
     if code == 404 {
@@ -4702,7 +4751,7 @@ fn classify_upload_chunk_reply(
         return UploadChunkReply::Transient;
     };
     let code = status.as_u16();
-    if matches!(code, 401 | 403) {
+    if matches!(code, 401 | 403 | 408 | 429) {
         return UploadChunkReply::Transient;
     }
     let root: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
@@ -4734,7 +4783,11 @@ fn classify_upload_chunk_reply(
     }
     if code == 409 {
         let reason_code = json_string(&root, "reason_code");
-        if reason_code.as_deref() == Some("journal_busy") {
+        if matches!(
+            reason_code.as_deref(),
+            Some("journal_busy" | "already_running")
+        ) || json_string(&root, "kind").as_deref() == Some("already_running")
+        {
             return UploadChunkReply::Transient;
         }
         let next_offset = root
@@ -4783,7 +4836,7 @@ fn classify_upload_commit_reply(outcome: LinkOutcome, expected_total: u64) -> Up
         return UploadCommitReply::Transient;
     };
     let code = status.as_u16();
-    if matches!(code, 401 | 403) {
+    if matches!(code, 401 | 403 | 408 | 429) {
         return UploadCommitReply::Transient;
     }
     let root: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
@@ -4806,7 +4859,11 @@ fn classify_upload_commit_reply(outcome: LinkOutcome, expected_total: u64) -> Up
     }
     if code == 409 {
         let reason_code = json_string(&root, "reason_code");
-        if reason_code.as_deref() == Some("journal_busy") {
+        if matches!(
+            reason_code.as_deref(),
+            Some("journal_busy" | "already_running")
+        ) || json_string(&root, "kind").as_deref() == Some("already_running")
+        {
             return UploadCommitReply::Transient;
         }
         if reason_code.as_deref() == Some("incomplete_upload") {
@@ -4930,7 +4987,7 @@ fn parse_reply(outcome: LinkOutcome, start: bool, fallback_timestamp: Option<&st
     let LinkOutcome::Success { status, body } = outcome else {
         return Answer::Retry;
     };
-    if status.as_u16() >= 500 || matches!(status.as_u16(), 401 | 403) {
+    if status.as_u16() >= 500 || matches!(status.as_u16(), 401 | 403 | 408 | 429) {
         return Answer::Retry;
     }
     let root: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
@@ -4970,6 +5027,14 @@ fn parse_reply(outcome: LinkOutcome, start: bool, fallback_timestamp: Option<&st
     }
     let reason_code = string("reason_code");
     let kind = string("kind");
+    if status.as_u16() == 409
+        && (matches!(
+            reason_code.as_deref(),
+            Some("already_running" | "journal_busy")
+        ) || kind.as_deref() == Some("already_running"))
+    {
+        return Answer::Retry;
+    }
     if start && status.as_u16() == 409 && reason_code.as_deref() == Some("import_preview_required")
     {
         let candidate_id = string("import_id").or_else(|| fallback_timestamp.map(str::to_owned));
@@ -5181,14 +5246,13 @@ mod tests {
                 ..
             })
         ));
-        // All non-confirmation kinds enter Refused, never ReadyToReview.
+        // All non-confirmation kinds enter Refused (except already_running, which is Temporary), never ReadyToReview.
         for (kind, expect_retryable) in [
             (Some("plan_failed"), false),
             (Some("nothing_to_import"), false),
             (Some("invalid_request"), false),
             (Some("not_found"), false),
             (Some("source_changed"), true),
-            (Some("already_running"), true),
             (Some("unknown_kind"), false),
             (None, false),
         ] {
@@ -5216,6 +5280,38 @@ mod tests {
                 }
                 other => panic!("expected Refused for {kind:?}, got {other:?}"),
             }
+        }
+        // already_running is transient contention, not an owner fault.
+        let running_body = serde_json::json!({
+            "reason_code": "import_preview_required",
+            "kind": "already_running",
+            "import_id": "20261121_181500",
+            "error": "already running"
+        });
+        assert!(matches!(
+            parse_reply(
+                LinkOutcome::Success {
+                    status: StatusCode::CONFLICT,
+                    body: running_body.to_string().into_bytes(),
+                },
+                true,
+                Some("20261121_181500"),
+            ),
+            Answer::Retry
+        ));
+        // 408 Request Timeout and 429 Too Many Requests are transient retries too.
+        for status in [StatusCode::REQUEST_TIMEOUT, StatusCode::TOO_MANY_REQUESTS] {
+            assert!(matches!(
+                parse_reply(
+                    LinkOutcome::Success {
+                        status,
+                        body: b"{}".to_vec(),
+                    },
+                    true,
+                    Some("20261121_181500"),
+                ),
+                Answer::Retry
+            ));
         }
     }
 
@@ -8738,17 +8834,28 @@ mod tests {
                 "507 retry resumes from confirmed offset without re-sending offset 0"
             );
 
-            // 2. 422 whole_file_checksum_mismatch enters needs_attention and retry re-uploads cleanly.
+            // 2. 422 whole_file_checksum_mismatch auto-retries once from scratch before
+            //    entering needs_attention on a second failure, and manual retry re-uploads cleanly.
             let id_422 = h.add(&payload).await;
-            mock.lock().unwrap().fail_commit_once = Some((
-                422,
-                json!({
-                    "reason_code": "whole_file_checksum_mismatch",
-                    "error": "checksum mismatch"
-                })
-                .to_string()
-                .into_bytes(),
-            ));
+            let mismatch_body = json!({
+                "reason_code": "whole_file_checksum_mismatch",
+                "error": "checksum mismatch"
+            })
+            .to_string()
+            .into_bytes();
+            mock.lock().unwrap().fail_commit_once = Some((422, mismatch_body.clone()));
+            h.pass().await;
+            let after_first_422 = h.handle.document();
+            assert_eq!(
+                after_first_422.needs_attention, 0,
+                "first whole_file_checksum_mismatch auto-retries instead of alarming"
+            );
+            assert_eq!(
+                h.handle.state.lock().unwrap().items[&id_422].whole_file_mismatch_retries,
+                1
+            );
+            mock.lock().unwrap().fail_commit_once = Some((422, mismatch_body));
+            h.handle.on_network_or_wake();
             h.pass().await;
             let doc = h.handle.document();
             assert_eq!(doc.needs_attention, 1);
@@ -8761,10 +8868,26 @@ mod tests {
             h.pass().await;
             assert!(h.handle.document().rows.is_empty());
 
-            // 3. 404 upload_not_found when resumable_import_uploads is advertised enters
-            //    needs_attention and NEVER falls back to /save.
+            // 3. 404 upload_not_found when resumable_import_uploads is advertised auto-resets
+            //    up to MAX_EXPIRED_UPLOAD_RESETS (2) times before entering needs_attention on
+            //    attempt 3, and NEVER falls back to /save.
             let id_404 = h.add(&payload).await;
+            for attempt in 1..=2u8 {
+                mock.lock().unwrap().expire_at_offset = Some(16384);
+                h.handle.on_network_or_wake();
+                h.pass().await;
+                let mid = h.handle.document();
+                assert_eq!(
+                    mid.needs_attention, 0,
+                    "expired upload auto-reset #{attempt} must stay calm"
+                );
+                assert_eq!(
+                    h.handle.state.lock().unwrap().items[&id_404].expired_upload_resets,
+                    attempt
+                );
+            }
             mock.lock().unwrap().expire_at_offset = Some(16384);
+            h.handle.on_network_or_wake();
             h.pass().await;
             let doc = h.handle.document();
             assert_eq!(doc.needs_attention, 1);
@@ -8779,6 +8902,34 @@ mod tests {
             h.pass().await;
             assert!(h.handle.document().rows.is_empty());
             assert_eq!(h.saves(), 0);
+            h.close().await;
+        }
+
+        #[tokio::test]
+        async fn reopen_store_is_noop_when_healthy_and_recovers_after_failed_restore() {
+            let h = Harness::new().await;
+            let root = h.handle.root.clone().unwrap();
+            let id = h.add(b"payload-for-reopen-test").await;
+            assert_eq!(h.handle.state.lock().unwrap().items.len(), 1);
+
+            // Healthy store: reopen_store() is a strict no-op and never wipes active items.
+            h.handle.reopen_store().unwrap();
+            assert!(!h.handle.document().store_error);
+            assert!(h.handle.state.lock().unwrap().items.contains_key(&id));
+
+            // Inject a corrupt recent.json and force a failed restore on a fresh handle.
+            let broken = ImportHandle::new(root.clone(), &h.client, SyncTrigger::default());
+            fs::write(root.join("recent.json"), b"{not valid json").unwrap();
+            assert!(broken.restore().is_err());
+            assert!(broken.document().store_error);
+            assert!(broken.state.lock().unwrap().items.is_empty());
+
+            // Repair disk and call reopen_store(): restores the saved item cleanly and clears store_error.
+            fs::remove_file(root.join("recent.json")).unwrap();
+            broken.reopen_store().unwrap();
+            assert!(!broken.document().store_error);
+            assert!(broken.state.lock().unwrap().items.contains_key(&id));
+
             h.close().await;
         }
 

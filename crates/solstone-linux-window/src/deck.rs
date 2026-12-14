@@ -161,6 +161,7 @@ struct DeckRuntime {
     vaults_scan_inflight: bool,
     browsers_held_custody: bool,
     browsers_custody_scan_inflight: bool,
+    browsers_stale_grace: shell_model::BrowserStaleGrace,
     discovery_dismissed: bool,
     quiet_expanded: bool,
     placed_key: Option<(Vec<String>, i32)>,
@@ -207,13 +208,19 @@ struct View {
     screen_sub: ScreenSub,
     screen_start: Option<ScreenStartDocument>,
     screen_retry_seq: u64,
+    audio_available: bool,
     activity_running: bool,
     terminal: StateWord,
     terminal_reason: Option<&'static str>,
+    terminal_detail_reason: Option<&'static str>,
+    terminal_can_retry: bool,
     browsers: StateWord,
     browsers_reason: Option<&'static str>,
+    browsers_detail_reason: Option<&'static str>,
+    browsers_room_full: bool,
     browsers_sub: Option<String>,
     obsidian: StateWord,
+    obsidian_attention: Option<solstone_linux::obsidian::Attention>,
     screenshots: StateWord,
     screenshots_sub: Option<String>,
     folders: StateWord,
@@ -285,6 +292,8 @@ struct ServiceSnap {
     capture_attention: bool,
     screen_start: Option<ScreenStartDocument>,
     screen_retry_seq: u64,
+    audio_available: bool,
+    activity_fault: bool,
     activity_source: bool,
     activity_through_pause: bool,
     durable: String,
@@ -292,6 +301,7 @@ struct ServiceSnap {
     last_sync: Option<f64>,
     queue: Option<i64>,
     obsidian: Option<solstone_linux::obsidian::State>,
+    obsidian_attention: Option<solstone_linux::obsidian::Attention>,
     obsidian_vault: bool,
     others: Vec<solstone_linux::shared_sources::OtherVault>,
     screenshots: Option<solstone_linux::screenshots::ScreenshotsDocument>,
@@ -313,6 +323,8 @@ impl ServiceSnap {
             capture_attention: false,
             screen_start: None,
             screen_retry_seq: 0,
+            audio_available: true,
+            activity_fault: false,
             activity_source: true,
             activity_through_pause: false,
             durable: String::new(),
@@ -320,6 +332,7 @@ impl ServiceSnap {
             last_sync: None,
             queue: None,
             obsidian: None,
+            obsidian_attention: None,
             obsidian_vault: false,
             others: Vec::new(),
             screenshots: None,
@@ -413,10 +426,14 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         })
         .unwrap_or_default();
 
+    let mut initial_browser_grace = shell_model::BrowserStaleGrace::default();
     let view = Rc::new(RefCell::new(read_view(
         &seen_report,
         daemon_up.get(),
         deck_fixture.as_ref(),
+        false,
+        false,
+        &mut initial_browser_grace,
     )));
     let selected: Rc<Cell<Option<SelectedPane>>> = Rc::new(Cell::new(None));
     let row = Rc::new(Cell::new(ShelfRow::Home));
@@ -738,6 +755,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             vaults_scan_inflight: false,
             browsers_held_custody: false,
             browsers_custody_scan_inflight: false,
+            browsers_stale_grace: initial_browser_grace,
             discovery_dismissed: initial_dismissed,
             quiet_expanded: initial_quiet_expanded,
             placed_key: None,
@@ -1016,13 +1034,14 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     }
 
     {
-        let state_screen = Rc::clone(&state);
-        SHOW_SCREEN.with(|slot| {
-            *slot.borrow_mut() = Some(Rc::new(move || open_tile(&state_screen, TileId::Screen)));
+        let state_tile = Rc::clone(&state);
+        SHOW_TILE.with(|slot| {
+            *slot.borrow_mut() = Some(Rc::new(move |tile| open_tile(&state_tile, tile)));
         });
     }
 
     wire_screen_retry(&state);
+    wire_browsers_discard(&state);
 
     {
         let state_open = Rc::clone(&state);
@@ -1163,9 +1182,11 @@ thread_local! {
     static HOST_UP: Cell<Option<bool>> = const { Cell::new(None) };
 }
 
+type ShowTileCallback = Rc<dyn Fn(TileId)>;
+
 thread_local! {
     static SHOW_HOME: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
-    static SHOW_SCREEN: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static SHOW_TILE: RefCell<Option<ShowTileCallback>> = const { RefCell::new(None) };
     static SHOW_JOURNAL: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
     static SLOTS: RefCell<Option<(gtk::Box, gtk::Box)>> = const { RefCell::new(None) };
     /// The Obsidian page's vault section, where the working flow lands.
@@ -1271,12 +1292,17 @@ pub fn show_home() {
     });
 }
 
-pub fn show_screen() {
-    SHOW_SCREEN.with(|slot| {
+pub fn show_tile(tile: TileId) {
+    SHOW_TILE.with(|slot| {
         if let Some(show) = slot.borrow().as_ref() {
-            show();
+            show(tile);
         }
     });
+}
+
+#[allow(dead_code)]
+pub fn show_screen() {
+    show_tile(TileId::Screen);
 }
 
 #[cfg(feature = "glow")]
@@ -1373,7 +1399,8 @@ struct Page {
     reason: gtk::Label,
     next: gtk::Label,
     retry: gtk::Button,
-    retry_inflight: Rc<Cell<Option<u64>>>,
+    screen_retry_inflight: Rc<Cell<Option<u64>>>,
+    terminal_retry_inflight: Rc<Cell<bool>>,
     breath: gtk::Label,
     sound: gtk::Label,
     so_far_row: gtk::Box,
@@ -1389,6 +1416,13 @@ struct Page {
     screenshots: Rc<crate::screenshots_page::ScreenshotsSection>,
     folders: Rc<crate::folders_page::FoldersSection>,
     browsers_names: gtk::Label,
+    browsers_discard_box: gtk::Box,
+    browsers_discard_button: gtk::Button,
+    browsers_discard_confirm: gtk::Box,
+    browsers_discard_commit: gtk::Button,
+    browsers_discard_cancel: gtk::Button,
+    browsers_discard_feedback: gtk::Label,
+    browsers_links_box: gtk::Box,
     activity: gtk::Switch,
     titles: gtk::Switch,
     urls: gtk::Switch,
@@ -1573,15 +1607,22 @@ impl Page {
         };
         set_fact(&self.reason, reason.as_deref());
         set_fact(&self.next, next.as_deref());
-        let show_retry = id == TileId::Screen && screen_retry_visible(word, view);
-        if !show_retry {
-            self.retry_inflight.set(None);
-        } else if let Some(before) = self.retry_inflight.get()
-            && view.screen_retry_seq != before
+        let show_screen_retry = id == TileId::Screen && screen_retry_visible(word, view);
+        let show_terminal_retry = id == TileId::Terminal
+            && word == StateWord::NeedsAttention
+            && view.service == ServiceReading::Answering
+            && view.terminal_can_retry;
+        if let Some(before) = self.screen_retry_inflight.get()
+            && (view.screen_retry_seq != before || (id == TileId::Screen && !show_screen_retry))
         {
-            self.retry_inflight.set(None);
+            self.screen_retry_inflight.set(None);
         }
-        let trying = show_retry && self.retry_inflight.get().is_some();
+        if id == TileId::Terminal && !show_terminal_retry {
+            self.terminal_retry_inflight.set(false);
+        }
+        let show_retry = show_screen_retry || show_terminal_retry;
+        let trying = (show_screen_retry && self.screen_retry_inflight.get().is_some())
+            || (show_terminal_retry && self.terminal_retry_inflight.get());
         self.retry.set_visible(show_retry);
         self.retry.set_sensitive(!trying);
         self.retry.set_label(if trying {
@@ -1595,6 +1636,19 @@ impl Page {
         self.screen_extra
             .set_visible(screen && view.service == ServiceReading::Answering);
         self.browsers_extra.set_visible(id == TileId::Browsers);
+        let show_browsers_discard = id == TileId::Browsers
+            && view.browsers_room_full
+            && view.service == ServiceReading::Answering;
+        self.browsers_discard_box.set_visible(show_browsers_discard);
+        if !show_browsers_discard {
+            self.browsers_discard_confirm.set_visible(false);
+            if self.browsers_discard_feedback.has_css_class("sol-attn") {
+                self.browsers_discard_feedback.remove_css_class("sol-attn");
+                self.browsers_discard_feedback.set_visible(false);
+            }
+        }
+        self.browsers_links_box
+            .set_visible(id == TileId::Browsers && word == StateWord::ReadyToSetUp);
         self.show_remote_vaults(id, snap);
         self.obsidian_extra
             .set_visible(id == TileId::Obsidian && view.service == ServiceReading::Answering);
@@ -2290,7 +2344,17 @@ fn make_source_page(status: gtk::Box) -> Page {
         save,
         save_note,
     ) = screen_settings();
-    let (browsers_extra, browsers_names) = browsers_settings();
+    let (
+        browsers_extra,
+        browsers_names,
+        browsers_discard_box,
+        browsers_discard_button,
+        browsers_discard_confirm,
+        browsers_discard_commit,
+        browsers_discard_cancel,
+        browsers_discard_feedback,
+        browsers_links_box,
+    ) = browsers_settings();
     let obsidian_extra = obsidian_settings();
     page_box.append(&screen_extra);
     page_box.append(&browsers_extra);
@@ -2333,7 +2397,8 @@ fn make_source_page(status: gtk::Box) -> Page {
         reason,
         next,
         retry,
-        retry_inflight: Rc::new(Cell::new(None)),
+        screen_retry_inflight: Rc::new(Cell::new(None)),
+        terminal_retry_inflight: Rc::new(Cell::new(false)),
         breath,
         sound,
         so_far_row,
@@ -2349,6 +2414,13 @@ fn make_source_page(status: gtk::Box) -> Page {
         screenshots,
         folders,
         browsers_names,
+        browsers_discard_box,
+        browsers_discard_button,
+        browsers_discard_confirm,
+        browsers_discard_commit,
+        browsers_discard_cancel,
+        browsers_discard_feedback,
+        browsers_links_box,
         activity,
         titles,
         urls,
@@ -2431,8 +2503,54 @@ fn screen_settings() -> (
     )
 }
 
-fn browsers_settings() -> (gtk::Box, gtk::Label) {
-    let box_ = gtk::Box::new(gtk::Orientation::Vertical, 0);
+fn browsers_settings() -> (
+    gtk::Box,
+    gtk::Label,
+    gtk::Box,
+    gtk::Button,
+    gtk::Box,
+    gtk::Button,
+    gtk::Button,
+    gtk::Label,
+    gtk::Box,
+) {
+    let box_ = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let discard_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let discard_button = gtk::Button::with_label(text!("linux.window.browserdiscard"));
+    discard_button.add_css_class("sol-action");
+    discard_button.set_halign(gtk::Align::Start);
+    discard_box.append(&discard_button);
+
+    let discard_confirm = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    discard_confirm.append(&note_label(Some(text!(
+        "linux.window.browserdiscardconfirm"
+    ))));
+    let confirm_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let discard_commit = gtk::Button::with_label(text!("linux.window.browserdiscardcommit"));
+    discard_commit.add_css_class("sol-action");
+    let discard_cancel = gtk::Button::with_label(solstone_linux::copy::obsidian_cancel());
+    discard_cancel.add_css_class("sol-action");
+    confirm_actions.append(&discard_commit);
+    confirm_actions.append(&discard_cancel);
+    discard_confirm.append(&confirm_actions);
+    discard_confirm.set_visible(false);
+    discard_box.append(&discard_confirm);
+    discard_box.set_visible(false);
+    box_.append(&discard_box);
+
+    let discard_feedback = note_label(None);
+    discard_feedback.set_visible(false);
+    box_.append(&discard_feedback);
+
+    let links_box = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    for (served, url) in solstone_linux::browser::status::store_links() {
+        let link = gtk::LinkButton::with_label(url, served);
+        link.set_halign(gtk::Align::Start);
+        links_box.append(&link);
+    }
+    links_box.set_visible(false);
+    box_.append(&links_box);
+
     let head = section_label(text!("linux.window.browsers"));
     head.add_css_class("sol-rule");
     box_.append(&head);
@@ -2441,7 +2559,17 @@ fn browsers_settings() -> (gtk::Box, gtk::Label) {
     names.set_wrap(true);
     box_.append(&row);
     box_.set_visible(false);
-    (box_, names)
+    (
+        box_,
+        names,
+        discard_box,
+        discard_button,
+        discard_confirm,
+        discard_commit,
+        discard_cancel,
+        discard_feedback,
+        links_box,
+    )
 }
 
 /// The Obsidian page's vault section. It holds the working flow from the window's
@@ -2464,11 +2592,12 @@ fn page_breath(id: TileId) -> &'static str {
     }
 }
 
-fn screen_still_on_note(activity_running: bool) -> String {
-    if activity_running {
-        text!("linux.window.screenaudioandactivitystillon").to_owned()
-    } else {
-        text!("linux.window.screenaudiostillon").to_owned()
+fn screen_still_on_note(audio_available: bool, activity_running: bool) -> Option<String> {
+    match (audio_available, activity_running) {
+        (true, true) => Some(text!("linux.window.screenaudioandactivitystillon").to_owned()),
+        (true, false) => Some(text!("linux.window.screenaudiostillon").to_owned()),
+        (false, true) => Some(text!("linux.shell.activitystillon").to_owned()),
+        (false, false) => None,
     }
 }
 
@@ -2478,14 +2607,36 @@ fn screen_retry_visible(word: StateWord, view: &View) -> bool {
     }
     matches!(
         view.screen_start.as_ref().map(|doc| doc.state.as_str()),
-        Some("missing_elements" | "portal_declined" | "start_failed")
+        Some(
+            "missing_elements"
+                | "portal_declined"
+                | "start_failed"
+                | "desktop_unreachable"
+                | "login_unavailable"
+        )
     ) || matches!(
         view.screen_sub,
-        ScreenSub::MissingPlugin | ScreenSub::SharingNotAllowed | ScreenSub::StartFailed
+        ScreenSub::MissingPlugin
+            | ScreenSub::SharingNotAllowed
+            | ScreenSub::StartFailed
+            | ScreenSub::DesktopUnreachable
+            | ScreenSub::LoginUnavailable
+            | ScreenSub::ActivityFailed
     )
 }
 
 fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Option<String>) {
+    if id == TileId::Terminal
+        && view.service == ServiceReading::Answering
+        && matches!(word, StateWord::NeedsAttention | StateWord::ReadyToSetUp)
+    {
+        return (
+            view.terminal_detail_reason
+                .or(view.terminal_reason)
+                .map(str::to_owned),
+            None,
+        );
+    }
     if id == TileId::Screen
         && word == StateWord::Checking
         && view.service == ServiceReading::Answering
@@ -2497,7 +2648,7 @@ fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Opt
         {
             return (
                 Some(text!("linux.window.screenretrying").to_owned()),
-                Some(screen_still_on_note(view.activity_running)),
+                screen_still_on_note(view.audio_available, view.activity_running),
             );
         }
         return (None, None);
@@ -2507,15 +2658,26 @@ fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Opt
     }
     match id {
         TileId::Screen => {
+            if view.screen_sub == ScreenSub::ActivityFailed {
+                return (
+                    Some(text!("linux.window.screenactivityfailed").to_owned()),
+                    None,
+                );
+            }
             let Some(doc) = view.screen_start.as_ref() else {
                 let reason = match view.screen_sub {
-                    ScreenSub::DesktopUnreachable => text!("linux.window.screenunreachable"),
-                    ScreenSub::LoginUnavailable => text!("linux.window.screenloginunavailable"),
+                    ScreenSub::DesktopUnreachable => text!("linux.window.screenunreachabledetail"),
+                    ScreenSub::LoginUnavailable => {
+                        text!("linux.window.screenloginunavailabledetail")
+                    }
                     ScreenSub::StartFailed => text!("linux.window.screenstartfailed"),
                     _ => screen_waiting(),
                 };
-                let next = matches!(view.screen_sub, ScreenSub::StartFailed)
-                    .then(|| screen_still_on_note(view.activity_running));
+                let next = if matches!(view.screen_sub, ScreenSub::StartFailed) {
+                    screen_still_on_note(view.audio_available, view.activity_running)
+                } else {
+                    None
+                };
                 return (Some(reason.to_owned()), next);
             };
             match doc.state.as_str() {
@@ -2536,35 +2698,41 @@ fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Opt
                     };
                     (
                         Some(reason),
-                        Some(screen_still_on_note(view.activity_running)),
+                        screen_still_on_note(view.audio_available, view.activity_running),
                     )
                 }
                 "portal_declined" => (
                     Some(text!("linux.window.screensharingnotallowed").to_owned()),
-                    Some(screen_still_on_note(view.activity_running)),
+                    screen_still_on_note(view.audio_available, view.activity_running),
                 ),
                 "start_failed" => (
                     Some(text!("linux.window.screenstartfailed").to_owned()),
-                    Some(screen_still_on_note(view.activity_running)),
+                    screen_still_on_note(view.audio_available, view.activity_running),
                 ),
                 "desktop_unreachable" => (
-                    Some(text!("linux.window.screenunreachable").to_owned()),
+                    Some(text!("linux.window.screenunreachabledetail").to_owned()),
                     None,
                 ),
                 "login_unavailable" => (
-                    Some(text!("linux.window.screenloginunavailable").to_owned()),
+                    Some(text!("linux.window.screenloginunavailabledetail").to_owned()),
                     None,
                 ),
                 _ => (Some(screen_waiting().to_owned()), None),
             }
         }
-        TileId::Terminal => (view.terminal_reason.map(str::to_owned), None),
-        TileId::Browsers => (view.browsers_reason.map(str::to_owned), None),
-        TileId::Obsidian => (
-            Some(solstone_linux::copy::obsidian_attention_vault().to_owned()),
+        TileId::Terminal => (
+            view.terminal_detail_reason
+                .or(view.terminal_reason)
+                .map(str::to_owned),
             None,
         ),
-        TileId::Screenshots | TileId::Folders | TileId::Import => (None, None),
+        TileId::Browsers => (
+            view.browsers_detail_reason
+                .or(view.browsers_reason)
+                .map(str::to_owned),
+            None,
+        ),
+        TileId::Obsidian | TileId::Screenshots | TileId::Folders | TileId::Import => (None, None),
     }
 }
 
@@ -3361,11 +3529,19 @@ fn place_shelf_button(body: &gtk::Box, button: &gtk::Button) {
 fn wire_screen_retry(state: &Rc<DeckState>) {
     let state_click = Rc::clone(state);
     state.ui.page.retry.connect_clicked(move |_| {
-        if state_click.ui.page.retry_inflight.get().is_some() {
-            return;
+        let is_terminal = state_click.selected.get() == Some(SelectedPane::Tile(TileId::Terminal));
+        if is_terminal {
+            if state_click.ui.page.terminal_retry_inflight.get() {
+                return;
+            }
+            state_click.ui.page.terminal_retry_inflight.set(true);
+        } else {
+            if state_click.ui.page.screen_retry_inflight.get().is_some() {
+                return;
+            }
+            let before = current_snap().screen_retry_seq;
+            state_click.ui.page.screen_retry_inflight.set(Some(before));
         }
-        let before = current_snap().screen_retry_seq;
-        state_click.ui.page.retry_inflight.set(Some(before));
         state_click.ui.page.retry.set_sensitive(false);
         state_click
             .ui
@@ -3375,11 +3551,21 @@ fn wire_screen_retry(state: &Rc<DeckState>) {
         let state = Rc::clone(&state_click);
         glib::MainContext::default().spawn_local(async move {
             let sent = match solstone_linux::dbus_client::ControlClient::session().await {
-                Ok(client) => client.retry_screen().await.is_ok(),
+                Ok(client) => {
+                    if is_terminal {
+                        client.terminal_recheck().await.is_ok()
+                    } else {
+                        client.retry_screen().await.is_ok()
+                    }
+                }
                 Err(_) => false,
             };
+            if is_terminal {
+                state.ui.page.terminal_retry_inflight.set(false);
+            } else if !sent {
+                state.ui.page.screen_retry_inflight.set(None);
+            }
             if !sent {
-                state.ui.page.retry_inflight.set(None);
                 refresh(&state);
                 return;
             }
@@ -3391,9 +3577,84 @@ fn wire_screen_retry(state: &Rc<DeckState>) {
                     }
                 });
                 refresh(&state);
+            } else if is_terminal {
+                refresh(&state);
             }
         });
     });
+}
+
+fn wire_browsers_discard(state: &Rc<DeckState>) {
+    {
+        let page_confirm = state.ui.page.browsers_discard_confirm.clone();
+        let feedback = state.ui.page.browsers_discard_feedback.clone();
+        state
+            .ui
+            .page
+            .browsers_discard_button
+            .connect_clicked(move |_| {
+                feedback.set_visible(false);
+                page_confirm.set_visible(true);
+            });
+    }
+    {
+        let page_confirm = state.ui.page.browsers_discard_confirm.clone();
+        state
+            .ui
+            .page
+            .browsers_discard_cancel
+            .connect_clicked(move |_| {
+                page_confirm.set_visible(false);
+            });
+    }
+    {
+        let state_commit = Rc::clone(state);
+        state
+            .ui
+            .page
+            .browsers_discard_commit
+            .connect_clicked(move |_| {
+                let commit_btn = state_commit.ui.page.browsers_discard_commit.clone();
+                let cancel_btn = state_commit.ui.page.browsers_discard_cancel.clone();
+                let confirm_box = state_commit.ui.page.browsers_discard_confirm.clone();
+                let feedback = state_commit.ui.page.browsers_discard_feedback.clone();
+                commit_btn.set_sensitive(false);
+                cancel_btn.set_sensitive(false);
+                let state = Rc::clone(&state_commit);
+                glib::MainContext::default().spawn_local(async move {
+                    let base_dir = config::load_config(config::ConfigPaths::default())
+                        .config
+                        .base_dir;
+                    let result = gio::spawn_blocking(move || {
+                        solstone_linux::browser::discard_waiting(&base_dir)
+                    })
+                    .await
+                    .unwrap_or_else(|_| Err(std::io::Error::other("discard task interrupted")));
+                    commit_btn.set_sensitive(true);
+                    cancel_btn.set_sensitive(true);
+                    match result {
+                        Ok(()) => {
+                            confirm_box.set_visible(false);
+                            if state.selected.get() == Some(SelectedPane::Tile(TileId::Browsers)) {
+                                feedback.set_text(text!("linux.window.browserdiscarded"));
+                                feedback.remove_css_class("sol-attn");
+                                feedback.add_css_class("sol-faint");
+                                feedback.set_visible(true);
+                            }
+                            refresh(&state);
+                        }
+                        Err(_) => {
+                            if state.selected.get() == Some(SelectedPane::Tile(TileId::Browsers)) {
+                                feedback.set_text(text!("linux.window.browserdiscardfailed"));
+                                feedback.remove_css_class("sol-faint");
+                                feedback.add_css_class("sol-attn");
+                                feedback.set_visible(true);
+                            }
+                        }
+                    }
+                });
+            });
+    }
 }
 
 fn wire_switch(switch: Option<&gtk::Switch>, which: OwnerSwitch, state: Rc<DeckState>) {
@@ -3477,8 +3738,18 @@ fn probe_daemon(state: Rc<DeckState>) {
     });
 }
 
+fn clear_browsers_discard_feedback(page: &Page) {
+    page.browsers_discard_feedback.remove_css_class("sol-attn");
+    page.browsers_discard_feedback.remove_css_class("sol-faint");
+    page.browsers_discard_feedback.set_visible(false);
+}
+
 fn open_tile(state: &Rc<DeckState>, id: TileId) {
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    if id != TileId::Browsers || state.selected.get() != Some(SelectedPane::Tile(TileId::Browsers))
+    {
+        clear_browsers_discard_feedback(&state.ui.page);
+    }
     if id == TileId::Obsidian && snap.obsidian == Some(solstone_linux::obsidian::State::Off) {
         request_source_refresh(true);
     }
@@ -3505,6 +3776,7 @@ fn open_tile(state: &Rc<DeckState>, id: TileId) {
 }
 
 fn open_add_more(state: &Rc<DeckState>) {
+    clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(ShelfRow::Home);
     state.selected.set(Some(SelectedPane::AddMore));
     state.page_open.set(true);
@@ -3521,6 +3793,7 @@ fn open_add_more(state: &Rc<DeckState>) {
 
 fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
     let prev = state.selected.get();
+    clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(ShelfRow::Home);
     state.selected.set(None);
     state.page_open.set(false);
@@ -3565,6 +3838,7 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
 }
 
 fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
+    clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(which);
     #[cfg(feature = "glow")]
     if which == ShelfRow::Glow {
@@ -3774,8 +4048,25 @@ fn current_extra_staged(
 }
 
 fn refresh(state: &Rc<DeckState>) {
-    let fixture = state.runtime.borrow().deck_fixture.clone();
-    let next = read_view(&state.seen_report, state.daemon_up.get(), fixture.as_ref());
+    let (fixture, held_custody, was_active_browsers) = {
+        let rt = state.runtime.borrow();
+        (
+            rt.deck_fixture.clone(),
+            rt.browsers_held_custody,
+            rt.last_active_bg.contains(&TileId::Browsers),
+        )
+    };
+    let next = {
+        let mut rt = state.runtime.borrow_mut();
+        read_view(
+            &state.seen_report,
+            state.daemon_up.get(),
+            fixture.as_ref(),
+            held_custody,
+            was_active_browsers,
+            &mut rt.browsers_stale_grace,
+        )
+    };
     let snap = effective_snap(fixture.as_ref());
     reconcile_catalog_lifecycle(state, &next, &snap);
     home_tiles::reconcile(state, &next, &snap);
@@ -4031,18 +4322,10 @@ fn pill_mark_kind(mark: ImportPillMark) -> MarkKind {
 }
 
 fn status_row_mark_kind(
-    doc: Option<&solstone_linux::import::ImportDocument>,
+    _doc: Option<&solstone_linux::import::ImportDocument>,
     pill_mark: ImportPillMark,
 ) -> MarkKind {
-    if doc.is_some_and(|d| {
-        d.store_error
-            || d.needs_attention > 0
-            || d.rows.iter().any(|r| r.state == "needs attention")
-    }) {
-        MarkKind::Diamond
-    } else {
-        pill_mark_kind(pill_mark)
-    }
+    pill_mark_kind(pill_mark)
 }
 
 fn paint_import_tile(tile: &TileWidgets, model: &ImportTileModel) {
@@ -4835,6 +5118,9 @@ fn read_view(
     seen_report: &Cell<bool>,
     daemon_up: Option<bool>,
     deck_fixture: Option<&DeckFixture>,
+    browsers_held_custody: bool,
+    browsers_was_active: bool,
+    browsers_stale_grace: &mut shell_model::BrowserStaleGrace,
 ) -> View {
     let loaded = config::load_config(config::ConfigPaths::default());
     let config = loaded.config;
@@ -4861,8 +5147,20 @@ fn read_view(
     } else {
         daemon_up
     };
-    let (terminal, terminal_reason) = terminal_word(&config, daemon_up, app_paused);
-    let (browsers, browsers_reason, browsers_sub) = browsers_word(&config, seen_report);
+    let (terminal, terminal_reason, terminal_detail_reason, terminal_can_retry) =
+        terminal_word(&config, daemon_up, app_paused);
+    let historical_browsers = match &intake {
+        IntakeFile::Rows(rows) => rows.browsers.total > 0,
+        IntakeFile::Missing | IntakeFile::Refused => false,
+    };
+    let (browsers, browsers_reason, browsers_detail_reason, browsers_room_full, browsers_sub) =
+        browsers_word(
+            &config,
+            seen_report,
+            snap.reading == ServiceReading::Answering,
+            historical_browsers || browsers_held_custody || browsers_was_active,
+            browsers_stale_grace,
+        );
     let obsidian = obsidian_word(&snap);
     let (screenshots, screenshots_sub) =
         snap.screenshots
@@ -4906,13 +5204,19 @@ fn read_view(
         screen_sub: screen.sub,
         screen_start: snap.screen_start,
         screen_retry_seq: snap.screen_retry_seq,
+        audio_available: snap.audio_available,
         activity_running,
         terminal: hold_pause_word(terminal, app_paused),
         terminal_reason,
+        terminal_detail_reason,
+        terminal_can_retry,
         browsers: hold_pause_word(browsers, app_paused),
         browsers_reason,
+        browsers_detail_reason,
+        browsers_room_full,
         browsers_sub,
         obsidian: hold_pause_word(obsidian, app_paused),
+        obsidian_attention: snap.obsidian_attention,
         screenshots,
         screenshots_sub,
         folders,
@@ -5789,11 +6093,14 @@ fn screen_now(
     activity_running: bool,
     snap: &ServiceSnap,
 ) -> shell_model::ScreenTile {
+    let activity_fault = snap.reading == ServiceReading::Answering && snap.activity_fault;
     if config.activity_only || !config.desktop_capture {
         return shell_model::screen_tile(
             config.desktop_capture,
             config.activity_only,
             activity_running,
+            snap.audio_available,
+            activity_fault,
             TrayStatus::Idle,
         );
     }
@@ -5812,17 +6119,15 @@ fn screen_now(
         return shell_model::ScreenTile {
             word: StateWord::Checking,
             switch_on: true,
-            sub: if activity_running {
-                ScreenSub::WithAudioAndActivity
-            } else {
-                ScreenSub::WithAudio
-            },
+            sub: ScreenSub::None,
         };
     };
     shell_model::screen_tile(
         config.desktop_capture,
         config.activity_only,
         activity_running,
+        snap.audio_available,
+        activity_fault,
         status,
     )
 }
@@ -6045,35 +6350,46 @@ fn terminal_word(
     config: &solstone_linux::config::Config,
     daemon_up: Option<bool>,
     app_paused: bool,
-) -> (StateWord, Option<&'static str>) {
+) -> (StateWord, Option<&'static str>, Option<&'static str>, bool) {
     if !config.terminal {
         return (
             shell_model::terminal_tile(false, true, EngineState::Off, false, app_paused),
             None,
+            None,
+            false,
         );
     }
     let Some(up) = daemon_up else {
-        return (StateWord::Checking, None);
+        return (StateWord::Checking, None, None, false);
     };
     if !up {
-        return (
-            StateWord::NeedsAttention,
-            shell_model::terminal_daemon_reason(true, false),
-        );
+        let reason = shell_model::terminal_daemon_reason(true, false);
+        return (StateWord::NeedsAttention, reason, reason, false);
     }
     let Some(saved) = TerminalState::read(&config.state_dir()) else {
-        return (StateWord::Checking, None);
+        return (StateWord::Checking, None, None, false);
     };
-    (
-        shell_model::terminal_tile(true, true, saved.state, saved.error.is_some(), app_paused),
-        None,
-    )
+    let escalated = saved.escalated_restart();
+    let word = shell_model::terminal_tile(true, true, saved.state, escalated, app_paused);
+    let home_reason = shell_model::terminal_reason(saved.state, escalated);
+    let detail_reason = shell_model::terminal_detail_reason(saved.state, escalated);
+    let can_retry = matches!(saved.state, EngineState::TmuxNotFound) || escalated;
+    (word, home_reason, detail_reason, can_retry)
 }
 
 fn browsers_word(
     config: &solstone_linux::config::Config,
     seen_report: &Cell<bool>,
-) -> (StateWord, Option<&'static str>, Option<String>) {
+    daemon_answering: bool,
+    prior_configured: bool,
+    stale_grace: &mut shell_model::BrowserStaleGrace,
+) -> (
+    StateWord,
+    Option<&'static str>,
+    Option<&'static str>,
+    bool,
+    Option<String>,
+) {
     let path = solstone_linux::browser::status::running_path(
         &solstone_linux::browser::custody_root(&config.base_dir),
     );
@@ -6081,14 +6397,33 @@ fn browsers_word(
     if running.is_some() {
         seen_report.set(true);
     }
-    let host = BrowserHost {
-        updated_at_ms: running.as_ref().map(|status| status.updated_at_ms),
-        now_ms: unix_ms(),
-        seen_report: seen_report.get(),
-        room_full: running.as_ref().is_some_and(|status| status.full),
-        capture_paused: running
+    let updated_at_ms = running.as_ref().map(|status| status.updated_at_ms);
+    let now_ms = unix_ms();
+    let room_full = running.as_ref().is_some_and(|status| status.full);
+    let capture_paused = running
+        .as_ref()
+        .is_some_and(|status| status.capture == "paused");
+    let configured = prior_configured
+        || running
             .as_ref()
-            .is_some_and(|status| status.capture == "paused"),
+            .is_some_and(|status| !status.browsers.is_empty() || status.held_bytes > 0);
+    let stale_grace_elapsed = stale_grace.evaluate(
+        configured,
+        daemon_answering,
+        updated_at_ms,
+        now_ms,
+        seen_report.get(),
+        std::time::Instant::now(),
+    );
+    let host = BrowserHost {
+        updated_at_ms,
+        now_ms,
+        seen_report: seen_report.get(),
+        room_full,
+        capture_paused,
+        configured,
+        daemon_answering,
+        stale_grace_elapsed,
     };
     let names = running
         .as_ref()
@@ -6103,6 +6438,8 @@ fn browsers_word(
     (
         shell_model::browsers_tile(host),
         shell_model::browser_host_reason(host),
+        shell_model::browser_detail_reason(host),
+        room_full,
         shell_model::browsers_subline(&names),
     )
 }
@@ -7343,13 +7680,30 @@ fn tile_subs(view: &View) -> [Option<String>; 6] {
         .map(str::to_owned)
         .or_else(|| view.browsers_sub.clone())
         .or_else(|| off_sub(view.browsers));
-    let obsidian = off_sub(view.obsidian);
+    let obsidian = if view.obsidian == StateWord::NeedsAttention {
+        obsidian_attention_sub(view.obsidian_attention).map(str::to_owned)
+    } else {
+        off_sub(view.obsidian)
+    };
     let screenshots = view
         .screenshots_sub
         .clone()
         .or_else(|| off_sub(view.screenshots));
     let folders = view.folders_sub.clone().or_else(|| off_sub(view.folders));
     [screen, terminal, browsers, obsidian, screenshots, folders]
+}
+
+fn obsidian_attention_sub(
+    attention: Option<solstone_linux::obsidian::Attention>,
+) -> Option<&'static str> {
+    use solstone_linux::obsidian::Attention;
+    match attention {
+        Some(Attention::VaultUnreadable) => Some(solstone_linux::copy::obsidian_attention_vault()),
+        Some(Attention::PartUnreadable) => Some(solstone_linux::copy::obsidian_attention_part()),
+        Some(Attention::FileRefused) => Some(solstone_linux::copy::obsidian_attention_file()),
+        Some(Attention::Storage) => Some(solstone_linux::copy::obsidian_attention_storage()),
+        None => None,
+    }
 }
 
 fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
@@ -7552,6 +7906,9 @@ fn apply_document(
         capture_attention: doc.capture_attention,
         screen_start: doc.screen_start,
         screen_retry_seq: doc.screen_retry_seq,
+        audio_available: doc.audio_available.unwrap_or(true),
+        activity_fault: doc.fault.as_deref()
+            == Some(solstone_linux::activity_source::ACTIVITY_FAULT),
         activity_source: doc.settings.activity_source,
         activity_through_pause: doc.settings.activity_through_pause,
         durable: doc.durable,
@@ -7563,6 +7920,9 @@ fn apply_document(
         takeout_photos_raw: None,
         others: Vec::new(),
         obsidian: decoded.as_ref().map(|document| document.status.state),
+        obsidian_attention: decoded
+            .as_ref()
+            .and_then(|document| document.status.attention),
         obsidian_vault: decoded
             .as_ref()
             .is_some_and(|document| document.status.vault.is_some()),
@@ -7826,8 +8186,8 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            status_row_mark_kind(Some(&attention_doc), ImportPillMark::Ring),
-            MarkKind::Diamond
+            status_row_mark_kind(Some(&attention_doc), ImportPillMark::Good),
+            MarkKind::Good
         );
     }
 
@@ -7925,6 +8285,7 @@ mod tests {
             vaults_scan_inflight: false,
             browsers_held_custody: false,
             browsers_custody_scan_inflight: false,
+            browsers_stale_grace: shell_model::BrowserStaleGrace::default(),
             discovery_dismissed: false,
             quiet_expanded: false,
             placed_key: None,
@@ -8359,5 +8720,99 @@ mod tests {
         let offline_input = discovery_input_from_snap(&offline_snap, Some(&rt));
         assert!(offline_input.state.is_none());
         assert!(!offline_input.busy);
+    }
+
+    #[test]
+    fn screen_still_on_note_and_terminal_ready_to_setup_page_reason() {
+        assert_eq!(
+            screen_still_on_note(true, true).as_deref(),
+            Some(text!("linux.window.screenaudioandactivitystillon"))
+        );
+        assert_eq!(
+            screen_still_on_note(true, false).as_deref(),
+            Some(text!("linux.window.screenaudiostillon"))
+        );
+        assert_eq!(
+            screen_still_on_note(false, true).as_deref(),
+            Some(text!("linux.shell.activitystillon"))
+        );
+        assert_eq!(screen_still_on_note(false, false), None);
+
+        let mut view = View {
+            service: ServiceReading::Answering,
+            screen_on: true,
+            terminal_on: true,
+            screen: StateWord::NeedsAttention,
+            screen_sub: ScreenSub::SharingNotAllowed,
+            screen_start: Some(ScreenStartDocument {
+                state: "portal_declined".into(),
+                missing_elements: Vec::new(),
+                pipewire: true,
+            }),
+            screen_retry_seq: 0,
+            audio_available: false,
+            activity_running: true,
+            terminal: StateWord::ReadyToSetUp,
+            terminal_reason: Some(text!("linux.shell.terminalwaitinglegacy")),
+            terminal_detail_reason: Some(text!("linux.window.terminalwaitinglegacy")),
+            terminal_can_retry: false,
+            browsers: StateWord::Off,
+            browsers_reason: None,
+            browsers_detail_reason: None,
+            browsers_room_full: false,
+            browsers_sub: None,
+            obsidian: StateWord::Off,
+            obsidian_attention: None,
+            screenshots: StateWord::Off,
+            screenshots_sub: None,
+            folders: StateWord::Off,
+            folders_sub: None,
+            intake: IntakeFile::Missing,
+            pause: None,
+            paired: true,
+            fixture_mark: false,
+            mark: None,
+            offline: false,
+            offline_waiting: None,
+            connection: None,
+            last_reached: None,
+            kept: String::new(),
+            activity_source: true,
+            activity_titles: true,
+            activity_urls: true,
+            activity_through_pause: false,
+            activity_only: false,
+            exclude_apps: 0,
+            exclude_titles: 0,
+            draw_cursor: false,
+            start_paused: false,
+            segment_interval: 300,
+        };
+
+        // Terminal ReadyToSetUp surfaces detail reason (falling back to tile reason when absent).
+        assert_eq!(
+            page_reason(TileId::Terminal, StateWord::ReadyToSetUp, &view),
+            (
+                Some(text!("linux.window.terminalwaitinglegacy").to_owned()),
+                None
+            )
+        );
+        view.terminal_detail_reason = None;
+        assert_eq!(
+            page_reason(TileId::Terminal, StateWord::ReadyToSetUp, &view),
+            (
+                Some(text!("linux.shell.terminalwaitinglegacy").to_owned()),
+                None
+            )
+        );
+
+        // Screen NeedsAttention with audio unavailable + activity running shows activity-only note.
+        let (screen_reason, screen_next) =
+            page_reason(TileId::Screen, StateWord::NeedsAttention, &view);
+        assert!(screen_reason.is_some());
+        assert_eq!(
+            screen_next.as_deref(),
+            Some(text!("linux.shell.activitystillon"))
+        );
     }
 }

@@ -133,6 +133,8 @@ pub struct Status {
     pub attention: Option<Attention>,
 }
 
+const PART_UNREADABLE_THRESHOLD: u8 = 2;
+
 #[derive(Default)]
 struct Runtime {
     last_checked_ms: Option<i64>,
@@ -140,8 +142,8 @@ struct Runtime {
     too_large: u64,
     vault_unreadable: bool,
     part_unreadable: bool,
+    part_unreadable_streak: u8,
     storage_fault: bool,
-    file_lost: bool,
     last_scan: Duration,
 }
 
@@ -331,11 +333,15 @@ impl Engine {
         self.source.vault_root.as_ref().map(PathBuf::from)
     }
 
-    fn table_path(&self) -> PathBuf {
-        let root = self.source.vault_root.as_deref().unwrap_or_default();
+    fn table_path_for(&self, root: &str) -> PathBuf {
         self.root
             .join("tables")
             .join(format!("{}.json", &wire::sha256_hex(root.as_bytes())[..16]))
+    }
+
+    fn table_path(&self) -> PathBuf {
+        let root = self.source.vault_root.as_deref().unwrap_or_default();
+        self.table_path_for(root)
     }
 
     /// Beside the table rather than in it: this changes every scan, and the table
@@ -368,41 +374,75 @@ impl Engine {
 
     // Turning on and off
 
-    /// Turn the source on for a chosen folder. Choosing another means turning this
-    /// one off first, so a source already on stays as it is.
+    pub fn is_enabled(&self) -> bool {
+        self.source.enabled
+    }
+
+    /// Turn the source on for a chosen folder. While healthy and already on,
+    /// turning on again is idempotent; while in `NeedsAttention`, switches to
+    /// the chosen folder cleanly after validating it and loading its table,
+    /// leaving the current vault intact on any refusal or I/O error.
     pub fn turn_on(&mut self, folder: &Path) -> Result<(), TurnOnError> {
         if self.source.enabled {
+            if self.status(false, None).state == State::NeedsAttention {
+                return self.switch_vault(folder);
+            }
             return Ok(());
         }
+        self.activate_vault(folder)
+    }
+
+    /// Switch an active vault to a chosen folder without mutating the active
+    /// vault if validation, table loading, or source persistence fails.
+    pub fn switch_vault(&mut self, folder: &Path) -> Result<(), TurnOnError> {
+        self.activate_vault(folder)
+    }
+
+    fn activate_vault(&mut self, folder: &Path) -> Result<(), TurnOnError> {
         let name = discover::check_vault_folder(folder).map_err(TurnOnError::Refused)?;
         let root = folder
             .to_str()
             .ok_or(TurnOnError::Refused(Refusal::UnusableName))?
             .to_owned();
-        self.source = SourceState {
+        if self.source.enabled && self.table_dirty {
+            let _ = self.save_table();
+        }
+        let table = Table::load(&self.table_path_for(&root)).map_err(TurnOnError::Io)?;
+        let next_source = SourceState {
             enabled: true,
             vault_root: Some(root),
             vault_name: Some(name),
-            phase: Phase::Checking,
+            phase: if table.first_send_done {
+                Phase::Active
+            } else {
+                Phase::Checking
+            },
         };
-        let table = Table::load(&self.table_path()).map_err(TurnOnError::Io)?;
-        if table.first_send_done {
-            self.source.phase = Phase::Active;
-        }
-        self.table = Some(table);
-        self.save_source().map_err(TurnOnError::Io)?;
+        let bytes = serde_json::to_vec(&next_source)
+            .map_err(io::Error::other)
+            .map_err(TurnOnError::Io)?;
         self.outbox.restore_aside().map_err(TurnOnError::Io)?;
+        store::atomic_write(&self.root.join("source.json"), &bytes).map_err(TurnOnError::Io)?;
+        self.source = next_source;
+        self.table = Some(table);
+        self.table_dirty = false;
         self.runtime = Runtime::default();
         Ok(())
     }
 
     /// Stops everything. What is waiting stays and goes when the source is on again.
+    /// Attempts best-effort table/source persistence without trapping the owner on
+    /// under a storage fault.
     pub fn turn_off(&mut self) -> io::Result<()> {
-        self.save_table()?;
+        let table_err = self.save_table().err();
         self.source.enabled = false;
         self.table = None;
-        self.save_source()?;
+        self.table_dirty = false;
         self.runtime = Runtime::default();
+        let source_err = self.save_source().err();
+        if let Some(err) = source_err.or(table_err) {
+            return Err(err);
+        }
         Ok(())
     }
 
@@ -506,8 +546,19 @@ impl Engine {
         self.runtime.last_scan
     }
 
-    /// One scan. Nothing it concludes depends on a vault it couldn't read.
+    /// One background scan. Nothing it concludes depends on a vault it couldn't read.
     pub fn scan(&mut self, cancel: &AtomicBool) -> io::Result<ScanOutcome> {
+        self.scan_with_options(cancel, false)
+    }
+
+    /// One scan. When `interactive` is true (explicit owner retry), partial
+    /// readability failures surface immediately; background scans require
+    /// `PART_UNREADABLE_THRESHOLD` consecutive unreadable scans so transient locks stay quiet.
+    pub fn scan_with_options(
+        &mut self,
+        cancel: &AtomicBool,
+        interactive: bool,
+    ) -> io::Result<ScanOutcome> {
         if !self.should_scan() || self.table.is_none() {
             return Ok(ScanOutcome::NotActive);
         }
@@ -531,9 +582,16 @@ impl Engine {
         if walked.cancelled {
             return Ok(ScanOutcome::Cancelled);
         }
-        self.runtime.part_unreadable = !walked.unreadable_dirs.is_empty();
+        let mut had_unreadable = !walked.unreadable_dirs.is_empty();
         let mut table = self.table.take().expect("checked above");
-        let outcome = self.apply_walk(&root, &vault, &walked, &mut table, cancel);
+        let outcome = self.apply_walk(
+            &root,
+            &vault,
+            &walked,
+            &mut table,
+            cancel,
+            &mut had_unreadable,
+        );
         self.table = Some(table);
         match outcome {
             Err(error) => {
@@ -552,6 +610,18 @@ impl Engine {
             self.runtime.storage_fault = true;
             return Err(error);
         }
+        if had_unreadable {
+            self.runtime.part_unreadable_streak = if interactive {
+                PART_UNREADABLE_THRESHOLD
+            } else {
+                self.runtime.part_unreadable_streak.saturating_add(1)
+            };
+            self.runtime.part_unreadable =
+                self.runtime.part_unreadable_streak >= PART_UNREADABLE_THRESHOLD;
+        } else {
+            self.runtime.part_unreadable_streak = 0;
+            self.runtime.part_unreadable = false;
+        }
         self.runtime.storage_fault = false;
         self.runtime.not_on_device = walked.placeholders.len() as u64;
         self.runtime.last_checked_ms = Some(self.clock.now_ms());
@@ -567,6 +637,7 @@ impl Engine {
         walked: &Walked,
         table: &mut Table,
         cancel: &AtomicBool,
+        had_unreadable: &mut bool,
     ) -> io::Result<bool> {
         let mut changed = false;
         // The first listing stays open across checkpoints. `first_sync_started`
@@ -707,7 +778,7 @@ impl Engine {
             let note = &walked.notes[*path];
             match read_note(&root.join(path), note.size) {
                 ReadNote::Gone => {}
-                ReadNote::Unreadable => self.runtime.part_unreadable = true,
+                ReadNote::Unreadable => *had_unreadable = true,
                 ReadNote::TooLarge => too_large += 1,
                 ReadNote::Text { text, hash } => {
                     let row = table.rows[*path].clone();
@@ -767,7 +838,7 @@ impl Engine {
             let (text, hash) = match read_note(&root.join(path), note.size) {
                 ReadNote::Gone => continue,
                 ReadNote::Unreadable => {
-                    self.runtime.part_unreadable = true;
+                    *had_unreadable = true;
                     unreadable_sizes.insert(note.size);
                     continue;
                 }
@@ -869,7 +940,7 @@ impl Engine {
             let (text, hash) = match read_note(&root.join(rename.path), rename.note.size) {
                 ReadNote::Gone => continue,
                 ReadNote::Unreadable => {
-                    self.runtime.part_unreadable = true;
+                    *had_unreadable = true;
                     continue;
                 }
                 ReadNote::TooLarge => {
@@ -1462,7 +1533,6 @@ impl Engine {
                 self.outbox.remove(delivery)?;
                 self.retry_after_ms = None;
                 self.retry_step = 0;
-                self.runtime.file_lost = false;
                 if delivery.first_sight > 0 {
                     if let Some(sync) = self
                         .table
@@ -1506,7 +1576,6 @@ impl Engine {
         self.outbox.remove(delivery)?;
         self.retry_after_ms = None;
         self.retry_step = 0;
-        self.runtime.file_lost = true;
         if let Some(table) = &mut self.table {
             for row in table.rows.values_mut() {
                 if row.sent_window.as_ref() == Some(&delivery.window) {
@@ -1552,8 +1621,6 @@ impl Engine {
             Some(Attention::Storage)
         } else if self.runtime.part_unreadable {
             Some(Attention::PartUnreadable)
-        } else if self.outbox.aside_count() > 0 || self.runtime.file_lost {
-            Some(Attention::FileRefused)
         } else {
             None
         };

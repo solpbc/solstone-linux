@@ -917,11 +917,11 @@ fn answers_delete_hold_set_aside_and_back_off() {
     h.clock.advance_s(5 * 60 + 1);
     assert_eq!(h.engine.next_delivery().unwrap(), first);
 
-    // Invalid: kept aside, needs attention, the rest carry on.
+    // Invalid: kept aside quietly without alarming the owner, the rest carry on.
     h.engine.record_answer(&first, Answer::Invalid).unwrap();
     assert!(!first.path.exists());
-    assert_eq!(h.status().state, State::NeedsAttention);
-    assert_eq!(h.status().attention, Some(crate::Attention::FileRefused));
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().attention, None);
     let second = h.engine.next_delivery().unwrap();
     assert_eq!(read_lines(&second.path)[0].path, "a.md");
 
@@ -1555,7 +1555,8 @@ fn a_set_aside_file_gets_another_try_at_startup_and_on_turn_on() {
     let file = h.engine.next_delivery().unwrap();
     let first_lines = fs::read(&file.path).unwrap();
     h.engine.record_answer(&file, Answer::Invalid).unwrap();
-    assert_eq!(h.status().state, State::NeedsAttention);
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().attention, None);
 
     // Startup.
     h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
@@ -1565,7 +1566,8 @@ fn a_set_aside_file_gets_another_try_at_startup_and_on_turn_on() {
 
     // Turn-on.
     h.engine.record_answer(&back, Answer::Invalid).unwrap();
-    assert_eq!(h.status().state, State::NeedsAttention);
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().attention, None);
     h.engine.turn_off().unwrap();
     h.engine.turn_on(&h.vault).unwrap();
     assert_eq!(h.status().state, State::On);
@@ -1672,7 +1674,11 @@ fn a_file_gone_from_the_outbox_sends_its_notes_again_and_says_so() {
     fs::remove_file(&delivery.path).unwrap();
     h.engine.record_file_missing(&delivery).unwrap();
     assert!(h.engine.next_delivery().is_none(), "the entry is dropped");
-    assert_eq!(h.status().attention, Some(crate::Attention::FileRefused));
+    assert_eq!(
+        h.status().attention,
+        None,
+        "self-healing re-queue stays calm"
+    );
 
     h.clock.advance_s(60);
     assert_eq!(h.scan(), ScanOutcome::Done);
@@ -1925,4 +1931,117 @@ fn a_stop_between_the_restarts_two_saves_still_checks_first() {
     h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
     assert_eq!(h.engine.phase(), Some(&Phase::Checking));
     assert_eq!(h.scan(), ScanOutcome::NotActive);
+}
+
+#[test]
+fn switch_vault_checks_brand_new_vault_and_preserves_current_vault_on_non_vault() {
+    let mut h = Harness::turned_on();
+    h.write("a.md", "alpha", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    assert_eq!(h.status().state, State::On);
+
+    // Negative twin: picking a non-vault leaves Vault A enabled and untouched.
+    let not_vault = h.root.join("not-a-vault");
+    fs::create_dir_all(&not_vault).unwrap();
+    assert!(matches!(
+        h.engine.switch_vault(&not_vault),
+        Err(TurnOnError::Refused(crate::Refusal::NotAVault))
+    ));
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().vault.as_deref(), Some("Notes"));
+
+    // Picking a valid brand-new Vault B preserves Phase::Checking (duplicate-vault check).
+    let vault_b = h.root.join("VaultB");
+    fs::create_dir_all(vault_b.join(".obsidian")).unwrap();
+    h.engine.switch_vault(&vault_b).unwrap();
+    assert_eq!(h.status().vault.as_deref(), Some("VaultB"));
+    assert_eq!(h.engine.phase(), Some(&Phase::Checking));
+}
+
+#[cfg(unix)]
+#[test]
+fn part_unreadable_debounces_two_background_scans_fails_fast_interactively_and_preserves_streak_on_cancel()
+ {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut h = Harness::turned_on();
+    h.write("ok.md", "ok", T0 - 3_600_000);
+    let sub = h.vault.join("locked");
+    fs::create_dir_all(&sub).unwrap();
+    fs::write(sub.join("secret.md"), "hidden").unwrap();
+    fs::set_permissions(&sub, fs::Permissions::from_mode(0o000)).unwrap();
+
+    // First background scan stays calm (transient tolerance).
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().attention, None);
+
+    // Cancelled scan leaves the unreadable streak untouched (does not escalate).
+    for i in 0..1500 {
+        h.write(&format!("p{i}.md"), "pending", T0 - 3_600_000);
+    }
+    let cancelled = AtomicBool::new(true);
+    assert_eq!(h.engine.scan(&cancelled).unwrap(), ScanOutcome::Cancelled);
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().attention, None);
+
+    // Second consecutive background unreadable scan surfaces PartUnreadable.
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.status().state, State::NeedsAttention);
+    assert_eq!(h.status().attention, Some(crate::Attention::PartUnreadable));
+
+    // Restoring permissions clears PartUnreadable and resets the streak.
+    fs::set_permissions(&sub, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().attention, None);
+
+    // Interactive scan_with_options(..., true) fails fast on the first unreadable scan.
+    fs::set_permissions(&sub, fs::Permissions::from_mode(0o000)).unwrap();
+    let keep_going = AtomicBool::new(false);
+    assert_eq!(
+        h.engine.scan_with_options(&keep_going, true).unwrap(),
+        ScanOutcome::Done
+    );
+    assert_eq!(h.status().state, State::NeedsAttention);
+    assert_eq!(h.status().attention, Some(crate::Attention::PartUnreadable));
+
+    // Restore permissions so tempdir cleanup succeeds.
+    fs::set_permissions(&sub, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn turn_off_under_storage_fault_and_switch_vault_io_rollback_preserve_invariants() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut h = Harness::turned_on();
+    h.write("a.md", "alpha", T0 - 3_600_000);
+    h.scan();
+    let vault_b = h._temp.path().join("VaultB");
+    fs::create_dir_all(vault_b.join(".obsidian")).unwrap();
+
+    // Make both state root and tables subdir read-only so save_source() AND
+    // save_table() atomic_write both fail (exercising turn_off's non-early-return).
+    let tables_dir = h.root.join("tables");
+    fs::set_permissions(&tables_dir, fs::Permissions::from_mode(0o555)).unwrap();
+    fs::set_permissions(&h.root, fs::Permissions::from_mode(0o555)).unwrap();
+    assert!(matches!(
+        h.engine.switch_vault(&vault_b),
+        Err(TurnOnError::Io(_))
+    ));
+    // Vault A remains intact in memory when switch_vault fails on I/O.
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().vault.as_deref(), Some("Notes"));
+
+    // Turning off under a storage fault still transitions in-memory state to Off
+    // even when save_table() fails first (returning the I/O error without trapping the owner on).
+    assert!(h.engine.turn_off().is_err());
+    assert_eq!(h.status().state, State::Off);
+
+    // Restore permissions for tempdir cleanup.
+    fs::set_permissions(&h.root, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::set_permissions(&tables_dir, fs::Permissions::from_mode(0o755)).unwrap();
 }

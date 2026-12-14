@@ -521,7 +521,7 @@ pub(crate) fn apply_import_health(health: &mut SyncHealth, facts: &SyncFacts) {
             health.icon = "healthy".to_owned();
             health.sni_status = "Active".to_owned();
         }
-        if has_fault || (imports.waiting == 0 && !imports.sending && !review_only) {
+        if has_fault {
             health.icon = "attention".to_owned();
             health.sni_status = "NeedsAttention".to_owned();
         }
@@ -2543,6 +2543,33 @@ mod tests {
                 presenter.present(derive_state(&facts, 9000.5, stale), 502.5),
                 HealthState::Connecting
             );
+        }
+
+        #[test]
+        fn import_held_without_fault_stays_healthy_and_fault_flips_attention() {
+            let mut facts = up(100.0);
+            facts.imports = Some(crate::import::ImportSummary {
+                held: true,
+                waiting: 0,
+                sending: false,
+                store_error: false,
+                needs_attention: 0,
+                ..Default::default()
+            });
+            let calm = derive_health(&facts, 100.0, 600.0);
+            assert_eq!(calm.icon, "healthy");
+            assert_eq!(calm.sni_status, "Active");
+
+            facts.imports.as_mut().unwrap().needs_attention = 1;
+            let attention = derive_health(&facts, 100.0, 600.0);
+            assert_eq!(attention.icon, "attention");
+            assert_eq!(attention.sni_status, "NeedsAttention");
+
+            facts.imports.as_mut().unwrap().needs_attention = 0;
+            facts.imports.as_mut().unwrap().store_error = true;
+            let store_err = derive_health(&facts, 100.0, 600.0);
+            assert_eq!(store_err.icon, "attention");
+            assert_eq!(store_err.sni_status, "NeedsAttention");
         }
     }
 }

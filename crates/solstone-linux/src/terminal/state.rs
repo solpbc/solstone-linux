@@ -13,6 +13,10 @@ use serde::{Deserialize, Serialize};
 
 pub const STATE_FILENAME: &str = "terminal.json";
 
+/// Consecutive terminal engine start/exit failures before the source escalates
+/// from `checking…` to `needs attention`.
+pub const TERMINAL_ATTENTION_FAILURES: u32 = 3;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EngineState {
@@ -40,9 +44,15 @@ pub struct TerminalState {
     /// `terminal_settings` keys that were ignored.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ignored_settings: Vec<String>,
+    /// Consecutive failures since the last stable run, pause, or turn-off.
+    #[serde(default)]
+    pub failures: u32,
 }
 
 impl TerminalState {
+    pub fn escalated_restart(&self) -> bool {
+        self.state == EngineState::Restarting && self.failures >= TERMINAL_ATTENTION_FAILURES
+    }
     pub fn path(state_dir: &Path) -> PathBuf {
         state_dir.join(STATE_FILENAME)
     }
@@ -100,10 +110,26 @@ mod tests {
             tmux_path: Some("/usr/bin/tmux".into()),
             error: Some("boom".into()),
             ignored_settings: vec!["capture_interval".into()],
+            failures: 2,
         };
         state.write(temp.path());
         assert_eq!(TerminalState::read(temp.path()), Some(state));
+        assert!(
+            !TerminalState::read(temp.path())
+                .unwrap()
+                .escalated_restart()
+        );
         fs::write(TerminalState::path(temp.path()), b"{").unwrap();
         assert_eq!(TerminalState::read(temp.path()), None);
+
+        // Legacy JSON without `failures` defaults to 0 (not escalated).
+        fs::write(
+            TerminalState::path(temp.path()),
+            br#"{"terminal":true,"state":"restarting","error":"boom"}"#,
+        )
+        .unwrap();
+        let legacy = TerminalState::read(temp.path()).unwrap();
+        assert_eq!(legacy.failures, 0);
+        assert!(!legacy.escalated_restart());
     }
 }

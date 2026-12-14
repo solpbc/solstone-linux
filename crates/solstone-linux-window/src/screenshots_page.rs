@@ -39,6 +39,8 @@ enum Op {
 pub struct ScreenshotsSection {
     pub root: gtk::Box,
     reason: gtk::Label,
+    reason_actions: gtk::Box,
+    reason_retry: gtk::Button,
     reason_action: gtk::Button,
     chooser: gtk::Box,
     choices: Vec<gtk::CheckButton>,
@@ -90,10 +92,16 @@ impl ScreenshotsSection {
         root.set_visible(false);
 
         let reason = ink(note_label(None));
+        let reason_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        reason_actions.set_visible(false);
+        let reason_retry = action(text!("linux.copy.tryagain"));
+        reason_retry.set_visible(false);
         let reason_action = action(copy::choose_folder());
         reason_action.set_visible(false);
+        reason_actions.append(&reason_retry);
+        reason_actions.append(&reason_action);
         root.append(&reason);
-        root.append(&reason_action);
+        root.append(&reason_actions);
 
         let chooser = gtk::Box::new(gtk::Orientation::Vertical, 6);
         let heading = crate::deck::section_label(copy::s7());
@@ -165,6 +173,8 @@ impl ScreenshotsSection {
         let section = Rc::new(Self {
             root,
             reason,
+            reason_actions,
+            reason_retry,
             reason_action,
             chooser,
             choices,
@@ -233,9 +243,9 @@ impl ScreenshotsSection {
                 }
             });
         }
-        {
+        for button in [&read_again, &section.reason_retry] {
             let weak = Rc::downgrade(&section);
-            read_again.connect_clicked(move |_| {
+            button.connect_clicked(move |_| {
                 if let Some(section) = weak.upgrade() {
                     section.run(Op::Retry);
                 }
@@ -342,6 +352,7 @@ impl ScreenshotsSection {
             choice.set_sensitive(!busy);
         }
         self.folder_button.set_sensitive(!busy);
+        self.reason_retry.set_sensitive(!busy);
         self.reason_action.set_sensitive(!busy);
         if busy {
             self.confirm.set_label(copy::s10_counting());
@@ -359,16 +370,18 @@ impl ScreenshotsSection {
         self.root.set_visible(true);
         let setting_up = matches!(doc.mode, Mode::NotSetUp | Mode::Choosing);
 
-        // The reason, and its one action.
+        // The reason, and its actions.
         let reason: Option<String> = match doc.mode {
             Mode::NotSetUp | Mode::Choosing if doc.folder.is_none() => Some(copy::d8().to_owned()),
             Mode::On if doc.folder_gone => doc.folder_name.as_deref().map(copy::d9),
+            Mode::On if doc.folder_unreadable => doc.folder_name.as_deref().map(copy::unreadable),
             Mode::On if doc.paused => Some(copy::s16_computer().to_owned()),
             Mode::On if doc.journal_lists == Some(false) => Some(copy::s21().to_owned()),
             _ => None,
         };
-        let folder_action =
-            (setting_up && doc.folder.is_none()) || (doc.mode == Mode::On && doc.folder_gone);
+        let folder_action = (setting_up && doc.folder.is_none())
+            || (doc.mode == Mode::On && (doc.folder_gone || doc.folder_unreadable));
+        let retry_action = doc.mode == Mode::On && (doc.folder_gone || doc.folder_unreadable);
         match &reason {
             Some(text) => {
                 self.reason.set_text(text);
@@ -376,7 +389,10 @@ impl ScreenshotsSection {
             }
             None => self.reason.set_visible(false),
         }
+        self.reason_retry.set_visible(retry_action);
         self.reason_action.set_visible(folder_action);
+        self.reason_actions
+            .set_visible(folder_action || retry_action);
 
         // The chooser.
         let choosing = setting_up && doc.folder.is_some();

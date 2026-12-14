@@ -16,7 +16,7 @@ const RUNNING_FILE: &str = "status.json";
 
 /// Where an owner gets the solstone extension, by the browsers each store page
 /// serves. Edge installs from the Chrome Web Store item.
-fn store_links() -> [(&'static str, &'static str); 2] {
+pub fn store_links() -> [(&'static str, &'static str); 2] {
     [
         (
             text!("linux.browser.status.chromeedge"),

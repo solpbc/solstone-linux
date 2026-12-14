@@ -187,6 +187,8 @@ pub struct ControlDocument {
     #[serde(default, skip_serializing_if = "is_zero_u64")]
     pub screen_retry_seq: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_available: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queue_count: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quarantine_count: Option<u64>,
@@ -327,6 +329,7 @@ pub struct ControlModel {
     pub capture_attention: bool,
     pub screen_start: Option<ScreenStartDocument>,
     pub screen_retry_seq: u64,
+    pub audio_available: Option<bool>,
     pub queue_count: Option<i64>,
     pub quarantine_count: Option<u64>,
     pub last_delivery: Option<SampledInstantDocument>,
@@ -416,6 +419,7 @@ impl ControlModel {
             capture_attention: false,
             screen_start: None,
             screen_retry_seq: 0,
+            audio_available: None,
             queue_count: None,
             quarantine_count: None,
             last_delivery: None,
@@ -507,6 +511,7 @@ pub fn decode_control<E: std::fmt::Display>(
         capture_attention: doc.capture_attention,
         screen_start: doc.screen_start,
         screen_retry_seq: doc.screen_retry_seq,
+        audio_available: doc.audio_available,
         queue_count: doc.queue_count,
         quarantine_count: doc.quarantine_count,
         last_delivery: doc.last_delivery,
@@ -828,6 +833,9 @@ pub(crate) enum SupervisorCommand {
         value: String,
         responder: oneshot::Sender<String>,
     },
+    RecheckTerminal {
+        responder: oneshot::Sender<()>,
+    },
     OpenTileRecord(crate::tile_view::RecordDestination),
     OpenJournal {
         destination: Box<dyn FnOnce() -> Option<String> + Send>,
@@ -975,14 +983,19 @@ fn apply_activity_status(
     capability: &Mutex<Option<Arc<Mutex<crate::activity_source::CapabilityStatus>>>>,
     route: &mut Option<RouteStatusDocument>,
 ) {
-    if phase.fault.is_none()
-        && let Some(token) = fault
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .as_ref()
-            .and_then(|item| item.token())
-    {
-        phase.fault = Some(token);
+    let activity_token = fault
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .as_ref()
+        .and_then(|item| item.token());
+    match activity_token {
+        Some(token) if phase.fault.is_none() => {
+            phase.fault = Some(token);
+        }
+        None if phase.fault.as_deref() == Some(crate::activity_source::ACTIVITY_FAULT) => {
+            phase.fault = None;
+        }
+        _ => {}
     }
     if let Some(slot) = capability
         .lock()
@@ -1174,6 +1187,7 @@ pub(crate) fn assemble_document(
         capture_attention,
         screen_start,
         screen_retry_seq: snapshot.screen_retry_seq,
+        audio_available: Some(snapshot.audio_available),
         queue_count,
         quarantine_count,
         last_delivery,
@@ -1980,6 +1994,17 @@ impl WindowControlSupervisor {
                 let doc = self.handle_write_setting(field, value).await;
                 let _ = responder.send(doc);
             }
+            SupervisorCommand::RecheckTerminal { responder } => {
+                let live = self
+                    .live_settings
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .clone();
+                if let Some(live) = live {
+                    live.recheck_terminal();
+                }
+                let _ = responder.send(());
+            }
             SupervisorCommand::OpenTileRecord(destination) => {
                 let confirmed =
                     self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable == "confirmed";
@@ -2531,6 +2556,16 @@ impl WindowControlSupervisor {
                             live.desktop_capture(enabled);
                         }
                     }
+                    if let Ok(mut eff_lock) = self.effective_settings.lock()
+                        && let Some(eff) = eff_lock.as_mut()
+                    {
+                        let enabled = normalized.as_bool().unwrap_or_default();
+                        if field == "terminal" {
+                            eff.terminal = enabled;
+                        } else {
+                            eff.desktop_capture = enabled;
+                        }
+                    }
                     {
                         let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
                         phase.fault = None;
@@ -2876,6 +2911,7 @@ impl Default for WindowControlHandler {
                     screen_starting: false,
                     screen_start_failure: None,
                     screen_retry_seq: 0,
+                    audio_available: true,
                 })),
                 effective_settings: Arc::new(Mutex::new(None)),
                 route_status: Arc::new(Mutex::new(None)),
@@ -3118,6 +3154,49 @@ impl WindowControlHandler {
         resp_rx
             .await
             .unwrap_or_else(|_| self.fallback_unavailable())
+    }
+
+    pub fn screen_runtime_flags(&self, paused: bool) -> (bool, bool, bool, bool) {
+        let eff = self
+            .inner
+            .effective_settings
+            .lock()
+            .ok()
+            .and_then(|g| g.clone());
+        let desktop_capture = eff.as_ref().is_none_or(|s| s.desktop_capture);
+        let activity_only = eff.as_ref().is_some_and(|s| s.activity_only);
+        let activity_source = eff.as_ref().is_some_and(|s| s.activity_source);
+        let activity_through_pause = eff.as_ref().is_some_and(|s| s.activity_through_pause);
+        let activity_running =
+            crate::shell_model::activity_running(activity_source, paused, activity_through_pause);
+        let activity_fault = self
+            .inner
+            .activity_fault
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .as_ref()
+            .and_then(|item| item.token())
+            .is_some();
+        (
+            desktop_capture,
+            activity_only,
+            activity_running,
+            activity_fault,
+        )
+    }
+
+    pub async fn recheck_terminal(&self) {
+        let Some(ref tx) = self.inner.tx else {
+            return;
+        };
+        let (resp_tx, resp_rx) = oneshot::channel();
+        if tx
+            .send(SupervisorCommand::RecheckTerminal { responder: resp_tx })
+            .await
+            .is_ok()
+        {
+            let _ = resp_rx.await;
+        }
     }
 
     pub async fn open_journal(&self) -> String {
@@ -3597,6 +3676,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         }
     }
 
@@ -7237,5 +7317,42 @@ mod tests {
         ] {
             assert!(!valid_journal_path(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn apply_activity_status_sets_clears_activity_fault_and_preserves_unrelated_fault() {
+        let fault = Arc::new(crate::activity_source::ActivityFault::new());
+        let fault_slot = Mutex::new(Some(Arc::clone(&fault)));
+        let cap_slot = Mutex::new(None);
+        let mut route = None;
+        let mut phase = Phase {
+            durable: "paired".into(),
+            owner_status: "running".into(),
+            attempt: None,
+            fault: None,
+            restart_required: None,
+            open_journal: None,
+            failed_owner_pairing_id: None,
+            current_owner_pairing_id: None,
+            pending_instance_id: None,
+        };
+
+        // Recording a write error surfaces ACTIVITY_FAULT in phase.fault.
+        fault.record_write_error();
+        apply_activity_status(&mut phase, &fault_slot, &cap_slot, &mut route);
+        assert_eq!(
+            phase.fault.as_deref(),
+            Some(crate::activity_source::ACTIVITY_FAULT)
+        );
+
+        // Clearing ActivityFault unlatches ACTIVITY_FAULT in phase.fault.
+        fault.clear();
+        apply_activity_status(&mut phase, &fault_slot, &cap_slot, &mut route);
+        assert_eq!(phase.fault, None);
+
+        // Unrelated faults stay untouched when ActivityFault is clear.
+        phase.fault = Some("owner-stop-failed".into());
+        apply_activity_status(&mut phase, &fault_slot, &cap_slot, &mut route);
+        assert_eq!(phase.fault.as_deref(), Some("owner-stop-failed"));
     }
 }

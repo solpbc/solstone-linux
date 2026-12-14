@@ -50,6 +50,7 @@ pub struct ImportPage {
     intake_refused: gtk::Box,
     notice: gtk::Box,
     error: gtk::Label,
+    reopen_store: gtk::Button,
     review_card: gtk::Box,
     review_rows: gtk::Box,
     device_section: gtk::Box,
@@ -488,6 +489,10 @@ impl ImportPage {
         let error = label("");
         error.add_css_class("sol-attn");
         error.set_visible(false);
+        let reopen_store = gtk::Button::with_label(text!("linux.copy.tryagain"));
+        reopen_store.add_css_class("sol-action");
+        reopen_store.set_halign(gtk::Align::Start);
+        reopen_store.set_visible(false);
         let notice = gtk::Box::new(gtk::Orientation::Vertical, 6);
         notice.append(&label(text!(
             "linux.window.somethingyouwereaddingdidntfinish"
@@ -562,6 +567,7 @@ impl ImportPage {
         widget.append(&addition);
         widget.append(&intake_refused);
         widget.append(&error);
+        widget.append(&reopen_store);
         widget.append(&notice);
         widget.append(&review_card);
         widget.append(&device_section);
@@ -579,6 +585,7 @@ impl ImportPage {
             intake_refused,
             notice,
             error,
+            reopen_store,
             review_card,
             review_rows,
             device_section,
@@ -620,6 +627,29 @@ impl ImportPage {
         let picked = page.clone();
         page.choose
             .connect_clicked(move |_| picked.open_file_picker());
+
+        let page_reopen = page.clone();
+        page.reopen_store.connect_clicked(move |button| {
+            button.set_sensitive(false);
+            let page = page_reopen.clone();
+            let button = button.clone();
+            glib::MainContext::default().spawn_local(async move {
+                let success = match ControlClient::session().await {
+                    Ok(client) => {
+                        let success = ok(client.import_reopen_store().await);
+                        page.reload(&client).await;
+                        success
+                    }
+                    Err(_) => false,
+                };
+                if !success {
+                    page.fail(solstone_linux::import::store_error());
+                } else {
+                    page.clear_step();
+                }
+                button.set_sensitive(true);
+            });
+        });
 
         let page_dismiss = page.clone();
         dismiss.connect_clicked(move |_| {
@@ -2112,6 +2142,7 @@ impl ImportPage {
         }
         self.notice
             .set_visible(document.interrupted && !document.store_error);
+        self.reopen_store.set_visible(document.store_error);
 
         if document.store_error {
             self.fail(solstone_linux::import::store_error());

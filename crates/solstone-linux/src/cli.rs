@@ -313,6 +313,8 @@ pub(crate) fn window_launch_notice(
 pub const WINDOW_SETTINGS_ARG: &str = "--settings";
 /// The window's own argument for opening directly on the screen page.
 pub const WINDOW_SCREEN_ARG: &str = "--screen";
+/// The window's own argument for opening directly on a specific source page (`--source <slug>`).
+pub const WINDOW_SOURCE_ARG: &str = "--source";
 
 #[derive(Debug, PartialEq, Eq)]
 enum WindowLinkDispatch {
@@ -384,11 +386,11 @@ fn open_window_with_argument(argument: &std::ffi::OsStr) -> i32 {
         return 0;
     }
     let Ok(current) = crate::service::current_executable() else {
-        return launch_window(false, None, &[]);
+        return launch_window(false, &[], &[]);
     };
     let error = Command::new(current).arg("window").exec();
     eprintln!("{error}");
-    launch_window(false, None, &[])
+    launch_window(false, &[], &[])
 }
 
 fn journal_open_answer_is_handled(answer: &str) -> bool {
@@ -442,31 +444,40 @@ fn tile_link_handled(tile_id: &str) -> bool {
 pub(crate) fn spawn_window_from_tray() {
     thread::spawn(|| {
         let display = crate::desktop_session::display_environment_for_children();
-        let _ = launch_window(false, None, &display);
+        let _ = launch_window(false, &[], &display);
     });
 }
 
 pub(crate) fn spawn_settings_window_from_tray() {
     thread::spawn(|| {
         let display = crate::desktop_session::display_environment_for_children();
-        let _ = launch_window(false, Some(WINDOW_SETTINGS_ARG), &display);
+        let _ = launch_window(false, &[WINDOW_SETTINGS_ARG], &display);
     });
 }
 
+#[allow(dead_code)]
 pub(crate) fn spawn_screen_window_from_tray() {
     thread::spawn(|| {
         let display = crate::desktop_session::display_environment_for_children();
-        let _ = launch_window(false, Some(WINDOW_SCREEN_ARG), &display);
+        let _ = launch_window(false, &[WINDOW_SCREEN_ARG], &display);
+    });
+}
+
+pub(crate) fn spawn_source_window_from_tray(slug: &'static str) {
+    let Some(tile) = crate::shell_model::TileId::from_slug(slug) else {
+        spawn_window_from_tray();
+        return;
+    };
+    let canonical = tile.slug();
+    thread::spawn(move || {
+        let display = crate::desktop_session::display_environment_for_children();
+        let _ = launch_window(false, &[WINDOW_SOURCE_ARG, canonical], &display);
     });
 }
 
 /// `display` overrides the display variables this process would hand down. A launch
 /// from the desktop passes none: its own environment is the desktop's.
-fn launch_window(
-    in_scope: bool,
-    page_arg: Option<&'static str>,
-    display: &[(&'static str, String)],
-) -> i32 {
+fn launch_window(in_scope: bool, page_args: &[&str], display: &[(&'static str, String)]) -> i32 {
     let current = match crate::service::current_executable() {
         Ok(exe) => exe,
         Err(error) => return handle_window_failure(&error.to_string(), false),
@@ -478,7 +489,7 @@ fn launch_window(
             .args(["--user", "--scope", "--collect", "--quiet", "--"])
             .arg(&current)
             .args(["window", "--in-scope"])
-            .args(page_arg)
+            .args(page_args)
             .envs(display.iter().map(|(name, value)| (*name, value)))
             .status()
         {
@@ -495,7 +506,7 @@ fn launch_window(
         return handle_window_failure(text!("linux.cli.missingexecutabledirectory"), false);
     };
     let result = crate::bounded_process::run(
-        Command::new(parent.join("solstone-linux-window")).args(page_arg),
+        Command::new(parent.join("solstone-linux-window")).args(page_args),
         None,
         64 * 1024,
     );
@@ -584,24 +595,37 @@ pub fn run() -> i32 {
         });
     }
     if arguments.len() == 2 && arguments[0] == "window" && arguments[1] == "--in-scope" {
-        return launch_window(true, None, &[]);
+        return launch_window(true, &[], &[]);
     }
     if arguments.len() == 3
         && arguments[0] == "window"
         && arguments[1] == "--in-scope"
         && arguments[2] == WINDOW_SETTINGS_ARG
     {
-        return launch_window(true, Some(WINDOW_SETTINGS_ARG), &[]);
+        return launch_window(true, &[WINDOW_SETTINGS_ARG], &[]);
     }
     if arguments.len() == 3
         && arguments[0] == "window"
         && arguments[1] == "--in-scope"
         && arguments[2] == WINDOW_SCREEN_ARG
     {
-        return launch_window(true, Some(WINDOW_SCREEN_ARG), &[]);
+        return launch_window(true, &[WINDOW_SCREEN_ARG], &[]);
+    }
+    if arguments.len() == 4
+        && arguments[0] == "window"
+        && arguments[1] == "--in-scope"
+        && arguments[2] == WINDOW_SOURCE_ARG
+    {
+        return match arguments[3]
+            .to_str()
+            .and_then(crate::shell_model::TileId::from_slug)
+        {
+            Some(tile) => launch_window(true, &[WINDOW_SOURCE_ARG, tile.slug()], &[]),
+            None => 1,
+        };
     }
     if arguments.len() == 1 && arguments[0] == "window" {
-        return launch_window(false, None, &[]);
+        return launch_window(false, &[], &[]);
     }
     // The desktop hands a clicked link here. It's parked for the window and this process
     // re-runs without it, so it doesn't sit on a command line for as long as the window is open.
@@ -1399,62 +1423,17 @@ fn cmd_discard_browser_pages(
 
 #[cfg_attr(not(feature = "browser"), allow(dead_code))]
 fn discard_browser_pages(config: &Config) -> io::Result<()> {
-    let endpoint = crate::browser::production_endpoint_path()?;
-    discard_browser_pages_at(config, &endpoint, rustix::process::geteuid().as_raw())
+    crate::browser::discard_waiting(&config.base_dir)
 }
 
+#[cfg(test)]
 #[cfg_attr(not(feature = "browser"), allow(dead_code))]
 fn discard_browser_pages_at(
     config: &Config,
     endpoint: &std::path::Path,
     uid: u32,
 ) -> io::Result<()> {
-    use crate::browser::{
-        custody::{Custody, Layout},
-        host::{Connect, connect, write_frame},
-    };
-    match connect(endpoint, uid) {
-        Ok(mut stream) => {
-            write_frame(&mut stream, br#"{"type":"local_discard"}"#)?;
-            let mut length = [0_u8; 4];
-            stream.read_exact(&mut length)?;
-            let length = u32::from_ne_bytes(length) as usize;
-            if length > 4096 {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    text!("linux.cli.discardreplytoolarge"),
-                ));
-            }
-            let mut body = vec![0; length];
-            stream.read_exact(&mut body)?;
-            let reply: serde_json::Value = serde_json::from_slice(&body)
-                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-            if reply["type"] != "local_discard_result" {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    text!("linux.cli.invaliddiscardreply"),
-                ));
-            }
-            if reply["ok"] == true {
-                Ok(())
-            } else {
-                Err(io::Error::other(
-                    reply["error"]
-                        .as_str()
-                        .unwrap_or_else(|| text!("linux.cli.discardfailed")),
-                ))
-            }
-        }
-        Err(Connect::Unavailable) => {
-            let layout = Layout::new(&config.base_dir);
-            let mut custody = Custody::open(layout, jiff::Timestamp::now())?;
-            custody.discard_pending()
-        }
-        Err(Connect::Untrusted) => Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            text!("linux.cli.browserendpointisnottrusted"),
-        )),
-    }
+    crate::browser::discard_waiting_at(&config.base_dir, endpoint, uid)
 }
 
 fn live_folders() -> Option<crate::folders::FoldersDocument> {
@@ -4538,6 +4517,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         });
         let handle = crate::browser::server::start(crate::browser::server::ServerConfig {
             base_dir: running_config.base_dir.clone(),

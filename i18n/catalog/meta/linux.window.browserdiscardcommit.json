@@ -1,0 +1,17 @@
+{
+  "description": "Confirmation button label to discard waiting browser pages.",
+  "context": "Confirmation button label to discard waiting browser pages.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "0de4d54b7a8dbad60b20ab8d71d5bc54f7ad73763fd798dc56ec0a98822d1286",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Browsers detail diagnosis when local browser page storage is full.",
+  "context": "Browsers detail diagnosis when local browser page storage is full.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "8027c89bdfa35248dad0e9b218b2d3a41a55663995e7daf6fe1a6e6804ebad08",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

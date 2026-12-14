@@ -33,6 +33,7 @@ const DAY_MS: i64 = 86_400_000;
 /// now, is offered again after this long, then longer.
 const RETRY_MS: [i64; 4] = [30_000, 120_000, 600_000, 1_800_000];
 const LEDGER: &str = "ledger.json";
+const UNREADABLE_THRESHOLD: u8 = 2;
 
 /// How far back the owner chose to start.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -248,6 +249,8 @@ pub(crate) struct Engine {
     unreadable: Vec<(PathBuf, i64)>,
     deferred: BTreeSet<PathBuf>,
     listing_incomplete: bool,
+    unreadable_streak: u8,
+    folder_unreadable: bool,
     on_intake: Option<IntakeHook>,
     /// The record as last written, so an unchanged one isn't written again.
     saved: Option<Vec<u8>>,
@@ -277,6 +280,8 @@ impl Engine {
             unreadable: Vec::new(),
             deferred: BTreeSet::new(),
             listing_incomplete: false,
+            unreadable_streak: 0,
+            folder_unreadable: false,
             on_intake: None,
             saved: None,
         }
@@ -330,6 +335,11 @@ impl Engine {
         self.ledger.folder_seen && self.folder().is_none_or(|folder| !folder.is_dir())
     }
 
+    /// The confirmed folder is still present, but repeated scans failed to read it.
+    pub(crate) fn folder_unreadable(&self) -> bool {
+        self.folder_unreadable && !self.folder_gone()
+    }
+
     pub(crate) fn is_on(&self) -> bool {
         self.ledger.mode == Mode::On
     }
@@ -357,6 +367,8 @@ impl Engine {
         self.ledger.pauses.clear();
         self.ledger.paused_since_ms = None;
         self.counted = None;
+        self.unreadable_streak = 0;
+        self.folder_unreadable = false;
         self.save()
     }
 
@@ -371,6 +383,8 @@ impl Engine {
         self.ledger.folder_seen = false;
         self.counted = None;
         self.readings.clear();
+        self.unreadable_streak = 0;
+        self.folder_unreadable = false;
         self.note_folder();
         self.save()
     }
@@ -387,6 +401,8 @@ impl Engine {
         self.ledger.mode = Mode::Choosing;
         self.ledger.backfill.clear();
         self.counted = None;
+        self.unreadable_streak = 0;
+        self.folder_unreadable = false;
         self.save()
     }
 
@@ -662,6 +678,13 @@ impl Engine {
 
     /// One look while on: take in each new screenshot, and settle what left the folder.
     pub(crate) fn tick(&mut self) -> std::io::Result<()> {
+        self.tick_with_options(false)
+    }
+
+    /// One look while on. When `interactive` is true (explicit owner retry), an
+    /// unreadable folder surfaces immediately; background ticks require
+    /// `UNREADABLE_THRESHOLD` consecutive unreadable scans.
+    pub(crate) fn tick_with_options(&mut self, interactive: bool) -> std::io::Result<()> {
         if self.ledger.mode != Mode::On {
             return Ok(());
         }
@@ -670,8 +693,21 @@ impl Engine {
         self.ledger.last_checked_ms = Some(self.clock.now_ms());
         self.unreadable = look.unreadable;
         if !look.present {
+            if look.incomplete && !self.folder_gone() {
+                self.unreadable_streak = if interactive {
+                    UNREADABLE_THRESHOLD
+                } else {
+                    self.unreadable_streak.saturating_add(1)
+                };
+                self.folder_unreadable = self.unreadable_streak >= UNREADABLE_THRESHOLD;
+            } else {
+                self.unreadable_streak = 0;
+                self.folder_unreadable = false;
+            }
             return self.save();
         }
+        self.unreadable_streak = 0;
+        self.folder_unreadable = false;
         self.ledger.folder_seen = true;
         self.deferred = look.deferred;
         let from = self.ledger.span_from_ms.unwrap_or(i64::MAX);
@@ -810,7 +846,7 @@ impl Engine {
             }
         }
         self.readings.clear();
-        self.tick()
+        self.tick_with_options(true)
     }
 }
 

@@ -1172,6 +1172,7 @@ mod live {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         });
         rig.view.watch_away(rx);
         tx.send_modify(|s| s.away = true);

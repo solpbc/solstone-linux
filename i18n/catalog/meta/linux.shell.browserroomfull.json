@@ -1,0 +1,17 @@
+{
+  "description": "Home browsers tile sub-line when local browser page storage is full.",
+  "context": "Home browsers tile sub-line when local browser page storage is full.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "d3a90cbf7eea73fd371c807ceb8d884b06ef0aca6fbfb6d64e52015e81a59578",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

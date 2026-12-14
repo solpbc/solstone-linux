@@ -228,10 +228,6 @@ pub fn tile_line(doc: &FoldersDocument) -> Option<String> {
     if !active.is_empty() && !doc.paired {
         return Some(copy::f12().to_owned());
     }
-    let total_waiting: u64 = active.iter().map(|f| f.waiting).sum();
-    if total_waiting > 0 && (doc.offline || doc.journal_lists == Some(false)) {
-        return Some(copy::f11(&group(total_waiting)));
-    }
     if !active.is_empty() && !paused.is_empty() {
         return Some(copy::f8(
             &group(active.len() as u64),
@@ -1806,7 +1802,7 @@ async fn run_worker(
                         Err(_) => {
                             let id_timeout = folder_id.clone();
                             let _ = folder_worker::with_state(&mut state, move |eng| {
-                                eng.record_walk_timeout(&id_timeout);
+                                eng.record_walk_timeout(&id_timeout, false);
                             })
                             .await;
                         }
@@ -2251,10 +2247,17 @@ async fn run_worker(
                                     .await;
                                     schedule.defer(Duration::ZERO);
                                 }
-                                Ok(Err(_)) | Err(_) => {
+                                Ok(Err(walk_err)) => {
+                                    let id_err = id.clone();
+                                    let _ = folder_worker::with_state(&mut state, move |eng| {
+                                        eng.validate_setting_up_walk(&id_err, Err(walk_err));
+                                    })
+                                    .await;
+                                }
+                                Err(_) => {
                                     let id_timeout = id.clone();
                                     let _ = folder_worker::with_state(&mut state, move |eng| {
-                                        eng.record_walk_timeout(&id_timeout);
+                                        eng.record_walk_timeout(&id_timeout, true);
                                     })
                                     .await;
                                 }
@@ -2264,17 +2267,25 @@ async fn run_worker(
                     FolderActionRequest::Retry { id } => {
                         let id_lookup = id.clone();
                         let target = folder_worker::with_state(&mut state, move |eng| {
-                            eng.folder_path(&id_lookup)
-                                .map(|root| (root, eng.load_recents()))
+                            eng.folder_path(&id_lookup).map(|root| {
+                                (root, eng.load_recents(), eng.is_setting_up(&id_lookup))
+                            })
                         })
                         .await
                         .ok()
                         .flatten()
                         .flatten();
-                        if let Some((root, recents)) = target {
+                        if let Some((root, recents, setting_up)) = target {
                             match bounded_walk(&io_gate, &fs_impl, root, recents, timeouts.walk)
                                 .await
                             {
+                                Ok(Ok(walk)) if setting_up => {
+                                    let id_apply = id.clone();
+                                    let _ = folder_worker::with_state(&mut state, move |eng| {
+                                        eng.validate_setting_up_walk(&id_apply, Ok(walk));
+                                    })
+                                    .await;
+                                }
                                 Ok(Ok(walk)) => {
                                     let paused_probe = *paused_rx.borrow();
                                     let cond_probe = *conditions_rx.borrow();
@@ -2320,6 +2331,13 @@ async fn run_worker(
                                     })
                                     .await;
                                 }
+                                Ok(Err(walk_err)) if setting_up => {
+                                    let id_apply = id.clone();
+                                    let _ = folder_worker::with_state(&mut state, move |eng| {
+                                        eng.validate_setting_up_walk(&id_apply, Err(walk_err));
+                                    })
+                                    .await;
+                                }
                                 Ok(Err(walk_err)) => {
                                     let id_apply = id.clone();
                                     let _ = folder_worker::with_state(&mut state, move |eng| {
@@ -2330,7 +2348,7 @@ async fn run_worker(
                                 Err(_) => {
                                     let id_timeout = id.clone();
                                     let _ = folder_worker::with_state(&mut state, move |eng| {
-                                        eng.record_walk_timeout(&id_timeout);
+                                        eng.record_walk_timeout(&id_timeout, true);
                                     })
                                     .await;
                                 }
@@ -2834,7 +2852,17 @@ mod tests {
         .await
         .expect("healthy folder must deliver while another folder is hung");
 
-        let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+        // A single background timeout stays debounced; an explicit Retry (or second
+        // timeout) surfaces Unreadable immediately without stranding the worker.
+        let retry_payload = serde_json::to_string(&FolderActionRequest::Retry {
+            id: hung_id.clone(),
+        })
+        .unwrap();
+        let retry_reply =
+            tokio::time::timeout(Duration::from_secs(2), handle.action(&retry_payload))
+                .await
+                .expect("retry command must complete promptly on hung mount");
+        let doc: FoldersDocument = serde_json::from_str(&retry_reply).unwrap();
         let hung_row = doc.folders.iter().find(|f| f.id == hung_id).unwrap();
         assert_eq!(hung_row.attention, Some(FolderAttention::Unreadable));
 

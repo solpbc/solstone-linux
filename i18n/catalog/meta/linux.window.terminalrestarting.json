@@ -1,0 +1,17 @@
+{
+  "description": "Terminal detail diagnosis when terminal intake fails repeatedly.",
+  "context": "Terminal detail diagnosis when terminal intake fails repeatedly.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "6a7a8818aee79890ad5130178c7f94d56cbe7d062f8d4f01442a5614aa70163e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -925,7 +925,10 @@ pub fn project_active_card(
             };
 
             if *stage_before_interrupt == TakeoutInterruptStage::Scanning
-                && *reason != TakeoutInterruptReason::SourceChanged
+                && matches!(
+                    reason,
+                    TakeoutInterruptReason::JournalOffline | TakeoutInterruptReason::AppRestarted
+                )
             {
                 lines.push(strings.text("linux.window.takeoutphotos.interrupted.scanbody"));
                 if *can_resume_in_place {
@@ -1731,8 +1734,15 @@ pub fn project_active_card(
                 a11y_label: None,
             });
 
+            let tone = match reason {
+                TakeoutFailureReason::NoPhotos | TakeoutFailureReason::JournalUnsupported => {
+                    TakeoutCardTone::Normal
+                }
+                _ => TakeoutCardTone::Attention,
+            };
+
             Some(TakeoutCardProjection {
-                tone: TakeoutCardTone::Attention,
+                tone,
                 heading,
                 lines,
                 input_items: Vec::new(),
@@ -2438,6 +2448,47 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn scanning_interrupt_surfaces_attention_only_for_actionable_reasons() {
+        let strings = TakeoutPhotosStrings::live();
+        for reason in ["source_missing", "source_changed", "journal_error"] {
+            let raw = format!(
+                r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"interrupted","input_kind":"archives","stage_before_interrupt":"scanning","reason":"{reason}","can_resume_in_place":true,"can_cancel":true}}}}"#
+            );
+            let doc = parse_state(&raw);
+            let card = project_active_card(&doc, &strings, false).expect("card");
+            assert_eq!(
+                card.tone,
+                TakeoutCardTone::Attention,
+                "scanning + {reason} must render Attention card"
+            );
+        }
+        for reason in ["journal_offline", "app_restarted"] {
+            let raw = format!(
+                r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"interrupted","input_kind":"archives","stage_before_interrupt":"scanning","reason":"{reason}","can_resume_in_place":true,"can_cancel":true}}}}"#
+            );
+            let doc = parse_state(&raw);
+            let card = project_active_card(&doc, &strings, false).expect("card");
+            assert_eq!(
+                card.tone,
+                TakeoutCardTone::Normal,
+                "scanning + {reason} must stay calm"
+            );
+        }
+        for reason in ["no_photos", "journal_unsupported"] {
+            let raw = format!(
+                r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"{reason}","can_retry":false}}}}"#
+            );
+            let doc = parse_state(&raw);
+            let card = project_active_card(&doc, &strings, false).expect("card");
+            assert_eq!(
+                card.tone,
+                TakeoutCardTone::Normal,
+                "failed + {reason} must render Normal tone instead of Attention"
+            );
         }
     }
 }

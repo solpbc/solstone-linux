@@ -8,6 +8,16 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 ### Fixed
 
 - recent imports now show when a file reached your journal and only mark it complete or failed once your journal confirms the outcome, instead of marking every file as already in your journal.
+- audio now keeps working when only a microphone or only computer sound is available, and the screen card no longer says audio is on when audio is unavailable, or when screen is off or paused.
+- if you cancel the Wayland screen-sharing prompt, the app now waits for you to choose "try again" or turn screen off and back on instead of opening the prompt again in the background. when the app can't reach your desktop or save desktop activity, the screen page now offers "try again".
+- the terminal card no longer shows as needing attention during brief initial restarts, and the terminal page now explains when tmux is missing or terminal intake can't stay running, with a "try again" button.
+- the browsers card stays out of the way until you connect the solstone extension, waking from sleep no longer falsely marks browsers as needing attention, and when local space for waiting browser pages fills up you can discard them from the browsers page.
+- the Obsidian card no longer flags notes that couldn't go into your journal as needing attention. when Obsidian needs attention, you can choose "try again", switch to another folder if your vault can't be read, or turn Obsidian off without restarting if the app can't open its local Obsidian files.
+- retrying a folder that's still in setup now rechecks it so attention clears once it's reachable again, and a single slow folder scan no longer asks for attention right away.
+- an unreadable screenshots folder now shows as needing attention on the screenshots card, with a "try again" button on the screenshots page.
+- before asking for attention, imports now retry automatically on brief timeouts, when your journal is busy, or when an unfinished transfer expires or doesn't arrive intact. if imports on this computer couldn't be read, you can choose "try again" instead of restarting, and import issues stay on the import card without altering the journal status in the window.
+- Google Takeout photo runs with no photos or an older journal no longer show as needing attention, while a missing or changed export or a journal error during scanning does.
+- the tray icon now shows when any source needs attention, and the tray menu lists every source that needs attention and opens straight to it.
 
 ## [2.0.70] - 2026-12-13
 

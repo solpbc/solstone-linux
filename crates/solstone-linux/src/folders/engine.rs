@@ -258,6 +258,8 @@ pub struct FolderRecord {
     #[serde(skip)]
     pub mount_backoff_until_ms: Option<i64>,
     #[serde(skip)]
+    pub timeout_streak: u8,
+    #[serde(skip)]
     pub mount_file_set_aside: BTreeMap<String, i64>,
     #[serde(skip)]
     pub last_mount_batch_ms: Option<i64>,
@@ -1111,6 +1113,7 @@ impl Engine {
             mount_waiting: 0,
             mount_waiting_bytes: 0,
             mount_backoff_until_ms: None,
+            timeout_streak: 0,
             mount_file_set_aside: BTreeMap::new(),
             last_mount_batch_ms: None,
             photo_path_opted_in: (self.journal_lists_folder_photos == Some(true)).then_some(true),
@@ -1164,6 +1167,7 @@ impl Engine {
         folder.mount_candidates.clear();
         refresh_mount_waiting(folder);
         folder.mount_backoff_until_ms = None;
+        folder.timeout_streak = 0;
         folder.mount_file_set_aside.clear();
         folder.last_mount_batch_ms = None;
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
@@ -1840,6 +1844,8 @@ impl Engine {
         folder.returning = true;
         folder.folder_seen = true;
         folder.attention = None;
+        folder.timeout_streak = 0;
+        folder.mount_backoff_until_ms = None;
         folder.last_checked_ms = Some(stamp.ms);
         folder.last_walk_complete = walk.complete;
         let downed: BTreeSet<String> = folder
@@ -2223,6 +2229,7 @@ impl Engine {
         folder.mount_candidates.clear();
         refresh_mount_waiting(folder);
         folder.mount_backoff_until_ms = None;
+        folder.timeout_streak = 0;
         folder.mount_file_set_aside.clear();
         folder.last_mount_batch_ms = None;
         if had_photo_path {
@@ -2349,14 +2356,94 @@ impl Engine {
         let _ = self.save();
     }
 
+    /// True while the folder is still in `SettingUp` mode (before owner confirmation).
+    pub fn is_setting_up(&self, folder_id: &str) -> bool {
+        self.ledger
+            .folders
+            .iter()
+            .any(|f| f.id == folder_id && f.mode == FolderMode::SettingUp)
+    }
+
+    /// Validation-only walk handler for folders in `SettingUp` mode: updates
+    /// reachability/attention and `last_checked_ms` without changing `mode` or
+    /// enqueueing any files before owner confirmation.
+    pub fn validate_setting_up_walk(
+        &mut self,
+        folder_id: &str,
+        walk: Result<WalkOutcome, ListingError>,
+    ) -> bool {
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
+            return false;
+        };
+        if self.ledger.folders[idx].mode != FolderMode::SettingUp {
+            return false;
+        }
+        let now_ms = self.clock.now_ms();
+        let prev_attention = self.ledger.folders[idx].attention;
+        let next_attention = match walk {
+            Ok(w) => {
+                if is_root_mount_down(&self.ledger.folders[idx], &w) {
+                    Some(FolderAttention::Unmounted)
+                } else {
+                    None
+                }
+            }
+            Err(ListingError::Missing) => {
+                let folder = &self.ledger.folders[idx];
+                let was_non_local_mount = folder.root_is_mountpoint == Some(true)
+                    || folder
+                        .root_fs_type
+                        .is_some_and(|fs| !local::supports_content(fs))
+                    || (folder.root_is_mountpoint.is_none()
+                        && folder.root_fs_type.is_none()
+                        && folder.limited_mount);
+                Some(if was_non_local_mount {
+                    FolderAttention::Unmounted
+                } else {
+                    FolderAttention::Missing
+                })
+            }
+            Err(ListingError::Incomplete(_)) => Some(FolderAttention::Unreadable),
+        };
+        let folder = &mut self.ledger.folders[idx];
+        folder.attention = next_attention;
+        folder.timeout_streak = 0;
+        if next_attention.is_none() {
+            folder.mount_backoff_until_ms = None;
+        }
+        folder.last_checked_ms = Some(now_ms);
+        if prev_attention != next_attention {
+            let _ = self.save();
+            true
+        } else {
+            false
+        }
+    }
+
     /// Record that walking a folder timed out or stalled on a hung mount.
     /// Keeps tracked files and mount identity intact so no false removals occur.
-    pub fn record_walk_timeout(&mut self, folder_id: &str) {
+    /// Background timeouts require `WALK_TIMEOUT_THRESHOLD` consecutive stalls
+    /// before raising `Unreadable`; explicit owner actions (`interactive = true`)
+    /// surface immediately.
+    pub fn record_walk_timeout(&mut self, folder_id: &str, interactive: bool) {
+        const WALK_TIMEOUT_THRESHOLD: u8 = 2;
         let now_ms = self.clock.now_ms();
+        let mut dirty = false;
         if let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) {
-            folder.attention = Some(FolderAttention::Unreadable);
+            folder.timeout_streak = if interactive {
+                WALK_TIMEOUT_THRESHOLD
+            } else {
+                folder.timeout_streak.saturating_add(1)
+            };
             folder.last_checked_ms = Some(now_ms);
             folder.mount_backoff_until_ms = Some(now_ms.saturating_add(MOUNT_FAILURE_BACKOFF_MS));
+            if folder.timeout_streak >= WALK_TIMEOUT_THRESHOLD {
+                folder.attention = Some(FolderAttention::Unreadable);
+                dirty = true;
+            }
+        }
+        if dirty {
+            let _ = self.save();
         }
     }
 
@@ -2452,6 +2539,7 @@ impl Engine {
                     .cloned()
                     .collect();
                 folder.attention = None;
+                folder.timeout_streak = 0;
                 folder.folder_seen = true;
                 folder.last_checked_ms = Some(now_ms);
                 folder.last_walk_complete = w.complete;
@@ -8113,5 +8201,87 @@ mod tests {
                 .is_none(),
             "subsequent configure after facet:null ACK must omit facet"
         );
+    }
+
+    #[test]
+    fn setting_up_validation_and_timeout_debounce_preserve_consent() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Docs");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("note.txt"), "hello").unwrap();
+        let clock = TestClock::new(1_760_000_000_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock);
+        let id = engine.begin_setup(&root, None).unwrap();
+        assert!(engine.is_setting_up(&id));
+        let doc = |e: &Engine| {
+            e.document(
+                Vec::new(),
+                crate::folders::FacetsAvailability::Ready,
+                false,
+                true,
+                false,
+                None,
+            )
+        };
+        let mk_walk = || WalkOutcome {
+            limited_mount: false,
+            root_is_mountpoint: false,
+            root_fs_type: None,
+            root_resident: true,
+            seen_dirs: BTreeSet::new(),
+            mounted_subdirs: BTreeSet::new(),
+            files: Vec::new(),
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        };
+
+        // 1. Background walk timeout #1 stays calm; #2 sets Unreadable.
+        engine.record_walk_timeout(&id, false);
+        assert_eq!(doc(&engine).folders[0].attention, None);
+        engine.record_walk_timeout(&id, false);
+        assert_eq!(
+            doc(&engine).folders[0].attention,
+            Some(FolderAttention::Unreadable)
+        );
+
+        // 2. SettingUp retry with a valid walk clears attention, stays SettingUp, enqueues 0 files.
+        assert!(engine.validate_setting_up_walk(&id, Ok(mk_walk())));
+        assert_eq!(doc(&engine).folders[0].attention, None);
+        assert_eq!(doc(&engine).folders[0].mode, FolderMode::SettingUp);
+        assert_eq!(doc(&engine).folders[0].waiting, 0);
+
+        // 3. SettingUp receiving ListingError::Missing sets Missing with 0 files enqueued.
+        assert!(engine.validate_setting_up_walk(&id, Err(ListingError::Missing)));
+        assert_eq!(
+            doc(&engine).folders[0].attention,
+            Some(FolderAttention::Missing)
+        );
+        assert_eq!(doc(&engine).folders[0].mode, FolderMode::SettingUp);
+        assert_eq!(doc(&engine).folders[0].waiting, 0);
+
+        // 4. Interactive timeout surfaces Unreadable immediately on strike #1, and a clean
+        //    SettingUp validation or Confirm resets timeout_streak and mount_backoff_until_ms.
+        assert!(engine.validate_setting_up_walk(&id, Ok(mk_walk())));
+        assert_eq!(engine.ledger.folders[0].timeout_streak, 0);
+        assert_eq!(engine.ledger.folders[0].mount_backoff_until_ms, None);
+        engine.record_walk_timeout(&id, true);
+        assert_eq!(
+            doc(&engine).folders[0].attention,
+            Some(FolderAttention::Unreadable)
+        );
+        assert_eq!(engine.ledger.folders[0].timeout_streak, 2);
+        assert!(engine.ledger.folders[0].mount_backoff_until_ms.is_some());
+
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, mk_walk())
+            .unwrap();
+        assert_eq!(doc(&engine).folders[0].attention, None);
+        assert_eq!(engine.ledger.folders[0].timeout_streak, 0);
+        assert_eq!(engine.ledger.folders[0].mount_backoff_until_ms, None);
+        // After a clean confirm, one background timeout must stay calm under the 2-strike rule.
+        engine.record_walk_timeout(&id, false);
+        assert_eq!(doc(&engine).folders[0].attention, None);
     }
 }

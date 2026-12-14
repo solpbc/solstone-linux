@@ -960,7 +960,7 @@ mod tests {
     }
 
     #[test]
-    fn single_leg_ready_configures_accumulator_and_failure_counter() {
+    fn single_leg_ready_configures_accumulator() {
         let (sender, mut shared) = shared_channel();
         let legs = ActiveLegs {
             microphone: false,

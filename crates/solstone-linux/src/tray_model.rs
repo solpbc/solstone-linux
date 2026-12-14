@@ -63,6 +63,28 @@ pub struct TrayModel {
     pub pause_seconds: i32,
     /// Items waiting, when the count is known and above zero.
     pub waiting_count: Option<u64>,
+    /// Live sources currently needing owner attention, in deck order (plus Import).
+    pub attention_sources: Vec<crate::shell_model::TileId>,
+}
+
+impl TrayModel {
+    /// Apply live multi-source attention rollup so `sni_status`, `icon`, and tray
+    /// attention menu rows stay consistent across all 7 sources without leaking
+    /// stale screen attention when desktop capture is off.
+    pub fn set_attention_sources(
+        &mut self,
+        sources: Vec<crate::shell_model::TileId>,
+        health: &SyncHealth,
+    ) {
+        self.attention_sources = sources;
+        let any_attention = !self.attention_sources.is_empty();
+        self.sni_status = if self.status == TrayStatus::Stopped || any_attention {
+            "NeedsAttention".into()
+        } else {
+            health.sni_status.clone()
+        };
+        self.icon = icon_name_for_attention(self.status, any_attention, health);
+    }
 }
 
 pub fn status(snapshot: &StateSnapshot) -> TrayStatus {
@@ -200,7 +222,18 @@ pub fn sni_status(status: TrayStatus, health: &SyncHealth) -> String {
 }
 
 pub fn icon_name(status: TrayStatus, health: &SyncHealth) -> String {
-    if status.needs_attention() {
+    icon_name_for_attention(status, status.needs_attention(), health)
+}
+
+pub fn icon_name_for_attention(
+    status: TrayStatus,
+    any_attention: bool,
+    health: &SyncHealth,
+) -> String {
+    if health.icon == "error" {
+        return "error".into();
+    }
+    if any_attention {
         return "attention".into();
     }
     match health.icon.as_str() {
@@ -241,6 +274,11 @@ pub fn build_with_open_journal(
 ) -> TrayModel {
     let status = status(snapshot);
     let pause = pause_remaining(snapshot, now);
+    let attention_sources = if status.needs_attention() {
+        vec![crate::shell_model::TileId::Screen]
+    } else {
+        Vec::new()
+    };
     TrayModel {
         import_held: health.import_held,
         status,
@@ -262,6 +300,7 @@ pub fn build_with_open_journal(
         health_state: health.state,
         pause_seconds: pause,
         waiting_count: health.waiting_count,
+        attention_sources,
     }
 }
 
@@ -321,6 +360,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         }
     }
     fn connected_health() -> SyncHealth {
@@ -660,5 +700,56 @@ mod tests {
             assert_eq!(model.icon, "attention");
             assert_eq!(model.sni_status, "NeedsAttention");
         }
+    }
+
+    #[test]
+    fn set_attention_sources_rolls_up_all_tiles_and_preserves_error_icon() {
+        use crate::shell_model::TileId;
+
+        let health = connected_health();
+        for tile in [
+            TileId::Screen,
+            TileId::Terminal,
+            TileId::Browsers,
+            TileId::Obsidian,
+            TileId::Screenshots,
+            TileId::Folders,
+            TileId::Import,
+        ] {
+            let mut model = build(&snapshot(), 100.0, &health);
+            assert_eq!(model.icon, "healthy");
+            assert_eq!(model.sni_status, "Active");
+            model.set_attention_sources(vec![tile], &health);
+            assert_eq!(model.attention_sources, vec![tile]);
+            assert_eq!(model.icon, "attention");
+            assert_eq!(model.sni_status, "NeedsAttention");
+
+            // Clearing sources restores calm icon & SNI status.
+            model.set_attention_sources(Vec::new(), &health);
+            assert!(model.attention_sources.is_empty());
+            assert_eq!(model.icon, "healthy");
+            assert_eq!(model.sni_status, "Active");
+        }
+
+        // Sync error icon ("error") takes precedence over source "attention".
+        let mut error_health = connected_health();
+        error_health.icon = "error".into();
+        let mut model = build(&snapshot(), 100.0, &error_health);
+        model.set_attention_sources(vec![TileId::Obsidian], &error_health);
+        assert_eq!(model.icon, "error");
+        assert_eq!(model.sni_status, "NeedsAttention");
+
+        // Clearing screen attention (e.g. desktop_capture turned off) drops ScreenAttention icon/SNI.
+        let mut declined = snapshot();
+        declined.mode = Mode::Idle;
+        declined.screen_start_failure = Some(crate::observer::ScreenStartFailure {
+            kind: ScreenStartFailureKind::PortalDeclined,
+            consecutive_failures: 1,
+        });
+        let mut model = build(&declined, 100.0, &health);
+        assert_eq!(model.icon, "attention");
+        model.set_attention_sources(Vec::new(), &health);
+        assert_eq!(model.icon, "healthy");
+        assert_eq!(model.sni_status, "Active");
     }
 }

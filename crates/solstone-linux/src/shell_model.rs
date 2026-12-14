@@ -26,6 +26,35 @@ pub enum TileId {
     Import,
 }
 
+impl TileId {
+    #[must_use]
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Screen => "screen",
+            Self::Terminal => "terminal",
+            Self::Browsers => "browsers",
+            Self::Obsidian => "obsidian",
+            Self::Screenshots => "screenshots",
+            Self::Folders => "folders",
+            Self::Import => "import",
+        }
+    }
+
+    #[must_use]
+    pub fn from_slug(slug: &str) -> Option<Self> {
+        match slug {
+            "screen" => Some(Self::Screen),
+            "terminal" => Some(Self::Terminal),
+            "browsers" => Some(Self::Browsers),
+            "obsidian" => Some(Self::Obsidian),
+            "screenshots" => Some(Self::Screenshots),
+            "folders" => Some(Self::Folders),
+            "import" => Some(Self::Import),
+            _ => None,
+        }
+    }
+}
+
 const TILE_ORDER: [TileId; 6] = [
     TileId::Screen,
     TileId::Terminal,
@@ -55,7 +84,9 @@ pub enum ScreenSub {
     None,
     WithAudioAndActivity,
     WithAudio,
+    WithActivityOnly,
     ActivityStillOn,
+    ActivityFailed,
     MissingPlugin,
     SharingNotAllowed,
     StartFailed,
@@ -99,37 +130,41 @@ pub fn screen_tile(
     desktop_capture: bool,
     activity_only: bool,
     activity_running: bool,
+    audio_available: bool,
+    activity_fault: bool,
     status: TrayStatus,
 ) -> ScreenTile {
     let switch_on = desktop_capture;
+    if activity_fault && (desktop_capture || activity_only || activity_running) {
+        return ScreenTile {
+            word: StateWord::NeedsAttention,
+            switch_on,
+            sub: ScreenSub::ActivityFailed,
+        };
+    }
     let word = if activity_only || !desktop_capture {
         StateWord::Off
     } else if status.needs_attention() {
         StateWord::NeedsAttention
     } else if matches!(
         status,
-        TrayStatus::ScreenStarting | TrayStatus::ScreenRetrying
+        TrayStatus::ScreenStarting
+            | TrayStatus::ScreenRetrying
+            | TrayStatus::Waiting(SessionPresence::NoDesktop | SessionPresence::NotActive)
     ) {
         StateWord::Checking
     } else if matches!(status, TrayStatus::Paused) {
         StateWord::Paused
-    } else if matches!(
-        status,
-        TrayStatus::Recording | TrayStatus::Idle | TrayStatus::Waiting(_)
-    ) {
+    } else if matches!(status, TrayStatus::Recording | TrayStatus::Idle) {
         StateWord::On
     } else {
         StateWord::Off
     };
-    // Faults name their cause on the tile. On and checking say `with audio and activity`
-    // while activity is running, and `with audio` when it is not. Off or paused keeps
-    // `activity is still on.` while that intake is running. `activity only` never
-    // says `with audio and activity`.
-    let sub = if activity_only {
+    let sub = if activity_only || matches!(word, StateWord::Off | StateWord::Paused) {
         if activity_running {
             ScreenSub::ActivityStillOn
         } else {
-            ScreenSub::WithAudio
+            ScreenSub::None
         }
     } else if word == StateWord::NeedsAttention {
         match status {
@@ -144,17 +179,53 @@ pub fn screen_tile(
             TrayStatus::Waiting(SessionPresence::LoginUnavailable) => ScreenSub::LoginUnavailable,
             _ => ScreenSub::StartFailed,
         }
-    } else if activity_running && matches!(word, StateWord::Off | StateWord::Paused) {
-        ScreenSub::ActivityStillOn
-    } else if matches!(word, StateWord::On | StateWord::Checking) && !activity_running {
-        ScreenSub::WithAudio
+    } else if matches!(
+        status,
+        TrayStatus::Waiting(SessionPresence::NoDesktop | SessionPresence::NotActive)
+    ) {
+        ScreenSub::None
     } else {
-        ScreenSub::WithAudioAndActivity
+        match (audio_available, activity_running) {
+            (true, true) => ScreenSub::WithAudioAndActivity,
+            (true, false) => ScreenSub::WithAudio,
+            (false, true) => ScreenSub::WithActivityOnly,
+            (false, false) => ScreenSub::None,
+        }
     };
     ScreenTile {
         word,
         switch_on,
         sub,
+    }
+}
+
+/// Home tile subline for terminal faults and the legacy tmux app transition.
+#[must_use]
+pub fn terminal_reason(state: EngineState, escalated_restart: bool) -> Option<&'static str> {
+    match state {
+        EngineState::TmuxNotFound => Some(text!("linux.shell.terminaltmuxmissing")),
+        EngineState::Restarting if escalated_restart => {
+            Some(text!("linux.shell.terminalrestarting"))
+        }
+        EngineState::WaitingForTmuxApp => Some(text!("linux.shell.terminalwaitinglegacy")),
+        EngineState::Off | EngineState::Paused | EngineState::Running | EngineState::Restarting => {
+            None
+        }
+    }
+}
+
+/// Detail pane explanation for terminal faults and the legacy tmux app transition.
+#[must_use]
+pub fn terminal_detail_reason(state: EngineState, escalated_restart: bool) -> Option<&'static str> {
+    match state {
+        EngineState::TmuxNotFound => Some(text!("linux.window.terminaltmuxmissing")),
+        EngineState::Restarting if escalated_restart => {
+            Some(text!("linux.window.terminalrestarting"))
+        }
+        EngineState::WaitingForTmuxApp => Some(text!("linux.window.terminalwaitinglegacy")),
+        EngineState::Off | EngineState::Paused | EngineState::Running | EngineState::Restarting => {
+            None
+        }
     }
 }
 
@@ -205,6 +276,45 @@ pub fn browsers_subline(names: &[&str]) -> Option<String> {
     }
 }
 
+/// Awake monotonic grace before a stale browser-host heartbeat escalates to
+/// `needs attention`, preventing suspend/resume wake false alarms.
+pub const BROWSER_STALE_AWAKE_GRACE: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Tracks monotonic awake duration of a stale browser host heartbeat so both the
+/// window and system tray wait [`BROWSER_STALE_AWAKE_GRACE`] after wake before
+/// escalating `browsers` to `needs attention`.
+#[derive(Clone, Debug, Default)]
+pub struct BrowserStaleGrace {
+    stale_since: Option<(std::time::Instant, Option<i64>)>,
+}
+
+impl BrowserStaleGrace {
+    pub fn evaluate(
+        &mut self,
+        configured: bool,
+        daemon_answering: bool,
+        updated_at_ms: Option<i64>,
+        now_ms: i64,
+        seen_report: bool,
+        mono_now: std::time::Instant,
+    ) -> bool {
+        let reported = seen_report || updated_at_ms.is_some();
+        if !configured || !daemon_answering || !reported || browser_host_up(updated_at_ms, now_ms) {
+            self.stale_since = None;
+            return false;
+        }
+        match self.stale_since {
+            Some((since, recorded_ts)) if recorded_ts == updated_at_ms => {
+                mono_now.saturating_duration_since(since) >= BROWSER_STALE_AWAKE_GRACE
+            }
+            _ => {
+                self.stale_since = Some((mono_now, updated_at_ms));
+                false
+            }
+        }
+    }
+}
+
 /// A browser host reading. `updated_at_ms` is `None` when `status.json` is missing.
 /// `seen_report` stays true after a file has been read, including one that later disappears.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -214,14 +324,20 @@ pub struct BrowserHost {
     pub seen_report: bool,
     pub room_full: bool,
     pub capture_paused: bool,
+    pub configured: bool,
+    pub daemon_answering: bool,
+    pub stale_grace_elapsed: bool,
 }
 
-/// Before any report, the word is `checking…`. A missing or stale file after a report
-/// is `needs attention`. A timestamp counts as a report, even when it is older than
-/// [`RUNNING_STALE_MS`].
+/// Unconfigured browsers stay calmly in `ready to set up` unless custody is full.
+/// While configured, a stale heartbeat waits for monotonic awake grace before
+/// escalating to `needs attention`, and never manufactures `needs attention`
+/// when the daemon is not answering.
 #[must_use]
 pub fn browsers_tile(host: BrowserHost) -> StateWord {
-    let reported = host.seen_report || host.updated_at_ms.is_some();
+    if !host.configured && !host.room_full {
+        return StateWord::ReadyToSetUp;
+    }
     if browser_host_up(host.updated_at_ms, host.now_ms) {
         if host.room_full {
             StateWord::NeedsAttention
@@ -230,19 +346,44 @@ pub fn browsers_tile(host: BrowserHost) -> StateWord {
         } else {
             StateWord::On
         }
-    } else if reported {
+    } else if host.room_full && host.daemon_answering {
         StateWord::NeedsAttention
-    } else {
+    } else if !host.daemon_answering {
         StateWord::Checking
+    } else {
+        let reported = host.seen_report || host.updated_at_ms.is_some();
+        if reported && host.stale_grace_elapsed {
+            StateWord::NeedsAttention
+        } else {
+            StateWord::Checking
+        }
     }
 }
 
-/// The shipped browsers line, only for a host that is down after it has reported.
+/// Home tile subline for browser faults (room full or host down after awake grace).
 #[must_use]
 pub fn browser_host_reason(host: BrowserHost) -> Option<&'static str> {
+    if browsers_tile(host) != StateWord::NeedsAttention {
+        return None;
+    }
+    if host.room_full {
+        return Some(text!("linux.shell.browserroomfull"));
+    }
     let down = !browser_host_up(host.updated_at_ms, host.now_ms);
-    (down && browsers_tile(host) == StateWord::NeedsAttention)
-        .then_some(text!("linux.shell.browserunavailable"))
+    down.then_some(text!("linux.shell.browserunavailable"))
+}
+
+/// Detail pane diagnosis for browser faults.
+#[must_use]
+pub fn browser_detail_reason(host: BrowserHost) -> Option<&'static str> {
+    if browsers_tile(host) != StateWord::NeedsAttention {
+        return None;
+    }
+    if host.room_full {
+        return Some(text!("linux.window.browserroomfull"));
+    }
+    let down = !browser_host_up(host.updated_at_ms, host.now_ms);
+    down.then_some(text!("linux.shell.browserunavailable"))
 }
 
 /// The terminal line when the switch is on and the daemon is down.
@@ -278,7 +419,9 @@ pub fn screen_sub_label(sub: ScreenSub) -> Option<&'static str> {
         ScreenSub::None => None,
         ScreenSub::WithAudioAndActivity => Some(text!("linux.shell.withaudioactivity")),
         ScreenSub::WithAudio => Some(text!("linux.shell.withaudio")),
+        ScreenSub::WithActivityOnly => Some(text!("linux.shell.withactivity")),
         ScreenSub::ActivityStillOn => Some(text!("linux.shell.activitystillon")),
+        ScreenSub::ActivityFailed => Some(text!("linux.shell.screenactivityfailed")),
         ScreenSub::MissingPlugin => Some(text!("linux.shell.screenmissingplugin")),
         ScreenSub::SharingNotAllowed => Some(text!("linux.shell.screensharingnotallowed")),
         ScreenSub::StartFailed => Some(text!("linux.shell.screenstartfailed")),
@@ -2277,11 +2420,11 @@ pub enum ImportPillMark {
     Sending,
 }
 
-/// Precedence for the paired, online status pill and status pane when `waiting == 0`
-/// (and while imports are sending or waiting):
-/// `needs attention` (non-green `connected`, no fault text in pill) >
+/// Precedence for the paired, online status pill and status pane:
 /// `ready to review` (`{n} ready to review` with orange bullseye) >
-/// `sending` > `waiting` > `connected` (green).
+/// `sending` > `waiting` (`waiting > 0 || adding`) > `connected` (green).
+/// Import faults belong exclusively to the Import tile and system tray, never
+/// duplicated onto Status.
 #[must_use]
 pub fn import_status_surface(doc: Option<&crate::import::ImportDocument>) -> ImportStatusSurface {
     import_status_surface_with_staged(doc, &[])
@@ -2304,19 +2447,14 @@ pub fn import_status_surface_with_staged(
             row_accessible: None,
         };
     };
-    let has_attention = doc.store_error
-        || doc.needs_attention > 0
-        || doc.rows.iter().any(|r| r.state == "needs attention");
-    if has_attention {
-        let row_sub = text!("linux.import.statusneedsyou").to_owned();
-        let row_accessible = message!("linux.import.statusrow.a11y", "detail" => row_sub);
+    if doc.store_error {
         return ImportStatusSurface {
             pill_label: text!("linux.window.connected").to_owned(),
-            pill_mark: ImportPillMark::Ring,
-            lead: text!("linux.import.statusneedsyou").to_owned(),
-            soft: Some(text!("linux.import.statusneedsyousub").to_owned()),
-            row_sub: Some(row_sub),
-            row_accessible: Some(row_accessible),
+            pill_mark: ImportPillMark::Good,
+            lead: text!("linux.window.allcaughtup").to_owned(),
+            soft: Some(text!("linux.window.everythinginyourjournal").to_owned()),
+            row_sub: None,
+            row_accessible: None,
         };
     }
     let extra_staged = merge_staged_reviews(&doc.rows, catalog_reviews);
@@ -2356,7 +2494,7 @@ pub fn import_status_surface_with_staged(
             row_accessible: Some(row_accessible),
         };
     }
-    if doc.held {
+    if doc.waiting > 0 || doc.adding {
         let row_sub = text!("linux.import.waitingdetail").to_owned();
         let row_accessible = message!("linux.import.statusrow.a11y", "detail" => row_sub);
         return ImportStatusSurface {
@@ -3027,12 +3165,34 @@ mod tests {
             attn_tile.accessible_label,
             "import, needs attention. holiday.mov."
         );
+        // Status stays about reaching the journal (never duplicating source faults),
+        // so ready_to_review shows on Status while fault-only stays calm connected.
         let attn_status = import_status_surface(Some(&attn_doc));
-        assert_eq!(attn_status.pill_label, "connected");
-        assert_eq!(attn_status.pill_mark, ImportPillMark::Ring);
-        assert_eq!(attn_status.lead, "imports need you");
-        assert_eq!(attn_status.soft.as_deref(), Some("open import to see why."));
-        assert_eq!(attn_status.row_sub.as_deref(), Some("imports need you"));
+        let expected_pill = message!("linux.import.readytoreviewcount", "count" => 1u64);
+        assert_eq!(attn_status.pill_mark, ImportPillMark::Review);
+        assert_eq!(attn_status.pill_label, expected_pill);
+        assert_eq!(
+            attn_status.lead,
+            solstone_i18n::cardinal(
+                "linux.import.statusreadytoreview",
+                1,
+                &[("display", solstone_i18n::Value::String("1"))]
+            )
+        );
+        assert_eq!(attn_status.row_sub.as_deref(), Some(expected_pill.as_str()));
+
+        let fault_only_doc = ImportDocument {
+            needs_attention: 1,
+            held: true,
+            ..Default::default()
+        };
+        let fault_only_status = import_status_surface(Some(&fault_only_doc));
+        assert_eq!(
+            fault_only_status.pill_label,
+            text!("linux.window.connected")
+        );
+        assert_eq!(fault_only_status.pill_mark, ImportPillMark::Good);
+        assert_eq!(fault_only_status.row_sub, None);
 
         // Per-file accessible button labels
         assert_eq!(
@@ -3262,14 +3422,18 @@ mod tests {
             true,
             false,
             activity_running(true, true, false),
+            true,
+            false,
             TrayStatus::Paused,
         );
         assert_eq!(held.word, StateWord::Paused);
-        assert_ne!(held.sub, ScreenSub::ActivityStillOn);
+        assert_eq!(held.sub, ScreenSub::None);
         let kept = screen_tile(
             true,
             false,
             activity_running(true, true, true),
+            true,
+            false,
             TrayStatus::Paused,
         );
         assert_eq!(kept.sub, ScreenSub::ActivityStillOn);
@@ -3277,33 +3441,49 @@ mod tests {
 
     #[test]
     fn screen_words_follow_the_switch_and_the_fault() {
-        let idle = screen_tile(true, false, true, TrayStatus::Idle);
+        let idle = screen_tile(true, false, true, true, false, TrayStatus::Idle);
         assert_eq!(idle.word, StateWord::On);
         assert_eq!(idle.sub, ScreenSub::WithAudioAndActivity);
-        let quiet = screen_tile(true, false, false, TrayStatus::Idle);
+        let quiet = screen_tile(true, false, false, true, false, TrayStatus::Idle);
         assert_eq!(quiet.sub, ScreenSub::WithAudio);
+        // Without audio, screen never falsely claims `with audio`.
+        let no_audio_activity = screen_tile(true, false, true, false, false, TrayStatus::Recording);
+        assert_eq!(no_audio_activity.word, StateWord::On);
+        assert_eq!(no_audio_activity.sub, ScreenSub::WithActivityOnly);
+        let no_audio_quiet = screen_tile(true, false, false, false, false, TrayStatus::Recording);
+        assert_eq!(no_audio_quiet.word, StateWord::On);
+        assert_eq!(no_audio_quiet.sub, ScreenSub::None);
+        // NoDesktop / NotActive stay calm checking with no contradictory subline.
         let away = screen_tile(
             true,
             false,
             false,
+            true,
+            false,
             TrayStatus::Waiting(SessionPresence::NoDesktop),
         );
-        assert_eq!(away.word, StateWord::On);
-        let recording = screen_tile(true, false, false, TrayStatus::Recording);
+        assert_eq!(away.word, StateWord::Checking);
+        assert_eq!(away.sub, ScreenSub::None);
+        let recording = screen_tile(true, false, false, true, false, TrayStatus::Recording);
         assert_eq!(recording.word, StateWord::On);
         assert_eq!(recording.sub, ScreenSub::WithAudio);
-        let paused = screen_tile(true, false, false, TrayStatus::Paused);
+        let paused = screen_tile(true, false, false, true, false, TrayStatus::Paused);
         assert_eq!(paused.word, StateWord::Paused);
-        assert_eq!(paused.sub, ScreenSub::WithAudioAndActivity);
-        let paused_activity = screen_tile(true, false, true, TrayStatus::Paused);
+        assert_eq!(paused.sub, ScreenSub::None);
+        let paused_activity = screen_tile(true, false, true, true, false, TrayStatus::Paused);
         assert_eq!(paused_activity.word, StateWord::Paused);
         assert_eq!(paused_activity.sub, ScreenSub::ActivityStillOn);
-        let off_while_paused = screen_tile(false, false, true, TrayStatus::Paused);
+        let off_while_paused = screen_tile(false, false, true, true, false, TrayStatus::Paused);
         assert_eq!(off_while_paused.word, StateWord::Off);
         assert_eq!(off_while_paused.sub, ScreenSub::ActivityStillOn);
+        let off_quiet = screen_tile(false, false, false, true, false, TrayStatus::Idle);
+        assert_eq!(off_quiet.word, StateWord::Off);
+        assert_eq!(off_quiet.sub, ScreenSub::None);
         let fault = screen_tile(
             true,
             false,
+            false,
+            true,
             false,
             TrayStatus::Waiting(SessionPresence::Unreachable),
         );
@@ -3313,26 +3493,32 @@ mod tests {
             true,
             false,
             false,
+            true,
+            false,
             TrayStatus::Waiting(SessionPresence::LoginUnavailable),
         );
         assert_eq!(login.word, StateWord::NeedsAttention);
         assert_eq!(login.sub, ScreenSub::LoginUnavailable);
-        let starting = screen_tile(true, false, true, TrayStatus::ScreenStarting);
+        let starting = screen_tile(true, false, true, true, false, TrayStatus::ScreenStarting);
         assert_eq!(starting.word, StateWord::Checking);
         assert_eq!(starting.sub, ScreenSub::WithAudioAndActivity);
-        let starting_audio = screen_tile(true, false, false, TrayStatus::ScreenStarting);
+        let starting_audio =
+            screen_tile(true, false, false, true, false, TrayStatus::ScreenStarting);
         assert_eq!(starting_audio.word, StateWord::Checking);
         assert_eq!(starting_audio.sub, ScreenSub::WithAudio);
-        let retrying = screen_tile(true, false, true, TrayStatus::ScreenRetrying);
+        let retrying = screen_tile(true, false, true, true, false, TrayStatus::ScreenRetrying);
         assert_eq!(retrying.word, StateWord::Checking);
         assert_eq!(retrying.sub, ScreenSub::WithAudioAndActivity);
-        let retrying_audio = screen_tile(true, false, false, TrayStatus::ScreenRetrying);
+        let retrying_audio =
+            screen_tile(true, false, false, true, false, TrayStatus::ScreenRetrying);
         assert_eq!(retrying_audio.word, StateWord::Checking);
         assert_eq!(retrying_audio.sub, ScreenSub::WithAudio);
         let missing = screen_tile(
             true,
             false,
             true,
+            true,
+            false,
             TrayStatus::ScreenAttention(ScreenStartFault::MissingElements),
         );
         assert_eq!(missing.word, StateWord::NeedsAttention);
@@ -3341,6 +3527,8 @@ mod tests {
             true,
             false,
             true,
+            true,
+            false,
             TrayStatus::ScreenAttention(ScreenStartFault::PortalDeclined),
         );
         assert_eq!(declined.word, StateWord::NeedsAttention);
@@ -3349,6 +3537,8 @@ mod tests {
             true,
             false,
             true,
+            true,
+            false,
             TrayStatus::ScreenAttention(ScreenStartFault::StartFailed),
         );
         assert_eq!(failed.word, StateWord::NeedsAttention);
@@ -3357,15 +3547,20 @@ mod tests {
             false,
             false,
             false,
+            true,
+            false,
             TrayStatus::Waiting(SessionPresence::Unreachable),
         );
         assert_eq!(held.word, StateWord::Off);
+        assert_eq!(held.sub, ScreenSub::None);
         // `activity only`: screen and sound are off while activity keeps running, so
         // the tile reads off and says activity is still on.
         let activity = screen_tile(
             true,
             true,
             activity_running(true, false, false),
+            true,
+            false,
             TrayStatus::Idle,
         );
         assert_eq!(activity.word, StateWord::Off);
@@ -3377,9 +3572,15 @@ mod tests {
             true,
             true,
             activity_running(false, false, false),
+            true,
+            false,
             TrayStatus::Idle,
         );
-        assert_eq!(none.sub, ScreenSub::WithAudio);
+        assert_eq!(none.sub, ScreenSub::None);
+        // Activity write failure surfaces NeedsAttention even in activity-only mode.
+        let act_fault = screen_tile(false, true, true, true, true, TrayStatus::Idle);
+        assert_eq!(act_fault.word, StateWord::NeedsAttention);
+        assert_eq!(act_fault.sub, ScreenSub::ActivityFailed);
     }
 
     #[test]
@@ -3445,7 +3646,27 @@ mod tests {
             seen_report,
             room_full,
             capture_paused,
+            configured: true,
+            daemon_answering: true,
+            stale_grace_elapsed: true,
         };
+        let unconfigured = BrowserHost {
+            configured: false,
+            ..host(Some(1_000), true, false, false)
+        };
+        assert_eq!(browsers_tile(unconfigured), StateWord::ReadyToSetUp);
+        assert_eq!(browser_host_reason(unconfigured), None);
+        let wake_grace = BrowserHost {
+            stale_grace_elapsed: false,
+            ..host(Some(1_000), true, false, false)
+        };
+        assert_eq!(browsers_tile(wake_grace), StateWord::Checking);
+        assert_eq!(browser_host_reason(wake_grace), None);
+        let daemon_down = BrowserHost {
+            daemon_answering: false,
+            ..host(Some(1_000), true, false, false)
+        };
+        assert_eq!(browsers_tile(daemon_down), StateWord::Checking);
         let not_yet = host(None, false, false, false);
         assert_eq!(browsers_tile(not_yet), StateWord::Checking);
         assert_eq!(browser_host_reason(not_yet), None);
@@ -3467,6 +3688,9 @@ mod tests {
             seen_report: true,
             room_full: false,
             capture_paused: false,
+            configured: true,
+            daemon_answering: true,
+            stale_grace_elapsed: false,
         };
         assert_eq!(browsers_tile(fresh), StateWord::On);
         assert_eq!(browser_host_reason(fresh), None);
@@ -3478,13 +3702,39 @@ mod tests {
             }),
             StateWord::NeedsAttention
         );
-        assert_eq!(
-            browser_host_reason(BrowserHost {
+        let room_full_reason = browser_host_reason(BrowserHost {
+            room_full: true,
+            ..fresh
+        });
+        assert!(room_full_reason.is_some());
+        assert!(!room_full_reason.unwrap().starts_with(' '));
+        assert!(
+            browser_detail_reason(BrowserHost {
                 room_full: true,
                 ..fresh
-            }),
-            None
+            })
+            .is_some()
         );
+        // Awake monotonic grace suppresses immediate suspend/resume wake false alarms.
+        let mut grace = BrowserStaleGrace::default();
+        let t0 = std::time::Instant::now();
+        assert!(!grace.evaluate(true, true, Some(1_000), 600_000, true, t0));
+        assert!(!grace.evaluate(
+            true,
+            true,
+            Some(1_000),
+            605_000,
+            true,
+            t0 + std::time::Duration::from_secs(5),
+        ));
+        assert!(grace.evaluate(
+            true,
+            true,
+            Some(1_000),
+            620_000,
+            true,
+            t0 + BROWSER_STALE_AWAKE_GRACE,
+        ));
         assert_eq!(
             browsers_tile(BrowserHost {
                 capture_paused: true,
@@ -4125,16 +4375,27 @@ mod tests {
         );
         let store_err = ImportDocument {
             store_error: true,
+            held: true,
             ..Default::default()
         };
         assert_eq!(
             import_tile_model_with_staged(Some(&store_err), &merged, false).state,
             ImportTileState::NeedsAttention
         );
-        assert_eq!(
-            import_status_surface_with_staged(Some(&store_err), &merged).pill_mark,
-            ImportPillMark::Ring
-        );
+        // Status stays focused on journal reachability and never duplicates import faults
+        // or falls through `doc.held` into "waiting to go to your journal.".
+        let store_err_surface = import_status_surface_with_staged(Some(&store_err), &merged);
+        assert_eq!(store_err_surface.pill_mark, ImportPillMark::Good);
+        assert_eq!(store_err_surface.row_sub, None);
+
+        let fault_only = ImportDocument {
+            needs_attention: 1,
+            held: true,
+            ..Default::default()
+        };
+        let fault_surface = import_status_surface_with_staged(Some(&fault_only), &[]);
+        assert_eq!(fault_surface.pill_mark, ImportPillMark::Good);
+        assert_eq!(fault_surface.row_sub, None);
 
         // Healthy idle local doc + journal-only staged review elevates both tile and status pill.
         let healthy = ImportDocument {
@@ -4843,5 +5104,56 @@ mod tests {
         assert!(!locked_empty.stopped);
         assert!(!locked_empty.locked);
         assert!(is_state_locked_or_cleared(&locked_empty));
+    }
+
+    #[test]
+    fn tile_id_from_slug_allows_all_seven_sources_and_rejects_unknown() {
+        for (slug, expected) in [
+            ("screen", Some(TileId::Screen)),
+            ("terminal", Some(TileId::Terminal)),
+            ("browsers", Some(TileId::Browsers)),
+            ("obsidian", Some(TileId::Obsidian)),
+            ("screenshots", Some(TileId::Screenshots)),
+            ("folders", Some(TileId::Folders)),
+            ("import", Some(TileId::Import)),
+            ("unknown", None),
+            ("", None),
+            ("../screen", None),
+        ] {
+            assert_eq!(TileId::from_slug(slug), expected, "slug={slug:?}");
+        }
+    }
+
+    #[test]
+    fn terminal_reason_covers_ready_to_setup_restarting_and_missing_tmux() {
+        use crate::terminal::state::EngineState;
+        assert_eq!(
+            terminal_reason(EngineState::WaitingForTmuxApp, false),
+            Some(text!("linux.shell.terminalwaitinglegacy"))
+        );
+        assert_eq!(
+            terminal_detail_reason(EngineState::WaitingForTmuxApp, false),
+            Some(text!("linux.window.terminalwaitinglegacy"))
+        );
+        assert_eq!(terminal_reason(EngineState::Restarting, false), None);
+        assert_eq!(terminal_detail_reason(EngineState::Restarting, false), None);
+        assert_eq!(
+            terminal_reason(EngineState::Restarting, true),
+            Some(text!("linux.shell.terminalrestarting"))
+        );
+        assert_eq!(
+            terminal_detail_reason(EngineState::Restarting, true),
+            Some(text!("linux.window.terminalrestarting"))
+        );
+        assert_eq!(
+            terminal_reason(EngineState::TmuxNotFound, false),
+            Some(text!("linux.shell.terminaltmuxmissing"))
+        );
+        assert_eq!(
+            terminal_detail_reason(EngineState::TmuxNotFound, false),
+            Some(text!("linux.window.terminaltmuxmissing"))
+        );
+        assert_eq!(terminal_reason(EngineState::Off, true), None);
+        assert_eq!(terminal_reason(EngineState::Running, true), None);
     }
 }

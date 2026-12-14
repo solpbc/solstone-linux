@@ -301,6 +301,13 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
         self.imports.request_reconcile();
         "ok".to_owned()
     }
+    async fn import_reopen_store(&self) -> String {
+        let imports = self.imports.clone();
+        let ok = tokio::task::spawn_blocking(move || imports.reopen_store().is_ok())
+            .await
+            .unwrap_or(false);
+        serde_json::json!({"ok": ok}).to_string()
+    }
     async fn export_start(&self, payload: String) -> String {
         self.exports.start(&payload).await
     }
@@ -410,6 +417,10 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     async fn write_setting(&self, field: String, value: String) -> String {
         self.window_control.write_setting(field, value).await
     }
+    async fn terminal_recheck(&self) -> String {
+        self.window_control.recheck_terminal().await;
+        "ok".to_owned()
+    }
     async fn open_journal(&self) -> String {
         self.window_control.open_journal().await
     }
@@ -480,6 +491,9 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     }
     async fn obsidian_turn_off(&self) -> String {
         self.obsidian.turn_off().await
+    }
+    async fn obsidian_try_again(&self) -> String {
+        self.obsidian.try_again().await
     }
     async fn obsidian_continue(&self) -> String {
         self.obsidian.continue_warning().await
@@ -716,6 +730,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         }
     }
     fn not_reported_health() -> SyncHealth {
@@ -833,6 +848,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         };
         let health = crate::sync_health::derive_health(&Default::default(), 0.0, 600.0);
         let service = Observer1 {
@@ -879,6 +895,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         };
         let service = Observer1 {
             snapshot: Arc::new(Mutex::new(snapshot)),

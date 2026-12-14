@@ -128,12 +128,13 @@ impl Tray for KsniTray {
     }
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let mut rows: Vec<MenuItem<Self>> = Vec::new();
-        if self.model.status.needs_attention() {
+        for &tile in &self.model.attention_sources {
+            let slug = tile.slug();
             rows.push(
                 StandardItem {
-                    label: text!("linux.tray.screenneedsattention").into(),
-                    activate: Box::new(|_: &mut KsniTray| {
-                        crate::cli::spawn_screen_window_from_tray();
+                    label: shell_model::attention_label(tile),
+                    activate: Box::new(move |_: &mut KsniTray| {
+                        crate::cli::spawn_source_window_from_tray(slug);
                     }),
                     ..Default::default()
                 }
@@ -268,6 +269,7 @@ mod tests {
             screen_starting: false,
             screen_start_failure: None,
             screen_retry_seq: 0,
+            audio_available: true,
         };
         let health = derive_health(
             &SyncFacts {
@@ -416,6 +418,7 @@ mod tests {
     fn unpaired_menu_names_attention_and_hides_the_journal() {
         let mut tray = tray();
         tray.model.status = TrayStatus::Waiting(SessionPresence::Unreachable);
+        tray.model.attention_sources = vec![shell_model::TileId::Screen];
         tray.model.health_state = crate::sync_health::HealthState::PairingRequired;
         tray.model.open_journal_enabled = true;
         assert_eq!(
@@ -698,19 +701,56 @@ mod tests {
         let attention_label = text!("linux.tray.screenneedsattention");
 
         t.model.status = TrayStatus::Idle;
+        t.model.attention_sources.clear();
         assert_ne!(first_label(&t.menu()).as_deref(), Some(attention_label));
 
         t.model.status = TrayStatus::ScreenRetrying;
+        t.model.attention_sources.clear();
         assert_ne!(first_label(&t.menu()).as_deref(), Some(attention_label));
 
         t.model.status = TrayStatus::ScreenAttention(tray_model::ScreenStartFault::MissingElements);
+        t.model.attention_sources = vec![shell_model::TileId::Screen];
         assert_eq!(first_label(&t.menu()).as_deref(), Some(attention_label));
 
         t.model.status = TrayStatus::ScreenAttention(tray_model::ScreenStartFault::PortalDeclined);
+        t.model.attention_sources = vec![shell_model::TileId::Screen];
         assert_eq!(first_label(&t.menu()).as_deref(), Some(attention_label));
 
         t.model.status = TrayStatus::ScreenAttention(tray_model::ScreenStartFault::StartFailed);
+        t.model.attention_sources = vec![shell_model::TileId::Screen];
         assert_eq!(first_label(&t.menu()).as_deref(), Some(attention_label));
+    }
+
+    #[test]
+    fn tray_menu_lists_all_attention_sources_without_duplicating_screen() {
+        let mut t = tray();
+        t.model.status = TrayStatus::ScreenAttention(tray_model::ScreenStartFault::StartFailed);
+        t.model.attention_sources = vec![
+            shell_model::TileId::Screen,
+            shell_model::TileId::Terminal,
+            shell_model::TileId::Browsers,
+            shell_model::TileId::Obsidian,
+            shell_model::TileId::Screenshots,
+            shell_model::TileId::Folders,
+            shell_model::TileId::Import,
+        ];
+        let menu = t.menu();
+        let menu_labels = labels(&menu);
+        let expected: Vec<String> = t
+            .model
+            .attention_sources
+            .iter()
+            .map(|&tile| shell_model::attention_label(tile))
+            .collect();
+        assert_eq!(&menu_labels[..expected.len()], expected.as_slice());
+        assert_eq!(
+            menu_labels
+                .iter()
+                .filter(|l| *l == &shell_model::attention_label(shell_model::TileId::Screen))
+                .count(),
+            1,
+            "screen attention must never be duplicated"
+        );
     }
 }
 
