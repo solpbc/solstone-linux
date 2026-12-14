@@ -455,16 +455,6 @@ fn store_pending(book: &mut Book) {
     }
 }
 
-fn flush_pending(book: &mut Book) -> Option<&'static str> {
-    if book.support == Support::PageReady && book.pending.is_some() && book.pending == book.pairing
-    {
-        book.pending = None;
-        Some(HISTORY_PATH)
-    } else {
-        None
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum ClickAnswer {
     Opened(&'static str),
@@ -1076,20 +1066,25 @@ async fn probe<F: NoticeFeed>(
         lock_book(book).pending = None;
         return true;
     }
-    let (pending_path, needs_backoff) = {
+    let (pending_pairing, needs_backoff) = {
         let mut current = lock_book(book);
+        if current.pairing != sent_pairing {
+            return true;
+        }
         current.support = combine(ListClass::ListV1, Some(&ready));
-        let pending_path = flush_pending(&mut current);
+        let pending = if current.support == Support::PageReady && current.pending == sent_pairing {
+            current.pending.take()
+        } else {
+            None
+        };
         let needs_backoff = matches!(
             current.support,
             Support::Offline | Support::Locked | Support::Denied | Support::Transient
         );
-        (pending_path, needs_backoff)
+        (pending, needs_backoff)
     };
-    if let Some(path) = pending_path
-        && let Some(expected) = sent_pairing.as_deref()
-    {
-        feed.open_path(expected, path).await;
+    if let Some(expected) = pending_pairing {
+        feed.open_path(&expected, HISTORY_PATH).await;
     }
     if needs_backoff && !pause(stopped, feed, BACKOFF).await {
         return false;
@@ -1860,6 +1855,7 @@ mod tests {
         replies: VecDeque<NoticeHttp>,
         reads: Vec<NoticeRead>,
         shown: Vec<(String, String)>,
+        attempted: Vec<String>,
         closed: Vec<u64>,
         opened: Vec<String>,
         sleeps: Vec<Duration>,
@@ -1895,6 +1891,7 @@ mod tests {
                 replies: VecDeque::from(replies),
                 reads: Vec::new(),
                 shown: Vec::new(),
+                attempted: Vec::new(),
                 closed: Vec::new(),
                 opened: Vec::new(),
                 sleeps: Vec::new(),
@@ -2007,6 +2004,7 @@ mod tests {
             title: &str,
             body: &str,
         ) -> Result<u64, ()> {
+            self.attempted.push(id.to_owned());
             if self.pairing().as_deref() != Some(expected_pairing) {
                 return Err(());
             }
@@ -3409,21 +3407,19 @@ mod tests {
     async fn pairing_change_during_batch_show_stops_remaining_items_and_keeps_cursor() {
         let rows = format!("{},{}", upsert(ID, 11, true), upsert(OTHER, 12, true));
         let mut drive = Drive::new(vec![
-            list_v1(),
-            ready_v1(),
-            collection(10, ""),
             changes(12, false, &rows),
             detail(ID, 1, "active", false),
             detail(OTHER, 1, "active", false),
         ]);
         drive.pairing_after_show = Some("pair-2".into());
-        let book = Mutex::new(Book::default());
-        run(&CancellationToken::new(), &book, &mut drive).await;
+        let book = Mutex::new(book_ready());
+        super::changes(&CancellationToken::new(), &book, &mut drive).await;
         // Pairing moved while showing item 1: item 2 must NOT post and cursor must NOT advance to 12.
         assert!(drive.shown.is_empty(), "shown={:?}", drive.shown);
         let current = book.lock().unwrap_or_else(|error| error.into_inner());
-        assert_eq!(current.pairing.as_deref(), Some("pair-2"));
-        assert_ne!(current.cursor, Some(12));
+        assert_eq!(drive.attempted, [ID]);
+        assert_eq!(current.cursor, Some(10));
+        assert!(current.revisions.is_empty());
     }
 
     #[tokio::test]
@@ -3801,6 +3797,19 @@ mod tests {
         let body = super::click().await;
         assert!(body.contains(COPY_OFFLINE));
         assert!(!body.contains("opened"));
+    }
+
+    #[tokio::test]
+    async fn a_probe_for_another_pairing_cannot_consume_a_held_click() {
+        let mut drive = Drive::new(vec![list_v1(), ready_v1()]);
+        let mut initial = book_ready();
+        initial.pairing = Some("old".into());
+        initial.pending = initial.pairing.clone();
+        initial.support = Support::Unknown;
+        let book = Mutex::new(initial);
+        assert!(super::probe(&CancellationToken::new(), &book, &mut drive).await);
+        assert!(drive.opened.is_empty());
+        assert_eq!(book.into_inner().unwrap().support, Support::Unknown);
     }
 
     #[tokio::test]
