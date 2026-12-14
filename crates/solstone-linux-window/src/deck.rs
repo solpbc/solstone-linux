@@ -3249,33 +3249,43 @@ fn notice_card() -> gtk::Box {
 }
 
 fn computer_page() -> (gtk::Box, gtk::Switch, gtk::Switch, gtk::Label, gtk::Label) {
-    let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
     page.add_css_class("sol-pane");
     page.add_css_class("sol-flush");
     page.set_visible(false);
     page.set_hexpand(true);
     page.set_vexpand(true);
     page.set_valign(gtk::Align::Fill);
+    let scroll = gtk::ScrolledWindow::new();
+    scroll.add_css_class("sol-deck-scroll");
+    scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    scroll.set_propagate_natural_height(false);
+    scroll.set_hexpand(true);
+    scroll.set_vexpand(true);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    content.set_hexpand(true);
     let title = gtk::Label::new(Some(text!("linux.window.thiscomputer")));
     title.add_css_class("sol-name");
     title.add_css_class("sol-display");
     title.add_css_class("sol-ink");
     title.set_halign(gtk::Align::Start);
-    page.append(&title);
-    page.append(&notice_card());
+    content.append(&title);
+    content.append(&notice_card());
     let (cursor_row, cursor) = setting_row(solstone_linux::copy::settings_cursor());
     let (paused_row, start_paused) = setting_row(solstone_linux::copy::settings_start_paused());
     let (segment_row, segment) = fact_row(solstone_linux::copy::settings_segment());
-    page.append(&cursor_row);
-    page.append(&paused_row);
+    content.append(&cursor_row);
+    content.append(&paused_row);
     let note = note_label(None);
-    page.append(&note);
-    page.append(&segment_row);
+    content.append(&note);
+    content.append(&segment_row);
     let (file_row, file_value) = fact_row(solstone_linux::copy::settings_file());
     let loaded = config::load_config(config::ConfigPaths::default());
     file_value.set_text(&loaded.config.config_path().display().to_string());
     file_value.set_visible(true);
-    page.append(&file_row);
+    content.append(&file_row);
+    scroll.set_child(Some(&content));
+    page.append(&scroll);
     (page, cursor, start_paused, segment, note)
 }
 

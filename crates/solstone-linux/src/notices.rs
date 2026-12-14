@@ -95,11 +95,18 @@ pub fn notice_card_lines(alerts_on: bool, desk: NoticeDesk) -> NoticeCardLines {
             show_unavailable: false,
             show_headless: true,
         },
-        NoticeDesk::Desktop { service } => NoticeCardLines {
+        NoticeDesk::Desktop { service: false } => NoticeCardLines {
+            show_on: false,
+            show_off: false,
+            show_portal: false,
+            show_unavailable: true,
+            show_headless: false,
+        },
+        NoticeDesk::Desktop { service: true } => NoticeCardLines {
             show_on: alerts_on,
             show_off: !alerts_on,
-            show_portal: true,
-            show_unavailable: !service,
+            show_portal: alerts_on,
+            show_unavailable: false,
             show_headless: false,
         },
     }
@@ -225,17 +232,37 @@ fn reason_locked(body: &[u8]) -> bool {
         == Some("locked")
 }
 
-fn ready_is_page(http: &NoticeHttp) -> bool {
-    let NoticeHttp::Answered { status: 200, body } = http else {
-        return false;
-    };
-    let Ok(value) = serde_json::from_slice::<serde_json::Value>(body) else {
-        return false;
-    };
-    value
-        .get("protocol_version")
-        .and_then(serde_json::Value::as_u64)
-        == Some(1)
+fn ready_support(http: &NoticeHttp) -> Support {
+    match http {
+        NoticeHttp::Transport => Support::Offline,
+        NoticeHttp::LocalRejected => Support::Transient,
+        NoticeHttp::Answered { status, body } => {
+            if *status == 423 || reason_locked(body) {
+                return Support::Locked;
+            }
+            if *status == 401 || *status == 403 {
+                return Support::Denied;
+            }
+            if *status == 404 || *status == 501 {
+                return Support::ApiOnly;
+            }
+            if *status != 200 {
+                return Support::Transient;
+            }
+            let Ok(value) = serde_json::from_slice::<serde_json::Value>(body) else {
+                return Support::ApiOnly;
+            };
+            if value
+                .get("protocol_version")
+                .and_then(serde_json::Value::as_u64)
+                == Some(1)
+            {
+                Support::PageReady
+            } else {
+                Support::ApiOnly
+            }
+        }
+    }
 }
 
 fn support_from_list(class: ListClass) -> Support {
@@ -254,11 +281,7 @@ fn combine(class: ListClass, ready: Option<&NoticeHttp>) -> Support {
     if class != ListClass::ListV1 {
         return support_from_list(class);
     }
-    if ready.is_some_and(ready_is_page) {
-        Support::PageReady
-    } else {
-        Support::ApiOnly
-    }
+    ready.map_or(Support::ApiOnly, ready_support)
 }
 
 #[derive(Clone, Debug)]
@@ -451,65 +474,37 @@ enum ClickAnswer {
 
 fn click_book(
     book: &mut Book,
-    probe: Option<&NoticeHttp>,
+    probe: &NoticeHttp,
     ready: Option<&NoticeHttp>,
-) -> ClickAnswer {
-    if book.support == Support::PageReady {
-        return ClickAnswer::Opened(HISTORY_PATH);
-    }
-    if book.support == Support::ApiOnly {
-        book.force_probe = true;
-        return ClickAnswer::Copy(COPY_API_ONLY);
-    }
-    if book.support == Support::Unsupported {
-        book.force_probe = true;
-        return ClickAnswer::Copy(COPY_UNSUPPORTED);
-    }
-    if book.support == Support::Locked {
-        store_pending(book);
-        return ClickAnswer::Copy(COPY_LOCKED);
-    }
-    if book.support == Support::Denied {
-        store_pending(book);
-        return ClickAnswer::Copy(COPY_DENIED);
-    }
-    if book.support == Support::Offline {
-        store_pending(book);
-        return ClickAnswer::Copy(COPY_OFFLINE);
-    }
-    let Some(probe) = probe else {
-        store_pending(book);
-        return ClickAnswer::Copy(COPY_OFFLINE);
-    };
+) -> (ClickAnswer, bool) {
     let class = classify_list(probe);
-    if matches!(probe, NoticeHttp::Answered { status: 500, .. }) {
-        book.support = Support::Transient;
-        store_pending(book);
-        return ClickAnswer::Copy(COPY_OFFLINE);
-    }
     let support = combine(class, ready);
     book.support = support;
     match support {
-        Support::PageReady => ClickAnswer::Opened(HISTORY_PATH),
+        Support::PageReady => {
+            book.force_probe = false;
+            book.pending = None;
+            (ClickAnswer::Opened(HISTORY_PATH), true)
+        }
         Support::ApiOnly => {
-            book.force_probe = true;
-            ClickAnswer::Copy(COPY_API_ONLY)
+            book.force_probe = false;
+            (ClickAnswer::Copy(COPY_API_ONLY), false)
         }
         Support::Unsupported => {
-            book.force_probe = true;
-            ClickAnswer::Copy(COPY_UNSUPPORTED)
+            book.force_probe = false;
+            (ClickAnswer::Copy(COPY_UNSUPPORTED), false)
         }
         Support::Locked => {
             store_pending(book);
-            ClickAnswer::Copy(COPY_LOCKED)
+            (ClickAnswer::Copy(COPY_LOCKED), false)
         }
         Support::Denied => {
             store_pending(book);
-            ClickAnswer::Copy(COPY_DENIED)
+            (ClickAnswer::Copy(COPY_DENIED), false)
         }
         Support::Offline | Support::Transient | Support::Unknown => {
             store_pending(book);
-            ClickAnswer::Copy(COPY_OFFLINE)
+            (ClickAnswer::Copy(COPY_OFFLINE), false)
         }
     }
 }
@@ -520,11 +515,56 @@ fn click_fetched(
     now_pairing: &Option<String>,
     probe: &NoticeHttp,
     ready: Option<&NoticeHttp>,
-) -> ClickAnswer {
-    if sent_pairing != now_pairing {
-        return ClickAnswer::Copy(COPY_OFFLINE);
+) -> (ClickAnswer, bool) {
+    if sent_pairing != now_pairing || now_pairing.is_none() {
+        return (ClickAnswer::Copy(COPY_OFFLINE), false);
     }
-    click_book(book, Some(probe), ready)
+    if book.pairing.is_none() {
+        book.pairing.clone_from(now_pairing);
+    } else if &book.pairing != now_pairing {
+        return (ClickAnswer::Copy(COPY_OFFLINE), false);
+    }
+    click_book(book, probe, ready)
+}
+
+enum ClickPlan {
+    Open {
+        path: &'static str,
+        opener: Option<OpenJournalCapability>,
+        wake: bool,
+    },
+    Copy(&'static str),
+}
+
+fn plan_cached_click(
+    book: &mut Book,
+    now_pairing: &Option<String>,
+    opener: Option<OpenJournalCapability>,
+) -> Option<ClickPlan> {
+    if book.support == Support::PageReady && now_pairing.is_some() && &book.pairing == now_pairing {
+        book.force_probe = false;
+        book.pending = None;
+        Some(ClickPlan::Open {
+            path: HISTORY_PATH,
+            opener,
+            wake: false,
+        })
+    } else {
+        None
+    }
+}
+
+async fn open_path_blocking(
+    capability: Option<OpenJournalCapability>,
+    path: &str,
+) -> Result<(), ()> {
+    let Some(capability) = capability else {
+        return Err(());
+    };
+    let path = path.to_owned();
+    tokio::task::spawn_blocking(move || capability.open_at_path(&path))
+        .await
+        .unwrap_or(Err(()))
 }
 
 fn click_json(answer: &ClickAnswer) -> String {
@@ -625,7 +665,7 @@ trait NoticeFeed {
     async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp>;
     async fn show(&mut self, id: &str, title: &str, body: &str) -> Result<u64, ()>;
     async fn close(&mut self, handle: u64);
-    fn open_path(&mut self, path: &str);
+    async fn open_path(&mut self, path: &str);
     async fn idle(&mut self, duration: Duration);
     async fn wait_for_probe(&mut self);
 }
@@ -680,9 +720,22 @@ impl NoticeFeed for LiveFeed {
                         open,
                         &notice_id,
                     ) && callback_open.load(Ordering::Acquire)
-                        && let Some(pinned) = origin.as_ref()
+                        && let Some(pinned) = origin.clone()
                     {
-                        let _ = pinned.open_at_path(&path);
+                        let open_flag = Arc::clone(&callback_open);
+                        let access_check = access.clone();
+                        drop(tokio::task::spawn_blocking(move || {
+                            let still_valid = || {
+                                open_flag.load(Ordering::Acquire)
+                                    && access_check
+                                        .snapshot()
+                                        .ok()
+                                        .is_some_and(|now| pinned.same_target(&now))
+                            };
+                            if still_valid() {
+                                let _ = pinned.open_at_path_if(&path, still_valid);
+                            }
+                        }));
                     }
                 }) => {}
                 _ = receiver.recv() => {
@@ -702,8 +755,8 @@ impl NoticeFeed for LiveFeed {
         }
     }
 
-    fn open_path(&mut self, path: &str) {
-        let _ = self.open_journal.open_at_path(path);
+    async fn open_path(&mut self, path: &str) {
+        let _ = open_path_blocking(self.open_journal.snapshot().ok(), path).await;
     }
 
     async fn idle(&mut self, duration: Duration) {
@@ -833,12 +886,6 @@ fn accept_gap(book: &mut Book, revision: u64) {
     book.gap = true;
 }
 
-fn open_if_pending<F: NoticeFeed>(book: &mut Book, feed: &mut F) {
-    if let Some(path) = flush_pending(book) {
-        feed.open_path(path);
-    }
-}
-
 fn fail_status(http: &NoticeHttp) -> bool {
     match http {
         NoticeHttp::Transport | NoticeHttp::LocalRejected => true,
@@ -936,14 +983,22 @@ async fn release_unsupported_park<F: NoticeFeed>(
     if !woke || stopped.is_cancelled() {
         return false;
     }
-    let clicked = lock_book(book).force_probe;
+    let (support, clicked) = {
+        let current = lock_book(book);
+        (current.support, current.force_probe)
+    };
+    if support == Support::PageReady {
+        return true;
+    }
     if !clicked && feed.pairing() == *pairing {
         return true;
     }
     if clicked {
         let mut current = lock_book(book);
         current.force_probe = false;
-        current.support = Support::Unknown;
+        if current.support != Support::PageReady {
+            current.support = Support::Unknown;
+        }
     }
     true
 }
@@ -980,10 +1035,23 @@ async fn probe<F: NoticeFeed>(
         lock_book(book).pending = None;
         return true;
     }
-    let mut current = lock_book(book);
-    current.support = combine(ListClass::ListV1, Some(&ready));
-    open_if_pending(&mut current, feed);
-    true
+    let (pending_path, needs_backoff) = {
+        let mut current = lock_book(book);
+        current.support = combine(ListClass::ListV1, Some(&ready));
+        let pending_path = flush_pending(&mut current);
+        let needs_backoff = matches!(
+            current.support,
+            Support::Offline | Support::Locked | Support::Denied | Support::Transient
+        );
+        (pending_path, needs_backoff)
+    };
+    if let Some(path) = pending_path {
+        feed.open_path(path).await;
+    }
+    if needs_backoff && !pause(stopped, feed, BACKOFF).await {
+        return false;
+    }
+    !stopped.is_cancelled()
 }
 
 async fn snapshot<F: NoticeFeed>(
@@ -999,6 +1067,11 @@ async fn snapshot<F: NoticeFeed>(
         return true;
     }
     if fail_status(&http) {
+        match classify_list(&http) {
+            ListClass::Locked => lock_book(book).support = Support::Locked,
+            ListClass::Denied => lock_book(book).support = Support::Denied,
+            _ => {}
+        }
         return pause(stopped, feed, BACKOFF).await;
     }
     let NoticeHttp::Answered { body, .. } = &http else {
@@ -1167,6 +1240,11 @@ async fn changes<F: NoticeFeed>(
         return true;
     }
     if fail_status(&http) {
+        match classify_list(&http) {
+            ListClass::Locked => lock_book(book).support = Support::Locked,
+            ListClass::Denied => lock_book(book).support = Support::Denied,
+            _ => {}
+        }
         return pause(stopped, feed, BACKOFF).await;
     }
     let NoticeHttp::Answered { status: 200, body } = &http else {
@@ -1512,71 +1590,98 @@ pub(crate) async fn attach(
     clear_hub(&hub);
 }
 
+async fn click_with<P, S, F, Fut, O, OFut>(
+    book: &Mutex<Book>,
+    probe_wake: &tokio::sync::Notify,
+    mut pairing: P,
+    mut snapshot: S,
+    mut fetch: F,
+    mut open: O,
+) -> String
+where
+    P: FnMut() -> Option<String>,
+    S: FnMut() -> Option<OpenJournalCapability>,
+    F: FnMut(NoticeRead) -> Fut,
+    Fut: std::future::Future<Output = NoticeHttp>,
+    O: FnMut(Option<OpenJournalCapability>, &'static str) -> OFut,
+    OFut: std::future::Future<Output = Result<(), ()>>,
+{
+    let initial_pairing = pairing();
+    let initial_opener = snapshot();
+    let cached = {
+        let mut current = lock_book(book);
+        plan_cached_click(&mut current, &initial_pairing, initial_opener)
+    };
+    let plan = match cached {
+        Some(plan) => plan,
+        None => {
+            let sent_pairing = initial_pairing;
+            if sent_pairing.is_none() {
+                return click_json(&ClickAnswer::Copy(COPY_OFFLINE));
+            }
+            let probe = fetch(NoticeRead::Probe).await;
+            let ready = if classify_list(&probe) == ListClass::ListV1 {
+                Some(fetch(NoticeRead::Ready).await)
+            } else {
+                None
+            };
+            let now_pairing = pairing();
+            let opener = snapshot();
+            let (answer, wake) = {
+                let mut current = lock_book(book);
+                click_fetched(
+                    &mut current,
+                    &sent_pairing,
+                    &now_pairing,
+                    &probe,
+                    ready.as_ref(),
+                )
+            };
+            match answer {
+                ClickAnswer::Opened(path) => ClickPlan::Open { path, opener, wake },
+                ClickAnswer::Copy(copy) => ClickPlan::Copy(copy),
+            }
+        }
+    };
+    match plan {
+        ClickPlan::Copy(copy) => click_json(&ClickAnswer::Copy(copy)),
+        ClickPlan::Open { path, opener, wake } => {
+            if wake {
+                probe_wake.notify_one();
+            }
+            match open(opener, path).await {
+                Ok(()) => click_json(&ClickAnswer::Opened(path)),
+                Err(()) => click_json(&ClickAnswer::Copy(COPY_OFFLINE)),
+            }
+        }
+    }
+}
+
 /// History click from the settings window. The owner sees a path or a catalog id.
 pub(crate) async fn click() -> String {
     let hub = HUB.lock().ok().and_then(|slot| slot.clone());
     let Some(hub) = hub else {
         return click_json(&ClickAnswer::Copy(COPY_OFFLINE));
     };
-    let support = hub
-        .book
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .support;
-    if matches!(
-        support,
-        Support::PageReady
-            | Support::ApiOnly
-            | Support::Unsupported
-            | Support::Locked
-            | Support::Denied
-            | Support::Offline
-    ) {
-        let mut book = hub.book.lock().unwrap_or_else(|error| error.into_inner());
-        let answer = click_book(&mut book, None, None);
-        let forced = book.force_probe;
-        if let ClickAnswer::Opened(path) = &answer {
-            let path = *path;
-            drop(book);
-            let _ = hub.open_journal.open_at_path(path);
-        }
-        if forced {
-            hub.probe_wake.notify_one();
-        }
-        return click_json(&answer);
-    }
-    let sent_pairing = hub
-        .upload
-        .capability()
-        .map(|capability| capability.pairing_token());
-    let probe = fetch_notice(&hub.upload, NoticeRead::Probe).await;
-    let ready = if classify_list(&probe) == ListClass::ListV1 {
-        Some(fetch_notice(&hub.upload, NoticeRead::Ready).await)
-    } else {
-        None
-    };
-    let now_pairing = hub
-        .upload
-        .capability()
-        .map(|capability| capability.pairing_token());
-    let mut book = hub.book.lock().unwrap_or_else(|error| error.into_inner());
-    let answer = click_fetched(
-        &mut book,
-        &sent_pairing,
-        &now_pairing,
-        &probe,
-        ready.as_ref(),
-    );
-    let forced = book.force_probe;
-    if let ClickAnswer::Opened(path) = &answer {
-        let path = *path;
-        drop(book);
-        let _ = hub.open_journal.open_at_path(path);
-    }
-    if forced {
-        hub.probe_wake.notify_one();
-    }
-    click_json(&answer)
+    let upload_for_pair = Arc::clone(&hub.upload);
+    let open_for_snap = hub.open_journal.clone();
+    let upload_for_fetch = Arc::clone(&hub.upload);
+    click_with(
+        &hub.book,
+        &hub.probe_wake,
+        move || {
+            upload_for_pair
+                .capability()
+                .map(|capability| capability.pairing_token())
+        },
+        move || open_for_snap.snapshot().ok(),
+        move |read| {
+            let upload = Arc::clone(&upload_for_fetch);
+            async move { fetch_notice(&upload, read).await }
+        },
+        |opener, path| async move { open_path_blocking(opener, path).await },
+    )
+    .await
 }
 
 #[cfg(test)]
@@ -1747,7 +1852,7 @@ mod tests {
         async fn close(&mut self, handle: u64) {
             self.closed.push(handle);
         }
-        fn open_path(&mut self, path: &str) {
+        async fn open_path(&mut self, path: &str) {
             self.opened.push(path.to_owned());
         }
         async fn idle(&mut self, duration: Duration) {
@@ -1894,6 +1999,9 @@ mod tests {
             .expect("alerts row");
         let cursor = deck.find("settings_cursor()").expect("cursor row");
         assert!(history < alerts && alerts < cursor);
+        let computer_start = deck.find("fn computer_page()").expect("computer_page");
+        let updates_start = deck.find("fn updates_page()").expect("updates_page");
+        assert!(deck[computer_start..updates_start].contains("ScrolledWindow::new()"));
         assert!(deck.find("notice_section()").expect("section") < history);
         assert!(deck.find("notice_history_body()").expect("body") < history);
         assert!(deck.contains("notice_history().await"));
@@ -1917,11 +2025,27 @@ mod tests {
         assert!(!written.show_off_label);
         assert!(!written.save_failed);
         let off = notice_card_lines(false, notice_desk(true, true));
-        assert!(off.show_off && off.show_portal);
-        assert!(!off.show_on && !off.show_unavailable && !off.show_headless);
-        let missing = notice_card_lines(true, notice_desk(true, false));
-        assert!(missing.show_on && missing.show_portal && missing.show_unavailable);
-        assert!(!missing.show_off && !missing.show_headless);
+        assert!(off.show_off);
+        assert!(!off.show_on && !off.show_portal && !off.show_unavailable && !off.show_headless);
+        let on = notice_card_lines(true, notice_desk(true, true));
+        assert!(on.show_on && on.show_portal);
+        assert!(!on.show_off && !on.show_unavailable && !on.show_headless);
+        let missing_on = notice_card_lines(true, notice_desk(true, false));
+        assert!(missing_on.show_unavailable);
+        assert!(
+            !missing_on.show_on
+                && !missing_on.show_off
+                && !missing_on.show_portal
+                && !missing_on.show_headless
+        );
+        let missing_off = notice_card_lines(false, notice_desk(true, false));
+        assert!(missing_off.show_unavailable);
+        assert!(
+            !missing_off.show_on
+                && !missing_off.show_off
+                && !missing_off.show_portal
+                && !missing_off.show_headless
+        );
         let headless = notice_card_lines(true, notice_desk(false, false));
         assert!(headless.show_headless);
         assert!(
@@ -2007,6 +2131,48 @@ mod tests {
             combine(ListClass::ListV1, Some(&answered(404, ""))),
             Support::ApiOnly
         );
+        assert_eq!(
+            combine(ListClass::ListV1, Some(&answered(501, ""))),
+            Support::ApiOnly
+        );
+        assert_eq!(
+            combine(
+                ListClass::ListV1,
+                Some(&answered(200, r#"{"protocol_version":2}"#))
+            ),
+            Support::ApiOnly
+        );
+        assert_eq!(
+            combine(ListClass::ListV1, Some(&NoticeHttp::Transport)),
+            Support::Offline
+        );
+        assert_eq!(
+            combine(ListClass::ListV1, Some(&NoticeHttp::LocalRejected)),
+            Support::Transient
+        );
+        assert_eq!(
+            combine(ListClass::ListV1, Some(&answered(423, ""))),
+            Support::Locked
+        );
+        assert_eq!(
+            combine(
+                ListClass::ListV1,
+                Some(&answered(403, r#"{"reason_code":"locked"}"#))
+            ),
+            Support::Locked
+        );
+        assert_eq!(
+            combine(ListClass::ListV1, Some(&answered(401, ""))),
+            Support::Denied
+        );
+        assert_eq!(
+            combine(ListClass::ListV1, Some(&answered(403, ""))),
+            Support::Denied
+        );
+        assert_eq!(
+            combine(ListClass::ListV1, Some(&answered(500, ""))),
+            Support::Transient
+        );
         assert_eq!(combine(ListClass::Locked, Some(&ready)), Support::Locked);
         assert_eq!(combine(ListClass::Denied, Some(&ready)), Support::Denied);
         assert_eq!(combine(ListClass::Offline, Some(&ready)), Support::Offline);
@@ -2046,33 +2212,46 @@ mod tests {
     #[test]
     fn clicks_open_only_a_ready_history_and_store_one_pending() {
         let mut book = book_ready();
+        let ready = ready_v1();
+        let list = list_v1();
+
+        book.support = Support::ApiOnly;
+        book.force_probe = true;
+        book.pending = Some("pair".into());
         assert_eq!(
-            click_book(&mut book, None, None),
-            ClickAnswer::Opened(HISTORY_PATH)
+            click_book(&mut book, &list, Some(&ready)),
+            (ClickAnswer::Opened(HISTORY_PATH), true)
         );
+        assert_eq!(book.support, Support::PageReady);
+        assert!(!book.force_probe);
         assert!(book.pending.is_none());
 
         book.support = Support::ApiOnly;
+        book.force_probe = true;
         assert_eq!(
-            click_book(&mut book, None, None),
-            ClickAnswer::Copy(COPY_API_ONLY)
+            click_book(&mut book, &list, Some(&answered(404, ""))),
+            (ClickAnswer::Copy(COPY_API_ONLY), false)
         );
-        assert!(book.force_probe);
-        book.force_probe = false;
+        assert!(!book.force_probe);
+        assert!(book.pending.is_none());
+
         book.support = Support::Unsupported;
+        book.force_probe = true;
         assert_eq!(
-            click_book(&mut book, None, None),
-            ClickAnswer::Copy(COPY_UNSUPPORTED)
+            click_book(&mut book, &answered(404, ""), None),
+            (ClickAnswer::Copy(COPY_UNSUPPORTED), false)
         );
-        book.support = Support::Offline;
+        assert!(!book.force_probe);
+        assert!(book.pending.is_none());
+
         assert_eq!(
-            click_book(&mut book, None, None),
-            ClickAnswer::Copy(COPY_OFFLINE)
+            click_book(&mut book, &NoticeHttp::Transport, None),
+            (ClickAnswer::Copy(COPY_OFFLINE), false)
         );
         assert_eq!(book.pending.as_deref(), Some("pair"));
         assert_eq!(
-            click_book(&mut book, None, None),
-            ClickAnswer::Copy(COPY_OFFLINE)
+            click_book(&mut book, &NoticeHttp::Transport, None),
+            (ClickAnswer::Copy(COPY_OFFLINE), false)
         );
         assert_eq!(book.pending.as_deref(), Some("pair"));
 
@@ -2080,23 +2259,23 @@ mod tests {
         book.pending = None;
         let probe = answered(500, "");
         assert_eq!(
-            click_book(&mut book, Some(&probe), None),
-            ClickAnswer::Copy(COPY_OFFLINE)
+            click_book(&mut book, &probe, None),
+            (ClickAnswer::Copy(COPY_OFFLINE), false)
         );
         assert_ne!(classify_list(&probe), ListClass::ListV1);
         assert_ne!(book.support, Support::Unsupported);
         assert_eq!(book.pending.as_deref(), Some("pair"));
 
-        book.support = Support::Locked;
         book.pending = None;
         assert_eq!(
-            click_book(&mut book, None, None),
-            ClickAnswer::Copy(COPY_LOCKED)
+            click_book(&mut book, &answered(423, ""), None),
+            (ClickAnswer::Copy(COPY_LOCKED), false)
         );
-        book.support = Support::Denied;
+        assert_eq!(book.pending.as_deref(), Some("pair"));
+        book.pending = None;
         assert_eq!(
-            click_book(&mut book, None, None),
-            ClickAnswer::Copy(COPY_DENIED)
+            click_book(&mut book, &answered(403, ""), None),
+            (ClickAnswer::Copy(COPY_DENIED), false)
         );
         assert_eq!(book.pending.as_deref(), Some("pair"));
     }
@@ -2336,9 +2515,10 @@ mod tests {
         let body = &src[show..close];
         assert!(body.contains("open_for_response"));
         assert!(body.contains("snapshot()"));
-        assert!(body.contains("pinned.open_at_path"));
+        assert!(body.contains("pinned.open_at_path_if"));
+        assert!(body.contains("spawn_blocking"));
         assert!(!body.contains("open_journal.open_at_path"));
-        let close_end = src[close..].find("\n    fn open_path").expect("open") + close;
+        let close_end = src[close..].find("\n    async fn open_path").expect("open") + close;
         assert!(src[close..close_end].contains("alive.store(false"));
         assert!(src.contains("stopped.cancelled()"));
         assert!(src.contains("CancellationToken"));
@@ -2758,7 +2938,7 @@ mod tests {
         book.pending = None;
         let probe = list_v1();
         let ready = ready_v1();
-        let answer = super::click_fetched(
+        let (answer, wake) = super::click_fetched(
             &mut book,
             &Some("pair".into()),
             &Some("other".into()),
@@ -2766,9 +2946,10 @@ mod tests {
             Some(&ready),
         );
         assert_eq!(answer, ClickAnswer::Copy(COPY_OFFLINE));
+        assert!(!wake);
         assert_eq!(book.support, Support::Unknown);
         assert!(book.pending.is_none());
-        let answer = super::click_fetched(
+        let (answer, wake) = super::click_fetched(
             &mut book,
             &Some("pair".into()),
             &Some("pair".into()),
@@ -2776,9 +2957,10 @@ mod tests {
             Some(&ready),
         );
         assert_eq!(answer, ClickAnswer::Opened(HISTORY_PATH));
+        assert!(wake);
         assert_eq!(book.support, Support::PageReady);
         let source = include_str!("notices.rs");
-        let start = source.find("pub(crate) async fn click()").expect("click");
+        let start = source.find("async fn click_with<").expect("click_with");
         let end = source[start..]
             .find("\n#[cfg(test)]")
             .map(|index| start + index)
@@ -2786,6 +2968,244 @@ mod tests {
         let body = &source[start..end];
         assert!(body.contains("click_fetched"));
         assert!(body.contains("pairing_token"));
+    }
+
+    #[tokio::test]
+    async fn click_live_reprobes_upgrades_wakes_parked_subscriber_without_duplicate_probe() {
+        for initial_support in [
+            Support::ApiOnly,
+            Support::Unsupported,
+            Support::Locked,
+            Support::Denied,
+            Support::Offline,
+        ] {
+            let mut initial = book_ready();
+            initial.support = initial_support;
+            initial.force_probe = true;
+            initial.pending = Some("pair".into());
+            let book = Arc::new(Mutex::new(initial));
+            let wake = Arc::new(tokio::sync::Notify::new());
+            let mut replies = VecDeque::from(vec![list_v1(), ready_v1()]);
+            let mut fetched = Vec::new();
+            let mut opened = Vec::new();
+            let reply = super::click_with(
+                &book,
+                &wake,
+                || Some("pair".into()),
+                || None,
+                |read| {
+                    fetched.push(read);
+                    let next = replies.pop_front().unwrap();
+                    async move { next }
+                },
+                |_, path| {
+                    opened.push(path);
+                    async { Ok(()) }
+                },
+            )
+            .await;
+            assert!(reply.contains(HISTORY_PATH), "{initial_support:?}: {reply}");
+            assert_eq!(opened, vec![HISTORY_PATH]);
+            assert_eq!(fetched.len(), 2);
+            let current = book.lock().unwrap_or_else(|error| error.into_inner());
+            assert_eq!(current.support, Support::PageReady);
+            assert!(!current.force_probe);
+            assert!(current.pending.is_none());
+        }
+
+        // Parked subscriber wakes straight into snapshot() with zero extra Probe.
+        let mut drive = Drive::new(vec![collection(10, "")]);
+        let wake = Arc::clone(&drive.wake);
+        let waiting = Arc::clone(&drive.waiting);
+        let probes = Arc::clone(&drive.probes);
+        let mut initial = book_ready();
+        initial.support = Support::ApiOnly;
+        initial.cursor = None;
+        let book = Arc::new(Mutex::new(initial));
+        let stopped = CancellationToken::new();
+        let flag = stopped.clone();
+        let book_task = Arc::clone(&book);
+        let task = tokio::spawn(async move {
+            run(&flag, &book_task, &mut drive).await;
+            drive
+        });
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !waiting.load(Ordering::Acquire) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("parked");
+        let mut replies = VecDeque::from(vec![list_v1(), ready_v1()]);
+        let reply = super::click_with(
+            &book,
+            &wake,
+            || Some("pair".into()),
+            || None,
+            |_| {
+                let next = replies.pop_front().unwrap();
+                async move { next }
+            },
+            |_, _| async { Ok(()) },
+        )
+        .await;
+        assert!(reply.contains(HISTORY_PATH));
+        let drive = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .expect("subscriber woke and finished")
+            .unwrap();
+        assert_eq!(probes.load(Ordering::Acquire), 0);
+        assert!(matches!(drive.reads.first(), Some(NoticeRead::Collection)));
+    }
+
+    #[tokio::test]
+    async fn click_on_still_api_only_or_unsupported_does_not_wake_or_set_force_probe() {
+        for (probe_reply, ready_reply, expected_copy) in [
+            (list_v1(), Some(answered(404, "")), COPY_API_ONLY),
+            (answered(404, ""), None, COPY_UNSUPPORTED),
+        ] {
+            let mut initial = book_ready();
+            initial.support = Support::ApiOnly;
+            let book = Mutex::new(initial);
+            let wake = tokio::sync::Notify::new();
+            let mut replies = VecDeque::new();
+            replies.push_back(probe_reply);
+            if let Some(ready) = ready_reply {
+                replies.push_back(ready);
+            }
+            let woke = wake.notified();
+            tokio::pin!(woke);
+            let reply = super::click_with(
+                &book,
+                &wake,
+                || Some("pair".into()),
+                || None,
+                |_| {
+                    let next = replies.pop_front().unwrap();
+                    async move { next }
+                },
+                |_, _| async { Ok(()) },
+            )
+            .await;
+            assert!(reply.contains(expected_copy), "{reply}");
+            {
+                let current = book.lock().unwrap_or_else(|error| error.into_inner());
+                assert!(!current.force_probe);
+            }
+            assert!(
+                tokio::time::timeout(Duration::from_millis(25), woke)
+                    .await
+                    .is_err()
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn click_guards_pairing_mismatch_and_open_failure_without_stranding_pending() {
+        // PageReady cached for "pair", live pairing moved to "other": must not open.
+        let book = Mutex::new(book_ready());
+        let wake = tokio::sync::Notify::new();
+        let mut opened = 0usize;
+        let mut replies = VecDeque::from(vec![list_v1(), ready_v1()]);
+        let reply = super::click_with(
+            &book,
+            &wake,
+            || Some("other".into()),
+            || None,
+            |_| {
+                let next = replies.pop_front().unwrap();
+                async move { next }
+            },
+            |_, _| {
+                opened += 1;
+                async { Ok(()) }
+            },
+        )
+        .await;
+        assert!(reply.contains(COPY_OFFLINE), "{reply}");
+        assert_eq!(opened, 0);
+        assert_eq!(
+            book.lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .pairing
+                .as_deref(),
+            Some("pair")
+        );
+
+        // PageReady cached for "pair", open fails: returns COPY_OFFLINE and stores no pending.
+        let reply = super::click_with(
+            &book,
+            &wake,
+            || Some("pair".into()),
+            || None,
+            |_| async { panic!("cached PageReady on same pairing must not re-probe") },
+            |_, _| async { Err(()) },
+        )
+        .await;
+        assert!(reply.contains(COPY_OFFLINE), "{reply}");
+        let current = book.lock().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(current.support, Support::PageReady);
+        assert!(current.pending.is_none());
+    }
+
+    #[tokio::test]
+    async fn probe_backs_off_on_transient_ready_error_and_changes_clears_sticky_ready() {
+        let mut drive = Drive::new(vec![list_v1(), answered(500, "")]);
+        let book = Mutex::new(Book {
+            pairing: Some("pair".into()),
+            ..Book::default()
+        });
+        let stopped = CancellationToken::new();
+        assert!(super::probe(&stopped, &book, &mut drive).await);
+        assert_eq!(
+            book.lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .support,
+            Support::Transient
+        );
+        assert!(drive.sleeps.contains(&BACKOFF));
+
+        for (status, expected) in [(423, Support::Locked), (403, Support::Denied)] {
+            let book = Mutex::new(book_ready());
+            let mut drive = Drive::new(vec![answered(status, "")]);
+            assert!(super::changes(&stopped, &book, &mut drive).await);
+            assert_eq!(
+                book.lock()
+                    .unwrap_or_else(|error| error.into_inner())
+                    .support,
+                expected
+            );
+            assert!(drive.sleeps.contains(&BACKOFF));
+        }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn blocking_open_runs_off_the_tokio_worker_thread() {
+        let entered = Arc::new(std::sync::Barrier::new(2));
+        let release = Arc::new(std::sync::Barrier::new(2));
+        let entered_worker = Arc::clone(&entered);
+        let release_worker = Arc::clone(&release);
+        let open_task = tokio::spawn(async move {
+            tokio::task::spawn_blocking(move || {
+                entered_worker.wait();
+                release_worker.wait();
+                Ok::<(), ()>(())
+            })
+            .await
+            .unwrap_or(Err(()))
+        });
+        let progress = tokio::spawn(async { 42u8 });
+        // Drive the blocking spawn until the blocking thread hits the barrier.
+        let gate = std::thread::spawn(move || {
+            entered.wait();
+            release.wait();
+        });
+        assert_eq!(progress.await.unwrap(), 42);
+        gate.join().unwrap();
+        assert!(open_task.await.unwrap().is_ok());
+
+        // Exercise open_path_blocking directly with None capability.
+        assert!(super::open_path_blocking(None, HISTORY_PATH).await.is_err());
     }
 
     #[tokio::test]

@@ -15896,7 +15896,7 @@
     },
     {
       "id": "linux.copy.noticeapionly",
-      "source": "6f0a65c92b445edf98659bd565f5820f1ffd7a0126fbfc7058d8bb66f5e329dc",
+      "source": "4f0a8a894b4567a3f46eb38550d48927cbbba66f476392b86bb8af84890339b9",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -15966,7 +15966,7 @@
     },
     {
       "id": "linux.copy.noticeunsupported",
-      "source": "8978f0e94cccd3523832051290b0e36931014353ac9a0ac60764e48ce1019fa0",
+      "source": "a82de6c96cfb7dbc58ee77abdeec7ff1371306b6fe5befb2c121ad48e319be65",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

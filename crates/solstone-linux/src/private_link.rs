@@ -2070,6 +2070,15 @@ impl OpenJournalCapability {
         )
     }
 
+    pub(crate) fn open_at_path_if(&self, path: &str, current: impl Fn() -> bool) -> Result<(), ()> {
+        self.open_guarded(
+            path,
+            current,
+            crate::journal_viewer::JournalViewer::open,
+            launch_journal_browser_in_scope,
+        )
+    }
+
     pub(crate) fn open_tile_record(
         &self,
         path: &str,
@@ -2283,11 +2292,6 @@ impl OpenJournalAccess {
     pub(crate) fn open(&self) -> Result<(), ()> {
         let capability = self.current.lock().map_err(|_| ())?.clone().ok_or(())?;
         capability.open()
-    }
-
-    pub(crate) fn open_at_path(&self, path: &str) -> Result<(), ()> {
-        let capability = self.current.lock().map_err(|_| ())?.clone().ok_or(())?;
-        capability.open_at_path(path)
     }
 
     #[allow(dead_code)]

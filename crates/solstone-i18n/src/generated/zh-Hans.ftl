@@ -524,7 +524,7 @@ m6c696e75782e636f70792e6e6f74696365616c657274736f6666 = off. turn this on to rec
 
 m6c696e75782e636f70792e6e6f74696365616c657274736f6e = on. new notifications appear as desktop banners.
 
-m6c696e75782e636f70792e6e6f746963656170696f6e6c79 = this journal can list notices. its history view isn't ready yet.
+m6c696e75782e636f70792e6e6f746963656170696f6e6c79 = notification history isn't ready in your journal yet. update your journal to open it here.
 
 m6c696e75782e636f70792e6e6f7469636564656e696564 = this computer can't open notification history.
 
@@ -544,7 +544,7 @@ m6c696e75782e636f70792e6e6f7469636573656374696f6e = notifications
 
 m6c696e75782e636f70792e6e6f74696365756e617661696c61626c65 = no desktop notification service responded in this session. notification history still works here.
 
-m6c696e75782e636f70792e6e6f74696365756e737570706f72746564 = this journal doesn't have notification history yet.
+m6c696e75782e636f70792e6e6f74696365756e737570706f72746564 = your journal doesn't have notification history yet.
 
 m6c696e75782e636f70792e6e6f74706169726564 = 未配对
 
