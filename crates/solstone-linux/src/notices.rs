@@ -523,6 +523,7 @@ fn click_fetched(
 enum ClickPlan {
     Open {
         path: &'static str,
+        pairing: String,
         opener: Option<OpenJournalCapability>,
         wake: bool,
     },
@@ -537,10 +538,14 @@ fn plan_cached_click(
     now_pairing: &Option<String>,
     opener: Option<OpenJournalCapability>,
 ) -> Option<ClickPlan> {
-    if book.support == Support::PageReady && now_pairing.is_some() && &book.pairing == now_pairing {
+    if book.support == Support::PageReady
+        && let Some(pairing) = now_pairing.as_ref()
+        && book.pairing.as_deref() == Some(pairing.as_str())
+    {
         book.pending = None;
         Some(ClickPlan::Open {
             path: HISTORY_PATH,
+            pairing: pairing.clone(),
             opener,
             wake: false,
         })
@@ -559,14 +564,33 @@ where
         .unwrap_or(Err(()))
 }
 
-async fn open_path_blocking(
+async fn open_path_blocking_for(
+    expected_pairing: &str,
     capability: Option<OpenJournalCapability>,
+    access: OpenJournalAccess,
     path: &str,
 ) -> Result<(), ()> {
     let Some(capability) = capability else {
         return Err(());
     };
-    open_path_blocking_with(path, move |target| capability.open_at_path(target)).await
+    if capability.pairing_token().as_deref() != Some(expected_pairing) {
+        return Err(());
+    }
+    let expected = expected_pairing.to_owned();
+    open_path_blocking_with(path, move |target| {
+        let still_valid = || {
+            capability.pairing_token().as_deref() == Some(expected.as_str())
+                && access
+                    .snapshot()
+                    .ok()
+                    .is_some_and(|now| capability.same_target(&now))
+        };
+        if !still_valid() {
+            return Err(());
+        }
+        capability.open_at_path_if(target, still_valid)
+    })
+    .await
 }
 
 fn click_json(answer: &ClickAnswer) -> String {
@@ -665,9 +689,15 @@ trait NoticeFeed {
     fn finish_when_idle(&self) -> bool;
     /// `None` ends the script. A detail miss is `Some` with a failed response.
     async fn fetch(&mut self, read: NoticeRead) -> Option<NoticeHttp>;
-    async fn show(&mut self, id: &str, title: &str, body: &str) -> Result<u64, ()>;
+    async fn show(
+        &mut self,
+        expected_pairing: &str,
+        id: &str,
+        title: &str,
+        body: &str,
+    ) -> Result<u64, ()>;
     async fn close(&mut self, handle: u64);
-    async fn open_path(&mut self, path: &str);
+    async fn open_path(&mut self, expected_pairing: &str, path: &str);
     async fn idle(&mut self, duration: Duration);
     async fn wait_for_probe(&mut self);
 }
@@ -699,18 +729,29 @@ impl NoticeFeed for LiveFeed {
         Some(fetch_notice(&self.upload, read).await)
     }
 
-    async fn show(&mut self, id: &str, title: &str, body: &str) -> Result<u64, ()> {
+    async fn show(
+        &mut self,
+        expected_pairing: &str,
+        id: &str,
+        title: &str,
+        body: &str,
+    ) -> Result<u64, ()> {
         let access = self.open_journal.clone();
-        let origin = access.snapshot().ok();
-        let origin_pairing = self.pairing();
+        let Some(origin) = access.snapshot().ok() else {
+            return Err(());
+        };
+        if origin.pairing_token().as_deref() != Some(expected_pairing)
+            || self.pairing().as_deref() != Some(expected_pairing)
+        {
+            return Err(());
+        }
         let handle = present_notice(title, body).await.map_err(|_| ())?;
-        let still_current = origin_pairing.is_some()
-            && self.pairing() == origin_pairing
-            && match (&origin, access.snapshot().ok()) {
-                (Some(pinned), Some(now)) => pinned.same_target(&now),
-                (None, None) => true,
-                _ => false,
-            };
+        let still_current = self.pairing().as_deref() == Some(expected_pairing)
+            && origin.pairing_token().as_deref() == Some(expected_pairing)
+            && access
+                .snapshot()
+                .ok()
+                .is_some_and(|now| origin.same_target(&now));
         if !still_current {
             handle.close_async().await;
             return Err(());
@@ -719,28 +760,37 @@ impl NoticeFeed for LiveFeed {
         self.next_handle = self.next_handle.saturating_add(1);
         let token = self.next_handle;
         let notice_id = id.to_owned();
+        let pinned_pairing = expected_pairing.to_owned();
         let alive = Arc::new(AtomicBool::new(true));
         let still_open = Arc::clone(&alive);
         let callback_open = Arc::clone(&alive);
+        let daemon_closed = Arc::new(AtomicBool::new(false));
+        let callback_closed = Arc::clone(&daemon_closed);
         tokio::spawn(async move {
             tokio::select! {
                 _ = handle.wait_for_action_async(move |response| {
+                    if matches!(response, notify_rust::NotificationResponse::Closed(_)) {
+                        callback_closed.store(true, Ordering::Release);
+                    }
                     let open = callback_open.load(Ordering::Acquire);
                     let current = access.snapshot().ok();
                     if let Some(path) = open_for_response(
                         response,
-                        origin.as_ref(),
+                        Some(&origin),
                         current.as_ref(),
                         open,
                         &notice_id,
                     ) && callback_open.load(Ordering::Acquire)
-                        && let Some(pinned) = origin.clone()
                     {
+                        let pinned = origin.clone();
                         let open_flag = Arc::clone(&callback_open);
                         let access_check = access.clone();
+                        let pairing_check = pinned_pairing.clone();
                         drop(tokio::task::spawn_blocking(move || {
                             let still_valid = || {
                                 open_flag.load(Ordering::Acquire)
+                                    && pinned.pairing_token().as_deref()
+                                        == Some(pairing_check.as_str())
                                     && access_check
                                         .snapshot()
                                         .ok()
@@ -756,7 +806,9 @@ impl NoticeFeed for LiveFeed {
                     still_open.store(false, Ordering::Release);
                 }
             }
-            handle.close_async().await;
+            if !daemon_closed.load(Ordering::Acquire) {
+                handle.close_async().await;
+            }
         });
         self.closers.insert(token, Posted { sender, alive });
         Ok(token)
@@ -769,8 +821,13 @@ impl NoticeFeed for LiveFeed {
         }
     }
 
-    async fn open_path(&mut self, path: &str) {
-        let _ = open_path_blocking(self.open_journal.snapshot().ok(), path).await;
+    async fn open_path(&mut self, expected_pairing: &str, path: &str) {
+        let opener = self.open_journal.snapshot().ok();
+        if self.pairing().as_deref() != Some(expected_pairing) {
+            return;
+        }
+        let _ =
+            open_path_blocking_for(expected_pairing, opener, self.open_journal.clone(), path).await;
     }
 
     async fn idle(&mut self, duration: Duration) {
@@ -1029,8 +1086,10 @@ async fn probe<F: NoticeFeed>(
         );
         (pending_path, needs_backoff)
     };
-    if let Some(path) = pending_path {
-        feed.open_path(path).await;
+    if let Some(path) = pending_path
+        && let Some(expected) = sent_pairing.as_deref()
+    {
+        feed.open_path(expected, path).await;
     }
     if needs_backoff && !pause(stopped, feed, BACKOFF).await {
         return false;
@@ -1093,7 +1152,9 @@ async fn snapshot<F: NoticeFeed>(
                 })
                 .collect::<Vec<_>>()
         };
-        apply_items(stopped, book, feed, &items).await;
+        if !apply_items(stopped, book, feed, &sent_pairing, &items).await {
+            return true;
+        }
         if stopped.is_cancelled() {
             return false;
         }
@@ -1155,7 +1216,9 @@ async fn reconcile_gap<F: NoticeFeed>(
             return true;
         }
         if matches!(http, NoticeHttp::Answered { status: 404, .. }) {
-            clear_missing(stopped, book, feed, &id).await;
+            if !clear_missing(stopped, book, feed, sent_pairing, &id).await {
+                return true;
+            }
             if stopped.is_cancelled() {
                 return false;
             }
@@ -1176,7 +1239,9 @@ async fn reconcile_gap<F: NoticeFeed>(
             let current = lock_book(book);
             keep_feed_revision(&current, &mut item);
         }
-        apply_items(stopped, book, feed, &[item]).await;
+        if !apply_items(stopped, book, feed, sent_pairing, &[item]).await {
+            return true;
+        }
         if stopped.is_cancelled() {
             return false;
         }
@@ -1189,8 +1254,9 @@ async fn clear_missing<F: NoticeFeed>(
     stopped: &CancellationToken,
     book: &Mutex<Book>,
     feed: &mut F,
+    expected_pairing: &Option<String>,
     id: &str,
-) {
+) -> bool {
     let item = {
         let current = lock_book(book);
         ItemView {
@@ -1204,7 +1270,7 @@ async fn clear_missing<F: NoticeFeed>(
             arrival: Arrival::CatchUp,
         }
     };
-    apply_items(stopped, book, feed, &[item]).await;
+    apply_items(stopped, book, feed, expected_pairing, &[item]).await
 }
 
 async fn changes<F: NoticeFeed>(
@@ -1281,7 +1347,16 @@ async fn changes<F: NoticeFeed>(
             true
         }
         Next::Apply(items) => {
-            match apply_change_rows(stopped, book, feed, &parsed.generation, &items).await {
+            match apply_change_rows(
+                stopped,
+                book,
+                feed,
+                &sent_pairing,
+                &parsed.generation,
+                &items,
+            )
+            .await
+            {
                 ChangeApply::Stop => return false,
                 ChangeApply::Backoff => return pause(stopped, feed, BACKOFF).await,
                 ChangeApply::Stale => return true,
@@ -1323,18 +1398,29 @@ async fn wait_fetch<F: NoticeFeed>(
     }
 }
 
+/// Returns `false` when the active pairing moved away from `expected_pairing`.
 async fn apply_items<F: NoticeFeed>(
     stopped: &CancellationToken,
     book: &Mutex<Book>,
     feed: &mut F,
+    expected_pairing: &Option<String>,
     items: &[ItemView],
-) {
+) -> bool {
+    let Some(expected) = expected_pairing.as_deref() else {
+        return false;
+    };
     for item in items {
         if stopped.is_cancelled() {
-            return;
+            return true;
+        }
+        if feed.pairing().as_deref() != Some(expected) {
+            return false;
         }
         let (decision, handle) = {
             let mut current = lock_book(book);
+            if current.pairing.as_deref() != Some(expected) {
+                return false;
+            }
             current.preference = feed.preference();
             current.permission = feed.permission();
             current.foreground = feed.foreground();
@@ -1342,7 +1428,13 @@ async fn apply_items<F: NoticeFeed>(
             let handle = current.outstanding.get(&item.id).copied();
             (decision, handle)
         };
-        let show = show_for(feed, item, decision).await;
+        let show = show_for(feed, expected, item, decision).await;
+        if feed.pairing().as_deref() != Some(expected) {
+            if let Show::Posted(handle) = show {
+                feed.close(handle).await;
+            }
+            return false;
+        }
         if decision.effect == Effect::Clear
             && let Some(handle) = handle
         {
@@ -1350,16 +1442,25 @@ async fn apply_items<F: NoticeFeed>(
         }
         commit(&mut lock_book(book), item, decision, show);
     }
+    true
 }
 
-async fn show_for<F: NoticeFeed>(feed: &mut F, item: &ItemView, decision: Decision) -> Show {
+async fn show_for<F: NoticeFeed>(
+    feed: &mut F,
+    expected_pairing: &str,
+    item: &ItemView,
+    decision: Decision,
+) -> Show {
     if !matches!(decision.effect, Effect::Local | Effect::Sealed) {
         return Show::None;
     }
     if item.title.is_empty() {
         return Show::Refused;
     }
-    match feed.show(&item.id, &item.title, &item.body).await {
+    match feed
+        .show(expected_pairing, &item.id, &item.title, &item.body)
+        .await
+    {
         Ok(handle) => Show::Posted(handle),
         Err(()) => Show::Refused,
     }
@@ -1369,14 +1470,17 @@ async fn apply_change_rows<F: NoticeFeed>(
     stopped: &CancellationToken,
     book: &Mutex<Book>,
     feed: &mut F,
+    sent_pairing: &Option<String>,
     generation: &str,
     rows: &[ChangeRow],
 ) -> ChangeApply {
-    let sent_pairing = feed.pairing();
     let mut items = Vec::new();
     for row in rows {
         if stopped.is_cancelled() {
             return ChangeApply::Stop;
+        }
+        if feed.pairing() != *sent_pairing {
+            return ChangeApply::Stale;
         }
         if row.op == "cancel" {
             items.push(cancel_item(row));
@@ -1388,6 +1492,9 @@ async fn apply_change_rows<F: NoticeFeed>(
         let Some(http) = wait_fetch(stopped, feed, NoticeRead::Detail(row.id.clone())).await else {
             return ChangeApply::Stop;
         };
+        if feed.pairing() != *sent_pairing {
+            return ChangeApply::Stale;
+        }
         if fail_status(&http) {
             return ChangeApply::Backoff;
         }
@@ -1410,12 +1517,17 @@ async fn apply_change_rows<F: NoticeFeed>(
     if stopped.is_cancelled() {
         return ChangeApply::Stop;
     }
-    if feed.pairing() != sent_pairing {
+    if feed.pairing() != *sent_pairing {
         return ChangeApply::Stale;
     }
-    apply_items(stopped, book, feed, &items).await;
+    if !apply_items(stopped, book, feed, sent_pairing, &items).await {
+        return ChangeApply::Stale;
+    }
     if stopped.is_cancelled() {
         return ChangeApply::Stop;
+    }
+    if feed.pairing() != *sent_pairing {
+        return ChangeApply::Stale;
     }
     ChangeApply::Applied
 }
@@ -1617,11 +1729,13 @@ where
     S: FnMut() -> Option<OpenJournalCapability>,
     F: FnMut(NoticeRead) -> Fut,
     Fut: std::future::Future<Output = NoticeHttp>,
-    O: FnMut(Option<OpenJournalCapability>, &'static str) -> OFut,
+    O: FnMut(Option<OpenJournalCapability>, &'static str, String) -> OFut,
     OFut: std::future::Future<Output = Result<(), ()>>,
 {
-    let initial_pairing = pairing();
+    // Snapshot the journal opener before reading upload pairing so a concurrent
+    // install_journal -> arm(&upload) swap cannot pair an old token with a new opener.
     let initial_opener = snapshot();
+    let initial_pairing = pairing();
     let cached = {
         let mut current = lock_book(book);
         plan_cached_click(&mut current, &initial_pairing, initial_opener)
@@ -1639,8 +1753,8 @@ where
             } else {
                 None
             };
-            let now_pairing = pairing();
             let opener = snapshot();
+            let now_pairing = pairing();
             let (answer, wake) = {
                 let mut current = lock_book(book);
                 click_fetched(
@@ -1652,7 +1766,18 @@ where
                 )
             };
             match answer {
-                ClickAnswer::Opened(path) => ClickPlan::Open { path, opener, wake },
+                ClickAnswer::Opened(path) => match now_pairing {
+                    Some(pairing) => ClickPlan::Open {
+                        path,
+                        pairing,
+                        opener,
+                        wake,
+                    },
+                    None => ClickPlan::Copy {
+                        copy: COPY_OFFLINE,
+                        wake: false,
+                    },
+                },
                 ClickAnswer::Copy(copy) => ClickPlan::Copy { copy, wake },
             }
         }
@@ -1664,11 +1789,16 @@ where
             }
             click_json(&ClickAnswer::Copy(copy))
         }
-        ClickPlan::Open { path, opener, wake } => {
+        ClickPlan::Open {
+            path,
+            pairing,
+            opener,
+            wake,
+        } => {
             if wake {
                 probe_wake.notify_one();
             }
-            match open(opener, path).await {
+            match open(opener, path, pairing).await {
                 Ok(()) => click_json(&ClickAnswer::Opened(path)),
                 Err(()) => click_json(&ClickAnswer::Copy(COPY_OFFLINE)),
             }
@@ -1684,6 +1814,7 @@ pub(crate) async fn click() -> String {
     };
     let upload_for_pair = Arc::clone(&hub.upload);
     let open_for_snap = hub.open_journal.clone();
+    let open_for_check = hub.open_journal.clone();
     let upload_for_fetch = Arc::clone(&hub.upload);
     click_with(
         &hub.book,
@@ -1698,7 +1829,10 @@ pub(crate) async fn click() -> String {
             let upload = Arc::clone(&upload_for_fetch);
             async move { fetch_notice(&upload, read).await }
         },
-        |opener, path| async move { open_path_blocking(opener, path).await },
+        move |opener, path, expected_pairing| {
+            let access = open_for_check.clone();
+            async move { open_path_blocking_for(&expected_pairing, opener, access, path).await }
+        },
     )
     .await
 }
@@ -1748,6 +1882,7 @@ mod tests {
         pairing_after_detail: Option<String>,
         pairing_after_collection: Option<String>,
         pairing_after_probe: Option<String>,
+        pairing_after_show: Option<String>,
     }
 
     impl Drive {
@@ -1782,6 +1917,7 @@ mod tests {
                 pairing_after_detail: None,
                 pairing_after_collection: None,
                 pairing_after_probe: None,
+                pairing_after_show: None,
             }
         }
     }
@@ -1864,7 +2000,23 @@ mod tests {
             }
             self.replies.pop_front()
         }
-        async fn show(&mut self, id: &str, title: &str, body: &str) -> Result<u64, ()> {
+        async fn show(
+            &mut self,
+            expected_pairing: &str,
+            id: &str,
+            title: &str,
+            body: &str,
+        ) -> Result<u64, ()> {
+            if self.pairing().as_deref() != Some(expected_pairing) {
+                return Err(());
+            }
+            if let Some(next) = self.pairing_after_show.take() {
+                *self
+                    .pairing
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner()) = Some(next);
+                return Err(());
+            }
             if self.fail_ids.remove(id) {
                 return Err(());
             }
@@ -1875,8 +2027,10 @@ mod tests {
         async fn close(&mut self, handle: u64) {
             self.closed.push(handle);
         }
-        async fn open_path(&mut self, path: &str) {
-            self.opened.push(path.to_owned());
+        async fn open_path(&mut self, expected_pairing: &str, path: &str) {
+            if self.pairing().as_deref() == Some(expected_pairing) {
+                self.opened.push(path.to_owned());
+            }
         }
         async fn idle(&mut self, duration: Duration) {
             self.sleeps.push(duration);
@@ -2641,7 +2795,7 @@ mod tests {
                 let next = replies.pop_front().unwrap();
                 async move { next }
             },
-            |_, _| async { Ok(()) },
+            |_, _, _| async { Ok(()) },
         )
         .await;
         assert!(reply.contains(HISTORY_PATH), "{reply}");
@@ -2691,7 +2845,7 @@ mod tests {
             || Some("pair".into()),
             || None,
             |_| async { NoticeHttp::Transport },
-            |_, _| async { Ok(()) },
+            |_, _, _| async { Ok(()) },
         )
         .await;
         assert!(reply.contains(COPY_OFFLINE), "{reply}");
@@ -3036,7 +3190,7 @@ mod tests {
                     let next = replies.pop_front().unwrap();
                     async move { next }
                 },
-                |_, path| {
+                |_, path, _| {
                     opened.push(path);
                     async { Ok(()) }
                 },
@@ -3083,7 +3237,7 @@ mod tests {
                 let next = replies.pop_front().unwrap();
                 async move { next }
             },
-            |_, _| async { Ok(()) },
+            |_, _, _| async { Ok(()) },
         )
         .await;
         assert!(reply.contains(HISTORY_PATH));
@@ -3121,7 +3275,7 @@ mod tests {
                     let next = replies.pop_front().unwrap();
                     async move { next }
                 },
-                |_, _| async { Ok(()) },
+                |_, _, _| async { Ok(()) },
             )
             .await;
             assert!(reply.contains(expected_copy), "{reply}");
@@ -3149,7 +3303,7 @@ mod tests {
                 let next = replies.pop_front().unwrap();
                 async move { next }
             },
-            |_, _| {
+            |_, _, _| {
                 opened += 1;
                 async { Ok(()) }
             },
@@ -3172,7 +3326,7 @@ mod tests {
             || Some("pair".into()),
             || None,
             |_| async { panic!("cached PageReady on same pairing must not re-probe") },
-            |_, _| async { Err(()) },
+            |_, _, _| async { Err(()) },
         )
         .await;
         assert!(reply.contains(COPY_OFFLINE), "{reply}");
@@ -3243,8 +3397,33 @@ mod tests {
         release_tx.send(()).unwrap();
         assert!(open_task.await.unwrap().is_ok());
 
-        // Exercise open_path_blocking directly with None capability.
-        assert!(super::open_path_blocking(None, HISTORY_PATH).await.is_err());
+        // Exercise open_path_blocking_for directly with None capability.
+        assert!(
+            super::open_path_blocking_for("pair", None, OpenJournalAccess::default(), HISTORY_PATH)
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn pairing_change_during_batch_show_stops_remaining_items_and_keeps_cursor() {
+        let rows = format!("{},{}", upsert(ID, 11, true), upsert(OTHER, 12, true));
+        let mut drive = Drive::new(vec![
+            list_v1(),
+            ready_v1(),
+            collection(10, ""),
+            changes(12, false, &rows),
+            detail(ID, 1, "active", false),
+            detail(OTHER, 1, "active", false),
+        ]);
+        drive.pairing_after_show = Some("pair-2".into());
+        let book = Mutex::new(Book::default());
+        run(&CancellationToken::new(), &book, &mut drive).await;
+        // Pairing moved while showing item 1: item 2 must NOT post and cursor must NOT advance to 12.
+        assert!(drive.shown.is_empty(), "shown={:?}", drive.shown);
+        let current = book.lock().unwrap_or_else(|error| error.into_inner());
+        assert_eq!(current.pairing.as_deref(), Some("pair-2"));
+        assert_ne!(current.cursor, Some(12));
     }
 
     #[tokio::test]
@@ -3608,7 +3787,7 @@ mod tests {
         let decision = decide_item(&book, &item);
         assert_eq!(decision.effect, Effect::Local);
         let mut drive = Drive::new(vec![]);
-        let show = super::show_for(&mut drive, &item, decision).await;
+        let show = super::show_for(&mut drive, "pair", &item, decision).await;
         assert!(matches!(show, Show::Refused));
         assert!(drive.shown.is_empty());
         commit(&mut book, &item, decision, show);

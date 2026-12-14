@@ -1992,6 +1992,11 @@ impl OpenJournalCapability {
         self.target.ptr_eq(&other.target)
     }
 
+    pub(crate) fn pairing_token(&self) -> Option<String> {
+        let target = self.target.upgrade()?;
+        Some(target.context.as_ref()?.capability.pairing_token())
+    }
+
     fn available(&self) -> bool {
         self.target.upgrade().is_some_and(|target| {
             if target
