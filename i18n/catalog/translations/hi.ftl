@@ -1695,7 +1695,7 @@ linux.import.waitingforjournal = आपके जर्नल में भे�
 
 linux.import.held = अभी आपके जर्नल में नहीं जा रहे हैं। हर आइटम के साथ उसकी वजह दी गई है।
 
-linux.import.delivered = आपके जर्नल में।
+linux.import.delivered = आपके जर्नल तक पहुँचा
 
 linux.import.journalrefusal = आपका जर्नल इसे स्वीकार नहीं कर सका।
 
@@ -1863,9 +1863,9 @@ linux.import.waitingdetail = आपके जर्नल में भेजन
 
 linux.import.waitingforjournalshort = आपके जर्नल की प्रतीक्षा
 
-linux.import.inyourjournalrel = आपके जर्नल में · { $when }
+linux.import.inyourjournalrel = आपके जर्नल तक पहुँचा · { $when }
 
-linux.import.recentrow.a11y = { $name }, आपके जर्नल में, { $when }। अपने जर्नल में खोलें।
+linux.import.recentrow.a11y = { $name }, आपके जर्नल तक पहुँचा, { $when }। अपने जर्नल में खोलें।
 
 linux.import.allhistory = आपके जर्नल में इंपोर्ट का पूरा इतिहास
 
@@ -3010,3 +3010,12 @@ linux.window.takeoutphotos.discovery.guarantee = मौजूदा जगह �
 linux.window.takeoutphotos.discovery.mixedcaveat = इस एक्सपोर्ट के अन्य Google Takeout उत्पाद यहाँ इंपोर्ट नहीं किए जाते। किसी अन्य समर्थित Google Takeout उत्पाद को यहाँ लाने के लिए, Google Photos के बिना अलग एक्सपोर्ट मँगवाएँ।
 linux.window.takeoutphotos.discovery.action.scanphotos = फ़ोटो स्कैन करें…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = { $name } से फ़ोटो की समीक्षा करें और उन्हें स्कैन करें
+linux.import.recent.arrived.plain.a11y = { $name }, आपके जर्नल तक पहुँचा, { $when }।
+linux.import.recent.complete = इंपोर्ट पूरा हुआ
+linux.import.recent.complete.rel = इंपोर्ट पूरा हुआ · { $when }
+linux.import.recent.complete.a11y = { $name }, इंपोर्ट पूरा हुआ, { $when }। अपने जर्नल में खोलें।
+linux.import.recent.complete.plain.a11y = { $name }, इंपोर्ट पूरा हुआ, { $when }।
+linux.import.recent.failed = इंपोर्ट विफल
+linux.import.recent.failed.rel = इंपोर्ट विफल · { $when }
+linux.import.recent.failed.a11y = { $name }, इंपोर्ट विफल, { $when }। अपने जर्नल में खोलें।
+linux.import.recent.failed.plain.a11y = { $name }, इंपोर्ट विफल, { $when }।

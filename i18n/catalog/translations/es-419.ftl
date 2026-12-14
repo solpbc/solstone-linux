@@ -1714,7 +1714,7 @@ linux.import.waitingforjournal = en espera de envío a tu diario.
 
 linux.import.held = por ahora no van a tu diario. cada uno dice por qué.
 
-linux.import.delivered = en tu diario.
+linux.import.delivered = llegó a tu diario
 
 linux.import.journalrefusal = tu diario no pudo aceptar esto.
 
@@ -1882,9 +1882,9 @@ linux.import.waitingdetail = en espera de envío a tu diario
 
 linux.import.waitingforjournalshort = en espera de tu diario
 
-linux.import.inyourjournalrel = en tu diario · { $when }
+linux.import.inyourjournalrel = llegó a tu diario · { $when }
 
-linux.import.recentrow.a11y = { $name }, en tu diario, { $when }. abrir en tu diario.
+linux.import.recentrow.a11y = { $name }, llegó a tu diario, { $when }. abrir en tu diario.
 
 linux.import.allhistory = todo el historial de importación en tu diario
 
@@ -3106,3 +3106,12 @@ linux.window.takeoutphotos.discovery.guarantee = se examina donde está. no se c
 linux.window.takeoutphotos.discovery.mixedcaveat = otros productos de Google Takeout en esta exportación no se importan aquí. para importar otro producto compatible de Google Takeout, solicita una exportación por separado sin Google Photos.
 linux.window.takeoutphotos.discovery.action.scanphotos = examinar fotos…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = revisar y examinar fotos de { $name }
+linux.import.recent.arrived.plain.a11y = { $name }, llegó a tu diario, { $when }.
+linux.import.recent.complete = importación completa
+linux.import.recent.complete.rel = importación completa · { $when }
+linux.import.recent.complete.a11y = { $name }, importación completa, { $when }. abrir en tu diario.
+linux.import.recent.complete.plain.a11y = { $name }, importación completa, { $when }.
+linux.import.recent.failed = no se pudo importar
+linux.import.recent.failed.rel = no se pudo importar · { $when }
+linux.import.recent.failed.a11y = { $name }, no se pudo importar, { $when }. abrir en tu diario.
+linux.import.recent.failed.plain.a11y = { $name }, no se pudo importar, { $when }.

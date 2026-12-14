@@ -1226,7 +1226,7 @@ linux.window.home = ‹ హోమ్
 
 linux.window.home.vcb176487 = హోమ్
 
-linux.window.import = ఇంపోర్ట్
+linux.window.import = దిగుమతి
 
 linux.window.keptonthiscomputer = ఈ కంప్యూటర్‌లో ఉంచబడింది
 
@@ -1306,7 +1306,7 @@ linux.window.thecopyisalreadygonesothis = కాపీ ఇప్పటికే 
 
 linux.window.thiscomputer = ఈ కంప్యూటర్
 
-linux.window.thisremovesthecopyonthisdevice = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్ తన దగ్గర ఇప్పటికే ఉన్న కాపీని ఇంకా ఇంపోర్ట్ చేయవచ్చు.
+linux.window.thisremovesthecopyonthisdevice = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్ తన దగ్గర ఇప్పటికే ఉన్న కాపీని ఇంకా దిగుమతి చేయవచ్చు.
 
 linux.window.thisremovesthecopyonthisdevice.v558a0c4f = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది, కాబట్టి అది మీ జర్నల్‌కు చేరదు.
 
@@ -1653,7 +1653,7 @@ linux.shell.month.december = డిసెంబర్
 
 linux.import.explanation = మీరు ఇక్కడ ఎంచుకునే లేదా ఈ విండోపైకి లాగి వదిలే ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
-linux.import.storeerror = ఈ పరికరంలోని ఇంపోర్ట్‌లను చదవలేకపోయింది. ఏమీ తీసివేయబడలేదు. మళ్ళీ ప్రయత్నించడానికి solstone యాప్‌ను రీస్టార్ట్ చేయండి.
+linux.import.storeerror = ఈ పరికరంలోని దిగుమతులను చదవలేకపోయింది. ఏమీ తీసివేయబడలేదు. మళ్ళీ ప్రయత్నించడానికి solstone యాప్‌ను రీస్టార్ట్ చేయండి.
 
 linux.import.steperror = ఈ దశ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
@@ -1663,13 +1663,13 @@ linux.import.nothingyet = ఇంకా ఏమీ లేదు.
 
 linux.import.nothingwassaved = ఈ పరికరంలో ఏమీ సేవ్ కాలేదు.
 
-linux.import.waitforjournal = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఈ పరికరంలో వేచి ఉంటాయి.
+linux.import.waitforjournal = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు దిగుమతులు ఈ పరికరంలో వేచి ఉంటాయి.
 
-linux.import.waitformark = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+linux.import.waitformark = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు దిగుమతులు వేచి ఉంటాయి.
 
-linux.import.pairagain = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు ఇంపోర్ట్‌లు ఇక్కడ వేచి ఉంటాయి.
+linux.import.pairagain = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు దిగుమతులు ఇక్కడ వేచి ఉంటాయి.
 
-linux.import.waitforupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+linux.import.waitforupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు దిగుమతులు వేచి ఉంటాయి.
 
 linux.import.sendingtojournal = మీ జర్నల్‌కు పంపుతోంది.
 
@@ -1677,7 +1677,7 @@ linux.import.waitingforjournal = మీ జర్నల్‌లోకి వె
 
 linux.import.held = ప్రస్తుతం ఇవి మీ జర్నల్‌కు వెళ్లడం లేదు. ఒక్కో దాని పక్కన కారణం కనిపిస్తుంది.
 
-linux.import.delivered = మీ జర్నల్‌లో.
+linux.import.delivered = జర్నల్‌కు చేరింది
 
 linux.import.journalrefusal = మీ జర్నల్ దీన్ని అంగీకరించలేకపోయింది.
 
@@ -1805,11 +1805,11 @@ linux.sharedsources.pair = { $first } · { $second }
 
 linux.sharedsources.cli = Obsidian: { $state }
 
-linux.import.moreimports = మరిన్ని ఇంపోర్ట్‌లు
+linux.import.moreimports = మరిన్ని దిగుమతులు
 
 linux.import.explanationnodrop = మీరు ఇక్కడ ఎంచుకున్న ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
-linux.import.moreimportssub = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, ఇంపోర్ట్ చరిత్ర
+linux.import.moreimportssub = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, దిగుమతి చరిత్ర
 
 linux.import.waitingforyourreview = మీ సమీక్ష కోసం వేచి ఉంది
 
@@ -1845,24 +1845,24 @@ linux.import.waitingdetail = మీ జర్నల్‌కు వెళ్ల�
 
 linux.import.waitingforjournalshort = మీ జర్నల్ కోసం వేచి ఉంది
 
-linux.import.inyourjournalrel = మీ జర్నల్‌లో · { $when }
+linux.import.inyourjournalrel = జర్నల్‌కు చేరింది · { $when }
 
-linux.import.recentrow.a11y = { $name }, మీ జర్నల్‌లో, { $when }. మీ జర్నల్‌లో తెరవండి.
+linux.import.recentrow.a11y = { $name }, జర్నల్‌కు చేరింది, { $when }. మీ జర్నల్‌లో తెరవండి.
 
-linux.import.allhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
+linux.import.allhistory = మీ జర్నల్‌లో దిగుమతి చరిత్ర అంతా
 
 linux.import.readytoreviewcount = { $count } సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
 
 linux.import.statusreadytoreview = { $count ->
-    [one] { $display } ఇంపోర్ట్ సమీక్షించడానికి సిద్ధంగా ఉంది
-   *[other] { $display } ఇంపోర్ట్‌లు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
+    [one] { $display } దిగుమతి సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { $display } దిగుమతులు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
 }
 
-linux.import.statusreadytoreviewsub = సమీక్షించి ప్రారంభించడానికి ఇంపోర్ట్ తెరవండి.
+linux.import.statusreadytoreviewsub = సమీక్షించి ప్రారంభించడానికి దిగుమతి తెరవండి.
 
-linux.import.statusneedsyou = ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
+linux.import.statusneedsyou = దిగుమతులకు మీ శ్రద్ధ కావాలి
 
-linux.import.statusneedsyousub = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
+linux.import.statusneedsyousub = ఎందుకో చూడటానికి దిగుమతి తెరవండి.
 
 linux.import.nwaiting = { $count } వేచి ఉన్నాయి
 
@@ -1870,9 +1870,9 @@ linux.import.nfiles = { $count } ఫైల్‌లు
 
 linux.import.nreadyinjournal = మీ జర్నల్‌లో { $count } సిద్ధంగా ఉన్నాయి
 
-linux.import.tile.a11y = ఇంపోర్ట్, { $state }. { $detail }.
+linux.import.tile.a11y = దిగుమతి, { $state }. { $detail }.
 
-linux.import.statusrow.a11y = ఇంపోర్ట్, { $detail }.
+linux.import.statusrow.a11y = దిగుమతి, { $detail }.
 
 linux.import.sizebytes = { $size } B
 
@@ -1898,11 +1898,11 @@ linux.import.pauseddetail = మొత్తం { $total }లో { $sent } వద
 
 linux.import.resumingfrom = మొత్తం { $total }లో { $sent } నుండి కొనసాగుతోంది
 
-linux.import.nospacejournal = ఈ { $total } ఫైల్‌కు ప్రస్తుతం సరిపడా చోటు లేదు. మీ జర్నల్ ఉన్న చోట ఖాళీ చేయండి లేదా పూర్తి కాని ఇంపోర్ట్‌లను రద్దు చేసి మళ్ళీ ప్రయత్నించండి.
+linux.import.nospacejournal = ఈ { $total } ఫైల్‌కు ప్రస్తుతం సరిపడా చోటు లేదు. మీ జర్నల్ ఉన్న చోట ఖాళీ చేయండి లేదా పూర్తి కాని దిగుమతులను రద్దు చేసి మళ్ళీ ప్రయత్నించండి.
 
 linux.import.integritymismatch = ఫైల్ చెక్కుచెదరకుండా చేరలేదు. మళ్ళీ పంపడానికి ప్రయత్నించండి.
 
-linux.import.uploadexpired = ఈ పూర్తి కాని ఇంపోర్ట్ మీ జర్నల్‌లో ఇక లేదు. మొదటి నుండి ప్రారంభించడానికి మళ్ళీ ప్రయత్నించండి.
+linux.import.uploadexpired = ఈ పూర్తి కాని దిగుమతి మీ జర్నల్‌లో ఇక లేదు. మొదటి నుండి ప్రారంభించడానికి మళ్ళీ ప్రయత్నించండి.
 
 linux.import.fileunreadable = ఈ పరికరంలోని కాపీని ఇక చదవలేకపోయింది. దాన్ని తీసివేసి ఫైల్‌ను మళ్ళీ ఎంచుకోండి.
 
@@ -2163,7 +2163,7 @@ linux.folders.mount.confirmempty = దీనితో solstone యాప్ ఈ 
 
 linux.folders.mount.confirmaction = ఈ మౌంట్ నుండి చదవండి
 
-linux.addmore.browseall = మీ జర్నల్‌లో అన్ని ఇంపోర్టర్‌లను చూడండి
+linux.addmore.browseall = మీ జర్నల్‌లో అన్ని దిగుమతి సాధనాలను చూడండి
 
 linux.addmore.browsealldesc = జర్నల్‌లు, బ్లాగ్‌లు, AI చాట్‌లు, నోట్‌లు, శరీరం
 
@@ -2171,7 +2171,7 @@ linux.addmore.checkingstatusnote = స్థితిని సరిచూస�
 
 linux.addmore.choosefiles = ఈ కంప్యూటర్‌లో ఫైళ్లను ఎంచుకోండి
 
-linux.addmore.choosefilesdesc = PDFలు, ఆడియో, చిత్రాలు లేదా యాప్ ఎక్స్‌పోర్ట్
+linux.addmore.choosefilesdesc = PDFలు, ఆడియో, చిత్రాలు లేదా యాప్ ఎగుమతి
 
 linux.addmore.devicesunavailable = ప్రస్తుతం మీ ఇతర పరికరాల్లో ఏవి ఈ మూలాలను వాడుతున్నాయో లోడ్ చేయలేకపోయింది.
 
@@ -2195,21 +2195,21 @@ linux.addmore.localscreenshotsdesc = ఈ కంప్యూటర్‌లో �
 
 linux.addmore.localterminaldesc = ఈ కంప్యూటర్‌లో tmux సెషన్‌లు
 
-linux.addmore.offlinenote = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. ఈ కంప్యూటర్‌లోని మూలాలు, ఫైల్ ఇంపోర్ట్‌లు ఇంకా పనిచేస్తాయి.
+linux.addmore.offlinenote = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. ఈ కంప్యూటర్‌లోని మూలాలు, ఫైల్ దిగుమతులు ఇంకా పనిచేస్తాయి.
 
 linux.addmore.openfailed = ప్రస్తుతం మీ జర్నల్‌ను తెరవలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
-linux.addmore.openimports = మీ జర్నల్‌లో ఇంపోర్ట్‌లు తెరవండి
+linux.addmore.openimports = మీ జర్నల్‌లో దిగుమతులు తెరవండి
 
 linux.addmore.opensources = మీ జర్నల్‌లో మూలాలు తెరవండి
 
-linux.addmore.refusednote = మీ జర్నల్ ఈ కంప్యూటర్‌ను అంగీకరించడం ఆపింది. దానికి కనెక్ట్ అయ్యే మూలాలు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల మూలాలను చూడటానికి మళ్ళీ పెయిరింగ్ చేయండి.
+linux.addmore.refusednote = మీ జర్నల్ ఈ కంప్యూటర్‌ను అంగీకరించడం ఆపింది. దానికి కనెక్ట్ అయ్యే మూలాలు, యాప్ దిగుమతి సాధనాలు, మీ ఇతర పరికరాల మూలాలను చూడటానికి మళ్ళీ పెయిరింగ్ చేయండి.
 
-linux.addmore.searcharia = మూలాలు, యాప్‌లు, ఇంపోర్ట్‌లను వెతకండి
+linux.addmore.searcharia = మూలాలు, యాప్‌లు, దిగుమతులను వెతకండి
 
-linux.addmore.searchplaceholder = మూలాలు, యాప్‌లు లేదా ఎక్స్‌పోర్ట్‌లను వెతకండి
+linux.addmore.searchplaceholder = మూలాలు, యాప్‌లు లేదా ఎగుమతులను వెతకండి
 
-linux.addmore.sectionimports = ఫైళ్లను లేదా మరో యాప్ నుండి ఇంపోర్ట్ చేయండి
+linux.addmore.sectionimports = ఫైళ్లను లేదా మరో యాప్ నుండి దిగుమతి చేయండి
 
 linux.addmore.sectionlocal = ఈ కంప్యూటర్‌లో
 
@@ -2223,9 +2223,9 @@ linux.addmore.servicedownnote = solstone యాప్ నడవడం లేద�
 
 linux.addmore.setup = సెటప్ చేయండి
 
-linux.addmore.unpairednote = దానికి కనెక్ట్ అయ్యే మూలాలు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల మూలాలను చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి.
+linux.addmore.unpairednote = దానికి కనెక్ట్ అయ్యే మూలాలు, యాప్ దిగుమతి సాధనాలు, మీ ఇతర పరికరాల మూలాలను చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి.
 
-linux.addmore.unsupportednote = జర్నల్ మూలాలు, ఇంపోర్టర్‌లను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
+linux.addmore.unsupportednote = జర్నల్ మూలాలు, దిగుమతి సాధనాలను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
 
 linux.addmore.usedon = { $devices } లో వాడుకలో ఉంది
 
@@ -2247,7 +2247,7 @@ linux.copy.heldinvitestillnotready = ఇప్పుడే సరిచూసి
 
 linux.copy.heldinviteunreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
-linux.home.addmoresub = ఈ కంప్యూటర్, మీ జర్నల్, ఇంపోర్ట్‌లు
+linux.home.addmoresub = ఈ కంప్యూటర్, మీ జర్నల్, దిగుమతులు
 
 linux.home.discoverynotnow = ఇప్పుడు కాదు
 
@@ -2324,9 +2324,9 @@ linux.folders.photos.chooseinjournal = ఏవి రావాలో ఎంచు
 
 linux.folders.photos.chooseolderinjournal = మీ జర్నల్‌లో పాత ఫోటోలను ఎంచుకోండి
 
-linux.folders.photos.exportgeneric = ఇది ఫోటో ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+linux.folders.photos.exportgeneric = ఇది ఫోటో ఎగుమతి లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
 
-linux.folders.photos.exporttakeout = ఇది Google Takeout ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+linux.folders.photos.exporttakeout = ఇది Google Takeout ఎగుమతి లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
 
 linux.folders.photos.futureonlynote = ఇకపై చేరే కొత్త ఫోటోలకు వర్తిస్తుంది. మీరు స్కాన్ చేసి మీ జర్నల్‌లో ఎంచుకునే వరకు పాత ఫోటోలు అలాగే ఉంటాయి.
 
@@ -2412,7 +2412,7 @@ linux.folders.photos.waitingdevice =
 
 linux.import.discovery.a11ydismiss = { $name } తీసివేయండి
 
-linux.import.discovery.a11yimport = { $name } ఇంపోర్ట్ చేయండి
+linux.import.discovery.a11yimport = { $name } దిగుమతి చేయండి
 
 linux.import.discovery.a11yrecover = { $name } మళ్ళీ చూపండి
 
@@ -2438,7 +2438,7 @@ linux.import.discovery.actionclose = ఫలితాలు మూసివేయ
 
 linux.import.discovery.actiondismiss = తీసివేయండి
 
-linux.import.discovery.actionimport = ఇంపోర్ట్ చేయండి…
+linux.import.discovery.actionimport = దిగుమతి చేయండి…
 
 linux.import.discovery.actionreveal = ఫైల్‌లలో చూపండి
 
@@ -2460,49 +2460,49 @@ linux.import.discovery.checkingdetail = ఫైల్ పేర్లు మర�
 
 linux.import.discovery.checkingfolder = { $folder } తనిఖీ అవుతోంది…
 
-linux.import.discovery.confirmbtnentire = మొత్తం ఫైల్ ఇంపోర్ట్ చేయండి
+linux.import.discovery.confirmbtnentire = మొత్తం ఫైల్ దిగుమతి చేయండి
 
-linux.import.discovery.confirmbtnfile = ఫైల్ ఇంపోర్ట్ చేయండి
+linux.import.discovery.confirmbtnfile = ఫైల్ దిగుమతి చేయండి
 
 linux.import.discovery.confirmbtnleave = ఇక్కడే ఉంచండి
 
 linux.import.discovery.confirmdestination = గమ్యం
 
-linux.import.discovery.confirmhealthsized = ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmhealthsized = దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmhealthunsized = ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmhealthunsized = దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedbloggersized = ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedbloggersized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedbloggerunsized = ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedbloggerunsized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedgeminisized = ఈ ఇంపోర్ట్ Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedgeminisized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedgeminiunsized = ఈ ఇంపోర్ట్ Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedgeminiunsized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedkeepbloggersized = ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedkeepbloggersized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedkeepbloggerunsized = ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedkeepbloggerunsized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedkeepsized = ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedkeepsized = ఈ దిగుమతి Google Keepని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedkeepunsized = ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedkeepunsized = ఈ దిగుమతి Google Keepని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.defermark = ఎక్స్‌పోర్ట్‌లను తనిఖీ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+linux.import.discovery.defermark = ఎగుమతులను తనిఖీ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
 
-linux.import.discovery.deferoffline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు, కాబట్టి ఏ ఎక్స్‌పోర్ట్ ఫార్మాట్‌లకు మద్దతు ఉందో ఈ యాప్ నిర్ధారించలేదు. ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోండి లేదా కనెక్ట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
+linux.import.discovery.deferoffline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు, కాబట్టి ఏ ఎగుమతి ఫార్మాట్‌లకు మద్దతు ఉందో ఈ యాప్ నిర్ధారించలేదు. ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోండి లేదా కనెక్ట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
 
-linux.import.discovery.deferunpaired = ఇక్కడ ఎక్స్‌పోర్ట్‌లను కనుగొనడానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఏ ఫార్మాట్‌లకు మద్దతు ఉందో మీ జర్నల్ ఈ యాప్‌కు చెబుతుంది. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+linux.import.discovery.deferunpaired = ఇక్కడ ఎగుమతులను కనుగొనడానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఏ ఫార్మాట్‌లకు మద్దతు ఉందో మీ జర్నల్ ఈ యాప్‌కు చెబుతుంది. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
 
-linux.import.discovery.deferunsupported = ఇక్కడ మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లను కనుగొనడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+linux.import.discovery.deferunsupported = ఇక్కడ మద్దతు ఉన్న ఎగుమతులను కనుగొనడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
 
 linux.import.discovery.detailsb1 = మీరు ఎంచుకున్న ఫోల్డర్‌లో నేరుగా ఉన్న ఫైల్‌లను మరియు అక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను మాత్రమే చూస్తుంది.
 
@@ -2516,66 +2516,66 @@ linux.import.discovery.detailstoggle = తనిఖీ ఏమి చూస్త
 
 linux.import.discovery.dismissedtoggle = తీసివేసినవి ({ $count })
 
-linux.import.discovery.emptyclean = { $folder }లో మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లు ఏవీ కనబడలేదు.
+linux.import.discovery.emptyclean = { $folder }లో మద్దతు ఉన్న ఎగుమతులు ఏవీ కనబడలేదు.
 
-linux.import.discovery.emptypartial = { $folder }లో మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
+linux.import.discovery.emptypartial = { $folder }లో మద్దతు ఉన్న ఎగుమతులు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
 
-linux.import.discovery.heading = ఎక్స్‌పోర్ట్‌లను కనుగొనండి
+linux.import.discovery.heading = ఎగుమతులను కనుగొనండి
 
 linux.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన్ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
 linux.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను చూసి మళ్ళీ ఎంచుకోండి.
 
-linux.import.discovery.issuefailed = ఈ అంశాన్ని ఇంపోర్ట్ కోసం సిద్ధం చేయలేకపోయాము. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
+linux.import.discovery.issuefailed = ఈ అంశాన్ని దిగుమతి కోసం సిద్ధం చేయలేకపోయాము. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
 
 linux.import.discovery.issuegone = ఆ అంశం ఇక { $folder }లో లేదు. జాబితాను రిఫ్రెష్ చేయడానికి మళ్ళీ తనిఖీ చేయండి.
 
-linux.import.discovery.issueunavailable = ఈ ఇంపోర్ట్ కోసం మీ జర్నల్‌ను నిర్ధారించలేకపోయాము. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
+linux.import.discovery.issueunavailable = ఈ దిగుమతి కోసం మీ జర్నల్‌ను నిర్ధారించలేకపోయాము. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
 
-linux.import.discovery.kindblogger = సంభావ్య Blogger ఎక్స్‌పోర్ట్
+linux.import.discovery.kindblogger = సంభావ్య Blogger ఎగుమతి
 
-linux.import.discovery.kindchat = సంభావ్య చాట్ ఎక్స్‌పోర్ట్
+linux.import.discovery.kindchat = సంభావ్య చాట్ ఎగుమతి
 
-linux.import.discovery.kindenex = సంభావ్య Evernote ఎక్స్‌పోర్ట్
+linux.import.discovery.kindenex = సంభావ్య Evernote ఎగుమతి
 
-linux.import.discovery.kindgemini = సంభావ్య Gemini యాక్టివిటీ ఎక్స్‌పోర్ట్
+linux.import.discovery.kindgemini = సంభావ్య Gemini యాక్టివిటీ ఎగుమతి
 
-linux.import.discovery.kindhealth = సంభావ్య Apple Health ఎక్స్‌పోర్ట్
+linux.import.discovery.kindhealth = సంభావ్య Apple Health ఎగుమతి
 
-linux.import.discovery.kindjournal = సంభావ్య Apple Journal ఎక్స్‌పోర్ట్
+linux.import.discovery.kindjournal = సంభావ్య Apple Journal ఎగుమతి
 
-linux.import.discovery.kindkeep = సంభావ్య Google Keep ఎక్స్‌పోర్ట్
+linux.import.discovery.kindkeep = సంభావ్య Google Keep ఎగుమతి
 
-linux.import.discovery.kindkeepblogger = సంభావ్య Google Keep మరియు Blogger ఎక్స్‌పోర్ట్
+linux.import.discovery.kindkeepblogger = సంభావ్య Google Keep మరియు Blogger ఎగుమతి
 
 linux.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 linux.import.discovery.metaunsized = { $folder } · { $date }
 
-linux.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 
-linux.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-linux.import.discovery.actionimportkeep = Google Keep ఇంపోర్ట్ చేయండి…
-linux.import.discovery.actionimportblogger = Blogger ఇంపోర్ట్ చేయండి…
-linux.import.discovery.actionimportkeepblogger = Google Keep మరియు Blogger ఇంపోర్ట్ చేయండి…
-linux.import.discovery.a11yimportkeep = { $name } నుండి Google Keep ఇంపోర్ట్ చేయండి
-linux.import.discovery.a11yimportblogger = { $name } నుండి Blogger ఇంపోర్ట్ చేయండి
-linux.import.discovery.a11yimportkeepblogger = { $name } నుండి Google Keep మరియు Blogger ఇంపోర్ట్ చేయండి
+linux.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.actionimportkeep = Google Keep దిగుమతి చేయండి…
+linux.import.discovery.actionimportblogger = Blogger దిగుమతి చేయండి…
+linux.import.discovery.actionimportkeepblogger = Google Keep మరియు Blogger దిగుమతి చేయండి…
+linux.import.discovery.a11yimportkeep = { $name } నుండి Google Keep దిగుమతి చేయండి
+linux.import.discovery.a11yimportblogger = { $name } నుండి Blogger దిగుమతి చేయండి
+linux.import.discovery.a11yimportkeepblogger = { $name } నుండి Google Keep మరియు Blogger దిగుమతి చేయండి
 linux.import.discovery.reasonphotoskeep = ZIP జాబితా Google Photos మరియు Google Keepతో సరిపోలుతోంది.
 linux.import.discovery.reasonphotosblogger = ZIP జాబితా Google Photos మరియు Bloggerతో సరిపోలుతోంది.
 linux.import.discovery.reasonphotoskeepblogger = ZIP జాబితా Google Photos, Google Keep మరియు Bloggerతో సరిపోలుతోంది.
-linux.import.discovery.mixedcaveatphotosdualkeep = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మాత్రమే ఇంపోర్ట్ అవుతుంది.
-linux.import.discovery.mixedcaveatphotosdualblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Blogger ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Blogger మాత్రమే ఇంపోర్ట్ అవుతుంది.
-linux.import.discovery.mixedcaveatphotosdualkeepblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep మరియు Blogger ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మరియు Blogger మాత్రమే ఇంపోర్ట్ అవుతాయి.
-linux.import.discovery.mixedcaveatphotosnoteskeep = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-linux.import.discovery.mixedcaveatphotosnotesblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-linux.import.discovery.mixedcaveatphotosnoteskeepblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.mixedcaveatphotosdualkeep = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep దిగుమతి చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మాత్రమే దిగుమతి అవుతుంది.
+linux.import.discovery.mixedcaveatphotosdualblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Blogger దిగుమతి చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Blogger మాత్రమే దిగుమతి అవుతుంది.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep మరియు Blogger దిగుమతి చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మరియు Blogger మాత్రమే దిగుమతి అవుతాయి.
+linux.import.discovery.mixedcaveatphotosnoteskeep = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.mixedcaveatphotosnotesblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 linux.import.discovery.confirmbtnsendentire = మొత్తం ఫైల్ పంపండి
 
 linux.import.discovery.onetimeaccess = solstone యాప్ { $folder }ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
@@ -2588,15 +2588,15 @@ linux.import.discovery.otherheader = ఒకసారి తనిఖీ · { $fo
 
 linux.import.discovery.othersubnote = పునరావృత తనిఖీలు { $repeatfolder }లోనే ఉంటాయి.
 
-linux.import.discovery.overlaponetime = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు ఫోల్డర్‌లులో సింక్‌ను మార్చదు.
+linux.import.discovery.overlaponetime = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు ఫోల్డర్‌లులో సింక్‌ను మార్చదు.
 
-linux.import.discovery.overlaprepeat = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది ఫోల్డర్‌లులో సింక్ అవుతూనే ఉంటుంది.
+linux.import.discovery.overlaprepeat = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది ఫోల్డర్‌లులో సింక్ అవుతూనే ఉంటుంది.
 
 linux.import.discovery.oversizechip = చాలా పెద్దది
 
-linux.import.discovery.oversizedetailsized = { $size } · ఈ ఫైల్ { $limit } ఇంపోర్ట్ పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎక్స్‌పోర్ట్‌లను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
+linux.import.discovery.oversizedetailsized = { $size } · ఈ ఫైల్ { $limit } దిగుమతి పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎగుమతులను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
 
-linux.import.discovery.oversizedetailunsized = ఈ ఫైల్ { $limit } ఇంపోర్ట్ పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎక్స్‌పోర్ట్‌లను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
+linux.import.discovery.oversizedetailunsized = ఈ ఫైల్ { $limit } దిగుమతి పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎగుమతులను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
 
 linux.import.discovery.pausedaccessbody = మునుపటి సూచనలు దాచబడ్డాయి. తనిఖీని మళ్ళీ ప్రారంభించడానికి యాక్సెస్ పునరుద్ధరించండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
@@ -2606,21 +2606,21 @@ linux.import.discovery.pausedcloudbody = ఈ కంప్యూటర్‌ల�
 
 linux.import.discovery.pausedcloudheadline = తనిఖీ విరామంలో ఉంది · solstone యాప్ { $folder }ని తనిఖీ చేయలేదు
 
-linux.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+linux.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎగుమతితో సరిపోలుతోంది.
 
 linux.import.discovery.reasonchat = ZIP జాబితాలో conversations.json ఉంది. అది ChatGPT లేదా Claude అనేది మీ జర్నల్ గుర్తిస్తుంది.
 
 linux.import.discovery.reasonenex = .enex ఫైల్.
 
-linux.import.discovery.reasongemini = ZIP జాబితా Gemini యాక్టివిటీ ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+linux.import.discovery.reasongemini = ZIP జాబితా Gemini యాక్టివిటీ ఎగుమతితో సరిపోలుతోంది.
 
-linux.import.discovery.reasonhealth = ZIP జాబితా Apple Health ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+linux.import.discovery.reasonhealth = ZIP జాబితా Apple Health ఎగుమతితో సరిపోలుతోంది.
 
-linux.import.discovery.reasonjournalfolder = ఫోల్డర్ Apple Journal ఎక్స్‌పోర్ట్ నిర్మాణంతో సరిపోలుతోంది.
+linux.import.discovery.reasonjournalfolder = ఫోల్డర్ Apple Journal ఎగుమతి నిర్మాణంతో సరిపోలుతోంది.
 
-linux.import.discovery.reasonjournalzip = ZIP జాబితా Apple Journal ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+linux.import.discovery.reasonjournalzip = ZIP జాబితా Apple Journal ఎగుమతితో సరిపోలుతోంది.
 
-linux.import.discovery.reasonkeep = ZIP జాబితా Google Keep ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+linux.import.discovery.reasonkeep = ZIP జాబితా Google Keep ఎగుమతితో సరిపోలుతోంది.
 
 linux.import.discovery.reasonkeepblogger = ZIP జాబితా Google Keep మరియు Bloggerతో సరిపోలుతోంది.
 
@@ -2638,19 +2638,19 @@ linux.import.discovery.repeatmeta = చివరి తనిఖీ { $when }
 
 linux.import.discovery.repeatmetapartial = చివరి తనిఖీ { $when } · కొన్ని అంశాలు దాటవేయబడ్డాయి
 
-linux.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎక్స్‌పోర్ట్‌ను అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు ఇంపోర్ట్ తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎక్స్‌పోర్ట్ వచ్చినప్పుడు ఇంపోర్ట్‌పై సంఖ్యను చూపుతాయి.
+linux.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎగుమతిని అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎగుమతి వచ్చినప్పుడు దిగుమతిపై సంఖ్యను చూపుతాయి.
 
 linux.import.discovery.repeatoptinenable = { $folder }ని తనిఖీ చేస్తూ ఉండండి
 
 linux.import.discovery.repeatoptinheading = { $folder }ని తనిఖీ చేస్తూ ఉండాలా?
 
-linux.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు ఇంపోర్ట్ తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీ ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎక్స్‌పోర్ట్‌లు మాత్రమే ఇంపోర్ట్‌పై సంఖ్యను చూపుతాయి.
+linux.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీ ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎగుమతులు మాత్రమే దిగుమతిపై సంఖ్యను చూపుతాయి.
 
 linux.import.discovery.repeatoptinnotnow = ఇప్పుడు కాదు
 
-linux.import.discovery.scopedefault = మీ జర్నల్ ఇంపోర్ట్ చేయగల ఎక్స్‌పోర్ట్‌ల కోసం { $folder }ని తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+linux.import.discovery.scopedefault = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతుల కోసం { $folder }ని తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
 
-linux.import.discovery.scopemanual = మీ జర్నల్ ఇంపోర్ట్ చేయగల ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+linux.import.discovery.scopemanual = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతులను తనిఖీ చేయడానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
 
 linux.import.discovery.skippedbody = ఏదీ దానంతట అదే డౌన్‌లోడ్ కాకుండా solstone యాప్ క్లౌడ్ ప్లేస్‌హోల్డర్‌లను దాటవేస్తుంది; అలాగే కొనసాగుతున్న డౌన్‌లోడ్‌లు, లింక్‌లు, దాచిన అంశాలు, ఎన్‌క్రిప్ట్ లేదా చదవలేని ZIP ఫైల్‌లు, జాబితా పరిమితికి మించిన ఆర్కైవ్‌లు మరియు చాలా పెద్ద ఫోల్డర్ తనిఖీ పరిమితికి చేరితే మిగిలిన అంశాలను దాటవేస్తుంది.
 
@@ -2668,11 +2668,11 @@ linux.import.discovery.splitgap = { $count ->
    *[other] భాగాలు { $missing } ఇక్కడ లేవు, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
 }
 
-linux.import.discovery.splitguidance = సజావుగా ఇంపోర్ట్ చేయడానికి, మీకు కావలసిన ఉత్పత్తితో మాత్రమే చిన్న Google Takeout ఎక్స్‌పోర్ట్‌ను అభ్యర్థించండి.
+linux.import.discovery.splitguidance = సజావుగా దిగుమతి చేయడానికి, మీకు కావలసిన ఉత్పత్తితో మాత్రమే చిన్న Google Takeout ఎగుమతిని అభ్యర్థించండి.
 
 linux.import.discovery.splitheading = { $count ->
-    [one] సంభావ్య విభజించిన ఎక్స్‌పోర్ట్ · { $count } భాగం కనబడింది
-   *[other] సంభావ్య విభజించిన ఎక్స్‌పోర్ట్ · { $count } భాగాలు కనబడ్డాయి
+    [one] సంభావ్య విభజించిన ఎగుమతి · { $count } భాగం కనబడింది
+   *[other] సంభావ్య విభజించిన ఎగుమతి · { $count } భాగాలు కనబడ్డాయి
 }
 
 linux.import.discovery.splitunknown = { $count ->
@@ -2680,9 +2680,9 @@ linux.import.discovery.splitunknown = { $count ->
    *[other] ఇక్కడ భాగాలు { $parts } మాత్రమే ఉన్నాయి, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
 }
 
-linux.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, తీసివేతలు తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న ఇంపోర్ట్‌లపై ప్రభావం ఉండదు.
+linux.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, తీసివేతలు తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
-linux.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు సేవ్ చేసిన తీసివేతలు తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న ఇంపోర్ట్‌లపై ప్రభావం ఉండదు.
+linux.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు సేవ్ చేసిన తీసివేతలు తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
 linux.import.discovery.switchconfirm = ఫోల్డర్ మార్చండి
 
@@ -2693,44 +2693,44 @@ linux.import.discovery.switchkeep = { $oldfolder }నే ఉంచండి
 linux.import.discovery.xdghome = ఈ కంప్యూటర్‌లో ప్రత్యేక Downloads ఫోల్డర్ సెట్ చేయలేదు. solstone యాప్ మీ మొత్తం హోమ్ ఫోల్డర్‌ను తనిఖీ చేయదు; బదులుగా నిర్దిష్ట ఫోల్డర్ ఎంచుకోండి.
 
 linux.import.tilediscovery = { $count ->
-    [one] { $count } సంభావ్య ఎక్స్‌పోర్ట్
-   *[other] { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
+    [one] { $count } సంభావ్య ఎగుమతి
+   *[other] { $count } సంభావ్య ఎగుమతులు
 }
 
 linux.import.tilediscoverya11y = { $count ->
-    [one] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్
-   *[other] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
+    [one] దిగుమతి, { $count } సంభావ్య ఎగుమతి
+   *[other] దిగుమతి, { $count } సంభావ్య ఎగుమతులు
 }
 
 linux.window.takeoutphotos.action.addmissingparts = లేని భాగాలను చేర్చండి…
 linux.window.takeoutphotos.action.addmoreparts = మరిన్ని భాగాలు చేర్చండి…
 linux.window.takeoutphotos.action.cancel = రద్దు చేయండి
-linux.window.takeoutphotos.action.cancelimport = ఇంపోర్ట్ రద్దు చేయండి
+linux.window.takeoutphotos.action.cancelimport = దిగుమతి రద్దు చేయండి
 linux.window.takeoutphotos.action.cancelscan = స్కాన్ రద్దు చేయండి
 linux.window.takeoutphotos.action.chooseanotherfolder = మరో ఫోల్డర్ ఎంచుకోండి…
 linux.window.takeoutphotos.action.choosearchives = ఆర్కైవ్ భాగాలు ఎంచుకోండి…
-linux.window.takeoutphotos.action.chooseexporttoresume = కొనసాగించడానికి ఎక్స్‌పోర్ట్ ఎంచుకోండి…
+linux.window.takeoutphotos.action.chooseexporttoresume = కొనసాగించడానికి ఎగుమతి ఎంచుకోండి…
 linux.window.takeoutphotos.action.choosefolder = విప్పిన ఫోల్డర్ ఎంచుకోండి…
 linux.window.takeoutphotos.action.close = మూసివేయండి
 linux.window.takeoutphotos.action.dismiss = వదిలివేయండి
 linux.window.takeoutphotos.action.done = పూర్తి
-linux.window.takeoutphotos.action.locateexport = ఎక్స్‌పోర్ట్ కనుగొనండి…
+linux.window.takeoutphotos.action.locateexport = ఎగుమతి కనుగొనండి…
 linux.window.takeoutphotos.action.openreview = మీ జర్నల్‌లో సమీక్షించండి
 linux.window.takeoutphotos.action.openupdates = అప్‌డేట్‌లు తెరవండి
 linux.window.takeoutphotos.action.remove = తీసివేయండి
 linux.window.takeoutphotos.action.removea11y = ఎంపిక నుండి { $name } తీసివేయండి
 linux.window.takeoutphotos.action.rescantoresume = కొనసాగించడానికి మళ్ళీ స్కాన్ చేయండి
 linux.window.takeoutphotos.action.scanagain = మళ్ళీ స్కాన్ చేయండి
-linux.window.takeoutphotos.action.scanexport = ఎక్స్‌పోర్ట్ స్కాన్ చేయండి
+linux.window.takeoutphotos.action.scanexport = ఎగుమతి స్కాన్ చేయండి
 linux.window.takeoutphotos.action.startfreshscan = కొత్త స్కాన్ మొదలుపెట్టండి
 linux.window.takeoutphotos.action.stophere = ఇక్కడ ఆపండి
 linux.window.takeoutphotos.action.tryagain = మళ్ళీ ప్రయత్నించండి
 linux.window.takeoutphotos.action.viewinjournal = మీ జర్నల్‌లో చూడండి
-linux.window.takeoutphotos.availability.featuredisabled = ఈ బిల్డ్‌లో Google Takeout ఫోటో స్కాన్ ఇంకా సిద్ధంగా లేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-linux.window.takeoutphotos.availability.markunconfirmed = Google Takeout ఎక్స్‌పోర్ట్ స్కాన్ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు అలా చేసే వరకు మీ జర్నల్‌కు ఏమీ వెళ్ళదు.
+linux.window.takeoutphotos.availability.featuredisabled = ఈ బిల్డ్‌లో Google Takeout ఫోటో స్కాన్ ఇంకా సిద్ధంగా లేదు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.availability.markunconfirmed = Google Takeout ఎగుమతి స్కాన్ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు అలా చేసే వరకు మీ జర్నల్‌కు ఏమీ వెళ్ళదు.
 linux.window.takeoutphotos.availability.offline = ఇప్పుడు మీ జర్నల్‌తో కనెక్ట్ కాలేదు. గుర్తుండిపోయే ఫోటోలలో వేటిని తీసుకురావాలో మీ జర్నల్ ఎంచుకుంటుంది కాబట్టి solstone యాప్‌కు అది అవసరం. కనెక్ట్ అయ్యాక మళ్ళీ ప్రయత్నించండి.
-linux.window.takeoutphotos.availability.serviceunavailable = Google Takeout ఫోటో స్కాన్ ఇప్పుడు అందుబాటులో లేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-linux.window.takeoutphotos.availability.unpaired = Google Takeout ఫోటోలను ఇంపోర్ట్ చేయడానికి జర్నల్‌ను కనెక్ట్ చేయండి. గుర్తుండిపోయే ఏ ఫోటోలను తీసుకురావాలో మీ జర్నల్ ఎంచుకుంటుంది.
+linux.window.takeoutphotos.availability.serviceunavailable = Google Takeout ఫోటో స్కాన్ ఇప్పుడు అందుబాటులో లేదు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.availability.unpaired = Google Takeout ఫోటోలను దిగుమతి చేయడానికి జర్నల్‌ను కనెక్ట్ చేయండి. గుర్తుండిపోయే ఏ ఫోటోలను తీసుకురావాలో మీ జర్నల్ ఎంచుకుంటుంది.
 linux.window.takeoutphotos.cancelconfirm.heading = ఫోటోలు తీసుకురావడం ఆపాలా?
 linux.window.takeoutphotos.cancelconfirm.keepgoing = కొనసాగించండి
 linux.window.takeoutphotos.cancelconfirm.matched = { $count ->
@@ -2738,33 +2738,33 @@ linux.window.takeoutphotos.cancelconfirm.matched = { $count ->
    *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌లోని ఫోటోలతో సరిపోయాయి. ఆ లింక్‌లు అలాగే ఉంటాయి.
 }
 linux.window.takeoutphotos.cancelconfirm.received = { $count ->
-    [one] 1 ఫోటో ఇప్పటికే మీ జర్నల్‌కు చేరింది, అక్కడే ఉంటుంది; మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
-   *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌కు చేరాయి, అక్కడే ఉంటాయి; మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+    [one] 1 ఫోటో ఇప్పటికే మీ జర్నల్‌కు చేరింది, అక్కడే ఉంటుంది; మీరు మీ జర్నల్‌లో ఈ దిగుమతిని సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+   *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌కు చేరాయి, అక్కడే ఉంటాయి; మీరు మీ జర్నల్‌లో ఈ దిగుమతిని సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
 }
 linux.window.takeoutphotos.cancelconfirm.remaining = { $count ->
     [one] మిగిలిన 1 ఫోటోను తీసుకురాదు.
    *[other] మిగిలిన { $display } ఫోటోలను తీసుకురాదు.
 }
 linux.window.takeoutphotos.cancelconfirm.stop = ఫోటోలు తీసుకురావడం ఆపండి
-linux.window.takeoutphotos.cancelconfirm.untouched = మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-linux.window.takeoutphotos.cancelled.bodynone = మీ జర్నల్‌కు ఏమీ చేరలేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-linux.window.takeoutphotos.cancelled.heading = ఇంపోర్ట్ రద్దయింది
-linux.window.takeoutphotos.cancelled.nomore = ఇక ఏ ఫోటోలూ రావు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.cancelconfirm.untouched = మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.cancelled.bodynone = మీ జర్నల్‌కు ఏమీ చేరలేదు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.cancelled.heading = దిగుమతి రద్దయింది
+linux.window.takeoutphotos.cancelled.nomore = ఇక ఏ ఫోటోలూ రావు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.cancelled.received = { $count ->
     [one] ఇప్పటికే చేరిన 1 ఫోటో మీ జర్నల్‌లోనే ఉంటుంది.
    *[other] ఇప్పటికే చేరిన { $display } ఫోటోలు మీ జర్నల్‌లోనే ఉంటాయి.
 }
-linux.window.takeoutphotos.cancelled.stoppedheading = ఇంపోర్ట్ ఆగింది
+linux.window.takeoutphotos.cancelled.stoppedheading = దిగుమతి ఆగింది
 linux.window.takeoutphotos.completed.availability = { $count ->
     [one] మీ జర్నల్ ఆ ఫోటోను ఉంచుకుంటే, దాన్ని వివరించాక ఆ ఫోటో సంబంధిత తేదీ కింద కనిపిస్తుంది.
    *[other] మీ జర్నల్ ఉంచుకున్న ఫోటోలు, జర్నల్ వాటిని వివరించాక ఆయా తేదీల కింద కనిపిస్తాయి.
 }
 linux.window.takeoutphotos.completed.localdups = { $count ->
-    [one] ఈ ఎక్స్‌పోర్ట్‌లోని 1 నకలు కాపీని లోకల్‌గా అదనపు ఫోటోగా పరిగణించలేదు.
-   *[other] ఈ ఎక్స్‌పోర్ట్‌లోని { $display } నకలు కాపీలను లోకల్‌గా అదనపు ఫోటోలుగా పరిగణించలేదు.
+    [one] ఈ ఎగుమతులోని 1 నకలు కాపీని లోకల్‌గా అదనపు ఫోటోగా పరిగణించలేదు.
+   *[other] ఈ ఎగుమతులోని { $display } నకలు కాపీలను లోకల్‌గా అదనపు ఫోటోలుగా పరిగణించలేదు.
 }
-linux.window.takeoutphotos.completed.maincopyplain = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది.
-linux.window.takeoutphotos.completed.maincopyreceived = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది. మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+linux.window.takeoutphotos.completed.maincopyplain = మీ ఎగుమతి ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది.
+linux.window.takeoutphotos.completed.maincopyreceived = మీ ఎగుమతి ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది. మీరు మీ జర్నల్‌లో ఈ దిగుమతిని సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
 linux.window.takeoutphotos.completed.matched.allbody = { $count ->
     [one] ఎంచుకున్న ఆ 1 ఫోటో మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోతో సరిపోయింది, మరో కాపీ చేర్చకుండానే లింక్ అయింది.
    *[other] ఎంచుకున్న { $display } ఫోటోలూ మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోలతో సరిపోయాయి, మరో కాపీ చేర్చకుండానే లింక్ అయ్యాయి.
@@ -2815,14 +2815,14 @@ linux.window.takeoutphotos.details.linked = { $count ->
    *[other] మీ జర్నల్‌లో ఇప్పటికే ఉన్నవాటితో { $display } సరిపోయాయి (లింక్ అయ్యాయి)
 }
 linux.window.takeoutphotos.details.localdups = { $count ->
-    [one] ఎక్స్‌పోర్ట్‌లో 1 నకలు కాపీని అదనపు ఫోటోగా పరిగణించలేదు
-   *[other] ఎక్స్‌పోర్ట్‌లో { $display } నకలు కాపీలను అదనపు ఫోటోలుగా పరిగణించలేదు
+    [one] ఎగుమతులో 1 నకలు కాపీని అదనపు ఫోటోగా పరిగణించలేదు
+   *[other] ఎగుమతులో { $display } నకలు కాపీలను అదనపు ఫోటోలుగా పరిగణించలేదు
 }
 linux.window.takeoutphotos.details.otherleftout = { $count ->
     [one] మరో 1 అంశం మినహాయించబడింది
    *[other] మరో { $display } అంశాలు మినహాయించబడ్డాయి
 }
-linux.window.takeoutphotos.details.summary = ఇంపోర్ట్ వివరాలు
+linux.window.takeoutphotos.details.summary = దిగుమతి వివరాలు
 linux.window.takeoutphotos.details.suppressed = { $count ->
     [one] మీ జర్నల్ నుండి ఇంతకుముందు 1 తీసివేయబడింది (తిరిగి చేరలేదు)
    *[other] మీ జర్నల్ నుండి ఇంతకుముందు { $display } తీసివేయబడ్డాయి (తిరిగి చేరలేదు)
@@ -2835,77 +2835,77 @@ linux.window.takeoutphotos.details.unsupported = { $count ->
     [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
    *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
 }
-linux.window.takeoutphotos.empty.noeligible.body = ఈ ఎక్స్‌పోర్ట్‌లో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.empty.noeligible.body = ఈ ఎగుమతులో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 linux.window.takeoutphotos.empty.noeligible.heading = సరిచూడటానికి అర్హమైన ఫోటోలు లేవు
 linux.window.takeoutphotos.empty.nomemorable.body = { $count ->
-    [one] సరిచూసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-   *[other] సరిచూసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+    [one] సరిచూసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+   *[other] సరిచూసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 }
 linux.window.takeoutphotos.empty.nomemorable.heading = తీసుకురావడానికి గుర్తుండిపోయే ఫోటోలు లేవు
-linux.window.takeoutphotos.empty.nophotos.body = ఈ ఎక్స్‌పోర్ట్‌లో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.empty.nophotos.body = ఈ ఎగుమతులో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 linux.window.takeoutphotos.empty.nophotos.heading = సరిచూడటానికి ఫోటోలు కనబడలేదు
-linux.window.takeoutphotos.failed.archive.body = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎక్స్‌పోర్ట్ కోరండి. తర్వాత మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
-linux.window.takeoutphotos.failed.archive.bodypartial = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎక్స్‌పోర్ట్ కోరండి. తర్వాత మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.archive.body = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.archive.bodypartial = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.failed.archive.heading = ఈ ఆర్కైవ్‌ను చదవలేకపోయింది
 linux.window.takeoutphotos.failed.encrypted.body = solstone యాప్‌కు పాస్‌వర్డ్‌తో రక్షించిన ఆర్కైవ్‌ను స్కాన్ చేయడం సాధ్యం కాదు. ముందు దాన్ని విప్పి, బదులుగా ఆ ఫోల్డర్‌ను ఎంచుకోండి. ఏమీ కాపీ కాలేదు.
 linux.window.takeoutphotos.failed.encrypted.heading = ఎన్‌క్రిప్ట్ చేసిన ఆర్కైవ్‌ను చదవలేకపోయింది
 linux.window.takeoutphotos.failed.folder.body = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
-linux.window.takeoutphotos.failed.folder.bodypartial = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి, మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-linux.window.takeoutphotos.failed.folder.heading = ఈ ఎక్స్‌పోర్ట్ ఫోల్డర్‌ను చదవలేకపోయింది
-linux.window.takeoutphotos.failed.generic.body = ఇంపోర్ట్ పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-linux.window.takeoutphotos.failed.generic.bodymsg = { $errorMessage } మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-linux.window.takeoutphotos.failed.generic.bodypartial = ఇంపోర్ట్ పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-linux.window.takeoutphotos.failed.generic.heading = Google Takeout ఫోటోల ఇంపోర్ట్ పూర్తి చేయలేకపోయింది
-linux.window.takeoutphotos.failed.limit.body = ఉన్న చోటు నుండే ఒకేసారి ఇంపోర్ట్ చేయగలిగే దానికంటే ఈ ఎక్స్‌పోర్ట్‌లో ఫైల్‌లు లేదా డేటా ఎక్కువగా ఉన్నాయి. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. ఏమీ కాపీ కాలేదు.
-linux.window.takeoutphotos.failed.limit.bodypartial = ఉన్న చోటు నుండే ఒకేసారి ఇంపోర్ట్ చేయగల పరిమితిని ఈ ఎక్స్‌పోర్ట్ దాటింది. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-linux.window.takeoutphotos.failed.limit.heading = ఒకేసారి ఇంపోర్ట్ చేయడానికి ఎక్స్‌పోర్ట్ చాలా పెద్దది
-linux.window.takeoutphotos.failed.limittgz.body = ఈ TGZ ఎక్స్‌పోర్ట్, TGZ ఇంపోర్ట్ పరిమితిని దాటింది. ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. ఏమీ కాపీ కాలేదు.
-linux.window.takeoutphotos.failed.limittgz.bodypartial = ఈ TGZ ఎక్స్‌పోర్ట్, TGZ ఇంపోర్ట్ పరిమితిని దాటింది. మిగిలిన ఫోటోలను తీసుకురావడానికి ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-linux.window.takeoutphotos.failed.limittgz.heading = TGZ ఇంపోర్ట్‌కు ఎక్స్‌పోర్ట్ చాలా పెద్దది
-linux.window.takeoutphotos.failed.space.body = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, తర్వాత మళ్ళీ మొదలుపెట్టండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-linux.window.takeoutphotos.failed.space.bodypartial = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.folder.bodypartial = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి, మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.folder.heading = ఈ ఎగుమతి ఫోల్డర్‌ను చదవలేకపోయింది
+linux.window.takeoutphotos.failed.generic.body = దిగుమతి పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.failed.generic.bodymsg = { $errorMessage } మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.failed.generic.bodypartial = దిగుమతి పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.generic.heading = Google Takeout ఫోటోల దిగుమతి పూర్తి చేయలేకపోయింది
+linux.window.takeoutphotos.failed.limit.body = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగలిగే దానికంటే ఈ ఎగుమతులో ఫైల్‌లు లేదా డేటా ఎక్కువగా ఉన్నాయి. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.limit.bodypartial = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగల పరిమితిని ఈ ఎగుమతి దాటింది. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.limit.heading = ఒకేసారి దిగుమతి చేయడానికి ఎగుమతి చాలా పెద్దది
+linux.window.takeoutphotos.failed.limittgz.body = ఈ TGZ ఎగుమతి, TGZ దిగుమతి పరిమితిని దాటింది. ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.limittgz.bodypartial = ఈ TGZ ఎగుమతి, TGZ దిగుమతి పరిమితిని దాటింది. మిగిలిన ఫోటోలను తీసుకురావడానికి ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.limittgz.heading = TGZ దిగుమతికి ఎగుమతి చాలా పెద్దది
+linux.window.takeoutphotos.failed.space.body = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, తర్వాత మళ్ళీ మొదలుపెట్టండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.failed.space.bodypartial = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.failed.space.heading = మీ జర్నల్‌కు చోటు సరిపోదు
 linux.window.takeoutphotos.heading = Google Takeout ఫోటోలు
-linux.window.takeoutphotos.how.b1 = మీ ZIP లేదా TGZ భాగాల నుండి లేదా విప్పిన ఎక్స్‌పోర్ట్ ఫోల్డర్ నుండి ఫోటోల తేదీలు, స్థానాలు, ఫేవరెట్‌లతో పాటు ఏయే అంశాలు స్క్రీన్‌షాట్‌లు, ఏవి పంచుకున్నవి, ఏవి ట్రాష్‌లో ఉన్నాయన్న వివరాలను solstone యాప్ లోకల్‌గా చదువుతుంది.
+linux.window.takeoutphotos.how.b1 = మీ ZIP లేదా TGZ భాగాల నుండి లేదా విప్పిన ఎగుమతి ఫోల్డర్ నుండి ఫోటోల తేదీలు, స్థానాలు, ఫేవరెట్‌లతో పాటు ఏయే అంశాలు స్క్రీన్‌షాట్‌లు, ఏవి పంచుకున్నవి, ఏవి ట్రాష్‌లో ఉన్నాయన్న వివరాలను solstone యాప్ లోకల్‌గా చదువుతుంది.
 linux.window.takeoutphotos.how.b2 = ఆ వివరాల ఆధారంగా మాత్రమే మీ జర్నల్ ఆయా రోజులకు సంబంధించిన గుర్తుండిపోయే ఫోటోలను ఎంచుకుంటుంది; ఫైల్ పాత్‌లు, ఫైల్ పేర్లు, ఆల్బమ్ పేర్లు, వ్యక్తుల జాబితాలు ఈ కంప్యూటర్‌లోనే ఉంటాయి.
 linux.window.takeoutphotos.how.b3 = మీరు నిర్ధారించే వరకు ఏ ఫోటో చిత్రాలూ మీ జర్నల్‌లోకి వెళ్ళవు, ఆ తర్వాతే ఎంచుకున్న ఫోటోల చిన్న కాపీలు మాత్రమే వస్తాయి.
 linux.window.takeoutphotos.how.b4 = పంచుకున్న ఫోటోలలో మీరు ఫేవరెట్‌లుగా గుర్తించనివి చేరవు.
 linux.window.takeoutphotos.how.b5 = ఈ వెర్షన్ JPEG, PNG ఫోటోలను చదువుతుంది; వీడియోలను దాటవేస్తుంది, HEIC లాంటి ఇతర ఫోటో ఫార్మాట్‌లను దాటవేసి లెక్కిస్తుంది.
 linux.window.takeoutphotos.how.b6 = మీరు నిర్ధారించాక ఎంచుకున్న ఫోటోల కోసం TGZ ఆర్కైవ్‌లను లోకల్‌గా రెండోసారి చదవాల్సి ఉంటుంది.
-linux.window.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎక్స్‌పోర్ట్‌ను సరిచూస్తూ ఉండదు.
+linux.window.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎగుమతిని సరిచూస్తూ ఉండదు.
 linux.window.takeoutphotos.how.trigger = స్కాన్ ఎలా పని చేస్తుంది
-linux.window.takeoutphotos.interrupted.changedheading = పాజ్ అయి ఉంది · ఎక్స్‌పోర్ట్ మారింది
-linux.window.takeoutphotos.interrupted.changedscanbody = స్కాన్ జరుగుతున్నప్పుడు ఎక్స్‌పోర్ట్ మారింది, కాబట్టి కొత్త స్కాన్ మొదలుపెట్టండి. మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు.
-linux.window.takeoutphotos.interrupted.changedtransferbody = స్కాన్ చేసిన తర్వాత ఎక్స్‌పోర్ట్ మారింది, కాబట్టి మిగిలిన ఫోటోలను తీసుకురావడానికి కొత్త స్కాన్ మొదలుపెట్టండి.
-linux.window.takeoutphotos.interrupted.errorbodyinplace = ఈ ఇంపోర్ట్ పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-linux.window.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-linux.window.takeoutphotos.interrupted.errorbodyrechoose = ఈ ఇంపోర్ట్ పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
-linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
-linux.window.takeoutphotos.interrupted.missingbody = మళ్ళీ స్కాన్ చేసి మిగిలిన వాటిని తీసుకురావడం పూర్తి చేయడానికి, డ్రైవ్‌ను మళ్ళీ కనెక్ట్ చేయండి లేదా మారని ఎక్స్‌పోర్ట్‌ను కనుగొనండి.
-linux.window.takeoutphotos.interrupted.missingheading = కొనసాగించడం సాధ్యం కాలేదు · ఎక్స్‌పోర్ట్ కనబడలేదు
-linux.window.takeoutphotos.interrupted.offlineautobody = ఈ రన్ గడువు ముగిసేలోపు మీ జర్నల్ మళ్ళీ కనెక్ట్ అయితే ఇంపోర్ట్ దానంతట అదే కొనసాగుతుంది; లేకపోతే పూర్తి చేయడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయవచ్చు.
+linux.window.takeoutphotos.interrupted.changedheading = పాజ్ అయి ఉంది · ఎగుమతి మారింది
+linux.window.takeoutphotos.interrupted.changedscanbody = స్కాన్ జరుగుతున్నప్పుడు ఎగుమతి మారింది, కాబట్టి కొత్త స్కాన్ మొదలుపెట్టండి. మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు.
+linux.window.takeoutphotos.interrupted.changedtransferbody = స్కాన్ చేసిన తర్వాత ఎగుమతి మారింది, కాబట్టి మిగిలిన ఫోటోలను తీసుకురావడానికి కొత్త స్కాన్ మొదలుపెట్టండి.
+linux.window.takeoutphotos.interrupted.errorbodyinplace = ఈ దిగుమతి పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.errorbodyrechoose = ఈ దిగుమతి పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.missingbody = మళ్ళీ స్కాన్ చేసి మిగిలిన వాటిని తీసుకురావడం పూర్తి చేయడానికి, డ్రైవ్‌ను మళ్ళీ కనెక్ట్ చేయండి లేదా మారని ఎగుమతిని కనుగొనండి.
+linux.window.takeoutphotos.interrupted.missingheading = కొనసాగించడం సాధ్యం కాలేదు · ఎగుమతి కనబడలేదు
+linux.window.takeoutphotos.interrupted.offlineautobody = ఈ రన్ గడువు ముగిసేలోపు మీ జర్నల్ మళ్ళీ కనెక్ట్ అయితే దిగుమతి దానంతట అదే కొనసాగుతుంది; లేకపోతే పూర్తి చేయడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేయవచ్చు.
 linux.window.takeoutphotos.interrupted.offlineautoheading = పాజ్ అయి ఉంది · మీ జర్నల్ కోసం వేచి ఉంది
 linux.window.takeoutphotos.interrupted.offlinemanualheading = పాజ్ అయి ఉంది · జర్నల్‌తో కనెక్ట్ కాలేదు
-linux.window.takeoutphotos.interrupted.offlinemanualinplacebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-linux.window.takeoutphotos.interrupted.offlinemanualrechoosebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.offlinemanualinplacebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.offlinemanualrechoosebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
 linux.window.takeoutphotos.interrupted.restartbodyinplace = { $count ->
-    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. దాన్ని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. దాన్ని తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
 }
 linux.window.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
-    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, ఆ ఫోటోను తీసుకురావడాన్ని నిర్ధారించండి.
-   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన వాటిని తీసుకురావడాన్ని నిర్ధారించండి.
+    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, ఆ ఫోటోను తీసుకురావడాన్ని నిర్ధారించండి.
+   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన వాటిని తీసుకురావడాన్ని నిర్ధారించండి.
 }
-linux.window.takeoutphotos.interrupted.restartbodyunknown = మీ మునుపటి ఇంపోర్ట్ పూర్తి కాలేదు. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+linux.window.takeoutphotos.interrupted.restartbodyunknown = మీ మునుపటి దిగుమతి పూర్తి కాలేదు. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
 linux.window.takeoutphotos.interrupted.restartheadingcounts = { $count ->
-    [one] ఎంచుకున్న 1 ఫోటోలో { $doneDisplay } వద్ద ఇంపోర్ట్ పాజ్ అయి ఉంది
-   *[other] ఎంచుకున్న { $totalDisplay } ఫోటోలలో { $doneDisplay } వద్ద ఇంపోర్ట్ పాజ్ అయి ఉంది
+    [one] ఎంచుకున్న 1 ఫోటోలో { $doneDisplay } వద్ద దిగుమతి పాజ్ అయి ఉంది
+   *[other] ఎంచుకున్న { $totalDisplay } ఫోటోలలో { $doneDisplay } వద్ద దిగుమతి పాజ్ అయి ఉంది
 }
-linux.window.takeoutphotos.interrupted.restartheadingplain = ఇంపోర్ట్ పాజ్ అయి ఉంది
-linux.window.takeoutphotos.interrupted.scanbody = మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.interrupted.restartheadingplain = దిగుమతి పాజ్ అయి ఉంది
+linux.window.takeoutphotos.interrupted.scanbody = మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.interrupted.scanheading = స్కాన్ పూర్తి కాలేదు
-linux.window.takeoutphotos.issue.cloud.body = డౌన్‌లోడ్‌లు మొదలవకుండా ఉండేందుకు solstone యాప్ క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లను తెరవదు. ముందు పూర్తి ఎక్స్‌పోర్ట్‌ను లోకల్‌గా డౌన్‌లోడ్ చేసి, తర్వాత దాన్ని మళ్ళీ ఎంచుకోండి.
+linux.window.takeoutphotos.issue.cloud.body = డౌన్‌లోడ్‌లు మొదలవకుండా ఉండేందుకు solstone యాప్ క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లను తెరవదు. ముందు పూర్తి ఎగుమతిని లోకల్‌గా డౌన్‌లోడ్ చేసి, తర్వాత దాన్ని మళ్ళీ ఎంచుకోండి.
 linux.window.takeoutphotos.issue.cloud.heading = { $count ->
     [one] 1 ఫైల్ ఈ కంప్యూటర్‌కు డౌన్‌లోడ్ కాలేదు
    *[other] { $display } ఫైల్‌లు ఈ కంప్యూటర్‌కు డౌన్‌లోడ్ కాలేదు
@@ -2915,28 +2915,28 @@ linux.window.takeoutphotos.issue.gap.bodysingular = Google Takeout ఒక భా
 linux.window.takeoutphotos.issue.gap.headingplural = భాగాలు { $missing } లేవు
 linux.window.takeoutphotos.issue.gap.headingsingular = భాగం { $missing } లేదు
 linux.window.takeoutphotos.issue.location.body = షార్ట్‌కట్, అలియాస్ లేదా నెట్‌వర్క్ ఫోల్డర్ కాకుండా, లోకల్ డ్రైవ్‌లోని ఫైల్‌లను లేదా ఫోల్డర్‌ను ఎంచుకోండి. ఏమీ కాపీ కాలేదు.
-linux.window.takeoutphotos.issue.location.heading = మద్దతు లేని ఎక్స్‌పోర్ట్ స్థానం
-linux.window.takeoutphotos.issue.mixed.body = ఒకే Google Takeout ఎక్స్‌పోర్ట్ నుండి వేర్వేరు నంబర్‌లు ఉన్న ZIP లేదా TGZ భాగాలను ఎంచుకోండి.
+linux.window.takeoutphotos.issue.location.heading = మద్దతు లేని ఎగుమతి స్థానం
+linux.window.takeoutphotos.issue.mixed.body = ఒకే Google Takeout ఎగుమతి నుండి వేర్వేరు నంబర్‌లు ఉన్న ZIP లేదా TGZ భాగాలను ఎంచుకోండి.
 linux.window.takeoutphotos.issue.mixed.heading = ఈ భాగాలను కలిపి స్కాన్ చేయడం సాధ్యం కాదు
-linux.window.takeoutphotos.issue.notphotos.body = మీరు ఎంచుకున్న దానిలో solstone యాప్‌కు Google Photos ఎక్స్‌పోర్ట్ కనబడలేదు. మీ ఫైల్‌లు ఏ మార్పూ లేకుండా అలాగే ఉంటాయి.
+linux.window.takeoutphotos.issue.notphotos.body = మీరు ఎంచుకున్న దానిలో solstone యాప్‌కు Google Photos ఎగుమతి కనబడలేదు. మీ ఫైల్‌లు ఏ మార్పూ లేకుండా అలాగే ఉంటాయి.
 linux.window.takeoutphotos.issue.notphotos.bodysuggested = ఇది Google Photos కాకుండా { $kind } లాగా కనిపిస్తోంది. బదులుగా "ఫైల్‌లు ఎంచుకోండి…" ఆప్షన్‌తో దీన్ని ఎంచుకోండి.
 linux.window.takeoutphotos.issue.notphotos.heading = ఇక్కడ Google Photos కనబడలేదు
-linux.window.takeoutphotos.issue.pickerlimit.body = మీరు ఒకేసారి గరిష్టంగా 128 ఆర్కైవ్ భాగాలను ఎంచుకోవచ్చు, కాబట్టి ముందుగా ఎంచుకున్న భాగాలతో సహా ఈ ఎంపిక క్లియర్ అయింది. ఒకే స్కాన్ ప్రారంభించే ముందు "మరిన్ని భాగాలు చేర్చండి…" వాడి, ఒక్కో బ్యాచ్‌లో గరిష్టంగా 128 భాగాలు ఉండేలా అన్ని భాగాలను మళ్ళీ ఎంచుకోండి. ఈ పరిమితి ఉన్నంత మాత్రాన మీకు కొత్త ఎక్స్‌పోర్ట్ అవసరమని కాదు; మునుపటి ఇంపోర్ట్‌లు, పాజ్ అయి ఉన్న ఏ ఇంపోర్ట్ అయినా అలాగే ఉంటాయి.
+linux.window.takeoutphotos.issue.pickerlimit.body = మీరు ఒకేసారి గరిష్టంగా 128 ఆర్కైవ్ భాగాలను ఎంచుకోవచ్చు, కాబట్టి ముందుగా ఎంచుకున్న భాగాలతో సహా ఈ ఎంపిక క్లియర్ అయింది. ఒకే స్కాన్ ప్రారంభించే ముందు "మరిన్ని భాగాలు చేర్చండి…" వాడి, ఒక్కో బ్యాచ్‌లో గరిష్టంగా 128 భాగాలు ఉండేలా అన్ని భాగాలను మళ్ళీ ఎంచుకోండి. ఈ పరిమితి ఉన్నంత మాత్రాన మీకు కొత్త ఎగుమతి అవసరమని కాదు; మునుపటి దిగుమతులు, పాజ్ అయి ఉన్న ఏ దిగుమతి అయినా అలాగే ఉంటాయి.
 linux.window.takeoutphotos.issue.pickerlimit.heading = ఒకేసారి చాలా ఎక్కువ ఆర్కైవ్ భాగాలు ఎంచుకున్నారు
-linux.window.takeoutphotos.issue.unreadable.body = solstone యాప్ ఈ లోకల్ ఎక్స్‌పోర్ట్‌ను తెరవలేకపోయింది. ఫైల్‌లు లోకల్ డ్రైవ్‌లో చదవగలిగే స్థితిలో ఉన్నాయో సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.issue.unreadable.body = solstone యాప్ ఈ లోకల్ ఎగుమతిని తెరవలేకపోయింది. ఫైల్‌లు లోకల్ డ్రైవ్‌లో చదవగలిగే స్థితిలో ఉన్నాయో సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
 linux.window.takeoutphotos.issue.unreadable.heading = మీరు ఎంచుకున్నదాన్ని చదవలేకపోయింది
-linux.window.takeoutphotos.picker.helper = ఒకే ఎక్స్‌పోర్ట్‌లోని అన్ని ZIP లేదా TGZ భాగాలను ఎంచుకోండి, లేదా విప్పిన Google Takeout ఫోల్డర్‌ను ఎంచుకోండి.
+linux.window.takeoutphotos.picker.helper = ఒకే ఎగుమతులోని అన్ని ZIP లేదా TGZ భాగాలను ఎంచుకోండి, లేదా విప్పిన Google Takeout ఫోల్డర్‌ను ఎంచుకోండి.
 linux.window.takeoutphotos.preparing.archives = { $count ->
     [one] 1 ఆర్కైవ్ భాగం ఎంపిక అయింది ({ $size })
    *[other] { $display } ఆర్కైవ్ భాగాలు ఎంపిక అయ్యాయి ({ $size })
 }
-linux.window.takeoutphotos.preparing.folder = విప్పిన ఎక్స్‌పోర్ట్ ఫోల్డర్: { $folder }
+linux.window.takeoutphotos.preparing.folder = విప్పిన ఎగుమతి ఫోల్డర్: { $folder }
 linux.window.takeoutphotos.preparing.tgznote = TGZ భాగాలను మొదటి నుండి చివరి వరకు నేరుగా చదువుతుంది, కాబట్టి స్కాన్ చేయడానికి ఒకసారి, ఎంచుకున్న ఫోటోలను తీసుకురావడానికి మరోసారి ఆర్కైవ్‌ను లోకల్‌గా చదువుతుంది.
 linux.window.takeoutphotos.preparing.unknowntotal = { $count ->
-    [one] భాగం { $parts } ఎంపిక అయింది. ఎక్స్‌పోర్ట్‌లో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
-   *[other] భాగాలు { $parts } ఎంపిక అయ్యాయి. ఎక్స్‌పోర్ట్‌లో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
+    [one] భాగం { $parts } ఎంపిక అయింది. ఎగుమతులో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
+   *[other] భాగాలు { $parts } ఎంపిక అయ్యాయి. ఎగుమతులో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
 }
-linux.window.takeoutphotos.prescan.disclosure = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, మీ ప్రధాన కాపీగా అలాగే ఉంటుంది. solstone యాప్ మొత్తం ఆర్కైవ్‌ను ఎప్పుడూ కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలు మాత్రమే చిన్న కాపీలుగా వస్తాయి. పెద్ద ఎక్స్‌పోర్ట్‌ను లోకల్‌గా చదవడానికి కొంత సమయం పట్టవచ్చు.
+linux.window.takeoutphotos.prescan.disclosure = మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, మీ ప్రధాన కాపీగా అలాగే ఉంటుంది. solstone యాప్ మొత్తం ఆర్కైవ్‌ను ఎప్పుడూ కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలు మాత్రమే చిన్న కాపీలుగా వస్తాయి. పెద్ద ఎగుమతిని లోకల్‌గా చదవడానికి కొంత సమయం పట్టవచ్చు.
 linux.window.takeoutphotos.recap.leftout = { $count ->
     [one] ఎంచుకున్న 1 ఫోటో ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడింది, ఈసారీ చేరలేదు.
    *[other] ఎంచుకున్న { $display } ఫోటోలు ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడ్డాయి, ఈసారీ చేరలేదు.
@@ -2954,12 +2954,12 @@ linux.window.takeoutphotos.recap.suppressed = { $count ->
     [one] ఎంచుకున్న వాటిలో ఇంతకుముందు మీ జర్నల్ నుండి తీసివేసిన 1 ఫోటో తిరిగి చేరలేదు.
    *[other] ఎంచుకున్న వాటిలో ఇంతకుముందు మీ జర్నల్ నుండి తీసివేసిన { $display } ఫోటోలు తిరిగి చేరలేదు.
 }
-linux.window.takeoutphotos.review.body = మీ స్కాన్ పూర్తయింది. ఏమీ రాకముందే మీ జర్నల్‌లో ఎంచుకున్న ఫోటోలు, తేదీ పరిధి, వివరాలను సమీక్షించండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-linux.window.takeoutphotos.review.bodyresuming = మార్పులేవీ లేని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయడం పూర్తయింది. మిగిలి ఉన్న ఫోటోలేవైనా తీసుకురావడానికి మీ జర్నల్‌లో నిర్ధారించండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.review.body = మీ స్కాన్ పూర్తయింది. ఏమీ రాకముందే మీ జర్నల్‌లో ఎంచుకున్న ఫోటోలు, తేదీ పరిధి, వివరాలను సమీక్షించండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+linux.window.takeoutphotos.review.bodyresuming = మార్పులేవీ లేని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేయడం పూర్తయింది. మిగిలి ఉన్న ఫోటోలేవైనా తీసుకురావడానికి మీ జర్నల్‌లో నిర్ధారించండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.review.heading = మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది
 linux.window.takeoutphotos.review.headingresuming = మీ జర్నల్‌లో నిర్ధారించడానికి సిద్ధంగా ఉంది
 linux.window.takeoutphotos.scan.localdetail = ఫోటో వివరాలను చదువుతూ తేదీలను లోకల్‌గా సరిపోలుస్తోంది. ఇంకా ఏ ఫోటోలూ తీసుకురాలేదు.
-linux.window.takeoutphotos.scan.localheading = మీ ఎక్స్‌పోర్ట్‌ను ఉన్న చోటే స్కాన్ చేస్తోంది…
+linux.window.takeoutphotos.scan.localheading = మీ ఎగుమతిని ఉన్న చోటే స్కాన్ చేస్తోంది…
 linux.window.takeoutphotos.scan.partcounter = మొత్తం { $total } భాగాల్లో భాగం { $done }
 linux.window.takeoutphotos.scan.photoschecked = { $count ->
     [one] 1 ఫోటో సరిచూసింది
@@ -2979,7 +2979,7 @@ linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
     [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
    *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
 }
-linux.window.takeoutphotos.tile.attention = Google Takeout ఫోటోలు · ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి
+linux.window.takeoutphotos.tile.attention = Google Takeout ఫోటోలు · ఎందుకో చూడటానికి దిగుమతి తెరవండి
 linux.window.takeoutphotos.tile.paused = Google Takeout ఫోటోలు
 linux.window.takeoutphotos.tile.review = Google Takeout ఫోటోలను సమీక్షించండి
 linux.window.takeoutphotos.tile.scanning = Google Takeout ఫోటోలు
@@ -3015,17 +3015,26 @@ linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->
     [one] స్కాన్‌లో మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది.
    *[other] స్కాన్‌లో మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది.
 }
-linux.window.takeoutphotos.unsupported.body = Google Takeout ఎక్స్‌పోర్ట్‌ను ఉన్న చోటే స్కాన్ చేసినప్పుడు ఫోటోలను ఎంచుకోవడానికి మీ జర్నల్‌కు అప్‌డేట్ కావాలి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది. దాన్ని కాపీ చేయదు.
-linux.window.takeoutphotos.unsupported.heading = Google Takeout ఫోటోలను ఇంపోర్ట్ చేయడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి
-linux.window.takeoutphotos.discovery.kindphotos = సంభావ్య Google Photos ఎక్స్‌పోర్ట్
-linux.window.takeoutphotos.discovery.kindphotosmixedzip = సంభావ్య Google Photos ఎక్స్‌పోర్ట్ · మిశ్రమ ZIP
-linux.window.takeoutphotos.discovery.kindphotosmixedexport = సంభావ్య Google Photos ఎక్స్‌పోర్ట్ · మిశ్రమ ఎక్స్‌పోర్ట్
+linux.window.takeoutphotos.unsupported.body = Google Takeout ఎగుమతిని ఉన్న చోటే స్కాన్ చేసినప్పుడు ఫోటోలను ఎంచుకోవడానికి మీ జర్నల్‌కు అప్‌డేట్ కావాలి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది. దాన్ని కాపీ చేయదు.
+linux.window.takeoutphotos.unsupported.heading = Google Takeout ఫోటోలను దిగుమతి చేయడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి
+linux.window.takeoutphotos.discovery.kindphotos = సంభావ్య Google Photos ఎగుమతి
+linux.window.takeoutphotos.discovery.kindphotosmixedzip = సంభావ్య Google Photos ఎగుమతి · మిశ్రమ ZIP
+linux.window.takeoutphotos.discovery.kindphotosmixedexport = సంభావ్య Google Photos ఎగుమతి · మిశ్రమ ఎగుమతి
 linux.window.takeoutphotos.discovery.reasonphotos = ZIP జాబితా Google Photosతో సరిపోతుంది.
 linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
     [one] ZIP జాబితా 1 భాగంలో Google Photosతో సరిపోతుంది.
    *[other] ZIP జాబితాలు { $display } భాగాలలో Google Photosతో సరిపోతాయి.
 }
-linux.window.takeoutphotos.discovery.guarantee = ఉన్న చోటే స్కాన్ చేస్తుంది. మొత్తం ఆర్కైవ్‌ను కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది, మీ ఎక్స్‌పోర్ట్ ప్రధాన కాపీగా ఉంటుంది.
-linux.window.takeoutphotos.discovery.mixedcaveat = ఈ ఎక్స్‌పోర్ట్‌లోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ ఇంపోర్ట్ కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎక్స్‌పోర్ట్ కోరండి.
+linux.window.takeoutphotos.discovery.guarantee = ఉన్న చోటే స్కాన్ చేస్తుంది. మొత్తం ఆర్కైవ్‌ను కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది, మీ ఎగుమతి ప్రధాన కాపీగా ఉంటుంది.
+linux.window.takeoutphotos.discovery.mixedcaveat = ఈ ఎగుమతులోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ దిగుమతి కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎగుమతి కోరండి.
 linux.window.takeoutphotos.discovery.action.scanphotos = ఫోటోలు స్కాన్ చేయండి…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = { $name } నుండి ఫోటోలను సమీక్షించి స్కాన్ చేయండి
+linux.import.recent.arrived.plain.a11y = { $name }, జర్నల్‌కు చేరింది, { $when }.
+linux.import.recent.complete = దిగుమతి పూర్తయింది
+linux.import.recent.complete.rel = దిగుమతి పూర్తయింది · { $when }
+linux.import.recent.complete.a11y = { $name }, దిగుమతి పూర్తయింది, { $when }. మీ జర్నల్‌లో తెరవండి.
+linux.import.recent.complete.plain.a11y = { $name }, దిగుమతి పూర్తయింది, { $when }.
+linux.import.recent.failed = దిగుమతి విఫలమైంది
+linux.import.recent.failed.rel = దిగుమతి విఫలమైంది · { $when }
+linux.import.recent.failed.a11y = { $name }, దిగుమతి విఫలమైంది, { $when }. మీ జర్నల్‌లో తెరవండి.
+linux.import.recent.failed.plain.a11y = { $name }, దిగుమతి విఫలమైంది, { $when }.

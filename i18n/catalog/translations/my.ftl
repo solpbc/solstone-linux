@@ -1695,7 +1695,7 @@ linux.import.waitingforjournal = ဂျာနယ်ထဲ ပို့ရန် 
 
 linux.import.held = ယခု ဂျာနယ်ထဲ မရောက်ပါ။ အကြောင်းရင်းကို တစ်ခုချင်းစီတွင် ဖော်ပြထားသည်။
 
-linux.import.delivered = သင့်ဂျာနယ်ထဲတွင် ရှိသည်။
+linux.import.delivered = သင့်ဂျာနယ်သို့ ရောက်ပြီ
 
 linux.import.journalrefusal = ယင်းကို ဂျာနယ်က လက်မခံနိုင်ခဲ့ပါ။
 
@@ -1864,9 +1864,9 @@ linux.import.waitingdetail = ဂျာနယ်ထဲ ပို့ရန် စ�
 
 linux.import.waitingforjournalshort = ဂျာနယ်ကို စောင့်နေသည်
 
-linux.import.inyourjournalrel = ဂျာနယ်ထဲတွင် ရှိသည် · { $when }
+linux.import.inyourjournalrel = သင့်ဂျာနယ်သို့ ရောက်ပြီ · { $when }
 
-linux.import.recentrow.a11y = { $name }၊ ဂျာနယ်ထဲတွင် ရှိသည်၊ { $when }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+linux.import.recentrow.a11y = { $name }၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ { $when }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
 
 linux.import.allhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
 
@@ -2955,3 +2955,12 @@ linux.window.takeoutphotos.discovery.guarantee = ရှိနေသည့်န�
 linux.window.takeoutphotos.discovery.mixedcaveat = ဤထုတ်ယူဖိုင်ရှိ အခြား Google Takeout ထုတ်ကုန်များကို ဤနေရာတွင် မထည့်သွင်းပါ။ ပံ့ပိုးသည့် အခြား Google Takeout ထုတ်ကုန်တစ်ခုကို ထည့်သွင်းရန် Google Photos မပါသည့် သီးခြား ထုတ်ယူဖိုင်ကို တောင်းခံပါ။
 linux.window.takeoutphotos.discovery.action.scanphotos = ဓာတ်ပုံများ စကင်ဖတ်…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = { $name } မှ ဓာတ်ပုံများကို ပြန်စစ်ပြီး စကင်ဖတ်
+linux.import.recent.arrived.plain.a11y = { $name }၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ { $when }။
+linux.import.recent.complete = ထည့်သွင်းပြီးပါပြီ
+linux.import.recent.complete.rel = ထည့်သွင်းပြီးပါပြီ · { $when }
+linux.import.recent.complete.a11y = { $name }၊ ထည့်သွင်းပြီးပါပြီ၊ { $when }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+linux.import.recent.complete.plain.a11y = { $name }၊ ထည့်သွင်းပြီးပါပြီ၊ { $when }။
+linux.import.recent.failed = ထည့်သွင်းမှု မအောင်မြင်ပါ
+linux.import.recent.failed.rel = ထည့်သွင်းမှု မအောင်မြင်ပါ · { $when }
+linux.import.recent.failed.a11y = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $when }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+linux.import.recent.failed.plain.a11y = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $when }။
