@@ -558,6 +558,28 @@ fn activation_target(
     activate_path(id)
 }
 
+/// A body click arrives as [`notify_rust::NotificationResponse::Default`].
+/// The zbus backend maps the `"default"` action key to that variant before
+/// the handler runs. A named action with any other key is not this open.
+fn open_for_response(
+    response: &notify_rust::NotificationResponse,
+    origin: Option<&OpenJournalCapability>,
+    current: Option<&OpenJournalCapability>,
+    handle_open: bool,
+    id: &str,
+) -> Option<String> {
+    let activated = match response {
+        notify_rust::NotificationResponse::Default => true,
+        notify_rust::NotificationResponse::Action(action) => action == "default",
+        notify_rust::NotificationResponse::Reply(_)
+        | notify_rust::NotificationResponse::Closed(_) => false,
+    };
+    if !activated {
+        return None;
+    }
+    activation_target(origin, current, handle_open, id)
+}
+
 struct Posted {
     sender: tokio::sync::mpsc::Sender<()>,
     alive: Arc<AtomicBool>,
@@ -649,21 +671,18 @@ impl NoticeFeed for LiveFeed {
         tokio::spawn(async move {
             tokio::select! {
                 _ = handle.wait_for_action_async(move |response| {
-                    if let notify_rust::NotificationResponse::Action(action) = response
-                        && action == "default"
+                    let open = callback_open.load(Ordering::Acquire);
+                    let current = access.snapshot().ok();
+                    if let Some(path) = open_for_response(
+                        response,
+                        origin.as_ref(),
+                        current.as_ref(),
+                        open,
+                        &notice_id,
+                    ) && callback_open.load(Ordering::Acquire)
+                        && let Some(pinned) = origin.as_ref()
                     {
-                        let open = callback_open.load(Ordering::Acquire);
-                        let current = access.snapshot().ok();
-                        if let Some(path) = activation_target(
-                            origin.as_ref(),
-                            current.as_ref(),
-                            open,
-                            &notice_id,
-                        ) && callback_open.load(Ordering::Acquire)
-                            && let Some(pinned) = origin.as_ref()
-                        {
-                            let _ = pinned.open_at_path(&path);
-                        }
+                        let _ = pinned.open_at_path(&path);
                     }
                 }) => {}
                 _ = receiver.recv() => {
@@ -2243,6 +2262,64 @@ mod tests {
         assert!(activation_target(Some(&origin), Some(&origin), false, ID).is_none());
         assert!(activation_target(None, Some(&origin), true, ID).is_none());
         assert!(activation_target(Some(&origin), None, true, ID).is_none());
+        let clicked = open_for_response(
+            &notify_rust::NotificationResponse::Default,
+            Some(&origin),
+            Some(&origin),
+            true,
+            ID,
+        )
+        .unwrap();
+        assert_eq!(clicked, path);
+        assert!(
+            open_for_response(
+                &notify_rust::NotificationResponse::Default,
+                Some(&origin),
+                Some(&other),
+                true,
+                ID,
+            )
+            .is_none()
+        );
+        assert!(
+            open_for_response(
+                &notify_rust::NotificationResponse::Default,
+                Some(&origin),
+                Some(&origin),
+                false,
+                ID,
+            )
+            .is_none()
+        );
+        assert!(
+            open_for_response(
+                &notify_rust::NotificationResponse::Action("other".to_owned()),
+                Some(&origin),
+                Some(&origin),
+                true,
+                ID,
+            )
+            .is_none()
+        );
+        assert!(
+            open_for_response(
+                &notify_rust::NotificationResponse::Closed(notify_rust::CloseReason::Dismissed),
+                Some(&origin),
+                Some(&origin),
+                true,
+                ID,
+            )
+            .is_none()
+        );
+        let named_default = open_for_response(
+            &notify_rust::NotificationResponse::Action("default".to_owned()),
+            Some(&origin),
+            Some(&origin),
+            true,
+            ID,
+        )
+        .unwrap();
+        assert_eq!(named_default, path);
         drop((keep_origin, keep_other));
     }
 
@@ -2257,7 +2334,7 @@ mod tests {
         let show = src[feed..].find("async fn show(").expect("show") + feed;
         let close = src[show..].find("async fn close(").expect("close") + show;
         let body = &src[show..close];
-        assert!(body.contains("activation_target"));
+        assert!(body.contains("open_for_response"));
         assert!(body.contains("snapshot()"));
         assert!(body.contains("pinned.open_at_path"));
         assert!(!body.contains("open_journal.open_at_path"));
