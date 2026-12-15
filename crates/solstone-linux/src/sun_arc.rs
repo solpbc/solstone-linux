@@ -8,7 +8,7 @@
 //! nothing here asks for a location or opens a network connection. The zone table
 //! is the bundled copy of tzdb `zone.tab`.
 
-use jiff::civil::Date;
+pub use jiff::civil::Date;
 
 /// Published ratios. φ truncated as the pattern's token, and φ² the same way.
 const DIAMETER_RATIO: f64 = 1.618_033_988_7;
@@ -127,29 +127,30 @@ pub fn sample_due(previous: Option<SampleKey>, next: SampleKey) -> bool {
 /// not know, including a legacy alias. The caller then uses [`FALLBACK_RISE_MINUTES`].
 #[must_use]
 pub fn zone_point(zone_id: &str) -> Option<(f64, f64)> {
-    if zone_id.is_empty() {
+    let (wanted_region, wanted_city) = zone_id.split_once('/')?;
+    if wanted_region.is_empty() || wanted_city.is_empty() {
         return None;
     }
     for block in ZONE_TABLE.split('|') {
-        let Some(cut) = block.find('/') else {
+        let Some((region, entries)) = block.split_once('/') else {
             continue;
         };
-        let region = &block[..cut];
-        for entry in block[cut + 1..].split(',') {
+        if region != wanted_region {
+            continue;
+        }
+        for entry in entries.split(',') {
             let mut parts = entry.split(':');
             let (Some(city), Some(lat_s), Some(lon_s)) = (parts.next(), parts.next(), parts.next())
             else {
                 continue;
             };
-            if parts.next().is_some() || city.is_empty() {
+            if parts.next().is_some() || city != wanted_city {
                 continue;
             }
             let (Ok(lat), Ok(lon)) = (lat_s.parse::<f64>(), lon_s.parse::<f64>()) else {
                 continue;
             };
-            if format!("{region}/{city}") == zone_id {
-                return Some((lat / 100.0, lon / 100.0));
-            }
+            return Some((lat / 100.0, lon / 100.0));
         }
     }
     None
@@ -189,15 +190,14 @@ pub fn system_zone_id() -> String {
         .unwrap_or_default()
 }
 
-/// The local minute and today's sunrise and sunset. The pair is rung 2 from
-/// [`system_zone_id`], and rung 3 when that identifier is not in the table.
+/// Current local wall-clock sample without resolving sunrise/sunset, so callers
+/// can key a [`SunTimes`] cache on `(zone_id, date, offset_seconds)` before computing.
 #[derive(Clone, Debug, PartialEq)]
-pub struct LocalSun {
+pub struct ClockSample {
     pub zone_id: String,
     pub date: Date,
-    pub offset_minutes: f64,
+    pub offset_seconds: i32,
     pub minutes: f64,
-    pub times: SunTimes,
 }
 
 /// A local minute in `0..1440`. Empty does not parse. Out of range does not parse.
@@ -225,27 +225,33 @@ pub fn pinned_sun_minutes(fallback: f64) -> f64 {
 }
 
 #[must_use]
-pub fn local_sun() -> LocalSun {
+pub fn local_clock_sample() -> ClockSample {
     let now = crate::local_time::now();
     let date = now.date();
     let minutes = pinned_sun_minutes(f64::from(
         i32::from(now.hour()) * 60 + i32::from(now.minute()),
     ));
-    let offset_minutes = f64::from(now.offset().seconds()) / 60.0;
+    let offset_seconds = now.offset().seconds();
     let zone_id = system_zone_id();
-    let times = zone_point(&zone_id)
+    ClockSample {
+        zone_id,
+        date,
+        offset_seconds,
+        minutes,
+    }
+}
+
+/// Today's sunrise and sunset for `(zone_id, date, offset_seconds)`: rung 2 from
+/// the zone table, falling back to rung 3 when the identifier is not in the table.
+#[must_use]
+pub fn sun_times_for(zone_id: &str, date: Date, offset_seconds: i32) -> SunTimes {
+    let offset_minutes = f64::from(offset_seconds) / 60.0;
+    zone_point(zone_id)
         .and_then(|(lat, lon)| solar_pair(lat, lon, date, offset_minutes))
         .unwrap_or(SunTimes {
             rise: FALLBACK_RISE_MINUTES,
             set: FALLBACK_SET_MINUTES,
-        });
-    LocalSun {
-        zone_id,
-        date,
-        offset_minutes,
-        minutes,
-        times,
-    }
+        })
 }
 
 #[must_use]
@@ -682,8 +688,8 @@ mod tests {
     use super::{
         Appearance, FALLBACK_RISE_MINUTES, FALLBACK_SET_MINUTES, GROUND_DARK_DAY, GROUND_DARK_DEEP,
         GROUND_DARK_NIGHT, GROUND_LIGHT_DAY, GROUND_LIGHT_DEEP, GROUND_LIGHT_NIGHT, SampleKey,
-        frame, near, parse_sun_minutes, sample_due, solar_pair, zone_count,
-        zone_id_from_zoneinfo_path, zone_point,
+        SunTimes, ZONE_TABLE, frame, near, parse_sun_minutes, sample_due, solar_pair,
+        sun_times_for, zone_count, zone_id_from_zoneinfo_path, zone_point,
     };
 
     const RISE: f64 = 6.0 * 60.0 + 48.0;
@@ -836,5 +842,119 @@ mod tests {
         );
         assert_eq!(zone_id_from_zoneinfo_path("America/Denver"), None);
         assert_eq!(zone_id_from_zoneinfo_path("/usr/share/zoneinfo/"), None);
+    }
+
+    #[test]
+    fn zone_point_matches_reference_across_entire_table_and_edges() {
+        fn reference_zone_point(zone_id: &str) -> Option<(f64, f64)> {
+            if zone_id.is_empty() {
+                return None;
+            }
+            for block in ZONE_TABLE.split('|') {
+                let Some(cut) = block.find('/') else {
+                    continue;
+                };
+                let region = &block[..cut];
+                for entry in block[cut + 1..].split(',') {
+                    let mut parts = entry.split(':');
+                    let (Some(city), Some(lat_s), Some(lon_s)) =
+                        (parts.next(), parts.next(), parts.next())
+                    else {
+                        continue;
+                    };
+                    if parts.next().is_some() || city.is_empty() {
+                        continue;
+                    }
+                    let (Ok(lat), Ok(lon)) = (lat_s.parse::<f64>(), lon_s.parse::<f64>()) else {
+                        continue;
+                    };
+                    if format!("{region}/{city}") == zone_id {
+                        return Some((lat / 100.0, lon / 100.0));
+                    }
+                }
+            }
+            None
+        }
+
+        let mut checked = 0usize;
+        for block in ZONE_TABLE.split('|') {
+            let Some(cut) = block.find('/') else {
+                continue;
+            };
+            let region = &block[..cut];
+            for entry in block[cut + 1..].split(',') {
+                let Some((city, _)) = entry.split_once(':') else {
+                    continue;
+                };
+                let id = format!("{region}/{city}");
+                assert_eq!(zone_point(&id), reference_zone_point(&id), "zone {id}");
+                assert!(zone_point(&id).is_some(), "zone {id} should resolve");
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, zone_count());
+        assert_eq!(checked, 418);
+
+        for three_part in [
+            "America/Argentina/Buenos_Aires",
+            "America/Indiana/Indianapolis",
+        ] {
+            assert_eq!(
+                zone_point(three_part),
+                reference_zone_point(three_part),
+                "{three_part}"
+            );
+            assert!(zone_point(three_part).is_some());
+        }
+
+        for invalid in [
+            "",
+            "UTC",
+            "America/",
+            "/Denver",
+            "America/Argentina",
+            "America/Argentina/Unknown",
+            "America/Denver/",
+            "Mars/Olympus",
+        ] {
+            assert_eq!(zone_point(invalid), None, "invalid {invalid:?}");
+            assert_eq!(reference_zone_point(invalid), None);
+        }
+    }
+
+    #[test]
+    fn sun_times_for_matches_solar_pair_and_fallback() {
+        let fallback = SunTimes {
+            rise: FALLBACK_RISE_MINUTES,
+            set: FALLBACK_SET_MINUTES,
+        };
+        assert_eq!(
+            sun_times_for("", jiff::civil::date(2026, 6, 21), 0),
+            fallback
+        );
+        assert_eq!(
+            sun_times_for("US/Mountain", jiff::civil::date(2026, 6, 21), -6 * 3600),
+            fallback
+        );
+
+        let denver_date = jiff::civil::date(2026, 4, 10);
+        let (lat, lon) = zone_point("America/Denver").unwrap();
+        assert_eq!(
+            sun_times_for("America/Denver", denver_date, -6 * 3600),
+            solar_pair(lat, lon, denver_date, -360.0).unwrap()
+        );
+
+        let ba_date = jiff::civil::date(2026, 12, 15);
+        let (lat, lon) = zone_point("America/Argentina/Buenos_Aires").unwrap();
+        assert_eq!(
+            sun_times_for("America/Argentina/Buenos_Aires", ba_date, -3 * 3600),
+            solar_pair(lat, lon, ba_date, -180.0).unwrap()
+        );
+
+        let reyk_date = jiff::civil::date(2026, 6, 21);
+        let (lat, lon) = zone_point("Atlantic/Reykjavik").unwrap();
+        let reyk = sun_times_for("Atlantic/Reykjavik", reyk_date, 0);
+        assert_eq!(reyk, solar_pair(lat, lon, reyk_date, 0.0).unwrap());
+        assert!(reyk.set > 1440.0);
     }
 }

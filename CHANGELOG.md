@@ -21,6 +21,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - sync status across the window, tray menu, and status command now counts only finished items waiting to sync from your active sources. the window and tray show syncing only while items are going into your journal (with an orange pulse in the window) and calm waiting between transfers, and status in the window lists which sources have items waiting under "what is waiting".
 - screen, browser, and terminal items your journal can't take or that couldn't be finished stay out of waiting counts and normal status views. you can inspect them and remove one from this computer inside technical details in the window (unfinished items and held terminal items also appear in doctor).
 - when your journal is unreachable, not yet paired, or no longer paired with this computer, the app now rests instead of waking up repeatedly.
+- the window no longer stays stuck in dark mode when your desktop switches back to its default setting, and no longer checks your desktop's appearance four times a second.
 
 ## [2.0.70] - 2026-12-13
 

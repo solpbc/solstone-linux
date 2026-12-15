@@ -6,7 +6,8 @@
 //! backdrop blur.
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 thread_local! {
     static FRAME_HOLD: Cell<bool> = const { Cell::new(false) };
@@ -21,13 +22,12 @@ pub(crate) fn set_frame_hold(hold: bool) {
 fn frame_held() -> bool {
     FRAME_HOLD.with(|cell| cell.get())
 }
-use std::time::{Duration, Instant};
 
 use gtk::cairo::{self, ImageSurface};
 use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
-use solstone_linux::sun_arc::{self, Appearance, Glow, LocalSun, Rgb, SunTimes};
+use solstone_linux::sun_arc::{self, Appearance, ClockSample, Date, Glow, Rgb, SunTimes};
 
 const MARK_SVG: &str = include_str!("../assets/mark.svg");
 const GLOW_MID_STOP: f64 = 0.38;
@@ -44,18 +44,127 @@ pub struct Chrome {
     pub header_extra: gtk::Box,
 }
 
+const PORTAL_APPEARANCE_NS: &str = "org.freedesktop.appearance";
+const PORTAL_COLOR_SCHEME_KEY: &str = "color-scheme";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PortalInit {
+    Idle,
+    Connecting,
+    Ready,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum GtkDarkAction {
+    Set(bool),
+    Reset,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct ThemeState {
+    portal_raw: Option<u32>,
+    read_gen: u64,
+}
+
+impl ThemeState {
+    fn apply_portal_value(&mut self, raw: Option<u32>) -> GtkDarkAction {
+        self.portal_raw = raw;
+        match raw {
+            Some(1) => GtkDarkAction::Set(true),
+            Some(2) => GtkDarkAction::Set(false),
+            _ => GtkDarkAction::Reset,
+        }
+    }
+
+    fn apply_setting_changed(&mut self, params: &glib::Variant) -> Option<GtkDarkAction> {
+        let raw = parse_setting_changed(params)?;
+        self.read_gen = self.read_gen.wrapping_add(1);
+        Some(self.apply_portal_value(raw))
+    }
+
+    fn begin_read(&mut self) -> u64 {
+        self.read_gen = self.read_gen.wrapping_add(1);
+        self.read_gen
+    }
+
+    fn finish_read(
+        &mut self,
+        read_gen: u64,
+        reply: Result<Option<u32>, ()>,
+    ) -> Option<GtkDarkAction> {
+        if read_gen != self.read_gen {
+            return None;
+        }
+        Some(self.apply_portal_value(reply.ok().flatten()))
+    }
+
+    fn on_owner_lost(&mut self) -> GtkDarkAction {
+        self.read_gen = self.read_gen.wrapping_add(1);
+        self.apply_portal_value(None)
+    }
+
+    fn resolve_appearance(&self, gtk_dark: bool) -> Appearance {
+        match self.portal_raw {
+            Some(1) => Appearance::Dark,
+            Some(2) => Appearance::Light,
+            _ if gtk_dark => Appearance::Dark,
+            _ => Appearance::Light,
+        }
+    }
+
+    fn should_redraw_on_gtk_dark_notify(&self) -> bool {
+        !matches!(self.portal_raw, Some(1 | 2))
+    }
+}
+
+#[derive(Default)]
+struct TimesCache {
+    entry: Option<(String, Date, i32, SunTimes)>,
+}
+
+impl TimesCache {
+    fn get_or_compute(
+        &mut self,
+        sample: &ClockSample,
+        compute: impl FnOnce() -> SunTimes,
+    ) -> SunTimes {
+        if let Some((zone_id, date, offset_seconds, times)) = &self.entry
+            && zone_id == &sample.zone_id
+            && *date == sample.date
+            && *offset_seconds == sample.offset_seconds
+        {
+            return *times;
+        }
+        let times = compute();
+        self.entry = Some((
+            sample.zone_id.clone(),
+            sample.date,
+            sample.offset_seconds,
+            times,
+        ));
+        times
+    }
+}
+
+struct PortalBinding {
+    proxy: gio::DBusProxy,
+    signal_id: glib::SignalHandlerId,
+    owner_id: glib::SignalHandlerId,
+}
+
 struct Paint {
     css: gtk::CssProvider,
     css_on_display: Cell<bool>,
     last_css: RefCell<String>,
     mark: RefCell<Option<(i32, Rc<ImageSurface>)>>,
-    times: RefCell<Option<(String, SunTimes)>>,
-    scheme: Cell<Option<Appearance>>,
-    scheme_at: Cell<Option<Instant>>,
-    portal: RefCell<Option<gio::DBusProxy>>,
-    portal_miss_at: Cell<Option<Instant>>,
+    times: RefCell<TimesCache>,
+    theme: Cell<ThemeState>,
+    appearance: Cell<Option<Appearance>>,
+    cancellable: gio::Cancellable,
+    portal_state: Cell<PortalInit>,
+    portal: RefCell<Option<PortalBinding>>,
+    settings_handler: RefCell<Option<(gtk::Settings, glib::SignalHandlerId)>>,
     minute_tick: RefCell<Option<glib::SourceId>>,
-    scheme_tick: RefCell<Option<glib::SourceId>>,
     frame_shot: RefCell<Option<glib::SourceId>>,
     toplevel_hooked: Cell<bool>,
 }
@@ -102,13 +211,14 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
         css_on_display: Cell::new(false),
         last_css: RefCell::new(String::new()),
         mark: RefCell::new(None),
-        times: RefCell::new(None),
-        scheme: Cell::new(None),
-        scheme_at: Cell::new(None),
+        times: RefCell::new(TimesCache::default()),
+        theme: Cell::new(ThemeState::default()),
+        appearance: Cell::new(None),
+        cancellable: gio::Cancellable::new(),
+        portal_state: Cell::new(PortalInit::Idle),
         portal: RefCell::new(None),
-        portal_miss_at: Cell::new(None),
+        settings_handler: RefCell::new(None),
         minute_tick: RefCell::new(None),
-        scheme_tick: RefCell::new(None),
         frame_shot: RefCell::new(None),
         toplevel_hooked: Cell::new(false),
     });
@@ -169,6 +279,7 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
     window.connect_map(move |win| {
         ensure_css_provider(win, &paint_map);
         hook_toplevel(win, &paint_map, &canvas_map);
+        connect_portal(&paint_map, &canvas_map);
         sync_ticks(win, &paint_map, &canvas_map);
         canvas_map.queue_draw();
     });
@@ -179,19 +290,39 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
         sync_ticks(win, &paint_unmap, &canvas_unmap);
     });
 
-    let paint_dark = Rc::clone(&paint);
-    let canvas_dark = canvas.clone();
     if let Some(settings) = gtk::Settings::default() {
-        settings.connect_gtk_application_prefer_dark_theme_notify(move |_| {
-            paint_dark.scheme_at.set(None);
-            canvas_dark.queue_draw();
+        let paint_weak = Rc::downgrade(&paint);
+        let canvas_weak = canvas.downgrade();
+        let handler_id = settings.connect_gtk_application_prefer_dark_theme_notify(move |s| {
+            let (Some(paint), Some(canvas)) = (paint_weak.upgrade(), canvas_weak.upgrade()) else {
+                return;
+            };
+            if paint.cancellable.is_cancelled() {
+                return;
+            }
+            let theme = paint.theme.get();
+            if !theme.should_redraw_on_gtk_dark_notify() {
+                return;
+            }
+            let next = theme.resolve_appearance(s.is_gtk_application_prefer_dark_theme());
+            if paint.appearance.replace(Some(next)) != Some(next) {
+                canvas.queue_draw();
+            }
         });
+        *paint.settings_handler.borrow_mut() = Some((settings, handler_id));
     }
 
     let paint_destroy = Rc::clone(&paint);
     window.connect_destroy(move |_| {
+        paint_destroy.cancellable.cancel();
+        if let Some((settings, handler_id)) = paint_destroy.settings_handler.borrow_mut().take() {
+            settings.disconnect(handler_id);
+        }
+        if let Some(binding) = paint_destroy.portal.borrow_mut().take() {
+            binding.proxy.disconnect(binding.signal_id);
+            binding.proxy.disconnect(binding.owner_id);
+        }
         stop_tick(&paint_destroy.minute_tick);
-        stop_tick(&paint_destroy.scheme_tick);
         stop_tick(&paint_destroy.frame_shot);
     });
 
@@ -335,12 +466,14 @@ fn paint_frame(
         shelf.remove_css_class("sol-shelf-dark");
         window.remove_css_class("sol-dark");
     }
-    let sun = sun_arc::local_sun();
-    let times = cached_times(paint, &sun);
+    let sample = sun_arc::local_clock_sample();
+    let times = paint.times.borrow_mut().get_or_compute(&sample, || {
+        sun_arc::sun_times_for(&sample.zone_id, sample.date, sample.offset_seconds)
+    });
     let frame = sun_arc::frame(
         f64::from(width),
         f64::from(height),
-        sun.minutes,
+        sample.minutes,
         times.rise,
         times.set,
         appearance,
@@ -361,17 +494,6 @@ fn paint_frame(
     if frame.on && frame.opacity > 0.001 {
         paint_mark(paint, cr, &frame);
     }
-}
-
-fn cached_times(paint: &Paint, sun: &LocalSun) -> SunTimes {
-    let key = format!("{}|{}|{:.3}", sun.zone_id, sun.date, sun.offset_minutes);
-    if let Some((cached_key, times)) = paint.times.borrow().as_ref()
-        && cached_key == &key
-    {
-        return *times;
-    }
-    *paint.times.borrow_mut() = Some((key, sun.times));
-    sun.times
 }
 
 fn paint_rgb(cr: &cairo::Context, color: Rgb) {
@@ -564,105 +686,188 @@ fn ensure_css_provider(window: &gtk::ApplicationWindow, paint: &Paint) {
 }
 
 fn current_appearance(paint: &Paint) -> Appearance {
-    if let Some(appearance) = paint.scheme.get()
-        && paint
-            .scheme_at
-            .get()
-            .is_some_and(|at| at.elapsed() < Duration::from_millis(200))
-    {
-        return appearance;
-    }
-    let appearance = read_appearance(paint);
-    paint.scheme.set(Some(appearance));
-    paint.scheme_at.set(Some(Instant::now()));
+    let gtk_dark =
+        gtk::Settings::default().is_some_and(|s| s.is_gtk_application_prefer_dark_theme());
+    let appearance = paint.theme.get().resolve_appearance(gtk_dark);
+    paint.appearance.set(Some(appearance));
     appearance
 }
 
-/// Portal `color-scheme`: 1 dark, 2 light, 0 or no portal follows the GTK dark setting.
-/// This reads the setting. It does not write the portal.
-fn read_appearance(paint: &Paint) -> Appearance {
-    let scheme = portal_proxy(paint).and_then(|proxy| portal_scheme(&proxy));
-    let settings = gtk::Settings::default();
-    match scheme {
-        Some(1) => {
-            set_prefer_dark(&settings, true);
-            Appearance::Dark
-        }
-        Some(2) => {
-            set_prefer_dark(&settings, false);
-            Appearance::Light
-        }
-        _ => {
-            if settings.is_some_and(|value| value.is_gtk_application_prefer_dark_theme()) {
-                Appearance::Dark
-            } else {
-                Appearance::Light
+/// Applies the GTK override action for an updated portal state, then resolves
+/// the resulting appearance from the updated GTK setting and queues a redraw if changed.
+fn apply_portal_action(paint: &Paint, canvas: &gtk::DrawingArea, action: GtkDarkAction) {
+    if let Some(settings) = gtk::Settings::default() {
+        match action {
+            GtkDarkAction::Set(dark) => {
+                if settings.is_gtk_application_prefer_dark_theme() != dark {
+                    settings.set_gtk_application_prefer_dark_theme(dark);
+                }
+            }
+            GtkDarkAction::Reset => {
+                settings.reset_property("gtk-application-prefer-dark-theme");
             }
         }
     }
+    let gtk_dark =
+        gtk::Settings::default().is_some_and(|s| s.is_gtk_application_prefer_dark_theme());
+    let next = paint.theme.get().resolve_appearance(gtk_dark);
+    if paint.appearance.replace(Some(next)) != Some(next) {
+        canvas.queue_draw();
+    }
 }
 
-fn set_prefer_dark(settings: &Option<gtk::Settings>, dark: bool) {
-    let Some(settings) = settings else {
+/// Portal `color-scheme`: 1 dark, 2 light, 0 or no portal follows the GTK dark setting.
+/// Connects once asynchronously on map and listens for `SettingChanged` and owner changes.
+fn connect_portal(paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
+    if paint.cancellable.is_cancelled() || paint.portal_state.get() != PortalInit::Idle {
         return;
-    };
-    if settings.is_gtk_application_prefer_dark_theme() != dark {
-        settings.set_gtk_application_prefer_dark_theme(dark);
     }
-}
-
-fn portal_proxy(paint: &Paint) -> Option<gio::DBusProxy> {
-    if let Some(proxy) = paint.portal.borrow().as_ref().cloned() {
-        return Some(proxy);
-    }
-    if paint
-        .portal_miss_at
-        .get()
-        .is_some_and(|at| at.elapsed() < Duration::from_secs(2))
-    {
-        return None;
-    }
-    match gio::DBusProxy::for_bus_sync(
+    paint.portal_state.set(PortalInit::Connecting);
+    let paint_weak: Weak<Paint> = Rc::downgrade(paint);
+    let canvas_weak = canvas.downgrade();
+    gio::DBusProxy::for_bus(
         gio::BusType::Session,
-        gio::DBusProxyFlags::NONE,
+        gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES,
         None,
         "org.freedesktop.portal.Desktop",
         "/org/freedesktop/portal/desktop",
         "org.freedesktop.portal.Settings",
-        None::<&gio::Cancellable>,
-    ) {
-        Ok(proxy) => {
-            paint.portal_miss_at.set(None);
-            *paint.portal.borrow_mut() = Some(proxy.clone());
-            Some(proxy)
-        }
-        Err(_) => {
-            paint.portal_miss_at.set(Some(Instant::now()));
-            None
-        }
-    }
+        Some(&paint.cancellable),
+        move |result| {
+            let (Some(paint), Some(canvas)) = (paint_weak.upgrade(), canvas_weak.upgrade()) else {
+                return;
+            };
+            if paint.cancellable.is_cancelled() {
+                return;
+            }
+            let Ok(proxy) = result else {
+                paint.portal_state.set(PortalInit::Idle);
+                return;
+            };
+
+            let paint_sig = Rc::downgrade(&paint);
+            let canvas_sig = canvas.downgrade();
+            let signal_id = proxy.connect_local("g-signal", false, move |values| {
+                let (Some(paint), Some(canvas)) = (paint_sig.upgrade(), canvas_sig.upgrade())
+                else {
+                    return None;
+                };
+                if paint.cancellable.is_cancelled() {
+                    return None;
+                }
+                let signal_name = values.get(2).and_then(|v| v.get::<&str>().ok());
+                if signal_name != Some("SettingChanged") {
+                    return None;
+                }
+                let params = values.get(3).and_then(|v| v.get::<glib::Variant>().ok())?;
+                let mut theme = paint.theme.get();
+                let action = theme.apply_setting_changed(&params);
+                paint.theme.set(theme);
+                if let Some(action) = action {
+                    apply_portal_action(&paint, &canvas, action);
+                }
+                None
+            });
+
+            let paint_owner = Rc::downgrade(&paint);
+            let canvas_owner = canvas.downgrade();
+            let owner_id = proxy.connect_notify_local(Some("g-name-owner"), move |proxy, _| {
+                let (Some(paint), Some(canvas)) = (paint_owner.upgrade(), canvas_owner.upgrade())
+                else {
+                    return;
+                };
+                if paint.cancellable.is_cancelled() {
+                    return;
+                }
+                if proxy.name_owner().is_some() {
+                    request_portal_read(&paint, &canvas, proxy);
+                } else {
+                    let mut theme = paint.theme.get();
+                    let action = theme.on_owner_lost();
+                    paint.theme.set(theme);
+                    apply_portal_action(&paint, &canvas, action);
+                }
+            });
+
+            let has_owner = proxy.name_owner().is_some();
+            *paint.portal.borrow_mut() = Some(PortalBinding {
+                proxy: proxy.clone(),
+                signal_id,
+                owner_id,
+            });
+            paint.portal_state.set(PortalInit::Ready);
+            if has_owner {
+                request_portal_read(&paint, &canvas, &proxy);
+            }
+        },
+    );
 }
 
-fn portal_scheme(proxy: &gio::DBusProxy) -> Option<u32> {
-    let params = glib::Variant::from(("org.freedesktop.appearance", "color-scheme"));
-    let reply = proxy
-        .call_sync(
-            "Read",
-            Some(&params),
-            gio::DBusCallFlags::NONE,
-            200,
-            None::<&gio::Cancellable>,
-        )
-        .ok()?;
-    let inner = reply.try_child_get::<glib::Variant>(0).ok().flatten()?;
+fn request_portal_read(paint: &Rc<Paint>, canvas: &gtk::DrawingArea, proxy: &gio::DBusProxy) {
+    let mut theme = paint.theme.get();
+    let read_gen = theme.begin_read();
+    paint.theme.set(theme);
+    let params = glib::Variant::from((PORTAL_APPEARANCE_NS, PORTAL_COLOR_SCHEME_KEY));
+    let paint_weak = Rc::downgrade(paint);
+    let canvas_weak = canvas.downgrade();
+    proxy.call(
+        "Read",
+        Some(&params),
+        gio::DBusCallFlags::NONE,
+        -1,
+        Some(&paint.cancellable),
+        move |result| {
+            let (Some(paint), Some(canvas)) = (paint_weak.upgrade(), canvas_weak.upgrade()) else {
+                return;
+            };
+            if paint.cancellable.is_cancelled() {
+                return;
+            }
+            let has_owner = paint
+                .portal
+                .borrow()
+                .as_ref()
+                .is_some_and(|b| b.proxy.name_owner().is_some());
+            if !has_owner {
+                return;
+            }
+            let parsed = result.map(|reply| parse_read_reply(&reply)).map_err(|_| ());
+            let mut theme = paint.theme.get();
+            let action = theme.finish_read(read_gen, parsed);
+            paint.theme.set(theme);
+            if let Some(action) = action {
+                apply_portal_action(&paint, &canvas, action);
+            }
+        },
+    );
+}
+
+fn parse_read_reply(reply: &glib::Variant) -> Option<u32> {
+    let inner = reply.try_child_value(0)?;
     unpack_u32(&inner)
+}
+
+fn parse_setting_changed(params: &glib::Variant) -> Option<Option<u32>> {
+    if !params.is_type(glib::VariantTy::TUPLE) || params.n_children() != 3 {
+        return None;
+    }
+    let ns = params.try_child_get::<String>(0).ok().flatten()?;
+    let key = params.try_child_get::<String>(1).ok().flatten()?;
+    if ns != PORTAL_APPEARANCE_NS || key != PORTAL_COLOR_SCHEME_KEY {
+        return None;
+    }
+    let val = params.try_child_value(2)?;
+    Some(unpack_u32(&val))
 }
 
 fn unpack_u32(value: &glib::Variant) -> Option<u32> {
     if let Some(number) = value.get::<u32>() {
         return Some(number);
     }
-    value.as_variant().as_ref().and_then(unpack_u32)
+    if value.is_type(glib::VariantTy::VARIANT) {
+        return value.as_variant().as_ref().and_then(unpack_u32);
+    }
+    None
 }
 
 fn hook_toplevel(window: &gtk::ApplicationWindow, paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
@@ -692,10 +897,8 @@ fn sync_ticks(window: &gtk::ApplicationWindow, paint: &Rc<Paint>, canvas: &gtk::
     let run = window.is_mapped() && !minimized(window);
     if run {
         start_minute_tick(paint, canvas);
-        start_scheme_tick(paint, canvas);
     } else {
         stop_tick(&paint.minute_tick);
-        stop_tick(&paint.scheme_tick);
     }
 }
 
@@ -709,24 +912,6 @@ fn start_minute_tick(paint: &Paint, canvas: &gtk::DrawingArea) {
         glib::ControlFlow::Continue
     });
     *paint.minute_tick.borrow_mut() = Some(id);
-}
-
-fn start_scheme_tick(paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
-    if paint.scheme_tick.borrow().is_some() {
-        return;
-    }
-    let paint_tick = Rc::clone(paint);
-    let canvas = canvas.clone();
-    let id = glib::timeout_add_local(Duration::from_millis(250), move || {
-        let appearance = read_appearance(&paint_tick);
-        if paint_tick.scheme.get() != Some(appearance) {
-            paint_tick.scheme.set(Some(appearance));
-            paint_tick.scheme_at.set(Some(Instant::now()));
-            canvas.queue_draw();
-        }
-        glib::ControlFlow::Continue
-    });
-    *paint.scheme_tick.borrow_mut() = Some(id);
 }
 
 fn stop_tick(slot: &RefCell<Option<glib::SourceId>>) {
@@ -748,4 +933,304 @@ fn minimized(window: &gtk::ApplicationWindow) -> bool {
         return false;
     };
     top.state().contains(gtk::gdk::ToplevelState::MINIMIZED)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glib::variant::ToVariant;
+
+    #[test]
+    fn theme_state_transitions_and_gtk_fallback() {
+        let mut theme = ThemeState::default();
+        assert_eq!(theme.resolve_appearance(false), Appearance::Light);
+        assert_eq!(theme.resolve_appearance(true), Appearance::Dark);
+        assert!(theme.should_redraw_on_gtk_dark_notify());
+
+        // None -> Dark (1)
+        assert_eq!(theme.apply_portal_value(Some(1)), GtkDarkAction::Set(true));
+        assert_eq!(theme.resolve_appearance(false), Appearance::Dark);
+        assert_eq!(theme.resolve_appearance(true), Appearance::Dark);
+        assert!(!theme.should_redraw_on_gtk_dark_notify());
+
+        // Dark (1) -> Light (2) and back
+        assert_eq!(theme.apply_portal_value(Some(2)), GtkDarkAction::Set(false));
+        assert_eq!(theme.resolve_appearance(true), Appearance::Light);
+        assert!(!theme.should_redraw_on_gtk_dark_notify());
+        assert_eq!(theme.apply_portal_value(Some(1)), GtkDarkAction::Set(true));
+        assert_eq!(theme.resolve_appearance(false), Appearance::Dark);
+
+        // Dark (1) -> No preference (0): must Reset, then follow underlying GTK setting.
+        assert_eq!(theme.apply_portal_value(Some(0)), GtkDarkAction::Reset);
+        assert_eq!(theme.resolve_appearance(false), Appearance::Light);
+        assert_eq!(theme.resolve_appearance(true), Appearance::Dark);
+        assert!(theme.should_redraw_on_gtk_dark_notify());
+
+        // None -> Light (2) while GTK prefers dark still forces Light.
+        let mut dark_gtk = ThemeState::default();
+        assert_eq!(
+            dark_gtk.apply_portal_value(Some(2)),
+            GtkDarkAction::Set(false)
+        );
+        assert_eq!(dark_gtk.resolve_appearance(true), Appearance::Light);
+        assert_eq!(dark_gtk.apply_portal_value(Some(0)), GtkDarkAction::Reset);
+        assert_eq!(dark_gtk.resolve_appearance(true), Appearance::Dark);
+
+        // Dark (1) -> None (owner lost) and Dark (1) -> unknown (3): both Reset.
+        theme.apply_portal_value(Some(1));
+        assert_eq!(theme.apply_portal_value(None), GtkDarkAction::Reset);
+        assert!(theme.should_redraw_on_gtk_dark_notify());
+        assert_eq!(theme.resolve_appearance(false), Appearance::Light);
+
+        theme.apply_portal_value(Some(1));
+        assert_eq!(theme.apply_portal_value(Some(3)), GtkDarkAction::Reset);
+        assert!(theme.should_redraw_on_gtk_dark_notify());
+        assert_eq!(theme.resolve_appearance(false), Appearance::Light);
+        assert_eq!(theme.resolve_appearance(true), Appearance::Dark);
+    }
+
+    fn setting_changed_signal(ns: &str, key: &str, value: glib::Variant) -> glib::Variant {
+        glib::Variant::tuple_from_iter([
+            ns.to_variant(),
+            key.to_variant(),
+            glib::Variant::from_variant(&value),
+        ])
+    }
+
+    #[test]
+    fn setting_changed_filters_unrelated_keys_and_handles_malformed_variants() {
+        let mut theme = ThemeState::default();
+        let read_gen = theme.begin_read();
+
+        // Unrelated key in same namespace: ignored, read_gen untouched so pending Read applies.
+        let accent =
+            setting_changed_signal(PORTAL_APPEARANCE_NS, "accent-color", 1u32.to_variant());
+        assert_eq!(parse_setting_changed(&accent), None);
+        assert_eq!(theme.apply_setting_changed(&accent), None);
+        assert_eq!(theme.read_gen, read_gen);
+
+        // Same key in wrong namespace: ignored, read_gen untouched.
+        let wrong_ns = setting_changed_signal(
+            "org.gnome.desktop.interface",
+            PORTAL_COLOR_SCHEME_KEY,
+            1u32.to_variant(),
+        );
+        assert_eq!(parse_setting_changed(&wrong_ns), None);
+        assert_eq!(theme.apply_setting_changed(&wrong_ns), None);
+        assert_eq!(theme.read_gen, read_gen);
+
+        // Wrong arity / non-tuple payloads: ignored, read_gen untouched.
+        let two_tuple = glib::Variant::from((PORTAL_APPEARANCE_NS, PORTAL_COLOR_SCHEME_KEY));
+        assert_eq!(parse_setting_changed(&two_tuple), None);
+        assert_eq!(theme.apply_setting_changed(&two_tuple), None);
+        assert_eq!(theme.read_gen, read_gen);
+        let str_array = [PORTAL_APPEARANCE_NS, PORTAL_COLOR_SCHEME_KEY].to_variant();
+        assert_eq!(parse_setting_changed(&str_array), None);
+        assert_eq!(theme.apply_setting_changed(&str_array), None);
+        assert_eq!(theme.read_gen, read_gen);
+
+        // Pending Read from before unrelated signals still applies.
+        assert_eq!(
+            theme.finish_read(read_gen, Ok(Some(1))),
+            Some(GtkDarkAction::Set(true))
+        );
+        assert_eq!(theme.portal_raw, Some(1));
+
+        // Double-boxed variant 2u32 -> Light.
+        let double_two = setting_changed_signal(
+            PORTAL_APPEARANCE_NS,
+            PORTAL_COLOR_SCHEME_KEY,
+            glib::Variant::from_variant(&2u32.to_variant()),
+        );
+        assert_eq!(parse_setting_changed(&double_two), Some(Some(2)));
+        assert_eq!(
+            theme.apply_setting_changed(&double_two),
+            Some(GtkDarkAction::Set(false))
+        );
+
+        // Explicit 0u32 -> Some(Some(0)) -> Reset.
+        let zero = setting_changed_signal(
+            PORTAL_APPEARANCE_NS,
+            PORTAL_COLOR_SCHEME_KEY,
+            0u32.to_variant(),
+        );
+        assert_eq!(parse_setting_changed(&zero), Some(Some(0)));
+        assert_eq!(
+            theme.apply_setting_changed(&zero),
+            Some(GtkDarkAction::Reset)
+        );
+        assert_eq!(theme.portal_raw, Some(0));
+
+        // Malformed payloads ("dark", 1i32) -> Some(None) -> Reset without GLib-CRITICAL.
+        theme.apply_portal_value(Some(1));
+        let bad_str = setting_changed_signal(
+            PORTAL_APPEARANCE_NS,
+            PORTAL_COLOR_SCHEME_KEY,
+            "dark".to_variant(),
+        );
+        assert_eq!(parse_setting_changed(&bad_str), Some(None));
+        assert_eq!(
+            theme.apply_setting_changed(&bad_str),
+            Some(GtkDarkAction::Reset)
+        );
+        assert_eq!(theme.portal_raw, None);
+
+        theme.apply_portal_value(Some(1));
+        let bad_i32 = setting_changed_signal(
+            PORTAL_APPEARANCE_NS,
+            PORTAL_COLOR_SCHEME_KEY,
+            1i32.to_variant(),
+        );
+        assert_eq!(parse_setting_changed(&bad_i32), Some(None));
+        assert_eq!(
+            theme.apply_setting_changed(&bad_i32),
+            Some(GtkDarkAction::Reset)
+        );
+        assert_eq!(theme.portal_raw, None);
+    }
+
+    #[test]
+    fn read_reply_parsing_and_stale_generation_rejection() {
+        // Real GLib Read replies are 1-tuples `(v)` carrying single- or double-boxed u32.
+        let single_one =
+            glib::Variant::tuple_from_iter([glib::Variant::from_variant(&1u32.to_variant())]);
+        assert_eq!(parse_read_reply(&single_one), Some(1));
+
+        let double_two = glib::Variant::tuple_from_iter([glib::Variant::from_variant(
+            &glib::Variant::from_variant(&2u32.to_variant()),
+        )]);
+        assert_eq!(parse_read_reply(&double_two), Some(2));
+
+        let explicit_zero =
+            glib::Variant::tuple_from_iter([glib::Variant::from_variant(&0u32.to_variant())]);
+        assert_eq!(parse_read_reply(&explicit_zero), Some(0));
+
+        let malformed =
+            glib::Variant::tuple_from_iter([glib::Variant::from_variant(&"dark".to_variant())]);
+        assert_eq!(parse_read_reply(&malformed), None);
+
+        // Stale Read reply (both Ok and Err) ignored after SettingChanged or owner loss.
+        let mut theme = ThemeState::default();
+        let stale_gen = theme.begin_read();
+        let sig_dark = setting_changed_signal(
+            PORTAL_APPEARANCE_NS,
+            PORTAL_COLOR_SCHEME_KEY,
+            1u32.to_variant(),
+        );
+        assert_eq!(
+            theme.apply_setting_changed(&sig_dark),
+            Some(GtkDarkAction::Set(true))
+        );
+        assert_eq!(theme.finish_read(stale_gen, Ok(Some(2))), None);
+        assert_eq!(theme.finish_read(stale_gen, Err(())), None);
+        assert_eq!(theme.portal_raw, Some(1));
+
+        // Fresh Read Err resets portal override; owner loss invalidates in-flight Read.
+        let fresh_gen = theme.begin_read();
+        assert_eq!(
+            theme.finish_read(fresh_gen, Err(())),
+            Some(GtkDarkAction::Reset)
+        );
+        assert_eq!(theme.portal_raw, None);
+
+        let lost_gen = theme.begin_read();
+        assert_eq!(theme.on_owner_lost(), GtkDarkAction::Reset);
+        assert_eq!(theme.finish_read(lost_gen, Ok(Some(1))), None);
+        assert_eq!(theme.portal_raw, None);
+    }
+
+    #[test]
+    fn times_cache_reuses_entry_until_zone_date_or_offset_changes() {
+        let mut cache = TimesCache::default();
+        let mut calls = 0usize;
+        let base = ClockSample {
+            zone_id: "America/Denver".to_owned(),
+            date: Date::new(2026, 3, 8).unwrap(),
+            offset_seconds: -7 * 3600,
+            minutes: 600.0,
+        };
+        let first = cache.get_or_compute(&base, || {
+            calls += 1;
+            sun_arc::sun_times_for(&base.zone_id, base.date, base.offset_seconds)
+        });
+        assert_eq!(calls, 1);
+
+        // Same key with a different minute reuses the cached SunTimes.
+        let later_same_day = ClockSample {
+            minutes: 720.0,
+            ..base.clone()
+        };
+        let second = cache.get_or_compute(&later_same_day, || {
+            calls += 1;
+            SunTimes {
+                rise: 0.0,
+                set: 0.0,
+            }
+        });
+        assert_eq!(calls, 1);
+        assert_eq!(second, first);
+
+        // DST offset change on the same zone and date misses once, then hits on repeat.
+        let dst = ClockSample {
+            offset_seconds: -6 * 3600,
+            ..base.clone()
+        };
+        let dst_times = cache.get_or_compute(&dst, || {
+            calls += 1;
+            sun_arc::sun_times_for(&dst.zone_id, dst.date, dst.offset_seconds)
+        });
+        assert_eq!(calls, 2);
+        assert_ne!(dst_times, first);
+        let dst_repeat = cache.get_or_compute(&dst, || {
+            calls += 1;
+            SunTimes {
+                rise: 0.0,
+                set: 0.0,
+            }
+        });
+        assert_eq!(calls, 2);
+        assert_eq!(dst_repeat, dst_times);
+
+        // Date change misses once, then hits on repeat.
+        let next_day = ClockSample {
+            date: Date::new(2026, 3, 9).unwrap(),
+            ..dst.clone()
+        };
+        let _ = cache.get_or_compute(&next_day, || {
+            calls += 1;
+            sun_arc::sun_times_for(&next_day.zone_id, next_day.date, next_day.offset_seconds)
+        });
+        assert_eq!(calls, 3);
+        let _ = cache.get_or_compute(&next_day, || {
+            calls += 1;
+            SunTimes {
+                rise: 0.0,
+                set: 0.0,
+            }
+        });
+        assert_eq!(calls, 3);
+
+        // Zone change misses once, then hits on repeat.
+        let other_zone = ClockSample {
+            zone_id: "Europe/London".to_owned(),
+            ..next_day.clone()
+        };
+        let _ = cache.get_or_compute(&other_zone, || {
+            calls += 1;
+            sun_arc::sun_times_for(
+                &other_zone.zone_id,
+                other_zone.date,
+                other_zone.offset_seconds,
+            )
+        });
+        assert_eq!(calls, 4);
+        let _ = cache.get_or_compute(&other_zone, || {
+            calls += 1;
+            SunTimes {
+                rise: 0.0,
+                set: 0.0,
+            }
+        });
+        assert_eq!(calls, 4);
+    }
 }
