@@ -4,7 +4,7 @@
 //! Canonical folder-photo state machine, read/hash counter instrumentation,
 //! and wanted-item preparation coordinator shared by desktop folder senders.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -829,18 +829,31 @@ impl PhotoFolderState {
             .collect();
         let tracked_paths: BTreeSet<&str> =
             self.items.values().map(|i| i.rel_path.as_str()).collect();
+        let mut untracked_by_inode: BTreeMap<(u64, u64), &str> = BTreeMap::new();
+        for file in all_walked_files {
+            if let Some(ino) = file.inode
+                && !tracked_paths.contains(file.rel_path.as_str())
+            {
+                untracked_by_inode
+                    .entry(ino)
+                    .or_insert(file.rel_path.as_str());
+            }
+        }
         for entry in &mut self.pre_opt_in_excluded {
             if present_paths.contains(entry.rel_path.as_str()) {
                 continue;
             }
             if let Some(ino) = entry.inode
-                && let Some(renamed) = all_walked_files
-                    .iter()
-                    .find(|f| f.inode == Some(ino) && !tracked_paths.contains(f.rel_path.as_str()))
+                && let Some(&renamed_path) = untracked_by_inode.get(&ino)
             {
-                entry.rel_path = renamed.rel_path.clone();
+                entry.rel_path = renamed_path.to_owned();
             }
         }
+        let excluded_paths: BTreeSet<String> = self
+            .pre_opt_in_excluded
+            .iter()
+            .map(|entry| entry.rel_path.clone())
+            .collect();
 
         let all_paths: Vec<&str> = all_walked_files
             .iter()
@@ -856,9 +869,9 @@ impl PhotoFolderState {
         let mut by_path: BTreeMap<&str, &TrackedPhotoItem> = BTreeMap::new();
         let mut by_inode: BTreeMap<(u64, u64), &TrackedPhotoItem> = BTreeMap::new();
         for item in self.items.values() {
-            by_path.insert(item.rel_path.as_str(), item);
+            by_path.entry(item.rel_path.as_str()).or_insert(item);
             if let Some(ino) = item.inode {
-                by_inode.insert(ino, item);
+                by_inode.entry(ino).or_insert(item);
             }
         }
 
@@ -867,7 +880,7 @@ impl PhotoFolderState {
             if file.is_screenshot || is_photo_library_package_path(&file.rel_path) {
                 continue;
             }
-            if self.is_pre_opt_in_excluded(&file.rel_path) {
+            if excluded_paths.contains(file.rel_path.as_str()) {
                 continue;
             }
             if self
@@ -963,6 +976,45 @@ impl PhotoFolderState {
             .map(|p| (p.request.rel_path.clone(), p))
             .collect();
 
+        let excluded_paths: BTreeSet<String> = self
+            .pre_opt_in_excluded
+            .iter()
+            .map(|entry| entry.rel_path.clone())
+            .collect();
+
+        let mut by_path: HashMap<String, String> = HashMap::with_capacity(self.items.len());
+        let mut by_inode: HashMap<(u64, u64), String> = HashMap::with_capacity(self.items.len());
+        for item in self.items.values() {
+            by_path
+                .entry(item.rel_path.clone())
+                .or_insert_with(|| item.candidate_id.clone());
+            if let Some(ino) = item.inode {
+                by_inode
+                    .entry(ino)
+                    .or_insert_with(|| item.candidate_id.clone());
+            }
+        }
+
+        let insert_first_wins = |map: &mut HashMap<String, String>, path: String, cid: &str| {
+            map.entry(path)
+                .and_modify(|existing| {
+                    if cid < existing.as_str() {
+                        *existing = cid.to_owned();
+                    }
+                })
+                .or_insert_with(|| cid.to_owned());
+        };
+        let insert_inode_first_wins =
+            |map: &mut HashMap<(u64, u64), String>, ino: (u64, u64), cid: &str| {
+                map.entry(ino)
+                    .and_modify(|existing| {
+                        if cid < existing.as_str() {
+                            *existing = cid.to_owned();
+                        }
+                    })
+                    .or_insert_with(|| cid.to_owned());
+            };
+
         let mut seen_candidate_ids: BTreeSet<String> = BTreeSet::new();
         let mut missing_probe = false;
 
@@ -970,7 +1022,7 @@ impl PhotoFolderState {
             if file.is_screenshot || is_photo_library_package_path(&file.rel_path) {
                 continue;
             }
-            if self.is_pre_opt_in_excluded(&file.rel_path) {
+            if excluded_paths.contains(file.rel_path.as_str()) {
                 continue;
             }
 
@@ -987,30 +1039,63 @@ impl PhotoFolderState {
             let readable_now = (file.resident && !file.is_placeholder) || allow_remote;
 
             // Match existing candidate by exact path first, then metadata-only inode (rename).
-            let existing_id = self
-                .items
-                .values()
-                .find(|item| item.rel_path == file.rel_path)
-                .or_else(|| {
-                    let ino = file.inode?;
-                    self.items.values().find(|item| item.inode == Some(ino))
-                })
-                .map(|item| item.candidate_id.clone());
+            let existing_id = by_path
+                .get(&file.rel_path)
+                .cloned()
+                .or_else(|| file.inode.and_then(|ino| by_inode.get(&ino).cloned()));
 
             if let Some(cid) = existing_id {
                 seen_candidate_ids.insert(cid.clone());
+                let (old_path_if_renamed, old_inode_if_replaced) = {
+                    let Some(tracked) = self.items.get_mut(&cid) else {
+                        continue;
+                    };
+                    let renamed = if tracked.rel_path != file.rel_path {
+                        let old = std::mem::replace(&mut tracked.rel_path, file.rel_path.clone());
+                        tracked.candidate.relative_path = file.rel_path.clone();
+                        changed = true;
+                        Some(old)
+                    } else {
+                        None
+                    };
+                    let replaced_ino = if tracked.inode != file.inode {
+                        let old = std::mem::replace(&mut tracked.inode, file.inode);
+                        changed = true;
+                        Some(old)
+                    } else {
+                        None
+                    };
+                    (renamed, replaced_ino)
+                };
+                if let Some(old_path) = old_path_if_renamed {
+                    if by_path.get(&old_path).map(String::as_str) == Some(cid.as_str()) {
+                        by_path.remove(&old_path);
+                        if let Some(other) =
+                            self.items.values().find(|item| item.rel_path == old_path)
+                        {
+                            by_path.insert(old_path, other.candidate_id.clone());
+                        }
+                    }
+                    insert_first_wins(&mut by_path, file.rel_path.clone(), &cid);
+                }
+                if let Some(old_inode) = old_inode_if_replaced {
+                    if let Some(old_ino) = old_inode
+                        && by_inode.get(&old_ino).map(String::as_str) == Some(cid.as_str())
+                    {
+                        by_inode.remove(&old_ino);
+                        if let Some(other) =
+                            self.items.values().find(|item| item.inode == Some(old_ino))
+                        {
+                            by_inode.insert(old_ino, other.candidate_id.clone());
+                        }
+                    }
+                    if let Some(new_ino) = file.inode {
+                        insert_inode_first_wins(&mut by_inode, new_ino, &cid);
+                    }
+                }
                 let Some(tracked) = self.items.get_mut(&cid) else {
                     continue;
                 };
-                if tracked.rel_path != file.rel_path {
-                    tracked.rel_path = file.rel_path.clone();
-                    tracked.candidate.relative_path = file.rel_path.clone();
-                    changed = true;
-                }
-                if tracked.inode != file.inode {
-                    tracked.inode = file.inode;
-                    changed = true;
-                }
 
                 if !readable_now {
                     if tracked.candidate.availability != CloudAvailability::CloudOnly
@@ -1078,6 +1163,32 @@ impl PhotoFolderState {
                             self.rejected_headers
                                 .insert(file.rel_path.clone(), (file.size_bytes, file.mtime_ms));
                             if let Some(removed) = self.items.remove(&cid) {
+                                if by_path.get(&removed.rel_path).map(String::as_str)
+                                    == Some(cid.as_str())
+                                {
+                                    by_path.remove(&removed.rel_path);
+                                    if let Some(other) = self
+                                        .items
+                                        .values()
+                                        .find(|item| item.rel_path == removed.rel_path)
+                                    {
+                                        by_path.insert(
+                                            removed.rel_path.clone(),
+                                            other.candidate_id.clone(),
+                                        );
+                                    }
+                                }
+                                if let Some(old_ino) = removed.inode
+                                    && by_inode.get(&old_ino).map(String::as_str)
+                                        == Some(cid.as_str())
+                                {
+                                    by_inode.remove(&old_ino);
+                                    if let Some(other) =
+                                        self.items.values().find(|item| item.inode == Some(old_ino))
+                                    {
+                                        by_inode.insert(old_ino, other.candidate_id.clone());
+                                    }
+                                }
                                 self.pending_wanted.remove(&cid);
                                 if removed.synced_revision.is_some()
                                     || removed.synced_rel_path.is_some()
@@ -1161,6 +1272,10 @@ impl PhotoFolderState {
                         reprobe_required: false,
                     },
                 );
+                insert_first_wins(&mut by_path, file.rel_path.clone(), &cid);
+                if let Some(ino) = file.inode {
+                    insert_inode_first_wins(&mut by_inode, ino, &cid);
+                }
                 seen_candidate_ids.insert(cid);
                 changed = true;
                 continue;
@@ -1210,6 +1325,10 @@ impl PhotoFolderState {
                             reprobe_required: false,
                         },
                     );
+                    insert_first_wins(&mut by_path, file.rel_path.clone(), &cid);
+                    if let Some(ino) = file.inode {
+                        insert_inode_first_wins(&mut by_inode, ino, &cid);
+                    }
                     seen_candidate_ids.insert(cid);
                     self.rejected_headers.remove(&file.rel_path);
                     changed = true;
@@ -1249,6 +1368,10 @@ impl PhotoFolderState {
                             reprobe_required: false,
                         },
                     );
+                    insert_first_wins(&mut by_path, file.rel_path.clone(), &cid);
+                    if let Some(ino) = file.inode {
+                        insert_inode_first_wins(&mut by_inode, ino, &cid);
+                    }
                     seen_candidate_ids.insert(cid);
                     changed = true;
                 }
@@ -1543,6 +1666,9 @@ impl PhotoFolderState {
     /// Record a full `GET .../wanted` response, flagging `status_refresh_needed`
     /// whenever the journal's live `selection_revision`, `paused`, or `range`
     /// differs from the last cached status snapshot.
+    ///
+    /// Returns `true` iff persisted state (`pending_wanted`) actually changed
+    /// and therefore needs to be saved to disk.
     pub fn record_wanted_response(
         &mut self,
         collection: PhotoCollectionRef,
@@ -1550,7 +1676,7 @@ impl PhotoFolderState {
         paused: bool,
         range: Option<RangeSpec>,
         wanted: Vec<CollectionWantedItem>,
-    ) {
+    ) -> bool {
         let status_changed = match self.last_status.as_ref() {
             None => true,
             Some(st) => {
@@ -1566,19 +1692,22 @@ impl PhotoFolderState {
         if range.is_some() {
             self.last_wanted_range = range;
         }
-        self.record_wanted_batch(collection, wanted);
+        self.record_wanted_batch(collection, wanted)
     }
 
     /// Record leased wanted items from `GET .../wanted`, binding each new
     /// lease to the item's currently acknowledged `synced_revision` while
     /// preserving any existing lease's original binding if the same
     /// `wanted_revision` is re-polled.
+    ///
+    /// Returns `true` iff persisted `pending_wanted` changed.
     pub fn record_wanted_batch(
         &mut self,
         collection: PhotoCollectionRef,
         wanted: Vec<CollectionWantedItem>,
-    ) {
+    ) -> bool {
         self.hydrate_collection(collection);
+        let mut persisted_changed = false;
         for item in wanted {
             if item.validate().is_ok() {
                 let bound_revision = match self.pending_wanted.get(&item.candidate_id) {
@@ -1591,15 +1720,18 @@ impl PhotoFolderState {
                         .filter(|tracked| !tracked.reprobe_required)
                         .and_then(|tracked| tracked.synced_revision.clone()),
                 };
-                self.pending_wanted.insert(
-                    item.candidate_id.clone(),
-                    PendingWantedLease {
-                        item,
-                        bound_revision,
-                    },
-                );
+                let lease = PendingWantedLease {
+                    item,
+                    bound_revision,
+                };
+                if self.pending_wanted.get(&lease.item.candidate_id) != Some(&lease) {
+                    self.pending_wanted
+                        .insert(lease.item.candidate_id.clone(), lease);
+                    persisted_changed = true;
+                }
             }
         }
+        persisted_changed
     }
 
     /// Apply a metadata-only folder segment acknowledgment.
@@ -4574,5 +4706,183 @@ mod tests {
         );
         assert_eq!(start.keep_originals, None);
         assert_eq!(start.facet, None);
+    }
+
+    #[test]
+    fn indexed_walk_maintains_parity_across_renames_swaps_removals_and_exclusions() {
+        let mk_file = |rel_path: &str, ino: u64, mtime_ms: i64| WalkedPhotoFile {
+            rel_path: rel_path.to_owned(),
+            inode: Some((1, ino)),
+            size_bytes: 1024,
+            mtime_ms,
+            resident: true,
+            is_placeholder: false,
+            is_screenshot: false,
+            extension: Some("jpg".to_owned()),
+        };
+        let mk_probe =
+            |file: &WalkedPhotoFile, outcome: PhotoEdgeMetadataResult| PhotoMetadataProbeResult {
+                request: PhotoMetadataProbeRequest {
+                    rel_path: file.rel_path.clone(),
+                    sidecar_path: None,
+                    sidecar_state: SidecarPairingState::None,
+                    sidecar_sig: None,
+                    inode: file.inode,
+                    size_bytes: file.size_bytes,
+                    mtime_ms: file.mtime_ms,
+                    resident: file.resident,
+                },
+                outcome,
+            };
+
+        let mut st = PhotoFolderState::default();
+        // Pre-opt-in excluded file starts at old_excl.jpg (ino 99).
+        st.pre_opt_in_excluded.push(PreOptInEntry {
+            rel_path: "old_excl.jpg".to_owned(),
+            inode: Some((1, 99)),
+        });
+
+        let a = mk_file("a.jpg", 1, 1_000);
+        let b = mk_file("b.jpg", 2, 1_000);
+        let excl = mk_file("old_excl.jpg", 99, 1_000);
+        let walk1 = vec![a.clone(), b.clone(), excl.clone()];
+        let reqs1 = st.plan_metadata_probes(&walk1, &walk1, false);
+        assert_eq!(reqs1.len(), 2);
+        let probes1 = vec![
+            mk_probe(
+                &a,
+                PhotoEdgeMetadataResult::Extracted(Box::new(sample_meta("2026-07-01T10:00:00Z"))),
+            ),
+            mk_probe(
+                &b,
+                PhotoEdgeMetadataResult::Extracted(Box::new(sample_meta("2026-07-01T10:05:00Z"))),
+            ),
+        ];
+        assert!(st.apply_walk_and_probes(&walk1, &walk1, probes1, true, &BTreeSet::new(), false));
+        let cid_a = st
+            .items
+            .values()
+            .find(|i| i.rel_path == "a.jpg")
+            .unwrap()
+            .candidate_id
+            .clone();
+        let cid_b = st
+            .items
+            .values()
+            .find(|i| i.rel_path == "b.jpg")
+            .unwrap()
+            .candidate_id
+            .clone();
+
+        // Simultaneous rename swap + excluded rename:
+        // a.jpg (ino 1) -> c.jpg, b.jpg (ino 2) -> a.jpg, old_excl.jpg (ino 99) -> renamed_excl.jpg.
+        let a_moved = mk_file("c.jpg", 1, 1_000);
+        let b_moved = mk_file("a.jpg", 2, 1_000);
+        let excl_moved = mk_file("renamed_excl.jpg", 99, 1_000);
+        let walk2 = vec![a_moved.clone(), b_moved.clone(), excl_moved.clone()];
+        let reqs2 = st.plan_metadata_probes(&walk2, &walk2, false);
+        assert!(
+            reqs2.is_empty(),
+            "renamed tracked items with matching revisions and renamed excluded item need 0 probes: {reqs2:?}"
+        );
+        assert!(st.is_pre_opt_in_excluded("renamed_excl.jpg"));
+        assert!(st.apply_walk_and_probes(&walk2, &walk2, vec![], true, &BTreeSet::new(), false));
+        assert_eq!(st.items.len(), 2);
+        assert_eq!(st.items[&cid_a].rel_path, "c.jpg");
+        assert_eq!(st.items[&cid_a].inode, Some((1, 1)));
+        assert_eq!(st.items[&cid_b].rel_path, "a.jpg");
+        assert_eq!(st.items[&cid_b].inode, Some((1, 2)));
+
+        // Mid-walk NotSupportedStill removal on c.jpg (ino 1), followed in the same walk
+        // by a new valid photo reusing ino 1 at d.jpg: index must remove cid_a so d.jpg
+        // creates a fresh candidate instead of matching removed cid_a.
+        let c_corrupt = mk_file("c.jpg", 1, 2_000);
+        let d_reused_ino = mk_file("d.jpg", 1, 3_000);
+        let walk3 = vec![
+            c_corrupt.clone(),
+            b_moved.clone(),
+            d_reused_ino.clone(),
+            excl_moved.clone(),
+        ];
+        let probes3 = vec![
+            mk_probe(&c_corrupt, PhotoEdgeMetadataResult::NotSupportedStill),
+            mk_probe(
+                &d_reused_ino,
+                PhotoEdgeMetadataResult::Extracted(Box::new(sample_meta("2026-07-02T10:00:00Z"))),
+            ),
+        ];
+        assert!(st.apply_walk_and_probes(&walk3, &walk3, probes3, true, &BTreeSet::new(), false));
+        assert!(!st.items.contains_key(&cid_a));
+        assert!(st.items.contains_key(&cid_b));
+        let cid_d = st
+            .items
+            .values()
+            .find(|i| i.rel_path == "d.jpg")
+            .expect("d.jpg must be tracked as a new candidate")
+            .candidate_id
+            .clone();
+        assert_ne!(cid_d, cid_a);
+        assert_ne!(cid_d, cid_b);
+    }
+
+    #[test]
+    fn record_wanted_response_reports_only_persisted_pending_wanted_changes() {
+        let mut st = PhotoFolderState::default();
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "sha256:dev-1".to_owned(),
+            folder_id: "fld-1".to_owned(),
+        };
+
+        // Initial empty wanted response mutates only runtime fields -> returns false (no disk write).
+        assert!(!st.record_wanted_response(
+            col.clone(),
+            Some("srev-1".to_owned()),
+            false,
+            None,
+            vec![],
+        ));
+        assert!(st.status_refresh_needed);
+
+        let lease1 = CollectionWantedItem {
+            candidate_id: "c1".to_owned(),
+            submitter_local_id: Some("c1".to_owned()),
+            cloud_id: None,
+            relative_path: Some("a.jpg".to_owned()),
+            wanted_revision: "wrev-1".to_owned(),
+            selection_revision: "srev-1".to_owned(),
+            delivery_mode: PhotoDeliveryMode::Preview512,
+            max_edge: Some(512),
+            max_bytes: PREVIEW_512_MAX_BYTES,
+            captured_at: Some("2026-07-01T10:00:00Z".to_owned()),
+            reason_kind: "keep".to_owned(),
+            can_report_gone: true,
+            lease_expires_at: None,
+        };
+        // Inserting a new lease mutates pending_wanted -> returns true.
+        assert!(st.record_wanted_response(
+            col.clone(),
+            Some("srev-1".to_owned()),
+            false,
+            None,
+            vec![lease1.clone()],
+        ));
+        // Repeating the identical lease does not change persisted state -> returns false.
+        assert!(!st.record_wanted_response(
+            col.clone(),
+            Some("srev-2".to_owned()),
+            true,
+            None,
+            vec![lease1.clone()],
+        ));
+        // Updating wanted_revision changes persisted state -> returns true.
+        let mut lease2 = lease1;
+        lease2.wanted_revision = "wrev-2".to_owned();
+        assert!(st.record_wanted_response(
+            col,
+            Some("srev-2".to_owned()),
+            false,
+            None,
+            vec![lease2],
+        ));
     }
 }

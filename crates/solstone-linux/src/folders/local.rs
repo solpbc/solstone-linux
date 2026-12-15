@@ -5,7 +5,7 @@
 //! inspect Linux mount identity without opening file data, and bound blocking
 //! mount operations so a stalled filesystem cannot strand the folder worker.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::os::fd::AsRawFd;
@@ -30,7 +30,7 @@ use solstone_folder_sync::photo_sync::{
 
 use crate::screenshots::proof::Recents;
 
-use super::engine::{WalkOutcome, walk_folder_system};
+use super::engine::{PngStamp, WalkOutcome, walk_folder_system, walk_folder_system_with_cache};
 use super::metadata::system_time_ms;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(1);
@@ -768,6 +768,16 @@ pub trait FolderFs: Send + Sync + 'static {
         recents: &Recents,
         cancel: &AtomicBool,
     ) -> Result<WalkOutcome, ListingError>;
+    fn walk_with_png_cache(
+        &self,
+        root: &Path,
+        recents: &Recents,
+        cancel: &AtomicBool,
+        png_cache: &HashMap<PngStamp, bool>,
+    ) -> Result<WalkOutcome, ListingError> {
+        let _ = png_cache;
+        self.walk(root, recents, cancel)
+    }
     fn stage_remote_file(
         &self,
         root: &Path,
@@ -797,6 +807,16 @@ impl FolderFs for SystemFolderFs {
         cancel: &AtomicBool,
     ) -> Result<WalkOutcome, ListingError> {
         walk_folder_system(root, recents, cancel)
+    }
+
+    fn walk_with_png_cache(
+        &self,
+        root: &Path,
+        recents: &Recents,
+        cancel: &AtomicBool,
+        png_cache: &HashMap<PngStamp, bool>,
+    ) -> Result<WalkOutcome, ListingError> {
+        walk_folder_system_with_cache(root, recents, cancel, png_cache)
     }
 
     fn stage_remote_file(
@@ -848,6 +868,16 @@ impl FolderFs for CountingFolderFs {
         cancel: &AtomicBool,
     ) -> Result<WalkOutcome, ListingError> {
         SystemFolderFs.walk(root, recents, cancel)
+    }
+
+    fn walk_with_png_cache(
+        &self,
+        root: &Path,
+        recents: &Recents,
+        cancel: &AtomicBool,
+        png_cache: &HashMap<PngStamp, bool>,
+    ) -> Result<WalkOutcome, ListingError> {
+        SystemFolderFs.walk_with_png_cache(root, recents, cancel, png_cache)
     }
 
     fn stage_remote_file(

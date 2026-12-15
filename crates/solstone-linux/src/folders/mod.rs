@@ -889,6 +889,23 @@ async fn bounded_walk(
         .await
 }
 
+async fn bounded_walk_cached(
+    io_gate: &FolderIoGate,
+    fs_impl: &Arc<dyn FolderFs>,
+    root: PathBuf,
+    recents: crate::screenshots::proof::Recents,
+    png_cache: Arc<HashMap<engine::PngStamp, bool>>,
+    timeout: Duration,
+) -> Result<Result<engine::WalkOutcome, ListingError>, IoBoundError> {
+    let fs_ref = Arc::clone(fs_impl);
+    let key = root.clone();
+    io_gate
+        .run(key, timeout, move |cancel| {
+            fs_ref.walk_with_png_cache(&root, &recents, &cancel, &png_cache)
+        })
+        .await
+}
+
 async fn bounded_check_files(
     io_gate: &FolderIoGate,
     fs_impl: &Arc<dyn FolderFs>,
@@ -1758,19 +1775,39 @@ async fn run_worker(
 
             // Walk each active/paused folder outside `with_state`, bounded so a
             // stalled mount times out cleanly without stranding `Engine`.
+            // Skip reading `recently-used.xbel` entirely when no folder is active/paused.
             let scan_inputs = folder_worker::with_state(&mut state, |eng| {
-                (eng.active_scan_targets(), eng.load_recents())
+                let targets = eng.active_scan_targets();
+                if targets.is_empty() {
+                    return (Vec::new(), crate::screenshots::proof::Recents::default());
+                }
+                let recents = eng.load_recents();
+                let targets_with_cache: Vec<_> = targets
+                    .into_iter()
+                    .map(|(id, root)| {
+                        let png_cache = eng.png_mark_cache_snapshot(&id);
+                        (id, root, png_cache)
+                    })
+                    .collect();
+                (targets_with_cache, recents)
             })
             .await
             .ok()
             .flatten();
             if let Some((targets, recents)) = scan_inputs {
-                for (folder_id, root) in targets {
+                for (folder_id, root, png_cache) in targets {
                     if *shutdown_rx.borrow() || wake.restart_pending() {
                         break;
                     }
-                    match bounded_walk(&io_gate, &fs_impl, root, recents.clone(), timeouts.walk)
-                        .await
+                    match bounded_walk_cached(
+                        &io_gate,
+                        &fs_impl,
+                        root,
+                        recents.clone(),
+                        png_cache,
+                        timeouts.walk,
+                    )
+                    .await
                     {
                         Ok(Ok(walk)) => {
                             let paused_probe = *paused_rx.borrow();
@@ -2984,6 +3021,7 @@ mod tests {
                             inode: Some((125, 1)),
                             size_bytes: 16,
                             mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
+                            exact_mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
                             metadata: PlatformMetadata {
                                 size_bytes: 16,
                                 modified_ms: self.now_ms - 600_000,
@@ -3002,6 +3040,7 @@ mod tests {
                             inode: Some((125, 2)),
                             size_bytes: 32,
                             mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
+                            exact_mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
                             metadata: PlatformMetadata {
                                 size_bytes: 32,
                                 modified_ms: self.now_ms - 600_000,
@@ -3018,6 +3057,9 @@ mod tests {
                     unreadable: 0,
                     deferred_partials: 0,
                     complete: true,
+                    png_marks_probed: Vec::new(),
+                    png_marks_cached: Vec::new(),
+                    png_mark_disk_probes: 0,
                 })
             }
             fn stage_remote_file(
@@ -4691,6 +4733,7 @@ mod tests {
                         inode: Some((777, 1)),
                         size_bytes: 50_000,
                         mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
+                        exact_mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
                         metadata: PlatformMetadata {
                             size_bytes: 50_000,
                             modified_ms: self.now_ms - 600_000,
@@ -4706,6 +4749,9 @@ mod tests {
                     unreadable: 0,
                     deferred_partials: 0,
                     complete: true,
+                    png_marks_probed: Vec::new(),
+                    png_marks_cached: Vec::new(),
+                    png_mark_disk_probes: 0,
                 })
             }
             fn stage_remote_file(

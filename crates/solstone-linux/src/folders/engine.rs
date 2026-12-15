@@ -8,6 +8,9 @@
 //!
 //! Zero journal identity is stored in `ledger.json`.
 
+#[cfg(test)]
+use std::cell::Cell;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io;
@@ -15,7 +18,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 use solstone_folder_sync::files::{
@@ -393,6 +396,20 @@ pub struct OverlapContext {
     pub screenshots: Option<(PathBuf, String)>,
 }
 
+pub type PngStamp = (u64, u64, u64, i128);
+
+type RecentsStamp = (u64, u64, u64, SystemTime);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct IgnoredEntry {
+    inode: Option<(u64, u64)>,
+    size_bytes: u64,
+    exact_mtime_ns: i128,
+    is_screenshot: bool,
+    kinds: FolderKinds,
+    supported_gen: u64,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WalkedFile {
     pub resident: bool,
@@ -400,11 +417,12 @@ pub struct WalkedFile {
     pub inode: Option<(u64, u64)>,
     pub size_bytes: u64,
     pub mtime_ns: i128,
+    pub exact_mtime_ns: i128,
     pub metadata: PlatformMetadata,
     pub is_screenshot: bool,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WalkOutcome {
     pub limited_mount: bool,
     pub root_is_mountpoint: bool,
@@ -416,6 +434,10 @@ pub struct WalkOutcome {
     pub unreadable: u64,
     pub deferred_partials: usize,
     pub complete: bool,
+    pub png_marks_probed: Vec<(PngStamp, bool)>,
+    pub png_marks_cached: Vec<(PngStamp, bool)>,
+    #[cfg(test)]
+    pub png_mark_disk_probes: usize,
 }
 
 fn is_root_mount_down(folder: &FolderRecord, walk: &WalkOutcome) -> bool {
@@ -618,13 +640,23 @@ pub struct Engine {
     state_dir: PathBuf,
     home: PathBuf,
     recents_path: Option<PathBuf>,
+    recents_cache: RefCell<Option<(RecentsStamp, Recents)>>,
     clock: Arc<dyn Clock>,
     ledger: Ledger,
     supported: SupportedList,
+    supported_gen: u64,
+    ignored_cache: HashMap<String, HashMap<String, IgnoredEntry>>,
+    png_mark_cache: HashMap<String, Arc<HashMap<PngStamp, bool>>>,
     intake_hook: Option<IntakeHook>,
     journal_lists_folder_photos: Option<bool>,
     photo_states: HashMap<String, PhotoFolderState>,
     photo_counters: Arc<PhotoIoCounters>,
+    #[cfg(test)]
+    recents_parse_count: Cell<usize>,
+    #[cfg(test)]
+    classification_read_count: Cell<usize>,
+    #[cfg(test)]
+    png_mark_probe_count: Cell<usize>,
 }
 
 fn photo_state_path(state_dir: &Path, folder_id: &str) -> Option<PathBuf> {
@@ -737,13 +769,23 @@ impl Engine {
             state_dir,
             home,
             recents_path: Some(recents_path),
+            recents_cache: RefCell::new(None),
             clock,
             ledger,
             supported: SupportedList::default(),
+            supported_gen: 0,
+            ignored_cache: HashMap::new(),
+            png_mark_cache: HashMap::new(),
             intake_hook: None,
             journal_lists_folder_photos: None,
             photo_states,
             photo_counters: Arc::new(PhotoIoCounters::default()),
+            #[cfg(test)]
+            recents_parse_count: Cell::new(0),
+            #[cfg(test)]
+            classification_read_count: Cell::new(0),
+            #[cfg(test)]
+            png_mark_probe_count: Cell::new(0),
         }
     }
 
@@ -757,13 +799,23 @@ impl Engine {
             state_dir,
             home,
             recents_path: None,
+            recents_cache: RefCell::new(None),
             clock,
             ledger,
             supported: SupportedList::default(),
+            supported_gen: 0,
+            ignored_cache: HashMap::new(),
+            png_mark_cache: HashMap::new(),
             intake_hook: None,
             journal_lists_folder_photos: None,
             photo_states,
             photo_counters: Arc::new(PhotoIoCounters::default()),
+            #[cfg(test)]
+            recents_parse_count: Cell::new(0),
+            #[cfg(test)]
+            classification_read_count: Cell::new(0),
+            #[cfg(test)]
+            png_mark_probe_count: Cell::new(0),
         }
     }
 
@@ -887,6 +939,52 @@ impl Engine {
 
     pub fn set_recents_path(&mut self, path: Option<PathBuf>) {
         self.recents_path = path;
+        *self.recents_cache.borrow_mut() = None;
+    }
+
+    pub(crate) fn png_mark_cache_snapshot(&self, folder_id: &str) -> Arc<HashMap<PngStamp, bool>> {
+        self.png_mark_cache
+            .get(folder_id)
+            .map(Arc::clone)
+            .unwrap_or_else(|| Arc::new(HashMap::new()))
+    }
+
+    fn clear_folder_caches(&mut self, folder_id: &str) {
+        self.ignored_cache.remove(folder_id);
+        self.png_mark_cache.remove(folder_id);
+    }
+
+    fn update_png_mark_cache(&mut self, folder_id: &str, walk: &WalkOutcome) {
+        #[cfg(test)]
+        self.png_mark_probe_count
+            .set(self.png_mark_probe_count.get() + walk.png_mark_disk_probes);
+        if walk.complete {
+            let mut next =
+                HashMap::with_capacity(walk.png_marks_cached.len() + walk.png_marks_probed.len());
+            for &(stamp, val) in &walk.png_marks_cached {
+                next.insert(stamp, val);
+            }
+            for &(stamp, val) in &walk.png_marks_probed {
+                next.insert(stamp, val);
+            }
+            if next.is_empty() {
+                self.png_mark_cache.remove(folder_id);
+            } else {
+                self.png_mark_cache
+                    .insert(folder_id.to_owned(), Arc::new(next));
+            }
+        } else if !walk.png_marks_probed.is_empty() {
+            let mut next = self
+                .png_mark_cache
+                .get(folder_id)
+                .map(|existing| (**existing).clone())
+                .unwrap_or_default();
+            for &(stamp, val) in &walk.png_marks_probed {
+                next.insert(stamp, val);
+            }
+            self.png_mark_cache
+                .insert(folder_id.to_owned(), Arc::new(next));
+        }
     }
 
     #[must_use]
@@ -913,6 +1011,7 @@ impl Engine {
             return;
         }
         self.supported = supported;
+        self.supported_gen = self.supported_gen.wrapping_add(1);
         let mut changed = false;
         for folder in &mut self.ledger.folders {
             if folder.limited_mount {
@@ -1191,6 +1290,7 @@ impl Engine {
         folder.timeout_streak = 0;
         folder.mount_file_set_aside.clear();
         folder.last_mount_batch_ms = None;
+        self.clear_folder_caches(folder_id);
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.items.clear();
             ps.rejected_headers.clear();
@@ -1849,6 +1949,7 @@ impl Engine {
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
         #[cfg(feature = "glow")]
         let walk = self.without_glow(&root, walk);
+        self.update_png_mark_cache(folder_id, &walk);
         let photo_walk_snapshot = if shared_photo_path && kinds.photos {
             Some((walked_to_photo_files(&walk.files), walk.complete))
         } else {
@@ -2253,6 +2354,7 @@ impl Engine {
         folder.timeout_streak = 0;
         folder.mount_file_set_aside.clear();
         folder.last_mount_batch_ms = None;
+        self.clear_folder_caches(folder_id);
         if had_photo_path {
             self.ledger
                 .pending_photo_turn_offs
@@ -2318,6 +2420,7 @@ impl Engine {
         self.ledger.folders.retain(|f| f.id != folder_id);
         let removed = self.ledger.folders.len() != before;
         if removed {
+            self.clear_folder_caches(folder_id);
             clear_folder_stage_dir(&self.state_dir, folder_id);
             if self.photo_states.remove(folder_id).is_some() {
                 self.delete_photo_state_file(folder_id);
@@ -2336,6 +2439,8 @@ impl Engine {
     /// active/paused folders while keeping the owner's granted folders, kinds,
     /// and facet choice. Already confirmed changes follow the new pairing.
     pub fn restart_setup(&mut self) {
+        self.ignored_cache.clear();
+        self.png_mark_cache.clear();
         self.ledger.pending_photo_turn_offs.clear();
         for folder in &mut self.ledger.folders {
             if matches!(folder.mode, FolderMode::On | FolderMode::Paused) {
@@ -2490,12 +2595,19 @@ impl Engine {
     /// Notice `Paused` folders STILL scan so changes are never skipped — only
     /// delivery waits until resume.
     pub fn scan_all(&mut self) {
-        let recents = self.load_recents();
         let cancel = AtomicBool::new(false);
         let mut dirty = self.release_setting_up_revisions();
         let targets = self.active_scan_targets();
+        if targets.is_empty() {
+            if dirty {
+                let _ = self.save();
+            }
+            return;
+        }
+        let recents = self.load_recents();
         for (folder_id, root) in targets {
-            let walk = walk_folder_system(&root, &recents, &cancel);
+            let png_cache = self.png_mark_cache_snapshot(&folder_id);
+            let walk = walk_folder_system_with_cache(&root, &recents, &cancel, &png_cache);
             if self.apply_walk(&folder_id, walk) {
                 dirty = true;
             }
@@ -2609,6 +2721,7 @@ impl Engine {
 
         #[cfg(feature = "glow")]
         let walk = self.without_glow(&root, walk);
+        self.update_png_mark_cache(folder_id, &walk);
         let photo_walk_snapshot = if shared_photo_path && kinds.photos {
             Some((walked_to_photo_files(&walk.files), walk.complete))
         } else {
@@ -2645,6 +2758,11 @@ impl Engine {
                     }
                 }
             }
+        }
+        if walk.complete
+            && let Some(folder_ignored) = self.ignored_cache.get_mut(folder_id)
+        {
+            folder_ignored.retain(|path, _| seen_paths.contains(path));
         }
 
         // Only a complete listing (with no in-progress partial downloads that
@@ -2936,13 +3054,34 @@ impl Engine {
                 continue;
             }
 
-            let note_bytes = read_classification(
+            let ignored_key = IgnoredEntry {
+                inode: file.inode,
+                size_bytes: file.size_bytes,
+                exact_mtime_ns: file.exact_mtime_ns,
+                is_screenshot: file.is_screenshot,
+                kinds,
+                supported_gen: self.supported_gen,
+            };
+            if self
+                .ignored_cache
+                .get(&folder_id)
+                .and_then(|cache| cache.get(&file.rel_path))
+                == Some(&ignored_key)
+            {
+                continue;
+            }
+
+            let read_res = try_read_classification(
                 &root,
                 &file.rel_path,
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
                 &self.supported,
+                #[cfg(test)]
+                &self.classification_read_count,
             );
+            let read_ok = read_res.is_ok();
+            let note_bytes = read_res.ok().flatten();
             let (kind, raw_delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
@@ -2960,7 +3099,16 @@ impl Engine {
                 raw_delivery
             };
             if delivery == DeliveryMode::Ignore {
+                if read_ok {
+                    self.ignored_cache
+                        .entry(folder_id.clone())
+                        .or_default()
+                        .insert(file.rel_path.clone(), ignored_key);
+                }
                 continue;
+            }
+            if let Some(cache) = self.ignored_cache.get_mut(&folder_id) {
+                cache.remove(&file.rel_path);
             }
             let content_hash = if delivery == DeliveryMode::Content {
                 if let Some(ref nb) = note_bytes {
@@ -3164,13 +3312,34 @@ impl Engine {
                 continue;
             }
 
-            let note_bytes = read_classification(
+            let ignored_key = IgnoredEntry {
+                inode: file.inode,
+                size_bytes: file.size_bytes,
+                exact_mtime_ns: file.exact_mtime_ns,
+                is_screenshot: file.is_screenshot,
+                kinds,
+                supported_gen: self.supported_gen,
+            };
+            if self
+                .ignored_cache
+                .get(&folder_id)
+                .and_then(|cache| cache.get(&file.rel_path))
+                == Some(&ignored_key)
+            {
+                continue;
+            }
+
+            let read_res = try_read_classification(
                 &root,
                 &file.rel_path,
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
                 &self.supported,
+                #[cfg(test)]
+                &self.classification_read_count,
             );
+            let read_ok = read_res.is_ok();
+            let note_bytes = read_res.ok().flatten();
             let (kind, raw_delivery) = classify_file(
                 file.metadata.extension.as_deref(),
                 file.size_bytes,
@@ -3188,7 +3357,16 @@ impl Engine {
                 raw_delivery
             };
             if delivery == DeliveryMode::Ignore {
+                if read_ok {
+                    self.ignored_cache
+                        .entry(folder_id.clone())
+                        .or_default()
+                        .insert(file.rel_path.clone(), ignored_key);
+                }
                 continue;
+            }
+            if let Some(cache) = self.ignored_cache.get_mut(&folder_id) {
+                cache.remove(&file.rel_path);
             }
             let new_hash = if delivery == DeliveryMode::Content {
                 if let Some(ref nb) = note_bytes {
@@ -4626,9 +4804,34 @@ impl Engine {
         let Some(ref path) = self.recents_path else {
             return Recents::default();
         };
-        fs::read_to_string(path)
-            .map(|text| Recents::parse(&text))
-            .unwrap_or_default()
+        let Ok(meta) = fs::metadata(path) else {
+            *self.recents_cache.borrow_mut() = None;
+            return Recents::default();
+        };
+        let Ok(modified) = meta.modified() else {
+            *self.recents_cache.borrow_mut() = None;
+            return Recents::default();
+        };
+        let stamp: RecentsStamp = (meta.dev(), meta.ino(), meta.len(), modified);
+        if let Some((cached_stamp, cached_recents)) = self.recents_cache.borrow().as_ref()
+            && *cached_stamp == stamp
+        {
+            return cached_recents.clone();
+        }
+        match fs::read_to_string(path) {
+            Ok(text) => {
+                #[cfg(test)]
+                self.recents_parse_count
+                    .set(self.recents_parse_count.get() + 1);
+                let parsed = Recents::parse(&text);
+                *self.recents_cache.borrow_mut() = Some((stamp, parsed.clone()));
+                parsed
+            }
+            Err(_) => {
+                *self.recents_cache.borrow_mut() = None;
+                Recents::default()
+            }
+        }
     }
 
     // ── Shared folder-photo worker coordination ─────────────────────────────
@@ -5067,8 +5270,9 @@ impl Engine {
         range: Option<RangeSpec>,
         wanted: Vec<CollectionWantedItem>,
     ) {
-        if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.record_wanted_response(collection, selection_revision, paused, range, wanted);
+        if let Some(ps) = self.photo_states.get_mut(folder_id)
+            && ps.record_wanted_response(collection, selection_revision, paused, range, wanted)
+        {
             self.save_photo_state(folder_id);
         }
     }
@@ -5220,6 +5424,26 @@ fn classification_limit(ext: Option<&str>, supported: &SupportedList) -> Option<
     }
 }
 
+fn try_read_classification(
+    root: &Path,
+    rel_path: &str,
+    ext: Option<&str>,
+    size: u64,
+    supported: &SupportedList,
+    #[cfg(test)] read_counter: &Cell<usize>,
+) -> io::Result<Option<Vec<u8>>> {
+    let Some(raw_limit) = classification_limit(ext, supported) else {
+        return Ok(None);
+    };
+    let limit = raw_limit.min(supported.max_content_bytes);
+    if size > limit {
+        return Ok(None);
+    }
+    #[cfg(test)]
+    read_counter.set(read_counter.get() + 1);
+    local::read_file(root, rel_path, limit).map(Some)
+}
+
 fn read_classification(
     root: &Path,
     rel_path: &str,
@@ -5227,11 +5451,19 @@ fn read_classification(
     size: u64,
     supported: &SupportedList,
 ) -> Option<Vec<u8>> {
-    let limit = classification_limit(ext, supported)?.min(supported.max_content_bytes);
-    if size > limit {
-        return None;
-    }
-    local::read_file(root, rel_path, limit).ok()
+    #[cfg(test)]
+    let counter = Cell::new(0);
+    try_read_classification(
+        root,
+        rel_path,
+        ext,
+        size,
+        supported,
+        #[cfg(test)]
+        &counter,
+    )
+    .ok()
+    .flatten()
 }
 
 fn span_start_ms(span: Span, now_ms: i64, clock: &dyn Clock) -> i64 {
@@ -5313,6 +5545,15 @@ pub(crate) fn walk_folder_system(
     recents: &Recents,
     cancel: &AtomicBool,
 ) -> Result<WalkOutcome, ListingError> {
+    walk_folder_system_with_cache(root, recents, cancel, &HashMap::new())
+}
+
+pub(crate) fn walk_folder_system_with_cache(
+    root: &Path,
+    recents: &Recents,
+    cancel: &AtomicBool,
+    png_cache: &HashMap<PngStamp, bool>,
+) -> Result<WalkOutcome, ListingError> {
     if cancel.load(Ordering::Relaxed) {
         return Err(ListingError::Incomplete(io::Error::new(
             io::ErrorKind::TimedOut,
@@ -5341,6 +5582,10 @@ pub(crate) fn walk_folder_system(
         unreadable: 0,
         deferred_partials: 0,
         complete: true,
+        png_marks_probed: Vec::new(),
+        png_marks_cached: Vec::new(),
+        #[cfg(test)]
+        png_mark_disk_probes: 0,
     };
     let mut stack = vec![String::new()];
     let mut visited_dirs = BTreeSet::from([(root_meta.dev(), root_meta.ino())]);
@@ -5442,21 +5687,43 @@ pub(crate) fn walk_folder_system(
             } else {
                 collect_metadata_without_xattrs(&logical, &meta)
             };
-            let is_screenshot = recents.saved_ms(&logical).is_some()
-                || (resident
-                    && platform_meta.extension.as_deref() == Some("png")
-                    && proof::file_has_gnome_mark(&physical).unwrap_or(false));
             let mtime_ns = meta
                 .modified()
                 .ok()
                 .map(|t| i128::from(system_time_ms(t)) * 1_000_000)
                 .unwrap_or(0);
+            let exact_mtime_ns =
+                i128::from(meta.mtime()) * 1_000_000_000 + i128::from(meta.mtime_nsec());
+            let is_screenshot = if recents.saved_ms(&logical).is_some() {
+                true
+            } else if resident && platform_meta.extension.as_deref() == Some("png") {
+                let stamp: PngStamp = (meta.dev(), meta.ino(), meta.len(), exact_mtime_ns);
+                if let Some(&cached) = png_cache.get(&stamp) {
+                    out.png_marks_cached.push((stamp, cached));
+                    cached
+                } else {
+                    #[cfg(test)]
+                    {
+                        out.png_mark_disk_probes += 1;
+                    }
+                    match proof::file_has_gnome_mark(&physical) {
+                        Ok(marked) => {
+                            out.png_marks_probed.push((stamp, marked));
+                            marked
+                        }
+                        Err(_) => false,
+                    }
+                }
+            } else {
+                false
+            };
             out.files.push(WalkedFile {
                 resident,
                 rel_path,
                 inode: Some((meta.dev(), meta.ino())),
                 size_bytes: meta.len(),
                 mtime_ns,
+                exact_mtime_ns,
                 metadata: platform_meta,
                 is_screenshot,
             });
@@ -6155,6 +6422,7 @@ mod tests {
             inode: Some((if resident { 38 } else { 125 }, ino)),
             size_bytes,
             mtime_ns: i128::from(modified_ms) * 1_000_000,
+            exact_mtime_ns: i128::from(modified_ms) * 1_000_000,
             metadata: PlatformMetadata {
                 size_bytes,
                 modified_ms,
@@ -6181,6 +6449,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         }
     }
 
@@ -6264,6 +6533,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
         clock.advance_ms(10_000);
         engine.apply_walk(&id, Ok(unmounted.clone()));
@@ -6321,6 +6591,7 @@ mod tests {
                 unreadable: 0,
                 deferred_partials: 0,
                 complete: true,
+                ..WalkOutcome::default()
             }),
         );
         let sub_folder = engine.folders().iter().find(|f| f.id == sub_id).unwrap();
@@ -6357,6 +6628,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
         engine
             .confirm_folder_from_walk(&id, Span::Today, initial_walk)
@@ -6392,6 +6664,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
         engine.apply_walk(&id, Ok(after_unmount));
         let folder = &engine.folders()[0];
@@ -6823,6 +7096,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
         engine
             .confirm_folder_from_walk(&id, Span::Today, mounted_walk)
@@ -6850,6 +7124,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
         engine
             .confirm_folder_from_walk(&id, Span::Last30Days, unmounted_walk.clone())
@@ -7900,6 +8175,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
         engine
             .confirm_folder_from_walk_with_photo_probes(&id, Span::All, walk2, Vec::new(), false)
@@ -8135,6 +8411,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
         engine
             .confirm_folder_from_walk_with_photo_probes(&id, Span::All, walk, Vec::new(), false)
@@ -8298,6 +8575,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
 
         // 1. Background walk timeout #1 stays calm; #2 sets Unreadable.
@@ -8369,6 +8647,7 @@ mod tests {
             unreadable: 0,
             deferred_partials: 0,
             complete: true,
+            ..WalkOutcome::default()
         };
         engine
             .confirm_folder_from_walk(&id, Span::Today, mk_walk())
@@ -8421,5 +8700,495 @@ mod tests {
         assert!(engine.resume_folder(&id));
         engine.ledger.folders[0].attention = Some(FolderAttention::Unreadable);
         assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 0);
+    }
+
+    #[test]
+    fn load_recents_caches_by_stat_handles_atomic_replace_errors_and_setting_up_preview() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Folder");
+        fs::create_dir_all(&root).unwrap();
+        let xbel = tmp.path().join("recently-used.xbel");
+        let shot_path = root.join("shot.png");
+        fs::write(&shot_path, b"\x89PNG\r\n\x1a\nnotgnome").unwrap();
+        let now_ms = 1_760_000_000_000i64;
+        set_mtime_ms(&shot_path, now_ms - 10_000);
+
+        let write_xbel = |target: &Path, file: &Path| {
+            let xml = format!(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
+<xbel version="1.0" xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks">
+  <bookmark href="file://{}" added="2025-10-09T00:00:00Z" modified="2025-10-09T00:00:00Z" visited="2025-10-09T00:00:00Z">
+    <info><metadata owner="http://freedesktop.org"><bookmark:applications><bookmark:application name="org.kde.spectacle" exec="spectacle" modified="2025-10-09T00:00:00Z" count="1"/></bookmark:applications></metadata></info>
+  </bookmark>
+</xbel>"#,
+                file.display()
+            );
+            fs::write(target, xml).unwrap();
+        };
+        write_xbel(&xbel, &shot_path);
+
+        let clock = TestClock::new(now_ms, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock);
+        engine.set_recents_path(Some(xbel.clone()));
+
+        // 0 active scan targets -> scan_all does 0 recents parses!
+        engine.scan_all();
+        assert_eq!(engine.recents_parse_count.get(), 0);
+
+        // Negative twin: FolderMode::SettingUp preview_folder STILL reads recents!
+        let setup_id = engine.begin_setup(&root, None).unwrap();
+        let summary = engine.preview_folder(&setup_id, Span::All).unwrap();
+        assert_eq!(engine.recents_parse_count.get(), 1);
+        assert_eq!(
+            summary.screenshots, 1,
+            "SettingUp preview_folder must classify recents-listed screenshot"
+        );
+        // Repeat load_recents with unchanged file hits cache (still 1 parse).
+        let _ = engine.load_recents();
+        assert_eq!(engine.recents_parse_count.get(), 1);
+
+        // Atomic replace with new inode (same length and mtime) invalidates cache.
+        let orig_meta = fs::metadata(&xbel).unwrap();
+        let orig_mtime = orig_meta.modified().unwrap();
+        let tmp_xbel = tmp.path().join("recently-used.xbel.new");
+        let other_path = root.join("othr.png");
+        write_xbel(&tmp_xbel, &other_path);
+        fs::File::options()
+            .write(true)
+            .open(&tmp_xbel)
+            .unwrap()
+            .set_modified(orig_mtime)
+            .unwrap();
+        assert_eq!(
+            fs::metadata(&tmp_xbel).unwrap().len(),
+            orig_meta.len(),
+            "same length for inode-change proof"
+        );
+        fs::rename(&tmp_xbel, &xbel).unwrap();
+        let replaced = engine.load_recents();
+        assert_eq!(engine.recents_parse_count.get(), 2);
+        assert!(replaced.saved_ms(&other_path).is_some());
+        assert!(replaced.saved_ms(&shot_path).is_none());
+
+        // set_recents_path clears cache cleanly.
+        let xbel2 = tmp.path().join("other-recents.xbel");
+        write_xbel(&xbel2, &shot_path);
+        engine.set_recents_path(Some(xbel2.clone()));
+        let after_set = engine.load_recents();
+        assert_eq!(engine.recents_parse_count.get(), 3);
+        assert!(after_set.saved_ms(&shot_path).is_some());
+
+        // Transient unreadable xbel on cold cache must NOT cache empty; once readable again it recovers.
+        let xbel3 = tmp.path().join("unreadable-recents.xbel");
+        write_xbel(&xbel3, &shot_path);
+        fs::set_permissions(&xbel3, fs::Permissions::from_mode(0o000)).unwrap();
+        engine.set_recents_path(Some(xbel3.clone()));
+        let unreadable = engine.load_recents();
+        if fs::read_to_string(&xbel3).is_err() {
+            assert!(unreadable.saved_ms(&shot_path).is_none());
+            fs::set_permissions(&xbel3, fs::Permissions::from_mode(0o644)).unwrap();
+            let recovered = engine.load_recents();
+            assert!(recovered.saved_ms(&shot_path).is_some());
+            assert_eq!(engine.recents_parse_count.get(), 4);
+        } else {
+            fs::set_permissions(&xbel3, fs::Permissions::from_mode(0o644)).unwrap();
+        }
+        assert!(engine.remove_folder(&setup_id));
+    }
+
+    #[test]
+    fn ignored_classification_cache_skips_repeat_reads_and_invalidates_accurately() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Notes");
+        fs::create_dir_all(&root).unwrap();
+        let now_ms = 1_760_000_000_000i64;
+        let clock = TestClock::new(now_ms, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        engine.set_recents_path(None);
+        let id = engine.begin_setup(&root, None).unwrap();
+        assert!(engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: false,
+                documents: false,
+                photos: false,
+                screenshots: true,
+                transcripts: false,
+                other: false,
+            }
+        ));
+        engine
+            .confirm_folder_from_walk(
+                &id,
+                Span::Today,
+                WalkOutcome {
+                    complete: true,
+                    root_resident: true,
+                    ..WalkOutcome::default()
+                },
+            )
+            .unwrap();
+
+        let ignored_txt = root.join("plain.txt");
+        fs::write(&ignored_txt, "just plain text").unwrap();
+        set_mtime_ms(&ignored_txt, now_ms - 10_000);
+
+        // Walk 1 reads plain.txt once and caches Ignore; walk 2 does 0 reads.
+        engine.scan_all();
+        assert_eq!(engine.classification_read_count.get(), 1);
+        engine.scan_all();
+        assert_eq!(engine.classification_read_count.get(), 1);
+
+        // set_supported_list mutation WITHOUT bumping ruleset_version invalidates cache!
+        let mut updated_rules = engine.supported.clone();
+        updated_rules.max_note_bytes = updated_rules.max_note_bytes.saturating_sub(1);
+        engine.set_supported_list(updated_rules);
+        engine.scan_all();
+        assert_eq!(engine.classification_read_count.get(), 2);
+        engine.scan_all();
+        assert_eq!(engine.classification_read_count.get(), 2);
+
+        // is_screenshot false -> true flip on an image file misses ignored_cache and tracks as Screenshot.
+        let shot_png = root.join("shot.png");
+        fs::write(
+            &shot_png,
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x00IEND\xaeB`\x82",
+        )
+        .unwrap();
+        set_mtime_ms(&shot_png, now_ms - 10_000);
+        engine.scan_all();
+        assert!(!engine.folders()[0].files.contains_key("shot.png"));
+        let mut walk_with_shot =
+            walk_folder_system(&root, &Recents::default(), &AtomicBool::new(false)).unwrap();
+        for f in &mut walk_with_shot.files {
+            if f.rel_path == "shot.png" {
+                f.is_screenshot = true;
+            }
+        }
+        assert!(engine.apply_walk(&id, Ok(walk_with_shot)));
+        assert_eq!(
+            engine.folders()[0].files.get("shot.png").map(|f| f.kind),
+            Some(FileKind::Screenshot)
+        );
+
+        // Enable notes & add tracked_note.txt, then turn notes off and edit tracked_note.txt into Ignore.
+        let tracked_note = root.join("tracked_note.txt");
+        fs::write(&tracked_note, "initial note").unwrap();
+        set_mtime_ms(&tracked_note, now_ms - 10_000);
+        assert!(engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: true,
+                documents: false,
+                photos: false,
+                screenshots: true,
+                transcripts: false,
+                other: false,
+            }
+        ));
+        engine.scan_all();
+        assert!(engine.folders()[0].files.contains_key("tracked_note.txt"));
+        assert!(engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: false,
+                documents: false,
+                photos: false,
+                screenshots: true,
+                transcripts: false,
+                other: false,
+            }
+        ));
+        // Edit tracked_note.txt so it enters modified_candidates and classifies as Ignore.
+        fs::write(&tracked_note, "edited into ignored note").unwrap();
+        set_mtime_ms(&tracked_note, now_ms - 5_000);
+        let before_mod = engine.classification_read_count.get();
+        engine.scan_all();
+        let after_mod_1 = engine.classification_read_count.get();
+        assert!(after_mod_1 > before_mod);
+        engine.scan_all();
+        assert_eq!(
+            engine.classification_read_count.get(),
+            after_mod_1,
+            "modified_candidates ignored file must do 0 reads on repeat walk"
+        );
+
+        // Transient read Err must NOT poison ignored_cache; recovers once readable.
+        let secret_txt = root.join("transient.txt");
+        fs::write(&secret_txt, "temporary unreadable").unwrap();
+        set_mtime_ms(&secret_txt, now_ms - 10_000);
+        fs::set_permissions(&secret_txt, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::read(&secret_txt).is_err() {
+            let before_err = engine.classification_read_count.get();
+            engine.scan_all();
+            let after_err = engine.classification_read_count.get();
+            assert_eq!(after_err, before_err + 1);
+            // Still not cached: restore permissions with kinds unchanged (same ignored_key) -> must re-read rather than hit a poisoned cache entry.
+            fs::set_permissions(&secret_txt, fs::Permissions::from_mode(0o644)).unwrap();
+            engine.scan_all();
+            assert_eq!(engine.classification_read_count.get(), after_err + 1);
+        } else {
+            fs::set_permissions(&secret_txt, fs::Permissions::from_mode(0o644)).unwrap();
+        }
+    }
+
+    #[test]
+    fn png_gnome_mark_cache_is_per_folder_handles_errors_recents_and_rewrites() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let make_plain_png = |path: &Path| {
+            let mut bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde".to_vec();
+            bytes.extend_from_slice(b"\x00\x00\x00\x00IEND\xaeB`\x82");
+            fs::write(path, bytes).unwrap();
+        };
+        let make_gnome_png = |path: &Path| {
+            let mut bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde".to_vec();
+            let chunk = b"Software\x00gnome-screenshot";
+            bytes.extend_from_slice(&(chunk.len() as u32).to_be_bytes());
+            bytes.extend_from_slice(b"tEXt");
+            bytes.extend_from_slice(chunk);
+            bytes.extend_from_slice(&[0, 0, 0, 0]);
+            bytes.extend_from_slice(b"\x00\x00\x00\x00IEND\xaeB`\x82");
+            fs::write(path, bytes).unwrap();
+        };
+
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root_a = tmp.path().join("FolderA");
+        let root_b = tmp.path().join("FolderB");
+        fs::create_dir_all(&root_a).unwrap();
+        fs::create_dir_all(&root_b).unwrap();
+        let png_a = root_a.join("a.png");
+        let png_b = root_b.join("b.png");
+        make_plain_png(&png_a);
+        make_plain_png(&png_b);
+
+        let now_ms = 1_760_000_000_000i64;
+        set_mtime_ms(&png_a, now_ms - 10_000);
+        set_mtime_ms(&png_b, now_ms - 10_000);
+
+        let clock = TestClock::new(now_ms, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock);
+        engine.set_recents_path(None);
+
+        let id_a = engine.begin_setup(&root_a, None).unwrap();
+        let id_b = engine.begin_setup(&root_b, None).unwrap();
+        let empty_walk = || WalkOutcome {
+            complete: true,
+            root_resident: true,
+            ..WalkOutcome::default()
+        };
+        engine
+            .confirm_folder_from_walk(&id_a, Span::Today, empty_walk())
+            .unwrap();
+        engine
+            .confirm_folder_from_walk(&id_b, Span::Today, empty_walk())
+            .unwrap();
+
+        // Tick 1 probes both PNGs once (total = 2); tick 2 hits per-folder caches (still 2, no cross-folder eviction).
+        engine.scan_all();
+        assert_eq!(engine.png_mark_probe_count.get(), 2);
+        engine.scan_all();
+        assert_eq!(engine.png_mark_probe_count.get(), 2);
+
+        // Rewriting a.png with a GNOME mark invalidates its cache entry and probes once.
+        make_gnome_png(&png_a);
+        set_mtime_ms(&png_a, now_ms - 5_000);
+        engine.scan_all();
+        assert_eq!(engine.png_mark_probe_count.get(), 3);
+        let snap_a = engine.png_mark_cache_snapshot(&id_a);
+        assert!(snap_a.values().copied().any(|v| v));
+        // Tick 4 hits cache again (still 3).
+        engine.scan_all();
+        assert_eq!(engine.png_mark_probe_count.get(), 3);
+
+        // recents-only PNG removed from recents on walk 2 must NOT be cached as true!
+        let recents_png = root_a.join("from_recents.png");
+        make_plain_png(&recents_png);
+        set_mtime_ms(&recents_png, now_ms - 10_000);
+        let xbel = tmp.path().join("recents.xbel");
+        let xml = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<xbel version="1.0" xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks">
+  <bookmark href="file://{}" added="2025-10-09T00:00:00Z" modified="2025-10-09T00:00:00Z" visited="2025-10-09T00:00:00Z">
+    <info><metadata owner="http://freedesktop.org"><bookmark:applications><bookmark:application name="org.kde.spectacle" exec="spectacle" modified="2025-10-09T00:00:00Z" count="1"/></bookmark:applications></metadata></info>
+  </bookmark>
+</xbel>"#,
+            recents_png.display()
+        );
+        fs::write(&xbel, xml).unwrap();
+        engine.set_recents_path(Some(xbel.clone()));
+        let w1 = walk_folder_system_with_cache(
+            &root_a,
+            &engine.load_recents(),
+            &AtomicBool::new(false),
+            &engine.png_mark_cache_snapshot(&id_a),
+        )
+        .unwrap();
+        assert_eq!(
+            w1.png_mark_disk_probes, 0,
+            "recents-matched PNG must short-circuit without disk probe"
+        );
+        assert!(
+            w1.files
+                .iter()
+                .find(|f| f.rel_path == "from_recents.png")
+                .unwrap()
+                .is_screenshot
+        );
+        engine.apply_walk(&id_a, Ok(w1));
+        // Clear recents -> walk 2 probes from_recents.png and returns is_screenshot == false!
+        fs::write(&xbel, r#"<?xml version="1.0"?><xbel version="1.0"></xbel>"#).unwrap();
+        let w2 = walk_folder_system_with_cache(
+            &root_a,
+            &engine.load_recents(),
+            &AtomicBool::new(false),
+            &engine.png_mark_cache_snapshot(&id_a),
+        )
+        .unwrap();
+        assert_eq!(
+            w2.png_mark_disk_probes, 1,
+            "clearing recents must probe previously recents-only PNG once"
+        );
+        assert!(
+            !w2.files
+                .iter()
+                .find(|f| f.rel_path == "from_recents.png")
+                .unwrap()
+                .is_screenshot
+        );
+
+        // Transient unreadable GNOME-marked PNG must NOT poison cache with false.
+        let err_png = root_b.join("unreadable_gnome.png");
+        make_gnome_png(&err_png);
+        set_mtime_ms(&err_png, now_ms - 10_000);
+        fs::set_permissions(&err_png, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::read(&err_png).is_err() {
+            let w_err = walk_folder_system_with_cache(
+                &root_b,
+                &Recents::default(),
+                &AtomicBool::new(false),
+                &engine.png_mark_cache_snapshot(&id_b),
+            )
+            .unwrap();
+            assert!(
+                !w_err
+                    .files
+                    .iter()
+                    .find(|f| f.rel_path == "unreadable_gnome.png")
+                    .unwrap()
+                    .is_screenshot
+            );
+            engine.apply_walk(&id_b, Ok(w_err));
+            fs::set_permissions(&err_png, fs::Permissions::from_mode(0o644)).unwrap();
+            let w_ok = walk_folder_system_with_cache(
+                &root_b,
+                &Recents::default(),
+                &AtomicBool::new(false),
+                &engine.png_mark_cache_snapshot(&id_b),
+            )
+            .unwrap();
+            assert!(
+                w_ok.files
+                    .iter()
+                    .find(|f| f.rel_path == "unreadable_gnome.png")
+                    .unwrap()
+                    .is_screenshot,
+                "unreadable PNG must recover once readable instead of poisoning cache"
+            );
+        } else {
+            fs::set_permissions(&err_png, fs::Permissions::from_mode(0o644)).unwrap();
+        }
+    }
+
+    #[test]
+    fn record_photo_wanted_skips_disk_rewrite_when_pending_wanted_is_unchanged() {
+        use solstone_folder_sync::photo_contract::{PREVIEW_512_MAX_BYTES, PhotoDeliveryMode};
+
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Photos");
+        fs::create_dir_all(&root).unwrap();
+        let clock = TestClock::new(1_760_000_000_000, 0);
+        let mut engine = Engine::open(state.clone(), tmp.path().to_path_buf(), clock);
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine
+            .confirm_folder_from_walk_with_photo_probes(
+                &id,
+                Span::All,
+                WalkOutcome {
+                    complete: true,
+                    root_resident: true,
+                    ..WalkOutcome::default()
+                },
+                Vec::new(),
+                false,
+            )
+            .unwrap();
+
+        let state_file = state.join(PHOTOS_STATE_DIR).join(format!("{id}.json"));
+        // Pin open FD so atomic rename cannot reuse the old inode.
+        let _pin1 = fs::File::open(&state_file).unwrap();
+        let ino1 = fs::metadata(&state_file).unwrap().ino();
+
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "sha256:dev-wanted-test".to_owned(),
+            folder_id: id.clone(),
+        };
+        // Empty wanted response leaves inode untouched.
+        engine.record_photo_wanted(&id, col.clone(), Some("s1".into()), false, None, vec![]);
+        assert_eq!(fs::metadata(&state_file).unwrap().ino(), ino1);
+
+        // First real lease writes a new inode.
+        let lease = CollectionWantedItem {
+            candidate_id: "c1".to_owned(),
+            submitter_local_id: Some("c1".to_owned()),
+            cloud_id: None,
+            relative_path: Some("a.jpg".to_owned()),
+            wanted_revision: "w1".to_owned(),
+            selection_revision: "s1".to_owned(),
+            delivery_mode: PhotoDeliveryMode::Preview512,
+            max_edge: Some(512),
+            max_bytes: PREVIEW_512_MAX_BYTES,
+            captured_at: Some("2026-07-01T10:00:00Z".to_owned()),
+            reason_kind: "keep".to_owned(),
+            can_report_gone: true,
+            lease_expires_at: None,
+        };
+        engine.record_photo_wanted(
+            &id,
+            col.clone(),
+            Some("s1".into()),
+            false,
+            None,
+            vec![lease.clone()],
+        );
+        let _pin2 = fs::File::open(&state_file).unwrap();
+        let ino2 = fs::metadata(&state_file).unwrap().ino();
+        assert_ne!(ino2, ino1);
+
+        // Identical repeat lease leaves inode untouched.
+        engine.record_photo_wanted(
+            &id,
+            col.clone(),
+            Some("s2".into()),
+            true,
+            None,
+            vec![lease.clone()],
+        );
+        assert_eq!(fs::metadata(&state_file).unwrap().ino(), ino2);
+
+        // Changed wanted_revision writes a new inode.
+        let mut lease2 = lease;
+        lease2.wanted_revision = "w2".to_owned();
+        engine.record_photo_wanted(&id, col, Some("s2".into()), false, None, vec![lease2]);
+        assert_ne!(fs::metadata(&state_file).unwrap().ino(), ino2);
     }
 }

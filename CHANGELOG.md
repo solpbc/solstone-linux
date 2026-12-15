@@ -24,6 +24,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - the window no longer stays stuck in dark mode when your desktop switches back to its default setting, and no longer checks your desktop's appearance four times a second.
 - "import details" and "how scanning works" under Google Takeout photos now stay open instead of closing on their own every few seconds, and the window does less work when nothing has changed.
 - the window now pauses refreshing status when your desktop reports it as minimized and catches up when you bring it back. it also does less work while open.
+- in folders you've added, the app no longer rereads unchanged skipped files or PNG images every few seconds while those folders are on or paused.
 
 ## [2.0.70] - 2026-12-13
 
