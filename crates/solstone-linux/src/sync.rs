@@ -1966,13 +1966,15 @@ impl SyncWorker {
             }
             Err(outcome) => {
                 if matches!(outcome, crate::private_link::LinkOutcome::Forbidden)
+                    && !self.keyed_http_refusal(Some(403))
                     && !self.client.record_terminal_revocation(&captured, &outcome)
                 {
                     return None;
                 }
                 let err = UploadClient::classify_error(
                     outcome.status_code(),
-                    outcome.is_transport_unavailable(),
+                    outcome.is_transport_unavailable()
+                        || self.keyed_http_refusal(outcome.status_code().map(i64::from)),
                 );
                 let code = outcome.status_code().map(i64::from);
                 if err == ErrorType::Transient {
@@ -2159,6 +2161,7 @@ impl SyncWorker {
             }
             Err(outcome) => {
                 if matches!(outcome, crate::private_link::LinkOutcome::Forbidden)
+                    && !self.keyed_http_refusal(Some(403))
                     && !self.client.record_terminal_revocation(&captured, &outcome)
                 {
                     return false;
@@ -2166,7 +2169,8 @@ impl SyncWorker {
                 let previous_cooldown = self.circuit_cooldown;
                 let err = UploadClient::classify_error(
                     outcome.status_code(),
-                    outcome.is_transport_unavailable(),
+                    outcome.is_transport_unavailable()
+                        || self.keyed_http_refusal(outcome.status_code().map(i64::from)),
                 );
                 self.record_failure(Some(err), outcome.status_code().map(i64::from));
                 if !self.association_is_current() {
@@ -2394,9 +2398,9 @@ impl SyncWorker {
                 }
                 if custody.error_type == Some(ErrorType::Auth) {
                     pass_stopped = true;
-                    pass_error_type = custody.error_type;
                     pass_error_code = custody.status_code.map(i64::from);
                     self.record_failure(custody.error_type, pass_error_code);
+                    pass_error_type = self.last_error_type;
                     break;
                 }
                 if custody.error_type.is_some() || !custody.proof_available || !custody.day_present
@@ -2619,6 +2623,15 @@ impl SyncWorker {
             if !self.association_is_current() {
                 return;
             }
+        }
+
+        // An empty pass, including one during the retry interval, cannot
+        // turn an unanswered status check into a successful sync.
+        if !pass_stopped && self.keyed_association() && self.facts.lock().unwrap().last_check_failed
+        {
+            pass_stopped = true;
+            pass_error_type = self.last_error_type;
+            pass_error_code = self.last_error_code;
         }
 
         let keep_terminal_day = self
@@ -3159,8 +3172,26 @@ impl SyncWorker {
         }
     }
 
+    // A protected endpoint may refuse one request while the pairing
+    // remains valid. Keep the HTTP status and use the retry cooldown.
+    fn keyed_http_refusal(&self, status: Option<i64>) -> bool {
+        status == Some(403) && self.keyed_association()
+    }
+
+    fn keyed_association(&self) -> bool {
+        self.association
+            .capability
+            .as_ref()
+            .is_some_and(|cap| cap.keyed())
+    }
+
     fn record_failure(&mut self, error_type: Option<ErrorType>, status_code: Option<i64>) {
         let Some(error_type) = error_type else { return };
+        let error_type = if error_type == ErrorType::Auth && self.keyed_http_refusal(status_code) {
+            ErrorType::Transient
+        } else {
+            error_type
+        };
         let mut facts = self.facts.lock().unwrap();
         if !self.association_is_current() {
             return;
@@ -10747,12 +10778,16 @@ mod tests {
         let session = start_private_link_session(&config.config_dir, peer.credential(), "desktop")
             .await
             .unwrap();
+        let (clock, client, worker) = probe_worker(config, session.capability());
+        (peer, session, clock, client, worker)
+    }
+
+    fn probe_worker(
+        config: Config,
+        capability: crate::private_link::PrivateLinkCapability,
+    ) -> (Arc<MutableClock>, Arc<UploadClient>, SyncWorker) {
         let clock = Arc::new(MutableClock::new(1_800_000_000.0, 100.0));
-        let client = Arc::new(UploadClient::new(
-            &config,
-            session.capability(),
-            clock.clone(),
-        ));
+        let client = Arc::new(UploadClient::new(&config, capability, clock.clone()));
         let worker = SyncWorker::new(
             config,
             client.clone(),
@@ -10770,7 +10805,88 @@ mod tests {
             Arc::new(AtomicU8::new(0)),
             None,
         );
-        (peer, session, clock, client, worker)
+        (clock, client, worker)
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_http_refusal_backs_off_and_recovers_on_the_same_carrier() {
+        for custody in [false, true] {
+            check_keyed_refusal(custody, PrivateLinkPeer::start_keyed().await, true).await;
+        }
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_failed_admission_never_reports_a_successful_sync() {
+        // A legacy-only listener cannot admit this owner.
+        check_keyed_refusal(false, PrivateLinkPeer::start().await, false).await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    async fn check_keyed_refusal(custody: bool, peer: PrivateLinkPeer, admitted: bool) {
+        use crate::private_link::{PrivateStateLock, persistent};
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            stream: "desktop".to_owned(),
+            ..Default::default()
+        };
+        config.ensure_dirs().unwrap();
+        for code in [403, 403, 200] {
+            peer.enqueue_response(code, b"{}".to_vec());
+        }
+        let lock = PrivateStateLock::acquire(&config.config_dir).unwrap();
+        persistent::fixture_at(&lock, true, peer.credential().endpoints[0].port);
+        let persistent::Startup::Confirmed(keyed) = persistent::inspect(&lock).unwrap() else {
+            panic!()
+        };
+        let owner = persistent::start(keyed.clone(), lock, "desktop", Default::default())
+            .await
+            .unwrap();
+        let (_clock, client, mut worker) = probe_worker(config, owner.capability());
+        if custody {
+            let segment = create_segment(&temp, "120000_300", b"waiting");
+            let ack = create_test_ack(&segment, "120000_300", "old", "old");
+            write_ack(&segment, &ack).unwrap();
+        }
+        worker.sync_pass().await;
+        if !custody {
+            worker.sync_pass().await;
+        }
+        let facts = load_live_facts(&worker.config.state_dir());
+        assert_eq!(facts.last_successful_contact, None);
+        assert_eq!(facts.last_successful_sync, None);
+        assert_eq!(facts.last_error_class, Some(ErrorType::Transient));
+        assert_eq!(worker.consecutive_failures, 1);
+        if !admitted {
+            assert_eq!(peer.accepted_carriers(), 1);
+            assert!(peer.requests().is_empty());
+            assert!(!client.is_revoked() && keyed.is_current());
+            owner.shutdown().await.unwrap();
+            peer.shutdown().await;
+            return;
+        }
+        assert_eq!(facts.last_error_code, Some(403));
+        worker.circuit_open = true;
+        worker.circuit_open_since = 0.0;
+        worker.circuit_cooldown = 30.0;
+        assert!(!worker.try_probe(false).await);
+        assert!(worker.circuit_cooldown > 30.0 && !worker.circuit_open_permanent);
+        assert!(!worker.try_probe(false).await);
+        assert!(!client.is_revoked());
+        let facts = load_live_facts(&worker.config.state_dir());
+        assert_eq!(facts.last_error_code, Some(403));
+        assert_ne!(
+            crate::sync_health::derive_health(&facts, 1_800_000_000.0, 600.0).state,
+            crate::sync_health::HealthState::RePairRequired
+        );
+        assert!(worker.try_probe(true).await);
+        assert_eq!(peer.accepted_carriers(), 1);
+        assert!(keyed.is_current());
+        owner.shutdown().await.unwrap();
+        peer.shutdown().await;
     }
 
     fn load_live_facts(state_dir: &Path) -> SyncFacts {

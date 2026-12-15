@@ -141,6 +141,19 @@ impl PrivateLinkPeer {
     }
 
     pub(crate) async fn start_with_provider(provider: Arc<rustls::crypto::CryptoProvider>) -> Self {
+        Self::start_fixture(provider, false).await
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    pub(crate) async fn start_keyed() -> Self {
+        Self::start_fixture(
+            Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
+            true,
+        )
+        .await
+    }
+
+    async fn start_fixture(provider: Arc<rustls::crypto::CryptoProvider>, keyed: bool) -> Self {
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
         let refusal_alert = Arc::new(AtomicU8::new(0));
         let (credential, client_der, acceptor) = credential_and_acceptor(
@@ -148,6 +161,26 @@ impl PrivateLinkPeer {
             refusal_alert.clone(),
             provider,
         );
+        let acceptor = if keyed {
+            let key = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P384_SHA384).unwrap();
+            let cert = CertificateParams::default().self_signed(&key).unwrap();
+            let mut config = ServerConfig::builder_with_provider(Arc::new(
+                rustls::crypto::aws_lc_rs::default_provider(),
+            ))
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![cert.der().clone()],
+                PrivatePkcs8KeyDer::from(key.serialize_der()).into(),
+            )
+            .unwrap();
+            config.alpn_protocols = vec![b"solstone-spl/2".to_vec()];
+            config.send_tls13_tickets = 0;
+            TlsAcceptor::from(Arc::new(config))
+        } else {
+            acceptor
+        };
         let state = PeerState {
             routes: Arc::new(Mutex::new(std::collections::HashMap::new())),
             handler: Arc::new(Mutex::new(None)),
@@ -179,6 +212,8 @@ impl PrivateLinkPeer {
                                 if let Some(group) = tls.get_ref().1.negotiated_key_exchange_group() {
                                     state.negotiated_groups.lock().unwrap().push(group.name());
                                 }
+                                let mut tls=tls;
+                                if keyed && !admit_fixture(&mut tls).await{return;}
                                 let _ = serve_carrier(tls, &state).await;
                             }
                         });
@@ -548,6 +583,28 @@ fn credential_and_acceptor(
         client_der,
         TlsAcceptor::from(Arc::new(config)),
     )
+}
+
+async fn admit_fixture(tls: &mut TlsStream<TcpStream>) -> bool {
+    use spl_core::proof::{Auth, Lookup, Verified};
+    let binding = tls
+        .get_ref()
+        .1
+        .export_keying_material([0; 32], b"EXPORTER-Channel-Binding", Some(&[]))
+        .unwrap();
+    let mut wire = [0; 51];
+    tls.read_exact(&mut wire).await.unwrap();
+    let auth = Auth::decode(&wire, binding).unwrap();
+    let Ok(Verified::Live(proof)) = auth.verify(Lookup::Live {
+        id: [17; 16],
+        dev: &[17; 32],
+        mig: &[18; 32],
+    }) else {
+        return false;
+    };
+    tls.write_all(&proof.authorized()).await.unwrap();
+    tls.flush().await.unwrap();
+    true
 }
 
 async fn serve_carrier(mut tls: TlsStream<TcpStream>, state: &PeerState) -> io::Result<()> {
