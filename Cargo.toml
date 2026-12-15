@@ -5,6 +5,7 @@ members = [
     "crates/solstone-linux",
     "crates/solstone-linux-window",
     "crates/solstone-notice-presentation",
+    "crates/solstone-agent-sessions",
     "crates/solstone-terminal",
     "crates/solstone-vault",
     "crates/solstone-folder-sync",

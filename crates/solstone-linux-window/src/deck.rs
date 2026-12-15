@@ -18,9 +18,9 @@ use solstone_linux::desktop_session::SessionPresence;
 use solstone_linux::pause_hold::{self, HeldPause};
 use solstone_linux::service::ServicePresence;
 use solstone_linux::shell_model::{
-    self, BackgroundSourceFact, BrowserHost, ImportPillMark, ImportTileModel, ImportTileState,
-    ObsidianDiscoveryInput, ObsidianFacts, PauseFor, PauseLeft, ScreenSub, StateWord, TileId,
-    WidthClass,
+    self, AgentSessionId, AgentSessionsStatus, BackgroundSourceFact, BrowserHost, ImportPillMark,
+    ImportTileModel, ImportTileState, ObsidianDiscoveryInput, ObsidianFacts, PauseFor, PauseLeft,
+    ScreenSub, StateWord, TileId, WidthClass,
 };
 use solstone_linux::source_intake::{self, IntakeFile, IntakeRows};
 use solstone_linux::sources_catalog::{
@@ -132,6 +132,7 @@ struct DeckFixture {
     folders_configured: Option<bool>,
     folders: Option<StateWord>,
     folders_sub: Option<String>,
+    agent_sessions: Option<AgentSessionsStatus>,
     quiet_expanded: Option<bool>,
     add_more_search: Option<String>,
     discovery_vaults: Option<Vec<String>>,
@@ -162,6 +163,8 @@ struct DiscoveryPairingFingerprint {
 
 struct DeckRuntime {
     last_active_bg: BTreeSet<TileId>,
+    agent_sessions_busy: BTreeSet<AgentSessionId>,
+    agent_sessions_rpc_error: BTreeSet<AgentSessionId>,
     found_vaults: Vec<solstone_linux::obsidian::FoundVault>,
     vaults_scan_inflight: bool,
     browsers_held_custody: bool,
@@ -296,6 +299,8 @@ fn visible_waiting_rows(
             "obsidian" => push_unique(WaitingSourceTarget::Tile(TileId::Obsidian)),
             "screenshots" => push_unique(WaitingSourceTarget::Tile(TileId::Screenshots)),
             "folders" => push_unique(WaitingSourceTarget::Tile(TileId::Folders)),
+            "claude_code" => push_unique(WaitingSourceTarget::Tile(TileId::ClaudeCode)),
+            "codex" => push_unique(WaitingSourceTarget::Tile(TileId::Codex)),
             "import" => push_unique(WaitingSourceTarget::Tile(TileId::Import)),
             #[cfg(feature = "glow")]
             "glow" => push_unique(WaitingSourceTarget::Glow),
@@ -309,9 +314,11 @@ fn visible_waiting_rows(
         WaitingSourceTarget::Tile(TileId::Obsidian) => 3,
         WaitingSourceTarget::Tile(TileId::Screenshots) => 4,
         WaitingSourceTarget::Tile(TileId::Folders) => 5,
-        WaitingSourceTarget::Tile(TileId::Import) => 6,
+        WaitingSourceTarget::Tile(TileId::ClaudeCode) => 6,
+        WaitingSourceTarget::Tile(TileId::Codex) => 7,
+        WaitingSourceTarget::Tile(TileId::Import) => 8,
         #[cfg(feature = "glow")]
-        WaitingSourceTarget::Glow => 7,
+        WaitingSourceTarget::Glow => 9,
     });
     if total_waiting > 0 && rows.is_empty() {
         rows.push(WaitingSourceTarget::Tile(TileId::Screen));
@@ -413,6 +420,7 @@ struct View {
     audio_available: bool,
     activity_running: bool,
     terminal: StateWord,
+    terminal_visible: bool,
     terminal_reason: Option<&'static str>,
     terminal_detail_reason: Option<&'static str>,
     terminal_can_retry: bool,
@@ -427,6 +435,13 @@ struct View {
     screenshots_sub: Option<String>,
     folders: StateWord,
     folders_sub: Option<String>,
+    agent_sessions: AgentSessionsStatus,
+    claude_code: StateWord,
+    codex: StateWord,
+    claude_code_busy: bool,
+    codex_busy: bool,
+    claude_code_error: bool,
+    codex_error: bool,
     intake: IntakeFile,
     pause: Option<PauseLeft>,
     paired: bool,
@@ -520,6 +535,7 @@ struct ServiceSnap {
     others: Vec<solstone_linux::shared_sources::OtherVault>,
     screenshots: Option<solstone_linux::screenshots::ScreenshotsDocument>,
     folders: Option<solstone_linux::folders::FoldersDocument>,
+    agent_sessions: AgentSessionsStatus,
     imports: Option<solstone_linux::import::ImportDocument>,
     import_discovery: Option<shell_model::discovery_model::ImportDiscoveryState>,
     takeout_photos_raw: Option<String>,
@@ -557,6 +573,7 @@ impl ServiceSnap {
             others: Vec::new(),
             screenshots: None,
             folders: None,
+            agent_sessions: AgentSessionsStatus::default(),
             imports: None,
             import_discovery: None,
             takeout_photos_raw: None,
@@ -589,6 +606,7 @@ struct TileWidgets {
 }
 
 struct FactWidgets {
+    row: gtk::Box,
     so_far: gtk::Label,
     last: gtk::Label,
 }
@@ -648,14 +666,20 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         .unwrap_or_default();
 
     let mut initial_browser_grace = shell_model::BrowserStaleGrace::default();
+    let empty_busy = BTreeSet::new();
+    let empty_errors = BTreeSet::new();
     let view = Rc::new(RefCell::new(read_view(
         &config_now,
         &seen_report,
         daemon_up.get(),
         deck_fixture.as_ref(),
-        false,
-        false,
-        &mut initial_browser_grace,
+        ReadViewRuntime {
+            browsers_held_custody: false,
+            browsers_was_active: false,
+            browsers_stale_grace: &mut initial_browser_grace,
+            agent_busy: &empty_busy,
+            agent_errors: &empty_errors,
+        },
     )));
     let selected: Rc<Cell<Option<SelectedPane>>> = Rc::new(Cell::new(None));
     let row = Rc::new(Cell::new(ShelfRow::Home));
@@ -743,6 +767,18 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         None,
         false,
     );
+    let claude_code = make_tile(
+        AgentSessionId::ClaudeCode.display_name(),
+        GLYPH_CODING_AGENT,
+        Some(false),
+        false,
+    );
+    let codex = make_tile(
+        AgentSessionId::Codex.display_name(),
+        GLYPH_CODING_AGENT,
+        Some(false),
+        false,
+    );
     let import = make_tile(text!("linux.window.import"), GLYPH_IMPORT, None, false);
     import.1.set_visible(false);
     import.3.set_visible(false);
@@ -757,6 +793,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         tile_widgets(obsidian, TileId::Obsidian),
         tile_widgets(screenshots, TileId::Screenshots),
         tile_widgets(folders, TileId::Folders),
+        tile_widgets(claude_code, TileId::ClaudeCode),
+        tile_widgets(codex, TileId::Codex),
         tile_widgets(import, TileId::Import),
     ];
 
@@ -981,6 +1019,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         catalog: Rc::new(RefCell::new(initial_catalog)),
         runtime: Rc::new(RefCell::new(DeckRuntime {
             last_active_bg: BTreeSet::new(),
+            agent_sessions_busy: BTreeSet::new(),
+            agent_sessions_rpc_error: BTreeSet::new(),
             found_vaults: initial_found_vaults,
             vaults_scan_inflight: false,
             browsers_held_custody: false,
@@ -1347,6 +1387,16 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         OwnerSwitch::Terminal,
         Rc::clone(&state),
     );
+    wire_agent_tile_switch(
+        ui.tiles[6].switch.as_ref(),
+        AgentSessionId::ClaudeCode,
+        Rc::clone(&state),
+    );
+    wire_agent_tile_switch(
+        ui.tiles[7].switch.as_ref(),
+        AgentSessionId::Codex,
+        Rc::clone(&state),
+    );
     wire_pause(&state);
     wire_activity_save(&state);
     wire_computer(&state);
@@ -1599,6 +1649,53 @@ pub fn take_folders(doc: solstone_linux::folders::FoldersDocument) {
     refresh_now();
 }
 
+pub(crate) fn begin_agent_session_action(id: AgentSessionId) -> bool {
+    let started = ACTIVE_STATE.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .and_then(std::rc::Weak::upgrade)
+            .is_some_and(|state| {
+                let mut rt = state.runtime.borrow_mut();
+                if rt.agent_sessions_busy.contains(&id) {
+                    return false;
+                }
+                rt.agent_sessions_busy.insert(id);
+                rt.agent_sessions_rpc_error.remove(&id);
+                true
+            })
+    });
+    if started {
+        refresh_now();
+    }
+    started
+}
+
+pub(crate) fn finish_agent_session_action(id: AgentSessionId, status: AgentSessionsStatus) {
+    SERVICE.with(|slot| {
+        if let Some(snap) = slot.borrow().as_ref() {
+            let mut snap = snap.borrow_mut();
+            if snap.reading == ServiceReading::Answering {
+                snap.agent_sessions = status;
+            }
+        }
+    });
+    with_active_state(|state| {
+        let mut rt = state.runtime.borrow_mut();
+        rt.agent_sessions_busy.remove(&id);
+        rt.agent_sessions_rpc_error.remove(&id);
+    });
+    refresh_now();
+}
+
+pub(crate) fn fail_agent_session_action(id: AgentSessionId) {
+    with_active_state(|state| {
+        let mut rt = state.runtime.borrow_mut();
+        rt.agent_sessions_busy.remove(&id);
+        rt.agent_sessions_rpc_error.insert(id);
+    });
+    refresh_now();
+}
+
 pub(crate) fn refresh_now() {
     let refresh = REFRESH.with(|slot| slot.borrow().clone());
     if let Some(refresh) = refresh {
@@ -1734,7 +1831,7 @@ struct Page {
     box_: gtk::ScrolledWindow,
     add_more: AddMorePage,
     home: gtk::Button,
-    glyphs: [gtk::Widget; 7],
+    glyphs: [gtk::Widget; 9],
     verdict: gtk::Box,
     imports: crate::import_page::ImportPage,
     title: gtk::Label,
@@ -1760,6 +1857,7 @@ struct Page {
     vault_content: RefCell<Vec<String>>,
     screenshots: Rc<crate::screenshots_page::ScreenshotsSection>,
     folders: Rc<crate::folders_page::FoldersSection>,
+    agent_sessions: Rc<crate::agent_sessions_page::AgentSessionsSection>,
     browsers_names: gtk::Label,
     browsers_discard_box: gtk::Box,
     browsers_discard_button: gtk::Button,
@@ -1910,6 +2008,8 @@ impl Page {
             TileId::Obsidian => view.obsidian,
             TileId::Screenshots => view.screenshots,
             TileId::Folders => view.folders,
+            TileId::ClaudeCode => view.claude_code,
+            TileId::Codex => view.codex,
             TileId::Import => StateWord::Checking,
         });
         let shown = match id {
@@ -1919,7 +2019,9 @@ impl Page {
             TileId::Obsidian => 3,
             TileId::Screenshots => 4,
             TileId::Folders => 5,
-            TileId::Import => 6,
+            TileId::ClaudeCode => 6,
+            TileId::Codex => 7,
+            TileId::Import => 8,
         };
         for (index, glyph) in self.glyphs.iter().enumerate() {
             glyph.set_visible(index == shown);
@@ -2005,8 +2107,25 @@ impl Page {
         let folders = id == TileId::Folders && snap.folders.is_some();
         self.folders.root.set_visible(folders);
         self.folders.set_shown(folders);
+        let agent_id = AgentSessionId::from_tile(id);
+        self.agent_sessions.root.set_visible(agent_id.is_some());
+        if let Some(agent_id) = agent_id {
+            let status = view.agent_sessions.source(agent_id);
+            let (local_busy, local_error) = match agent_id {
+                AgentSessionId::ClaudeCode => (view.claude_code_busy, view.claude_code_error),
+                AgentSessionId::Codex => (view.codex_busy, view.codex_error),
+            };
+            self.agent_sessions.update(
+                agent_id,
+                status,
+                view.pause.is_some(),
+                view.service == ServiceReading::Answering,
+                local_busy,
+                local_error,
+            );
+        }
         self.breath.set_visible(true);
-        if screenshots || folders {
+        if screenshots || folders || agent_id.is_some() {
             for label in [&self.reason, &self.next, &self.breath] {
                 label.set_visible(false);
             }
@@ -2025,30 +2144,49 @@ impl Page {
             row.set_visible(browser_names.is_some());
         }
         let (so_far, last) = page_facts(id, &view.intake);
+        let hide_facts = screenshots || folders || imports_shown || agent_id.is_some();
         set_fact(&self.so_far, so_far.as_deref());
-        self.so_far_row
-            .set_visible(so_far.is_some() && !screenshots && !folders && !imports_shown);
+        self.so_far_row.set_visible(so_far.is_some() && !hide_facts);
         set_fact(&self.last, last.as_deref());
-        self.last_row
-            .set_visible(last.is_some() && !screenshots && !folders && !imports_shown);
+        self.last_row.set_visible(last.is_some() && !hide_facts);
         // Browsers has no switch here, and Obsidian is turned on by choosing a vault
         // below, so neither shows one. Screenshots shows one once it has been on:
-        // while it's set up, the confirm is what turns it on.
+        // while it's set up, the confirm is what turns it on. Coding-agent sources
+        // show an ON switch only once enabled so setup always passes through the
+        // guidance warning and keep-on / import-once choice.
         let screenshots_switch = if screenshots {
             self.screenshots.switch()
         } else {
             None
         };
-        let show_switch =
-            matches!(id, TileId::Screen | TileId::Terminal) || screenshots_switch.is_some();
+        let agent_switch = agent_id.and_then(|aid| {
+            let status = view.agent_sessions.source(aid);
+            status.enabled.then_some(true)
+        });
+        let show_switch = matches!(id, TileId::Screen | TileId::Terminal)
+            || screenshots_switch.is_some()
+            || agent_switch.is_some();
         self.switch.set_visible(show_switch);
         if show_switch {
             let on = match id {
                 TileId::Screen => view.screen_on,
                 TileId::Terminal => view.terminal_on,
                 TileId::Screenshots => screenshots_switch.unwrap_or(false),
+                TileId::ClaudeCode | TileId::Codex => agent_switch.unwrap_or(false),
                 TileId::Browsers | TileId::Obsidian | TileId::Folders | TileId::Import => false,
             };
+            if let Some(aid) = agent_id {
+                let status = view.agent_sessions.source(aid);
+                let local_busy = match aid {
+                    AgentSessionId::ClaudeCode => view.claude_code_busy,
+                    AgentSessionId::Codex => view.codex_busy,
+                };
+                self.switch.set_sensitive(
+                    view.service == ServiceReading::Answering && !(status.busy || local_busy),
+                );
+            } else {
+                self.switch.set_sensitive(true);
+            }
             self.painting.set(true);
             paint_switch(&self.switch, on);
             self.painting.set(false);
@@ -2362,7 +2500,7 @@ fn make_pane() -> BuiltPane {
     for (_, name, glyph) in rows {
         let (row, so_far, last) = source_row(name, glyph);
         status.append(&row);
-        facts.push(FactWidgets { so_far, last });
+        facts.push(FactWidgets { row, so_far, last });
     }
 
     let (import_attention, import_attention_a11y) = labelled_button_dynamic();
@@ -2655,6 +2793,8 @@ fn make_source_page(status: gtk::Box) -> Page {
         glyph_widget(GLYPH_OBSIDIAN),
         glyph_widget(GLYPH_SCREENSHOTS),
         glyph_widget(GLYPH_FOLDERS),
+        glyph_widget(GLYPH_CODING_AGENT),
+        glyph_widget(GLYPH_CODING_AGENT),
         glyph_widget(GLYPH_IMPORT),
     ];
     for glyph in &glyphs {
@@ -2753,6 +2893,8 @@ fn make_source_page(status: gtk::Box) -> Page {
     page_box.append(&screenshots.root);
     let folders = crate::folders_page::FoldersSection::new();
     page_box.append(&folders.root);
+    let agent_sessions = crate::agent_sessions_page::AgentSessionsSection::new();
+    page_box.append(&agent_sessions.root);
     let imports = crate::import_page::ImportPage::new();
     imports.widget.set_visible(false);
     page_box.append(&imports.widget);
@@ -2800,6 +2942,7 @@ fn make_source_page(status: gtk::Box) -> Page {
         vault_content: RefCell::new(Vec::new()),
         screenshots,
         folders,
+        agent_sessions,
         browsers_names,
         browsers_discard_box,
         browsers_discard_button,
@@ -2975,6 +3118,8 @@ fn page_breath(id: TileId) -> &'static str {
         TileId::Obsidian => solstone_linux::copy::obsidian_explain(),
         TileId::Screenshots => solstone_linux::copy::screenshots::d1(),
         TileId::Folders => solstone_linux::copy::folders::intro(),
+        TileId::ClaudeCode => text!("linux.agents.claudecodebreath"),
+        TileId::Codex => text!("linux.agents.codexbreath"),
         TileId::Import => solstone_linux::import::explanation(),
     }
 }
@@ -3119,7 +3264,12 @@ fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Opt
                 .map(str::to_owned),
             None,
         ),
-        TileId::Obsidian | TileId::Screenshots | TileId::Folders | TileId::Import => (None, None),
+        TileId::Obsidian
+        | TileId::Screenshots
+        | TileId::Folders
+        | TileId::ClaudeCode
+        | TileId::Codex
+        | TileId::Import => (None, None),
     }
 }
 
@@ -3131,6 +3281,7 @@ fn page_facts(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>)
         TileId::Obsidian => shell_model::obsidian_so_far(file),
         TileId::Screenshots => shell_model::screenshots_so_far(file),
         TileId::Folders => shell_model::folders_so_far(file),
+        TileId::ClaudeCode | TileId::Codex => return (None, None),
         TileId::Import => shell_model::imports_so_far(file),
     };
     let started = match file {
@@ -3141,6 +3292,7 @@ fn page_facts(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>)
             TileId::Obsidian => rows.obsidian.started.as_deref(),
             TileId::Screenshots => rows.screenshots.started.as_deref(),
             TileId::Folders => rows.folders.started.as_deref(),
+            TileId::ClaudeCode | TileId::Codex => None,
             TileId::Import => rows.imports.started.as_deref(),
         },
         IntakeFile::Missing | IntakeFile::Refused => None,
@@ -3446,6 +3598,32 @@ fn wire_page_switch(state: &Rc<DeckState>) {
             Some(SelectedPane::Tile(TileId::Screenshots)) => {
                 state_cb.ui.page.screenshots.set_on(on);
                 return glib::Propagation::Proceed;
+            }
+            Some(SelectedPane::Tile(TileId::ClaudeCode)) => {
+                if !switch.is_sensitive() {
+                    return glib::Propagation::Proceed;
+                }
+                if !on {
+                    crate::agent_sessions_page::dispatch_action(AgentSessionId::ClaudeCode, "off");
+                    return glib::Propagation::Proceed;
+                }
+                painting.set(true);
+                switch.set_active(false);
+                painting.set(false);
+                return glib::Propagation::Stop;
+            }
+            Some(SelectedPane::Tile(TileId::Codex)) => {
+                if !switch.is_sensitive() {
+                    return glib::Propagation::Proceed;
+                }
+                if !on {
+                    crate::agent_sessions_page::dispatch_action(AgentSessionId::Codex, "off");
+                    return glib::Propagation::Proceed;
+                }
+                painting.set(true);
+                switch.set_active(false);
+                painting.set(false);
+                return glib::Propagation::Stop;
             }
             _ => None,
         };
@@ -4119,6 +4297,30 @@ fn wire_browsers_discard(state: &Rc<DeckState>) {
     }
 }
 
+fn wire_agent_tile_switch(
+    switch: Option<&gtk::Switch>,
+    agent: AgentSessionId,
+    state: Rc<DeckState>,
+) {
+    let Some(switch) = switch else {
+        return;
+    };
+    switch.connect_state_set(move |switch, on| {
+        if state.ui.tile_painting.get() || !switch.is_sensitive() {
+            return glib::Propagation::Proceed;
+        }
+        if !on {
+            crate::agent_sessions_page::dispatch_action(agent, "off");
+            return glib::Propagation::Proceed;
+        }
+        state.ui.tile_painting.set(true);
+        switch.set_active(false);
+        state.ui.tile_painting.set(false);
+        open_tile(&state, agent.tile_id());
+        glib::Propagation::Stop
+    });
+}
+
 fn wire_switch(switch: Option<&gtk::Switch>, which: OwnerSwitch, state: Rc<DeckState>) {
     let Some(switch) = switch else {
         return;
@@ -4528,14 +4730,20 @@ fn refresh(state: &Rc<DeckState>) {
     };
     let next = {
         let mut rt = state.runtime.borrow_mut();
+        let busy = rt.agent_sessions_busy.clone();
+        let errors = rt.agent_sessions_rpc_error.clone();
         read_view(
             &config,
             &state.seen_report,
             state.daemon_up.get(),
             fixture.as_ref(),
-            held_custody,
-            was_active_browsers,
-            &mut rt.browsers_stale_grace,
+            ReadViewRuntime {
+                browsers_held_custody: held_custody,
+                browsers_was_active: was_active_browsers,
+                browsers_stale_grace: &mut rt.browsers_stale_grace,
+                agent_busy: &busy,
+                agent_errors: &errors,
+            },
         )
     };
     let snap = effective_snap(fixture.as_ref());
@@ -4544,6 +4752,22 @@ fn refresh(state: &Rc<DeckState>) {
     #[cfg(feature = "glow")]
     glow::refresh(state, &next, &snap);
     apply_view(state, &next);
+    if next.service == ServiceReading::Answering
+        && let Some(SelectedPane::Tile(id)) = state.selected.get()
+    {
+        let vanished = match id {
+            TileId::Terminal => !next.terminal_visible,
+            TileId::ClaudeCode => !next
+                .agent_sessions
+                .claude_code
+                .is_visible(next.claude_code_error),
+            TileId::Codex => !next.agent_sessions.codex.is_visible(next.codex_error),
+            _ => false,
+        };
+        if vanished {
+            close_pane(state, false);
+        }
+    }
     let extra_staged = current_extra_staged(state, &next, &snap);
     match state.selected.get() {
         Some(SelectedPane::Tile(id)) => {
@@ -4642,6 +4866,8 @@ fn apply_view(state: &DeckState, view: &View) {
         view.obsidian,
         view.screenshots,
         view.folders,
+        view.claude_code,
+        view.codex,
     ];
     let subs = tile_subs(view);
     for (tile, (word, sub)) in ui.tiles.iter().zip(words.into_iter().zip(subs)) {
@@ -4674,19 +4900,36 @@ fn apply_view(state: &DeckState, view: &View) {
             None => tile.sub.set_visible(false),
         }
         if let Some(switch) = &tile.switch {
-            let on = match tile.id {
-                TileId::Screen => view.screen_on,
-                TileId::Terminal => view.terminal_on,
-                TileId::Browsers
-                | TileId::Obsidian
-                | TileId::Screenshots
-                | TileId::Folders
-                | TileId::Import => false,
-            };
-            if switch.is_active() != on && !switch.has_focus() && switch.is_sensitive() {
+            if let Some(aid) = AgentSessionId::from_tile(tile.id) {
+                let status = view.agent_sessions.source(aid);
+                let local_busy = match aid {
+                    AgentSessionId::ClaudeCode => view.claude_code_busy,
+                    AgentSessionId::Codex => view.codex_busy,
+                };
+                switch.set_visible(status.enabled);
+                switch.set_sensitive(
+                    view.service == ServiceReading::Answering && !(status.busy || local_busy),
+                );
                 ui.tile_painting.set(true);
-                switch.set_active(on);
+                paint_switch(switch, status.enabled);
                 ui.tile_painting.set(false);
+            } else {
+                let on = match tile.id {
+                    TileId::Screen => view.screen_on,
+                    TileId::Terminal => view.terminal_on,
+                    TileId::Browsers
+                    | TileId::Obsidian
+                    | TileId::Screenshots
+                    | TileId::Folders
+                    | TileId::ClaudeCode
+                    | TileId::Codex
+                    | TileId::Import => false,
+                };
+                if switch.is_active() != on && !switch.has_focus() && switch.is_sensitive() {
+                    ui.tile_painting.set(true);
+                    switch.set_active(on);
+                    ui.tile_painting.set(false);
+                }
             }
         }
     }
@@ -4725,6 +4968,12 @@ fn apply_view(state: &DeckState, view: &View) {
     ];
     let mut hidden = false;
     for (fact, id) in ui.facts.iter().zip(ids) {
+        if id == TileId::Terminal {
+            fact.row.set_visible(view.terminal_visible);
+            if !view.terminal_visible {
+                continue;
+            }
+        }
         let (so_far, last) = facts_for(id, &view.intake);
         match &so_far {
             Some(text) => fact.so_far.set_text(text),
@@ -4874,7 +5123,7 @@ fn facts_for(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>) 
         TileId::Obsidian => shell_model::obsidian_so_far(file),
         TileId::Screenshots => shell_model::screenshots_so_far(file),
         TileId::Folders => shell_model::folders_so_far(file),
-        TileId::Import => return (None, None),
+        TileId::ClaudeCode | TileId::Codex | TileId::Import => return (None, None),
     };
     let last_raw = match file {
         IntakeFile::Rows(rows) => counter_last(rows, id),
@@ -4895,6 +5144,7 @@ fn counter_last(rows: &IntakeRows, id: TileId) -> Option<&str> {
         TileId::Obsidian => &rows.obsidian,
         TileId::Screenshots => &rows.screenshots,
         TileId::Folders => &rows.folders,
+        TileId::ClaudeCode | TileId::Codex => return None,
         TileId::Import => &rows.imports,
     };
     counter.last.as_deref()
@@ -4918,6 +5168,7 @@ fn tile_glyph(id: TileId) -> &'static str {
         TileId::Obsidian => GLYPH_OBSIDIAN,
         TileId::Screenshots => GLYPH_SCREENSHOTS,
         TileId::Folders => GLYPH_FOLDERS,
+        TileId::ClaudeCode | TileId::Codex => GLYPH_CODING_AGENT,
         TileId::Import => GLYPH_IMPORT,
     }
 }
@@ -4975,50 +5226,83 @@ fn compute_home_partition(
         .and_then(|fx| fx.folders_configured)
         .unwrap_or_else(|| solstone_linux::folders::configured_on_disk(&config.state_dir()));
 
-    let bg = [
-        BackgroundSourceFact {
+    let mut bg = Vec::with_capacity(7);
+    if view.terminal_visible || (!service_answering && last_active.contains(&TileId::Terminal)) {
+        bg.push(BackgroundSourceFact {
             id: TileId::Terminal,
             word: view.terminal,
             mid_setup: terminal_configured && view.terminal == StateWord::ReadyToSetUp,
             browsers_active: false,
             configured_or_was_active: terminal_configured
                 || last_active.contains(&TileId::Terminal),
-        },
-        BackgroundSourceFact {
-            id: TileId::Browsers,
-            word: view.browsers,
-            mid_setup: false,
-            browsers_active: browsers_active_now,
-            configured_or_was_active: browsers_active_now
-                || last_active.contains(&TileId::Browsers),
-        },
-        BackgroundSourceFact {
-            id: TileId::Obsidian,
-            word: view.obsidian,
-            mid_setup: snap.obsidian == Some(solstone_linux::obsidian::State::Confirm),
-            browsers_active: false,
-            configured_or_was_active: obsidian_configured
-                || last_active.contains(&TileId::Obsidian),
-        },
-        BackgroundSourceFact {
-            id: TileId::Screenshots,
-            word: view.screenshots,
-            mid_setup: snap
-                .screenshots
-                .as_ref()
-                .is_some_and(|doc| doc.mode == solstone_linux::screenshots::Mode::Choosing),
-            browsers_active: false,
-            configured_or_was_active: screenshots_configured
-                || last_active.contains(&TileId::Screenshots),
-        },
-        BackgroundSourceFact {
-            id: TileId::Folders,
-            word: view.folders,
-            mid_setup: false,
-            browsers_active: false,
-            configured_or_was_active: folders_configured || last_active.contains(&TileId::Folders),
-        },
-    ];
+        });
+    }
+    bg.push(BackgroundSourceFact {
+        id: TileId::Browsers,
+        word: view.browsers,
+        mid_setup: false,
+        browsers_active: browsers_active_now,
+        configured_or_was_active: browsers_active_now || last_active.contains(&TileId::Browsers),
+    });
+    bg.push(BackgroundSourceFact {
+        id: TileId::Obsidian,
+        word: view.obsidian,
+        mid_setup: snap.obsidian == Some(solstone_linux::obsidian::State::Confirm),
+        browsers_active: false,
+        configured_or_was_active: obsidian_configured || last_active.contains(&TileId::Obsidian),
+    });
+    bg.push(BackgroundSourceFact {
+        id: TileId::Screenshots,
+        word: view.screenshots,
+        mid_setup: snap
+            .screenshots
+            .as_ref()
+            .is_some_and(|doc| doc.mode == solstone_linux::screenshots::Mode::Choosing),
+        browsers_active: false,
+        configured_or_was_active: screenshots_configured
+            || last_active.contains(&TileId::Screenshots),
+    });
+    bg.push(BackgroundSourceFact {
+        id: TileId::Folders,
+        word: view.folders,
+        mid_setup: false,
+        browsers_active: false,
+        configured_or_was_active: folders_configured || last_active.contains(&TileId::Folders),
+    });
+    for (aid, word, local_busy, local_error) in [
+        (
+            AgentSessionId::ClaudeCode,
+            view.claude_code,
+            view.claude_code_busy,
+            view.claude_code_error,
+        ),
+        (
+            AgentSessionId::Codex,
+            view.codex,
+            view.codex_busy,
+            view.codex_error,
+        ),
+    ] {
+        let status = view.agent_sessions.source(aid);
+        let tile = aid.tile_id();
+        if status.is_visible(local_error) || (!service_answering && last_active.contains(&tile)) {
+            let mid_setup = !status.enabled && (status.busy || local_busy || status.pending > 0);
+            let configured_or_was_active = status.enabled
+                || status.busy
+                || local_busy
+                || status.pending > 0
+                || status.error
+                || local_error
+                || last_active.contains(&tile);
+            bg.push(BackgroundSourceFact {
+                id: tile,
+                word,
+                mid_setup,
+                browsers_active: false,
+                configured_or_was_active,
+            });
+        }
+    }
 
     let partition = shell_model::partition_home_deck(service_answering, screen_active(view), &bg);
     if service_answering {
@@ -5041,24 +5325,36 @@ fn build_add_more_input(
 ) -> AddMoreInput {
     let partition = compute_home_partition(state, view, snap, config);
     let subs = tile_subs(view);
-    let raw_words = [
-        (
-            TileId::Screen,
-            view.screen,
-            subs[0].clone(),
-            Some(view.screen_on),
-        ),
-        (
+    let mut raw_words = vec![(
+        TileId::Screen,
+        view.screen,
+        subs[0].clone(),
+        Some(view.screen_on),
+    )];
+    if view.terminal_visible {
+        raw_words.push((
             TileId::Terminal,
             view.terminal,
             subs[1].clone(),
             Some(view.terminal_on),
-        ),
+        ));
+    }
+    raw_words.extend([
         (TileId::Browsers, view.browsers, subs[2].clone(), None),
         (TileId::Obsidian, view.obsidian, subs[3].clone(), None),
         (TileId::Screenshots, view.screenshots, subs[4].clone(), None),
         (TileId::Folders, view.folders, subs[5].clone(), None),
-    ];
+    ]);
+    if view
+        .agent_sessions
+        .claude_code
+        .is_visible(view.claude_code_error)
+    {
+        raw_words.push((TileId::ClaudeCode, view.claude_code, subs[6].clone(), None));
+    }
+    if view.agent_sessions.codex.is_visible(view.codex_error) {
+        raw_words.push((TileId::Codex, view.codex, subs[7].clone(), None));
+    }
 
     let paired_confirmed = snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
     let catalog_doc = state.catalog.borrow().doc.clone();
@@ -5251,6 +5547,8 @@ fn paint_quiet_fold(
                 TileId::Obsidian => (view.obsidian, subs[3].clone()),
                 TileId::Screenshots => (view.screenshots, subs[4].clone()),
                 TileId::Folders => (view.folders, subs[5].clone()),
+                TileId::ClaudeCode => (view.claude_code, subs[6].clone()),
+                TileId::Codex => (view.codex, subs[7].clone()),
                 TileId::Import => (StateWord::Off, None),
             };
             (id, view.service.source_word().unwrap_or(raw_word), sub)
@@ -5610,6 +5908,8 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
         "obsidian" => Some(TileId::Obsidian),
         "screenshots" => Some(TileId::Screenshots),
         "folders" => Some(TileId::Folders),
+        "claude_code" => Some(TileId::ClaudeCode),
+        "codex" => Some(TileId::Codex),
         "import" => Some(TileId::Import),
         _ => None,
     };
@@ -5624,14 +5924,20 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
     }
 }
 
+struct ReadViewRuntime<'a> {
+    browsers_held_custody: bool,
+    browsers_was_active: bool,
+    browsers_stale_grace: &'a mut shell_model::BrowserStaleGrace,
+    agent_busy: &'a BTreeSet<AgentSessionId>,
+    agent_errors: &'a BTreeSet<AgentSessionId>,
+}
+
 fn read_view(
     config: &config::Config,
     seen_report: &Cell<bool>,
     daemon_up: Option<bool>,
     deck_fixture: Option<&DeckFixture>,
-    browsers_held_custody: bool,
-    browsers_was_active: bool,
-    browsers_stale_grace: &mut shell_model::BrowserStaleGrace,
+    rt: ReadViewRuntime<'_>,
 ) -> View {
     let intake = source_intake::read_rows(&config.state_dir().join(source_intake::FILENAME));
     let snap = effective_snap(deck_fixture);
@@ -5667,8 +5973,8 @@ fn read_view(
             config,
             seen_report,
             snap.reading == ServiceReading::Answering,
-            historical_browsers || browsers_held_custody || browsers_was_active,
-            browsers_stale_grace,
+            historical_browsers || rt.browsers_held_custody || rt.browsers_was_active,
+            rt.browsers_stale_grace,
         );
     let obsidian = obsidian_word(&snap);
     let (screenshots, screenshots_sub) =
@@ -5714,6 +6020,29 @@ fn read_view(
         &mut last_reached,
         &mut fixture_mark,
     );
+    let agent_sessions = snap.agent_sessions;
+    let claude_code_busy = rt.agent_busy.contains(&AgentSessionId::ClaudeCode);
+    let codex_busy = rt.agent_busy.contains(&AgentSessionId::Codex);
+    let claude_code_error = rt.agent_errors.contains(&AgentSessionId::ClaudeCode);
+    let codex_error = rt.agent_errors.contains(&AgentSessionId::Codex);
+    let claude_code = shell_model::agent_session_tile_word(
+        agent_sessions.claude_code,
+        app_paused,
+        claude_code_busy,
+        claude_code_error,
+    );
+    let codex = shell_model::agent_session_tile_word(
+        agent_sessions.codex,
+        app_paused,
+        codex_busy,
+        codex_error,
+    );
+    let terminal_word_held = hold_pause_word(terminal, app_paused);
+    let terminal_visible = shell_model::terminal_source_visible(
+        agent_sessions.terminal_available,
+        config.terminal,
+        terminal_word_held,
+    );
     let mut view = View {
         service: snap.reading,
         screen_on: config.desktop_capture,
@@ -5724,7 +6053,8 @@ fn read_view(
         screen_retry_seq: snap.screen_retry_seq,
         audio_available: snap.audio_available,
         activity_running,
-        terminal: hold_pause_word(terminal, app_paused),
+        terminal: terminal_word_held,
+        terminal_visible,
         terminal_reason,
         terminal_detail_reason,
         terminal_can_retry,
@@ -5739,6 +6069,13 @@ fn read_view(
         screenshots_sub,
         folders,
         folders_sub,
+        agent_sessions,
+        claude_code,
+        codex,
+        claude_code_busy,
+        codex_busy,
+        claude_code_error,
+        codex_error,
         intake,
         pause: paused,
         paired,
@@ -5780,6 +6117,11 @@ fn read_view(
         if let Some(word) = fx.terminal {
             view.terminal = word;
         }
+        view.terminal_visible = shell_model::terminal_source_visible(
+            view.agent_sessions.terminal_available,
+            view.terminal_on,
+            view.terminal,
+        );
         if let Some(word) = fx.browsers {
             view.browsers = word;
         }
@@ -6492,6 +6834,9 @@ fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
         if let Some(others) = &fx.others {
             snap.others = others.clone();
         }
+        if let Some(agent_sessions) = fx.agent_sessions {
+            snap.agent_sessions = agent_sessions;
+        }
     }
     snap
 }
@@ -6602,6 +6947,10 @@ fn load_deck_fixture() -> Option<DeckFixture> {
     let held_segments = obj.get("held_segments").and_then(|v| {
         serde_json::from_value::<Vec<solstone_linux::sync::HeldSegmentDocument>>(v.clone()).ok()
     });
+    let agent_sessions = obj
+        .get("agent_sessions")
+        .cloned()
+        .and_then(|v| serde_json::from_value::<AgentSessionsStatus>(v).ok());
     Some(DeckFixture {
         paired: flag("paired"),
         offline: flag("offline"),
@@ -6628,6 +6977,7 @@ fn load_deck_fixture() -> Option<DeckFixture> {
         folders_configured: flag("folders_configured"),
         folders: word("folders"),
         folders_sub: text_field("folders_sub"),
+        agent_sessions,
         quiet_expanded: flag("quiet_expanded"),
         add_more_search: text_field("add_more_search"),
         discovery_vaults,
@@ -7048,6 +7398,8 @@ const GLYPH_OBSIDIAN: &str =
     r#"<path d="M12 3l7 6-2.5 11h-9L5 9z"/><path d="M12 3v9l4.5 8M12 12l-7-3"/>"#;
 const GLYPH_SCREENSHOTS: &str = r#"<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><rect x="8" y="9" width="8" height="6" rx="1"/>"#;
 const GLYPH_FOLDERS: &str = r#"<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.2l2 2H19A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>"#;
+const GLYPH_CODING_AGENT: &str =
+    r#"<path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M14 4l-4 16"/>"#;
 const GLYPH_PLUS: &str = r#"<path d="M12 5v14M5 12h14"/>"#;
 const GLYPH_HOME: &str = r#"<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V14h4v6.5"/>"#;
 const GLYPH_JOURNAL: &str = r#"<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>"#;
@@ -8309,6 +8661,13 @@ fn waiting_target_label_and_glyph(target: WaitingSourceTarget) -> (&'static str,
         WaitingSourceTarget::Tile(TileId::Folders) => {
             (solstone_linux::copy::folders::label(), GLYPH_FOLDERS)
         }
+        WaitingSourceTarget::Tile(TileId::ClaudeCode) => (
+            AgentSessionId::ClaudeCode.display_name(),
+            GLYPH_CODING_AGENT,
+        ),
+        WaitingSourceTarget::Tile(TileId::Codex) => {
+            (AgentSessionId::Codex.display_name(), GLYPH_CODING_AGENT)
+        }
         WaitingSourceTarget::Tile(TileId::Import) => (text!("linux.window.import"), GLYPH_IMPORT),
         #[cfg(feature = "glow")]
         WaitingSourceTarget::Glow => (
@@ -8574,9 +8933,38 @@ fn show_connect(ui: &Ui, show_button: bool, text: Option<&str>) {
     }
 }
 
-fn tile_subs(view: &View) -> [Option<String>; 6] {
+fn agent_session_tile_sub(
+    status: solstone_linux::shell_model::AgentSessionSourceStatus,
+    word: StateWord,
+    local_busy: bool,
+) -> Option<String> {
+    if word == StateWord::NeedsAttention {
+        return Some(text!("linux.agents.troublesub").to_owned());
+    }
+    let busy = status.busy || local_busy;
+    if word == StateWord::SettingUp {
+        if busy {
+            return Some(text!("linux.agents.importing").to_owned());
+        }
+        if status.pending > 0 {
+            return Some(shell_model::agent_session_waiting_label(status.pending));
+        }
+        return None;
+    }
+    if word == StateWord::On {
+        if busy {
+            return Some(text!("linux.agents.checking").to_owned());
+        }
+        if status.pending > 0 {
+            return Some(shell_model::agent_session_waiting_label(status.pending));
+        }
+    }
+    None
+}
+
+fn tile_subs(view: &View) -> [Option<String>; 8] {
     if view.service != ServiceReading::Answering {
-        return [None, None, None, None, None, None];
+        return [None, None, None, None, None, None, None, None];
     }
     let off_sub = |word: StateWord| (word == StateWord::Off).then(|| off_sub().to_owned());
     let screen = shell_model::screen_sub_label(view.screen_sub)
@@ -8601,7 +8989,22 @@ fn tile_subs(view: &View) -> [Option<String>; 6] {
         .clone()
         .or_else(|| off_sub(view.screenshots));
     let folders = view.folders_sub.clone().or_else(|| off_sub(view.folders));
-    [screen, terminal, browsers, obsidian, screenshots, folders]
+    let claude_code = agent_session_tile_sub(
+        view.agent_sessions.claude_code,
+        view.claude_code,
+        view.claude_code_busy,
+    );
+    let codex = agent_session_tile_sub(view.agent_sessions.codex, view.codex, view.codex_busy);
+    [
+        screen,
+        terminal,
+        browsers,
+        obsidian,
+        screenshots,
+        folders,
+        claude_code,
+        codex,
+    ]
 }
 
 fn obsidian_attention_sub(
@@ -8996,6 +9399,7 @@ fn apply_document(
         daemon_version: doc.daemon_version,
         config_path: doc.config_path,
         imports: None,
+        agent_sessions: AgentSessionsStatus::default(),
         import_discovery: None,
         takeout_photos_raw: None,
         others: Vec::new(),
@@ -9057,7 +9461,7 @@ fn optional_batch_reply(
 }
 
 async fn fetch_service() -> Result<ServiceSnap, ControlClientError> {
-    let (owner, mut snap) = crate::dbus_session::run_with_client(|client| async move {
+    let (owner, (mut snap, sessions)) = crate::dbus_session::run_with_client(|client| async move {
         client
             .with_verified_owner(|pinned| async move {
                 let state = pinned.get_control_state().await?;
@@ -9087,11 +9491,28 @@ async fn fetch_service() -> Result<ServiceSnap, ControlClientError> {
                         .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
                 snap.takeout_photos_raw =
                     optional_batch_reply(pinned.takeout_photos_state().await)?;
-                Ok(snap)
+                let sessions = optional_batch_reply(pinned.agent_sessions_status().await)?
+                    .and_then(|raw| serde_json::from_str::<AgentSessionsStatus>(&raw).ok());
+                Ok((snap, sessions))
             })
             .await
     })
     .await?;
+    if let Some(status) = sessions {
+        snap.agent_sessions = status;
+    } else {
+        let previous = current_snap();
+        if previous.bus_owner.as_ref() == Some(&owner) {
+            snap.agent_sessions = previous.agent_sessions;
+            for source in [
+                &mut snap.agent_sessions.claude_code,
+                &mut snap.agent_sessions.codex,
+            ] {
+                source.error = source.is_visible(false);
+                source.busy = false;
+            }
+        }
+    }
     snap.bus_owner = Some(owner);
     Ok(snap)
 }
@@ -9379,6 +9800,8 @@ mod tests {
     fn empty_test_runtime() -> DeckRuntime {
         DeckRuntime {
             last_active_bg: BTreeSet::new(),
+            agent_sessions_busy: BTreeSet::new(),
+            agent_sessions_rpc_error: BTreeSet::new(),
             found_vaults: Vec::new(),
             vaults_scan_inflight: false,
             browsers_held_custody: false,
@@ -9854,6 +10277,7 @@ mod tests {
             audio_available: false,
             activity_running: true,
             terminal: StateWord::ReadyToSetUp,
+            terminal_visible: true,
             terminal_reason: Some(text!("linux.shell.terminalwaitinglegacy")),
             terminal_detail_reason: Some(text!("linux.window.terminalwaitinglegacy")),
             terminal_can_retry: false,
@@ -9868,6 +10292,13 @@ mod tests {
             screenshots_sub: None,
             folders: StateWord::Off,
             folders_sub: None,
+            agent_sessions: AgentSessionsStatus::default(),
+            claude_code: StateWord::Off,
+            codex: StateWord::Off,
+            claude_code_busy: false,
+            codex_busy: false,
+            claude_code_error: false,
+            codex_error: false,
             intake: IntakeFile::Missing,
             pause: None,
             paired: true,
@@ -10198,6 +10629,35 @@ mod tests {
         assert_eq!(
             optional_batch_reply(Err(ControlClientError::NoOwner)),
             Err(ControlClientError::NoOwner)
+        );
+    }
+
+    #[test]
+    fn waiting_sources_map_claude_code_and_codex_and_facts_do_not_fabricate_rows() {
+        let targets = visible_waiting_rows(
+            true,
+            &["codex".into(), "claude_code".into(), "codex".into()],
+            2,
+        );
+        assert_eq!(
+            targets,
+            vec![
+                WaitingSourceTarget::Tile(TileId::ClaudeCode),
+                WaitingSourceTarget::Tile(TileId::Codex),
+            ]
+        );
+        assert_eq!(
+            facts_for(TileId::ClaudeCode, &IntakeFile::Missing),
+            (None, None)
+        );
+        assert_eq!(facts_for(TileId::Codex, &IntakeFile::Missing), (None, None));
+        assert_eq!(
+            page_facts(TileId::ClaudeCode, &IntakeFile::Missing),
+            (None, None)
+        );
+        assert_eq!(
+            page_facts(TileId::Codex, &IntakeFile::Missing),
+            (None, None)
         );
     }
 }

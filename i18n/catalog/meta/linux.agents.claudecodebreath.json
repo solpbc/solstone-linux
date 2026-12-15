@@ -1,0 +1,17 @@
+{
+  "description": "Explanation of what the Claude Code source takes into the journal.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "ca1b535d80797fc3b0e240dc7d9e45d952549cbc3f98118354320c34e94c622b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

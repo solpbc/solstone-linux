@@ -166,6 +166,8 @@ pub(super) fn source_card_key(id: TileId) -> Option<String> {
         TileId::Obsidian => "obsidian",
         TileId::Screenshots => "screenshots",
         TileId::Folders => "folders",
+        TileId::ClaudeCode => "claude_code",
+        TileId::Codex => "codex",
         TileId::Import => return None,
     };
     Some(tiles::source_key(slug))

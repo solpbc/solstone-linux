@@ -1,0 +1,17 @@
+{
+  "description": "CLI status output when neither Claude Code nor Codex session logs are detected.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "87e78bb6fac4560bf96e5392168efc5a42f7f188ac561c2184a80907fa391b90",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,22 @@
+{
+  "description": "CLI guidance warning printed on sessions on and sessions import.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "3dbb8d6e7202ebc622a7a16f18bbde0758f7b6bb0abeca913baff79f087c0daa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

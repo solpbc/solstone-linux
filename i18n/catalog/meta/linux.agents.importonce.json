@@ -1,0 +1,17 @@
+{
+  "description": "Secondary action button to import existing coding-agent history once while staying off.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "29120697c3d42e37a243e43b94d63a592d4b8ccd5f7f1d9416d1df952909ec70",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

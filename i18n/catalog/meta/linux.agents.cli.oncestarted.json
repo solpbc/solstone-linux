@@ -1,0 +1,22 @@
+{
+  "description": "CLI confirmation after starting a one-time import.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "7964ea85319bd2d3f2eb462a3edd554aca0d9f3d78f569a7ac16ef1f086c5144",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

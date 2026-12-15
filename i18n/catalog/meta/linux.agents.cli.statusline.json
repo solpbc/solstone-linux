@@ -1,0 +1,26 @@
+{
+  "description": "CLI status line for one coding-agent source.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    },
+    {
+      "name": "state",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "0be4c789b907e73c8c6559bf8a5f2b37002cfcad7ba1d01c760310dd60b092f5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

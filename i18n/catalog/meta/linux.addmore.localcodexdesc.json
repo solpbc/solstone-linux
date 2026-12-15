@@ -1,0 +1,17 @@
+{
+  "description": "Description for Codex in add more Section 1.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "b2bff39424e81cb012c726dca81aa56ba540c39c101d65c8dcdc808e9ae84328",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

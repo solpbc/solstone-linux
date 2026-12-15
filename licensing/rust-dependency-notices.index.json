@@ -1,11 +1,11 @@
 {
   "schema": "solstone-linux.rust-dependency-notices.v1",
-  "cargo_lock_sha256": "d224d34de038f48fed627110eb127757940657f5bbfb04633fdb289eaf4f9e77",
-  "notices_sha256": "613f27cbc52310f654dcfcee6ef17bc2b79efdb4083438abe74ad9d25568925a",
+  "cargo_lock_sha256": "01dbbb5f3c319198e2c3a6d91f23a76f258405d626f4f12b0a9f5dc1bf2cfe36",
+  "notices_sha256": "03d066b734393337add89c3b119fdf4944e25fca61e7797d5fdec0eabbc0e7e6",
   "population_query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu",
   "root_package": "solstone-linux-window",
   "filter_platform": "x86_64-unknown-linux-gnu",
-  "external_package_count": 430,
+  "external_package_count": 433,
   "packages": [
     {
       "name": "adler2",
@@ -16,15 +16,15 @@
       "members": [
         {
           "sha256": "861399f8c21c042b110517e76dc6b63a2b334276c8cf17412fc3c8908ca8dc17",
-          "start": 563260,
-          "end": 563925,
+          "start": 564810,
+          "end": 565475,
           "origin": "crate-archive",
           "path": "LICENSE-0BSD"
         },
         {
           "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
-          "start": 580657,
-          "end": 591517,
+          "start": 582207,
+          "end": 593067,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -46,8 +46,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -115,8 +115,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -138,8 +138,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -161,8 +161,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -184,8 +184,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -207,8 +207,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -246,8 +246,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -269,8 +269,8 @@
       "members": [
         {
           "sha256": "ae26bc7b1bc91fb8648f6a298decbb1a77090a56c9d04e2c23b8365e5f54acb5",
-          "start": 738147,
-          "end": 739221,
+          "start": 739697,
+          "end": 740771,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -285,15 +285,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513",
-          "start": 687911,
-          "end": 688971,
+          "start": 689461,
+          "end": 690521,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -308,15 +308,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513",
-          "start": 687911,
-          "end": 688971,
+          "start": 689461,
+          "end": 690521,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -331,15 +331,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "committed-override",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513",
-          "start": 687911,
-          "end": 688971,
+          "start": 689461,
+          "end": 690521,
           "origin": "committed-override",
           "path": "LICENSE-MIT"
         }
@@ -354,8 +354,8 @@
       "members": [
         {
           "sha256": "e4705ddab847449a2cdcb3c88b005ea10330aa249d9148ca2eef9c84c5d29895",
-          "start": 890235,
-          "end": 900992,
+          "start": 894902,
+          "end": 905659,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -377,8 +377,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -400,8 +400,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -423,8 +423,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -446,8 +446,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -469,8 +469,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -492,8 +492,8 @@
       "members": [
         {
           "sha256": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb",
-          "start": 471488,
-          "end": 482334,
+          "start": 473038,
+          "end": 483884,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -515,8 +515,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -538,8 +538,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -584,8 +584,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -614,8 +614,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -637,8 +637,8 @@
       "members": [
         {
           "sha256": "b50b376e7d24a0598488b730c3034ffcd0b58dd36c0913a24b9903a3cfd04bf7",
-          "start": 761691,
-          "end": 772776,
+          "start": 763241,
+          "end": 774326,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -653,15 +653,15 @@
       "members": [
         {
           "sha256": "728536b4160e051f86d7c9c388f704866b3d512cd7df97ac3516c65279523c4e",
-          "start": 432606,
-          "end": 452943,
+          "start": 434156,
+          "end": 454493,
           "origin": "crate-archive",
           "path": "LICENSE"
         },
         {
           "sha256": "977c541bd25ffe36975dde25c028c0cd15ddf3d08243983b58e8a6a3d9447523",
-          "start": 638340,
-          "end": 658678,
+          "start": 639890,
+          "end": 660228,
           "origin": "crate-archive",
           "path": "aws-lc/LICENSE"
         },
@@ -683,8 +683,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -706,8 +706,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -729,15 +729,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c",
-          "start": 737053,
-          "end": 738146,
+          "start": 738603,
+          "end": 739696,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -752,8 +752,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -775,15 +775,15 @@
       "members": [
         {
           "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
-          "start": 517291,
-          "end": 528141,
+          "start": 518841,
+          "end": 529691,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7",
-          "start": 936839,
-          "end": 937910,
+          "start": 941506,
+          "end": 942577,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -798,15 +798,15 @@
       "members": [
         {
           "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
-          "start": 517291,
-          "end": 528141,
+          "start": 518841,
+          "end": 529691,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7",
-          "start": 936839,
-          "end": 937910,
+          "start": 941506,
+          "end": 942577,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -821,8 +821,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -844,15 +844,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "9c768944eb4a0422ca2efc25ea9fb2fb9e7fbd3fdb04e86b87366339cb7466db",
-          "start": 661285,
-          "end": 662406,
+          "start": 662835,
+          "end": 663956,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -867,15 +867,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef",
-          "start": 866253,
-          "end": 867335,
+          "start": 870920,
+          "end": 872002,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -890,15 +890,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "98181e7249d0c01737645ec982499ce99a0f07eb8f7d625b8840d799d10dbc01",
-          "start": 658679,
-          "end": 659761,
+          "start": 660229,
+          "end": 661311,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -913,8 +913,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -952,15 +952,15 @@
       "members": [
         {
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
-          "start": 745967,
-          "end": 757324,
+          "start": 747517,
+          "end": 758874,
           "origin": "crate-archive",
           "path": "LICENSE.Apache2"
         },
         {
           "sha256": "a5dea80c1f383cb5f80a6bb0da5e55a2beb9f24adb123ce6300af2cbaaa3bf65",
-          "start": 688972,
-          "end": 690040,
+          "start": 690522,
+          "end": 691590,
           "origin": "crate-archive",
           "path": "LICENSE.MIT"
         }
@@ -975,22 +975,22 @@
       "members": [
         {
           "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
-          "start": 879836,
-          "end": 890234,
+          "start": 884503,
+          "end": 894901,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2",
-          "start": 674859,
-          "end": 675969,
+          "start": 676409,
+          "end": 677519,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         },
         {
           "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
-          "start": 549013,
-          "end": 549864,
+          "start": 550563,
+          "end": 551414,
           "origin": "crate-archive",
           "path": "LICENSE-ZLIB"
         }
@@ -1005,22 +1005,22 @@
       "members": [
         {
           "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
-          "start": 879836,
-          "end": 890234,
+          "start": 884503,
+          "end": 894901,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2",
-          "start": 674859,
-          "end": 675969,
+          "start": 676409,
+          "end": 677519,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         },
         {
           "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
-          "start": 549013,
-          "end": 549864,
+          "start": 550563,
+          "end": 551414,
           "origin": "crate-archive",
           "path": "LICENSE-ZLIB"
         }
@@ -1067,15 +1067,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -1090,8 +1090,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -1106,8 +1106,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1129,8 +1129,8 @@
       "members": [
         {
           "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
-          "start": 517291,
-          "end": 528141,
+          "start": 518841,
+          "end": 529691,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1152,8 +1152,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1175,8 +1175,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1198,8 +1198,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1221,8 +1221,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1244,8 +1244,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1267,8 +1267,8 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "license"
         }
@@ -1283,8 +1283,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1306,15 +1306,15 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "70c9d40f1f9545c3f133b8a67206e89da850f6468eed072281bb3701514114a9",
-          "start": 430459,
-          "end": 431541,
+          "start": 432009,
+          "end": 433091,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1329,8 +1329,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1352,8 +1352,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1375,15 +1375,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa",
-          "start": 455063,
-          "end": 456145,
+          "start": 456613,
+          "end": 457695,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1405,8 +1405,8 @@
         },
         {
           "sha256": "f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea",
-          "start": 932489,
-          "end": 933580,
+          "start": 937156,
+          "end": 938247,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1421,15 +1421,15 @@
       "members": [
         {
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
-          "start": 745967,
-          "end": 757324,
+          "start": 747517,
+          "end": 758874,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "afb11426e09da40a1ae4f8fa17ddcc6b6a52d14df04c29bc5bcd06eb8730624d",
-          "start": 742478,
-          "end": 743535,
+          "start": 744028,
+          "end": 745085,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1444,15 +1444,15 @@
       "members": [
         {
           "sha256": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb",
-          "start": 471488,
-          "end": 482334,
+          "start": 473038,
+          "end": 483884,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "8569ebf6bf52937b961d9c9c934d8400a2bb6b09651a9afacbb3fc18fe5c09b1",
-          "start": 549865,
-          "end": 550941,
+          "start": 551415,
+          "end": 552491,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1467,8 +1467,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1490,15 +1490,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985",
-          "start": 740291,
-          "end": 741373,
+          "start": 741841,
+          "end": 742923,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1513,8 +1513,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1536,8 +1536,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1559,8 +1559,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1582,8 +1582,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1605,15 +1605,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "d2e7ec5355c96eeade56b09187ceb48a6a30299da3ce7531a66d3d11405ab963",
-          "start": 864108,
-          "end": 865178,
+          "start": 868775,
+          "end": 869845,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1628,15 +1628,15 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "91585c36e4fb9ab4ca0d3dfac5d66d3c0c62cc51f640a0e1196542daf2267eae",
-          "start": 624936,
-          "end": 626018,
+          "start": 626486,
+          "end": 627568,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1651,8 +1651,8 @@
       "members": [
         {
           "sha256": "b68ad1a3367b825447089e1f8d6829b97f47a89eb78d2f4ebaef4672f5606186",
-          "start": 772777,
-          "end": 773898,
+          "start": 774327,
+          "end": 775448,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -1667,15 +1667,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
-          "start": 744394,
-          "end": 745466,
+          "start": 745944,
+          "end": 747016,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1690,15 +1690,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa",
-          "start": 455063,
-          "end": 456145,
+          "start": 456613,
+          "end": 457695,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1713,15 +1713,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513",
-          "start": 687911,
-          "end": 688971,
+          "start": 689461,
+          "end": 690521,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1736,8 +1736,8 @@
       "members": [
         {
           "sha256": "edd65bdd88957a205c47d53fa499eed8865a70320f0f03f6391668cb304ea376",
-          "start": 917829,
-          "end": 929178,
+          "start": 922496,
+          "end": 933845,
           "origin": "crate-archive",
           "path": "LICENSE-Apache"
         },
@@ -1759,15 +1759,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba",
-          "start": 677033,
-          "end": 678090,
+          "start": 678583,
+          "end": 679640,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1782,15 +1782,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "af59cea35d7f5e2777a713b8d155d65efa2c339eb43f3c14e868c6ac8506edad",
-          "start": 741374,
-          "end": 742477,
+          "start": 742924,
+          "end": 744027,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1805,8 +1805,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1835,8 +1835,8 @@
         },
         {
           "sha256": "aa893340d14b9844625be6a50ac644169a01b52f0211cbf81b09e1874c8cd81d",
-          "start": 725120,
-          "end": 726202,
+          "start": 726670,
+          "end": 727752,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1851,15 +1851,15 @@
       "members": [
         {
           "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
-          "start": 517291,
-          "end": 528141,
+          "start": 518841,
+          "end": 529691,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "fb252fecf98d9af8f1d9201c5860319a514f5a8a24700dc84fc6ea287a7a4958",
-          "start": 984913,
-          "end": 985986,
+          "start": 989580,
+          "end": 990653,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1874,8 +1874,8 @@
       "members": [
         {
           "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
-          "start": 680862,
-          "end": 687910,
+          "start": 682412,
+          "end": 689460,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -1890,15 +1890,15 @@
       "members": [
         {
           "sha256": "78779d420019e6b4630376af8e86b6b335ee8a2f89ede6e0411e0469a326aaa4",
-          "start": 483846,
-          "end": 494692,
+          "start": 485396,
+          "end": 496242,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "9aa4f92bfcde293ebeca9e2379fa18d1d61f000977da144c7b74c2986c9b6466",
-          "start": 660214,
-          "end": 661284,
+          "start": 661764,
+          "end": 662834,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1913,15 +1913,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545",
-          "start": 470444,
-          "end": 471487,
+          "start": 471994,
+          "end": 473037,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1936,15 +1936,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "d8c4ab431f20da8452c9a217084163822e5fd9d134e1343903c929f2859fc8fd",
-          "start": 868409,
-          "end": 869479,
+          "start": 873076,
+          "end": 874146,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -1982,8 +1982,8 @@
         },
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -1996,8 +1996,8 @@
         },
         {
           "sha256": "838118388fe5c2e7f1dbbaeed13e1c7f3ebf88be91319c7c1d77c18e987d1a50",
-          "start": 546235,
-          "end": 547736,
+          "start": 547785,
+          "end": 549286,
           "origin": "crate-archive",
           "path": "LICENSE-WHATWG"
         }
@@ -2058,8 +2058,8 @@
         },
         {
           "sha256": "d13669f0eaff9b7015bff0d8637297213b53d9f239826636c07a15633acf7052",
-          "start": 857389,
-          "end": 858443,
+          "start": 862056,
+          "end": 863110,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -2074,15 +2074,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7365cc8878a1d7ce155a58c4ca09c3d7a6be413efa5334a80ea842912b669349",
-          "start": 452944,
-          "end": 453993,
+          "start": 454494,
+          "end": 455543,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -2097,15 +2097,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2",
-          "start": 567186,
-          "end": 568240,
+          "start": 568736,
+          "end": 569790,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -2120,15 +2120,15 @@
       "members": [
         {
           "sha256": "ec82b96487e9e778ee610c7ab245162464782cfa1f555c2299333f8dbe5c036a",
-          "start": 916044,
-          "end": 916365,
+          "start": 920711,
+          "end": 921032,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2150,8 +2150,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2173,8 +2173,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2212,8 +2212,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2242,8 +2242,8 @@
         },
         {
           "sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3",
-          "start": 828290,
-          "end": 829326,
+          "start": 831455,
+          "end": 832491,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -2265,8 +2265,8 @@
         },
         {
           "sha256": "8d0c1d1d4b2bebf5b9211f0e883d5a482b7808f3ed31320da14ddee95811f4ef",
-          "start": 610859,
-          "end": 611935,
+          "start": 612409,
+          "end": 613485,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -2281,15 +2281,15 @@
       "members": [
         {
           "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "start": 701953,
-          "end": 712126,
+          "start": 703503,
+          "end": 713676,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "9dd44491b4cf95dcfa2963943b3ae91bff9a78d13049a9e0b53e0d0b0a9c8f4e",
-          "start": 673758,
-          "end": 674858,
+          "start": 675308,
+          "end": 676408,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -2304,8 +2304,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2327,8 +2327,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2350,8 +2350,8 @@
       "members": [
         {
           "sha256": "e339134e53732f093f68ef00bcec3687ebf964ef8c6c812f31e74099c07d3f49",
-          "start": 878754,
-          "end": 879835,
+          "start": 883421,
+          "end": 884502,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2366,8 +2366,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2428,8 +2428,8 @@
       "members": [
         {
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
-          "start": 745967,
-          "end": 757324,
+          "start": 747517,
+          "end": 758874,
           "origin": "committed-override",
           "path": "LICENSE-APACHE"
         },
@@ -2474,8 +2474,8 @@
       "members": [
         {
           "sha256": "9fa38f610a00115dd1f612bdd3559e3b381ea579538b6ff25a5899da250a5fce",
-          "start": 678730,
-          "end": 679796,
+          "start": 680280,
+          "end": 681346,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2490,8 +2490,8 @@
       "members": [
         {
           "sha256": "b1181a40b2a7b25cf66fd01481713bc1005df082c53ef73e851e55071b102744",
-          "start": 743536,
-          "end": 744392,
+          "start": 745086,
+          "end": 745942,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2506,15 +2506,15 @@
       "members": [
         {
           "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
-          "start": 906342,
-          "end": 916043,
+          "start": 911009,
+          "end": 920710,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
-          "start": 498853,
-          "end": 499918,
+          "start": 500403,
+          "end": 501468,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -2536,8 +2536,8 @@
         },
         {
           "sha256": "b84fdd2c3da5db56385cdbb639795e90aa3e035c53bc3591135f18df3331451f",
-          "start": 776071,
-          "end": 776475,
+          "start": 777621,
+          "end": 778025,
           "origin": "crate-archive",
           "path": "tests/fonts/LICENSE.txt"
         }
@@ -2552,8 +2552,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2575,8 +2575,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2706,8 +2706,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2828,15 +2828,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2851,8 +2851,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2867,15 +2867,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2890,8 +2890,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2906,8 +2906,8 @@
       "members": [
         {
           "sha256": "c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583",
-          "start": 777535,
-          "end": 778642,
+          "start": 780700,
+          "end": 781807,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2922,8 +2922,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -2938,8 +2938,8 @@
       "members": [
         {
           "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf",
-          "start": 726203,
-          "end": 737052,
+          "start": 727753,
+          "end": 738602,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2961,8 +2961,8 @@
       "members": [
         {
           "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf",
-          "start": 726203,
-          "end": 737052,
+          "start": 727753,
+          "end": 738602,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -2984,8 +2984,8 @@
       "members": [
         {
           "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf",
-          "start": 726203,
-          "end": 737052,
+          "start": 727753,
+          "end": 738602,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -3007,15 +3007,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3030,8 +3030,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3046,15 +3046,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3069,15 +3069,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3092,8 +3092,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3108,8 +3108,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3124,15 +3124,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3147,8 +3147,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3163,15 +3163,15 @@
       "members": [
         {
           "sha256": "7429802d3e67e3308471b91fbea341e484c4e0a23d0fb230a8636c38184cec79",
-          "start": 456146,
-          "end": 456761,
+          "start": 457696,
+          "end": 458311,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -3193,15 +3193,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3216,8 +3216,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3239,8 +3239,8 @@
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -3285,15 +3285,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3308,15 +3308,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3331,8 +3331,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3363,15 +3363,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2",
-          "start": 989203,
-          "end": 990263,
+          "start": 993870,
+          "end": 994930,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3386,15 +3386,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0",
-          "start": 499919,
-          "end": 500990,
+          "start": 501469,
+          "end": 502540,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3409,15 +3409,15 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9",
-          "start": 962633,
-          "end": 963758,
+          "start": 967300,
+          "end": 968425,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3439,8 +3439,8 @@
         },
         {
           "sha256": "d288f9c9b4590446ec18c22ead8f8b5a12a3d4025b68f62dc9015063eb9cca69",
-          "start": 860887,
-          "end": 861995,
+          "start": 865554,
+          "end": 866662,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3455,15 +3455,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba",
-          "start": 677033,
-          "end": 678090,
+          "start": 678583,
+          "end": 679640,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3478,15 +3478,15 @@
       "members": [
         {
           "sha256": "8bb1b50b0e5c9399ae33bd35fab2769010fa6c14e8860c729a52295d84896b7a",
-          "start": 594715,
-          "end": 605550,
+          "start": 596265,
+          "end": 607100,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "dc91f8200e4b2a1f9261035d4c18c33c246911a6c0f7b543d75347e61b249cff",
-          "start": 872155,
-          "end": 873214,
+          "start": 876822,
+          "end": 877881,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3533,8 +3533,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -3563,8 +3563,8 @@
         },
         {
           "sha256": "934887691e05d69d7c86ad3f2c360980fa30c15b035e351f3c9865e99da4debc",
-          "start": 626498,
-          "end": 627549,
+          "start": 628048,
+          "end": 629099,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3579,15 +3579,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "70c9d40f1f9545c3f133b8a67206e89da850f6468eed072281bb3701514114a9",
-          "start": 430459,
-          "end": 431541,
+          "start": 432009,
+          "end": 433091,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3618,8 +3618,8 @@
       "members": [
         {
           "sha256": "9e0a97848ea543aef745c98e84fde696a9a3e0735538f6daefdd3cb1942effc1",
-          "start": 675970,
-          "end": 677032,
+          "start": 677520,
+          "end": 678582,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3634,8 +3634,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3650,8 +3650,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3666,8 +3666,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3682,8 +3682,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3698,8 +3698,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3714,8 +3714,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3730,8 +3730,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3746,15 +3746,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
-          "start": 744394,
-          "end": 745466,
+          "start": 745944,
+          "end": 747016,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3769,15 +3769,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726",
-          "start": 592575,
-          "end": 593637,
+          "start": 594125,
+          "end": 595187,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3799,8 +3799,8 @@
         },
         {
           "sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3",
-          "start": 828290,
-          "end": 829326,
+          "start": 831455,
+          "end": 832491,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3815,8 +3815,8 @@
       "members": [
         {
           "sha256": "fa0d694967d5c279e70a5c7b7e4b9929e4c1c8c1b8506998e66fc2f1547b200a",
-          "start": 983848,
-          "end": 984912,
+          "start": 988515,
+          "end": 989579,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3831,15 +3831,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055",
-          "start": 916366,
-          "end": 917415,
+          "start": 921033,
+          "end": 922082,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -3900,8 +3900,8 @@
       "members": [
         {
           "sha256": "87d9feb9238c6bd8e0024fc4733b06cff036f89f36d93b7df1c8a0549bbb7a5b",
-          "start": 568241,
-          "end": 579593,
+          "start": 569791,
+          "end": 581143,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -3923,8 +3923,8 @@
       "members": [
         {
           "sha256": "7377e48a67377f0baa9ccee6425e125eb7b96d5b8e706f4c99479ca4ffa21b77",
-          "start": 453994,
-          "end": 455062,
+          "start": 455544,
+          "end": 456612,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3939,8 +3939,8 @@
       "members": [
         {
           "sha256": "7377e48a67377f0baa9ccee6425e125eb7b96d5b8e706f4c99479ca4ffa21b77",
-          "start": 453994,
-          "end": 455062,
+          "start": 455544,
+          "end": 456612,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -3955,8 +3955,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -3978,15 +3978,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545",
-          "start": 470444,
-          "end": 471487,
+          "start": 471994,
+          "end": 473037,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -4116,8 +4116,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4187,8 +4187,8 @@
       "members": [
         {
           "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
-          "start": 513880,
-          "end": 515091,
+          "start": 515430,
+          "end": 516641,
           "origin": "committed-override",
           "path": "UNLICENSE"
         }
@@ -4203,8 +4203,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4226,8 +4226,8 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4249,8 +4249,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4295,22 +4295,22 @@
       "members": [
         {
           "sha256": "85b7daebe41ecc11f8cfd5fce1f654a73fdadec09f89fd61a9e0b2e3409865eb",
-          "start": 561774,
-          "end": 563259,
+          "start": 563324,
+          "end": 564809,
           "origin": "crate-archive",
           "path": "LICENSE"
         },
         {
           "sha256": "c5d2b95c2538d2e41d8eedd9ecc750cd5fee085c7bb2bc3e2f95f4e59cc0b10d",
-          "start": 782617,
-          "end": 805571,
+          "start": 785782,
+          "end": 808736,
           "origin": "crate-archive",
           "path": "flac/COPYING.FDL"
         },
         {
           "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
-          "start": 528142,
-          "end": 546234,
+          "start": 529692,
+          "end": 547784,
           "origin": "crate-archive",
           "path": "flac/COPYING.GPL"
         },
@@ -4323,15 +4323,15 @@
         },
         {
           "sha256": "7866ee98760fc1f0156b4fe6bf530257e02be487ab3fd94e2b63799dd32d6b2c",
-          "start": 482336,
-          "end": 483845,
+          "start": 483886,
+          "end": 485395,
           "origin": "crate-archive",
           "path": "flac/COPYING.Xiph"
         },
         {
           "sha256": "d2ab5758336489da61c12cc5bb757da5339c4ae9001f9bb0562b4370249af814",
-          "start": 862641,
-          "end": 864107,
+          "start": 867308,
+          "end": 868774,
           "origin": "crate-archive",
           "path": "ogg/COPYING"
         }
@@ -4346,8 +4346,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4369,8 +4369,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4399,8 +4399,8 @@
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4429,8 +4429,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -4452,8 +4452,8 @@
         },
         {
           "sha256": "7dc1552e88f49132cb358b1b962fc5e79fa42d70bcbb88c526d33e45b8e98036",
-          "start": 512817,
-          "end": 513879,
+          "start": 514367,
+          "end": 515429,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -4468,15 +4468,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
-          "start": 830706,
-          "end": 831777,
+          "start": 833871,
+          "end": 834942,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -4491,8 +4491,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4553,8 +4553,8 @@
       "members": [
         {
           "sha256": "9387c2d197e2370a740ca457dae1662c56de56b811ee4862024343961307f9bf",
-          "start": 627550,
-          "end": 628615,
+          "start": 629100,
+          "end": 630165,
           "origin": "crate-archive",
           "path": "LICENSE.txt"
         }
@@ -4569,15 +4569,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "df9cfd06d8a44d9a671eadd39ffd97f166481da015a30f45dfd27886209c5922",
-          "start": 873215,
-          "end": 874273,
+          "start": 877882,
+          "end": 878940,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -4592,8 +4592,8 @@
       "members": [
         {
           "sha256": "816000f9c28f7005d931c77636eb79fa7020071eb0f6e6a995515dfccd3559cb",
-          "start": 516185,
-          "end": 517290,
+          "start": 517735,
+          "end": 518840,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -4608,8 +4608,8 @@
       "members": [
         {
           "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
-          "start": 517291,
-          "end": 528141,
+          "start": 518841,
+          "end": 529691,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4622,8 +4622,8 @@
         },
         {
           "sha256": "dbe1fff0fb1314b6af94f161511406275cf01c5a32441fbf24528a57a051d599",
-          "start": 870151,
-          "end": 872154,
+          "start": 874818,
+          "end": 876821,
           "origin": "crate-archive",
           "path": "LICENSE.md"
         }
@@ -4652,8 +4652,8 @@
         },
         {
           "sha256": "799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d",
-          "start": 494693,
-          "end": 495905,
+          "start": 496243,
+          "end": 497455,
           "origin": "crate-archive",
           "path": "LICENSE-MIT.md"
         },
@@ -4691,8 +4691,8 @@
       "members": [
         {
           "sha256": "90bf2d659c43045111b65c733ab2a6d4cbcb422a098368c8c58a9ba3db4ed0c5",
-          "start": 611936,
-          "end": 623284,
+          "start": 613486,
+          "end": 624834,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE.md"
         },
@@ -4714,8 +4714,8 @@
       "members": [
         {
           "sha256": "c524732311819f888ce57b1b56148feaa6e9b1705fcb158e7e5d71554ccf39ed",
-          "start": 781502,
-          "end": 782616,
+          "start": 784667,
+          "end": 785781,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -4730,15 +4730,15 @@
       "members": [
         {
           "sha256": "d2a809eafabba137f508bea16a1b93d8ff24df7da6f38129d830db9bc118bdfe",
-          "start": 861996,
-          "end": 862640,
+          "start": 866663,
+          "end": 867307,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4776,15 +4776,15 @@
       "members": [
         {
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
-          "start": 745967,
-          "end": 757324,
+          "start": 747517,
+          "end": 758874,
           "origin": "crate-archive",
           "path": "LICENSE-Apache"
         },
         {
           "sha256": "d848c165548bd3f33419b71c3c3bb7cacec620d93383483393410688cba68431",
-          "start": 867336,
-          "end": 868408,
+          "start": 872003,
+          "end": 873075,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -4815,8 +4815,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4838,8 +4838,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4877,8 +4877,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4907,8 +4907,8 @@
         },
         {
           "sha256": "e2e245f2b566d0bfafb0f6a04c16b82d710c4e6e7d799e39bb4ef6e541b85b98",
-          "start": 877703,
-          "end": 878753,
+          "start": 882370,
+          "end": 883420,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -4923,8 +4923,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4946,15 +4946,15 @@
       "members": [
         {
           "sha256": "85b4b709fb003d925dc6198eb91c24147c0c90417248917b95e19690313e9e51",
-          "start": 550942,
-          "end": 561773,
+          "start": 552492,
+          "end": 563323,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "ae99cdb8d466ad2b1c6fa9a9e1c83f16efb29f5f94a236bacd0068e3ea34d9a8",
-          "start": 739222,
-          "end": 740290,
+          "start": 740772,
+          "end": 741840,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -4969,8 +4969,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -4992,8 +4992,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5015,8 +5015,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5038,8 +5038,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5061,15 +5061,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513",
-          "start": 687911,
-          "end": 688971,
+          "start": 689461,
+          "end": 690521,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -5084,8 +5084,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5107,8 +5107,8 @@
       "members": [
         {
           "sha256": "e63690624d604aa626c3c62b6ead1a9f4a916d2260ac8132022acbafe2556045",
-          "start": 902046,
-          "end": 903161,
+          "start": 906713,
+          "end": 907828,
           "origin": "crate-archive",
           "path": "LICENSE.md"
         }
@@ -5123,8 +5123,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5146,8 +5146,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5169,8 +5169,8 @@
       "members": [
         {
           "sha256": "a00511478c83ebb464ef19d840f061c7444adc4636bb561900e75c5808cfc6cc",
-          "start": 679798,
-          "end": 680860,
+          "start": 681348,
+          "end": 682410,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -5185,15 +5185,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "d8c4ab431f20da8452c9a217084163822e5fd9d134e1343903c929f2859fc8fd",
-          "start": 868409,
-          "end": 869479,
+          "start": 873076,
+          "end": 874146,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -5208,15 +5208,15 @@
       "members": [
         {
           "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
-          "start": 869480,
-          "end": 870131,
+          "start": 874147,
+          "end": 874798,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -5231,8 +5231,8 @@
       "members": [
         {
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
-          "start": 609834,
-          "end": 610858,
+          "start": 611384,
+          "end": 612408,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -5247,8 +5247,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5261,8 +5261,8 @@
         },
         {
           "sha256": "9a6d7a3c1b8edcc706c4b6c37f8dae9a77f02c7f9051df603f975db136b55419",
-          "start": 659762,
-          "end": 660213,
+          "start": 661312,
+          "end": 661763,
           "origin": "crate-archive",
           "path": "LICENSE-THIRD-PARTY"
         }
@@ -5277,15 +5277,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
-          "start": 830706,
-          "end": 831777,
+          "start": 833871,
+          "end": 834942,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -5300,15 +5300,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
-          "start": 830706,
-          "end": 831777,
+          "start": 833871,
+          "end": 834942,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -5323,8 +5323,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5369,8 +5369,8 @@
       "members": [
         {
           "sha256": "b7c76ff4466a3aeb6a7d903e81b651335e97d64ecb857e2ee9812a36c6fd1acf",
-          "start": 773899,
-          "end": 774984,
+          "start": 775449,
+          "end": 776534,
           "origin": "crate-archive",
           "path": "LICENSE.md"
         }
@@ -5385,15 +5385,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
-          "start": 744394,
-          "end": 745466,
+          "start": 745944,
+          "end": 747016,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -5408,8 +5408,8 @@
       "members": [
         {
           "sha256": "f71452d91682fdae0ca948b18cfed53a953d1237740dd80371c76a5c1c7bbe91",
-          "start": 961571,
-          "end": 962632,
+          "start": 966238,
+          "end": 967299,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -5447,8 +5447,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5470,15 +5470,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa",
-          "start": 455063,
-          "end": 456145,
+          "start": 456613,
+          "end": 457695,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -5493,8 +5493,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5516,15 +5516,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652",
-          "start": 904235,
-          "end": 905283,
+          "start": 908902,
+          "end": 909950,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -5539,8 +5539,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5562,8 +5562,8 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5585,8 +5585,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -5647,8 +5647,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5670,8 +5670,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5693,8 +5693,8 @@
       "members": [
         {
           "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
-          "start": 580657,
-          "end": 591517,
+          "start": 582207,
+          "end": 593067,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -5739,15 +5739,15 @@
       "members": [
         {
           "sha256": "7b25e06666d3797292dbb4b1c3f5ba509ebe02fce102e1dca7ca81dd3cbfbeb7",
-          "start": 497778,
-          "end": 498852,
+          "start": 499328,
+          "end": 500402,
           "origin": "crate-archive",
           "path": "LICENSE"
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         }
@@ -5762,15 +5762,15 @@
       "members": [
         {
           "sha256": "f09adf500d35265ee63ef552f8e61487e09ee549da66eaf0ec7924e3ad7cf14b",
-          "start": 929911,
-          "end": 930985,
+          "start": 934578,
+          "end": 935652,
           "origin": "crate-archive",
           "path": "LICENSE"
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         }
@@ -5785,8 +5785,8 @@
       "members": [
         {
           "sha256": "90bf2d659c43045111b65c733ab2a6d4cbcb422a098368c8c58a9ba3db4ed0c5",
-          "start": 611936,
-          "end": 623284,
+          "start": 613486,
+          "end": 624834,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE.md"
         },
@@ -5847,8 +5847,8 @@
       "members": [
         {
           "sha256": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
-          "start": 623285,
-          "end": 623854,
+          "start": 624835,
+          "end": 625404,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
@@ -5877,8 +5877,8 @@
       "members": [
         {
           "sha256": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
-          "start": 623285,
-          "end": 623854,
+          "start": 624835,
+          "end": 625404,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
@@ -5907,8 +5907,8 @@
       "members": [
         {
           "sha256": "92b81db30f7ab6d693e0af5661a40d273ca1947e891123ed823924192c10cbc7",
-          "start": 626019,
-          "end": 626497,
+          "start": 627569,
+          "end": 628047,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
@@ -5921,8 +5921,8 @@
         },
         {
           "sha256": "8b6e9feec03e7c9a5facb26855cecd31662bf989b636bcfe79521bdf8ac863f0",
-          "start": 593638,
-          "end": 594714,
+          "start": 595188,
+          "end": 596264,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -5937,8 +5937,8 @@
       "members": [
         {
           "sha256": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
-          "start": 623285,
-          "end": 623854,
+          "start": 624835,
+          "end": 625404,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
@@ -5967,8 +5967,8 @@
       "members": [
         {
           "sha256": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
-          "start": 623285,
-          "end": 623854,
+          "start": 624835,
+          "end": 625404,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
@@ -6013,15 +6013,15 @@
       "members": [
         {
           "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
-          "start": 906342,
-          "end": 916043,
+          "start": 911009,
+          "end": 920710,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
-          "start": 498853,
-          "end": 499918,
+          "start": 500403,
+          "end": 501468,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6098,8 +6098,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6121,8 +6121,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6144,8 +6144,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6158,8 +6158,8 @@
         },
         {
           "sha256": "74db5baf44a41b1000312c673544b3374e4198af5605c7f9080a402cec42cfa3",
-          "start": 456762,
-          "end": 459609,
+          "start": 458312,
+          "end": 461159,
           "origin": "crate-archive",
           "path": "src/unicode_tables/LICENSE-UNICODE"
         }
@@ -6174,8 +6174,8 @@
       "members": [
         {
           "sha256": "751963a8b88c0e3a9f27e98933079fbcf09b9998b2c13ac49c2e4d58444520d6",
-          "start": 459610,
-          "end": 470443,
+          "start": 461160,
+          "end": 471993,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6197,15 +6197,15 @@
       "members": [
         {
           "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "start": 701953,
-          "end": 712126,
+          "start": 703503,
+          "end": 713676,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d",
-          "start": 937911,
-          "end": 938968,
+          "start": 942578,
+          "end": 943635,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6236,8 +6236,8 @@
       "members": [
         {
           "sha256": "b3d734001a94efff3579978d953391aa7115f877657d25eb54037a43875d078a",
-          "start": 745467,
-          "end": 745966,
+          "start": 747017,
+          "end": 747516,
           "origin": "crate-archive",
           "path": "LICENSE"
         },
@@ -6250,15 +6250,15 @@
         },
         {
           "sha256": "f025ccfb7dfb6bdfedc75ca0f67acc69e6fb4998143d834f7c2f38a29989680f",
-          "start": 929179,
-          "end": 929910,
+          "start": 933846,
+          "end": 934577,
           "origin": "crate-archive",
           "path": "LICENSE-other-bits"
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "src/polyfill/once_cell/LICENSE-APACHE"
         },
@@ -6271,8 +6271,8 @@
         },
         {
           "sha256": "9eacbcb81be660840c714a560a9d65ba07913db98dd4baf969f78dd499fdd60f",
-          "start": 678091,
-          "end": 678729,
+          "start": 679641,
+          "end": 680279,
           "origin": "crate-archive",
           "path": "third_party/fiat/LICENSE"
         }
@@ -6287,15 +6287,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "fffe218c1e349e1d482a05677f2ce850502f88298174d77f6ac7c04821db7899",
-          "start": 990264,
-          "end": 991347,
+          "start": 994931,
+          "end": 996014,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6310,8 +6310,8 @@
       "members": [
         {
           "sha256": "95bd3988beee069fa2848f648dab43cc6e0b2add2ad6bcb17360caf749802bcc",
-          "start": 628616,
-          "end": 638338,
+          "start": 630166,
+          "end": 639888,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6333,15 +6333,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
-          "start": 830706,
-          "end": 831777,
+          "start": 833871,
+          "end": 834942,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6356,15 +6356,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513",
-          "start": 687911,
-          "end": 688971,
+          "start": 689461,
+          "end": 690521,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6386,8 +6386,8 @@
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6416,22 +6416,22 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7cfafc877eccc46c0e346ccbaa5c51bb6b894d2b818e617d970211e232785ad4",
-          "start": 512041,
-          "end": 512816,
+          "start": 513591,
+          "end": 514366,
           "origin": "crate-archive",
           "path": "LICENSE-ISC"
         },
         {
           "sha256": "709e3175b4212f7b13aa93971c9f62ff8c69ec45ad8c6532a7e0c41d7a7d6f8c",
-          "start": 429376,
-          "end": 430458,
+          "start": 430926,
+          "end": 432008,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6453,8 +6453,8 @@
         },
         {
           "sha256": "9117d922e667125508dde62b02c1f57ed22f5ad21eb536aa2e2d99e1c796e639",
-          "start": 623855,
-          "end": 624935,
+          "start": 625405,
+          "end": 626485,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6515,8 +6515,8 @@
         },
         {
           "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
-          "start": 831778,
-          "end": 833116,
+          "start": 834943,
+          "end": 836281,
           "origin": "crate-archive",
           "path": "LICENSE-BOOST"
         }
@@ -6531,15 +6531,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "fb77f0a9c53e473abe5103c8632ef9f0f2874d4fb3f17cb2d8c661aab9cee9d7",
-          "start": 985987,
-          "end": 987084,
+          "start": 990654,
+          "end": 991751,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6554,8 +6554,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6577,8 +6577,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6600,15 +6600,15 @@
       "members": [
         {
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
-          "start": 816932,
-          "end": 828289,
+          "start": 820097,
+          "end": 831454,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505",
-          "start": 965755,
-          "end": 983846,
+          "start": 970422,
+          "end": 988513,
           "origin": "crate-archive",
           "path": "LICENSE-GPLv2"
         }
@@ -6761,8 +6761,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6791,8 +6791,8 @@
         },
         {
           "sha256": "b9eb266294324f672cbe945fe8f2e32f85024f0d61a1a7d14382cdde0ac44769",
-          "start": 776476,
-          "end": 777534,
+          "start": 778026,
+          "end": 779084,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6807,8 +6807,8 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6830,15 +6830,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1",
-          "start": 760552,
-          "end": 761690,
+          "start": 762102,
+          "end": 763240,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6853,15 +6853,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1",
-          "start": 760552,
-          "end": 761690,
+          "start": 762102,
+          "end": 763240,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -6876,8 +6876,8 @@
       "members": [
         {
           "sha256": "eafbfa606bc005ed7fd2f623d65af17ffe4ef7c017221ac14405bf4140771ea9",
-          "start": 905284,
-          "end": 906341,
+          "start": 909951,
+          "end": 911008,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -6915,8 +6915,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -6938,15 +6938,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "9aa4f92bfcde293ebeca9e2379fa18d1d61f000977da144c7b74c2986c9b6466",
-          "start": 660214,
-          "end": 661284,
+          "start": 661764,
+          "end": 662834,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -7000,8 +7000,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7023,8 +7023,8 @@
       "members": [
         {
           "sha256": "c962ee4d1d05ddc138b202b2540219ebc57893fcf97b364852094a9a94ce1365",
-          "start": 830424,
-          "end": 830705,
+          "start": 833589,
+          "end": 833870,
           "origin": "crate-archive",
           "path": "COPYING"
         }
@@ -7039,15 +7039,15 @@
       "members": [
         {
           "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
-          "start": 906342,
-          "end": 916043,
+          "start": 911009,
+          "end": 920710,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
-          "start": 498853,
-          "end": 499918,
+          "start": 500403,
+          "end": 501468,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -7062,8 +7062,8 @@
       "members": [
         {
           "sha256": "8ce0830173fdac609dfb4ea603fdc002c2f4af0dc9b1a005653f5da9cf534b18",
-          "start": 608778,
-          "end": 609833,
+          "start": 610328,
+          "end": 611383,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -7094,8 +7094,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7117,8 +7117,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7140,8 +7140,8 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7163,8 +7163,8 @@
       "members": [
         {
           "sha256": "865e25332319e5304605e5837f2be4d6046ec50627f0de761e196fa0ecbb7a6a",
-          "start": 563926,
-          "end": 567185,
+          "start": 565476,
+          "end": 568735,
           "origin": "crate-archive",
           "path": "assets/mark_assets/NOTICE.md"
         }
@@ -7211,8 +7211,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7234,15 +7234,15 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "ea084a2373ebc1f0902c09266e7bf25a05ab3814c1805bb017ffa7308f90c061",
-          "start": 903162,
-          "end": 904234,
+          "start": 907829,
+          "end": 908901,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -7289,8 +7289,8 @@
       "members": [
         {
           "sha256": "8bce3b45e49ecd1461f223b46de133d8f62cd39f745cfdaf81bee554b908bd42",
-          "start": 605551,
-          "end": 606623,
+          "start": 607101,
+          "end": 608173,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -7305,8 +7305,8 @@
       "members": [
         {
           "sha256": "8bce3b45e49ecd1461f223b46de133d8f62cd39f745cfdaf81bee554b908bd42",
-          "start": 605551,
-          "end": 606623,
+          "start": 607101,
+          "end": 608173,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -7321,8 +7321,8 @@
       "members": [
         {
           "sha256": "d1fc1bc0d155df60b2e7705b6b2ae02a05c96f948e1cec6e2fb86360b09f346b",
-          "start": 858444,
-          "end": 860026,
+          "start": 863111,
+          "end": 864693,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -7337,15 +7337,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "f3c9fe731c701ed77fd5fbaac573872af04dc5869385eb9bd5e3c73c42713814",
-          "start": 935777,
-          "end": 936838,
+          "start": 940444,
+          "end": 941505,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -7438,8 +7438,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7461,8 +7461,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7484,15 +7484,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "8ca6b96cea9e67c6c5c63f452c31bd396db8bd2406231fdea5d48ef462b48077",
-          "start": 607707,
-          "end": 608777,
+          "start": 609257,
+          "end": 610327,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -7523,15 +7523,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "8b427f5bc501764575e52ba4f9d95673cf8f6d80a86d0d06599852e1a9a20a36",
-          "start": 591518,
-          "end": 592574,
+          "start": 593068,
+          "end": 594124,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -7638,15 +7638,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
-          "start": 830706,
-          "end": 831777,
+          "start": 833871,
+          "end": 834942,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -7762,8 +7762,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -7778,22 +7778,22 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE.md"
         },
         {
           "sha256": "fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc",
-          "start": 987085,
-          "end": 988108,
+          "start": 991752,
+          "end": 992775,
           "origin": "crate-archive",
           "path": "LICENSE-MIT.md"
         },
         {
           "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
-          "start": 549013,
-          "end": 549864,
+          "start": 550563,
+          "end": 551414,
           "origin": "crate-archive",
           "path": "LICENSE-ZLIB.md"
         }
@@ -7840,15 +7840,15 @@
       "members": [
         {
           "sha256": "cc117d90b498b32b11a886f279b359da16a73c3b01efbb2f5cc004b20262334e",
-          "start": 834141,
-          "end": 844973,
+          "start": 837306,
+          "end": 848138,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "e20fa2b8e0a2565f24a792b94b4bf4b6c2b9d36f781d8a9516e218a036e6677a",
-          "start": 874274,
-          "end": 875330,
+          "start": 878941,
+          "end": 879997,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -7863,8 +7863,8 @@
       "members": [
         {
           "sha256": "fdd55e2b2da854b0fbdc1e607df7c2ba1e1ebf91ecb77c515511ebeef972bc8f",
-          "start": 988109,
-          "end": 989202,
+          "start": 992776,
+          "end": 993869,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -7895,8 +7895,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7918,8 +7918,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7941,8 +7941,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7964,8 +7964,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -7987,8 +7987,8 @@
       "members": [
         {
           "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
-          "start": 805573,
-          "end": 816931,
+          "start": 808738,
+          "end": 820096,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -8074,8 +8074,8 @@
       "members": [
         {
           "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
-          "start": 579594,
-          "end": 580656,
+          "start": 581144,
+          "end": 582206,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8090,8 +8090,8 @@
       "members": [
         {
           "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
-          "start": 579594,
-          "end": 580656,
+          "start": 581144,
+          "end": 582206,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8106,8 +8106,8 @@
       "members": [
         {
           "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
-          "start": 579594,
-          "end": 580656,
+          "start": 581144,
+          "end": 582206,
           "origin": "crate-archive",
           "path": "LICENSE"
         },
@@ -8129,8 +8129,8 @@
       "members": [
         {
           "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
-          "start": 579594,
-          "end": 580656,
+          "start": 581144,
+          "end": 582206,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8145,8 +8145,8 @@
       "members": [
         {
           "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
-          "start": 579594,
-          "end": 580656,
+          "start": 581144,
+          "end": 582206,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8161,8 +8161,8 @@
       "members": [
         {
           "sha256": "c816a0749cdc6bf062a5111c159723de51b2bfac66a1dac2655abd9e6b1583eb",
-          "start": 829327,
-          "end": 830423,
+          "start": 832492,
+          "end": 833588,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8177,15 +8177,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7fea0ee51a4ca5d5cea7464135fd55e8b09caf3a61da3d451ac8a22af95c033f",
-          "start": 515092,
-          "end": 516184,
+          "start": 516642,
+          "end": 517734,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8200,15 +8200,15 @@
       "members": [
         {
           "sha256": "f70ebc7cddd5befd46ce2aa9a8782deb7b59ac9fd55e8c0e10647d1ac66cecd1",
-          "start": 938969,
-          "end": 961569,
+          "start": 943636,
+          "end": 966236,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "b47fb719a40d9ef9c8e3be525c41ce129c46d613cfc96a91bddd7c19dcebf7a1",
-          "start": 757325,
-          "end": 760550,
+          "start": 758875,
+          "end": 762100,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8223,8 +8223,8 @@
       "members": [
         {
           "sha256": "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a",
-          "start": 870132,
-          "end": 870149,
+          "start": 874799,
+          "end": 874816,
           "origin": "crate-archive",
           "path": "LICENSE"
         },
@@ -8237,8 +8237,8 @@
         },
         {
           "sha256": "a825bd853ab71619a4923d7b4311221427848070ff44d990da39b0b274c1683f",
-          "start": 713186,
-          "end": 714269,
+          "start": 714736,
+          "end": 715819,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8253,8 +8253,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -8276,8 +8276,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -8299,8 +8299,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -8322,22 +8322,22 @@
       "members": [
         {
           "sha256": "edb20b474f6cbd4f4db066b54a9e0f687d0009d309412a63431189b59b8e2a07",
-          "start": 917416,
-          "end": 917828,
+          "start": 922083,
+          "end": 922495,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0",
-          "start": 499919,
-          "end": 500990,
+          "start": 501469,
+          "end": 502540,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8352,8 +8352,8 @@
       "members": [
         {
           "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
-          "start": 745967,
-          "end": 757324,
+          "start": 747517,
+          "end": 758874,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8382,8 +8382,8 @@
         },
         {
           "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
-          "start": 963759,
-          "end": 965754,
+          "start": 968426,
+          "end": 970421,
           "origin": "crate-archive",
           "path": "LICENSE-UNICODE"
         }
@@ -8398,15 +8398,15 @@
       "members": [
         {
           "sha256": "7cbb56d1b5d83d735056b363ab20958524120afafc4ad8206e6be98cdec5d737",
-          "start": 500991,
-          "end": 512040,
+          "start": 502541,
+          "end": 513590,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "7ad3ea8ca3caf894db98c3f31d5d4949173ffa93c883ef19a9e529ad48960f8c",
-          "start": 496676,
-          "end": 497777,
+          "start": 498226,
+          "end": 499327,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8421,8 +8421,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -8444,8 +8444,8 @@
       "members": [
         {
           "sha256": "7abd9b6960dcf7d4d0a48606a5b71bfe37d472db68d70637f3a58a56785f1621",
-          "start": 495906,
-          "end": 496675,
+          "start": 497456,
+          "end": 498225,
           "origin": "crate-archive",
           "path": "LICENSE.txt"
         }
@@ -8460,15 +8460,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
-          "start": 744394,
-          "end": 745466,
+          "start": 745944,
+          "end": 747016,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8483,15 +8483,15 @@
       "members": [
         {
           "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "start": 701953,
-          "end": 712126,
+          "start": 703503,
+          "end": 713676,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d",
-          "start": 937911,
-          "end": 938968,
+          "start": 942578,
+          "end": 943635,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8529,15 +8529,15 @@
       "members": [
         {
           "sha256": "c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c",
-          "start": 779759,
-          "end": 781501,
+          "start": 782924,
+          "end": 784666,
           "origin": "crate-archive",
           "path": "COPYRIGHT"
         },
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -8566,8 +8566,8 @@
         },
         {
           "sha256": "e4c9b06fa850cb9b540a5e400e9f6394cf15efcf4098144de477d1d3dae10150",
-          "start": 900993,
-          "end": 902045,
+          "start": 905660,
+          "end": 906712,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8582,8 +8582,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
@@ -8605,8 +8605,8 @@
       "members": [
         {
           "sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d",
-          "start": 431542,
-          "end": 432604,
+          "start": 433092,
+          "end": 434154,
           "origin": "committed-override",
           "path": "LICENSE"
         }
@@ -8621,8 +8621,8 @@
       "members": [
         {
           "sha256": "cedfcc7ace1639adb054bd4a19b6f8585ccb2429a60b4bf51bfeb0601058c22c",
-          "start": 844974,
-          "end": 846029,
+          "start": 849641,
+          "end": 850696,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8637,15 +8637,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e",
-          "start": 774985,
-          "end": 776070,
+          "start": 776535,
+          "end": 777620,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8660,8 +8660,8 @@
       "members": [
         {
           "sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d",
-          "start": 431542,
-          "end": 432604,
+          "start": 433092,
+          "end": 434154,
           "origin": "committed-override",
           "path": "LICENSE"
         }
@@ -8676,8 +8676,8 @@
       "members": [
         {
           "sha256": "a65f5d0a945d267751344c95665945b90c030ea107faf5c85d518929886187da",
-          "start": 700889,
-          "end": 701952,
+          "start": 702439,
+          "end": 703502,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8731,8 +8731,8 @@
         },
         {
           "sha256": "f1a2b233e8a9a71c40f4aa885be08a0842ac85bb8588703c1dd7e6e6502e3124",
-          "start": 930986,
-          "end": 932488,
+          "start": 935653,
+          "end": 937155,
           "origin": "crate-archive",
           "path": "protocols/COPYING"
         }
@@ -8779,8 +8779,8 @@
       "members": [
         {
           "sha256": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
-          "start": 875331,
-          "end": 877702,
+          "start": 879998,
+          "end": 882369,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8795,8 +8795,8 @@
       "members": [
         {
           "sha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d",
-          "start": 833117,
-          "end": 834140,
+          "start": 836282,
+          "end": 837305,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8811,15 +8811,15 @@
       "members": [
         {
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
-          "start": 714270,
-          "end": 725119,
+          "start": 715820,
+          "end": 726669,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "c1c9d5ca65122bab96e368709f8cfe9b92b443a3c21306c3260fc98eaac7e5fc",
-          "start": 778644,
-          "end": 779758,
+          "start": 781809,
+          "end": 782923,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8834,8 +8834,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8850,15 +8850,15 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a72561f47c1f665535930f606739d9098a6186802d5e2e8ec491faf00f4add5b",
-          "start": 712127,
-          "end": 713185,
+          "start": 713677,
+          "end": 714735,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8873,15 +8873,15 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a72561f47c1f665535930f606739d9098a6186802d5e2e8ec491faf00f4add5b",
-          "start": 712127,
-          "end": 713185,
+          "start": 713677,
+          "end": 714735,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8896,15 +8896,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513",
-          "start": 687911,
-          "end": 688971,
+          "start": 689461,
+          "end": 690521,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8919,15 +8919,15 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "8b427f5bc501764575e52ba4f9d95673cf8f6d80a86d0d06599852e1a9a20a36",
-          "start": 591518,
-          "end": 592574,
+          "start": 593068,
+          "end": 594124,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -8958,8 +8958,8 @@
       "members": [
         {
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 690041,
-          "end": 700888,
+          "start": 691591,
+          "end": 702438,
           "origin": "committed-override",
           "path": "LICENSE-APACHE"
         },
@@ -8981,8 +8981,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -8997,8 +8997,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -9061,15 +9061,15 @@
       "members": [
         {
           "sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3",
-          "start": 662407,
-          "end": 673757,
+          "start": 663957,
+          "end": 675307,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32",
-          "start": 547737,
-          "end": 549012,
+          "start": 549287,
+          "end": 550562,
           "origin": "crate-archive",
           "path": "LICENSE-BSD"
         },
@@ -9091,8 +9091,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -9107,8 +9107,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -9123,15 +9123,15 @@
       "members": [
         {
           "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "start": 846030,
-          "end": 857388,
+          "start": 850697,
+          "end": 862055,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b",
-          "start": 606624,
-          "end": 607706,
+          "start": 608174,
+          "end": 609256,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         }
@@ -9146,8 +9146,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -9162,8 +9162,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -9178,8 +9178,8 @@
       "members": [
         {
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
-          "start": 933581,
-          "end": 935776,
+          "start": 938248,
+          "end": 940443,
           "origin": "crate-archive",
           "path": "LICENSE"
         }
@@ -9202,6 +9202,75 @@
       ]
     },
     {
+      "name": "zstd",
+      "version": "0.14.3",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "license": "BSD-3-Clause",
+      "license_election": null,
+      "members": [
+        {
+          "sha256": "ce4868c8e4ebe47a7d4b3c93dbf6b802033e5ae2fa7638098173f80836daac60",
+          "start": 848139,
+          "end": 849640,
+          "origin": "crate-archive",
+          "path": "LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "zstd-safe",
+      "version": "8.2.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "license": "BSD-3-Clause",
+      "license_election": null,
+      "members": [
+        {
+          "sha256": "ce4868c8e4ebe47a7d4b3c93dbf6b802033e5ae2fa7638098173f80836daac60",
+          "start": 848139,
+          "end": 849640,
+          "origin": "crate-archive",
+          "path": "LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "zstd-sys",
+      "version": "2.1.2+zstd.1.5.7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "license": "BSD-3-Clause",
+      "license_election": null,
+      "members": [
+        {
+          "sha256": "ce4868c8e4ebe47a7d4b3c93dbf6b802033e5ae2fa7638098173f80836daac60",
+          "start": 848139,
+          "end": 849640,
+          "origin": "crate-archive",
+          "path": "LICENSE"
+        },
+        {
+          "sha256": "bf7017a73a95ea63bf3716b13ec2bcd79c92942356e3408c6fb66332bad6d977",
+          "start": 779085,
+          "end": 780699,
+          "origin": "crate-archive",
+          "path": "LICENSE.BSD-3-Clause"
+        },
+        {
+          "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505",
+          "start": 970422,
+          "end": 988513,
+          "origin": "crate-archive",
+          "path": "zstd/COPYING"
+        },
+        {
+          "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+          "start": 429376,
+          "end": 430925,
+          "origin": "crate-archive",
+          "path": "zstd/LICENSE"
+        }
+      ]
+    },
+    {
       "name": "zune-core",
       "version": "0.5.3",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
@@ -9210,22 +9279,22 @@
       "members": [
         {
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
-          "start": 816932,
-          "end": 828289,
+          "start": 820097,
+          "end": 831454,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "d30047bca3b516639339a3c279bb84c3483124fb5a9dafe3c75056a85090e745",
-          "start": 865179,
-          "end": 866252,
+          "start": 869846,
+          "end": 870919,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         },
         {
           "sha256": "d201d14804d3bcd3b944147173175e4abfbd838b7c8069b6bd3452496bf13e6c",
-          "start": 860027,
-          "end": 860886,
+          "start": 864694,
+          "end": 865553,
           "origin": "crate-archive",
           "path": "LICENSE-ZLIB"
         }
@@ -9240,22 +9309,22 @@
       "members": [
         {
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
-          "start": 816932,
-          "end": 828289,
+          "start": 820097,
+          "end": 831454,
           "origin": "crate-archive",
           "path": "LICENSE-APACHE"
         },
         {
           "sha256": "d30047bca3b516639339a3c279bb84c3483124fb5a9dafe3c75056a85090e745",
-          "start": 865179,
-          "end": 866252,
+          "start": 869846,
+          "end": 870919,
           "origin": "crate-archive",
           "path": "LICENSE-MIT"
         },
         {
           "sha256": "d201d14804d3bcd3b944147173175e4abfbd838b7c8069b6bd3452496bf13e6c",
-          "start": 860027,
-          "end": 860886,
+          "start": 864694,
+          "end": 865553,
           "origin": "crate-archive",
           "path": "LICENSE-ZLIB"
         }

@@ -6,6 +6,14 @@
           <arg name="attempt_id" direction="in" type="s" />
           <arg direction="out" type="s" />
         </method>
+    <method name="AgentSessionsStatus">
+      <arg type="s" direction="out"/>
+    </method>
+    <method name="AgentSessionsSet">
+      <arg name="agent" type="s" direction="in"/>
+      <arg name="action" type="s" direction="in"/>
+      <arg type="s" direction="out"/>
+    </method>
     <method name="LocalJournalOffer">
       <arg type="s" direction="out"/>
     </method>

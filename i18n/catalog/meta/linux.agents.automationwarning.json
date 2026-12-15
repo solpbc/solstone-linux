@@ -1,0 +1,22 @@
+{
+  "description": "Guidance warning against enabling coding-agent sources on automated or wrapped sessions.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "c3b72204683cd68e24216cddf6d5ceb4fe4eecf36ace57346245ad3584e44288",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "CLI help summary for sessions status.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "e466454e54309c3087fca061ab28f4abc00d41a47799fe630aa0771154ab9723",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -105,6 +105,8 @@ enum Commands {
     Resume,
     #[command(about = text!("linux.cli.terminaloffstatus"), subcommand)]
     Terminal(TerminalAction),
+    #[command(subcommand,about=text!("linux.agents.cli.about"),after_help=text!("linux.agents.cli.helpwarning"))]
+    Sessions(SessionsAction),
     #[command(
         name = "desktop-capture",
         about = text!("linux.cli.screenaudiodesktopactivityoff")
@@ -119,6 +121,40 @@ enum Commands {
         about = text!("linux.cli.discardwaitingbrowserpages")
     )]
     DiscardBrowserPages,
+}
+
+#[derive(Clone, Debug, PartialEq, Subcommand)]
+enum SessionsAction {
+    #[command(about=text!("linux.agents.cli.statusabout"))]
+    Status,
+    #[command(about=text!("linux.agents.cli.onabout"))]
+    On {
+        #[arg(value_enum)]
+        agent: Agent,
+    },
+    #[command(about=text!("linux.agents.cli.offabout"))]
+    Off {
+        #[arg(value_enum)]
+        agent: Agent,
+    },
+    #[command(about=text!("linux.agents.cli.onceabout"))]
+    Import {
+        #[arg(value_enum)]
+        agent: Agent,
+    },
+}
+#[derive(Clone, Copy, Debug, PartialEq, clap::ValueEnum)]
+enum Agent {
+    ClaudeCode,
+    Codex,
+}
+impl Agent {
+    fn name(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "claude_code",
+            Self::Codex => "codex",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Subcommand)]
@@ -694,6 +730,90 @@ pub fn run() -> i32 {
             &mut io::stderr(),
         ),
         Commands::Resume => cmd_control(Control::Resume, &mut io::stdout(), &mut io::stderr()),
+        Commands::Sessions(action) => {
+            let (op, source) = match action {
+                SessionsAction::Status => ("status", ""),
+                SessionsAction::On { agent } => ("on", agent.name()),
+                SessionsAction::Off { agent } => ("off", agent.name()),
+                SessionsAction::Import { agent } => ("once", agent.name()),
+            };
+            let dir = load_config(ConfigPaths::default()).config.state_dir();
+            let Ok(status) = solstone_agent_sessions::dispatch(&dir, "status", "", "") else {
+                eprintln!("{}", text!("linux.agents.troublesub"));
+                return 1;
+            };
+            let mut found = false;
+            for (key, name) in [("claude_code", "Claude Code"), ("codex", "Codex")] {
+                if !source.is_empty() && source != key {
+                    continue;
+                }
+                let s = &status[key];
+                let enabled = s["enabled"] == true;
+                let busy = s["busy"] == true;
+                let pending = s["pending"].as_u64().unwrap_or(0);
+                let waiting = pending > 0;
+                if s["detected"] != true && !enabled && !busy && !waiting && s["error"] != true {
+                    if op == "status" {
+                        continue;
+                    }
+                    eprintln!("{}", message!("linux.agents.cli.notdetected","agent"=>name));
+                    return 1;
+                }
+                found = true;
+                if op == "status" {
+                    let state = if enabled {
+                        text!("linux.copy.on")
+                    } else {
+                        text!("linux.copy.off")
+                    };
+                    println!(
+                        "{}",
+                        message!("linux.agents.cli.statusline","agent"=>name,"state"=>state)
+                    );
+                    if busy {
+                        println!("{}", message!("linux.agents.cli.busyline","agent"=>name))
+                    }
+                    if waiting {
+                        println!(
+                            "{}",
+                            crate::shell_model::agent_session_waiting_label(pending)
+                        )
+                    }
+                    if s["error"] == true {
+                        println!("{}", message!("linux.agents.trouble","agent"=>name))
+                    }
+                    continue;
+                }
+                if op == "once" && (enabled || busy) {
+                    if busy {
+                        eprintln!("{}", message!("linux.agents.cli.busyline","agent"=>name));
+                    } else {
+                        eprintln!(
+                            "{}",
+                            message!("linux.agents.cli.statusline","agent"=>name,"state"=>text!("linux.copy.on"))
+                        );
+                    }
+                    return 1;
+                }
+                if op != "off" {
+                    eprintln!("{}", message!("linux.agents.cli.warning","agent"=>name))
+                }
+                if solstone_agent_sessions::dispatch(&dir, op, key, "").is_err() {
+                    eprintln!("{}", text!("linux.agents.troublesub"));
+                    return 1;
+                }
+                let response = match op {
+                    "on" => message!("linux.agents.cli.turnedon","agent"=>name),
+                    "off" => message!("linux.agents.cli.turnedoff","agent"=>name),
+                    _ => message!("linux.agents.cli.oncestarted","agent"=>name),
+                };
+                println!("{response}");
+            }
+            if !found {
+                println!("{}", text!("linux.agents.cli.nonefound"))
+            }
+            0
+        }
         Commands::Terminal(action) => {
             let paths = ConfigPaths::default();
             let (output, errors) = (&mut io::stdout(), &mut io::stderr());
@@ -2007,6 +2127,7 @@ mod tests {
             "pause",
             "resume",
             "terminal",
+            "sessions",
             "desktop-capture",
         ];
         if crate::browser::ENABLED {

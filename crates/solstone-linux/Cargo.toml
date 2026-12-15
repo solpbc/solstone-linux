@@ -12,6 +12,7 @@ repository = "https://github.com/solpbc/solstone-linux"
 workspace = true
 
 [dependencies]
+solstone-agent-sessions = { version = "0.1.0", path = "../solstone-agent-sessions" }
 http-body-util = { version = "0.1", optional = true }
 hyper = { version = "1", features = ["http1", "client"], optional = true }
 hyper-util = { version = "0.1", features = ["tokio"], optional = true }

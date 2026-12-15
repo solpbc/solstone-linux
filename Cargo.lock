@@ -3771,6 +3771,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "solstone-agent-sessions"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "zstd",
+]
+
+[[package]]
 name = "solstone-core-structured-exports"
 version = "0.1.0"
 dependencies = [
@@ -3857,6 +3870,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "solstone-agent-sessions",
  "solstone-core-structured-exports",
  "solstone-folder-sync",
  "solstone-i18n",

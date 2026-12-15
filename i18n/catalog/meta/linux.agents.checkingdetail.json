@@ -1,0 +1,22 @@
+{
+  "description": "Settings page progress line while an enabled coding-agent source is checking sessions.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "d90a43d316f0e9b91bbf1567f130ff1bf4e5aaaf05edd12a677e2decc71579c9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

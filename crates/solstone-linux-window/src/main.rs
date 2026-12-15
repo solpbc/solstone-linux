@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 mod add_more_page;
+mod agent_sessions_page;
 mod controller;
 mod convert;
 mod copy_map;

@@ -154,6 +154,8 @@ pub fn local_description(id: TileId) -> &'static str {
         TileId::Obsidian => text!("linux.addmore.localobsidiandesc"),
         TileId::Screenshots => text!("linux.addmore.localscreenshotsdesc"),
         TileId::Folders => text!("linux.addmore.localfoldersdesc"),
+        TileId::ClaudeCode => text!("linux.addmore.localclaudecodedesc"),
+        TileId::Codex => text!("linux.addmore.localcodexdesc"),
         TileId::Import => text!("linux.addmore.choosefilesdesc"),
     }
 }
@@ -183,6 +185,16 @@ fn local_synonyms(id: TileId) -> &'static [&'static str] {
         TileId::Obsidian => &["vault", "markdown", "notes", "md", "wiki"],
         TileId::Screenshots => &["screen grabs", "images", "pictures", "snips"],
         TileId::Folders => &["files", "directory", "local folders", "documents", "drive"],
+        TileId::ClaudeCode => &[
+            "claude",
+            "claude code",
+            "coding",
+            "agent",
+            "sessions",
+            "anthropic",
+            "prompts",
+        ],
+        TileId::Codex => &["codex", "openai", "coding", "agent", "sessions", "prompts"],
         TileId::Import => CHOOSE_FILES_KEYWORDS,
     }
 }
@@ -195,6 +207,7 @@ fn local_icon_token(id: TileId) -> &'static str {
         TileId::Obsidian => "book-open",
         TileId::Screenshots => "image",
         TileId::Folders => "folder",
+        TileId::ClaudeCode | TileId::Codex => "code",
         TileId::Import => "upload",
     }
 }
@@ -392,6 +405,17 @@ pub fn derive_add_more_model(input: &AddMoreInput) -> AddMoreModel {
                 .platforms
                 .iter()
                 .any(|platform| platform.eq_ignore_ascii_case("linux"))
+                || matches!(
+                    ds.slug.as_str(),
+                    "screen"
+                        | "terminal"
+                        | "browsers"
+                        | "obsidian"
+                        | "screenshots"
+                        | "folders"
+                        | "claude_code"
+                        | "codex"
+                )
             {
                 continue;
             }
@@ -467,6 +491,7 @@ pub fn catalog_icon_paths(token: &str) -> &'static str {
         "monitor" => {
             r#"<rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" />"#
         }
+        "code" => r#"<path d="M8 7l-5 5 5 5" /><path d="M16 7l5 5-5 5" /><path d="M14 4l-4 16" />"#,
         "map-pin" => {
             r#"<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" />"#
         }
@@ -1604,5 +1629,79 @@ mod tests {
             catalog_icon_paths("unknown-future-icon"),
             catalog_icon_paths("file")
         );
+    }
+
+    #[test]
+    fn section_four_excludes_undetected_local_coding_agents_and_hidden_terminal() {
+        let catalog = SourcesCatalog {
+            version: 1,
+            devices: vec![CatalogDevice {
+                client_id: "mac-1".into(),
+                label: "Work Mac".into(),
+                platform: "macos".into(),
+                kind: "desktop".into(),
+                ..Default::default()
+            }],
+            devices_unavailable: false,
+            device_sources: vec![
+                CatalogDeviceSource {
+                    slug: "terminal".into(),
+                    name: "terminal".into(),
+                    description: "tmux".into(),
+                    icon: "terminal".into(),
+                    platforms: vec!["macos".into()],
+                    scope_label: "macOS".into(),
+                    synonyms: vec![],
+                    active_on: vec!["mac-1".into()],
+                },
+                CatalogDeviceSource {
+                    slug: "claude_code".into(),
+                    name: "Claude Code".into(),
+                    description: "sessions".into(),
+                    icon: "code".into(),
+                    platforms: vec!["macos".into()],
+                    scope_label: "Desktop".into(),
+                    synonyms: vec![],
+                    active_on: vec!["mac-1".into()],
+                },
+                CatalogDeviceSource {
+                    slug: "codex".into(),
+                    name: "Codex".into(),
+                    description: "sessions".into(),
+                    icon: "code".into(),
+                    platforms: vec!["macos".into()],
+                    scope_label: "Desktop".into(),
+                    synonyms: vec![],
+                    active_on: vec!["mac-1".into()],
+                },
+                CatalogDeviceSource {
+                    slug: "location".into(),
+                    name: "location".into(),
+                    description: "places".into(),
+                    icon: "map-pin".into(),
+                    platforms: vec!["ios".into()],
+                    scope_label: "iOS".into(),
+                    synonyms: vec![],
+                    active_on: vec!["mac-1".into()],
+                },
+            ],
+            ..Default::default()
+        };
+        let model = derive_add_more_model(&AddMoreInput {
+            query: String::new(),
+            local_sources: Vec::new(),
+            catalog_status: AddMoreCatalogStatus::Ok,
+            catalog: Some(catalog),
+            self_cid: Some("linux-1".into()),
+            paired_confirmed: true,
+            service_answering: true,
+        });
+        let slugs: Vec<&str> = model
+            .other_devices
+            .iter()
+            .map(|row| row.slug.as_str())
+            .collect();
+        assert_eq!(slugs, vec!["location"]);
+        assert!(!catalog_icon_paths("code").is_empty());
     }
 }

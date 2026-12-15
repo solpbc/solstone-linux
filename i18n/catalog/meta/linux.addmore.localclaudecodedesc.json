@@ -1,0 +1,17 @@
+{
+  "description": "Description for Claude Code in add more Section 1.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "8885bad8eb96ed5b6ddcdecb2df707afc4f42848b2aef3a9c21b16612f59aea5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
