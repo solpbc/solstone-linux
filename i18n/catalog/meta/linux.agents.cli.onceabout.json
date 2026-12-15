@@ -1,0 +1,17 @@
+{
+  "description": "CLI help summary for sessions import.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "c0e57a2fa32803e522928d6df5f82804ef321387fa788e90d2d809e57f2ea645",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -5,6 +5,14 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- when Claude Code or Codex session logs are in their usual places on this computer, the solstone app for linux now offers each as its own source under add more and from the command line. you can import your existing history once, or keep the source on for both existing and new sessions. only what you typed and the reply before it go into your journal (Claude Code prompts older than its kept transcripts arrive without replies), while tool output and non-interactive or SDK sessions stay out.
+
+### Changed
+
+- the terminal source now appears only when tmux is running on this computer or terminal is already turned on.
+
 ### Fixed
 
 - "import details" and "how scanning works" under Google Takeout photos now stay open instead of closing on their own every few seconds, and the window does less work when nothing has changed.

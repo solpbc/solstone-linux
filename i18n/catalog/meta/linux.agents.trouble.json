@@ -1,0 +1,22 @@
+{
+  "description": "Settings page trouble message when a coding-agent source needs attention.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "f59734ec64b2015178c20e447526547d3eb51e2701adf3f26528e83f928f904d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

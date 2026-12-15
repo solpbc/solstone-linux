@@ -302,6 +302,11 @@ impl OwnerPinnedClient {
     pub async fn folders_state(&self) -> Result<String, ControlClientError> {
         self.call_method("FoldersState", &(), DEFAULT_TIMEOUT).await
     }
+
+    pub async fn agent_sessions_status(&self) -> Result<String, ControlClientError> {
+        self.call_method("AgentSessionsStatus", &(), DEFAULT_TIMEOUT)
+            .await
+    }
 }
 
 async fn call_method_to_owner<T>(
@@ -770,6 +775,24 @@ impl ControlClient {
 
     pub async fn folders_state(&self) -> Result<String, ControlClientError> {
         self.call_method("FoldersState", &(), DEFAULT_TIMEOUT).await
+    }
+
+    pub async fn agent_sessions_status(&self) -> Result<String, ControlClientError> {
+        self.call_method("AgentSessionsStatus", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn agent_sessions_set(
+        &self,
+        agent: &str,
+        action: &str,
+    ) -> Result<String, ControlClientError> {
+        self.call_method(
+            "AgentSessionsSet",
+            &(agent.to_string(), action.to_string()),
+            DEFAULT_TIMEOUT,
+        )
+        .await
     }
 
     pub async fn folders_check_path(&self, path: &str) -> Result<String, ControlClientError> {

@@ -68,6 +68,10 @@ m6c696e75782e6164646d6f72652e6c6f6164696e676e6f7465 = กำลังตรว�
 
 m6c696e75782e6164646d6f72652e6c6f63616c62726f777365727364657363 = หน้าเว็บในเว็บไซต์ที่คุณอนุญาตในเบราว์เซอร์
 
+m6c696e75782e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = what you typed in Claude Code and the reply before it
+
+m6c696e75782e6164646d6f72652e6c6f63616c636f64657864657363 = what you typed in Codex and the reply before it
+
 m6c696e75782e6164646d6f72652e6c6f63616c666f6c6465727364657363 = โน้ต เอกสาร และรูปภาพจากโฟลเดอร์ที่เลือก
 
 m6c696e75782e6164646d6f72652e6c6f63616c6f6273696469616e64657363 = โน้ต Markdown จาก vault บนเครื่องนี้
@@ -111,6 +115,69 @@ m6c696e75782e6164646d6f72652e756e7061697265646e6f7465 = เชื่อมต่
 m6c696e75782e6164646d6f72652e756e737570706f727465646e6f7465 = อัปเดต journal ของคุณเพื่อเลือกดูแหล่งข้อมูลของ journal และตัวนำเข้าที่นี่
 
 m6c696e75782e6164646d6f72652e757365646f6e = ใช้งานบน { $devices }
+
+m6c696e75782e6167656e74732e6175746f6d6174696f6e7761726e696e67 = use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+
+m6c696e75782e6167656e74732e636865636b696e67 = checking sessions…
+
+m6c696e75782e6167656e74732e636865636b696e6764657461696c = checking your { $agent } sessions…
+
+m6c696e75782e6167656e74732e63686f69636568656c706572 = with "keep on", your existing history goes into your journal and the source stays on for new sessions. with "import once", you bring in your existing history once and it stays off.
+
+m6c696e75782e6167656e74732e636c61756465636f6465627265617468 = the solstone app takes in what you typed in Claude Code along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+
+m6c696e75782e6167656e74732e636c692e61626f7574 = manage Claude Code and Codex session sources
+
+m6c696e75782e6167656e74732e636c692e627573796c696e65 = working on { $agent } sessions…
+
+m6c696e75782e6167656e74732e636c692e68656c707761726e696e67 = use this only for sessions you type into yourself. avoid it if another tool drives or wraps Claude Code or Codex here, because automated input looks the same as yours.
+
+m6c696e75782e6167656e74732e636c692e6e6f6e65666f756e64 = no Claude Code or Codex session logs found in their usual places.
+
+m6c696e75782e6167656e74732e636c692e6e6f746465746563746564 = no { $agent } session logs found in the usual place.
+
+m6c696e75782e6167656e74732e636c692e6f666661626f7574 = turn a coding agent source off
+
+m6c696e75782e6167656e74732e636c692e6f6e61626f7574 = turn a coding agent source on (includes existing history)
+
+m6c696e75782e6167656e74732e636c692e6f6e636561626f7574 = import existing history once without turning the source on
+
+m6c696e75782e6167656e74732e636c692e6f6e636573746172746564 = importing your { $agent } history once. { $agent } stays off when it finishes.
+
+m6c696e75782e6167656e74732e636c692e73746174757361626f7574 = show detected coding agent sources and their status
+
+m6c696e75782e6167656e74732e636c692e7374617475736c696e65 = { $agent }: { $state }
+
+m6c696e75782e6167656e74732e636c692e7475726e65646f6666 = { $agent } is off. what's already in your journal stays.
+
+m6c696e75782e6167656e74732e636c692e7475726e65646f6e = { $agent } is on, including your existing history.
+
+m6c696e75782e6167656e74732e636c692e7761726e696e67 = note: use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+
+m6c696e75782e6167656e74732e636f646578627265617468 = the solstone app takes in what you typed in Codex along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+
+m6c696e75782e6167656e74732e696d706f7274696e67 = importing history…
+
+m6c696e75782e6167656e74732e696d706f7274696e6764657461696c = importing your { $agent } history…
+
+m6c696e75782e6167656e74732e696d706f72746f6e6365 = import once
+
+m6c696e75782e6167656e74732e6b6565706f6e = keep on
+
+m6c696e75782e6167656e74732e706175736564 = paused while the solstone app is paused.
+
+m6c696e75782e6167656e74732e7374617973696e6a6f75726e616c = what's already in your journal stays if you turn this off.
+
+m6c696e75782e6167656e74732e74726f75626c65 = trouble with your { $agent } sessions. check that your { $agent } session logs are readable and your journal is reachable and up to date, then try again.
+
+m6c696e75782e6167656e74732e74726f75626c65737562 = couldn't finish
+
+m6c696e75782e6167656e74732e7475726e6f6666 = turn off
+
+m6c696e75782e6167656e74732e77616974696e67 = { $i18nCategory ->
+    [one] 1 waiting to sync
+   *[other] { $display } waiting to sync
+}
 
 m6c696e75782e62696e2e736f6c73746f6e657465726d696e616c2e636f756c646e6f74696e7374616c6c736967696e7468616e646c6572 = ติดตั้งตัวจัดการ { "SIGINT" } ไม่ได้: { $err }
 

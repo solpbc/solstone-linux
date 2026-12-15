@@ -23,6 +23,8 @@ pub enum TileId {
     Obsidian,
     Screenshots,
     Folders,
+    ClaudeCode,
+    Codex,
     Import,
 }
 
@@ -36,6 +38,8 @@ impl TileId {
             Self::Obsidian => "obsidian",
             Self::Screenshots => "screenshots",
             Self::Folders => "folders",
+            Self::ClaudeCode => "claude_code",
+            Self::Codex => "codex",
             Self::Import => "import",
         }
     }
@@ -49,9 +53,129 @@ impl TileId {
             "obsidian" => Some(Self::Obsidian),
             "screenshots" => Some(Self::Screenshots),
             "folders" => Some(Self::Folders),
+            "claude_code" => Some(Self::ClaudeCode),
+            "codex" => Some(Self::Codex),
             "import" => Some(Self::Import),
             _ => None,
         }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum AgentSessionId {
+    ClaudeCode,
+    Codex,
+}
+
+impl AgentSessionId {
+    #[must_use]
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "claude_code",
+            Self::Codex => "codex",
+        }
+    }
+
+    #[must_use]
+    pub const fn tile_id(self) -> TileId {
+        match self {
+            Self::ClaudeCode => TileId::ClaudeCode,
+            Self::Codex => TileId::Codex,
+        }
+    }
+
+    #[must_use]
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "Claude Code",
+            Self::Codex => "Codex",
+        }
+    }
+
+    #[must_use]
+    pub const fn from_tile(tile: TileId) -> Option<Self> {
+        match tile {
+            TileId::ClaudeCode => Some(Self::ClaudeCode),
+            TileId::Codex => Some(Self::Codex),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct AgentSessionSourceStatus {
+    #[serde(default)]
+    pub detected: bool,
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub pending: u64,
+    #[serde(default)]
+    pub busy: bool,
+    #[serde(default)]
+    pub error: bool,
+}
+
+impl AgentSessionSourceStatus {
+    #[must_use]
+    pub const fn is_visible(self, local_error: bool) -> bool {
+        self.detected || self.enabled || self.busy || self.pending > 0 || self.error || local_error
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct AgentSessionsStatus {
+    #[serde(default)]
+    pub terminal_available: bool,
+    #[serde(default)]
+    pub claude_code: AgentSessionSourceStatus,
+    #[serde(default)]
+    pub codex: AgentSessionSourceStatus,
+}
+
+impl AgentSessionsStatus {
+    #[must_use]
+    pub const fn source(self, id: AgentSessionId) -> AgentSessionSourceStatus {
+        match id {
+            AgentSessionId::ClaudeCode => self.claude_code,
+            AgentSessionId::Codex => self.codex,
+        }
+    }
+}
+
+#[must_use]
+pub const fn terminal_source_visible(
+    terminal_available: bool,
+    terminal_on: bool,
+    terminal_word: StateWord,
+) -> bool {
+    terminal_available
+        || terminal_on
+        || !matches!(
+            terminal_word,
+            StateWord::Off | StateWord::NotRunning | StateWord::Unavailable
+        )
+}
+
+#[must_use]
+pub const fn agent_session_tile_word(
+    status: AgentSessionSourceStatus,
+    app_paused: bool,
+    local_busy: bool,
+    local_error: bool,
+) -> StateWord {
+    if status.error || local_error {
+        StateWord::NeedsAttention
+    } else if status.enabled && app_paused {
+        StateWord::Paused
+    } else if status.enabled {
+        StateWord::On
+    } else if status.busy || local_busy || status.pending > 0 {
+        StateWord::SettingUp
+    } else if status.detected {
+        StateWord::ReadyToSetUp
+    } else {
+        StateWord::Off
     }
 }
 
@@ -527,6 +651,8 @@ pub fn tile_name(tile: TileId) -> &'static str {
         TileId::Obsidian => text!("linux.copy.obsidian"),
         TileId::Screenshots => crate::copy::screenshots::s1(),
         TileId::Folders => crate::copy::folders::label(),
+        TileId::ClaudeCode => AgentSessionId::ClaudeCode.display_name(),
+        TileId::Codex => AgentSessionId::Codex.display_name(),
         TileId::Import => text!("linux.window.import"),
     }
 }
@@ -5155,5 +5281,166 @@ mod tests {
         );
         assert_eq!(terminal_reason(EngineState::Off, true), None);
         assert_eq!(terminal_reason(EngineState::Running, true), None);
+    }
+
+    #[test]
+    fn agent_session_visibility_and_tile_words_cover_all_five_flags() {
+        let empty = AgentSessionSourceStatus::default();
+        assert!(!empty.is_visible(false));
+        assert!(empty.is_visible(true));
+        assert!(
+            AgentSessionSourceStatus {
+                detected: true,
+                ..empty
+            }
+            .is_visible(false)
+        );
+        assert!(
+            AgentSessionSourceStatus {
+                enabled: true,
+                ..empty
+            }
+            .is_visible(false)
+        );
+        assert!(
+            AgentSessionSourceStatus {
+                busy: true,
+                ..empty
+            }
+            .is_visible(false)
+        );
+        assert!(
+            AgentSessionSourceStatus {
+                pending: 1,
+                ..empty
+            }
+            .is_visible(false)
+        );
+        assert!(
+            AgentSessionSourceStatus {
+                error: true,
+                ..empty
+            }
+            .is_visible(false)
+        );
+
+        assert_eq!(
+            agent_session_tile_word(
+                AgentSessionSourceStatus {
+                    detected: true,
+                    ..empty
+                },
+                false,
+                false,
+                false
+            ),
+            StateWord::ReadyToSetUp
+        );
+        assert_eq!(
+            agent_session_tile_word(
+                AgentSessionSourceStatus {
+                    detected: true,
+                    busy: true,
+                    ..empty
+                },
+                false,
+                false,
+                false
+            ),
+            StateWord::SettingUp
+        );
+        assert_eq!(
+            agent_session_tile_word(
+                AgentSessionSourceStatus {
+                    detected: true,
+                    pending: 3,
+                    ..empty
+                },
+                false,
+                false,
+                false
+            ),
+            StateWord::SettingUp
+        );
+        assert_eq!(
+            agent_session_tile_word(
+                AgentSessionSourceStatus {
+                    detected: true,
+                    enabled: true,
+                    ..empty
+                },
+                false,
+                false,
+                false
+            ),
+            StateWord::On
+        );
+        assert_eq!(
+            agent_session_tile_word(
+                AgentSessionSourceStatus {
+                    detected: true,
+                    enabled: true,
+                    ..empty
+                },
+                true,
+                false,
+                false
+            ),
+            StateWord::Paused
+        );
+        assert_eq!(
+            agent_session_tile_word(
+                AgentSessionSourceStatus {
+                    detected: true,
+                    enabled: true,
+                    error: true,
+                    ..empty
+                },
+                true,
+                false,
+                false
+            ),
+            StateWord::NeedsAttention
+        );
+        assert_eq!(
+            agent_session_tile_word(
+                AgentSessionSourceStatus {
+                    detected: true,
+                    enabled: true,
+                    ..empty
+                },
+                false,
+                false,
+                true
+            ),
+            StateWord::NeedsAttention
+        );
+        assert_eq!(TileId::from_slug("claude_code"), Some(TileId::ClaudeCode));
+        assert_eq!(TileId::from_slug("codex"), Some(TileId::Codex));
+        assert_eq!(TileId::ClaudeCode.slug(), "claude_code");
+        assert_eq!(TileId::Codex.slug(), "codex");
+    }
+
+    #[test]
+    fn terminal_source_visibility_requires_socket_or_active_state() {
+        assert!(!terminal_source_visible(false, false, StateWord::Off));
+        assert!(!terminal_source_visible(
+            false,
+            false,
+            StateWord::NotRunning
+        ));
+        assert!(!terminal_source_visible(
+            false,
+            false,
+            StateWord::Unavailable
+        ));
+        assert!(terminal_source_visible(true, false, StateWord::Off));
+        assert!(terminal_source_visible(false, true, StateWord::Off));
+        assert!(terminal_source_visible(false, false, StateWord::On));
+        assert!(terminal_source_visible(
+            false,
+            false,
+            StateWord::NeedsAttention
+        ));
     }
 }

@@ -1,0 +1,22 @@
+{
+  "description": "CLI status progress line while a coding-agent source is busy.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "26ca8cb8092aa9796d399fe0b1a4bbe476edd63f64ce18e42a1fa9c592079610",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

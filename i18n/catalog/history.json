@@ -846,6 +846,30 @@
       "selector": null
     },
     {
+      "id": "linux.addmore.localclaudecodedesc",
+      "resource": "m6c696e75782e6164646d6f72652e6c6f63616c636c61756465636f646564657363",
+      "namespace": "linux.addmore",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.addmore.localcodexdesc",
+      "resource": "m6c696e75782e6164646d6f72652e6c6f63616c636f64657864657363",
+      "namespace": "linux.addmore",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.addmore.localfoldersdesc",
       "resource": "m6c696e75782e6164646d6f72652e6c6f63616c666f6c6465727364657363",
       "namespace": "linux.addmore",
@@ -1128,6 +1152,481 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.agents.automationwarning",
+      "resource": "m6c696e75782e6167656e74732e6175746f6d6174696f6e7761726e696e67",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.checking",
+      "resource": "m6c696e75782e6167656e74732e636865636b696e67",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.checkingdetail",
+      "resource": "m6c696e75782e6167656e74732e636865636b696e6764657461696c",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.choicehelper",
+      "resource": "m6c696e75782e6167656e74732e63686f69636568656c706572",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.claudecodebreath",
+      "resource": "m6c696e75782e6167656e74732e636c61756465636f6465627265617468",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.about",
+      "resource": "m6c696e75782e6167656e74732e636c692e61626f7574",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.busyline",
+      "resource": "m6c696e75782e6167656e74732e636c692e627573796c696e65",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.helpwarning",
+      "resource": "m6c696e75782e6167656e74732e636c692e68656c707761726e696e67",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.nonefound",
+      "resource": "m6c696e75782e6167656e74732e636c692e6e6f6e65666f756e64",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.notdetected",
+      "resource": "m6c696e75782e6167656e74732e636c692e6e6f746465746563746564",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.offabout",
+      "resource": "m6c696e75782e6167656e74732e636c692e6f666661626f7574",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.onabout",
+      "resource": "m6c696e75782e6167656e74732e636c692e6f6e61626f7574",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.onceabout",
+      "resource": "m6c696e75782e6167656e74732e636c692e6f6e636561626f7574",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.oncestarted",
+      "resource": "m6c696e75782e6167656e74732e636c692e6f6e636573746172746564",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.statusabout",
+      "resource": "m6c696e75782e6167656e74732e636c692e73746174757361626f7574",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.statusline",
+      "resource": "m6c696e75782e6167656e74732e636c692e7374617475736c696e65",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.turnedoff",
+      "resource": "m6c696e75782e6167656e74732e636c692e7475726e65646f6666",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.turnedon",
+      "resource": "m6c696e75782e6167656e74732e636c692e7475726e65646f6e",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.cli.warning",
+      "resource": "m6c696e75782e6167656e74732e636c692e7761726e696e67",
+      "namespace": "linux.agents.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.codexbreath",
+      "resource": "m6c696e75782e6167656e74732e636f646578627265617468",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.importing",
+      "resource": "m6c696e75782e6167656e74732e696d706f7274696e67",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.importingdetail",
+      "resource": "m6c696e75782e6167656e74732e696d706f7274696e6764657461696c",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.importonce",
+      "resource": "m6c696e75782e6167656e74732e696d706f72746f6e6365",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.keepon",
+      "resource": "m6c696e75782e6167656e74732e6b6565706f6e",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.paused",
+      "resource": "m6c696e75782e6167656e74732e706175736564",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.staysinjournal",
+      "resource": "m6c696e75782e6167656e74732e7374617973696e6a6f75726e616c",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.trouble",
+      "resource": "m6c696e75782e6167656e74732e74726f75626c65",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.troublesub",
+      "resource": "m6c696e75782e6167656e74732e74726f75626c65737562",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.turnoff",
+      "resource": "m6c696e75782e6167656e74732e7475726e6f6666",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.agents.waiting",
+      "resource": "m6c696e75782e6167656e74732e77616974696e67",
+      "namespace": "linux.agents",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.bin.solstoneterminal.couldnotinstallsiginthandler",

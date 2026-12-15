@@ -1,0 +1,17 @@
+{
+  "description": "Home tile sub-line while an enabled coding-agent source is scanning sessions.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "e049a7f702dc63cec3ae1a80010d9441e5b48fc2ec5510e50da83ab470c7b6ed",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

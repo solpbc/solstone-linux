@@ -1,0 +1,17 @@
+{
+  "description": "Explanation of what the Codex source takes into the journal.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "7302534d4363f5e50af0a7434132445f15947229299fe4f6fd0ee145936c09fa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

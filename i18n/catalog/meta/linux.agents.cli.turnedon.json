@@ -1,0 +1,22 @@
+{
+  "description": "CLI confirmation after turning a coding-agent source on.",
+  "context": "Linux desktop shell and CLI coding-agent session source setup and status.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "agent",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "0f8eed80f083f62df8d3beb7d7a50b1b60f0d0c2c93fddcf83ffe5d5ca148623",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

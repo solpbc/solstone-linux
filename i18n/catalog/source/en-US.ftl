@@ -2004,3 +2004,70 @@ linux.pair.unknown = couldn't verify the connection
 linux.pair.retained = your pairing is still on this device. check that your journal is running and try again.
 linux.pair.ended = this pairing has ended
 linux.pair.endedbody = this device needs a new pairing to connect to your journal.
+
+linux.addmore.localclaudecodedesc = what you typed in Claude Code and the reply before it
+
+linux.addmore.localcodexdesc = what you typed in Codex and the reply before it
+
+linux.agents.claudecodebreath = the solstone app takes in what you typed in Claude Code along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+
+linux.agents.codexbreath = the solstone app takes in what you typed in Codex along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+
+linux.agents.automationwarning = use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+
+linux.agents.choicehelper = with "keep on", your existing history goes into your journal and the source stays on for new sessions. with "import once", you bring in your existing history once and it stays off.
+
+linux.agents.keepon = keep on
+
+linux.agents.importonce = import once
+
+linux.agents.turnoff = turn off
+
+linux.agents.importing = importing history…
+
+linux.agents.checking = checking sessions…
+
+linux.agents.importingdetail = importing your { $agent } history…
+
+linux.agents.checkingdetail = checking your { $agent } sessions…
+
+linux.agents.waiting = { $count ->
+    [one] 1 waiting to sync
+   *[other] { $display } waiting to sync
+}
+
+linux.agents.paused = paused while the solstone app is paused.
+
+linux.agents.troublesub = couldn't finish
+
+linux.agents.trouble = trouble with your { $agent } sessions. check that your { $agent } session logs are readable and your journal is reachable and up to date, then try again.
+
+linux.agents.staysinjournal = what's already in your journal stays if you turn this off.
+
+linux.agents.cli.about = manage Claude Code and Codex session sources
+
+linux.agents.cli.helpwarning = use this only for sessions you type into yourself. avoid it if another tool drives or wraps Claude Code or Codex here, because automated input looks the same as yours.
+
+linux.agents.cli.statusabout = show detected coding agent sources and their status
+
+linux.agents.cli.onceabout = import existing history once without turning the source on
+
+linux.agents.cli.onabout = turn a coding agent source on (includes existing history)
+
+linux.agents.cli.offabout = turn a coding agent source off
+
+linux.agents.cli.nonefound = no Claude Code or Codex session logs found in their usual places.
+
+linux.agents.cli.notdetected = no { $agent } session logs found in the usual place.
+
+linux.agents.cli.statusline = { $agent }: { $state }
+
+linux.agents.cli.busyline = working on { $agent } sessions…
+
+linux.agents.cli.warning = note: use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+
+linux.agents.cli.oncestarted = importing your { $agent } history once. { $agent } stays off when it finishes.
+
+linux.agents.cli.turnedon = { $agent } is on, including your existing history.
+
+linux.agents.cli.turnedoff = { $agent } is off. what's already in your journal stays.
