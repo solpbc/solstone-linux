@@ -19,9 +19,10 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(all(test, feature = "full-tests"))]
+use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError, TryRecvError};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -236,8 +237,10 @@ pub fn request(state_dir: &Path, command: &Command) -> io::Result<WaitResult> {
 
 /// The daemon side: claims and applies requests on its own thread.
 pub struct RequestServer {
-    stopped: Arc<AtomicBool>,
+    stop_tx: Option<mpsc::Sender<()>>,
     thread: Option<thread::JoinHandle<()>>,
+    #[cfg(all(test, feature = "full-tests"))]
+    worker_tid: Arc<AtomicI32>,
 }
 
 impl RequestServer {
@@ -250,17 +253,24 @@ impl RequestServer {
         let dir = requests_dir(state_dir);
         ensure_dir(&dir)?;
         advertise(&dir)?;
-        let stopped = Arc::new(AtomicBool::new(false));
-        let worker_stopped = Arc::clone(&stopped);
+        let (stop_tx, stop_rx) = mpsc::channel();
+        #[cfg(all(test, feature = "full-tests"))]
+        let worker_tid = Arc::new(AtomicI32::new(0));
+        #[cfg(all(test, feature = "full-tests"))]
+        let worker_tid_writer = Arc::clone(&worker_tid);
         let thread = thread::Builder::new()
             .name("solstone-requests".into())
             .spawn(move || {
+                #[cfg(all(test, feature = "full-tests"))]
+                if let Some(tid) = current_linux_tid() {
+                    worker_tid_writer.store(tid, Ordering::Release);
+                }
                 let in_flight = Arc::new(Mutex::new(Vec::new()));
-                while !worker_stopped.load(Ordering::Acquire) {
+                while !matches!(stop_rx.try_recv(), Ok(()) | Err(TryRecvError::Disconnected)) {
                     serve_once(&dir, &applier, wall_seconds(), &in_flight);
-                    let deadline = Instant::now() + interval;
-                    while Instant::now() < deadline && !worker_stopped.load(Ordering::Acquire) {
-                        thread::sleep(Duration::from_millis(50).min(interval));
+                    match stop_rx.recv_timeout(interval) {
+                        Err(RecvTimeoutError::Timeout) => {}
+                        Ok(()) | Err(RecvTimeoutError::Disconnected) => break,
                     }
                 }
                 let handles: Vec<thread::JoinHandle<()>> =
@@ -270,26 +280,31 @@ impl RequestServer {
                 }
             })?;
         Ok(Self {
-            stopped,
+            stop_tx: Some(stop_tx),
             thread: Some(thread),
+            #[cfg(all(test, feature = "full-tests"))]
+            worker_tid,
         })
     }
 
-    pub fn stop(mut self) {
-        self.stopped.store(true, Ordering::Release);
+    pub fn stop(self) {
+        drop(self);
+    }
+}
+
+impl Drop for RequestServer {
+    fn drop(&mut self) {
+        drop(self.stop_tx.take());
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
     }
 }
 
-impl Drop for RequestServer {
-    fn drop(&mut self) {
-        self.stopped.store(true, Ordering::Release);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
-    }
+#[cfg(all(test, feature = "full-tests"))]
+fn current_linux_tid() -> Option<i32> {
+    let stat = fs::read_to_string("/proc/thread-self/stat").ok()?;
+    stat.split_whitespace().next()?.parse().ok()
 }
 
 fn advertise(dir: &Path) -> io::Result<()> {
@@ -697,5 +712,85 @@ mod tests {
         assert!(document.start_time.is_some());
         assert!(document.commands.contains(&"terminal-on".to_owned()));
         server.stop();
+    }
+
+    #[cfg(feature = "full-tests")]
+    fn voluntary_ctxt_switches(tid: i32) -> u64 {
+        let status = fs::read_to_string(format!("/proc/self/task/{tid}/status")).unwrap();
+        status
+            .lines()
+            .find_map(|line| line.strip_prefix("voluntary_ctxt_switches:"))
+            .and_then(|value| value.trim().parse().ok())
+            .expect("voluntary_ctxt_switches in /proc status")
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn idle_server_rests_between_polls() {
+        let temp = tempfile::tempdir().unwrap();
+        let server = RequestServer::spawn(
+            temp.path(),
+            Arc::new(Recording::default()),
+            Duration::from_secs(30),
+        )
+        .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let tid = loop {
+            let tid = server.worker_tid.load(Ordering::Acquire);
+            if tid > 0 {
+                break tid;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "worker thread did not record TID"
+            );
+            thread::sleep(Duration::from_millis(5));
+        };
+        // Wait for the initial serve_once() to enter recv_timeout.
+        thread::sleep(Duration::from_millis(80));
+        let before = voluntary_ctxt_switches(tid);
+        thread::sleep(Duration::from_millis(350));
+        let after = voluntary_ctxt_switches(tid);
+        let delta = after.saturating_sub(before);
+        assert!(
+            delta <= 2,
+            "idle request server woke {delta} times in 350ms while waiting on a 30s interval"
+        );
+        server.stop();
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn stop_and_drop_both_return_promptly_while_waiting() {
+        let temp = tempfile::tempdir().unwrap();
+        let server = RequestServer::spawn(
+            temp.path(),
+            Arc::new(Recording::default()),
+            Duration::from_secs(30),
+        )
+        .unwrap();
+        thread::sleep(Duration::from_millis(50));
+        let started = Instant::now();
+        server.stop();
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "stop() waited {:?}",
+            started.elapsed()
+        );
+
+        let server = RequestServer::spawn(
+            temp.path(),
+            Arc::new(Recording::default()),
+            Duration::from_secs(30),
+        )
+        .unwrap();
+        thread::sleep(Duration::from_millis(50));
+        let started = Instant::now();
+        drop(server);
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "drop() waited {:?}",
+            started.elapsed()
+        );
     }
 }
