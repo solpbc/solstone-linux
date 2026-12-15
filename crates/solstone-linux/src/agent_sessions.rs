@@ -53,7 +53,7 @@ async fn cycle(
         .capability()?
         .system_capabilities()
         .await
-        .ok()?
+        .unwrap_or_default()
         .iter()
         .any(|c| c == CAPABILITY)
     {

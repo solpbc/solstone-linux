@@ -177,7 +177,7 @@ impl AgentSessionsSection {
         } else {
             self.trouble.set_visible(false);
             self.recovery_actions.set_visible(false);
-            if busy {
+            if busy && !app_paused {
                 let key_text = if status.enabled {
                     message!("linux.agents.checkingdetail", "agent" => agent)
                 } else {
@@ -188,7 +188,8 @@ impl AgentSessionsSection {
             } else {
                 self.progress.set_visible(false);
             }
-            self.paused_note.set_visible(status.enabled && app_paused);
+            self.paused_note
+                .set_visible((status.enabled || status.busy || status.pending > 0) && app_paused);
         }
 
         if status.pending > 0 {
@@ -213,7 +214,12 @@ impl AgentSessionsSection {
         self.setup_box.set_visible(!status.enabled);
 
         self.retry_button.set_sensitive(interactive);
-        self.turn_off_button.set_sensitive(interactive);
+        self.retry_button.set_visible(status.enabled);
+        if !status.enabled && (status.busy || status.pending > 0) {
+            self.recovery_actions.set_visible(true);
+        }
+        self.turn_off_button
+            .set_sensitive(service_answering && !local_busy);
         self.keep_on_button.set_sensitive(interactive);
         self.import_once_button.set_sensitive(interactive);
     }
