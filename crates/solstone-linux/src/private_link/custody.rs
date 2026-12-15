@@ -1,0 +1,314 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+//! Inactive direct SPL/2 storage. One writer owns this slot through the
+//! entire attempt. The opaque snapshot binds decisions to what was shown.
+use super::{CREDENTIALS_FILENAME, PRIVATE_STATE_LOCK_FILENAME, PrivateStateLock};
+use crate::private_file::{
+    DurableWriteFault, DurableWriteStage, NoWriteFault, atomic_write_bytes_guarded,
+};
+use serde::{Deserialize, Serialize};
+use std::{
+    fs::{self, File},
+    io::Read,
+    net::Ipv4Addr,
+    os::unix::fs::MetadataExt,
+    path::Path,
+    sync::Arc,
+};
+
+const LIMIT: u64 = 1024 * 1024;
+type Digest = [u8; 32];
+#[derive(Debug)]
+pub(super) struct Unavailable;
+type Result<T> = std::result::Result<T, Unavailable>;
+
+#[derive(Serialize, Deserialize, PartialEq, Eq, Clone)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Identity {
+    pub jid: String,
+    pub handle: [u8; 16],
+    pub cid: Digest,
+}
+
+/// Supplied only by the verified enrollment callback with the local key.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Direct {
+    pub identity: Identity,
+    pub ca: Vec<u8>,
+    pub leaf: Vec<u8>,
+    pub private_key: Vec<u8>,
+    pub device: Digest,
+    pub migration: Digest,
+    pub addresses: Vec<Ipv4Addr>,
+    pub port: u16,
+}
+
+impl Direct {
+    fn valid(&self) -> bool {
+        !self.private_key.is_empty()
+            && !self.leaf.is_empty()
+            && spl_core::ca::sha256(&self.leaf) == self.identity.cid
+            && spl_core::ca::extract_spki_der(&self.ca)
+                .ok()
+                .and_then(|key| spl_core::relay_window::jid_from_spki(&key).ok())
+                .is_some_and(|jid| jid == self.identity.jid)
+            && self.port != 0
+            && (1..=4).contains(&self.addresses.len())
+            && self
+                .addresses
+                .iter()
+                .all(|ip| (1..224).contains(&ip.octets()[0]))
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+enum State {
+    Unconfirmed,
+    Approved,
+    Confirmed,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+enum Record {
+    Vacant,
+    Paired { direct: Box<Direct>, state: State },
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileRecord {
+    spl2: Record,
+    // Detect damaged bytes. This is not authentication against the owner.
+    checksum: Digest,
+}
+
+impl Record {
+    fn digest(&self) -> Result<Digest> {
+        Ok(spl_core::ca::sha256(
+            &serde_json::to_vec(self).map_err(|_| Unavailable)?,
+        ))
+    }
+}
+
+pub(super) struct Snapshot {
+    attempt: Arc<()>,
+    record: Record,
+    revision: Option<Digest>,
+}
+impl Snapshot {
+    pub fn identity(&self) -> Option<&Identity> {
+        match &self.record {
+            Record::Paired { direct, .. } => Some(&direct.identity),
+            Record::Vacant => None,
+        }
+    }
+}
+
+pub(super) enum Action {
+    Approve,
+    Mismatch,
+    Abandon,
+    TrafficOk,
+    Revoked,
+}
+
+pub(super) struct Proof {
+    pub device: Digest,
+    pub confirmed: bool,
+    pub addresses: Vec<Ipv4Addr>,
+    pub port: u16,
+}
+
+pub(super) struct Slot {
+    attempt: Arc<()>,
+    lock: PrivateStateLock,
+    fault: Box<dyn DurableWriteFault>,
+}
+
+impl Slot {
+    pub fn acquire(root: &Path) -> Result<Self> {
+        Ok(Self {
+            attempt: Arc::new(()),
+            lock: PrivateStateLock::acquire(root).map_err(|_| Unavailable)?,
+            fault: Box::new(NoWriteFault),
+        })
+    }
+    fn root(&self) -> Result<File> {
+        let root = &self.lock.canonical_root;
+        let folder = File::open(root).map_err(|_| Unavailable)?;
+        let dir = folder.metadata().map_err(|_| Unavailable)?;
+        let held = self.lock._file.metadata().map_err(|_| Unavailable)?;
+        let current = fs::symlink_metadata(root.join(PRIVATE_STATE_LOCK_FILENAME))
+            .map_err(|_| Unavailable)?;
+        if !dir.is_dir()
+            || dir.mode() & 0o7777 != 0o700
+            || dir.uid() != rustix::process::geteuid().as_raw()
+            || held.nlink() != 1
+            || (held.dev(), held.ino()) != (current.dev(), current.ino())
+        {
+            return Err(Unavailable);
+        }
+        Ok(folder)
+    }
+    fn bytes(&self, sync: bool) -> Result<Option<Vec<u8>>> {
+        let dir = self.root()?;
+        use rustix::fs::{Mode, OFlags, openat};
+        let found = match openat(
+            &dir,
+            CREDENTIALS_FILENAME,
+            OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::RDONLY | OFlags::CLOEXEC,
+            Mode::empty(),
+        ) {
+            Ok(fd) => {
+                let file = File::from(fd);
+                let meta = file.metadata().map_err(|_| Unavailable)?;
+                if !meta.is_file()
+                    || meta.uid() != rustix::process::geteuid().as_raw()
+                    || meta.mode() & 0o7777 != 0o600
+                    || meta.nlink() != 1
+                    || meta.len() > LIMIT
+                {
+                    return Err(Unavailable);
+                }
+                let mut bytes = Vec::new();
+                (&file)
+                    .take(LIMIT + 1)
+                    .read_to_end(&mut bytes)
+                    .map_err(|_| Unavailable)?;
+                if bytes.len() as u64 != meta.len() {
+                    return Err(Unavailable);
+                }
+                if sync {
+                    file.sync_all().map_err(|_| Unavailable)?;
+                }
+                Some(bytes)
+            }
+            Err(rustix::io::Errno::NOENT) => None,
+            Err(_) => return Err(Unavailable),
+        };
+        if sync {
+            self.fault
+                .before(DurableWriteStage::DirSync)
+                .and_then(|()| dir.sync_all())
+                .map_err(|_| Unavailable)?;
+        }
+        Ok(found)
+    }
+
+    pub fn load(&self) -> Result<Snapshot> {
+        let Some(bytes) = self.bytes(true)? else {
+            return Ok(Snapshot {
+                attempt: self.attempt.clone(),
+                record: Record::Vacant,
+                revision: None,
+            });
+        };
+        let FileRecord { spl2, checksum } =
+            serde_json::from_slice(&bytes).map_err(|_| Unavailable)?;
+        if spl2.digest()? != checksum
+            || matches!(&spl2,Record::Paired{direct,..} if !direct.valid())
+        {
+            return Err(Unavailable);
+        }
+        Ok(Snapshot {
+            attempt: self.attempt.clone(),
+            record: spl2,
+            revision: Some(spl_core::ca::sha256(&bytes)),
+        })
+    }
+
+    fn replace(&mut self, revision: Option<Digest>, record: Record) -> Result<Snapshot> {
+        let bytes = serde_json::to_vec(&FileRecord {
+            checksum: record.digest()?,
+            spl2: record,
+        })
+        .map_err(|_| Unavailable)?;
+        // Consume even on uncertain writes. An earlier vacant snapshot
+        // cannot authorize another attempt after this one is retired.
+        self.attempt = Arc::new(());
+        let current = || {
+            self.bytes(false)
+                .is_ok_and(|b| b.map(|data| spl_core::ca::sha256(&data)) == revision)
+        };
+        if bytes.len() as u64 > LIMIT || !current() {
+            return Err(Unavailable);
+        }
+        atomic_write_bytes_guarded(
+            &self.lock.canonical_root.join(CREDENTIALS_FILENAME),
+            &bytes,
+            self.fault.as_ref(),
+            &current,
+        )
+        .map_err(|_| Unavailable)?;
+        let saved = self.load()?;
+        if saved.revision != Some(spl_core::ca::sha256(&bytes)) {
+            return Err(Unavailable);
+        }
+        Ok(saved)
+    }
+
+    pub fn stage(&mut self, empty: Snapshot, direct: Direct) -> Result<Snapshot> {
+        if !Arc::ptr_eq(&empty.attempt, &self.attempt)
+            || !matches!(empty.record, Record::Vacant)
+            || !direct.valid()
+        {
+            return Err(Unavailable);
+        }
+        self.replace(
+            empty.revision,
+            Record::Paired {
+                direct: Box::new(direct),
+                state: State::Unconfirmed,
+            },
+        )
+    }
+
+    pub fn apply(
+        &mut self,
+        before: Snapshot,
+        identity: &Identity,
+        action: Action,
+    ) -> Result<Snapshot> {
+        if !Arc::ptr_eq(&before.attempt, &self.attempt) || before.identity() != Some(identity) {
+            return Err(Unavailable);
+        }
+        let Record::Paired { direct, state } = before.record else {
+            return Err(Unavailable);
+        };
+        let next = match (state, action) {
+            (State::Unconfirmed, Action::Approve) => Record::Paired {
+                direct,
+                state: State::Approved,
+            },
+            (State::Approved, Action::TrafficOk) => Record::Paired {
+                direct,
+                state: State::Confirmed,
+            },
+            (State::Unconfirmed, Action::Mismatch)
+            | (State::Approved | State::Confirmed, Action::Revoked)
+            | (State::Unconfirmed | State::Approved, Action::Abandon) => Record::Vacant,
+            _ => return Err(Unavailable),
+        };
+        self.replace(before.revision, next)
+    }
+
+    pub fn proof(&mut self, identity: &Identity) -> Result<Proof> {
+        let snap = self.load()?;
+        if snap.identity() != Some(identity) {
+            return Err(Unavailable);
+        }
+        match snap.record {
+            Record::Paired { direct, state } if !matches!(state, State::Unconfirmed) => Ok(Proof {
+                device: direct.device,
+                confirmed: state == State::Confirmed,
+                addresses: direct.addresses,
+                port: direct.port,
+            }),
+            _ => Err(Unavailable),
+        }
+    }
+}
+mod tests;
