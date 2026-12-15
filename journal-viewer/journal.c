@@ -17,9 +17,13 @@ typedef struct {
     GMainLoop *loop;
     GtkWindow *window;
     WebKitWebView *view;
+    WebKitUserContentManager *manager;
     GSocket *refusal_socket;
     GDBusConnection *bus;
     char *nonce;
+    char *tiles_token;
+    char *host_origin;
+    char *host_init_script;
     char *document_id;
     guint64 document_generation;
     gboolean import_ready;
@@ -473,6 +477,29 @@ static WebKitNetworkSession *create_network_session(void)
     return webkit_network_session_new(data_dir, cache_dir);
 }
 
+static void install_user_scripts(Journal *journal)
+{
+    if (!journal->manager || !journal->host_init_script)
+        return;
+    webkit_user_content_manager_remove_all_scripts(journal->manager);
+    WebKitUserScript *init = webkit_user_script_new(journal->host_init_script,
+        WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
+        WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
+    webkit_user_content_manager_add_script(journal->manager, init);
+    webkit_user_script_unref(init);
+    if (journal->bus && journal->nonce && journal->tiles_token && journal->host_origin) {
+        g_autofree char *source = g_strdup_printf("(%s)(%s,%s,%s,'%s','%s','%s',%s)",
+            IMPORT_SCRIPT, IMPORT_CONTRACT, AUTH_CONTRACT, EXPORT_CONTRACT,
+            journal->nonce, journal->tiles_token, journal->host_origin,
+            journal->tiles ? "true" : "false");
+        // Match the dynamic loopback port inside the top-document script.
+        WebKitUserScript *import = webkit_user_script_new(source,
+            WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
+        webkit_user_content_manager_add_script(journal->manager, import);
+        webkit_user_script_unref(import);
+    }
+}
+
 static gboolean create_view(Journal *journal)
 {
     g_autoptr(WebKitWebContext) context = webkit_web_context_new();
@@ -489,35 +516,26 @@ static gboolean create_view(Journal *journal)
     webkit_settings_set_user_agent_with_application_details(settings, HOST_PRODUCT, HOST_VERSION);
     webkit_settings_set_enable_webrtc(settings, FALSE);
     webkit_settings_set_enable_media_stream(settings, FALSE);
-    g_autofree char *host = g_strdup_printf("http://127.0.0.1:%d", journal->port);
-    g_autofree char *script = g_strdup_printf("if(location.origin==='%s'){%s}", host, HOST_INIT);
-    WebKitUserScript *init = webkit_user_script_new(script, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
-        WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
-    webkit_user_content_manager_add_script(manager, init);
-    webkit_user_script_unref(init);
+    journal->manager = g_object_ref(manager);
+    journal->host_origin = g_strdup_printf("http://127.0.0.1:%d", journal->port);
+    journal->host_init_script = g_strdup_printf("if(location.origin==='%s'){%s}", journal->host_origin, HOST_INIT);
     journal->bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
     if (journal->bus && webkit_user_content_manager_register_script_message_handler_with_reply(
             manager, "journalImport", NULL)) {
         g_signal_connect(manager, "script-message-with-reply-received::journalImport",
             G_CALLBACK(import_message), journal);
         journal->nonce = g_uuid_string_random();
+        journal->tiles_token = g_uuid_string_random();
         journal->tiles = g_strcmp0(g_getenv("SOLSTONE_JOURNAL_TILES"), "1") == 0;
-        g_autofree char *source = g_strdup_printf("(%s)(%s,%s,%s,'%s','%s',%s)",
-            IMPORT_SCRIPT, IMPORT_CONTRACT, AUTH_CONTRACT, EXPORT_CONTRACT, journal->nonce, host,
-            journal->tiles ? "true" : "false");
-        // Match the dynamic loopback port inside the top-document script.
-        WebKitUserScript *import = webkit_user_script_new(source,
-            WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
-        webkit_user_content_manager_add_script(manager, import);
-        webkit_user_script_unref(import);
     }
+    install_user_scripts(journal);
     // WebKit applies this policy in addition to the journal's own HTTP policy.
     // Inline journal scripts/styles and local media blobs still work.
     g_autofree char *policy = g_strdup_printf(
         "default-src %1$s; connect-src %1$s; script-src %1$s 'unsafe-inline'; "
         "style-src %1$s 'unsafe-inline'; img-src %1$s data: blob:; font-src %1$s data:; "
         "media-src %1$s blob: data:; worker-src %1$s blob:; frame-src 'none'; "
-        "form-action %1$s; base-uri %1$s; object-src 'none'", host);
+        "form-action %1$s; base-uri %1$s; object-src 'none'", journal->host_origin);
     journal->view = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW,
         "web-context", context, "network-session", session, "user-content-manager", manager,
         "settings", settings, "default-content-security-policy", policy, NULL));
@@ -606,6 +624,28 @@ static gboolean incoming(GIOChannel *channel, GIOCondition condition, gpointer d
         }
         return G_SOURCE_CONTINUE;
     }
+    if (strcmp(line, "tiles 1") == 0 || strcmp(line, "tiles 0") == 0) {
+        if (journal->pending || !journal->view || !journal->window) {
+            g_main_loop_quit(journal->loop);
+            return G_SOURCE_REMOVE;
+        }
+        journal->tiles = line[6] == '1';
+        if (journal->bus && journal->nonce && journal->tiles_token &&
+            journal->manager && journal->host_origin) {
+            install_user_scripts(journal);
+            g_autofree char *js = g_strdup_printf(
+                "if(window===window.top&&location.origin==='%s')"
+                "{window.dispatchEvent(new CustomEvent('solstone-tiles-%s',{detail:{token:'%s',tiles:%s}}));}",
+                journal->host_origin, journal->tiles_token, journal->tiles_token,
+                journal->tiles ? "true" : "false");
+            webkit_web_view_evaluate_javascript(journal->view, js, -1, NULL, NULL, NULL, NULL, NULL);
+        }
+        if (write(STDOUT_FILENO, "+", 1) != 1) {
+            g_main_loop_quit(journal->loop);
+            return G_SOURCE_REMOVE;
+        }
+        return G_SOURCE_CONTINUE;
+    }
     g_autoptr(GUri) uri = g_uri_parse(line, G_URI_FLAGS_NONE, NULL);
     if (!journal->view && uri)
         journal->port = g_uri_get_port(uri);
@@ -659,10 +699,14 @@ int main(void)
     GtkWindow *window = journal.window;
     if (window)
         gtk_window_destroy(window);
+    g_clear_object(&journal.manager);
     g_clear_object(&journal.bus);
     g_clear_object(&journal.drop_files);
     g_free(journal.drop_token);
     g_free(journal.nonce);
+    g_free(journal.tiles_token);
+    g_free(journal.host_origin);
+    g_free(journal.host_init_script);
     g_free(journal.document_id);
     g_clear_object(&journal.refusal_socket);
     g_main_loop_unref(journal.loop);

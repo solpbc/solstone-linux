@@ -333,6 +333,7 @@ fn expiry_reopens_only_an_unchanged_unlocked_tile() {
     let on = |lock: LockRevision| crate::tiles::StatusReading {
         availability: Availability::On { rev: "r".into() },
         lock_revision: lock,
+        tiles_advertised: true,
     };
     let off = LockRevision::Value(json!("off"));
     let value = LockRevision::Value(json!("0123456789abcdef0123456789abcdef"));
@@ -375,6 +376,7 @@ fn expiry_reopens_only_an_unchanged_unlocked_tile() {
     let tiles_off = crate::tiles::StatusReading {
         availability: Availability::Off,
         lock_revision: off.clone(),
+        tiles_advertised: false,
     };
     assert_eq!(judge(&off, Some(&tiles_off), &same), Expiry::CloseSilently);
     // Opened behind the dashboard's lock: never reopened on Linux (D5).
@@ -1573,5 +1575,133 @@ mod live {
                 "{action}"
             );
         }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn zero_pin_offline_after_on_reports_offline_while_malformed_and_explicit_off_stay_dark()
+    {
+        let rig = Rig::start().await;
+
+        // 1. Negative twin: malformed non-object 200 status on a never-lit journal stays dark.
+        for body in [b"null".as_slice(), b"[]".as_slice(), b"not-json".as_slice()] {
+            let payload = body.to_vec();
+            rig.peer.set_handler(move |request| {
+                (request.path == STATUS).then(|| PeerResponse::plain(200, payload.clone()))
+            });
+            rig.cap.forget_tiles_status();
+            assert_eq!(
+                rig.view.open(TILE_A, Entry::Dashboard).await,
+                Answer::Unsupported(None)
+            );
+            assert!(!rig.cap.tiles_offered());
+        }
+
+        // 2. 0-pin journal observed On (no pins.json ever written), then status unreachable -> journal_offline.
+        let shared = Arc::clone(&rig.journal);
+        rig.peer.set_handler(move |request| {
+            if request.path == STATUS {
+                Some(PeerResponse::plain(
+                    200,
+                    br#"{"capabilities":["tiles"],"tiles_pins_rev":"rev0"}"#.to_vec(),
+                ))
+            } else {
+                respond(&shared, request)
+            }
+        });
+        rig.cap.forget_tiles_status();
+        let on_reading = rig.tiles.open_reading().await;
+        assert!(matches!(on_reading.availability, Availability::On { .. }));
+        assert!(on_reading.stored_list);
+        assert!(rig.cap.tiles_offered());
+
+        rig.peer.set_route(STATUS, 500, Vec::new());
+        let shared_off = Arc::clone(&rig.journal);
+        rig.peer.set_handler(move |request| {
+            (request.path != STATUS)
+                .then(|| respond(&shared_off, request))
+                .flatten()
+        });
+        rig.cap.forget_tiles_status();
+        let offline_reading = rig.tiles.open_reading().await;
+        assert_eq!(offline_reading.availability, Availability::Unknown);
+        assert!(offline_reading.stored_list);
+        assert!(rig.cap.tiles_offered());
+        assert_eq!(
+            rig.view.open(TILE_A, Entry::Dashboard).await,
+            Answer::Unavailable("journal_offline")
+        );
+
+        // 3. Explicit Off followed by Unknown returns Unsupported(None) and tiles_offered == false.
+        rig.peer.set_handler(|request| {
+            (request.path == STATUS)
+                .then(|| PeerResponse::plain(200, br#"{"capabilities":[]}"#.to_vec()))
+        });
+        rig.cap.forget_tiles_status();
+        let off_reading = rig.tiles.open_reading().await;
+        assert_eq!(off_reading.availability, Availability::Off);
+        assert!(!off_reading.stored_list);
+        assert!(!rig.cap.tiles_offered());
+
+        rig.peer.set_handler(|_request| None);
+        rig.cap.forget_tiles_status();
+        assert_eq!(
+            rig.view.open(TILE_A, Entry::Dashboard).await,
+            Answer::Unsupported(None)
+        );
+        assert!(!rig.cap.tiles_offered());
+
+        // 4. Even when pins.json exists on disk from an earlier On state, an explicit Off
+        //    reading followed by Unknown stays dark (explicit_tiles_off overrides stale pins.json).
+        let shared_pins = Arc::clone(&rig.journal);
+        rig.peer
+            .set_handler(move |request| respond(&shared_pins, request));
+        rig.cap.forget_tiles_status();
+        rig.tiles.pins_document().await;
+        assert!(rig.cap.tiles_offered());
+        rig.peer.set_handler(|request| {
+            (request.path == STATUS)
+                .then(|| PeerResponse::plain(200, br#"{"capabilities":[]}"#.to_vec()))
+        });
+        rig.cap.forget_tiles_status();
+        let explicit_off = rig.tiles.open_reading().await;
+        assert_eq!(explicit_off.availability, Availability::Off);
+        assert!(!explicit_off.stored_list);
+        rig.peer.set_handler(|_request| None);
+        rig.cap.forget_tiles_status();
+        assert_eq!(
+            rig.view.open(TILE_A, Entry::Dashboard).await,
+            Answer::Unsupported(None)
+        );
+        assert!(!rig.cap.tiles_offered());
+        // pins_document() must agree with open_reading(): stays dark and forgets stale pins.json
+        // across both unreachable (Unknown) and malformed 200 (Unreadable) responses after ExplicitOff.
+        let pins_after_offline = rig.tiles.pins_document().await;
+        assert_eq!(pins_after_offline.availability, Availability::Off);
+        assert!(pins_after_offline.pins.is_empty());
+        assert!(!pins_after_offline.live());
+
+        // Re-seed pins.json, flip ExplicitOff again, then serve a malformed 200 (Unreadable).
+        let shared_pins_2 = Arc::clone(&rig.journal);
+        rig.peer
+            .set_handler(move |request| respond(&shared_pins_2, request));
+        rig.cap.forget_tiles_status();
+        assert!(rig.tiles.pins_document().await.live());
+        rig.peer.set_handler(|request| {
+            (request.path == STATUS)
+                .then(|| PeerResponse::plain(200, br#"{"capabilities":[]}"#.to_vec()))
+        });
+        rig.cap.forget_tiles_status();
+        assert_eq!(
+            rig.tiles.open_reading().await.availability,
+            Availability::Off
+        );
+        rig.peer.set_handler(|request| {
+            (request.path == STATUS).then(|| PeerResponse::plain(200, b"[]".to_vec()))
+        });
+        rig.cap.forget_tiles_status();
+        let pins_after_unreadable = rig.tiles.pins_document().await;
+        assert_eq!(pins_after_unreadable.availability, Availability::Off);
+        assert!(pins_after_unreadable.pins.is_empty());
+        assert!(!pins_after_unreadable.live());
     }
 }

@@ -2026,6 +2026,10 @@ struct OpenJournalContext {
     require_confirmed_on_disk: bool,
     /// The pairing's own link, for the last tiles reading.
     capability: PrivateLinkCapability,
+    /// Captured runtime handle so plain-thread callers (such as tray open) can spawn the watcher.
+    runtime: tokio::runtime::Handle,
+    #[cfg(test)]
+    poll_interval_ms: AtomicU64,
 }
 
 #[derive(Clone)]
@@ -2039,6 +2043,14 @@ pub(crate) enum OpenJournalGate {
 pub(crate) struct OpenJournalTarget {
     viewer: Mutex<Option<crate::journal_viewer::JournalViewer>>,
     context: Option<OpenJournalContext>,
+    /// `0` when no watcher is active, else the active watcher's nonzero generation.
+    /// Lock-free so `ResetOnDrop` never acquires the I/O-holding `viewer` mutex on Tokio workers.
+    watcher_gen: AtomicU64,
+    watcher_next_gen: AtomicU64,
+    watcher_wake_seq: AtomicU64,
+    watcher_wake: tokio::sync::Notify,
+    #[cfg(test)]
+    watcher_spawns: AtomicUsize,
     pub(crate) gate: Mutex<OpenJournalGate>,
 }
 
@@ -2048,6 +2060,18 @@ impl OpenJournalTarget {
         if let Ok(mut gate) = self.gate.lock() {
             *gate = OpenJournalGate::Closed;
         }
+        self.watcher_gen.store(0, Ordering::Release);
+        self.watcher_wake.notify_waiters();
+    }
+
+    #[cfg(feature = "full-tests")]
+    pub(crate) fn watcher_active_for_test(&self) -> bool {
+        self.watcher_gen.load(Ordering::Acquire) != 0
+    }
+
+    #[cfg(feature = "full-tests")]
+    pub(crate) fn watcher_spawns_for_test(&self) -> usize {
+        self.watcher_spawns.load(Ordering::Acquire)
     }
 }
 
@@ -2058,6 +2082,12 @@ pub(crate) fn open_journal_fixture(
     let target = Arc::new(OpenJournalTarget {
         viewer: Mutex::default(),
         context: None,
+        watcher_gen: AtomicU64::new(0),
+        watcher_next_gen: AtomicU64::new(1),
+        watcher_wake_seq: AtomicU64::new(0),
+        watcher_wake: tokio::sync::Notify::new(),
+        #[cfg(test)]
+        watcher_spawns: AtomicUsize::new(0),
         gate: Mutex::new(OpenJournalGate::Fixture(target.to_owned())),
     });
     let capability = OpenJournalCapability {
@@ -2132,14 +2162,7 @@ impl OpenJournalCapability {
                     &ctx.credential,
                 ),
                 storage: ctx.storage.clone(),
-                // The last reading decides; a change restarts the window at
-                // its next open.
-                tiles: ctx
-                    .capability
-                    .fresh_tiles_status(Duration::MAX)
-                    .is_some_and(|r| {
-                        matches!(r.availability, crate::tiles::Availability::On { .. })
-                    }),
+                tiles: ctx.capability.tiles_offered(),
             },
             None => crate::journal_viewer::ViewerLaunchConfig {
                 title: solstone_i18n::text!("linux.window.yourjournal").to_owned(),
@@ -2149,12 +2172,232 @@ impl OpenJournalCapability {
         }
     }
 
+    fn ensure_tiles_watcher(target: &Arc<OpenJournalTarget>, force_refresh: bool) {
+        let Some(ctx) = &target.context else {
+            return;
+        };
+        let next_gen = target
+            .watcher_next_gen
+            .fetch_add(1, Ordering::AcqRel)
+            .max(1);
+        if target
+            .watcher_gen
+            .compare_exchange(0, next_gen, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            if force_refresh {
+                target.watcher_wake_seq.fetch_add(1, Ordering::AcqRel);
+                target.watcher_wake.notify_waiters();
+            }
+            return;
+        }
+        #[cfg(test)]
+        target.watcher_spawns.fetch_add(1, Ordering::AcqRel);
+        let mut seen_wake_seq = target.watcher_wake_seq.load(Ordering::Acquire);
+        struct ResetOnDrop(std::sync::Weak<OpenJournalTarget>, u64);
+        impl Drop for ResetOnDrop {
+            fn drop(&mut self) {
+                if let Some(target) = self.0.upgrade() {
+                    let _ = target.watcher_gen.compare_exchange(
+                        self.1,
+                        0,
+                        Ordering::AcqRel,
+                        Ordering::Acquire,
+                    );
+                }
+            }
+        }
+        let watcher_gen = next_gen;
+        let weak = Arc::downgrade(target);
+        let cap = ctx.capability.clone();
+        #[cfg(test)]
+        let poll_interval =
+            Duration::from_millis(ctx.poll_interval_ms.load(Ordering::Acquire).max(1));
+        #[cfg(not(test))]
+        let poll_interval = crate::tiles::POLL_INTERVAL;
+        let status_reuse = crate::tiles::STATUS_REUSE.min(poll_interval / 2);
+        let mut rx = cap.subscribe_tiles_offered();
+        ctx.runtime.spawn(async move {
+            let _guard = ResetOnDrop(weak.clone(), watcher_gen);
+
+            async fn push_tiles(
+                target: Arc<OpenJournalTarget>,
+                watcher_gen: u64,
+                offered: bool,
+            ) -> bool {
+                tokio::task::spawn_blocking(move || {
+                    if target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
+                        return false;
+                    }
+                    let mut slot = target
+                        .viewer
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    if target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
+                        return false;
+                    }
+                    let Some(viewer) = slot.as_mut() else {
+                        let _ = target.watcher_gen.compare_exchange(
+                            watcher_gen,
+                            0,
+                            Ordering::AcqRel,
+                            Ordering::Acquire,
+                        );
+                        return false;
+                    };
+                    if !viewer.is_alive() {
+                        *slot = None;
+                        let _ = target.watcher_gen.compare_exchange(
+                            watcher_gen,
+                            0,
+                            Ordering::AcqRel,
+                            Ordering::Acquire,
+                        );
+                        return false;
+                    }
+                    if viewer.config_tiles() != offered && viewer.set_tiles(offered).is_err() {
+                        *slot = None;
+                        let _ = target.watcher_gen.compare_exchange(
+                            watcher_gen,
+                            0,
+                            Ordering::AcqRel,
+                            Ordering::Acquire,
+                        );
+                        return false;
+                    }
+                    true
+                })
+                .await
+                .unwrap_or(false)
+            }
+
+            async fn viewer_alive(target: Arc<OpenJournalTarget>, watcher_gen: u64) -> bool {
+                tokio::task::spawn_blocking(move || {
+                    if target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
+                        return false;
+                    }
+                    let mut slot = target
+                        .viewer
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    if target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
+                        return false;
+                    }
+                    match slot.as_mut() {
+                        Some(viewer) => {
+                            if viewer.is_alive() {
+                                true
+                            } else {
+                                *slot = None;
+                                let _ = target.watcher_gen.compare_exchange(
+                                    watcher_gen,
+                                    0,
+                                    Ordering::AcqRel,
+                                    Ordering::Acquire,
+                                );
+                                false
+                            }
+                        }
+                        None => {
+                            let _ = target.watcher_gen.compare_exchange(
+                                watcher_gen,
+                                0,
+                                Ordering::AcqRel,
+                                Ordering::Acquire,
+                            );
+                            false
+                        }
+                    }
+                })
+                .await
+                .unwrap_or(false)
+            }
+
+            if cap.fresh_tiles_status(crate::tiles::STATUS_REUSE).is_none() {
+                let _ = cap.tiles_status(crate::tiles::STATUS_REUSE).await;
+            }
+            let _ = rx.borrow_and_update();
+            let Some(initial_target) = weak.upgrade() else {
+                return;
+            };
+            if initial_target.watcher_gen.load(Ordering::Acquire) != watcher_gen
+                || !Self::context_is_live(&initial_target)
+            {
+                return;
+            }
+            if !push_tiles(initial_target, watcher_gen, cap.tiles_offered()).await {
+                return;
+            }
+
+            let mut ticker = tokio::time::interval(poll_interval);
+            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            ticker.tick().await;
+            loop {
+                let woken_for_refresh = {
+                    let Some(wait_target) = weak.upgrade() else {
+                        break;
+                    };
+                    // Register on `watcher_wake` BEFORE checking generation/liveness/wake_seq so
+                    // neither teardown (`drop_viewer`/`close`) nor a `force_refresh` can lose a wakeup.
+                    let notified = wait_target.watcher_wake.notified();
+                    tokio::pin!(notified);
+                    notified.as_mut().enable();
+                    if wait_target.watcher_gen.load(Ordering::Acquire) != watcher_gen
+                        || !Self::context_is_live(&wait_target)
+                    {
+                        break;
+                    }
+                    let wake_seq = wait_target.watcher_wake_seq.load(Ordering::Acquire);
+                    if wake_seq != seen_wake_seq {
+                        seen_wake_seq = wake_seq;
+                        true
+                    } else {
+                        tokio::select! {
+                            changed = rx.changed() => {
+                                if changed.is_err() {
+                                    break;
+                                }
+                                false
+                            }
+                            _ = &mut notified => {
+                                seen_wake_seq = wait_target.watcher_wake_seq.load(Ordering::Acquire);
+                                true
+                            }
+                            _ = ticker.tick() => {
+                                true
+                            }
+                        }
+                    }
+                };
+                let Some(target) = weak.upgrade() else {
+                    break;
+                };
+                if target.watcher_gen.load(Ordering::Acquire) != watcher_gen
+                    || !Self::context_is_live(&target)
+                {
+                    break;
+                }
+                if woken_for_refresh {
+                    if !viewer_alive(Arc::clone(&target), watcher_gen).await {
+                        break;
+                    }
+                    let _ = cap.tiles_status(status_reuse).await;
+                }
+                if !push_tiles(target, watcher_gen, cap.tiles_offered()).await {
+                    break;
+                }
+            }
+        });
+    }
+
     fn drop_viewer(target: &OpenJournalTarget) {
         target
             .viewer
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take();
+        target.watcher_gen.store(0, Ordering::Release);
+        target.watcher_wake.notify_waiters();
     }
 
     pub(crate) fn open(&self) -> Result<(), ()> {
@@ -2231,7 +2474,6 @@ impl OpenJournalCapability {
             Self::drop_viewer(&target);
             return Err(());
         }
-        let config = Self::launch_config(&target);
         let mut viewer_refused_present = false;
         if path == "/" {
             // Acquire `gate` before `viewer`, matching `open_inner`'s lock order.
@@ -2243,11 +2485,15 @@ impl OpenJournalCapability {
             }
             let outcome = {
                 let mut viewer = target.viewer.lock().map_err(|_| ())?;
+                let config = Self::launch_config(&target);
                 crate::journal_viewer::JournalViewer::present_if_open(&mut viewer, &config)
             };
             drop(gate);
             match outcome {
-                crate::journal_viewer::PresentOutcome::Presented => return Ok(()),
+                crate::journal_viewer::PresentOutcome::Presented => {
+                    Self::ensure_tiles_watcher(&target, false);
+                    return Ok(());
+                }
                 crate::journal_viewer::PresentOutcome::Refused => {
                     viewer_refused_present = true;
                 }
@@ -2266,10 +2512,12 @@ impl OpenJournalCapability {
                     if !current() {
                         return Err(());
                     }
+                    let config = Self::launch_config(&target);
                     try_viewer(&mut viewer, url, &config).map_err(|_| ())
                 })
                 .is_ok()
         {
+            Self::ensure_tiles_watcher(&target, true);
             return Ok(());
         }
         // Do not fall back to the system browser when the pairing was revoked or
@@ -3466,14 +3714,90 @@ impl PrivateLinkCapability {
         ad.1 = state;
     }
 
+    fn tiles_offered_from(state: &TilesObservationState) -> bool {
+        let seen_on = state.sticky == TilesSticky::SeenOn;
+        match state.cached.as_ref().map(|(_, reading)| reading) {
+            Some(reading) => match reading.availability {
+                crate::tiles::Availability::On { .. } => true,
+                crate::tiles::Availability::Unreadable => reading.tiles_advertised || seen_on,
+                crate::tiles::Availability::Off => false,
+                crate::tiles::Availability::Unknown | crate::tiles::Availability::Unavailable => {
+                    seen_on
+                }
+            },
+            None => seen_on,
+        }
+    }
+
     fn observe_tiles_status(&self, json: &serde_json::Value) {
         let reading = crate::tiles::decode_status(json);
-        *self
+        let mut guard = self
             .inner
             .writer
             .tiles
             .lock()
-            .unwrap_or_else(|p| p.into_inner()) = Some((std::time::Instant::now(), reading));
+            .unwrap_or_else(|p| p.into_inner());
+        match reading.availability {
+            crate::tiles::Availability::On { .. } => {
+                guard.sticky = TilesSticky::SeenOn;
+            }
+            crate::tiles::Availability::Unreadable if reading.tiles_advertised => {
+                guard.sticky = TilesSticky::SeenOn;
+            }
+            crate::tiles::Availability::Off => {
+                guard.sticky = TilesSticky::ExplicitOff;
+            }
+            crate::tiles::Availability::Unreadable
+            | crate::tiles::Availability::Unknown
+            | crate::tiles::Availability::Unavailable => {}
+        }
+        guard.cached = Some((std::time::Instant::now(), reading));
+        let offered = Self::tiles_offered_from(&guard);
+        self.inner
+            .writer
+            .tiles_offered_tx
+            .send_if_modified(|current| {
+                if *current == offered {
+                    false
+                } else {
+                    *current = offered;
+                    true
+                }
+            });
+    }
+
+    pub(crate) fn seen_tiles_on(&self) -> bool {
+        self.inner
+            .writer
+            .tiles
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .sticky
+            == TilesSticky::SeenOn
+    }
+
+    pub(crate) fn explicit_tiles_off(&self) -> bool {
+        self.inner
+            .writer
+            .tiles
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .sticky
+            == TilesSticky::ExplicitOff
+    }
+
+    pub(crate) fn tiles_offered(&self) -> bool {
+        let guard = self
+            .inner
+            .writer
+            .tiles
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        Self::tiles_offered_from(&guard)
+    }
+
+    pub(crate) fn subscribe_tiles_offered(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.inner.writer.tiles_offered_tx.subscribe()
     }
 
     fn fresh_tiles_status(&self, max_age: Duration) -> Option<crate::tiles::StatusReading> {
@@ -3482,6 +3806,7 @@ impl PrivateLinkCapability {
             .tiles
             .lock()
             .unwrap_or_else(|p| p.into_inner())
+            .cached
             .as_ref()
             .filter(|(at, _)| at.elapsed() <= max_age)
             .map(|(_, reading)| reading.clone())
@@ -3489,12 +3814,12 @@ impl PrivateLinkCapability {
 
     /// Make the next tiles read ask the journal's status again.
     pub(crate) fn forget_tiles_status(&self) {
-        *self
-            .inner
+        self.inner
             .writer
             .tiles
             .lock()
-            .unwrap_or_else(|p| p.into_inner()) = None;
+            .unwrap_or_else(|p| p.into_inner())
+            .cached = None;
     }
 
     /// What status says about tiles. A reading from any status request in the
@@ -4910,12 +5235,21 @@ async fn finish_owner_start(
         facts: facts.clone(),
         require_confirmed_on_disk,
         capability: capability.clone(),
+        runtime: tokio::runtime::Handle::current(),
+        #[cfg(test)]
+        poll_interval_ms: AtomicU64::new(crate::tiles::POLL_INTERVAL.as_millis() as u64),
     };
     Ok(PrivateLinkOwner {
         capability,
         open_journal_target: Arc::new(OpenJournalTarget {
             viewer: Mutex::default(),
             context: Some(context),
+            watcher_gen: AtomicU64::new(0),
+            watcher_next_gen: AtomicU64::new(1),
+            watcher_wake_seq: AtomicU64::new(0),
+            watcher_wake: tokio::sync::Notify::new(),
+            #[cfg(test)]
+            watcher_spawns: AtomicUsize::new(0),
             gate: Mutex::new(OpenJournalGate::Open(browser_authorizer)),
         }),
         open_journal_access: None,
@@ -5049,9 +5383,24 @@ impl OptionalAttemptLease {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum TilesSticky {
+    #[default]
+    Unseen,
+    SeenOn,
+    ExplicitOff,
+}
+
+#[derive(Default)]
+struct TilesObservationState {
+    cached: Option<(std::time::Instant, crate::tiles::StatusReading)>,
+    sticky: TilesSticky,
+}
+
 pub(crate) struct OrderedCredentialWriter {
     sources: Mutex<(u64, crate::shared_sources::Advertisement)>,
-    tiles: Mutex<Option<(std::time::Instant, crate::tiles::StatusReading)>>,
+    tiles: Mutex<TilesObservationState>,
+    tiles_offered_tx: tokio::sync::watch::Sender<bool>,
     config_root: PathBuf,
     pairing_id: String,
     identity_key: String,
@@ -5082,6 +5431,7 @@ impl OrderedCredentialWriter {
         Self {
             sources: Mutex::default(),
             tiles: Mutex::default(),
+            tiles_offered_tx: tokio::sync::watch::channel(false).0,
             config_root,
             pairing_id,
             identity_key: journal_identity_key(&credential),
@@ -11920,6 +12270,12 @@ pub(crate) mod tests {
         .unwrap();
         fs::set_permissions(&hold_script, fs::Permissions::from_mode(0o755)).unwrap();
 
+        // Seed an explicit Off observation so Step 1's watcher does not race Step 4 with an
+        // unawaited status fetch against the peer's default Off route.
+        owner
+            .capability()
+            .observe_tiles_status(&serde_json::json!({"capabilities": []}));
+
         // 1. Initial root open spawns the viewer via try_viewer.
         let cap_1 = cap.clone();
         let script_1 = hold_script.clone();
@@ -12020,7 +12376,13 @@ pub(crate) mod tests {
         assert_eq!(lines.len(), 3);
         assert!(lines[2].contains(spl_core::bridge::BOOTSTRAP_ROUTE));
 
-        // 4. Changed ViewerLaunchConfig (tiles enabled) skips "present" and restarts via try_viewer.
+        // 4. Changed tiles status syncs in-place via "tiles 1" on the same PID and presents
+        // without restarting or calling try_viewer.
+        peer.set_route(
+            SYSTEM_STATUS_PATH,
+            200,
+            br#"{"capabilities":["tiles"],"tiles_pins_rev":"rev1"}"#.to_vec(),
+        );
         owner.capability().observe_tiles_status(&serde_json::json!({
             "capabilities": ["tiles"],
             "tiles_pins_rev": "rev1"
@@ -12045,19 +12407,32 @@ pub(crate) mod tests {
         })
         .await
         .unwrap();
-        assert_eq!(restart_calls.load(Ordering::SeqCst), 1);
-        let restarted_pid: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
-        assert_ne!(restarted_pid, initial_pid);
-        assert!(!test_process_alive(initial_pid));
+        assert_eq!(restart_calls.load(Ordering::SeqCst), 0);
+        let kept_pid: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        assert_eq!(kept_pid, initial_pid);
+        assert!(test_process_alive(initial_pid));
+        let lines_after_tiles: Vec<String> = fs::read_to_string(&log_file)
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        assert!(
+            lines_after_tiles.iter().any(|line| line == "tiles 1"),
+            "expected live tiles 1 push, got {lines_after_tiles:?}"
+        );
+        assert_eq!(
+            lines_after_tiles.last().map(String::as_str),
+            Some("present")
+        );
 
         // 5. Exited viewer on "/" is reaped and restarted via try_viewer with 0 browser fallback.
         rustix::process::kill_process(
-            rustix::process::Pid::from_raw(restarted_pid).unwrap(),
+            rustix::process::Pid::from_raw(kept_pid).unwrap(),
             rustix::process::Signal::KILL,
         )
         .unwrap();
         for _ in 0..40 {
-            if !test_process_alive(restarted_pid) {
+            if !test_process_alive(kept_pid) {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(25)).await;
@@ -12108,10 +12483,19 @@ pub(crate) mod tests {
         )
         .unwrap();
         fs::set_permissions(&refuse_present_script, fs::Permissions::from_mode(0o755)).unwrap();
-        // Toggle tiles back off so open_program replaces the hold viewer with refuse_present_script.
-        owner
-            .capability()
-            .observe_tiles_status(&serde_json::json!({ "capabilities": [] }));
+        // End the hold viewer from step 5 so open_program spawns refuse_present_script.
+        let step5_pid: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        rustix::process::kill_process(
+            rustix::process::Pid::from_raw(step5_pid).unwrap(),
+            rustix::process::Signal::KILL,
+        )
+        .unwrap();
+        for _ in 0..40 {
+            if !test_process_alive(step5_pid) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
         let cap_6a = cap.clone();
         let script_6 = refuse_present_script.clone();
         tokio::task::spawn_blocking(move || {
@@ -12521,5 +12905,175 @@ pub(crate) mod tests {
         assert_eq!(line, "GET /api/notifications?limit=1 HTTP/1.1");
         assert_eq!(exchanged.status, StatusCode::FORBIDDEN);
         assert_eq!(exchanged.body.as_deref(), Some(locked.as_bytes()));
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn plain_thread_cold_launch_and_live_http_status_flips_drive_viewer_tiles() {
+        let peer = PrivateLinkPeer::start().await;
+        peer.set_route(
+            SYSTEM_STATUS_PATH,
+            200,
+            br#"{"capabilities":["tiles"],"tiles_pins_rev":"rev1"}"#.to_vec(),
+        );
+        let temp = tempfile::tempdir().unwrap();
+        let cred = peer.credential();
+        let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+        persist_credential(temp.path(), &cred).unwrap();
+        crate::journal_mark::write_pairing_answer(temp.path(), &pairing_id).unwrap();
+
+        let owner = start_private_link_owner(temp.path(), cred, "stream")
+            .await
+            .unwrap();
+        owner
+            .open_journal_target
+            .context
+            .as_ref()
+            .unwrap()
+            .poll_interval_ms
+            .store(40, Ordering::Release);
+        // Ensure cold-launch state: no cached status yet.
+        owner.capability().forget_tiles_status();
+        assert!(
+            owner
+                .capability()
+                .fresh_tiles_status(Duration::MAX)
+                .is_none()
+        );
+
+        let log_file = temp.path().join("cold-viewer.log");
+        let pid_file = temp.path().join("cold-viewer.pid");
+        let hold_script = temp.path().join("cold-viewer.sh");
+        fs::write(
+            &hold_script,
+            format!(
+                "#!/bin/sh\n\
+                 set -eu\n\
+                 printf '%s' \"$$\" > '{}'\n\
+                 while IFS= read -r line; do\n\
+                   printf '%s\\n' \"$line\" >> '{}'\n\
+                   printf '+'\n\
+                 done\n",
+                pid_file.display(),
+                log_file.display()
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&hold_script, fs::Permissions::from_mode(0o755)).unwrap();
+
+        // Launch from a plain std::thread (matching open_from_tray outside Tokio).
+        let cap = owner.open_journal_capability();
+        let script_cold = hold_script.clone();
+        std::thread::spawn(move || {
+            cap.open_at_path_with(
+                "/",
+                |slot, url, config| {
+                    crate::journal_viewer::JournalViewer::open_program(
+                        slot,
+                        &script_cold,
+                        url,
+                        config,
+                    )
+                },
+                |_| Err(()),
+            )
+            .unwrap();
+        })
+        .join()
+        .expect("plain std::thread cold launch must not panic");
+
+        // Watcher starts on captured Tokio handle, fetches real /api/system/status, pushes "tiles 1".
+        let mut saw_tiles_1 = false;
+        for _ in 0..80 {
+            if let Ok(text) = fs::read_to_string(&log_file)
+                && text.lines().any(|line| line == "tiles 1")
+            {
+                saw_tiles_1 = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert!(
+            saw_tiles_1,
+            "cold-launch watcher must push tiles 1 after status read"
+        );
+        assert!(owner.open_journal_target.watcher_active_for_test());
+        assert_eq!(owner.open_journal_target.watcher_spawns_for_test(), 1);
+
+        // Repeated present deduplicates watcher cleanly.
+        let cap_again = owner.open_journal_capability();
+        let script_again = hold_script.clone();
+        tokio::task::spawn_blocking(move || {
+            cap_again
+                .open_at_path_with(
+                    "/",
+                    |slot, url, config| {
+                        crate::journal_viewer::JournalViewer::open_program(
+                            slot,
+                            &script_again,
+                            url,
+                            config,
+                        )
+                    },
+                    |_| Err(()),
+                )
+                .unwrap();
+        })
+        .await
+        .unwrap();
+        assert_eq!(owner.open_journal_target.watcher_spawns_for_test(), 1);
+
+        // Flip HTTP status OFF -> periodic poll pushes "tiles 0".
+        peer.set_route(SYSTEM_STATUS_PATH, 200, br#"{"capabilities":[]}"#.to_vec());
+        let mut saw_tiles_0 = false;
+        for _ in 0..80 {
+            if let Ok(text) = fs::read_to_string(&log_file)
+                && text.lines().any(|line| line == "tiles 0")
+            {
+                saw_tiles_0 = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert!(saw_tiles_0, "status poll flip to Off must push tiles 0");
+
+        // Flip HTTP status back ON -> periodic poll pushes a second "tiles 1".
+        peer.set_route(
+            SYSTEM_STATUS_PATH,
+            200,
+            br#"{"capabilities":["tiles"],"tiles_pins_rev":"rev2"}"#.to_vec(),
+        );
+        let mut saw_second_on = false;
+        for _ in 0..80 {
+            if let Ok(text) = fs::read_to_string(&log_file)
+                && text.lines().filter(|line| *line == "tiles 1").count() >= 2
+            {
+                saw_second_on = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert!(
+            saw_second_on,
+            "status poll flip back to On must push tiles 1"
+        );
+
+        // Killing the viewer makes the watcher exit and clear watcher_active.
+        let viewer_pid: i32 = fs::read_to_string(&pid_file).unwrap().parse().unwrap();
+        rustix::process::kill_process(
+            rustix::process::Pid::from_raw(viewer_pid).unwrap(),
+            rustix::process::Signal::KILL,
+        )
+        .unwrap();
+        let mut cleared = false;
+        for _ in 0..80 {
+            if !owner.open_journal_target.watcher_active_for_test() {
+                cleared = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert!(cleared, "watcher must exit cleanly after viewer exits");
+        peer.shutdown().await;
     }
 }

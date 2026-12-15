@@ -106,6 +106,9 @@ pub struct OpenReading {
 pub struct StatusReading {
     pub availability: Availability,
     pub lock_revision: LockRevision,
+    /// True only when the response was a JSON object advertising `"tiles"` in `capabilities`.
+    /// Malformed non-object responses keep this false so a dark journal stays dark.
+    pub tiles_advertised: bool,
 }
 
 /// Decode a status body, keeping an absent revision and a `null` one apart.
@@ -116,9 +119,10 @@ pub fn decode_status(status: &serde_json::Value) -> StatusReading {
         Some(serde_json::Value::Null) => LockRevision::Null,
         Some(value) => LockRevision::Value(value.clone()),
     };
-    let advertised = crate::private_link::capabilities_from_status(status)
-        .iter()
-        .any(|c| c == CAPABILITY);
+    let advertised = status.is_object()
+        && crate::private_link::capabilities_from_status(status)
+            .iter()
+            .any(|c| c == CAPABILITY);
     // A malformed reply carries no authority to open a tile or erase the
     // last good list. An older journal can send a valid object without tiles.
     let availability = if !status.is_object() {
@@ -138,6 +142,7 @@ pub fn decode_status(status: &serde_json::Value) -> StatusReading {
     StatusReading {
         availability,
         lock_revision,
+        tiles_advertised: advertised,
     }
 }
 
@@ -1063,13 +1068,18 @@ impl TilesHandle {
                 pins,
             };
 
-        let Some(reading) = cap.tiles_status(STATUS_REUSE).await else {
-            // Unreachable: the last list stays, quieter. No list means no cards.
-            return doc(Availability::Unknown, &LockRevision::Absent, kept);
-        };
+        let reading = cap.tiles_status(STATUS_REUSE).await;
         if !upload.association_is_current(&assoc) {
             return TilesDocument::off();
         }
+        let Some(reading) = reading else {
+            if cap.explicit_tiles_off() {
+                forget(&self.state_dir);
+                return doc(Availability::Off, &LockRevision::Absent, Vec::new());
+            }
+            // Unreachable: the last list stays, quieter. No list means no cards.
+            return doc(Availability::Unknown, &LockRevision::Absent, kept);
+        };
         let lock = reading.lock_revision.clone();
         let rev = match reading.availability {
             Availability::On { rev } => rev,
@@ -1077,7 +1087,13 @@ impl TilesHandle {
                 forget(&self.state_dir);
                 return doc(Availability::Off, &lock, Vec::new());
             }
-            other => return doc(other, &lock, kept),
+            other => {
+                if cap.explicit_tiles_off() {
+                    forget(&self.state_dir);
+                    return doc(Availability::Off, &lock, Vec::new());
+                }
+                return doc(other, &lock, kept);
+            }
         };
         if let Some(stored) = stored.as_ref().filter(|s| s.pins_rev == rev) {
             let items = stored.items.clone();
@@ -1207,13 +1223,25 @@ impl TilesHandle {
             return off;
         }
         let pairing_id = cap.writer().pairing_id().to_owned();
-        let stored_list = load_stored(&self.state_dir, &pairing_id).is_some();
+        let stored_list = (load_stored(&self.state_dir, &pairing_id).is_some()
+            && !cap.explicit_tiles_off())
+            || cap.seen_tiles_on();
         match reading {
-            Some(reading) => OpenReading {
-                availability: reading.availability,
-                lock_revision: reading.lock_revision,
-                stored_list,
-            },
+            Some(reading) => {
+                let availability = if matches!(reading.availability, Availability::Unreadable)
+                    && !reading.tiles_advertised
+                    && !stored_list
+                {
+                    Availability::Off
+                } else {
+                    reading.availability
+                };
+                OpenReading {
+                    availability,
+                    lock_revision: reading.lock_revision,
+                    stored_list,
+                }
+            }
             None => OpenReading {
                 availability: Availability::Unknown,
                 lock_revision: LockRevision::Absent,

@@ -24,6 +24,12 @@ pub(crate) struct ViewerLaunchConfig {
     pub(crate) tiles: bool,
 }
 
+impl ViewerLaunchConfig {
+    fn same_process_identity(&self, other: &Self) -> bool {
+        self.title == other.title && self.storage == other.storage
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum PresentOutcome {
     Presented,
@@ -97,10 +103,13 @@ impl JournalViewer {
         url: &str,
         config: &ViewerLaunchConfig,
     ) -> io::Result<()> {
-        if let Some(viewer) = slot
-            && (viewer.config != *config || viewer.process.try_wait()?.is_some())
-        {
-            *slot = None;
+        if let Some(viewer) = slot {
+            let needs_restart = !viewer.config.same_process_identity(config)
+                || viewer.process.try_wait()?.is_some()
+                || (viewer.config.tiles != config.tiles && viewer.set_tiles(config.tiles).is_err());
+            if needs_restart {
+                *slot = None;
+            }
         }
         if slot.is_none() {
             *slot = Some(Self::start(program, config)?);
@@ -120,7 +129,7 @@ impl JournalViewer {
         let Some(viewer) = slot.as_mut() else {
             return PresentOutcome::NotOpen;
         };
-        if viewer.config != *config {
+        if !viewer.config.same_process_identity(config) {
             return PresentOutcome::NotOpen;
         }
         match viewer.process.try_wait() {
@@ -129,6 +138,10 @@ impl JournalViewer {
                 *slot = None;
                 return PresentOutcome::NotOpen;
             }
+        }
+        if viewer.config.tiles != config.tiles && viewer.set_tiles(config.tiles).is_err() {
+            *slot = None;
+            return PresentOutcome::NotOpen;
         }
         match viewer.present() {
             Ok(b'+') => PresentOutcome::Presented,
@@ -140,6 +153,26 @@ impl JournalViewer {
                 *slot = None;
                 PresentOutcome::NotOpen
             }
+        }
+    }
+
+    pub(crate) fn config_tiles(&self) -> bool {
+        self.config.tiles
+    }
+
+    pub(crate) fn is_alive(&mut self) -> bool {
+        matches!(self.process.try_wait(), Ok(None))
+    }
+
+    pub(crate) fn set_tiles(&mut self, tiles: bool) -> io::Result<()> {
+        writeln!(self.channel, "tiles {}", u8::from(tiles))?;
+        let mut reply = [0];
+        self.channel.read_exact(&mut reply)?;
+        if reply[0] == b'+' {
+            self.config.tiles = tiles;
+            Ok(())
+        } else {
+            Err(io::ErrorKind::ConnectionAborted.into())
         }
     }
 
@@ -381,8 +414,8 @@ mod tests {
             vec!["http://127.0.0.1:4100/_bridge/bootstrap?t=1", "present"]
         );
 
-        // Changed title, storage, or tiles returns NotOpen without writing "present",
-        // and subsequent open_program reaps and replaces the child.
+        // Changed title or storage returns NotOpen without writing "present",
+        // while changed tiles updates in-place on the same PID.
         let changed_configs = [
             ViewerLaunchConfig {
                 title: "amber·fox".into(),
@@ -390,10 +423,6 @@ mod tests {
             },
             ViewerLaunchConfig {
                 storage: None,
-                ..cfg.clone()
-            },
-            ViewerLaunchConfig {
-                tiles: true,
                 ..cfg.clone()
             },
         ];
@@ -412,21 +441,102 @@ mod tests {
         assert_eq!(
             after_mismatch.len(),
             2,
-            "config mismatch must not write present"
+            "title/storage mismatch must not write present"
         );
 
+        let tiles_on_cfg = ViewerLaunchConfig {
+            tiles: true,
+            ..cfg.clone()
+        };
+        assert_eq!(
+            JournalViewer::present_if_open(&mut slot, &tiles_on_cfg),
+            PresentOutcome::Presented
+        );
+        assert_eq!(
+            slot.as_ref().unwrap().process.id() as i32,
+            first_pid,
+            "tiles flip updates live viewer in-place without restarting"
+        );
+        let after_tiles_sync: Vec<String> = fs::read_to_string(&log)
+            .unwrap()
+            .lines()
+            .map(|line| line.split('\t').nth(4).unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            after_tiles_sync,
+            vec![
+                "http://127.0.0.1:4100/_bridge/bootstrap?t=1",
+                "present",
+                "tiles 1",
+                "present",
+            ]
+        );
+
+        // open_program with title change still reaps and replaces the child.
         JournalViewer::open_program(
             &mut slot,
             &script,
             "http://127.0.0.1:4100/_bridge/bootstrap?t=2",
-            &changed_configs[2],
+            &changed_configs[0],
         )
         .unwrap();
         assert!(
             !process_alive(first_pid),
-            "open_program must reap stale-config child"
+            "open_program must reap stale-title child"
         );
         drop(slot);
+
+        // Failing set_tiles on present_if_open clears slot and returns NotOpen;
+        // on open_program clears slot and respawns cleanly.
+        let fail_tiles_script = temp.path().join("fail-tiles.sh");
+        fs::write(
+            &fail_tiles_script,
+            "#!/bin/sh\n\
+             set -eu\n\
+             while IFS= read -r line; do\n\
+               case \"$line\" in\n\
+                 tiles\\ *) printf '-'; exit 0 ;;\n\
+                 *) printf '+' ;;\n\
+               esac\n\
+             done\n",
+        )
+        .unwrap();
+        fs::set_permissions(&fail_tiles_script, fs::Permissions::from_mode(0o755)).unwrap();
+        let mut fail_slot = None;
+        JournalViewer::open_program(
+            &mut fail_slot,
+            &fail_tiles_script,
+            "http://127.0.0.1:4100/_bridge/bootstrap?t=ft1",
+            &cfg,
+        )
+        .unwrap();
+        let ft_pid = fail_slot.as_ref().unwrap().process.id() as i32;
+        assert_eq!(
+            JournalViewer::present_if_open(&mut fail_slot, &tiles_on_cfg),
+            PresentOutcome::NotOpen
+        );
+        assert!(fail_slot.is_none());
+        assert!(!process_alive(ft_pid));
+
+        JournalViewer::open_program(
+            &mut fail_slot,
+            &fail_tiles_script,
+            "http://127.0.0.1:4100/_bridge/bootstrap?t=ft2",
+            &cfg,
+        )
+        .unwrap();
+        let ft_pid_2 = fail_slot.as_ref().unwrap().process.id() as i32;
+        JournalViewer::open_program(
+            &mut fail_slot,
+            &fail_tiles_script,
+            "http://127.0.0.1:4100/_bridge/bootstrap?t=ft3",
+            &tiles_on_cfg,
+        )
+        .unwrap();
+        let ft_pid_3 = fail_slot.as_ref().unwrap().process.id() as i32;
+        assert_ne!(ft_pid_3, ft_pid_2);
+        assert!(!process_alive(ft_pid_2));
+        drop(fail_slot);
 
         // Fake viewer replying '-' on "present" returns Refused, clears slot, and reaps child.
         let refuse_script = temp.path().join("refuse-on-present.sh");

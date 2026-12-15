@@ -244,7 +244,7 @@ static gboolean import_message(WebKitUserContentManager *manager, JSCValue *pack
     call->context = g_object_ref(context);
     call->id = string_field(msg, "id");
     if (g_strcmp0(type, "host.attach") == 0) {
-        finish_import(call, "{}");
+        finish_import(call, journal->tiles ? "{\"tiles\":true}" : "{\"tiles\":false}");
         return TRUE;
     }
     if (g_strcmp0(type, "host.ready") == 0) {
@@ -270,7 +270,7 @@ static gboolean import_message(WebKitUserContentManager *manager, JSCValue *pack
         daemon_call(call, "TileOpen", g_variant_new("(s)", tile_id), NULL);
         return TRUE;
     }
-    if (journal->tiles && g_strcmp0(type, "host.tile_locked") == 0) {
+    if (g_strcmp0(type, "host.tile_locked") == 0) {
         g_dbus_connection_call(journal->bus, "org.solpbc.solstone.Observer1",
             "/org/solpbc/solstone/Observer1", "org.solpbc.solstone.Observer1", "TileLocked",
             NULL, NULL, G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, NULL, NULL, NULL);
@@ -353,7 +353,17 @@ static gboolean import_message(WebKitUserContentManager *manager, JSCValue *pack
         return TRUE;
     }
     if (g_strcmp0(type, IMPORT_PICK) != 0 || !call->id || strlen(call->id) > 128) {
-        finish_import(call, "{\"type\":\"unsupported\"}");
+        if (call->id && *call->id && strlen(call->id) <= 128) {
+            g_autoptr(JSCValue) result = jsc_value_new_object(context, NULL, NULL);
+            g_autoptr(JSCValue) rtype = jsc_value_new_string(context, "unsupported");
+            g_autoptr(JSCValue) rid = jsc_value_new_string(context, call->id);
+            jsc_value_object_set_property(result, "type", rtype);
+            jsc_value_object_set_property(result, "id", rid);
+            g_autofree char *encoded = jsc_value_to_json(result, 0);
+            finish_import(call, encoded ? encoded : "{\"type\":\"unsupported\"}");
+        } else {
+            finish_import(call, "{\"type\":\"unsupported\"}");
+        }
         return TRUE;
     }
     // Only this request owns the busy flag.

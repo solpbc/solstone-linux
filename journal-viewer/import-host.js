@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 // This function is installed by the viewer only in the journal's top document.
-(contract, auth, exportContract, nonce, origin, tiles) => {
+(contract, auth, exportContract, nonce, tilesToken, origin, tiles) => {
   if (window !== window.top || location.origin !== origin) return;
   const native = window.webkit.messageHandlers.journalImport;
   const documentId = crypto.randomUUID();
@@ -23,9 +23,16 @@
         exportContract.deviceSpace,
       ]
     : [];
-  // Only while the paired journal has tiles on: the dashboard opens a tile
-  // in this app's own window.
-  const tileTypes = tiles === true ? ['tile.open'] : [];
+  // Advertised dynamically while the paired journal has tiles on.
+  const baseTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes]);
+  const withTileTypes = Object.freeze([...baseTypes, 'tile.open']);
+  let tilesOn = tiles === true;
+  let tilesVersion = 0;
+  attached.then(reply => {
+    if (tilesVersion === 0 && reply && typeof reply.tiles === 'boolean') {
+      tilesOn = reply.tiles;
+    }
+  }).catch(() => {});
   const items = new Map();
   let timer;
   let updating = false;
@@ -93,10 +100,15 @@
     }
   }
   Object.defineProperty(window, contract.capability, {value:Object.freeze({
-    version:contract.version, types:Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...tileTypes]),
+    version:contract.version,
+    get types() { return tilesOn ? withTileTypes : baseTypes; },
     async send(message) {
       if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
-      if (authTypes.includes(message.type) || tileTypes.includes(message.type)) return await post(message);
+      if (message.type === 'tile.open') {
+        if (!tilesOn) return {type:contract.unsupported, id:message.id};
+        return await post(message);
+      }
+      if (authTypes.includes(message.type)) return await post(message);
       if (exportTypes.includes(message.type)) {
         const reply = await post(message);
         if (message.type !== exportContract.deviceSpace && message.type !== exportContract.reveal) {
@@ -117,6 +129,11 @@
       return reply;
     }
   })});
+  window.addEventListener('solstone-tiles-' + tilesToken, event => {
+    if (!event || !event.detail || event.detail.token !== tilesToken) return;
+    tilesVersion += 1;
+    tilesOn = event.detail.tiles === true;
+  });
   window.addEventListener(contract.drop, event => {
     // Cards can attach their own choices. A drop elsewhere is general intake.
     queueMicrotask(() => {
@@ -125,13 +142,11 @@
           accept:[],multiple:true,context:{},drop:event.detail.token}).catch(() => {});
     });
   });
-  if (tiles === true) {
-    // The dashboard really locked (not a page merely covered): an open tile
-    // closes with it.
-    window.addEventListener('sol-dashboard-lock-engaged', () => {
-      post({type:'host.tile_locked'}).catch(() => {});
-    });
-  }
+  // The dashboard really locked (not a page merely covered): an open tile
+  // closes with it.
+  window.addEventListener('sol-dashboard-lock-engaged', () => {
+    post({type:'host.tile_locked'}).catch(() => {});
+  });
   const ready = () => {
     if (window.solstoneImportContract?.version === contract.version)
       post({type:'host.ready'}).catch(() => {});
