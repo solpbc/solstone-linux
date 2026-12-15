@@ -1273,6 +1273,7 @@ mod tests {
                 activity_only: false,
                 terminal: false,
                 desktop_capture: true,
+                journal_notice_alerts: false,
                 terminal_status: String::new(),
             },
         )
@@ -1386,6 +1387,7 @@ mod tests {
             activity_only: false,
             terminal: false,
             desktop_capture: true,
+            journal_notice_alerts: false,
             terminal_status: String::new(),
         }
     }

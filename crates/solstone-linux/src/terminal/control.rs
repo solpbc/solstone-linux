@@ -735,11 +735,12 @@ pub fn terminal_status(paths: ConfigPaths, output: &mut dyn Write) -> i32 {
     0
 }
 
-/// Applies a saved `terminal` or `desktop_capture` to the running app.
+/// Applies saved live settings (`terminal`, `desktop_capture`, `journal_notice_alerts`) to the running app.
 pub struct DaemonLiveSettings {
     pub terminal: TerminalSwitches,
     pub terminal_sync: super::TerminalSync,
     pub commands: Mutex<Sender<TrayCommand>>,
+    pub(crate) notices: crate::notices::NoticesHandle,
 }
 
 impl DaemonLiveSettings {
@@ -770,6 +771,10 @@ impl crate::window_control::LiveSettings for DaemonLiveSettings {
 
     fn desktop_capture(&self, enabled: bool) {
         self.send(TrayCommand::SetDesktopCapture(enabled));
+    }
+
+    fn journal_notice_alerts(&self, enabled: bool) {
+        self.notices.set_alerts_enabled(enabled);
     }
 
     fn pause(&self, minutes: Option<u64>) {

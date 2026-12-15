@@ -42,6 +42,7 @@ pub struct Observer1<C: Clock, O: ObserverCommands> {
     pub catalog: crate::sources_catalog::CatalogHandle,
     pub tiles: crate::tiles::TilesHandle,
     pub tile_view: crate::tile_view::TileViewHandle,
+    pub(crate) notices: crate::notices::NoticesHandle,
 }
 impl<C: Clock, O: ObserverCommands> Observer1<C, O> {
     fn with_snapshot<R>(&self, f: impl FnOnce(&StateSnapshot) -> R) -> R {
@@ -425,7 +426,7 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
         self.window_control.open_journal().await
     }
     async fn notice_history(&self) -> String {
-        crate::notices::click().await
+        self.notices.click().await
     }
     async fn open_journal_at_path(&self, path: String) -> String {
         self.window_control.open_journal_at_path(&path).await
@@ -768,6 +769,7 @@ mod tests {
                 catalog: crate::sources_catalog::CatalogHandle::default(),
                 tiles: crate::tiles::TilesHandle::default(),
                 tile_view: crate::tile_view::TileViewHandle::default(),
+                notices: crate::notices::NoticesHandle::default(),
             },
             commands,
             clock,
@@ -869,6 +871,7 @@ mod tests {
             catalog: crate::sources_catalog::CatalogHandle::default(),
             tiles: crate::tiles::TilesHandle::default(),
             tile_view: crate::tile_view::TileViewHandle::default(),
+            notices: crate::notices::NoticesHandle::default(),
         };
         let mut xml = String::new();
         service.introspect_to_writer(&mut xml, 0);
@@ -919,6 +922,7 @@ mod tests {
             catalog: crate::sources_catalog::CatalogHandle::default(),
             tiles: crate::tiles::TilesHandle::default(),
             tile_view: crate::tile_view::TileViewHandle::default(),
+            notices: crate::notices::NoticesHandle::default(),
         };
         let first = service.segment_timer();
         now.store(101, std::sync::atomic::Ordering::Release);

@@ -272,6 +272,8 @@ pub struct SettingsDocument {
     pub terminal: bool,
     #[serde(default = "default_true")]
     pub desktop_capture: bool,
+    #[serde(default)]
+    pub journal_notice_alerts: bool,
     /// One line on what terminal capture is doing now.
     #[serde(default)]
     pub terminal_status: String,
@@ -289,6 +291,7 @@ pub trait LiveSettings: Send + Sync {
     /// Looks again now for anything that holds terminal capture back.
     fn recheck_terminal(&self) {}
     fn desktop_capture(&self, enabled: bool);
+    fn journal_notice_alerts(&self, _enabled: bool) {}
     fn pause(&self, minutes: Option<u64>);
     fn resume(&self);
 }
@@ -360,6 +363,7 @@ pub struct SettingsModel {
     pub activity_only: bool,
     pub terminal: bool,
     pub desktop_capture: bool,
+    pub journal_notice_alerts: bool,
     pub terminal_status: String,
 }
 
@@ -403,6 +407,7 @@ impl ControlModel {
                 activity_only: false,
                 terminal: false,
                 desktop_capture: true,
+                journal_notice_alerts: false,
                 terminal_status: String::new(),
             },
             restart_required: None,
@@ -475,6 +480,7 @@ pub fn decode_control<E: std::fmt::Display>(
             activity_only: doc.settings.activity_only,
             terminal: doc.settings.terminal,
             desktop_capture: doc.settings.desktop_capture,
+            journal_notice_alerts: doc.settings.journal_notice_alerts,
             terminal_status: doc.settings.terminal_status.clone(),
         },
         restart_required: doc.restart_required,
@@ -494,6 +500,7 @@ pub fn decode_control<E: std::fmt::Display>(
             activity_only: s.activity_only,
             terminal: s.terminal,
             desktop_capture: s.desktop_capture,
+            journal_notice_alerts: s.journal_notice_alerts,
             terminal_status: s.terminal_status.clone(),
         }),
         route_status: doc.route_status.map(|r| RouteStatusModel {
@@ -890,6 +897,7 @@ pub fn default_settings_doc() -> SettingsDocument {
         activity_only: false,
         terminal: crate::config::DEFAULT_TERMINAL,
         desktop_capture: crate::config::DEFAULT_DESKTOP_CAPTURE,
+        journal_notice_alerts: false,
         terminal_status: String::new(),
     }
 }
@@ -965,6 +973,10 @@ pub fn read_saved_settings(config_paths: &ConfigPaths) -> (SettingsDocument, boo
                     .get("desktop_capture")
                     .and_then(Value::as_bool)
                     .unwrap_or(crate::config::DEFAULT_DESKTOP_CAPTURE),
+                journal_notice_alerts: obj
+                    .get("journal_notice_alerts")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
                 terminal_status: crate::terminal::state::TerminalState::read(
                     &crate::config::resolve_config_paths(config_paths).state_dir(),
                 )
@@ -1299,8 +1311,15 @@ fn validate_setting(field: &str, value: &str) -> Result<Value, &'static str> {
         return Err("invalid-setting");
     }
     match field {
-        "draw_cursor" | "start_paused" | "activity_source" | "activity_titles"
-        | "activity_urls" | "activity_only" | "terminal" | "desktop_capture" => {
+        "draw_cursor"
+        | "start_paused"
+        | "activity_source"
+        | "activity_titles"
+        | "activity_urls"
+        | "activity_only"
+        | "terminal"
+        | "desktop_capture"
+        | "journal_notice_alerts" => {
             let normalized = value.trim().to_lowercase();
             match normalized.as_str() {
                 "y" | "yes" | "true" => Ok(Value::Bool(true)),
@@ -2539,31 +2558,42 @@ impl WindowControlSupervisor {
             return self.assemble_current(None);
         }
 
-        let result = set_guided_field(&self.config_paths, &field, normalized.clone());
+        let config_paths = self.config_paths.clone();
+        let field_for_write = field.clone();
+        let value_for_write = normalized.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            set_guided_field(&config_paths, &field_for_write, value_for_write)
+        })
+        .await
+        .unwrap_or_else(|e| Err(io::Error::other(e.to_string())));
         match result {
             Ok(saved) => {
-                if field == "terminal" || field == "desktop_capture" {
+                if matches!(
+                    field.as_str(),
+                    "terminal" | "desktop_capture" | "journal_notice_alerts"
+                ) {
+                    let enabled = normalized.as_bool().unwrap_or_default();
                     let live = self
                         .live_settings
                         .lock()
                         .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .clone();
                     if let Some(live) = live {
-                        let enabled = normalized.as_bool().unwrap_or_default();
-                        if field == "terminal" {
-                            live.terminal(enabled);
-                        } else {
-                            live.desktop_capture(enabled);
+                        match field.as_str() {
+                            "terminal" => live.terminal(enabled),
+                            "desktop_capture" => live.desktop_capture(enabled),
+                            "journal_notice_alerts" => live.journal_notice_alerts(enabled),
+                            _ => {}
                         }
                     }
                     if let Ok(mut eff_lock) = self.effective_settings.lock()
                         && let Some(eff) = eff_lock.as_mut()
                     {
-                        let enabled = normalized.as_bool().unwrap_or_default();
-                        if field == "terminal" {
-                            eff.terminal = enabled;
-                        } else {
-                            eff.desktop_capture = enabled;
+                        match field.as_str() {
+                            "terminal" => eff.terminal = enabled,
+                            "desktop_capture" => eff.desktop_capture = enabled,
+                            "journal_notice_alerts" => eff.journal_notice_alerts = enabled,
+                            _ => {}
                         }
                     }
                     {
@@ -7354,5 +7384,126 @@ mod tests {
         phase.fault = Some("owner-stop-failed".into());
         apply_activity_status(&mut phase, &fault_slot, &cap_slot, &mut route);
         assert_eq!(phase.fault.as_deref(), Some("owner-stop-failed"));
+    }
+
+    #[tokio::test]
+    async fn write_setting_journal_notice_alerts_applies_live_and_rejects_invalid() {
+        struct RecordingLive {
+            alerts: Mutex<Vec<bool>>,
+        }
+        impl LiveSettings for RecordingLive {
+            fn terminal(&self, _enabled: bool) {}
+            fn desktop_capture(&self, _enabled: bool) {}
+            fn journal_notice_alerts(&self, enabled: bool) {
+                self.alerts.lock().unwrap().push(enabled);
+            }
+            fn pause(&self, _minutes: Option<u64>) {}
+            fn resume(&self) {}
+        }
+
+        let temp_dir = tempfile::tempdir().unwrap();
+        let config_root = temp_dir.path().join("config");
+        let state_dir = temp_dir.path().join("state");
+        fs::create_dir_all(&config_root).unwrap();
+        fs::create_dir_all(&state_dir).unwrap();
+        let config_paths = ConfigPaths {
+            config_dir: Some(config_root.clone()),
+            base_dir: Some(temp_dir.path().to_path_buf()),
+        };
+
+        // Non-boolean value on disk degrades to false while keeping saved_available == true.
+        fs::write(
+            config_root.join("config.json"),
+            r#"{"config_version":1,"journal_notice_alerts":"true"}"#,
+        )
+        .unwrap();
+        let (saved_nonbool, available) = read_saved_settings(&config_paths);
+        assert!(available);
+        assert!(!saved_nonbool.journal_notice_alerts);
+
+        let daemon_lock = PrivateStateLock::acquire(&config_root).unwrap();
+        let supervisor_lock = daemon_lock.try_clone().unwrap();
+        let clock = ManualClock::new();
+        let health = Arc::new(Mutex::new(crate::sync_health::derive_health(
+            &Default::default(),
+            0.0,
+            600.0,
+        )));
+        let snapshot = Arc::new(Mutex::new(test_snapshot(Mode::Idle, false)));
+        let effective_settings = Arc::new(Mutex::new(Some(default_settings_doc())));
+        let config = crate::config::resolve_config_paths(&config_paths);
+        let upload = Arc::new(UploadClient::new(
+            &config,
+            None::<PrivateLinkCapability>,
+            Arc::new(SystemClock::new()),
+        ));
+        let sync_facts = Arc::new(Mutex::new(SyncFacts::default()));
+        let sync_reset =
+            SyncResetHandle::new_for_test(Arc::clone(&sync_facts), upload.link_facts(), state_dir);
+        let shutdown_notify = Arc::new(tokio::sync::Notify::new());
+        let (supervisor, handler) = WindowControlSupervisor::new(
+            supervisor_lock,
+            upload,
+            config_paths.clone(),
+            "test-stream".into(),
+            true,
+            OpenJournalAccess::default(),
+            Arc::clone(&shutdown_notify),
+            None,
+            sync_reset,
+            Arc::new(clock),
+            "test-device".into(),
+            Arc::new(FakeOwnerStarter::default()) as Arc<dyn OwnerStarter>,
+            Arc::new(FakePairer::hanging()) as Arc<dyn Pairer>,
+            Arc::new(NoWriteFault),
+            health,
+            snapshot,
+            Arc::clone(&effective_settings),
+            None,
+            None,
+            Arc::new(Mutex::new(None)),
+            Arc::new(FakeLocalJournal::absent()) as Arc<dyn LocalJournal>,
+        );
+        let live = Arc::new(RecordingLive {
+            alerts: Mutex::new(Vec::new()),
+        });
+        supervisor.attach_live_settings(Arc::clone(&live) as Arc<dyn LiveSettings>);
+        let task = tokio::spawn(supervisor.run());
+        tokio::task::yield_now().await;
+
+        // Invalid boolean value returns invalid-setting without calling live or mutating effective.
+        let bad_reply = handler
+            .write_setting("journal_notice_alerts".into(), "bogus".into())
+            .await;
+        let bad_model = decode_control_str(&bad_reply).unwrap();
+        assert_eq!(bad_model.fault.as_deref(), Some("invalid-setting"));
+        assert!(live.alerts.lock().unwrap().is_empty());
+        assert!(
+            !effective_settings
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .journal_notice_alerts
+        );
+
+        // Valid write persists to resolved config_paths, invokes LiveSettings, updates effective,
+        // and does not mark restart_required.
+        let ok_reply = handler
+            .write_setting("journal_notice_alerts".into(), "true".into())
+            .await;
+        let ok_model = decode_control_str(&ok_reply).unwrap();
+        assert_eq!(ok_model.fault, None);
+        assert_eq!(ok_model.restart_required, None);
+        assert!(ok_model.settings.journal_notice_alerts);
+        assert_eq!(
+            ok_model.effective.as_ref().map(|e| e.journal_notice_alerts),
+            Some(true)
+        );
+        assert_eq!(*live.alerts.lock().unwrap(), vec![true]);
+        assert!(crate::config::journal_notice_alerts_enabled(&config_paths));
+
+        shutdown_notify.notify_one();
+        let _ = task.await;
     }
 }

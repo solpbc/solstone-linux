@@ -355,6 +355,11 @@ fn run_capture(
     } else {
         None
     };
+    let config_paths = crate::config::ConfigPaths {
+        base_dir: Some(config.base_dir.clone()),
+        config_dir: Some(config.config_dir.clone()),
+    };
+    let initial_notice_alerts = crate::config::journal_notice_alerts_enabled(&config_paths);
     let open_journal = crate::private_link::OpenJournalAccess::default();
     struct NoticeStopGuard(CancellationToken);
     impl Drop for NoticeStopGuard {
@@ -363,11 +368,17 @@ fn run_capture(
         }
     }
     let _notice_stop_guard = NoticeStopGuard(notice_stop.clone());
-    runtime.spawn(crate::notices::attach(
-        notice_stop,
-        Arc::clone(&upload),
-        open_journal.clone(),
-    ));
+    let (notices_handle, notices_task) = crate::notices::start(
+        runtime,
+        crate::notices::NoticesInputs {
+            stopped: notice_stop.clone(),
+            connection: connection.clone(),
+            upload: Arc::clone(&upload),
+            open_journal: open_journal.clone(),
+            state_dir: config.state_dir(),
+            initial_alerts: initial_notice_alerts,
+        },
+    );
     if process_epoch.is_none() {
         upload.publish_link_fact(crate::private_link::LinkFact::PrivateStateInvalid);
     }
@@ -558,11 +569,8 @@ fn run_capture(
             terminal: terminal_switches.clone(),
             terminal_sync: terminal_sync.clone(),
             commands: Mutex::new(commands.tray_sender()),
+            notices: notices_handle.clone(),
         });
-    let config_paths = crate::config::ConfigPaths {
-        base_dir: Some(config.base_dir.clone()),
-        config_dir: Some(config.config_dir.clone()),
-    };
     let takeover = {
         let wake = sync_trigger.clone();
         crate::terminal::takeover_runner::TakeoverRunner::spawn(
@@ -613,6 +621,7 @@ fn run_capture(
                 activity_only: config.activity_only,
                 terminal: config.terminal,
                 desktop_capture: config.desktop_capture,
+                journal_notice_alerts: initial_notice_alerts,
                 terminal_status: String::new(),
             })));
         let captures_dir = Some(config.captures_dir());
@@ -647,11 +656,13 @@ fn run_capture(
         let restart_screenshots = screenshots.clone();
         let restart_folders = folders.clone();
         let source_cache_dir = config.state_dir();
+        let notices_for_pairing = notices_handle.clone();
         supervisor.attach_new_pairing(Arc::new(move || {
             crate::shared_sources::forget(&source_cache_dir);
             crate::tiles::forget(&source_cache_dir);
             #[cfg(feature = "glow")]
             crate::glow::forget(&source_cache_dir);
+            notices_for_pairing.reset_pairing();
             restart_obsidian.restart_send();
             restart_screenshots.restart_setup();
             restart_folders.restart_setup();
@@ -795,6 +806,7 @@ fn run_capture(
             catalog,
             tiles,
             tile_view,
+            notices: notices_handle,
         },
     );
     let initialized = !stopped.load(Ordering::Acquire);
@@ -938,6 +950,7 @@ fn run_capture(
             }
         }
     }
+    notice_stop.cancel();
     runtime.block_on(shared.stop());
     #[cfg(feature = "glow")]
     if let Some(active) = glow.take() {
@@ -988,6 +1001,18 @@ fn run_capture(
         }),
         &mut |stage| tracing::info!(stage, "shutdown progress"),
     ));
+    if let Some(mut task) = notices_task {
+        runtime.block_on(async {
+            if tokio::time::timeout(SHUTDOWN_TIMEOUT, &mut task)
+                .await
+                .is_err()
+            {
+                tracing::warn!("Notice subscriber shutdown timed out; aborting");
+                task.abort();
+                let _ = tokio::time::timeout(Duration::from_millis(200), task).await;
+            }
+        });
+    }
     drop(live_settings);
     drop(_command_lifetime_sender);
     // Detach rather than join: in normal shutdown all senders are already dropped so the

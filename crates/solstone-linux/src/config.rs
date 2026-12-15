@@ -714,8 +714,6 @@ enum ConfigOverlay<'a> {
     /// in-memory config that may be older than a hand edit, so it must never write its
     /// whole settings snapshot back over the file.
     PanelIconOffer(bool),
-    /// One key, written from the alert switch. Not a field of `Config`.
-    JournalNoticeAlerts(bool),
     GuidedField(&'a str, Value),
     Sanitize,
 }
@@ -959,9 +957,6 @@ fn write_config_merge(
             map.insert("panel_icon_offer".into(), Value::Bool(value));
             panel_icon_offer = value;
         }
-        ConfigOverlay::JournalNoticeAlerts(value) => {
-            map.insert("journal_notice_alerts".into(), Value::Bool(value));
-        }
         ConfigOverlay::GuidedField(key, value) => {
             let normalized = match key {
                 "draw_cursor" => {
@@ -1153,6 +1148,12 @@ fn write_config_merge(
                     }
                     Value::Null
                 }
+                "journal_notice_alerts" => {
+                    let b = value.as_bool().ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::InvalidInput, "invalid journal_notice_alerts")
+                    })?;
+                    Value::Bool(b)
+                }
                 _ => {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidInput,
@@ -1332,11 +1333,7 @@ pub fn journal_notice_alerts_enabled(paths: &ConfigPaths) -> bool {
 
 /// Persist the journal-notice alert switch alone. Other keys stay as they are.
 pub fn set_journal_notice_alerts(paths: &ConfigPaths, value: bool) -> io::Result<Config> {
-    write_config_merge(
-        paths,
-        ConfigOverlay::JournalNoticeAlerts(value),
-        &NoWriteFault,
-    )
+    set_guided_field(paths, "journal_notice_alerts", Value::Bool(value))
 }
 
 /// The two owner switches the deck can write. One key, leaving every other key as it is.

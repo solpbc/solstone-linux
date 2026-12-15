@@ -154,6 +154,7 @@ pub struct DayCustody {
 
 pub(crate) struct Inner {
     capability: std::sync::RwLock<Option<PrivateLinkCapability>>,
+    capability_watch: tokio::sync::watch::Sender<u64>,
     fallback_link_facts: crate::private_link::LinkFacts,
     installation_generation: AtomicU64,
     #[cfg(test)]
@@ -203,8 +204,10 @@ impl UploadClient {
         } else {
             config.sync_retry_delays.clone()
         };
+        let (capability_watch, _) = tokio::sync::watch::channel(0u64);
         let inner = Arc::new(Inner {
             capability: std::sync::RwLock::new(capability.into()),
+            capability_watch,
             fallback_link_facts: crate::private_link::LinkFacts::default(),
             installation_generation: AtomicU64::new(0),
             #[cfg(test)]
@@ -235,6 +238,10 @@ impl UploadClient {
 
     pub(crate) fn capability(&self) -> Option<PrivateLinkCapability> {
         self.inner.capability()
+    }
+
+    pub(crate) fn subscribe_capability(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.inner.capability_watch.subscribe()
     }
 
     pub(crate) fn link_fact_state(&self) -> Option<crate::private_link::LinkFactState> {
@@ -391,18 +398,21 @@ impl UploadClient {
     }
 
     pub(crate) fn prepare_new_owner(&self) {
-        let previous = {
+        let (previous, next_gen) = {
             let mut installed = self
                 .inner
                 .capability
                 .write()
                 .unwrap_or_else(|p| p.into_inner());
-            self.inner
+            let next_gen = self
+                .inner
                 .installation_generation
-                .fetch_add(1, Ordering::AcqRel);
-            installed.take()
+                .fetch_add(1, Ordering::AcqRel)
+                .wrapping_add(1);
+            (installed.take(), next_gen)
         };
         self.inner.revoked.store(false, Ordering::Release);
+        let _ = self.inner.capability_watch.send(next_gen);
         if let Some(capability) = previous {
             capability.facts().begin_owner_generation();
         }
@@ -414,18 +424,22 @@ impl UploadClient {
     }
 
     pub(crate) fn install_capability(&self, capability: PrivateLinkCapability) {
-        {
+        let next_gen = {
             let mut installed = self
                 .inner
                 .capability
                 .write()
                 .unwrap_or_else(|p| p.into_inner());
-            self.inner
+            let next_gen = self
+                .inner
                 .installation_generation
-                .fetch_add(1, Ordering::AcqRel);
+                .fetch_add(1, Ordering::AcqRel)
+                .wrapping_add(1);
             *installed = Some(capability.clone());
             self.inner.revoked.store(false, Ordering::Release);
-        }
+            next_gen
+        };
+        let _ = self.inner.capability_watch.send(next_gen);
         capability.facts().republish_current();
         #[cfg(feature = "glow")]
         crate::glow::connected();

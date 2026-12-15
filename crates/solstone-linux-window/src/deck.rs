@@ -248,6 +248,7 @@ struct View {
     draw_cursor: bool,
     start_paused: bool,
     segment_interval: i64,
+    journal_notice_alerts: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -313,6 +314,7 @@ struct ServiceSnap {
     /// The running app's own pause: `Some(bounded)` while it is paused.
     pause_bounded: Option<bool>,
     mark: Option<MarkRenderDocument>,
+    journal_notice_alerts: Option<bool>,
 }
 
 impl ServiceSnap {
@@ -343,6 +345,7 @@ impl ServiceSnap {
             kept: text!("linux.window.nothingyet").to_owned(),
             pause_bounded: None,
             mark: None,
+            journal_notice_alerts: None,
         }
     }
 
@@ -648,7 +651,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     shelf_button.set_has_frame(false);
     shelf_button.set_child(Some(&glyph_widget(GLYPH_SIDE)));
     shelf_button.set_visible(false);
-    let (computer, cursor_switch, paused_switch, segment_value, computer_note) = computer_page();
+    let (computer, notices_ui, cursor_switch, paused_switch, segment_value, computer_note) =
+        computer_page();
     let (updates, updates_journal_row, updates_journal) = updates_page();
 
     chrome.body.append(&column);
@@ -687,6 +691,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         journal_slot,
         help_slot,
         computer: computer.clone(),
+        notices: notices_ui,
         updates,
         updates_journal_row,
         updates_journal,
@@ -1329,6 +1334,7 @@ struct Ui {
     journal_slot: gtk::Box,
     help_slot: gtk::Box,
     computer: gtk::Box,
+    notices: NoticeCardUi,
     updates: gtk::Box,
     updates_journal_row: gtk::Box,
     updates_journal: gtk::Label,
@@ -3206,6 +3212,72 @@ fn wire_computer(state: &Rc<DeckState>) {
             glib::Propagation::Proceed
         });
     }
+    {
+        let state_cb = Rc::clone(state);
+        state
+            .ui
+            .notices
+            .alerts_switch
+            .connect_state_set(move |switch, on| {
+                if state_cb.ui.computer_painting.get()
+                    || !switch.is_sensitive()
+                    || state_cb.ui.notices.saving.get()
+                {
+                    return glib::Propagation::Proceed;
+                }
+                let saved = state_cb
+                    .view
+                    .borrow()
+                    .journal_notice_alerts
+                    .unwrap_or(false);
+                state_cb.ui.notices.saving.set(true);
+                state_cb.ui.notices.save_note.set_visible(false);
+                switch.set_sensitive(false);
+                let state = Rc::clone(&state_cb);
+                glib::MainContext::default().spawn_local(async move {
+                    let result = write_notice_alerts(on).await;
+                    let wrote = result == Some(on);
+                    let shown = solstone_linux::notices::alert_switch_after_write(saved, on, wrote);
+                    if let Some(confirmed) = result {
+                        SERVICE.with(|slot| {
+                            if let Some(snap) = slot.borrow().as_ref() {
+                                snap.borrow_mut().journal_notice_alerts = Some(confirmed);
+                            }
+                        });
+                    }
+                    state.ui.notices.saving.set(false);
+                    if shown.save_failed {
+                        state
+                            .ui
+                            .notices
+                            .save_note
+                            .set_text(solstone_linux::copy::settings_save_unavailable());
+                        state.ui.notices.save_note.set_visible(true);
+                    } else {
+                        state.ui.notices.save_note.set_visible(false);
+                    }
+                    refresh(&state);
+                });
+                glib::Propagation::Proceed
+            });
+    }
+}
+
+async fn write_notice_alerts(on: bool) -> Option<bool> {
+    let client = solstone_linux::dbus_client::ControlClient::session()
+        .await
+        .ok()?;
+    let owner = client.get_owner().await.ok()?;
+    let reply = client
+        .expect_owner(owner)
+        .write_setting("journal_notice_alerts", &on.to_string())
+        .await
+        .ok()?;
+    if !setting_taken(&reply) {
+        return None;
+    }
+    let model = solstone_linux::window_control::decode_control_str(&reply).ok()?;
+    Some(model.settings.journal_notice_alerts)
 }
 
 fn saved_value(view: &View, field: &str) -> bool {
@@ -3249,10 +3321,10 @@ fn desktop_display_present() -> bool {
 }
 
 async fn notification_service_responded() -> bool {
-    let Some(bus) = gio::bus_get_future(gio::BusType::Session).await.ok() else {
+    let Ok(bus) = gio::bus_get_future(gio::BusType::Session).await else {
         return false;
     };
-    let Ok(reply) = bus
+    let has_owner = bus
         .call_future(
             Some("org.freedesktop.DBus"),
             "/org/freedesktop/DBus",
@@ -3266,15 +3338,51 @@ async fn notification_service_responded() -> bool {
             800,
         )
         .await
-    else {
-        return false;
-    };
-    reply.child_value(0).get::<bool>().unwrap_or(false)
+        .ok()
+        .and_then(|reply| reply.child_value(0).get::<bool>())
+        .unwrap_or(false);
+    if has_owner {
+        return true;
+    }
+    let activatable = bus
+        .call_future(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "ListActivatableNames",
+            None,
+            None,
+            gio::DBusCallFlags::NONE,
+            800,
+        )
+        .await
+        .ok()
+        .and_then(|reply| reply.child_value(0).get::<Vec<String>>())
+        .is_some_and(|names| {
+            names
+                .iter()
+                .any(|name| name == "org.freedesktop.Notifications")
+        });
+    solstone_linux::notices::notification_service_present(has_owner, activatable)
 }
 
-/// Notifications on this computer. History is first. The switch is off until
-/// the owner turns it on, and loading the card does not write that preference.
-fn notice_card() -> gtk::Box {
+struct NoticeCardUi {
+    alerts_switch: gtk::Switch,
+    alerts_off: gtk::Label,
+    alerts_on: gtk::Label,
+    portal: gtk::Label,
+    unavailable: gtk::Label,
+    headless: gtk::Label,
+    save_note: gtk::Label,
+    display: bool,
+    service: Rc<Cell<Option<bool>>>,
+    saving: Rc<Cell<bool>>,
+}
+
+/// Notifications on this computer. History is first. The switch reads and writes
+/// through the running app so it honors resolved config paths and wakes live
+/// alert delivery immediately.
+fn notice_card() -> (gtk::Box, NoticeCardUi) {
     use solstone_linux::notices::{
         NOTICE_ALERTS_ROW, NOTICE_HISTORY_ROW, NOTICE_HISTORY_STATUS, notice_card_lines,
         notice_desk,
@@ -3306,13 +3414,12 @@ fn notice_card() -> gtk::Box {
     let unavailable = note_label(Some(solstone_linux::copy::notice_unavailable()));
     let headless = note_label(Some(solstone_linux::copy::notice_headless()));
     let save_note = note_label(None);
-    let initial = solstone_linux::config::journal_notice_alerts_enabled(
-        &solstone_linux::config::ConfigPaths::default(),
-    );
     let display = desktop_display_present();
-    let service = Rc::new(Cell::new(display));
-    let lines = notice_card_lines(initial, notice_desk(display, service.get()));
-    alerts_switch.set_active(initial);
+    let service = Rc::new(Cell::new((!display).then_some(false)));
+    let saving = Rc::new(Cell::new(false));
+    let lines = notice_card_lines(false, notice_desk(display, service.get().unwrap_or(true)));
+    alerts_switch.set_active(false);
+    alerts_switch.set_sensitive(false);
     alerts_off.set_visible(lines.show_off);
     alerts_on.set_visible(lines.show_on);
     portal.set_visible(lines.show_portal);
@@ -3330,47 +3437,6 @@ fn notice_card() -> gtk::Box {
     card.append(&unavailable);
     card.append(&headless);
     card.append(&save_note);
-    {
-        let rendering = Rc::new(Cell::new(false));
-        let alerts_off = alerts_off.clone();
-        let alerts_on = alerts_on.clone();
-        let portal = portal.clone();
-        let unavailable = unavailable.clone();
-        let headless = headless.clone();
-        let save_note = save_note.clone();
-        let service = Rc::clone(&service);
-        alerts_switch.connect_state_set(move |switch, state| {
-            if rendering.get() {
-                return glib::Propagation::Proceed;
-            }
-            let saved = solstone_linux::config::journal_notice_alerts_enabled(
-                &solstone_linux::config::ConfigPaths::default(),
-            );
-            let wrote = solstone_linux::config::set_journal_notice_alerts(
-                &solstone_linux::config::ConfigPaths::default(),
-                state,
-            )
-            .is_ok();
-            let shown = solstone_linux::notices::alert_switch_after_write(saved, state, wrote);
-            let lines = notice_card_lines(shown.active, notice_desk(display, service.get()));
-            alerts_off.set_visible(lines.show_off);
-            alerts_on.set_visible(lines.show_on);
-            portal.set_visible(lines.show_portal);
-            unavailable.set_visible(lines.show_unavailable);
-            headless.set_visible(lines.show_headless);
-            if shown.save_failed {
-                save_note.set_text(solstone_linux::copy::settings_save_unavailable());
-                save_note.set_visible(true);
-                rendering.set(true);
-                switch.set_active(shown.active);
-                rendering.set(false);
-                glib::Propagation::Stop
-            } else {
-                save_note.set_visible(false);
-                glib::Propagation::Proceed
-            }
-        });
-    }
     {
         let history_status = history_status.clone();
         let in_flight = Rc::new(Cell::new(false));
@@ -3405,27 +3471,38 @@ fn notice_card() -> gtk::Box {
         });
     }
     if display {
-        let alerts_switch = alerts_switch.clone();
-        let alerts_off = alerts_off.clone();
-        let alerts_on = alerts_on.clone();
-        let portal = portal.clone();
-        let unavailable = unavailable.clone();
-        let headless = headless.clone();
+        let service_cb = Rc::clone(&service);
         glib::MainContext::default().spawn_local(async move {
             let present = notification_service_responded().await;
-            service.set(present);
-            let lines = notice_card_lines(alerts_switch.is_active(), notice_desk(true, present));
-            alerts_off.set_visible(lines.show_off);
-            alerts_on.set_visible(lines.show_on);
-            portal.set_visible(lines.show_portal);
-            unavailable.set_visible(lines.show_unavailable);
-            headless.set_visible(lines.show_headless);
+            service_cb.set(Some(present));
+            refresh_now();
         });
     }
-    card
+    (
+        card,
+        NoticeCardUi {
+            alerts_switch,
+            alerts_off,
+            alerts_on,
+            portal,
+            unavailable,
+            headless,
+            save_note,
+            display,
+            service,
+            saving,
+        },
+    )
 }
 
-fn computer_page() -> (gtk::Box, gtk::Switch, gtk::Switch, gtk::Label, gtk::Label) {
+fn computer_page() -> (
+    gtk::Box,
+    NoticeCardUi,
+    gtk::Switch,
+    gtk::Switch,
+    gtk::Label,
+    gtk::Label,
+) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
     page.add_css_class("sol-pane");
     page.add_css_class("sol-flush");
@@ -3447,7 +3524,8 @@ fn computer_page() -> (gtk::Box, gtk::Switch, gtk::Switch, gtk::Label, gtk::Labe
     title.add_css_class("sol-ink");
     title.set_halign(gtk::Align::Start);
     content.append(&title);
-    content.append(&notice_card());
+    let (notice_box, notices_ui) = notice_card();
+    content.append(&notice_box);
     let (cursor_row, cursor) = setting_row(solstone_linux::copy::settings_cursor());
     let (paused_row, start_paused) = setting_row(solstone_linux::copy::settings_start_paused());
     let (segment_row, segment) = fact_row(solstone_linux::copy::settings_segment());
@@ -3463,7 +3541,7 @@ fn computer_page() -> (gtk::Box, gtk::Switch, gtk::Switch, gtk::Label, gtk::Labe
     content.append(&file_row);
     scroll.set_child(Some(&content));
     page.append(&scroll);
-    (page, cursor, start_paused, segment, note)
+    (page, notices_ui, cursor, start_paused, segment, note)
 }
 
 /// The app's version, the paired journal's version when it is known, and how to
@@ -4271,6 +4349,26 @@ fn apply_view(state: &DeckState, view: &View) {
     }
     if ui.start_paused.is_sensitive() {
         paint_switch(&ui.start_paused, view.start_paused);
+    }
+    {
+        let service_state = ui.notices.service.get();
+        let desk =
+            solstone_linux::notices::notice_desk(ui.notices.display, service_state.unwrap_or(true));
+        let active = view.journal_notice_alerts.unwrap_or(false);
+        let lines = solstone_linux::notices::notice_card_lines(active, desk);
+        let sensitive = lines.switch_sensitive
+            && service_state == Some(true)
+            && !ui.notices.saving.get()
+            && view.journal_notice_alerts.is_some();
+        ui.notices.alerts_switch.set_sensitive(sensitive);
+        if !ui.notices.saving.get() {
+            paint_switch(&ui.notices.alerts_switch, active);
+        }
+        ui.notices.alerts_off.set_visible(lines.show_off);
+        ui.notices.alerts_on.set_visible(lines.show_on);
+        ui.notices.portal.set_visible(lines.show_portal);
+        ui.notices.unavailable.set_visible(lines.show_unavailable);
+        ui.notices.headless.set_visible(lines.show_headless);
     }
     ui.computer_painting.set(false);
     ui.segment.set_text(&format!(
@@ -5241,6 +5339,7 @@ fn read_view(
         draw_cursor: config.draw_cursor,
         start_paused: config.start_paused,
         segment_interval: config.segment_interval,
+        journal_notice_alerts: snap.journal_notice_alerts,
     };
     if let Some(fx) = deck_fixture {
         if let Some(on) = fx.screen_on {
@@ -7931,6 +8030,7 @@ fn apply_document(
         kept: text!("linux.window.nothingyet").to_owned(),
         pause_bounded: doc.pause_bounded,
         mark: doc.confirmed_mark,
+        journal_notice_alerts: Some(doc.settings.journal_notice_alerts),
     })
 }
 
@@ -8787,6 +8887,7 @@ mod tests {
             draw_cursor: false,
             start_paused: false,
             segment_interval: 300,
+            journal_notice_alerts: None,
         };
 
         // Terminal ReadyToSetUp surfaces detail reason (falling back to tile reason when absent).

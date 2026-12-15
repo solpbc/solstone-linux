@@ -1049,6 +1049,7 @@ mod tests {
             activity_only: false,
             terminal: false,
             desktop_capture: true,
+            journal_notice_alerts: false,
             terminal_status: String::new(),
         };
         assert_eq!(validate_settings_changes(&saved, None), Ok(saved.clone()));
@@ -1251,6 +1252,7 @@ mod tests {
             activity_only: false,
             terminal: false,
             desktop_capture: true,
+            journal_notice_alerts: false,
             terminal_status: String::new(),
         };
         let keys_unavailable = map_settings_state(false, &saved, None, false, true, false, false);

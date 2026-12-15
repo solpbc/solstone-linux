@@ -2943,11 +2943,61 @@ pub(crate) fn notice_changes_timeout(wait_secs: u64) -> Duration {
     Duration::from_secs(wait_secs) + SYSTEM_STATUS_TIMEOUT
 }
 
-fn valid_notice_item_id(id: &str) -> bool {
-    id.len() == 32
-        && id
+/// Generic safety guard on an optional HTTP query string appended after
+/// `confine_path`: forbids empty queries, whitespace, control bytes, `?`, and `#`.
+fn admit_optional_query(query: &str) -> Result<(), ()> {
+    if query.is_empty()
+        || !query
             .bytes()
-            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+            .all(|byte| byte.is_ascii_graphic() && !matches!(byte, b'?' | b'#'))
+    {
+        return Err(());
+    }
+    Ok(())
+}
+
+fn build_notice_request(
+    read: NoticeRead,
+    credential: &str,
+) -> Result<(String, Option<String>, Duration), ()> {
+    match read {
+        NoticeRead::Probe => Ok((
+            "/api/notifications".to_owned(),
+            Some("limit=1".to_owned()),
+            SYSTEM_STATUS_TIMEOUT,
+        )),
+        NoticeRead::Collection => {
+            Ok(("/api/notifications".to_owned(), None, SYSTEM_STATUS_TIMEOUT))
+        }
+        NoticeRead::Ready => Ok((
+            "/app/notifications/ready.json".to_owned(),
+            None,
+            SYSTEM_STATUS_TIMEOUT,
+        )),
+        NoticeRead::Detail(id) => {
+            if !solstone_notice_presentation::protocol::valid_notice_id(&id) {
+                return Err(());
+            }
+            Ok((
+                format!("/api/notifications/{id}"),
+                None,
+                SYSTEM_STATUS_TIMEOUT,
+            ))
+        }
+        NoticeRead::Changes {
+            generation,
+            since,
+            wait,
+        } => {
+            let query = format!("generation={generation}&since={since}&wait={wait}");
+            admit_notice_query(&query, credential)?;
+            Ok((
+                "/api/notifications/changes".to_owned(),
+                Some(query),
+                notice_changes_timeout(u64::from(wait)),
+            ))
+        }
+    }
 }
 
 /// `limit=1`, or `generation`, `since` and `wait` in that order and nothing else.
@@ -3029,93 +3079,6 @@ fn percent_encode_query(value: &str) -> String {
     out
 }
 
-#[cfg(test)]
-tokio::task_local! {
-    static NOTICE_WIRE: Arc<NoticeWire>;
-}
-
-/// Bytes the notice read wrote on the in-process connection, and the path
-/// string passed to `confine_path`.
-#[cfg(test)]
-pub(crate) struct NoticeWire {
-    pub confined: Mutex<Vec<String>>,
-    pub written: Mutex<Vec<Vec<u8>>>,
-    pub timeouts: Mutex<Vec<Duration>>,
-    pub response: Mutex<Vec<u8>>,
-}
-
-#[cfg(test)]
-impl NoticeWire {
-    pub(crate) fn new(response: Vec<u8>) -> Arc<Self> {
-        Arc::new(Self {
-            confined: Mutex::new(Vec::new()),
-            written: Mutex::new(Vec::new()),
-            timeouts: Mutex::new(Vec::new()),
-            response: Mutex::new(response),
-        })
-    }
-}
-
-#[cfg(test)]
-fn wire_capture_armed() -> bool {
-    NOTICE_WIRE.try_with(|_| ()).is_ok()
-}
-
-#[cfg(test)]
-fn note_wire(timeout: Duration, path: &str) {
-    let _ = NOTICE_WIRE.try_with(|wire| {
-        wire.timeouts
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push(timeout);
-        wire.confined
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push(path.to_owned());
-    });
-}
-
-#[cfg(test)]
-async fn exchange_captured<F>(
-    request_head: Vec<u8>,
-    body: Vec<u8>,
-    timeout: Duration,
-    plan_for_head: F,
-) -> Result<OptionalHttpResponse, OptionalHttpError>
-where
-    F: FnOnce(&ParsedOptionalResponseHead) -> OptionalBodyPlan,
-{
-    let wire = NOTICE_WIRE.with(Arc::clone);
-    let (client, mut server) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
-    let response = wire
-        .response
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
-    let record = Arc::clone(&wire);
-    tokio::spawn(async move {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let mut received = Vec::new();
-        let _ = server.read_to_end(&mut received).await;
-        record
-            .written
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push(received);
-        let _ = server.write_all(&response).await;
-        let _ = server.shutdown().await;
-    });
-    match tokio::time::timeout(
-        timeout,
-        exchange_optional_http(client, request_head, body, plan_for_head),
-    )
-    .await
-    {
-        Ok(result) => result,
-        Err(_) => Err(OptionalHttpError::Transport),
-    }
-}
-
 struct PrivateLinkCapabilityInner {
     client: reqwest::Client,
     origin: Url,
@@ -3193,14 +3156,12 @@ impl PrivateLinkCapability {
             timeout,
         } = call;
         if let Some(query) = query.filter(|query| !query.is_empty())
-            && admit_notice_query(query, self.inner.writer.pairing_id()).is_err()
+            && admit_optional_query(query).is_err()
         {
             return Err(PrivateStateError::InvalidTarget {
                 kind: PrivateTargetKind::Observer,
             });
         }
-        #[cfg(test)]
-        note_wire(timeout, path);
         let confined = confine_path(&self.inner.origin, path)?;
         let target = match query {
             Some(query) if !query.is_empty() => format!("{}?{query}", confined.path()),
@@ -3211,10 +3172,6 @@ impl PrivateLinkCapability {
                 kind: PrivateTargetKind::Observer,
             });
         };
-        #[cfg(test)]
-        if wire_capture_armed() {
-            return Ok(exchange_captured(request_head, body, timeout, plan_for_head).await);
-        }
         let connections = self.inner.optional_connections.clone();
         let outcome = tokio::time::timeout(timeout, async move {
             let (client_io, server_io) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
@@ -3235,45 +3192,8 @@ impl PrivateLinkCapability {
     /// be read. A refused query or id writes nothing.
     pub(crate) async fn notice_get(&self, read: NoticeRead) -> NoticeHttp {
         let credential = self.inner.writer.pairing_id().to_owned();
-        let (path, query, timeout) = match read {
-            NoticeRead::Probe => (
-                "/api/notifications".to_owned(),
-                Some("limit=1".to_owned()),
-                SYSTEM_STATUS_TIMEOUT,
-            ),
-            NoticeRead::Collection => {
-                ("/api/notifications".to_owned(), None, SYSTEM_STATUS_TIMEOUT)
-            }
-            NoticeRead::Ready => (
-                "/app/notifications/ready.json".to_owned(),
-                None,
-                SYSTEM_STATUS_TIMEOUT,
-            ),
-            NoticeRead::Detail(id) => {
-                if !valid_notice_item_id(&id) {
-                    return NoticeHttp::LocalRejected;
-                }
-                (
-                    format!("/api/notifications/{id}"),
-                    None,
-                    SYSTEM_STATUS_TIMEOUT,
-                )
-            }
-            NoticeRead::Changes {
-                generation,
-                since,
-                wait,
-            } => {
-                let query = format!("generation={generation}&since={since}&wait={wait}");
-                if admit_notice_query(&query, &credential).is_err() {
-                    return NoticeHttp::LocalRejected;
-                }
-                (
-                    "/api/notifications/changes".to_owned(),
-                    Some(query),
-                    notice_changes_timeout(u64::from(wait)),
-                )
-            }
+        let Ok((path, query, timeout)) = build_notice_request(read, &credential) else {
+            return NoticeHttp::LocalRejected;
         };
         self.finish_notice(&path, query.as_deref(), timeout).await
     }
@@ -12213,237 +12133,58 @@ pub(crate) mod tests {
         peer.shutdown().await;
     }
 
-    fn notice_response(status: u16, body: &str) -> Vec<u8> {
-        let mut bytes = format!(
-            "HTTP/1.1 {status} OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-            body.len()
+    #[test]
+    fn build_notice_request_and_optional_query_guards_enforce_boundaries() {
+        let cred = "pair+secret/token";
+        let (path, query, timeout) = build_notice_request(NoticeRead::Probe, cred).unwrap();
+        assert_eq!(path, "/api/notifications");
+        assert_eq!(query.as_deref(), Some("limit=1"));
+        assert_eq!(timeout, SYSTEM_STATUS_TIMEOUT);
+
+        let (path, query, timeout) = build_notice_request(
+            NoticeRead::Changes {
+                generation: "g1".into(),
+                since: 10,
+                wait: 25,
+            },
+            cred,
         )
-        .into_bytes();
-        bytes.extend_from_slice(body.as_bytes());
-        bytes
-    }
+        .unwrap();
+        assert_eq!(path, "/api/notifications/changes");
+        assert_eq!(query.as_deref(), Some("generation=g1&since=10&wait=25"));
+        assert_eq!(timeout, notice_changes_timeout(25));
+        assert!(timeout > Duration::from_secs(25));
 
-    fn notice_request_line(bytes: &[u8]) -> String {
-        String::from_utf8_lossy(bytes)
-            .split("\r\n")
-            .next()
-            .unwrap_or("")
-            .to_owned()
-    }
+        let id = "0123456789abcdef0123456789abcdef";
+        let (path, query, _) = build_notice_request(NoticeRead::Detail(id.into()), cred).unwrap();
+        assert_eq!(path, format!("/api/notifications/{id}"));
+        assert_eq!(query, None);
+        assert!(build_notice_request(NoticeRead::Detail("NOT-HEX".into()), cred).is_err());
 
-    fn notice_bridge_names() -> BridgeNames {
-        BridgeNames {
-            capability_cookie_name: "solstone_linux_cap".to_owned(),
-            upstream_cookie_prefix: "solstone_linux_".to_owned(),
-            observer_header_name: OBSERVER_HEADER_NAME.to_owned(),
-            protocol_version_header_name: PROTOCOL_VERSION_HEADER_NAME.to_owned(),
-        }
-    }
-
-    struct NoticeHarness {
-        capability: PrivateLinkCapability,
-        primary: AuthenticatedBridgeHandle,
-        optional: AuthenticatedBridgeHandle,
-        _temp: tempfile::TempDir,
-    }
-
-    fn notice_harness() -> NoticeHarness {
-        let temp = tempfile::tempdir().unwrap();
-        let facts = LinkFacts::default();
-        let unavailable = Arc::new(AtomicBool::new(false));
-        let writer = Arc::new(OrderedCredentialWriter::new(
-            temp.path().to_owned(),
-            credential(),
-            Arc::new(NoWriteFault),
-            Arc::clone(&unavailable),
-            facts.clone(),
-        ));
-        let opener = Arc::new(PrivateLinkOpener::new(None, None, unavailable, facts));
-        let primary =
-            spl_transport::journal_bridge::start_authenticated(AuthenticatedBridgeConfig::new(
-                Arc::new(OptionalPrivateLinkOpener(Arc::clone(&opener))),
-                notice_bridge_names(),
-            ));
-        let optional =
-            spl_transport::journal_bridge::start_authenticated(AuthenticatedBridgeConfig::new(
-                Arc::new(OptionalPrivateLinkOpener(Arc::clone(&opener))),
-                notice_bridge_names(),
-            ));
-        let capability = PrivateLinkCapability {
-            inner: Arc::new(PrivateLinkCapabilityInner {
-                client: reqwest::Client::new(),
-                origin: Url::parse("https://journal.invalid/").unwrap(),
-                opener,
-                writer,
-                optional_connections: optional.authenticated_connections(),
-                state_lock: std::sync::Weak::new(),
-                bridge_status: [primary.status_reader(), optional.status_reader()],
-            }),
-        };
-        NoticeHarness {
-            capability,
-            primary,
-            optional,
-            _temp: temp,
-        }
-    }
-
-    fn notice_written(wire: &NoticeWire) -> Vec<Vec<u8>> {
-        wire.written
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
-    }
-
-    fn notice_confined(wire: &NoticeWire) -> Vec<String> {
-        wire.confined
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
-    }
-
-    /// The list probe and the changes wait write their query after `confine_path`.
-    /// A target that still contains `?` or `#`, or a query outside the allowlist,
-    /// writes nothing.
-    #[tokio::test]
-    async fn notice_reads_append_an_allowlisted_query_after_confine_path() {
-        let harness = notice_harness();
-        let locked = r#"{"reason_code":"locked"}"#;
-        let wire = NoticeWire::new(notice_response(403, locked));
-        let probed = NOTICE_WIRE
-            .scope(
-                Arc::clone(&wire),
-                harness.capability.notice_get(NoticeRead::Probe),
-            )
-            .await;
-        let probe_line = notice_request_line(&notice_written(&wire)[0]);
+        // Rejects pairing credential (raw or percent-encoded) in generation, and malformed queries.
         assert!(
-            probe_line.starts_with("GET /api/notifications?limit=1 HTTP/1.1"),
-            "{probe_line}"
-        );
-        assert!(
-            notice_confined(&wire)
-                .iter()
-                .all(|path| !path.contains('?') && !path.contains('#'))
-        );
-        assert_eq!(
-            notice_confined(&wire).last().map(String::as_str),
-            Some("/api/notifications")
-        );
-        assert_eq!(
-            crate::notices::classify_list(&probed),
-            crate::notices::ListClass::Locked
-        );
-        match &probed {
-            NoticeHttp::Answered { status: 403, body } => {
-                assert_eq!(body, locked.as_bytes());
-            }
-            other => panic!("expected the locked body, got {other:?}"),
-        }
-        let probe_timeout = wire
-            .timeouts
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
-        assert_eq!(probe_timeout, vec![SYSTEM_STATUS_TIMEOUT]);
-
-        *wire
-            .response
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = notice_response(200, "{}");
-        let _changes = NOTICE_WIRE
-            .scope(
-                Arc::clone(&wire),
-                harness.capability.notice_get(NoticeRead::Changes {
-                    generation: "g1".into(),
-                    since: 10,
-                    wait: 25,
-                }),
-            )
-            .await;
-        let changes_line = notice_request_line(&notice_written(&wire)[1]);
-        assert!(
-            changes_line.starts_with(
-                "GET /api/notifications/changes?generation=g1&since=10&wait=25 HTTP/1.1"
-            ),
-            "{changes_line}"
-        );
-        let changes_query = changes_line
-            .split(' ')
-            .nth(1)
-            .and_then(|target| target.split_once('?'))
-            .map(|(_, query)| query)
-            .unwrap_or("");
-        assert_eq!(
-            changes_query.split('&').collect::<Vec<_>>(),
-            ["generation=g1", "since=10", "wait=25"]
-        );
-        let changes_timeout = wire
-            .timeouts
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
-        assert_eq!(changes_timeout[1], notice_changes_timeout(25));
-        assert!(changes_timeout[1] > Duration::from_secs(25));
-        assert!(
-            notice_confined(&wire)
-                .iter()
-                .all(|path| { !path.contains('?') && !path.contains('#') })
-        );
-
-        let _detail = NOTICE_WIRE
-            .scope(
-                Arc::clone(&wire),
-                harness.capability.notice_get(NoticeRead::Detail(
-                    "0123456789abcdef0123456789abcdef".into(),
-                )),
-            )
-            .await;
-        let detail_line = notice_request_line(&notice_written(&wire)[2]);
-        assert!(
-            detail_line
-                .starts_with("GET /api/notifications/0123456789abcdef0123456789abcdef HTTP/1.1"),
-            "{detail_line}"
-        );
-        assert!(!detail_line.contains('?'));
-
-        let quiet = notice_written(&wire).len();
-        let rejected = NOTICE_WIRE
-            .scope(
-                Arc::clone(&wire),
-                harness.capability.notice_get(NoticeRead::Changes {
-                    generation: harness.capability.pairing_token(),
+            build_notice_request(
+                NoticeRead::Changes {
+                    generation: "pair-token".into(),
                     since: 1,
                     wait: 0,
-                }),
+                },
+                "pair-token"
             )
-            .await;
-        assert!(matches!(rejected, NoticeHttp::LocalRejected));
-        assert_eq!(notice_written(&wire).len(), quiet);
-
-        let fed_back = changes_line.split(' ').nth(1).unwrap_or("").to_owned();
-        let refused = NOTICE_WIRE
-            .scope(Arc::clone(&wire), async {
-                harness
-                    .capability
-                    .execute_optional_http(
-                        OptionalHttpCall {
-                            method: "GET",
-                            path: &fed_back,
-                            query: None,
-                            headers: &[],
-                            body: Vec::new(),
-                            timeout: SYSTEM_STATUS_TIMEOUT,
-                        },
-                        |_| OptionalBodyPlan::Skip,
-                    )
-                    .await
-            })
-            .await;
-        assert!(refused.is_err());
-        assert_eq!(notice_written(&wire).len(), quiet);
-
-        for query in [
+            .is_err()
+        );
+        assert!(
+            build_notice_request(
+                NoticeRead::Changes {
+                    generation: percent_encode_query(cred),
+                    since: 1,
+                    wait: 0,
+                },
+                cred
+            )
+            .is_err()
+        );
+        for bad_query in [
             "generation=&since=1&wait=0",
             "generation=a&b&since=1&wait=0",
             "generation=g1&since=1#2&wait=0",
@@ -12453,29 +12194,75 @@ pub(crate) mod tests {
             "generation=g1&since=1&wait=0&extra=1",
             "limit=1&extra=1",
         ] {
-            let outcome = NOTICE_WIRE
-                .scope(Arc::clone(&wire), async {
-                    harness
-                        .capability
-                        .execute_optional_http(
-                            OptionalHttpCall {
-                                method: "GET",
-                                path: "/api/notifications/changes",
-                                query: Some(query),
-                                headers: &[],
-                                body: Vec::new(),
-                                timeout: SYSTEM_STATUS_TIMEOUT,
-                            },
-                            |_| OptionalBodyPlan::Skip,
-                        )
-                        .await
-                })
-                .await;
-            assert!(outcome.is_err(), "{query}");
-            assert_eq!(notice_written(&wire).len(), quiet, "{query}");
+            assert!(admit_notice_query(bad_query, cred).is_err(), "{bad_query}");
         }
 
-        harness.primary.shutdown_and_wait().await;
-        harness.optional.shutdown_and_wait().await;
+        // Generic optional-query guard rejects empty, whitespace, control bytes, `?`, and `#`.
+        assert!(admit_optional_query("limit=1").is_ok());
+        assert!(admit_optional_query("generation=g1&since=10&wait=25").is_ok());
+        for bad in ["", "a=1 b=2", "a=1\r\n", "a=1?b=2", "a=1#frag"] {
+            assert!(admit_optional_query(bad).is_err(), "{bad}");
+        }
+
+        // `confine_path` refuses any path carrying `?` or `#`.
+        let origin = Url::parse("https://journal.invalid/").unwrap();
+        assert!(
+            confine_path(
+                &origin,
+                "/api/notifications/changes?generation=g1&since=10&wait=25"
+            )
+            .is_err()
+        );
+        assert!(confine_path(&origin, "/api/notifications#frag").is_err());
+        assert_eq!(notice_status_for_classify(502, true), 403);
+        assert_eq!(notice_status_for_classify(502, false), 502);
+    }
+
+    #[tokio::test]
+    async fn exchange_optional_http_sends_confined_query_and_reads_error_body() {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
+        let origin = Url::parse("https://journal.invalid/").unwrap();
+        let (path, query, _) = build_notice_request(NoticeRead::Probe, "cred").unwrap();
+        let confined = confine_path(&origin, &path).unwrap();
+        let target = format!("{}?{}", confined.path(), query.unwrap());
+        let request_head = build_optional_http_request("GET", &target, &[], &[]).unwrap();
+        let locked = r#"{"reason_code":"locked"}"#;
+        let response = format!(
+            "HTTP/1.1 403 Forbidden\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{locked}",
+            locked.len()
+        )
+        .into_bytes();
+
+        let (client, mut server) = tokio::io::duplex(OPTIONAL_DUPLEX_BUFFER_BYTES);
+        let server_task = tokio::spawn(async move {
+            let mut received = Vec::new();
+            let _ = server.read_to_end(&mut received).await;
+            let _ = server.write_all(&response).await;
+            let _ = server.shutdown().await;
+            received
+        });
+
+        let exchanged = exchange_optional_http(client, request_head, Vec::new(), |head| {
+            if head.status.is_success() {
+                OptionalBodyPlan::Strict { limit: 1024 * 1024 }
+            } else {
+                OptionalBodyPlan::CapStop {
+                    limit: MAX_TILES_ERROR_BODY_BYTES,
+                }
+            }
+        })
+        .await
+        .expect("duplex exchange");
+
+        let received = server_task.await.unwrap();
+        let line = String::from_utf8_lossy(&received)
+            .split("\r\n")
+            .next()
+            .unwrap_or("")
+            .to_owned();
+        assert_eq!(line, "GET /api/notifications?limit=1 HTTP/1.1");
+        assert_eq!(exchanged.status, StatusCode::FORBIDDEN);
+        assert_eq!(exchanged.body.as_deref(), Some(locked.as_bytes()));
     }
 }
