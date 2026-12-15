@@ -237,3 +237,6 @@ fn approval_refuses_a_valid_replacement_at_rename() {
     assert!(slot.load().unwrap().identity() == Some(&replacement));
     assert!(slot.proof(&replacement).is_err());
 }
+
+#[cfg(feature = "spl2")]
+mod traffic;

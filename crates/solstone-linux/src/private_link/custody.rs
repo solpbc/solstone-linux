@@ -64,7 +64,7 @@ impl Direct {
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
-enum State {
+pub enum State {
     Unconfirmed,
     Approved,
     Confirmed,
@@ -99,6 +99,14 @@ pub(super) struct Snapshot {
     revision: Option<Digest>,
 }
 impl Snapshot {
+    #[cfg(feature = "spl2")]
+    pub fn state(&self) -> Option<State> {
+        match &self.record {
+            Record::Paired { state, .. } => Some(*state),
+            Record::Vacant => None,
+        }
+    }
+
     pub fn identity(&self) -> Option<&Identity> {
         match &self.record {
             Record::Paired { direct, .. } => Some(&direct.identity),
@@ -295,6 +303,12 @@ impl Slot {
         self.replace(before.revision, next)
     }
 
+    #[cfg(feature = "spl2")]
+    pub fn current(&self, before: &Snapshot) -> bool {
+        Arc::ptr_eq(&before.attempt, &self.attempt)
+            && self.load().is_ok_and(|s| s.revision == before.revision)
+    }
+
     pub fn proof(&mut self, identity: &Identity) -> Result<Proof> {
         let snap = self.load()?;
         if snap.identity() != Some(identity) {
@@ -311,4 +325,5 @@ impl Slot {
         }
     }
 }
+#[cfg(all(test, feature = "full-tests"))]
 mod tests;

@@ -54,6 +54,8 @@ pub mod pipeline;
 pub mod positions;
 mod private_file;
 mod private_link;
+#[cfg(feature = "spl2")]
+pub use private_link::direct as spl2;
 pub use private_link::takeout_photos::PhotosLink;
 mod private_link_access;
 mod private_link_metadata;

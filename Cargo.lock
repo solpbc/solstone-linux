@@ -3844,6 +3844,7 @@ dependencies = [
  "native-browser-frame",
  "notify-rust",
  "open",
+ "pem",
  "proc-macro2",
  "rcgen",
  "reqwest",

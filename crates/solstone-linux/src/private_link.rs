@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-#[cfg(all(test, feature = "full-tests"))]
+#[cfg(any(feature = "spl2", all(test, feature = "full-tests")))]
 mod custody;
+#[cfg(feature = "spl2")]
+pub mod direct;
 pub(crate) mod takeout_photos;
 
 use std::{
