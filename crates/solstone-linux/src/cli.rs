@@ -750,7 +750,8 @@ pub fn run() -> i32 {
                 let s = &status[key];
                 let enabled = s["enabled"] == true;
                 let busy = s["busy"] == true;
-                let waiting = s["pending"].as_u64().unwrap_or(0) > 0;
+                let pending = s["pending"].as_u64().unwrap_or(0);
+                let waiting = pending > 0;
                 if s["detected"] != true && !enabled && !busy && !waiting && s["error"] != true {
                     if op == "status" {
                         continue;
@@ -775,7 +776,7 @@ pub fn run() -> i32 {
                     if waiting {
                         println!(
                             "{}",
-                            message!("linux.agents.waiting","count"=>s["pending"].as_u64().unwrap_or(0),"display"=>s["pending"].to_string())
+                            crate::shell_model::agent_session_waiting_label(pending)
                         )
                     }
                     if s["error"] == true {
