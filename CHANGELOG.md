@@ -11,11 +11,6 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - the "this computer" page has a notifications section. once your journal is updated, it opens your journal's notification history and can show new notifications as desktop banners. banners stay off until you turn them on.
 
-### Changed
-
-- when a transfer is reset or the connection to your journal closes, a transfer waiting for room stops waiting, and the transfers the connection left open are cleaned up. an answer that just says nothing has changed or has nothing to send back now finishes right away, and a check on a file without downloading it reports the file's size.
-- the part of your journal that connects to the relay now stops its background connection when it shuts down. this app doesn't use that part, so nothing changes on this computer.
-
 ### Fixed
 
 - recent imports now show when a file reached your journal and only mark it complete or failed once your journal confirms the outcome, instead of marking every file as already in your journal.
