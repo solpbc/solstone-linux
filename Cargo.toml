@@ -33,8 +33,8 @@ unimplemented = "deny"
 
 [workspace.dependencies]
 clap = { version = "4.5", features = ["derive"] }
-spl-core = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "2f6821e165e5efe73910877e2b5712f214fd8394" }
-spl-transport = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "2f6821e165e5efe73910877e2b5712f214fd8394" }
+spl-core = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "1564a195885409c5a452e4a1e8700ce5dd697fc0" }
+spl-transport = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "1564a195885409c5a452e4a1e8700ce5dd697fc0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }
 tracing = "0.1"
 tracing-subscriber = "0.3"

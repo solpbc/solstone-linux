@@ -1,6 +1,6 @@
 {
   "schema": "solstone-linux.rust-dependency-notices.v1",
-  "cargo_lock_sha256": "d581aa098bb993eeb9d445485bc4f8bd9c20c0bbbf3bb6c0e8c2f81e5f000188",
+  "cargo_lock_sha256": "91904ae37cca418960a42bfe4b0dff1b7f0dd67c6826cf53d404ea453a5db0aa",
   "notices_sha256": "613f27cbc52310f654dcfcee6ef17bc2b79efdb4083438abe74ad9d25568925a",
   "population_query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu",
   "root_package": "solstone-linux-window",
@@ -7157,7 +7157,7 @@
     {
       "name": "spl-core",
       "version": "0.1.0",
-      "source": "git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=1564a195885409c5a452e4a1e8700ce5dd697fc0#1564a195885409c5a452e4a1e8700ce5dd697fc0",
       "license": "AGPL-3.0-only",
       "license_election": null,
       "members": [
@@ -7173,7 +7173,7 @@
     {
       "name": "spl-home",
       "version": "0.1.0",
-      "source": "git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=1564a195885409c5a452e4a1e8700ce5dd697fc0#1564a195885409c5a452e4a1e8700ce5dd697fc0",
       "license": "AGPL-3.0-only",
       "license_election": null,
       "members": [
@@ -7189,7 +7189,7 @@
     {
       "name": "spl-transport",
       "version": "0.1.0",
-      "source": "git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=1564a195885409c5a452e4a1e8700ce5dd697fc0#1564a195885409c5a452e4a1e8700ce5dd697fc0",
       "license": "AGPL-3.0-only",
       "license_election": null,
       "members": [
