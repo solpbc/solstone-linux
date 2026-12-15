@@ -18,6 +18,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - before asking for attention, imports now retry automatically on brief timeouts, when your journal is busy, or when an unfinished transfer expires or doesn't arrive intact. if imports on this computer couldn't be read, you can choose "try again" instead of restarting, and import issues stay on the import card without altering the journal status in the window.
 - Google Takeout photo runs with no photos or an older journal no longer show as needing attention, while a missing or changed export or a journal error during scanning does.
 - the tray icon now shows when any source needs attention, and the tray menu lists every source that needs attention and opens straight to it.
+- sync status across the window, tray menu, and status command now counts only finished items waiting to sync from your active sources. the window and tray show syncing only while items are going into your journal (with an orange pulse in the window) and calm waiting between transfers, and status in the window lists which sources have items waiting under "what is waiting".
+- screen, browser, and terminal items your journal can't take or that couldn't be finished stay out of waiting counts and normal status views. you can inspect them and remove one from this computer inside technical details in the window (unfinished items and held terminal items also appear in doctor).
 
 ## [2.0.70] - 2026-12-13
 

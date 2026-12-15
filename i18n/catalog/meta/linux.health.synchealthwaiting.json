@@ -1,0 +1,17 @@
+{
+  "description": "Doctor detail line when connected with sealed items waiting between transfers.",
+  "context": "Doctor detail line when connected with sealed items waiting between transfers.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 56,
+  "source_revision": "26edffbc233e9ca1ea94b5f77585f737b066ca51582e0688dda41c367d8d5146",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

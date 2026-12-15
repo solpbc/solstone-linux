@@ -269,18 +269,38 @@ pub struct ScreenshotsHandle {
 struct HandleInner {
     commands: mpsc::Sender<(Command, oneshot::Sender<ScreenshotsDocument>)>,
     status: Arc<Mutex<ScreenshotsDocument>>,
+    sealed_waiting: Arc<std::sync::atomic::AtomicU64>,
     wake: Arc<Wake>,
     stop: Arc<tokio::sync::Notify>,
 }
 
 impl ScreenshotsHandle {
+    #[must_use]
+    pub fn sealed_waiting(&self) -> u64 {
+        self.inner.as_ref().map_or(0, |inner| {
+            inner
+                .sealed_waiting
+                .load(std::sync::atomic::Ordering::Acquire)
+        })
+    }
+
     #[cfg(test)]
     pub(crate) fn with_document(document: ScreenshotsDocument) -> Self {
         let (commands, _rx) = mpsc::channel(1);
+        let sealed = if document.mode == Mode::On
+            && document.journal_lists != Some(false)
+            && !document.folder_gone
+            && !document.folder_unreadable
+        {
+            document.waiting
+        } else {
+            0
+        };
         Self {
             inner: Some(Arc::new(HandleInner {
                 commands,
                 status: Arc::new(Mutex::new(document)),
+                sealed_waiting: Arc::new(std::sync::atomic::AtomicU64::new(sealed)),
                 wake: Arc::new(Wake::default()),
                 stop: Arc::new(tokio::sync::Notify::new()),
             })),
@@ -448,12 +468,14 @@ fn spawnable<T: Transport<Upload = Upload, Reply = Option<Outcome>>>(
         v: 1,
         ..ScreenshotsDocument::default()
     }));
+    let sealed_waiting = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let wake = Arc::new(Wake::default());
     let stop = Arc::new(tokio::sync::Notify::new());
     let handle = ScreenshotsHandle {
         inner: Some(Arc::new(HandleInner {
             commands,
             status: Arc::clone(&status),
+            sealed_waiting: Arc::clone(&sealed_waiting),
             wake: Arc::clone(&wake),
             stop: Arc::clone(&stop),
         })),
@@ -462,6 +484,7 @@ fn spawnable<T: Transport<Upload = Upload, Reply = Option<Outcome>>>(
         engine: Some(engine),
         transport,
         status,
+        sealed_waiting,
         paused,
         commands: receiver,
         wake,
@@ -479,6 +502,7 @@ struct Worker<T: Transport<Upload = Upload, Reply = Option<Outcome>>> {
     engine: Option<Engine>,
     transport: T,
     status: Arc<Mutex<ScreenshotsDocument>>,
+    sealed_waiting: Arc<std::sync::atomic::AtomicU64>,
     paused: watch::Receiver<crate::observer::StateSnapshot>,
     commands: mpsc::Receiver<(Command, oneshot::Sender<ScreenshotsDocument>)>,
     wake: Arc<Wake>,
@@ -597,6 +621,12 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
     }
 
     fn publish(&self) {
+        let sealed = self
+            .engine
+            .as_ref()
+            .map_or(0, |engine| engine.sealed_waiting(self.capability.listed()));
+        self.sealed_waiting
+            .store(sealed, std::sync::atomic::Ordering::Release);
         *self.status.lock().unwrap_or_else(|p| p.into_inner()) = self.document();
     }
 

@@ -399,6 +399,14 @@ impl ControlClient {
             .await
     }
 
+    pub async fn remove_held_segment(
+        &self,
+        segment_key: &str,
+    ) -> Result<String, ControlClientError> {
+        self.call_method("RemoveHeldSegment", &(segment_key,), DEFAULT_TIMEOUT)
+            .await
+    }
+
     pub async fn import_begin_remove(&self, id: &str) -> Result<String, ControlClientError> {
         self.call_method("ImportBeginRemove", &(id,), DEFAULT_TIMEOUT)
             .await

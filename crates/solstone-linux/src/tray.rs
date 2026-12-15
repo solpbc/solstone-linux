@@ -66,10 +66,31 @@ fn menu_status_line(model: &TrayModel) -> String {
         HealthState::PairingRequired | HealthState::NotReported => {
             text!("linux.tray.notpaired").to_string()
         }
+        HealthState::Syncing => match model.waiting_count {
+            Some(count) if count > 0 => {
+                solstone_i18n::message!("linux.tray.syncing", "count" => count)
+            }
+            _ => text!("linux.copy.syncingjournal").to_string(),
+        },
+        HealthState::Waiting => match model.waiting_count {
+            Some(count) if count > 0 => {
+                solstone_i18n::message!("linux.tray.connectedwaiting", "count" => count)
+            }
+            _ => text!("linux.tray.connectedwaitingunconfirmed").to_string(),
+        },
         HealthState::Connected if model.import_held => model.sync.clone(),
         HealthState::Connected => text!("linux.tray.connectedallcaughtup").to_string(),
         HealthState::Offline => shell_model::offline_line(model.waiting_count),
-        _ => String::new(),
+        HealthState::Connecting | HealthState::ListenerReady => {
+            text!("linux.tray.connecting").to_string()
+        }
+        _ => {
+            if model.sync.is_empty() {
+                text!("linux.tray.connecting").to_string()
+            } else {
+                model.sync.clone()
+            }
+        }
     }
 }
 
@@ -750,6 +771,75 @@ mod tests {
                 .count(),
             1,
             "screen attention must never be duplicated"
+        );
+    }
+
+    #[test]
+    fn menu_status_line_distinguishes_syncing_waiting_connected_connecting_and_errors() {
+        let model_from = |health: crate::sync_health::SyncHealth| {
+            let mut m = tray().model;
+            m.health_state = health.state;
+            m.waiting_count = health.waiting_count;
+            m
+        };
+        let mut base = SyncFacts {
+            last_successful_contact: Some(1_000.0),
+            pending_confirmed: Some(0),
+            link: Some(LinkFactState {
+                carrier_proven: true,
+                observer_registered: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let connected = menu_status_line(&model_from(derive_health(&base, 1_000.0, 600.0)));
+        assert!(!connected.is_empty());
+
+        // Waiting with count vs unconfirmed (None) count.
+        base.pending_confirmed = Some(3);
+        let waiting_counted = menu_status_line(&model_from(derive_health(&base, 1_000.0, 600.0)));
+        assert!(waiting_counted.contains('3'), "{waiting_counted}");
+
+        base.pending_confirmed = None;
+        let waiting_unconfirmed =
+            menu_status_line(&model_from(derive_health(&base, 1_000.0, 600.0)));
+        assert!(!waiting_unconfirmed.contains('0'), "{waiting_unconfirmed}");
+        assert_ne!(waiting_unconfirmed, connected);
+
+        // Active syncing with count vs linger (0).
+        base.pending_confirmed = Some(2);
+        base.in_progress = true;
+        let syncing = menu_status_line(&model_from(derive_health(&base, 1_000.0, 600.0)));
+        assert!(syncing.contains('2'), "{syncing}");
+        assert_ne!(syncing, waiting_counted);
+
+        let mut linger = derive_health(&base, 1_000.0, 600.0);
+        linger.waiting_count = Some(0);
+        let linger_line = menu_status_line(&model_from(linger));
+        assert!(!linger_line.contains('0'), "{linger_line}");
+
+        // Connecting & error states are non-empty.
+        let connecting_facts = SyncFacts {
+            link: Some(LinkFactState {
+                carrier_proven: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let connecting = menu_status_line(&model_from(derive_health(
+            &connecting_facts,
+            1_000.0,
+            600.0,
+        )));
+        assert!(!connecting.is_empty());
+        assert_ne!(connecting, connected);
+
+        let auth_err = SyncFacts {
+            last_error_class: Some(ErrorType::Auth),
+            ..Default::default()
+        };
+        assert!(
+            !menu_status_line(&model_from(derive_health(&auth_err, 1_000.0, 600.0))).is_empty()
         );
     }
 }

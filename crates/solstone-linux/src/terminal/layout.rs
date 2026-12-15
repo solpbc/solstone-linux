@@ -71,6 +71,29 @@ pub fn remove_zone(segment_dir: &Path) -> io::Result<()> {
     }
 }
 
+/// Removes sibling `.zone.json` and `.failed.meta` sidecar files for a held
+/// terminal segment (whether quarantined `<stem>.failed` or refused `<name>`).
+pub fn remove_held_sidecars(segment_dir: &Path) -> io::Result<()> {
+    let Some(name) = segment_name(segment_dir) else {
+        return Ok(());
+    };
+    let mut targets = Vec::new();
+    if let Some(stem) = name.strip_suffix(FAILED_SUFFIX) {
+        targets.push(segment_dir.with_file_name(format!("{name}.meta")));
+        targets.push(segment_dir.with_file_name(format!("{stem}{ZONE_SUFFIX}")));
+    } else {
+        targets.push(segment_dir.with_file_name(format!("{name}{ZONE_SUFFIX}")));
+    }
+    for path in targets {
+        match fs::remove_file(&path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
+
 /// Terminal segments on this computer, as `terminal status` reports them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TerminalCounts {
@@ -86,6 +109,18 @@ pub struct TerminalCounts {
 /// Counts the segments under every `captures/<day>/_tmux/`. While the engine runs,
 /// an `.incomplete` with its meta is the open segment and counts as nothing.
 pub fn count_segments(captures_dir: &Path, engine_running: bool) -> TerminalCounts {
+    count_segments_for_pairing(captures_dir, engine_running, None, None)
+}
+
+/// Counts terminal segments scoped to the active pairing, excluding already
+/// acknowledged segments from `waiting` and routing pairing-matched refused
+/// segments to `held` (hidden in `status`, preserved in `doctor`).
+pub fn count_segments_for_pairing(
+    captures_dir: &Path,
+    engine_running: bool,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> TerminalCounts {
     let mut counts = TerminalCounts::default();
     let Ok(days) = fs::read_dir(captures_dir) else {
         return counts;
@@ -105,6 +140,7 @@ pub fn count_segments(captures_dir: &Path, engine_running: bool) -> TerminalCoun
             let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
                 continue;
             };
+            let path = entry.path();
             if name.ends_with(FAILED_SUFFIX) {
                 counts.held += 1;
             } else if let Some(stem) = name.strip_suffix(INCOMPLETE_SUFFIX) {
@@ -114,10 +150,22 @@ pub fn count_segments(captures_dir: &Path, engine_running: bool) -> TerminalCoun
                 } else if !engine_running {
                     counts.awaiting_recovery += 1;
                 }
-            } else if awaiting_capture_time(&entry.path()) {
+            } else if awaiting_capture_time(&path) {
                 if !engine_running {
                     counts.awaiting_recovery += 1;
                 }
+            } else if crate::sync::is_segment_acked_for_pairing(
+                &path,
+                current_identity,
+                current_pairing,
+            ) {
+                continue;
+            } else if crate::sync::is_segment_refused_for_pairing(
+                &path,
+                current_identity,
+                current_pairing,
+            ) {
+                counts.held += 1;
             } else {
                 counts.waiting += 1;
             }

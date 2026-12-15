@@ -70,6 +70,7 @@ fn off_status() -> Status {
         warning: None,
         last_checked_ms: None,
         waiting: 0,
+        sealed_waiting: 0,
         first_sync: None,
         not_on_device: 0,
         too_large: 0,
@@ -84,6 +85,7 @@ fn storage_attention_status(vault: Option<String>) -> Status {
         warning: None,
         last_checked_ms: None,
         waiting: 0,
+        sealed_waiting: 0,
         first_sync: None,
         not_on_device: 0,
         too_large: 0,
@@ -367,6 +369,17 @@ struct HandleInner {
 }
 
 impl ObsidianHandle {
+    pub fn sealed_waiting(&self) -> u64 {
+        let Some(inner) = &self.inner else {
+            return 0;
+        };
+        inner
+            .status
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .sealed_waiting
+    }
+
     pub fn state_json(&self) -> String {
         let status = self.inner.as_ref().map_or_else(off_status, |inner| {
             inner

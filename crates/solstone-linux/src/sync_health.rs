@@ -78,6 +78,7 @@ pub enum HealthState {
     NotReported,
     Connecting,
     Syncing,
+    Waiting,
     Connected,
 }
 
@@ -118,9 +119,20 @@ pub struct SyncFacts {
     pub last_error_class: Option<ErrorType>,
     pub last_error_code: Option<i64>,
     pub pending_confirmed: Option<i64>,
-    /// True only while something is being sent. A status check is not syncing.
+    /// True only while something is being sent right now. A status check is not syncing.
     pub in_progress: bool,
     pub progress: String,
+    /// Sealed waiting count across non-segment, non-ordinary-import sources
+    /// (legacy terminal takeover, Takeout Photos, Obsidian, Screenshots, Folders,
+    /// Folder Photos, Glow). Ordinary `imports.waiting` is folded by
+    /// `with_import_counts()` and must not be included here.
+    pub other_waiting: u64,
+    /// Distinct primary origin source slugs currently waiting (deduplicated, stable order).
+    pub waiting_sources: Vec<String>,
+    /// Wall-clock timestamp (`f64` epoch seconds) until which a real upload
+    /// transfer remains within its 15-second active window (persisted to
+    /// `sync_health.json` so CLI `status` agrees with the live daemon).
+    pub active_transfer_until: Option<f64>,
     /// When the current attempt to reach the journal began: launch, wake, or the network
     /// coming back. Offline counts from the later of this and the journal's last answer.
     pub episode_started: Option<f64>,
@@ -143,9 +155,28 @@ impl SyncFacts {
             combined.pending_confirmed = self
                 .pending_confirmed
                 .and_then(|n| (n >= 0).then(|| n.saturating_add(count)));
-            combined.in_progress |= imports.sending;
+            if imports.waiting > 0 && !combined.waiting_sources.iter().any(|s| s == "import") {
+                combined.waiting_sources.push("import".to_owned());
+            }
         }
         combined
+    }
+
+    /// Total confirmed waiting count across segments, ordinary imports (once
+    /// folded via `with_import_counts`), and `other_waiting`. Fails closed
+    /// (`None`) whenever `pending_confirmed` is missing or negative.
+    pub(crate) fn total_confirmed_waiting(&self) -> Option<u64> {
+        let pending = self.pending_confirmed.and_then(|n| u64::try_from(n).ok())?;
+        Some(pending.saturating_add(self.other_waiting))
+    }
+
+    /// True while a payload transfer is actively in flight or within its
+    /// persisted 15-second rolling byte window.
+    pub(crate) fn actively_transferring(&self, now: f64) -> bool {
+        self.in_progress
+            || self
+                .active_transfer_until
+                .is_some_and(|until| until > now && until <= now + 120.0)
     }
 }
 
@@ -397,6 +428,23 @@ pub static SURFACE_BY_STATE: LazyLock<HashMap<HealthState, HealthSurface>> = Laz
             },
         ),
         (
+            HealthState::Waiting,
+            HealthSurface {
+                header_recording: text!("linux.health.onconnected"),
+                header_idle: text!("linux.health.idleconnected"),
+                sync_line: text!("linux.health.syncwaiting"),
+                tooltip: text!("linux.health.syncwaiting"),
+                accessible_recording: text!("linux.health.onconnected"),
+                accessible_idle: text!("linux.health.idleconnected"),
+                icon: "healthy",
+                sni: "Active",
+                cli: text!("linux.health.syncwaiting"),
+                doctor_severity: "ok",
+                doctor_detail: text!("linux.health.synchealthwaiting"),
+                dbus: "waiting",
+            },
+        ),
+        (
             HealthState::Connected,
             HealthSurface {
                 header_recording: text!("linux.health.onconnected"),
@@ -491,12 +539,16 @@ pub(crate) fn apply_import_health(health: &mut SyncHealth, facts: &SyncFacts) {
         return;
     };
     health.import_held = imports.held;
+    let total_waiting = facts.with_import_counts().total_confirmed_waiting();
+    let has_fault = imports.store_error || imports.needs_attention > 0;
     if imports.held
-        && facts.pending_confirmed == Some(0)
+        && total_waiting == Some(0)
         && !facts.in_progress
-        && matches!(health.state, HealthState::Connected | HealthState::Syncing)
+        && matches!(
+            health.state,
+            HealthState::Connected | HealthState::Syncing | HealthState::Waiting
+        )
     {
-        let has_fault = imports.store_error || imports.needs_attention > 0;
         let review_only =
             !has_fault && imports.ready_to_review > 0 && imports.waiting == 0 && !imports.sending;
         let text = if review_only && imports.recent.is_empty() {
@@ -526,6 +578,14 @@ pub(crate) fn apply_import_health(health: &mut SyncHealth, facts: &SyncFacts) {
             health.sni_status = "NeedsAttention".to_owned();
         }
         health.pending_display = text!("linux.health.pendingunconfirmed").to_owned();
+    } else if has_fault
+        && matches!(
+            health.state,
+            HealthState::Connected | HealthState::Syncing | HealthState::Waiting
+        )
+    {
+        health.icon = "attention".to_owned();
+        health.sni_status = "NeedsAttention".to_owned();
     }
 }
 
@@ -551,7 +611,8 @@ pub fn derive_state(facts: &SyncFacts, now: f64, stale_threshold: f64) -> Health
     let link_up = link.carrier_proven
         && link.observer_registered
         && facts.last_error_class != Some(ErrorType::Auth);
-    let waiting = facts.in_progress || facts.pending_confirmed != Some(0);
+    let actively_transferring = facts.actively_transferring(now);
+    let total_waiting = facts.total_confirmed_waiting();
     if link.private_state_invalid || link.config_sanitation_failed {
         HealthState::UnsafeLinkState
     } else if link.journal_mark_held {
@@ -572,10 +633,28 @@ pub fn derive_state(facts: &SyncFacts, now: f64, stale_threshold: f64) -> Health
         // while the journal is still heard, changes nothing.
         HealthState::Offline
     } else if link_up && heard {
-        if waiting {
-            HealthState::Syncing
-        } else {
-            HealthState::Connected
+        match total_waiting {
+            None => {
+                if actively_transferring {
+                    HealthState::Syncing
+                } else {
+                    HealthState::Waiting
+                }
+            }
+            Some(0) => {
+                if facts.in_progress {
+                    HealthState::Syncing
+                } else {
+                    HealthState::Connected
+                }
+            }
+            Some(_) => {
+                if actively_transferring {
+                    HealthState::Syncing
+                } else {
+                    HealthState::Waiting
+                }
+            }
         }
     } else if offline {
         HealthState::Offline
@@ -634,13 +713,7 @@ pub(crate) fn health_for_state(state: HealthState, facts: &SyncFacts, now: f64) 
         .to_owned(),
         last_success_age: facts.last_successful_sync.map(|value| now - value),
         progress: facts.progress.clone(),
-        waiting_count: facts.pending_confirmed.and_then(|count| {
-            if count > 0 {
-                u64::try_from(count).ok()
-            } else {
-                None
-            }
-        }),
+        waiting_count: facts.total_confirmed_waiting().filter(|count| *count > 0),
     };
     apply_unknown_journal_overlay(&mut health, &link);
     health
@@ -664,7 +737,10 @@ struct Shown {
 }
 
 fn is_up(state: HealthState) -> bool {
-    matches!(state, HealthState::Connected | HealthState::Syncing)
+    matches!(
+        state,
+        HealthState::Connected | HealthState::Syncing | HealthState::Waiting
+    )
 }
 
 fn is_down(state: HealthState) -> bool {
@@ -980,6 +1056,21 @@ pub(crate) fn load_facts_with_liveness(
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned(),
+        other_waiting: data
+            .get("other_waiting")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
+        waiting_sources: data
+            .get("waiting_sources")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|v| v.as_str().map(ToOwned::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        active_transfer_until: optional_float(&data, "active_transfer_until"),
         episode_started: optional_float(&data, "episode_started"),
         no_network: data
             .get("no_network")
@@ -1049,6 +1140,9 @@ pub fn save_facts(state_dir: &Path, facts: &SyncFacts) -> io::Result<()> {
         "pending_confirmed": facts.pending_confirmed,
         "in_progress": facts.in_progress,
         "progress": facts.progress,
+        "other_waiting": facts.other_waiting,
+        "waiting_sources": facts.waiting_sources,
+        "active_transfer_until": facts.active_transfer_until,
         "episode_started": facts.episode_started,
         "no_network": facts.no_network,
         "last_check_failed": facts.last_check_failed,
@@ -1457,7 +1551,7 @@ mod tests {
             assert_ne!(unauthorized, HealthState::RePairRequired);
             assert!(!matches!(
                 unauthorized,
-                HealthState::Connected | HealthState::Syncing
+                HealthState::Connected | HealthState::Syncing | HealthState::Waiting
             ));
             assert_eq!(
                 state_for(ErrorType::Auth, Some(403)),
@@ -1466,7 +1560,7 @@ mod tests {
             let up = if pending_confirmed == Some(0) {
                 HealthState::Connected
             } else {
-                HealthState::Syncing
+                HealthState::Waiting
             };
             assert_eq!(state_for(ErrorType::Transient, Some(500)), up);
             assert_eq!(state_for(ErrorType::Transient, None), up);
@@ -1555,6 +1649,9 @@ mod tests {
             pending_confirmed: None,
             in_progress: true,
             progress: "uploading 120000_300".to_owned(),
+            other_waiting: 3,
+            waiting_sources: vec!["screen".to_owned(), "obsidian".to_owned()],
+            active_transfer_until: Some(215.5),
             episode_started: Some(150.0),
             no_network: true,
             last_check_failed: true,
@@ -1605,7 +1702,7 @@ mod tests {
     // tests/test_sync_health.py::test_every_health_state_has_complete_surface
     #[test]
     fn every_health_state_has_complete_surface() {
-        assert_eq!(SURFACE_BY_STATE.len(), 13);
+        assert_eq!(SURFACE_BY_STATE.len(), 14);
         for state in SURFACE_BY_STATE.keys() {
             let surface = health_for_state(*state, &SyncFacts::default(), 0.0);
             assert!(!surface.header_recording.is_empty());
@@ -2503,7 +2600,9 @@ mod tests {
             facts.progress = "checking journal...".to_owned();
             assert_eq!(trace.at(&facts, 50.0), HealthState::Connected);
             facts.pending_confirmed = Some(2);
-            assert_eq!(trace.at(&facts, 51.0), HealthState::Syncing);
+            assert_eq!(trace.at(&facts, 51.0), HealthState::Waiting);
+            facts.active_transfer_until = Some(66.0);
+            assert_eq!(trace.at(&facts, 52.0), HealthState::Syncing);
         }
 
         #[test]
@@ -2570,6 +2669,160 @@ mod tests {
             let store_err = derive_health(&facts, 100.0, 600.0);
             assert_eq!(store_err.icon, "attention");
             assert_eq!(store_err.sni_status, "NeedsAttention");
+        }
+
+        #[test]
+        fn pre_change_sync_health_json_fixture_deserializes_cleanly() {
+            let temp = tempfile::tempdir().unwrap();
+            let legacy = r#"{
+                "last_successful_contact": 100.0,
+                "pending_confirmed": 2,
+                "in_progress": false
+            }"#;
+            fs::write(sync_health_path(temp.path()), legacy).unwrap();
+            let facts = load_facts(temp.path());
+            assert_eq!(facts.other_waiting, 0);
+            assert!(facts.waiting_sources.is_empty());
+            assert_eq!(facts.active_transfer_until, None);
+            assert_eq!(facts.total_confirmed_waiting(), Some(2));
+        }
+
+        #[test]
+        fn fail_closed_unconfirmed_and_negative_pending_emit_countless_waiting_or_syncing() {
+            let mut facts = up(100.0);
+            facts.pending_confirmed = None;
+            let h_none = derive_health(&facts, 100.0, 600.0);
+            assert_eq!(h_none.state, HealthState::Waiting);
+            assert_eq!(h_none.waiting_count, None);
+
+            facts.active_transfer_until = Some(115.0);
+            let h_sync = derive_health(&facts, 100.0, 600.0);
+            assert_eq!(h_sync.state, HealthState::Syncing);
+            assert_eq!(h_sync.waiting_count, None);
+
+            facts.active_transfer_until = None;
+            facts.pending_confirmed = Some(-5);
+            let h_neg = derive_health(&facts, 100.0, 600.0);
+            assert_eq!(h_neg.state, HealthState::Waiting);
+            assert_eq!(h_neg.waiting_count, None);
+        }
+
+        #[test]
+        fn persisted_active_transfer_until_drives_cli_syncing_then_expires_to_waiting() {
+            let mut facts = up(100.0);
+            facts.pending_confirmed = Some(3);
+            facts.active_transfer_until = Some(115.0);
+            assert_eq!(derive_state(&facts, 110.0, 600.0), HealthState::Syncing);
+            assert_eq!(derive_state(&facts, 115.0, 600.0), HealthState::Waiting);
+            assert_eq!(derive_state(&facts, 116.0, 600.0), HealthState::Waiting);
+        }
+
+        #[test]
+        fn linger_arms_only_on_syncing_to_connected_and_settles_at_1_5s_not_15s() {
+            // Syncing -> Connected with unexpired 15s window still settles at 1.5s linger.
+            let mut trace = Trace::default();
+            let mut facts = up(10.0);
+            facts.pending_confirmed = Some(1);
+            facts.in_progress = true;
+            facts.active_transfer_until = Some(25.0);
+            assert_eq!(trace.at(&facts, 10.0), HealthState::Syncing);
+            facts.pending_confirmed = Some(0);
+            facts.in_progress = false;
+            assert_eq!(trace.at(&facts, 10.5), HealthState::Syncing);
+            assert_eq!(trace.at(&facts, 11.4), HealthState::Syncing);
+            assert_eq!(trace.at(&facts, 11.5), HealthState::Connected);
+
+            // Waiting -> Connected never lingers.
+            let mut wait_trace = Trace::default();
+            let mut wait_facts = up(50.0);
+            wait_facts.pending_confirmed = Some(2);
+            assert_eq!(wait_trace.at(&wait_facts, 50.0), HealthState::Waiting);
+            wait_facts.pending_confirmed = Some(0);
+            assert_eq!(wait_trace.at(&wait_facts, 50.05), HealthState::Connected);
+
+            // Syncing -> Waiting -> Connected never lingers.
+            let mut sw_trace = Trace::default();
+            let mut sw_facts = up(80.0);
+            sw_facts.pending_confirmed = Some(2);
+            sw_facts.in_progress = true;
+            assert_eq!(sw_trace.at(&sw_facts, 80.0), HealthState::Syncing);
+            sw_facts.in_progress = false;
+            assert_eq!(sw_trace.at(&sw_facts, 81.0), HealthState::Waiting);
+            sw_facts.pending_confirmed = Some(0);
+            assert_eq!(sw_trace.at(&sw_facts, 81.1), HealthState::Connected);
+        }
+
+        #[test]
+        fn presenter_is_up_holds_waiting_across_wake_grace_and_drop_dwell() {
+            let mut presenter = Presenter::default();
+            let mut facts = up(500.0);
+            facts.pending_confirmed = Some(2);
+            let stale = DEFAULT_SYNC_STALE_THRESHOLD as f64;
+            assert!(!presenter.woke(500.0, 500.0));
+            assert_eq!(
+                presenter.present(derive_state(&facts, 500.0, stale), 500.0),
+                HealthState::Waiting
+            );
+            // Dropping from Waiting to Offline records dropped_at; returning to Waiting
+            // within DOWN_DWELL dwells in Offline before showing Waiting again.
+            assert_eq!(
+                presenter.present(HealthState::Offline, 500.1),
+                HealthState::Offline
+            );
+            assert_eq!(
+                presenter.present(HealthState::Waiting, 500.5),
+                HealthState::Offline
+            );
+            assert_eq!(
+                presenter.present(HealthState::Waiting, 501.2),
+                HealthState::Waiting
+            );
+            // Wake grace holds Waiting across episode reset when hold_for_fresh_check is armed.
+            assert!(presenter.woke(4100.0, 502.0));
+            presenter.hold_for_fresh_check(502.0);
+            facts.episode_started = Some(4100.0);
+            assert_eq!(
+                presenter.present(derive_state(&facts, 4100.0, stale), 502.0),
+                HealthState::Waiting
+            );
+        }
+
+        #[test]
+        fn import_health_and_single_counted_waiting_preserve_waiting_and_attention() {
+            let mut facts = up(100.0);
+            facts.pending_confirmed = Some(1);
+            facts.other_waiting = 2;
+            facts.imports = Some(crate::import::ImportSummary {
+                waiting: 3,
+                sending: true, // must NOT pulse Syncing without active transfer tracker
+                ready_to_review: 1,
+                needs_attention: 0,
+                ..Default::default()
+            });
+            let health = derive_health(&facts, 100.0, 600.0);
+            assert_eq!(health.state, HealthState::Waiting);
+            // 1 segment + 2 other_waiting + 3 imports.waiting = 6 (never double-counted).
+            assert_eq!(health.waiting_count, Some(6));
+            assert_eq!(health.icon, "healthy");
+
+            // other_waiting > 0 && ready_to_review > 0 stays Waiting (not Connected/review).
+            let mut other_only = up(100.0);
+            other_only.pending_confirmed = Some(0);
+            other_only.other_waiting = 1;
+            other_only.imports = Some(crate::import::ImportSummary {
+                ready_to_review: 2,
+                ..Default::default()
+            });
+            let other_health = derive_health(&other_only, 100.0, 600.0);
+            assert_eq!(other_health.state, HealthState::Waiting);
+            assert_eq!(other_health.waiting_count, Some(1));
+
+            // total_waiting > 0 && needs_attention > 0 still surfaces attention.
+            other_only.imports.as_mut().unwrap().needs_attention = 1;
+            let attn_health = derive_health(&other_only, 100.0, 600.0);
+            assert_eq!(attn_health.state, HealthState::Waiting);
+            assert_eq!(attn_health.icon, "attention");
+            assert_eq!(attn_health.sni_status, "NeedsAttention");
         }
     }
 }

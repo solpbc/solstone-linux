@@ -190,8 +190,10 @@ pub struct ControlDocument {
     pub audio_available: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queue_count: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub quarantine_count: Option<u64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting_sources: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub held_segments: Vec<crate::sync::HeldSegmentDocument>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_delivery: Option<SampledInstantDocument>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -334,7 +336,8 @@ pub struct ControlModel {
     pub screen_retry_seq: u64,
     pub audio_available: Option<bool>,
     pub queue_count: Option<i64>,
-    pub quarantine_count: Option<u64>,
+    pub waiting_sources: Vec<String>,
+    pub held_segments: Vec<crate::sync::HeldSegmentDocument>,
     pub last_delivery: Option<SampledInstantDocument>,
     pub daemon_version: Option<String>,
     pub config_path: Option<String>,
@@ -426,7 +429,8 @@ impl ControlModel {
             screen_retry_seq: 0,
             audio_available: None,
             queue_count: None,
-            quarantine_count: None,
+            waiting_sources: Vec::new(),
+            held_segments: Vec::new(),
             last_delivery: None,
             daemon_version: None,
             config_path: None,
@@ -520,7 +524,8 @@ pub fn decode_control<E: std::fmt::Display>(
         screen_retry_seq: doc.screen_retry_seq,
         audio_available: doc.audio_available,
         queue_count: doc.queue_count,
-        quarantine_count: doc.quarantine_count,
+        waiting_sources: doc.waiting_sources,
+        held_segments: doc.held_segments,
         last_delivery: doc.last_delivery,
         daemon_version: doc.daemon_version,
         config_path: doc.config_path,
@@ -542,7 +547,9 @@ fn derive_session_view(doc: &ControlDocument) -> SessionView {
     if doc.durable == "confirmed" {
         if doc.owner == "running" {
             match doc.health.as_str() {
-                "connected" | "syncing" | "connecting" | "listener-ready" => SessionView::Confirmed,
+                "connected" | "syncing" | "waiting" | "connecting" | "listener-ready" => {
+                    SessionView::Confirmed
+                }
                 "offline"
                 | "transport-unavailable"
                 | "unsafe-link-state"
@@ -1153,10 +1160,13 @@ pub(crate) fn assemble_document(
             _ => None,
         };
 
-    let (queue_count, last_delivery, unknown_journals) = match sampler {
+    let (queue_count, waiting_sources, last_delivery, unknown_journals) = match sampler {
         Some(s) => {
             let facts = s.facts();
-            let q = facts.pending_confirmed;
+            let q = facts
+                .total_confirmed_waiting()
+                .map(|n| i64::try_from(n).unwrap_or(i64::MAX));
+            let ws = facts.waiting_sources;
             let l = Some(SampledInstantDocument {
                 at: facts.last_successful_sync,
             });
@@ -1170,12 +1180,24 @@ pub(crate) fn assemble_document(
                     })
                     .collect()
             });
-            (q, l, u)
+            (q, ws, l, u)
         }
-        None => (None, None, Vec::new()),
+        None => (None, Vec::new(), None, Vec::new()),
     };
 
-    let quarantine_count = captures_dir.and_then(crate::capture_stats::strict_quarantine_count);
+    let (current_identity, current_pairing) =
+        crate::private_link::current_identity_and_pairing_from_config(&resolve_config_dir(
+            config_paths,
+        ));
+    let held_segments = captures_dir
+        .map(|dir| {
+            crate::sync::collect_held_segments(
+                dir,
+                current_identity.as_deref(),
+                current_pairing.as_deref(),
+            )
+        })
+        .unwrap_or_default();
 
     let doc = ControlDocument {
         v: 1,
@@ -1201,7 +1223,8 @@ pub(crate) fn assemble_document(
         screen_retry_seq: snapshot.screen_retry_seq,
         audio_available: Some(snapshot.audio_available),
         queue_count,
-        quarantine_count,
+        waiting_sources,
+        held_segments,
         last_delivery,
         daemon_version: Some(env!("CARGO_PKG_VERSION").to_string()),
         config_path: Some(resolve_config_file(config_paths).display().to_string()),
@@ -5168,6 +5191,11 @@ mod tests {
             link_facts: link_facts.clone(),
             presenter: Arc::default(),
             fresh_check: Default::default(),
+            state_dir: None,
+            transfer_activity: None,
+            waiting_sources: Default::default(),
+            segment_sources: Arc::new(Mutex::new(Vec::new())),
+            legacy_refused: Arc::new(Mutex::new(std::collections::HashSet::new())),
         };
 
         assert_eq!(sampler.health().dbus, "listener-ready");

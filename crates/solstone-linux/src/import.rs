@@ -4030,7 +4030,7 @@ impl ImportHandle {
                 running,
                 &self.sleep,
                 cancel_token,
-                capability.import_save(form),
+                capability.import_save(form, item.size),
             )
             .await
             else {

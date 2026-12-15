@@ -11334,6 +11334,18 @@
       "selector": null
     },
     {
+      "id": "linux.health.synchealthwaiting",
+      "resource": "m6c696e75782e6865616c74682e73796e636865616c746877616974696e67",
+      "namespace": "linux.health",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.health.synchealthwaitwhilethisdeviceconfirmswithyou",
       "resource": "m6c696e75782e6865616c74682e73796e636865616c7468776169747768696c6574686973646576696365636f6e6669726d7377697468796f75",
       "namespace": "linux.health",
@@ -11608,6 +11620,18 @@
     {
       "id": "linux.health.syncuptodate",
       "resource": "m6c696e75782e6865616c74682e73796e637570746f64617465",
+      "namespace": "linux.health",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.health.syncwaiting",
+      "resource": "m6c696e75782e6865616c74682e73796e6377616974696e67",
       "namespace": "linux.health",
       "owner": "linux",
       "tombstone": false,
@@ -17197,6 +17221,70 @@
       "selector": null
     },
     {
+      "id": "linux.pill.syncing",
+      "resource": "m6c696e75782e70696c6c2e73796e63696e67",
+      "namespace": "linux.pill",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pill.syncinglinger",
+      "resource": "m6c696e75782e70696c6c2e73796e63696e676c696e676572",
+      "namespace": "linux.pill",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pill.waiting",
+      "resource": "m6c696e75782e70696c6c2e77616974696e67",
+      "namespace": "linux.pill",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pill.waitingunconfirmed",
+      "resource": "m6c696e75782e70696c6c2e77616974696e67756e636f6e6669726d6564",
+      "namespace": "linux.pill",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.screenshots.bringcount",
       "resource": "m6c696e75782e73637265656e73686f74732e6272696e67636f756e74",
       "namespace": "linux.screenshots",
@@ -19266,6 +19354,54 @@
       "selector": null
     },
     {
+      "id": "linux.technical.heldnote",
+      "resource": "m6c696e75782e746563686e6963616c2e68656c646e6f7465",
+      "namespace": "linux.technical",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.technical.removeconfirm",
+      "resource": "m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d",
+      "namespace": "linux.technical",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.technical.removefailed",
+      "resource": "m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564",
+      "namespace": "linux.technical",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.technical.removing",
+      "resource": "m6c696e75782e746563686e6963616c2e72656d6f76696e67",
+      "namespace": "linux.technical",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.terminal.control.bringold",
       "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64",
       "namespace": "linux.terminal.control",
@@ -20385,6 +20521,50 @@
       "selector": null
     },
     {
+      "id": "linux.tray.connectedwaiting",
+      "resource": "m6c696e75782e747261792e636f6e6e656374656477616974696e67",
+      "namespace": "linux.tray",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.tray.connectedwaitingunconfirmed",
+      "resource": "m6c696e75782e747261792e636f6e6e656374656477616974696e67756e636f6e6669726d6564",
+      "namespace": "linux.tray",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.tray.connecting",
+      "resource": "m6c696e75782e747261792e636f6e6e656374696e67",
+      "namespace": "linux.tray",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.tray.idlescreeninactive",
       "resource": "m6c696e75782e747261792e69646c6573637265656e696e616374697665",
       "namespace": "linux.tray",
@@ -20619,6 +20799,26 @@
       "replacement": null,
       "format_intent": "text",
       "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.tray.syncing",
+      "resource": "m6c696e75782e747261792e73796e63696e67",
+      "namespace": "linux.tray",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
       "protected_slots": [],
       "selector": null
     },
@@ -25191,6 +25391,18 @@
     {
       "id": "linux.window.updates",
       "resource": "m6c696e75782e77696e646f772e75706461746573",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.whatiswaiting",
+      "resource": "m6c696e75782e77696e646f772e77686174697377616974696e67",
       "namespace": "linux.window",
       "owner": "linux",
       "tombstone": false,

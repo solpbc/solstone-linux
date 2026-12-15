@@ -109,6 +109,14 @@ impl PhotosLink {
         if bytes.len() > MAX_REQUEST {
             return Err(Error::Limit);
         }
+        let is_copy = body
+            .get("action")
+            .and_then(|action| action.get("op"))
+            .and_then(Value::as_str)
+            == Some("copy");
+        let payload_bytes = bytes.len() as u64;
+        let tracker = is_copy.then(|| self.client.transfer_activity());
+        let mut guard = tracker.as_ref().map(|t| t.begin());
         let result = self
             .checked()?
             .send_optional_bounded(
@@ -120,7 +128,14 @@ impl PhotosLink {
                 MAX_REPLY,
             )
             .await;
-        self.reply(result)
+        let outcome = self.reply(result);
+        if is_copy
+            && outcome.is_ok()
+            && let Some(ref mut g) = guard
+        {
+            g.record_confirmed_bytes(payload_bytes);
+        }
+        outcome
     }
 }
 
@@ -172,5 +187,95 @@ mod tests {
             assert_eq!(r.method, "POST");
             assert_eq!(serde_json::from_slice::<Value>(&r.body).unwrap(), body);
         }
+    }
+
+    #[tokio::test]
+    async fn transfer_activity_activates_only_on_2xx_uploads_survives_rebind_and_decays_at_15s() {
+        let peer = PrivateLinkPeer::start().await;
+        let (_state, owner) = start_private_link_for_test(peer.credential(), "desktop").await;
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let clock = Arc::new(MutableClock::new(1_000.0, 1_000.0));
+        let client = Arc::new(UploadClient::new(
+            &config,
+            owner.capability(),
+            clock.clone(),
+        ));
+        let tracker = client.transfer_activity();
+        assert!(!tracker.is_active());
+
+        let link = PhotosLink::new(client.clone());
+        let ok_reply = json!({"ok": true}).to_string().into_bytes();
+        peer.set_route(PATH, 200, ok_reply.clone());
+
+        // Non-copy takeout operations never activate transfer activity.
+        for op in ["status", "cancel", "seal"] {
+            let body = json!({"version": 2, "action": {"op": op}});
+            assert!(link.post(&body).await.is_ok());
+            assert!(
+                !tracker.is_active(),
+                "non-copy takeout op {op} must not activate transfer tracker"
+            );
+        }
+
+        // Failed copy (413 / 500) releases in_flight and records 0 bytes.
+        for status in [413, 500] {
+            peer.set_route(PATH, status, b"{\"error\":\"no\"}".to_vec());
+            let body = json!({"version": 2, "action": {"op": "copy"}});
+            assert!(link.post(&body).await.is_err());
+            assert!(
+                !tracker.is_active(),
+                "failed copy {status} must not activate transfer tracker"
+            );
+        }
+
+        // Successful 200 copy activates and decays after 15.0s.
+        peer.set_route(PATH, 200, ok_reply);
+        let copy_body = json!({"version": 2, "action": {"op": "copy"}});
+        assert!(link.post(&copy_body).await.is_ok());
+        assert!(tracker.is_active());
+        clock.set_wall(1_014.9);
+        clock.set_mono(1_014.9);
+        assert!(tracker.is_active());
+        clock.set_wall(1_015.1);
+        clock.set_mono(1_015.1);
+        assert!(!tracker.is_active());
+
+        // Rebinding capability via install_capability keeps tracker attached; read-only
+        // endpoints stay calm while upload endpoints activate on 2xx.
+        let (_state2, owner2) = start_private_link_for_test(peer.credential(), "desktop").await;
+        client.install_capability(owner2.capability());
+        let cap = client.capability().unwrap();
+
+        #[cfg(feature = "glow")]
+        {
+            peer.set_route("/api/system/status", 200, b"{}".to_vec());
+            peer.set_route("/app/devices/ingest/glow/bundle", 200, b"bundle".to_vec());
+            let _ = cap.glow_request("/api/system/status", Vec::new()).await;
+            assert!(!tracker.is_active());
+            let _ = cap
+                .glow_request("/app/devices/ingest/glow/bundle", Vec::new())
+                .await;
+            assert!(!tracker.is_active());
+
+            // Glow upload part failing 413 records 0 bytes; 200 activates.
+            peer.set_route("/app/devices/ingest/glow/part", 413, b"{}".to_vec());
+            let _ = cap
+                .glow_request("/app/devices/ingest/glow/part", b"chunk".to_vec())
+                .await;
+            assert!(!tracker.is_active());
+
+            peer.set_route("/app/devices/ingest/glow/part", 200, b"{}".to_vec());
+            let _ = cap
+                .glow_request("/app/devices/ingest/glow/part", b"chunk".to_vec())
+                .await;
+            assert!(tracker.is_active());
+        }
+        #[cfg(not(feature = "glow"))]
+        let _ = cap;
     }
 }

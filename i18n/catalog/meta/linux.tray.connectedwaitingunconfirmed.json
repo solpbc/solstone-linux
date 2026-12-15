@@ -1,0 +1,17 @@
+{
+  "description": "Tray menu status line when connected and queue count cannot be confirmed.",
+  "context": "Tray menu status line when connected and queue count cannot be confirmed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 36,
+  "source_revision": "85a21ca5927dd4ee764634b42377841a7ba8cf45533b775d8beeb97296b3e891",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

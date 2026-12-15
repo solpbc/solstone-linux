@@ -256,6 +256,37 @@ pub enum TakeoutPhotosPhase {
     },
 }
 
+impl TakeoutPhotosPhase {
+    /// Count sealed photos genuinely queued to deliver to the journal.
+    /// Counts `Transferring` remaining and `Interrupted(Transferring)` only when
+    /// `auto_resumes_when_online` is true; all other phases return `0`.
+    #[must_use]
+    pub fn sealed_waiting(&self) -> u64 {
+        match self {
+            Self::Transferring {
+                chosen_total,
+                receipts,
+                pending_to_deliver,
+                ..
+            } => pending_to_deliver
+                .unwrap_or_else(|| chosen_total.saturating_sub(receipts.done_total())),
+            Self::Interrupted {
+                stage_before_interrupt: TakeoutInterruptStage::Transferring,
+                auto_resumes_when_online: true,
+                chosen_total,
+                receipts,
+                remaining_count,
+                ..
+            } => remaining_count.unwrap_or_else(|| {
+                chosen_total
+                    .unwrap_or(0)
+                    .saturating_sub(receipts.done_total())
+            }),
+            _ => 0,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct TakeoutPhotosDocument {
     pub service_available: bool,
@@ -896,5 +927,38 @@ mod tests {
         let doc_fault = parse_state(raw_fault);
         let sig = tile_signal(&doc_fault).expect("corrupt archive must surface attention");
         assert_eq!(sig.priority, TakeoutTilePriority::NeedsAttention);
+    }
+
+    #[test]
+    fn sealed_waiting_counts_only_transferring_and_auto_resuming_interrupted_transferring() {
+        let transferring = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"transferring","chosen_total":10,"received_count":3,"pending_to_deliver":4}}"#,
+        );
+        assert_eq!(transferring.phase.sealed_waiting(), 4);
+
+        let transferring_fallback = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"transferring","chosen_total":10,"received_count":3,"matched_on_receipt":2}}"#,
+        );
+        assert_eq!(transferring_fallback.phase.sealed_waiting(), 5);
+
+        let interrupted_scanning = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"scanning","reason":"journal_offline","remaining_count":9,"auto_resumes_when_online":true}}"#,
+        );
+        assert_eq!(interrupted_scanning.phase.sealed_waiting(), 0);
+
+        let interrupted_transferring_manual = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"source_missing","remaining_count":9,"auto_resumes_when_online":false}}"#,
+        );
+        assert_eq!(interrupted_transferring_manual.phase.sealed_waiting(), 0);
+
+        let interrupted_transferring_auto = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"journal_offline","remaining_count":6,"auto_resumes_when_online":true}}"#,
+        );
+        assert_eq!(interrupted_transferring_auto.phase.sealed_waiting(), 6);
+
+        let scanning = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"scanning","stage":"reading_local","photos_found":12}}"#,
+        );
+        assert_eq!(scanning.phase.sealed_waiting(), 0);
     }
 }

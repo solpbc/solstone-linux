@@ -110,6 +110,11 @@ struct DeckFixture {
     paired: Option<bool>,
     offline: Option<bool>,
     offline_waiting: Option<i64>,
+    health: Option<String>,
+    connected_waiting: Option<u64>,
+    waiting_sources: Option<Vec<String>>,
+    held_segments: Option<Vec<solstone_linux::sync::HeldSegmentDocument>>,
+    technical_expanded: Option<bool>,
     screen_on: Option<bool>,
     screen: Option<StateWord>,
     terminal_on: Option<bool>,
@@ -184,6 +189,203 @@ struct DeckRuntime {
     discovery_stopped_folder: Option<String>,
     takeout_photos_observer: Option<TakeoutPhotosObserver>,
     deck_fixture: Option<DeckFixture>,
+    rendered_waiting_rows: Vec<WaitingSourceTarget>,
+    technical_details: TechnicalDetailsModel,
+    technical_render_key: Option<TechnicalRenderKey>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WaitingSourceTarget {
+    Tile(TileId),
+    #[cfg(feature = "glow")]
+    Glow,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct TechnicalDetailsModel {
+    items: Vec<solstone_linux::sync::HeldSegmentDocument>,
+    confirming_key: Option<String>,
+    removing_key: Option<String>,
+    error: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct TechnicalRenderKey {
+    items: Vec<solstone_linux::sync::HeldSegmentDocument>,
+    confirming_key: Option<String>,
+    removing_key: Option<String>,
+    error: Option<String>,
+    daemon_version: Option<String>,
+    config_path: Option<String>,
+}
+
+impl TechnicalDetailsModel {
+    fn sync_items(&mut self, items: Vec<solstone_linux::sync::HeldSegmentDocument>) {
+        self.items = items;
+        if let Some(ref key) = self.confirming_key
+            && !self.items.iter().any(|item| item.segment_key == *key)
+        {
+            self.confirming_key = None;
+        }
+        if let Some(ref key) = self.removing_key
+            && !self.items.iter().any(|item| item.segment_key == *key)
+        {
+            self.removing_key = None;
+        }
+    }
+
+    fn begin_confirm(&mut self, key: String) {
+        if self.removing_key.is_some() {
+            return;
+        }
+        self.error = None;
+        self.confirming_key = Some(key);
+    }
+
+    fn cancel_confirm(&mut self) {
+        self.confirming_key = None;
+        self.error = None;
+    }
+
+    fn begin_remove(&mut self, key: String) -> bool {
+        if self.removing_key.is_some() || self.confirming_key.as_deref() != Some(key.as_str()) {
+            return false;
+        }
+        self.error = None;
+        self.removing_key = Some(key);
+        true
+    }
+
+    fn finish_remove(&mut self, key: &str, ok: bool, error: Option<String>) {
+        if self.removing_key.as_deref() == Some(key) {
+            self.removing_key = None;
+        }
+        if ok {
+            self.items.retain(|item| item.segment_key != key);
+            if self.confirming_key.as_deref() == Some(key) {
+                self.confirming_key = None;
+            }
+            self.error = None;
+        } else {
+            self.error = error;
+        }
+    }
+}
+
+fn visible_waiting_rows(
+    paired: bool,
+    waiting_sources: &[String],
+    total_waiting: u64,
+) -> Vec<WaitingSourceTarget> {
+    if !paired {
+        return Vec::new();
+    }
+    let mut rows = Vec::new();
+    let mut push_unique = |target: WaitingSourceTarget| {
+        if !rows.contains(&target) {
+            rows.push(target);
+        }
+    };
+    for slug in waiting_sources {
+        match slug.as_str() {
+            "screen" | "audio" | "activity" => {
+                push_unique(WaitingSourceTarget::Tile(TileId::Screen))
+            }
+            "terminal" => push_unique(WaitingSourceTarget::Tile(TileId::Terminal)),
+            "browsers" => push_unique(WaitingSourceTarget::Tile(TileId::Browsers)),
+            "obsidian" => push_unique(WaitingSourceTarget::Tile(TileId::Obsidian)),
+            "screenshots" => push_unique(WaitingSourceTarget::Tile(TileId::Screenshots)),
+            "folders" => push_unique(WaitingSourceTarget::Tile(TileId::Folders)),
+            "import" => push_unique(WaitingSourceTarget::Tile(TileId::Import)),
+            #[cfg(feature = "glow")]
+            "glow" => push_unique(WaitingSourceTarget::Glow),
+            _ => {}
+        }
+    }
+    rows.sort_by_key(|target| match target {
+        WaitingSourceTarget::Tile(TileId::Screen) => 0_u8,
+        WaitingSourceTarget::Tile(TileId::Terminal) => 1,
+        WaitingSourceTarget::Tile(TileId::Browsers) => 2,
+        WaitingSourceTarget::Tile(TileId::Obsidian) => 3,
+        WaitingSourceTarget::Tile(TileId::Screenshots) => 4,
+        WaitingSourceTarget::Tile(TileId::Folders) => 5,
+        WaitingSourceTarget::Tile(TileId::Import) => 6,
+        #[cfg(feature = "glow")]
+        WaitingSourceTarget::Glow => 7,
+    });
+    if total_waiting > 0 && rows.is_empty() {
+        rows.push(WaitingSourceTarget::Tile(TileId::Screen));
+    }
+    rows
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ConnectedStatusPresentation {
+    pill_label: String,
+    pill_mark: MarkKind,
+    lead_count: Option<String>,
+    lead_text: String,
+    lead_syncing: bool,
+    soft: Option<String>,
+}
+
+fn connected_status_presentation(
+    health: &str,
+    connected_waiting: Option<u64>,
+    import_surface: &shell_model::ImportStatusSurface,
+) -> ConnectedStatusPresentation {
+    if health == "syncing" {
+        return match connected_waiting {
+            Some(count) if count > 0 => ConnectedStatusPresentation {
+                pill_label: message!("linux.pill.syncing", "count" => count),
+                pill_mark: MarkKind::Syncing,
+                lead_count: Some(shell_model::grouped(count)),
+                lead_text: text!("linux.copy.syncingjournal").to_owned(),
+                lead_syncing: true,
+                soft: None,
+            },
+            _ => ConnectedStatusPresentation {
+                pill_label: text!("linux.pill.syncinglinger").to_owned(),
+                pill_mark: MarkKind::Syncing,
+                lead_count: None,
+                lead_text: text!("linux.copy.syncingjournal").to_owned(),
+                lead_syncing: true,
+                soft: None,
+            },
+        };
+    }
+    if health == "waiting" {
+        return match connected_waiting {
+            Some(count) if count > 0 => ConnectedStatusPresentation {
+                pill_label: message!("linux.pill.waiting", "count" => count),
+                pill_mark: MarkKind::Ring,
+                lead_count: Some(shell_model::grouped(count)),
+                lead_text: text!("linux.copy.waitingtosync").to_owned(),
+                lead_syncing: false,
+                soft: Some(text!("linux.window.connected").to_owned()),
+            },
+            _ => ConnectedStatusPresentation {
+                pill_label: text!("linux.pill.waitingunconfirmed").to_owned(),
+                pill_mark: MarkKind::Ring,
+                lead_count: None,
+                lead_text: text!("linux.copy.waitingtosync").to_owned(),
+                lead_syncing: false,
+                soft: Some(text!("linux.window.connected").to_owned()),
+            },
+        };
+    }
+    ConnectedStatusPresentation {
+        pill_label: import_surface.pill_label.clone(),
+        pill_mark: pill_mark_kind(import_surface.pill_mark),
+        lead_count: None,
+        lead_text: import_surface.lead.clone(),
+        lead_syncing: false,
+        soft: import_surface.soft.clone(),
+    }
+}
+
+fn should_suppress_import_status_row(doc: Option<&solstone_linux::import::ImportDocument>) -> bool {
+    doc.is_some_and(|d| d.sending || d.waiting > 0)
 }
 
 struct DeckState {
@@ -235,6 +437,12 @@ struct View {
     /// Paired, and the service health is offline. A waiting count is separate.
     offline: bool,
     offline_waiting: Option<i64>,
+    connected_health: String,
+    connected_waiting: Option<u64>,
+    waiting_sources: Vec<String>,
+    held_segments: Vec<solstone_linux::sync::HeldSegmentDocument>,
+    daemon_version: Option<String>,
+    config_path: Option<String>,
     connection: Option<String>,
     last_reached: Option<String>,
     kept: String,
@@ -301,6 +509,10 @@ struct ServiceSnap {
     health: String,
     last_sync: Option<f64>,
     queue: Option<i64>,
+    waiting_sources: Vec<String>,
+    held_segments: Vec<solstone_linux::sync::HeldSegmentDocument>,
+    daemon_version: Option<String>,
+    config_path: Option<String>,
     obsidian: Option<solstone_linux::obsidian::State>,
     obsidian_attention: Option<solstone_linux::obsidian::Attention>,
     obsidian_vault: bool,
@@ -333,6 +545,10 @@ impl ServiceSnap {
             health: String::new(),
             last_sync: None,
             queue: None,
+            waiting_sources: Vec::new(),
+            held_segments: Vec::new(),
+            daemon_version: None,
+            config_path: None,
             obsidian: None,
             obsidian_attention: None,
             obsidian_vault: false,
@@ -722,15 +938,21 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         tiles,
         add_more,
         facts: built.facts,
+        lead_count: built.lead_count,
+        lead_mark: built.lead_mark,
         lead: built.lead,
         connect: built.connect,
         soft: built.soft,
+        waiting_section: built.waiting_section,
+        waiting_list: built.waiting_list,
         kept_row: built.kept_row,
         kept: built.kept,
         connection_row: built.connection_row,
         connection: built.connection,
         reached_row: built.reached_row,
         reached: built.reached,
+        technical_expander: built.technical_expander,
+        technical_body: built.technical_body,
         unread: built.unread,
         page: built.page,
         import_attention: built.import_attention,
@@ -783,6 +1005,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             discovery_stopped_folder: None,
             takeout_photos_observer: None,
             deck_fixture,
+            rendered_waiting_rows: Vec::new(),
+            technical_details: TechnicalDetailsModel::default(),
+            technical_render_key: None,
         })),
         tiles: Rc::new(RefCell::new(initial_tiles)),
     });
@@ -1043,6 +1268,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         SHOW_TILE.with(|slot| {
             *slot.borrow_mut() = Some(Rc::new(move |tile| open_tile(&state_tile, tile)));
         });
+        let weak_state = Rc::downgrade(&state);
+        ACTIVE_STATE.with(|slot| *slot.borrow_mut() = Some(weak_state));
     }
 
     wire_screen_retry(&state);
@@ -1200,6 +1427,101 @@ thread_local! {
     static REFRESH: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
     /// `quit solstone` on help, shown while no panel menu carries it.
     static QUIT_ROW: RefCell<Option<gtk::Widget>> = const { RefCell::new(None) };
+    static ACTIVE_STATE: RefCell<Option<std::rc::Weak<DeckState>>> = const { RefCell::new(None) };
+}
+
+fn with_active_state(f: impl FnOnce(&Rc<DeckState>)) {
+    let state = ACTIVE_STATE.with(|slot| slot.borrow().as_ref().and_then(std::rc::Weak::upgrade));
+    if let Some(state) = state {
+        f(&state);
+    }
+}
+
+fn open_waiting_tile(tile: TileId) {
+    with_active_state(|state| open_tile(state, tile));
+}
+
+#[cfg(feature = "glow")]
+fn open_waiting_glow() {
+    with_active_state(|state| show_shelf_row(state, ShelfRow::Glow));
+}
+
+fn begin_confirm_held_segment(segment_key: String) {
+    with_active_state(|state| {
+        {
+            let mut rt = state.runtime.borrow_mut();
+            rt.technical_details.begin_confirm(segment_key);
+        }
+        paint_technical_details(state, &state.view.borrow());
+    });
+}
+
+fn cancel_confirm_held_segment() {
+    with_active_state(|state| {
+        {
+            let mut rt = state.runtime.borrow_mut();
+            rt.technical_details.cancel_confirm();
+        }
+        paint_technical_details(state, &state.view.borrow());
+    });
+}
+
+fn confirm_remove_held_segment(segment_key: String) {
+    with_active_state(|state| {
+        let started = {
+            let mut rt = state.runtime.borrow_mut();
+            rt.technical_details.begin_remove(segment_key.clone())
+        };
+        if !started {
+            return;
+        }
+        paint_technical_details(state, &state.view.borrow());
+
+        let key_for_task = segment_key;
+        glib::MainContext::default().spawn_local(async move {
+            let ok = match solstone_linux::dbus_client::ControlClient::session().await {
+                Ok(client) => client
+                    .remove_held_segment(&key_for_task)
+                    .await
+                    .ok()
+                    .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+                    .is_some_and(|val| {
+                        val.get("ok").and_then(serde_json::Value::as_bool) == Some(true)
+                    }),
+                Err(_) => false,
+            };
+            with_active_state(|state| {
+                let err = (!ok).then(|| text!("linux.technical.removefailed").to_owned());
+                {
+                    let mut rt = state.runtime.borrow_mut();
+                    rt.technical_details.finish_remove(&key_for_task, ok, err);
+                }
+                if ok {
+                    SERVICE.with(|slot| {
+                        if let Some(snap_cell) = slot.borrow().as_ref() {
+                            snap_cell
+                                .borrow_mut()
+                                .held_segments
+                                .retain(|item| item.segment_key != key_for_task);
+                        }
+                    });
+                    state
+                        .view
+                        .borrow_mut()
+                        .held_segments
+                        .retain(|item| item.segment_key != key_for_task);
+                }
+                paint_technical_details(state, &state.view.borrow());
+            });
+            if ok {
+                REFRESH.with(|slot| {
+                    if let Some(refresh) = slot.borrow().as_ref() {
+                        refresh();
+                    }
+                });
+            }
+        });
+    });
 }
 
 /// Open the journal row, where pairing lives.
@@ -1362,14 +1684,20 @@ struct Ui {
     tiles: Vec<TileWidgets>,
     add_more: Card,
     facts: [FactWidgets; 6],
+    lead_count: gtk::Label,
+    lead_mark: gtk::DrawingArea,
     lead: gtk::Label,
     soft: gtk::Label,
+    waiting_section: gtk::Box,
+    waiting_list: gtk::Box,
     kept_row: gtk::Box,
     kept: gtk::Label,
     connection_row: gtk::Box,
     connection: gtk::Label,
     reached_row: gtk::Box,
     reached: gtk::Label,
+    technical_expander: gtk::Expander,
+    technical_body: gtk::Box,
     unread: gtk::Label,
     page: Page,
     import_attention: gtk::Button,
@@ -1885,15 +2213,21 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
 struct BuiltPane {
     root: gtk::Box,
     facts: [FactWidgets; 6],
+    lead_count: gtk::Label,
+    lead_mark: gtk::DrawingArea,
     lead: gtk::Label,
     connect: gtk::Button,
     soft: gtk::Label,
+    waiting_section: gtk::Box,
+    waiting_list: gtk::Box,
     kept_row: gtk::Box,
     kept: gtk::Label,
     connection_row: gtk::Box,
     connection: gtk::Label,
     reached_row: gtk::Box,
     reached: gtk::Label,
+    technical_expander: gtk::Expander,
+    technical_body: gtk::Box,
     unread: gtk::Label,
     page: Page,
     import_attention: gtk::Button,
@@ -1908,12 +2242,30 @@ fn make_pane() -> BuiltPane {
     pane.set_overflow(gtk::Overflow::Hidden);
     pane.set_size_request(PANE_WIDTH, -1);
 
+    let status_container = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    status_container.set_vexpand(true);
+    let status_scroll = gtk::ScrolledWindow::new();
+    status_scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    status_scroll.set_propagate_natural_width(false);
+    status_scroll.set_vexpand(true);
+    status_scroll.set_hexpand(true);
     let status = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let title = gtk::Label::new(Some(text!("linux.window.status")));
     title.add_css_class("sol-display");
     title.add_css_class("sol-pane-title");
     title.add_css_class("sol-ink");
     title.set_halign(gtk::Align::Start);
+    let lead_count = gtk::Label::new(None);
+    lead_count.add_css_class("sol-display");
+    lead_count.add_css_class("sol-lead-count");
+    lead_count.add_css_class("sol-ink");
+    lead_count.set_halign(gtk::Align::Start);
+    lead_count.set_visible(false);
+
+    let lead_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    lead_row.set_halign(gtk::Align::Start);
+    let lead_mark = mark_widget();
+    lead_mark.set_visible(false);
     let lead = gtk::Label::new(Some(text!("linux.window.notpaired")));
     lead.add_css_class("sol-display");
     lead.add_css_class("sol-lead");
@@ -1922,6 +2274,8 @@ fn make_pane() -> BuiltPane {
     lead.set_wrap(true);
     lead.set_max_width_chars(24);
     lead.set_xalign(0.0);
+    lead_row.append(&lead_mark);
+    lead_row.append(&lead);
     // Pairing stays on the journal page. This button does not open another flow.
     let connect = gtk::Button::with_label(text!("linux.window.connectajournal"));
     connect.add_css_class("sol-action");
@@ -1934,9 +2288,19 @@ fn make_pane() -> BuiltPane {
     soft.set_max_width_chars(32);
     soft.set_visible(false);
     status.append(&title);
-    status.append(&lead);
+    status.append(&lead_count);
+    status.append(&lead_row);
     status.append(&connect);
     status.append(&soft);
+
+    let waiting_section = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    let waiting_head = section_label(text!("linux.window.whatiswaiting"));
+    waiting_head.add_css_class("sol-rule");
+    let waiting_list = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    waiting_section.append(&waiting_head);
+    waiting_section.append(&waiting_list);
+    waiting_section.set_visible(false);
+    status.append(&waiting_section);
 
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     head.add_css_class("sol-rule");
@@ -2043,17 +2407,15 @@ fn make_pane() -> BuiltPane {
     reached_row.set_visible(false);
     status.append(&reached_row);
 
-    let details = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    details.add_css_class("sol-row");
-    let details_name = gtk::Label::new(Some(text!("linux.window.technicaldetails")));
-    details_name.add_css_class("sol-ink");
-    details_name.set_halign(gtk::Align::Start);
-    details_name.set_hexpand(true);
-    let chevron = gtk::Label::new(Some("›"));
-    chevron.add_css_class("sol-faint");
-    details.append(&details_name);
-    details.append(&chevron);
-    status.append(&details);
+    let technical_expander = gtk::Expander::new(Some(text!("linux.window.technicaldetails")));
+    technical_expander.add_css_class("sol-row");
+    technical_expander.add_css_class("sol-technical");
+    technical_expander.set_expanded(false);
+    let technical_body = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    technical_body.set_margin_top(6);
+    technical_body.set_margin_bottom(4);
+    technical_expander.set_child(Some(&technical_body));
+    status.append(&technical_expander);
 
     let unread = gtk::Label::new(None);
     unread.add_css_class("sol-faint");
@@ -2061,9 +2423,11 @@ fn make_pane() -> BuiltPane {
     unread.set_wrap(true);
     unread.set_visible(false);
     status.append(&unread);
-    pane.append(&status);
+    status_scroll.set_child(Some(&status));
+    status_container.append(&status_scroll);
+    pane.append(&status_container);
 
-    let page = make_source_page(status);
+    let page = make_source_page(status_container);
     pane.append(&page.box_);
     pane.append(&page.add_more.root);
 
@@ -2078,15 +2442,21 @@ fn make_pane() -> BuiltPane {
     BuiltPane {
         root: pane,
         facts,
+        lead_count,
+        lead_mark,
         lead,
         connect,
         soft,
+        waiting_section,
+        waiting_list,
         kept_row,
         kept,
         connection_row,
         connection,
         reached_row,
         reached,
+        technical_expander,
+        technical_body,
         unread,
         page,
         import_attention,
@@ -4221,7 +4591,9 @@ fn apply_view(state: &DeckState, view: &View) {
         .then_some(snap.imports.as_ref())
         .flatten();
     let import_surface = shell_model::import_status_surface_with_staged(import_doc, &extra_staged);
-    if let Some(sub) = &import_surface.row_sub {
+    if !should_suppress_import_status_row(import_doc)
+        && let Some(sub) = &import_surface.row_sub
+    {
         ui.import_attention_sub.set_text(sub);
         apply_mark_kind(
             &ui.import_attention_mark,
@@ -4234,6 +4606,8 @@ fn apply_view(state: &DeckState, view: &View) {
     } else {
         ui.import_attention.set_visible(false);
     }
+    paint_waiting_section(state, view);
+    paint_technical_details(state, view);
     ui.page
         .screenshots
         .update(snap.screenshots.as_ref(), &view.intake);
@@ -5279,7 +5653,16 @@ fn read_view(
             )
         });
     let (mut paired, mut offline, mut offline_waiting) = journal_face(&snap);
-    let mut connection = paired.then(|| connection_words(&snap.health).to_owned());
+    let connected_health = snap.health.clone();
+    let connected_waiting = if paired && !offline {
+        snap.queue
+            .and_then(|count| (count > 0).then_some(count as u64))
+    } else {
+        None
+    };
+    let waiting_sources = snap.waiting_sources.clone();
+    let held_segments = snap.held_segments.clone();
+    let mut connection = paired.then(|| connection_words(&connected_health).to_owned());
     let mut last_reached = if paired {
         snap.last_sync.and_then(shell_model::relative_unix_now)
     } else {
@@ -5326,6 +5709,12 @@ fn read_view(
         mark: snap.mark.clone(),
         offline,
         offline_waiting,
+        connected_health,
+        connected_waiting,
+        waiting_sources,
+        held_segments,
+        daemon_version: snap.daemon_version.clone(),
+        config_path: snap.config_path.clone(),
         connection,
         last_reached,
         kept: snap.kept,
@@ -5395,6 +5784,21 @@ fn read_view(
         }
         if let Some(waiting) = fx.offline_waiting {
             view.offline_waiting = Some(waiting);
+        }
+        if let Some(ref health) = fx.health {
+            view.connected_health = health.clone();
+            if view.paired {
+                view.connection = Some(connection_words(health).to_owned());
+            }
+        }
+        if let Some(cw) = fx.connected_waiting {
+            view.connected_waiting = Some(cw);
+        }
+        if let Some(ref ws) = fx.waiting_sources {
+            view.waiting_sources = ws.clone();
+        }
+        if let Some(ref hs) = fx.held_segments {
+            view.held_segments = hs.clone();
         }
     }
     view
@@ -6148,10 +6552,26 @@ fn load_deck_fixture() -> Option<DeckFixture> {
             .filter_map(|v| v.as_str().map(str::to_owned))
             .collect()
     });
+    let waiting_sources = obj
+        .get("waiting_sources")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        });
+    let held_segments = obj.get("held_segments").and_then(|v| {
+        serde_json::from_value::<Vec<solstone_linux::sync::HeldSegmentDocument>>(v.clone()).ok()
+    });
     Some(DeckFixture {
         paired: flag("paired"),
         offline: flag("offline"),
         offline_waiting: obj.get("offline_waiting").and_then(|v| v.as_i64()),
+        health: text_field("health"),
+        connected_waiting: obj.get("connected_waiting").and_then(|v| v.as_u64()),
+        waiting_sources,
+        held_segments,
+        technical_expanded: flag("technical_expanded"),
         screen_on: flag("screen_on"),
         screen: word("screen"),
         terminal_on: flag("terminal_on"),
@@ -6612,6 +7032,13 @@ const DECK_CSS: &str = "\
 .sol-name.sol-display { font-size: 17px; }\
 .sol-pane-title.sol-display { font-size: 19px; }\
 .sol-lead.sol-display { font-size: 22px; }\
+.sol-lead-count.sol-display { font-size: 32px; line-height: 1.05; }\
+@keyframes sol-pulse { 0% { opacity: 1.0; } 50% { opacity: 0.35; } 100% { opacity: 1.0; } }\
+.sol-mark-pulse { animation: sol-pulse 1.4s ease-in-out infinite; }\
+.sol-held-row { padding-top: 6px; padding-bottom: 6px; border-top: 1px solid rgba(58, 46, 36, 0.10); }\
+window.sol-dark .sol-held-row { border-top-color: rgba(255, 244, 230, 0.12); }\
+.sol-held-error { color: #9F2D2D; font-size: 12px; }\
+window.sol-dark .sol-held-error { color: #F0B4A8; }\
 .sol-journal .sol-display { font-size: 13.5px; }\
 .sol-state { font-size: 13.5px; font-weight: 600; }\
 .sol-section { font-size: 12px; font-weight: 600; }\
@@ -7381,6 +7808,8 @@ fn raster_glyph(paths: &str, dark: bool, px: i32) -> Option<gtk::cairo::ImageSur
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum MarkKind {
     Dot,
+    /// Pulsing brand-orange dot while payload transfers are actively in flight or lingering.
+    Syncing,
     /// The status pill when the journal is caught up, and confirmed completed imports.
     Good,
     /// Calm neutral rounded-square outline for imports that reached the journal before
@@ -7426,6 +7855,7 @@ pub(crate) fn paint_mark(area: &gtk::DrawingArea, word: StateWord) {
 pub(crate) fn apply_mark_kind(area: &gtk::DrawingArea, kind: MarkKind) {
     for class in [
         "sol-mark-on",
+        "sol-mark-pulse",
         "sol-mark-good",
         "sol-mark-arrived",
         "sol-mark-ring",
@@ -7437,18 +7867,21 @@ pub(crate) fn apply_mark_kind(area: &gtk::DrawingArea, kind: MarkKind) {
     ] {
         area.remove_css_class(class);
     }
-    let class = match kind {
-        MarkKind::Dot => "sol-mark-on",
-        MarkKind::Good => "sol-mark-good",
-        MarkKind::Arrived => "sol-mark-arrived",
-        MarkKind::Ring => "sol-mark-ring",
-        MarkKind::OtherDevice => "sol-mark-other",
-        MarkKind::Review => "sol-mark-review",
-        MarkKind::Expired => "sol-mark-expired",
-        MarkKind::Diamond => "sol-mark-attn",
-        MarkKind::Bars => "sol-mark-paused",
-    };
-    area.add_css_class(class);
+    match kind {
+        MarkKind::Dot => area.add_css_class("sol-mark-on"),
+        MarkKind::Syncing => {
+            area.add_css_class("sol-mark-on");
+            area.add_css_class("sol-mark-pulse");
+        }
+        MarkKind::Good => area.add_css_class("sol-mark-good"),
+        MarkKind::Arrived => area.add_css_class("sol-mark-arrived"),
+        MarkKind::Ring => area.add_css_class("sol-mark-ring"),
+        MarkKind::OtherDevice => area.add_css_class("sol-mark-other"),
+        MarkKind::Review => area.add_css_class("sol-mark-review"),
+        MarkKind::Expired => area.add_css_class("sol-mark-expired"),
+        MarkKind::Diamond => area.add_css_class("sol-mark-attn"),
+        MarkKind::Bars => area.add_css_class("sol-mark-paused"),
+    }
     area.queue_draw();
 }
 
@@ -7481,7 +7914,7 @@ fn draw_mark(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, width: i32, heig
     let cy = f64::from(height) / 2.0;
     let radius = side * 0.32;
     match kind {
-        MarkKind::Dot => {
+        MarkKind::Dot | MarkKind::Syncing => {
             cr.set_source_rgb(ORANGE.0, ORANGE.1, ORANGE.2);
             cr.arc(cx, cy, radius, 0.0, std::f64::consts::TAU);
             let _ = cr.fill();
@@ -7605,7 +8038,7 @@ fn widget_dark(widget: &gtk::Widget) -> bool {
 
 fn connection_words(health: &str) -> &'static str {
     match health {
-        "connected" | "syncing" => solstone_linux::copy::journal_connected(),
+        "connected" | "syncing" | "waiting" => solstone_linux::copy::journal_connected(),
         "connecting" | "listener-ready" => solstone_linux::copy::local_journal_connecting(),
         _ => solstone_linux::copy::journal_offline(),
     }
@@ -7705,6 +8138,9 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
         && let Some(line) = view.service.status_line()
     {
         ui.pill_label.set_text(line);
+        ui.lead_count.set_visible(false);
+        ui.lead_mark.set_visible(false);
+        apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
         ui.lead.set_text(line);
         show_connect(ui, false, None);
         apply_mark_kind(&ui.pill_mark, MarkKind::Ring);
@@ -7712,6 +8148,9 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
     }
     if !view.paired {
         ui.pill_label.set_text(text!("linux.window.notpaired"));
+        ui.lead_count.set_visible(false);
+        ui.lead_mark.set_visible(false);
+        apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
         ui.lead.set_text(text!("linux.window.notpaired"));
         show_connect(ui, true, None);
         apply_mark_kind(&ui.pill_mark, MarkKind::Ring);
@@ -7724,6 +8163,9 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
                 .and_then(|count| u64::try_from(count).ok()),
         );
         ui.pill_label.set_text(&line);
+        ui.lead_count.set_visible(false);
+        ui.lead_mark.set_visible(false);
+        apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
         ui.lead.set_text(&line);
         show_connect(
             ui,
@@ -7736,10 +8178,288 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
     }
     let surface =
         shell_model::import_status_surface_with_staged(snap.imports.as_ref(), extra_staged);
-    ui.pill_label.set_text(&surface.pill_label);
-    ui.lead.set_text(&surface.lead);
-    show_connect(ui, false, surface.soft.as_deref());
-    apply_mark_kind(&ui.pill_mark, pill_mark_kind(surface.pill_mark));
+    let pres =
+        connected_status_presentation(&view.connected_health, view.connected_waiting, &surface);
+    ui.pill_label.set_text(&pres.pill_label);
+    if let Some(count_text) = &pres.lead_count {
+        ui.lead_count.set_text(count_text);
+        ui.lead_count.set_visible(true);
+    } else {
+        ui.lead_count.set_visible(false);
+    }
+    if pres.lead_syncing {
+        apply_mark_kind(&ui.lead_mark, MarkKind::Syncing);
+        ui.lead_mark.set_visible(true);
+    } else {
+        apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
+        ui.lead_mark.set_visible(false);
+    }
+    ui.lead.set_text(&pres.lead_text);
+    show_connect(ui, false, pres.soft.as_deref());
+    apply_mark_kind(&ui.pill_mark, pres.pill_mark);
+}
+
+fn waiting_target_label_and_glyph(target: WaitingSourceTarget) -> (&'static str, &'static str) {
+    match target {
+        WaitingSourceTarget::Tile(TileId::Screen) => (text!("linux.window.screen"), GLYPH_SCREEN),
+        WaitingSourceTarget::Tile(TileId::Terminal) => {
+            (text!("linux.window.terminal"), GLYPH_TERMINAL)
+        }
+        WaitingSourceTarget::Tile(TileId::Browsers) => {
+            (text!("linux.window.browsers"), GLYPH_BROWSERS)
+        }
+        WaitingSourceTarget::Tile(TileId::Obsidian) => {
+            (text!("linux.window.obsidian"), GLYPH_OBSIDIAN)
+        }
+        WaitingSourceTarget::Tile(TileId::Screenshots) => {
+            (solstone_linux::copy::screenshots::s1(), GLYPH_SCREENSHOTS)
+        }
+        WaitingSourceTarget::Tile(TileId::Folders) => {
+            (solstone_linux::copy::folders::label(), GLYPH_FOLDERS)
+        }
+        WaitingSourceTarget::Tile(TileId::Import) => (text!("linux.window.import"), GLYPH_IMPORT),
+        #[cfg(feature = "glow")]
+        WaitingSourceTarget::Glow => (
+            text!("linux.glow.name"),
+            add_more_page::catalog_icon_paths("sparkles"),
+        ),
+    }
+}
+
+fn paint_waiting_section(state: &DeckState, view: &View) {
+    let total_waiting = if view.offline {
+        view.offline_waiting
+            .and_then(|c| u64::try_from(c).ok())
+            .unwrap_or(0)
+    } else {
+        view.connected_waiting.unwrap_or(0)
+    };
+    let show_when_paired = view.offline
+        || matches!(view.connected_health.as_str(), "syncing" | "waiting")
+        || total_waiting > 0;
+    let rows = if show_when_paired {
+        visible_waiting_rows(view.paired, &view.waiting_sources, total_waiting)
+    } else {
+        Vec::new()
+    };
+    state.ui.waiting_section.set_visible(!rows.is_empty());
+    {
+        let mut rt = state.runtime.borrow_mut();
+        if rt.rendered_waiting_rows == rows {
+            return;
+        }
+        rt.rendered_waiting_rows = rows.clone();
+    }
+    while let Some(child) = state.ui.waiting_list.first_child() {
+        state.ui.waiting_list.remove(&child);
+    }
+    for target in rows {
+        let (label, glyph) = waiting_target_label_and_glyph(target);
+        let btn = gtk::Button::new();
+        btn.add_css_class("sol-status-import");
+        btn.set_has_frame(false);
+        btn.set_halign(gtk::Align::Fill);
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        row.append(&glyph_widget(glyph));
+        let title = gtk::Label::new(Some(label));
+        title.add_css_class("sol-ink");
+        title.set_halign(gtk::Align::Start);
+        title.set_hexpand(true);
+        let chevron = gtk::Label::new(Some("›"));
+        chevron.add_css_class("sol-faint");
+        row.append(&title);
+        row.append(&chevron);
+        btn.set_child(Some(&row));
+        let click_target = target;
+        // Look up the current DeckState through the active window state closure.
+        btn.connect_clicked(move |_| match click_target {
+            WaitingSourceTarget::Tile(tile) => open_waiting_tile(tile),
+            #[cfg(feature = "glow")]
+            WaitingSourceTarget::Glow => open_waiting_glow(),
+        });
+        state.ui.waiting_list.append(&btn);
+    }
+}
+
+fn held_source_label(slug: &str) -> &'static str {
+    match slug {
+        "terminal" => text!("linux.window.terminal"),
+        "browsers" => text!("linux.window.browsers"),
+        _ => text!("linux.window.screen"),
+    }
+}
+
+fn format_held_bytes(bytes: u64) -> String {
+    if bytes < 1024 {
+        format!("{bytes} B")
+    } else if bytes < 1024 * 1024 {
+        format!("{:.0} KB", (bytes as f64 / 1024.0).ceil())
+    } else {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+    }
+}
+
+fn paint_technical_details(state: &DeckState, view: &View) {
+    let fixture_expand = state
+        .runtime
+        .borrow()
+        .deck_fixture
+        .as_ref()
+        .and_then(|fx| fx.technical_expanded);
+    if let Some(expanded) = fixture_expand {
+        state.ui.technical_expander.set_expanded(expanded);
+        if expanded {
+            let expander = state.ui.technical_expander.clone();
+            glib::idle_add_local_once(move || {
+                let mut cur = expander.parent();
+                while let Some(w) = cur {
+                    if let Ok(scroll) = w.clone().downcast::<gtk::ScrolledWindow>() {
+                        let adj = scroll.vadjustment();
+                        adj.set_value(adj.upper());
+                        break;
+                    }
+                    cur = w.parent();
+                }
+            });
+        }
+    }
+    let key = {
+        let mut rt = state.runtime.borrow_mut();
+        rt.technical_details.sync_items(view.held_segments.clone());
+        let next_key = TechnicalRenderKey {
+            items: rt.technical_details.items.clone(),
+            confirming_key: rt.technical_details.confirming_key.clone(),
+            removing_key: rt.technical_details.removing_key.clone(),
+            error: rt.technical_details.error.clone(),
+            daemon_version: view.daemon_version.clone(),
+            config_path: view.config_path.clone(),
+        };
+        if rt.technical_render_key.as_ref() == Some(&next_key) {
+            return;
+        }
+        rt.technical_render_key = Some(next_key.clone());
+        next_key
+    };
+    while let Some(child) = state.ui.technical_body.first_child() {
+        state.ui.technical_body.remove(&child);
+    }
+    if let Some(version) = &key.daemon_version {
+        let label = gtk::Label::new(Some(&solstone_linux::copy::value_copy(
+            solstone_linux::copy::ValueKey::Version,
+            version,
+        )));
+        label.add_css_class("sol-faint");
+        label.set_halign(gtk::Align::Start);
+        label.set_xalign(0.0);
+        label.set_wrap(true);
+        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        label.set_max_width_chars(32);
+        state.ui.technical_body.append(&label);
+    }
+    if let Some(path) = &key.config_path {
+        let label = gtk::Label::new(Some(path));
+        label.add_css_class("sol-faint");
+        label.set_halign(gtk::Align::Start);
+        label.set_xalign(0.0);
+        label.set_wrap(true);
+        label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        label.set_max_width_chars(32);
+        state.ui.technical_body.append(&label);
+    }
+    if !key.items.is_empty() {
+        let heading = section_label(text!("linux.window.onthisdevice"));
+        heading.set_margin_top(6);
+        state.ui.technical_body.append(&heading);
+        let note = gtk::Label::new(Some(text!("linux.technical.heldnote")));
+        note.add_css_class("sol-faint");
+        note.set_halign(gtk::Align::Start);
+        note.set_xalign(0.0);
+        note.set_wrap(true);
+        note.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        note.set_max_width_chars(32);
+        state.ui.technical_body.append(&note);
+    }
+    if let Some(err) = &key.error {
+        let err_label = gtk::Label::new(Some(err));
+        err_label.add_css_class("sol-held-error");
+        err_label.set_halign(gtk::Align::Start);
+        err_label.set_xalign(0.0);
+        err_label.set_wrap(true);
+        err_label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        err_label.set_max_width_chars(32);
+        state.ui.technical_body.append(&err_label);
+    }
+    for item in &key.items {
+        let row = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        row.add_css_class("sol-held-row");
+        let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let title = gtk::Label::new(Some(&format!(
+            "{} · {} · {}",
+            held_source_label(&item.source),
+            item.day,
+            format_held_bytes(item.bytes),
+        )));
+        title.add_css_class("sol-ink");
+        title.set_halign(gtk::Align::Start);
+        title.set_xalign(0.0);
+        title.set_hexpand(true);
+        title.set_wrap(true);
+        title.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        title.set_max_width_chars(22);
+        top.append(&title);
+
+        let is_confirming = key.confirming_key.as_deref() == Some(item.segment_key.as_str());
+        let is_removing = key.removing_key.as_deref() == Some(item.segment_key.as_str());
+        if !is_confirming {
+            let remove_btn = gtk::Button::with_label(if is_removing {
+                text!("linux.technical.removing")
+            } else {
+                text!("linux.window.remove")
+            });
+            remove_btn.add_css_class("sol-action");
+            remove_btn.set_sensitive(key.removing_key.is_none());
+            let seg_key = item.segment_key.clone();
+            remove_btn.connect_clicked(move |_| {
+                begin_confirm_held_segment(seg_key.clone());
+            });
+            top.append(&remove_btn);
+        }
+        row.append(&top);
+
+        if is_confirming {
+            let confirm_note = gtk::Label::new(Some(text!("linux.technical.removeconfirm")));
+            confirm_note.add_css_class("sol-faint");
+            confirm_note.set_halign(gtk::Align::Start);
+            confirm_note.set_xalign(0.0);
+            confirm_note.set_wrap(true);
+            confirm_note.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            confirm_note.set_max_width_chars(32);
+            row.append(&confirm_note);
+
+            let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let cancel_btn = gtk::Button::with_label(text!("linux.window.cancel"));
+            cancel_btn.add_css_class("sol-action");
+            cancel_btn.set_sensitive(!is_removing);
+            cancel_btn.connect_clicked(|_| cancel_confirm_held_segment());
+
+            let confirm_btn = gtk::Button::with_label(if is_removing {
+                text!("linux.technical.removing")
+            } else {
+                text!("linux.window.remove")
+            });
+            confirm_btn.add_css_class("sol-action");
+            confirm_btn.set_sensitive(!is_removing);
+            let seg_key = item.segment_key.clone();
+            confirm_btn.connect_clicked(move |_| {
+                confirm_remove_held_segment(seg_key.clone());
+            });
+            actions.append(&cancel_btn);
+            actions.append(&confirm_btn);
+            row.append(&actions);
+        }
+
+        state.ui.technical_body.append(&row);
+    }
 }
 
 fn show_connect(ui: &Ui, show_button: bool, text: Option<&str>) {
@@ -8014,6 +8734,10 @@ fn apply_document(
         health: doc.health,
         last_sync: doc.last_delivery.as_ref().and_then(|item| item.at),
         queue: doc.queue_count,
+        waiting_sources: doc.waiting_sources,
+        held_segments: doc.held_segments,
+        daemon_version: doc.daemon_version,
+        config_path: doc.config_path,
         imports: None,
         import_discovery: None,
         takeout_photos_raw: None,
@@ -8408,6 +9132,9 @@ mod tests {
             discovery_stopped_folder: None,
             takeout_photos_observer: None,
             deck_fixture: None,
+            rendered_waiting_rows: Vec::new(),
+            technical_details: TechnicalDetailsModel::default(),
+            technical_render_key: None,
         }
     }
 
@@ -8874,6 +9601,12 @@ mod tests {
             mark: None,
             offline: false,
             offline_waiting: None,
+            connected_health: String::new(),
+            connected_waiting: None,
+            waiting_sources: Vec::new(),
+            held_segments: Vec::new(),
+            daemon_version: None,
+            config_path: None,
             connection: None,
             last_reached: None,
             kept: String::new(),
@@ -8915,5 +9648,109 @@ mod tests {
             screen_next.as_deref(),
             Some(text!("linux.shell.activitystillon"))
         );
+    }
+
+    #[test]
+    fn visible_waiting_rows_deduplicates_desktop_sources_and_preserves_post_filter_invariant() {
+        // Unpaired or empty waiting -> always empty.
+        assert!(visible_waiting_rows(false, &["screen".into()], 2).is_empty());
+        assert!(visible_waiting_rows(true, &[], 0).is_empty());
+
+        // screen + audio + activity deduplicate into a single Screen row; import stays distinct.
+        let rows = visible_waiting_rows(
+            true,
+            &[
+                "screen".into(),
+                "audio".into(),
+                "activity".into(),
+                "import".into(),
+                "browsers".into(),
+            ],
+            5,
+        );
+        assert_eq!(
+            rows,
+            vec![
+                WaitingSourceTarget::Tile(TileId::Screen),
+                WaitingSourceTarget::Tile(TileId::Browsers),
+                WaitingSourceTarget::Tile(TileId::Import),
+            ]
+        );
+
+        // Post-filter invariant: total_waiting > 0 never produces empty rows even with unknown slugs.
+        let fallback = visible_waiting_rows(true, &["unknown-future-source".into()], 1);
+        assert_eq!(fallback, vec![WaitingSourceTarget::Tile(TileId::Screen)]);
+    }
+
+    #[test]
+    fn connected_status_presentation_distinguishes_syncing_linger_waiting_and_unconfirmed() {
+        let calm_import = shell_model::import_status_surface_with_staged(None, &[]);
+        let syncing = connected_status_presentation("syncing", Some(3), &calm_import);
+        assert_eq!(syncing.pill_mark, MarkKind::Syncing);
+        assert!(syncing.pill_label.contains('3'));
+        assert_eq!(syncing.lead_count.as_deref(), Some("3"));
+        assert!(syncing.lead_syncing);
+
+        let linger = connected_status_presentation("syncing", Some(0), &calm_import);
+        assert_eq!(linger.pill_mark, MarkKind::Syncing);
+        assert!(!linger.pill_label.contains('0'));
+        assert_eq!(linger.lead_count, None);
+        assert!(linger.lead_syncing);
+
+        let waiting = connected_status_presentation("waiting", Some(4), &calm_import);
+        assert_eq!(waiting.pill_mark, MarkKind::Ring);
+        assert!(waiting.pill_label.contains('4'));
+        assert_eq!(waiting.lead_count.as_deref(), Some("4"));
+        assert!(!waiting.lead_syncing);
+
+        let unconfirmed = connected_status_presentation("waiting", None, &calm_import);
+        assert_eq!(unconfirmed.pill_mark, MarkKind::Ring);
+        assert!(!unconfirmed.pill_label.contains('0'));
+        assert_eq!(unconfirmed.lead_count, None);
+        assert!(!unconfirmed.lead_syncing);
+    }
+
+    #[test]
+    fn import_attention_row_suppresses_while_sending_or_waiting() {
+        assert!(!should_suppress_import_status_row(None));
+        let mut doc = solstone_linux::import::ImportDocument::default();
+        assert!(!should_suppress_import_status_row(Some(&doc)));
+        doc.sending = true;
+        assert!(should_suppress_import_status_row(Some(&doc)));
+        doc.sending = false;
+        doc.waiting = 1;
+        assert!(should_suppress_import_status_row(Some(&doc)));
+    }
+
+    #[test]
+    fn technical_details_model_guards_confirmation_removal_and_errors() {
+        let mut model = TechnicalDetailsModel::default();
+        let item = solstone_linux::sync::HeldSegmentDocument {
+            segment_key: "20261214/archon/120000_300".into(),
+            day: "20261214".into(),
+            source: "screen".into(),
+            kind: "refused".into(),
+            reason_code: Some("payload_too_large".into()),
+            bytes: 4096,
+        };
+        model.sync_items(vec![item.clone()]);
+        // Cannot begin remove without explicit confirmation first.
+        assert!(!model.begin_remove(item.segment_key.clone()));
+        model.begin_confirm(item.segment_key.clone());
+        assert_eq!(
+            model.confirming_key.as_deref(),
+            Some(item.segment_key.as_str())
+        );
+        assert!(model.begin_remove(item.segment_key.clone()));
+        // Failure surfaces error while retaining item for retry/cancel.
+        model.finish_remove(&item.segment_key, false, Some("busy".into()));
+        assert_eq!(model.error.as_deref(), Some("busy"));
+        assert_eq!(model.items.len(), 1);
+        // Confirmed removal succeeding removes item and clears confirmation/error.
+        assert!(model.begin_remove(item.segment_key.clone()));
+        model.finish_remove(&item.segment_key, true, None);
+        assert!(model.items.is_empty());
+        assert!(model.confirming_key.is_none());
+        assert!(model.error.is_none());
     }
 }

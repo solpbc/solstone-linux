@@ -236,7 +236,7 @@ impl SyncWorker {
         let mut precomputed = Vec::with_capacity(files.len());
         for (name, path) in segment.files.iter().zip(&files) {
             let (Ok(metadata), Ok(sha)) = (fs::metadata(path), sha256_file(path)) else {
-                self.delay_legacy_segment(segment);
+                self.delay_legacy_segment(segment, true);
                 return true;
             };
             precomputed.push((name.clone(), metadata.len(), sha));
@@ -275,22 +275,37 @@ impl SyncWorker {
             self.reset_failures();
             remove_legacy_segment(segment);
             self.legacy_retry.remove(&segment.dir);
+            self.legacy_refused
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .remove(&segment.dir);
             return true;
         }
         let bounded = matches!(result.status_code, Some(400..=499))
             || (result.status_code.is_some_and(|status| status >= 500)
                 && result.reason_code.is_some());
         if answered_without_receipt || (bounded && !self.client.is_revoked()) {
-            self.delay_legacy_segment(segment);
+            let refused = answered_without_receipt
+                || matches!(
+                    result.status_code,
+                    Some(code) if (400..=499).contains(&code) && !matches!(code, 401 | 403 | 408 | 425 | 429)
+                );
+            self.delay_legacy_segment(segment, refused);
             return true;
         }
         // Anything else is the link or the journal: try again next pass.
         false
     }
 
-    fn delay_legacy_segment(&mut self, segment: &LegacySegment) {
+    fn delay_legacy_segment(&mut self, segment: &LegacySegment, refused: bool) {
         let at = self.clock.wall_seconds() + REFUSED_SEGMENT_RETRY;
         self.legacy_retry.insert(segment.dir.clone(), at);
+        if refused {
+            self.legacy_refused
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .insert(segment.dir.clone());
+        }
     }
 }
 

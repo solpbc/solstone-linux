@@ -83,6 +83,7 @@ pub mod takeout_photos_model;
 pub mod terminal;
 pub mod tile_view;
 pub mod tiles;
+pub mod transfer_activity;
 pub mod tray;
 pub mod tray_model;
 pub mod upload;

@@ -593,6 +593,27 @@ pub struct MountReadPlan {
     pub next_delay_ms: Option<i64>,
 }
 
+/// Live waiting snapshot of pending folder 5-minute windows and eligible folder
+/// photos, allowing `sealed_waiting(now_ms)` to evaluate `window_end_ms <= now_ms`
+/// at read time without waiting for a new folder event.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FolderWaitingSnapshot {
+    pub pending_window_ends: Vec<i64>,
+    pub photo_waiting: u64,
+}
+
+impl FolderWaitingSnapshot {
+    #[must_use]
+    pub fn sealed_waiting(&self, now_ms: i64) -> u64 {
+        let closed_items = self
+            .pending_window_ends
+            .iter()
+            .filter(|&&window_end_ms| window_end_ms <= now_ms)
+            .count() as u64;
+        closed_items.saturating_add(self.photo_waiting)
+    }
+}
+
 pub struct Engine {
     state_dir: PathBuf,
     home: PathBuf,
@@ -4413,6 +4434,48 @@ impl Engine {
             }
         }
         let _ = self.save();
+    }
+
+    /// Snapshot of pending folder window-end timestamps and eligible folder photo
+    /// waiting counts for live `window_end_ms <= now_ms` evaluation at read time.
+    #[must_use]
+    pub fn waiting_snapshot(&self, journal_lists: Option<bool>) -> FolderWaitingSnapshot {
+        if journal_lists == Some(false) {
+            return FolderWaitingSnapshot::default();
+        }
+        let journal_photos = self.journal_lists_folder_photos == Some(true);
+        let mut pending_window_ends = Vec::new();
+        let mut photo_waiting: u64 = 0;
+        for f in &self.ledger.folders {
+            if f.mode != FolderMode::On || f.attention.is_some() {
+                continue;
+            }
+            for ev in &f.pending {
+                pending_window_ends.push(ev.window_end_ms);
+            }
+            if journal_photos
+                && f.uses_shared_photo_path(true)
+                && f.kinds.photos
+                && !self.ledger.pending_photo_turn_offs.contains(&f.id)
+                && let Some(waiting_photos) = self
+                    .photo_states
+                    .get(&f.id)
+                    .and_then(|ps| ps.last_status.as_ref())
+                    .map(|st| st.counts.waiting_on_device)
+            {
+                photo_waiting = photo_waiting.saturating_add(waiting_photos);
+            }
+        }
+        FolderWaitingSnapshot {
+            pending_window_ends,
+            photo_waiting,
+        }
+    }
+
+    /// Live sealed waiting count across active folders and eligible folder photos at `now_ms`.
+    #[must_use]
+    pub fn sealed_waiting(&self, now_ms: i64, journal_lists: Option<bool>) -> u64 {
+        self.waiting_snapshot(journal_lists).sealed_waiting(now_ms)
     }
 
     /// Build the D-Bus / UI / CLI status snapshot including active mount-read hold state.
@@ -8283,5 +8346,80 @@ mod tests {
         // After a clean confirm, one background timeout must stay calm under the 2-strike rule.
         engine.record_walk_timeout(&id, false);
         assert_eq!(doc(&engine).folders[0].attention, None);
+    }
+
+    #[test]
+    fn sealed_waiting_flips_live_when_window_closes_and_excludes_paused_or_attention() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Docs");
+        fs::create_dir_all(&root).unwrap();
+        let start_ms = 1_760_000_000_000i64;
+        let clock = TestClock::new(start_ms, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        let mk_walk = || WalkOutcome {
+            limited_mount: false,
+            root_is_mountpoint: false,
+            root_fs_type: None,
+            root_resident: true,
+            seen_dirs: BTreeSet::new(),
+            mounted_subdirs: BTreeSet::new(),
+            files: Vec::new(),
+            unreadable: 0,
+            deferred_partials: 0,
+            complete: true,
+        };
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, mk_walk())
+            .unwrap();
+        let window_end_ms = start_ms + 300_000;
+        let folder = &mut engine.ledger.folders[0];
+        folder.pending.push(PendingEvent {
+            id: "ev-1".into(),
+            rel_path: "note.txt".into(),
+            previous_path: None,
+            verb: ActivityVerb::Added,
+            kind: FileKind::Note,
+            delivery: DeliveryMode::Content,
+            event_ms: start_ms,
+            observed_ms: start_ms,
+            offset_s: 0,
+            window: clock.stamp_at(start_ms).window(),
+            window_end_ms,
+            metadata: PlatformMetadata {
+                size_bytes: 5,
+                created_ms: Some(start_ms),
+                modified_ms: start_ms,
+                extension: Some("txt".into()),
+                mime: None,
+                origin_url: None,
+                referrer_url: None,
+                origin_domain: None,
+            },
+            content_hash: None,
+            note_payload: Some("hello".into()),
+            note_is_diff: false,
+            is_revision: false,
+            backfill: false,
+            retry_at_ms: None,
+            tries: 0,
+            staged_file: None,
+            from_mount_read: false,
+        });
+        let snapshot = engine.waiting_snapshot(Some(true));
+        // Before window closes: 0.
+        assert_eq!(snapshot.sealed_waiting(window_end_ms - 1), 0);
+        // Live boundary flip without a new folder event: 1.
+        assert_eq!(snapshot.sealed_waiting(window_end_ms), 1);
+        // Unsupported journal: 0.
+        assert_eq!(engine.sealed_waiting(window_end_ms, Some(false)), 0);
+        // Paused folder: 0.
+        assert!(engine.pause_folder(&id));
+        assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 0);
+        // Resumed but with attention: 0.
+        assert!(engine.resume_folder(&id));
+        engine.ledger.folders[0].attention = Some(FolderAttention::Unreadable);
+        assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 0);
     }
 }

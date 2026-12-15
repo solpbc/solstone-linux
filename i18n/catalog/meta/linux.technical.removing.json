@@ -1,0 +1,17 @@
+{
+  "description": "Button label shown while a held item removal request is in flight.",
+  "context": "Button label shown while a held item removal request is in flight.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 20,
+  "source_revision": "b81dd8f0f5ad4e34330ce45d83fbaa5d374e7415f1f60d68d5c64d2475ce05be",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

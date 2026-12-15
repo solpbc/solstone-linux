@@ -775,6 +775,30 @@ impl Engine {
         self.count_state(ItemState::Waiting)
     }
 
+    /// Sealed waiting screenshots genuinely queued to sync (active mode,
+    /// journal capability not false, folder reachable/readable, excluding any
+    /// screenshot hidden by Glow visibility).
+    pub(crate) fn sealed_waiting(&self, journal_lists: Option<bool>) -> u64 {
+        if self.ledger.mode != Mode::On
+            || journal_lists == Some(false)
+            || self.folder_gone()
+            || self.folder_unreadable()
+        {
+            return 0;
+        }
+        self.ledger
+            .items
+            .values()
+            .filter(|item| {
+                #[cfg(feature = "glow")]
+                if crate::glow::visibility::excluded(&self.dir, item.captured_ms) {
+                    return false;
+                }
+                item.state == ItemState::Waiting
+            })
+            .count() as u64
+    }
+
     pub(crate) fn cant_come_in(&self) -> usize {
         self.count_state(ItemState::CantComeIn)
     }

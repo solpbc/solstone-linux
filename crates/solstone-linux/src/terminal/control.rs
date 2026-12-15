@@ -567,7 +567,7 @@ pub fn control_without_bus(
     send(&config.state_dir(), &command, output, errors)
 }
 
-fn takeover_lines(config: &Config) -> Vec<String> {
+fn takeover_lines(config: &Config, include_held: bool) -> Vec<String> {
     let state = match takeover_state::load(&config.state_dir()) {
         Stored::Absent => return Vec::new(),
         Stored::Unusable(path) => return vec![format!("  {}", unusable_record_line(&path))],
@@ -623,7 +623,7 @@ fn takeover_lines(config: &Config) -> Vec<String> {
         if record.waiting != 0 {
             lines.push(message!("linux.terminal.control.segmentsfromsolstonetmux", "value1" => record.waiting));
         }
-        if record.held != 0 {
+        if include_held && record.held != 0 {
             lines.push(
                 message!("linux.terminal.control.oldsegmentsheldback", "value1" => record.held),
             );
@@ -635,15 +635,35 @@ fn takeover_lines(config: &Config) -> Vec<String> {
     lines
 }
 
-/// The terminal lines of `status` and `terminal status`.
+/// The terminal lines of `doctor` and `terminal status` (includes held counts).
 pub fn status_lines(config: &Config, say_if_stopped: bool) -> Vec<String> {
+    status_lines_with_options(config, say_if_stopped, true)
+}
+
+/// The terminal lines of `status` (omits held/quarantined segment lines).
+pub fn status_lines_for_status(config: &Config, say_if_stopped: bool) -> Vec<String> {
+    status_lines_with_options(config, say_if_stopped, false)
+}
+
+pub fn status_lines_with_options(
+    config: &Config,
+    say_if_stopped: bool,
+    include_held: bool,
+) -> Vec<String> {
     let daemon = running(config);
     let state = TerminalState::read(&config.state_dir());
     let engine_running = daemon
         && state
             .as_ref()
             .is_some_and(|s| s.state == EngineState::Running);
-    let counts = super::layout::count_segments(&config.captures_dir(), engine_running);
+    let (current_identity, current_pairing) =
+        crate::private_link::current_identity_and_pairing_from_config(&config.config_dir);
+    let counts = super::layout::count_segments_for_pairing(
+        &config.captures_dir(),
+        engine_running,
+        current_identity.as_deref(),
+        current_pairing.as_deref(),
+    );
     let on = if daemon {
         state
             .as_ref()
@@ -652,7 +672,7 @@ pub fn status_lines(config: &Config, say_if_stopped: bool) -> Vec<String> {
         config.terminal
     };
     let mut lines = vec![format!("terminal: {}", if on { "on" } else { "off" })];
-    lines.extend(takeover_lines(config));
+    lines.extend(takeover_lines(config, include_held));
     match (daemon, &state) {
         (false, _) => {
             if say_if_stopped {
@@ -678,7 +698,7 @@ pub fn status_lines(config: &Config, say_if_stopped: bool) -> Vec<String> {
     if counts.awaiting_recovery != 0 {
         lines.push(message!("linux.terminal.control.unfinishedsegmentswaitingterminal", "value1" => counts.awaiting_recovery));
     }
-    if counts.held != 0 {
+    if include_held && counts.held != 0 {
         lines.push(message!("linux.terminal.control.segmentsheld", "value1" => counts.held));
     }
     lines
@@ -1590,5 +1610,104 @@ mod tests {
         assert!(resolved.terminal);
         assert_eq!(resolved.stream, "running-in-memory");
         assert_eq!(runner.calls(), 0);
+    }
+
+    #[test]
+    fn status_lines_for_status_omits_held_and_legacy_held_while_doctor_keeps_them() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let cred = spl_transport::credential::Credential {
+            instance_id: "inst-42".to_string(),
+            ca_fp_prefix: vec![0xaa, 0xbb],
+            endpoints: vec![],
+            local_endpoints: None,
+            client_cert_pem: "cert-terminal-test".to_string(),
+            client_key_pem: String::new(),
+            ca_chain_pem: vec![],
+            home_label: "home".into(),
+            home_attestation: None,
+            relay_origin: None,
+            device_token: None,
+            device_token_expires_at: None,
+        };
+        fs::create_dir_all(&config.config_dir).unwrap();
+        crate::private_link::persist_credential(&config.config_dir, &cred).unwrap();
+        let identity_key = crate::private_link::journal_identity_key(&cred);
+        let pairing_id = crate::private_link::compute_pairing_id(&cred.client_cert_pem);
+
+        let stream = config.captures_dir().join("20261108/_tmux");
+        let refused = stream.join("102000_300");
+        fs::create_dir_all(&refused).unwrap();
+        fs::write(refused.join("tmux.jsonl"), b"{}\n").unwrap();
+        fs::write(
+            refused.join(".ingest_retry.json"),
+            serde_json::json!({
+                "identity_key": identity_key,
+                "pairing_id": pairing_id,
+                "status_code": 413,
+                "refused": true,
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let doctor = status_lines(&config, true).join("\n");
+        assert!(
+            doctor.contains("held"),
+            "doctor keeps held reporting for pairing-matched refused segment: {doctor}"
+        );
+
+        let status = status_lines_for_status(&config, true).join("\n");
+        assert!(
+            !status.contains("held"),
+            "status must omit terminal counts.held and refused segments: {status}"
+        );
+        assert!(
+            !status.contains("waiting"),
+            "pairing-matched refused terminal segment must not count as waiting in status: {status}"
+        );
+
+        // Also verify .incomplete stays out of status while doctor reports it as held.
+        fs::create_dir_all(stream.join("101500.incomplete")).unwrap();
+        let status_with_incomplete = status_lines_for_status(&config, true).join("\n");
+        assert!(
+            !status_with_incomplete.contains("held") && !status_with_incomplete.contains("waiting"),
+            "incomplete + refused terminal segments must stay out of status: {status_with_incomplete}"
+        );
+
+        // Legacy takeover_lines record.held is omitted in status and retained in doctor.
+        let legacy_root = temp.path().join("legacy-root");
+        fs::create_dir_all(&legacy_root).unwrap();
+        let mut roots = std::collections::BTreeMap::new();
+        roots.insert(
+            legacy_root,
+            takeover_state::RootRecord {
+                recovered: true,
+                problem: None,
+                held: 2,
+                problem_paths: Vec::new(),
+                waiting: 0,
+            },
+        );
+        let state = TakeoverState {
+            phase: Phase::Recovered,
+            roots,
+            ..TakeoverState::default()
+        };
+        takeover_state::save(&config.state_dir(), &state).unwrap();
+        let doctor_legacy = status_lines(&config, true).join("\n");
+        assert!(
+            doctor_legacy.contains("2") && doctor_legacy.contains("held"),
+            "doctor keeps legacy record.held: {doctor_legacy}"
+        );
+        let status_legacy = status_lines_for_status(&config, true).join("\n");
+        assert!(
+            !status_legacy.contains("held"),
+            "status must omit legacy takeover record.held: {status_legacy}"
+        );
     }
 }

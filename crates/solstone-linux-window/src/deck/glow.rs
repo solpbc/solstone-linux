@@ -430,12 +430,6 @@ pub(super) fn refresh(state: &Rc<DeckState>) {
                     text!("linux.glow.state.openfailed")
                 }),
             );
-        } else if value["conflict"] == true {
-            set_notice(
-                &panel.notice_pill,
-                &panel.notice,
-                Some(text!("linux.glow.state.sendconflict")),
-            );
         } else if value["ready"] == true {
             set_notice(&panel.notice_pill, &panel.notice, None);
         }

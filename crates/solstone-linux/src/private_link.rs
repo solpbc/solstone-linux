@@ -3087,6 +3087,8 @@ struct PrivateLinkCapabilityInner {
     optional_connections: AuthenticatedConnections,
     state_lock: std::sync::Weak<PrivateStateLock>,
     bridge_status: [JournalBridgeStatusReader; 2],
+    transfer_activity:
+        std::sync::RwLock<Option<Arc<crate::transfer_activity::TransferActivityTracker>>>,
 }
 
 #[derive(Clone)]
@@ -3114,6 +3116,25 @@ impl PrivateLinkCapability {
 
     pub(crate) fn pairing_token(&self) -> String {
         self.inner.writer.pairing_id().to_owned()
+    }
+
+    pub(crate) fn attach_transfer_activity(
+        &self,
+        tracker: Arc<crate::transfer_activity::TransferActivityTracker>,
+    ) {
+        *self
+            .inner
+            .transfer_activity
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(tracker);
+    }
+
+    fn transfer_activity(&self) -> Option<Arc<crate::transfer_activity::TransferActivityTracker>> {
+        self.inner
+            .transfer_activity
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
     }
 
     /// A bridge stops dialing once the journal refuses this device with access
@@ -3539,6 +3560,17 @@ impl PrivateLinkCapability {
     #[cfg(feature = "glow")]
     pub(crate) async fn glow_request(&self, path: &str, body: Vec<u8>) -> Option<(u16, Vec<u8>)> {
         let method = if body.is_empty() { "GET" } else { "POST" };
+        let is_upload = matches!(
+            path,
+            "/app/devices/ingest/glow/part" | "/app/devices/ingest/glow/finish"
+        );
+        let payload_bytes = body.len() as u64;
+        let tracker = if is_upload {
+            self.transfer_activity()
+        } else {
+            None
+        };
+        let mut guard = tracker.as_ref().map(|t| t.begin());
         let response = self
             .execute_optional_http(
                 OptionalHttpCall {
@@ -3557,7 +3589,14 @@ impl PrivateLinkCapability {
             .await
             .ok()?
             .ok()?;
-        Some((response.status.as_u16(), response.body.unwrap_or_default()))
+        let status = response.status.as_u16();
+        if is_upload
+            && (200..=299).contains(&status)
+            && let Some(ref mut g) = guard
+        {
+            g.record_confirmed_bytes(payload_bytes);
+        }
+        Some((status, response.body.unwrap_or_default()))
     }
 
     async fn send_tiles_api(
@@ -3978,19 +4017,29 @@ impl PrivateLinkCapability {
         url.query_pairs_mut()
             .append_pair("offset", &offset.to_string());
         let len = bytes.len();
-        self.try_send_import_bounded(
-            self.inner
-                .client
-                .put(url)
-                .header(reqwest::header::CONTENT_TYPE, "application/octet-stream")
-                .header(reqwest::header::CONTENT_LENGTH, len.to_string())
-                .header("X-Chunk-Sha256", chunk_sha256)
-                .body(bytes),
-            IMPORT_CHUNK_TIMEOUT,
-            MAX_IMPORT_RESPONSE_BYTES,
-            true,
-        )
-        .await
+        let tracker = self.transfer_activity();
+        let mut guard = tracker.as_ref().map(|t| t.begin());
+        let outcome = self
+            .try_send_import_bounded(
+                self.inner
+                    .client
+                    .put(url)
+                    .header(reqwest::header::CONTENT_TYPE, "application/octet-stream")
+                    .header(reqwest::header::CONTENT_LENGTH, len.to_string())
+                    .header("X-Chunk-Sha256", chunk_sha256)
+                    .body(bytes),
+                IMPORT_CHUNK_TIMEOUT,
+                MAX_IMPORT_RESPONSE_BYTES,
+                true,
+            )
+            .await;
+        if let Ok(LinkOutcome::Success { status, .. }) = &outcome
+            && status.is_success()
+            && let Some(ref mut g) = guard
+        {
+            g.record_confirmed_bytes(len as u64);
+        }
+        outcome
     }
 
     pub(crate) async fn import_upload_status(&self, upload_id: &str) -> LinkOutcome {
@@ -4104,17 +4153,31 @@ impl PrivateLinkCapability {
         })
     }
 
-    pub(crate) async fn import_save(&self, form: multipart::Form) -> LinkOutcome {
+    pub(crate) async fn import_save(
+        &self,
+        form: multipart::Form,
+        payload_bytes: u64,
+    ) -> LinkOutcome {
         let Ok(url) = confine_path(&self.inner.origin, "/app/import/api/save") else {
             return LinkOutcome::LocalRejected {
                 status: StatusCode::BAD_REQUEST,
             };
         };
-        self.send_import(
-            self.inner.client.post(url).multipart(form),
-            IMPORT_SAVE_TIMEOUT,
-        )
-        .await
+        let tracker = self.transfer_activity();
+        let mut guard = tracker.as_ref().map(|t| t.begin());
+        let outcome = self
+            .send_import(
+                self.inner.client.post(url).multipart(form),
+                IMPORT_SAVE_TIMEOUT,
+            )
+            .await;
+        if let LinkOutcome::Success { status, .. } = &outcome
+            && status.is_success()
+            && let Some(ref mut g) = guard
+        {
+            g.record_confirmed_bytes(payload_bytes);
+        }
+        outcome
     }
 
     pub(crate) async fn import_start(&self, path: &str, timestamp: &str) -> LinkOutcome {
@@ -4161,41 +4224,65 @@ impl PrivateLinkCapability {
         day.len() == 8 && day.bytes().all(|byte| byte.is_ascii_digit())
     }
 
-    pub(crate) async fn ingest(&self, form: multipart::Form) -> LinkOutcome {
+    pub(crate) async fn ingest(&self, form: multipart::Form, payload_bytes: u64) -> LinkOutcome {
         let Ok(url) = self.ingest_v3_url("") else {
             return LinkOutcome::LocalRejected {
                 status: StatusCode::BAD_REQUEST,
             };
         };
-        self.send_ingest(
-            self.inner
-                .client
-                .post(url)
-                .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
-                .multipart(form),
-            INGEST_TIMEOUT,
-        )
-        .await
+        let tracker = self.transfer_activity();
+        let mut guard = tracker.as_ref().map(|t| t.begin());
+        let outcome = self
+            .send_ingest(
+                self.inner
+                    .client
+                    .post(url)
+                    .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
+                    .multipart(form),
+                INGEST_TIMEOUT,
+            )
+            .await;
+        if let LinkOutcome::Success { status, .. } = &outcome
+            && status.is_success()
+            && let Some(ref mut g) = guard
+        {
+            g.record_confirmed_bytes(payload_bytes);
+        }
+        outcome
     }
 
     /// Upload a selected photo copy through `POST /app/devices/ingest` while
     /// preserving structured JSON bodies on `400`, `409`, and `503` responses.
-    pub(crate) async fn ingest_photo(&self, form: multipart::Form) -> LinkOutcome {
+    pub(crate) async fn ingest_photo(
+        &self,
+        form: multipart::Form,
+        payload_bytes: u64,
+    ) -> LinkOutcome {
         let Ok(url) = self.ingest_v3_url("") else {
             return LinkOutcome::LocalRejected {
                 status: StatusCode::BAD_REQUEST,
             };
         };
-        self.send_import_bounded(
-            self.inner
-                .client
-                .post(url)
-                .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
-                .multipart(form),
-            INGEST_TIMEOUT,
-            MAX_FOLDER_PHOTOS_RESPONSE_BYTES,
-        )
-        .await
+        let tracker = self.transfer_activity();
+        let mut guard = tracker.as_ref().map(|t| t.begin());
+        let outcome = self
+            .send_import_bounded(
+                self.inner
+                    .client
+                    .post(url)
+                    .header(ROUTE_CLASS_MARKER_HEADER_NAME, INGEST_V3_ROUTE_CLASS)
+                    .multipart(form),
+                INGEST_TIMEOUT,
+                MAX_FOLDER_PHOTOS_RESPONSE_BYTES,
+            )
+            .await;
+        if let LinkOutcome::Success { status, .. } = &outcome
+            && status.is_success()
+            && let Some(ref mut g) = guard
+        {
+            g.record_confirmed_bytes(payload_bytes);
+        }
+        outcome
     }
 
     pub(crate) async fn segments_day(&self, day: &str, source: Option<&str>) -> LinkOutcome {
@@ -4756,6 +4843,18 @@ pub(crate) fn compute_pairing_id(client_cert_pem: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(client_cert_pem.as_bytes());
     format!("{:x}", hasher.finalize())
+}
+
+pub(crate) fn current_identity_and_pairing_from_config(
+    config_root: &Path,
+) -> (Option<String>, Option<String>) {
+    match load_credential(config_root) {
+        Ok(Some(cred)) => (
+            Some(journal_identity_key(&cred)),
+            Some(compute_pairing_id(&cred.client_cert_pem)),
+        ),
+        _ => (None, None),
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -5554,6 +5653,7 @@ impl PrivateLinkSession {
                     self.handle.status_reader(),
                     self.optional_handle.status_reader(),
                 ],
+                transfer_activity: std::sync::RwLock::new(None),
             }),
         }
     }
@@ -7441,7 +7541,7 @@ pub(crate) mod tests {
         let capability = session.capability();
         assert!(matches!(
             capability
-                .ingest(multipart::Form::new().text("envelope", "{}"))
+                .ingest(multipart::Form::new().text("envelope", "{}"), 2)
                 .await,
             LinkOutcome::Success { .. }
         ));
@@ -7651,6 +7751,7 @@ pub(crate) mod tests {
                     .text("client_item_id", "large-test-item")
                     .text("imported_via", "desktop")
                     .part("file", part),
+                length,
             )
             .await;
         assert!(
@@ -7727,7 +7828,8 @@ pub(crate) mod tests {
             .part("files", reqwest::multipart::Part::bytes(body.clone()));
         let upload = tokio::spawn({
             let capability = session.capability();
-            async move { capability.ingest(form).await }
+            let payload_len = body.len() as u64;
+            async move { capability.ingest(form, payload_len).await }
         });
         peer.wait_for_request_staged_at_least(spl_core::mux::INITIAL_WINDOW)
             .await;

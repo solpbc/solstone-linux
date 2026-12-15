@@ -2,9 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 use crate::{
-    capture_stats::{
-        compute_quarantine_stats, compute_status_capture_stats, format_quarantine_line,
-    },
+    capture_stats::compute_status_capture_stats,
     config::{
         Config, ConfigPaths, SettingsExplicit, load_config, sanitize_link_authority,
         save_settings_explicit,
@@ -1567,13 +1565,6 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
                     message!("linux.cli.xincompletesegments", "value1" => stats.incomplete_count),
                 )?;
             }
-            let now = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs_f64();
-            if let Some(line) = format_quarantine_line(&compute_quarantine_stats(&captures, now)) {
-                write_line(output, format!("        {line}"))?;
-            }
         } else {
             write_line(
                 output,
@@ -1588,6 +1579,8 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
             output,
             derive_health(&facts, now, config.sync_stale_threshold as f64).cli,
         )?;
+        let (current_identity, current_pairing) =
+            crate::private_link::current_identity_and_pairing_from_config(&config.config_dir);
         if crate::browser::ENABLED {
             let now_ms = i64::try_from(
                 SystemTime::now()
@@ -1596,7 +1589,12 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
                     .as_millis(),
             )
             .unwrap_or(i64::MAX);
-            for line in crate::browser::status::status_lines(&config.base_dir, now_ms) {
+            for line in crate::browser::status::status_lines_for_pairing(
+                &config.base_dir,
+                now_ms,
+                current_identity.as_deref(),
+                current_pairing.as_deref(),
+            ) {
                 write_line(output, line)?;
             }
         }
@@ -1720,7 +1718,7 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
             }
         }
         let terminal_config = crate::terminal::control::config_for_status(&paths, &config, runner);
-        for line in crate::terminal::control::status_lines(&terminal_config, false) {
+        for line in crate::terminal::control::status_lines_for_status(&terminal_config, false) {
             write_line(output, line)?;
         }
         for line in crate::terminal::control::desktop_lines(&config) {
@@ -2374,6 +2372,7 @@ mod tests {
             derive_health(&facts, 1_000.0, 600.0).state,
             crate::sync_health::HealthState::ListenerReady
                 | crate::sync_health::HealthState::Syncing
+                | crate::sync_health::HealthState::Waiting
                 | crate::sync_health::HealthState::Connected
         ));
     }
@@ -2977,29 +2976,33 @@ mod tests {
         let held = message!("linux.terminal.control.segmentsheld", "value1" => 1);
         let desktop_off = text!("linux.terminal.control.screenoffstatus");
         let service_active = message!("linux.cli.servicex", "value1" => "active");
-        let expected_tail = format!("terminal: on\n{held}\n{desktop_off}\n{service_active}\n");
+        let expected_tail = format!("terminal: on\n{desktop_off}\n{service_active}\n");
+        assert!(
+            !rendered.contains(&held),
+            "status should omit held segments:\n{rendered}"
+        );
         assert!(
             rendered.ends_with(&expected_tail),
             "expected tail:\n{expected_tail}\nactual output:\n{rendered}"
         );
     }
 
-    // tests/test_cli.py::test_cmd_status_prints_quarantine_line
     #[test]
-    fn status_prints_quarantine_line() {
+    fn status_omits_quarantine_line() {
         let t = tempfile::tempdir().unwrap();
         let config = status_config(&t);
         let failed = config
             .captures_dir()
             .join("20260101/test-stream/120000_300.failed");
         fs::create_dir_all(&failed).unwrap();
-        // Only a segment holding real media is reported as held; a metadata-only stub
-        // captured nothing and is not unsent content.
         fs::write(failed.join("audio.flac"), b"x").unwrap();
         let mut out = Vec::new();
         assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
         let out = String::from_utf8(out).unwrap();
-        assert!(out.contains("        Held: 1 segment(s) not sent, oldest 0d"));
+        assert!(
+            !out.contains("Held:"),
+            "status should omit quarantine line:\n{out}"
+        );
         assert!(!out.contains("service:"));
     }
 
@@ -4779,5 +4782,55 @@ mod tests {
         );
         assert_eq!(outcome, WindowLinkDispatch::LaunchWindow);
         assert_eq!(stored, vec!["solstone://journal/open"]);
+    }
+
+    #[test]
+    fn status_reads_syncing_while_active_transfer_until_unexpired_and_waiting_once_expired() {
+        let t = tempfile::tempdir().unwrap();
+        let config = status_config(&t);
+        let mut state_lock =
+            crate::private_link::PrivateStateLock::acquire(&config.config_dir).unwrap();
+        state_lock.mark_ready().unwrap();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs_f64();
+        let mut facts = SyncFacts {
+            last_successful_contact: Some(now),
+            pending_confirmed: Some(2),
+            active_transfer_until: Some(now + 60.0),
+            link: Some(crate::private_link::LinkFactState {
+                carrier_proven: true,
+                observer_registered: true,
+                ..Default::default()
+            }),
+            link_epoch: Some(crate::sync_health::ProcessEpoch::for_test(1)),
+            ..Default::default()
+        };
+        crate::sync_health::save_facts(&config.state_dir(), &facts).unwrap();
+
+        let mut out_syncing = Vec::new();
+        assert_eq!(
+            cmd_status(paths(&t), &StatusRunner(None), &mut out_syncing),
+            0
+        );
+        let rendered_syncing = String::from_utf8(out_syncing).unwrap();
+        assert!(
+            rendered_syncing.contains("syncing"),
+            "expected syncing while active_transfer_until is unexpired:\n{rendered_syncing}"
+        );
+
+        facts.active_transfer_until = Some(now - 10.0);
+        crate::sync_health::save_facts(&config.state_dir(), &facts).unwrap();
+        let mut out_waiting = Vec::new();
+        assert_eq!(
+            cmd_status(paths(&t), &StatusRunner(None), &mut out_waiting),
+            0
+        );
+        let rendered_waiting = String::from_utf8(out_waiting).unwrap();
+        assert!(
+            rendered_waiting.contains("waiting"),
+            "expected waiting once active_transfer_until expires:\n{rendered_waiting}"
+        );
     }
 }

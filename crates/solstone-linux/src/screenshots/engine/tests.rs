@@ -567,3 +567,32 @@ fn glow_screenshot_window_applies_to_later_scans() {
     sent.sort();
     assert_eq!(sent, vec!["after.png", "before.png"]);
 }
+
+#[test]
+fn sealed_waiting_excludes_off_unsupported_journal_and_glow_excluded_items() {
+    let desk = Desk::new();
+    desk.gnome("before.png", NOW - 3 * HOUR);
+    #[cfg(feature = "glow")]
+    {
+        let root = desk.state.parent().unwrap().join("glow");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(
+            root.join("visibility"),
+            format!("[[{},{}]]", NOW - 2 * HOUR, NOW - HOUR),
+        )
+        .unwrap();
+        desk.gnome("inside.png", NOW - 2 * HOUR + 3000);
+    }
+    let mut engine = desk.engine();
+    assert_eq!(engine.sealed_waiting(Some(true)), 0);
+    engine.turn_on().unwrap();
+    assert_eq!(engine.sealed_waiting(Some(true)), 0);
+    assert!(engine.confirm(Span::All).unwrap());
+    // Active with supported journal counts only non-excluded waiting items.
+    assert_eq!(engine.sealed_waiting(Some(true)), 1);
+    // Journal unsupported -> 0.
+    assert_eq!(engine.sealed_waiting(Some(false)), 0);
+    // Turned off -> 0.
+    engine.turn_off().unwrap();
+    assert_eq!(engine.sealed_waiting(Some(true)), 0);
+}

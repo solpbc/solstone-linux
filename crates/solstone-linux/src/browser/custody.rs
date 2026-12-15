@@ -713,7 +713,7 @@ impl Custody {
             .collect()
     }
 
-    fn tombstone_directory(&mut self, directory: &Path) -> io::Result<()> {
+    pub(crate) fn tombstone_directory(&mut self, directory: &Path) -> io::Result<()> {
         let identities = self.identities_in(directory);
         self.write_evidence(&identities, true)
     }
@@ -847,6 +847,30 @@ pub fn held_bytes(layout: &Layout) -> u64 {
             + file_len(&directory.join(PERIOD_FILE))
             + file_len(&directory.join(RECEIPTS_FILE))
     })
+}
+
+/// Bytes in sealed, unacknowledged, non-refused browser segments waiting to sync.
+/// Excludes open period directories (`layout.open()`), valid acks, and
+/// pairing-matched refused segments, without altering quota [`held_bytes`].
+pub fn sealed_waiting_bytes(
+    layout: &Layout,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> u64 {
+    browser_segments(&layout.captures)
+        .into_iter()
+        .filter(|directory| {
+            crate::sync::is_segment_waiting_for_pairing(
+                directory,
+                current_identity,
+                current_pairing,
+            )
+        })
+        .fold(0_u64, |sum, directory| {
+            sum + file_len(&directory.join(super::PAGES_FILENAME))
+                + file_len(&directory.join(PERIOD_FILE))
+                + file_len(&directory.join(RECEIPTS_FILE))
+        })
 }
 
 fn new_period(now: &Timestamp) -> Period {

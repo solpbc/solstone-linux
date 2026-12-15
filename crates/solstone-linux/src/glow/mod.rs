@@ -184,6 +184,43 @@ pub(crate) fn start(
     Ok(())
 }
 
+pub(crate) fn sealed_waiting_in(root: &Path, pair: &str, active: bool) -> u64 {
+    if !active {
+        return 0;
+    }
+    let conflicts: std::collections::HashSet<String> = bounded(&root.join("conflicts"), 512 * 1024)
+        .ok()
+        .and_then(|data| serde_json::from_slice::<(String, Vec<String>)>(&data).ok())
+        .filter(|(p, _)| p == pair)
+        .map(|(_, ids)| ids.into_iter().collect())
+        .unwrap_or_default();
+    fs::read_dir(root)
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| {
+            entry
+                .file_name()
+                .to_str()
+                .and_then(|n| n.strip_prefix("ready-"))
+                .map(str::to_owned)
+        })
+        .filter(|id| !conflicts.contains(id))
+        .count() as u64
+}
+
+pub(crate) fn sealed_waiting() -> u64 {
+    let Some(service) = SERVICE.get() else {
+        return 0;
+    };
+    let Some(peer) = service.peer() else {
+        return 0;
+    };
+    sealed_waiting_in(&service.root, &peer.pair, peer.active())
+}
+
 pub(crate) fn action(request: &str) -> Option<String> {
     let s = SERVICE.get()?;
     let peer = s.peer()?;
@@ -321,4 +358,24 @@ fn glow_acknowledgement_confirms_rename_after_sync_fault() {
     let saved = Settings::read(tmp.path(), "pair").unwrap();
     assert!(saved.guided);
     assert_eq!(saved.microphone, settings.microphone);
+}
+
+#[test]
+fn sealed_waiting_gates_on_active_and_excludes_pairing_matched_conflicts() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    fs::create_dir_all(root.join("ready-aaa")).unwrap();
+    fs::create_dir_all(root.join("ready-bbb")).unwrap();
+    fs::create_dir_all(root.join("open-ccc")).unwrap();
+    fs::write(
+        root.join("conflicts"),
+        serde_json::to_vec(&("pair-1".to_owned(), vec!["aaa".to_owned()])).unwrap(),
+    )
+    .unwrap();
+    // Inactive peer -> always 0.
+    assert_eq!(sealed_waiting_in(root, "pair-1", false), 0);
+    // Active peer for pair-1 excludes conflicted `ready-aaa` and unsealed `open-ccc`, counting only `ready-bbb`.
+    assert_eq!(sealed_waiting_in(root, "pair-1", true), 1);
+    // Different pairing does not inherit pair-1's conflicts.
+    assert_eq!(sealed_waiting_in(root, "pair-2", true), 2);
 }

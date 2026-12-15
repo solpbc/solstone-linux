@@ -877,7 +877,7 @@ fn format_count(total: u64, id: &str) -> String {
 
 /// English grouping. The locked phrases are English, so this does not follow
 /// the process locale.
-fn grouped(n: u64) -> String {
+pub fn grouped(n: u64) -> String {
     let raw = n.to_string();
     let mut out = String::new();
     for (index, ch) in raw.char_indices() {

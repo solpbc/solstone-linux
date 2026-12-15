@@ -14,15 +14,13 @@ use solstone_linux::copy::CopyKey;
 use solstone_linux::dbus_client::ControlClient;
 
 use crate::controller::{
-    Controller, HeldInviteRequestKind, IntakeCommand, PairingCommand, SettingsDraft,
-    SettingsWriteOutcome,
+    Controller, HeldInviteRequestKind, PairingCommand, SettingsDraft, SettingsWriteOutcome,
 };
 use crate::copy_map::{
-    ServicePresenceKind, map_fault, map_held_invite, map_intake, map_journal_health, map_obsidian,
-    map_obsidian_refusal, map_pairing, map_service_start, map_settings_state,
-    validate_pairing_link, validate_settings_changes,
+    map_held_invite, map_journal_health, map_obsidian, map_obsidian_refusal, map_pairing,
+    map_settings_state, validate_pairing_link, validate_settings_changes,
 };
-use crate::format::{format_date, format_integer, format_timestamp, parse_integer};
+use crate::format::{format_date, format_integer, parse_integer};
 use crate::logs::{collect_recent_logs, save_frozen_log};
 
 type Changed = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
@@ -140,14 +138,6 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
     let controller = Rc::new(RefCell::new(Controller::new()));
     let changed: Changed = Rc::new(RefCell::new(None));
 
-    // Page 1: Status
-    let (status_page, update_status) =
-        create_status_page(Rc::clone(&controller), Rc::clone(&changed));
-    notebook.append_page(
-        &status_page,
-        Some(&gtk::Label::new(Some(CopyKey::NavStatus.as_str()))),
-    );
-
     // The journal page sits under the shelf's "your journal" row.
     let (journal_page, update_journal, link_entry) =
         create_journal_page(Rc::clone(&controller), Rc::clone(&changed));
@@ -221,16 +211,14 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
     let (help_page, quit_row) = create_help_page(Rc::clone(&controller), window);
     crate::deck::adopt_pages(&journal_page, &help_page, &quit_row);
 
-    // The status and settings pages stay built for their state. They are not
-    // shown: the deck carries status, and the screen page carries its settings.
+    // The settings page stays built for its state. The deck carries status,
+    // and the screen page carries its settings.
     let update_all: Rc<dyn Fn()> = {
-        let update_status = update_status.clone();
         let update_journal = update_journal.clone();
         let update_settings = update_settings.clone();
         let ctrl = Rc::clone(&controller);
         let changed = Rc::clone(&changed);
         Rc::new(move || {
-            update_status();
             update_journal();
             update_settings();
             if ctrl.borrow().pending_journal_link.current().is_some()
@@ -238,7 +226,7 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
                 && ctrl.borrow().document.durable == "confirmed"
                 && matches!(
                     ctrl.borrow().document.health.as_str(),
-                    "connected" | "syncing"
+                    "connected" | "syncing" | "waiting"
                 )
             {
                 begin_open_journal(Rc::clone(&ctrl), Rc::clone(&changed));
@@ -668,300 +656,6 @@ fn begin_discard_held_invite(controller: Rc<RefCell<Controller>>, changed: Chang
             .apply_held_invite_reply(id, &owner, None, result);
         notify(&changed);
     });
-}
-
-fn create_status_page(
-    controller: Rc<RefCell<Controller>>,
-    changed: Changed,
-) -> (gtk::ScrolledWindow, Rc<dyn Fn()>) {
-    let scrolled = gtk::ScrolledWindow::new();
-    let container = gtk::Box::new(gtk::Orientation::Vertical, 16);
-    container.set_margin_top(24);
-    container.set_margin_bottom(24);
-    container.set_margin_start(24);
-    container.set_margin_end(24);
-
-    let headline_label = gtk::Label::new(None);
-    headline_label.set_halign(gtk::Align::Start);
-    let detail_label = gtk::Label::new(None);
-    detail_label.set_halign(gtk::Align::Start);
-    detail_label.set_wrap(true);
-
-    let action_button = gtk::Button::new();
-    action_button.set_halign(gtk::Align::Start);
-    action_button.set_visible(false);
-
-    let start_button = gtk::Button::new();
-    start_button.set_halign(gtk::Align::Start);
-    start_button.set_visible(false);
-
-    let start_disclosure = gtk::Label::new(None);
-    start_disclosure.set_halign(gtk::Align::Start);
-    start_disclosure.set_wrap(true);
-    start_disclosure.set_visible(false);
-
-    let open_button = gtk::Button::with_label(CopyKey::ActionOpenJournal.as_str());
-    open_button.set_halign(gtk::Align::Start);
-    connect_open_journal(&open_button, Rc::clone(&controller), Rc::clone(&changed));
-    let service_notice = gtk::Label::new(None);
-    service_notice.set_halign(gtk::Align::Start);
-    service_notice.set_wrap(true);
-    {
-        let ctrl = Rc::clone(&controller);
-        let changed = Rc::clone(&changed);
-        start_button.connect_clicked(move |_| begin_start(Rc::clone(&ctrl), Rc::clone(&changed)));
-    }
-
-    let check_button = gtk::Button::with_label(CopyKey::ActionCheckStatus.as_str());
-    check_button.set_halign(gtk::Align::Start);
-    connect_refresh(&check_button, Rc::clone(&controller), Rc::clone(&changed));
-    container.append(&check_button);
-    let stats_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    let queue_label = gtk::Label::new(None);
-    queue_label.set_halign(gtk::Align::Start);
-    let quarantine_label = gtk::Label::new(None);
-    quarantine_label.set_halign(gtk::Align::Start);
-    let delivery_label = gtk::Label::new(None);
-    delivery_label.set_halign(gtk::Align::Start);
-    let version_label = gtk::Label::new(None);
-    version_label.set_halign(gtk::Align::Start);
-    version_label.set_visible(false);
-    let terminal_label = gtk::Label::new(None);
-    terminal_label.set_halign(gtk::Align::Start);
-    terminal_label.set_wrap(true);
-    terminal_label.set_visible(false);
-
-    stats_box.append(&queue_label);
-    stats_box.append(&quarantine_label);
-    stats_box.append(&delivery_label);
-    stats_box.append(&version_label);
-    stats_box.append(&terminal_label);
-
-    let expander = gtk::Expander::new(Some(CopyKey::StatusDetails.as_str()));
-    let fault_label = gtk::Label::new(None);
-    fault_label.set_wrap(true);
-    fault_label.set_halign(gtk::Align::Start);
-    expander.set_child(Some(&fault_label));
-
-    container.append(&headline_label);
-    container.append(&detail_label);
-    container.append(&action_button);
-    container.append(&start_button);
-    container.append(&start_disclosure);
-    container.append(&service_notice);
-    container.append(&open_button);
-    container.append(&stats_box);
-    container.append(&expander);
-    scrolled.set_child(Some(&container));
-
-    {
-        let ctrl = Rc::clone(&controller);
-        let changed = Rc::clone(&changed);
-        action_button.connect_clicked(move |_| {
-            if ctrl.borrow().intake_command.is_some() {
-                return;
-            }
-            let (is_pause, owner) = {
-                let c = ctrl.borrow();
-                let is_p = c.document.capture != "paused";
-                let o = c.bus_owner.clone();
-                (is_p, o)
-            };
-            if let Some(owner) = owner {
-                let cmd = if is_pause {
-                    IntakeCommand::Pause(0)
-                } else {
-                    IntakeCommand::Resume
-                };
-                let id = ctrl.borrow_mut().start_intake_command(&owner, cmd);
-                {
-                    let ctrl = Rc::clone(&ctrl);
-                    let changed = Rc::clone(&changed);
-                    glib::timeout_add_local_once(Duration::from_secs(30), move || {
-                        ctrl.borrow_mut().expire_intake(std::time::Instant::now());
-                        notify(&changed);
-                    });
-                }
-                notify(&changed);
-                let c_inner = Rc::clone(&ctrl);
-                let changed = Rc::clone(&changed);
-                glib::MainContext::default().spawn_local(async move {
-                    let res = match ControlClient::session().await {
-                        Ok(client) => {
-                            let client = client.expect_owner(owner.clone());
-                            if is_pause {
-                                client.pause(0).await
-                            } else {
-                                client.resume().await
-                            }
-                        }
-                        Err(error) => Err(error),
-                    };
-                    c_inner.borrow_mut().apply_intake_reply(id, &owner, res);
-                    notify(&changed);
-                });
-            }
-        });
-    }
-
-    let update = {
-        let ctrl = Rc::clone(&controller);
-        Rc::new(move || {
-            let c = ctrl.borrow();
-            let intake_keys = map_intake(&c.document);
-
-            if let Some(k) = intake_keys.headline {
-                headline_label.set_text(k.as_str());
-                headline_label.set_visible(true);
-            } else {
-                headline_label.set_visible(false);
-            }
-
-            if let Some(k) = intake_keys.detail {
-                detail_label.set_text(k.as_str());
-                detail_label.set_visible(true);
-            } else {
-                detail_label.set_visible(false);
-            }
-
-            if let Some(k) = intake_keys.action {
-                action_button.set_label(k.as_str());
-                action_button.set_visible(true);
-            } else {
-                action_button.set_visible(false);
-            }
-
-            let start_keys = map_service_start(
-                if c.bus_owner.is_some() {
-                    ServicePresenceKind::Active
-                } else {
-                    match c.service_presence {
-                        solstone_linux::service::ServicePresence::Absent => {
-                            ServicePresenceKind::Absent
-                        }
-                        solstone_linux::service::ServicePresence::Inactive => {
-                            ServicePresenceKind::Inactive
-                        }
-                        solstone_linux::service::ServicePresence::Active => {
-                            ServicePresenceKind::Active
-                        }
-                        solstone_linux::service::ServicePresence::Uncertain => {
-                            ServicePresenceKind::Uncertain
-                        }
-                    }
-                },
-                c.start.is_some(),
-                c.start_error.as_deref() == Some("failed"),
-                c.start_error.as_deref() == Some("unavailable"),
-            );
-            if let Some(command) = &c.intake_command {
-                action_button.set_label(
-                    match command.payload {
-                        IntakeCommand::Pause(_) => CopyKey::ActionPausing,
-                        IntakeCommand::Resume => CopyKey::ActionResuming,
-                    }
-                    .as_str(),
-                );
-            }
-            action_button.set_sensitive(c.intake_command.is_none() && c.bus_owner.is_some());
-            open_button
-                .set_sensitive(c.browser_request.is_none() && c.held_invite_request.is_none());
-            open_button.set_visible(map_journal_health(&c.document).action_open.is_some());
-            let notice = c.browser_error.or(c.intake_error_key).or(start_keys.status);
-            service_notice.set_text(notice.map_or("", |key| key.as_str()));
-            service_notice.set_visible(notice.is_some());
-            start_button.set_sensitive(
-                c.start.is_none()
-                    && c.bus_owner.is_none()
-                    && matches!(
-                        c.service_presence,
-                        solstone_linux::service::ServicePresence::Absent
-                            | solstone_linux::service::ServicePresence::Inactive
-                    ),
-            );
-            if let Some(k) = start_keys.action {
-                start_button.set_label(k.as_str());
-                start_button.set_visible(true);
-            } else {
-                start_button.set_visible(false);
-            }
-
-            if let Some(k) = start_keys.disclosure {
-                start_disclosure.set_text(k.as_str());
-                start_disclosure.set_visible(true);
-            } else {
-                start_disclosure.set_visible(false);
-            }
-
-            if let Some(q) = c.document.queue_count {
-                queue_label.set_text(&solstone_linux::copy::value_copy(
-                    solstone_linux::copy::ValueKey::Waiting,
-                    &format_integer(q),
-                ));
-                queue_label.set_visible(true);
-            } else {
-                queue_label.set_visible(false);
-            }
-
-            if let Some(q) = c.document.quarantine_count {
-                if q > 0 {
-                    quarantine_label.set_text(&solstone_linux::copy::plural_copy(
-                        solstone_linux::copy::PluralKey::Attention,
-                        q as usize,
-                        &format_integer(q),
-                    ));
-                    quarantine_label.set_visible(true);
-                } else {
-                    quarantine_label.set_visible(false);
-                }
-            } else {
-                quarantine_label.set_visible(false);
-            }
-
-            if let Some(d) = &c.document.last_delivery {
-                let at_str = match d.at {
-                    Some(at) => format_timestamp(at),
-                    None => solstone_linux::copy::not_yet().to_string(),
-                };
-                delivery_label.set_text(&solstone_linux::copy::value_copy(
-                    solstone_linux::copy::ValueKey::LastDelivery,
-                    &at_str,
-                ));
-                delivery_label.set_visible(true);
-            } else {
-                delivery_label.set_visible(false);
-            }
-
-            let terminal_status = &c.document.settings.terminal_status;
-            terminal_label.set_text(
-                &message!("linux.ui.terminalterminalstatus", "terminal-status" => terminal_status),
-            );
-            terminal_label.set_visible(c.document.settings.terminal && !terminal_status.is_empty());
-
-            if let Some(v) = &c.document.daemon_version {
-                version_label.set_text(&solstone_linux::copy::value_copy(
-                    solstone_linux::copy::ValueKey::Version,
-                    v,
-                ));
-                version_label.set_visible(true);
-            } else {
-                version_label.set_visible(false);
-            }
-
-            if let Some(diagnostic) = &c.service_diagnostic {
-                fault_label.set_text(diagnostic);
-                expander.set_visible(true);
-            } else if let Some(key) = map_fault(&c.document) {
-                fault_label.set_text(key.as_str());
-                expander.set_visible(true);
-            } else {
-                fault_label.set_text("");
-                expander.set_visible(false);
-            }
-        })
-    };
-
-    (scrolled, update)
 }
 
 /// A labelled mark for the two-mark comparison: `slot` is that side's card.

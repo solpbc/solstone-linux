@@ -119,6 +119,759 @@ pub(crate) struct IngestRetry {
     pub identity_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pairing_id: Option<String>,
+    #[serde(default)]
+    pub refused: bool,
+}
+
+/// Pairing identity match for retry/refusal scoping. Requires both sides to be
+/// present so an unpaired or unattributed record never matches another.
+pub(crate) fn same_pairing(
+    retry_identity: Option<&str>,
+    retry_pairing: Option<&str>,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> bool {
+    matches!(
+        (
+            retry_identity,
+            retry_pairing,
+            current_identity,
+            current_pairing
+        ),
+        (Some(ri), Some(rp), Some(ci), Some(cp)) if ri == ci && rp == cp
+    )
+}
+
+/// Whether a persisted `.ingest_retry.json` record represents a segment refusal
+/// (excluded from waiting counts and surfaced only in technical details) rather
+/// than a transient or post-200 local IO retry.
+pub(crate) fn is_refused_retry(retry: &IngestRetry) -> bool {
+    if retry.refused {
+        return true;
+    }
+    if matches!(
+        retry.reason_code.as_deref(),
+        Some("received_not_written" | "receipt_invalid")
+    ) {
+        return true;
+    }
+    if matches!(
+        retry.reason_code.as_deref(),
+        Some(
+            "journal_write_failed"
+                | "retryable"
+                | "pairing_identity_unavailable"
+                | "foreign_stream_binding"
+        )
+    ) {
+        return false;
+    }
+    match retry.status_code {
+        Some(200) => false,
+        Some(code) if code >= 500 => false,
+        Some(401 | 403 | 408 | 425 | 429) => false,
+        Some(400..=425) => true,
+        None if retry.reason_code.is_none() => true,
+        _ => false,
+    }
+}
+
+pub(crate) fn is_segment_acked_for_pairing(
+    segment_dir: &Path,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> bool {
+    let ack = read_ack(segment_dir);
+    is_ack_valid(segment_dir, ack, current_identity, current_pairing)
+}
+
+pub(crate) fn is_segment_refused_for_pairing(
+    segment_dir: &Path,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> bool {
+    let Some(retry) = read_retry(segment_dir) else {
+        return false;
+    };
+    same_pairing(
+        retry.identity_key.as_deref(),
+        retry.pairing_id.as_deref(),
+        current_identity,
+        current_pairing,
+    ) && is_refused_retry(&retry)
+}
+
+pub(crate) fn is_segment_waiting_for_pairing(
+    segment_dir: &Path,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> bool {
+    let Some(name) = segment_dir.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    if name.ends_with(".incomplete") || name.ends_with(".failed") {
+        return false;
+    }
+    if crate::terminal::is_terminal_segment(segment_dir)
+        && crate::terminal::layout::awaiting_capture_time(segment_dir)
+    {
+        return false;
+    }
+    if is_segment_acked_for_pairing(segment_dir, current_identity, current_pairing) {
+        return false;
+    }
+    if is_segment_refused_for_pairing(segment_dir, current_identity, current_pairing) {
+        return false;
+    }
+    eligible_files(segment_dir).is_ok_and(|files| !files.is_empty())
+}
+
+/// Primary origin slug for a single sealed segment directory. Multi-source
+/// capture segments attribute once to the single primary origin the owner
+/// recognizes (`screen` > `audio` > `activity`, with `"screen"` fallback).
+pub(crate) fn primary_origin_for_segment(segment_dir: &Path, files: &[PathBuf]) -> &'static str {
+    if crate::terminal::is_terminal_segment(segment_dir) {
+        return "terminal";
+    }
+    if crate::browser::is_browser_segment(segment_dir) {
+        return "browsers";
+    }
+    let mut has_screen = false;
+    let mut has_audio = false;
+    let mut has_activity = false;
+    for file in files {
+        let Some(name) = file.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if name == "screen.webm" || name.ends_with("_screen.webm") {
+            has_screen = true;
+        } else if name.ends_with(".flac") {
+            has_audio = true;
+        } else if name.ends_with("_desktop_activity.jsonl") {
+            has_activity = true;
+        }
+    }
+    if has_screen {
+        "screen"
+    } else if has_audio {
+        "audio"
+    } else if has_activity {
+        "activity"
+    } else {
+        "screen"
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct WaitingSegments {
+    pub total: u64,
+    pub sources: Vec<String>,
+}
+
+/// Counts sealed, unacknowledged, non-refused segments under `captures_dir`
+/// and collects their deduplicated primary origin slugs.
+///
+/// Treats a missing `captures_dir` (`NotFound`) as empty, while propagating
+/// permission or I/O errors (`EACCES`, etc.) on `captures_dir` or any nested
+/// day/stream/segment directory so sync health fails closed.
+pub(crate) fn collect_waiting_segments(
+    captures_dir: &Path,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> io::Result<WaitingSegments> {
+    let day_entries = match fs::read_dir(captures_dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(WaitingSegments::default());
+        }
+        Err(error) => return Err(error),
+    };
+    let mut day_dirs = Vec::new();
+    for entry in day_entries {
+        let entry = match entry {
+            Ok(e) => e,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error),
+        };
+        let path = entry.path();
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_dir() => day_dirs.push(path),
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    day_dirs.sort();
+    let mut total = 0_u64;
+    let mut sources: Vec<String> = Vec::new();
+    for day_dir in day_dirs {
+        let stream_entries = match fs::read_dir(&day_dir) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error),
+        };
+        let mut stream_dirs = Vec::new();
+        for entry in stream_entries {
+            let entry = match entry {
+                Ok(e) => e,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error),
+            };
+            let path = entry.path();
+            match fs::symlink_metadata(&path) {
+                Ok(meta) if meta.is_dir() => stream_dirs.push(path),
+                Ok(_) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        stream_dirs.sort();
+        for stream_dir in stream_dirs {
+            let seg_entries = match fs::read_dir(&stream_dir) {
+                Ok(entries) => entries,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error),
+            };
+            let mut seg_dirs = Vec::new();
+            for entry in seg_entries {
+                let entry = match entry {
+                    Ok(e) => e,
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                    Err(error) => return Err(error),
+                };
+                let path = entry.path();
+                match fs::symlink_metadata(&path) {
+                    Ok(meta) if meta.is_dir() => seg_dirs.push(path),
+                    Ok(_) => {}
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+            seg_dirs.sort();
+            for segment_dir in seg_dirs {
+                let Some(name) = segment_dir.file_name().and_then(|n| n.to_str()) else {
+                    continue;
+                };
+                if name.ends_with(".incomplete") || name.ends_with(".failed") {
+                    continue;
+                }
+                if crate::terminal::is_terminal_segment(&segment_dir)
+                    && crate::terminal::layout::awaiting_capture_time(&segment_dir)
+                {
+                    continue;
+                }
+                let ack = read_ack(&segment_dir);
+                if is_ack_valid(&segment_dir, ack, current_identity, current_pairing) {
+                    continue;
+                }
+                let files = match eligible_files(&segment_dir) {
+                    Ok(files) => files,
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                    Err(error) => return Err(error),
+                };
+                if files.is_empty() {
+                    continue;
+                }
+                if is_segment_refused_for_pairing(&segment_dir, current_identity, current_pairing) {
+                    continue;
+                }
+                total = total.saturating_add(1);
+                let origin = primary_origin_for_segment(&segment_dir, &files);
+                if !sources.iter().any(|s| s == origin) {
+                    sources.push(origin.to_owned());
+                }
+            }
+        }
+    }
+    Ok(WaitingSegments { total, sources })
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct HeldSegmentDocument {
+    pub segment_key: String,
+    pub day: String,
+    pub source: String,
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason_code: Option<String>,
+    pub bytes: u64,
+}
+
+fn dir_payload_bytes(dir: &Path) -> u64 {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .filter_map(|e| fs::symlink_metadata(e.path()).ok())
+        .filter(|m| m.is_file())
+        .map(|m| m.len())
+        .sum()
+}
+
+/// Lists quarantined (`.failed`) and pairing-matched refused segments held on
+/// this computer for inspection and confirmation-gated removal inside technical
+/// details. Never includes live waiting, `.incomplete`, acked, or transient-5xx
+/// retry directories.
+pub(crate) fn collect_held_segments(
+    captures_dir: &Path,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> Vec<HeldSegmentDocument> {
+    let mut held = Vec::new();
+    let Ok(days) = sorted_dirs(captures_dir) else {
+        return held;
+    };
+    for day_dir in days.into_iter().rev() {
+        if !fs::symlink_metadata(&day_dir)
+            .map(|m| m.is_dir())
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let Some(day) = day_dir.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        let Ok(streams) = sorted_dirs(&day_dir) else {
+            continue;
+        };
+        for stream_dir in streams {
+            if !fs::symlink_metadata(&stream_dir)
+                .map(|m| m.is_dir())
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            let Some(stream) = stream_dir.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            let Ok(segs) = sorted_dirs(&stream_dir) else {
+                continue;
+            };
+            for seg_dir in segs.into_iter().rev() {
+                if !fs::symlink_metadata(&seg_dir)
+                    .map(|m| m.is_dir())
+                    .unwrap_or(false)
+                {
+                    continue;
+                }
+                let Some(name) = seg_dir.file_name().and_then(|n| n.to_str()) else {
+                    continue;
+                };
+                if name.ends_with(".incomplete") {
+                    continue;
+                }
+                let segment_key = format!("{day}/{stream}/{name}");
+                let files = eligible_files(&seg_dir).unwrap_or_default();
+                let source = primary_origin_for_segment(&seg_dir, &files).to_owned();
+                if name.ends_with(".failed") {
+                    held.push(HeldSegmentDocument {
+                        segment_key,
+                        day: day.to_owned(),
+                        source,
+                        kind: "failed".to_owned(),
+                        reason_code: None,
+                        bytes: dir_payload_bytes(&seg_dir),
+                    });
+                    continue;
+                }
+                if is_segment_acked_for_pairing(&seg_dir, current_identity, current_pairing) {
+                    continue;
+                }
+                if let Some(retry) = read_retry(&seg_dir)
+                    && same_pairing(
+                        retry.identity_key.as_deref(),
+                        retry.pairing_id.as_deref(),
+                        current_identity,
+                        current_pairing,
+                    )
+                    && is_refused_retry(&retry)
+                {
+                    held.push(HeldSegmentDocument {
+                        segment_key,
+                        day: day.to_owned(),
+                        source,
+                        kind: "refused".to_owned(),
+                        reason_code: retry.reason_code,
+                        bytes: dir_payload_bytes(&seg_dir),
+                    });
+                }
+            }
+        }
+    }
+    held
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum RemoveHeldError {
+    InvalidKey,
+    NotFound,
+    Busy,
+    NotHeld,
+    Io(String),
+}
+
+impl RemoveHeldError {
+    pub(crate) fn code(&self) -> &'static str {
+        match self {
+            Self::InvalidKey => "invalid-key",
+            Self::NotFound => "not-found",
+            Self::Busy => "busy",
+            Self::NotHeld => "not-held",
+            Self::Io(_) => "io-error",
+        }
+    }
+}
+
+fn validate_key_component(component: &str) -> bool {
+    !component.is_empty()
+        && component != "."
+        && component != ".."
+        && !component.contains('/')
+        && !component.contains('\\')
+        && !component.contains('\0')
+}
+
+fn ensure_real_directory(path: &Path) -> Result<(), RemoveHeldError> {
+    let meta = fs::symlink_metadata(path).map_err(|error| {
+        if error.kind() == io::ErrorKind::NotFound {
+            RemoveHeldError::NotFound
+        } else {
+            RemoveHeldError::Io(error.to_string())
+        }
+    })?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+        return Err(RemoveHeldError::InvalidKey);
+    }
+    Ok(())
+}
+
+fn remove_dir_tree_no_symlinks(dir: &Path) -> io::Result<()> {
+    let meta = fs::symlink_metadata(dir)?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "refused to remove symlink or non-directory",
+        ));
+    }
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        let entry_meta = fs::symlink_metadata(&path)?;
+        if entry_meta.file_type().is_symlink() {
+            fs::remove_file(&path)?;
+        } else if entry_meta.file_type().is_dir() {
+            remove_dir_tree_no_symlinks(&path)?;
+        } else {
+            fs::remove_file(&path)?;
+        }
+    }
+    fs::remove_dir(dir)
+}
+
+/// Safely removes a single held (`.failed` or pairing-matched refused) segment
+/// under `captures_dir`.
+///
+/// Order of checks:
+/// 1. Component + `symlink_metadata` validation on every path segment.
+/// 2. Non-blocking acquisition of `segment_mutation_lock` (returns `Busy` on
+///    contention with `SyncWorker::upload_segment`).
+/// 3. Re-validation of `symlink_metadata` and held eligibility inside the lock
+///    (prevents TOCTOU races with concurrent ack or live segments).
+/// 4. Browser custody reservation + durable tombstone before unlink; terminal
+///    `.zone.json` / `.failed.meta` sidecar cleanup.
+/// 5. Directory removal without following symlinks, followed by browser custody
+///    refresh and `SyncFacts` recalculation + persistence.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn remove_held_segment(
+    captures_dir: &Path,
+    state_dir: &Path,
+    segment_key: &str,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+    segment_mutation_lock: &Arc<tokio::sync::Mutex<()>>,
+    browser_custody: Option<&Arc<Mutex<crate::browser::custody::Custody>>>,
+    facts: Option<&Arc<Mutex<SyncFacts>>>,
+    segment_sources: Option<&Arc<Mutex<Vec<String>>>>,
+) -> Result<(), RemoveHeldError> {
+    let parts: Vec<&str> = segment_key.split('/').collect();
+    if parts.len() != 3 || !parts.iter().all(|part| validate_key_component(part)) {
+        return Err(RemoveHeldError::InvalidKey);
+    }
+    let (day, stream, name) = (parts[0], parts[1], parts[2]);
+    if name.ends_with(".incomplete") {
+        return Err(RemoveHeldError::NotHeld);
+    }
+
+    ensure_real_directory(captures_dir)?;
+    let day_dir = captures_dir.join(day);
+    ensure_real_directory(&day_dir)?;
+    let stream_dir = day_dir.join(stream);
+    ensure_real_directory(&stream_dir)?;
+    let seg_dir = stream_dir.join(name);
+    ensure_real_directory(&seg_dir)?;
+
+    let canonical_root =
+        fs::canonicalize(captures_dir).map_err(|e| RemoveHeldError::Io(e.to_string()))?;
+    let canonical_seg =
+        fs::canonicalize(&seg_dir).map_err(|e| RemoveHeldError::Io(e.to_string()))?;
+    if !canonical_seg.starts_with(&canonical_root) || canonical_seg == canonical_root {
+        return Err(RemoveHeldError::InvalidKey);
+    }
+
+    let _seg_lock = segment_mutation_lock
+        .try_lock()
+        .map_err(|_| RemoveHeldError::Busy)?;
+
+    // Re-verify existence and symlink safety inside the lock.
+    ensure_real_directory(&seg_dir)?;
+
+    let is_failed = name.ends_with(".failed");
+    if !is_failed {
+        if is_segment_acked_for_pairing(&seg_dir, current_identity, current_pairing) {
+            return Err(RemoveHeldError::NotHeld);
+        }
+        if !is_segment_refused_for_pairing(&seg_dir, current_identity, current_pairing) {
+            return Err(RemoveHeldError::NotHeld);
+        }
+    }
+
+    let browser_segment = crate::browser::is_browser_segment(&seg_dir);
+    let mut browser_reservation: Option<BrowserUploadReservation> = None;
+    if browser_segment {
+        let Some(custody) = browser_custody else {
+            return Err(RemoveHeldError::Io(
+                "browser custody is unavailable".to_owned(),
+            ));
+        };
+        {
+            let mut guard = custody
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if !guard.reserve_upload(&seg_dir) {
+                return Err(RemoveHeldError::Busy);
+            }
+        }
+        browser_reservation = Some(BrowserUploadReservation {
+            custody: Arc::clone(custody),
+            path: seg_dir.clone(),
+        });
+        let mut guard = custody
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        guard
+            .tombstone_directory(&seg_dir)
+            .map_err(|e| RemoveHeldError::Io(e.to_string()))?;
+    }
+
+    let terminal_segment = crate::terminal::is_terminal_segment(&seg_dir);
+    remove_dir_tree_no_symlinks(&seg_dir).map_err(|e| RemoveHeldError::Io(e.to_string()))?;
+
+    if terminal_segment {
+        crate::terminal::layout::remove_held_sidecars(&seg_dir)
+            .map_err(|e| RemoveHeldError::Io(e.to_string()))?;
+    }
+
+    drop(browser_reservation);
+    if browser_segment && let Some(custody) = browser_custody {
+        custody
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .refresh_held();
+    }
+
+    if let Some(facts_lock) = facts {
+        match collect_waiting_segments(captures_dir, current_identity, current_pairing) {
+            Ok(waiting) => {
+                if let Some(sources_lock) = segment_sources {
+                    *sources_lock
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner()) = waiting.sources.clone();
+                }
+                let mut f = facts_lock
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                f.pending_confirmed = Some(i64::try_from(waiting.total).unwrap_or(i64::MAX));
+                let _ = save_facts(state_dir, &f);
+            }
+            Err(_) => {
+                let mut f = facts_lock
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                f.pending_confirmed = None;
+                let _ = save_facts(state_dir, &f);
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Shared handle handed to D-Bus `Observer1::RemoveHeldSegment` so manual
+/// held-segment removal shares `SyncWorker`'s segment-mutation lock, browser
+/// custody handle, and live `SyncFacts` / `segment_sources` state.
+#[derive(Clone, Default)]
+pub struct HeldSegmentRemover {
+    pub(crate) segment_mutation_lock: Arc<tokio::sync::Mutex<()>>,
+    pub(crate) browser_custody: Option<Arc<Mutex<crate::browser::custody::Custody>>>,
+    pub(crate) facts: Option<Arc<Mutex<SyncFacts>>>,
+    pub(crate) segment_sources: Option<Arc<Mutex<Vec<String>>>>,
+}
+
+impl HeldSegmentRemover {
+    pub(crate) fn new(
+        segment_mutation_lock: Arc<tokio::sync::Mutex<()>>,
+        browser_custody: Option<Arc<Mutex<crate::browser::custody::Custody>>>,
+        facts: Arc<Mutex<SyncFacts>>,
+        segment_sources: Arc<Mutex<Vec<String>>>,
+    ) -> Self {
+        Self {
+            segment_mutation_lock,
+            browser_custody,
+            facts: Some(facts),
+            segment_sources: Some(segment_sources),
+        }
+    }
+
+    pub(crate) fn remove(&self, config: &Config, segment_key: &str) -> Result<(), RemoveHeldError> {
+        let (current_identity, current_pairing) =
+            crate::private_link::current_identity_and_pairing_from_config(&config.config_dir);
+        remove_held_segment(
+            &config.captures_dir(),
+            &config.state_dir(),
+            segment_key,
+            current_identity.as_deref(),
+            current_pairing.as_deref(),
+            &self.segment_mutation_lock,
+            self.browser_custody.as_ref(),
+            self.facts.as_ref(),
+            self.segment_sources.as_ref(),
+        )
+    }
+}
+
+/// Late-bound registry of non-segment, non-ordinary-import local waiting
+/// sources populated once `run.rs` constructs the optional source engines.
+///
+/// Ordinary `ImportHandle` (`imports.waiting`) is folded by
+/// `SyncFacts::with_import_counts()` and must NOT be included here.
+#[derive(Clone, Default)]
+pub(crate) struct WaitingSourcesRegistry {
+    inner: Arc<std::sync::RwLock<WaitingSourcesInner>>,
+}
+
+#[derive(Default)]
+struct WaitingSourcesInner {
+    attached: bool,
+    obsidian: Option<crate::obsidian::ObsidianHandle>,
+    screenshots: Option<crate::screenshots::ScreenshotsHandle>,
+    folders: Option<crate::folders::FoldersHandle>,
+    discovery: Option<Arc<crate::import_discovery::Service>>,
+    #[cfg(feature = "glow")]
+    glow_enabled: bool,
+}
+
+impl WaitingSourcesRegistry {
+    pub(crate) fn is_attached(&self) -> bool {
+        self.inner
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .attached
+    }
+
+    pub(crate) fn attach_sources(
+        &self,
+        obsidian: crate::obsidian::ObsidianHandle,
+        screenshots: crate::screenshots::ScreenshotsHandle,
+        folders: crate::folders::FoldersHandle,
+        discovery: Option<Arc<crate::import_discovery::Service>>,
+    ) {
+        let mut inner = self
+            .inner
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        inner.attached = true;
+        inner.obsidian = Some(obsidian);
+        inner.screenshots = Some(screenshots);
+        inner.folders = Some(folders);
+        inner.discovery = discovery;
+        #[cfg(feature = "glow")]
+        {
+            inner.glow_enabled = true;
+        }
+    }
+
+    /// Samples sealed waiting counts and distinct primary origin slugs across
+    /// all registered non-segment, non-ordinary-import sources.
+    pub(crate) fn sample(
+        &self,
+        now_ms: i64,
+        state_dir: Option<&Path>,
+        legacy_refused: &Arc<Mutex<HashSet<PathBuf>>>,
+    ) -> (u64, Vec<String>) {
+        let inner = self
+            .inner
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut total = 0_u64;
+        let mut sources = Vec::new();
+        let mut add = |count: u64, slug: &str| {
+            if count > 0 {
+                total = total.saturating_add(count);
+                if !sources.iter().any(|s| s == slug) {
+                    sources.push(slug.to_owned());
+                }
+            }
+        };
+
+        if let Some(dir) = state_dir
+            && let crate::terminal::takeover_state::Stored::Present(state) =
+                crate::terminal::takeover_state::load(dir)
+        {
+            let refused = legacy_refused
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut legacy_waiting = 0_u64;
+            for root in &state.data_roots {
+                if let Some(record) = state.roots.get(root) {
+                    let refused_in_root = refused.iter().filter(|p| p.starts_with(root)).count();
+                    legacy_waiting = legacy_waiting
+                        .saturating_add(record.waiting.saturating_sub(refused_in_root) as u64);
+                }
+            }
+            add(legacy_waiting, "terminal");
+        }
+
+        if let Some(ref discovery) = inner.discovery {
+            let parsed = crate::takeout_photos_model::parse_state(&discovery.photos_state());
+            add(parsed.phase.sealed_waiting(), "import");
+        }
+        if let Some(ref obsidian) = inner.obsidian {
+            add(obsidian.sealed_waiting(), "obsidian");
+        }
+        if let Some(ref screenshots) = inner.screenshots {
+            add(screenshots.sealed_waiting(), "screenshots");
+        }
+        if let Some(ref folders) = inner.folders {
+            add(folders.sealed_waiting(now_ms), "folders");
+        }
+        #[cfg(feature = "glow")]
+        if inner.glow_enabled {
+            add(crate::glow::sealed_waiting(), "glow");
+        }
+
+        (total, sources)
+    }
+}
+
+fn merge_waiting_sources(segment_sources: &[String], other_sources: &[String]) -> Vec<String> {
+    let mut merged = Vec::with_capacity(segment_sources.len() + other_sources.len());
+    for slug in segment_sources.iter().chain(other_sources.iter()) {
+        if !merged.iter().any(|existing| existing == slug) {
+            merged.push(slug.clone());
+        }
+    }
+    merged
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -194,6 +947,11 @@ pub struct SyncService {
     state_dir: PathBuf,
     shared_circuit_open_permanent: Arc<AtomicBool>,
     circuit_unblock_requested: Arc<AtomicBool>,
+    transfer_activity: Arc<crate::transfer_activity::TransferActivityTracker>,
+    waiting_sources: WaitingSourcesRegistry,
+    segment_sources: Arc<Mutex<Vec<String>>>,
+    legacy_refused: Arc<Mutex<HashSet<PathBuf>>>,
+    segment_mutation_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 #[derive(Clone)]
@@ -206,13 +964,62 @@ pub struct SyncSampler {
     pub(crate) link_facts: LinkFacts,
     pub(crate) presenter: Arc<Mutex<Presenter>>,
     pub(crate) fresh_check: FreshCheck,
+    pub(crate) state_dir: Option<PathBuf>,
+    pub(crate) transfer_activity: Option<Arc<crate::transfer_activity::TransferActivityTracker>>,
+    pub(crate) waiting_sources: WaitingSourcesRegistry,
+    pub(crate) segment_sources: Arc<Mutex<Vec<String>>>,
+    pub(crate) legacy_refused: Arc<Mutex<HashSet<PathBuf>>>,
 }
 
 impl SyncSampler {
+    fn sync_live_fields(&self, facts: &mut SyncFacts) {
+        let now_ms = (self.clock.wall_seconds() * 1000.0).round() as i64;
+        let attached = self.waiting_sources.is_attached();
+        let (other_waiting, other_sources) =
+            self.waiting_sources
+                .sample(now_ms, self.state_dir.as_deref(), &self.legacy_refused);
+        let seg_sources = self
+            .segment_sources
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        let merged_sources = merge_waiting_sources(&seg_sources, &other_sources);
+        let mut changed = false;
+        if attached {
+            if facts.other_waiting != other_waiting {
+                facts.other_waiting = other_waiting;
+                changed = true;
+            }
+            if facts.waiting_sources != merged_sources {
+                facts.waiting_sources = merged_sources;
+                changed = true;
+            }
+        } else if facts.waiting_sources.is_empty() && !merged_sources.is_empty() {
+            facts.waiting_sources = merged_sources;
+            changed = true;
+        }
+        if let Some(ref tracker) = self.transfer_activity {
+            let in_flight = tracker.in_flight() > 0;
+            let active_until = tracker.active_transfer_until();
+            facts.in_progress = in_flight;
+            if facts.active_transfer_until != active_until {
+                facts.active_transfer_until = active_until;
+                changed = true;
+            }
+        }
+        if changed
+            && let Some(ref state_dir) = self.state_dir
+            && facts.link_epoch.is_some()
+        {
+            let _ = save_facts(state_dir, facts);
+        }
+    }
+
     fn with_facts<R>(&self, read: impl FnOnce(&mut SyncFacts) -> R) -> R {
         match self.facts.lock() {
             Ok(mut facts) => {
                 facts.link = Some(self.link_facts.snapshot());
+                self.sync_live_fields(&mut facts);
                 read(&mut facts)
             }
             Err(error) => {
@@ -225,6 +1032,7 @@ impl SyncSampler {
                 }
                 let mut facts = error.into_inner();
                 facts.link = Some(self.link_facts.snapshot());
+                self.sync_live_fields(&mut facts);
                 read(&mut facts)
             }
         }
@@ -469,6 +1277,7 @@ impl SyncService {
         let link_facts = client.link_facts();
         let mut facts = load_facts(&config.state_dir());
         facts.in_progress = false;
+        facts.active_transfer_until = None;
         facts.progress.clear();
         facts.episode_started = Some(clock.wall_seconds());
         // Network state belongs to this run: the watcher reports it afresh.
@@ -476,7 +1285,43 @@ impl SyncService {
         facts.last_check_failed = false;
         facts.link = Some(link_facts.snapshot());
         facts.link_epoch = process_epoch;
+        let (seed_identity, seed_pairing) =
+            crate::private_link::current_identity_and_pairing_from_config(&config.config_dir);
+        let initial_segment_sources = collect_waiting_segments(
+            &config.captures_dir(),
+            seed_identity.as_deref(),
+            seed_pairing.as_deref(),
+        )
+        .map(|w| w.sources)
+        .unwrap_or_else(|_| facts.waiting_sources.clone());
         let facts = Arc::new(Mutex::new(facts));
+        let transfer_activity = client.transfer_activity();
+        let waiting_sources = WaitingSourcesRegistry::default();
+        let segment_sources = Arc::new(Mutex::new(initial_segment_sources));
+        let legacy_refused = Arc::new(Mutex::new(HashSet::new()));
+        let segment_mutation_lock = Arc::new(tokio::sync::Mutex::new(()));
+        {
+            let wake_facts = Arc::clone(&facts);
+            let wake_tracker = Arc::clone(&transfer_activity);
+            let wake_state_dir = config.state_dir();
+            let wake_link_facts = link_facts.clone();
+            transfer_activity.register_wake(Arc::new(move || {
+                let in_flight = wake_tracker.in_flight() > 0;
+                let active_until = wake_tracker.active_transfer_until();
+                let mut f = wake_facts
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                let changed = f.in_progress != in_flight || f.active_transfer_until != active_until;
+                if changed {
+                    f.in_progress = in_flight;
+                    f.active_transfer_until = active_until;
+                    f.link = Some(wake_link_facts.snapshot());
+                    if f.link_epoch.is_some() {
+                        let _ = save_facts(&wake_state_dir, &f);
+                    }
+                }
+            }));
+        }
         let link_persistence_failures = Arc::new(AtomicUsize::new(0));
         let persistence = Arc::new(LinkFactPersistence {
             state_dir: config.state_dir(),
@@ -520,6 +1365,10 @@ impl SyncService {
             browser_custody,
         );
         worker.terminal = terminal;
+        worker.waiting_sources = waiting_sources.clone();
+        worker.segment_sources = Arc::clone(&segment_sources);
+        worker.legacy_refused = Arc::clone(&legacy_refused);
+        worker.segment_mutation_lock = Arc::clone(&segment_mutation_lock);
         let imports = import_custody(
             &config,
             &client,
@@ -551,7 +1400,28 @@ impl SyncService {
             state_dir: config.state_dir(),
             shared_circuit_open_permanent,
             circuit_unblock_requested,
+            transfer_activity,
+            waiting_sources,
+            segment_sources,
+            legacy_refused,
+            segment_mutation_lock,
         }
+    }
+
+    pub(crate) fn waiting_sources_registry(&self) -> WaitingSourcesRegistry {
+        self.waiting_sources.clone()
+    }
+
+    pub(crate) fn segment_mutation_lock(&self) -> Arc<tokio::sync::Mutex<()>> {
+        Arc::clone(&self.segment_mutation_lock)
+    }
+
+    pub(crate) fn facts_handle(&self) -> Arc<Mutex<SyncFacts>> {
+        Arc::clone(&self.facts)
+    }
+
+    pub(crate) fn segment_sources_handle(&self) -> Arc<Mutex<Vec<String>>> {
+        Arc::clone(&self.segment_sources)
     }
 
     pub fn trigger(&self) {
@@ -599,6 +1469,10 @@ impl SyncService {
             circuit_unblock_requested: Arc::clone(&self.circuit_unblock_requested),
             clock: Arc::clone(&self.clock),
             stale_threshold: self.stale_threshold,
+            transfer_activity: Some(Arc::clone(&self.transfer_activity)),
+            waiting_sources: self.waiting_sources.clone(),
+            segment_sources: Arc::clone(&self.segment_sources),
+            legacy_refused: Arc::clone(&self.legacy_refused),
         }
     }
 
@@ -612,6 +1486,11 @@ impl SyncService {
             link_facts: self.link_facts.clone(),
             presenter: Arc::clone(&self.presenter),
             fresh_check: self.fresh_check(),
+            state_dir: Some(self.state_dir.clone()),
+            transfer_activity: Some(Arc::clone(&self.transfer_activity)),
+            waiting_sources: self.waiting_sources.clone(),
+            segment_sources: Arc::clone(&self.segment_sources),
+            legacy_refused: Arc::clone(&self.legacy_refused),
         }
     }
 
@@ -657,6 +1536,10 @@ pub(crate) struct SyncResetHandle {
     state_dir: PathBuf,
     shared_circuit_open_permanent: Arc<AtomicBool>,
     circuit_unblock_requested: Arc<AtomicBool>,
+    transfer_activity: Option<Arc<crate::transfer_activity::TransferActivityTracker>>,
+    waiting_sources: WaitingSourcesRegistry,
+    segment_sources: Arc<Mutex<Vec<String>>>,
+    legacy_refused: Arc<Mutex<HashSet<PathBuf>>>,
 }
 
 impl SyncResetHandle {
@@ -670,6 +1553,11 @@ impl SyncResetHandle {
             link_facts: self.link_facts.clone(),
             presenter: self.presenter.clone(),
             fresh_check: self.fresh_check.clone(),
+            state_dir: Some(self.state_dir.clone()),
+            transfer_activity: self.transfer_activity.clone(),
+            waiting_sources: self.waiting_sources.clone(),
+            segment_sources: Arc::clone(&self.segment_sources),
+            legacy_refused: Arc::clone(&self.legacy_refused),
         }
     }
 
@@ -679,6 +1567,10 @@ impl SyncResetHandle {
         self.circuit_unblock_requested
             .store(true, Ordering::Release);
         self.link_facts.clear_terminal_revocation();
+        self.segment_sources
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clear();
         {
             let mut facts = self.facts.lock().unwrap_or_else(|p| p.into_inner());
             facts.link = Some(self.link_facts.snapshot());
@@ -689,6 +1581,9 @@ impl SyncResetHandle {
             facts.pending_confirmed = None;
             facts.imports = None;
             facts.in_progress = false;
+            facts.other_waiting = 0;
+            facts.waiting_sources.clear();
+            facts.active_transfer_until = None;
             facts.progress.clear();
             facts.episode_started = Some(self.clock.wall_seconds());
             facts.last_check_failed = false;
@@ -716,6 +1611,10 @@ impl SyncResetHandle {
             state_dir,
             shared_circuit_open_permanent: Arc::new(AtomicBool::new(false)),
             circuit_unblock_requested: Arc::new(AtomicBool::new(false)),
+            transfer_activity: None,
+            waiting_sources: WaitingSourcesRegistry::default(),
+            segment_sources: Arc::new(Mutex::new(Vec::new())),
+            legacy_refused: Arc::new(Mutex::new(HashSet::new())),
         }
     }
 
@@ -776,6 +1675,10 @@ struct SyncWorker {
     retry_floors: HashMap<PathBuf, f64>,
     /// When a refused segment of the old terminal spool may be sent again.
     legacy_retry: HashMap<PathBuf, f64>,
+    legacy_refused: Arc<Mutex<HashSet<PathBuf>>>,
+    waiting_sources: WaitingSourcesRegistry,
+    segment_sources: Arc<Mutex<Vec<String>>>,
+    segment_mutation_lock: Arc<tokio::sync::Mutex<()>>,
     migration_next_at: f64,
     migration_backoff: f64,
     #[cfg(test)]
@@ -841,6 +1744,10 @@ impl SyncWorker {
             draining_shutdown: false,
             retry_floors: HashMap::new(),
             legacy_retry: HashMap::new(),
+            legacy_refused: Arc::new(Mutex::new(HashSet::new())),
+            waiting_sources: WaitingSourcesRegistry::default(),
+            segment_sources: Arc::new(Mutex::new(Vec::new())),
+            segment_mutation_lock: Arc::new(tokio::sync::Mutex::new(())),
             migration_next_at: f64::NEG_INFINITY,
             migration_backoff: 5.0,
             #[cfg(test)]
@@ -1163,9 +2070,13 @@ impl SyncWorker {
             return true;
         }
         if let Some(retry) = read_retry(segment_dir) {
-            let same_pairing = retry.identity_key.as_deref() == current_identity
-                && retry.pairing_id.as_deref() == current_pairing;
-            if same_pairing && now < retry.next_attempt_after {
+            let matching = same_pairing(
+                retry.identity_key.as_deref(),
+                retry.pairing_id.as_deref(),
+                current_identity,
+                current_pairing,
+            );
+            if matching && now < retry.next_attempt_after {
                 return true;
             }
         }
@@ -1356,7 +2267,7 @@ impl SyncWorker {
                 let segment_key = segment_dir.file_name().unwrap().to_string_lossy();
                 self.set_progress(
                     message!("linux.sync.uploadingx", "segment-key" => segment_key),
-                    true,
+                    false,
                 );
                 match self.upload_segment(day, segment_dir).await {
                     UploadOutcome::Acked => {
@@ -1462,7 +2373,7 @@ impl SyncWorker {
                     pass_stopped = true;
                     break;
                 }
-                self.set_progress(message!("linux.sync.checkingx", "day" => day), true);
+                self.set_progress(message!("linux.sync.checkingx", "day" => day), false);
                 let custody = self.client.fetch_source_day_custody(&day, source).await;
                 if !self.association_is_current() {
                     return;
@@ -1681,10 +2592,11 @@ impl SyncWorker {
         }
 
         // Phase 3: a status check when nothing was heard from the journal for a check interval.
-        // A listing that went unanswered still leaves one due; a failed send has already been
-        // counted.
+        // A listing that went unanswered still leaves one due; a transient failed send has
+        // already been counted, while a local/client-only refusal pass still needs fresh contact
+        // so CONNECTED_LEASE does not age into false Offline.
         if !pass_stopped
-            && pass_bounded_error_class.is_none()
+            && pass_bounded_error_class != Some(ErrorType::Transient)
             && !self.circuit_open
             && self.is_active()
             && self.check_due()
@@ -1701,17 +2613,30 @@ impl SyncWorker {
             .then(|| crate::segment::timestamp_parts(self.clock.wall_seconds()).0);
         cleanup_empty_capture_dirs(&self.config.captures_dir(), keep_terminal_day.as_deref());
 
-        let pending_count = count_unacked_segments(
+        let waiting_result = collect_waiting_segments(
             &self.config.captures_dir(),
             current_identity.as_deref(),
             current_pairing.as_deref(),
         );
+        if let Ok(ref waiting) = waiting_result {
+            *self
+                .segment_sources
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = waiting.sources.clone();
+        }
         if !pass_stopped && !self.circuit_open && self.is_active() {
+            let pending_count = match waiting_result {
+                Ok(waiting) => Some(i64::try_from(waiting.total).unwrap_or(i64::MAX)),
+                Err(error) => {
+                    tracing::warn!(%error, "Failed to scan captures directory for waiting segments");
+                    None
+                }
+            };
             self.commit_pass_result(
                 true,
                 pass_bounded_error_class,
                 pass_bounded_error_code,
-                Some(i64::try_from(pending_count).unwrap_or(i64::MAX)),
+                pending_count,
             );
         } else {
             let facts = self.facts.lock().unwrap().clone();
@@ -1728,6 +2653,7 @@ impl SyncWorker {
         if !self.association_is_current() {
             return UploadOutcome::Stale;
         }
+        let _seg_lock = Arc::clone(&self.segment_mutation_lock).lock_owned().await;
         let _reservation = match self.reserve_browser_segment(segment_dir) {
             Ok(reservation) => reservation,
             Err(_) => return UploadOutcome::Stop,
@@ -1736,7 +2662,14 @@ impl SyncWorker {
             Ok(files) => files,
             Err(error) => {
                 tracing::warn!(%error, path = %segment_dir.display(), "Failed to enumerate segment files");
-                self.record_bounded(Some(ErrorType::Client), segment_dir, 86400.0, None, None);
+                self.record_bounded(
+                    Some(ErrorType::Client),
+                    segment_dir,
+                    86400.0,
+                    None,
+                    None,
+                    true,
+                );
                 return UploadOutcome::Bounded;
             }
         };
@@ -1747,15 +2680,36 @@ impl SyncWorker {
         let mut precomputed = Vec::with_capacity(files.len());
         for f in &files {
             let Some(fname) = f.file_name().and_then(|n| n.to_str()) else {
-                self.record_bounded(Some(ErrorType::Client), segment_dir, 86400.0, None, None);
+                self.record_bounded(
+                    Some(ErrorType::Client),
+                    segment_dir,
+                    86400.0,
+                    None,
+                    None,
+                    true,
+                );
                 return UploadOutcome::Bounded;
             };
             let Ok(meta) = f.metadata() else {
-                self.record_bounded(Some(ErrorType::Client), segment_dir, 86400.0, None, None);
+                self.record_bounded(
+                    Some(ErrorType::Client),
+                    segment_dir,
+                    86400.0,
+                    None,
+                    None,
+                    true,
+                );
                 return UploadOutcome::Bounded;
             };
             let Ok(sha) = sha256_file(f) else {
-                self.record_bounded(Some(ErrorType::Client), segment_dir, 86400.0, None, None);
+                self.record_bounded(
+                    Some(ErrorType::Client),
+                    segment_dir,
+                    86400.0,
+                    None,
+                    None,
+                    true,
+                );
                 return UploadOutcome::Bounded;
             };
             precomputed.push((fname.to_string(), meta.len(), sha));
@@ -1795,12 +2749,14 @@ impl SyncWorker {
                     for desc in descriptors {
                         let file_path = segment_dir.join(&desc.submitted);
                         let Ok(stamp) = file_stamp(&file_path) else {
+                            self.record_contact(false);
                             self.record_bounded(
                                 None,
                                 segment_dir,
                                 3600.0,
                                 result.status_code,
                                 None,
+                                false,
                             );
                             return UploadOutcome::Bounded;
                         };
@@ -1866,29 +2822,41 @@ impl SyncWorker {
                             segment_dir.to_path_buf(),
                             self.clock.wall_seconds() + 3600.0,
                         );
-                        self.record_bounded(None, segment_dir, 3600.0, result.status_code, None);
+                        self.record_contact(false);
+                        self.record_bounded(
+                            None,
+                            segment_dir,
+                            3600.0,
+                            result.status_code,
+                            None,
+                            false,
+                        );
                         return UploadOutcome::Bounded;
                     }
                     self.record_contact(false);
                     self.reset_failures();
                     return UploadOutcome::Acked;
                 } else if has_received_not_written {
+                    self.record_contact(false);
                     self.record_bounded(
                         None,
                         segment_dir,
                         86400.0,
                         result.status_code,
                         Some("received_not_written".to_string()),
+                        true,
                     );
                     return UploadOutcome::Bounded;
                 }
             }
+            self.record_contact(false);
             self.record_bounded(
                 None,
                 segment_dir,
                 86400.0,
                 result.status_code,
                 Some("receipt_invalid".to_string()),
+                true,
             );
             UploadOutcome::Bounded
         } else {
@@ -1918,6 +2886,7 @@ impl SyncWorker {
                     86400.0,
                     Some(413),
                     result.reason_code,
+                    true,
                 );
                 return UploadOutcome::Bounded;
             }
@@ -1949,16 +2918,27 @@ impl SyncWorker {
                 return UploadOutcome::Stop;
             }
             if result.status_code == Some(413) {
-                self.record_failure(Some(ErrorType::Client), Some(413));
-                return UploadOutcome::Stop;
+                self.record_contact(false);
+                self.record_bounded(
+                    Some(ErrorType::Client),
+                    segment_dir,
+                    86400.0,
+                    Some(413),
+                    result.reason_code,
+                    true,
+                );
+                return UploadOutcome::Bounded;
             }
             if matches!(result.status_code, Some(400..=425)) {
+                let refused = !matches!(result.status_code, Some(401 | 403 | 408 | 425 | 429));
+                self.record_contact(false);
                 self.record_bounded(
                     Some(ErrorType::Client),
                     segment_dir,
                     86400.0,
                     result.status_code,
                     result.reason_code,
+                    refused,
                 );
                 return UploadOutcome::Bounded;
             }
@@ -1970,6 +2950,7 @@ impl SyncWorker {
                     bound,
                     result.status_code,
                     result.reason_code,
+                    false,
                 );
                 return UploadOutcome::Bounded;
             }
@@ -1989,6 +2970,7 @@ impl SyncWorker {
         bound_seconds: f64,
         status_code: Option<u16>,
         reason_code: Option<String>,
+        refused: bool,
     ) {
         if !self.association_is_current() {
             return;
@@ -2030,6 +3012,7 @@ impl SyncWorker {
             reason_code,
             identity_key: current_identity,
             pairing_id: current_pairing,
+            refused,
         };
         if let Err(error) = write_retry(segment_dir, &retry) {
             tracing::warn!(%error, path = %segment_dir.display(), "Failed to write ingest retry marker");
@@ -2046,7 +3029,6 @@ impl SyncWorker {
             }
             facts.last_error_class = Some(err);
             facts.last_error_code = status_code.map(i64::from);
-            facts.pending_confirmed = None;
             drop(facts);
             self.save_health();
         }
@@ -2217,7 +3199,9 @@ impl SyncWorker {
         if !self.association_is_current() {
             return;
         }
-        facts.in_progress = false;
+        let tracker = self.client.transfer_activity();
+        facts.in_progress = tracker.in_flight() > 0;
+        facts.active_transfer_until = tracker.active_transfer_until();
         facts.progress.clear();
         if success && error_type.is_none() {
             let now = self.clock.wall_seconds();
@@ -2232,6 +3216,14 @@ impl SyncWorker {
             self.recent_error_count.store(0, Ordering::Release);
             self.last_error_type = None;
             self.last_error_code = None;
+        } else if success {
+            // Bounded refusal or bounded transient 5xx without stopping the pass:
+            // keep the freshly recounted waiting total instead of forcing unconfirmed.
+            facts.pending_confirmed = pending_count;
+            facts.last_error_class = error_type;
+            facts.last_error_code = status_code;
+            self.last_error_type = error_type;
+            self.last_error_code = status_code;
         } else {
             facts.pending_confirmed = None;
             facts.last_error_class = error_type;
@@ -2268,12 +3260,31 @@ impl SyncWorker {
     }
 
     fn save_health(&self) {
+        let state_dir = self.config.state_dir();
+        let now_ms = (self.clock.wall_seconds() * 1000.0).round() as i64;
+        let (other_waiting, other_sources) =
+            self.waiting_sources
+                .sample(now_ms, Some(&state_dir), &self.legacy_refused);
+        let seg_sources = self
+            .segment_sources
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        let merged_sources = merge_waiting_sources(&seg_sources, &other_sources);
+        let tracker = self.client.transfer_activity();
+        let in_flight = tracker.in_flight() > 0;
+        let active_until = tracker.active_transfer_until();
+
         let mut facts = self.facts.lock().unwrap();
         if !self.association_is_current() {
             return;
         }
         facts.link = Some(self.link_facts.snapshot());
-        if let Err(error) = save_facts(&self.config.state_dir(), &facts) {
+        facts.other_waiting = other_waiting;
+        facts.waiting_sources = merged_sources;
+        facts.in_progress = in_flight;
+        facts.active_transfer_until = active_until;
+        if let Err(error) = save_facts(&state_dir, &facts) {
             tracing::warn!(%error, "Failed to save sync health");
         }
     }
@@ -2663,24 +3674,13 @@ fn load_cutover_segments(state_dir: &Path) -> HashSet<String> {
         .unwrap_or_default()
 }
 
+#[cfg(test)]
 fn count_unacked_segments(
     captures_dir: &Path,
     current_identity: Option<&str>,
     current_pairing: Option<&str>,
 ) -> u64 {
-    let segments_by_day = collect_segments(captures_dir);
-    let mut count = 0;
-    for segments in segments_by_day.values() {
-        for segment in segments {
-            let ack = read_ack(segment);
-            if !is_ack_valid(segment, ack, current_identity, current_pairing)
-                && eligible_files(segment).is_ok_and(|files| !files.is_empty())
-            {
-                count += 1;
-            }
-        }
-    }
-    count
+    collect_waiting_segments(captures_dir, current_identity, current_pairing).map_or(0, |w| w.total)
 }
 
 pub(crate) fn eligible_files(segment_dir: &Path) -> io::Result<Vec<PathBuf>> {
@@ -3047,6 +4047,11 @@ mod tests {
             link_facts,
             presenter: Arc::default(),
             fresh_check: FreshCheck::default(),
+            state_dir: None,
+            transfer_activity: None,
+            waiting_sources: WaitingSourcesRegistry::default(),
+            segment_sources: Arc::new(Mutex::new(Vec::new())),
+            legacy_refused: Arc::new(Mutex::new(HashSet::new())),
         };
         assert_eq!(sampler.health().dbus, "syncing");
         assert_eq!(sampler.progress(), "1/2");
@@ -3330,6 +4335,11 @@ mod tests {
             link_facts: worker.link_facts.clone(),
             presenter: Arc::default(),
             fresh_check: FreshCheck::default(),
+            state_dir: None,
+            transfer_activity: None,
+            waiting_sources: WaitingSourcesRegistry::default(),
+            segment_sources: Arc::new(Mutex::new(Vec::new())),
+            legacy_refused: Arc::new(Mutex::new(HashSet::new())),
         };
         assert_eq!(sampler.facts().pending_confirmed, Some(1));
         assert_eq!(sampler.facts().pending_confirmed, Some(1));
@@ -3342,7 +4352,7 @@ mod tests {
         let cli = crate::sync_health::derive_health(&cli_facts, worker.clock.wall_seconds(), 600.0);
         assert_eq!(cli.waiting_count, Some(1));
         assert!(cli.import_held);
-        assert_eq!(cli.state, crate::sync_health::HealthState::Connected);
+        assert_eq!(cli.state, crate::sync_health::HealthState::Waiting);
         server.set_route(
             "/app/import/api/save",
             413,
@@ -5660,6 +6670,10 @@ mod tests {
         let (_server, mut worker) = test_worker(&temp, responses).await;
         worker.facts.lock().unwrap().pending_confirmed = Some(0);
         worker.sync_pass().await;
+        assert_eq!(worker.facts.lock().unwrap().pending_confirmed, Some(1));
+        for _ in 0..4 {
+            worker.sync_pass().await;
+        }
         assert_eq!(worker.facts.lock().unwrap().pending_confirmed, None);
     }
 
@@ -8039,24 +9053,45 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let seg_older = create_segment(&temp, "110000_300", b"older data");
         let seg_newer = create_segment(&temp, "120000_300", b"newer data");
+        let older_file = seg_older.join("screen.webm");
+        let older_sha = sha256_file(&older_file).unwrap();
 
         let (server, mut worker) = test_worker(
             &temp,
             vec![
                 (413, json!({"reason_code": "file_too_large"})),
-                (200, json!({"status": "ok", "segment": "110000_300"})),
+                (
+                    200,
+                    json!({
+                        "status": "ok",
+                        "segment": "110000_300",
+                        "file_descriptors": [{
+                            "submitted": "screen.webm",
+                            "written": "screen.webm",
+                            "size": 10,
+                            "sha256": older_sha,
+                            "disposition": "written"
+                        }]
+                    }),
+                ),
             ],
         )
         .await;
 
         worker.sync_pass().await;
 
-        // Journal 413 stops walk: both segments stay
+        // Server 413 records a bounded refusal on seg_newer and continues walking to seg_older.
         assert!(seg_newer.exists());
-        assert!(seg_older.exists());
-        assert_eq!(upload_hits(&server), 1);
+        assert!(!seg_older.exists());
+        assert_eq!(upload_hits(&server), 2);
+        let retry = read_retry(&seg_newer).expect("refused retry marker");
+        assert!(retry.refused);
+        assert_eq!(retry.status_code, Some(413));
         assert_eq!(worker.last_error_type, Some(ErrorType::Client));
         assert_eq!(worker.last_error_code, Some(413));
+        let facts = worker.facts.lock().unwrap().clone();
+        assert_eq!(facts.pending_confirmed, Some(0));
+        assert!(facts.last_successful_contact.is_some());
     }
 
     // Aged failed segment survives and doctor / unacked accounting ignores it
@@ -9779,5 +10814,420 @@ mod tests {
             session.shutdown().await.unwrap();
             peer.shutdown().await;
         }
+    }
+
+    #[test]
+    fn pre_change_ingest_retry_fixtures_and_same_pairing_semantics() {
+        for (label, raw, expected_refused) in [
+            (
+                "legacy-400",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":400,"identical_count":1,"next_attempt_after":9999999.0}"#,
+                true,
+            ),
+            (
+                "legacy-413",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":413,"identical_count":1,"next_attempt_after":9999999.0}"#,
+                true,
+            ),
+            (
+                "legacy-received-not-written",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":200,"reason_code":"received_not_written","identical_count":1,"next_attempt_after":9999999.0}"#,
+                true,
+            ),
+            (
+                "legacy-receipt-invalid",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":200,"reason_code":"receipt_invalid","identical_count":1,"next_attempt_after":9999999.0}"#,
+                true,
+            ),
+            (
+                "post-200-ack-io-error",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":200,"identical_count":1,"next_attempt_after":9999999.0}"#,
+                false,
+            ),
+            (
+                "transient-500-repeated",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":500,"reason_code":"journal_write_failed","identical_count":3,"next_attempt_after":9999999.0}"#,
+                false,
+            ),
+            (
+                "retryable-429",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":429,"identical_count":1,"next_attempt_after":9999999.0}"#,
+                false,
+            ),
+            (
+                "retryable-401",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":401,"identical_count":1,"next_attempt_after":9999999.0}"#,
+                false,
+            ),
+        ] {
+            let parsed: IngestRetry = serde_json::from_str(raw).expect(label);
+            assert_eq!(is_refused_retry(&parsed), expected_refused, "{label}");
+        }
+
+        assert!(!same_pairing(None, None, None, None));
+        assert!(!same_pairing(Some("jid"), None, Some("jid"), None));
+        assert!(!same_pairing(None, Some("pair"), None, Some("pair")));
+        assert!(!same_pairing(
+            Some("jid"),
+            Some("pair-1"),
+            Some("jid"),
+            Some("pair-2")
+        ));
+        assert!(same_pairing(
+            Some("jid"),
+            Some("pair"),
+            Some("jid"),
+            Some("pair")
+        ));
+    }
+
+    #[test]
+    fn collect_waiting_segments_handles_not_found_and_propagates_eacces_errors() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let missing = temp.path().join("does-not-exist");
+        let empty = collect_waiting_segments(&missing, Some("jid"), Some("pair")).unwrap();
+        assert_eq!(empty.total, 0);
+        assert!(empty.sources.is_empty());
+
+        let captures = temp.path().join("captures");
+        let stream = captures.join("20261214/archon");
+        let live = stream.join("120000_300");
+        fs::create_dir_all(&live).unwrap();
+        fs::write(live.join("screen.webm"), b"data").unwrap();
+        let incomplete = stream.join("120500_300.incomplete");
+        fs::create_dir_all(&incomplete).unwrap();
+        fs::write(incomplete.join("screen.webm"), b"data").unwrap();
+        let failed = stream.join("121000_300.failed");
+        fs::create_dir_all(&failed).unwrap();
+        fs::write(failed.join("screen.webm"), b"data").unwrap();
+        let refused = stream.join("121500_300");
+        fs::create_dir_all(&refused).unwrap();
+        fs::write(refused.join("audio.flac"), b"data").unwrap();
+        fs::write(
+            refused.join(INGEST_RETRY_FILENAME),
+            r#"{"identity_key":"jid","pairing_id":"pair","status_code":413,"refused":true}"#,
+        )
+        .unwrap();
+        let transient = stream.join("122000_300");
+        fs::create_dir_all(&transient).unwrap();
+        fs::write(transient.join("audio.flac"), b"data").unwrap();
+        fs::write(
+            transient.join(INGEST_RETRY_FILENAME),
+            r#"{"identity_key":"jid","pairing_id":"pair","status_code":503,"refused":false}"#,
+        )
+        .unwrap();
+
+        let waiting = collect_waiting_segments(&captures, Some("jid"), Some("pair")).unwrap();
+        assert_eq!(waiting.total, 2);
+        assert_eq!(
+            waiting.sources,
+            vec!["screen".to_owned(), "audio".to_owned()]
+        );
+
+        // EACCES on nested stream dir propagates Err (fail-closed).
+        fs::set_permissions(&stream, fs::Permissions::from_mode(0o000)).unwrap();
+        let nested_err = collect_waiting_segments(&captures, Some("jid"), Some("pair"));
+        fs::set_permissions(&stream, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(nested_err.is_err());
+
+        // EACCES on top-level captures dir propagates Err (fail-closed).
+        fs::set_permissions(&captures, fs::Permissions::from_mode(0o000)).unwrap();
+        let root_err = collect_waiting_segments(&captures, Some("jid"), Some("pair"));
+        fs::set_permissions(&captures, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(root_err.is_err());
+    }
+
+    #[test]
+    fn primary_origin_classifies_all_segment_shapes() {
+        let p = Path::new("/tmp/captures/20261214/archon/120000_300");
+        assert_eq!(
+            primary_origin_for_segment(
+                p,
+                &[
+                    p.join("screen.webm"),
+                    p.join("audio.flac"),
+                    p.join("120000_desktop_activity.jsonl")
+                ]
+            ),
+            "screen"
+        );
+        assert_eq!(
+            primary_origin_for_segment(p, &[p.join("120000_screen.webm"), p.join("audio.flac")]),
+            "screen"
+        );
+        assert_eq!(
+            primary_origin_for_segment(
+                p,
+                &[
+                    p.join("audio.flac"),
+                    p.join("120000_desktop_activity.jsonl")
+                ]
+            ),
+            "audio"
+        );
+        assert_eq!(
+            primary_origin_for_segment(p, &[p.join("120000_desktop_activity.jsonl")]),
+            "activity"
+        );
+        assert_eq!(
+            primary_origin_for_segment(p, &[p.join("other.bin")]),
+            "screen"
+        );
+        let tmux = Path::new("/tmp/captures/20261214/_tmux/120000_300");
+        assert_eq!(
+            primary_origin_for_segment(tmux, &[tmux.join("tmux.jsonl")]),
+            "terminal"
+        );
+        let browser = Path::new("/tmp/captures/20261214/_browser/120000_300");
+        assert_eq!(
+            primary_origin_for_segment(browser, &[browser.join("browser_pages.jsonl")]),
+            "browsers"
+        );
+    }
+
+    #[tokio::test]
+    async fn refusal_only_pass_refreshes_contact_and_bounded_5xx_retains_confirmed_count() {
+        // 1. Single refused segment (413) refreshes last_successful_contact and reports 0 waiting.
+        let temp = tempfile::tempdir().unwrap();
+        create_segment(&temp, "120000_300", b"oversize");
+        let (_server, mut worker) = test_worker(&temp, vec![(413, json!({}))]).await;
+        worker.sync_pass().await;
+        {
+            let facts = worker.facts.lock().unwrap();
+            assert!(facts.last_successful_contact.is_some());
+            assert_eq!(facts.pending_confirmed, Some(0));
+        }
+
+        // 2. Bounded transient 503 (!pass_stopped) retains confirmed pending count Some(1).
+        let temp2 = tempfile::tempdir().unwrap();
+        create_segment(&temp2, "120000_300", b"retryable");
+        let (_server2, mut worker2) = test_worker(&temp2, vec![(503, json!({}))]).await;
+        worker2.sync_pass().await;
+        assert_eq!(worker2.facts.lock().unwrap().pending_confirmed, Some(1));
+
+        // 3. Incompatible 404 sets pass_stopped and clears pending_confirmed to None.
+        let temp3 = tempfile::tempdir().unwrap();
+        create_segment(&temp3, "120000_300", b"old");
+        let (_server3, mut worker3) = test_worker(&temp3, vec![(404, json!({}))]).await;
+        worker3.sync_pass().await;
+        assert_eq!(worker3.facts.lock().unwrap().pending_confirmed, None);
+    }
+
+    #[test]
+    fn remove_held_segment_enforces_lock_toctou_symlinks_browser_tombstone_and_tmux_sidecars() {
+        use std::os::unix::fs::symlink;
+        let temp = tempfile::tempdir().unwrap();
+        let base_dir = temp.path().to_path_buf();
+        let captures_dir = base_dir.join("captures");
+        let state_dir = base_dir.join("state");
+        fs::create_dir_all(&captures_dir).unwrap();
+        fs::create_dir_all(&state_dir).unwrap();
+        let lock = Arc::new(tokio::sync::Mutex::new(()));
+        let facts = Arc::new(Mutex::new(SyncFacts::default()));
+        let segment_sources = Arc::new(Mutex::new(Vec::new()));
+
+        // Seed a refused primary segment for lock-contention + TOCTOU tests.
+        let refused = captures_dir.join("20261214/archon/120000_300");
+        fs::create_dir_all(&refused).unwrap();
+        fs::write(refused.join("screen.webm"), b"screen").unwrap();
+        fs::write(
+            refused.join(INGEST_RETRY_FILENAME),
+            r#"{"identity_key":"jid","pairing_id":"pair","status_code":413,"refused":true}"#,
+        )
+        .unwrap();
+
+        // Contention: lock held -> Err(Busy) and directory stays intact.
+        {
+            let _held = lock.try_lock().unwrap();
+            assert_eq!(
+                remove_held_segment(
+                    &captures_dir,
+                    &state_dir,
+                    "20261214/archon/120000_300",
+                    Some("jid"),
+                    Some("pair"),
+                    &lock,
+                    None,
+                    Some(&facts),
+                    Some(&segment_sources),
+                ),
+                Err(RemoveHeldError::Busy)
+            );
+            assert!(refused.exists());
+        }
+
+        // TOCTOU: segment acquires valid ack before removal -> Err(NotHeld) and stays intact.
+        let ack = create_test_ack(&refused, "120000_300", "jid", "pair");
+        write_ack(&refused, &ack).unwrap();
+        assert_eq!(
+            remove_held_segment(
+                &captures_dir,
+                &state_dir,
+                "20261214/archon/120000_300",
+                Some("jid"),
+                Some("pair"),
+                &lock,
+                None,
+                Some(&facts),
+                Some(&segment_sources),
+            ),
+            Err(RemoveHeldError::NotHeld)
+        );
+        assert!(refused.exists());
+
+        // Path traversal, absolute path, and symlink rejection.
+        let outside = temp.path().join("outside-target");
+        fs::create_dir_all(&outside).unwrap();
+        let sym_seg = captures_dir.join("20261214/archon/120100_300.failed");
+        symlink(&outside, &sym_seg).unwrap();
+        for bad_key in [
+            "../outside-target",
+            "/etc/passwd",
+            "20261214/archon/120100_300.failed",
+        ] {
+            assert_eq!(
+                remove_held_segment(
+                    &captures_dir,
+                    &state_dir,
+                    bad_key,
+                    Some("jid"),
+                    Some("pair"),
+                    &lock,
+                    None,
+                    None,
+                    None,
+                ),
+                Err(RemoveHeldError::InvalidKey),
+                "bad key must be rejected: {bad_key}"
+            );
+        }
+        assert!(outside.exists());
+
+        // Live unrefused, transient 5xx, and .incomplete are rejected as NotHeld.
+        let live = captures_dir.join("20261214/archon/120200_300");
+        fs::create_dir_all(&live).unwrap();
+        fs::write(live.join("screen.webm"), b"ok").unwrap();
+        let transient = captures_dir.join("20261214/archon/120300_300");
+        fs::create_dir_all(&transient).unwrap();
+        fs::write(transient.join("screen.webm"), b"ok").unwrap();
+        fs::write(
+            transient.join(INGEST_RETRY_FILENAME),
+            r#"{"identity_key":"jid","pairing_id":"pair","status_code":503,"refused":false}"#,
+        )
+        .unwrap();
+        let incomplete = captures_dir.join("20261214/archon/120400_300.incomplete");
+        fs::create_dir_all(&incomplete).unwrap();
+        for key in [
+            "20261214/archon/120200_300",
+            "20261214/archon/120300_300",
+            "20261214/archon/120400_300.incomplete",
+        ] {
+            assert_eq!(
+                remove_held_segment(
+                    &captures_dir,
+                    &state_dir,
+                    key,
+                    Some("jid"),
+                    Some("pair"),
+                    &lock,
+                    None,
+                    None,
+                    None,
+                ),
+                Err(RemoveHeldError::NotHeld),
+                "{key}"
+            );
+        }
+
+        // Browser refused removal tombstones batch-evidence.jsonl before unlinking and refreshes custody.
+        let browser_layout = crate::browser::custody::Layout::new(&base_dir);
+        fs::create_dir_all(&browser_layout.root).unwrap();
+        let browser_seg = captures_dir.join("20261214/_browser/120500_300");
+        fs::create_dir_all(&browser_seg).unwrap();
+        fs::write(
+            browser_seg.join(crate::browser::PAGES_FILENAME),
+            b"{\"url\":\"https://example.com\"}\n",
+        )
+        .unwrap();
+        fs::write(
+            browser_seg.join(crate::browser::custody::RECEIPTS_FILE),
+            b"{\"inst\":\"inst-1\",\"batch_id\":\"b1\",\"end\":10,\"at_ms\":1000}\n",
+        )
+        .unwrap();
+        fs::write(
+            browser_seg.join(INGEST_RETRY_FILENAME),
+            r#"{"identity_key":"jid","pairing_id":"pair","status_code":413,"refused":true}"#,
+        )
+        .unwrap();
+        let custody = Arc::new(Mutex::new(
+            crate::browser::custody::Custody::open(browser_layout.clone(), jiff::Timestamp::now())
+                .unwrap(),
+        ));
+        remove_held_segment(
+            &captures_dir,
+            &state_dir,
+            "20261214/_browser/120500_300",
+            Some("jid"),
+            Some("pair"),
+            &lock,
+            Some(&custody),
+            Some(&facts),
+            Some(&segment_sources),
+        )
+        .unwrap();
+        assert!(!browser_seg.exists());
+        assert!(
+            browser_layout.root.join("batch-evidence.jsonl").exists(),
+            "browser removal must tombstone batch-evidence.jsonl"
+        );
+        assert_eq!(custody.lock().unwrap().facts(None, false).held_bytes, 0);
+
+        // Terminal .failed removes <stem>.failed.meta; refused terminal dir removes sibling .zone.json.
+        let tmux_dir = captures_dir.join("20261214/_tmux");
+        let tmux_failed = tmux_dir.join("120600_300.failed");
+        fs::create_dir_all(&tmux_failed).unwrap();
+        let failed_meta = tmux_dir.join("120600_300.failed.meta");
+        fs::write(&failed_meta, b"{}").unwrap();
+        remove_held_segment(
+            &captures_dir,
+            &state_dir,
+            "20261214/_tmux/120600_300.failed",
+            Some("jid"),
+            Some("pair"),
+            &lock,
+            None,
+            Some(&facts),
+            Some(&segment_sources),
+        )
+        .unwrap();
+        assert!(!tmux_failed.exists());
+        assert!(!failed_meta.exists());
+
+        let tmux_refused = tmux_dir.join("120700_300");
+        fs::create_dir_all(&tmux_refused).unwrap();
+        fs::write(tmux_refused.join("tmux.jsonl"), b"{}\n").unwrap();
+        fs::write(
+            tmux_refused.join(INGEST_RETRY_FILENAME),
+            r#"{"identity_key":"jid","pairing_id":"pair","status_code":400,"refused":true}"#,
+        )
+        .unwrap();
+        let zone_meta = tmux_dir.join("120700_300.zone.json");
+        fs::write(&zone_meta, b"{}").unwrap();
+        remove_held_segment(
+            &captures_dir,
+            &state_dir,
+            "20261214/_tmux/120700_300",
+            Some("jid"),
+            Some("pair"),
+            &lock,
+            None,
+            Some(&facts),
+            Some(&segment_sources),
+        )
+        .unwrap();
+        assert!(!tmux_refused.exists());
+        assert!(!zone_meta.exists());
+        assert!(collect_held_segments(&captures_dir, Some("jid"), Some("pair")).is_empty());
     }
 }

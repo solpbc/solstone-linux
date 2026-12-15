@@ -162,6 +162,7 @@ pub(crate) struct ShellInputs {
     pub tiles: crate::tiles::TilesHandle,
     pub tile_view: crate::tile_view::TileViewHandle,
     pub notices: crate::notices::NoticesHandle,
+    pub held_segments: crate::sync::HeldSegmentRemover,
 }
 
 pub(crate) struct DesktopShell {
@@ -406,6 +407,7 @@ fn bind_consumers<C: Clock, O: ObserverCommands>(
     tiles: crate::tiles::TilesHandle,
     tile_view: crate::tile_view::TileViewHandle,
     notices: crate::notices::NoticesHandle,
+    held_segments: crate::sync::HeldSegmentRemover,
 ) -> (Observer1<C, O>, TrayHealth) {
     let tray_health = TrayHealth {
         cell: Arc::clone(&health),
@@ -430,6 +432,7 @@ fn bind_consumers<C: Clock, O: ObserverCommands>(
             tiles,
             tile_view,
             notices,
+            held_segments,
         },
         tray_health,
     )
@@ -482,6 +485,7 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
         inputs.tiles,
         inputs.tile_view,
         inputs.notices,
+        inputs.held_segments,
     );
     let signal_sink = with_connection(inputs.connection.as_ref(), |connection| {
         // Setup owns the bus name before recovery. Observer1 is mounted before observer
@@ -1071,6 +1075,11 @@ mod tests {
             link_facts,
             presenter: Arc::default(),
             fresh_check: Default::default(),
+            state_dir: None,
+            transfer_activity: None,
+            waiting_sources: Default::default(),
+            segment_sources: Arc::new(Mutex::new(Vec::new())),
+            legacy_refused: Arc::new(Mutex::new(std::collections::HashSet::new())),
         }
     }
 
@@ -1149,6 +1158,7 @@ mod tests {
             crate::tiles::TilesHandle::default(),
             crate::tile_view::TileViewHandle::default(),
             crate::notices::NoticesHandle::default(),
+            crate::sync::HeldSegmentRemover::default(),
         );
         assert!(Arc::ptr_eq(&interface.health, &tray_health.cell));
         assert!(Arc::ptr_eq(&interface.progress, &progress));
@@ -1440,6 +1450,7 @@ mod tests {
                 warning: None,
                 last_checked_ms: None,
                 waiting: 0,
+                sealed_waiting: 0,
                 first_sync: None,
                 not_on_device: 0,
                 too_large: 0,

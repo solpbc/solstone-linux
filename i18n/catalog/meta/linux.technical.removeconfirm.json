@@ -1,0 +1,17 @@
+{
+  "description": "Inline confirmation prompt before permanently removing a held item from this computer.",
+  "context": "Inline confirmation prompt before permanently removing a held item from this computer.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "935a74764a96f0906582a54f5613291a607df49ed6f02f999e546a3941269bb9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

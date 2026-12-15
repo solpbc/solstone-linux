@@ -164,6 +164,7 @@ pub(crate) struct Inner {
     retry_delays: Vec<i64>,
     immediate_attempts: usize,
     folder_io: crate::folders::local::FolderIoGate,
+    transfer_activity: Arc<crate::transfer_activity::TransferActivityTracker>,
 }
 
 #[derive(Clone)]
@@ -197,7 +198,7 @@ impl UploadClient {
     pub(crate) fn new(
         config: &Config,
         capability: impl Into<Option<PrivateLinkCapability>>,
-        _clock: Arc<dyn Clock + Send + Sync>,
+        clock: Arc<dyn Clock + Send + Sync>,
     ) -> Self {
         let retry_delays = if config.sync_retry_delays.is_empty() {
             DEFAULT_RETRY_DELAYS.to_vec()
@@ -205,8 +206,18 @@ impl UploadClient {
             config.sync_retry_delays.clone()
         };
         let (capability_watch, _) = tokio::sync::watch::channel(0u64);
+        let clock_for_tracker = Arc::clone(&clock);
+        let transfer_activity = Arc::new(
+            crate::transfer_activity::TransferActivityTracker::with_clock(Arc::new(move || {
+                clock_for_tracker.wall_seconds()
+            })),
+        );
+        let capability = capability.into();
+        if let Some(ref cap) = capability {
+            cap.attach_transfer_activity(Arc::clone(&transfer_activity));
+        }
         let inner = Arc::new(Inner {
-            capability: std::sync::RwLock::new(capability.into()),
+            capability: std::sync::RwLock::new(capability),
             capability_watch,
             fallback_link_facts: crate::private_link::LinkFacts::default(),
             installation_generation: AtomicU64::new(0),
@@ -219,8 +230,13 @@ impl UploadClient {
                 .sync_max_retries
                 .clamp(1, MAX_IMMEDIATE_ATTEMPTS as i64) as usize,
             folder_io: crate::folders::local::FolderIoGate::default(),
+            transfer_activity,
         });
         Self { inner }
+    }
+
+    pub fn transfer_activity(&self) -> Arc<crate::transfer_activity::TransferActivityTracker> {
+        Arc::clone(&self.inner.transfer_activity)
     }
 
     pub fn is_revoked(&self) -> bool {
@@ -424,6 +440,7 @@ impl UploadClient {
     }
 
     pub(crate) fn install_capability(&self, capability: PrivateLinkCapability) {
+        capability.attach_transfer_activity(Arc::clone(&self.inner.transfer_activity));
         let next_gen = {
             let mut installed = self
                 .inner
@@ -628,7 +645,7 @@ impl UploadClient {
         }
         let (day, segment) = photo_envelope_window(captured_at_rfc3339);
         let files = [staged_path];
-        let (form, _framed_length) = match build_multipart_form(
+        let (form, framed_length) = match build_multipart_form(
             &day,
             &segment,
             &files,
@@ -651,7 +668,7 @@ impl UploadClient {
                 };
             }
         };
-        let outcome = capability.ingest_photo(form).await;
+        let outcome = capability.ingest_photo(form, framed_length).await;
         drop(stage);
         if !self
             .inner
@@ -752,7 +769,7 @@ impl UploadClient {
             debug_assert!(framed_length <= MAX_SEGMENT_REQUEST_BODY_BYTES);
 
             {
-                match captured.capability.ingest(form).await {
+                match captured.capability.ingest(form, framed_length).await {
                     LinkOutcome::Success { status, body, .. } if status == StatusCode::OK => {
                         match serde_json::from_slice::<Value>(&body) {
                             Ok(body) => {

@@ -1,0 +1,17 @@
+{
+  "description": "Section heading in the Status pane listing sources that have items waiting to sync.",
+  "context": "Section heading in the Status pane listing sources that have items waiting to sync.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 28,
+  "source_revision": "e4de227150260b4e4b12c0d27270f873988145ae3f374521f55cce8be6e8f69b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Explanatory note in Technical Details describing held items on this computer.",
+  "context": "Explanatory note in Technical Details describing held items on this computer.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "781e8930b4993f0281e6cc4b0edc07d17dc32d32336025fc8cde2f8141dd4db5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

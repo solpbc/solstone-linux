@@ -1,0 +1,17 @@
+{
+  "description": "Error note shown in Technical Details when removing a held item fails.",
+  "context": "Error note shown in Technical Details when removing a held item fails.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "6f2442a1bdcaa624403045b2858a00937bd8c7f730c459ba140edb3aa265ae09",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -106,7 +106,19 @@ fn brand_name(brand: &str) -> &str {
 
 /// Lines for `solstone-linux status`.
 pub fn status_lines(base_dir: &Path, now_ms: i64) -> Vec<String> {
+    status_lines_for_pairing(base_dir, now_ms, None, None)
+}
+
+/// Lines for `solstone-linux status`, scoped to the current pairing so refused
+/// and already-acknowledged browser segments are excluded from waiting bytes.
+pub fn status_lines_for_pairing(
+    base_dir: &Path,
+    now_ms: i64,
+    current_identity: Option<&str>,
+    current_pairing: Option<&str>,
+) -> Vec<String> {
     let layout = Layout::new(base_dir);
+    let waiting_bytes = custody::sealed_waiting_bytes(&layout, current_identity, current_pairing);
     let mut lines = Vec::new();
     match read_running(&layout, now_ms) {
         Some(running) => {
@@ -129,15 +141,14 @@ pub fn status_lines(base_dir: &Path, now_ms: i64) -> Vec<String> {
             } else if running.capture == "paused" {
                 lines.push(text!("linux.status.pausedsononewpagesaretaken").to_owned());
             }
-            if running.held_bytes > 0 {
-                lines.push(message!("linux.browser.status.browserpagesthiscomputerwaiting", "value1" => size(running.held_bytes)));
+            if waiting_bytes > 0 {
+                lines.push(message!("linux.browser.status.browserpagesthiscomputerwaiting", "value1" => size(waiting_bytes)));
             }
         }
         None => {
-            let held = custody::held_bytes(&layout);
             lines.push(text!("linux.status.browserthesolstoneappisnotrunning").to_owned());
-            if held > 0 {
-                lines.push(message!("linux.browser.status.browserpagesthiscomputerwaiting", "value1" => size(held)));
+            if waiting_bytes > 0 {
+                lines.push(message!("linux.browser.status.browserpagesthiscomputerwaiting", "value1" => size(waiting_bytes)));
             }
         }
     }
@@ -270,6 +281,13 @@ mod tests {
             status_lines(temp.path(), 1_000_000),
             vec!["browser: the solstone app is not running".to_owned()]
         );
+        let sealed = layout
+            .captures
+            .join("20261214")
+            .join(super::super::STREAM_DIR)
+            .join("120000_300");
+        fs::create_dir_all(&sealed).unwrap();
+        fs::write(sealed.join(super::super::PAGES_FILENAME), vec![b'x'; 2048]).unwrap();
         write_running(
             &layout,
             &Running {
@@ -292,6 +310,7 @@ mod tests {
             ]
         );
         // With no browser connected, every store link is offered, and only then.
+        fs::remove_dir_all(&sealed).unwrap();
         let mut none = read_running(&layout, 1_005_000).unwrap();
         none.browsers.clear();
         none.held_bytes = 0;
@@ -398,5 +417,61 @@ mod tests {
         assert!(lines.iter().any(|line| line.contains("com.brave.Browser")));
         crate::browser::registration::write_all(&home, binary, false).unwrap();
         assert!(doctor_lines(&home, binary, &BrowserInstalls::default())[0].starts_with("ok"));
+    }
+
+    #[test]
+    fn status_lines_exclude_open_and_refused_browser_dirs_without_changing_held_bytes() {
+        let temp = tempfile::tempdir().unwrap();
+        let layout = Layout::new(temp.path());
+        fs::create_dir_all(&layout.root).unwrap();
+        let stream_dir = layout
+            .captures
+            .join("20261214")
+            .join(super::super::STREAM_DIR);
+
+        // Open browser period dir: included in held_bytes quota, excluded from waiting.
+        let open_dir = layout.root.join("open").join("120000_300");
+        fs::create_dir_all(&open_dir).unwrap();
+        fs::write(
+            open_dir.join(super::super::PAGES_FILENAME),
+            vec![b'a'; 4096],
+        )
+        .unwrap();
+
+        // Refused sealed browser dir for current pairing: included in held_bytes, excluded from waiting.
+        let refused_dir = stream_dir.join("120500_300");
+        fs::create_dir_all(&refused_dir).unwrap();
+        fs::write(
+            refused_dir.join(super::super::PAGES_FILENAME),
+            vec![b'b'; 8192],
+        )
+        .unwrap();
+        fs::write(
+            refused_dir.join(".ingest_retry.json"),
+            r#"{"identity_key":"jid-1","pairing_id":"pair-1","status_code":413,"refused":true}"#,
+        )
+        .unwrap();
+
+        let held = crate::browser::custody::held_bytes(&layout);
+        assert!(held >= 4096 + 8192);
+        assert_eq!(
+            crate::browser::custody::sealed_waiting_bytes(&layout, Some("jid-1"), Some("pair-1")),
+            0
+        );
+        write_running(
+            &layout,
+            &Running {
+                updated_at_ms: 1_000_000,
+                capture: "permitted".into(),
+                delivery: "kept_locally".into(),
+                failure: None,
+                held_bytes: held,
+                full: false,
+                browsers: vec!["firefox".into()],
+            },
+        )
+        .unwrap();
+        let lines = status_lines_for_pairing(temp.path(), 1_005_000, Some("jid-1"), Some("pair-1"));
+        assert_eq!(lines, vec!["browser: Firefox connected".to_owned()]);
     }
 }

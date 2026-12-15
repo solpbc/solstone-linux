@@ -1,0 +1,17 @@
+{
+  "description": "Top-bar status pill when connected and queue count cannot be confirmed.",
+  "context": "Top-bar status pill when connected and queue count cannot be confirmed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "25bc12192ca1ae39271b247f9043a04e5b97418836564757d82c5d2f4dcf587c",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -356,15 +356,33 @@ pub struct FoldersHandle {
     inner: Option<Arc<HandleInner>>,
 }
 
+struct PublishedFolders {
+    doc: FoldersDocument,
+    waiting: engine::FolderWaitingSnapshot,
+}
+
 struct HandleInner {
     commands: mpsc::Sender<Command>,
-    doc: Arc<Mutex<FoldersDocument>>,
+    doc: Arc<Mutex<PublishedFolders>>,
     wake: Arc<Wake>,
     paused_tx: watch::Sender<bool>,
     shutdown_tx: watch::Sender<bool>,
 }
 
 impl FoldersHandle {
+    #[must_use]
+    pub fn sealed_waiting(&self, now_ms: i64) -> u64 {
+        let Some(ref inner) = self.inner else {
+            return 0;
+        };
+        inner
+            .doc
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .waiting
+            .sealed_waiting(now_ms)
+    }
+
     #[must_use]
     pub fn state_json(&self) -> String {
         let Some(ref inner) = self.inner else {
@@ -378,6 +396,7 @@ impl FoldersHandle {
             .doc
             .lock()
             .unwrap_or_else(|p| p.into_inner())
+            .doc
             .encoded()
     }
 
@@ -594,7 +613,11 @@ fn start_inner_with_photo_edge(
         None,
         *conditions_rx.borrow(),
     );
-    let doc = Arc::new(Mutex::new(initial_doc));
+    let initial_waiting = engine.waiting_snapshot(None);
+    let doc = Arc::new(Mutex::new(PublishedFolders {
+        doc: initial_doc,
+        waiting: initial_waiting,
+    }));
     let (cmd_tx, cmd_rx) = mpsc::channel(32);
     let wake = Arc::new(Wake::default());
     let (paused_tx, paused_rx) = watch::channel(false);
@@ -986,7 +1009,7 @@ fn photo_delivery_stopped(
 async fn sync_folder_photos(
     state: &mut Option<Engine>,
     transport: &Arc<dyn FolderTransport>,
-    doc_slot: &Arc<Mutex<FoldersDocument>>,
+    doc_slot: &Arc<Mutex<PublishedFolders>>,
     facets: &[FacetOption],
     facets_state: FacetsAvailability,
     paused_rx: &watch::Receiver<bool>,
@@ -1642,7 +1665,7 @@ async fn sync_folder_photos(
 async fn run_worker(
     engine: Engine,
     transport: Arc<dyn FolderTransport>,
-    doc_slot: Arc<Mutex<FoldersDocument>>,
+    doc_slot: Arc<Mutex<PublishedFolders>>,
     mut commands: mpsc::Receiver<Command>,
     wake: Arc<Wake>,
     paused_rx: watch::Receiver<bool>,
@@ -2474,7 +2497,7 @@ fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
 #[allow(clippy::too_many_arguments)]
 async fn publish_snapshot(
     state: &mut Option<Engine>,
-    doc_slot: &Arc<Mutex<FoldersDocument>>,
+    doc_slot: &Arc<Mutex<PublishedFolders>>,
     facets: &[FacetOption],
     facets_state: FacetsAvailability,
     computer_paused: bool,
@@ -2485,8 +2508,8 @@ async fn publish_snapshot(
     let facets_owned = facets.to_vec();
     let paired = transport.is_paired();
     let offline = transport.is_offline();
-    let snap = folder_worker::with_state(state, move |eng| {
-        eng.document_with_conditions(
+    let published = folder_worker::with_state(state, move |eng| PublishedFolders {
+        doc: eng.document_with_conditions(
             facets_owned,
             facets_state,
             computer_paused,
@@ -2494,16 +2517,21 @@ async fn publish_snapshot(
             offline,
             journal_lists,
             conditions,
-        )
+        ),
+        waiting: eng.waiting_snapshot(journal_lists),
     })
     .await
     .ok()
     .flatten()
-    .unwrap_or_else(|| FoldersDocument {
-        v: 1,
-        ..FoldersDocument::default()
+    .unwrap_or_else(|| PublishedFolders {
+        doc: FoldersDocument {
+            v: 1,
+            ..FoldersDocument::default()
+        },
+        waiting: engine::FolderWaitingSnapshot::default(),
     });
-    *doc_slot.lock().unwrap_or_else(|p| p.into_inner()) = snap.clone();
+    let snap = published.doc.clone();
+    *doc_slot.lock().unwrap_or_else(|p| p.into_inner()) = published;
     snap
 }
 

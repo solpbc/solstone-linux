@@ -782,6 +782,12 @@ fn run_capture(
         tray_receiver.clone(),
         discovery_sleep_rx,
     );
+    sync.waiting_sources_registry().attach_sources(
+        obsidian.clone(),
+        screenshots.clone(),
+        folders.clone(),
+        catalog.discovery.clone(),
+    );
     let desktop_shell = crate::shell::start(
         runtime,
         ShellInputs {
@@ -807,6 +813,12 @@ fn run_capture(
             tiles,
             tile_view,
             notices: notices_handle,
+            held_segments: crate::sync::HeldSegmentRemover::new(
+                sync.segment_mutation_lock(),
+                browser_custody.clone(),
+                sync.facts_handle(),
+                sync.segment_sources_handle(),
+            ),
         },
     );
     let initialized = !stopped.load(Ordering::Acquire);
@@ -2988,6 +3000,7 @@ mod tests {
             derive_health(&facts, 1_000.0, 600.0).state,
             crate::sync_health::HealthState::ListenerReady
                 | crate::sync_health::HealthState::Syncing
+                | crate::sync_health::HealthState::Waiting
                 | crate::sync_health::HealthState::Connected
         ));
         drop(unready_owner);
@@ -3069,7 +3082,7 @@ mod tests {
         );
         let request = tokio::spawn({
             let capability = session.capability();
-            async move { capability.ingest(form).await }
+            async move { capability.ingest(form, 1024).await }
         });
         assert_real_observer_ticks_advance();
         match request.await.unwrap() {

@@ -1,0 +1,17 @@
+{
+  "description": "Sync health line when connected with sealed items waiting between transfers.",
+  "context": "Sync health line when connected with sealed items waiting between transfers.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "97d78f9c01eecaf7e107ad17332f3158c1f8fad25072f358c4c92440f3f90649",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -43,6 +43,7 @@ pub struct Observer1<C: Clock, O: ObserverCommands> {
     pub tiles: crate::tiles::TilesHandle,
     pub tile_view: crate::tile_view::TileViewHandle,
     pub(crate) notices: crate::notices::NoticesHandle,
+    pub held_segments: crate::sync::HeldSegmentRemover,
 }
 impl<C: Clock, O: ObserverCommands> Observer1<C, O> {
     fn with_snapshot<R>(&self, f: impl FnOnce(&StateSnapshot) -> R) -> R {
@@ -145,6 +146,16 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     }
     fn get_control_state(&self) -> String {
         self.window_control.get_control_state()
+    }
+    fn remove_held_segment(&self, segment_key: String) -> String {
+        match self.held_segments.remove(&self.config, &segment_key) {
+            Ok(()) => serde_json::json!({"ok": true}).to_string(),
+            Err(error) => serde_json::json!({
+                "ok": false,
+                "error": error.code(),
+            })
+            .to_string(),
+        }
     }
     fn import_discovery_state(&self) -> String {
         self.catalog.discovery.as_ref().map_or_else(
@@ -770,6 +781,7 @@ mod tests {
                 tiles: crate::tiles::TilesHandle::default(),
                 tile_view: crate::tile_view::TileViewHandle::default(),
                 notices: crate::notices::NoticesHandle::default(),
+                held_segments: crate::sync::HeldSegmentRemover::default(),
             },
             commands,
             clock,
@@ -872,6 +884,7 @@ mod tests {
             tiles: crate::tiles::TilesHandle::default(),
             tile_view: crate::tile_view::TileViewHandle::default(),
             notices: crate::notices::NoticesHandle::default(),
+            held_segments: crate::sync::HeldSegmentRemover::default(),
         };
         let mut xml = String::new();
         service.introspect_to_writer(&mut xml, 0);
@@ -923,6 +936,7 @@ mod tests {
             tiles: crate::tiles::TilesHandle::default(),
             tile_view: crate::tile_view::TileViewHandle::default(),
             notices: crate::notices::NoticesHandle::default(),
+            held_segments: crate::sync::HeldSegmentRemover::default(),
         };
         let first = service.segment_timer();
         now.store(101, std::sync::atomic::Ordering::Release);
@@ -1195,5 +1209,35 @@ mod tests {
         assert_eq!(s.capture_dir(), "/tmp/observer1/captures");
         assert_eq!(s.stream(), "test-stream");
         assert_eq!(s.segment_interval(), 300);
+    }
+
+    #[test]
+    fn remove_held_segment_returns_structured_not_found_and_invalid_key_errors() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let (s, _, _) = service(
+            snapshot(crate::observer::Mode::Idle, false),
+            config,
+            not_reported_health(),
+            "",
+            0,
+        );
+        let raw = s.remove_held_segment("20261214/archon/120000_300".to_string());
+        let parsed: serde_json::Value = serde_json::from_str(&raw).expect("valid JSON reply");
+        assert_eq!(parsed["ok"], serde_json::Value::Bool(false));
+        assert_eq!(
+            parsed["error"].as_str(),
+            Some("not-found"),
+            "unexpected reply: {raw}"
+        );
+        let invalid = s.remove_held_segment("../etc/passwd".to_string());
+        let parsed_invalid: serde_json::Value =
+            serde_json::from_str(&invalid).expect("valid JSON reply");
+        assert_eq!(parsed_invalid["ok"], serde_json::Value::Bool(false));
+        assert_eq!(parsed_invalid["error"].as_str(), Some("invalid-key"));
     }
 }

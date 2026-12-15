@@ -16,6 +16,7 @@ pub fn format_integer<T: ToFormattedStr>(n: T) -> String {
     }
 }
 
+#[cfg(test)]
 pub fn format_timestamp(epoch_secs: f64) -> String {
     if let Ok(dt) = glib::DateTime::from_unix_local(epoch_secs as i64)
         && let Ok(s) = dt.format("%c")

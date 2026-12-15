@@ -1,0 +1,22 @@
+{
+  "description": "Top-bar status pill while actively sending payloads to the journal.",
+  "context": "Top-bar status pill while actively sending payloads to the journal.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "38172274036f7d7d3f74a052fdb711bcf3fdbb7e7938f53842c9c7c7032c600e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

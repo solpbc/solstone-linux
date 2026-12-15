@@ -14,6 +14,7 @@ pub struct InFlight<T> {
     pub payload: T,
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum IntakeCommand {
     Pause(i32),

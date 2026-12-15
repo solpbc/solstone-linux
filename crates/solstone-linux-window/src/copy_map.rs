@@ -51,6 +51,7 @@ pub fn map_obsidian_refusal(refusal: solstone_linux::obsidian::Refusal) -> &'sta
     }
 }
 
+#[cfg(test)]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct IntakeKeys {
     pub headline: Option<CopyKey>,
@@ -58,6 +59,7 @@ pub struct IntakeKeys {
     pub action: Option<CopyKey>,
 }
 
+#[cfg(test)]
 pub fn map_fault(model: &ControlModel) -> Option<CopyKey> {
     Some(match model.fault.as_deref()? {
         "malformed-link" => CopyKey::PairingBadLink,
@@ -78,6 +80,7 @@ pub fn map_fault(model: &ControlModel) -> Option<CopyKey> {
     })
 }
 
+#[cfg(test)]
 pub fn map_intake(model: &ControlModel) -> IntakeKeys {
     if model.capture_attention {
         return IntakeKeys {
@@ -179,7 +182,7 @@ pub fn mark_heading(model: &ControlModel) -> Option<CopyKey> {
 /// journal is answering, and otherwise reads as it would for any pairing.
 pub fn mark_heading_after_connect(model: &ControlModel) -> Option<CopyKey> {
     let answering = model.view == solstone_linux::window_control::SessionView::Confirmed
-        && matches!(model.health.as_str(), "connected" | "syncing");
+        && matches!(model.health.as_str(), "connected" | "syncing" | "waiting");
     mark_heading(model).map(|heading| {
         if answering {
             CopyKey::LocalJournalConnectedTo
@@ -271,7 +274,7 @@ pub fn map_journal_health(model: &ControlModel) -> JournalHealthKeys {
     }
 
     if model.durable == "confirmed" {
-        if model.health == "connected" {
+        if matches!(model.health.as_str(), "connected" | "waiting") {
             return JournalHealthKeys {
                 status: Some(CopyKey::JournalConnected),
                 detail: None,
@@ -641,6 +644,7 @@ pub enum ServicePresenceKind {
     Uncertain,
 }
 
+#[cfg(test)]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ServiceStartKeys {
     pub action: Option<CopyKey>,
@@ -649,6 +653,7 @@ pub struct ServiceStartKeys {
     pub check_status: Option<CopyKey>,
 }
 
+#[cfg(test)]
 pub fn map_service_start(
     presence: ServicePresenceKind,
     in_flight: bool,
@@ -815,6 +820,7 @@ mod obsidian_copy_tests {
             warning: None,
             last_checked_ms: None,
             waiting: 0,
+            sealed_waiting: 0,
             first_sync: None,
             not_on_device: 0,
             too_large: 0,
@@ -928,6 +934,7 @@ mod tests {
         let response = r#"{"v":1,"durable":"confirmed","owner":"running","health":"connected","capture":"recording","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":true}"#;
         for health in [
             "connected",
+            "waiting",
             "offline",
             "transport-unavailable",
             "listener-ready",
@@ -942,7 +949,7 @@ mod tests {
             let keys = map_journal_health(&model);
             assert_eq!(keys.action_open, Some(CopyKey::ActionOpenJournal));
             match health {
-                "connected" => assert_eq!(keys.status, Some(CopyKey::JournalConnected)),
+                "connected" | "waiting" => assert_eq!(keys.status, Some(CopyKey::JournalConnected)),
                 "syncing" => assert_eq!(keys.status, Some(CopyKey::JournalSyncing)),
                 "offline" | "transport-unavailable" => {
                     assert_eq!(keys.status, Some(CopyKey::JournalOffline));
