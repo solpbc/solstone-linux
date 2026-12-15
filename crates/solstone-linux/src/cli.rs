@@ -784,11 +784,22 @@ pub fn run() -> i32 {
                     }
                     continue;
                 }
+                if op == "once" && (enabled || busy) {
+                    if busy {
+                        eprintln!("{}", message!("linux.agents.cli.busyline","agent"=>name));
+                    } else {
+                        eprintln!(
+                            "{}",
+                            message!("linux.agents.cli.statusline","agent"=>name,"state"=>text!("linux.copy.on"))
+                        );
+                    }
+                    return 1;
+                }
                 if op != "off" {
                     eprintln!("{}", message!("linux.agents.cli.warning","agent"=>name))
                 }
                 if solstone_agent_sessions::dispatch(&dir, op, key, "").is_err() {
-                    eprintln!("{}", message!("linux.agents.trouble","agent"=>name));
+                    eprintln!("{}", text!("linux.agents.troublesub"));
                     return 1;
                 }
                 let response = match op {
