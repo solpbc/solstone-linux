@@ -8947,12 +8947,7 @@ fn agent_session_tile_sub(
             return Some(text!("linux.agents.importing").to_owned());
         }
         if status.pending > 0 {
-            let display = status.pending.to_string();
-            return Some(message!(
-                "linux.agents.waiting",
-                "count" => status.pending,
-                "display" => display.as_str()
-            ));
+            return Some(shell_model::agent_session_waiting_label(status.pending));
         }
         return None;
     }
@@ -8961,12 +8956,7 @@ fn agent_session_tile_sub(
             return Some(text!("linux.agents.checking").to_owned());
         }
         if status.pending > 0 {
-            let display = status.pending.to_string();
-            return Some(message!(
-                "linux.agents.waiting",
-                "count" => status.pending,
-                "display" => display.as_str()
-            ));
+            return Some(shell_model::agent_session_waiting_label(status.pending));
         }
     }
     None

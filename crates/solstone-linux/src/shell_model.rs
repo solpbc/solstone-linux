@@ -158,6 +158,16 @@ pub const fn terminal_source_visible(
 }
 
 #[must_use]
+pub fn agent_session_waiting_label(pending: u64) -> String {
+    let display = grouped(pending);
+    solstone_i18n::cardinal(
+        "linux.agents.waiting",
+        clamp_cardinal(pending),
+        &[("display", solstone_i18n::Value::String(&display))],
+    )
+}
+
+#[must_use]
 pub const fn agent_session_tile_word(
     status: AgentSessionSourceStatus,
     app_paused: bool,
@@ -5419,6 +5429,12 @@ mod tests {
         assert_eq!(TileId::from_slug("codex"), Some(TileId::Codex));
         assert_eq!(TileId::ClaudeCode.slug(), "claude_code");
         assert_eq!(TileId::Codex.slug(), "codex");
+        let one = agent_session_waiting_label(1);
+        let many = agent_session_waiting_label(4);
+        assert_ne!(one, "linux.agents.waiting");
+        assert_ne!(many, "linux.agents.waiting");
+        assert!(one.contains('1'));
+        assert!(many.contains('4'));
     }
 
     #[test]

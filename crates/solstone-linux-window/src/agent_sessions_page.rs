@@ -193,12 +193,10 @@ impl AgentSessionsSection {
         }
 
         if status.pending > 0 {
-            let display = status.pending.to_string();
-            self.waiting.set_text(&message!(
-                "linux.agents.waiting",
-                "count" => status.pending,
-                "display" => display.as_str()
-            ));
+            self.waiting
+                .set_text(&solstone_linux::shell_model::agent_session_waiting_label(
+                    status.pending,
+                ));
             self.waiting.set_visible(true);
         } else {
             self.waiting.set_visible(false);
