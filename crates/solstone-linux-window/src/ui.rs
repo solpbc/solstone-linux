@@ -4,14 +4,14 @@
 use solstone_i18n::{message, text};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gtk::gio;
 use gtk::gio::prelude::*;
 use gtk::glib;
 use gtk::prelude::*;
 use solstone_linux::copy::CopyKey;
-use solstone_linux::dbus_client::ControlClient;
+use solstone_linux::dbus_client::ControlClientError;
 
 use crate::controller::{
     Controller, HeldInviteRequestKind, PairingCommand, SettingsDraft, SettingsWriteOutcome,
@@ -175,16 +175,12 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
                 // answers `unsupported`, and the link is then not one we take.
                 let window = link_window.clone();
                 glib::MainContext::default().spawn_local(async move {
-                    let handled = match solstone_linux::dbus_client::ControlClient::session().await
-                    {
-                        Ok(client) => {
-                            client
-                                .open_web_tile(&tile_id, "", "")
-                                .await
-                                .is_ok_and(|answer| {
-                                    solstone_linux::tile_view::answer_is_handled(&answer)
-                                })
-                        }
+                    let handled = match crate::dbus_session::session_client().await {
+                        Ok(client) => crate::dbus_session::note_result(
+                            &client,
+                            client.open_web_tile(&tile_id, "", "").await,
+                        )
+                        .is_ok_and(|answer| solstone_linux::tile_view::answer_is_handled(&answer)),
                         Err(_) => false,
                     };
                     if !handled {
@@ -255,6 +251,86 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
     );
 }
 
+const SERVICE_PID_ERROR_RETRY: Duration = Duration::from_secs(5);
+const SERVICE_PID_FOREGROUND_RECHECK: Duration = Duration::from_secs(30);
+const OBSIDIAN_VAULT_SCAN_INTERVAL: Duration = Duration::from_secs(10);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ObsidianVaultAction {
+    Clear,
+    Scan,
+    Keep,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn should_query_service_pid(
+    owner: &str,
+    bus_pid: Option<u32>,
+    service_owner_pid: Option<u32>,
+    start_in_flight: bool,
+    restart_expected: bool,
+    cache: &crate::controller::ServicePidCache,
+    now: Instant,
+) -> bool {
+    if start_in_flight || restart_expected {
+        return true;
+    }
+    if bus_pid.is_none() || bus_pid == Some(0) {
+        return true;
+    }
+    let Some(last_checked) = cache.last_checked else {
+        return true;
+    };
+    if cache.last_owner.as_deref() != Some(owner) || cache.last_bus_pid != bus_pid {
+        return true;
+    }
+    if service_owner_pid == bus_pid && bus_pid.is_some() {
+        return false;
+    }
+    let retry_after = if cache.last_errored {
+        SERVICE_PID_ERROR_RETRY
+    } else {
+        SERVICE_PID_FOREGROUND_RECHECK
+    };
+    now.saturating_duration_since(last_checked) >= retry_after
+}
+
+fn should_scan_obsidian_vaults(
+    is_off: bool,
+    was_off: bool,
+    obsidian_page_open: bool,
+    last_scanned: Option<Instant>,
+    now: Instant,
+) -> ObsidianVaultAction {
+    if !is_off {
+        return ObsidianVaultAction::Clear;
+    }
+    if !was_off || last_scanned.is_none() {
+        return ObsidianVaultAction::Scan;
+    }
+    if obsidian_page_open
+        && last_scanned
+            .is_some_and(|at| now.saturating_duration_since(at) >= OBSIDIAN_VAULT_SCAN_INTERVAL)
+    {
+        return ObsidianVaultAction::Scan;
+    }
+    ObsidianVaultAction::Keep
+}
+
+fn apply_absent_owner_state(c: &mut Controller, local_pairing_absent: bool) {
+    c.local_pairing_absent = local_pairing_absent;
+    c.service_pid_cache = crate::controller::ServicePidCache::default();
+    c.obsidian = None;
+    c.obsidian_found.clear();
+    c.obsidian_scan_cache = crate::controller::ObsidianScanCache::default();
+    c.local_journal_offer = None;
+    c.set_bus_owner(None);
+}
+
+fn should_abort_daemon_rpc(err: &ControlClientError) -> bool {
+    matches!(err, ControlClientError::Transport(_))
+}
+
 async fn refresh_state(controller: &Rc<RefCell<Controller>>) {
     {
         let mut c = controller.borrow_mut();
@@ -263,73 +339,155 @@ async fn refresh_state(controller: &Rc<RefCell<Controller>>) {
         }
         c.refreshing = true;
     }
-    use solstone_linux::service::{classify_user_service, user_service_pid};
+    use solstone_linux::service::user_service_pid;
     let id = controller.borrow_mut().alloc_id();
-    let service = gio::spawn_blocking(|| {
-        let runner = solstone_linux::cli::SystemRunner;
-        (
-            classify_user_service(&runner),
-            user_service_pid(&runner).ok(),
-            solstone_linux::local_journal::app_pairing_is_absent(),
-        )
-    })
-    .await;
-    let (presence, service_pid, local_pairing_absent) = service.unwrap_or((
-        solstone_linux::service::ServicePresence::Uncertain,
-        None,
-        false,
-    ));
-    let result = match ControlClient::session().await {
-        Ok(client) => match client.get_owner().await {
-            Ok(owner) => {
-                let pid = client.get_connection_unix_process_id(&owner).await.ok();
-                let client = client.expect_owner(owner.clone());
-                let reply = client.get_control_state().await;
-                let obsidian = client.obsidian_state().await.ok();
+    let result = crate::dbus_session::run_with_client(|client| async move {
+        client
+            .with_verified_owner(|pinned| async move {
+                let pid = match pinned.get_connection_unix_process_id().await {
+                    Ok(pid) => Some(pid),
+                    Err(err) if err.is_connection_broken() => return Err(err),
+                    Err(_) => None,
+                };
+                let reply = pinned.get_control_state().await;
+                if let Err(ref err) = reply {
+                    if should_abort_daemon_rpc(err) {
+                        return Err(err.clone());
+                    }
+                    if matches!(err, ControlClientError::Timeout) {
+                        // A slow/hung daemon should not stack extra 5 s timeouts on optional
+                        // methods; let the closing get_owner() verify whether the bus and owner
+                        // are still live so observe_service_reply preserves bus_owner and
+                        // service_owner_pid for Restart.
+                        return Ok((pid, reply, None, None));
+                    }
+                }
+                let obsidian = match pinned.obsidian_state().await {
+                    Ok(raw) => Some(raw),
+                    Err(err) if should_abort_daemon_rpc(&err) => return Err(err),
+                    Err(_) => None,
+                };
                 // An older running app doesn't know this call, which reads as no offer.
                 let offer = match reply
                     .as_deref()
                     .map(solstone_linux::window_control::decode_control_str)
                 {
-                    Ok(Ok(model)) if crate::controller::offer_applies(&model) => client
-                        .local_journal_offer()
-                        .await
-                        .ok()
-                        .as_deref()
-                        .and_then(solstone_linux::local_journal::decode_offer),
+                    Ok(Ok(model)) if crate::controller::offer_applies(&model) => {
+                        match pinned.local_journal_offer().await {
+                            Ok(raw) => solstone_linux::local_journal::decode_offer(&raw),
+                            Err(err) if should_abort_daemon_rpc(&err) => return Err(err),
+                            Err(_) => None,
+                        }
+                    }
                     _ => None,
                 };
-                Some((owner, pid, reply, offer, obsidian))
-            }
-            Err(_) => None,
-        },
-        Err(_) => None,
-    };
-    let obsidian_doc = result.as_ref().and_then(|(_, _, _, _, obsidian)| {
-        obsidian
+                Ok((pid, reply, offer, obsidian))
+            })
+            .await
+    })
+    .await
+    .ok();
+
+    if let Some((owner, (pid, reply, offer, obsidian))) = result {
+        let now = Instant::now();
+        let (need_service_pid, cached_service_pid) = {
+            let c = controller.borrow();
+            let need = should_query_service_pid(
+                &owner,
+                pid,
+                c.service_owner_pid,
+                c.start.is_some(),
+                c.restart_expected.is_some(),
+                &c.service_pid_cache,
+                now,
+            );
+            let preserved = if c.service_owner_pid == pid && pid.is_some() {
+                c.service_owner_pid
+            } else {
+                c.service_pid_cache.last_service_pid
+            };
+            (need, preserved)
+        };
+        let service_pid_update = if need_service_pid {
+            let queried = gio::spawn_blocking(|| {
+                let runner = solstone_linux::cli::SystemRunner;
+                user_service_pid(&runner)
+            })
+            .await
+            .ok();
+            let errored = queried.as_ref().is_none_or(Result::is_err);
+            let value = queried.and_then(Result::ok);
+            Some((value, errored))
+        } else {
+            None
+        };
+        let service_pid = service_pid_update
+            .map(|(value, _)| value)
+            .unwrap_or(cached_service_pid);
+
+        let obsidian_doc = obsidian
             .as_deref()
-            .and_then(solstone_linux::obsidian::decode_document)
-    });
-    let found_vaults = match &obsidian_doc {
-        Some(doc) if doc.status.state == solstone_linux::obsidian::State::Off => {
-            gio::spawn_blocking(solstone_linux::obsidian::found_vaults)
-                .await
-                .unwrap_or_default()
+            .and_then(solstone_linux::obsidian::decode_document);
+        let is_off = obsidian_doc
+            .as_ref()
+            .is_some_and(|doc| doc.status.state == solstone_linux::obsidian::State::Off);
+        let obsidian_action = {
+            let c = controller.borrow();
+            should_scan_obsidian_vaults(
+                is_off,
+                c.obsidian_scan_cache.was_off,
+                crate::deck::obsidian_page_open(),
+                c.obsidian_scan_cache.last_scanned,
+                now,
+            )
+        };
+        let scanned_vaults = match obsidian_action {
+            ObsidianVaultAction::Scan => Some(
+                gio::spawn_blocking(solstone_linux::obsidian::found_vaults)
+                    .await
+                    .unwrap_or_default(),
+            ),
+            ObsidianVaultAction::Clear | ObsidianVaultAction::Keep => None,
+        };
+
+        let mut c = controller.borrow_mut();
+        c.local_pairing_absent = false;
+        if let Some((value, errored)) = service_pid_update {
+            c.service_pid_cache = crate::controller::ServicePidCache {
+                last_owner: Some(owner.clone()),
+                last_bus_pid: pid,
+                last_service_pid: value,
+                last_checked: Some(Instant::now()),
+                last_errored: errored,
+            };
         }
-        _ => Vec::new(),
-    };
-    let mut c = controller.borrow_mut();
-    c.service_presence = presence;
-    c.local_pairing_absent = local_pairing_absent;
-    c.obsidian = obsidian_doc;
-    c.obsidian_found = found_vaults;
-    if let Some((owner, pid, reply, offer, _)) = result {
+        c.obsidian = obsidian_doc;
+        match obsidian_action {
+            ObsidianVaultAction::Clear => {
+                c.obsidian_found.clear();
+                c.obsidian_scan_cache.was_off = false;
+                c.obsidian_scan_cache.last_scanned = None;
+            }
+            ObsidianVaultAction::Scan => {
+                c.obsidian_found = scanned_vaults.unwrap_or_default();
+                c.obsidian_scan_cache.was_off = true;
+                c.obsidian_scan_cache.last_scanned = Some(Instant::now());
+            }
+            ObsidianVaultAction::Keep => {
+                c.obsidian_scan_cache.was_off = true;
+            }
+        }
         c.local_journal_offer = offer;
         c.observe_service_reply(id, &owner, pid, service_pid, reply);
     } else {
-        c.local_journal_offer = None;
-        c.set_bus_owner(None);
+        let local_pairing_absent =
+            gio::spawn_blocking(solstone_linux::local_journal::app_pairing_is_absent)
+                .await
+                .unwrap_or(false);
+        let mut c = controller.borrow_mut();
+        apply_absent_owner_state(&mut c, local_pairing_absent);
     }
+    let mut c = controller.borrow_mut();
     let now = std::time::Instant::now();
     if c.start_deadline.is_some_and(|deadline| now >= deadline) {
         c.start = None;
@@ -387,10 +545,12 @@ fn begin_start(controller: Rc<RefCell<Controller>>, changed: Changed) {
         Some(std::time::Instant::now() + Duration::from_secs(45));
     notify(&changed);
     glib::MainContext::default().spawn_local(async move {
-        use solstone_linux::dbus_client::ControlClientError;
         use solstone_linux::service::{ServicePaths, WindowStart, start_for_window};
-        let absent = match ControlClient::session().await {
-            Ok(client) => matches!(client.get_owner().await, Err(ControlClientError::NoOwner)),
+        let absent = match crate::dbus_session::session_client().await {
+            Ok(client) => matches!(
+                crate::dbus_session::note_result(&client, client.get_owner().await),
+                Err(ControlClientError::NoOwner)
+            ),
             Err(_) => false,
         };
         let (result, diagnostic) = if absent {
@@ -463,10 +623,15 @@ fn begin_restart(controller: Rc<RefCell<Controller>>, changed: Changed) {
     notify(&changed);
     glib::MainContext::default().spawn_local(async move {
         use solstone_linux::service::{MatchingRestart, restart_matching_pid_guarded};
-        let (result, diagnostic) = match ControlClient::session().await {
+        let (result, diagnostic) = match crate::dbus_session::session_client().await {
             Ok(client)
-                if client.get_owner().await.as_deref() == Ok(owner.as_str())
-                    && client.get_connection_unix_process_id(&owner).await == Ok(expected_pid) =>
+                if crate::dbus_session::note_result(&client, client.get_owner().await)
+                    .as_deref()
+                    == Ok(owner.as_str())
+                    && crate::dbus_session::note_result(
+                        &client,
+                        client.get_connection_unix_process_id(&owner).await,
+                    ) == Ok(expected_pid) =>
             {
                 let runtime = tokio::runtime::Handle::current();
                 gio::spawn_blocking(move || {
@@ -475,7 +640,14 @@ fn begin_restart(controller: Rc<RefCell<Controller>>, changed: Changed) {
                         &solstone_linux::cli::SystemRunner,
                         expected_pid,
                         &mut output,
-                        &|| runtime.block_on(client.get_owner()).as_deref() == Ok(owner.as_str()),
+                        &|| {
+                            crate::dbus_session::note_result(
+                                &client,
+                                runtime.block_on(client.get_owner()),
+                            )
+                            .as_deref()
+                                == Ok(owner.as_str())
+                        },
                     );
                     (result, String::from_utf8_lossy(&output).into_owned())
                 })
@@ -552,17 +724,19 @@ fn begin_open_journal(controller: Rc<RefCell<Controller>>, changed: Changed) {
     let ctrl = Rc::clone(&controller);
     let changed = Rc::clone(&changed);
     glib::MainContext::default().spawn_local(async move {
-        let result = match ControlClient::session().await {
-            Ok(client) => {
-                let client = client.expect_owner(owner.clone());
+        let result = crate::dbus_session::run_with_client(|client| {
+            let owner = owner.clone();
+            let target = target.clone();
+            async move {
+                let client = client.expect_owner(owner);
                 match crate::controller::open_journal_method_target(target.as_ref().map(|(_, t)| t))
                 {
                     Some(path) => client.open_journal_at_path(path).await,
                     None => client.open_journal().await,
                 }
             }
-            Err(error) => Err(error),
-        };
+        })
+        .await;
         ctrl.borrow_mut().apply_open_journal_reply(
             id,
             &owner,
@@ -590,15 +764,12 @@ fn begin_social_join(controller: Rc<RefCell<Controller>>, changed: Changed) {
     let ctrl = Rc::clone(&controller);
     let changed = Rc::clone(&changed);
     glib::MainContext::default().spawn_local(async move {
-        let result = match ControlClient::session().await {
-            Ok(client) => {
-                client
-                    .expect_owner(owner.clone())
-                    .open_journal_at_path(&path)
-                    .await
-            }
-            Err(error) => Err(error),
-        };
+        let result = crate::dbus_session::run_with_client(|client| {
+            let owner = owner.clone();
+            let path = path.clone();
+            async move { client.expect_owner(owner).open_journal_at_path(&path).await }
+        })
+        .await;
         ctrl.borrow_mut()
             .apply_held_invite_reply(id, &owner, Some(generation), result);
         notify(&changed);
@@ -619,10 +790,11 @@ fn begin_retry_held_invite(controller: Rc<RefCell<Controller>>, changed: Changed
     let ctrl = Rc::clone(&controller);
     let changed = Rc::clone(&changed);
     glib::MainContext::default().spawn_local(async move {
-        let result = match ControlClient::session().await {
-            Ok(client) => client.expect_owner(owner.clone()).retry_held_invite().await,
-            Err(error) => Err(error),
-        };
+        let result = crate::dbus_session::run_with_client(|client| {
+            let owner = owner.clone();
+            async move { client.expect_owner(owner).retry_held_invite().await }
+        })
+        .await;
         ctrl.borrow_mut()
             .apply_held_invite_reply(id, &owner, None, result);
         notify(&changed);
@@ -643,15 +815,11 @@ fn begin_discard_held_invite(controller: Rc<RefCell<Controller>>, changed: Chang
     let ctrl = Rc::clone(&controller);
     let changed = Rc::clone(&changed);
     glib::MainContext::default().spawn_local(async move {
-        let result = match ControlClient::session().await {
-            Ok(client) => {
-                client
-                    .expect_owner(owner.clone())
-                    .discard_held_invite()
-                    .await
-            }
-            Err(error) => Err(error),
-        };
+        let result = crate::dbus_session::run_with_client(|client| {
+            let owner = owner.clone();
+            async move { client.expect_owner(owner).discard_held_invite().await }
+        })
+        .await;
         ctrl.borrow_mut()
             .apply_held_invite_reply(id, &owner, None, result);
         notify(&changed);
@@ -965,15 +1133,17 @@ fn create_journal_page(
             let changed = Rc::clone(&changed);
             let link_entry = link_entry.clone();
             glib::MainContext::default().spawn_local(async move {
-                let res = match ControlClient::session().await {
-                    Ok(client) => {
+                let res = crate::dbus_session::run_with_client(|client| {
+                    let owner = owner.clone();
+                    let instance_id = instance_id.clone();
+                    async move {
                         client
-                            .expect_owner(owner.clone())
+                            .expect_owner(owner)
                             .connect_local_journal(&instance_id)
                             .await
                     }
-                    Err(error) => Err(error),
-                };
+                })
+                .await;
                 c_inner.borrow_mut().apply_pairing_reply(id, &owner, res);
                 // A link waiting in the field has nothing left to do.
                 if c_inner.borrow().connected_from_offer {
@@ -1008,15 +1178,14 @@ fn create_journal_page(
                         let changed = Rc::clone(&changed);
                         let c_inner = Rc::clone(&ctrl);
                         glib::MainContext::default().spawn_local(async move {
-                            let res = match ControlClient::session().await {
-                                Ok(client) => {
-                                    client
-                                        .expect_owner(owner.clone())
-                                        .begin_pairing(&valid_link)
-                                        .await
+                            let res = crate::dbus_session::run_with_client(|client| {
+                                let owner = owner.clone();
+                                let valid_link = valid_link.clone();
+                                async move {
+                                    client.expect_owner(owner).begin_pairing(&valid_link).await
                                 }
-                                Err(error) => Err(error),
-                            };
+                            })
+                            .await;
                             c_inner.borrow_mut().apply_pairing_reply(id, &owner, res);
                             notify(&changed);
                         });
@@ -1059,15 +1228,18 @@ fn create_journal_page(
                 let changed = Rc::clone(&changed);
                 let c_inner = Rc::clone(&ctrl);
                 glib::MainContext::default().spawn_local(async move {
-                    let res = match ControlClient::session().await {
-                        Ok(client) => {
+                    let res = crate::dbus_session::run_with_client(|client| {
+                        let owner = owner.clone();
+                        let att_id = att_id.clone();
+                        let pair_id = pair_id.clone();
+                        async move {
                             client
-                                .expect_owner(owner.clone())
+                                .expect_owner(owner)
                                 .answer_pairing(&att_id, &pair_id, true)
                                 .await
                         }
-                        Err(error) => Err(error),
-                    };
+                    })
+                    .await;
                     c_inner.borrow_mut().apply_pairing_reply(id, &owner, res);
                     notify(&changed);
                 });
@@ -1104,15 +1276,18 @@ fn create_journal_page(
                 let changed = Rc::clone(&changed);
                 let c_inner = Rc::clone(&ctrl);
                 glib::MainContext::default().spawn_local(async move {
-                    let res = match ControlClient::session().await {
-                        Ok(client) => {
+                    let res = crate::dbus_session::run_with_client(|client| {
+                        let owner = owner.clone();
+                        let att_id = att_id.clone();
+                        let pair_id = pair_id.clone();
+                        async move {
                             client
-                                .expect_owner(owner.clone())
+                                .expect_owner(owner)
                                 .answer_pairing(&att_id, &pair_id, false)
                                 .await
                         }
-                        Err(error) => Err(error),
-                    };
+                    })
+                    .await;
                     c_inner.borrow_mut().apply_pairing_reply(id, &owner, res);
                     notify(&changed);
                 });
@@ -1144,15 +1319,12 @@ fn create_journal_page(
                 let changed = Rc::clone(&changed);
                 let c_inner = Rc::clone(&ctrl);
                 glib::MainContext::default().spawn_local(async move {
-                    let res = match ControlClient::session().await {
-                        Ok(client) => {
-                            client
-                                .expect_owner(owner.clone())
-                                .cancel_pairing(&att_id)
-                                .await
-                        }
-                        Err(error) => Err(error),
-                    };
+                    let res = crate::dbus_session::run_with_client(|client| {
+                        let owner = owner.clone();
+                        let att_id = att_id.clone();
+                        async move { client.expect_owner(owner).cancel_pairing(&att_id).await }
+                    })
+                    .await;
                     c_inner.borrow_mut().apply_pairing_reply(id, &owner, res);
                     notify(&changed);
                 });
@@ -2144,12 +2316,15 @@ fn create_settings_page(
                         let c_inner = Rc::clone(&ctrl);
                         let upd = Rc::clone(&update_fn);
                         glib::MainContext::default().spawn_local(async move {
-                            match ControlClient::session().await {
+                            match crate::dbus_session::session_client().await {
                                 Ok(client) => {
                                     let client = client.expect_owner(owner.clone());
                                     let mut write_res = SettingsWriteOutcome::Complete;
                                     for (field, value) in writes {
-                                        match client.write_setting(field, &value).await {
+                                        match crate::dbus_session::note_result(
+                                            &client,
+                                            client.write_setting(field, &value).await,
+                                        ) {
                                             Ok(res) => {
                                                 match solstone_linux::window_control::decode_control_str(&res) {
                                                     Ok(model) if model.saved_available && model.view != solstone_linux::window_control::SessionView::Unknown => {
@@ -2210,7 +2385,7 @@ enum ObsidianOp {
 }
 
 async fn obsidian_request(op: ObsidianOp) -> Option<String> {
-    let client = ControlClient::session().await.ok()?;
+    let client = crate::dbus_session::session_client().await.ok()?;
     let result = match op {
         ObsidianOp::TurnOn(path) => client.obsidian_turn_on(&path).await,
         ObsidianOp::TurnOff => client.obsidian_turn_off().await,
@@ -2218,7 +2393,7 @@ async fn obsidian_request(op: ObsidianOp) -> Option<String> {
         ObsidianOp::Continue => client.obsidian_continue().await,
         ObsidianOp::Cancel => client.obsidian_cancel().await,
     };
-    result.ok()
+    crate::dbus_session::note_result(&client, result).ok()
 }
 
 fn run_obsidian_op(controller: Rc<RefCell<Controller>>, changed: Changed, op: ObsidianOp) {
@@ -3035,7 +3210,14 @@ fn show_invalid_link(window: &gtk::ApplicationWindow) {
 
 #[cfg(test)]
 mod tests {
-    use super::{join_exclusion_list, split_exclusion_list};
+    use super::{
+        ObsidianVaultAction, apply_absent_owner_state, join_exclusion_list,
+        should_abort_daemon_rpc, should_query_service_pid, should_scan_obsidian_vaults,
+        split_exclusion_list,
+    };
+    use crate::controller::{Controller, ServicePidCache};
+    use solstone_linux::dbus_client::ControlClientError;
+    use std::time::{Duration, Instant};
 
     #[test]
     fn exclusion_list_keeps_a_comma_inside_one_title() {
@@ -3045,5 +3227,238 @@ mod tests {
             vec!["Budget, confidential".to_string(), "Other".to_string()]
         );
         assert_eq!(join_exclusion_list(&items), "Budget, confidential\nOther");
+    }
+
+    #[test]
+    fn should_query_service_pid_skips_steady_systemd_owner_and_throttles_mismatches() {
+        let t0 = Instant::now();
+        let empty = ServicePidCache::default();
+
+        // Startup always queries.
+        assert!(should_query_service_pid(
+            ":1.10",
+            Some(1234),
+            None,
+            false,
+            false,
+            &empty,
+            t0,
+        ));
+
+        // Steady systemd-owned daemon skips indefinitely without spawning systemctl.
+        let matched = ServicePidCache {
+            last_owner: Some(":1.10".into()),
+            last_bus_pid: Some(1234),
+            last_service_pid: Some(1234),
+            last_checked: Some(t0),
+            last_errored: false,
+        };
+        assert!(!should_query_service_pid(
+            ":1.10",
+            Some(1234),
+            Some(1234),
+            false,
+            false,
+            &matched,
+            t0 + Duration::from_secs(3600),
+        ));
+
+        // Owner change or PID change forces re-query immediately.
+        assert!(should_query_service_pid(
+            ":1.11",
+            Some(1234),
+            Some(1234),
+            false,
+            false,
+            &matched,
+            t0 + Duration::from_secs(2),
+        ));
+        assert!(should_query_service_pid(
+            ":1.10",
+            Some(5678),
+            Some(1234),
+            false,
+            false,
+            &matched,
+            t0 + Duration::from_secs(2),
+        ));
+
+        // Start or restart in flight forces re-query immediately.
+        assert!(should_query_service_pid(
+            ":1.10",
+            Some(1234),
+            Some(1234),
+            true,
+            false,
+            &matched,
+            t0 + Duration::from_secs(2),
+        ));
+        assert!(should_query_service_pid(
+            ":1.10",
+            Some(1234),
+            Some(1234),
+            false,
+            true,
+            &matched,
+            t0 + Duration::from_secs(2),
+        ));
+
+        // Missing or zero bus PID forces re-query.
+        assert!(should_query_service_pid(
+            ":1.10",
+            None,
+            None,
+            false,
+            false,
+            &matched,
+            t0 + Duration::from_secs(2),
+        ));
+        assert!(should_query_service_pid(
+            ":1.10",
+            Some(0),
+            None,
+            false,
+            false,
+            &matched,
+            t0 + Duration::from_secs(2),
+        ));
+
+        // Foreground daemon (non-matching PID, no error) throttles to 30 s.
+        let foreground = ServicePidCache {
+            last_owner: Some(":1.10".into()),
+            last_bus_pid: Some(5678),
+            last_service_pid: Some(0),
+            last_checked: Some(t0),
+            last_errored: false,
+        };
+        assert!(!should_query_service_pid(
+            ":1.10",
+            Some(5678),
+            None,
+            false,
+            false,
+            &foreground,
+            t0 + Duration::from_secs(29),
+        ));
+        assert!(should_query_service_pid(
+            ":1.10",
+            Some(5678),
+            None,
+            false,
+            false,
+            &foreground,
+            t0 + Duration::from_secs(30),
+        ));
+
+        // Transient error retries after 5 s.
+        let errored = ServicePidCache {
+            last_owner: Some(":1.10".into()),
+            last_bus_pid: Some(1234),
+            last_service_pid: None,
+            last_checked: Some(t0),
+            last_errored: true,
+        };
+        assert!(!should_query_service_pid(
+            ":1.10",
+            Some(1234),
+            None,
+            false,
+            false,
+            &errored,
+            t0 + Duration::from_secs(4),
+        ));
+        assert!(should_query_service_pid(
+            ":1.10",
+            Some(1234),
+            None,
+            false,
+            false,
+            &errored,
+            t0 + Duration::from_secs(5),
+        ));
+
+        // Preserving cached service_owner_pid across skipped ticks retains service_owner_pid
+        // and keeps UnknownMethod -> older_daemon and absent local_pairing_absent intact.
+        let mut c = Controller::new();
+        let id1 = c.alloc_id();
+        c.observe_service_reply(
+            id1,
+            ":1.10",
+            Some(1234),
+            Some(1234),
+            Err(ControlClientError::UnknownMethod),
+        );
+        assert_eq!(c.service_owner_pid, Some(1234));
+        assert!(c.older_daemon);
+        let id2 = c.alloc_id();
+        let preserved = c.service_owner_pid;
+        c.observe_service_reply(
+            id2,
+            ":1.10",
+            Some(1234),
+            preserved,
+            Err(ControlClientError::UnknownMethod),
+        );
+        assert_eq!(c.service_owner_pid, Some(1234));
+        assert!(c.older_daemon);
+
+        // Live daemon Timeout does not abort the verified-owner batch (unlike Transport),
+        // so observe_service_reply keeps bus_owner and service_owner_pid intact for Restart.
+        assert!(!should_abort_daemon_rpc(&ControlClientError::Timeout));
+        assert!(should_abort_daemon_rpc(&ControlClientError::Transport(
+            "broken pipe".into()
+        )));
+        let id3 = c.alloc_id();
+        let preserved_for_timeout = c.service_owner_pid;
+        c.observe_service_reply(
+            id3,
+            ":1.10",
+            Some(1234),
+            preserved_for_timeout,
+            Err(ControlClientError::Timeout),
+        );
+        assert_eq!(c.bus_owner.as_deref(), Some(":1.10"));
+        assert_eq!(c.service_owner_pid, Some(1234));
+
+        // Absent-owner helper clears cached service/Obsidian state while recording local_pairing_absent.
+        c.service_pid_cache = matched.clone();
+        c.obsidian_scan_cache.was_off = true;
+        c.obsidian_scan_cache.last_scanned = Some(t0);
+        apply_absent_owner_state(&mut c, true);
+        assert!(c.bus_owner.is_none());
+        assert!(c.service_owner_pid.is_none());
+        assert!(c.service_pid_cache.last_checked.is_none());
+        assert!(!c.obsidian_scan_cache.was_off);
+        assert!(c.obsidian_scan_cache.last_scanned.is_none());
+        assert!(c.local_pairing_absent);
+    }
+
+    #[test]
+    fn should_scan_obsidian_vaults_scans_on_off_entry_and_throttles_off_pane() {
+        let t0 = Instant::now();
+        // Entering Off scans immediately even if Obsidian page is closed.
+        assert_eq!(
+            should_scan_obsidian_vaults(true, false, false, None, t0),
+            ObsidianVaultAction::Scan
+        );
+        // Staying Off while Obsidian page is closed keeps existing found_vaults indefinitely.
+        assert_eq!(
+            should_scan_obsidian_vaults(true, true, false, Some(t0), t0 + Duration::from_secs(600)),
+            ObsidianVaultAction::Keep
+        );
+        // Staying Off while Obsidian page is open scans every 10 s.
+        assert_eq!(
+            should_scan_obsidian_vaults(true, true, true, Some(t0), t0 + Duration::from_secs(9)),
+            ObsidianVaultAction::Keep
+        );
+        assert_eq!(
+            should_scan_obsidian_vaults(true, true, true, Some(t0), t0 + Duration::from_secs(10)),
+            ObsidianVaultAction::Scan
+        );
+        // Leaving Off clears found_vaults.
+        assert_eq!(
+            should_scan_obsidian_vaults(false, true, true, Some(t0), t0 + Duration::from_secs(2)),
+            ObsidianVaultAction::Clear
+        );
     }
 }

@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-use super::{Chrome, DeckState, ShelfRow, ShelfWidgets};
+use super::{Chrome, DeckState, ServiceReading, ServiceSnap, ShelfRow, ShelfWidgets, View};
 use gtk::{glib, prelude::*};
 use serde_json::Value;
 use solstone_i18n::{message, text};
-use solstone_linux::{dbus_client::ControlClient, glow::Settings};
+use solstone_linux::glow::Settings;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
+    time::{Duration, Instant},
 };
 
 const GLOW_CSS: &str = "
@@ -171,6 +172,69 @@ const GLOW_CSS: &str = "
     }
 ";
 
+const GLOW_OFF_TAB_POLL_INTERVAL: Duration = Duration::from_secs(30);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct GlowPollContext {
+    bus_owner: Option<String>,
+    durable: String,
+    mark_key: Option<String>,
+}
+
+#[derive(Default)]
+struct GlowPollState {
+    last_polled: Option<Instant>,
+    last_ctx: Option<GlowPollContext>,
+    was_offline: bool,
+    generation: u64,
+}
+
+impl GlowPollState {
+    fn reset_not_answering(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+        self.last_polled = None;
+        self.last_ctx = None;
+        self.was_offline = false;
+    }
+
+    /// Updates `was_offline` on every answering tick so short `online -> offline -> online`
+    /// transitions (< 30 s) are never missed, and returns whether a Glow status poll is due.
+    fn should_poll(
+        &mut self,
+        answering: bool,
+        on_glow_tab: bool,
+        force_poll: bool,
+        cur_ctx: &GlowPollContext,
+        offline: bool,
+        now: Instant,
+    ) -> bool {
+        if !answering {
+            self.reset_not_answering();
+            return false;
+        }
+        let became_online = std::mem::replace(&mut self.was_offline, offline) && !offline;
+        if on_glow_tab || force_poll || became_online {
+            return true;
+        }
+        let (Some(prev_at), Some(prev_ctx)) = (self.last_polled, self.last_ctx.as_ref()) else {
+            return true;
+        };
+        if prev_ctx != cur_ctx {
+            return true;
+        }
+        now.saturating_duration_since(prev_at) >= GLOW_OFF_TAB_POLL_INTERVAL
+    }
+
+    fn finish_poll(&mut self, generation: u64, ctx: GlowPollContext, now: Instant) -> bool {
+        if self.generation != generation {
+            return false;
+        }
+        self.last_polled = Some(now);
+        self.last_ctx = Some(ctx);
+        true
+    }
+}
+
 pub(super) struct Panel {
     open: gtk::Button,
     page: gtk::ScrolledWindow,
@@ -179,16 +243,14 @@ pub(super) struct Panel {
     enabled: Rc<Cell<bool>>,
     ready: Cell<bool>,
     loading: Cell<bool>,
+    force_poll: Rc<Cell<bool>>,
+    poll: RefCell<GlowPollState>,
     failures: Failures,
 }
 
 async fn action(request: &str) -> Option<String> {
-    let reply = ControlClient::session()
-        .await
-        .ok()?
-        .glow(request)
-        .await
-        .ok()?;
+    let client = crate::dbus_session::session_client().await.ok()?;
+    let reply = crate::dbus_session::note_result(&client, client.glow(request).await).ok()?;
     (!reply.is_empty()).then_some(reply)
 }
 async fn status() -> Option<Value> {
@@ -339,11 +401,14 @@ impl Panel {
         notice_pill.append(&notice);
         chrome.header_extra.append(&notice_pill);
         let enabled = Rc::new(Cell::new(false));
+        let force_poll = Rc::new(Cell::new(false));
         let error_pill = notice_pill.clone();
         let error_label = notice.clone();
+        let open_force_poll = Rc::clone(&force_poll);
         open.connect_clicked(move |_| {
             let error_pill = error_pill.clone();
             let error_label = error_label.clone();
+            let open_force_poll = Rc::clone(&open_force_poll);
             glib::MainContext::default().spawn_local(async move {
                 let _guard = SETTINGS.lock().await;
                 if action("open").await.is_none() {
@@ -353,6 +418,7 @@ impl Panel {
                         Some(text!("linux.glow.state.openfailed")),
                     );
                 }
+                open_force_poll.set(true);
             });
         });
         let key = gtk::EventControllerKey::new();
@@ -380,6 +446,8 @@ impl Panel {
             enabled,
             ready: false.into(),
             loading: false.into(),
+            force_poll,
+            poll: RefCell::new(GlowPollState::default()),
             failures: Failures::default(),
         }
     }
@@ -396,15 +464,61 @@ impl Panel {
     }
 }
 
-pub(super) fn refresh(state: &Rc<DeckState>) {
-    if state.ui.glow.loading.replace(true) {
+pub(super) fn refresh(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
+    let answering = snap.reading == ServiceReading::Answering;
+    let panel = &state.ui.glow;
+    if !answering {
+        panel.poll.borrow_mut().reset_not_answering();
+        let had_enabled = panel.enabled.replace(false);
+        let had_ready = panel.ready.replace(false);
+        if had_enabled || had_ready {
+            if state.row.get() == ShelfRow::Glow {
+                super::show_shelf_row(state, ShelfRow::Home);
+            }
+            panel.layout(state.row.get(), &state.ui.shelf_rows);
+        }
+        set_notice(&panel.notice_pill, &panel.notice, None);
         return;
     }
+
+    let cur_ctx = GlowPollContext {
+        bus_owner: snap.bus_owner.clone(),
+        durable: snap.durable.clone(),
+        mark_key: snap.mark.as_ref().map(|m| format!("{m:?}")),
+    };
+    let now = Instant::now();
+    let on_glow_tab = state.row.get() == ShelfRow::Glow;
+    let (should_poll, generation) = {
+        let mut poll = panel.poll.borrow_mut();
+        let should = poll.should_poll(
+            answering,
+            on_glow_tab,
+            panel.force_poll.get(),
+            &cur_ctx,
+            view.offline,
+            now,
+        );
+        (should, poll.generation)
+    };
+    if !should_poll {
+        return;
+    }
+    if panel.loading.replace(true) {
+        return;
+    }
+    panel.force_poll.set(false);
     let state = state.clone();
     glib::MainContext::default().spawn_local(async move {
         let value = status().await;
         let panel = &state.ui.glow;
         panel.loading.set(false);
+        if !panel
+            .poll
+            .borrow_mut()
+            .finish_poll(generation, cur_ctx, Instant::now())
+        {
+            return;
+        }
         panel.enabled.set(value.is_some());
         let ready = value.as_ref().is_some_and(|v| v["ready"] == true);
         if panel.ready.replace(ready) != ready && state.row.get() == ShelfRow::Glow {
@@ -775,5 +889,121 @@ mod tests {
             assert_eq!(format_sensitivity(value), formatted);
             assert_eq!(rounded_sensitivity(value), rounded);
         }
+    }
+
+    #[test]
+    fn should_poll_glow_throttles_off_tab_and_wakes_on_transitions() {
+        let t0 = Instant::now();
+        let base = GlowPollContext {
+            bus_owner: Some(":1.10".into()),
+            durable: "confirmed".into(),
+            mark_key: Some("mark-a".into()),
+        };
+        let mut poll = GlowPollState::default();
+
+        // Never poll while daemon is not answering.
+        assert!(!poll.should_poll(false, true, true, &base, false, t0));
+
+        // First answering poll runs immediately even off the Glow tab.
+        assert!(poll.should_poll(true, false, false, &base, false, t0));
+        let gen0 = poll.generation;
+        assert!(poll.finish_poll(gen0, base.clone(), t0));
+
+        // Off-tab unchanged within 30 s is skipped.
+        assert!(!poll.should_poll(
+            true,
+            false,
+            false,
+            &base,
+            false,
+            t0 + Duration::from_secs(29),
+        ));
+
+        // At 30 s elapsed off-tab, poll resumes.
+        assert!(poll.should_poll(
+            true,
+            false,
+            false,
+            &base,
+            false,
+            t0 + Duration::from_secs(30),
+        ));
+        assert!(poll.finish_poll(gen0, base.clone(), t0 + Duration::from_secs(30)));
+
+        // On Glow tab or after open action, poll immediately.
+        assert!(poll.should_poll(
+            true,
+            true,
+            false,
+            &base,
+            false,
+            t0 + Duration::from_secs(32),
+        ));
+        assert!(poll.should_poll(
+            true,
+            false,
+            true,
+            &base,
+            false,
+            t0 + Duration::from_secs(32),
+        ));
+
+        // Bus owner, durable, or mark change wakes immediately.
+        let mut new_owner = base.clone();
+        new_owner.bus_owner = Some(":1.11".into());
+        assert!(poll.should_poll(
+            true,
+            false,
+            false,
+            &new_owner,
+            false,
+            t0 + Duration::from_secs(32),
+        ));
+        let mut new_durable = base.clone();
+        new_durable.durable = "unpaired".into();
+        assert!(poll.should_poll(
+            true,
+            false,
+            false,
+            &new_durable,
+            false,
+            t0 + Duration::from_secs(32),
+        ));
+        let mut new_mark = base.clone();
+        new_mark.mark_key = Some("mark-b".into());
+        assert!(poll.should_poll(
+            true,
+            false,
+            false,
+            &new_mark,
+            false,
+            t0 + Duration::from_secs(32),
+        ));
+
+        // Stateful short online -> offline -> online transition (< 30 s) wakes on reconnect
+        // even though the intermediate offline tick was throttled and did not run finish_poll.
+        assert!(!poll.should_poll(
+            true,
+            false,
+            false,
+            &base,
+            true,
+            t0 + Duration::from_secs(32),
+        ));
+        assert!(poll.should_poll(
+            true,
+            false,
+            false,
+            &base,
+            false,
+            t0 + Duration::from_secs(34),
+        ));
+
+        // In-flight completion after !answering reset is rejected by generation check.
+        let in_flight_gen = poll.generation;
+        poll.reset_not_answering();
+        assert!(!poll.finish_poll(in_flight_gen, base.clone(), t0 + Duration::from_secs(35)));
+        assert!(poll.last_polled.is_none());
+        assert!(poll.last_ctx.is_none());
     }
 }

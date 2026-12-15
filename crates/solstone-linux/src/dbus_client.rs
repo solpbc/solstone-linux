@@ -17,7 +17,16 @@ pub enum ControlClientError {
     LostOwner,
     UnknownMethod,
     Timeout,
+    Transport(String),
     Call(String),
+}
+
+impl ControlClientError {
+    /// Returns `true` when the error indicates the underlying D-Bus session
+    /// connection may be broken or wedged and should be discarded from a pool.
+    pub fn is_connection_broken(&self) -> bool {
+        matches!(self, Self::Transport(_) | Self::Timeout)
+    }
 }
 
 impl std::fmt::Display for ControlClientError {
@@ -27,6 +36,7 @@ impl std::fmt::Display for ControlClientError {
             Self::LostOwner => write!(f, "service owner changed during call"),
             Self::UnknownMethod => write!(f, "method not supported by service"),
             Self::Timeout => write!(f, "call timed out"),
+            Self::Transport(msg) => write!(f, "dbus transport failed: {msg}"),
             Self::Call(msg) => write!(f, "dbus call failed: {msg}"),
         }
     }
@@ -54,26 +64,280 @@ pub fn classify_zbus_error(err: &zbus::Error) -> ControlClientError {
                 ControlClientError::UnknownMethod
             } else if name_str == "org.freedesktop.DBus.Error.NoReply"
                 || name_str == "org.freedesktop.DBus.Error.Timeout"
+                || name_str == "org.freedesktop.DBus.Error.TimedOut"
             {
                 ControlClientError::Timeout
             } else if name_str == "org.freedesktop.DBus.Error.ServiceUnknown"
                 || name_str == "org.freedesktop.DBus.Error.NameHasNoOwner"
             {
                 ControlClientError::NoOwner
+            } else if name_str == "org.freedesktop.DBus.Error.Disconnected"
+                || name_str == "org.freedesktop.DBus.Error.IOError"
+            {
+                ControlClientError::Transport(name_str.to_string())
             } else {
                 ControlClientError::Call(name_str.to_string())
             }
         }
         zbus::Error::FDO(boxed_fdo) => match boxed_fdo.as_ref() {
             zbus::fdo::Error::UnknownMethod(_) => ControlClientError::UnknownMethod,
-            zbus::fdo::Error::Timeout(_) => ControlClientError::Timeout,
+            zbus::fdo::Error::Timeout(_)
+            | zbus::fdo::Error::NoReply(_)
+            | zbus::fdo::Error::TimedOut(_) => ControlClientError::Timeout,
             zbus::fdo::Error::ServiceUnknown(_) | zbus::fdo::Error::NameHasNoOwner(_) => {
                 ControlClientError::NoOwner
             }
+            zbus::fdo::Error::Disconnected(_) | zbus::fdo::Error::IOError(_) => {
+                ControlClientError::Transport(boxed_fdo.to_string())
+            }
             other => ControlClientError::Call(other.to_string()),
         },
+        zbus::Error::InputOutput(_)
+        | zbus::Error::Handshake(_)
+        | zbus::Error::Address(_)
+        | zbus::Error::MissingParameter(_) => ControlClientError::Transport(err.to_string()),
         other => ControlClientError::Call(other.to_string()),
     }
+}
+
+struct BusPool<C> {
+    cached: std::sync::Mutex<Option<(u64, C)>>,
+    next_gen: std::sync::atomic::AtomicU64,
+    connect_lock: tokio::sync::Mutex<()>,
+}
+
+impl<C> BusPool<C> {
+    fn new() -> Self {
+        Self {
+            cached: std::sync::Mutex::new(None),
+            next_gen: std::sync::atomic::AtomicU64::new(1),
+            connect_lock: tokio::sync::Mutex::new(()),
+        }
+    }
+
+    async fn get_or_connect<F, Fut>(&self, connect: F) -> Result<(u64, C), ControlClientError>
+    where
+        C: Clone,
+        F: FnOnce() -> Fut,
+        Fut: std::future::Future<Output = Result<C, ControlClientError>>,
+    {
+        if let Some(entry) = self
+            .cached
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+        {
+            return Ok(entry);
+        }
+        let _guard = self.connect_lock.lock().await;
+        if let Some(entry) = self
+            .cached
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+        {
+            return Ok(entry);
+        }
+        let conn = connect().await?;
+        let gen_id = self
+            .next_gen
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let entry = (gen_id, conn);
+        *self.cached.lock().unwrap_or_else(|e| e.into_inner()) = Some(entry.clone());
+        Ok(entry)
+    }
+
+    fn invalidate(&self) {
+        *self.cached.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+
+    fn invalidate_generation(&self, gen_id: u64) {
+        let mut guard = self.cached.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.as_ref().is_some_and(|(cur, _)| *cur == gen_id) {
+            *guard = None;
+        }
+    }
+}
+
+/// Caller-owned single-flight session bus connection pool.
+///
+/// Reuses one `zbus::Connection::session()` across calls so callers do not
+/// open a fresh D-Bus socket (`Hello`) on every poll. Call `invalidate_client()`
+/// whenever a call reports `ControlClientError::is_connection_broken()`.
+pub struct SessionBusPool {
+    inner: BusPool<Connection>,
+}
+
+impl Default for SessionBusPool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SessionBusPool {
+    pub fn new() -> Self {
+        Self {
+            inner: BusPool::new(),
+        }
+    }
+
+    pub async fn client(&self) -> Result<ControlClient, ControlClientError> {
+        let (gen_id, conn) = self
+            .inner
+            .get_or_connect(|| async {
+                tokio::time::timeout(DEFAULT_TIMEOUT, Connection::session())
+                    .await
+                    .map_err(|_| ControlClientError::Timeout)?
+                    .map_err(ControlClientError::from)
+            })
+            .await?;
+        Ok(ControlClient::new(conn).with_pool_generation(gen_id))
+    }
+
+    pub fn invalidate(&self) {
+        self.inner.invalidate();
+    }
+
+    /// Evicts the cached connection only if it matches `client`'s pool
+    /// generation, preventing stale in-flight failures from evicting a newer
+    /// healthy connection.
+    pub fn invalidate_client(&self, client: &ControlClient) {
+        if let Some(gen_id) = client.pool_generation() {
+            self.inner.invalidate_generation(gen_id);
+        }
+    }
+
+    pub fn invalidate_generation(&self, generation: u64) {
+        self.inner.invalidate_generation(generation);
+    }
+}
+
+async fn run_with_verified_owner<T, FOwner, FutOwner, FBody, FutBody>(
+    expected_owner: Option<&str>,
+    get_owner: FOwner,
+    body: FBody,
+) -> Result<(String, T), ControlClientError>
+where
+    FOwner: Fn() -> FutOwner,
+    FutOwner: std::future::Future<Output = Result<String, ControlClientError>>,
+    FBody: FnOnce(String) -> FutBody,
+    FutBody: std::future::Future<Output = Result<T, ControlClientError>>,
+{
+    let owner = get_owner().await?;
+    if let Some(expected) = expected_owner {
+        verify_owner(Some(&owner), expected)?;
+    }
+    let value = body(owner.clone()).await?;
+    let current = get_owner().await?;
+    verify_owner(Some(&current), &owner)?;
+    Ok((owner, value))
+}
+
+/// Handle passed inside [`ControlClient::with_verified_owner`] whose calls
+/// address the bracket's immutable unique bus owner directly without repeating
+/// `GetNameOwner` on every sub-call.
+pub struct OwnerPinnedClient {
+    connection: Connection,
+    owner: String,
+}
+
+impl OwnerPinnedClient {
+    pub fn owner(&self) -> &str {
+        &self.owner
+    }
+
+    pub async fn get_connection_unix_process_id(&self) -> Result<u32, ControlClientError> {
+        ControlClient::new(self.connection.clone())
+            .get_connection_unix_process_id(&self.owner)
+            .await
+    }
+
+    async fn call_method(
+        &self,
+        method: &str,
+        body: &(impl serde::Serialize + zbus::zvariant::DynamicType),
+        timeout: Duration,
+    ) -> Result<String, ControlClientError> {
+        call_method_to_owner(&self.connection, &self.owner, method, body, timeout).await
+    }
+
+    pub async fn get_control_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("GetControlState", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn local_journal_offer(&self) -> Result<String, ControlClientError> {
+        self.call_method("LocalJournalOffer", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn known_vaults(&self) -> Result<String, ControlClientError> {
+        self.call_method("KnownVaults", &(), DEFAULT_TIMEOUT).await
+    }
+
+    pub async fn obsidian_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("ObsidianState", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn import_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("ImportState", &(), DEFAULT_TIMEOUT).await
+    }
+
+    pub async fn import_discovery_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("ImportDiscoveryState", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn takeout_photos_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("TakeoutPhotosState", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn screenshots_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("ScreenshotsState", &(), DEFAULT_TIMEOUT)
+            .await
+    }
+
+    pub async fn folders_state(&self) -> Result<String, ControlClientError> {
+        self.call_method("FoldersState", &(), DEFAULT_TIMEOUT).await
+    }
+}
+
+async fn call_method_to_owner<T>(
+    connection: &Connection,
+    owner: &str,
+    method: &str,
+    body: &(impl serde::Serialize + zbus::zvariant::DynamicType),
+    timeout: Duration,
+) -> Result<T, ControlClientError>
+where
+    T: for<'de> serde::Deserialize<'de> + zbus::zvariant::Type,
+{
+    let interface = crate::desktop_component::OBSERVER_BUS_NAME;
+    #[cfg(feature = "glow")]
+    let interface = if method == "Glow" {
+        "org.solpbc.solstone.Glow1"
+    } else {
+        interface
+    };
+    let call_future = connection.call_method(
+        Some(owner),
+        crate::shell::OBSERVER_PATH,
+        Some(interface),
+        method,
+        body,
+    );
+    let reply = tokio::time::timeout(timeout, call_future)
+        .await
+        .map_err(|_| ControlClientError::Timeout)?
+        .map_err(ControlClientError::from)?;
+
+    let result: T = reply
+        .body()
+        .deserialize()
+        .map_err(ControlClientError::from)?;
+    Ok(result)
 }
 
 pub fn verify_owner(
@@ -90,6 +354,7 @@ pub fn verify_owner(
 pub struct ControlClient {
     connection: Connection,
     expected_owner: Option<String>,
+    pool_generation: Option<u64>,
 }
 
 impl ControlClient {
@@ -97,7 +362,17 @@ impl ControlClient {
         Self {
             connection,
             expected_owner: None,
+            pool_generation: None,
         }
+    }
+
+    fn with_pool_generation(mut self, generation: u64) -> Self {
+        self.pool_generation = Some(generation);
+        self
+    }
+
+    pub fn pool_generation(&self) -> Option<u64> {
+        self.pool_generation
     }
 
     pub fn expect_owner(mut self, owner: String) -> Self {
@@ -114,6 +389,30 @@ impl ControlClient {
 
     pub fn connection(&self) -> &Connection {
         &self.connection
+    }
+
+    /// Runs a batch of calls against one unique bus owner, verifying `GetNameOwner`
+    /// once on entry and once on exit before returning the batch result.
+    pub async fn with_verified_owner<T, F, Fut>(
+        &self,
+        f: F,
+    ) -> Result<(String, T), ControlClientError>
+    where
+        F: FnOnce(OwnerPinnedClient) -> Fut,
+        Fut: std::future::Future<Output = Result<T, ControlClientError>>,
+    {
+        run_with_verified_owner(
+            self.expected_owner.as_deref(),
+            || self.get_owner(),
+            |owner| {
+                let pinned = OwnerPinnedClient {
+                    connection: self.connection.clone(),
+                    owner,
+                };
+                f(pinned)
+            },
+        )
+        .await
     }
 
     pub async fn get_owner(&self) -> Result<String, ControlClientError> {
@@ -177,35 +476,12 @@ impl ControlClient {
             verify_owner(Some(&initial_owner), expected)?;
         }
 
-        let interface = crate::desktop_component::OBSERVER_BUS_NAME;
-        #[cfg(feature = "glow")]
-        let interface = if method == "Glow" {
-            "org.solpbc.solstone.Glow1"
-        } else {
-            interface
-        };
-        let call_future = self.connection.call_method(
-            Some(initial_owner.as_str()),
-            crate::shell::OBSERVER_PATH,
-            Some(interface),
-            method,
-            body,
-        );
-        let reply = tokio::time::timeout(timeout, call_future)
-            .await
-            .map_err(|_| ControlClientError::Timeout)?
-            .map_err(ControlClientError::from)?;
+        let result: T =
+            call_method_to_owner(&self.connection, &initial_owner, method, body, timeout).await?;
 
-        let current_owner = self.get_owner().await;
-        match current_owner {
-            Ok(owner) => verify_owner(Some(&owner), &initial_owner)?,
-            Err(_) => verify_owner(None, &initial_owner)?,
-        }
+        let current_owner = self.get_owner().await?;
+        verify_owner(Some(&current_owner), &initial_owner)?;
 
-        let result: T = reply
-            .body()
-            .deserialize()
-            .map_err(ControlClientError::from)?;
         Ok(result)
     }
 
@@ -642,5 +918,210 @@ mod tests {
             classify_zbus_error(&fdo_timeout),
             ControlClientError::Timeout
         );
+    }
+
+    #[test]
+    fn transport_errors_are_classified_and_distinguished_from_service_errors() {
+        let io_err = zbus::Error::from(std::io::Error::new(
+            std::io::ErrorKind::BrokenPipe,
+            "broken pipe",
+        ));
+        let mapped = classify_zbus_error(&io_err);
+        assert!(matches!(mapped, ControlClientError::Transport(_)));
+        assert!(mapped.is_connection_broken());
+        assert!(ControlClientError::Timeout.is_connection_broken());
+
+        let disconnected_method = zbus::Error::MethodError(
+            zbus::names::ErrorName::from_static_str("org.freedesktop.DBus.Error.Disconnected")
+                .unwrap()
+                .into(),
+            None,
+            dummy_message(),
+        );
+        assert!(matches!(
+            classify_zbus_error(&disconnected_method),
+            ControlClientError::Transport(_)
+        ));
+        assert!(classify_zbus_error(&disconnected_method).is_connection_broken());
+
+        let fdo_disconnected =
+            zbus::Error::from(zbus::fdo::Error::Disconnected("gone".to_string()));
+        assert!(matches!(
+            classify_zbus_error(&fdo_disconnected),
+            ControlClientError::Transport(_)
+        ));
+        assert!(classify_zbus_error(&fdo_disconnected).is_connection_broken());
+
+        let fdo_io = zbus::Error::from(zbus::fdo::Error::IOError("io".to_string()));
+        assert!(matches!(
+            classify_zbus_error(&fdo_io),
+            ControlClientError::Transport(_)
+        ));
+        assert!(classify_zbus_error(&fdo_io).is_connection_broken());
+
+        let fdo_no_reply = zbus::Error::from(zbus::fdo::Error::NoReply("slow".to_string()));
+        assert_eq!(
+            classify_zbus_error(&fdo_no_reply),
+            ControlClientError::Timeout
+        );
+
+        let fdo_timed_out = zbus::Error::from(zbus::fdo::Error::TimedOut("slow".to_string()));
+        assert_eq!(
+            classify_zbus_error(&fdo_timed_out),
+            ControlClientError::Timeout
+        );
+
+        assert!(!ControlClientError::NoOwner.is_connection_broken());
+        assert!(!ControlClientError::LostOwner.is_connection_broken());
+        assert!(!ControlClientError::UnknownMethod.is_connection_broken());
+        assert!(!ControlClientError::Call("other".into()).is_connection_broken());
+    }
+
+    #[tokio::test]
+    async fn bus_pool_coalesces_concurrent_connects_and_reconnects_after_invalidate() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let pool = Arc::new(BusPool::<usize>::new());
+        let connects = Arc::new(AtomicUsize::new(0));
+
+        let mut handles = Vec::new();
+        for _ in 0..8 {
+            let pool = Arc::clone(&pool);
+            let connects = Arc::clone(&connects);
+            handles.push(tokio::spawn(async move {
+                pool.get_or_connect(|| async {
+                    tokio::task::yield_now().await;
+                    let n = connects.fetch_add(1, Ordering::SeqCst) + 1;
+                    Ok(n)
+                })
+                .await
+            }));
+        }
+        let mut results = Vec::new();
+        for h in handles {
+            results.push(h.await.unwrap().unwrap());
+        }
+        assert_eq!(connects.load(Ordering::SeqCst), 1);
+        assert!(results.iter().all(|&(gen_id, v)| gen_id == 1 && v == 1));
+
+        // Reuse returns cached handle without connecting again.
+        let (reused_gen, reused) = pool
+            .get_or_connect(|| async {
+                connects.fetch_add(1, Ordering::SeqCst);
+                Ok(99)
+            })
+            .await
+            .unwrap();
+        assert_eq!((reused_gen, reused), (1, 1));
+        assert_eq!(connects.load(Ordering::SeqCst), 1);
+
+        // Generation-matched invalidation forces a fresh connect on the next call.
+        pool.invalidate_generation(reused_gen);
+        let (gen2, reconnected) = pool
+            .get_or_connect(|| async {
+                let n = connects.fetch_add(1, Ordering::SeqCst) + 1;
+                Ok(n)
+            })
+            .await
+            .unwrap();
+        assert_eq!((gen2, reconnected), (2, 2));
+        assert_eq!(connects.load(Ordering::SeqCst), 2);
+
+        // Stale failure from generation 1 must NOT evict healthy generation 2.
+        pool.invalidate_generation(reused_gen);
+        let (still_gen2, still_conn2) = pool
+            .get_or_connect(|| async {
+                let n = connects.fetch_add(1, Ordering::SeqCst) + 1;
+                Ok(n)
+            })
+            .await
+            .unwrap();
+        assert_eq!((still_gen2, still_conn2), (2, 2));
+        assert_eq!(connects.load(Ordering::SeqCst), 2);
+
+        // Unconditional invalidate clears generation 2.
+        pool.invalidate();
+        let (gen3, conn3) = pool
+            .get_or_connect(|| async {
+                let n = connects.fetch_add(1, Ordering::SeqCst) + 1;
+                Ok(n)
+            })
+            .await
+            .unwrap();
+        assert_eq!((gen3, conn3), (3, 3));
+        assert_eq!(connects.load(Ordering::SeqCst), 3);
+    }
+
+    #[tokio::test]
+    async fn with_verified_owner_checks_entry_and_exit_only_and_rejects_mid_batch_swap() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        // Steady owner across a multi-step batch: exactly 2 get_owner checks.
+        let lookups = AtomicUsize::new(0);
+        let (owner, sum) = run_with_verified_owner(
+            None,
+            || {
+                lookups.fetch_add(1, Ordering::SeqCst);
+                async { Ok(":1.42".to_string()) }
+            },
+            |pinned_owner| async move {
+                assert_eq!(pinned_owner, ":1.42");
+                Ok(1 + 2 + 3)
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(owner, ":1.42");
+        assert_eq!(sum, 6);
+        assert_eq!(lookups.load(Ordering::SeqCst), 2);
+
+        // Mid-batch owner swap rejects the entire result with LostOwner.
+        let swap_lookups = AtomicUsize::new(0);
+        let swapped = run_with_verified_owner(
+            None,
+            || {
+                let n = swap_lookups.fetch_add(1, Ordering::SeqCst);
+                async move {
+                    if n == 0 {
+                        Ok(":1.42".to_string())
+                    } else {
+                        Ok(":1.99".to_string())
+                    }
+                }
+            },
+            |_pinned| async { Ok("stale-snapshot") },
+        )
+        .await;
+        assert_eq!(swapped, Err(ControlClientError::LostOwner));
+        assert_eq!(swap_lookups.load(Ordering::SeqCst), 2);
+
+        // Exit lookup failure rejects the batch and preserves exact error kind (NoOwner, Timeout, Transport).
+        for expected in [
+            ControlClientError::NoOwner,
+            ControlClientError::Timeout,
+            ControlClientError::Transport("broken pipe".into()),
+        ] {
+            let err_lookups = AtomicUsize::new(0);
+            let expected_clone = expected.clone();
+            let exit_err = run_with_verified_owner(
+                None,
+                || {
+                    let n = err_lookups.fetch_add(1, Ordering::SeqCst);
+                    let err = expected_clone.clone();
+                    async move {
+                        if n == 0 {
+                            Ok(":1.42".to_string())
+                        } else {
+                            Err(err)
+                        }
+                    }
+                },
+                |_pinned| async { Ok("stale-snapshot") },
+            )
+            .await;
+            assert_eq!(exit_err, Err(expected));
+            assert_eq!(err_lookups.load(Ordering::SeqCst), 2);
+        }
     }
 }

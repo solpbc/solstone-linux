@@ -497,6 +497,7 @@ impl ServiceReading {
 #[derive(Clone)]
 struct ServiceSnap {
     reading: ServiceReading,
+    bus_owner: Option<String>,
     capture: String,
     capture_attention: bool,
     screen_start: Option<ScreenStartDocument>,
@@ -533,6 +534,7 @@ impl ServiceSnap {
     fn unread() -> Self {
         Self {
             reading: ServiceReading::Checking,
+            bus_owner: None,
             capture: String::new(),
             capture_attention: false,
             screen_start: None,
@@ -1049,10 +1051,13 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             Rc::new(move |import_id| {
                 let state = Rc::clone(&state_open_import);
                 glib::MainContext::default().spawn_local(async move {
-                    if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
-                        && let Ok(reply) = client
-                            .open_journal_at_path(&format!("/app/import/{import_id}"))
-                            .await
+                    if let Ok(client) = crate::dbus_session::session_client().await
+                        && let Ok(reply) = crate::dbus_session::note_result(
+                            &client,
+                            client
+                                .open_journal_at_path(&format!("/app/import/{import_id}"))
+                                .await,
+                        )
                         && crate::copy_map::map_open_journal_outcome(&reply).is_none()
                     {
                         state.catalog.borrow_mut().dirty_on_focus = true;
@@ -1204,17 +1209,17 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             on_open_journal_path: Rc::new(move |path| {
                 let state = Rc::clone(&state_open_journal);
                 glib::MainContext::default().spawn_local(async move {
-                    let opened =
-                        match solstone_linux::dbus_client::ControlClient::session().await {
-                            Ok(client) => client
-                                .open_journal_at_path(&path)
-                                .await
-                                .ok()
-                                .is_some_and(|reply| {
-                                    crate::copy_map::map_open_journal_outcome(&reply).is_none()
-                                }),
-                            Err(_) => false,
-                        };
+                    let opened = match crate::dbus_session::session_client().await {
+                        Ok(client) => crate::dbus_session::note_result(
+                            &client,
+                            client.open_journal_at_path(&path).await,
+                        )
+                        .ok()
+                        .is_some_and(|reply| {
+                            crate::copy_map::map_open_journal_outcome(&reply).is_none()
+                        }),
+                        Err(_) => false,
+                    };
                     if opened {
                         state.catalog.borrow_mut().dirty_on_focus = true;
                     } else {
@@ -1395,15 +1400,6 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         });
     }
 
-    let state_tick = Rc::clone(&state);
-    glib::timeout_add_local(Duration::from_secs(2), move || {
-        if !crate::sun_bg::shown(&state_tick.ui.window) {
-            return glib::ControlFlow::Continue;
-        }
-        refresh(&state_tick);
-        glib::ControlFlow::Continue
-    });
-
     maybe_scan_obsidian_vaults(&state);
     maybe_scan_browser_custody(&state);
     probe_daemon(Rc::clone(&state));
@@ -1413,6 +1409,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
 thread_local! {
     static SERVICE: RefCell<Option<Rc<RefCell<ServiceSnap>>>> = const { RefCell::new(None) };
     static HOST_UP: Cell<Option<bool>> = const { Cell::new(None) };
+    static KEPT_LAST_MEASURED: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
 type ShowTileCallback = Rc<dyn Fn(TileId)>;
@@ -1436,6 +1433,18 @@ fn with_active_state(f: impl FnOnce(&Rc<DeckState>)) {
     if let Some(state) = state {
         f(&state);
     }
+}
+
+pub(crate) fn obsidian_page_open() -> bool {
+    ACTIVE_STATE.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .and_then(std::rc::Weak::upgrade)
+            .is_some_and(|state| {
+                state.row.get() == ShelfRow::Home
+                    && state.selected.get() == Some(SelectedPane::Tile(TileId::Obsidian))
+            })
+    })
 }
 
 fn open_waiting_tile(tile: TileId) {
@@ -1480,15 +1489,16 @@ fn confirm_remove_held_segment(segment_key: String) {
 
         let key_for_task = segment_key;
         glib::MainContext::default().spawn_local(async move {
-            let ok = match solstone_linux::dbus_client::ControlClient::session().await {
-                Ok(client) => client
-                    .remove_held_segment(&key_for_task)
-                    .await
-                    .ok()
-                    .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
-                    .is_some_and(|val| {
-                        val.get("ok").and_then(serde_json::Value::as_bool) == Some(true)
-                    }),
+            let ok = match crate::dbus_session::session_client().await {
+                Ok(client) => crate::dbus_session::note_result(
+                    &client,
+                    client.remove_held_segment(&key_for_task).await,
+                )
+                .ok()
+                .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+                .is_some_and(|val| {
+                    val.get("ok").and_then(serde_json::Value::as_bool) == Some(true)
+                }),
                 Err(_) => false,
             };
             with_active_state(|state| {
@@ -3393,8 +3403,8 @@ fn wire_pause(state: &Rc<DeckState>) {
     state.ui.resume_button.connect_clicked(move |_| {
         let _ = pause_hold::clear(&state_dir());
         glib::MainContext::default().spawn_local(async {
-            if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await {
-                let _ = client.resume().await;
+            if let Ok(client) = crate::dbus_session::session_client().await {
+                let _ = crate::dbus_session::note_result(&client, client.resume().await);
             }
         });
         refresh(&state_resume);
@@ -3416,8 +3426,8 @@ fn tell_service_pause(duration: PauseFor) {
         PauseFor::Seconds(seconds) => i32::try_from(seconds).unwrap_or(i32::MAX),
     };
     glib::MainContext::default().spawn_local(async move {
-        if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await {
-            let _ = client.pause(seconds).await;
+        if let Ok(client) = crate::dbus_session::session_client().await {
+            let _ = crate::dbus_session::note_result(&client, client.pause(seconds).await);
         }
     });
 }
@@ -3635,15 +3645,15 @@ fn wire_computer(state: &Rc<DeckState>) {
 }
 
 async fn write_notice_alerts(on: bool) -> Option<bool> {
-    let client = solstone_linux::dbus_client::ControlClient::session()
-        .await
-        .ok()?;
-    let owner = client.get_owner().await.ok()?;
-    let reply = client
-        .expect_owner(owner)
-        .write_setting("journal_notice_alerts", &on.to_string())
-        .await
-        .ok()?;
+    let reply = crate::dbus_session::run_with_client(|client| async move {
+        let owner = client.get_owner().await?;
+        client
+            .expect_owner(owner)
+            .write_setting("journal_notice_alerts", &on.to_string())
+            .await
+    })
+    .await
+    .ok()?;
     if !setting_taken(&reply) {
         return None;
     }
@@ -3661,11 +3671,13 @@ fn saved_value(view: &View, field: &str) -> bool {
 
 /// True only when the app took every write without refusing it.
 async fn write_settings(writes: &[(&str, String)]) -> bool {
-    let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await else {
+    let Ok(client) = crate::dbus_session::session_client().await else {
         return false;
     };
     for (field, value) in writes {
-        let Ok(reply) = client.write_setting(field, value).await else {
+        let Ok(reply) =
+            crate::dbus_session::note_result(&client, client.write_setting(field, value).await)
+        else {
             return false;
         };
         if !setting_taken(&reply) {
@@ -3820,14 +3832,13 @@ fn notice_card() -> (gtk::Box, NoticeCardUi) {
             let history_status = history_status.clone();
             let in_flight = Rc::clone(&in_flight);
             glib::MainContext::default().spawn_local(async move {
-                let line = match solstone_linux::dbus_client::ControlClient::session().await {
-                    Ok(client) => match client.get_owner().await {
-                        Ok(owner) => match client.expect_owner(owner).notice_history().await {
-                            Ok(body) => solstone_linux::copy::notice_click_line(&body),
-                            Err(_) => solstone_linux::copy::journal_offline(),
-                        },
-                        Err(_) => solstone_linux::copy::journal_offline(),
-                    },
+                let line = match crate::dbus_session::run_with_client(|client| async move {
+                    let owner = client.get_owner().await?;
+                    client.expect_owner(owner).notice_history().await
+                })
+                .await
+                {
+                    Ok(body) => solstone_linux::copy::notice_click_line(&body),
                     Err(_) => solstone_linux::copy::journal_offline(),
                 };
                 if line.is_empty() {
@@ -3998,12 +4009,14 @@ fn wire_screen_retry(state: &Rc<DeckState>) {
             .set_label(text!("linux.window.trying"));
         let state = Rc::clone(&state_click);
         glib::MainContext::default().spawn_local(async move {
-            let sent = match solstone_linux::dbus_client::ControlClient::session().await {
+            let sent = match crate::dbus_session::session_client().await {
                 Ok(client) => {
                     if is_terminal {
-                        client.terminal_recheck().await.is_ok()
+                        crate::dbus_session::note_result(&client, client.terminal_recheck().await)
+                            .is_ok()
                     } else {
-                        client.retry_screen().await.is_ok()
+                        crate::dbus_session::note_result(&client, client.retry_screen().await)
+                            .is_ok()
                     }
                 }
                 Err(_) => false,
@@ -4018,7 +4031,8 @@ fn wire_screen_retry(state: &Rc<DeckState>) {
                 return;
             }
             if let Ok(mut next) = fetch_service().await {
-                next.kept = kept_label().await;
+                let prev = current_snap();
+                resolve_kept_for_snap(&mut next, &prev).await;
                 SERVICE.with(|slot| {
                     if let Some(snap) = slot.borrow().as_ref() {
                         *snap.borrow_mut() = next;
@@ -4149,10 +4163,13 @@ async fn save_owner_switch(which: OwnerSwitch, on: bool) -> bool {
     };
     let save_for_start =
         || config::set_owner_switch(&config::ConfigPaths::default(), which, on).is_ok();
-    let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await else {
+    let Ok(client) = crate::dbus_session::session_client().await else {
         return save_for_start();
     };
-    match client.write_setting(field, &on.to_string()).await {
+    match crate::dbus_session::note_result(
+        &client,
+        client.write_setting(field, &on.to_string()).await,
+    ) {
         Ok(reply) => setting_taken(&reply),
         Err(solstone_linux::dbus_client::ControlClientError::NoOwner) => save_for_start(),
         Err(_) => false,
@@ -4377,8 +4394,11 @@ fn fetch_catalog(state: &Rc<DeckState>, force: bool) {
     let state = Rc::clone(state);
     let locale = solstone_i18n::locale().to_owned();
     glib::MainContext::default().spawn_local(async move {
-        let decoded = match solstone_linux::dbus_client::ControlClient::session().await {
-            Ok(client) => match client.sources_catalog(&locale).await {
+        let decoded = match crate::dbus_session::session_client().await {
+            Ok(client) => match crate::dbus_session::note_result(
+                &client,
+                client.sources_catalog(&locale).await,
+            ) {
                 Ok(raw) => solstone_linux::sources_catalog::decode_document(&raw),
                 Err(_) => None,
             },
@@ -4522,7 +4542,7 @@ fn refresh(state: &Rc<DeckState>) {
     reconcile_catalog_lifecycle(state, &next, &snap);
     home_tiles::reconcile(state, &next, &snap);
     #[cfg(feature = "glow")]
-    glow::refresh(state);
+    glow::refresh(state, &next, &snap);
     apply_view(state, &next);
     let extra_staged = current_extra_staged(state, &next, &snap);
     match state.selected.get() {
@@ -6128,19 +6148,16 @@ fn request_import_discovery_enter(
     pre_pairing: Option<DiscoveryPairingFingerprint>,
 ) {
     glib::MainContext::default().spawn_local(async move {
-        let parsed = async {
-            let client = solstone_linux::dbus_client::ControlClient::session()
-                .await
-                .ok()?;
-            let owner = client.get_owner().await.ok()?;
-            let raw = client
+        let parsed = crate::dbus_session::run_with_client(|client| async move {
+            let owner = client.get_owner().await?;
+            client
                 .expect_owner(owner)
                 .import_discovery_action("enter", "")
                 .await
-                .ok()?;
-            shell_model::discovery_model::parse_state(&raw)
-        }
-        .await;
+        })
+        .await
+        .ok()
+        .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
         let live_snap = effective_snap(runtime.borrow().deck_fixture.as_ref());
         if let Some(doc) = parsed {
             let disposition = apply_passive_discovery_reply(
@@ -6174,19 +6191,16 @@ fn request_import_discovery_seen(
     pre_pairing: Option<DiscoveryPairingFingerprint>,
 ) {
     glib::MainContext::default().spawn_local(async move {
-        let parsed = async {
-            let client = solstone_linux::dbus_client::ControlClient::session()
-                .await
-                .ok()?;
-            let owner = client.get_owner().await.ok()?;
-            let raw = client
+        let parsed = crate::dbus_session::run_with_client(|client| async move {
+            let owner = client.get_owner().await?;
+            client
                 .expect_owner(owner)
                 .import_discovery_action("seen", &repeat_id)
                 .await
-                .ok()?;
-            shell_model::discovery_model::parse_state(&raw)
-        }
-        .await;
+        })
+        .await
+        .ok()
+        .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
         let live_snap = effective_snap(runtime.borrow().deck_fixture.as_ref());
         let install_doc = {
             let mut rt = runtime.borrow_mut();
@@ -6278,14 +6292,17 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
     let action_owned = action.to_owned();
     let id_owned = effective_id.clone().unwrap_or_default();
     glib::MainContext::default().spawn_local(async move {
-        let result = async {
-            let client = solstone_linux::dbus_client::ControlClient::session().await?;
-            let owner = client.get_owner().await?;
-            client
-                .expect_owner(owner)
-                .import_discovery_action(&action_owned, &id_owned)
-                .await
-        }
+        let result = crate::dbus_session::run_with_client(|client| {
+            let action_owned = action_owned.clone();
+            let id_owned = id_owned.clone();
+            async move {
+                let owner = client.get_owner().await?;
+                client
+                    .expect_owner(owner)
+                    .import_discovery_action(&action_owned, &id_owned)
+                    .await
+            }
+        })
         .await;
 
         let is_latest = state.runtime.borrow().discovery_action_seq == my_seq;
@@ -6316,11 +6333,12 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
                                 request_import_reconcile();
                             }
                             if action_owned == "prepare_photos"
-                                && let Ok(client) =
-                                    solstone_linux::dbus_client::ControlClient::session().await
-                                && let Ok(owner) = client.get_owner().await
                                 && let Ok(tp_raw) =
-                                    client.expect_owner(owner).takeout_photos_state().await
+                                    crate::dbus_session::run_with_client(|client| async move {
+                                        let owner = client.get_owner().await?;
+                                        client.expect_owner(owner).takeout_photos_state().await
+                                    })
+                                    .await
                             {
                                 SERVICE.with(|slot| {
                                     if let Some(snap) = slot.borrow().as_ref() {
@@ -6342,9 +6360,11 @@ fn dispatch_import_discovery_action(state: &Rc<DeckState>, action: &str, id: Opt
                             discovery_pairing_fingerprint(&snap),
                         )
                     };
-                    if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
-                        && let Ok(owner) = client.get_owner().await
-                        && let Ok(fresh) = client.expect_owner(owner).import_discovery_state().await
+                    if let Ok(fresh) = crate::dbus_session::run_with_client(|client| async move {
+                        let owner = client.get_owner().await?;
+                        client.expect_owner(owner).import_discovery_state().await
+                    })
+                    .await
                         && let Some(parsed) = shell_model::discovery_model::parse_state(&fresh)
                     {
                         let live_snap =
@@ -6411,12 +6431,14 @@ fn attach_takeout_photos_slot(
         let id_owned = id.to_owned();
         let state_inner = Rc::clone(&state_action);
         glib::MainContext::default().spawn_local(async move {
-            if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
-                && let Ok(owner) = client.get_owner().await
-                && let Ok(raw) = client
+            if let Ok(raw) = crate::dbus_session::run_with_client(|client| async move {
+                let owner = client.get_owner().await?;
+                client
                     .expect_owner(owner)
                     .takeout_photos_action(&action_owned, &id_owned)
                     .await
+            })
+            .await
             {
                 SERVICE.with(|slot| {
                     if let Some(snap) = slot.borrow().as_ref() {
@@ -8595,6 +8617,51 @@ fn obsidian_attention_sub(
     }
 }
 
+const KEPT_POLL_INTERVAL: Duration = Duration::from_secs(10);
+
+fn should_emit_visibility_wake(was_shown: bool, shown: bool) -> bool {
+    !was_shown && shown
+}
+
+fn should_poll_now(first_poll: bool, shown: bool) -> bool {
+    first_poll || shown
+}
+
+fn should_measure_kept(
+    durable: &str,
+    prev_durable: Option<&str>,
+    prev_answering: bool,
+    last_measured: Option<Instant>,
+    now: Instant,
+) -> bool {
+    if durable == "confirmed" || durable == "held" {
+        return false;
+    }
+    if !prev_answering || prev_durable != Some(durable) {
+        return true;
+    }
+    last_measured.is_none_or(|at| now.saturating_duration_since(at) >= KEPT_POLL_INTERVAL)
+}
+
+async fn resolve_kept_for_snap(next: &mut ServiceSnap, prev: &ServiceSnap) {
+    let now = Instant::now();
+    let prev_answering = prev.reading == ServiceReading::Answering;
+    let prev_durable = prev_answering.then_some(prev.durable.as_str());
+    let last_measured = KEPT_LAST_MEASURED.with(Cell::get);
+    if should_measure_kept(
+        &next.durable,
+        prev_durable,
+        prev_answering,
+        last_measured,
+        now,
+    ) {
+        next.kept = kept_label().await;
+        KEPT_LAST_MEASURED.with(|cell| cell.set(Some(Instant::now())));
+    } else {
+        next.kept.clone_from(&prev.kept);
+    }
+}
+
 fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
     let frame = std::env::var("SOLSTONE_FRAME_PNG").is_ok_and(|path| !path.is_empty());
     // A frame of a page built after the first paint (the Obsidian flow, help) can
@@ -8623,9 +8690,109 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
             sun_bg::try_frame_file(&window);
         });
     }
+
+    let wake = Rc::new(tokio::sync::Notify::new());
+    let was_shown = Rc::new(Cell::new(sun_bg::shown(&state.ui.window)));
+    let parked = Rc::new(Cell::new(false));
+    let toplevel_hooked = Rc::new(Cell::new(false));
+    let destroyed = Rc::new(Cell::new(false));
+    let timer_id: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
+
+    let hook_toplevel_visibility = {
+        let toplevel_hooked = Rc::clone(&toplevel_hooked);
+        let was_shown = Rc::clone(&was_shown);
+        let parked = Rc::clone(&parked);
+        let wake = Rc::clone(&wake);
+        move |window: &gtk::ApplicationWindow| {
+            if toplevel_hooked.replace(true) {
+                return;
+            }
+            let Some(surface) = window.surface() else {
+                toplevel_hooked.set(false);
+                return;
+            };
+            let Ok(toplevel) = surface.downcast::<gtk::gdk::Toplevel>() else {
+                toplevel_hooked.set(false);
+                return;
+            };
+            let win_weak = window.downgrade();
+            let was_shown = Rc::clone(&was_shown);
+            let parked = Rc::clone(&parked);
+            let wake = Rc::clone(&wake);
+            toplevel.connect_state_notify(move |_| {
+                let Some(window) = win_weak.upgrade() else {
+                    return;
+                };
+                let now_shown = sun_bg::shown(&window);
+                let prev = was_shown.replace(now_shown);
+                if should_emit_visibility_wake(prev, now_shown) && parked.get() {
+                    wake.notify_one();
+                }
+            });
+        }
+    };
+
+    hook_toplevel_visibility(&state.ui.window);
+    {
+        let was_shown = Rc::clone(&was_shown);
+        let parked = Rc::clone(&parked);
+        let wake = Rc::clone(&wake);
+        state.ui.window.connect_map(move |window| {
+            hook_toplevel_visibility(window);
+            let now_shown = sun_bg::shown(window);
+            let prev = was_shown.replace(now_shown);
+            if should_emit_visibility_wake(prev, now_shown) && parked.get() {
+                wake.notify_one();
+            }
+        });
+    }
+    {
+        let was_shown = Rc::clone(&was_shown);
+        let parked = Rc::clone(&parked);
+        let wake = Rc::clone(&wake);
+        state.ui.window.connect_unmap(move |window| {
+            let now_shown = sun_bg::shown(window);
+            let prev = was_shown.replace(now_shown);
+            if should_emit_visibility_wake(prev, now_shown) && parked.get() {
+                wake.notify_one();
+            }
+        });
+    }
+    {
+        let destroyed = Rc::clone(&destroyed);
+        let wake = Rc::clone(&wake);
+        let timer_id = Rc::clone(&timer_id);
+        state.ui.window.connect_destroy(move |_| {
+            destroyed.set(true);
+            if let Some(id) = timer_id.borrow_mut().take() {
+                id.remove();
+            }
+            wake.notify_one();
+        });
+    }
+
     glib::MainContext::default().spawn_local(async move {
         let has_deck_fixture = state.runtime.borrow().deck_fixture.is_some();
+        let mut first_poll = true;
         loop {
+            if destroyed.get() {
+                return;
+            }
+            if !should_poll_now(first_poll, sun_bg::shown(&state.ui.window)) {
+                while !sun_bg::shown(&state.ui.window) {
+                    if destroyed.get() {
+                        return;
+                    }
+                    parked.set(true);
+                    wake.notified().await;
+                    parked.set(false);
+                }
+                if destroyed.get() {
+                    return;
+                }
+            }
+            first_poll = false;
+
             let host = watcher_present().await;
             HOST_UP.with(|cell| cell.set(host));
             match fetch_service().await {
@@ -8633,7 +8800,8 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     state.ui.start.borrow_mut().presence =
                         Some(solstone_linux::service::ServicePresence::Active);
                     paint_start(&state.ui, true);
-                    next.kept = kept_label().await;
+                    let prev = snap.borrow().clone();
+                    resolve_kept_for_snap(&mut next, &prev).await;
                     *snap.borrow_mut() = next;
                     refresh(&state);
                     if frame && !released.get() {
@@ -8670,7 +8838,25 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     }
                 }
             }
-            glib::timeout_future(Duration::from_secs(2)).await;
+            if destroyed.get() {
+                return;
+            }
+            if !sun_bg::shown(&state.ui.window) {
+                continue;
+            }
+            let wake_timer = Rc::clone(&wake);
+            let timer_slot = Rc::clone(&timer_id);
+            let id = glib::timeout_add_local_once(Duration::from_secs(2), move || {
+                timer_slot.borrow_mut().take();
+                wake_timer.notify_one();
+            });
+            *timer_id.borrow_mut() = Some(id);
+            parked.set(true);
+            wake.notified().await;
+            parked.set(false);
+            if let Some(pending) = timer_id.borrow_mut().take() {
+                pending.remove();
+            }
         }
     });
 }
@@ -8791,6 +8977,7 @@ fn apply_document(
     let decoded = obsidian_text.and_then(solstone_linux::obsidian::decode_document);
     Some(ServiceSnap {
         reading: ServiceReading::Answering,
+        bus_owner: None,
         capture: doc.capture,
         capture_attention: doc.capture_attention,
         screen_start: doc.screen_start,
@@ -8830,65 +9017,82 @@ fn apply_document(
 
 fn request_source_refresh(detail: bool) {
     glib::MainContext::default().spawn_local(async move {
-        if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
-            && let Ok(owner) = client.get_owner().await
-        {
-            let _ = client
+        let _ = crate::dbus_session::run_with_client(|client| async move {
+            let owner = client.get_owner().await?;
+            client
                 .expect_owner(owner)
                 .refresh_known_sources(detail)
-                .await;
-        }
+                .await
+        })
+        .await;
     });
 }
 
 fn request_import_reconcile() {
     glib::MainContext::default().spawn_local(async move {
-        if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await
-            && let Ok(owner) = client.get_owner().await
-        {
-            let _ = client.expect_owner(owner).import_reconcile().await;
-        }
+        let _ = crate::dbus_session::run_with_client(|client| async move {
+            let owner = client.get_owner().await?;
+            client.expect_owner(owner).import_reconcile().await
+        })
+        .await;
     });
 }
 
-async fn fetch_service() -> Result<ServiceSnap, ControlClientError> {
-    let client = solstone_linux::dbus_client::ControlClient::session().await?;
-    let owner = client.get_owner().await?;
-    let client = client.expect_owner(owner.clone());
-    let state = client.get_control_state().await?;
-    let obsidian = client.obsidian_state().await.ok();
-    let screenshots = client.screenshots_state().await.ok();
-    let folders = client.folders_state().await.ok();
-    let mut snap = apply_document(
-        &state,
-        obsidian.as_deref(),
-        screenshots.as_deref(),
-        folders.as_deref(),
-    )
-    .ok_or_else(|| ControlClientError::Call("invalid control state".into()))?;
-    if snap.durable == "confirmed" {
-        snap.others = client
-            .known_vaults()
-            .await
-            .ok()
-            .and_then(|s| {
-                serde_json::from_str::<solstone_linux::shared_sources::VaultView>(&s).ok()
-            })
-            .map(|v| v.rows)
-            .unwrap_or_default();
+fn optional_batch_reply(
+    result: Result<String, ControlClientError>,
+) -> Result<Option<String>, ControlClientError> {
+    match result {
+        Ok(value) => Ok(Some(value)),
+        Err(err)
+            if err.is_connection_broken()
+                || matches!(
+                    err,
+                    ControlClientError::NoOwner | ControlClientError::LostOwner
+                ) =>
+        {
+            Err(err)
+        }
+        Err(_) => Ok(None),
     }
-    snap.imports = client
-        .import_state()
-        .await
-        .ok()
-        .and_then(|raw| serde_json::from_str(&raw).ok());
-    snap.import_discovery = client
-        .import_discovery_state()
-        .await
-        .ok()
-        .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
-    snap.takeout_photos_raw = client.takeout_photos_state().await.ok();
-    solstone_linux::dbus_client::verify_owner(Some(&client.get_owner().await?), &owner)?;
+}
+
+async fn fetch_service() -> Result<ServiceSnap, ControlClientError> {
+    let (owner, mut snap) = crate::dbus_session::run_with_client(|client| async move {
+        client
+            .with_verified_owner(|pinned| async move {
+                let state = pinned.get_control_state().await?;
+                let obsidian = optional_batch_reply(pinned.obsidian_state().await)?;
+                let screenshots = optional_batch_reply(pinned.screenshots_state().await)?;
+                let folders = optional_batch_reply(pinned.folders_state().await)?;
+                let mut snap = apply_document(
+                    &state,
+                    obsidian.as_deref(),
+                    screenshots.as_deref(),
+                    folders.as_deref(),
+                )
+                .ok_or_else(|| ControlClientError::Call("invalid control state".into()))?;
+                if snap.durable == "confirmed" {
+                    snap.others = optional_batch_reply(pinned.known_vaults().await)?
+                        .and_then(|s| {
+                            serde_json::from_str::<solstone_linux::shared_sources::VaultView>(&s)
+                                .ok()
+                        })
+                        .map(|v| v.rows)
+                        .unwrap_or_default();
+                }
+                snap.imports = optional_batch_reply(pinned.import_state().await)?
+                    .and_then(|raw| serde_json::from_str(&raw).ok());
+                snap.import_discovery =
+                    optional_batch_reply(pinned.import_discovery_state().await)?
+                        .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
+                snap.takeout_photos_raw =
+                    optional_batch_reply(pinned.takeout_photos_state().await)?;
+                Ok(snap)
+            })
+            .await
+    })
+    .await?;
+    snap.bus_owner = Some(owner);
     Ok(snap)
 }
 
@@ -9918,5 +10122,82 @@ mod tests {
             .expect("repopulated raster");
         assert_eq!(calls, 5);
         assert_eq!(repopulated.width(), 18);
+    }
+
+    #[test]
+    fn should_measure_kept_skips_paired_and_throttles_unpaired() {
+        let t0 = Instant::now();
+        // Paired ("confirmed") and "held" hide ui.kept_row and never walk captures/.
+        assert!(!should_measure_kept("confirmed", None, false, None, t0));
+        assert!(!should_measure_kept("held", None, false, None, t0));
+
+        // Initial unpaired poll measures immediately.
+        assert!(should_measure_kept("unpaired", None, false, None, t0));
+        // Unpaired within 10 s skips measurement.
+        assert!(!should_measure_kept(
+            "unpaired",
+            Some("unpaired"),
+            true,
+            Some(t0),
+            t0 + Duration::from_secs(9),
+        ));
+        // At 10 s elapsed, unpaired re-measures.
+        assert!(should_measure_kept(
+            "unpaired",
+            Some("unpaired"),
+            true,
+            Some(t0),
+            t0 + Duration::from_secs(10),
+        ));
+        // Reconnect (!prev_answering) re-measures immediately.
+        assert!(should_measure_kept(
+            "unpaired",
+            None,
+            false,
+            Some(t0),
+            t0 + Duration::from_secs(2),
+        ));
+        // Durable transition ("confirmed" -> "unpaired") re-measures immediately.
+        assert!(should_measure_kept(
+            "unpaired",
+            Some("confirmed"),
+            true,
+            Some(t0),
+            t0 + Duration::from_secs(2),
+        ));
+    }
+
+    #[test]
+    fn visibility_gate_wakes_only_on_rising_edge_and_allows_startup_poll() {
+        assert!(!should_emit_visibility_wake(false, false));
+        assert!(should_emit_visibility_wake(false, true));
+        assert!(!should_emit_visibility_wake(true, true));
+        assert!(!should_emit_visibility_wake(true, false));
+
+        assert!(should_poll_now(true, false));
+        assert!(should_poll_now(true, true));
+        assert!(!should_poll_now(false, false));
+        assert!(should_poll_now(false, true));
+    }
+
+    #[test]
+    fn optional_batch_reply_short_circuits_on_broken_transport_and_tolerates_unknown_method() {
+        assert_eq!(optional_batch_reply(Ok("ok".into())), Ok(Some("ok".into())));
+        assert_eq!(
+            optional_batch_reply(Err(ControlClientError::UnknownMethod)),
+            Ok(None)
+        );
+        assert_eq!(
+            optional_batch_reply(Err(ControlClientError::Timeout)),
+            Err(ControlClientError::Timeout)
+        );
+        assert_eq!(
+            optional_batch_reply(Err(ControlClientError::Transport("closed".into()))),
+            Err(ControlClientError::Transport("closed".into()))
+        );
+        assert_eq!(
+            optional_batch_reply(Err(ControlClientError::NoOwner)),
+            Err(ControlClientError::NoOwner)
+        );
     }
 }

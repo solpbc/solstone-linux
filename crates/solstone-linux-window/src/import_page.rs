@@ -107,8 +107,11 @@ fn section(text: &str) -> gtk::Label {
     label
 }
 
-fn ok(answer: Result<String, solstone_linux::dbus_client::ControlClientError>) -> bool {
-    answer
+fn ok(
+    client: &ControlClient,
+    answer: Result<String, solstone_linux::dbus_client::ControlClientError>,
+) -> bool {
+    crate::dbus_session::note_result(client, answer)
         .ok()
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
         .is_some_and(|v| v["ok"] == true)
@@ -634,9 +637,9 @@ impl ImportPage {
             let page = page_reopen.clone();
             let button = button.clone();
             glib::MainContext::default().spawn_local(async move {
-                let success = match ControlClient::session().await {
+                let success = match crate::dbus_session::session_client().await {
                     Ok(client) => {
-                        let success = ok(client.import_reopen_store().await);
+                        let success = ok(&client, client.import_reopen_store().await);
                         page.reload(&client).await;
                         success
                     }
@@ -656,9 +659,13 @@ impl ImportPage {
             page_dismiss.clear_step();
             let page = page_dismiss.clone();
             glib::MainContext::default().spawn_local(async move {
-                let success = match ControlClient::session().await {
+                let success = match crate::dbus_session::session_client().await {
                     Ok(client) => {
-                        let success = client.import_dismiss_interrupted().await.is_ok();
+                        let success = crate::dbus_session::note_result(
+                            &client,
+                            client.import_dismiss_interrupted().await,
+                        )
+                        .is_ok();
                         page.reload(&client).await;
                         success
                     }
@@ -1995,14 +2002,13 @@ impl ImportPage {
         self.clear_step();
         let page = self.clone();
         glib::MainContext::default().spawn_local(async move {
-            let opened = match ControlClient::session().await {
-                Ok(client) => client
-                    .open_journal_at_path(&path)
-                    .await
-                    .ok()
-                    .is_some_and(|reply| {
-                        crate::copy_map::map_open_journal_outcome(&reply).is_none()
-                    }),
+            let opened = match crate::dbus_session::session_client().await {
+                Ok(client) => crate::dbus_session::note_result(
+                    &client,
+                    client.open_journal_at_path(&path).await,
+                )
+                .ok()
+                .is_some_and(|reply| crate::copy_map::map_open_journal_outcome(&reply).is_none()),
                 Err(_) => false,
             };
             if opened {
@@ -2032,7 +2038,7 @@ impl ImportPage {
     }
 
     async fn reload(&self, client: &ControlClient) {
-        if let Ok(raw) = client.import_state().await
+        if let Ok(raw) = crate::dbus_session::note_result(client, client.import_state().await)
             && let Ok(document) = serde_json::from_str::<ImportDocument>(&raw)
         {
             let extra = self.extra_staged.borrow().clone();
@@ -2052,9 +2058,9 @@ impl ImportPage {
         self.clear_step();
         let page = self.clone();
         glib::MainContext::default().spawn_local(async move {
-            let success = match ControlClient::session().await {
+            let success = match crate::dbus_session::session_client().await {
                 Ok(client) => {
-                    let success = ok(client.import_files(paths).await);
+                    let success = ok(&client, client.import_files(paths).await);
                     page.reload(&client).await;
                     success
                 }
@@ -2448,9 +2454,9 @@ impl ImportPage {
             let id = id.clone();
             let button = button.clone();
             glib::MainContext::default().spawn_local(async move {
-                let success = match ControlClient::session().await {
+                let success = match crate::dbus_session::session_client().await {
                     Ok(client) => {
-                        let success = ok(client.import_cancel(&id).await);
+                        let success = ok(&client, client.import_cancel(&id).await);
                         page.reload(&client).await;
                         success
                     }
@@ -2475,9 +2481,9 @@ impl ImportPage {
             let id = id.clone();
             let button = button.clone();
             glib::MainContext::default().spawn_local(async move {
-                let success = match ControlClient::session().await {
+                let success = match crate::dbus_session::session_client().await {
                     Ok(client) => {
-                        let success = ok(client.import_retry(&id).await);
+                        let success = ok(&client, client.import_retry(&id).await);
                         page.reload(&client).await;
                         success
                     }
@@ -2497,24 +2503,25 @@ impl ImportPage {
         self.clear_step();
         let page = self.clone();
         glib::MainContext::default().spawn_local(async move {
-            let Ok(client) = ControlClient::session().await else {
+            let Ok(client) = crate::dbus_session::session_client().await else {
                 page.fail(solstone_linux::import::step_error());
                 return;
             };
-            let confirmation = client
-                .import_begin_remove(&row.id)
-                .await
-                .ok()
-                .and_then(|raw| serde_json::from_str::<Option<RemoveConfirmation>>(&raw).ok());
+            let confirmation = crate::dbus_session::note_result(
+                &client,
+                client.import_begin_remove(&row.id).await,
+            )
+            .ok()
+            .and_then(|raw| serde_json::from_str::<Option<RemoveConfirmation>>(&raw).ok());
             match confirmation {
-                Some(Some(confirmation)) => page.present_remove(Rc::new(client), confirmation),
+                Some(Some(confirmation)) => page.present_remove(confirmation),
                 Some(None) => page.reload(&client).await,
                 None => page.fail(solstone_linux::import::step_error()),
             }
         });
     }
 
-    fn present_remove(&self, client: Rc<ControlClient>, confirmation: RemoveConfirmation) {
+    fn present_remove(&self, confirmation: RemoveConfirmation) {
         let Some(window) = self.widget.root().and_downcast::<gtk::Window>() else {
             return;
         };
@@ -2536,30 +2543,41 @@ impl ImportPage {
             error.set_visible(false);
             dialog.set_response_sensitive(gtk::ResponseType::Accept, false);
             let dialog = dialog.clone();
-            let client = client.clone();
             let confirmation = confirmation.clone();
             let page = page.clone();
             let error = error.clone();
             glib::MainContext::default().spawn_local(async move {
                 if response != gtk::ResponseType::Accept {
-                    let _ = client
-                        .import_cancel_remove(&confirmation.row.id, &confirmation.token)
-                        .await;
-                    dialog.close();
-                    page.reload(&client).await;
+                    if let Ok(client) = crate::dbus_session::session_client().await {
+                        let _ = crate::dbus_session::note_result(
+                            &client,
+                            client
+                                .import_cancel_remove(&confirmation.row.id, &confirmation.token)
+                                .await,
+                        );
+                        dialog.close();
+                        page.reload(&client).await;
+                    } else {
+                        dialog.close();
+                    }
                     return;
                 }
-                let result = client
-                    .import_remove(
-                        &confirmation.row.id,
-                        &confirmation.token,
-                        confirmation.row.may_have_saved,
-                    )
-                    .await;
-                if result.ok().as_deref() == Some("removed") {
-                    dialog.close();
-                    page.reload(&client).await;
-                    return;
+                if let Ok(client) = crate::dbus_session::session_client().await {
+                    let result = crate::dbus_session::note_result(
+                        &client,
+                        client
+                            .import_remove(
+                                &confirmation.row.id,
+                                &confirmation.token,
+                                confirmation.row.may_have_saved,
+                            )
+                            .await,
+                    );
+                    if result.ok().as_deref() == Some("removed") {
+                        dialog.close();
+                        page.reload(&client).await;
+                        return;
+                    }
                 }
                 error.set_visible(true);
                 dialog.set_response_sensitive(gtk::ResponseType::Accept, true);

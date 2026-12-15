@@ -307,13 +307,29 @@ impl PendingJournalLink<PendingOpenTarget> {
     }
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct ServicePidCache {
+    pub last_owner: Option<String>,
+    pub last_bus_pid: Option<u32>,
+    pub last_service_pid: Option<u32>,
+    pub last_checked: Option<std::time::Instant>,
+    pub last_errored: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ObsidianScanCache {
+    pub was_off: bool,
+    pub last_scanned: Option<std::time::Instant>,
+}
+
 #[allow(dead_code)]
 pub struct Controller {
     pub refreshing: bool,
     next_id: u64,
     last_status_id: u64,
-    pub service_presence: solstone_linux::service::ServicePresence,
     pub service_owner_pid: Option<u32>,
+    pub service_pid_cache: ServicePidCache,
+    pub obsidian_scan_cache: ObsidianScanCache,
     pub older_daemon: bool,
     pub start_deadline: Option<std::time::Instant>,
     pub restart_expected: Option<(String, u32, Option<SettingsModel>, std::time::Instant)>,
@@ -365,8 +381,9 @@ impl Controller {
             refreshing: false,
             next_id: 1,
             last_status_id: 0,
-            service_presence: solstone_linux::service::ServicePresence::Uncertain,
             service_owner_pid: None,
+            service_pid_cache: ServicePidCache::default(),
+            obsidian_scan_cache: ObsidianScanCache::default(),
             older_daemon: false,
             start_deadline: None,
             restart_expected: None,

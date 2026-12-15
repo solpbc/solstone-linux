@@ -1540,14 +1540,13 @@ impl FoldersSection {
         self.clear_photos_open_error();
         let section = Rc::clone(self);
         glib::MainContext::default().spawn_local(async move {
-            let opened = match solstone_linux::dbus_client::ControlClient::session().await {
-                Ok(client) => client
-                    .open_journal_at_path(&path)
-                    .await
-                    .ok()
-                    .is_some_and(|reply| {
-                        crate::copy_map::map_open_journal_outcome(&reply).is_none()
-                    }),
+            let opened = match crate::dbus_session::session_client().await {
+                Ok(client) => crate::dbus_session::note_result(
+                    &client,
+                    client.open_journal_at_path(&path).await,
+                )
+                .ok()
+                .is_some_and(|reply| crate::copy_map::map_open_journal_outcome(&reply).is_none()),
                 Err(_) => false,
             };
             if !opened {
@@ -2445,19 +2444,16 @@ impl FoldersSection {
 }
 
 async fn check_path_dbus(path: &str) -> Option<PathCheckResult> {
-    let client = solstone_linux::dbus_client::ControlClient::session()
-        .await
-        .ok()?;
-    let raw = client.folders_check_path(path).await.ok()?;
+    let client = crate::dbus_session::session_client().await.ok()?;
+    let raw =
+        crate::dbus_session::note_result(&client, client.folders_check_path(path).await).ok()?;
     serde_json::from_str(&raw).ok()
 }
 
 async fn send_action_dbus(req: &FolderActionRequest) -> Option<String> {
-    let client = solstone_linux::dbus_client::ControlClient::session()
-        .await
-        .ok()?;
+    let client = crate::dbus_session::session_client().await.ok()?;
     let payload = serde_json::to_string(req).ok()?;
-    client.folders_action(&payload).await.ok()
+    crate::dbus_session::note_result(&client, client.folders_action(&payload).await).ok()
 }
 
 #[cfg(test)]

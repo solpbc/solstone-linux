@@ -179,7 +179,8 @@ pub(super) fn source_card_key(id: TileId) -> Option<String> {
 pub(super) fn reconcile(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
     let answering = snap.reading == ServiceReading::Answering;
     let mark = snap.mark.as_ref().map(|m| format!("{m:?}"));
-    let home_on_screen = state.row.get() == ShelfRow::Home && state.ui.window.is_mapped();
+    let home_on_screen =
+        state.row.get() == ShelfRow::Home && crate::sun_bg::shown(&state.ui.window);
     let fetch = {
         let mut tiles = state.tiles.borrow_mut();
         if tiles.fixture_locked {
@@ -240,13 +241,9 @@ pub(super) fn fetch_doc(state: &Rc<DeckState>, force: bool) {
     };
     let state = Rc::clone(state);
     glib::MainContext::default().spawn_local(async move {
-        let client = solstone_linux::dbus_client::ControlClient::session()
-            .await
-            .ok();
+        let client = crate::dbus_session::session_client().await.ok();
         let fetched = match &client {
-            Some(client) => client
-                .tile_pins()
-                .await
+            Some(client) => crate::dbus_session::note_result(client, client.tile_pins().await)
                 .ok()
                 .and_then(|raw| tiles::decode_document(&raw)),
             None => None,
@@ -299,7 +296,8 @@ async fn load_icons(state: &Rc<DeckState>, client: &solstone_linux::dbus_client:
         wanted
     };
     for cid in wanted {
-        let bytes = client.tile_icon(&cid).await.unwrap_or_default();
+        let bytes = crate::dbus_session::note_result(client, client.tile_icon(&cid).await)
+            .unwrap_or_default();
         let mut tiles = state.tiles.borrow_mut();
         tiles.icons_inflight.remove(&cid);
         // Nothing stored yet: ask again on the next read.
@@ -601,9 +599,12 @@ fn open_pin(pin: &PinItem) {
         pin.title().to_owned(),
     );
     glib::MainContext::default().spawn_local(async move {
-        if let Ok(client) = solstone_linux::dbus_client::ControlClient::session().await {
+        if let Ok(client) = crate::dbus_session::session_client().await {
             // The tile view shows every outcome itself. The card ignores it.
-            let _ = client.open_web_tile(&tile_id, &manifest_cid, &title).await;
+            let _ = crate::dbus_session::note_result(
+                &client,
+                client.open_web_tile(&tile_id, &manifest_cid, &title).await,
+            );
         }
     });
 }
@@ -930,13 +931,13 @@ fn unpin_pin(state: &Rc<DeckState>, tile_id: String) {
     }
     let state = Rc::clone(state);
     glib::MainContext::default().spawn_local(async move {
-        let done = match solstone_linux::dbus_client::ControlClient::session().await {
-            Ok(client) => client
-                .unpin_tile(&tile_id)
-                .await
-                .ok()
-                .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
-                .is_some_and(|reply| reply["result"] == "done"),
+        let done = match crate::dbus_session::session_client().await {
+            Ok(client) => {
+                crate::dbus_session::note_result(&client, client.unpin_tile(&tile_id).await)
+                    .ok()
+                    .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+                    .is_some_and(|reply| reply["result"] == "done")
+            }
             Err(_) => false,
         };
         if done {

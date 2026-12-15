@@ -489,9 +489,7 @@ impl ScreenshotsSection {
 }
 
 async fn request(op: Op) -> Option<String> {
-    let client = solstone_linux::dbus_client::ControlClient::session()
-        .await
-        .ok()?;
+    let client = crate::dbus_session::session_client().await.ok()?;
     let answer = match op {
         Op::TurnOn => client.screenshots_turn_on().await,
         Op::TurnOff => client.screenshots_turn_off().await,
@@ -500,5 +498,5 @@ async fn request(op: Op) -> Option<String> {
         Op::Confirm(span) => client.screenshots_confirm(span.as_str()).await,
         Op::Retry => client.screenshots_retry().await,
     };
-    answer.ok()
+    crate::dbus_session::note_result(&client, answer).ok()
 }

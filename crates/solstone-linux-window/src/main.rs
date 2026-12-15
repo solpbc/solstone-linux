@@ -5,6 +5,7 @@ mod add_more_page;
 mod controller;
 mod convert;
 mod copy_map;
+mod dbus_session;
 mod deck;
 mod folders_page;
 mod format;
