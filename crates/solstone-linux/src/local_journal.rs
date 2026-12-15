@@ -126,7 +126,7 @@ fn on_this_computer_only(credential: &Credential) -> Credential {
     narrowed
 }
 
-fn default_socket_path() -> Option<PathBuf> {
+pub(crate) fn default_socket_path() -> Option<PathBuf> {
     match std::env::var_os(SOCKET_ENV) {
         Some(value) if value.is_empty() => None,
         Some(value) => Some(PathBuf::from(value)),

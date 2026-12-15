@@ -13,6 +13,9 @@ workspace = true
 
 [dependencies]
 solstone-agent-sessions = { version = "0.1.0", path = "../solstone-agent-sessions" }
+http-body-util = { version = "0.1", optional = true }
+hyper = { version = "1", features = ["http1", "client"], optional = true }
+hyper-util = { version = "0.1", features = ["tokio"], optional = true }
 solstone-import-transfer = { version = "0.1.0", path = "../solstone-import-transfer" }
 solstone-core-structured-exports = { version = "0.1.0", path = "../../vendor/solstone-core-structured-exports" }
 solstone-i18n = { version = "2.0.45", path = "../solstone-i18n" }
@@ -56,7 +59,7 @@ url = "=2.5.9"
 roxmltree = "0.21"
 
 [features]
-spl2 = ["dep:pem"]
+spl2 = ["dep:pem", "dep:hyper", "dep:hyper-util", "dep:http-body-util"]
 glow = []
 default = ["browser", "glow"]
 # `browser` is enabled by default for production host mode and registrations;

@@ -2,8 +2,10 @@
 // Copyright (c) 2026 sol pbc
 
 pub(crate) mod command;
+mod local;
 pub use super::custody::State;
 use super::custody::{Action, Direct, Hosted, Identity, Slot, Snapshot, Unavailable};
+pub use local::enroll_local;
 use spl_core::{
     ca,
     http::HttpResponse,
@@ -26,6 +28,7 @@ pub enum Error {
     Storage,
     Occupied,
     BadInvitation,
+    DifferentJournal,
     Unavailable,
     Uncertain,
     Revoked,

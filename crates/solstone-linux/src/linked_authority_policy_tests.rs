@@ -201,6 +201,7 @@ fn absolute_url(expr: &Expr) -> bool {
 }
 
 struct FunctionScanner<'a> {
+    owner_socket_post: bool,
     aliases: &'a BTreeMap<String, Vec<String>>,
     direct_sink: Option<(&'static str, String)>,
     calls: BTreeSet<String>,
@@ -301,7 +302,13 @@ impl<'ast> Visit<'ast> for FunctionScanner<'_> {
         if method == "bearer_auth" {
             self.sink("caller-owned-auth", method.clone());
         }
+        // HTTP/1.1 requires Host even on the authenticated Unix stream.
+        // Permit only this fixed value on that one socket request.
+        let local_host = self.owner_socket_post
+            && node.args.first().and_then(literal).as_deref() == Some("Host")
+            && node.args.get(1).and_then(literal).as_deref() == Some("localhost");
         if method == "header"
+            && !local_host
             && node.args.first().and_then(literal).is_some_and(|header| {
                 RESERVED_HEADERS
                     .iter()
@@ -386,6 +393,11 @@ impl<'a> FileScanner<'a> {
         local_aliases.visit_block(block);
         aliases.extend(local_aliases.aliases);
         let mut scanner = FunctionScanner {
+            owner_socket_post: signature.ident == "request"
+                && self
+                    .node
+                    .path
+                    .ends_with("crates/solstone-linux/src/private_link/direct/local.rs"),
             aliases: &aliases,
             direct_sink: None,
             calls: BTreeSet::new(),
