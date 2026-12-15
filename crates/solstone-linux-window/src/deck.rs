@@ -673,11 +673,13 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         &seen_report,
         daemon_up.get(),
         deck_fixture.as_ref(),
-        false,
-        false,
-        &mut initial_browser_grace,
-        &empty_busy,
-        &empty_errors,
+        ReadViewRuntime {
+            browsers_held_custody: false,
+            browsers_was_active: false,
+            browsers_stale_grace: &mut initial_browser_grace,
+            agent_busy: &empty_busy,
+            agent_errors: &empty_errors,
+        },
     )));
     let selected: Rc<Cell<Option<SelectedPane>>> = Rc::new(Cell::new(None));
     let row = Rc::new(Cell::new(ShelfRow::Home));
@@ -4735,11 +4737,13 @@ fn refresh(state: &Rc<DeckState>) {
             &state.seen_report,
             state.daemon_up.get(),
             fixture.as_ref(),
-            held_custody,
-            was_active_browsers,
-            &mut rt.browsers_stale_grace,
-            &busy,
-            &errors,
+            ReadViewRuntime {
+                browsers_held_custody: held_custody,
+                browsers_was_active: was_active_browsers,
+                browsers_stale_grace: &mut rt.browsers_stale_grace,
+                agent_busy: &busy,
+                agent_errors: &errors,
+            },
         )
     };
     let snap = effective_snap(fixture.as_ref());
@@ -5920,16 +5924,20 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
     }
 }
 
+struct ReadViewRuntime<'a> {
+    browsers_held_custody: bool,
+    browsers_was_active: bool,
+    browsers_stale_grace: &'a mut shell_model::BrowserStaleGrace,
+    agent_busy: &'a BTreeSet<AgentSessionId>,
+    agent_errors: &'a BTreeSet<AgentSessionId>,
+}
+
 fn read_view(
     config: &config::Config,
     seen_report: &Cell<bool>,
     daemon_up: Option<bool>,
     deck_fixture: Option<&DeckFixture>,
-    browsers_held_custody: bool,
-    browsers_was_active: bool,
-    browsers_stale_grace: &mut shell_model::BrowserStaleGrace,
-    agent_busy: &BTreeSet<AgentSessionId>,
-    agent_errors: &BTreeSet<AgentSessionId>,
+    rt: ReadViewRuntime<'_>,
 ) -> View {
     let intake = source_intake::read_rows(&config.state_dir().join(source_intake::FILENAME));
     let snap = effective_snap(deck_fixture);
@@ -5965,8 +5973,8 @@ fn read_view(
             config,
             seen_report,
             snap.reading == ServiceReading::Answering,
-            historical_browsers || browsers_held_custody || browsers_was_active,
-            browsers_stale_grace,
+            historical_browsers || rt.browsers_held_custody || rt.browsers_was_active,
+            rt.browsers_stale_grace,
         );
     let obsidian = obsidian_word(&snap);
     let (screenshots, screenshots_sub) =
@@ -6013,10 +6021,10 @@ fn read_view(
         &mut fixture_mark,
     );
     let agent_sessions = snap.agent_sessions;
-    let claude_code_busy = agent_busy.contains(&AgentSessionId::ClaudeCode);
-    let codex_busy = agent_busy.contains(&AgentSessionId::Codex);
-    let claude_code_error = agent_errors.contains(&AgentSessionId::ClaudeCode);
-    let codex_error = agent_errors.contains(&AgentSessionId::Codex);
+    let claude_code_busy = rt.agent_busy.contains(&AgentSessionId::ClaudeCode);
+    let codex_busy = rt.agent_busy.contains(&AgentSessionId::Codex);
+    let claude_code_error = rt.agent_errors.contains(&AgentSessionId::ClaudeCode);
+    let codex_error = rt.agent_errors.contains(&AgentSessionId::Codex);
     let claude_code = shell_model::agent_session_tile_word(
         agent_sessions.claude_code,
         app_paused,
