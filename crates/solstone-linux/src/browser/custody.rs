@@ -117,12 +117,17 @@ impl Bucket {
             local_time::from_local(&local_time::zone(), self.date.to_datetime(time)).earliest()?;
         u64::try_from(local_time::unix_millis(local.timestamp())).ok()
     }
+    fn end_ms(&self) -> Option<i64> {
+        let start = i64::try_from(self.start_ms()?).ok()?;
+        Some(start.saturating_add(i64::from(PERIOD_MINUTES) * 60_000))
+    }
 }
 
 #[derive(Debug)]
 struct Period {
     id: String,
     bucket: Bucket,
+    window_end_ms: Option<i64>,
     created_at_ms: u64,
     committed: u64,
     receipts_len: u64,
@@ -172,6 +177,10 @@ pub struct Custody {
     pub(crate) evidence_fault: Option<crate::private_file::DurableWriteStage>,
     #[cfg(test)]
     discard_remove_fault: Option<PathBuf>,
+    #[cfg(test)]
+    pub(crate) refresh_held_calls: u64,
+    #[cfg(test)]
+    pub(crate) tick_calls: u64,
 }
 
 impl Custody {
@@ -203,6 +212,10 @@ impl Custody {
             evidence_fault: None,
             #[cfg(test)]
             discard_remove_fault: None,
+            #[cfg(test)]
+            refresh_held_calls: 0,
+            #[cfg(test)]
+            tick_calls: 0,
         };
         custody.load_evidence()?;
         custody.finish_tombstoned_unlinks()?;
@@ -224,6 +237,29 @@ impl Custody {
 
     pub fn period_id(&self) -> Option<&str> {
         self.period.as_ref().map(|period| period.id.as_str())
+    }
+
+    pub(crate) fn has_unfinished(&self) -> bool {
+        !self.unfinished.is_empty()
+    }
+
+    pub(crate) fn next_tick_due_ms(&self) -> i64 {
+        self.period
+            .as_ref()
+            .and_then(|period| period.window_end_ms)
+            .unwrap_or(0)
+    }
+
+    /// True when the 1 s browser clock loop has work to do without consulting the
+    /// system timezone: unfinished periods to retry, a missing open period (`due == 0`),
+    /// or a reached 5-minute bucket boundary.
+    pub(crate) fn clock_tick_due(has_unfinished: bool, next_tick_due_ms: i64, now_ms: i64) -> bool {
+        has_unfinished || next_tick_due_ms <= 0 || now_ms >= next_tick_due_ms
+    }
+
+    #[cfg(test)]
+    pub(crate) fn push_unfinished_for_test(&mut self, now: Timestamp) {
+        self.unfinished.push((new_period(&now), now));
     }
 
     pub fn facts(&self, generation: Option<&str>, paused: bool) -> Facts {
@@ -262,6 +298,10 @@ impl Custody {
     /// Start a new period when the five-minute local-clock bucket changes. Returns the
     /// new period id, which every connected browser must hear as a `boundary`.
     pub fn tick(&mut self, now: Timestamp) -> Option<String> {
+        #[cfg(test)]
+        {
+            self.tick_calls = self.tick_calls.saturating_add(1);
+        }
         if !self.unfinished.is_empty() {
             let pending = std::mem::take(&mut self.unfinished);
             for (period, end) in pending {
@@ -544,9 +584,11 @@ impl Custody {
                 );
             }
             let created = Timestamp::from_millisecond(record.created_at_ms as i64).unwrap_or(now);
+            let created_bucket = Bucket::of(&created);
             let period = Period {
                 id: record.period_id.clone(),
-                bucket: Bucket::of(&created),
+                window_end_ms: created_bucket.end_ms(),
+                bucket: created_bucket,
                 created_at_ms: record.created_at_ms,
                 committed,
                 receipts_len: receipts_length(&directory),
@@ -602,6 +644,10 @@ impl Custody {
     /// Recount what is held for the journal: open periods plus finished browser
     /// segments not yet released by the sync service.
     pub fn refresh_held(&mut self) {
+        #[cfg(test)]
+        {
+            self.refresh_held_calls = self.refresh_held_calls.saturating_add(1);
+        }
         self.held_bytes = held_bytes(&self.layout);
     }
 
@@ -874,9 +920,11 @@ pub fn sealed_waiting_bytes(
 }
 
 fn new_period(now: &Timestamp) -> Period {
+    let bucket = Bucket::of(now);
     Period {
         id: random_id().unwrap_or_else(|_| format!("{:032x}", now_ms(now))),
-        bucket: Bucket::of(now),
+        window_end_ms: bucket.end_ms(),
+        bucket,
         created_at_ms: now_ms(now),
         committed: 0,
         receipts_len: 0,
@@ -1970,5 +2018,49 @@ mod tests {
         let custody = Custody::open(layout(&temp), at(12, 0, 0)).unwrap();
         assert_eq!(segment_files(&temp.path().join("captures")).len(), 1);
         assert!(custody.period_id().is_some());
+    }
+
+    #[test]
+    fn clock_tick_due_matches_bucket_boundary_unfinished_and_missing_period() {
+        let temp = tempfile::tempdir().unwrap();
+        let opened = at(10, 1, 0);
+        let mut custody = Custody::open(layout(&temp), opened).unwrap();
+
+        // Inside the same 5-minute bucket (10:00..10:05): no tick needed and tick() is a no-op.
+        assert!(!Custody::clock_tick_due(
+            custody.has_unfinished(),
+            custody.next_tick_due_ms(),
+            at(10, 4, 59).as_millisecond(),
+        ));
+        assert_eq!(custody.tick(at(10, 4, 59)), None);
+
+        // Exactly at the next 5-minute boundary (10:05:00): tick is due.
+        assert!(Custody::clock_tick_due(
+            custody.has_unfinished(),
+            custody.next_tick_due_ms(),
+            at(10, 5, 0).as_millisecond(),
+        ));
+
+        // Unfinished period forces 1 Hz retries inside the same bucket.
+        custody.push_unfinished_for_test(opened);
+        assert!(Custody::clock_tick_due(
+            custody.has_unfinished(),
+            custody.next_tick_due_ms(),
+            at(10, 1, 1).as_millisecond(),
+        ));
+        custody.unfinished.clear();
+        assert!(!Custody::clock_tick_due(
+            custody.has_unfinished(),
+            custody.next_tick_due_ms(),
+            at(10, 1, 1).as_millisecond(),
+        ));
+
+        // Missing open period (reachable after a partial discard_pending failure): tick is due.
+        custody.period = None;
+        assert!(Custody::clock_tick_due(
+            custody.has_unfinished(),
+            custody.next_tick_due_ms(),
+            at(10, 1, 1).as_millisecond(),
+        ));
     }
 }

@@ -57,6 +57,10 @@ struct Shared {
     generation_fingerprint: Arc<dyn Fn() -> Option<String> + Send + Sync>,
     live_generation: Mutex<Option<(String, String)>>,
     active: std::sync::atomic::AtomicUsize,
+    next_tick_due_ms: std::sync::atomic::AtomicI64,
+    has_unfinished: std::sync::atomic::AtomicBool,
+    #[cfg(test)]
+    clock_blocking_calls: std::sync::atomic::AtomicUsize,
     layout: Layout,
     events: broadcast::Sender<Event>,
     paused: watch::Receiver<StateSnapshot>,
@@ -120,6 +124,14 @@ impl Shared {
         Some(generation)
     }
 
+    fn sync_clock_hints(&self, custody: &Custody) {
+        use std::sync::atomic::Ordering;
+        self.next_tick_due_ms
+            .store(custody.next_tick_due_ms(), Ordering::Release);
+        self.has_unfinished
+            .store(custody.has_unfinished(), Ordering::Release);
+    }
+
     /// Run `change` on custody off the async workers, then refresh the view.
     async fn with_custody<T: Send + 'static>(
         self: &Arc<Self>,
@@ -130,10 +142,66 @@ impl Shared {
             let mut custody = shared.custody.lock().unwrap_or_else(|e| e.into_inner());
             let result = change(&mut custody);
             custody.refresh_held();
+            shared.sync_clock_hints(&custody);
             result
         })
         .await
         .map_err(io::Error::other)
+    }
+
+    /// One 1-second tick of `clock_loop`: skips blocking work on idle non-refresh ticks,
+    /// runs `tick` + at most one `refresh_held` when needed, drops the custody guard before
+    /// writing status, and broadcasts any period rotation.
+    async fn clock_step_at(self: &Arc<Self>, refresh: bool, now_override: Option<jiff::Timestamp>) {
+        use std::sync::atomic::Ordering;
+        let probe_ms = now_override
+            .unwrap_or_else(jiff::Timestamp::now)
+            .as_millisecond();
+        if !refresh
+            && !Custody::clock_tick_due(
+                self.has_unfinished.load(Ordering::Acquire),
+                self.next_tick_due_ms.load(Ordering::Acquire),
+                probe_ms,
+            )
+        {
+            return;
+        }
+        #[cfg(test)]
+        self.clock_blocking_calls.fetch_add(1, Ordering::Relaxed);
+        let shared = Arc::clone(self);
+        let Ok(rotated) = tokio::task::spawn_blocking(move || {
+            let rotated = {
+                let mut custody = shared.custody.lock().unwrap_or_else(|e| e.into_inner());
+                let now = now_override.unwrap_or_else(jiff::Timestamp::now);
+                let had_unfinished = custody.has_unfinished();
+                let new_period = custody.tick(now);
+                // `Custody::rotate()` already calls `refresh_held()` when returning `Some(_)`.
+                if new_period.is_none()
+                    && (refresh || (had_unfinished && !custody.has_unfinished()))
+                {
+                    custody.refresh_held();
+                }
+                shared.sync_clock_hints(&custody);
+                new_period
+            };
+            if refresh {
+                shared.write_status();
+            }
+            rotated
+        })
+        .await
+        else {
+            return;
+        };
+        if let Some(period_id) = rotated
+            && let Some(generation) = self.current_generation()
+        {
+            let _ = self.events.send(Event::Boundary {
+                generation,
+                period_id,
+            });
+            (self.on_period_finished)();
+        }
     }
 
     fn write_status(&self) {
@@ -201,11 +269,19 @@ pub fn start(config: ServerConfig) -> io::Result<ServerHandle> {
     let uid = rustix::process::geteuid().as_raw();
     let listener = bind(&config.endpoint, uid)?;
     let (events, _) = broadcast::channel(64);
+    let (initial_due_ms, initial_unfinished) = {
+        let custody = config.custody.lock().unwrap_or_else(|e| e.into_inner());
+        (custody.next_tick_due_ms(), custody.has_unfinished())
+    };
     let shared = Arc::new(Shared {
         custody: config.custody,
         generation_fingerprint: config.generation_fingerprint,
         live_generation: Mutex::new(None),
         active: std::sync::atomic::AtomicUsize::new(0),
+        next_tick_due_ms: std::sync::atomic::AtomicI64::new(initial_due_ms),
+        has_unfinished: std::sync::atomic::AtomicBool::new(initial_unfinished),
+        #[cfg(test)]
+        clock_blocking_calls: std::sync::atomic::AtomicUsize::new(0),
         layout,
         events,
         paused: config.paused,
@@ -297,31 +373,7 @@ async fn clock_loop(shared: Arc<Shared>) {
         if refresh {
             since_status = 0;
         }
-        let Ok(rotated) = shared
-            .with_custody(move |custody| {
-                let new_period = custody.tick(jiff::Timestamp::now());
-                if refresh {
-                    custody.refresh_held();
-                }
-                new_period
-            })
-            .await
-        else {
-            continue;
-        };
-        if refresh {
-            let status = Arc::clone(&shared);
-            let _ = tokio::task::spawn_blocking(move || status.write_status()).await;
-        }
-        if let Some(period_id) = rotated
-            && let Some(generation) = shared.current_generation()
-        {
-            let _ = shared.events.send(Event::Boundary {
-                generation,
-                period_id,
-            });
-            (shared.on_period_finished)();
-        }
+        shared.clock_step_at(refresh, None).await;
     }
 }
 
@@ -1070,5 +1122,135 @@ mod tests {
         assert_eq!(message["type"], "unsupported");
         assert_eq!(message["behind"], "app");
         rig.handle.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn clock_step_skips_idle_ticks_rotates_once_and_retries_unfinished() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let temp = tempfile::tempdir().unwrap();
+        let base_dir = temp.path().to_path_buf();
+        let layout = Layout::new(&base_dir);
+        let opened = jiff::Timestamp::from_millisecond(1_765_000_020_000).unwrap();
+        let custody = Arc::new(Mutex::new(Custody::open(layout.clone(), opened).unwrap()));
+        let finished_calls = Arc::new(AtomicUsize::new(0));
+        let finished_counter = Arc::clone(&finished_calls);
+        let (_pause_tx, paused) = watch::channel(snapshot(false));
+        let (events, mut event_rx) = broadcast::channel(16);
+        let (due_ms, unfinished) = {
+            let guard = custody.lock().unwrap();
+            (guard.next_tick_due_ms(), guard.has_unfinished())
+        };
+        let shared = Arc::new(Shared {
+            custody: Arc::clone(&custody),
+            generation_fingerprint: Arc::new(|| Some("journal-a".to_owned())),
+            live_generation: Mutex::new(None),
+            active: AtomicUsize::new(0),
+            next_tick_due_ms: std::sync::atomic::AtomicI64::new(due_ms),
+            has_unfinished: std::sync::atomic::AtomicBool::new(unfinished),
+            clock_blocking_calls: AtomicUsize::new(0),
+            layout: layout.clone(),
+            events,
+            paused,
+            connected: Mutex::new(Vec::new()),
+            next_id: Mutex::new(0),
+            dev_enabled: false,
+            uid: rustix::process::geteuid().as_raw(),
+            on_period_finished: Arc::new(move || {
+                finished_counter.fetch_add(1, Ordering::Relaxed);
+            }),
+            about: Arc::new(|_| {
+                crate::about::AboutBlock::unknown(crate::about::HostFacts::default()).native()
+            }),
+            state_dir: base_dir.join("state"),
+        });
+
+        // Reset test counters after open() so we count only clock_step_at().
+        {
+            let mut guard = custody.lock().unwrap();
+            guard.refresh_held_calls = 0;
+            guard.tick_calls = 0;
+        }
+        let status_file = super::super::status::running_path(&layout.root);
+        assert!(!status_file.exists());
+
+        // 1. Five ticks inside the same 5-minute bucket: ticks 1-4 skip spawn_blocking
+        //    completely; tick 5 runs 1 blocking step, 1 refresh_held, and writes status.json.
+        let inside_bucket = jiff::Timestamp::from_millisecond(due_ms - 10_000).unwrap();
+        for step in 1..=5 {
+            shared.clock_step_at(step == 5, Some(inside_bucket)).await;
+        }
+        assert_eq!(shared.clock_blocking_calls.load(Ordering::Relaxed), 1);
+        {
+            let guard = custody.lock().unwrap();
+            assert_eq!(guard.tick_calls, 1);
+            assert_eq!(guard.refresh_held_calls, 1);
+        }
+        assert!(
+            status_file.exists(),
+            "tick 5 must write browser/status.json"
+        );
+
+        // 2. Non-refresh tick crossing the 5-minute boundary rotates immediately,
+        //    calls refresh_held exactly ONCE (not twice), emits Event::Boundary,
+        //    and invokes on_period_finished.
+        let boundary1 = jiff::Timestamp::from_millisecond(due_ms + 1_000).unwrap();
+        shared.clock_step_at(false, Some(boundary1)).await;
+        assert_eq!(shared.clock_blocking_calls.load(Ordering::Relaxed), 2);
+        {
+            let guard = custody.lock().unwrap();
+            assert_eq!(guard.refresh_held_calls, 2);
+        }
+        assert!(matches!(event_rx.try_recv(), Ok(Event::Boundary { .. })));
+        assert_eq!(finished_calls.load(Ordering::Relaxed), 1);
+
+        // 3. Refresh tick crossing the next 5-minute boundary also calls refresh_held
+        //    exactly ONCE (rotate's refresh_held is not duplicated by refresh=true)
+        //    and still writes status.json.
+        let _ = fs::remove_file(&status_file);
+        let due_ms2 = shared.next_tick_due_ms.load(Ordering::Acquire);
+        let boundary2 = jiff::Timestamp::from_millisecond(due_ms2 + 1_000).unwrap();
+        shared.clock_step_at(true, Some(boundary2)).await;
+        {
+            let guard = custody.lock().unwrap();
+            assert_eq!(guard.refresh_held_calls, 3);
+        }
+        assert!(
+            status_file.exists(),
+            "refresh rotation tick must write browser/status.json"
+        );
+        assert!(matches!(event_rx.try_recv(), Ok(Event::Boundary { .. })));
+        assert_eq!(finished_calls.load(Ordering::Relaxed), 2);
+
+        // 4. Non-empty unfinished forces 1 Hz tick on non-refresh ticks inside the same bucket
+        //    without writing status.json, refreshes held bytes once when unfinished clears, and
+        //    returns to skipping blocking ticks once unfinished is empty again.
+        let _ = fs::remove_file(&status_file);
+        let due_ms3 = shared.next_tick_due_ms.load(Ordering::Acquire);
+        let inside3 = jiff::Timestamp::from_millisecond(due_ms3 - 10_000).unwrap();
+        {
+            let mut guard = custody.lock().unwrap();
+            guard.push_unfinished_for_test(inside3);
+            shared.sync_clock_hints(&guard);
+        }
+        let ticks_before = custody.lock().unwrap().tick_calls;
+        let refresh_before = custody.lock().unwrap().refresh_held_calls;
+        shared.clock_step_at(false, Some(inside3)).await;
+        {
+            let guard = custody.lock().unwrap();
+            assert_eq!(guard.tick_calls, ticks_before + 1);
+            assert_eq!(guard.refresh_held_calls, refresh_before + 1);
+        }
+        assert!(
+            !status_file.exists(),
+            "non-refresh tick must not write status.json"
+        );
+        let blocking_after_clear = shared.clock_blocking_calls.load(Ordering::Relaxed);
+        shared.clock_step_at(false, Some(inside3)).await;
+        assert_eq!(
+            shared.clock_blocking_calls.load(Ordering::Relaxed),
+            blocking_after_clear,
+            "idle non-refresh tick after unfinished cleared must skip spawn_blocking"
+        );
     }
 }
