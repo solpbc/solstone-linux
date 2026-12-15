@@ -216,8 +216,11 @@ pub fn update<R>(
     let Stored::Present(mut state) = load(state_dir) else {
         return Ok(None);
     };
+    let before = (*state).clone();
     let result = change(&mut state);
-    save(state_dir, &state)?;
+    if *state != before {
+        save(state_dir, &state)?;
+    }
     Ok(Some(result))
 }
 
@@ -353,5 +356,39 @@ mod tests {
         assert!(!identity(Some("j1"), "x", "aa").same_journal(&identity(Some("j2"), "x", "aa")));
         assert!(identity(None, "x", "aa").same_journal(&identity(Some("j2"), "x", "aa")));
         assert!(!identity(None, "x", "aa").same_journal(&identity(None, "y", "aa")));
+    }
+
+    #[test]
+    fn update_skips_write_when_state_is_unchanged() {
+        use std::os::unix::fs::MetadataExt;
+
+        let temp = tempfile::tempdir().unwrap();
+        let path = state_path(temp.path());
+        let state = TakeoverState {
+            phase: Phase::Done,
+            settings_applied: true,
+            terminal_settled: true,
+            continuity: Some(Continuity::Adopted),
+            ..TakeoverState::default()
+        };
+        let compact = serde_json::to_vec(&state).unwrap();
+        fs::write(&path, &compact).unwrap();
+        let pinned = fs::File::open(&path).unwrap();
+        let initial_ino = pinned.metadata().unwrap().ino();
+
+        let ran = update(temp.path(), |s| s.finish_if_complete()).unwrap();
+        assert!(ran.is_some());
+        assert_eq!(fs::metadata(&path).unwrap().ino(), initial_ino);
+        assert_eq!(fs::read(&path).unwrap(), compact);
+
+        // Positive twin: mutating a field persists a new file atomically.
+        let ran = update(temp.path(), |s| s.last_answer = Some("changed".to_owned())).unwrap();
+        assert!(ran.is_some());
+        assert_ne!(fs::metadata(&path).unwrap().ino(), initial_ino);
+        assert_eq!(
+            load(temp.path()).present().unwrap().last_answer.as_deref(),
+            Some("changed")
+        );
+        drop(pinned);
     }
 }

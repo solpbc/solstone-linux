@@ -80,21 +80,45 @@ impl TakeoverRunner {
     }
 }
 
+fn has_unfinished_roots(state: &TakeoverState) -> bool {
+    state
+        .data_roots
+        .iter()
+        .any(|root| !state.roots.get(root).is_some_and(|record| record.recovered))
+}
+
+fn is_fully_settled(state: &TakeoverState) -> bool {
+    state.phase == Phase::Done
+        && state.settings_applied
+        && state.terminal_settled
+        && state.continuity.is_some()
+        && !has_unfinished_roots(state)
+}
+
 /// Moves the takeover as far as it can go now. Safe to call at any time.
 pub fn advance(parts: &RunnerParts) {
     let Stored::Present(state) = takeover_state::load(&parts.state_dir) else {
         return;
     };
     let mut working = *state;
-    let runner: &dyn Runner = &*parts.runner;
-    let host = TakeoverHost {
-        runner,
-        sources: (parts.sources)(runner),
-        read_environ: Box::new(takeover::read_process_environ),
-        stop_timeout: parts.stop_timeout,
-    };
-    if working.phase == Phase::Consented && !stop(parts, &host, &mut working) {
+    if is_fully_settled(&working) {
+        if !working.data_roots.is_empty() {
+            crate::source_intake::carry_tmux_roots(&parts.state_dir, &working.data_roots);
+        }
+        takeover_continuity::tidy_settled(&working);
         return;
+    }
+    if working.phase == Phase::Consented {
+        let runner: &dyn Runner = &*parts.runner;
+        let host = TakeoverHost {
+            runner,
+            sources: (parts.sources)(runner),
+            read_environ: Box::new(takeover::read_process_environ),
+            stop_timeout: parts.stop_timeout,
+        };
+        if !stop(parts, &host, &mut working) {
+            return;
+        }
     }
     if !recover(parts, &mut working) {
         return;
@@ -108,7 +132,11 @@ pub fn advance(parts: &RunnerParts) {
     if !working.terminal_settled && !settle_terminal(parts, &working) {
         return;
     }
-    settle_locally(parts);
+    if working.continuity.is_none() {
+        settle_locally(parts);
+    } else {
+        takeover_continuity::tidy_settled(&working);
+    }
     let _ = takeover_state::update(&parts.state_dir, TakeoverState::finish_if_complete);
     parts.live.recheck_terminal();
     (parts.wake_sync)();
@@ -160,14 +188,10 @@ fn stop(parts: &RunnerParts, host: &TakeoverHost<'_>, working: &mut TakeoverStat
 }
 
 fn recover(parts: &RunnerParts, working: &mut TakeoverState) -> bool {
-    crate::source_intake::carry_tmux_roots(&parts.state_dir, &working.data_roots);
-    let unfinished = working.data_roots.iter().any(|root| {
-        !working
-            .roots
-            .get(root)
-            .is_some_and(|record| record.recovered)
-    });
-    if !unfinished && working.phase >= Phase::Recovered {
+    if !working.data_roots.is_empty() {
+        crate::source_intake::carry_tmux_roots(&parts.state_dir, &working.data_roots);
+    }
+    if !has_unfinished_roots(working) && working.phase >= Phase::Recovered {
         return true;
     }
     match takeover::recover_roots(working) {
@@ -419,7 +443,7 @@ mod tests {
     fn an_unpaired_app_takes_on_the_old_pairing_with_no_link_to_the_journal() {
         let temp = tempfile::tempdir().unwrap();
         let live = Arc::new(Recording::default());
-        let parts = parts(temp.path(), live);
+        let parts = parts(temp.path(), Arc::clone(&live));
         let legacy = temp.path().join("old-config");
         fs::create_dir_all(&legacy).unwrap();
         let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
@@ -465,7 +489,7 @@ mod tests {
     fn a_problem_root_is_retried_after_done_and_clears() {
         let temp = tempfile::tempdir().unwrap();
         let live = Arc::new(Recording::default());
-        let parts = parts(temp.path(), live);
+        let parts = parts(temp.path(), Arc::clone(&live));
         let root = temp.path().join("old");
         fs::create_dir_all(&root).unwrap();
         fs::write(root.join("captures"), "not a directory").unwrap();
@@ -485,5 +509,251 @@ mod tests {
         let record = stored(&parts).roots[&root].clone();
         assert!(record.recovered && record.problem.is_none());
         assert_eq!(stored(&parts).phase, Phase::Done);
+
+        // Once settled, a third pass is completely quiet and leaves the state file untouched.
+        use std::os::unix::fs::MetadataExt;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let sources_calls = Arc::new(AtomicUsize::new(0));
+        let wake_calls = Arc::new(AtomicUsize::new(0));
+        let mut quiet_parts = parts;
+        let sc = Arc::clone(&sources_calls);
+        quiet_parts.sources = Arc::new(move |_| {
+            sc.fetch_add(1, Ordering::Relaxed);
+            LegacyRootSources::default()
+        });
+        let wc = Arc::clone(&wake_calls);
+        quiet_parts.wake_sync = Arc::new(move || {
+            wc.fetch_add(1, Ordering::Relaxed);
+        });
+        live.0.lock().unwrap().clear();
+        let state_file = takeover_state::state_path(&quiet_parts.state_dir);
+        let pinned = fs::File::open(&state_file).unwrap();
+        let ino_before = pinned.metadata().unwrap().ino();
+        advance(&quiet_parts);
+        assert_eq!(sources_calls.load(Ordering::Relaxed), 0);
+        assert_eq!(wake_calls.load(Ordering::Relaxed), 0);
+        assert!(live.0.lock().unwrap().is_empty());
+        assert_eq!(fs::metadata(&state_file).unwrap().ino(), ino_before);
+        drop(pinned);
+    }
+
+    #[tokio::test]
+    async fn settled_done_state_is_quiet_and_keeps_carry_and_tidy() {
+        use std::os::unix::fs::MetadataExt;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let temp = tempfile::tempdir().unwrap();
+        let live = Arc::new(Recording::default());
+        let sources_calls = Arc::new(AtomicUsize::new(0));
+        let wake_calls = Arc::new(AtomicUsize::new(0));
+        let mut parts = parts(temp.path(), live.clone());
+        let sc = Arc::clone(&sources_calls);
+        parts.sources = Arc::new(move |_| {
+            sc.fetch_add(1, Ordering::Relaxed);
+            LegacyRootSources::default()
+        });
+        let wc = Arc::clone(&wake_calls);
+        parts.wake_sync = Arc::new(move || {
+            wc.fetch_add(1, Ordering::Relaxed);
+        });
+
+        let data_root = temp.path().join("legacy-data");
+        fs::create_dir_all(&data_root).unwrap();
+        fs::write(
+            data_root.join(crate::source_intake::FILENAME),
+            r#"{"version":1,"terminal":{"seconds":42,"last":"2026-12-01T00:00:00Z"}}"#,
+        )
+        .unwrap();
+        let legacy_cfg = temp.path().join("legacy-cfg");
+        fs::create_dir_all(&legacy_cfg).unwrap();
+        let legacy_cred = legacy_cfg.join(takeover_continuity::LEGACY_CREDENTIALS_FILENAME);
+        fs::write(&legacy_cred, b"{}").unwrap();
+
+        let mut roots = std::collections::BTreeMap::new();
+        roots.insert(
+            data_root.clone(),
+            takeover_state::RootRecord {
+                recovered: true,
+                problem: None,
+                waiting: 0,
+                ..takeover_state::RootRecord::default()
+            },
+        );
+        let state = TakeoverState {
+            phase: Phase::Done,
+            data_roots: vec![data_root.clone()],
+            config_roots: vec![legacy_cfg.clone()],
+            roots,
+            settings_applied: true,
+            terminal_settled: true,
+            continuity: Some(takeover_state::Continuity::Adopted),
+            ..TakeoverState::default()
+        };
+        let state_file = takeover_state::state_path(&parts.state_dir);
+        let compact = serde_json::to_vec(&state).unwrap();
+        fs::write(&state_file, &compact).unwrap();
+        let pinned = fs::File::open(&state_file).unwrap();
+        let ino_before = pinned.metadata().unwrap().ino();
+
+        // Running inside #[tokio::test] proves no nested tokio runtime block_on occurs.
+        advance(&parts);
+
+        assert_eq!(sources_calls.load(Ordering::Relaxed), 0);
+        assert_eq!(wake_calls.load(Ordering::Relaxed), 0);
+        assert!(live.0.lock().unwrap().is_empty());
+        assert_eq!(fs::metadata(&state_file).unwrap().ino(), ino_before);
+        assert_eq!(fs::read(&state_file).unwrap(), compact);
+        assert!(
+            !legacy_cred.exists(),
+            "tidy_settled must remove leftover credential"
+        );
+        let intake =
+            crate::source_intake::read_rows(&parts.state_dir.join(crate::source_intake::FILENAME));
+        match intake {
+            crate::source_intake::IntakeFile::Rows(rows) => {
+                assert_eq!(rows.terminal.total, 42);
+            }
+            other => panic!("expected carried terminal total, got {other:?}"),
+        }
+        drop(pinned);
+    }
+
+    #[test]
+    fn consented_calls_sources_while_stopped_and_recovered_skip_sources() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        // Consented calls sources once and advances to Done, calling wake_sync and recheck.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let live = Arc::new(Recording::default());
+            let sources_calls = Arc::new(AtomicUsize::new(0));
+            let wake_calls = Arc::new(AtomicUsize::new(0));
+            let mut parts = parts(temp.path(), live.clone());
+            let sc = Arc::clone(&sources_calls);
+            parts.sources = Arc::new(move |_| {
+                sc.fetch_add(1, Ordering::Relaxed);
+                LegacyRootSources::default()
+            });
+            let wc = Arc::clone(&wake_calls);
+            parts.wake_sync = Arc::new(move || {
+                wc.fetch_add(1, Ordering::Relaxed);
+            });
+            takeover_state::save(&parts.state_dir, &TakeoverState::default()).unwrap();
+            advance(&parts);
+            assert_eq!(sources_calls.load(Ordering::Relaxed), 1);
+            assert_eq!(wake_calls.load(Ordering::Relaxed), 1);
+            assert_eq!(stored(&parts).phase, Phase::Done);
+            assert!(live.0.lock().unwrap().iter().any(|e| e == "recheck"));
+        }
+
+        // Stopped and Recovered (both continuity None and Some) skip sources and reach Done.
+        for (phase, continuity) in [
+            (Phase::Stopped, None),
+            (Phase::Recovered, None),
+            (Phase::Recovered, Some(takeover_state::Continuity::Adopted)),
+        ] {
+            let temp = tempfile::tempdir().unwrap();
+            let live = Arc::new(Recording::default());
+            let sources_calls = Arc::new(AtomicUsize::new(0));
+            let wake_calls = Arc::new(AtomicUsize::new(0));
+            let mut parts = parts(temp.path(), live.clone());
+            let sc = Arc::clone(&sources_calls);
+            parts.sources = Arc::new(move |_| {
+                sc.fetch_add(1, Ordering::Relaxed);
+                LegacyRootSources::default()
+            });
+            let wc = Arc::clone(&wake_calls);
+            parts.wake_sync = Arc::new(move || {
+                wc.fetch_add(1, Ordering::Relaxed);
+            });
+            let state = TakeoverState {
+                phase,
+                settings_applied: true,
+                terminal_settled: true,
+                continuity,
+                ..TakeoverState::default()
+            };
+            takeover_state::save(&parts.state_dir, &state).unwrap();
+            advance(&parts);
+            assert_eq!(sources_calls.load(Ordering::Relaxed), 0, "{phase:?}");
+            assert_eq!(wake_calls.load(Ordering::Relaxed), 1, "{phase:?}");
+            assert_eq!(stored(&parts).phase, Phase::Done, "{phase:?}");
+            assert!(live.0.lock().unwrap().iter().any(|e| e == "recheck"));
+        }
+    }
+
+    #[tokio::test]
+    async fn concurrent_sync_settlement_finishes_without_tokio_runtime() {
+        let temp = tempfile::tempdir().unwrap();
+        let live = Arc::new(Recording::default());
+        let parts = parts(temp.path(), live.clone());
+        let state = TakeoverState {
+            phase: Phase::Recovered,
+            settings_applied: true,
+            terminal_settled: true,
+            continuity: Some(takeover_state::Continuity::Continued),
+            ..TakeoverState::default()
+        };
+        takeover_state::save(&parts.state_dir, &state).unwrap();
+        // Inside #[tokio::test]: proves continuity.is_some() does not build a nested runtime.
+        advance(&parts);
+        assert_eq!(stored(&parts).phase, Phase::Done);
+    }
+
+    #[test]
+    fn waiting_recovered_state_does_not_rewrite_state_file() {
+        use std::os::unix::fs::MetadataExt;
+
+        let temp = tempfile::tempdir().unwrap();
+        let live = Arc::new(Recording::default());
+        let parts = parts(temp.path(), Arc::clone(&live));
+        let config_root = crate::config::resolve_config_paths(&parts.paths).config_dir;
+        let legacy = temp.path().join("old-cfg");
+        fs::create_dir_all(&legacy).unwrap();
+
+        // Create a valid legacy credential and put app in CommitPending so plan() returns Wait.
+        let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
+        let cert = rcgen::CertificateParams::new(Vec::<String>::new())
+            .unwrap()
+            .self_signed(&key)
+            .unwrap();
+        let credential = spl_transport::credential::Credential {
+            client_cert_pem: cert.pem(),
+            client_key_pem: key.serialize_pem(),
+            ..crate::journal_mark::sample_credential("old", "unused")
+        };
+        fs::write(
+            legacy.join(takeover_continuity::LEGACY_CREDENTIALS_FILENAME),
+            serde_json::to_vec(&credential).unwrap(),
+        )
+        .unwrap();
+        // Mark app pairing as commit-pending so settle_locally returns LocalSettle::Wait.
+        fs::write(
+            config_root.join(crate::journal_mark::PAIRING_COMMIT_FILENAME),
+            b"{}",
+        )
+        .unwrap();
+        assert!(crate::journal_mark::pairing_commit_pending(&config_root));
+
+        let state = TakeoverState {
+            phase: Phase::Recovered,
+            config_roots: vec![legacy.clone()],
+            legacy_device_id: takeover_continuity::device_id(&credential),
+            legacy_journal: Some(takeover_continuity::journal_identity(&credential)),
+            settings_applied: true,
+            terminal_settled: true,
+            continuity: None,
+            ..TakeoverState::default()
+        };
+        let state_file = takeover_state::state_path(&parts.state_dir);
+        let compact = serde_json::to_vec(&state).unwrap();
+        fs::write(&state_file, &compact).unwrap();
+        let pinned = fs::File::open(&state_file).unwrap();
+        let ino_before = pinned.metadata().unwrap().ino();
+
+        advance(&parts);
+        assert_eq!(fs::metadata(&state_file).unwrap().ino(), ino_before);
+        assert_eq!(fs::read(&state_file).unwrap(), compact);
+        drop(pinned);
     }
 }
