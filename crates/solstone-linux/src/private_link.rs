@@ -5,6 +5,8 @@
 mod custody;
 #[cfg(feature = "spl2")]
 pub mod direct;
+#[cfg(feature = "spl2")]
+pub(crate) mod persistent;
 pub(crate) mod takeout_photos;
 
 use std::{
@@ -1618,6 +1620,8 @@ impl LinkFacts {
 }
 
 pub(crate) struct PrivateLinkOpener {
+    #[cfg(feature = "spl2")]
+    keyed: Option<Arc<persistent::Owner>>,
     lan_transport: Mutex<Option<Arc<TransportClient>>>,
     relay_transport: Mutex<Option<Arc<TransportClient>>>,
     admission: tokio::sync::Mutex<()>,
@@ -1637,6 +1641,8 @@ impl PrivateLinkOpener {
         facts: LinkFacts,
     ) -> Self {
         Self {
+            #[cfg(feature = "spl2")]
+            keyed: None,
             lan_transport: Mutex::new(lan_transport.map(Arc::new)),
             relay_transport: Mutex::new(relay_transport.map(Arc::new)),
             admission: tokio::sync::Mutex::new(()),
@@ -1695,6 +1701,10 @@ impl PrivateLinkOpener {
 
     pub(crate) fn fence_shutdown(&self) {
         self.shutdown_fenced.store(true, Ordering::Release);
+        #[cfg(feature = "spl2")]
+        if let Some(keyed) = &self.keyed {
+            keyed.retire();
+        }
         self.relay_incarnation.fetch_add(1, Ordering::AcqRel);
     }
 
@@ -1810,6 +1820,13 @@ impl PrivateLinkOpener {
             self.facts.begin_journal_dial(optional);
             let dial_result = self
                 .admit_dial(async {
+                    #[cfg(feature = "spl2")]
+                    if let Some(keyed) = &self.keyed {
+                        let (io, relay) = keyed
+                            .dial(&self.facts, association, &self.shutdown_fenced)
+                            .await?;
+                        return Ok((io, relay.then(|| self.relay_incarnation())));
+                    }
                     let mut lan_error = None;
                     let has_relay = self
                         .relay_transport
@@ -2095,6 +2112,10 @@ impl OpenJournalCapability {
         };
         if ctx.facts.is_terminally_revoked() {
             return false;
+        }
+        #[cfg(feature = "spl2")]
+        if let Some(keyed) = &ctx.capability.inner.opener.keyed {
+            return keyed.is_current();
         }
         !ctx.require_confirmed_on_disk
             || crate::journal_mark::pairing_confirmed_live_on_disk(
@@ -3177,6 +3198,26 @@ struct OptionalHttpCall<'a> {
 }
 
 impl PrivateLinkCapability {
+    pub(crate) fn keyed(&self) -> bool {
+        #[cfg(feature = "spl2")]
+        {
+            self.inner.opener.keyed.is_some()
+        }
+        #[cfg(not(feature = "spl2"))]
+        {
+            false
+        }
+    }
+
+    pub(crate) fn refused_by_http(&self, epoch: u64) -> bool {
+        // Only a verified transport verdict can retire a keyed device.
+        if self.keyed() {
+            return false;
+        }
+        self.facts()
+            .publish_if_association_current(LinkFact::TerminalRevocation, epoch)
+    }
+
     pub(crate) fn same_instance(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.inner, &other.inner)
     }
@@ -4886,6 +4927,8 @@ pub(crate) async fn start_private_link_owner_with_lock(
         credential,
         expected_name,
         SessionStartOptions {
+            #[cfg(feature = "spl2")]
+            keyed: None,
             state_lock: Some(state_lock),
             persistence_fault: Arc::new(NoWriteFault),
             #[cfg(test)]
@@ -4919,12 +4962,22 @@ pub(crate) fn compute_pairing_id(client_cert_pem: &str) -> String {
 pub(crate) fn current_identity_and_pairing_from_config(
     config_root: &Path,
 ) -> (Option<String>, Option<String>) {
-    match load_credential(config_root) {
-        Ok(Some(cred)) => (
+    let credential = match load_credential(config_root) {
+        Ok(cred) => cred,
+        #[cfg(feature = "spl2")]
+        Err(PrivateStateError::MalformedCredential) => {
+            custody::Slot::confirmed_on_disk(config_root)
+                .as_deref()
+                .map(persistent::public_identity)
+        }
+        Err(_) => None,
+    };
+    match credential {
+        Some(cred) => (
             Some(journal_identity_key(&cred)),
             Some(compute_pairing_id(&cred.client_cert_pem)),
         ),
-        _ => (None, None),
+        None => (None, None),
     }
 }
 
@@ -5823,6 +5876,8 @@ struct SessionTestCapture {
 }
 
 struct SessionStartOptions {
+    #[cfg(feature = "spl2")]
+    keyed: Option<Arc<persistent::Owner>>,
     state_lock: Option<PrivateStateLock>,
     persistence_fault: Arc<dyn DurableWriteFault>,
     #[cfg(test)]
@@ -5833,6 +5888,8 @@ struct SessionStartOptions {
 impl Default for SessionStartOptions {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "spl2")]
+            keyed: None,
             state_lock: None,
             persistence_fault: Arc::new(NoWriteFault),
             #[cfg(test)]
@@ -5892,40 +5949,58 @@ async fn start_private_link_session_inner(
         transport_unavailable.clone(),
         facts.clone(),
     );
-    let lan_transport = match lan_dial_credential(&credential) {
-        Some(lan_cred) => Some(
-            TransportClient::new(lan_cred, None)
-                .map_err(|_| PrivateStateError::BridgeUnavailable)?,
-        ),
-        None => None,
-    };
-    let relay_transport = if lan_transport.is_none() {
-        Some(
-            TransportClient::new_relay_only(credential.clone(), Some(hook))
-                .map_err(|_| PrivateStateError::BridgeUnavailable)?,
-        )
-    } else if credential
-        .relay_origin
-        .as_deref()
-        .is_some_and(|origin| !origin.is_empty())
-        && credential
-            .device_token
+    let legacy = || -> Result<_, PrivateStateError> {
+        let lan_transport = match lan_dial_credential(&credential) {
+            Some(lan_cred) => Some(
+                TransportClient::new(lan_cred, None)
+                    .map_err(|_| PrivateStateError::BridgeUnavailable)?,
+            ),
+            None => None,
+        };
+        let relay_transport = if lan_transport.is_none() {
+            Some(
+                TransportClient::new_relay_only(credential.clone(), Some(hook))
+                    .map_err(|_| PrivateStateError::BridgeUnavailable)?,
+            )
+        } else if credential
+            .relay_origin
             .as_deref()
-            .is_some_and(|token| !token.is_empty())
-    {
-        let mut relay_credential = credential.clone();
-        relay_credential.endpoints.clear();
-        relay_credential.local_endpoints = None;
-        TransportClient::new_relay_only(relay_credential, Some(hook)).ok()
-    } else {
-        None
+            .is_some_and(|origin| !origin.is_empty())
+            && credential
+                .device_token
+                .as_deref()
+                .is_some_and(|token| !token.is_empty())
+        {
+            let mut relay_credential = credential.clone();
+            relay_credential.endpoints.clear();
+            relay_credential.local_endpoints = None;
+            TransportClient::new_relay_only(relay_credential, Some(hook)).ok()
+        } else {
+            None
+        };
+        Ok((lan_transport, relay_transport))
     };
-    let opener = Arc::new(PrivateLinkOpener::new(
+    #[cfg(not(feature = "spl2"))]
+    let (lan_transport, relay_transport) = legacy()?;
+    #[cfg(feature = "spl2")]
+    let (lan_transport, relay_transport) = if options.keyed.is_some() {
+        token_persistence.writer.fence_shutdown();
+        (None, None)
+    } else {
+        legacy()?
+    };
+    let opener = PrivateLinkOpener::new(
         lan_transport,
         relay_transport,
         transport_unavailable,
         facts.clone(),
-    ));
+    );
+    #[cfg(feature = "spl2")]
+    let opener = PrivateLinkOpener {
+        keyed: options.keyed,
+        ..opener
+    };
+    let opener = Arc::new(opener);
     let bridge_names = BridgeNames {
         capability_cookie_name: "solstone_linux_cap".to_owned(),
         upstream_cookie_prefix: "solstone_linux_".to_owned(),

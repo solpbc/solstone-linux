@@ -240,6 +240,10 @@ impl UploadClient {
     }
 
     pub fn is_revoked(&self) -> bool {
+        #[cfg(feature = "spl2")]
+        if self.link_facts().is_terminally_revoked() {
+            return true;
+        }
         self.inner.revoked.load(Ordering::Acquire)
     }
 
@@ -333,12 +337,7 @@ impl UploadClient {
                     return;
                 }
                 accepted = true;
-                if status == 403
-                    && captured.facts.publish_if_association_current(
-                        crate::private_link::LinkFact::TerminalRevocation,
-                        captured.epoch,
-                    )
-                {
+                if status == 403 && capability.refused_by_http(captured.epoch) {
                     self.inner.revoked.store(true, Ordering::Release);
                 }
             });
@@ -367,10 +366,7 @@ impl UploadClient {
                 {
                     return;
                 }
-                if captured.facts.publish_if_association_current(
-                    crate::private_link::LinkFact::TerminalRevocation,
-                    captured.epoch,
-                ) {
+                if capability.refused_by_http(captured.epoch) {
                     self.inner.revoked.store(true, Ordering::Release);
                     published = true;
                 }
@@ -687,10 +683,7 @@ impl UploadClient {
                 let _ = self
                     .inner
                     .with_installed_for_epoch(&capability, association_epoch, || {
-                        if capability.facts().publish_if_association_current(
-                            crate::private_link::LinkFact::TerminalRevocation,
-                            association_epoch,
-                        ) {
+                        if capability.refused_by_http(association_epoch) {
                             self.inner.revoked.store(true, Ordering::Release);
                         }
                     });
@@ -837,10 +830,10 @@ impl UploadClient {
                             &captured.capability,
                             captured.association_epoch,
                             || {
-                                if captured.capability.facts().publish_if_association_current(
-                                    crate::private_link::LinkFact::TerminalRevocation,
-                                    captured.association_epoch,
-                                ) {
+                                if captured
+                                    .capability
+                                    .refused_by_http(captured.association_epoch)
+                                {
                                     self.inner.revoked.store(true, Ordering::Release);
                                 }
                             },
@@ -949,10 +942,7 @@ impl UploadClient {
                 // The v3 authority's linked_device_required refusal is an auth latch, not a
                 // retryable transport failure.
                 self.inner.with_installed_for_epoch(capability, epoch, || {
-                    if capability.facts().publish_if_association_current(
-                        crate::private_link::LinkFact::TerminalRevocation,
-                        epoch,
-                    ) {
+                    if capability.refused_by_http(epoch) {
                         self.inner.revoked.store(true, Ordering::Release);
                     }
                 });

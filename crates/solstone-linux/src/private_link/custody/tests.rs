@@ -8,7 +8,7 @@ use std::{
     os::unix::fs::{PermissionsExt, symlink},
 };
 
-fn direct(n: u8) -> Direct {
+pub(in crate::private_link) fn direct(n: u8) -> Direct {
     let ca_key = KeyPair::generate().unwrap();
     let ca = CertificateParams::default().self_signed(&ca_key).unwrap();
     let key = KeyPair::generate().unwrap();

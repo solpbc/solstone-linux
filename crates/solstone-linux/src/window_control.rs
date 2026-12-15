@@ -1447,6 +1447,10 @@ async fn verified_local_credential(
 }
 
 pub struct WindowControlSupervisor {
+    #[cfg(feature = "spl2")]
+    keyed_slot: bool,
+    #[cfg(feature = "spl2")]
+    keyed: Option<Arc<crate::private_link::persistent::Owner>>,
     cloned_lock: PrivateStateLock,
     upload: Arc<UploadClient>,
     config_paths: ConfigPaths,
@@ -1570,6 +1574,10 @@ impl WindowControlSupervisor {
             activity_capability,
             live_settings: Mutex::new(None),
             captures_dir,
+            #[cfg(feature = "spl2")]
+            keyed_slot: false,
+            #[cfg(feature = "spl2")]
+            keyed: None,
             owner: None,
             current_owner_identity_key: None,
             revocation_handled_epoch: None,
@@ -1677,6 +1685,86 @@ impl WindowControlSupervisor {
 
         self.upload.prepare_new_owner();
 
+        #[cfg(feature = "spl2")]
+        if let Err(error) = self.start_configured().await {
+            if !self.keyed_slot {
+                return Err(error);
+            }
+            let invalid = matches!(error, PrivateStateError::MalformedCredential);
+            self.upload.publish_link_fact(if invalid {
+                LinkFact::PrivateStateInvalid
+            } else {
+                LinkFact::TransportUnavailable
+            });
+            let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+            phase.durable = "held".into();
+            phase.owner_status = "failed".into();
+            phase.fault = Some("owner-start-failed".into());
+        }
+        #[cfg(not(feature = "spl2"))]
+        self.start_legacy().await?;
+
+        #[cfg(feature = "spl2")]
+        let mut due = self.clock.monotonic_seconds() + JOURNAL_MARK_RECHECK_INTERVAL.as_secs_f64();
+        loop {
+            #[cfg(feature = "spl2")]
+            if self.keyed_slot && self.clock.monotonic_seconds() >= due {
+                self.recheck_cli_confirm().await;
+                due = self.clock.monotonic_seconds() + JOURNAL_MARK_RECHECK_INTERVAL.as_secs_f64();
+            }
+            self.check_expiry().await;
+            let revocation_facts = self.upload.link_facts();
+            let revocation_fut = revocation_facts.revocation_notified();
+            tokio::pin!(revocation_fut);
+            revocation_fut.as_mut().enable();
+            self.handle_pending_revocation().await;
+            #[cfg(not(feature = "spl2"))]
+            let sleep_future = self.clock.sleep(JOURNAL_MARK_RECHECK_INTERVAL);
+            #[cfg(feature = "spl2")]
+            let sleep_future = if self.keyed_slot {
+                self.clock.sleep_until(due)
+            } else {
+                self.clock.sleep(JOURNAL_MARK_RECHECK_INTERVAL)
+            };
+            tokio::select! {
+                _ = self.shutdown_notify.notified() => {
+                    if let Some(cand) = self.pending_candidate.take() {
+                        retire_client_registration(&cand.credential).await;
+                    }
+                    if let Some(owner) = self.owner.take() {
+                        owner.fence_writer();
+                        owner.shutdown().await?;
+                    }
+                    return Ok(());
+                }
+                _ = &mut revocation_fut => {
+                    self.handle_pending_revocation().await;
+                }
+                cmd = self.cmd_rx.recv() => {
+                    let Some(cmd) = cmd else {
+                        if let Some(cand) = self.pending_candidate.take() {
+                            retire_client_registration(&cand.credential).await;
+                        }
+                        if let Some(owner) = self.owner.take() {
+                            owner.fence_writer();
+                            owner.shutdown().await?;
+                        }
+                        return Ok(());
+                    };
+                    self.handle_pending_revocation().await;
+                    self.handle_command(cmd).await;
+                }
+                _ = sleep_future => {
+                    #[cfg(feature="spl2")]
+                    if self.keyed_slot {continue;}
+                    self.check_expiry().await;
+                    self.recheck_cli_confirm().await;
+                }
+            }
+        }
+    }
+
+    async fn start_legacy(&mut self) -> Result<(), PrivateStateError> {
         let config_root = resolve_config_dir(&self.config_paths);
         {
             let _answer_lock = crate::journal_mark::AnswerLock::acquire(&config_root).await?;
@@ -1752,48 +1840,56 @@ impl WindowControlSupervisor {
             phase.owner_status = "absent".into();
         }
 
-        loop {
-            self.check_expiry().await;
-            let revocation_facts = self.upload.link_facts();
-            let revocation_fut = revocation_facts.revocation_notified();
-            tokio::pin!(revocation_fut);
-            revocation_fut.as_mut().enable();
-            self.handle_pending_revocation().await;
-            let sleep_future = self.clock.sleep(JOURNAL_MARK_RECHECK_INTERVAL);
-            tokio::select! {
-                _ = self.shutdown_notify.notified() => {
-                    if let Some(cand) = self.pending_candidate.take() {
-                        retire_client_registration(&cand.credential).await;
-                    }
-                    if let Some(owner) = self.owner.take() {
-                        owner.fence_writer();
-                        owner.shutdown().await?;
-                    }
-                    return Ok(());
+        Ok(())
+    }
+
+    #[cfg(feature = "spl2")]
+    async fn start_configured(&mut self) -> Result<(), PrivateStateError> {
+        use crate::private_link::persistent::{self, Startup};
+        self.keyed_slot = true;
+        let initial = persistent::inspect(&self.cloned_lock)?;
+        match initial {
+            Startup::Legacy => {
+                self.keyed_slot = false;
+                return self.start_legacy().await;
+            }
+            Startup::Held => {
+                self.upload.link_facts().set_journal_mark_held(true);
+                self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable = "held".into();
+            }
+            Startup::Vacant => {
+                self.upload.publish_link_fact(LinkFact::PairingRequired);
+                self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable = "unpaired".into();
+            }
+            Startup::Confirmed(keyed) => {
+                let owner = ProductionOwner {
+                    owner: persistent::start(
+                        keyed.clone(),
+                        self.cloned_lock.try_clone()?,
+                        &self.stream,
+                        self.upload.link_facts(),
+                    )
+                    .await?,
+                };
+                let writer = owner.owner.capability().writer();
+                self.current_owner_identity_key = Some(writer.identity_key().to_owned());
+                owner.install_journal(&self.open_journal);
+                owner.arm(&self.upload);
+                self.owner = Some(Box::new(owner));
+                self.keyed = Some(keyed);
+                {
+                    let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                    phase.durable = "confirmed".into();
+                    phase.owner_status = "running".into();
+                    phase.current_owner_pairing_id = Some(writer.pairing_id().to_owned());
+                    phase.failed_owner_pairing_id = None;
                 }
-                _ = &mut revocation_fut => {
-                    self.handle_pending_revocation().await;
-                }
-                cmd = self.cmd_rx.recv() => {
-                    let Some(cmd) = cmd else {
-                        if let Some(cand) = self.pending_candidate.take() {
-                            retire_client_registration(&cand.credential).await;
-                        }
-                        if let Some(owner) = self.owner.take() {
-                            owner.fence_writer();
-                            owner.shutdown().await?;
-                        }
-                        return Ok(());
-                    };
-                    self.handle_pending_revocation().await;
-                    self.handle_command(cmd).await;
-                }
-                _ = sleep_future => {
-                    self.check_expiry().await;
-                    self.recheck_cli_confirm().await;
+                if let Some(ref trigger) = self.sync_trigger {
+                    trigger.trigger();
                 }
             }
         }
+        Ok(())
     }
 
     async fn handle_pending_revocation(&mut self) {
@@ -1801,6 +1897,16 @@ impl WindowControlSupervisor {
         let epoch = facts.association_epoch();
         if facts.is_terminally_revoked() && self.revocation_handled_epoch != Some(epoch) {
             self.revocation_handled_epoch = Some(epoch);
+            #[cfg(feature = "spl2")]
+            if self.keyed.take().is_some() {
+                // Keep the terminal fact until shutdown. The transport has
+                // retired and the guarded record is already vacant.
+                self.current_owner_identity_key = None;
+                let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                phase.current_owner_pairing_id = None;
+                phase.durable = "unpaired".into();
+                phase.owner_status = "absent".into();
+            }
             let config_root = resolve_config_dir(&self.config_paths);
             close_journal_and_forget(
                 self.open_journal.clone(),
@@ -1829,6 +1935,27 @@ impl WindowControlSupervisor {
     }
 
     async fn recheck_cli_confirm(&mut self) {
+        #[cfg(feature = "spl2")]
+        if self.keyed_slot {
+            if let Some(keyed) = &self.keyed
+                && !keyed.is_current()
+                && !self.upload.is_revoked()
+            {
+                self.keyed = None;
+                if let Some(owner) = self.owner.take() {
+                    owner.fence_writer();
+                    let _ = owner.shutdown().await;
+                }
+                self.upload.prepare_new_owner();
+                self.upload.publish_link_fact(LinkFact::PrivateStateInvalid);
+                self.current_owner_identity_key = None;
+                let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+                phase.current_owner_pairing_id = None;
+                phase.durable = "held".into();
+                phase.owner_status = "failed".into();
+            }
+            return;
+        }
         if self.activation_blocked {
             return;
         }
@@ -1992,6 +2119,19 @@ impl WindowControlSupervisor {
 
     async fn handle_command(&mut self, cmd: SupervisorCommand) {
         match cmd {
+            #[cfg(feature = "spl2")]
+            SupervisorCommand::BeginPairing { responder, .. }
+            | SupervisorCommand::AnswerPairing { responder, .. }
+            | SupervisorCommand::ConnectLocalJournal { responder, .. }
+            | SupervisorCommand::AbandonPairing { responder, .. }
+                if self.keyed_slot
+                    || !matches!(
+                        crate::private_link::persistent::uses_slot(self.cloned_lock.root()),
+                        Ok(false)
+                    ) =>
+            {
+                let _ = responder.send(self.assemble_current(None));
+            }
             SupervisorCommand::BeginPairing { link, responder } => {
                 let doc = self.handle_begin_pairing(link).await;
                 let _ = responder.send(doc);
@@ -3842,6 +3982,25 @@ mod tests {
             starter: Arc<FakeOwnerStarter>,
             fault: Arc<dyn DurableWriteFault>,
         ) -> Self {
+            Self::seeded(
+                initial_cred,
+                initial_confirmed,
+                pairer,
+                starter,
+                fault,
+                |_| {},
+            )
+            .await
+        }
+
+        async fn seeded(
+            initial_cred: Option<Credential>,
+            initial_confirmed: bool,
+            pairer: Arc<FakePairer>,
+            starter: Arc<FakeOwnerStarter>,
+            fault: Arc<dyn DurableWriteFault>,
+            seed: impl FnOnce(&PrivateStateLock),
+        ) -> Self {
             let local_journal = Arc::new(FakeLocalJournal::absent());
             let temp_dir = tempfile::tempdir().unwrap();
             let config_root = temp_dir.path().join("config");
@@ -3871,6 +4030,7 @@ mod tests {
             };
 
             let daemon_lock = PrivateStateLock::acquire(&config_root).unwrap();
+            seed(&daemon_lock);
             let supervisor_lock = daemon_lock.try_clone().unwrap();
 
             let clock = ManualClock::new();
@@ -4017,6 +4177,172 @@ mod tests {
         async fn shutdown(self) {
             self.shutdown_notify.notify_one();
             let _ = self.supervisor_task.await;
+        }
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_supervisor_keeps_legacy_pairing_and_writes_out() {
+        use spl_transport::journal_bridge::CarrierOpener;
+        for confirmed in [false, true] {
+            let pairer = Arc::new(FakePairer::new(sample_valid_credential("other")));
+            let starter = Arc::new(FakeOwnerStarter::default());
+            let harness = TestHarness::seeded(
+                None,
+                false,
+                pairer.clone(),
+                starter.clone(),
+                Arc::new(NoWriteFault),
+                |lock| crate::private_link::persistent::fixture(lock, confirmed),
+            )
+            .await;
+            let path = harness.config_root.join(CREDENTIALS_FILENAME);
+            let saved = fs::read(&path).unwrap();
+            let state = harness
+                .handler
+                .begin_pairing(TEST_PAIR_LINK.to_owned())
+                .await;
+            let model = decode_control_str(&state).unwrap();
+            assert_eq!(model.durable, if confirmed { "confirmed" } else { "held" });
+            assert_eq!(pairer.calls.load(Ordering::SeqCst), 0);
+            assert_eq!(starter.starts.load(Ordering::SeqCst), 0);
+            assert!(!harness.config_root.join(PAIRING_ANSWER_FILENAME).exists());
+            assert_eq!(harness.upload.has_capability(), confirmed);
+            if confirmed {
+                let cap = harness.upload.capability().unwrap();
+                let writer = cap.writer();
+                let view = writer.current_credential();
+                assert!(
+                    view.client_key_pem.is_empty()
+                        && view.device_token.is_none()
+                        && view.endpoints.is_empty()
+                );
+                assert_eq!(
+                    writer.pairing_id(),
+                    compute_pairing_id(&view.client_cert_pem)
+                );
+                assert_eq!(writer.identity_key(), journal_identity_key(&view));
+                assert_eq!(
+                    crate::private_link::current_identity_and_pairing_from_config(
+                        &harness.config_root
+                    ),
+                    (
+                        Some(journal_identity_key(&view)),
+                        Some(compute_pairing_id(&view.client_cert_pem))
+                    )
+                );
+                writer.create_token_hook()("unused", 99);
+                assert!(fs::read(&path).unwrap() == saved);
+                assert!(cap.opener().cloned_lan_transport().is_none());
+                let capture = harness.upload.capture_association();
+                assert!(!harness.upload.record_terminal_revocation(
+                    &capture,
+                    &crate::private_link::LinkOutcome::Forbidden
+                ));
+                assert!(!harness.upload.is_revoked());
+                harness
+                    .clock
+                    .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+                    .await;
+                harness
+                    .handler
+                    .begin_pairing(TEST_PAIR_LINK.to_owned())
+                    .await;
+                assert!(harness.upload.association_is_current(&capture));
+                fs::write(&path, b"damaged").unwrap();
+                assert_eq!(
+                    crate::private_link::current_identity_and_pairing_from_config(
+                        &harness.config_root
+                    ),
+                    (None, None)
+                );
+                for _ in 0..3 {
+                    harness
+                        .clock
+                        .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL / 3)
+                        .await;
+                    harness
+                        .handler
+                        .begin_pairing(TEST_PAIR_LINK.to_owned())
+                        .await;
+                }
+                assert!(!harness.upload.has_capability());
+                assert!(cap.opener().dial_carrier().await.is_err());
+                assert!(fs::read(&path).unwrap() == b"damaged");
+                let root = harness.config_root.clone();
+                harness.shutdown_notify.notify_one();
+                harness.supervisor_task.await.unwrap().unwrap();
+                drop(harness._daemon_lock);
+                assert!(PrivateStateLock::acquire(&root).is_ok());
+            } else {
+                assert!(fs::read(&path).unwrap() == saved);
+                harness.shutdown().await;
+            }
+        }
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_revocation_clears_control_state_and_keeps_terminal_health() {
+        use crate::private_link::persistent;
+        let harness = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| persistent::fixture(lock, true),
+        )
+        .await;
+        persistent::revoke_fixture(&harness.upload.capability().unwrap().opener());
+        for _ in 0..2 {
+            let state = harness
+                .handler
+                .begin_pairing(TEST_PAIR_LINK.to_owned())
+                .await;
+            let model = decode_control_str(&state).unwrap();
+            assert_eq!(model.durable, "unpaired");
+            assert_eq!(model.owner, "absent");
+            assert!(harness.upload.is_revoked());
+            harness
+                .clock
+                .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+                .await;
+        }
+        harness.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_damage_keeps_the_supervisor_responsive_and_writers_out() {
+        for bytes in [
+            br#"{"spl2":"#.as_slice(),
+            br#"{"spl2":"Vacant","checksum":[0]}"#,
+        ] {
+            let pairer = Arc::new(FakePairer::new(sample_valid_credential("next")));
+            let h = TestHarness::seeded(
+                None,
+                false,
+                pairer.clone(),
+                Arc::new(FakeOwnerStarter::default()),
+                Arc::new(NoWriteFault),
+                |lock| {
+                    crate::private_link::persistent::fixture(lock, true);
+                    fs::write(lock.root().join(CREDENTIALS_FILENAME), bytes).unwrap();
+                },
+            )
+            .await;
+            let state = h.handler.begin_pairing(TEST_PAIR_LINK.to_owned()).await;
+            assert_eq!(decode_control_str(&state).unwrap().owner, "failed");
+            assert!(!h.supervisor_task.is_finished());
+            assert!(h.upload.link_facts().snapshot().private_state_invalid);
+            assert!(!h.upload.has_capability());
+            assert_eq!(pairer.calls.load(Ordering::SeqCst), 0);
+            assert_eq!(
+                fs::read(h.config_root.join(CREDENTIALS_FILENAME)).unwrap(),
+                bytes
+            );
+            h.shutdown().await;
         }
     }
 

@@ -140,6 +140,17 @@ impl Snapshot {
         }
     }
 
+    #[cfg(feature = "spl2")]
+    pub fn confirmed(&self) -> Option<&Direct> {
+        match &self.record {
+            Record::Paired {
+                direct,
+                state: State::Confirmed,
+            } => Some(direct),
+            _ => None,
+        }
+    }
+
     pub fn identity(&self) -> Option<&Identity> {
         match &self.record {
             Record::Paired { direct, .. } => Some(&direct.identity),
@@ -184,6 +195,11 @@ impl Slot {
             fault: Box::new(NoWriteFault),
         }
     }
+    #[cfg(all(test, feature = "spl2", feature = "full-tests"))]
+    pub(super) fn set_fault(&mut self, fault: impl DurableWriteFault + 'static) {
+        self.fault = Box::new(fault);
+    }
+
     fn root(&self) -> Result<File> {
         let root = &self.lock.canonical_root;
         let folder = File::open(root).map_err(|_| Unavailable)?;
@@ -262,6 +278,28 @@ impl Slot {
         Ok(found)
     }
 
+    fn decode(bytes: &[u8]) -> Result<Record> {
+        let FileRecord { spl2, checksum } =
+            serde_json::from_slice(bytes).map_err(|_| Unavailable)?;
+        if spl2.digest()? != checksum
+            || matches!(&spl2,Record::Paired{direct,..} if !direct.valid())
+        {
+            return Err(Unavailable);
+        }
+        Ok(spl2)
+    }
+
+    #[cfg(feature = "spl2")]
+    pub(super) fn confirmed_on_disk(root: &Path) -> Option<Box<Direct>> {
+        match Self::decode(&Self::probe(root).ok()??).ok()? {
+            Record::Paired {
+                direct,
+                state: State::Confirmed,
+            } => Some(direct),
+            _ => None,
+        }
+    }
+
     pub fn load(&self) -> Result<Snapshot> {
         let Some(bytes) = self.bytes(true)? else {
             return Ok(Snapshot {
@@ -270,13 +308,7 @@ impl Slot {
                 revision: None,
             });
         };
-        let FileRecord { spl2, checksum } =
-            serde_json::from_slice(&bytes).map_err(|_| Unavailable)?;
-        if spl2.digest()? != checksum
-            || matches!(&spl2,Record::Paired{direct,..} if !direct.valid())
-        {
-            return Err(Unavailable);
-        }
+        let spl2 = Self::decode(&bytes)?;
         Ok(Snapshot {
             attempt: self.attempt.clone(),
             record: spl2,
