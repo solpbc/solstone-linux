@@ -2,12 +2,12 @@
 // Copyright (c) 2026 sol pbc
 
 pub use super::custody::State;
-use super::custody::{Action, Direct, Identity, Slot, Snapshot, Unavailable};
+use super::custody::{Action, Direct, Hosted, Identity, Slot, Snapshot, Unavailable};
 use spl_core::{
     ca,
     http::HttpResponse,
     mark::{Mark, MarkComparison, mark_from_jid},
-    pairlink::v2::{Route, parse},
+    pairlink::v2::{RelayBundle, Route, parse},
 };
 use spl_transport::{
     credential::generate_p256_csr,
@@ -15,6 +15,7 @@ use spl_transport::{
 };
 use std::{future::ready, net::Ipv4Addr, path::Path};
 use tokio::{
+    io::{AsyncRead, AsyncWrite},
     net::TcpStream,
     time::{Instant, timeout_at},
 };
@@ -54,14 +55,18 @@ pub async fn enroll(
     deadline: Instant,
 ) -> Result<(), Error> {
     let link = parse(invitation).ok_or(Error::BadInvitation)?;
-    let Route::Direct { addresses, port } = link.route() else {
-        return Err(Error::BadInvitation);
-    };
     let mut slot = Slot::acquire(root)?;
     let empty = slot.load()?;
     if empty.identity().is_some() {
         return Err(Error::Occupied);
     }
+    let route = link.route();
+    let Route::Direct { addresses, port } = route else {
+        let leg = keyed::pair_relay_home(&link, deadline)
+            .await
+            .map_err(|_| Error::Unavailable)?;
+        return issue(&mut slot, empty, route, leg, label, deadline).await;
+    };
     for &ip in addresses {
         let Some(stream) = connect(ip, *port, deadline).await else {
             continue;
@@ -69,58 +74,92 @@ pub async fn enroll(
         let Ok(leg) = keyed::pair_home(stream, &link, deadline).await else {
             continue;
         };
-        let key = generate_p256_csr(label).map_err(|_| Error::Unavailable)?;
-        let csr = pem::parse(key.csr_pem).map_err(|_| Error::Unavailable)?;
-        let private_key = pem::parse(key.key_pem.as_bytes())
-            .map_err(|_| Error::Unavailable)?
-            .into_contents();
-        let device = Enrollment {
-            csr: csr.contents(),
-            spki: &key.public_key_spki_der,
-            device_label: label,
-            platform: Some("linux"),
-            client_label: None,
-        };
-        let mut persisted = None;
-        let result = leg
-            .enroll(
-                device,
-                |record| {
-                    let identity = Identity {
-                        jid: record.jid,
-                        handle: record.id,
-                        cid: ca::sha256(&record.leaf),
-                    };
-                    let saved = record.relay.is_none()
-                        && slot
-                            .stage(
-                                empty,
-                                Direct {
-                                    identity,
-                                    ca: record.ca,
-                                    leaf: record.leaf,
-                                    private_key,
-                                    device: record.parents.dev,
-                                    migration: record.parents.mig,
-                                    addresses: addresses.clone(),
-                                    port: *port,
-                                },
-                            )
-                            .is_ok();
-                    persisted = Some(saved);
-                    ready(saved)
-                },
-                deadline,
-            )
-            .await;
-        return match (persisted, result) {
-            (Some(false), _) => Err(Error::Storage),
-            (Some(true), Ok(())) => Ok(()),
-            (Some(true), _) => Err(Error::Uncertain),
-            _ => Err(Error::Unavailable),
-        };
+        return issue(&mut slot, empty, route, leg, label, deadline).await;
     }
     Err(Error::Unavailable)
+}
+
+fn pairing(record: keyed::Unconfirmed, route: &Route, private_key: Vec<u8>) -> Option<Direct> {
+    let (addresses, port, hosted) = match (route, record.relay) {
+        (Route::Direct { addresses, port }, None) => (addresses.clone(), *port, None),
+        (Route::Relay(origin), Some(access)) => {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_secs();
+            let spki = ca::extract_spki_der(&record.ca).ok()?;
+            let raw = spl_core::relay_window::jid_bytes_from_spki(&spki).ok()?;
+            let bundle = RelayBundle::new(
+                origin,
+                raw,
+                access.bearer(origin, now)?,
+                access.expires(),
+                now,
+            )?;
+            let saved = Hosted {
+                origin: origin.clone(),
+                bundle: bundle.wire(origin, raw, now)?.to_vec(),
+            };
+            (vec![], 0, Some(saved))
+        }
+        _ => return None,
+    };
+    Some(Direct {
+        identity: Identity {
+            jid: record.jid,
+            handle: record.id,
+            cid: ca::sha256(&record.leaf),
+        },
+        ca: record.ca,
+        leaf: record.leaf,
+        private_key,
+        device: record.parents.dev,
+        migration: record.parents.mig,
+        addresses,
+        port,
+        hosted,
+    })
+}
+
+async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
+    slot: &mut Slot,
+    empty: Snapshot,
+    route: &Route,
+    leg: keyed::PairingLeg<S>,
+    label: &str,
+    deadline: Instant,
+) -> Result<(), Error> {
+    let key = generate_p256_csr(label).map_err(|_| Error::Unavailable)?;
+    let csr = pem::parse(key.csr_pem).map_err(|_| Error::Unavailable)?;
+    let private_key = pem::parse(key.key_pem.as_bytes())
+        .map_err(|_| Error::Unavailable)?
+        .into_contents();
+    let device = Enrollment {
+        csr: csr.contents(),
+        spki: &key.public_key_spki_der,
+        device_label: label,
+        platform: Some("linux"),
+        client_label: None,
+    };
+    let mut persisted = None;
+    let result = leg
+        .enroll(
+            device,
+            |record| {
+                let saved = pairing(record, route, private_key)
+                    .is_some_and(|pair| slot.stage(empty, pair).is_ok());
+                persisted = Some(saved);
+                ready(saved)
+            },
+            deadline,
+        )
+        .await;
+    match (persisted, result) {
+        (Some(false), _) => Err(Error::Storage),
+        (Some(true), Ok(())) => Ok(()),
+        (Some(true), _) => Err(Error::Uncertain),
+        _ => Err(Error::Unavailable),
+    }
 }
 
 pub struct Session {
@@ -193,40 +232,60 @@ impl Session {
             return Err(Error::Storage);
         }
         let mut snapshot = Some(self.snapshot);
-        for ip in proof.addresses {
-            let Some(stream) = connect(ip, proof.port, deadline).await else {
-                continue;
-            };
+        // Storage guarantees exactly one route. Only 07 can have a next address.
+        enum Leg<'a> {
+            Direct(Ipv4Addr),
+            Relay(&'a Hosted),
+        }
+        let routes = proof
+            .addresses
+            .into_iter()
+            .map(Leg::Direct)
+            .chain(proof.hosted.as_ref().map(Leg::Relay));
+        for route in routes {
             let mut admitted = None;
-            let result = keyed::request_after_admission(
-                stream,
-                Generation {
-                    id: self.identity.handle,
-                    device: &proof.device,
-                },
-                Request {
-                    method: request.method,
-                    path: request.path,
-                    headers: request.headers,
-                    body: request.body,
-                },
-                deadline,
-                |id| {
-                    let ok = id == self.identity.handle
-                        && snapshot.take().is_some_and(|before| {
-                            if proof.confirmed {
-                                self.slot.current(&before)
-                            } else {
-                                self.slot
-                                    .apply(before, &self.identity, Action::TrafficOk)
-                                    .is_ok()
-                            }
-                        });
-                    admitted = Some(ok);
-                    ready(ok)
-                },
-            )
-            .await;
+            let generation = Generation {
+                id: self.identity.handle,
+                device: &proof.device,
+            };
+            let req = Request {
+                method: request.method,
+                path: request.path,
+                headers: request.headers,
+                body: request.body,
+            };
+            let confirm = |id| {
+                let ok = id == self.identity.handle
+                    && snapshot.take().is_some_and(|before| {
+                        if proof.confirmed {
+                            self.slot.current(&before)
+                        } else {
+                            self.slot
+                                .apply(before, &self.identity, Action::TrafficOk)
+                                .is_ok()
+                        }
+                    });
+                admitted = Some(ok);
+                ready(ok)
+            };
+            let result = match route {
+                Leg::Direct(ip) => {
+                    let Some(stream) = connect(ip, proof.port, deadline).await else {
+                        continue;
+                    };
+                    keyed::request_after_admission(stream, generation, req, deadline, confirm).await
+                }
+                Leg::Relay(saved) => {
+                    let relay = keyed::RelayDevice {
+                        origin: &saved.origin,
+                        jid: &self.identity.jid,
+                        bundle: &saved.bundle,
+                    };
+                    relay
+                        .request_after_admission(generation, req, deadline, confirm)
+                        .await
+                }
+            };
             match (admitted, result) {
                 (Some(false), _) => return Err(Error::Storage),
                 (Some(true), Ok(response)) => return Ok(response),

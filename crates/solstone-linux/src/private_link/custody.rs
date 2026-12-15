@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-//! Inactive direct SPL/2 storage. One writer owns this slot through the
+//! Inactive SPL/2 storage. One writer owns this slot through the
 //! entire attempt. The opaque snapshot binds decisions to what was shown.
 use super::{CREDENTIALS_FILENAME, PRIVATE_STATE_LOCK_FILENAME, PrivateStateLock};
 use crate::private_file::{
@@ -31,6 +31,13 @@ pub(super) struct Identity {
     pub cid: Digest,
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Hosted {
+    pub origin: String,
+    pub bundle: Vec<u8>,
+}
+
 /// Supplied only by the verified enrollment callback with the local key.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -43,6 +50,9 @@ pub(super) struct Direct {
     pub migration: Digest,
     pub addresses: Vec<Ipv4Addr>,
     pub port: u16,
+    // Preserve the checksum of existing 07 records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hosted: Option<Hosted>,
 }
 
 impl Direct {
@@ -54,12 +64,30 @@ impl Direct {
                 .ok()
                 .and_then(|key| spl_core::relay_window::jid_from_spki(&key).ok())
                 .is_some_and(|jid| jid == self.identity.jid)
-            && self.port != 0
-            && (1..=4).contains(&self.addresses.len())
-            && self
-                .addresses
-                .iter()
-                .all(|ip| (1..224).contains(&ip.octets()[0]))
+            && match &self.hosted {
+                None => {
+                    self.port != 0
+                        && (1..=4).contains(&self.addresses.len())
+                        && self
+                            .addresses
+                            .iter()
+                            .all(|ip| (1..224).contains(&ip.octets()[0]))
+                }
+                Some(route) => {
+                    // Validate the stored binding independently of freshness.
+                    // Expiry blocks the dial, not local inspection or abandonment.
+                    use spl_core::pairlink::v2::{Access, Route};
+                    self.addresses.is_empty()
+                        && self.port == 0
+                        && Access::decode(
+                            &route.bundle,
+                            &Route::Relay(route.origin.clone()),
+                            &self.identity.jid,
+                            0,
+                        )
+                        .is_some()
+                }
+            }
     }
 }
 
@@ -128,6 +156,7 @@ pub(super) struct Proof {
     pub confirmed: bool,
     pub addresses: Vec<Ipv4Addr>,
     pub port: u16,
+    pub hosted: Option<Hosted>,
 }
 
 pub(super) struct Slot {
@@ -320,6 +349,7 @@ impl Slot {
                 confirmed: state == State::Confirmed,
                 addresses: direct.addresses,
                 port: direct.port,
+                hosted: direct.hosted,
             }),
             _ => Err(Unavailable),
         }

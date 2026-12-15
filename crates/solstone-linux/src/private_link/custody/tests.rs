@@ -30,6 +30,7 @@ fn direct(n: u8) -> Direct {
         migration: [n + 1; 32],
         addresses: vec![Ipv4Addr::LOCALHOST],
         port: 64321,
+        hosted: None,
     }
 }
 
@@ -67,6 +68,7 @@ fn approval_and_first_success_survive_only_for_this_generation() {
     assert!(!proof.confirmed && proof.device == [10; 32]);
     assert_eq!(proof.addresses, [Ipv4Addr::LOCALHOST]);
     assert_eq!(proof.port, 64321);
+    assert!(proof.hosted.is_none());
     let approved = slot.load().unwrap();
     let vacant = slot.apply(approved, &identity, Action::Abandon).unwrap();
     let next = direct(12);

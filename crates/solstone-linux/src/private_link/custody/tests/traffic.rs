@@ -70,7 +70,7 @@ fn request() -> Request<'static> {
 }
 
 #[tokio::test]
-async fn only_vacant_direct_can_enroll_and_only_a_complete_mark_decides() {
+async fn only_vacant_slots_can_enroll_and_only_a_complete_mark_decides() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
@@ -84,14 +84,8 @@ async fn only_vacant_direct_can_enroll_and_only_a_complete_mark_decides() {
         &[2; 32],
     )
     .unwrap();
-    let relay = encode(
-        &Route::Relay(DEFAULT_RELAY_ORIGIN.into()),
-        [1; 16],
-        &[2; 32],
-    )
-    .unwrap();
     let attempt = async |input: &str| enroll(root, input, "test", Instant::now() + LIMIT).await;
-    assert_eq!(attempt(relay.expose()).await, Err(Error::BadInvitation));
+    assert_eq!(attempt("malformed").await, Err(Error::BadInvitation));
     fixture(root, port, State::Unconfirmed);
     assert_eq!(attempt(link.expose()).await, Err(Error::Occupied));
     assert!(
@@ -295,4 +289,151 @@ async fn recheck_the_exact_record_after_proof_before_sending_or_retiring() {
             exercise(state, case).await;
         }
     }
+}
+
+// The original 07 record is checksummed over compact JSON in declaration order.
+#[test]
+fn reopen_direct_from_original_writer() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let original = direct(23);
+    let json = |bytes: &[u8]| serde_json::to_string(bytes).unwrap();
+    let old = format!(
+        concat!(
+            r#"{{"Paired":{{"direct":{{"identity":{{"jid":"{}","handle":{},"cid":{}}},"ca":{},"leaf":{},"#,
+            r#""private_key":{},"device":{},"migration":{},"addresses":["127.0.0.1"],"port":64321}},"state":"Confirmed"}}}}"#
+        ),
+        original.identity.jid,
+        json(&original.identity.handle),
+        json(&original.identity.cid),
+        json(&original.ca),
+        json(&original.leaf),
+        json(&original.private_key),
+        json(&original.device),
+        json(&original.migration),
+    );
+    let checksum = json(&spl_core::ca::sha256(old.as_bytes()));
+    let file = format!(r#"{{"spl2":{old},"checksum":{checksum}}}"#);
+    let path = root.join(CREDENTIALS_FILENAME);
+    fs::write(&path, &file).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    let mut slot = Slot::acquire(root).unwrap();
+    let proof = slot.proof(&original.identity).unwrap();
+    assert!(proof.confirmed && proof.hosted.is_none());
+    assert_eq!(proof.addresses, [Ipv4Addr::LOCALHOST]);
+    fs::write(path, file.replace("64321", "64320")).unwrap();
+    assert!(slot.load().is_err());
+}
+
+fn hosted(jid: &str, origin: &str, expiry: u64) -> Hosted {
+    use crate::private_link::tests::base64url_no_pad as encode;
+    let header = br#"{"typ":"JWT","alg":"EdDSA","kid":"018bcfe5-6800-7000-8000-000000000002"}"#;
+    let claims = serde_json::json!({
+        "iss": "127.0.0.1", "sub": format!("instance:{jid}"),
+        "aud":"spl-relay", "scope":"session.dial", "ver":2, "instance_id":jid,
+        "iat":20,"exp":expiry,"jti":"018bcfe5-6800-7000-8000-000000000001"
+    });
+    let token = format!(
+        "{}.{}.{}",
+        encode(header),
+        encode(claims.to_string().as_bytes()),
+        encode(&[0; 64])
+    );
+    let mut bundle = vec![2];
+    for field in [origin, &token] {
+        bundle.extend(u16::try_from(field.len()).unwrap().to_be_bytes());
+        bundle.extend(field.as_bytes());
+    }
+    bundle.extend(expiry.to_be_bytes());
+    Hosted {
+        origin: origin.into(),
+        bundle,
+    }
+}
+
+#[tokio::test]
+async fn expired_relay_stays_inspectable_and_never_becomes_a_direct_route() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut slot = Slot::acquire(root).unwrap();
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let origin = format!("https://{}", listener.local_addr().unwrap());
+    let expired_route = |jid: &str| hosted(jid, &origin, 100);
+    let mut pair = direct(31);
+    let id = pair.identity.clone();
+    pair.hosted = Some(expired_route(&id.jid));
+    assert!(!pair.valid());
+    pair.addresses.clear();
+    assert!(!pair.valid());
+    pair.port = 0;
+    assert!(pair.valid());
+    pair.hosted = Some(expired_route("different"));
+    assert!(!pair.valid());
+    pair.hosted = Some(expired_route(&id.jid));
+    pair.hosted.as_mut().unwrap().origin = DEFAULT_RELAY_ORIGIN.into();
+    assert!(!pair.valid());
+    pair.hosted = Some(expired_route(&id.jid));
+    let snapshot = slot.stage(slot.load().unwrap(), pair).unwrap();
+    assert!(slot.proof(&id).is_err());
+    slot.apply(snapshot, &id, Action::Approve).unwrap();
+    drop(slot);
+    let result = open(root).request(request(), Instant::now() + LIMIT).await;
+    assert!(matches!(result, Err(Error::Unavailable)));
+    no_dial(&listener).await;
+    assert!(open(root).state() == State::Approved);
+    open(root).abandon().unwrap();
+    assert!(Session::open(root).unwrap().is_none());
+}
+
+async fn no_dial(listener: &TcpListener) {
+    assert!(
+        timeout(Duration::from_millis(50), listener.accept())
+            .await
+            .is_err()
+    );
+}
+
+async fn one_dial(listener: &TcpListener) {
+    let (socket, _) = timeout(LIMIT, listener.accept()).await.unwrap().unwrap();
+    drop(socket);
+}
+
+#[tokio::test]
+async fn relay_connects_only_for_vacant_enrollment_or_approved_traffic() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let origin = format!("https://{}", listener.local_addr().unwrap());
+    let link = encode(&Route::Relay(origin.clone()), [1; 16], &[2; 32]).unwrap();
+    let attempt = || enroll(root, link.expose(), "test", Instant::now() + LIMIT);
+    let (result, ()) = tokio::join!(attempt(), one_dial(&listener));
+    assert_eq!(result, Err(Error::Unavailable));
+    assert!(Session::open(root).unwrap().is_none());
+    no_dial(&listener).await;
+    {
+        let mut slot = Slot::acquire(root).unwrap();
+        let mut pair = direct(33);
+        pair.port = 0;
+        pair.addresses.clear();
+        pair.hosted = Some(hosted(&pair.identity.jid, &origin, 5_000_000_000));
+        slot.stage(slot.load().unwrap(), pair).unwrap();
+    }
+    assert_eq!(attempt().await, Err(Error::Occupied));
+    assert!(
+        open(root)
+            .request(request(), Instant::now() + LIMIT)
+            .await
+            .is_err()
+    );
+    no_dial(&listener).await;
+    let pending = open(root);
+    let mark = answer(&pending, false);
+    assert_eq!(pending.answer(&mark).unwrap(), MarkComparison::Match);
+    let (result, ()) = tokio::join!(
+        open(root).request(request(), Instant::now() + LIMIT),
+        one_dial(&listener)
+    );
+    assert!(matches!(result, Err(Error::Unavailable)));
+    assert!(open(root).state() == State::Approved);
+    no_dial(&listener).await;
 }
