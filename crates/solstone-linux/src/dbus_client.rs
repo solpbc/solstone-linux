@@ -321,6 +321,12 @@ where
     } else {
         interface
     };
+    #[cfg(feature = "spl2")]
+    let interface = if method == "VerifiedPairing" {
+        "org.solpbc.solstone.Pairing1"
+    } else {
+        interface
+    };
     let call_future = connection.call_method(
         Some(owner),
         crate::shell::OBSERVER_PATH,
@@ -488,6 +494,21 @@ impl ControlClient {
     pub async fn get_control_state(&self) -> Result<String, ControlClientError> {
         self.call_method("GetControlState", &(), DEFAULT_TIMEOUT)
             .await
+    }
+
+    #[cfg(feature = "spl2")]
+    pub async fn verified_pairing(
+        &self,
+        action: &str,
+        first: &str,
+        second: &str,
+    ) -> Result<String, ControlClientError> {
+        self.call_method(
+            "VerifiedPairing",
+            &(action, first, second),
+            CONNECT_LOCAL_TIMEOUT,
+        )
+        .await
     }
 
     pub async fn begin_pairing(&self, link: &str) -> Result<String, ControlClientError> {

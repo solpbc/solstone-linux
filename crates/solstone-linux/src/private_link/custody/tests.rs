@@ -31,6 +31,7 @@ pub(in crate::private_link) fn direct(n: u8) -> Direct {
         addresses: vec![Ipv4Addr::LOCALHOST],
         port: 64321,
         hosted: None,
+        local: false,
     }
 }
 
@@ -241,7 +242,7 @@ fn approval_refuses_a_valid_replacement_at_rename() {
 }
 
 #[cfg(feature = "spl2")]
-mod traffic;
+pub(in crate::private_link) mod traffic;
 
 #[cfg(feature = "spl2")]
 pub(in crate::private_link) fn change_handle_after_staging(slot: &mut Slot) -> Snapshot {

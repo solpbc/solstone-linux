@@ -121,7 +121,7 @@ async fn only_vacant_slots_can_enroll_and_only_a_complete_mark_decides() {
     );
 }
 
-fn server() -> TlsAcceptor {
+pub(in crate::private_link) fn server() -> TlsAcceptor {
     let key = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P384_SHA384).unwrap();
     let cert = CertificateParams::default().self_signed(&key).unwrap();
     let mut cfg = ServerConfig::builder_with_provider(Arc::new(

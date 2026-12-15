@@ -90,7 +90,7 @@ pub async fn enroll_local(
     begin(slot, &path, expected, label, deadline).await
 }
 
-async fn begin(
+pub(super) async fn begin(
     mut slot: Slot,
     path: &Path,
     expected: &str,
@@ -127,7 +127,7 @@ async fn begin(
     if leg.jid() != expected {
         return Err(Error::DifferentJournal);
     }
-    let staged = issue(&mut slot, empty, link.route(), leg, label, deadline).await?;
+    let staged = issue(&mut slot, empty, link.route(), leg, label, deadline, true).await?;
     Session::from_snapshot(slot, staged.snapshot)?.ok_or(Error::Storage)
 }
 

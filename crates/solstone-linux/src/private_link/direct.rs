@@ -3,6 +3,7 @@
 
 pub(crate) mod command;
 mod local;
+pub(crate) mod window;
 pub use super::custody::State;
 use super::custody::{Action, Direct, Hosted, Identity, Slot, Snapshot, Unavailable};
 pub use local::enroll_local;
@@ -88,7 +89,7 @@ async fn enroll_in(
         let leg = keyed::pair_relay_home(&link, deadline)
             .await
             .map_err(|_| Error::Unavailable)?;
-        return issue(slot, empty, route, leg, label, deadline).await;
+        return issue(slot, empty, route, leg, label, deadline, false).await;
     };
     for &ip in addresses {
         let Some(stream) = connect(ip, *port, deadline).await else {
@@ -97,7 +98,7 @@ async fn enroll_in(
         let Ok(leg) = keyed::pair_home(stream, &link, deadline).await else {
             continue;
         };
-        return issue(slot, empty, route, leg, label, deadline).await;
+        return issue(slot, empty, route, leg, label, deadline, false).await;
     }
     Err(Error::Unavailable)
 }
@@ -141,6 +142,7 @@ fn pairing(record: keyed::Unconfirmed, route: &Route, private_key: Vec<u8>) -> O
         addresses,
         port,
         hosted,
+        local: false,
     })
 }
 
@@ -151,6 +153,7 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
     leg: keyed::PairingLeg<S>,
     label: &str,
     deadline: Instant,
+    local: bool,
 ) -> Result<Staged, Error> {
     let key = generate_p256_csr(label).map_err(|_| Error::Unavailable)?;
     let csr = pem::parse(key.csr_pem).map_err(|_| Error::Unavailable)?;
@@ -169,10 +172,10 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
         .enroll(
             device,
             |record| {
-                persisted = Some(
-                    pairing(record, route, private_key)
-                        .and_then(|pair| slot.stage(empty, pair).ok()),
-                );
+                persisted = Some(pairing(record, route, private_key).and_then(|mut pair| {
+                    pair.local = local;
+                    slot.stage(empty, pair).ok()
+                }));
                 ready(matches!(persisted, Some(Some(_))))
             },
             deadline,

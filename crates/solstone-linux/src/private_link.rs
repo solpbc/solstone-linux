@@ -4789,6 +4789,15 @@ pub(crate) struct PrivateLinkOwner {
 }
 
 impl PrivateLinkOwner {
+    fn record_departure(&self) {
+        // A verified removal remains visible until a new enrollment starts.
+        #[cfg(feature = "spl2")]
+        if self.capability.inner.opener.keyed.is_some() && self.facts.is_terminally_revoked() {
+            return;
+        }
+        self.facts.owner_lost();
+    }
+
     pub(crate) fn capability(&self) -> PrivateLinkCapability {
         self.capability.clone()
     }
@@ -4832,7 +4841,7 @@ impl PrivateLinkOwner {
 
     pub(crate) async fn shutdown(mut self) -> Result<(), PrivateStateError> {
         self.close_open_journal_async().await;
-        self.facts.owner_lost();
+        self.record_departure();
         self.session.take().unwrap().shutdown().await
     }
 
@@ -4843,7 +4852,7 @@ impl PrivateLinkOwner {
         release: Arc<tokio::sync::Notify>,
     ) -> Result<(), PrivateStateError> {
         self.close_open_journal_async().await;
-        self.facts.owner_lost();
+        self.record_departure();
         self.session
             .take()
             .unwrap()
@@ -4868,7 +4877,7 @@ impl Drop for PrivateLinkOwner {
         self.capability.inner.writer.fence_shutdown();
         self.capability.inner.opener.fence_shutdown();
         self.close_open_journal();
-        self.facts.owner_lost();
+        self.record_departure();
     }
 }
 

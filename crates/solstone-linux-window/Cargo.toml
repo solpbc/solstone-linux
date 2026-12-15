@@ -9,6 +9,7 @@ publish = false
 [features]
 default = ["glow"]
 glow = ["solstone-linux/glow"]
+spl2 = ["solstone-linux/spl2"]
 
 [lints]
 workspace = true

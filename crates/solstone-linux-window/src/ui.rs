@@ -23,6 +23,8 @@ use crate::copy_map::{
 use crate::format::{format_date, format_integer, parse_integer};
 use crate::logs::{collect_recent_logs, save_frozen_log};
 
+#[cfg(feature = "spl2")]
+mod verified;
 type Changed = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 fn notify(changed: &Changed) {
     let update = changed.borrow().clone();
@@ -1084,6 +1086,28 @@ fn create_journal_page(
     pairing_box.append(&pair_button);
     pairing_box.append(&pairing_notice);
     pairing_box.append(&pairing_detail);
+    #[cfg(feature = "spl2")]
+    let recover = {
+        let action = gtk::Button::new();
+        action.set_halign(gtk::Align::Start);
+        let field = link_entry.downgrade();
+        action.connect_clicked(move |_| {
+            if let Some(field) = field.upgrade() {
+                field.grab_focus();
+            }
+        });
+        let button = pair_button.downgrade();
+        let recover = action.downgrade();
+        link_entry.connect_changed(move |field| {
+            if let (Some(button), Some(recover)) = (button.upgrade(), recover.upgrade())
+                && recover.is_visible()
+            {
+                button.set_visible(!field.text().is_empty());
+            }
+        });
+        pairing_box.append(&action);
+        action
+    };
     pairing_box.append(&held_box);
 
     container.append(&status_label);
@@ -1092,6 +1116,8 @@ fn create_journal_page(
     container.append(&held_invite_box);
     container.append(&unknown_journals_box);
     container.append(&mark_container);
+    #[cfg(feature = "spl2")]
+    let verified = verified::Panel::new(&container, &controller, &changed);
     container.append(&local_connect_button);
     container.append(&setup_button);
     container.append(&setup_notice);
@@ -1137,10 +1163,11 @@ fn create_journal_page(
                     let owner = owner.clone();
                     let instance_id = instance_id.clone();
                     async move {
-                        client
-                            .expect_owner(owner)
-                            .connect_local_journal(&instance_id)
-                            .await
+                        let client = client.expect_owner(owner);
+                        #[cfg(feature = "spl2")]
+                        return client.verified_pairing("local", &instance_id, "").await;
+                        #[cfg(not(feature = "spl2"))]
+                        client.connect_local_journal(&instance_id).await
                     }
                 })
                 .await;
@@ -1182,7 +1209,11 @@ fn create_journal_page(
                                 let owner = owner.clone();
                                 let valid_link = valid_link.clone();
                                 async move {
-                                    client.expect_owner(owner).begin_pairing(&valid_link).await
+                                    let client = client.expect_owner(owner);
+                                    #[cfg(feature = "spl2")]
+                                    return client.verified_pairing("link", &valid_link, "").await;
+                                    #[cfg(not(feature = "spl2"))]
+                                    client.begin_pairing(&valid_link).await
                                 }
                             })
                             .await;
@@ -1512,7 +1543,10 @@ fn create_journal_page(
             mark_container.set_visible(true);
 
             // A later confirmation or status refresh must not erase a new link.
-            if c.pairing_attempt_outcome.as_deref() == Some("confirmed")
+            let consumed = c.pairing_attempt_outcome.as_deref() == Some("confirmed");
+            #[cfg(feature = "spl2")]
+            let consumed = consumed || verified::consumed(&c);
+            if consumed
                 && let Some(used_link) = submitted_link.borrow_mut().take()
                 && link_entry.text() == used_link
             {
@@ -1571,6 +1605,40 @@ fn create_journal_page(
                 .as_str(),
             );
             *presented.borrow_mut() = presentation;
+            #[cfg(feature = "spl2")]
+            {
+                let asking = verified.update(&c);
+                pairing_box.set_visible(!asking);
+                recover.set_visible(false);
+                if asking {
+                    mark_container.set_visible(false);
+                    status_label.set_visible(false);
+                    detail_label.set_visible(false);
+                } else if let Some(reason) = verified::failure(&c) {
+                    pairing_notice.set_text(reason);
+                    pairing_notice.set_visible(true);
+                    let ended = c.document.fault.as_deref() == Some("pairing-ended")
+                        && c.document.durable == "unpaired";
+                    pairing_detail.set_visible(ended);
+                    if ended {
+                        pairing_detail.set_text(text!("linux.pair.endedbody"));
+                    }
+                    if let Some(action) = verified::recovery(&c) {
+                        recover.set_label(action);
+                        recover.set_visible(true);
+                        pair_button.set_visible(!link_entry.text().is_empty());
+                    }
+                }
+                if c.document.durable == "unavailable" {
+                    local_connect_button.set_sensitive(false);
+                    link_entry.set_sensitive(false);
+                } else {
+                    link_entry.set_sensitive(true);
+                }
+                if matches!(c.document.durable.as_str(), "confirmed" | "unavailable") {
+                    pair_button.set_sensitive(false);
+                }
+            }
         })
     };
 

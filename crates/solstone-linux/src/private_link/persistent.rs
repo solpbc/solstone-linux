@@ -91,7 +91,15 @@ pub(super) fn public_identity(record: &Direct) -> Credential {
     }
 }
 
+pub(crate) fn confirmed_jid(root: &std::path::Path) -> Option<String> {
+    Slot::confirmed_on_disk(root).map(|record| record.identity.jid.clone())
+}
+
 impl Owner {
+    pub(super) fn matches(&self, id: &Identity) -> bool {
+        self.identity == *id
+    }
+
     pub(crate) fn view(&self) -> Result<Credential, PrivateStateError> {
         let current = self
             .current
@@ -250,6 +258,15 @@ pub(crate) fn revoke_fixture(opener: &super::PrivateLinkOpener) {
 }
 
 #[cfg(all(test, feature = "full-tests"))]
+pub(crate) fn pending_fixture(lock: &PrivateStateLock, local: bool, port: u16) {
+    let mut slot = Slot::with_lock(lock.try_clone().unwrap());
+    let mut record = super::custody::tests::direct(17);
+    record.local = local;
+    record.port = port;
+    slot.stage(slot.load().unwrap(), record).unwrap();
+}
+
+#[cfg(all(test, feature = "full-tests"))]
 pub(crate) fn fixture(lock: &PrivateStateLock, confirmed: bool) {
     fixture_at(lock, confirmed, 64321);
 }
@@ -329,4 +346,34 @@ fn keyed_recheck_waits_for_revocation_publication() {
     assert!(!keyed.is_current());
     assert!(facts.is_terminally_revoked());
     assert!(matches!(inspect(&lock), Ok(Startup::Vacant)));
+}
+
+#[cfg(all(test, feature = "full-tests"))]
+pub(crate) async fn expect_proof(listener: &tokio::net::TcpListener) {
+    use spl_core::proof::{Auth, Lookup, Verified};
+    use tokio::io::AsyncReadExt;
+    tokio::time::timeout(std::time::Duration::from_secs(6), async {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut stream = super::custody::tests::traffic::server()
+            .accept(tcp)
+            .await
+            .unwrap();
+        let cb = stream
+            .get_ref()
+            .1
+            .export_keying_material([0; 32], b"EXPORTER-Channel-Binding", Some(&[]))
+            .unwrap();
+        let mut frame = [0; 51];
+        stream.read_exact(&mut frame).await.unwrap();
+        assert!(matches!(
+            Auth::decode(&frame, cb).unwrap().verify(Lookup::Live {
+                id: [17; 16],
+                dev: &[17; 32],
+                mig: &[18; 32]
+            }),
+            Ok(Verified::Live(_))
+        ));
+    })
+    .await
+    .unwrap();
 }

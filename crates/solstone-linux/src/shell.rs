@@ -491,9 +491,18 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
         // Setup owns the bus name before recovery. Observer1 is mounted before observer
         // initialization, so the panel icon and control state answer immediately even while
         // initial Wayland portal consent waits on the owner.
+        #[cfg(feature = "spl2")]
+        let pairing = crate::dbus_service::Pairing(interface.window_control.clone());
         match runtime.block_on(connection.object_server().at(OBSERVER_PATH, interface)) {
             Ok(_) => {
                 interface_served = true;
+                #[cfg(feature = "spl2")]
+                if runtime
+                    .block_on(connection.object_server().at(OBSERVER_PATH, pairing))
+                    .is_err()
+                {
+                    tracing::warn!("Pairing control unavailable");
+                }
                 #[cfg(feature = "glow")]
                 if runtime
                     .block_on(
@@ -927,6 +936,11 @@ impl DesktopShell {
             if self.interface_served
                 && let Some(connection) = &self.connection
             {
+                #[cfg(feature = "spl2")]
+                let _ = connection
+                    .object_server()
+                    .remove::<crate::dbus_service::Pairing, _>(OBSERVER_PATH)
+                    .await;
                 #[cfg(feature = "glow")]
                 let _ = connection
                     .object_server()

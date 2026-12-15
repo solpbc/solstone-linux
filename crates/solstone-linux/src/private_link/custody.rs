@@ -53,11 +53,16 @@ pub(super) struct Direct {
     // Preserve the checksum of existing 07 records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hosted: Option<Hosted>,
+    // Only a verified owner-socket enrollment may set this. A pasted
+    // link to loopback still needs the ordinary comparison prompt.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub local: bool,
 }
 
 impl Direct {
     fn valid(&self) -> bool {
-        !self.private_key.is_empty()
+        (!self.local || (self.hosted.is_none() && self.addresses == [Ipv4Addr::LOCALHOST]))
+            && !self.private_key.is_empty()
             && !self.leaf.is_empty()
             && spl_core::ca::sha256(&self.leaf) == self.identity.cid
             && spl_core::ca::extract_spki_der(&self.ca)
@@ -149,6 +154,11 @@ impl Snapshot {
             } => Some(direct),
             _ => None,
         }
+    }
+
+    #[cfg(feature = "spl2")]
+    pub fn local(&self) -> bool {
+        matches!(&self.record, Record::Paired {direct, ..} if direct.local)
     }
 
     pub fn identity(&self) -> Option<&Identity> {

@@ -817,9 +817,21 @@ pub(crate) struct Phase {
     pub(crate) failed_owner_pairing_id: Option<String>,
     pub(crate) current_owner_pairing_id: Option<String>,
     pub(crate) pending_instance_id: Option<String>,
+    #[cfg(feature = "spl2")]
+    pairing_ended: bool,
 }
 
+#[cfg(feature = "spl2")]
+mod keyed;
+
 pub(crate) enum SupervisorCommand {
+    #[cfg(feature = "spl2")]
+    VerifiedPairing {
+        action: String,
+        first: String,
+        second: String,
+        responder: oneshot::Sender<String>,
+    },
     BeginPairing {
         link: String,
         responder: oneshot::Sender<String>,
@@ -1079,6 +1091,12 @@ pub(crate) fn assemble_document(
         match load_credential(&config_root) {
             Ok(Some(cred)) => crate::mark_cache::render_spec(&crate::journal_mark::mark_jid(&cred))
                 .map(Into::into),
+            #[cfg(feature = "spl2")]
+            _ => crate::private_link::persistent::confirmed_jid(&config_root)
+                .as_deref()
+                .and_then(crate::mark_cache::render_spec)
+                .map(Into::into),
+            #[cfg(not(feature = "spl2"))]
             _ => None,
         }
     } else {
@@ -1209,7 +1227,19 @@ pub(crate) fn assemble_document(
         settings,
         restart_required: restart_override.or(phase.restart_required),
         open_journal: phase.open_journal.clone(),
+        #[cfg(not(feature = "spl2"))]
         fault: phase.fault.clone(),
+        #[cfg(feature = "spl2")]
+        fault: phase.fault.clone().or_else(|| {
+            phase.pairing_ended.then(|| {
+                if phase.owner_status == "failed" {
+                    "owner-stop-failed"
+                } else {
+                    "pairing-ended"
+                }
+                .into()
+            })
+        }),
         saved_available,
         effective: effective.cloned(),
         route_status: route_status.cloned(),
@@ -1450,6 +1480,8 @@ pub struct WindowControlSupervisor {
     #[cfg(feature = "spl2")]
     keyed_slot: bool,
     #[cfg(feature = "spl2")]
+    keyed_pending: Option<crate::private_link::direct::Session>,
+    #[cfg(feature = "spl2")]
     keyed: Option<Arc<crate::private_link::persistent::Owner>>,
     cloned_lock: PrivateStateLock,
     upload: Arc<UploadClient>,
@@ -1528,6 +1560,8 @@ impl WindowControlSupervisor {
             failed_owner_pairing_id: None,
             current_owner_pairing_id: None,
             pending_instance_id: None,
+            #[cfg(feature = "spl2")]
+            pairing_ended: false,
         }));
         let activity_fault = Arc::new(Mutex::new(None));
         let activity_capability = Arc::new(Mutex::new(None));
@@ -1576,6 +1610,8 @@ impl WindowControlSupervisor {
             captures_dir,
             #[cfg(feature = "spl2")]
             keyed_slot: false,
+            #[cfg(feature = "spl2")]
+            keyed_pending: None,
             #[cfg(feature = "spl2")]
             keyed: None,
             owner: None,
@@ -1854,40 +1890,49 @@ impl WindowControlSupervisor {
                 return self.start_legacy().await;
             }
             Startup::Held => {
-                self.upload.link_facts().set_journal_mark_held(true);
-                self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable = "held".into();
+                let session = crate::private_link::direct::window::pending(&self.cloned_lock)
+                    .map_err(|_| PrivateStateError::MalformedCredential)?;
+                self.hold_keyed(session);
             }
             Startup::Vacant => {
                 self.upload.publish_link_fact(LinkFact::PairingRequired);
                 self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable = "unpaired".into();
             }
-            Startup::Confirmed(keyed) => {
-                let owner = ProductionOwner {
-                    owner: persistent::start(
-                        keyed.clone(),
-                        self.cloned_lock.try_clone()?,
-                        &self.stream,
-                        self.upload.link_facts(),
-                    )
-                    .await?,
-                };
-                let writer = owner.owner.capability().writer();
-                self.current_owner_identity_key = Some(writer.identity_key().to_owned());
-                owner.install_journal(&self.open_journal);
-                owner.arm(&self.upload);
-                self.owner = Some(Box::new(owner));
-                self.keyed = Some(keyed);
-                {
-                    let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
-                    phase.durable = "confirmed".into();
-                    phase.owner_status = "running".into();
-                    phase.current_owner_pairing_id = Some(writer.pairing_id().to_owned());
-                    phase.failed_owner_pairing_id = None;
-                }
-                if let Some(ref trigger) = self.sync_trigger {
-                    trigger.trigger();
-                }
-            }
+            Startup::Confirmed(keyed) => return self.start_keyed_owner(keyed).await,
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "spl2")]
+    async fn start_keyed_owner(
+        &mut self,
+        keyed: Arc<crate::private_link::persistent::Owner>,
+    ) -> Result<(), PrivateStateError> {
+        use crate::private_link::persistent;
+        let owner = ProductionOwner {
+            owner: persistent::start(
+                keyed.clone(),
+                self.cloned_lock.try_clone()?,
+                &self.stream,
+                self.upload.link_facts(),
+            )
+            .await?,
+        };
+        let writer = owner.owner.capability().writer();
+        self.current_owner_identity_key = Some(writer.identity_key().to_owned());
+        owner.install_journal(&self.open_journal);
+        owner.arm(&self.upload);
+        self.owner = Some(Box::new(owner));
+        self.keyed = Some(keyed);
+        {
+            let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+            phase.durable = "confirmed".into();
+            phase.owner_status = "running".into();
+            phase.current_owner_pairing_id = Some(writer.pairing_id().to_owned());
+            phase.failed_owner_pairing_id = None;
+        }
+        if let Some(ref trigger) = self.sync_trigger {
+            trigger.trigger();
         }
         Ok(())
     }
@@ -1899,13 +1944,15 @@ impl WindowControlSupervisor {
             self.revocation_handled_epoch = Some(epoch);
             #[cfg(feature = "spl2")]
             if self.keyed.take().is_some() {
-                // Keep the terminal fact until shutdown. The transport has
-                // retired and the guarded record is already vacant.
+                if let Some(owner) = self.owner.take() {
+                    owner.fence_writer();
+                    if owner.shutdown().await.is_err() {
+                        self.activation_blocked = true;
+                    }
+                }
                 self.current_owner_identity_key = None;
                 let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
-                phase.current_owner_pairing_id = None;
-                phase.durable = "unpaired".into();
-                phase.owner_status = "absent".into();
+                phase.verified_removal(self.activation_blocked);
             }
             let config_root = resolve_config_dir(&self.config_paths);
             close_journal_and_forget(
@@ -2120,9 +2167,19 @@ impl WindowControlSupervisor {
     async fn handle_command(&mut self, cmd: SupervisorCommand) {
         match cmd {
             #[cfg(feature = "spl2")]
+            SupervisorCommand::VerifiedPairing {
+                action,
+                first,
+                second,
+                responder,
+            } => {
+                let doc = self.handle_verified(&action, &first, &second).await;
+                let _ = responder.send(doc);
+            }
+            #[cfg(feature = "spl2")]
             SupervisorCommand::BeginPairing { responder, .. }
             | SupervisorCommand::AnswerPairing { responder, .. }
-            | SupervisorCommand::ConnectLocalJournal { responder, .. }
+            | SupervisorCommand::CancelPairing { responder, .. }
             | SupervisorCommand::AbandonPairing { responder, .. }
                 if self.keyed_slot
                     || !matches!(
@@ -2165,7 +2222,12 @@ impl WindowControlSupervisor {
                 instance_id,
                 responder,
             } => {
-                let doc = self.handle_connect_local_journal(instance_id).await;
+                let doc = if cfg!(feature = "spl2") {
+                    // An old window cannot present the verified local question.
+                    self.assemble_current(None)
+                } else {
+                    self.handle_connect_local_journal(instance_id).await
+                };
                 let _ = responder.send(doc);
             }
             SupervisorCommand::WriteSetting {
@@ -3077,6 +3139,8 @@ impl Default for WindowControlHandler {
             failed_owner_pairing_id: None,
             current_owner_pairing_id: None,
             pending_instance_id: None,
+            #[cfg(feature = "spl2")]
+            pairing_ended: false,
         }));
         Self {
             inner: Arc::new(WindowControlHandlerInner {
@@ -3202,6 +3266,27 @@ impl WindowControlHandler {
             route.as_ref(),
             self.inner.captures_dir.as_deref(),
         )
+    }
+
+    #[cfg(feature = "spl2")]
+    pub async fn verified_pairing(&self, action: String, first: String, second: String) -> String {
+        let Some(tx) = &self.inner.tx else {
+            return self.get_control_state();
+        };
+        let (responder, response) = oneshot::channel();
+        if tx
+            .send(SupervisorCommand::VerifiedPairing {
+                action,
+                first,
+                second,
+                responder,
+            })
+            .await
+            .is_err()
+        {
+            return self.get_control_state();
+        }
+        response.await.unwrap_or_else(|_| self.get_control_state())
     }
 
     pub async fn begin_pairing(&self, link: String) -> String {
@@ -4182,6 +4267,122 @@ mod tests {
 
     #[cfg(all(feature = "spl2", feature = "full-tests"))]
     #[tokio::test]
+    async fn keyed_question_survives_restart_but_answers_do_not() {
+        for local in [false, true] {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            listener.set_nonblocking(true).unwrap();
+            let mut h = TestHarness::seeded(
+                None,
+                false,
+                Arc::new(FakePairer::new(sample_valid_credential("other"))),
+                Arc::new(FakeOwnerStarter::default()),
+                Arc::new(NoWriteFault),
+                |lock| {
+                    crate::private_link::persistent::pending_fixture(
+                        lock,
+                        local,
+                        listener.local_addr().unwrap().port(),
+                    )
+                },
+            )
+            .await;
+            let before = decode_control_str(&h.handler.get_control_state()).unwrap();
+            assert!(before.pending_mark.is_some());
+            let old = before.attempt.unwrap();
+            assert_eq!(old.id.starts_with("spl2-local-"), local);
+            h.restart().await;
+            let current = decode_control_str(&h.handler.get_control_state()).unwrap();
+            assert_eq!(current.pending_mark, before.pending_mark);
+            let shown = current.attempt.unwrap();
+            assert_eq!(shown.state, "pending");
+            assert_ne!(shown.id, old.id);
+            assert_eq!(shown.pairing_id, old.pairing_id);
+            let saved = fs::read(h.config_root.join(CREDENTIALS_FILENAME)).unwrap();
+            h.handler
+                .verified_pairing("yes".into(), old.id, old.pairing_id)
+                .await;
+            h.handler
+                .verified_pairing("yes".into(), shown.id.clone(), "other".into())
+                .await;
+            h.handler
+                .answer_pairing(shown.id.clone(), shown.pairing_id.clone(), true)
+                .await;
+            h.handler
+                .verified_pairing("retry".into(), shown.id.clone(), shown.pairing_id.clone())
+                .await;
+            assert!(saved == fs::read(h.config_root.join(CREDENTIALS_FILENAME)).unwrap());
+            let reply = h
+                .handler
+                .verified_pairing("no".into(), shown.id.clone(), shown.pairing_id.clone())
+                .await;
+            let after = decode_control_str(&reply).unwrap();
+            assert_eq!(after.durable, "unpaired");
+            assert_eq!(after.fault.as_deref(), Some("mark-mismatch"));
+            h.handler
+                .verified_pairing("yes".into(), shown.id, shown.pairing_id)
+                .await;
+            assert_eq!(
+                listener.accept().unwrap_err().kind(),
+                io::ErrorKind::WouldBlock
+            );
+            assert!(!h.upload.has_capability());
+            h.shutdown().await;
+        }
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_failed_first_request_retries_proof_only() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut h = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| crate::private_link::persistent::pending_fixture(lock, true, port),
+        )
+        .await;
+        listener.set_nonblocking(true).unwrap();
+        let listener = tokio::net::TcpListener::from_std(listener).unwrap();
+        let held = decode_control_str(&h.handler.get_control_state())
+            .unwrap()
+            .attempt
+            .unwrap();
+        let (doc, ()) = tokio::join!(
+            h.handler
+                .verified_pairing("yes".into(), held.id, held.pairing_id.clone()),
+            crate::private_link::persistent::expect_proof(&listener)
+        );
+        let approved = decode_control_str(&doc).unwrap().attempt.unwrap();
+        assert_eq!(approved.state, "approved");
+        h.restart().await;
+        let next = decode_control_str(&h.handler.get_control_state())
+            .unwrap()
+            .attempt
+            .unwrap();
+        assert_eq!(next.state, "approved");
+        let (retry, ()) = tokio::join!(
+            h.handler
+                .verified_pairing("retry".into(), next.id, next.pairing_id),
+            crate::private_link::persistent::expect_proof(&listener)
+        );
+        let latest = decode_control_str(&retry).unwrap().attempt.unwrap();
+        assert_eq!(latest.pairing_id, held.pairing_id);
+        assert_eq!(latest.state, "approved");
+        assert!(!h.upload.has_capability());
+        assert_eq!(h.pairer.calls.load(Ordering::SeqCst), 0);
+        let result = h
+            .handler
+            .verified_pairing("abandon".into(), latest.id, latest.pairing_id)
+            .await;
+        assert_eq!(decode_control_str(&result).unwrap().durable, "unpaired");
+        h.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
     async fn keyed_supervisor_keeps_legacy_pairing_and_writes_out() {
         use spl_transport::journal_bridge::CarrierOpener;
         for confirmed in [false, true] {
@@ -4283,6 +4484,25 @@ mod tests {
 
     #[cfg(all(feature = "spl2", feature = "full-tests"))]
     #[tokio::test]
+    async fn keyed_removal_shutdown_failure_requires_restart() {
+        let h = TestHarness::new(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        h.handler.inner.phase.lock().unwrap().verified_removal(true);
+        let doc = decode_control_str(&h.handler.get_control_state()).unwrap();
+        assert_eq!(doc.durable, "unavailable");
+        assert_eq!(doc.owner, "failed");
+        assert_eq!(doc.fault.as_deref(), Some("owner-stop-failed"));
+        h.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
     async fn keyed_revocation_clears_control_state_and_keeps_terminal_health() {
         use crate::private_link::persistent;
         let harness = TestHarness::seeded(
@@ -4303,12 +4523,49 @@ mod tests {
             let model = decode_control_str(&state).unwrap();
             assert_eq!(model.durable, "unpaired");
             assert_eq!(model.owner, "absent");
+            assert_eq!(model.fault.as_deref(), Some("pairing-ended"));
             assert!(harness.upload.is_revoked());
+            let saved = harness
+                .handler
+                .write_setting("segment_interval".into(), "60".into())
+                .await;
+            assert_eq!(
+                decode_control_str(&saved).unwrap().fault.as_deref(),
+                Some("pairing-ended")
+            );
             harness
                 .clock
                 .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
                 .await;
         }
+        use spl_core::pairlink::v2::{Route, encode};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let fragment = encode(
+            &Route::Direct {
+                addresses: vec![std::net::Ipv4Addr::LOCALHOST],
+                port: listener.local_addr().unwrap().port(),
+            },
+            [1; 16],
+            &[2; 32],
+        )
+        .unwrap();
+        let link = format!("https://go.solstone.app/p#{}", fragment.expose());
+        let (reply, ()) = tokio::join!(
+            harness
+                .handler
+                .verified_pairing("link".into(), link, String::new()),
+            async {
+                let _connection = tokio::time::timeout(Duration::from_secs(3), listener.accept())
+                    .await
+                    .unwrap()
+                    .unwrap();
+            }
+        );
+        assert_eq!(
+            decode_control_str(&reply).unwrap().fault.as_deref(),
+            Some("pair-failed")
+        );
+        assert!(harness.upload.is_revoked());
         harness.shutdown().await;
     }
 
@@ -6662,6 +6919,18 @@ mod tests {
             );
         }
 
+        #[cfg(feature = "spl2")]
+        #[tokio::test]
+        async fn keyed_window_requires_the_new_local_command() {
+            let (h, cred) = unpaired_harness(true).await;
+            let doc = h.handler.connect_local_journal(cred.instance_id).await;
+            assert_eq!(decode_control_str(&doc).unwrap().durable, "unpaired");
+            assert_eq!(h.pairer.calls.load(Ordering::SeqCst), 0);
+            assert_eq!(h.local_journal.reads.load(Ordering::SeqCst), 0);
+            h.shutdown().await;
+        }
+
+        #[cfg(not(feature = "spl2"))]
         #[tokio::test]
         async fn one_press_connects_with_no_mark_question() {
             let (harness, cred) = unpaired_harness(true).await;
@@ -6681,6 +6950,7 @@ mod tests {
             assert_eq!(harness.check_durable_state_on_root(), "confirmed");
         }
 
+        #[cfg(not(feature = "spl2"))]
         async fn assert_nothing_connected(harness: &TestHarness, model: ControlModel) {
             assert_eq!(model.durable, "unpaired");
             assert_eq!(model.owner, "absent");
@@ -6689,6 +6959,7 @@ mod tests {
             assert_eq!(harness.check_durable_state_on_root(), "unpaired");
         }
 
+        #[cfg(not(feature = "spl2"))]
         #[tokio::test]
         async fn a_failed_proof_connects_nothing_says_so_and_can_be_tried_again() {
             let (harness, cred) = unpaired_harness(true).await;
@@ -6722,6 +6993,7 @@ mod tests {
             assert!(model.fault.is_none());
         }
 
+        #[cfg(not(feature = "spl2"))]
         #[tokio::test]
         async fn a_journal_other_than_the_one_shown_is_never_paired() {
             let (harness, _) = unpaired_harness(true).await;
@@ -6736,6 +7008,7 @@ mod tests {
             assert_eq!(harness.pairer.calls.load(Ordering::SeqCst), 0);
         }
 
+        #[cfg(not(feature = "spl2"))]
         #[tokio::test]
         async fn a_link_reaching_past_this_computer_is_never_paired() {
             let (harness, cred) = unpaired_harness(true).await;
@@ -6752,6 +7025,7 @@ mod tests {
             assert_eq!(harness.pairer.calls.load(Ordering::SeqCst), 0);
         }
 
+        #[cfg(not(feature = "spl2"))]
         #[tokio::test]
         async fn a_credential_whose_key_isnt_the_offered_journals_never_connects() {
             let (harness, cred) = unpaired_harness(true).await;
@@ -6797,6 +7071,8 @@ mod tests {
             failed_owner_pairing_id: None,
             current_owner_pairing_id: None,
             pending_instance_id: None,
+            #[cfg(feature = "spl2")]
+            pairing_ended: false,
         };
         let health = crate::sync_health::derive_health(&Default::default(), 0.0, 600.0);
 
@@ -7719,6 +7995,8 @@ mod tests {
             failed_owner_pairing_id: None,
             current_owner_pairing_id: None,
             pending_instance_id: None,
+            #[cfg(feature = "spl2")]
+            pairing_ended: false,
         };
 
         // Recording a write error surfaces ACTIVITY_FAULT in phase.fault.

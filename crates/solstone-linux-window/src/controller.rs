@@ -31,6 +31,12 @@ pub enum PairingCommand {
     },
     Cancel(String),
     ConnectLocalJournal(String),
+    #[cfg(feature = "spl2")]
+    Verified {
+        attempt: String,
+        id: String,
+        checking: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -540,7 +546,7 @@ impl Controller {
             return None;
         }
         let attempt = self.document.attempt.as_ref()?;
-        if attempt.state != "pending" {
+        if attempt.state != "pending" || attempt.id.starts_with("spl2-") {
             return None;
         }
         Some(PairingPresentation {
@@ -1077,6 +1083,27 @@ impl Controller {
                 Ok(payload) => {
                     let from_offer =
                         matches!(in_flight.payload, PairingCommand::ConnectLocalJournal(_));
+                    #[cfg(feature = "spl2")]
+                    if let PairingCommand::Verified {
+                        attempt,
+                        id,
+                        checking: true,
+                    } = &in_flight.payload
+                        && decode_control_str(&payload).is_ok_and(|model| {
+                            model.durable == "confirmed"
+                                && model.owner == "running"
+                                && model.fault.is_none()
+                                && model.attempt.is_some_and(|receipt| {
+                                    receipt.state == "confirmed"
+                                        && receipt.id == *attempt
+                                        && receipt.pairing_id == *id
+                                })
+                        })
+                    {
+                        self.pairing_attempt_outcome = Some("confirmed".into());
+                        self.connected_from_offer = attempt.starts_with("spl2-local-");
+                        self.local_journal_offer = None;
+                    }
                     self.pairing = None;
                     self.pairing_error = None;
                     // A status poll answered during the press can make this reply the older
@@ -2013,6 +2040,41 @@ mod tests {
         controller.apply_status_reply(21, ":1.100", Err(ControlClientError::Timeout));
         controller.apply_status_reply(20, ":1.100", Ok(CURRENT_RESPONSE.into()));
         assert_eq!(controller.document.view, SessionView::Unknown);
+    }
+
+    #[cfg(feature = "spl2")]
+    #[test]
+    fn verified_success_requires_the_reply_for_this_question() {
+        for (reply_bus, attempt, pair, success) in [
+            (":1.100", "spl2-local-7", "generation", true),
+            (":1.101", "spl2-local-7", "generation", false),
+            (":1.100", "spl2-local-8", "generation", false),
+            (":1.100", "spl2-local-7", "different", false),
+            (":1.100", "", "", false),
+        ] {
+            let mut c = Controller::new();
+            c.set_bus_owner(Some(":1.100".into()));
+            let id = c.start_pairing(
+                ":1.100",
+                PairingCommand::Verified {
+                    attempt: "spl2-local-7".into(),
+                    id: "generation".into(),
+                    checking: true,
+                },
+            );
+            let mut reply: serde_json::Value = serde_json::from_str(CURRENT_RESPONSE).unwrap();
+            if !attempt.is_empty() {
+                reply["attempt"] =
+                    serde_json::json!({"id":attempt,"pairing_id":pair,"state":"confirmed"});
+            }
+            c.apply_pairing_reply(id, reply_bus, Ok(reply.to_string()));
+            c.apply_status_reply(id + 1, ":1.100", Ok(CURRENT_RESPONSE.into()));
+            assert_eq!(
+                c.pairing_attempt_outcome.as_deref() == Some("confirmed"),
+                success
+            );
+            assert_eq!(c.connected_from_offer, success);
+        }
     }
 
     #[test]

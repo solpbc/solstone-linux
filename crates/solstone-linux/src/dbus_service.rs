@@ -67,6 +67,17 @@ impl Glow {
     }
 }
 
+#[cfg(feature = "spl2")]
+pub(crate) struct Pairing(pub(crate) crate::window_control::WindowControlHandler);
+
+#[cfg(feature = "spl2")]
+#[interface(name = "org.solpbc.solstone.Pairing1")]
+impl Pairing {
+    async fn verified_pairing(&self, action: String, first: String, second: String) -> String {
+        self.0.verified_pairing(action, first, second).await
+    }
+}
+
 #[interface(name = "org.solpbc.solstone.Observer1")]
 impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<C, O> {
     #[zbus(property(emits_changed_signal = "false"), name = "Status")]

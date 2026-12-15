@@ -2130,9 +2130,13 @@ m6c696e75782e706169722e63616e63656c = ยกเลิก
 
 m6c696e75782e706169722e636865636b696e67 = checking the connection…
 
+m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+
 m6c696e75782e706169722e636f6e6e6563746564 = connected to your journal
 
 m6c696e75782e706169722e636f6e74696e7565 = ดำเนินการต่อ
+
+m6c696e75782e706169722e64657461696c73 = full mark
 
 m6c696e75782e706169722e656e646564 = this pairing has ended
 
@@ -2147,6 +2151,16 @@ m6c696e75782e706169722e696e746572727570746564 = pairing stopped before you could
 m6c696e75782e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
 
 m6c696e75782e706169722e6b656570 = keep this attempt
+
+m6c696e75782e706169722e6c696e6b = use a new link
+
+m6c696e75782e706169722e6c6f63616c = pair with the journal on this computer?
+
+m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+
+m6c696e75782e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
+
+m6c696e75782e706169722e6c6f63616c6d69736d61746368 = the journal on this computer doesn't match the pairing link. start again from your journal.
 
 m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
 
@@ -2173,6 +2187,8 @@ m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f757474686
 m6c696e75782e706169722e756e66696e6973686564 = pairing isn't confirmed
 
 m6c696e75782e706169722e756e6b6e6f776e = couldn't verify the connection
+
+m6c696e75782e706169722e756e7265616461626c65 = couldn't show your journal's mark. try again before you pair.
 
 m6c696e75782e706169722e7768656e796f757265726561647972756e736f6c73746f6e656c696e7578636f6e6669726d = เมื่อพร้อม ให้เรียกใช้: { "solstone-linux confirm" }
 

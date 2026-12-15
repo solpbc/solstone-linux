@@ -1,0 +1,17 @@
+{
+  "description": "Journal pairing in the Linux window.",
+  "context": "Pairing link setup and mark confirmation.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "74791259666bbb8bb468779f8106e2cfcf3df804a136938cd39f6832c4cbb02b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
