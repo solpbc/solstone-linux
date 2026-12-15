@@ -647,6 +647,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
 
     let mut initial_browser_grace = shell_model::BrowserStaleGrace::default();
     let view = Rc::new(RefCell::new(read_view(
+        &config_now,
         &seen_report,
         daemon_up.get(),
         deck_fixture.as_ref(),
@@ -3944,10 +3945,9 @@ fn updates_page() -> (gtk::Box, gtk::Box, gtk::Label) {
 
 /// The journal's version is the one the about lines read: only a version saved
 /// for the journal this computer is paired with now.
-fn paint_updates(ui: &Ui) {
-    let config = config::load_config(config::ConfigPaths::default()).config;
+fn paint_updates(ui: &Ui, config: &config::Config) {
     let about = solstone_linux::about::AboutBlock::snapshot(
-        &config,
+        config,
         &solstone_linux::about::host_facts(),
         solstone_linux::about::now(),
     );
@@ -4229,12 +4229,13 @@ fn open_add_more(state: &Rc<DeckState>) {
     state.selected.set(Some(SelectedPane::AddMore));
     state.page_open.set(true);
     state.ui.page.add_more.clear_open_error();
+    let config = config::load_config(config::ConfigPaths::default()).config;
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
     let view = state.view.borrow();
-    let input = build_add_more_input(state, &view, &snap);
+    let input = build_add_more_input(state, &view, &snap, &config);
     state.ui.page.show_add_more(input);
     drop(view);
-    apply_layout(state);
+    apply_layout_with_config(state, &config);
     fetch_catalog(state, false);
     state.ui.page.add_more.focus_search();
 }
@@ -4496,6 +4497,7 @@ fn current_extra_staged(
 }
 
 fn refresh(state: &Rc<DeckState>) {
+    let config = config::load_config(config::ConfigPaths::default()).config;
     let (fixture, held_custody, was_active_browsers) = {
         let rt = state.runtime.borrow();
         (
@@ -4507,6 +4509,7 @@ fn refresh(state: &Rc<DeckState>) {
     let next = {
         let mut rt = state.runtime.borrow_mut();
         read_view(
+            &config,
             &state.seen_report,
             state.daemon_up.get(),
             fixture.as_ref(),
@@ -4531,13 +4534,13 @@ fn refresh(state: &Rc<DeckState>) {
                 .show_tile(id, &next, &snap, &extra_staged, Some(&rt));
         }
         Some(SelectedPane::AddMore) => {
-            let input = build_add_more_input(state, &next, &snap);
+            let input = build_add_more_input(state, &next, &snap, &config);
             state.ui.page.show_add_more(input);
         }
         None => {}
     }
     *state.view.borrow_mut() = next;
-    apply_layout(state);
+    apply_layout_with_config(state, &config);
 }
 
 fn apply_view(state: &DeckState, view: &View) {
@@ -4917,8 +4920,8 @@ fn compute_home_partition(
     state: &DeckState,
     view: &View,
     snap: &ServiceSnap,
+    config: &config::Config,
 ) -> shell_model::HomeDeckPartition {
-    let config = config::load_config(config::ConfigPaths::default()).config;
     let service_answering = view.service == ServiceReading::Answering;
     let (fixture, mut last_active, held_custody) = {
         let rt = state.runtime.borrow();
@@ -5010,8 +5013,13 @@ fn compute_home_partition(
     partition
 }
 
-fn build_add_more_input(state: &DeckState, view: &View, snap: &ServiceSnap) -> AddMoreInput {
-    let partition = compute_home_partition(state, view, snap);
+fn build_add_more_input(
+    state: &DeckState,
+    view: &View,
+    snap: &ServiceSnap,
+    config: &config::Config,
+) -> AddMoreInput {
+    let partition = compute_home_partition(state, view, snap, config);
     let subs = tile_subs(view);
     let raw_words = [
         (
@@ -5130,8 +5138,12 @@ fn build_add_more_input(state: &DeckState, view: &View, snap: &ServiceSnap) -> A
     }
 }
 
-fn paint_obsidian_discovery(state: &DeckState, view: &View, snap: &ServiceSnap) {
-    let config = config::load_config(config::ConfigPaths::default()).config;
+fn paint_obsidian_discovery(
+    state: &DeckState,
+    view: &View,
+    snap: &ServiceSnap,
+    config: &config::Config,
+) {
     let (vaults, dismissed, fixture_vault_chosen) = {
         let rt = state.runtime.borrow();
         (
@@ -5305,6 +5317,11 @@ fn paint_quiet_fold(
 }
 
 fn apply_layout(state: &Rc<DeckState>) {
+    let config = config::load_config(config::ConfigPaths::default()).config;
+    apply_layout_with_config(state, &config);
+}
+
+fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     let ui = &state.ui;
     let measured = ui.window.width();
     let width = if measured > 1 {
@@ -5347,10 +5364,10 @@ fn apply_layout(state: &Rc<DeckState>) {
 
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
     let view = state.view.borrow();
-    let partition = compute_home_partition(state, &view, &snap);
+    let partition = compute_home_partition(state, &view, &snap, config);
     let cols = i32::from(shell_model::deck_columns(width));
     place_tiles(state, &partition.visible, cols);
-    paint_obsidian_discovery(state, &view, &snap);
+    paint_obsidian_discovery(state, &view, &snap, config);
     paint_quiet_fold(state, &view, &partition);
     drop(view);
 
@@ -5367,7 +5384,7 @@ fn apply_layout(state: &Rc<DeckState>) {
     ui.glow.layout(row, &ui.shelf_rows);
     let updates = row == ShelfRow::Updates;
     if updates {
-        paint_updates(ui);
+        paint_updates(ui, config);
     }
     ui.updates.set_visible(updates);
     if !home {
@@ -5559,9 +5576,10 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
     if which == "add_more" {
         state.selected.set(Some(SelectedPane::AddMore));
         state.page_open.set(true);
+        let config = config::load_config(config::ConfigPaths::default()).config;
         let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
         let view = state.view.borrow();
-        let input = build_add_more_input(state, &view, &snap);
+        let input = build_add_more_input(state, &view, &snap, &config);
         state.ui.page.show_add_more(input);
         return;
     }
@@ -5587,6 +5605,7 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
 }
 
 fn read_view(
+    config: &config::Config,
     seen_report: &Cell<bool>,
     daemon_up: Option<bool>,
     deck_fixture: Option<&DeckFixture>,
@@ -5594,11 +5613,9 @@ fn read_view(
     browsers_was_active: bool,
     browsers_stale_grace: &mut shell_model::BrowserStaleGrace,
 ) -> View {
-    let loaded = config::load_config(config::ConfigPaths::default());
-    let config = loaded.config;
     let intake = source_intake::read_rows(&config.state_dir().join(source_intake::FILENAME));
     let snap = effective_snap(deck_fixture);
-    let paused = pause_left(&config, &snap);
+    let paused = pause_left(config, &snap);
     let app_paused = paused.is_some();
     let activity_running = if snap.reading == ServiceReading::Answering {
         shell_model::activity_running(
@@ -5613,21 +5630,21 @@ fn read_view(
             config.activity_through_pause,
         )
     };
-    let screen = screen_now(&config, app_paused, activity_running, &snap);
+    let screen = screen_now(config, app_paused, activity_running, &snap);
     let daemon_up = if snap.reading == ServiceReading::Answering {
         Some(true)
     } else {
         daemon_up
     };
     let (terminal, terminal_reason, terminal_detail_reason, terminal_can_retry) =
-        terminal_word(&config, daemon_up, app_paused);
+        terminal_word(config, daemon_up, app_paused);
     let historical_browsers = match &intake {
         IntakeFile::Rows(rows) => rows.browsers.total > 0,
         IntakeFile::Missing | IntakeFile::Refused => false,
     };
     let (browsers, browsers_reason, browsers_detail_reason, browsers_room_full, browsers_sub) =
         browsers_word(
-            &config,
+            config,
             seen_report,
             snap.reading == ServiceReading::Answering,
             historical_browsers || browsers_held_custody || browsers_was_active,
@@ -7756,6 +7773,40 @@ fn glyph_widget(paths: &str) -> gtk::Widget {
     glyph_widget_px(paths, 24)
 }
 
+struct GlyphSurfaceCache {
+    cached: Option<(bool, i32, gtk::cairo::ImageSurface)>,
+}
+
+impl GlyphSurfaceCache {
+    fn new() -> Self {
+        Self { cached: None }
+    }
+
+    fn get_or_rasterize(
+        &mut self,
+        dark: bool,
+        px: i32,
+        raster: impl FnOnce(bool, i32) -> Option<gtk::cairo::ImageSurface>,
+    ) -> Option<gtk::cairo::ImageSurface> {
+        if let Some((cached_dark, cached_px, surface)) = &self.cached
+            && *cached_dark == dark
+            && *cached_px == px
+        {
+            return Some(surface.clone());
+        }
+        match raster(dark, px) {
+            Some(surface) => {
+                self.cached = Some((dark, px, surface.clone()));
+                Some(surface)
+            }
+            None => {
+                self.cached = None;
+                None
+            }
+        }
+    }
+}
+
 pub(crate) fn glyph_widget_px(paths: &str, size: i32) -> gtk::Widget {
     let area = gtk::DrawingArea::new();
     area.set_size_request(size, size);
@@ -7765,12 +7816,16 @@ pub(crate) fn glyph_widget_px(paths: &str, size: i32) -> gtk::Widget {
     area.set_valign(gtk::Align::Center);
     area.set_can_focus(false);
     let paths = paths.to_owned();
+    let cache = RefCell::new(GlyphSurfaceCache::new());
     area.set_draw_func(move |area, cr, width, height| {
         let px = width.min(height);
         if px < 2 {
             return;
         }
-        let Some(surface) = raster_glyph(&paths, widget_dark(area.upcast_ref::<gtk::Widget>()), px)
+        let dark = widget_dark(area.upcast_ref::<gtk::Widget>());
+        let Some(surface) = cache
+            .borrow_mut()
+            .get_or_rasterize(dark, px, |dark, px| raster_glyph(&paths, dark, px))
         else {
             return;
         };
@@ -7852,35 +7907,50 @@ pub(crate) fn paint_mark(area: &gtk::DrawingArea, word: StateWord) {
     apply_mark_kind(area, kind);
 }
 
+const ALL_MARK_CLASSES: [&str; 10] = [
+    "sol-mark-on",
+    "sol-mark-pulse",
+    "sol-mark-good",
+    "sol-mark-arrived",
+    "sol-mark-ring",
+    "sol-mark-other",
+    "sol-mark-review",
+    "sol-mark-expired",
+    "sol-mark-attn",
+    "sol-mark-paused",
+];
+
+fn mark_kind_classes(kind: MarkKind) -> &'static [&'static str] {
+    match kind {
+        MarkKind::Dot => &["sol-mark-on"],
+        MarkKind::Syncing => &["sol-mark-on", "sol-mark-pulse"],
+        MarkKind::Good => &["sol-mark-good"],
+        MarkKind::Arrived => &["sol-mark-arrived"],
+        MarkKind::Ring => &["sol-mark-ring"],
+        MarkKind::OtherDevice => &["sol-mark-other"],
+        MarkKind::Review => &["sol-mark-review"],
+        MarkKind::Expired => &["sol-mark-expired"],
+        MarkKind::Diamond => &["sol-mark-attn"],
+        MarkKind::Bars => &["sol-mark-paused"],
+    }
+}
+
+fn mark_classes_match(has_class: impl Fn(&str) -> bool, kind: MarkKind) -> bool {
+    let expected = mark_kind_classes(kind);
+    ALL_MARK_CLASSES
+        .iter()
+        .all(|class| has_class(class) == expected.contains(class))
+}
+
 pub(crate) fn apply_mark_kind(area: &gtk::DrawingArea, kind: MarkKind) {
-    for class in [
-        "sol-mark-on",
-        "sol-mark-pulse",
-        "sol-mark-good",
-        "sol-mark-arrived",
-        "sol-mark-ring",
-        "sol-mark-other",
-        "sol-mark-review",
-        "sol-mark-expired",
-        "sol-mark-attn",
-        "sol-mark-paused",
-    ] {
+    if mark_classes_match(|class| area.has_css_class(class), kind) {
+        return;
+    }
+    for class in ALL_MARK_CLASSES {
         area.remove_css_class(class);
     }
-    match kind {
-        MarkKind::Dot => area.add_css_class("sol-mark-on"),
-        MarkKind::Syncing => {
-            area.add_css_class("sol-mark-on");
-            area.add_css_class("sol-mark-pulse");
-        }
-        MarkKind::Good => area.add_css_class("sol-mark-good"),
-        MarkKind::Arrived => area.add_css_class("sol-mark-arrived"),
-        MarkKind::Ring => area.add_css_class("sol-mark-ring"),
-        MarkKind::OtherDevice => area.add_css_class("sol-mark-other"),
-        MarkKind::Review => area.add_css_class("sol-mark-review"),
-        MarkKind::Expired => area.add_css_class("sol-mark-expired"),
-        MarkKind::Diamond => area.add_css_class("sol-mark-attn"),
-        MarkKind::Bars => area.add_css_class("sol-mark-paused"),
+    for class in mark_kind_classes(kind) {
+        area.add_css_class(class);
     }
     area.queue_draw();
 }
@@ -9752,5 +9822,101 @@ mod tests {
         assert!(model.items.is_empty());
         assert!(model.confirming_key.is_none());
         assert!(model.error.is_none());
+    }
+
+    #[test]
+    fn mark_classes_match_enforces_exact_class_set_for_every_kind() {
+        let all_kinds = [
+            MarkKind::Dot,
+            MarkKind::Syncing,
+            MarkKind::Good,
+            MarkKind::Arrived,
+            MarkKind::OtherDevice,
+            MarkKind::Review,
+            MarkKind::Expired,
+            MarkKind::Ring,
+            MarkKind::Diamond,
+            MarkKind::Bars,
+        ];
+        for current in all_kinds {
+            let current_classes = mark_kind_classes(current);
+            for target in all_kinds {
+                assert_eq!(
+                    mark_classes_match(|c| current_classes.contains(&c), target),
+                    current == target,
+                    "current={current:?} target={target:?}"
+                );
+            }
+        }
+        // Fresh classless mark_widget() must NOT match Ring (or any kind).
+        for target in all_kinds {
+            assert!(!mark_classes_match(|_| false, target));
+        }
+        // Stray extra class alongside target class must NOT match.
+        let stray = ["sol-mark-good", "sol-mark-pulse"];
+        assert!(!mark_classes_match(|c| stray.contains(&c), MarkKind::Good));
+    }
+
+    #[test]
+    fn glyph_surface_cache_reuses_and_invalidates_without_stale_fallback() {
+        let mut cache = GlyphSurfaceCache::new();
+        let mut calls = 0usize;
+        let first = cache
+            .get_or_rasterize(false, 24, |dark, px| {
+                calls += 1;
+                raster_glyph(GLYPH_DEVICE, dark, px)
+            })
+            .expect("initial raster");
+        assert_eq!(calls, 1);
+        assert_eq!(first.width(), 24);
+        assert_eq!(first.height(), 24);
+
+        // Cache hit: same (dark, px) skips raster closure.
+        let hit = cache
+            .get_or_rasterize(false, 24, |_, _| {
+                calls += 1;
+                None
+            })
+            .expect("cached surface");
+        assert_eq!(calls, 1);
+        assert_eq!(hit.width(), 24);
+
+        // Theme flip invalidates and re-rasters.
+        let dark_surface = cache
+            .get_or_rasterize(true, 24, |dark, px| {
+                calls += 1;
+                raster_glyph(GLYPH_DEVICE, dark, px)
+            })
+            .expect("dark raster");
+        assert_eq!(calls, 2);
+        assert_eq!(dark_surface.width(), 24);
+
+        // Size change invalidates and re-rasters.
+        let resized = cache
+            .get_or_rasterize(true, 18, |dark, px| {
+                calls += 1;
+                raster_glyph(GLYPH_DEVICE, dark, px)
+            })
+            .expect("resized raster");
+        assert_eq!(calls, 3);
+        assert_eq!(resized.width(), 18);
+
+        // Failed raster on miss must return None and clear stale surface.
+        let failed = cache.get_or_rasterize(false, 18, |_, _| {
+            calls += 1;
+            None
+        });
+        assert!(failed.is_none());
+        assert_eq!(calls, 4);
+
+        // Subsequent request for old (true, 18) must NOT serve the cleared stale surface.
+        let repopulated = cache
+            .get_or_rasterize(true, 18, |dark, px| {
+                calls += 1;
+                raster_glyph(GLYPH_DEVICE, dark, px)
+            })
+            .expect("repopulated raster");
+        assert_eq!(calls, 5);
+        assert_eq!(repopulated.width(), 18);
     }
 }

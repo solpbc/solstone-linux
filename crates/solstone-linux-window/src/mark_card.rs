@@ -6,7 +6,7 @@ use gtk::prelude::*;
 use resvg::usvg::{Options, Tree, fontdb};
 use solstone_linux::copy::CopyKey;
 use solstone_linux::window_control::MarkRenderDocument;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 static FONT_DATA: &[u8] = include_bytes!("../assets/Comfortaa-Bold.ttf");
 
@@ -25,6 +25,11 @@ pub fn create_font_database() -> fontdb::Database {
     db
 }
 
+fn shared_font_database() -> Arc<fontdb::Database> {
+    static FONT_DB: OnceLock<Arc<fontdb::Database>> = OnceLock::new();
+    Arc::clone(FONT_DB.get_or_init(|| Arc::new(create_font_database())))
+}
+
 const CARD_WIDTH: f32 = 240.0;
 const CARD_HEIGHT: f32 = 130.0;
 const CARD_SIDE_PADDING: f32 = 22.0;
@@ -35,7 +40,7 @@ fn measured_words_width(word1: &str, word2: &str) -> Option<f32> {
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><text font-family="Comfortaa" font-weight="700" font-size="18" xml:space="preserve">{word1} · {word2}</text></svg>"##
     );
     let options = Options {
-        fontdb: Arc::new(create_font_database()),
+        fontdb: shared_font_database(),
         ..Options::default()
     };
     let tree = Tree::from_str(&svg, &options).ok()?;
@@ -109,9 +114,8 @@ pub fn build_mark_card_svg(mark: &MarkRenderDocument) -> String {
 }
 
 pub fn render_mark_card_svg(svg_str: &str, scale: f32) -> Option<resvg::tiny_skia::Pixmap> {
-    let fontdb = create_font_database();
     let opt = Options {
-        fontdb: Arc::new(fontdb),
+        fontdb: shared_font_database(),
         ..Options::default()
     };
     let tree = Tree::from_str(svg_str, &opt).ok()?;
@@ -477,6 +481,66 @@ mod tests {
         assert!(
             dark_word_pixels > 50,
             "mark words must draw visible ink; got {dark_word_pixels}, fonts {faces:?}"
+        );
+    }
+
+    #[test]
+    fn shared_font_database_caches_and_matches_fresh_render() {
+        let first = shared_font_database();
+        let second = shared_font_database();
+        assert!(Arc::ptr_eq(&first, &second));
+
+        let mark = mark_with_words("mammogram", "womanhood");
+        let svg = build_mark_card_svg(&mark);
+        let cached_pixmap = render_mark_card_svg(&svg, 1.0).unwrap();
+
+        let render_with = |fontdb: Arc<fontdb::Database>| {
+            let opt = Options {
+                fontdb,
+                ..Options::default()
+            };
+            let tree = Tree::from_str(&svg, &opt).unwrap();
+            let width = tree.size().width().ceil() as u32;
+            let height = tree.size().height().ceil() as u32;
+            let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height).unwrap();
+            resvg::render(
+                &tree,
+                resvg::tiny_skia::Transform::identity(),
+                &mut pixmap.as_mut(),
+            );
+            pixmap
+        };
+
+        let fresh_pixmap = render_with(Arc::new(create_font_database()));
+        assert_eq!(cached_pixmap.width(), fresh_pixmap.width());
+        assert_eq!(cached_pixmap.height(), fresh_pixmap.height());
+        assert_eq!(cached_pixmap.data(), fresh_pixmap.data());
+
+        // Negative control: rendering without bundled Comfortaa omits the text glyphs.
+        let empty_pixmap = render_with(Arc::new(fontdb::Database::new()));
+        assert_ne!(cached_pixmap.data(), empty_pixmap.data());
+
+        let fresh_word_width = {
+            let word_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><text font-family="Comfortaa" font-weight="700" font-size="18" xml:space="preserve">mammogram · womanhood</text></svg>"##;
+            let opt = Options {
+                fontdb: Arc::new(create_font_database()),
+                ..Options::default()
+            };
+            Tree::from_str(word_svg, &opt)
+                .unwrap()
+                .root()
+                .abs_bounding_box()
+                .width()
+        };
+        assert_eq!(
+            measured_words_width("mammogram", "womanhood"),
+            Some(fresh_word_width)
+        );
+        assert_eq!(
+            mark_card_width(&mark),
+            (fresh_word_width + 2.0 * CARD_SIDE_PADDING)
+                .ceil()
+                .max(CARD_WIDTH)
         );
     }
 }

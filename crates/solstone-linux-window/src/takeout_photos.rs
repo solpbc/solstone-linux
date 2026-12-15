@@ -1792,6 +1792,22 @@ pub struct TakeoutPhotosWidget {
     chooser: Rc<RefCell<Option<gtk::FileChooserNative>>>,
 }
 
+/// Computes the next document and cancel-confirmation state from an incoming
+/// raw JSON snapshot and returns whether the widget tree needs to re-render.
+fn transition_state(
+    cur_doc: &TakeoutPhotosDocument,
+    cur_confirming: bool,
+    raw: Option<&str>,
+) -> (TakeoutPhotosDocument, bool, bool) {
+    let next_doc = raw
+        .map(parse_state)
+        .unwrap_or_else(TakeoutPhotosDocument::fail_closed);
+    let next_confirming =
+        cur_confirming && matches!(next_doc.phase, TakeoutPhotosPhase::Transferring { .. });
+    let should_render = next_doc != *cur_doc || next_confirming != cur_confirming;
+    (next_doc, next_confirming, should_render)
+}
+
 impl TakeoutPhotosWidget {
     pub fn new(
         strings: TakeoutPhotosStrings,
@@ -1827,13 +1843,13 @@ impl TakeoutPhotosWidget {
     }
 
     pub fn update(&self, raw: Option<&str>, _paired_confirmed: bool) {
-        let next = raw
-            .map(parse_state)
-            .unwrap_or_else(TakeoutPhotosDocument::fail_closed);
-        if !matches!(next.phase, TakeoutPhotosPhase::Transferring { .. }) {
-            *self.confirming_cancel.borrow_mut() = false;
+        let (next_doc, next_confirming, should_render) =
+            transition_state(&self.doc.borrow(), *self.confirming_cancel.borrow(), raw);
+        if !should_render {
+            return;
         }
-        *self.doc.borrow_mut() = next;
+        *self.doc.borrow_mut() = next_doc;
+        *self.confirming_cancel.borrow_mut() = next_confirming;
         self.render();
     }
 
@@ -2490,5 +2506,69 @@ mod tests {
                 "failed + {reason} must render Normal tone instead of Attention"
             );
         }
+    }
+
+    #[test]
+    fn transition_state_skips_unchanged_updates_and_preserves_cancel_guard() {
+        let initial = TakeoutPhotosDocument::fail_closed();
+        // (a) Identical None against initial fail_closed skips render.
+        let (doc, confirming, render) = transition_state(&initial, false, None);
+        assert_eq!(doc, initial);
+        assert!(!confirming);
+        assert!(!render);
+
+        let idle_raw =
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"idle"}}"#;
+        let (idle_doc, confirming, render) = transition_state(&initial, false, Some(idle_raw));
+        assert!(render);
+        assert!(!confirming);
+
+        // Identical idle raw skips render.
+        let (same_idle, confirming, render) = transition_state(&idle_doc, false, Some(idle_raw));
+        assert_eq!(same_idle, idle_doc);
+        assert!(!confirming);
+        assert!(!render);
+
+        // (d) Availability delta triggers render.
+        let unsupported_raw = r#"{"service_available":true,"availability":"journal_unsupported","phase":{"kind":"idle"}}"#;
+        let (_, _, render) = transition_state(&idle_doc, false, Some(unsupported_raw));
+        assert!(render);
+
+        // (b) Transferring with confirming_cancel=true receiving identical raw keeps confirming and skips render.
+        let transferring_raw = format!(
+            r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"transferring","run_id":"r1","import_id":"{VALID_IMPORT_ID}","has_tgz":false,"chosen_total":10,"received_count":4,"matched_on_receipt":0,"suppressed_at_receipt":0,"left_out_at_receipt":0,"pending_to_deliver":6,"skipped_unsupported_format":0,"skipped_unreadable":0,"can_cancel":true}}}}"#
+        );
+        let (transferring_doc, _, render) =
+            transition_state(&idle_doc, false, Some(&transferring_raw));
+        assert!(render);
+
+        let (same_transfer, confirming, render) =
+            transition_state(&transferring_doc, true, Some(&transferring_raw));
+        assert_eq!(same_transfer, transferring_doc);
+        assert!(confirming);
+        assert!(!render);
+
+        // Progress/receipt delta while Transferring triggers render and keeps confirming_cancel=true.
+        let progressed_raw = format!(
+            r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"transferring","run_id":"r1","import_id":"{VALID_IMPORT_ID}","has_tgz":false,"chosen_total":10,"received_count":5,"matched_on_receipt":0,"suppressed_at_receipt":0,"left_out_at_receipt":0,"pending_to_deliver":5,"skipped_unsupported_format":0,"skipped_unreadable":0,"can_cancel":true}}}}"#
+        );
+        let (_, confirming, render) =
+            transition_state(&transferring_doc, true, Some(&progressed_raw));
+        assert!(confirming);
+        assert!(render);
+
+        // (c) Leaving Transferring while confirming_cancel=true clears confirming and triggers render.
+        let completed_raw = format!(
+            r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"completed","import_id":"{VALID_IMPORT_ID}","scanned_total":10,"received_count":10,"matched_on_receipt":0,"suppressed_at_receipt":0,"left_out_at_receipt":0,"locally_collapsed_copies":0,"skipped_unsupported_format":0,"skipped_unreadable":0,"left_out_total":0}}}}"#
+        );
+        let (completed_doc, confirming, render) =
+            transition_state(&transferring_doc, true, Some(&completed_raw));
+        assert!(!confirming);
+        assert!(render);
+
+        // Repeat of completed_raw skips render (preserving any open Details expander).
+        let (_, confirming, render) = transition_state(&completed_doc, false, Some(&completed_raw));
+        assert!(!confirming);
+        assert!(!render);
     }
 }
