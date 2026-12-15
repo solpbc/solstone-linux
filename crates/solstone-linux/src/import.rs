@@ -593,7 +593,7 @@ pub struct ImportHandle {
     recent_lock: Arc<Mutex<()>>,
     cancel_done: Arc<Notify>,
     photo_converter: PhotoConverter,
-    #[cfg(all(test, feature = "full-tests"))]
+    #[cfg(test)]
     clock_ms: Option<Arc<dyn Fn() -> i64 + Send + Sync>>,
 }
 
@@ -817,14 +817,14 @@ impl ImportHandle {
         }
     }
 
-    #[cfg(all(test, feature = "full-tests"))]
+    #[cfg(test)]
     pub(crate) fn with_clock_ms(mut self, clock: Arc<dyn Fn() -> i64 + Send + Sync>) -> Self {
         self.clock_ms = Some(clock);
         self
     }
 
     fn now_ms(&self) -> i64 {
-        #[cfg(all(test, feature = "full-tests"))]
+        #[cfg(test)]
         if let Some(clock) = &self.clock_ms {
             return clock();
         }
@@ -836,7 +836,7 @@ impl ImportHandle {
     }
 
     fn now_mono_ms(&self) -> i64 {
-        #[cfg(all(test, feature = "full-tests"))]
+        #[cfg(test)]
         if let Some(clock) = &self.clock_ms {
             return clock();
         }

@@ -1671,6 +1671,7 @@ struct SyncWorker {
     circuit_cooldown: f64,
     last_contact_flush: f64,
     last_review_reconcile: f64,
+    revoked_logged: bool,
     draining_shutdown: bool,
     retry_floors: HashMap<PathBuf, f64>,
     /// When a refused segment of the old terminal spool may be sent again.
@@ -1741,6 +1742,7 @@ impl SyncWorker {
             circuit_cooldown: CIRCUIT_COOLDOWN_INITIAL,
             last_contact_flush: 0.0,
             last_review_reconcile: f64::NEG_INFINITY,
+            revoked_logged: false,
             draining_shutdown: false,
             retry_floors: HashMap::new(),
             legacy_retry: HashMap::new(),
@@ -1786,9 +1788,13 @@ impl SyncWorker {
                 if self.client.has_capability() {
                     self.finish_confirmed_locally();
                 }
-                tracing::warn!("Sync refused: observer credential is revoked");
+                if !self.revoked_logged {
+                    tracing::warn!("Sync refused: observer credential is revoked");
+                    self.revoked_logged = true;
+                }
                 continue;
             }
+            self.revoked_logged = false;
             // Pairing is a hard transport prerequisite. Do not turn an
             // unpaired notification into a repeated transient-error log or retry loop.
             if !self.client.has_capability() {
@@ -1895,34 +1901,41 @@ impl SyncWorker {
     }
 
     /// Sleep until the next pass or the next status check, whichever comes first. With the
-    /// circuit open, the probe's cooldown takes the status check's place.
+    /// circuit open, the probe's cooldown takes the status check's place. When unpaired,
+    /// revoked, or permanently circuit-open, rest for a full pass interval (explicit triggers
+    /// still wake immediately via `notify`).
     /// A worker that has heard nothing yet counts from its own start, so starting up never
     /// sends a request by itself: the startup trigger's pass makes the first one.
     fn next_wake(&self) -> Duration {
-        let until_pass = PASS_INTERVAL - (self.clock.monotonic_seconds() - self.last_pass);
-        let until_check = if self.circuit_open_permanent {
-            PASS_INTERVAL
-        } else if self.circuit_open {
-            self.circuit_cooldown - (self.clock.monotonic_seconds() - self.circuit_open_since)
-        } else {
-            let quiet_for = self
-                .since_heard()
-                .min(self.clock.wall_seconds() - self.started)
-                .min(self.since_checked());
-            STATUS_CHECK_INTERVAL - quiet_for
-        };
-        let mut wake = until_pass.min(until_check);
-        if (self.imports.has_review_items() || self.imports.has_unresolved_recent_receipts())
-            && !self.circuit_open_permanent
-            && !self.circuit_open
+        if !self.client.has_capability() || self.client.is_revoked() || self.circuit_open_permanent
         {
+            return Duration::from_secs_f64(PASS_INTERVAL);
+        }
+        if self.circuit_open {
+            let until_probe =
+                self.circuit_cooldown - (self.clock.monotonic_seconds() - self.circuit_open_since);
+            if let Some(retry_delay) = self.imports.next_retry_delay() {
+                return Duration::from_secs_f64(
+                    until_probe
+                        .min(retry_delay.as_secs_f64())
+                        .clamp(0.05, CIRCUIT_COOLDOWN_MAX),
+                );
+            }
+            return Duration::from_secs_f64(until_probe.clamp(MIN_WAKE, CIRCUIT_COOLDOWN_MAX));
+        }
+        let until_pass = PASS_INTERVAL - (self.clock.monotonic_seconds() - self.last_pass);
+        let quiet_for = self
+            .since_heard()
+            .min(self.clock.wall_seconds() - self.started)
+            .min(self.since_checked());
+        let until_check = STATUS_CHECK_INTERVAL - quiet_for;
+        let mut wake = until_pass.min(until_check);
+        if self.imports.has_review_items() || self.imports.has_unresolved_recent_receipts() {
             let until_review = REVIEW_RECONCILE_INTERVAL
                 - (self.clock.monotonic_seconds() - self.last_review_reconcile);
             wake = wake.min(until_review);
         }
-        if !self.circuit_open_permanent
-            && let Some(retry_delay) = self.imports.next_retry_delay()
-        {
+        if let Some(retry_delay) = self.imports.next_retry_delay() {
             return Duration::from_secs_f64(
                 wake.min(retry_delay.as_secs_f64())
                     .clamp(0.05, PASS_INTERVAL),
@@ -1989,6 +2002,7 @@ impl SyncWorker {
             self.circuit_cooldown = CIRCUIT_COOLDOWN_INITIAL;
             self.last_contact_flush = 0.0;
             self.last_review_reconcile = f64::NEG_INFINITY;
+            self.revoked_logged = false;
             self.retry_floors.clear();
         }
     }
@@ -6489,6 +6503,293 @@ mod tests {
         );
         worker.circuit_open_permanent = true;
         assert_eq!(worker.next_wake(), Duration::from_secs_f64(PASS_INTERVAL));
+    }
+
+    fn make_pending_resumable_import(
+        temp: &tempfile::TempDir,
+        client: &Arc<UploadClient>,
+        clock_ms: i64,
+    ) -> crate::import::ImportHandle {
+        let imports_root = temp.path().join("imports");
+        let item_id = "0123456789abcdef0123456789abcdef";
+        let item_dir = imports_root.join(item_id);
+        fs::create_dir_all(&item_dir).unwrap();
+        fs::write(item_dir.join("payload"), b"hello").unwrap();
+        fs::write(
+            item_dir.join("item.json"),
+            json!({
+                "id": item_id,
+                "name": "note.txt",
+                "mime": "text/plain",
+                "size": 5,
+                "phase": "pending",
+                "may_have_saved": false,
+                "saved": null,
+                "refusal": null,
+                "upload": {
+                    "upload_id": "01234567-89ab-4def-8123-456789abcdef",
+                    "instance_id": "inst-1",
+                    "binding": "bind-1",
+                    "remote_offset": 0,
+                    "chunk_bytes": 1024,
+                    "total_bytes": 5
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let imports =
+            crate::import::ImportHandle::new(imports_root, client, SyncTrigger::default())
+                .with_clock_ms(Arc::new(move || clock_ms));
+        imports.restore().unwrap();
+        imports.note_transient_offline();
+        imports
+    }
+
+    #[tokio::test]
+    async fn next_wake_rests_when_unpaired_revoked_or_circuit_open() {
+        // 1. Unpaired: rests at PASS_INTERVAL even past STATUS_CHECK_INTERVAL, past
+        //    PASS_INTERVAL, and with a pending import retry queued.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let (_server, mut worker) = test_worker(&temp, vec![]).await;
+            let config = worker.config.clone();
+            let clock = Arc::new(FixedClock {
+                wall: 1_800_000_000.0,
+                mono: 1_000.0,
+            });
+            worker.clock = clock.clone();
+            worker.client = Arc::new(crate::upload::capability_less_client_for_test(
+                &config,
+                clock.clone(),
+            ));
+            worker.started = 1_800_000_000.0 - 20.0;
+            worker.last_pass = 1_000.0;
+            assert_eq!(worker.next_wake(), Duration::from_secs_f64(PASS_INTERVAL));
+
+            worker.last_pass = 1_000.0 - 120.0;
+            assert_eq!(worker.next_wake(), Duration::from_secs_f64(PASS_INTERVAL));
+
+            let imports = make_pending_resumable_import(&temp, &worker.client, 1_000);
+            assert!(
+                imports
+                    .next_retry_delay()
+                    .is_some_and(|d| d < Duration::from_secs_f64(PASS_INTERVAL))
+            );
+            worker.imports = imports;
+            assert_eq!(worker.next_wake(), Duration::from_secs_f64(PASS_INTERVAL));
+        }
+
+        // 2. Negative twin: paired, non-revoked, circuit-closed with an overdue pass still
+        //    wakes promptly at MIN_WAKE.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let (_server, mut worker) = test_worker(&temp, vec![]).await;
+            let now = worker.clock.monotonic_seconds();
+            worker.last_pass = now - 120.0;
+            assert_eq!(worker.next_wake(), Duration::from_secs_f64(MIN_WAKE));
+        }
+
+        // 3. Open circuit (non-permanent, non-revoked) with an overdue last_pass honors
+        //    circuit_cooldown up to CIRCUIT_COOLDOWN_MAX and any shorter import retry delay.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let (_server, mut worker) = test_worker(&temp, vec![]).await;
+            let now = worker.clock.monotonic_seconds();
+            worker.last_pass = now - 120.0;
+            worker.circuit_open = true;
+            worker.circuit_open_since = now;
+            worker.circuit_cooldown = CIRCUIT_COOLDOWN_INITIAL;
+            assert_eq!(
+                worker.next_wake(),
+                Duration::from_secs_f64(CIRCUIT_COOLDOWN_INITIAL)
+            );
+
+            worker.circuit_cooldown = CIRCUIT_COOLDOWN_MAX;
+            assert_eq!(
+                worker.next_wake(),
+                Duration::from_secs_f64(CIRCUIT_COOLDOWN_MAX)
+            );
+
+            // Overdue probe without import retry wakes at MIN_WAKE.
+            worker.circuit_open_since = now - CIRCUIT_COOLDOWN_MAX - 5.0;
+            assert_eq!(worker.next_wake(), Duration::from_secs_f64(MIN_WAKE));
+
+            // Pending import retry shorter than remaining cooldown wakes at retry_delay;
+            // remaining cooldown shorter than retry_delay wakes at until_probe.
+            let imports = make_pending_resumable_import(&temp, &worker.client, 1_000);
+            let retry_delay = imports
+                .next_retry_delay()
+                .expect("resumable import retry delay");
+            assert!(
+                retry_delay > Duration::from_millis(50)
+                    && retry_delay < Duration::from_secs_f64(CIRCUIT_COOLDOWN_INITIAL),
+                "unexpected retry_delay {retry_delay:?}"
+            );
+            worker.imports = imports;
+            worker.circuit_open_since = now;
+            worker.circuit_cooldown = CIRCUIT_COOLDOWN_INITIAL;
+            assert_eq!(worker.next_wake(), retry_delay);
+
+            worker.circuit_open_since = now - (CIRCUIT_COOLDOWN_INITIAL - 0.2);
+            assert!(
+                (worker.next_wake().as_secs_f64() - 0.2).abs() < 1e-6,
+                "got {:?}",
+                worker.next_wake()
+            );
+        }
+
+        // 4. Independent arms: revoked alone (not permanent) and permanent alone (not revoked)
+        //    both rest at PASS_INTERVAL even with overdue pass/check and queued import retry.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let (_server, mut worker) = test_worker(&temp, vec![]).await;
+            let now_mono = worker.clock.monotonic_seconds();
+            let now_wall = worker.clock.wall_seconds();
+            worker.started = now_wall - 120.0;
+            worker.last_pass = now_mono - 120.0;
+            let imports = make_pending_resumable_import(&temp, &worker.client, 1_000);
+            assert!(
+                imports
+                    .next_retry_delay()
+                    .is_some_and(|d| d < Duration::from_secs_f64(PASS_INTERVAL))
+            );
+            worker.imports = imports;
+
+            worker.client.revoke_for_test();
+            assert!(!worker.circuit_open);
+            assert!(!worker.circuit_open_permanent);
+            assert_eq!(worker.next_wake(), Duration::from_secs_f64(PASS_INTERVAL));
+        }
+
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let (_server, mut worker) = test_worker(&temp, vec![]).await;
+            let now_mono = worker.clock.monotonic_seconds();
+            let now_wall = worker.clock.wall_seconds();
+            worker.started = now_wall - 120.0;
+            worker.last_pass = now_mono - 120.0;
+            let imports = make_pending_resumable_import(&temp, &worker.client, 1_000);
+            assert!(
+                imports
+                    .next_retry_delay()
+                    .is_some_and(|d| d < Duration::from_secs_f64(PASS_INTERVAL))
+            );
+            worker.imports = imports;
+
+            assert!(!worker.client.is_revoked());
+            worker.circuit_open_permanent = true;
+            assert_eq!(worker.next_wake(), Duration::from_secs_f64(PASS_INTERVAL));
+        }
+    }
+
+    #[tokio::test]
+    async fn revoked_warning_logs_once_per_association() {
+        #[derive(Clone)]
+        struct Buffer(Arc<Mutex<Vec<u8>>>);
+        impl std::io::Write for Buffer {
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(bytes);
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let peer_a = PrivateLinkPeer::start().await;
+        let peer_b = PrivateLinkPeer::start().await;
+        let config = Config {
+            stream: "desktop".to_owned(),
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        config.ensure_dirs().unwrap();
+        let session_a =
+            start_private_link_session(&config.config_dir, peer_a.credential(), "desktop")
+                .await
+                .unwrap();
+        let session_b = start_private_link_session(
+            &temp.path().join("config-b"),
+            peer_b.credential(),
+            "desktop",
+        )
+        .await
+        .unwrap();
+        let clock = Arc::new(FixedClock {
+            wall: 1_800_000_000.0,
+            mono: 100.0,
+        });
+        let client = Arc::new(UploadClient::new(
+            &config,
+            session_a.capability(),
+            clock.clone(),
+        ));
+        client.revoke_for_test();
+        let notify = Arc::new(Notify::new());
+        let running = Arc::new(AtomicBool::new(true));
+        let mut worker = SyncWorker::new(
+            config,
+            Arc::clone(&client),
+            clock,
+            SyncControl::test_new(
+                Arc::clone(&notify),
+                Arc::new(AtomicBool::new(false)),
+                Arc::clone(&running),
+            ),
+            Arc::new(Mutex::new(SyncFacts::default())),
+            Arc::new(AtomicU8::new(0)),
+            None,
+        );
+
+        let output = Arc::new(Mutex::new(Vec::new()));
+        let writer = Buffer(Arc::clone(&output));
+        let subscriber = tracing_subscriber::fmt()
+            .without_time()
+            .with_ansi(false)
+            .with_writer(move || writer.clone())
+            .finish();
+        let task = tokio::spawn(async move { worker.run().await }.with_subscriber(subscriber));
+
+        // Multiple wakes while revoked on association A emit the warning once.
+        for _ in 0..4 {
+            notify.notify_one();
+            for _ in 0..20 {
+                tokio::task::yield_now().await;
+            }
+        }
+        let count_after_first = String::from_utf8(output.lock().unwrap().clone())
+            .unwrap()
+            .matches("Sync refused: observer credential is revoked")
+            .count();
+        assert_eq!(count_after_first, 1);
+
+        // Switching to association B and revoking it logs once more (and not twice).
+        client.prepare_new_owner();
+        client.install_capability(session_b.capability());
+        client.revoke_for_test();
+        for _ in 0..3 {
+            notify.notify_one();
+            for _ in 0..20 {
+                tokio::task::yield_now().await;
+            }
+        }
+        running.store(false, Ordering::Release);
+        notify.notify_one();
+        task.await.unwrap();
+
+        let text = String::from_utf8(output.lock().unwrap().clone()).unwrap();
+        assert_eq!(
+            text.matches("Sync refused: observer credential is revoked")
+                .count(),
+            2,
+            "{text}"
+        );
+        session_a.shutdown().await.unwrap();
+        session_b.shutdown().await.unwrap();
+        peer_a.shutdown().await;
+        peer_b.shutdown().await;
     }
 
     // A pass that sends nothing and hears nothing must not move "last delivery" forward.
