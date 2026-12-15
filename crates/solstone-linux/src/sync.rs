@@ -849,6 +849,9 @@ impl WaitingSourcesRegistry {
         if let Some(ref obsidian) = inner.obsidian {
             add(obsidian.sealed_waiting(), "obsidian");
         }
+        for (name, count) in solstone_agent_sessions::waiting() {
+            add(count, name);
+        }
         if let Some(ref screenshots) = inner.screenshots {
             add(screenshots.sealed_waiting(), "screenshots");
         }

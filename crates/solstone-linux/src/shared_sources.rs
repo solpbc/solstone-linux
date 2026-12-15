@@ -59,6 +59,9 @@ pub(crate) fn local(
             detail,
         })
     };
+    for (source, state) in solstone_agent_sessions::declarations(desktop.paused) {
+        add(source, state, None);
+    }
     if let Some(v) = crate::obsidian::decode_document(&vault.state_json()) {
         let state = match v.status.state {
             State::On => Some("on"),

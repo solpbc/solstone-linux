@@ -10,6 +10,7 @@ pub mod activity_live;
 pub mod activity_prefs;
 pub mod activity_source;
 pub mod activity_writer;
+mod agent_sessions;
 pub mod audio;
 pub mod auth_broker;
 pub mod bounded_process;

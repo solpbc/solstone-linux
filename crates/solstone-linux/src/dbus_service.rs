@@ -495,6 +495,12 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     fn tile_locked(&self) {
         self.tile_view.close();
     }
+    async fn agent_sessions_status(&self) -> String {
+        crate::agent_sessions::control(self.config.state_dir(), "", "status").await
+    }
+    async fn agent_sessions_set(&self, agent: String, action: String) -> String {
+        crate::agent_sessions::control(self.config.state_dir(), &agent, &action).await
+    }
     fn obsidian_state(&self) -> String {
         self.obsidian.state_json()
     }

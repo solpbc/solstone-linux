@@ -458,6 +458,11 @@ fn run_capture(
     let snapshot = Arc::new(Mutex::new(initial_snapshot.clone()));
     let (states, tray_receiver) = WatchStateSink::channel(initial_snapshot);
     crate::source_intake::ensure(&config.state_dir());
+    let agent_task = runtime.spawn(crate::agent_sessions::run(
+        config.state_dir(),
+        Arc::clone(&upload),
+        tray_receiver.clone(),
+    ));
     let (obsidian, obsidian_task) = crate::obsidian::start(
         runtime,
         config.base_dir.join("obsidian"),
@@ -980,6 +985,7 @@ fn run_capture(
     if let Some(browser) = browser {
         runtime.block_on(browser.shutdown());
     }
+    agent_task.abort();
     if let Some(task) = obsidian_task {
         runtime.block_on(obsidian.shutdown(task));
     }
