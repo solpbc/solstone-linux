@@ -2116,6 +2116,7 @@ mod tests {
             "pause",
             "resume",
             "terminal",
+            "sessions",
             "desktop-capture",
         ];
         if crate::browser::ENABLED {
