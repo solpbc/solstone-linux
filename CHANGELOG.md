@@ -7,6 +7,18 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- "import details" and "how scanning works" under Google Takeout photos now stay open instead of closing on their own every few seconds, and the window does less work when nothing has changed.
+- the window now pauses refreshing status when your desktop reports it as minimized and catches up when you bring it back. it also does less work while open.
+- in folders you've added, the app no longer rereads unchanged skipped files or PNG images every few seconds while those folders are on or paused.
+
+## [2.0.71] - 2026-12-15
+
+### Added
+
+- the "this computer" page has a notifications section. once your journal is updated, it opens your journal's notification history and can show new notifications as desktop banners. banners stay off until you turn them on.
+
+### Fixed
+
 - recent imports now show when a file reached your journal and only mark it complete or failed once your journal confirms the outcome, instead of marking every file as already in your journal.
 - audio now keeps working when only a microphone or only computer sound is available, and the screen card no longer says audio is on when audio is unavailable, or when screen is off or paused.
 - if you cancel the Wayland screen-sharing prompt, the app now waits for you to choose "try again" or turn screen off and back on instead of opening the prompt again in the background. when the app can't reach your desktop or save desktop activity, the screen page now offers "try again".
@@ -22,9 +34,6 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - screen, browser, and terminal items your journal can't take or that couldn't be finished stay out of waiting counts and normal status views. you can inspect them and remove one from this computer inside technical details in the window (unfinished items and held terminal items also appear in doctor).
 - when your journal is unreachable, not yet paired, or no longer paired with this computer, the app now rests instead of waking up repeatedly.
 - the window no longer stays stuck in dark mode when your desktop switches back to its default setting, and no longer checks your desktop's appearance four times a second.
-- "import details" and "how scanning works" under Google Takeout photos now stay open instead of closing on their own every few seconds, and the window does less work when nothing has changed.
-- the window now pauses refreshing status when your desktop reports it as minimized and catches up when you bring it back. it also does less work while open.
-- in folders you've added, the app no longer rereads unchanged skipped files or PNG images every few seconds while those folders are on or paused.
 
 ## [2.0.70] - 2026-12-13
 
