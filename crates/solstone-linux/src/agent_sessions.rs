@@ -57,6 +57,11 @@ async fn cycle(
         .iter()
         .any(|c| c == CAPABILITY)
     {
+        for source in ["claude_code", "codex"] {
+            if status[source]["pending"].as_u64().unwrap_or_default() > 0 {
+                command(dir, "trouble", source, "").await?;
+            }
+        }
         return None;
     }
     loop {
@@ -65,6 +70,9 @@ async fn cycle(
         else {
             return Some(());
         };
+        if command(dir, "ready", &d.source, "").await? != true {
+            continue;
+        }
         if paused.borrow().paused || client.is_revoked() || !client.association_is_current(&asked) {
             return None;
         }
@@ -77,8 +85,12 @@ async fn cycle(
                 Some(&d.source),
             )
             .await;
-        if !reply.success || reply.stale_capability || !client.association_is_current(&asked) {
+        if reply.stale_capability || !client.association_is_current(&asked) {
             return None;
+        }
+        if !reply.success {
+            command(dir, "trouble", &d.source, "").await?;
+            continue;
         }
         command(dir, "ack", &d.source, &d.token).await?;
     }
@@ -93,6 +105,6 @@ pub(crate) async fn run(
         if !paused.borrow().paused && client.has_capability() && !client.is_revoked() {
             let _ = cycle(&dir, &client, &paused).await;
         }
-        tokio::time::sleep(Duration::from_secs(15)).await;
+        tokio::time::sleep(Duration::from_secs(5)).await;
     }
 }

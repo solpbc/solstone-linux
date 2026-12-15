@@ -9463,7 +9463,7 @@ fn optional_batch_reply(
 }
 
 async fn fetch_service() -> Result<ServiceSnap, ControlClientError> {
-    let (owner, mut snap) = crate::dbus_session::run_with_client(|client| async move {
+    let (owner, (mut snap, sessions)) = crate::dbus_session::run_with_client(|client| async move {
         client
             .with_verified_owner(|pinned| async move {
                 let state = pinned.get_control_state().await?;
@@ -9493,14 +9493,28 @@ async fn fetch_service() -> Result<ServiceSnap, ControlClientError> {
                         .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
                 snap.takeout_photos_raw =
                     optional_batch_reply(pinned.takeout_photos_state().await)?;
-                snap.agent_sessions = optional_batch_reply(pinned.agent_sessions_status().await)?
-                    .and_then(|raw| serde_json::from_str::<AgentSessionsStatus>(&raw).ok())
-                    .unwrap_or_default();
-                Ok(snap)
+                let sessions = optional_batch_reply(pinned.agent_sessions_status().await)?
+                    .and_then(|raw| serde_json::from_str::<AgentSessionsStatus>(&raw).ok());
+                Ok((snap, sessions))
             })
             .await
     })
     .await?;
+    if let Some(status) = sessions {
+        snap.agent_sessions = status;
+    } else {
+        let previous = current_snap();
+        if previous.bus_owner.as_ref() == Some(&owner) {
+            snap.agent_sessions = previous.agent_sessions;
+            for source in [
+                &mut snap.agent_sessions.claude_code,
+                &mut snap.agent_sessions.codex,
+            ] {
+                source.error = source.is_visible(false);
+                source.busy = false;
+            }
+        }
+    }
     snap.bus_owner = Some(owner);
     Ok(snap)
 }

@@ -13,6 +13,8 @@ use std::{
 #[derive(Serialize, Debug, Clone, PartialEq)]
 pub(crate) struct Turn {
     pub id: String,
+    #[serde(skip)]
+    pub alias: Option<String>,
     pub thread: String,
     pub ms: i64,
     pub input: String,
@@ -47,6 +49,7 @@ fn turn(thread: &str, id: &str, ms: i64, input: String, reply: Option<String>) -
     }
     Some(Turn {
         id: digest(id),
+        alias: None,
         thread: digest(thread),
         ms,
         input,
@@ -373,6 +376,7 @@ pub(crate) fn read_part<R: BufRead>(
             if codex.replace
                 && let Some(event) = rows.pop()
             {
+                item.alias = Some(event.id);
                 item.reply = event.reply;
             }
             retained += item.input.len() + item.reply.as_ref().map_or(0, String::len) + 256;

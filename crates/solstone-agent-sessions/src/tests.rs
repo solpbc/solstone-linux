@@ -72,8 +72,8 @@ fn compressed_resume_and_restart_retain_exact_batch() {
         once: Some("c".repeat(64)),
         through: i64::MAX,
         snapshot: BTreeMap::from([(
-            digest(&path.to_string_lossy()),
-            fs::metadata(&path).unwrap().len(),
+            snapshot_key(&path),
+            (fs::metadata(&path).unwrap().len(), compressed(&path)),
         )]),
         ..State::default()
     };
@@ -141,7 +141,12 @@ fn import_boundary_survives_restart_and_bad_neighbor() {
         snapshot: discover(dir, Codex, false)
             .unwrap()
             .iter()
-            .map(|p| (digest(&p.to_string_lossy()), fs::metadata(p).unwrap().len()))
+            .map(|p| {
+                (
+                    snapshot_key(p),
+                    (fs::metadata(p).unwrap().len(), compressed(p)),
+                )
+            })
             .collect(),
         ..State::default()
     };
@@ -199,7 +204,10 @@ fn event_order_does_not_choose_identity_or_merge_different_turns() {
         assert_eq!(a.len(), 1);
         rows.swap(3, 4);
         let b = reader::read(lines(&rows).as_bytes(), Codex, None).unwrap();
-        assert_eq!(a, b);
+        assert_eq!(
+            serde_json::to_value(a).unwrap(),
+            serde_json::to_value(b).unwrap()
+        );
         rows.swap(3, 4);
     }
     rows[3]["turn_id"] = json!("t1");
@@ -243,7 +251,13 @@ fn controls_hold_pending_and_reset_only_on_new_pairing() {
     let next = call("next", "", "");
     let token = next["token"].as_str().unwrap();
     assert_eq!(call("next", "", "")["token"], token);
+    call("trouble", "codex", "");
+    assert_eq!(call("ready", "codex", ""), false);
+    assert!(call("next", "", "").is_null());
+    assert_eq!(call("scan", "", "one")["codex"]["error"], true);
+    assert_eq!(call("ready", "codex", ""), true);
     call("ack", "codex", token);
+    assert_eq!(call("status", "", "")["codex"]["error"], false);
     assert_eq!(call("scan", "", "one")["codex"]["pending"], 0);
     fs::write(&file, format!("{input}{}\n", codex()[3])).unwrap();
     assert_eq!(call("scan", "", "one")["codex"]["pending"], 1);
@@ -277,4 +291,41 @@ fn failed_transcript_does_not_suppress_history_after_expiry() {
     fs::remove_file(log).unwrap();
     scan(root, root, ClaudeCode, &mut state, now).unwrap();
     assert_eq!(state.seen.len(), 1);
+}
+
+#[test]
+fn enabled_root_survives_daemon_environment_and_late_typed_twin() {
+    let temp = tempfile::tempdir().unwrap();
+    let base = temp.path();
+    let cli = base.join("local");
+    let dir = cli.join("sessions");
+    folder(&dir).unwrap();
+    let filename = "rollout-2026-08-04T12-00-00-01234567-0123-4567-89ab-0123456789ab.jsonl";
+    let file = dir.join(filename);
+    let mut rows = codex();
+    let mut typed = rows.remove(3);
+    typed["payload"]["id"] = json!("assigned-later");
+    fs::write(&file, lines(&rows)).unwrap();
+    dispatch_at(base, "once", "codex", "", |_| Ok(cli.clone())).unwrap();
+    let archive = cli.join("archived_sessions");
+    folder(&archive).unwrap();
+    let zst = archive.join(format!("{filename}.zst"));
+    fs::write(&zst, zstd::encode_all(lines(&rows).as_bytes(), 1).unwrap()).unwrap();
+    fs::remove_file(&file).unwrap();
+    let daemon =
+        |op, name, token| dispatch_at(base, op, name, token, |_| Ok(base.join("other"))).unwrap();
+    assert_eq!(daemon("scan", "", "pair")["codex"]["pending"], 1);
+    daemon(
+        "ack",
+        "codex",
+        daemon("next", "", "")["token"].as_str().unwrap(),
+    );
+    dispatch_at(base, "on", "codex", "", |_| Ok(cli.clone())).unwrap();
+    rows.push(typed);
+    fs::write(&file, lines(&rows)).unwrap();
+    fs::remove_file(&zst).unwrap();
+    assert_eq!(daemon("scan", "", "pair")["codex"]["pending"], 0);
+    rows.push(codex()[3].clone());
+    fs::write(&file, lines(&rows)).unwrap();
+    assert_eq!(daemon("scan", "", "pair")["codex"]["pending"], 1);
 }

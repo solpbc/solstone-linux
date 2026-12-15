@@ -80,10 +80,11 @@ struct State {
     #[serde(default)]
     more: bool,
     pairing: Option<String>,
+    selected_home: Option<PathBuf>,
     enabled: bool,
     once: Option<String>,
     #[serde(default)]
-    snapshot: BTreeMap<String, u64>,
+    snapshot: BTreeMap<String, (u64, bool)>,
     #[serde(default)]
     through: i64,
     files: BTreeMap<String, (u64, SystemTime)>,
@@ -209,10 +210,20 @@ fn discover(root: &Path, agent: Agent, first: bool) -> io::Result<Vec<PathBuf>> 
     Ok(found)
 }
 
+fn snapshot_key(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let plain = name.strip_suffix(".zst").unwrap_or(&name);
+    digest(plain)
+}
+fn compressed(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "zst")
+}
+
 fn scan(dir: &Path, root: &Path, agent: Agent, state: &mut State, now: i64) -> io::Result<bool> {
     let paths = discover(root, agent, false)?;
     type Candidate = (PathBuf, String, (u64, SystemTime));
     let mut groups: BTreeMap<String, Vec<Candidate>> = BTreeMap::new();
+    let mut missing = state.snapshot.keys().collect::<HashSet<_>>();
     for path in paths {
         let key = digest(&path.to_string_lossy());
         let meta = fs::symlink_metadata(&path)?;
@@ -220,10 +231,16 @@ fn scan(dir: &Path, root: &Path, agent: Agent, state: &mut State, now: i64) -> i
             continue;
         }
         let length = if state.once.is_some() {
-            let Some(limit) = state.snapshot.get(&key) else {
+            let logical = snapshot_key(&path);
+            let Some((limit, encoded)) = state.snapshot.get(&logical) else {
                 continue;
             };
-            meta.len().min(*limit)
+            missing.remove(&logical);
+            if *encoded == compressed(&path) {
+                meta.len().min(*limit)
+            } else {
+                meta.len()
+            }
         } else {
             meta.len()
         };
@@ -246,7 +263,7 @@ fn scan(dir: &Path, root: &Path, agent: Agent, state: &mut State, now: i64) -> i
     state.more = false;
     let started = Instant::now();
     let mut processed = 0usize;
-    let mut failed = false;
+    let mut failed = !missing.is_empty();
     let zone = jiff::tz::TimeZone::system();
     let mut buffered = 0usize;
     for (group, mut files) in groups {
@@ -298,7 +315,11 @@ fn scan(dir: &Path, root: &Path, agent: Agent, state: &mut State, now: i64) -> i
                 if state.once.is_some() && row.ms > state.through {
                     continue;
                 }
-                if !state.seen.insert(row.id.clone()) {
+                let known = row
+                    .alias
+                    .as_ref()
+                    .is_some_and(|alias| alias != &row.id && !state.seen.insert(alias.clone()));
+                if !state.seen.insert(row.id.clone()) || known {
                     continue;
                 }
                 if agent == ClaudeCode {
@@ -443,7 +464,9 @@ fn dispatch_at(
 ) -> io::Result<Value> {
     if !match op {
         "scan" | "repair" | "next" | "status" => source.is_empty(),
-        "ack" | "once" | "on" | "off" => AGENTS.iter().any(|a| a.name() == source),
+        "ack" | "trouble" | "ready" | "once" | "on" | "off" => {
+            AGENTS.iter().any(|a| a.name() == source)
+        }
         _ => false,
     } {
         return Err(io::ErrorKind::InvalidInput.into());
@@ -460,11 +483,31 @@ fn dispatch_at(
     let mut result = json!({"terminal_available":terminal()});
     for (idx, agent) in AGENTS.into_iter().enumerate() {
         let name = agent.name();
-        if !source.is_empty() && source != name && op == "ack" {
+        if !source.is_empty() && source != name && matches!(op, "ready" | "ack" | "trouble") {
             continue;
         }
         let dir = root.join(name);
         folder(&dir)?;
+        let blocked = dir.join("trouble");
+        let skip = dir.join("retry");
+        if op == "trouble" {
+            save(&blocked, b"")?;
+            save(&skip, b"")?;
+            return Ok(Value::Null);
+        }
+        if op == "scan" && skip.try_exists()? {
+            fs::remove_file(&skip)?;
+        }
+        if (op == "ack" || (source == name && matches!(op, "off" | "on" | "once")))
+            && blocked.try_exists()?
+        {
+            fs::remove_file(&blocked)?;
+        }
+        if op == "ready" {
+            return Ok(Value::Bool(
+                !dir.join("held").try_exists()? && !skip.try_exists()?,
+            ));
+        }
         if op == "ack" {
             if token.len() != 84
                 || !token
@@ -481,6 +524,7 @@ fn dispatch_at(
         let held = dir.join("held");
         if op == "next" {
             if !held.try_exists()?
+                && !skip.try_exists()?
                 && let Some(d) = pending(&dir, agent, true)?.first()
             {
                 return Ok(serde_json::to_value(d)?);
@@ -489,19 +533,23 @@ fn dispatch_at(
         }
         let path = dir.join("state.json");
         let mut state = load(&path)?;
-        let home = home_for(agent)?;
+        let home = state
+            .selected_home
+            .clone()
+            .map_or_else(|| home_for(agent), Ok)?;
         let now = Timestamp::now().as_millisecond();
         let mut dirty = false;
         if source == name {
             match op {
-                "once" if !state.enabled && state.once.is_none() => {
+                "once" if !state.enabled && (state.once.is_none() || state.error) => {
+                    state.selected_home = Some(home.clone());
                     state.through = now;
                     state.snapshot = discover(&home, agent, false)?
                         .into_iter()
                         .map(|p| {
                             Ok((
-                                digest(&p.to_string_lossy()),
-                                fs::symlink_metadata(&p)?.len(),
+                                snapshot_key(&p),
+                                (fs::symlink_metadata(&p)?.len(), compressed(&p)),
                             ))
                         })
                         .collect::<io::Result<_>>()?;
@@ -509,6 +557,7 @@ fn dispatch_at(
                     dirty = true
                 }
                 "on" => {
+                    state.selected_home = Some(home.clone());
                     state.enabled = true;
                     state.snapshot.clear();
                     state.once = None;
@@ -516,6 +565,7 @@ fn dispatch_at(
                 }
                 "off" => {
                     save(&held, b"")?;
+                    state.selected_home = None;
                     state.enabled = false;
                     state.snapshot.clear();
                     state.once = None;
@@ -551,6 +601,9 @@ fn dispatch_at(
                 }
             };
         }
+        if !state.enabled && state.once.is_none() {
+            state.selected_home = None;
+        }
         if dirty {
             save(&path, &serde_json::to_vec(&state)?)?
         }
@@ -560,9 +613,10 @@ fn dispatch_at(
         let queue = pending(&dir, agent, false)?;
         WAITING.lock().unwrap_or_else(|e| e.into_inner())[idx] = queue.len();
         let detected = discover(&home, agent, true);
-        snapshot[idx] = state.enabled.then_some(state.error || detected.is_err());
+        let error = state.error || detected.is_err() || blocked.try_exists()?;
+        snapshot[idx] = state.enabled.then_some(error);
         result[name] = json!({"detected":detected.as_ref().is_ok_and(|v|!v.is_empty()),"enabled":state.enabled,
-            "pending":queue.len(),"busy":state.once.is_some()||state.more,"error":state.error||detected.is_err()});
+            "pending":queue.len(),"busy":state.once.is_some() && !error,"error":error});
     }
     if op == "next" {
         return Ok(Value::Null);
