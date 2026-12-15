@@ -242,3 +242,17 @@ fn approval_refuses_a_valid_replacement_at_rename() {
 
 #[cfg(feature = "spl2")]
 mod traffic;
+
+#[cfg(feature = "spl2")]
+pub(in crate::private_link) fn change_handle_after_staging(slot: &mut Slot) -> Snapshot {
+    let staged = slot.stage(slot.load().unwrap(), direct(11)).unwrap();
+    let target = slot.lock.root().join(CREDENTIALS_FILENAME);
+    let mut stored: FileRecord = serde_json::from_slice(&fs::read(&target).unwrap()).unwrap();
+    let Record::Paired { direct, .. } = &mut stored.spl2 else {
+        panic!()
+    };
+    direct.identity.handle = [15; 16];
+    stored.checksum = stored.spl2.digest().unwrap();
+    fs::write(target, serde_json::to_vec(&stored).unwrap()).unwrap();
+    staged
+}

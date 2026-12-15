@@ -2194,9 +2194,33 @@ m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e6
 
 m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e67783131 = no se puede iniciar la recepción de pantalla: faltan { $elements } en { "GStreamer" }. instala los complementos good y base de { "GStreamer" } con tu gestor de paquetes. luego elige reintentar en la página de pantalla.
 
+m6c696e75782e706169722e6162616e646f6e = start pairing over?
+
+m6c696e75782e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
+
 m6c696e75782e706169722e63616e63656c = cancelar
 
+m6c696e75782e706169722e636865636b696e67 = checking the connection…
+
+m6c696e75782e706169722e636f6e6e6563746564 = connected to your journal
+
 m6c696e75782e706169722e636f6e74696e7565 = continuar
+
+m6c696e75782e706169722e656e646564 = this pairing has ended
+
+m6c696e75782e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
+
+m6c696e75782e706169722e696e636f6d706c657465 = the mark needs both colors, pictures and angles, then both words.
+
+m6c696e75782e706169722e696e74616374 = your current pairing hasn't changed.
+
+m6c696e75782e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
+
+m6c696e75782e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
+
+m6c696e75782e706169722e6b656570 = keep this attempt
+
+m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = un paso más: revisa la marca de tu diario.{ "\u000a" }{ "\u000a  " }la marca de tu diario: { $spoken }{ "\u000a" }{ "\u000a" }tu diario muestra la misma marca en su app de red. debe coincidir exactamente.{ "\u000a" }¿coincide con tu diario? escribe { "yes" } o { "no" }:{ "\u000a" }
 
@@ -2204,11 +2228,23 @@ m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736
 
 m6c696e75782e706169722e70616972696e6763616e63656c6c65646e6f7468696e6774686973636f6d70757465726861736b65707477656e = vinculación cancelada. nada de lo que esta computadora ha guardado llegó a ese diario por este enlace. obtén un nuevo enlace de vinculación de tu diario y vuelve a iniciar la configuración inicial cuando quieras.
 
+m6c696e75782e706169722e70656e64696e67 = your progress is on this device. try again to finish pairing.
+
+m6c696e75782e706169722e72657374617274 = start pairing over
+
+m6c696e75782e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+
+m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network app. you can type just the words and numbers in order, with spaces between them.
+
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = las palabras de la marca que diste no coinciden con la marca del diario, así que esta computadora no está vinculada, y nada de lo que ha guardado llegó a ese diario por este enlace. revisa las palabras, obtén un nuevo enlace de vinculación de tu diario y vuelve a iniciar la configuración inicial.
 
 m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b73 = en esta computadora no se pudo determinar la marca del diario, así que no se pueden comparar las palabras que diste. esta computadora no está vinculada, y nada de lo que guardó llegó a ese diario por este enlace. obtén un nuevo enlace de vinculación de tu diario e inicia la configuración inicial en una terminal para decidir por tu cuenta.
 
 m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b7332 = en esta computadora no se pudo determinar la marca del diario, así que no se pueden comparar las palabras que diste. en espera de que confirmes la marca de tu diario. nada de lo que está en espera llega a tu diario hasta que la confirmes. ejecuta { "solstone-linux confirm" } en una terminal para decidir por tu cuenta.
+
+m6c696e75782e706169722e756e66696e6973686564 = pairing isn't confirmed
+
+m6c696e75782e706169722e756e6b6e6f776e = couldn't verify the connection
 
 m6c696e75782e706169722e7768656e796f757265726561647972756e736f6c73746f6e656c696e7578636f6e6669726d = cuando quieras, ejecuta: { "solstone-linux confirm" }
 

@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+use super::{Error, MarkComparison, Request, Session, Slot, State, enroll_in};
+use crate::private_link::{
+    PrivateStateError, PrivateStateLock, config_persist_error, private_config_paths,
+    sanitize_link_authority, save_linked_stream,
+};
+use solstone_i18n::text;
+use spl_core::pairlink::v2::Invitation;
+use std::{
+    fs::File,
+    io::{Read, Write},
+    path::Path,
+    time::Duration,
+};
+use tokio::time::Instant;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Outcome {
+    Held,
+    Incomplete,
+    Mismatch,
+    Interrupted,
+    Invalid,
+    Occupied,
+    Unfinished,
+    Connected,
+    AlreadyConfirmed,
+    Ended,
+    Kept,
+    Abandoned,
+}
+
+impl Outcome {
+    pub(crate) fn render(self, output: &mut dyn Write) -> i32 {
+        let line = |out: &mut dyn Write, s: &str| {
+            let _ = writeln!(out, "{s}");
+        };
+        match self {
+            Self::AlreadyConfirmed => {
+                line(output, crate::journal_mark::confirm_done());
+                return 0;
+            }
+            Self::Connected => {
+                line(output, text!("linux.pair.connected"));
+                return 0;
+            }
+            Self::Incomplete | Self::Held => {
+                if self == Self::Incomplete {
+                    line(output, text!("linux.pair.incomplete"));
+                }
+                line(output, crate::journal_mark::held_first_sentence());
+                line(output, crate::journal_mark::run_line());
+                line(output, text!("linux.pair.restart"));
+                line(output, "solstone-linux confirm --start-over");
+                return 5;
+            }
+            Self::Mismatch => line(output, text!("linux.pair.mismatch")),
+            Self::Invalid => line(output, text!("linux.pair.invalid")),
+            Self::Interrupted => line(output, text!("linux.pair.interrupted")),
+            Self::Occupied => line(output, text!("linux.pair.intact")),
+            Self::Unfinished => {
+                line(output, text!("linux.pair.unfinished"));
+                line(output, text!("linux.pair.pending"));
+                line(output, crate::journal_mark::run_line());
+                line(output, text!("linux.pair.restart"));
+                line(output, "solstone-linux confirm --start-over");
+                return 5;
+            }
+            Self::Ended => {
+                line(output, text!("linux.pair.ended"));
+                line(output, text!("linux.pair.endedbody"));
+                line(output, text!("linux.copy.pairagain"));
+            }
+            Self::Kept => line(output, text!("linux.pair.keep")),
+            Self::Abandoned => line(output, text!("linux.pair.restart")),
+        }
+        1
+    }
+}
+
+pub(crate) fn has_keyed_fields(bytes: &[u8]) -> bool {
+    serde_json::from_slice::<serde_json::Value>(bytes)
+        .is_ok_and(|record| record.get("spl2").is_some() || record.get("checksum").is_some())
+}
+
+fn storage(_: impl Sized) -> PrivateStateError {
+    PrivateStateError::MalformedCredential
+}
+
+pub(crate) async fn setup(
+    lock: PrivateStateLock,
+    link: Invitation,
+    state_dir: &Path,
+    label: &str,
+    stream: Option<&str>,
+    mark: Option<&str>,
+) -> Result<Outcome, PrivateStateError> {
+    let root = lock.root().to_owned();
+    let mut slot = Slot::with_lock(lock);
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let staged = match enroll_in(&mut slot, link, label, deadline).await {
+        Ok(staged) => staged,
+        Err(Error::Occupied) => return Ok(Outcome::Occupied),
+        Err(Error::Storage) => return Err(PrivateStateError::MalformedCredential),
+        Err(_) => return Ok(Outcome::Interrupted),
+    };
+    let session = Session::from_snapshot(slot, staged.snapshot)
+        .map_err(storage)?
+        .ok_or(PrivateStateError::MalformedCredential)?;
+    if session.state() != State::Unconfirmed {
+        return Err(PrivateStateError::MalformedCredential);
+    }
+    let paths = private_config_paths(&root);
+    sanitize_link_authority(&paths).map_err(config_persist_error)?;
+    if let Some(stream) = stream {
+        save_linked_stream(&paths, stream).map_err(config_persist_error)?;
+    }
+    crate::sync_health::forget_paired_journal(state_dir);
+    crate::journal_origin::forget_or_warn(&root, "cli-setup");
+    finish(session, mark, false).await
+}
+
+pub(crate) async fn confirm(
+    root: &Path,
+    mark: Option<&str>,
+    start_over: bool,
+) -> Result<Option<Outcome>, PrivateStateError> {
+    let Some(bytes) = Slot::probe(root)
+        .map_err(storage)?
+        .filter(|b| has_keyed_fields(b))
+    else {
+        return Ok(start_over.then_some(Outcome::Kept));
+    };
+    let slot = Slot::with_lock(PrivateStateLock::acquire(root)?);
+    let snapshot = slot.load().map_err(storage)?;
+    if !snapshot.matches_bytes(&bytes) {
+        return Err(PrivateStateError::CredentialChanged);
+    }
+    let Some(session) = Session::from_snapshot(slot, snapshot).map_err(storage)? else {
+        return Ok(Some(Outcome::Interrupted));
+    };
+    finish(session, mark, start_over).await.map(Some)
+}
+
+async fn prompt(message: &str) -> Option<String> {
+    use rustix::fs::{Mode, OFlags, open};
+    use tokio::signal::unix::{SignalKind, signal};
+    let flags = OFlags::RDWR | OFlags::CLOEXEC | OFlags::NONBLOCK;
+    let mut tty = File::from(open("/dev/tty", flags, Mode::empty()).ok()?);
+    let mut interrupt = signal(SignalKind::interrupt()).ok()?;
+    let mut hangup = signal(SignalKind::hangup()).ok()?;
+    let (wake, cancel) = std::os::unix::net::UnixStream::pair().ok()?;
+    writeln!(tty, "{message}").ok()?;
+    let mut reader = tokio::task::spawn_blocking(move || read_answer(tty, cancel));
+    tokio::select! {
+        biased;
+        _ = interrupt.recv() => {}
+        _ = hangup.recv() => {}
+        result = &mut reader => return result.ok().flatten(),
+    }
+    drop(wake);
+    let _ = reader.await;
+    None
+}
+
+fn read_answer(mut tty: File, cancel: std::os::unix::net::UnixStream) -> Option<String> {
+    use rustix::event::{PollFd, PollFlags, poll};
+    let mut line = [0u8; 1025];
+    let mut used = 0;
+    loop {
+        let mut fds = [
+            PollFd::new(&tty, PollFlags::IN),
+            PollFd::new(&cancel, PollFlags::IN),
+        ];
+        poll(&mut fds, None).ok()?;
+        if !fds[1].revents().is_empty() || !fds[0].revents().contains(PollFlags::IN) {
+            return None;
+        }
+        let n = tty.read(&mut line[used..]).ok()?;
+        used += n;
+        if n == 0 || used == line.len() {
+            return None;
+        }
+        if line[used - 1] == b'\n' {
+            return Some(std::str::from_utf8(&line[..used]).ok()?.trim().to_owned());
+        }
+    }
+}
+
+async fn finish(
+    session: Session,
+    mark: Option<&str>,
+    start_over: bool,
+) -> Result<Outcome, PrivateStateError> {
+    if start_over {
+        if session.state() == State::Confirmed {
+            return Ok(Outcome::Kept);
+        }
+        let choice = prompt(&format!(
+            "{}\n{}\n[1] {}\n2 {}",
+            text!("linux.pair.abandon"),
+            text!("linux.pair.abandonbody"),
+            text!("linux.pair.keep"),
+            text!("linux.pair.restart")
+        ))
+        .await;
+        if choice.as_deref() != Some("2") {
+            return Ok(Outcome::Kept);
+        }
+        session.abandon().map_err(storage)?;
+        return Ok(Outcome::Abandoned);
+    }
+    let session = match session.state() {
+        State::Confirmed => return Ok(Outcome::AlreadyConfirmed),
+        State::Approved => session,
+        State::Unconfirmed => {
+            let typed;
+            let input = if let Some(mark) = mark {
+                mark
+            } else {
+                typed = prompt(text!("linux.pair.terminal")).await;
+                let Some(input) = typed.as_deref() else {
+                    return Ok(Outcome::Held);
+                };
+                input
+            };
+            match session.decide(input).map_err(storage)? {
+                (MarkComparison::Match, approved) => approved,
+                (MarkComparison::Mismatch, _) => return Ok(Outcome::Mismatch),
+                (MarkComparison::Incomplete, _) => return Ok(Outcome::Incomplete),
+            }
+        }
+    };
+    eprintln!("{}", text!("linux.pair.checking"));
+    let request = Request {
+        method: "GET",
+        path: "/app/link/local-endpoints",
+        headers: &[],
+        body: &[],
+    };
+    // Admission, not the subsequent HTTP response, earns confirmation.
+    let mut confirmed = false;
+    let result = session
+        .request_tracking(
+            request,
+            Instant::now() + Duration::from_secs(15),
+            &mut confirmed,
+        )
+        .await;
+    if confirmed {
+        return Ok(Outcome::Connected);
+    }
+    match result {
+        Err(Error::Revoked) => Ok(Outcome::Ended),
+        Err(Error::Storage) => Err(PrivateStateError::MalformedCredential),
+        _ => Ok(Outcome::Unfinished),
+    }
+}

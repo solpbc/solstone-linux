@@ -53,7 +53,8 @@ enum Commands {
         long_about = text!("linux.cli.pairthisdevicewithyourjournalexitcodes0pair")
     )]
     Setup {
-        #[arg(long, help = crate::journal_mark::mark_help())]
+        #[cfg_attr(not(feature = "spl2"), arg(long, help = crate::journal_mark::mark_help()))]
+        #[cfg_attr(feature = "spl2", arg(long, help = text!("linux.pair.terminal")))]
         mark: Option<String>,
         #[arg(long, help = text!("linux.cli.streamnamedefaultstohostnamederived"))]
         stream_name: Option<String>,
@@ -63,7 +64,11 @@ enum Commands {
         long_about = text!("linux.cli.confirmyourjournalsmarkexitcodes0pairedand")
     )]
     Confirm {
-        #[arg(long, help = crate::journal_mark::mark_help())]
+        #[cfg(feature = "spl2")]
+        #[arg(long, conflicts_with = "mark", help = text!("linux.pair.restart"))]
+        start_over: bool,
+        #[cfg_attr(not(feature = "spl2"), arg(long, help = crate::journal_mark::mark_help()))]
+        #[cfg_attr(feature = "spl2", arg(long, help = text!("linux.pair.terminal")))]
         mark: Option<String>,
     },
     #[command(about = text!("linux.cli.verifyinstallprerequisites"))]
@@ -651,8 +656,14 @@ pub fn run() -> i32 {
             &mut io::stdout(),
             &mut io::stderr(),
         ),
-        Commands::Confirm { mark } => cmd_confirm(
+        Commands::Confirm {
             mark,
+            #[cfg(feature = "spl2")]
+            start_over,
+        } => cmd_confirm(
+            mark,
+            #[cfg(feature = "spl2")]
+            start_over,
             ConfigPaths::default(),
             &mut io::stdout(),
             &mut io::stderr(),
@@ -926,6 +937,7 @@ fn cmd_setup(
 
 fn cmd_confirm(
     mark: Option<String>,
+    #[cfg(feature = "spl2")] start_over: bool,
     paths: ConfigPaths,
     output: &mut dyn Write,
     errors: &mut dyn Write,
@@ -944,6 +956,19 @@ fn cmd_confirm(
         }
     };
     let _runtime_guard = runtime.enter();
+    #[cfg(feature = "spl2")]
+    match runtime.block_on(crate::private_link::direct::command::confirm(
+        &config_root,
+        mark.as_deref(),
+        start_over,
+    )) {
+        Ok(None) => {}
+        Ok(Some(result)) => return result.render(output),
+        Err(error) => {
+            let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
+            return 1;
+        }
+    }
     let tty = open_terminal();
     runtime.block_on(confirm_async(
         &config_root,
@@ -1158,6 +1183,14 @@ pub(crate) fn render_setup_result(
     errors: &mut dyn Write,
 ) -> i32 {
     match result {
+        #[cfg(feature = "spl2")]
+        Ok(crate::private_link::SetupOutcome::Keyed(outcome)) => {
+            if outcome == crate::private_link::direct::command::Outcome::Invalid {
+                outcome.render(errors)
+            } else {
+                outcome.render(output)
+            }
+        }
         Ok(crate::private_link::SetupOutcome::Confirmed) => {
             let _ = write_line(output, crate::journal_mark::success_line());
             0
@@ -2136,14 +2169,29 @@ mod tests {
     }
 
     #[test]
-    fn confirm_help_exposes_only_mark() {
+    fn confirm_help_matches_the_enabled_pairing_commands() {
         let command = Args::command();
         let confirm = command.find_subcommand("confirm").unwrap();
         let arguments = confirm
             .get_arguments()
             .map(|argument| argument.get_id().as_str())
             .collect::<Vec<_>>();
+        #[cfg(not(feature = "spl2"))]
         assert_eq!(arguments, vec!["mark"]);
+        #[cfg(feature = "spl2")]
+        {
+            assert_eq!(arguments, vec!["start_over", "mark"]);
+            assert!(
+                Args::try_parse_from([
+                    "solstone-linux",
+                    "confirm",
+                    "--start-over",
+                    "--mark",
+                    "answer"
+                ])
+                .is_err()
+            );
+        }
     }
 
     #[test]
@@ -2187,7 +2235,14 @@ mod tests {
         );
         assert_eq!(
             String::from_utf8(errors).unwrap(),
-            format!("{}\n", crate::journal_mark::setup_bad_link_line())
+            format!(
+                "{}\n",
+                if cfg!(feature = "spl2") {
+                    text!("linux.pair.invalid")
+                } else {
+                    crate::journal_mark::setup_bad_link_line()
+                }
+            )
         );
         assert!(input.position() > 0);
         assert!(input.position() <= 4097);

@@ -1,0 +1,17 @@
+{
+  "description": "Journal pairing in the Linux command line.",
+  "context": "Pairing link setup and mark confirmation.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 72,
+  "source_revision": "683a0030abd6c58b07198166318b85392836e4ebd3efb91a22838b8c329ae7da",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+pub(crate) mod command;
 pub use super::custody::State;
 use super::custody::{Action, Direct, Hosted, Identity, Slot, Snapshot, Unavailable};
 use spl_core::{
@@ -56,6 +57,25 @@ pub async fn enroll(
 ) -> Result<(), Error> {
     let link = parse(invitation).ok_or(Error::BadInvitation)?;
     let mut slot = Slot::acquire(root)?;
+    let staged = enroll_in(&mut slot, link, label, deadline).await?;
+    if staged.acknowledged {
+        Ok(())
+    } else {
+        Err(Error::Uncertain)
+    }
+}
+
+struct Staged {
+    snapshot: Snapshot,
+    acknowledged: bool,
+}
+
+async fn enroll_in(
+    slot: &mut Slot,
+    link: spl_core::pairlink::v2::Invitation,
+    label: &str,
+    deadline: Instant,
+) -> Result<Staged, Error> {
     let empty = slot.load()?;
     if empty.identity().is_some() {
         return Err(Error::Occupied);
@@ -65,7 +85,7 @@ pub async fn enroll(
         let leg = keyed::pair_relay_home(&link, deadline)
             .await
             .map_err(|_| Error::Unavailable)?;
-        return issue(&mut slot, empty, route, leg, label, deadline).await;
+        return issue(slot, empty, route, leg, label, deadline).await;
     };
     for &ip in addresses {
         let Some(stream) = connect(ip, *port, deadline).await else {
@@ -74,7 +94,7 @@ pub async fn enroll(
         let Ok(leg) = keyed::pair_home(stream, &link, deadline).await else {
             continue;
         };
-        return issue(&mut slot, empty, route, leg, label, deadline).await;
+        return issue(slot, empty, route, leg, label, deadline).await;
     }
     Err(Error::Unavailable)
 }
@@ -128,7 +148,7 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
     leg: keyed::PairingLeg<S>,
     label: &str,
     deadline: Instant,
-) -> Result<(), Error> {
+) -> Result<Staged, Error> {
     let key = generate_p256_csr(label).map_err(|_| Error::Unavailable)?;
     let csr = pem::parse(key.csr_pem).map_err(|_| Error::Unavailable)?;
     let private_key = pem::parse(key.key_pem.as_bytes())
@@ -146,20 +166,27 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
         .enroll(
             device,
             |record| {
-                let saved = pairing(record, route, private_key)
-                    .is_some_and(|pair| slot.stage(empty, pair).is_ok());
-                persisted = Some(saved);
-                ready(saved)
+                persisted = Some(
+                    pairing(record, route, private_key)
+                        .and_then(|pair| slot.stage(empty, pair).ok()),
+                );
+                ready(matches!(persisted, Some(Some(_))))
             },
             deadline,
         )
         .await;
-    match (persisted, result) {
-        (Some(false), _) => Err(Error::Storage),
-        (Some(true), Ok(())) => Ok(()),
-        (Some(true), _) => Err(Error::Uncertain),
-        _ => Err(Error::Unavailable),
+    let snapshot = persisted.ok_or(Error::Unavailable)?.ok_or(Error::Storage)?;
+    after_commit(slot, snapshot, result.is_ok())
+}
+
+fn after_commit(slot: &Slot, snapshot: Snapshot, acknowledged: bool) -> Result<Staged, Error> {
+    if !slot.current(&snapshot) {
+        return Err(Error::Storage);
     }
+    Ok(Staged {
+        snapshot,
+        acknowledged,
+    })
 }
 
 pub struct Session {
@@ -171,8 +198,15 @@ pub struct Session {
 
 impl Session {
     pub fn open(root: &Path) -> Result<Option<Self>, Error> {
-        let slot = Slot::acquire(root)?;
+        Self::from_slot(Slot::acquire(root)?)
+    }
+
+    fn from_slot(slot: Slot) -> Result<Option<Self>, Error> {
         let snapshot = slot.load()?;
+        Self::from_snapshot(slot, snapshot)
+    }
+
+    fn from_snapshot(slot: Slot, snapshot: Snapshot) -> Result<Option<Self>, Error> {
         let Some(identity) = snapshot.identity().cloned() else {
             return Ok(None);
         };
@@ -199,7 +233,11 @@ impl Session {
         mark_from_jid(self.jid()).map_err(|_| Error::Unavailable)
     }
 
-    pub fn answer(mut self, input: &str) -> Result<MarkComparison, Error> {
+    pub fn answer(self, input: &str) -> Result<MarkComparison, Error> {
+        self.decide(input).map(|(result, _)| result)
+    }
+
+    fn decide(mut self, input: &str) -> Result<(MarkComparison, Self), Error> {
         if self.state != State::Unconfirmed {
             return Err(Error::Occupied);
         }
@@ -210,10 +248,13 @@ impl Session {
         let action = match comparison {
             MarkComparison::Match => Action::Approve,
             MarkComparison::Mismatch => Action::Mismatch,
-            MarkComparison::Incomplete => return Ok(comparison),
+            MarkComparison::Incomplete => return Ok((comparison, self)),
         };
-        self.slot.apply(self.snapshot, &self.identity, action)?;
-        Ok(comparison)
+        self.snapshot = self.slot.apply(self.snapshot, &self.identity, action)?;
+        if comparison == MarkComparison::Match {
+            self.state = State::Approved;
+        }
+        Ok((comparison, self))
     }
 
     pub fn abandon(mut self) -> Result<(), Error> {
@@ -223,9 +264,18 @@ impl Session {
     }
 
     pub async fn request(
+        self,
+        request: Request<'_>,
+        deadline: Instant,
+    ) -> Result<HttpResponse, Error> {
+        self.request_tracking(request, deadline, &mut false).await
+    }
+
+    async fn request_tracking(
         mut self,
         request: Request<'_>,
         deadline: Instant,
+        confirmed: &mut bool,
     ) -> Result<HttpResponse, Error> {
         let proof = self.slot.proof(&self.identity)?;
         if !self.slot.current(&self.snapshot) {
@@ -265,6 +315,7 @@ impl Session {
                                 .is_ok()
                         }
                     });
+                *confirmed = ok;
                 admitted = Some(ok);
                 ready(ok)
             };
@@ -303,5 +354,21 @@ impl Session {
             }
         }
         Err(Error::Unavailable)
+    }
+}
+
+#[cfg(all(test, feature = "full-tests"))]
+#[test]
+fn commit_cannot_redirect_an_answer_to_another_handle() {
+    use super::custody::tests::change_handle_after_staging;
+    for acknowledged in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let mut slot = Slot::acquire(root.path()).unwrap();
+        let staged = change_handle_after_staging(&mut slot);
+        assert!(matches!(
+            after_commit(&slot, staged, acknowledged),
+            Err(Error::Storage)
+        ));
+        assert!(slot.load().unwrap().state() == Some(State::Unconfirmed));
     }
 }

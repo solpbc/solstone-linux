@@ -2,7 +2,11 @@
 // Copyright (c) 2026 sol pbc
 
 use super::*;
-use crate::private_link::direct::{Error, Session, enroll};
+use crate::private_link::direct::{
+    Error, Session,
+    command::{Outcome, confirm},
+    enroll,
+};
 use rustls::{ServerConfig, pki_types::PrivatePkcs8KeyDer};
 use spl_core::{
     frame::{FLAG_OPEN, FrameDecoder},
@@ -148,14 +152,13 @@ enum Case {
 
 const SECOND: Ipv4Addr = Ipv4Addr::new(127, 0, 0, 2);
 
-async fn exercise(state: State, case: Case) {
+async fn exercise(state: State, case: Case, command: bool) {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let second = TcpListener::bind((SECOND, port)).await.unwrap();
     fixture(root, port, state);
-    let s = open(root);
     let tls = server();
     let target = root.join(CREDENTIALS_FILENAME);
     let peer = async {
@@ -215,7 +218,12 @@ async fn exercise(state: State, case: Case) {
                         .into_iter()
                         .find(|f| f.flags & FLAG_OPEN != 0)
                     {
-                        assert!(frame.payload.starts_with(b"GET /who HTTP/1.1"));
+                        let head: &[u8] = if command {
+                            b"GET /app/link/local-endpoints HTTP/1.1"
+                        } else {
+                            b"GET /who HTTP/1.1"
+                        };
+                        assert!(frame.payload.starts_with(head));
                         break;
                     }
                 }
@@ -234,11 +242,31 @@ async fn exercise(state: State, case: Case) {
             break;
         }
     };
-    let (result, ()) = timeout(LIMIT, async {
-        tokio::join!(s.request(request(), Instant::now() + LIMIT), peer)
-    })
-    .await
-    .unwrap();
+    let client = async {
+        if command {
+            let outcome = confirm(root, None, false).await.unwrap().unwrap();
+            assert_eq!(
+                outcome,
+                if case == Case::LostProof {
+                    Outcome::Unfinished
+                } else {
+                    Outcome::Connected
+                }
+            );
+            if case == Case::LostResponse {
+                assert_eq!(
+                    confirm(root, None, false).await.unwrap(),
+                    Some(Outcome::AlreadyConfirmed)
+                );
+            }
+            None
+        } else {
+            Some(open(root).request(request(), Instant::now() + LIMIT).await)
+        }
+    };
+    let (result, ()) = timeout(LIMIT, async { tokio::join!(client, peer) })
+        .await
+        .unwrap();
     assert!(
         timeout(Duration::from_millis(30), listener.accept())
             .await
@@ -249,6 +277,15 @@ async fn exercise(state: State, case: Case) {
             .await
             .is_err()
     );
+    let Some(result) = result else {
+        let expected = if case == Case::LostProof {
+            State::Approved
+        } else {
+            State::Confirmed
+        };
+        assert!(open(root).state() == expected);
+        return;
+    };
     match case {
         Case::LostProof => {
             assert!(matches!(result, Err(Error::Unavailable)));
@@ -277,7 +314,7 @@ async fn exercise(state: State, case: Case) {
 async fn retry_proof_only_and_never_replay_http() {
     for state in [State::Approved, State::Confirmed] {
         for case in [Case::LostProof, Case::Retry, Case::LostResponse] {
-            exercise(state, case).await;
+            exercise(state, case, false).await;
         }
     }
 }
@@ -286,7 +323,7 @@ async fn retry_proof_only_and_never_replay_http() {
 async fn recheck_the_exact_record_after_proof_before_sending_or_retiring() {
     for state in [State::Approved, State::Confirmed] {
         for case in [Case::Replaced, Case::LateRevocation, Case::Revoked] {
-            exercise(state, case).await;
+            exercise(state, case, false).await;
         }
     }
 }
@@ -436,4 +473,91 @@ async fn relay_connects_only_for_vacant_enrollment_or_approved_traffic() {
     assert!(matches!(result, Err(Error::Unavailable)));
     assert!(open(root).state() == State::Approved);
     no_dial(&listener).await;
+}
+
+#[tokio::test]
+async fn confirm_distinguishes_missing_proof_from_a_lost_response() {
+    for case in [Case::LostProof, Case::LostResponse] {
+        exercise(State::Approved, case, true).await;
+    }
+}
+
+#[tokio::test]
+async fn command_keeps_generations_separate_before_admission() {
+    use crate::private_link::{DIRECT_PAIR_LINK_FOR_TEST, SetupOutcome, setup_with_stream};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let invitation = encode(
+        &Route::Direct {
+            addresses: vec![Ipv4Addr::LOCALHOST],
+            port,
+        },
+        [3; 16],
+        &[4; 32],
+    )
+    .unwrap();
+    let setup = async |input: &str| {
+        setup_with_stream(root, root, "test", None, None, None, input.as_bytes()).await
+    };
+    assert_eq!(
+        setup(DIRECT_PAIR_LINK_FOR_TEST).await.unwrap(),
+        SetupOutcome::NoTerminal
+    );
+    assert_eq!(
+        setup("invalid").await.unwrap(),
+        SetupOutcome::Keyed(Outcome::Invalid)
+    );
+    fixture(root, port, State::Unconfirmed);
+    let record = root.join(CREDENTIALS_FILENAME);
+    let saved = fs::read(&record).unwrap();
+    let active = open(root);
+    let mismatch = answer(&active, true);
+    assert!(confirm(root, Some(&mismatch), false).await.is_err());
+    drop(active);
+    assert!(setup(DIRECT_PAIR_LINK_FOR_TEST).await.is_err());
+    assert_eq!(
+        setup(invitation.expose()).await.unwrap(),
+        SetupOutcome::Keyed(Outcome::Occupied)
+    );
+    assert_eq!(
+        confirm(root, Some("yes"), false).await.unwrap(),
+        Some(Outcome::Incomplete)
+    );
+    assert!(fs::read(&record).unwrap() == saved);
+    assert_eq!(
+        confirm(root, Some(&mismatch), false).await.unwrap(),
+        Some(Outcome::Mismatch)
+    );
+    assert!(Session::open(root).unwrap().is_none());
+    fixture(root, port, State::Confirmed);
+    assert_eq!(
+        confirm(root, None, true).await.unwrap(),
+        Some(Outcome::Kept)
+    );
+    assert!(open(root).state() == State::Confirmed);
+    assert!(
+        timeout(Duration::from_millis(30), listener.accept())
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn command_refuses_nonregular_and_oversized_state() {
+    use rustix::fs::{CWD, Mode, mkfifoat};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let file = root.join(CREDENTIALS_FILENAME);
+    mkfifoat(CWD, &file, Mode::RUSR | Mode::WUSR).unwrap();
+    assert!(confirm(root, Some("yes"), false).await.is_err());
+    fs::remove_file(&file).unwrap();
+    let out = File::create(&file).unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    out.set_permissions(fs::Permissions::from_mode(0o600))
+        .unwrap();
+    out.set_len(super::LIMIT + 1).unwrap();
+    assert!(confirm(root, Some("yes"), false).await.is_err());
+    assert_eq!(out.metadata().unwrap().len(), super::LIMIT + 1);
 }

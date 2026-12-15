@@ -741,6 +741,8 @@ impl Pairer for SplPairer {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SetupOutcome {
+    #[cfg(feature = "spl2")]
+    Keyed(direct::command::Outcome),
     Confirmed,
     MarkUsage,
     NoTerminal,
@@ -845,9 +847,45 @@ pub(crate) async fn setup_with_stream<R: Read>(
     terminal_fd: Option<std::os::fd::BorrowedFd<'_>>,
     input: R,
 ) -> Result<SetupOutcome, PrivateStateError> {
-    setup_with_pairer_and_stream_with_fault(
+    let lock = PrivateStateLock::acquire(config_root)?;
+    #[cfg(feature = "spl2")]
+    let link = match read_pair_link(input) {
+        Err(PrivateStateError::PairInputInvalid) => {
+            return Ok(SetupOutcome::Keyed(direct::command::Outcome::Invalid));
+        }
+        other => other?,
+    };
+    #[cfg(feature = "spl2")]
+    let input = {
+        if let Some(invitation) = pairlink::v2::parse(&link) {
+            return direct::command::setup(
+                lock,
+                invitation,
+                state_dir,
+                device_label,
+                stream,
+                mark_override,
+            )
+            .await
+            .map(SetupOutcome::Keyed);
+        }
+        // A legacy invitation needs its own positive parse. Never dial
+        // legacy after a failed keyed ceremony or replace a keyed slot.
+        if pairlink::parse(&link).is_err() {
+            return Ok(SetupOutcome::Keyed(direct::command::Outcome::Invalid));
+        }
+        if let Some(bytes) =
+            custody::Slot::probe(lock.root()).map_err(|_| PrivateStateError::MalformedCredential)?
+            && (direct::command::has_keyed_fields(&bytes)
+                || serde_json::from_slice::<Credential>(&bytes).is_err())
+        {
+            return Err(PrivateStateError::MalformedCredential);
+        }
+        link.as_bytes()
+    };
+    setup_legacy(
         &SplPairer,
-        config_root,
+        lock,
         state_dir,
         device_label,
         stream,
@@ -903,6 +941,7 @@ fn persist_new_pairing_credential(
     Ok(())
 }
 
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn setup_with_pairer_and_stream_with_fault<R: Read>(
     pairer: &dyn Pairer,
@@ -916,8 +955,34 @@ pub(crate) async fn setup_with_pairer_and_stream_with_fault<R: Read>(
     confirmed_write_fault: Option<&dyn DurableWriteFault>,
     grandfather_write_fault: Option<&dyn DurableWriteFault>,
 ) -> Result<SetupOutcome, PrivateStateError> {
-    let state_lock = PrivateStateLock::acquire(config_root)?;
+    setup_legacy(
+        pairer,
+        PrivateStateLock::acquire(config_root)?,
+        state_dir,
+        device_label,
+        stream,
+        mark_override,
+        terminal_fd,
+        input,
+        confirmed_write_fault,
+        grandfather_write_fault,
+    )
+    .await
+}
 
+#[allow(clippy::too_many_arguments)]
+async fn setup_legacy<R: Read>(
+    pairer: &dyn Pairer,
+    state_lock: PrivateStateLock,
+    state_dir: &Path,
+    device_label: &str,
+    stream: Option<&str>,
+    mark_override: Option<&str>,
+    terminal_fd: Option<std::os::fd::BorrowedFd<'_>>,
+    input: R,
+    confirmed_write_fault: Option<&dyn DurableWriteFault>,
+    grandfather_write_fault: Option<&dyn DurableWriteFault>,
+) -> Result<SetupOutcome, PrivateStateError> {
     let parsed_mark = if let Some(mark_str) = mark_override {
         match crate::journal_mark::parse_mark_words(mark_str) {
             Some(words) => Some(words),
@@ -1149,6 +1214,10 @@ pub(crate) fn load_credential(config_root: &Path) -> Result<Option<Credential>, 
     else {
         return Ok(None);
     };
+    #[cfg(feature = "spl2")]
+    if direct::command::has_keyed_fields(&bytes) {
+        return Err(PrivateStateError::MalformedCredential);
+    }
     serde_json::from_slice(&bytes)
         .map(Some)
         .map_err(|_| PrivateStateError::MalformedCredential)

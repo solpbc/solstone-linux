@@ -115,6 +115,7 @@ pub(crate) fn setup_unverifiable_line() -> &'static str {
 pub(crate) fn confirm_unverifiable_line() -> &'static str {
     text!("linux.pair.thiscomputercouldntworkoutthejournalsmarks2")
 }
+#[cfg(not(feature = "spl2"))]
 pub(crate) fn mark_help() -> &'static str {
     text!("linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp")
 }

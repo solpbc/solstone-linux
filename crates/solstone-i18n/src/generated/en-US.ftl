@@ -2157,9 +2157,33 @@ m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e6
 
 m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e67783131 = screen intake can't start: { "GStreamer" } is missing { $elements }. install the { "GStreamer" } good and base plugins with your package manager, then choose try again on the screen page.
 
+m6c696e75782e706169722e6162616e646f6e = start pairing over?
+
+m6c696e75782e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
+
 m6c696e75782e706169722e63616e63656c = cancel
 
+m6c696e75782e706169722e636865636b696e67 = checking the connection…
+
+m6c696e75782e706169722e636f6e6e6563746564 = connected to your journal
+
 m6c696e75782e706169722e636f6e74696e7565 = continue
+
+m6c696e75782e706169722e656e646564 = this pairing has ended
+
+m6c696e75782e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
+
+m6c696e75782e706169722e696e636f6d706c657465 = the mark needs both colors, pictures and angles, then both words.
+
+m6c696e75782e706169722e696e74616374 = your current pairing hasn't changed.
+
+m6c696e75782e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
+
+m6c696e75782e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
+
+m6c696e75782e706169722e6b656570 = keep this attempt
+
+m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = one more step: check your journal's mark.{ "\u000a" }{ "\u000a  " }your journal's mark: { $spoken }{ "\u000a" }{ "\u000a" }your journal shows this same mark in its network app. it should match, exactly.{ "\u000a" }does this match your journal? type { "yes" } or { "no" }:{ "\u000a" }
 
@@ -2167,11 +2191,23 @@ m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736
 
 m6c696e75782e706169722e70616972696e6763616e63656c6c65646e6f7468696e6774686973636f6d70757465726861736b65707477656e = pairing cancelled. nothing this computer has kept went to that journal through this link. get a fresh pairing link from your journal and run setup again when you're ready.
 
+m6c696e75782e706169722e70656e64696e67 = your progress is on this device. try again to finish pairing.
+
+m6c696e75782e706169722e72657374617274 = start pairing over
+
+m6c696e75782e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+
+m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network app. you can type just the words and numbers in order, with spaces between them.
+
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = the mark words you gave don't match the journal's mark, so this computer isn't paired, and nothing it has kept went to that journal through this link. check the words, get a fresh pairing link from your journal and run setup again.
 
 m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b73 = this computer couldn't work out the journal's mark, so the words you gave can't be matched. this computer isn't paired, and nothing it has kept went to that journal through this link. get a fresh pairing link from your journal and run setup in a terminal to decide for yourself.
 
 m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b7332 = this computer couldn't work out the journal's mark, so the words you gave can't be matched. waiting for you to confirm your journal's mark. nothing waiting goes into your journal until you do. run { "solstone-linux confirm" } in a terminal to decide for yourself.
+
+m6c696e75782e706169722e756e66696e6973686564 = pairing isn't confirmed
+
+m6c696e75782e706169722e756e6b6e6f776e = couldn't verify the connection
 
 m6c696e75782e706169722e7768656e796f757265726561647972756e736f6c73746f6e656c696e7578636f6e6669726d = when you're ready, run: { "solstone-linux confirm" }
 

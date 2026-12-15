@@ -128,6 +128,11 @@ pub(super) struct Snapshot {
 }
 impl Snapshot {
     #[cfg(feature = "spl2")]
+    pub fn matches_bytes(&self, bytes: &[u8]) -> bool {
+        self.revision == Some(spl_core::ca::sha256(bytes))
+    }
+
+    #[cfg(feature = "spl2")]
     pub fn state(&self) -> Option<State> {
         match &self.record {
             Record::Paired { state, .. } => Some(*state),
@@ -167,11 +172,17 @@ pub(super) struct Slot {
 
 impl Slot {
     pub fn acquire(root: &Path) -> Result<Self> {
-        Ok(Self {
+        Ok(Self::with_lock(
+            PrivateStateLock::acquire(root).map_err(|_| Unavailable)?,
+        ))
+    }
+
+    pub fn with_lock(lock: PrivateStateLock) -> Self {
+        Self {
             attempt: Arc::new(()),
-            lock: PrivateStateLock::acquire(root).map_err(|_| Unavailable)?,
+            lock,
             fault: Box::new(NoWriteFault),
-        })
+        }
     }
     fn root(&self) -> Result<File> {
         let root = &self.lock.canonical_root;
@@ -190,11 +201,21 @@ impl Slot {
         }
         Ok(folder)
     }
-    fn bytes(&self, sync: bool) -> Result<Option<Vec<u8>>> {
-        let dir = self.root()?;
+    #[cfg(feature = "spl2")]
+    pub fn probe(root: &Path) -> Result<Option<Vec<u8>>> {
+        use rustix::fs::{Mode, OFlags, open};
+        let flags = OFlags::NOFOLLOW | OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
+        match open(root, flags, Mode::empty()) {
+            Ok(fd) => Self::read_at(&File::from(fd), false),
+            Err(rustix::io::Errno::NOENT) => Ok(None),
+            Err(_) => Err(Unavailable),
+        }
+    }
+
+    fn read_at(dir: &File, sync: bool) -> Result<Option<Vec<u8>>> {
         use rustix::fs::{Mode, OFlags, openat};
         let found = match openat(
-            &dir,
+            dir,
             CREDENTIALS_FILENAME,
             OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::RDONLY | OFlags::CLOEXEC,
             Mode::empty(),
@@ -226,6 +247,12 @@ impl Slot {
             Err(rustix::io::Errno::NOENT) => None,
             Err(_) => return Err(Unavailable),
         };
+        Ok(found)
+    }
+
+    fn bytes(&self, sync: bool) -> Result<Option<Vec<u8>>> {
+        let dir = self.root()?;
+        let found = Self::read_at(&dir, sync)?;
         if sync {
             self.fault
                 .before(DurableWriteStage::DirSync)
@@ -356,4 +383,4 @@ impl Slot {
     }
 }
 #[cfg(all(test, feature = "full-tests"))]
-mod tests;
+pub(super) mod tests;
