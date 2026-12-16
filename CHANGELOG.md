@@ -5,9 +5,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.72] - 2026-12-16
+
 ### Added
 
-- when Claude Code or Codex session logs are in their usual places on this computer, the solstone app for linux now offers each as its own source under add more and from the command line. you can import your existing history once, or keep the source on for both existing and new sessions. only what you typed and the reply before it go into your journal (Claude Code prompts older than its kept transcripts arrive without replies), while tool output and non-interactive or SDK sessions stay out.
+- when Claude Code or Codex session logs are in their usual places on this computer, the solstone app for linux now offers each as its own source under "add more" and from the command line. once your journal is updated, you can import your existing history one time, or keep the source on for both existing and new sessions. only what you typed and the reply before it go into your journal (Claude Code prompts older than its kept transcripts arrive without replies), while tool output and non-interactive or SDK sessions stay out.
 
 ### Changed
 
