@@ -436,6 +436,11 @@ int main(int argc, char **argv) {
     arg("--setenv"); arg("XDG_RUNTIME_DIR"); arg(runtime);
     arg("--setenv"); arg("LD_LIBRARY_PATH"); arg(libs);
     arg("--setenv"); arg("LD_PRELOAD"); arg(FIXED "/tile/libsol_block_primary.so");
+    // The bundled WebKitGTK engine is built against GStreamer 1.20 headers,
+    // before GST_VIDEO_FORMAT_DMA_DRM existed. Disabling the GL video sink
+    // negotiates linear frames on newer host VA-API stacks while keeping
+    // hardware decode.
+    arg("--setenv"); arg("WEBKIT_GST_DISABLE_GL_SINK"); arg("1");
     if (x11) {
         arg("--setenv"); arg("GDK_BACKEND"); arg("x11");
         if (xauth) {

@@ -517,3 +517,298 @@ fn installer_rejects_archive_for_another_architecture() {
     );
     assert_eq!(snapshot(temp.path()), before);
 }
+
+#[cfg(feature = "full-tests")]
+#[test]
+fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() {
+    let temp = tempfile::tempdir_in("/var/tmp").unwrap();
+    let root = temp.path().join("prefix");
+    let runtime = root.join("opt/solstone-webkit");
+    fs::create_dir_all(runtime.join("bin")).unwrap();
+    fs::create_dir_all(runtime.join("licenses")).unwrap();
+    fs::create_dir_all(root.join("bin")).unwrap();
+    let home = temp.path().join("home");
+    let state = temp.path().join("state");
+    fs::create_dir_all(&home).unwrap();
+    fs::create_dir_all(&state).unwrap();
+
+    let viewer = runtime.join("bin/journal");
+    fs::write(
+        &viewer,
+        b"#!/bin/sh\nprintf '%s\\n' \"${WEBKIT_GST_DISABLE_GL_SINK-UNSET}\"\n",
+    )
+    .unwrap();
+    fs::set_permissions(&viewer, fs::Permissions::from_mode(0o755)).unwrap();
+    let sources = b"fixture engine source notice\n";
+    fs::write(runtime.join("licenses/sources"), sources).unwrap();
+    let inventory = serde_json::json!({
+        "webkit": "fixture",
+        "files": {"licenses/sources": format!("{:x}", Sha256::digest(sources))}
+    });
+    fs::write(runtime.join("runtime.json"), inventory.to_string()).unwrap();
+
+    let generated = Command::new("python3")
+        .current_dir(workspace_root().join("journal-viewer"))
+        .args([
+            "-B",
+            "-c",
+            "import sys\nfrom pathlib import Path\nfrom release import launcher\nsys.stdout.write(launcher(Path(sys.argv[1])))",
+        ])
+        .arg(&runtime)
+        .output()
+        .unwrap();
+    assert!(generated.status.success(), "{}", output_text(&generated));
+    let launcher = root.join("bin/solstone-linux-journal");
+    fs::write(&launcher, &generated.stdout).unwrap();
+    fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755)).unwrap();
+
+    // 1) Portable layout ($root != /opt/solstone-webkit -> bwrap branch).
+    for ambient in [None, Some("0")] {
+        let mut cmd = Command::new(&launcher);
+        cmd.env("HOME", &home)
+            .env("XDG_STATE_HOME", &state)
+            .env_remove("WEBKIT_GST_DISABLE_GL_SINK");
+        if let Some(value) = ambient {
+            cmd.env("WEBKIT_GST_DISABLE_GL_SINK", value);
+        }
+        let output = cmd.output().unwrap();
+        assert!(
+            output.status.success(),
+            "portable launcher failed (ambient={ambient:?}): {}",
+            output_text(&output)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "1\n",
+            "portable launcher must pass WEBKIT_GST_DISABLE_GL_SINK=1 (ambient={ambient:?})"
+        );
+    }
+
+    // 2) Fixed system layout (/usr/bin/solstone-linux-journal + /opt/solstone-webkit).
+    // Build a shadow /usr/bin whose bwrap fails loud (exit 99), proving the fixed
+    // exec branch runs without relying on any system-installed package.
+    let shadow = temp.path().join("shadow-usr-bin");
+    fs::create_dir_all(&shadow).unwrap();
+    for entry in fs::read_dir("/usr/bin").unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name();
+        if name == "solstone-linux-journal" || name == "bwrap" {
+            continue;
+        }
+        symlink(
+            Path::new("/tmp/host-usr-bin").join(&name),
+            shadow.join(&name),
+        )
+        .unwrap();
+    }
+    let trap_bwrap = shadow.join("bwrap");
+    fs::write(&trap_bwrap, b"#!/bin/sh\nexit 99\n").unwrap();
+    fs::set_permissions(&trap_bwrap, fs::Permissions::from_mode(0o755)).unwrap();
+    let shadow_launcher = shadow.join("solstone-linux-journal");
+    fs::write(&shadow_launcher, &generated.stdout).unwrap();
+    fs::set_permissions(&shadow_launcher, fs::Permissions::from_mode(0o755)).unwrap();
+
+    for ambient in [None, Some("0")] {
+        let mut cmd = Command::new("/usr/bin/bwrap");
+        cmd.args([
+            "--ro-bind",
+            "/",
+            "/",
+            "--dev-bind",
+            "/dev",
+            "/dev",
+            "--proc",
+            "/proc",
+            "--tmpfs",
+            "/tmp",
+            "--ro-bind",
+            "/usr/bin",
+            "/tmp/host-usr-bin",
+            "--tmpfs",
+            "/opt",
+            "--ro-bind",
+        ])
+        .arg(&runtime)
+        .arg("/opt/solstone-webkit")
+        .arg("--ro-bind")
+        .arg(&shadow)
+        .arg("/usr/bin")
+        .arg("--bind")
+        .arg(&state)
+        .arg(&state)
+        .arg("/usr/bin/solstone-linux-journal")
+        .env("HOME", &home)
+        .env("XDG_STATE_HOME", &state)
+        .env_remove("WEBKIT_GST_DISABLE_GL_SINK");
+        if let Some(value) = ambient {
+            cmd.env("WEBKIT_GST_DISABLE_GL_SINK", value);
+        }
+        let output = cmd.output().unwrap();
+        assert!(
+            output.status.success(),
+            "fixed-layout launcher failed (ambient={ambient:?}): {}",
+            output_text(&output)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "1\n",
+            "fixed-layout launcher must pass WEBKIT_GST_DISABLE_GL_SINK=1 (ambient={ambient:?})"
+        );
+    }
+}
+
+#[cfg(feature = "full-tests")]
+#[test]
+fn tile_launcher_disables_webkit_gst_gl_sink_under_worst_case_argv() {
+    let temp = tempfile::tempdir_in("/var/tmp").unwrap();
+    let root = temp.path().join("prefix");
+    let runtime = root.join("opt/solstone-webkit");
+    fs::create_dir_all(runtime.join("bin")).unwrap();
+    fs::create_dir_all(runtime.join("tile")).unwrap();
+    fs::create_dir_all(runtime.join("licenses")).unwrap();
+    fs::create_dir_all(root.join("bin")).unwrap();
+    let state = temp.path().join("state");
+    fs::create_dir_all(&state).unwrap();
+
+    let tile_src = temp.path().join("stub_tile.c");
+    fs::write(
+        &tile_src,
+        r#"#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+int main(int argc, char **argv) {
+    const char *v = getenv("WEBKIT_GST_DISABLE_GL_SINK");
+    if (argc == 2 && strcmp(argv[1], "--probe") == 0) {
+        if (v && strcmp(v, "1") == 0) {
+            puts("sealed");
+            return 0;
+        }
+        puts("missing");
+        return 1;
+    }
+    printf("%s\n", v ? v : "UNSET");
+    return 0;
+}
+"#,
+    )
+    .unwrap();
+    let cc = std::env::var("CC").unwrap_or_else(|_| "cc".to_owned());
+    let tile_bin = runtime.join("bin/tile");
+    let cc_tile = Command::new(&cc)
+        .args(["-O2", "-o"])
+        .arg(&tile_bin)
+        .arg(&tile_src)
+        .output()
+        .unwrap();
+    assert!(cc_tile.status.success(), "{}", output_text(&cc_tile));
+
+    let guard_src = temp.path().join("stub_guard.c");
+    fs::write(&guard_src, "int sol_stub_guard(void) { return 0; }\n").unwrap();
+    let guard_so = runtime.join("tile/libsol_block_primary.so");
+    let cc_guard = Command::new(&cc)
+        .args(["-shared", "-fPIC", "-o"])
+        .arg(&guard_so)
+        .arg(&guard_src)
+        .output()
+        .unwrap();
+    assert!(cc_guard.status.success(), "{}", output_text(&cc_guard));
+
+    fs::copy(
+        workspace_root().join("tile-viewer/nsswitch.conf"),
+        runtime.join("tile/nsswitch.conf"),
+    )
+    .unwrap();
+    let sources = b"fixture engine source notice\n";
+    fs::write(runtime.join("licenses/sources"), sources).unwrap();
+    let inventory = serde_json::json!({
+        "webkit": "fixture",
+        "files": {"licenses/sources": format!("{:x}", Sha256::digest(sources))}
+    });
+    fs::write(runtime.join("runtime.json"), inventory.to_string()).unwrap();
+
+    let generated = Command::new("python3")
+        .current_dir(workspace_root().join("tile-viewer"))
+        .args([
+            "-B",
+            "-c",
+            "import sys\nfrom pathlib import Path\nfrom release import launcher\nsys.stdout.buffer.write(launcher(Path(sys.argv[1])))",
+        ])
+        .arg(&runtime)
+        .output()
+        .unwrap();
+    assert!(generated.status.success(), "{}", output_text(&generated));
+    let launcher = root.join("bin/solstone-linux-tile");
+    fs::write(&launcher, &generated.stdout).unwrap();
+    fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let uid = rustix::process::getuid().as_raw();
+    let run_dir = format!("/run/user/{uid}");
+    let driver = r#"
+import os, socket, subprocess, sys
+launcher, state_dir, run_dir, ambient = sys.argv[1:5]
+sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+sock.bind("/tmp/.X11-unix/X99")
+sock.listen(1)
+xauth = "/tmp/test-xauth"
+with open(xauth, "wb") as f:
+    f.write(b"cookie")
+env = {
+    "XDG_RUNTIME_DIR": run_dir,
+    "XDG_STATE_HOME": state_dir,
+    "DISPLAY": ":99",
+    "XAUTHORITY": xauth,
+    "LANG": "en_US.UTF-8",
+    "LC_ALL": "en_US.UTF-8",
+    "LC_MESSAGES": "en_US.UTF-8",
+    "LC_CTYPE": "en_US.UTF-8",
+    "XDG_SESSION_TYPE": "x11",
+    "XDG_CURRENT_DESKTOP": "KDE",
+    "GTK_THEME": "Adwaita",
+}
+if ambient != "UNSET":
+    env["WEBKIT_GST_DISABLE_GL_SINK"] = ambient
+check = subprocess.run([launcher, "--check"], env=env, capture_output=True, text=True)
+opened = subprocess.run([launcher], env=env, capture_output=True, text=True)
+sock.close()
+print(f"check={check.returncode} open_rc={opened.returncode} open_out={opened.stdout.strip()}")
+if check.returncode != 0 or opened.returncode != 0 or opened.stdout.strip() != "1":
+    sys.exit(1)
+"#;
+
+    for ambient in ["UNSET", "0"] {
+        let output = Command::new("/usr/bin/bwrap")
+            .args([
+                "--ro-bind",
+                "/",
+                "/",
+                "--dev-bind",
+                "/dev",
+                "/dev",
+                "--proc",
+                "/proc",
+                "--tmpfs",
+                "/run",
+                "--dir",
+                &run_dir,
+                "--tmpfs",
+                "/tmp",
+                "--dir",
+                "/tmp/.X11-unix",
+                "--bind",
+            ])
+            .arg(&state)
+            .arg(&state)
+            .args(["--", "python3", "-c", driver])
+            .arg(&launcher)
+            .arg(&state)
+            .arg(&run_dir)
+            .arg(ambient)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "tile launcher worst-case argv test failed (ambient={ambient}): {}",
+            output_text(&output)
+        );
+    }
+}

@@ -74,11 +74,16 @@ if [ "$mode" = check ]; then
     fi
     exit 0
 fi
+# The bundled WebKitGTK engine is built against GStreamer 1.20 headers, before
+# GST_VIDEO_FORMAT_DMA_DRM existed. On hosts with newer GStreamer and VA-API,
+# WebKitGLVideoSink negotiates DMA_DRM buffers that 2D canvases cannot sample.
+# Disabling the GL video sink negotiates linear frames while keeping hardware decode.
 if [ "$root" = "$fixed" ]; then
-    LD_LIBRARY_PATH=$libs exec "$fixed/bin/journal"
+    LD_LIBRARY_PATH=$libs WEBKIT_GST_DISABLE_GL_SINK=1 exec "$fixed/bin/journal"
 fi
 # The release build embeds absolute helper paths. Mount the verified portable
 # tree there for this process only. Keep the kernel's normal namespace policy.
 exec flock -s "$root/runtime.json" /usr/bin/bwrap --die-with-parent --bind / / --dev-bind /dev /dev --proc /proc \
     --tmpfs /opt --ro-bind "$root" "$fixed" --setenv LD_LIBRARY_PATH "$libs" \
+    --setenv WEBKIT_GST_DISABLE_GL_SINK 1 \
     "$fixed/bin/journal"

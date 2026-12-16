@@ -75,6 +75,7 @@ static void open_with_default_handler(const char *url)
 {
     g_autoptr(GAppLaunchContext) launch = g_app_launch_context_new();
     g_app_launch_context_unsetenv(launch, "LD_LIBRARY_PATH");
+    g_app_launch_context_unsetenv(launch, "WEBKIT_GST_DISABLE_GL_SINK");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_LANGUAGE");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_NEW_NAME");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_TITLE");
