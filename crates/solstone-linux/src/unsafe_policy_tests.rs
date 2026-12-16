@@ -1094,12 +1094,22 @@ impl<'ast> Visit<'ast> for AstScanner<'_> {
 
 impl AstScanner<'_> {
     fn approved_include(&self, node: &syn::Macro) -> bool {
-        self.path == Path::new("crates/solstone-linux/src/tray.rs")
+        let is_tray_include = self.path == Path::new("crates/solstone-linux/src/tray.rs")
             && self.ancestry.last().is_some_and(
                 |node| matches!(node, AncestryNode::Module { name, .. } if name == "generated"),
             )
             && node.tokens.to_string() == "concat ! (env ! (\"OUT_DIR\") , \"/tray_icons.rs\")"
-            && self.workspace_root.join(self.path).is_file()
+            && self.workspace_root.join(self.path).is_file();
+        let is_i18n_meta_parser_include = self.path == Path::new("crates/solstone-i18n/build.rs")
+            && self.ancestry.last().is_some_and(
+                |node| matches!(node, AncestryNode::Module { name, .. } if name == "meta_parser"),
+            )
+            && node.tokens.to_string() == "\"src/meta_parser.rs\""
+            && self
+                .workspace_root
+                .join("crates/solstone-i18n/src/meta_parser.rs")
+                .is_file();
+        is_tray_include || is_i18n_meta_parser_include
     }
 }
 
@@ -2692,9 +2702,10 @@ fn metadata_output_prunes_only_the_exact_member_subtree() {
     assert!(inventory.absolute_files.contains(&clean));
 }
 
-// include source is rejected except for the exact generated tray icon include.
+// include source is rejected except for the exact reviewed exemptions
+// (tray icons in tray.rs and the shared i18n meta parser in solstone-i18n/build.rs).
 #[test]
-fn include_boundary_has_one_exact_exemption() {
+fn include_boundary_has_only_exact_exemptions() {
     for source in [
         "include!(\"local.rs\");",
         "include!(concat!(env!(\"OUT_DIR\"), \"/other.rs\"));",
@@ -2725,6 +2736,58 @@ fn include_boundary_has_one_exact_exemption() {
     let error = scan_fixture(&fixture).expect_err("near-match tray include must fail");
     assert_eq!(error.cause, ScanErrorCause::UnapprovedInclude);
     assert_eq!(error.path, Path::new("crates/solstone-linux/src/tray.rs"));
+}
+
+// include of the shared i18n meta parser is confined to crates/solstone-i18n/build.rs.
+#[test]
+fn include_boundary_confines_i18n_meta_parser_include() {
+    let fixture = fixture_workspace();
+    let i18n_root = fixture.root.path().join("crates/solstone-i18n");
+    fs::create_dir_all(i18n_root.join("src")).expect("create solstone-i18n src");
+    fs::write(
+        fixture.root.path().join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/solstone-linux\", \"crates/helper\", \"crates/solstone-i18n\"]\n",
+    )
+    .expect("update fixture workspace manifest");
+    fs::write(
+        i18n_root.join("Cargo.toml"),
+        "[package]\nname = \"solstone-i18n\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
+    )
+    .expect("write solstone-i18n manifest");
+    fs::write(i18n_root.join("src/lib.rs"), "pub fn safe() {}\n").expect("write i18n lib");
+    fs::write(i18n_root.join("src/meta_parser.rs"), "pub fn parse() {}\n")
+        .expect("write meta_parser");
+    fs::write(
+        i18n_root.join("build.rs"),
+        "mod meta_parser { include!(\"src/meta_parser.rs\"); }\nfn main() {}\n",
+    )
+    .expect("write exact meta_parser include");
+    scan_fixture(&fixture).expect("exact i18n meta_parser include is approved");
+
+    for bad_build in [
+        "mod meta_parser { include!(\"src/other.rs\"); }\nfn main() {}\n",
+        "mod other { include!(\"src/meta_parser.rs\"); }\nfn main() {}\n",
+        "include!(\"src/meta_parser.rs\");\nfn main() {}\n",
+    ] {
+        fs::write(i18n_root.join("build.rs"), bad_build).expect("write near-match i18n include");
+        let error = scan_fixture(&fixture).expect_err("near-match i18n include must fail");
+        assert_eq!(error.cause, ScanErrorCause::UnapprovedInclude);
+        assert_eq!(error.path, Path::new("crates/solstone-i18n/build.rs"));
+    }
+
+    fs::write(
+        i18n_root.join("build.rs"),
+        "mod meta_parser { include!(\"src/meta_parser.rs\"); }\nfn main() {}\n",
+    )
+    .expect("restore exact i18n include");
+    fs::write(
+        &fixture.primary_lib,
+        "mod meta_parser { include!(\"src/meta_parser.rs\"); }\n",
+    )
+    .expect("write wrong-file meta_parser include");
+    let error = scan_fixture(&fixture).expect_err("wrong-file meta_parser include must fail");
+    assert_eq!(error.cause, ScanErrorCause::UnapprovedInclude);
+    assert_eq!(error.path, Path::new("crates/solstone-linux/src/lib.rs"));
 }
 
 // comments that resemble unsafe syntax are not Rust findings.

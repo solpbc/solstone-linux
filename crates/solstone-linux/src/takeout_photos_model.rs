@@ -413,7 +413,7 @@ pub fn tile_signal(doc: &TakeoutPhotosDocument) -> Option<TakeoutPhotosTileSigna
             TakeoutFailureReason::NoPhotos | TakeoutFailureReason::JournalUnsupported => None,
             _ => Some(TakeoutPhotosTileSignal {
                 priority: TakeoutTilePriority::NeedsAttention,
-                word_key: "linux.deck.state.needsattention",
+                word_key: "linux.import.attention",
                 subline_key: "linux.window.takeoutphotos.tile.attention",
                 done_count: None,
                 total_count: None,
@@ -424,7 +424,7 @@ pub fn tile_signal(doc: &TakeoutPhotosDocument) -> Option<TakeoutPhotosTileSigna
             | TakeoutInterruptReason::SourceChanged
             | TakeoutInterruptReason::JournalError => Some(TakeoutPhotosTileSignal {
                 priority: TakeoutTilePriority::NeedsAttention,
-                word_key: "linux.deck.state.needsattention",
+                word_key: "linux.import.attention",
                 subline_key: "linux.window.takeoutphotos.tile.attention",
                 done_count: None,
                 total_count: None,
@@ -432,7 +432,7 @@ pub fn tile_signal(doc: &TakeoutPhotosDocument) -> Option<TakeoutPhotosTileSigna
             TakeoutInterruptReason::JournalOffline | TakeoutInterruptReason::AppRestarted => {
                 Some(TakeoutPhotosTileSignal {
                     priority: TakeoutTilePriority::Paused,
-                    word_key: "linux.deck.state.paused",
+                    word_key: "linux.import.paused",
                     subline_key: "linux.window.takeoutphotos.tile.paused",
                     done_count: None,
                     total_count: None,

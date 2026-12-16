@@ -221,3 +221,82 @@ fn shell_import_tile_rolls_up_takeout_photos_with_worst_signal_wins() {
     let failed_tile = import_tile_model_with_photos(None, &[], false, 0, Some(failed_json));
     assert_eq!(failed_tile.state, ImportTileState::NeedsAttention);
 }
+
+#[test]
+fn tile_signal_keys_resolve_in_live_catalog_across_all_active_arms() {
+    let rid = valid_review_id();
+    let cases = [
+        (
+            "failed-actionable",
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"limit","can_retry":false}}"#.to_owned(),
+            TakeoutTilePriority::NeedsAttention,
+        ),
+        (
+            "interrupted-source-missing",
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"scanning","reason":"source_missing","can_resume_in_place":false,"can_cancel":true}}"#.to_owned(),
+            TakeoutTilePriority::NeedsAttention,
+        ),
+        (
+            "interrupted-source-changed",
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"scanning","reason":"source_changed","can_resume_in_place":false,"can_cancel":true}}"#.to_owned(),
+            TakeoutTilePriority::NeedsAttention,
+        ),
+        (
+            "interrupted-journal-error",
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"scanning","reason":"journal_error","can_resume_in_place":true,"can_cancel":true}}"#.to_owned(),
+            TakeoutTilePriority::NeedsAttention,
+        ),
+        (
+            "interrupted-journal-offline",
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"journal_offline","can_resume_in_place":true,"can_cancel":true}}"#.to_owned(),
+            TakeoutTilePriority::Paused,
+        ),
+        (
+            "interrupted-app-restarted",
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"app_restarted","can_resume_in_place":false,"can_cancel":true}}"#.to_owned(),
+            TakeoutTilePriority::Paused,
+        ),
+        (
+            "ready-to-review",
+            format!(
+                r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"ready_to_review","review_id":"{rid}","input_kind":"archives","has_tgz":false,"can_cancel":true,"resuming":false}}}}"#
+            ),
+            TakeoutTilePriority::ReadyToReview,
+        ),
+        (
+            "transferring",
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"transferring","input_kind":"archives","has_tgz":false,"chosen_total":5,"received_count":2,"can_cancel":true}}"#.to_owned(),
+            TakeoutTilePriority::Sending,
+        ),
+        (
+            "scanning",
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"scanning","stage":"reading_local","input_kind":"archives","has_tgz":false,"parts_done":1,"parts_total":2,"items_checked":50,"photos_found":42,"can_cancel":true}}"#.to_owned(),
+            TakeoutTilePriority::Scanning,
+        ),
+    ];
+
+    for (label, raw, expected_priority) in cases {
+        let doc = parse_state(&raw);
+        let sig = tile_signal(&doc).unwrap_or_else(|| panic!("expected signal for {label}"));
+        assert_eq!(sig.priority, expected_priority, "{label}");
+
+        let word = solstone_i18n::render("en-US", sig.word_key, &[]);
+        assert_ne!(word, sig.word_key, "{label} word_key unresolved");
+
+        let subline = if let (Some(done), Some(total)) = (sig.done_count, sig.total_count) {
+            let done_s = done.to_string();
+            let total_s = total.to_string();
+            solstone_i18n::cardinal(
+                sig.subline_key,
+                total as i64,
+                &[
+                    ("doneDisplay", solstone_i18n::Value::String(&done_s)),
+                    ("totalDisplay", solstone_i18n::Value::String(&total_s)),
+                ],
+            )
+        } else {
+            solstone_i18n::render("en-US", sig.subline_key, &[])
+        };
+        assert_ne!(subline, sig.subline_key, "{label} subline_key unresolved");
+    }
+}

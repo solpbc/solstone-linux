@@ -8,6 +8,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 ### Fixed
 
 - in your journal's window on linux, screen frames could appear dark instead of showing the image on some graphics setups. this resolves it.
+- in import, folder check banners and status lines could show internal label text instead of "folder" or "just now" when a folder name or check time wasn't available. they now show the right text in your language.
 
 ## [2.0.72] - 2026-12-16
 

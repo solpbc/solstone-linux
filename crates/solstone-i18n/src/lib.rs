@@ -11,6 +11,8 @@ use unic_langid::LanguageIdentifier;
 #[rustfmt::skip]
 mod generated;
 mod locales;
+#[cfg(test)]
+mod meta_parser;
 
 use locales::SUPPORTED_LOCALES;
 
@@ -18,6 +20,205 @@ pub use generated::Value;
 
 const ENGLISH: &str = "en-US";
 static LOCALE: OnceLock<String> = OnceLock::new();
+
+const CONTRACTS_DATA: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/contracts.tsv"));
+
+const fn slice_cmp(data: &[u8], start: usize, end: usize, target: &[u8]) -> core::cmp::Ordering {
+    let len = end - start;
+    let min_len = if len < target.len() {
+        len
+    } else {
+        target.len()
+    };
+    let mut i = 0;
+    while i < min_len {
+        let a = data[start + i];
+        let b = target[i];
+        if a < b {
+            return core::cmp::Ordering::Less;
+        }
+        if a > b {
+            return core::cmp::Ordering::Greater;
+        }
+        i += 1;
+    }
+    if len < target.len() {
+        core::cmp::Ordering::Less
+    } else if len > target.len() {
+        core::cmp::Ordering::Greater
+    } else {
+        core::cmp::Ordering::Equal
+    }
+}
+
+const fn slice_eq(data: &[u8], start: usize, end: usize, target: &[u8]) -> bool {
+    matches!(
+        slice_cmp(data, start, end, target),
+        core::cmp::Ordering::Equal
+    )
+}
+
+const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    slice_eq(a, 0, a.len(), b)
+}
+
+const fn find_contract_range(id: &str) -> Option<(usize, usize)> {
+    let data = CONTRACTS_DATA;
+    let target = id.as_bytes();
+    let mut lo = 0;
+    let mut hi = data.len();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let mut line_start = mid;
+        while line_start > lo && data[line_start - 1] != b'\n' {
+            line_start -= 1;
+        }
+        let mut id_end = line_start;
+        while id_end < hi && data[id_end] != b'\t' && data[id_end] != b'\n' {
+            id_end += 1;
+        }
+        let mut line_end = id_end;
+        while line_end < hi && data[line_end] != b'\n' {
+            line_end += 1;
+        }
+        match slice_cmp(data, line_start, id_end, target) {
+            core::cmp::Ordering::Equal => {
+                let args_start = if id_end < line_end && data[id_end] == b'\t' {
+                    id_end + 1
+                } else {
+                    line_end
+                };
+                return Some((args_start, line_end));
+            }
+            core::cmp::Ordering::Less => {
+                lo = if line_end < hi { line_end + 1 } else { hi };
+            }
+            core::cmp::Ordering::Greater => {
+                hi = line_start;
+            }
+        }
+    }
+    None
+}
+
+const fn check_text_contract(id: &str) -> Result<(), &'static str> {
+    let Some((args_start, args_end)) = find_contract_range(id) else {
+        return Err("unknown catalog message id in text!()");
+    };
+    if args_start < args_end {
+        return Err(
+            "text!() called on a catalog message that requires arguments; use message!(), cardinal(), or render()",
+        );
+    }
+    Ok(())
+}
+
+const fn check_message_contract(id: &str, supplied: &[&str]) -> Result<(), &'static str> {
+    let Some((args_start, args_end)) = find_contract_range(id) else {
+        return Err("unknown catalog message id in message!()");
+    };
+
+    let mut i = 0;
+    while i < supplied.len() {
+        let mut j = i + 1;
+        while j < supplied.len() {
+            if bytes_eq(supplied[i].as_bytes(), supplied[j].as_bytes()) {
+                return Err("duplicate argument passed to message!()");
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+
+    let data = CONTRACTS_DATA;
+
+    let mut pos = args_start;
+    while pos < args_end {
+        let mut item_end = pos;
+        while item_end < args_end && data[item_end] != b',' {
+            item_end += 1;
+        }
+        if item_end < pos + 3 || data[item_end - 2] != b':' {
+            panic!("malformed contract entry in OUT_DIR/contracts.tsv");
+        }
+        if data[item_end - 1] != b's' {
+            return Err(
+                "message!() only supplies string arguments; use solstone_i18n::cardinal or solstone_i18n::render for typed or plural messages",
+            );
+        }
+        pos = if item_end < args_end {
+            item_end + 1
+        } else {
+            args_end
+        };
+    }
+
+    let mut s = 0;
+    while s < supplied.len() {
+        let mut found = false;
+        let mut pos = args_start;
+        while pos < args_end {
+            let mut item_end = pos;
+            while item_end < args_end && data[item_end] != b',' {
+                item_end += 1;
+            }
+            if slice_eq(data, pos, item_end - 2, supplied[s].as_bytes()) {
+                found = true;
+                break;
+            }
+            pos = if item_end < args_end {
+                item_end + 1
+            } else {
+                args_end
+            };
+        }
+        if !found {
+            return Err("unknown or extra argument passed to message!()");
+        }
+        s += 1;
+    }
+
+    let mut pos = args_start;
+    while pos < args_end {
+        let mut item_end = pos;
+        while item_end < args_end && data[item_end] != b',' {
+            item_end += 1;
+        }
+        let mut found = false;
+        let mut s = 0;
+        while s < supplied.len() {
+            if slice_eq(data, pos, item_end - 2, supplied[s].as_bytes()) {
+                found = true;
+                break;
+            }
+            s += 1;
+        }
+        if !found {
+            return Err("missing required argument in message!()");
+        }
+        pos = if item_end < args_end {
+            item_end + 1
+        } else {
+            args_end
+        };
+    }
+
+    Ok(())
+}
+
+#[doc(hidden)]
+pub const fn __assert_text_contract(id: &str) {
+    if let Err(reason) = check_text_contract(id) {
+        panic!("{}", reason);
+    }
+}
+
+#[doc(hidden)]
+pub const fn __assert_message_contract(id: &str, supplied: &[&str]) {
+    if let Err(reason) = check_message_contract(id, supplied) {
+        panic!("{}", reason);
+    }
+}
 
 fn parse_locale(value: &str) -> Option<LanguageIdentifier> {
     let base = value.split(['.', '@']).next()?.trim();
@@ -103,33 +304,90 @@ pub fn right_to_left() -> bool {
     is_rtl_locale(locale())
 }
 
-pub fn render(locale: &str, id: &str, args: &[(&str, Value<'_>)]) -> String {
-    generated::render_dotted_with_options(locale, id, args, is_rtl_locale(locale))
-        .or_else(|_| generated::render_dotted_with_options(ENGLISH, id, args, false))
-        .unwrap_or_else(|error| {
+fn render_with_fallback(
+    locale: &str,
+    id: &str,
+    args: &[(&str, Value<'_>)],
+    strict_dev: bool,
+) -> String {
+    let result =
+        match generated::render_dotted_with_options(locale, id, args, is_rtl_locale(locale)) {
+            Ok(rendered) => return rendered,
+            Err(generated::RenderError::UnknownLocale) => {
+                generated::render_dotted_with_options(ENGLISH, id, args, false)
+            }
+            Err(error) => {
+                if strict_dev {
+                    panic!("catalog render failed for {id:?} in locale {locale:?}: {error:?}");
+                }
+                generated::render_dotted_with_options(ENGLISH, id, args, false)
+            }
+        };
+    match result {
+        Ok(rendered) => rendered,
+        Err(error) => {
+            if strict_dev {
+                panic!(
+                    "catalog render failed for {id:?} in fallback locale {ENGLISH:?} (requested {locale:?}): {error:?}"
+                );
+            }
             tracing::error!(message_id = id, ?error, "catalog render failed");
             id.to_owned()
-        })
+        }
+    }
+}
+
+pub fn render(locale: &str, id: &str, args: &[(&str, Value<'_>)]) -> String {
+    render_with_fallback(locale, id, args, cfg!(any(debug_assertions, test)))
 }
 
 /// Render a message without dynamic arguments once per call site.
+///
+/// The message ID and zero-argument contract are checked at compile time:
+///
+/// ```
+/// let label = solstone_i18n::text!("linux.about.now");
+/// assert!(!label.is_empty());
+/// ```
+///
+/// ```compile_fail,E0080
+/// let _ = solstone_i18n::text!("linux.definitely.missing");
+/// ```
 #[macro_export]
 macro_rules! text {
     ($id:literal) => {{
+        const _: () = $crate::__assert_text_contract($id);
         static TEXT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
         TEXT.get_or_init(|| $crate::render($crate::locale(), $id, &[]))
             .as_str()
     }};
 }
 
-/// Render a message with named display arguments for the current process locale.
+/// Render a message with named string display arguments for the current process locale.
+///
+/// The message ID, string-only argument types, and exact argument name set are
+/// checked at compile time:
+///
+/// ```
+/// let rendered = solstone_i18n::message!("linux.cli.errorx", "error" => "boom");
+/// assert!(!rendered.is_empty());
+/// ```
+///
+/// ```compile_fail,E0080
+/// let _ = solstone_i18n::message!("linux.agents.waiting", "count" => 2, "display" => "2");
+/// ```
+///
+/// ```compile_fail,E0080
+/// let _ = solstone_i18n::message!("linux.cli.errorx", "error" => "boom", "extra" => "nope");
+/// ```
 #[macro_export]
 macro_rules! message {
-    ($id:literal, $($arg:literal => $value:expr),+ $(,)?) => {
+    ($id:literal, $($arg:literal => $value:expr),+ $(,)?) => {{
+        const _: () = $crate::__assert_message_contract($id, &[$($arg),+]);
         $crate::render($crate::locale(), $id, &[
             $(($arg, $crate::Value::String(&$value.to_string()))),+
         ])
-    };
+    }};
 }
 
 /// The portable profile has a bounded selector. Keep large counts in the
@@ -149,6 +407,7 @@ pub fn cardinal(id: &str, count: i64, display_args: &[(&str, Value<'_>)]) -> Str
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
 
     #[test]
     fn follows_posix_message_precedence_and_gettext_language_order() {
@@ -250,5 +509,337 @@ mod tests {
             isolated.contains('\u{2068}') && isolated.contains('\u{2069}'),
             "{isolated:?}"
         );
+    }
+
+    #[test]
+    fn compile_time_contract_checks_accept_valid_and_reject_malformed_shapes() {
+        assert_eq!(check_text_contract("linux.about.now"), Ok(()));
+        assert!(
+            check_text_contract("linux.definitely.missing")
+                .unwrap_err()
+                .contains("unknown catalog message id")
+        );
+        assert!(
+            check_text_contract("linux.cli.errorx")
+                .unwrap_err()
+                .contains("requires arguments")
+        );
+        assert!(
+            check_text_contract("linux.agents.waiting")
+                .unwrap_err()
+                .contains("requires arguments")
+        );
+
+        assert_eq!(
+            check_message_contract("linux.cli.errorx", &["error"]),
+            Ok(())
+        );
+        assert_eq!(
+            check_message_contract("linux.about.block", &["app", "journal"]),
+            Ok(())
+        );
+        // Order-independent set matching on multi-arg string messages.
+        assert_eq!(
+            check_message_contract("linux.about.block", &["journal", "app"]),
+            Ok(())
+        );
+
+        // Plural/cardinal key rejected by message!().
+        assert!(
+            check_message_contract("linux.agents.waiting", &["count", "display"])
+                .unwrap_err()
+                .contains("string arguments")
+        );
+        // Extra/unknown argument rejected.
+        assert!(
+            check_message_contract("linux.cli.errorx", &["error", "extra"])
+                .unwrap_err()
+                .contains("unknown or extra")
+        );
+        // Missing argument rejected.
+        assert!(
+            check_message_contract("linux.about.block", &["app"])
+                .unwrap_err()
+                .contains("missing required")
+        );
+        // Duplicate arguments rejected even when every required argument is present
+        // or when supplied count matches declared count.
+        assert!(
+            check_message_contract("linux.cli.errorx", &["error", "error"])
+                .unwrap_err()
+                .contains("duplicate")
+        );
+        assert!(
+            check_message_contract("linux.about.block", &["app", "journal", "app"])
+                .unwrap_err()
+                .contains("duplicate")
+        );
+        assert!(
+            check_message_contract("linux.about.block", &["app", "app"])
+                .unwrap_err()
+                .contains("duplicate")
+        );
+        // Unknown message ID rejected.
+        assert!(
+            check_message_contract("linux.definitely.missing", &["error"])
+                .unwrap_err()
+                .contains("unknown catalog message id")
+        );
+    }
+
+    #[test]
+    fn generated_contracts_match_compiled_catalog_independently() {
+        let generated_src = include_str!("generated/mod.rs");
+        let mut compiled_ids = BTreeSet::new();
+        for line in generated_src.lines() {
+            let trimmed = line.trim();
+            if let Some(rest) = trimmed.strip_prefix("(\"")
+                && let Some((id, tail)) = rest.split_once("\", MessageId::")
+                && !tail.is_empty()
+            {
+                compiled_ids.insert(id);
+            }
+        }
+        assert!(
+            !compiled_ids.is_empty(),
+            "failed to extract compiled IDS from generated/mod.rs"
+        );
+
+        let contracts_text = std::str::from_utf8(CONTRACTS_DATA).expect("contracts.tsv is UTF-8");
+        let mut parsed_contracts: Vec<(&str, Vec<(&str, &str)>)> = Vec::new();
+        for line in contracts_text.lines() {
+            let (id, raw_args) = match line.split_once('\t') {
+                Some((id, args)) => (id, args),
+                None => (line, ""),
+            };
+            let args = if raw_args.is_empty() {
+                Vec::new()
+            } else {
+                raw_args
+                    .split(',')
+                    .map(|item| {
+                        item.split_once(':')
+                            .unwrap_or_else(|| panic!("malformed arg {item:?} in {id:?}"))
+                    })
+                    .collect()
+            };
+            parsed_contracts.push((id, args));
+        }
+
+        let contract_ids: BTreeSet<&str> = parsed_contracts.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            contract_ids, compiled_ids,
+            "build.rs contracts.tsv drifted from generated/mod.rs IDS"
+        );
+
+        for (id, args) in &parsed_contracts {
+            assert!(
+                find_contract_range(id).is_some(),
+                "binary search failed to locate {id:?}"
+            );
+            let sample_args: Vec<(&str, Value<'_>)> = args
+                .iter()
+                .map(|(name, tag)| {
+                    let value = match *tag {
+                        "s" => Value::String("sample"),
+                        "c" => Value::Cardinal(2),
+                        "i" => Value::Integer(2),
+                        "b" => Value::Boolean(true),
+                        other => panic!("unexpected contract arg tag {other:?} for {id:?}"),
+                    };
+                    (*name, value)
+                })
+                .collect();
+            let rendered = generated::render_dotted_with_options(ENGLISH, id, &sample_args, false)
+                .unwrap_or_else(|err| panic!("contract for {id} failed render: {err:?}"));
+            assert_ne!(rendered, *id, "contract for {id} resolved to raw key");
+        }
+        assert!(find_contract_range("").is_none());
+        assert!(find_contract_range("0.before.first").is_none());
+        assert!(find_contract_range("zzz.after.last").is_none());
+        assert!(find_contract_range("linux.about").is_none());
+    }
+
+    #[test]
+    #[should_panic(expected = "InvalidArgumentType")]
+    fn dev_render_panics_on_string_count_for_cardinal_key() {
+        let _ = render(
+            ENGLISH,
+            "linux.agents.waiting",
+            &[
+                ("count", Value::String("2")),
+                ("display", Value::String("2")),
+            ],
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "UnknownArgument")]
+    fn dev_cardinal_panics_on_extra_display_argument() {
+        let _ = cardinal(
+            "linux.window.takeoutphotos.tile.sending",
+            2,
+            &[
+                ("display", Value::String("2")),
+                ("doneDisplay", Value::String("1")),
+                ("totalDisplay", Value::String("2")),
+            ],
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "MissingArgument")]
+    fn dev_render_panics_on_missing_argument() {
+        let _ = render(ENGLISH, "linux.cli.errorx", &[]);
+    }
+
+    #[test]
+    #[should_panic(expected = "DuplicateArgument")]
+    fn dev_cardinal_panics_on_duplicate_count_argument() {
+        let _ = cardinal(
+            "linux.agents.waiting",
+            2,
+            &[
+                ("count", Value::Cardinal(2)),
+                ("display", Value::String("2")),
+            ],
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "UnknownMessage")]
+    fn dev_render_panics_on_unknown_message_id() {
+        let _ = render(ENGLISH, "linux.definitely.missing", &[]);
+    }
+
+    #[test]
+    #[should_panic(expected = "OutOfRange")]
+    fn dev_render_panics_on_out_of_range_cardinal() {
+        let _ = render(
+            ENGLISH,
+            "linux.agents.waiting",
+            &[
+                ("count", Value::Cardinal(i64::MAX)),
+                ("display", Value::String("max")),
+            ],
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "OutOfRange")]
+    fn dev_cardinal_panics_on_negative_out_of_range_count() {
+        let _ = cardinal(
+            "linux.agents.waiting",
+            i64::MIN,
+            &[("display", Value::String("min"))],
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "MissingArgument")]
+    fn dev_unknown_locale_fallback_still_panics_on_missing_argument() {
+        let _ = render("xx-YY", "linux.cli.errorx", &[]);
+    }
+
+    #[test]
+    #[should_panic(expected = "InvalidArgumentType")]
+    fn dev_unknown_locale_fallback_still_panics_on_wrong_argument_type() {
+        let _ = render(
+            "xx-YY",
+            "linux.agents.waiting",
+            &[
+                ("count", Value::String("2")),
+                ("display", Value::String("2")),
+            ],
+        );
+    }
+
+    #[test]
+    fn valid_calls_and_unknown_locale_fallback_succeed_without_panicking() {
+        let plain = text!("linux.about.now");
+        assert_ne!(plain, "linux.about.now");
+
+        let msg = message!("linux.cli.errorx", "error" => "boom");
+        assert_ne!(msg, "linux.cli.errorx");
+
+        let singular = cardinal(
+            "linux.agents.waiting",
+            1,
+            &[("display", Value::String("1"))],
+        );
+        let plural = cardinal(
+            "linux.agents.waiting",
+            2,
+            &[("display", Value::String("2"))],
+        );
+        assert_ne!(singular, "linux.agents.waiting");
+        assert_ne!(plural, "linux.agents.waiting");
+        assert_ne!(singular, plural);
+
+        for loc in ["en-US", "de", "fr"] {
+            let localized = render(
+                loc,
+                "linux.agents.waiting",
+                &[
+                    ("count", Value::Cardinal(2)),
+                    ("display", Value::String("2")),
+                ],
+            );
+            assert_ne!(localized, "linux.agents.waiting", "locale {loc}");
+        }
+
+        // Unsupported locale falls back cleanly to English without panicking.
+        let fallback_plain = render("xx-YY", "linux.about.now", &[]);
+        let english_plain = render(ENGLISH, "linux.about.now", &[]);
+        assert_eq!(fallback_plain, english_plain);
+
+        let fallback_plural = render(
+            "xx-YY",
+            "linux.agents.waiting",
+            &[
+                ("count", Value::Cardinal(2)),
+                ("display", Value::String("2")),
+            ],
+        );
+        let english_plural = render(
+            ENGLISH,
+            "linux.agents.waiting",
+            &[
+                ("count", Value::Cardinal(2)),
+                ("display", Value::String("2")),
+            ],
+        );
+        assert_eq!(fallback_plural, english_plural);
+    }
+
+    #[test]
+    fn release_fallback_preserves_existing_owner_visible_behavior() {
+        let rtl_fallback = render_with_fallback(
+            "ar",
+            "linux.cli.errorx",
+            &[("error", Value::String("x"))],
+            false,
+        );
+        let english = render(
+            ENGLISH,
+            "linux.cli.errorx",
+            &[("error", Value::String("x"))],
+        );
+        assert_eq!(rtl_fallback, english);
+        assert!(
+            !rtl_fallback.contains('\u{2068}') && !rtl_fallback.contains('\u{2069}'),
+            "{rtl_fallback:?}"
+        );
+
+        let malformed = render_with_fallback(
+            ENGLISH,
+            "linux.agents.waiting",
+            &[
+                ("count", Value::String("2")),
+                ("display", Value::String("2")),
+            ],
+            false,
+        );
+        assert_eq!(malformed, "linux.agents.waiting");
     }
 }

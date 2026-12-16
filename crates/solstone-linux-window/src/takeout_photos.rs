@@ -2119,7 +2119,10 @@ mod tests {
     }
 
     fn echo_strings() -> TakeoutPhotosStrings {
-        TakeoutPhotosStrings::new(Rc::new(|key, args| {
+        let live = TakeoutPhotosStrings::live();
+        TakeoutPhotosStrings::new(Rc::new(move |key, args| {
+            let rendered = live.msg(key, args);
+            assert_ne!(rendered, key, "unresolved live catalog key {key}");
             if args.is_empty() {
                 format!("[{key}]")
             } else {

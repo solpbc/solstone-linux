@@ -426,6 +426,17 @@ fn scan_items(
                 let generated = PathBuf::from(env!("OUT_DIR")).join("tray_icons.rs");
                 scan_rust_file(root, &generated, identity.clone(), inventory, visited)?;
             }
+            IncludeInput::GeneratedI18nContracts => {
+                if !approved_i18n_contracts_data_include(source_path) {
+                    return Err(ScanError::new(
+                        identity.to_string(),
+                        source_path,
+                        ScanErrorCause::UnapprovedInclude,
+                        "generated data include is not the solstone-i18n contracts input",
+                    ));
+                }
+                inventory.data_inputs.push(root.join("i18n/catalog/meta"));
+            }
             IncludeInput::Unclassifiable(detail) => {
                 return Err(ScanError::new(
                     identity.to_string(),
@@ -578,6 +589,10 @@ pub(crate) fn approved_include(path: &Path, identity: &SourceIdentity) -> bool {
             .is_some_and(|module| module == "generated")
 }
 
+pub(crate) fn approved_i18n_contracts_data_include(path: &Path) -> bool {
+    path.ends_with("crates/solstone-i18n/src/lib.rs")
+}
+
 #[derive(Default)]
 struct IncludeVisitor {
     inputs: Vec<IncludeInput>,
@@ -587,6 +602,7 @@ enum IncludeInput {
     Rust(String),
     Data(String),
     GeneratedTray,
+    GeneratedI18nContracts,
     Unclassifiable(String),
 }
 
@@ -616,6 +632,10 @@ impl<'ast> Visit<'ast> for IncludeVisitor {
             Some("include_str" | "include_bytes") => {
                 if let Ok(path) = syn::parse2::<syn::LitStr>(node.tokens.clone()) {
                     self.inputs.push(IncludeInput::Data(path.value()));
+                } else if node.tokens.to_string()
+                    == "concat ! (env ! (\"OUT_DIR\") , \"/contracts.tsv\")"
+                {
+                    self.inputs.push(IncludeInput::GeneratedI18nContracts);
                 } else {
                     self.inputs.push(IncludeInput::Unclassifiable(
                         "include data source is not a literal".to_owned(),
@@ -681,6 +701,37 @@ mod tests {
                 .iter()
                 .any(|path| path.ends_with("cli.rs"))
         );
+        assert!(
+            inventory
+                .data_inputs
+                .iter()
+                .any(|path| path.ends_with("i18n/catalog/meta"))
+        );
+    }
+
+    #[test]
+    fn generated_i18n_contracts_data_include_is_confined_to_solstone_i18n() {
+        let root = tempfile::tempdir().unwrap();
+        let src = root.path().join("src");
+        fs::create_dir(&src).unwrap();
+        let other = src.join("lib.rs");
+        fs::write(
+            &other,
+            "const DATA: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/contracts.tsv\"));\n",
+        )
+        .unwrap();
+        let identity = SourceIdentity {
+            package: "fixture".to_owned(),
+            target: "fixture".to_owned(),
+            target_kind: "lib".to_owned(),
+            module: Vec::new(),
+            item: None,
+            cfg_context: Vec::new(),
+            test_only: false,
+        };
+        let mut inventory = SourceInventory::default();
+        let error = walk_member(root.path(), &other, identity, &mut inventory).unwrap_err();
+        assert_eq!(error.cause, ScanErrorCause::UnapprovedInclude);
     }
 
     #[test]

@@ -862,7 +862,7 @@ impl ImportPage {
                 })
                 .map(discovery_model::folder_display_name)
                 .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| text!("linux.window.folders").to_owned());
+                .unwrap_or_else(|| text!("linux.copy.s22").to_owned());
             let b = label(&discovery_model::issue_message_text(
                 issue,
                 &fallback_folder,
@@ -1274,7 +1274,7 @@ impl ImportPage {
         let when = check
             .last_success
             .and_then(|ts| shell_model::relative_unix_now(ts as f64))
-            .unwrap_or_else(|| text!("linux.window.justnow").to_owned());
+            .unwrap_or_else(|| text!("linux.about.now").to_owned());
         let header_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         if is_repeat {
             block.append(&name_label(&message!(
