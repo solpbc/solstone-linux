@@ -103,7 +103,7 @@ async fn enroll_in(
 pub(super) fn pairing(
     record: keyed::Unconfirmed,
     route: &Route,
-    private_key: Vec<u8>,
+    mut private_key: zeroize::Zeroizing<Vec<u8>>,
 ) -> Option<Direct> {
     let (addresses, port, hosted) = match (route, record.relay) {
         (Route::Direct { addresses, port }, None) => (addresses.clone(), *port, None),
@@ -137,7 +137,7 @@ pub(super) fn pairing(
         },
         ca: record.ca,
         leaf: record.leaf,
-        private_key,
+        private_key: std::mem::take(&mut *private_key),
         device: record.parents.dev,
         addresses,
         port,
@@ -174,7 +174,7 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
         .enroll(
             device,
             |record| {
-                let key_bytes = std::mem::take(&mut *private_key);
+                let key_bytes = zeroize::Zeroizing::new(std::mem::take(&mut *private_key));
                 persisted = Some(pairing(record, route, key_bytes).and_then(|mut pair| {
                     pair.local = local;
                     slot.stage(empty, pair).ok()

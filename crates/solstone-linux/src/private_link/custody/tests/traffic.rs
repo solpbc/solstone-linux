@@ -575,7 +575,7 @@ async fn direct_deadline_splits_across_stalled_first_candidate_and_relay_does_no
     let hold_enroll = async {
         let (_held, _) = stalled.accept().await.unwrap();
         let (_seen, _) = second.accept().await.unwrap();
-        // Reaching second within 800 ms despite a 2 s total deadline proves pair_direct_home split the budget.
+        // Reaching second before the 600 ms enroll deadline (under the 2 s outer timeout) proves pair_direct_home split the budget.
         drop((_held, _seen));
     };
     let link = encode(
@@ -789,6 +789,11 @@ async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid()
     assert!(!pairing_confirmed_live_on_disk(&config_dir, &pub_cred));
     assert_eq!(journal_status_row(&config_dir), journal_row_waiting());
     assert_eq!(shared_sources::pairing_id(&cfg), None);
+    assert_eq!(crate::run::browser_confirmed_pairing_id(&config_dir), None);
+    assert_eq!(
+        crate::run::browser_generation_fingerprint(&config_dir),
+        None
+    );
     let mut link = LinkFactState::default();
     apply_live_owner_journal_mark_held(&mut link, &config_dir);
     assert!(link.journal_mark_held);
@@ -807,6 +812,14 @@ async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid()
     assert_eq!(
         shared_sources::pairing_id(&cfg).as_deref(),
         Some(pid.as_str())
+    );
+    assert_eq!(
+        crate::run::browser_confirmed_pairing_id(&config_dir).as_deref(),
+        Some(pid.as_str())
+    );
+    assert_eq!(
+        crate::run::browser_generation_fingerprint(&config_dir).as_deref(),
+        Some(id_key.as_str())
     );
     assert_eq!(
         current_identity_and_pairing_from_config(&config_dir),
@@ -860,6 +873,11 @@ async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid()
     assert!(!is_pairing_confirmed(&config_dir, &pid));
     assert_eq!(journal_status_row(&config_dir), journal_row_not_paired());
     assert_eq!(shared_sources::pairing_id(&cfg), None);
+    assert_eq!(crate::run::browser_confirmed_pairing_id(&config_dir), None);
+    assert_eq!(
+        crate::run::browser_generation_fingerprint(&config_dir),
+        None
+    );
 
     // Takeover settle_locally on Vacant with no legacy pairing must settle (not Wait).
     let saved_vacant = fs::read(&cred_path).unwrap();
@@ -898,6 +916,97 @@ async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid()
         LocalSettle::Wait
     ));
     assert_eq!(fs::read(&cred_path).unwrap(), saved_vacant);
+
+    // KeyedInvalid: settles on Unusable legacy, waits without overwriting on Usable legacy.
+    let invalid_bytes = br#"{"spl2":"Vacant","checksum":[0]}"#;
+    fs::write(&cred_path, invalid_bytes).unwrap();
+    assert_eq!(crate::run::browser_confirmed_pairing_id(&config_dir), None);
+    assert_eq!(
+        crate::run::browser_generation_fingerprint(&config_dir),
+        None
+    );
+    takeover_state::save(&state_dir, &ts).unwrap();
+    assert!(matches!(
+        settle_locally(&state_dir, &config_dir, &ts).await,
+        LocalSettle::Settled
+    ));
+    takeover_state::save(&state_dir, &ts2).unwrap();
+    assert!(matches!(
+        settle_locally(&state_dir, &config_dir, &ts2).await,
+        LocalSettle::Wait
+    ));
+    assert_eq!(fs::read(&cred_path).unwrap(), invalid_bytes);
+    fs::write(&cred_path, &saved_vacant).unwrap();
+    fs::set_permissions(&cred_path, fs::Permissions::from_mode(0o600)).unwrap();
+
+    // FIFO and oversized regular file must fail fast without blocking or reading past LIMIT.
+    let fifo_dir = tmp.path().join("fifo");
+    fs::create_dir_all(&fifo_dir).unwrap();
+    rustix::fs::mkfifoat(
+        rustix::fs::CWD,
+        fifo_dir.join(CREDENTIALS_FILENAME),
+        rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR,
+    )
+    .unwrap();
+    assert!(!pairing_is_absent_in(&fifo_dir));
+    assert!(crate::private_link::read_disk_credential(&fifo_dir).is_err());
+    let big_dir = tmp.path().join("big");
+    fs::create_dir_all(&big_dir).unwrap();
+    let big_file = File::create(big_dir.join(CREDENTIALS_FILENAME)).unwrap();
+    big_file.set_len(super::LIMIT + 1).unwrap();
+    assert!(crate::private_link::read_disk_credential(&big_dir).is_err());
+
+    // Takeover settle_locally on Confirmed keyed slot with same-journal different leaf migrates.
+    let mut rec_same = direct(31);
+    let shared_ca_key = KeyPair::generate().unwrap();
+    let shared_ca = CertificateParams::default()
+        .self_signed(&shared_ca_key)
+        .unwrap();
+    let shared_jid =
+        spl_core::relay_window::jid_from_spki(&shared_ca_key.public_key_der()).unwrap();
+    let leaf_old_key = KeyPair::generate().unwrap();
+    let leaf_old = CertificateParams::default()
+        .signed_by(&leaf_old_key, &shared_ca, &shared_ca_key)
+        .unwrap()
+        .der()
+        .to_vec();
+    let leaf_new_key = KeyPair::generate().unwrap();
+    let leaf_new = CertificateParams::default()
+        .signed_by(&leaf_new_key, &shared_ca, &shared_ca_key)
+        .unwrap()
+        .der()
+        .to_vec();
+    rec_same.identity.jid = shared_jid.clone();
+    rec_same.ca = shared_ca.der().to_vec();
+    rec_same.leaf = leaf_old;
+    rec_same.identity.cid = spl_core::ca::sha256(&rec_same.leaf);
+    let same_legacy_cred = crate::private_link::persistent::public_identity(&rec_same);
+    let same_legacy_dir = tmp.path().join("legacy-same");
+    fs::create_dir_all(&same_legacy_dir).unwrap();
+    fs::write(
+        same_legacy_dir.join(CREDENTIALS_FILENAME),
+        serde_json::to_vec(&same_legacy_cred).unwrap(),
+    )
+    .unwrap();
+    rec_same.identity.handle = [34; 16];
+    rec_same.leaf = leaf_new;
+    rec_same.identity.cid = spl_core::ca::sha256(&rec_same.leaf);
+    rec_same.private_key = leaf_new_key.serialize_der();
+    let id_same = rec_same.identity.clone();
+    let s_same = slot.stage(slot.load().unwrap(), rec_same).unwrap();
+    let a_same = slot.apply(s_same, &id_same, Action::Approve).unwrap();
+    let c_same = slot.apply(a_same, &id_same, Action::TrafficOk).unwrap();
+    let ts_same = TakeoverState {
+        phase: takeover_state::Phase::Recovered,
+        config_roots: vec![same_legacy_dir],
+        ..Default::default()
+    };
+    takeover_state::save(&state_dir, &ts_same).unwrap();
+    assert!(matches!(
+        settle_locally(&state_dir, &config_dir, &ts_same).await,
+        LocalSettle::Migrate { .. }
+    ));
+    slot.apply(c_same, &id_same, Action::Revoked).unwrap();
 
     // Takeover settle_locally on Confirmed keyed slot with different-journal legacy pairing settles.
     let rec3 = direct(33);

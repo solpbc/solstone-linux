@@ -3,7 +3,7 @@
 
 //! Inactive SPL/2 storage. One writer owns this slot through the
 //! entire attempt. The opaque snapshot binds decisions to what was shown.
-use super::{CREDENTIALS_FILENAME, PRIVATE_STATE_LOCK_FILENAME, PrivateStateLock};
+use super::{CREDENTIALS_FILENAME, PRIVATE_STATE_LOCK_FILENAME, PrivateStateLock, SlotSyncState};
 use crate::private_file::{
     DurableWriteFault, DurableWriteStage, NoWriteFault, atomic_write_bytes_guarded,
 };
@@ -14,11 +14,11 @@ use std::{
     net::Ipv4Addr,
     os::unix::fs::MetadataExt,
     path::Path,
-    sync::{Arc, atomic::Ordering},
+    sync::{Arc, Mutex},
 };
 use zeroize::{Zeroize, Zeroizing};
 
-const LIMIT: u64 = 1024 * 1024;
+pub(super) const LIMIT: u64 = 1024 * 1024;
 type Digest = [u8; 32];
 #[derive(Debug)]
 pub(super) struct Unavailable;
@@ -357,7 +357,14 @@ impl Slot {
     }
 
     pub fn load(&self) -> Result<Snapshot> {
-        let sync = self.lock.slot_needs_sync.load(Ordering::Acquire);
+        let (sync, generation) = {
+            let state = self
+                .lock
+                .slot_sync
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            (state.needs_sync, state.generation)
+        };
         let found = self.bytes(sync)?;
         let snapshot = match found {
             None => Snapshot {
@@ -371,12 +378,37 @@ impl Slot {
                 revision: Some(spl_core::ca::sha256(&bytes)),
             },
         };
-        // Clear only after decode succeeds so a damaged slot keeps re-syncing.
-        self.lock.slot_needs_sync.store(false, Ordering::Release);
+        // Clear only when this call actually synced and no sibling write overlapped.
+        if sync {
+            let mut state = self
+                .lock
+                .slot_sync
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            if state.active_writes == 0 && state.generation == generation {
+                state.needs_sync = false;
+            }
+        }
         Ok(snapshot)
     }
 
     fn replace(&mut self, revision: Option<Digest>, record: Record) -> Result<Snapshot> {
+        struct WriteSyncGuard<'a> {
+            sync: &'a Mutex<SlotSyncState>,
+            generation: u64,
+            succeeded: bool,
+        }
+        impl Drop for WriteSyncGuard<'_> {
+            fn drop(&mut self) {
+                let mut state = self.sync.lock().unwrap_or_else(|p| p.into_inner());
+                state.active_writes -= 1;
+                if self.succeeded && state.active_writes == 0 && state.generation == self.generation
+                {
+                    state.needs_sync = false;
+                }
+            }
+        }
+
         let file_record = FileRecord {
             checksum: record.digest()?,
             spl2: record,
@@ -393,7 +425,22 @@ impl Slot {
         if bytes.len() as u64 > LIMIT || !current() {
             return Err(Unavailable);
         }
-        self.lock.slot_needs_sync.store(true, Ordering::Release);
+        let generation = {
+            let mut state = self
+                .lock
+                .slot_sync
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            state.active_writes += 1;
+            state.generation = state.generation.wrapping_add(1);
+            state.needs_sync = true;
+            state.generation
+        };
+        let mut guard = WriteSyncGuard {
+            sync: &self.lock.slot_sync,
+            generation,
+            succeeded: false,
+        };
         atomic_write_bytes_guarded(
             &self.lock.canonical_root.join(CREDENTIALS_FILENAME),
             &bytes,
@@ -401,7 +448,8 @@ impl Slot {
             &current,
         )
         .map_err(|_| Unavailable)?;
-        self.lock.slot_needs_sync.store(false, Ordering::Release);
+        guard.succeeded = true;
+        drop(guard);
         Ok(Snapshot {
             attempt: self.attempt.clone(),
             record: file_record.spl2,
@@ -456,7 +504,12 @@ impl Slot {
 
     pub fn current(&self, before: &Snapshot) -> bool {
         Arc::ptr_eq(&before.attempt, &self.attempt)
-            && !self.lock.slot_needs_sync.load(Ordering::Acquire)
+            && !self
+                .lock
+                .slot_sync
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .needs_sync
             && self
                 .bytes(false)
                 .is_ok_and(|b| b.as_deref().map(|d| spl_core::ca::sha256(d)) == before.revision)

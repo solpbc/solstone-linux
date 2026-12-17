@@ -97,7 +97,10 @@ impl Owner {
         snapshot: Snapshot,
         expected: &Identity,
     ) -> Result<Arc<Self>, super::direct::Error> {
-        if snapshot.identity() != Some(expected) || snapshot.confirmed().is_none() {
+        if snapshot.identity() != Some(expected)
+            || snapshot.confirmed().is_none()
+            || !slot.current(&snapshot)
+        {
             return Err(super::direct::Error::Storage);
         }
         Ok(Arc::new(Self {

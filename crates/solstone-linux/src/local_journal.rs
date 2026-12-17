@@ -30,6 +30,7 @@ pub(crate) fn pairing_is_absent_in(config_dir: &Path) -> bool {
     match std::fs::symlink_metadata(config_dir.join(crate::private_link::CREDENTIALS_FILENAME)) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
         Err(_) => false,
+        Ok(meta) if !meta.is_file() => false,
         Ok(_) => {
             #[cfg(not(feature = "spl2"))]
             {

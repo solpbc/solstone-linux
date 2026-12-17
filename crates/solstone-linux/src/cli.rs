@@ -3241,19 +3241,63 @@ mod tests {
         let mut config = load_config(paths(&t)).config;
         config.stream = "test-stream".into();
         save_config(&config).unwrap();
+        fs::create_dir_all(config.state_dir()).unwrap();
+        let cred_path = config.config_dir.join("credentials.json");
+
+        // Held (Approved, not Confirmed).
         let lock = crate::private_link::PrivateStateLock::acquire(&config.config_dir).unwrap();
-        crate::private_link::persistent::fixture(&lock, true);
+        crate::private_link::persistent::fixture(&lock, false);
         drop(lock);
         assert!(crate::private_link::pairing_present(&config.config_dir));
         let mut out = Vec::new();
         assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
         let out = String::from_utf8(out).unwrap();
+        assert!(out.contains(crate::journal_mark::journal_row_waiting()));
+        assert!(out.contains(text!("linux.shared.health.unknown")));
+
+        // Confirmed with saved journal version.
+        fs::remove_file(&cred_path).unwrap();
+        let lock = crate::private_link::PrivateStateLock::acquire(&config.config_dir).unwrap();
+        crate::private_link::persistent::fixture(&lock, true);
+        drop(lock);
+        let (id_key, _) =
+            crate::private_link::current_identity_and_pairing_from_config(&config.config_dir);
+        crate::sync_health::save_paired_journal_version_guarded(
+            &config.state_dir(),
+            id_key.as_deref().unwrap(),
+            "2.0.99",
+            None,
+            &crate::private_file::NoWriteFault,
+            &|| true,
+        )
+        .unwrap();
+        assert!(crate::private_link::pairing_present(&config.config_dir));
+        let folders_paired = crate::folders::read_disk_document(
+            &config.state_dir().join("folders"),
+            t.path().to_path_buf(),
+            crate::private_link::pairing_present(&config.config_dir),
+        );
+        assert!(folders_paired.folders.is_empty());
+        let mut out = Vec::new();
+        assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
+        let out = String::from_utf8(out).unwrap();
         assert!(!out.contains(crate::journal_mark::journal_row_not_paired()));
         assert!(!out.contains(crate::journal_mark::mark_unavailable_line()));
+        assert!(out.contains("2.0.99"));
 
+        // Invalid keyed checksum.
+        fs::write(&cred_path, br#"{"spl2":"Vacant","checksum":[0]}"#).unwrap();
+        assert!(crate::private_link::pairing_present(&config.config_dir));
+        let mut out = Vec::new();
+        assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
+        let out = String::from_utf8(out).unwrap();
+        assert!(out.contains(crate::journal_mark::mark_unavailable_line()));
+        assert!(out.contains(text!("linux.shared.health.unknown")));
+
+        // Vacant keyed slot.
         let vacant_sum = serde_json::to_string(&spl_core::ca::sha256(b"\"Vacant\"")).unwrap();
         fs::write(
-            config.config_dir.join("credentials.json"),
+            &cred_path,
             format!(r#"{{"spl2":"Vacant","checksum":{vacant_sum}}}"#),
         )
         .unwrap();

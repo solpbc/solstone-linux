@@ -147,7 +147,10 @@ impl WindowControlSupervisor {
                 Ok(ResultState::Connected(owner)) => {
                     self.upload.link_facts().set_journal_mark_held(false);
                     self.paired_anew();
-                    if self.start_keyed_owner(owner).await.is_err() {
+                    if let Err(error) = self.start_keyed_owner(owner).await {
+                        if matches!(error, PrivateStateError::MalformedCredential) {
+                            return self.keyed_failure("storage-failed");
+                        }
                         let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
                         phase.durable = "confirmed".into();
                         phase.owner_status = "failed".into();

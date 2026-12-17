@@ -81,8 +81,13 @@ impl Outcome {
 }
 
 pub(crate) fn has_keyed_fields(bytes: &[u8]) -> bool {
-    serde_json::from_slice::<serde_json::Value>(bytes)
-        .is_ok_and(|record| record.get("spl2").is_some() || record.get("checksum").is_some())
+    #[derive(serde::Deserialize)]
+    struct Probe {
+        spl2: Option<serde::de::IgnoredAny>,
+        checksum: Option<serde::de::IgnoredAny>,
+    }
+    serde_json::from_slice::<Probe>(bytes)
+        .is_ok_and(|record| record.spl2.is_some() || record.checksum.is_some())
 }
 
 fn storage(_: impl Sized) -> PrivateStateError {

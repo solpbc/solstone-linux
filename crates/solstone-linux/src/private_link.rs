@@ -361,6 +361,24 @@ impl CaptureRootLock {
     }
 }
 
+#[cfg(feature = "spl2")]
+pub(super) struct SlotSyncState {
+    pub needs_sync: bool,
+    pub active_writes: usize,
+    pub generation: u64,
+}
+
+#[cfg(feature = "spl2")]
+impl SlotSyncState {
+    fn initial() -> Arc<Mutex<Self>> {
+        Arc::new(Mutex::new(Self {
+            needs_sync: true,
+            active_writes: 0,
+            generation: 0,
+        }))
+    }
+}
+
 pub(crate) struct PrivateStateLock {
     _file: File,
     readiness_file: Option<File>,
@@ -368,7 +386,7 @@ pub(crate) struct PrivateStateLock {
     canonical_root: PathBuf,
     handle_count: Arc<AtomicUsize>,
     #[cfg(feature = "spl2")]
-    slot_needs_sync: Arc<AtomicBool>,
+    slot_sync: Arc<Mutex<SlotSyncState>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -500,7 +518,7 @@ impl PrivateStateLock {
             canonical_root,
             handle_count: Arc::new(AtomicUsize::new(1)),
             #[cfg(feature = "spl2")]
-            slot_needs_sync: Arc::new(AtomicBool::new(true)),
+            slot_sync: SlotSyncState::initial(),
         })
     }
 
@@ -577,7 +595,7 @@ impl PrivateStateLock {
             canonical_root: self.canonical_root.clone(),
             handle_count: Arc::clone(&self.handle_count),
             #[cfg(feature = "spl2")]
-            slot_needs_sync: Arc::clone(&self.slot_needs_sync),
+            slot_sync: Arc::clone(&self.slot_sync),
         })
     }
 }
@@ -1236,7 +1254,7 @@ pub(crate) fn read_disk_credential(
     #[cfg(feature = "spl2")]
     {
         let path = config_root.join(CREDENTIALS_FILENAME);
-        let mut file = match open_regular_readonly(&path) {
+        let file = match open_regular_readonly(&path) {
             Ok(file) => file,
             Err(PrivateFileError::Io {
                 kind: io::ErrorKind::NotFound,
@@ -1250,12 +1268,30 @@ pub(crate) fn read_disk_credential(
                 ));
             }
         };
-        let mut bytes = zeroize::Zeroizing::new(Vec::new());
-        file.read_to_end(&mut bytes)
+        let meta = file.metadata().map_err(|source| PrivateStateError::Io {
+            operation: PrivateIoOperation::Inspect,
+            source,
+        })?;
+        if !meta.is_file() {
+            return Err(PrivateStateError::InvalidTarget {
+                kind: PrivateTargetKind::Credential,
+            });
+        }
+        if meta.len() > custody::LIMIT {
+            return Err(PrivateStateError::MalformedCredential);
+        }
+        let mut bytes =
+            zeroize::Zeroizing::new(Vec::with_capacity(usize::try_from(meta.len()).unwrap_or(0)));
+        (&file)
+            .take(custody::LIMIT + 1)
+            .read_to_end(&mut bytes)
             .map_err(|source| PrivateStateError::Io {
                 operation: PrivateIoOperation::Read,
                 source,
             })?;
+        if bytes.len() as u64 > custody::LIMIT {
+            return Err(PrivateStateError::MalformedCredential);
+        }
         if direct::command::has_keyed_fields(&bytes) {
             return Ok(
                 match custody::Slot::decode_public(config_root, &file, &bytes) {
@@ -13197,12 +13233,28 @@ pub(crate) mod tests {
             Some((epoch, &opener.shutdown_fenced)),
         );
 
-        writer.fence_credentials();
-
+        // Seed matching pending reconciliations so retry_durable_reconciliation_if_pending
+        // would overwrite `sentinel` if credential fencing were absent.
         let future = jiff::Timestamp::now().as_second() + 3600;
         let access_gen = writer.access_mutation_generation();
-        let inc = opener.relay_incarnation.load(Ordering::Acquire);
         let pid = writer.pairing_id().to_owned();
+        let mut ready_cred = peer.credential();
+        ready_cred.relay_origin = Some("https://link.solstone.app".into());
+        ready_cred.device_token = Some("tok".into());
+        ready_cred.device_token_expires_at = Some(future);
+        *writer.durable_clear_pending.lock().unwrap() = Some(DurableClearPending {
+            pairing_id: pid.clone(),
+            access_mutation_generation: access_gen,
+        });
+        *writer.durable_ready_pending.lock().unwrap() = Some(DurableReadyPending {
+            pairing_id: pid.clone(),
+            access_mutation_generation: access_gen,
+            credential: ready_cred,
+        });
+
+        writer.fence_credentials();
+
+        let inc = opener.relay_incarnation.load(Ordering::Acquire);
         let hook_epoch = writer.live_hook_epoch.load(Ordering::Acquire);
         writer.commit_mandatory_refresh(&pid, hook_epoch, "tok", future);
         use tokio::time::Instant;
@@ -13237,7 +13289,10 @@ pub(crate) mod tests {
             writer.commit_dial_endpoints_with_attempt(
                 &access_lease,
                 &pid,
-                vec![],
+                vec![EndpointAddr {
+                    host: "192.0.2.10".into(),
+                    port: 7657,
+                }],
                 crate::private_link_access::EndpointPath::Unknown,
             ),
             crate::private_link_access::EndpointCommit::Stale
@@ -13246,6 +13301,8 @@ pub(crate) mod tests {
             writer.retry_durable_reconciliation_if_pending(&opener),
             Ok(false)
         );
+        assert!(writer.durable_clear_pending.lock().unwrap().is_some());
+        assert!(writer.durable_ready_pending.lock().unwrap().is_some());
         assert_eq!(fs::read(&cred_path).unwrap(), sentinel);
 
         // Metadata and about sidecars succeed while only credentials are fenced.

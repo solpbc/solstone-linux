@@ -6,6 +6,7 @@ use rcgen::{CertificateParams, KeyPair};
 use std::{
     io,
     os::unix::fs::{PermissionsExt, symlink},
+    sync::atomic::Ordering,
 };
 
 pub(in crate::private_link) fn direct(n: u8) -> Direct {
@@ -355,12 +356,66 @@ fn staged_record_omits_migration_field() {
         addresses: vec![Ipv4Addr::LOCALHOST],
         port: 64321,
     };
-    let built =
-        crate::private_link::direct::pairing(unconfirmed, &route, record.private_key.clone())
-            .unwrap();
+    let built = crate::private_link::direct::pairing(
+        unconfirmed,
+        &route,
+        Zeroizing::new(record.private_key.clone()),
+    )
+    .unwrap();
     slot.stage(empty, built).unwrap();
     let raw = fs::read_to_string(temp.path().join(CREDENTIALS_FILENAME)).unwrap();
     assert!(!raw.contains("\"migration\""));
     let mig_json = serde_json::to_string(&[0xA5u8; 32]).unwrap();
     assert!(!raw.contains(&mig_json));
+}
+
+#[test]
+fn overlapping_sibling_load_during_failed_write_cannot_clear_sync_barrier() {
+    use std::sync::atomic::AtomicUsize;
+    struct MidWriteReader {
+        reader: Mutex<Slot>,
+        fail_dir_sync: bool,
+    }
+    impl DurableWriteFault for MidWriteReader {
+        fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+            if stage == DurableWriteStage::Rename {
+                // Concurrent sibling load while active_writes == 1 must sync pre-rename
+                // and must NOT clear needs_sync when the write subsequently fails DirSync.
+                let _ = self.reader.lock().unwrap().load();
+            }
+            if self.fail_dir_sync && stage == DurableWriteStage::DirSync {
+                return Err(io::Error::other("injected dirsync failure"));
+            }
+            Ok(())
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let lock = PrivateStateLock::acquire(temp.path()).unwrap();
+    let reader_syncs = Arc::new(AtomicUsize::new(0));
+    let mut reader = Slot::with_lock(lock.try_clone().unwrap());
+    reader.set_fault(CountingFault {
+        dir_syncs: Arc::clone(&reader_syncs),
+        fail_dir_sync: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    });
+    let _ = reader.load().unwrap();
+    assert_eq!(reader_syncs.swap(0, Ordering::AcqRel), 1);
+
+    let mut observer = Slot::with_lock(lock.try_clone().unwrap());
+    let obs_syncs = Arc::new(AtomicUsize::new(0));
+    observer.set_fault(CountingFault {
+        dir_syncs: Arc::clone(&obs_syncs),
+        fail_dir_sync: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    });
+
+    let mut writer = Slot::with_lock(lock);
+    let empty = writer.load().unwrap();
+    writer.set_fault(MidWriteReader {
+        reader: Mutex::new(reader),
+        fail_dir_sync: true,
+    });
+    assert!(writer.stage(empty, direct(41)).is_err());
+    // Mid-write reader ran a synced load (1) while active_writes == 1, yet needs_sync stayed true.
+    assert_eq!(reader_syncs.load(Ordering::Acquire), 1);
+    assert!(observer.load().is_ok());
+    assert_eq!(obs_syncs.load(Ordering::Acquire), 1);
 }

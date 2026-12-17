@@ -1118,6 +1118,34 @@ fn stop_during_startup_is_clean(
     }
 }
 
+pub(crate) fn browser_confirmed_pairing_id(config_dir: &std::path::Path) -> Option<String> {
+    use crate::private_link::{DiskCredential, compute_pairing_id, read_disk_credential};
+    if crate::journal_mark::pairing_commit_pending(config_dir) {
+        return None;
+    }
+    match read_disk_credential(config_dir) {
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedConfirmed(credential)) => {
+            Some(compute_pairing_id(&credential.client_cert_pem))
+        }
+        Ok(DiskCredential::Legacy(credential)) => {
+            let id = compute_pairing_id(&credential.client_cert_pem);
+            crate::journal_mark::is_pairing_confirmed(config_dir, &id).then_some(id)
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn browser_generation_fingerprint(config_dir: &std::path::Path) -> Option<String> {
+    use crate::private_link::{DiskCredential, journal_identity_key, read_disk_credential};
+    match read_disk_credential(config_dir) {
+        Ok(DiskCredential::Legacy(credential)) => Some(journal_identity_key(&credential)),
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedConfirmed(credential)) => Some(journal_identity_key(&credential)),
+        _ => None,
+    }
+}
+
 /// Write the browser registrations and open the browser endpoint. Pending pages stay
 /// available across pairing changes. A failure here leaves the rest of the app running.
 fn start_browser(
@@ -1150,30 +1178,13 @@ fn start_browser(
     let about_host = crate::about::host_facts();
     let about = Arc::new(move |facts: &custody::Facts| {
         let unknown = || crate::about::AboutBlock::unknown(about_host.clone()).native();
-        let confirmed_pairing_id = || {
-            use crate::private_link::{DiskCredential, compute_pairing_id, read_disk_credential};
-            if crate::journal_mark::pairing_commit_pending(&about_config.config_dir) {
-                return None;
-            }
-            match read_disk_credential(&about_config.config_dir) {
-                #[cfg(feature = "spl2")]
-                Ok(DiskCredential::KeyedConfirmed(credential)) => {
-                    Some(compute_pairing_id(&credential.client_cert_pem))
-                }
-                Ok(DiskCredential::Legacy(credential)) => {
-                    let id = compute_pairing_id(&credential.client_cert_pem);
-                    crate::journal_mark::is_pairing_confirmed(&about_config.config_dir, &id)
-                        .then_some(id)
-                }
-                _ => None,
-            }
-        };
-        let Some(pairing_id) = confirmed_pairing_id() else {
+        let Some(pairing_id) = browser_confirmed_pairing_id(&about_config.config_dir) else {
             return unknown();
         };
         let block =
             crate::about::AboutBlock::snapshot(&about_config, &about_host, crate::about::now());
-        if confirmed_pairing_id().as_deref() != Some(pairing_id.as_str())
+        if browser_confirmed_pairing_id(&about_config.config_dir).as_deref()
+            != Some(pairing_id.as_str())
             || facts.generation.is_none()
         {
             return unknown();
@@ -1186,21 +1197,7 @@ fn start_browser(
         custody: custody_handle,
         generation_fingerprint: Arc::new({
             let config_dir = config.config_dir.clone();
-            move || {
-                use crate::private_link::{
-                    DiskCredential, journal_identity_key, read_disk_credential,
-                };
-                match read_disk_credential(&config_dir) {
-                    Ok(DiskCredential::Legacy(credential)) => {
-                        Some(journal_identity_key(&credential))
-                    }
-                    #[cfg(feature = "spl2")]
-                    Ok(DiskCredential::KeyedConfirmed(credential)) => {
-                        Some(journal_identity_key(&credential))
-                    }
-                    _ => None,
-                }
-            }
+            move || browser_generation_fingerprint(&config_dir)
         }),
         dev_enabled: crate::browser::DEV_ENABLED,
         paused,
