@@ -185,6 +185,9 @@ impl Peer {
     }
 
     async fn send(&self, dir: &Path, id: &str) -> Option<()> {
+        if store::has_live_twin(&self.root, id).ok()? {
+            return None;
+        }
         let finish = bounded(&dir.join("finish"), 4 << 20).ok()?;
         let meta: Value = serde_json::from_slice(&finish).ok()?;
         let count = meta["parts"].as_u64()?;
