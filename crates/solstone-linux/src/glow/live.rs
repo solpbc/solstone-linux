@@ -36,7 +36,7 @@ struct Mic {
     stop: Arc<AtomicBool>,
     task: tokio::task::JoinHandle<bool>,
     started: bool,
-    input: mpsc::Receiver<Vec<i16>>,
+    input: mpsc::Receiver<(Instant, usize, Vec<i16>)>,
 }
 impl Mic {
     fn start(device: Option<String>) -> Self {
@@ -53,6 +53,52 @@ impl Mic {
             input,
             started: false,
         }
+    }
+    fn drain(
+        &mut self,
+        draft: &mut Draft,
+        start: Instant,
+        cutoff: Option<Instant>,
+    ) -> io::Result<Option<f32>> {
+        let mut peak = 0.0f32;
+        let mut pcm = Vec::new();
+        let mut gap = 0;
+        let mut blocks = Vec::new();
+        let mut elapsed = Duration::ZERO;
+        while let Ok((at, missing, samples)) = self.input.try_recv() {
+            if cutoff.is_some_and(|end| at > end) {
+                continue;
+            }
+            elapsed = at.saturating_duration_since(start);
+            if missing > 0 {
+                blocks.push((gap, std::mem::take(&mut pcm)));
+                gap = missing;
+            }
+            let rms = (samples
+                .iter()
+                .map(|x| (*x as f32 / 32768.).powi(2))
+                .sum::<f32>()
+                / samples.len() as f32)
+                .sqrt();
+            peak = peak.max(rms);
+            pcm.extend(samples);
+        }
+        if pcm.is_empty() && blocks.is_empty() {
+            return Ok(None);
+        }
+        blocks.push((gap, pcm));
+        let mut remaining: usize = blocks.iter().map(|(gap, pcm)| gap + pcm.len()).sum();
+        for (gap, pcm) in blocks {
+            remaining -= gap + pcm.len();
+            if gap > 0 {
+                draft.gap(gap);
+            }
+            draft.samples(
+                elapsed.saturating_sub(Duration::from_nanos(remaining as u64 * 62500)),
+                &pcm,
+            )?;
+        }
+        Ok(Some(peak))
     }
     async fn halt(&mut self) -> io::Result<bool> {
         self.stop.store(true, Ordering::Release);
@@ -83,10 +129,14 @@ impl Session {
         settings: &Settings,
         out: &mut ChildStdin,
     ) -> io::Result<()> {
-        let ms = self.ms();
+        let elapsed = self.start.elapsed();
+        let ms = elapsed.as_millis() as u64;
         if let Some(mut mic) = self.mic.take() {
             mic.halt().await?;
+            mic.drain(&mut self.draft, self.start, Some(self.start + elapsed))?;
         }
+        // A device loss has already stopped and removed the microphone.
+        self.draft.stop_audio(elapsed);
         self.draft.mode(ms, typing)?;
         if !typing {
             self.mic = Some(Mic::start(settings.microphone.clone()));
@@ -103,9 +153,12 @@ impl Session {
         Ok(())
     }
     async fn close(&mut self) -> io::Result<()> {
-        let ms = self.ms();
+        let elapsed = self.start.elapsed();
+        let ms = elapsed.as_millis() as u64;
         if let Some(mut mic) = self.mic.take() {
             mic.halt().await?;
+            mic.drain(&mut self.draft, self.start, Some(self.start + elapsed))?;
+            self.draft.stop_audio(elapsed);
         }
         self.draft.checkpoint(ms)
     }
@@ -259,21 +312,13 @@ pub(super) async fn run(
                             s.last=Instant::now();
                         }
                         if let Some(mic)=&mut s.mic{
-                            let mut pcm=Vec::new();
-                            let mut peak=0.0f32;
-                            while let Ok(samples)=mic.input.try_recv(){
-                                let rms=(samples.iter().map(|x|(*x as f32/32768.).powi(2)).sum::<f32>()/samples.len() as f32).sqrt();
-                                peak=peak.max(rms);
-                                pcm.extend(samples);
-                            }
                             let lost=mic.input.is_closed();
-                            if !pcm.is_empty(){
+                            if let Some(peak)=mic.drain(&mut s.draft,s.start,None)?{
                                 if !mic.started{
                                     mic.started=true;
                                     signal(&mut out,json!({"type":"glow.state","mode":"voice","keyboardBrightness":0.35,"voiceBrightness":1})).await?;
                                     line(&mut out,"voice").await?;
                                 }
-                                s.draft.samples(s.start.elapsed(),&pcm)?;
                                 let level=meter(peak,settings.sensitivity);
                                 signal(&mut out,json!({"type":"glow.voice","level":level,"onset":level>0.08 && s.level<=0.08})).await?;
                                 s.level=level;
@@ -318,4 +363,37 @@ fn glow_meter_changes_response_only() {
     assert!(meter(0.002, 3.) > meter(0.002, 1.));
     assert!(meter(0.9, 3.) > meter(0.2, 3.));
     assert!(meter(1., 8.) <= 1.);
+}
+
+#[tokio::test]
+async fn glow_drain_uses_sample_clock_and_excludes_post_stop_queue() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut draft = Draft::open(dir.path(), "2026-12-12T23:59:59.999-07:00".into()).unwrap();
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let (tx, input) = mpsc::channel(8);
+    let mut mic = Mic {
+        stop: Arc::default(),
+        task: tokio::spawn(async { false }),
+        input,
+        started: false,
+    };
+    tx.try_send((at(40), 0, vec![1; 320])).unwrap();
+    mic.drain(&mut draft, start, None).unwrap();
+    tx.try_send((at(79), 0, vec![2; 640])).unwrap();
+    mic.drain(&mut draft, start, None).unwrap();
+    tx.try_send((at(81), 0, vec![3; 16])).unwrap();
+    tx.try_send((at(84), 32, vec![4; 16])).unwrap();
+    tx.try_send((at(85), 0, vec![5; 16])).unwrap();
+    mic.drain(&mut draft, start, Some(at(84))).unwrap();
+    draft.stop_audio(Duration::from_millis(84));
+    let live = dir.path().join("live");
+    assert_eq!(
+        std::fs::read(live.join("mic-0")).unwrap(),
+        [[1, 0].repeat(320), [2, 0].repeat(640), [3, 0].repeat(16)].concat()
+    );
+    assert_eq!(
+        std::fs::read(live.join("mic-1")).unwrap(),
+        [4, 0].repeat(16)
+    );
 }

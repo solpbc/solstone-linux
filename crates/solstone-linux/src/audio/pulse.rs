@@ -116,6 +116,8 @@ pub(crate) enum PulseMessage {
         mute_failure: Option<String>,
     },
     Block(LegBlock),
+    Hole(usize),
+    GlowBlock(Instant, LegBlock),
     SuccessfulRecord,
     Detected,
     Degraded(String),
@@ -710,7 +712,7 @@ fn start_stream(
                 .lock()
                 .expect("stream lock")
                 .set_read_callback(Some(Box::new(move |_| {
-                    read_stream(&weak, leg, &sender, &restart, &failures)
+                    read_stream(&weak, leg, &sender, &restart, &failures, fixed)
                 })));
             session.streams.push(Arc::clone(&stream));
             stream
@@ -779,7 +781,7 @@ pub fn glow_devices() -> Option<Vec<String>> {
 #[cfg(feature = "glow")]
 pub(crate) fn glow_input(
     selected: Option<String>,
-    tx: tokio::sync::mpsc::Sender<Vec<i16>>,
+    tx: tokio::sync::mpsc::Sender<(Instant, usize, Vec<i16>)>,
     stop: Arc<AtomicBool>,
 ) -> Result<(), AnyError> {
     let mut session = PulseSession::connect()?;
@@ -814,25 +816,33 @@ pub(crate) fn glow_input(
         true,
     )?;
     let mut last = Instant::now();
-    while !stop.load(Ordering::Acquire) {
-        match rx.recv_timeout(Duration::from_millis(25)) {
-            Ok(PulseMessage::Block(block)) => {
+    let mut gap = 0;
+    loop {
+        let wait = if stop.load(Ordering::Acquire) {
+            Duration::ZERO
+        } else {
+            Duration::from_millis(25)
+        };
+        match rx.recv_timeout(wait) {
+            Ok(PulseMessage::GlowBlock(at, block)) => {
                 let pcm = block
                     .samples
                     .into_iter()
                     .map(|x| (x * 32768.0) as i16)
                     .collect();
-                if tx.try_send(pcm).is_err() {
+                if tx.try_send((at, std::mem::take(&mut gap), pcm)).is_err() {
                     break;
                 }
                 last = Instant::now();
             }
+            Ok(PulseMessage::Hole(n)) => gap += n,
+            Err(mpsc::RecvTimeoutError::Timeout) if stop.load(Ordering::Acquire) => break,
             Ok(PulseMessage::Failed(_)) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
-            _ => {
-                if last.elapsed() > Duration::from_secs(2) {
-                    break;
-                }
-            }
+            _ => {}
+        }
+        // Hole events carry no PCM and must not keep a lost source alive.
+        if last.elapsed() > Duration::from_secs(2) {
+            break;
         }
     }
     if !stop.load(Ordering::Acquire)
@@ -850,6 +860,7 @@ fn read_stream(
     sender: &mpsc::Sender<PulseMessage>,
     restart: &AtomicBool,
     failures: &FailureCounter,
+    glow: bool,
 ) {
     let Some(stream) = weak.upgrade() else { return };
     let mut stream = stream.lock().expect("stream callback lock");
@@ -857,6 +868,7 @@ fn read_stream(
         Ok(PeekResult::Data(data)) => Some(data.to_vec()),
         Ok(PeekResult::Hole(length)) => {
             warn!(?leg, length, "PulseAudio record hole");
+            let _ = sender.send(PulseMessage::Hole(length / size_of::<f32>()));
             None
         }
         Ok(PeekResult::Empty) => return,
@@ -870,6 +882,7 @@ fn read_stream(
             return;
         }
     };
+    let captured = Instant::now();
     if let Err(error) = stream.discard() {
         report_read_failure(
             sender,
@@ -890,7 +903,12 @@ fn read_stream(
             .chunks_exact(4)
             .map(|bytes| f32::from_le_bytes(bytes.try_into().expect("four-byte float")))
             .collect();
-        let _ = sender.send(PulseMessage::Block(LegBlock::new(leg, samples)));
+        let block = LegBlock::new(leg, samples);
+        let _ = sender.send(if glow {
+            PulseMessage::GlowBlock(captured, block)
+        } else {
+            PulseMessage::Block(block)
+        });
         if successful_record {
             let _ = sender.send(PulseMessage::SuccessfulRecord);
         }

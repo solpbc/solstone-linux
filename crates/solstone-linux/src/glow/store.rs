@@ -56,11 +56,14 @@ struct Snapshot {
     text: String,
     // Start and committed sample count for each uninterrupted microphone run.
     voice: Vec<[u64; 2]>,
+    #[serde(default)]
+    marked: bool,
 }
 pub(super) struct Draft {
     dir: PathBuf,
     state: Snapshot,
     stream: Option<File>,
+    resume_ms: u64,
 }
 
 fn id() -> io::Result<String> {
@@ -79,11 +82,12 @@ fn id() -> io::Result<String> {
     ))
 }
 
-fn wav(samples: &[u8]) -> Vec<u8> {
+fn wav(samples: &[u8], offset: Option<u64>) -> Vec<u8> {
     let n = samples.len() as u32;
-    let mut out = Vec::with_capacity(44 + samples.len());
+    let extra = if offset.is_some() { 28 } else { 0 };
+    let mut out = Vec::with_capacity(44 + extra + samples.len());
     out.extend(b"RIFF");
-    out.extend((36 + n).to_le_bytes());
+    out.extend((36 + extra as u32 + n).to_le_bytes());
     out.extend(b"WAVEfmt ");
     out.extend(16u32.to_le_bytes());
     out.extend([1, 0, 1, 0]);
@@ -93,6 +97,10 @@ fn wav(samples: &[u8]) -> Vec<u8> {
     out.extend(b"data");
     out.extend(n.to_le_bytes());
     out.extend(samples);
+    if let Some(offset) = offset {
+        out.extend(b"LIST\x14\0\0\0glw1samp\x08\0\0\0");
+        out.extend(offset.to_le_bytes());
+    }
     out
 }
 
@@ -107,6 +115,7 @@ impl Draft {
             typing: false,
             text: String::new(),
             voice: vec![],
+            marked: true,
         };
         fs::create_dir(&dir)?;
         sync(root)?;
@@ -115,6 +124,7 @@ impl Draft {
             dir,
             state,
             stream: None,
+            resume_ms: 0,
         })
     }
 
@@ -160,9 +170,30 @@ impl Draft {
         sync(&self.dir)
     }
 
+    pub(super) fn stop_audio(&mut self, elapsed: std::time::Duration) {
+        self.stream = None;
+        self.resume_ms = 0;
+        let end = (elapsed.as_nanos() / 62500) as u64;
+        // A device can lead the host clock across a hole. Keep file indices
+        // stable on disk, including a completely excluded last callback.
+        for [start, count] in self.state.voice.iter_mut().rev() {
+            let keep = end.saturating_sub(*start * 16);
+            if *count <= keep && *start * 16 <= end {
+                break;
+            }
+            *count = keep.min(*count);
+        }
+    }
+
+    pub(super) fn gap(&mut self, missing: usize) {
+        self.stream = None;
+        if let Some(&[at, count]) = self.state.voice.last() {
+            self.resume_ms = at + (count + missing as u64) / 16;
+        }
+    }
+
     pub(super) fn samples(&mut self, elapsed: std::time::Duration, pcm: &[i16]) -> io::Result<()> {
         let ms = elapsed.as_millis() as u64;
-        let end_sample = (elapsed.as_micros() * 16 / 1000) as u64;
         if self.state.typing || pcm.is_empty() {
             return Ok(());
         }
@@ -170,7 +201,8 @@ impl Draft {
         if self.stream.is_none() {
             let at = ms
                 .saturating_sub((pcm.len() as u64).div_ceil(16))
-                .max(s.duration_ms);
+                .max(s.typing_ms.last().map_or(0, |m| m[1]))
+                .max(self.resume_ms);
             let f = File::options()
                 .create_new(true)
                 .write(true)
@@ -178,16 +210,12 @@ impl Draft {
             s.voice.push([at, 0]);
             self.stream = Some(f);
         }
-        let [start, count] = s.voice.last_mut().unwrap();
-        let allowed = end_sample
-            .saturating_sub(*start * 16)
-            .saturating_sub(*count);
-        let n = pcm.len().min(allowed as usize);
-        let bytes: Vec<u8> = pcm[..n].iter().flat_map(|x| x.to_le_bytes()).collect();
+        let [_, count] = s.voice.last_mut().unwrap();
+        let bytes: Vec<u8> = pcm.iter().flat_map(|x| x.to_le_bytes()).collect();
         let f = self.stream.as_mut().unwrap();
         f.write_all(&bytes)?;
         f.sync_data()?;
-        *count += n as u64;
+        *count += pcm.len() as u64;
         self.checkpoint(ms)
     }
 }
@@ -254,7 +282,7 @@ pub(super) fn freeze(root: &Path) -> io::Result<()> {
                 f.read_exact(&mut bytes)?;
                 part(Item::Voice {
                     at_ms: start + offset / 16,
-                    data: b64_encode(&wav(&bytes)),
+                    data: b64_encode(&wav(&bytes, s.marked.then_some(offset))),
                 })?;
                 offset += n;
             }
@@ -276,7 +304,11 @@ pub(super) fn freeze(root: &Path) -> io::Result<()> {
             id,
             owner: true,
             opened_at: &s.opened_at,
-            duration_ms: s.duration_ms,
+            duration_ms: s
+                .voice
+                .iter()
+                .map(|[at, count]| at + count / 16)
+                .fold(s.duration_ms, u64::max),
             parts: index,
             parts_sha256: format!("{:x}", aggregate.finalize()),
         };
@@ -352,6 +384,111 @@ mod tests {
         }
     }
     #[test]
+    fn glow_recording_and_gap() {
+        assert_eq!(
+            b64_encode(&wav(&[254, 255], Some(960000))),
+            "UklGRkIAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAD+/0xJU1QUAAAAZ2x3MXNhbXAIAAAAAKYOAAAAAAA="
+        );
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = open(d.path());
+        for i in 1..=120 {
+            draft
+                .samples(std::time::Duration::from_secs(i), &vec![i as i16; 16000])
+                .unwrap();
+        }
+        draft
+            .samples(std::time::Duration::from_millis(120001), &[-2])
+            .unwrap();
+        draft.gap(320);
+        draft
+            .samples(std::time::Duration::from_millis(120021), &[42; 16])
+            .unwrap();
+        drop(draft);
+        freeze(d.path()).unwrap();
+        let dir = send(d.path()).unwrap();
+        assert_eq!(value(dir.join("finish"))["parts"], 4);
+        for minute in 0..2 {
+            let item = value(dir.join(minute.to_string()));
+            let data = b64_decode(item["items"][0]["data"].as_str().unwrap()).unwrap();
+            let pcm: Vec<u8> = (1..=60)
+                .flat_map(|s| i16::to_le_bytes(s + 60 * minute).repeat(16000))
+                .collect();
+            assert_eq!(data, wav(&pcm, Some(minute as u64 * 960000)));
+        }
+        let tail = value(dir.join("2"));
+        assert_eq!(
+            tail["items"][0]["data"],
+            b64_encode(&wav(&[254, 255], Some(1920000)))
+        );
+        assert_eq!(value(dir.join("3"))["items"][0]["at_ms"], 120020);
+        assert_eq!(wav(&[254, 255], None).len(), 46);
+    }
+
+    #[test]
+    fn glow_loss_with_hole_trims_all_future_samples() {
+        use std::time::Duration;
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = open(d.path());
+        draft.samples(Duration::from_millis(10), &[1; 192]).unwrap();
+        draft.gap(16);
+        draft.samples(Duration::from_millis(11), &[2; 16]).unwrap();
+        draft.stop_audio(Duration::from_millis(11));
+        draft.mode(11, true).unwrap();
+        draft.checkpoint(3000).unwrap();
+        drop(draft);
+        let path = d.path().join("live/mic-0");
+        fs::write(&path, [1; 351]).unwrap();
+        assert!(freeze(d.path()).is_err());
+        assert!(send(d.path()).is_none());
+        assert!(path.exists());
+        fs::write(path, [1; 384]).unwrap();
+        freeze(d.path()).unwrap();
+        let dir = send(d.path()).unwrap();
+        assert_eq!(value(dir.join("finish"))["parts"], 2);
+        assert_eq!(
+            value(dir.join("0"))["items"][0]["data"],
+            b64_encode(&wav(&[1; 352], Some(0)))
+        );
+    }
+
+    #[test]
+    fn old_live_and_ready_keep_identical_retries() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = open(d.path());
+        draft.state.id = "db54e2b0-708d-4074-bab8-fd5578e77180".into();
+        draft.state.marked = false;
+        draft
+            .samples(std::time::Duration::from_secs(3), &[123; 48000])
+            .unwrap();
+        let live = d.path().join("live");
+        let mut old = value(live.join("snapshot"));
+        old.as_object_mut().unwrap().remove("marked");
+        drop(draft);
+        let bytes = fs::read(live.join("mic-0")).unwrap();
+        freeze(d.path()).unwrap();
+        let ready = send(d.path()).unwrap();
+        let part = fs::read(ready.join("0")).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&part)),
+            "952f304aea33dbda335e1f22492446a149f116ed318b54494c93d1c11bb63e80"
+        );
+        assert_eq!(
+            format!(
+                "{:x}",
+                Sha256::digest(fs::read(ready.join("finish")).unwrap())
+            ),
+            "b03f22109d3d05ad0689c4013e7e17b92154961647bf24af991227367e91e085"
+        );
+        fs::create_dir(&live).unwrap();
+        save(&live.join("snapshot"), &old).unwrap();
+        fs::write(live.join("mic-0"), bytes).unwrap();
+        recover(d.path()).unwrap();
+        assert_eq!(fs::read(ready.join("0")).unwrap(), part);
+        assert!(!live.exists());
+        drop(open(d.path()));
+    }
+
+    #[test]
     fn glow_published_writing_vector() {
         let d = tempfile::tempdir().unwrap();
         let mut draft = Draft::open(d.path(), "2026-12-12T23:59:58.000-07:00".into()).unwrap();
@@ -419,7 +556,11 @@ mod tests {
             let bytes = b64_decode(item["data"].as_str().unwrap()).unwrap();
             if i < 3 {
                 assert_eq!(item["at_ms"], [0, 60000, 62000][i]);
-                assert_eq!(bytes.len(), 44 + [1920000, 30, 32000][i]);
+                assert_eq!(
+                    &bytes[bytes.len() - 8..],
+                    &[0_u64, 960000, 0][i].to_le_bytes()
+                );
+                assert_eq!(bytes.len(), 72 + [1920000, 30, 32000][i]);
                 assert_eq!(&bytes[..4], b"RIFF");
             } else {
                 if i == 3 {

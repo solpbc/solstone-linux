@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- in a glow, each stretch of speech now stays together, with a new recording after you type.
+
 ## [2.0.73] - 2026-12-17
 
 ### Fixed

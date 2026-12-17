@@ -171,6 +171,7 @@ impl CaptureState {
                 self.muted = muted;
                 None
             }
+            PulseMessage::Hole(_) | PulseMessage::GlowBlock(..) => None,
             PulseMessage::Block(block) => {
                 self.accumulator.push(block);
                 None
