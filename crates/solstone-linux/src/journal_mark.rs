@@ -420,6 +420,22 @@ pub(crate) fn is_pairing_confirmed(config_root: &Path, pairing_id: &str) -> bool
     if pairing_id.is_empty() || pairing_commit_pending(config_root) {
         return false;
     }
+    #[cfg(feature = "spl2")]
+    match crate::private_link::read_disk_credential(config_root) {
+        Ok(crate::private_link::DiskCredential::KeyedConfirmed(cred)) => {
+            return compute_pairing_id(&cred.client_cert_pem) == pairing_id;
+        }
+        Ok(
+            crate::private_link::DiskCredential::KeyedHeld(_)
+            | crate::private_link::DiskCredential::KeyedVacant
+            | crate::private_link::DiskCredential::KeyedInvalid,
+        )
+        | Err(_) => return false,
+        Ok(
+            crate::private_link::DiskCredential::Absent
+            | crate::private_link::DiskCredential::Legacy(_),
+        ) => {}
+    }
     match read_pairing_answer(config_root) {
         Ok(Some(answer)) => !answer.confirmed.is_empty() && answer.confirmed == pairing_id,
         _ => false,
@@ -487,18 +503,24 @@ pub(crate) fn credential_needs_asking(
 }
 
 pub(crate) fn pairing_confirmed_live_on_disk(config_root: &Path, credential: &Credential) -> bool {
+    use crate::private_link::{DiskCredential, read_disk_credential};
     let pairing_id = compute_pairing_id(&credential.client_cert_pem);
     let identity_key = crate::private_link::journal_identity_key(credential);
-    let Ok(Some(disk_cred)) = load_credential(config_root) else {
-        return false;
-    };
-    if compute_pairing_id(&disk_cred.client_cert_pem) != pairing_id
-        || crate::private_link::journal_identity_key(&disk_cred) != identity_key
-    {
-        return false;
+    match read_disk_credential(config_root) {
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedConfirmed(disk_cred)) => {
+            !pairing_commit_pending(config_root)
+                && compute_pairing_id(&disk_cred.client_cert_pem) == pairing_id
+                && crate::private_link::journal_identity_key(&disk_cred) == identity_key
+        }
+        Ok(DiskCredential::Legacy(disk_cred)) => {
+            compute_pairing_id(&disk_cred.client_cert_pem) == pairing_id
+                && crate::private_link::journal_identity_key(&disk_cred) == identity_key
+                && is_pairing_confirmed(config_root, &pairing_id)
+                && !credential_needs_asking(config_root, &disk_cred, &pairing_id)
+        }
+        _ => false,
     }
-    is_pairing_confirmed(config_root, &pairing_id)
-        && !credential_needs_asking(config_root, &disk_cred, &pairing_id)
 }
 
 pub(crate) fn resolve_journal_window_title(config_root: &Path, credential: &Credential) -> String {
@@ -522,16 +544,9 @@ pub(crate) fn resolve_journal_window_title(config_root: &Path, credential: &Cred
     }
 }
 
-pub(crate) fn journal_mark_held_on_disk(config_root: &Path) -> bool {
-    if pairing_commit_pending(config_root) {
-        return true;
-    }
-    let cred = match load_credential(config_root) {
-        Ok(Some(cred)) => cred,
-        _ => return false,
-    };
+fn legacy_credential_held(config_root: &Path, cred: &Credential) -> bool {
     let pairing_id = compute_pairing_id(&cred.client_cert_pem);
-    if credential_needs_asking(config_root, &cred, &pairing_id) {
+    if credential_needs_asking(config_root, cred, &pairing_id) {
         return true;
     }
     match read_pairing_answer(config_root) {
@@ -541,24 +556,81 @@ pub(crate) fn journal_mark_held_on_disk(config_root: &Path) -> bool {
     }
 }
 
+pub(crate) fn journal_mark_held_on_disk(config_root: &Path) -> bool {
+    use crate::private_link::{DiskCredential, read_disk_credential};
+    if pairing_commit_pending(config_root) {
+        return true;
+    }
+    match read_disk_credential(config_root) {
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedHeld(_)) => true,
+        Ok(DiskCredential::Legacy(cred)) => legacy_credential_held(config_root, &cred),
+        _ => false,
+    }
+}
+
 /// The `journal:` row of `status`: the mark's two words once the owner has
 /// confirmed it, never before.
 pub(crate) fn journal_status_row(config_root: &Path) -> String {
-    if journal_mark_held_on_disk(config_root) {
-        // A held pairing with no readable CA has no mark to wait on.
-        return match load_credential(config_root) {
-            Ok(Some(credential)) if pinned_ca_jid(&credential).is_none() => {
+    use crate::private_link::{DiskCredential, read_disk_credential};
+    let render = |cred: &Credential| {
+        crate::mark_cache::render_spec(&mark_jid(cred))
+            .map(|spec| message!("linux.journalmark.journal", "value1" => spec.words[0], "value2" => spec.words[1]))
+            .unwrap_or_else(|| mark_unavailable_line().to_owned())
+    };
+    let pending = pairing_commit_pending(config_root);
+    match read_disk_credential(config_root) {
+        Ok(DiskCredential::Legacy(cred)) => {
+            if pending || legacy_credential_held(config_root, &cred) {
+                if pinned_ca_jid(&cred).is_none() {
+                    mark_unavailable_line().to_owned()
+                } else {
+                    journal_row_waiting().to_owned()
+                }
+            } else {
+                render(&cred)
+            }
+        }
+        Ok(DiskCredential::Absent) => {
+            if pending {
+                journal_row_waiting().to_owned()
+            } else {
+                journal_row_not_paired().to_owned()
+            }
+        }
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedVacant) => {
+            if pending {
+                journal_row_waiting().to_owned()
+            } else {
+                journal_row_not_paired().to_owned()
+            }
+        }
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedHeld(_)) => journal_row_waiting().to_owned(),
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedConfirmed(cred)) => {
+            if pending {
+                journal_row_waiting().to_owned()
+            } else {
+                render(&cred)
+            }
+        }
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedInvalid) => {
+            if pending {
+                journal_row_waiting().to_owned()
+            } else {
                 mark_unavailable_line().to_owned()
             }
-            _ => journal_row_waiting().to_owned(),
-        };
-    }
-    match load_credential(config_root) {
-        Ok(None) => journal_row_not_paired().to_owned(),
-        Ok(Some(credential)) => crate::mark_cache::render_spec(&mark_jid(&credential))
-            .map(|spec| message!("linux.journalmark.journal", "value1" => spec.words[0], "value2" => spec.words[1]))
-            .unwrap_or_else(|| mark_unavailable_line().to_owned()),
-        Err(_) => mark_unavailable_line().to_owned(),
+        }
+        Err(_) => {
+            if pending {
+                journal_row_waiting().to_owned()
+            } else {
+                mark_unavailable_line().to_owned()
+            }
+        }
     }
 }
 
@@ -645,15 +717,29 @@ pub(crate) fn apply_live_owner_journal_mark_held(
     link: &mut crate::private_link::LinkFactState,
     config_root: &Path,
 ) {
-    if let Ok(Some(cred)) = load_credential(config_root) {
-        let pairing_id = compute_pairing_id(&cred.client_cert_pem);
-        if is_pairing_confirmed(config_root, &pairing_id) {
-            link.journal_mark_held = false;
-            return;
+    use crate::private_link::{DiskCredential, read_disk_credential};
+    let pending = pairing_commit_pending(config_root);
+    match read_disk_credential(config_root) {
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedConfirmed(_)) => {
+            link.journal_mark_held = pending;
         }
-    }
-    if journal_mark_held_on_disk(config_root) {
-        link.journal_mark_held = true;
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedHeld(_)) => {
+            link.journal_mark_held = true;
+        }
+        Ok(DiskCredential::Legacy(cred)) => {
+            let pairing_id = compute_pairing_id(&cred.client_cert_pem);
+            if is_pairing_confirmed(config_root, &pairing_id) {
+                link.journal_mark_held = false;
+            } else if pending || legacy_credential_held(config_root, &cred) {
+                link.journal_mark_held = true;
+            }
+        }
+        _ if pending => {
+            link.journal_mark_held = true;
+        }
+        _ => {}
     }
 }
 

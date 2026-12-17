@@ -17,7 +17,7 @@ use spl_transport::{
     credential::generate_p256_csr,
     keyed::{self, Enrollment, Failure, Generation, Request},
 };
-use std::{future::ready, net::Ipv4Addr, path::Path};
+use std::{future::ready, net::Ipv4Addr, path::Path, time::Duration};
 use tokio::{
     io::{AsyncRead, AsyncWrite},
     net::TcpStream,
@@ -85,25 +85,26 @@ async fn enroll_in(
         return Err(Error::Occupied);
     }
     let route = link.route();
-    let Route::Direct { addresses, port } = route else {
-        let leg = keyed::pair_relay_home(&link, deadline)
+    let leg_result = match route {
+        Route::Direct { .. } => {
+            let leg =
+                keyed::pair_direct_home(&link, deadline, &spl_transport::DialOptions::default())
+                    .await
+                    .map_err(|_| Error::Unavailable)?;
+            return issue(slot, empty, route, leg, label, deadline, false).await;
+        }
+        Route::Relay(_) => keyed::pair_relay_home(&link, deadline)
             .await
-            .map_err(|_| Error::Unavailable)?;
-        return issue(slot, empty, route, leg, label, deadline, false).await;
+            .map_err(|_| Error::Unavailable)?,
     };
-    for &ip in addresses {
-        let Some(stream) = connect(ip, *port, deadline).await else {
-            continue;
-        };
-        let Ok(leg) = keyed::pair_home(stream, &link, deadline).await else {
-            continue;
-        };
-        return issue(slot, empty, route, leg, label, deadline, false).await;
-    }
-    Err(Error::Unavailable)
+    issue(slot, empty, route, leg_result, label, deadline, false).await
 }
 
-fn pairing(record: keyed::Unconfirmed, route: &Route, private_key: Vec<u8>) -> Option<Direct> {
+pub(super) fn pairing(
+    record: keyed::Unconfirmed,
+    route: &Route,
+    private_key: Vec<u8>,
+) -> Option<Direct> {
     let (addresses, port, hosted) = match (route, record.relay) {
         (Route::Direct { addresses, port }, None) => (addresses.clone(), *port, None),
         (Route::Relay(origin), Some(access)) => {
@@ -138,7 +139,6 @@ fn pairing(record: keyed::Unconfirmed, route: &Route, private_key: Vec<u8>) -> O
         leaf: record.leaf,
         private_key,
         device: record.parents.dev,
-        migration: record.parents.mig,
         addresses,
         port,
         hosted,
@@ -157,9 +157,11 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
 ) -> Result<Staged, Error> {
     let key = generate_p256_csr(label).map_err(|_| Error::Unavailable)?;
     let csr = pem::parse(key.csr_pem).map_err(|_| Error::Unavailable)?;
-    let private_key = pem::parse(key.key_pem.as_bytes())
-        .map_err(|_| Error::Unavailable)?
-        .into_contents();
+    let mut private_key = zeroize::Zeroizing::new(
+        pem::parse(key.key_pem.as_bytes())
+            .map_err(|_| Error::Unavailable)?
+            .into_contents(),
+    );
     let device = Enrollment {
         csr: csr.contents(),
         spki: &key.public_key_spki_der,
@@ -172,7 +174,8 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
         .enroll(
             device,
             |record| {
-                persisted = Some(pairing(record, route, private_key).and_then(|mut pair| {
+                let key_bytes = std::mem::take(&mut *private_key);
+                persisted = Some(pairing(record, route, key_bytes).and_then(|mut pair| {
                     pair.local = local;
                     slot.stage(empty, pair).ok()
                 }));
@@ -274,20 +277,66 @@ impl Session {
         request: Request<'_>,
         deadline: Instant,
     ) -> Result<HttpResponse, Error> {
-        self.request_tracking(request, deadline, &mut false).await
+        match self.request_tracking_with_state(request, deadline).await {
+            TrackResult::Confirmed {
+                result: Ok(response),
+                ..
+            } => Ok(response),
+            TrackResult::Confirmed {
+                result: Err(Failure::Uncertain),
+                ..
+            }
+            | TrackResult::Retry {
+                uncertain: true, ..
+            } => Err(Error::Uncertain),
+            TrackResult::Confirmed { result: Err(_), .. }
+            | TrackResult::Retry {
+                uncertain: false, ..
+            } => Err(Error::Unavailable),
+            TrackResult::Revoked => Err(Error::Revoked),
+            TrackResult::Storage => Err(Error::Storage),
+        }
     }
 
-    async fn request_tracking(
+    pub(super) async fn confirm_probe(self) -> ConfirmOutcome {
+        self.confirm_probe_until(Instant::now() + Duration::from_secs(15))
+            .await
+    }
+
+    pub(super) async fn confirm_probe_until(self, deadline: Instant) -> ConfirmOutcome {
+        // Admission, not the subsequent HTTP response, earns confirmation.
+        let request = Request {
+            method: "GET",
+            path: "/app/link/local-endpoints",
+            headers: &[],
+            body: &[],
+        };
+        match self.request_tracking_with_state(request, deadline).await {
+            TrackResult::Confirmed { slot, snapshot, .. } => {
+                ConfirmOutcome::Connected(slot, snapshot)
+            }
+            TrackResult::Retry { session, .. } => {
+                if session.slot.current(&session.snapshot) {
+                    ConfirmOutcome::Retry(session)
+                } else {
+                    ConfirmOutcome::Storage
+                }
+            }
+            TrackResult::Revoked => ConfirmOutcome::Revoked,
+            TrackResult::Storage => ConfirmOutcome::Storage,
+        }
+    }
+
+    async fn request_tracking_with_state(
         mut self,
         request: Request<'_>,
         deadline: Instant,
-        confirmed: &mut bool,
-    ) -> Result<HttpResponse, Error> {
-        let proof = self.slot.proof(&self.identity)?;
-        if !self.slot.current(&self.snapshot) {
-            return Err(Error::Storage);
-        }
+    ) -> TrackResult {
+        let Ok(proof) = self.slot.proof_current(&self.snapshot, &self.identity) else {
+            return TrackResult::Storage;
+        };
         let mut snapshot = Some(self.snapshot);
+        let candidates = proof.addresses.len().max(1);
         // Storage guarantees exactly one route. Only 07 can have a next address.
         enum Leg<'a> {
             Direct(Ipv4Addr),
@@ -295,11 +344,32 @@ impl Session {
         }
         let routes = proof
             .addresses
-            .into_iter()
+            .iter()
+            .copied()
             .map(Leg::Direct)
             .chain(proof.hosted.as_ref().map(Leg::Relay));
-        for route in routes {
+        let mut uncertain = false;
+        for (index, route) in routes.enumerate() {
+            let now = Instant::now();
+            let leg_deadline = match &route {
+                Leg::Direct(_) => {
+                    let left = u32::try_from(candidates - index).unwrap_or(1);
+                    let share = (deadline.saturating_duration_since(now) / left)
+                        .min(Duration::from_secs(5));
+                    if share.is_zero() {
+                        break;
+                    }
+                    now + share
+                }
+                Leg::Relay(_) => {
+                    if now >= deadline {
+                        break;
+                    }
+                    deadline
+                }
+            };
             let mut admitted = None;
+            let mut confirmed_snapshot = None;
             let generation = Generation {
                 id: self.identity.handle,
                 device: &proof.device,
@@ -311,26 +381,32 @@ impl Session {
                 body: request.body,
             };
             let confirm = |id| {
-                let ok = id == self.identity.handle
-                    && snapshot.take().is_some_and(|before| {
-                        if proof.confirmed {
-                            self.slot.current(&before)
-                        } else {
-                            self.slot
-                                .apply(before, &self.identity, Action::TrafficOk)
-                                .is_ok()
+                let mut ok = false;
+                if id == self.identity.handle
+                    && let Some(before) = snapshot.take()
+                {
+                    if proof.confirmed {
+                        if self.slot.current(&before) {
+                            confirmed_snapshot = Some(before);
+                            ok = true;
                         }
-                    });
-                *confirmed = ok;
+                    } else if let Ok(after) =
+                        self.slot.apply(before, &self.identity, Action::TrafficOk)
+                    {
+                        confirmed_snapshot = Some(after);
+                        ok = true;
+                    }
+                }
                 admitted = Some(ok);
                 ready(ok)
             };
             let result = match route {
                 Leg::Direct(ip) => {
-                    let Some(stream) = connect(ip, proof.port, deadline).await else {
+                    let Some(stream) = connect(ip, proof.port, leg_deadline).await else {
                         continue;
                     };
-                    keyed::request_after_admission(stream, generation, req, deadline, confirm).await
+                    keyed::request_after_admission(stream, generation, req, leg_deadline, confirm)
+                        .await
                 }
                 Leg::Relay(saved) => {
                     let relay = keyed::RelayDevice {
@@ -339,28 +415,76 @@ impl Session {
                         bundle: &saved.bundle,
                     };
                     relay
-                        .request_after_admission(generation, req, deadline, confirm)
+                        .request_after_admission(generation, req, leg_deadline, confirm)
                         .await
                 }
             };
-            match (admitted, result) {
-                (Some(false), _) => return Err(Error::Storage),
-                (Some(true), Ok(response)) => return Ok(response),
-                (_, Err(Failure::Uncertain)) => return Err(Error::Uncertain),
-                (None, Err(Failure::Revoked(id))) if id == self.identity.handle => {
-                    self.slot.apply(
-                        snapshot.take().ok_or(Error::Storage)?,
-                        &self.identity,
-                        Action::Revoked,
-                    )?;
-                    return Err(Error::Revoked);
+            if let Some(after) = confirmed_snapshot {
+                return TrackResult::Confirmed {
+                    slot: self.slot,
+                    snapshot: after,
+                    result,
+                };
+            }
+            if admitted == Some(false) {
+                return TrackResult::Storage;
+            }
+            match result {
+                Err(Failure::Revoked(id)) if id == self.identity.handle => {
+                    let Some(before) = snapshot.take() else {
+                        return TrackResult::Storage;
+                    };
+                    if self
+                        .slot
+                        .apply(before, &self.identity, Action::Revoked)
+                        .is_err()
+                    {
+                        return TrackResult::Storage;
+                    }
+                    return TrackResult::Revoked;
                 }
-                (None, Err(Failure::Unavailable)) => continue,
-                _ => return Err(Error::Unavailable),
+                Err(Failure::Unavailable) => continue,
+                Err(Failure::Uncertain) => {
+                    uncertain = true;
+                    break;
+                }
+                _ => break,
             }
         }
-        Err(Error::Unavailable)
+        let Some(snap) = snapshot.take() else {
+            return TrackResult::Storage;
+        };
+        TrackResult::Retry {
+            session: Box::new(Self {
+                slot: self.slot,
+                snapshot: snap,
+                identity: self.identity,
+                state: self.state,
+            }),
+            uncertain,
+        }
     }
+}
+
+pub(super) enum ConfirmOutcome {
+    Connected(Slot, Snapshot),
+    Retry(Box<Session>),
+    Revoked,
+    Storage,
+}
+
+enum TrackResult {
+    Confirmed {
+        slot: Slot,
+        snapshot: Snapshot,
+        result: Result<HttpResponse, Failure>,
+    },
+    Retry {
+        session: Box<Session>,
+        uncertain: bool,
+    },
+    Revoked,
+    Storage,
 }
 
 #[cfg(all(test, feature = "full-tests"))]

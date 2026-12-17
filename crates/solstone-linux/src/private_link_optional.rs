@@ -103,7 +103,8 @@ impl OptionalJobs {
             }
         }
         let owner = state.owner;
-        for index in 0..2 {
+        let lanes = if capability.keyed() { 1 } else { 2 };
+        for index in 0..lanes {
             let lane = &mut state.lanes[index];
             if lane.busy || lane.passes == 2 {
                 lane.pending = true;
@@ -483,5 +484,41 @@ mod tests {
         jobs.shutdown();
         session.shutdown().await.unwrap();
         peer.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_owner_skips_relay_access_lane() {
+        use crate::private_link::{LinkFacts, PrivateStateLock, persistent};
+        let temp = tempfile::tempdir().unwrap();
+        let lock = PrivateStateLock::acquire(temp.path()).unwrap();
+        persistent::fixture(&lock, true);
+        let persistent::Startup::Confirmed(keyed) = persistent::inspect(&lock).unwrap() else {
+            panic!("expected confirmed keyed fixture")
+        };
+        let owner = persistent::start(keyed, lock, "stream", LinkFacts::default())
+            .await
+            .unwrap();
+        let cap = owner.capability();
+        assert!(cap.keyed());
+        let jobs = Arc::new(OptionalJobs::with_deadline(
+            Duration::from_millis(50),
+            Arc::new(|| Ok("test".into())),
+        ));
+        let facts = LinkFactState {
+            carrier_proven: true,
+            dial_generation: 1,
+            ..LinkFactState::default()
+        };
+        jobs.trigger(&cap, temp.path(), "identity", &facts);
+        {
+            let state = jobs.state.lock().unwrap();
+            assert_eq!(state.lanes[0].passes, 1);
+            assert_eq!(state.lanes[1].passes, 0);
+            assert!(!state.lanes[1].busy);
+            assert!(state.lanes[1].task.is_none());
+        }
+        jobs.shutdown();
+        owner.shutdown().await.unwrap();
     }
 }

@@ -338,7 +338,7 @@ fn reopen_direct_from_original_writer() {
     let old = format!(
         concat!(
             r#"{{"Paired":{{"direct":{{"identity":{{"jid":"{}","handle":{},"cid":{}}},"ca":{},"leaf":{},"#,
-            r#""private_key":{},"device":{},"migration":{},"addresses":["127.0.0.1"],"port":64321}},"state":"Confirmed"}}}}"#
+            r#""private_key":{},"device":{},"addresses":["127.0.0.1"],"port":64321}},"state":"Confirmed"}}}}"#
         ),
         original.identity.jid,
         json(&original.identity.handle),
@@ -347,7 +347,6 @@ fn reopen_direct_from_original_writer() {
         json(&original.leaf),
         json(&original.private_key),
         json(&original.device),
-        json(&original.migration),
     );
     let checksum = json(&spl_core::ca::sha256(old.as_bytes()));
     let file = format!(r#"{{"spl2":{old},"checksum":{checksum}}}"#);
@@ -560,4 +559,369 @@ async fn command_refuses_nonregular_and_oversized_state() {
     out.set_len(super::LIMIT + 1).unwrap();
     assert!(confirm(root, Some("yes"), false).await.is_err());
     assert_eq!(out.metadata().unwrap().len(), super::LIMIT + 1);
+}
+
+#[tokio::test]
+async fn direct_deadline_splits_across_stalled_first_candidate_and_relay_does_not_underflow() {
+    use crate::private_link::direct::ConfirmOutcome;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let stalled = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let port = stalled.local_addr().unwrap().port();
+    let second = TcpListener::bind((SECOND, port)).await.unwrap();
+
+    // Candidate 0 accepts TCP and stalls past half of the deadline; candidate 1 answers.
+    let tls = server();
+    let hold_enroll = async {
+        let (_held, _) = stalled.accept().await.unwrap();
+        let (_seen, _) = second.accept().await.unwrap();
+        // Reaching second within 800 ms despite a 2 s total deadline proves pair_direct_home split the budget.
+        drop((_held, _seen));
+    };
+    let link = encode(
+        &Route::Direct {
+            addresses: vec![Ipv4Addr::LOCALHOST, SECOND],
+            port,
+        },
+        [1; 16],
+        &[2; 32],
+    )
+    .unwrap();
+    let (enroll_res, ()) = timeout(Duration::from_secs(2), async {
+        tokio::join!(
+            enroll(
+                root,
+                link.expose(),
+                "test",
+                Instant::now() + Duration::from_millis(600)
+            ),
+            hold_enroll
+        )
+    })
+    .await
+    .unwrap();
+    assert_eq!(enroll_res, Err(Error::Unavailable));
+
+    // Same for request_tracking / confirm_probe_until: candidate 0 stalls, candidate 1 admits.
+    fixture(root, port, State::Approved);
+    let serve = async {
+        let (_held, _) = stalled.accept().await.unwrap();
+        let (tcp, _) = second.accept().await.unwrap();
+        let mut stream = tls.accept(tcp).await.unwrap();
+        let cb = stream
+            .get_ref()
+            .1
+            .export_keying_material([0; 32], b"EXPORTER-Channel-Binding", Some(&[]))
+            .unwrap();
+        let mut frame = [0; 51];
+        stream.read_exact(&mut frame).await.unwrap();
+        let auth = Auth::decode(&frame, cb).unwrap();
+        let Ok(Verified::Live(proof)) = auth.verify(Lookup::Live {
+            id: [11; 16],
+            dev: &[11; 32],
+            mig: &[12; 32],
+        }) else {
+            panic!()
+        };
+        stream.write_all(&proof.authorized()).await.unwrap();
+        stream.flush().await.unwrap();
+        let mut buf = [0; 64];
+        let _ = stream.read(&mut buf).await;
+    };
+    let (outcome, ()) = timeout(Duration::from_secs(2), async {
+        tokio::join!(
+            open(root).confirm_probe_until(Instant::now() + Duration::from_millis(800)),
+            serve
+        )
+    })
+    .await
+    .unwrap();
+    assert!(matches!(outcome, ConfirmOutcome::Connected(..)));
+    drop(outcome);
+    assert_eq!(open(root).state(), State::Confirmed);
+
+    // Relay route (empty addresses) must not underflow when computing candidate budget.
+    let relay_tmp = tempfile::tempdir().unwrap();
+    let mut slot = Slot::acquire(relay_tmp.path()).unwrap();
+    let mut rec = direct(14);
+    let id = rec.identity.clone();
+    rec.addresses.clear();
+    rec.port = 0;
+    let relay_origin = format!("https://127.0.0.1:{port}");
+    rec.hosted = Some(hosted(&id.jid, &relay_origin, 100));
+    let staged = slot.stage(slot.load().unwrap(), rec).unwrap();
+    slot.apply(staged, &id, Action::Approve).unwrap();
+    drop(slot);
+    let relay_res = open(relay_tmp.path())
+        .request(request(), Instant::now() + Duration::from_millis(100))
+        .await;
+    assert!(relay_res.is_err());
+}
+
+#[tokio::test]
+async fn confirm_probe_returns_connected_after_admission_and_detects_tamper_on_retry() {
+    use crate::private_link::direct::ConfirmOutcome;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let mut slot = Slot::acquire(root).unwrap();
+    let mut rec = direct(15);
+    let id = rec.identity.clone();
+    rec.port = port;
+    let staged = slot.stage(slot.load().unwrap(), rec).unwrap();
+    slot.apply(staged, &id, Action::Approve).unwrap();
+    drop(slot);
+
+    let tls = server();
+    let serve = async {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut stream = tls.accept(tcp).await.unwrap();
+        let cb = stream
+            .get_ref()
+            .1
+            .export_keying_material([0; 32], b"EXPORTER-Channel-Binding", Some(&[]))
+            .unwrap();
+        let mut frame = [0; 51];
+        stream.read_exact(&mut frame).await.unwrap();
+        let auth = Auth::decode(&frame, cb).unwrap();
+        let Ok(Verified::Live(proof)) = auth.verify(Lookup::Live {
+            id: [15; 16],
+            dev: &[15; 32],
+            mig: &[16; 32],
+        }) else {
+            panic!()
+        };
+        stream.write_all(&proof.authorized()).await.unwrap();
+        stream.flush().await.unwrap();
+        // Drop immediately without reading or replying to the HTTP request.
+    };
+    let (outcome, ()) = timeout(LIMIT, async {
+        tokio::join!(
+            open(root).confirm_probe_until(Instant::now() + LIMIT),
+            serve
+        )
+    })
+    .await
+    .unwrap();
+    match outcome {
+        ConfirmOutcome::Connected(_, snap) => assert_eq!(snap.state(), Some(State::Confirmed)),
+        _ => panic!("expected Connected once admission persisted"),
+    }
+
+    // Retryable failure after on-disk tamper during the attempt must return Storage.
+    let tmp2 = tempfile::tempdir().unwrap();
+    let root2 = tmp2.path();
+    let l2 = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let p2 = l2.local_addr().unwrap().port();
+    let mut slot2 = Slot::acquire(root2).unwrap();
+    let mut rec2 = direct(16);
+    let id2 = rec2.identity.clone();
+    rec2.port = p2;
+    let staged2 = slot2.stage(slot2.load().unwrap(), rec2).unwrap();
+    slot2.apply(staged2, &id2, Action::Approve).unwrap();
+    drop(slot2);
+    let cred_path = root2.join(CREDENTIALS_FILENAME);
+    let tamper_and_drop = async {
+        let (_tcp, _) = l2.accept().await.unwrap();
+        fs::write(&cred_path, b"tampered").unwrap();
+    };
+    let (outcome2, ()) = timeout(LIMIT, async {
+        tokio::join!(
+            open(root2).confirm_probe_until(Instant::now() + LIMIT),
+            tamper_and_drop
+        )
+    })
+    .await
+    .unwrap();
+    assert!(matches!(outcome2, ConfirmOutcome::Storage));
+}
+
+#[tokio::test]
+async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid() {
+    use crate::{
+        about::{AboutBlock, HostFacts},
+        config::Config,
+        journal_mark::{
+            PAIRING_ANSWER_FILENAME, apply_live_owner_journal_mark_held, is_pairing_confirmed,
+            journal_mark_held_on_disk, journal_row_not_paired, journal_row_waiting,
+            journal_status_row, mark_unavailable_line, pairing_confirmed_live_on_disk,
+        },
+        local_journal::pairing_is_absent_in,
+        private_link::{
+            LinkFactState, compute_pairing_id, current_identity_and_pairing_from_config,
+            journal_identity_key, load_credential, pairing_present,
+        },
+        shared_sources,
+        terminal::{
+            takeover_continuity::{LocalSettle, settle_locally},
+            takeover_state::{self, Continuity, TakeoverState},
+        },
+    };
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let config_dir = tmp.path().join("config");
+    let base_dir = tmp.path().join("data");
+    fs::create_dir_all(&config_dir).unwrap();
+    fs::create_dir_all(&base_dir).unwrap();
+    let cfg = Config {
+        config_dir: config_dir.clone(),
+        base_dir,
+        ..Default::default()
+    };
+    let state_dir = cfg.state_dir();
+    fs::create_dir_all(&state_dir).unwrap();
+
+    // Stage Unconfirmed (Held).
+    let mut slot = Slot::acquire(&config_dir).unwrap();
+    let rec = direct(31);
+    let pub_cred = crate::private_link::persistent::public_identity(&rec);
+    let pid = compute_pairing_id(&pub_cred.client_cert_pem);
+    let id_key = journal_identity_key(&pub_cred);
+    let id = rec.identity.clone();
+    let staged = slot.stage(slot.load().unwrap(), rec).unwrap();
+    assert!(load_credential(&config_dir).is_err());
+    assert!(pairing_present(&config_dir));
+    assert!(!pairing_is_absent_in(&config_dir));
+    assert!(!is_pairing_confirmed(&config_dir, &pid));
+    assert!(journal_mark_held_on_disk(&config_dir));
+    assert!(!pairing_confirmed_live_on_disk(&config_dir, &pub_cred));
+    assert_eq!(journal_status_row(&config_dir), journal_row_waiting());
+    assert_eq!(shared_sources::pairing_id(&cfg), None);
+    let mut link = LinkFactState::default();
+    apply_live_owner_journal_mark_held(&mut link, &config_dir);
+    assert!(link.journal_mark_held);
+
+    // Approve + Confirm.
+    let approved = slot.apply(staged, &id, Action::Approve).unwrap();
+    let confirmed = slot.apply(approved, &id, Action::TrafficOk).unwrap();
+    assert!(load_credential(&config_dir).is_err());
+    assert!(pairing_present(&config_dir));
+    assert!(!pairing_is_absent_in(&config_dir));
+    assert!(is_pairing_confirmed(&config_dir, &pid));
+    assert!(!journal_mark_held_on_disk(&config_dir));
+    assert!(pairing_confirmed_live_on_disk(&config_dir, &pub_cred));
+    assert_ne!(journal_status_row(&config_dir), mark_unavailable_line());
+    assert_ne!(journal_status_row(&config_dir), journal_row_not_paired());
+    assert_eq!(
+        shared_sources::pairing_id(&cfg).as_deref(),
+        Some(pid.as_str())
+    );
+    assert_eq!(
+        current_identity_and_pairing_from_config(&config_dir),
+        (Some(id_key.clone()), Some(pid.clone()))
+    );
+    apply_live_owner_journal_mark_held(&mut link, &config_dir);
+    assert!(!link.journal_mark_held);
+
+    // AboutBlock resolves confirmed keyed version when saved in state_dir.
+    crate::sync_health::save_paired_journal_version_guarded(
+        &state_dir,
+        &id_key,
+        "2.0.99",
+        None,
+        &crate::private_file::NoWriteFault,
+        &|| true,
+    )
+    .unwrap();
+    let host = HostFacts {
+        os: "linux".into(),
+        os_version: "1".into(),
+        arch: "x86_64".into(),
+    };
+    let about = AboutBlock::snapshot(&cfg, &host, 100);
+    assert_eq!(about.journal_version.as_deref(), Some("2.0.99"));
+
+    // Tampered keyed slot (0o644) must fail closed even with a stale matching pairing-answer.json.
+    let cred_path = config_dir.join(CREDENTIALS_FILENAME);
+    fs::write(
+        config_dir.join(PAIRING_ANSWER_FILENAME),
+        format!(r#"{{"confirmed":"{pid}"}}"#),
+    )
+    .unwrap();
+    fs::set_permissions(&cred_path, fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(!is_pairing_confirmed(&config_dir, &pid));
+    assert!(pairing_present(&config_dir));
+    assert!(!pairing_is_absent_in(&config_dir));
+    assert_eq!(journal_status_row(&config_dir), mark_unavailable_line());
+    fs::set_permissions(&cred_path, fs::Permissions::from_mode(0o600)).unwrap();
+
+    // Symlinked config_root must reject keyed slot.
+    let link_root = tmp.path().join("config-link");
+    symlink(&config_dir, &link_root).unwrap();
+    assert!(!is_pairing_confirmed(&link_root, &pid));
+
+    // Revoke -> Vacant.
+    slot.apply(confirmed, &id, Action::Revoked).unwrap();
+    assert!(load_credential(&config_dir).is_err());
+    assert!(!pairing_present(&config_dir));
+    assert!(pairing_is_absent_in(&config_dir));
+    assert!(!is_pairing_confirmed(&config_dir, &pid));
+    assert_eq!(journal_status_row(&config_dir), journal_row_not_paired());
+    assert_eq!(shared_sources::pairing_id(&cfg), None);
+
+    // Takeover settle_locally on Vacant with no legacy pairing must settle (not Wait).
+    let saved_vacant = fs::read(&cred_path).unwrap();
+    let ts = TakeoverState {
+        phase: takeover_state::Phase::Recovered,
+        ..Default::default()
+    };
+    takeover_state::save(&state_dir, &ts).unwrap();
+    assert!(matches!(
+        settle_locally(&state_dir, &config_dir, &ts).await,
+        LocalSettle::Settled
+    ));
+    let loaded = takeover_state::load(&state_dir);
+    assert!(matches!(
+        loaded,
+        takeover_state::Stored::Present(s) if matches!(s.continuity, Some(Continuity::NewStream { .. }))
+    ));
+
+    // Takeover settle_locally on Vacant with a usable legacy pairing must Wait without overwriting.
+    let legacy_dir = tmp.path().join("legacy");
+    fs::create_dir_all(&legacy_dir).unwrap();
+    let legacy_cred = pub_cred;
+    fs::write(
+        legacy_dir.join(CREDENTIALS_FILENAME),
+        serde_json::to_vec(&legacy_cred).unwrap(),
+    )
+    .unwrap();
+    let ts2 = TakeoverState {
+        phase: takeover_state::Phase::Recovered,
+        config_roots: vec![legacy_dir],
+        ..Default::default()
+    };
+    takeover_state::save(&state_dir, &ts2).unwrap();
+    assert!(matches!(
+        settle_locally(&state_dir, &config_dir, &ts2).await,
+        LocalSettle::Wait
+    ));
+    assert_eq!(fs::read(&cred_path).unwrap(), saved_vacant);
+
+    // Takeover settle_locally on Confirmed keyed slot with different-journal legacy pairing settles.
+    let rec3 = direct(33);
+    let id3 = rec3.identity.clone();
+    let s3 = slot.stage(slot.load().unwrap(), rec3).unwrap();
+    let a3 = slot.apply(s3, &id3, Action::Approve).unwrap();
+    slot.apply(a3, &id3, Action::TrafficOk).unwrap();
+    assert!(matches!(
+        settle_locally(&state_dir, &config_dir, &ts2).await,
+        LocalSettle::Settled
+    ));
+
+    // Legacy no-CA credential with pairing-commit-pending keeps mark_unavailable_line().
+    let leg_root = tmp.path().join("leg-noca");
+    fs::create_dir_all(&leg_root).unwrap();
+    let mut no_ca = legacy_cred;
+    no_ca.ca_chain_pem.clear();
+    no_ca.ca_fp_prefix.clear();
+    crate::private_link::persist_credential(&leg_root, &no_ca).unwrap();
+    crate::journal_mark::begin_pairing_commit(
+        &leg_root,
+        &compute_pairing_id(&no_ca.client_cert_pem),
+        &crate::private_file::NoWriteFault,
+    )
+    .unwrap();
+    assert_eq!(journal_status_row(&leg_root), mark_unavailable_line());
 }

@@ -365,13 +365,22 @@ pub struct VaultView {
 }
 
 pub(crate) fn pairing_id(config: &Config) -> Option<String> {
-    if crate::journal_mark::journal_mark_held_on_disk(&config.config_dir) {
+    use crate::private_link::{DiskCredential, compute_pairing_id, read_disk_credential};
+    if crate::journal_mark::pairing_commit_pending(&config.config_dir) {
         return None;
     }
-    let cred = crate::private_link::load_credential(&config.config_dir).ok()??;
-    Some(crate::private_link::compute_pairing_id(
-        &cred.client_cert_pem,
-    ))
+    match read_disk_credential(&config.config_dir) {
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedConfirmed(cred)) => Some(compute_pairing_id(&cred.client_cert_pem)),
+        Ok(DiskCredential::Legacy(cred)) => {
+            if crate::journal_mark::journal_mark_held_on_disk(&config.config_dir) {
+                None
+            } else {
+                Some(compute_pairing_id(&cred.client_cert_pem))
+            }
+        }
+        _ => None,
+    }
 }
 
 pub(crate) fn visible(config: &Config, refused: bool) -> VaultView {

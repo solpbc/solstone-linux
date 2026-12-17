@@ -1150,26 +1150,32 @@ fn start_browser(
     let about_host = crate::about::host_facts();
     let about = Arc::new(move |facts: &custody::Facts| {
         let unknown = || crate::about::AboutBlock::unknown(about_host.clone()).native();
-        let Some(credential) = load_credential(&about_config.config_dir).ok().flatten() else {
+        let confirmed_pairing_id = || {
+            use crate::private_link::{DiskCredential, compute_pairing_id, read_disk_credential};
+            if crate::journal_mark::pairing_commit_pending(&about_config.config_dir) {
+                return None;
+            }
+            match read_disk_credential(&about_config.config_dir) {
+                #[cfg(feature = "spl2")]
+                Ok(DiskCredential::KeyedConfirmed(credential)) => {
+                    Some(compute_pairing_id(&credential.client_cert_pem))
+                }
+                Ok(DiskCredential::Legacy(credential)) => {
+                    let id = compute_pairing_id(&credential.client_cert_pem);
+                    crate::journal_mark::is_pairing_confirmed(&about_config.config_dir, &id)
+                        .then_some(id)
+                }
+                _ => None,
+            }
+        };
+        let Some(pairing_id) = confirmed_pairing_id() else {
             return unknown();
         };
-        let pairing_id = crate::private_link::compute_pairing_id(&credential.client_cert_pem);
-        if !crate::journal_mark::is_pairing_confirmed(&about_config.config_dir, &pairing_id) {
-            return unknown();
-        }
         let block =
             crate::about::AboutBlock::snapshot(&about_config, &about_host, crate::about::now());
-        let still_confirmed = load_credential(&about_config.config_dir)
-            .ok()
-            .flatten()
-            .is_some_and(|current| {
-                crate::private_link::compute_pairing_id(&current.client_cert_pem) == pairing_id
-                    && crate::journal_mark::is_pairing_confirmed(
-                        &about_config.config_dir,
-                        &pairing_id,
-                    )
-            });
-        if !still_confirmed || facts.generation.is_none() {
+        if confirmed_pairing_id().as_deref() != Some(pairing_id.as_str())
+            || facts.generation.is_none()
+        {
             return unknown();
         }
         block.native()
@@ -1181,10 +1187,19 @@ fn start_browser(
         generation_fingerprint: Arc::new({
             let config_dir = config.config_dir.clone();
             move || {
-                load_credential(&config_dir)
-                    .ok()
-                    .flatten()
-                    .map(|credential| crate::private_link::journal_identity_key(&credential))
+                use crate::private_link::{
+                    DiskCredential, journal_identity_key, read_disk_credential,
+                };
+                match read_disk_credential(&config_dir) {
+                    Ok(DiskCredential::Legacy(credential)) => {
+                        Some(journal_identity_key(&credential))
+                    }
+                    #[cfg(feature = "spl2")]
+                    Ok(DiskCredential::KeyedConfirmed(credential)) => {
+                        Some(journal_identity_key(&credential))
+                    }
+                    _ => None,
+                }
             }
         }),
         dev_enabled: crate::browser::DEV_ENABLED,

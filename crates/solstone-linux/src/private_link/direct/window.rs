@@ -49,7 +49,7 @@ pub(crate) async fn stage(
             Session::from_snapshot(slot, issued.snapshot)?.ok_or(Error::Storage)?
         }
     };
-    if session.state() != State::Unconfirmed || !session.slot.current(&session.snapshot) {
+    if session.state() != State::Unconfirmed {
         return Err(Error::Storage);
     }
     Ok(session)
@@ -69,11 +69,7 @@ impl Session {
         format!("{:x}", digest.finalize())
     }
 
-    pub(crate) async fn answer_window(
-        mut self,
-        lock: &PrivateStateLock,
-        action: &str,
-    ) -> Result<ResultState, Error> {
+    pub(crate) async fn answer_window(mut self, action: &str) -> Result<ResultState, Error> {
         match (self.state, action) {
             (State::Unconfirmed, "yes") => {
                 self.snapshot = self
@@ -95,37 +91,19 @@ impl Session {
         }
 
         let identity = self.identity.clone();
-        let mut confirmed = false;
-        let result = self
-            .request_tracking(
-                Request {
-                    method: "GET",
-                    path: "/app/link/local-endpoints",
-                    headers: &[],
-                    body: &[],
-                },
-                Instant::now() + Duration::from_secs(15),
-                &mut confirmed,
-            )
-            .await;
-        if confirmed {
-            let persistent::Startup::Confirmed(owner) =
-                persistent::inspect(lock).map_err(|_| Error::Storage)?
-            else {
-                return Err(Error::Storage);
-            };
-            if !owner.matches(&identity) {
-                return Err(Error::Storage);
+        match self.confirm_probe().await {
+            ConfirmOutcome::Connected(slot, snapshot) => {
+                let owner = persistent::Owner::from_confirmed(slot, snapshot, &identity)?;
+                Ok(ResultState::Connected(owner))
             }
-            return Ok(ResultState::Connected(owner));
+            ConfirmOutcome::Retry(session) => {
+                if session.identity != identity || session.state() != State::Approved {
+                    return Err(Error::Storage);
+                }
+                Ok(ResultState::Waiting(session))
+            }
+            ConfirmOutcome::Revoked => Err(Error::Revoked),
+            ConfirmOutcome::Storage => Err(Error::Storage),
         }
-        if let Err(error @ (Error::Revoked | Error::Storage)) = result {
-            return Err(error);
-        }
-        let approved = pending(lock)?;
-        if approved.identity != identity || approved.state() != State::Approved {
-            return Err(Error::Storage);
-        }
-        Ok(ResultState::Waiting(Box::new(approved)))
     }
 }

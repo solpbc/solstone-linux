@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-use super::{Error, MarkComparison, Request, Session, Slot, State, enroll_in};
+use super::{ConfirmOutcome, Error, MarkComparison, Session, Slot, State, enroll_in};
 use crate::private_link::{
     PrivateStateError, PrivateStateLock, config_persist_error, private_config_paths,
     sanitize_link_authority, save_linked_stream,
@@ -183,8 +183,8 @@ fn read_answer(mut tty: File, cancel: std::os::unix::net::UnixStream) -> Option<
         if n == 0 || used == line.len() {
             return None;
         }
-        if line[used - 1] == b'\n' {
-            return Some(std::str::from_utf8(&line[..used]).ok()?.trim().to_owned());
+        if let Some(pos) = line[..used].iter().position(|&b| b == b'\n') {
+            return Some(std::str::from_utf8(&line[..pos]).ok()?.trim().to_owned());
         }
     }
 }
@@ -234,27 +234,25 @@ async fn finish(
         }
     };
     eprintln!("{}", text!("linux.pair.checking"));
-    let request = Request {
-        method: "GET",
-        path: "/app/link/local-endpoints",
-        headers: &[],
-        body: &[],
-    };
-    // Admission, not the subsequent HTTP response, earns confirmation.
-    let mut confirmed = false;
-    let result = session
-        .request_tracking(
-            request,
-            Instant::now() + Duration::from_secs(15),
-            &mut confirmed,
-        )
-        .await;
-    if confirmed {
-        return Ok(Outcome::Connected);
+    match session.confirm_probe().await {
+        ConfirmOutcome::Connected(..) => Ok(Outcome::Connected),
+        ConfirmOutcome::Revoked => Ok(Outcome::Ended),
+        ConfirmOutcome::Storage => Err(PrivateStateError::MalformedCredential),
+        ConfirmOutcome::Retry(_) => Ok(Outcome::Unfinished),
     }
-    match result {
-        Err(Error::Revoked) => Ok(Outcome::Ended),
-        Err(Error::Storage) => Err(PrivateStateError::MalformedCredential),
-        _ => Ok(Outcome::Unfinished),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn read_answer_accepts_embedded_newline_in_single_chunk() {
+        let (rx, mut tx) = std::io::pipe().unwrap();
+        let (_wake, cancel) = std::os::unix::net::UnixStream::pair().unwrap();
+        tx.write_all(b"  alpha bravo\nextra bytes").unwrap();
+        let answer = read_answer(File::from(std::os::fd::OwnedFd::from(rx)), cancel);
+        assert_eq!(answer.as_deref(), Some("alpha bravo"));
+        drop(tx);
     }
 }

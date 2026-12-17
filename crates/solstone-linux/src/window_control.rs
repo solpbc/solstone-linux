@@ -1052,12 +1052,13 @@ fn apply_activity_status(
 /// A saved credential the owner hasn't confirmed is held, whatever the answer
 /// file says, which is the reading `status` and `doctor` take too.
 fn durable_state_on_disk(config_root: &std::path::Path) -> String {
+    use crate::private_link::{DiskCredential, read_disk_credential};
     if pairing_commit_pending(config_root) {
         return "held".into();
     }
     let answer = read_pairing_answer(config_root).ok().flatten();
-    match crate::private_link::load_credential(config_root) {
-        Ok(Some(cred)) => {
+    match read_disk_credential(config_root) {
+        Ok(DiskCredential::Legacy(cred)) => {
             let pairing_id = crate::private_link::compute_pairing_id(&cred.client_cert_pem);
             if is_pairing_confirmed(config_root, &pairing_id) {
                 "confirmed".into()
@@ -1065,7 +1066,15 @@ fn durable_state_on_disk(config_root: &std::path::Path) -> String {
                 "held".into()
             }
         }
-        Ok(None) => "unpaired".into(),
+        Ok(DiskCredential::Absent) => "unpaired".into(),
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedVacant) => "unpaired".into(),
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedHeld(_)) => "held".into(),
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedConfirmed(_)) => "confirmed".into(),
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedInvalid) => "unavailable".into(),
         Err(_) if answer.is_some_and(|ans| ans.confirmed.is_empty()) => "unpaired".into(),
         Err(_) => "held".into(),
     }
@@ -1083,35 +1092,68 @@ pub(crate) fn assemble_document(
     route_status: Option<&RouteStatusDocument>,
     captures_dir: Option<&std::path::Path>,
 ) -> String {
+    let doc = build_control_document(
+        phase,
+        health,
+        snapshot,
+        config_paths,
+        restart_override,
+        sampler,
+        effective,
+        route_status,
+        captures_dir,
+        None,
+    );
+    serialize_control_document(&doc)
+}
+
+fn serialize_control_document(doc: &ControlDocument) -> String {
+    serde_json::to_string(doc).unwrap_or_else(|_| {
+        r#"{"v":1,"durable":"unavailable","owner":"absent","health":"not-reported","capture":"","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":false}"#.into()
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_control_document(
+    phase: &Phase,
+    health: &SyncHealth,
+    snapshot: &StateSnapshot,
+    config_paths: &ConfigPaths,
+    restart_override: Option<bool>,
+    sampler: Option<&SyncSampler>,
+    effective: Option<&SettingsDocument>,
+    route_status: Option<&RouteStatusDocument>,
+    captures_dir: Option<&std::path::Path>,
+    attempt_override: Option<AttemptDocument>,
+) -> ControlDocument {
+    use crate::private_link::{DiskCredential, read_disk_credential};
     let (settings, saved_available) = read_saved_settings(config_paths);
     let capture_status = tray_model::status_name(tray_model::status(snapshot)).to_string();
+    let config_root = resolve_config_dir(config_paths);
+    let disk = read_disk_credential(&config_root).ok();
 
     let confirmed_mark = if phase.durable == "confirmed" {
-        let config_root = resolve_config_dir(config_paths);
-        match load_credential(&config_root) {
-            Ok(Some(cred)) => crate::mark_cache::render_spec(&crate::journal_mark::mark_jid(&cred))
-                .map(Into::into),
+        let cred = match disk.as_ref() {
+            Some(DiskCredential::Legacy(cred)) => Some(cred.as_ref()),
             #[cfg(feature = "spl2")]
-            _ => crate::private_link::persistent::confirmed_jid(&config_root)
-                .as_deref()
-                .and_then(crate::mark_cache::render_spec)
-                .map(Into::into),
-            #[cfg(not(feature = "spl2"))]
+            Some(DiskCredential::KeyedConfirmed(cred)) => Some(cred.as_ref()),
             _ => None,
-        }
+        };
+        cred.and_then(|cred| crate::mark_cache::render_spec(&crate::journal_mark::mark_jid(cred)))
+            .map(Into::into)
     } else {
         None
     };
 
     // With no attempt in the window, a held pairing's mark is the saved credential's.
     let held_instance_id = (phase.pending_instance_id.is_none() && phase.durable == "held")
-        .then(|| {
-            load_credential(&resolve_config_dir(config_paths))
-                .ok()
-                .flatten()
+        .then(|| match disk.as_ref() {
+            Some(DiskCredential::Legacy(cred)) => Some(crate::journal_mark::mark_jid(cred)),
+            #[cfg(feature = "spl2")]
+            Some(DiskCredential::KeyedHeld(cred)) => Some(crate::journal_mark::mark_jid(cred)),
+            _ => None,
         })
-        .flatten()
-        .map(|cred| crate::journal_mark::mark_jid(&cred));
+        .flatten();
     let pending_mark = phase
         .pending_instance_id
         .as_deref()
@@ -1203,10 +1245,22 @@ pub(crate) fn assemble_document(
         None => (None, Vec::new(), None, Vec::new()),
     };
 
-    let (current_identity, current_pairing) =
-        crate::private_link::current_identity_and_pairing_from_config(&resolve_config_dir(
-            config_paths,
-        ));
+    let (current_identity, current_pairing) = match disk.as_ref() {
+        Some(DiskCredential::Legacy(cred)) => (
+            Some(journal_identity_key(cred)),
+            Some(crate::private_link::compute_pairing_id(
+                &cred.client_cert_pem,
+            )),
+        ),
+        #[cfg(feature = "spl2")]
+        Some(DiskCredential::KeyedConfirmed(cred)) => (
+            Some(journal_identity_key(cred)),
+            Some(crate::private_link::compute_pairing_id(
+                &cred.client_cert_pem,
+            )),
+        ),
+        _ => (None, None),
+    };
     let held_segments = captures_dir
         .map(|dir| {
             crate::sync::collect_held_segments(
@@ -1217,11 +1271,11 @@ pub(crate) fn assemble_document(
         })
         .unwrap_or_default();
 
-    let doc = ControlDocument {
+    ControlDocument {
         v: 1,
         durable: phase.durable.clone(),
         owner: phase.owner_status.clone(),
-        attempt: phase.attempt.clone(),
+        attempt: attempt_override.or_else(|| phase.attempt.clone()),
         health: health.dbus.clone(),
         capture: capture_status,
         settings,
@@ -1259,10 +1313,7 @@ pub(crate) fn assemble_document(
         daemon_version: Some(env!("CARGO_PKG_VERSION").to_string()),
         config_path: Some(resolve_config_file(config_paths).display().to_string()),
         held_social_join: held_social_join_status(config_paths),
-    };
-    serde_json::to_string(&doc).unwrap_or_else(|_| {
-        r#"{"v":1,"durable":"unavailable","owner":"absent","health":"not-reported","capture":"","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":false}"#.into()
-    })
+    }
 }
 
 fn validate_exclusion_list(val: &Value) -> Result<(), &'static str> {
@@ -1672,6 +1723,14 @@ impl WindowControlSupervisor {
     }
 
     fn assemble_current(&self, restart_override: Option<bool>) -> String {
+        self.assemble_current_with_attempt(restart_override, None)
+    }
+
+    fn assemble_current_with_attempt(
+        &self,
+        restart_override: Option<bool>,
+        attempt_override: Option<AttemptDocument>,
+    ) -> String {
         let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
         let mut route = self
             .route_status
@@ -1695,7 +1754,7 @@ impl WindowControlSupervisor {
         );
         let snapshot = self.snapshot.lock().unwrap_or_else(|p| p.into_inner());
         let eff = self.effective_settings.lock().ok().and_then(|g| g.clone());
-        assemble_document(
+        let doc = build_control_document(
             &phase,
             &health,
             &snapshot,
@@ -1705,7 +1764,9 @@ impl WindowControlSupervisor {
             eff.as_ref(),
             route.as_ref(),
             self.captures_dir.as_deref(),
-        )
+            attempt_override,
+        );
+        serialize_control_document(&doc)
     }
 
     fn check_durable_state(&self) -> String {
@@ -1733,7 +1794,7 @@ impl WindowControlSupervisor {
                 LinkFact::TransportUnavailable
             });
             let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
-            phase.durable = "held".into();
+            phase.durable = if invalid { "unavailable" } else { "held" }.into();
             phase.owner_status = "failed".into();
             phase.fault = Some("owner-start-failed".into());
         }
@@ -1998,7 +2059,7 @@ impl WindowControlSupervisor {
                 self.current_owner_identity_key = None;
                 let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
                 phase.current_owner_pairing_id = None;
-                phase.durable = "held".into();
+                phase.durable = "unavailable".into();
                 phase.owner_status = "failed".into();
             }
             return;
@@ -4468,6 +4529,12 @@ mod tests {
                         .await;
                 }
                 assert!(!harness.upload.has_capability());
+                assert_eq!(
+                    decode_control_str(&harness.handler.get_control_state())
+                        .unwrap()
+                        .durable,
+                    "unavailable"
+                );
                 assert!(cap.opener().dial_carrier().await.is_err());
                 assert!(fs::read(&path).unwrap() == b"damaged");
                 let root = harness.config_root.clone();
@@ -4499,6 +4566,56 @@ mod tests {
         assert_eq!(doc.owner, "failed");
         assert_eq!(doc.fault.as_deref(), Some("owner-stop-failed"));
         h.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_durable_state_and_damaged_startup_report_unavailable() {
+        use crate::private_link::persistent;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let lock = PrivateStateLock::acquire(root).unwrap();
+        let cred_path = root.join(CREDENTIALS_FILENAME);
+        persistent::fixture(&lock, false);
+        assert_eq!(durable_state_on_disk(root), "held");
+        fs::remove_file(&cred_path).unwrap();
+        persistent::fixture(&lock, true);
+        assert_eq!(durable_state_on_disk(root), "confirmed");
+        let vacant_body = b"\"Vacant\"";
+        let vacant_sum = serde_json::to_string(&spl_core::ca::sha256(vacant_body)).unwrap();
+        fs::write(
+            &cred_path,
+            format!(r#"{{"spl2":"Vacant","checksum":{vacant_sum}}}"#),
+        )
+        .unwrap();
+        assert_eq!(durable_state_on_disk(root), "unpaired");
+        fs::write(&cred_path, br#"{"spl2":"Vacant","checksum":[0]}"#).unwrap();
+        fs::write(root.join(PAIRING_ANSWER_FILENAME), r#"{"confirmed":""}"#).unwrap();
+        assert_eq!(durable_state_on_disk(root), "unavailable");
+        drop(lock);
+
+        let harness = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| {
+                fs::write(
+                    lock.root().join(CREDENTIALS_FILENAME),
+                    br#"{"spl2":"Vacant","checksum":[0]}"#,
+                )
+                .unwrap();
+            },
+        )
+        .await;
+        assert_eq!(
+            decode_control_str(&harness.handler.get_control_state())
+                .unwrap()
+                .durable,
+            "unavailable"
+        );
+        harness.shutdown().await;
     }
 
     #[cfg(all(feature = "spl2", feature = "full-tests"))]

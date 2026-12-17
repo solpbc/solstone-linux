@@ -27,7 +27,6 @@ pub(in crate::private_link) fn direct(n: u8) -> Direct {
         leaf,
         private_key: key.serialize_der(),
         device: [n; 32],
-        migration: [n + 1; 32],
         addresses: vec![Ipv4Addr::LOCALHOST],
         port: 64321,
         hosted: None,
@@ -256,4 +255,112 @@ pub(in crate::private_link) fn change_handle_after_staging(slot: &mut Slot) -> S
     stored.checksum = stored.spl2.digest().unwrap();
     fs::write(target, serde_json::to_vec(&stored).unwrap()).unwrap();
     staged
+}
+
+struct CountingFault {
+    dir_syncs: Arc<std::sync::atomic::AtomicUsize>,
+    fail_dir_sync: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl DurableWriteFault for CountingFault {
+    fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+        if stage == DurableWriteStage::DirSync {
+            self.dir_syncs.fetch_add(1, Ordering::AcqRel);
+            if self.fail_dir_sync.load(Ordering::Acquire) {
+                return Err(io::Error::other("injected dirsync failure"));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn reads_skip_dirsync_after_initial_load_and_siblings_share_sync_barrier() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize};
+    let temp = tempfile::tempdir().unwrap();
+    let lock = PrivateStateLock::acquire(temp.path()).unwrap();
+    let syncs_a = Arc::new(AtomicUsize::new(0));
+    let fail_a = Arc::new(AtomicBool::new(false));
+    let syncs_b = Arc::new(AtomicUsize::new(0));
+    let fail_b = Arc::new(AtomicBool::new(false));
+
+    let mut slot_a = Slot::with_lock(lock.try_clone().unwrap());
+    slot_a.set_fault(CountingFault {
+        dir_syncs: Arc::clone(&syncs_a),
+        fail_dir_sync: Arc::clone(&fail_a),
+    });
+    let mut slot_b = Slot::with_lock(lock);
+    slot_b.set_fault(CountingFault {
+        dir_syncs: Arc::clone(&syncs_b),
+        fail_dir_sync: Arc::clone(&fail_b),
+    });
+
+    // Initial load syncs once.
+    let empty = slot_a.load().unwrap();
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 1);
+
+    // Steady-state reads and current() checks skip DirSync.
+    assert!(slot_a.current(&empty));
+    let _ = slot_a.load().unwrap();
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 0);
+
+    // stage() and apply() each invoke DirSync once (no redundant post-write load sync).
+    let pair = direct(21);
+    let id = pair.identity.clone();
+    let staged = slot_a.stage(empty, pair).unwrap();
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 1);
+    let approved = slot_a.apply(staged, &id, Action::Approve).unwrap();
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 1);
+
+    // proof_current() and current() on the approved slot invoke zero DirSyncs.
+    assert!(slot_a.current(&approved));
+    assert!(!slot_a.proof_current(&approved, &id).unwrap().confirmed);
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 0);
+
+    // A DirSync fault on sibling slot_b forces slot_a.load() to re-sync and fail while active.
+    let snap_b = slot_b.load().unwrap();
+    fail_a.store(true, Ordering::Release);
+    fail_b.store(true, Ordering::Release);
+    assert!(slot_b.apply(snap_b, &id, Action::TrafficOk).is_err());
+    assert!(!slot_a.current(&approved));
+    assert!(slot_a.load().is_err());
+    assert!(syncs_a.swap(0, Ordering::AcqRel) >= 1);
+
+    // Once the fault clears, slot_a recovers and clears the barrier.
+    fail_a.store(false, Ordering::Release);
+    assert_eq!(slot_a.load().unwrap().state(), Some(State::Confirmed));
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 1);
+    let _ = slot_a.load().unwrap();
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 0);
+}
+
+#[test]
+fn staged_record_omits_migration_field() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut slot = Slot::acquire(temp.path()).unwrap();
+    let empty = slot.load().unwrap();
+    let record = direct(29);
+    let unconfirmed = spl_transport::keyed::Unconfirmed {
+        jid: record.identity.jid.clone(),
+        id: record.identity.handle,
+        ca: record.ca.clone(),
+        leaf: record.leaf.clone(),
+        parents: spl_core::generation::Parents {
+            dev: record.device,
+            mig: [0xA5; 32],
+        },
+        relay: None,
+    };
+    let route = spl_core::pairlink::v2::Route::Direct {
+        addresses: vec![Ipv4Addr::LOCALHOST],
+        port: 64321,
+    };
+    let built =
+        crate::private_link::direct::pairing(unconfirmed, &route, record.private_key.clone())
+            .unwrap();
+    slot.stage(empty, built).unwrap();
+    let raw = fs::read_to_string(temp.path().join(CREDENTIALS_FILENAME)).unwrap();
+    assert!(!raw.contains("\"migration\""));
+    let mig_json = serde_json::to_string(&[0xA5u8; 32]).unwrap();
+    assert!(!raw.contains(&mig_json));
 }

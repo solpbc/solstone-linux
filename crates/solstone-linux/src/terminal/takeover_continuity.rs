@@ -21,7 +21,8 @@ use crate::journal_mark::{
 };
 use crate::private_file::{NoWriteFault, atomic_write_bytes};
 use crate::private_link::{
-    compute_pairing_id, credential_present, load_credential, persist_credential,
+    DiskCredential, compute_pairing_id, credential_present, persist_credential,
+    read_disk_credential,
 };
 
 pub const LEGACY_CREDENTIALS_FILENAME: &str = "credentials.json";
@@ -139,6 +140,8 @@ pub enum LegacyPairing {
 pub enum AppPairing<'a> {
     None,
     CommitPending,
+    /// A keyed slot (vacant or damaged) or unreadable credential prevents adopting a legacy file.
+    Blocked,
     Paired {
         credential: &'a Credential,
         confirmed: bool,
@@ -162,7 +165,7 @@ pub fn plan(legacy: &LegacyPairing, app: &AppPairing<'_>) -> Plan {
         LegacyPairing::Usable { device_id, journal } => (device_id.clone(), journal),
     };
     match app {
-        AppPairing::CommitPending => Plan::Wait,
+        AppPairing::CommitPending | AppPairing::Blocked => Plan::Wait,
         AppPairing::None => Plan::Adopt,
         AppPairing::Paired {
             credential: ours,
@@ -383,19 +386,32 @@ pub async fn settle_locally(
         (None, 1) => LegacyPairing::Unusable,
         (None, _) => LegacyPairing::Conflict,
     };
-    let ours = load_credential(config_root).ok().flatten();
+    let disk = read_disk_credential(config_root);
     let app = if pairing_commit_pending(config_root) {
         AppPairing::CommitPending
     } else {
-        match &ours {
-            None => AppPairing::None,
-            Some(credential) => AppPairing::Paired {
+        match &disk {
+            Ok(DiskCredential::Absent) => AppPairing::None,
+            Ok(DiskCredential::Legacy(credential)) => AppPairing::Paired {
                 credential,
                 confirmed: is_pairing_confirmed(
                     config_root,
                     &compute_pairing_id(&credential.client_cert_pem),
                 ),
             },
+            #[cfg(feature = "spl2")]
+            Ok(DiskCredential::KeyedConfirmed(credential)) => AppPairing::Paired {
+                credential,
+                confirmed: true,
+            },
+            #[cfg(feature = "spl2")]
+            Ok(DiskCredential::KeyedHeld(credential)) => AppPairing::Paired {
+                credential,
+                confirmed: false,
+            },
+            #[cfg(feature = "spl2")]
+            Ok(DiskCredential::KeyedVacant | DiskCredential::KeyedInvalid) => AppPairing::Blocked,
+            Err(_) => AppPairing::Blocked,
         }
     };
     match plan(&legacy, &app) {
@@ -439,14 +455,22 @@ pub async fn settle_locally(
         Plan::Migrate {
             replaces,
             caller_id,
-        } => match ours {
-            Some(ours) => LocalSettle::Migrate {
-                replaces,
-                caller_id,
-                ours: Box::new(ours),
-            },
-            None => LocalSettle::Wait,
-        },
+        } => {
+            let ours = match disk {
+                Ok(DiskCredential::Legacy(ours)) => Some(ours),
+                #[cfg(feature = "spl2")]
+                Ok(DiskCredential::KeyedConfirmed(ours)) => Some(ours),
+                _ => None,
+            };
+            match ours {
+                Some(ours) => LocalSettle::Migrate {
+                    replaces,
+                    caller_id,
+                    ours,
+                },
+                None => LocalSettle::Wait,
+            }
+        }
     }
 }
 

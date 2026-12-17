@@ -91,13 +91,20 @@ pub(super) fn public_identity(record: &Direct) -> Credential {
     }
 }
 
-pub(crate) fn confirmed_jid(root: &std::path::Path) -> Option<String> {
-    Slot::confirmed_on_disk(root).map(|record| record.identity.jid.clone())
-}
-
 impl Owner {
-    pub(super) fn matches(&self, id: &Identity) -> bool {
-        self.identity == *id
+    pub(super) fn from_confirmed(
+        slot: Slot,
+        snapshot: Snapshot,
+        expected: &Identity,
+    ) -> Result<Arc<Self>, super::direct::Error> {
+        if snapshot.identity() != Some(expected) || snapshot.confirmed().is_none() {
+            return Err(super::direct::Error::Storage);
+        }
+        Ok(Arc::new(Self {
+            carriers: Carriers::new(expected.handle),
+            identity: expected.clone(),
+            current: Mutex::new(Some(Current { slot, snapshot })),
+        }))
     }
 
     pub(crate) fn view(&self) -> Result<Credential, PrivateStateError> {
@@ -163,9 +170,11 @@ impl Owner {
     ) -> Result<(DialedCarrier, bool), TransportError> {
         let unavailable = || TransportError::NoEndpoint;
         let proof = {
-            let mut guard = self.current.lock().map_err(|_| unavailable())?;
-            let current = guard.as_mut().ok_or_else(unavailable)?;
-            current.slot.proof(&self.identity)
+            let guard = self.current.lock().map_err(|_| unavailable())?;
+            let current = guard.as_ref().ok_or_else(unavailable)?;
+            current
+                .slot
+                .proof_current(&current.snapshot, &self.identity)
         };
         let Ok(proof) = proof else {
             self.retire();
@@ -174,7 +183,10 @@ impl Owner {
         let limit = Instant::now() + RELAY_LEG_ALLOWANCE;
         let candidates = proof.addresses.len().max(1);
         for index in 0..candidates {
-            if !proof.confirmed || !self.is_current() || facts.association_epoch() != association {
+            if !proof.confirmed
+                || (index > 0 && !self.is_current())
+                || facts.association_epoch() != association
+            {
                 self.retire();
                 return Err(unavailable());
             }

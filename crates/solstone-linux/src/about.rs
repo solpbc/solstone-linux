@@ -289,12 +289,20 @@ impl AboutBlock {
 
     pub fn snapshot(config: &Config, host: &HostFacts, now: u64) -> Self {
         use crate::private_link::{
-            PrivateStateLock, PrivateStateLockLiveness, journal_identity_key, load_credential,
+            DiskCredential, PrivateStateLock, PrivateStateLockLiveness, journal_identity_key,
+            read_disk_credential,
         };
-        let Ok(Some(credential)) = load_credential(&config.config_dir) else {
+        let identity_for = || match read_disk_credential(&config.config_dir) {
+            Ok(DiskCredential::Legacy(credential)) => Some(journal_identity_key(&credential)),
+            #[cfg(feature = "spl2")]
+            Ok(DiskCredential::KeyedConfirmed(credential)) => {
+                Some(journal_identity_key(&credential))
+            }
+            _ => None,
+        };
+        let Some(identity) = identity_for() else {
             return Self::unknown(host.clone());
         };
-        let identity = journal_identity_key(&credential);
         let saved = crate::sync_health::load_paired_journal_version(&config.state_dir())
             .filter(|saved| saved.identity_key == identity);
         let liveness = PrivateStateLock::try_probe(&config.config_dir)
@@ -306,11 +314,7 @@ impl AboutBlock {
             });
         // Re-read identity after both sidecars. A concurrent re-pair cannot expose
         // observations for a destination that has already been replaced.
-        if load_credential(&config.config_dir)
-            .ok()
-            .flatten()
-            .is_none_or(|latest| journal_identity_key(&latest) != identity)
-        {
+        if identity_for().is_none_or(|latest| latest != identity) {
             return Self::unknown(host.clone());
         }
         Self::from_version(host.clone(), saved.as_ref(), current, now)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-#[cfg(any(feature = "spl2", all(test, feature = "full-tests")))]
+#[cfg(feature = "spl2")]
 mod custody;
 #[cfg(feature = "spl2")]
 pub mod direct;
@@ -367,6 +367,8 @@ pub(crate) struct PrivateStateLock {
     capture_root_file: Option<File>,
     canonical_root: PathBuf,
     handle_count: Arc<AtomicUsize>,
+    #[cfg(feature = "spl2")]
+    slot_needs_sync: Arc<AtomicBool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -497,6 +499,8 @@ impl PrivateStateLock {
             capture_root_file: None,
             canonical_root,
             handle_count: Arc::new(AtomicUsize::new(1)),
+            #[cfg(feature = "spl2")]
+            slot_needs_sync: Arc::new(AtomicBool::new(true)),
         })
     }
 
@@ -572,6 +576,8 @@ impl PrivateStateLock {
             capture_root_file,
             canonical_root: self.canonical_root.clone(),
             handle_count: Arc::clone(&self.handle_count),
+            #[cfg(feature = "spl2")]
+            slot_needs_sync: Arc::clone(&self.slot_needs_sync),
         })
     }
 }
@@ -1199,6 +1205,90 @@ pub(crate) fn read_private_file(
 /// reporting "not paired" for a file we merely failed to read would be its own lie.
 pub(crate) fn credential_present(config_root: &Path) -> bool {
     config_root.join(CREDENTIALS_FILENAME).exists()
+}
+
+/// Public classification of the on-disk credential file for read-only callers.
+/// Keyed variants carry only public identity fields (empty `client_key_pem`).
+pub(crate) enum DiskCredential {
+    Absent,
+    #[cfg(feature = "spl2")]
+    KeyedVacant,
+    #[cfg(feature = "spl2")]
+    KeyedInvalid,
+    #[cfg(feature = "spl2")]
+    KeyedHeld(Box<Credential>),
+    #[cfg(feature = "spl2")]
+    KeyedConfirmed(Box<Credential>),
+    Legacy(Box<Credential>),
+}
+
+/// Read `credentials.json` once and classify it without exposing keyed secrets.
+pub(crate) fn read_disk_credential(
+    config_root: &Path,
+) -> Result<DiskCredential, PrivateStateError> {
+    #[cfg(not(feature = "spl2"))]
+    {
+        Ok(match load_credential(config_root)? {
+            None => DiskCredential::Absent,
+            Some(credential) => DiskCredential::Legacy(Box::new(credential)),
+        })
+    }
+    #[cfg(feature = "spl2")]
+    {
+        let path = config_root.join(CREDENTIALS_FILENAME);
+        let mut file = match open_regular_readonly(&path) {
+            Ok(file) => file,
+            Err(PrivateFileError::Io {
+                kind: io::ErrorKind::NotFound,
+                ..
+            }) => return Ok(DiskCredential::Absent),
+            Err(error) => {
+                return Err(map_private_file(
+                    error,
+                    PrivateTargetKind::Credential,
+                    PrivateIoOperation::Open,
+                ));
+            }
+        };
+        let mut bytes = zeroize::Zeroizing::new(Vec::new());
+        file.read_to_end(&mut bytes)
+            .map_err(|source| PrivateStateError::Io {
+                operation: PrivateIoOperation::Read,
+                source,
+            })?;
+        if direct::command::has_keyed_fields(&bytes) {
+            return Ok(
+                match custody::Slot::decode_public(config_root, &file, &bytes) {
+                    Ok(custody::KeyedDisk::Vacant) => DiskCredential::KeyedVacant,
+                    Ok(custody::KeyedDisk::Held(direct)) => {
+                        DiskCredential::KeyedHeld(Box::new(persistent::public_identity(&direct)))
+                    }
+                    Ok(custody::KeyedDisk::Confirmed(direct)) => DiskCredential::KeyedConfirmed(
+                        Box::new(persistent::public_identity(&direct)),
+                    ),
+                    Err(_) => DiskCredential::KeyedInvalid,
+                },
+            );
+        }
+        serde_json::from_slice::<Credential>(&bytes)
+            .map(|credential| DiskCredential::Legacy(Box::new(credential)))
+            .map_err(|_| PrivateStateError::MalformedCredential)
+    }
+}
+
+/// Whether pairing material is active, held, or unreadable (excluding absent or vacant keyed slots).
+pub(crate) fn pairing_present(config_root: &Path) -> bool {
+    #[cfg(not(feature = "spl2"))]
+    {
+        credential_present(config_root)
+    }
+    #[cfg(feature = "spl2")]
+    {
+        !matches!(
+            read_disk_credential(config_root),
+            Ok(DiskCredential::Absent | DiskCredential::KeyedVacant)
+        )
+    }
 }
 
 /// The journal's answer to a migration decision.
@@ -5305,22 +5395,17 @@ pub(crate) fn compute_pairing_id(client_cert_pem: &str) -> String {
 pub(crate) fn current_identity_and_pairing_from_config(
     config_root: &Path,
 ) -> (Option<String>, Option<String>) {
-    let credential = match load_credential(config_root) {
-        Ok(cred) => cred,
-        #[cfg(feature = "spl2")]
-        Err(PrivateStateError::MalformedCredential) => {
-            custody::Slot::confirmed_on_disk(config_root)
-                .as_deref()
-                .map(persistent::public_identity)
-        }
-        Err(_) => None,
-    };
-    match credential {
-        Some(cred) => (
+    match read_disk_credential(config_root) {
+        Ok(DiskCredential::Legacy(cred)) => (
             Some(journal_identity_key(&cred)),
             Some(compute_pairing_id(&cred.client_cert_pem)),
         ),
-        None => (None, None),
+        #[cfg(feature = "spl2")]
+        Ok(DiskCredential::KeyedConfirmed(cred)) => (
+            Some(journal_identity_key(&cred)),
+            Some(compute_pairing_id(&cred.client_cert_pem)),
+        ),
+        _ => (None, None),
     }
 }
 
@@ -5416,6 +5501,7 @@ pub(crate) struct OrderedCredentialWriter {
     facts: LinkFacts,
     durable_clear_pending: Mutex<Option<DurableClearPending>>,
     durable_ready_pending: Mutex<Option<DurableReadyPending>>,
+    credentials_fenced: AtomicBool,
     shutdown_fenced: AtomicBool,
 }
 
@@ -5447,6 +5533,7 @@ impl OrderedCredentialWriter {
             facts,
             durable_clear_pending: Mutex::new(None),
             durable_ready_pending: Mutex::new(None),
+            credentials_fenced: AtomicBool::new(false),
             shutdown_fenced: AtomicBool::new(false),
         }
     }
@@ -5496,6 +5583,18 @@ impl OrderedCredentialWriter {
         *self.failed.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    #[cfg(any(feature = "spl2", test))]
+    pub(crate) fn fence_credentials(&self) {
+        self.credentials_fenced.store(true, Ordering::Release);
+        self.access_attempt.fetch_add(1, Ordering::AcqRel);
+        self.live_hook_epoch.fetch_add(1, Ordering::AcqRel);
+    }
+
+    fn is_credentials_fenced(&self) -> bool {
+        self.shutdown_fenced.load(Ordering::Acquire)
+            || self.credentials_fenced.load(Ordering::Acquire)
+    }
+
     pub(crate) fn fence_shutdown(&self) {
         self.shutdown_fenced.store(true, Ordering::Release);
         self.invalidate_optional_attempts();
@@ -5528,11 +5627,11 @@ impl OrderedCredentialWriter {
         token: &str,
         expires_at: i64,
     ) {
-        if self.shutdown_fenced.load(Ordering::Acquire) {
+        if self.is_credentials_fenced() {
             return;
         }
         let mut current = self.credential.lock().unwrap_or_else(|p| p.into_inner());
-        if self.shutdown_fenced.load(Ordering::Acquire) {
+        if self.is_credentials_fenced() {
             return;
         }
         if self.pairing_id != hook_pairing_id {
@@ -5550,13 +5649,13 @@ impl OrderedCredentialWriter {
         let bytes = serde_json::to_vec(&updated).ok();
         let durable = bytes.is_some_and(|bytes| {
             atomic_write_bytes_guarded(&cred_path, &bytes, self.fault.as_ref(), &|| {
-                !self.shutdown_fenced.load(Ordering::Acquire)
+                !self.is_credentials_fenced()
                     && self.pairing_id == hook_pairing_id
                     && self.live_hook_epoch.load(Ordering::Acquire) == hook_epoch
             })
             .is_ok()
         });
-        if self.shutdown_fenced.load(Ordering::Acquire)
+        if self.is_credentials_fenced()
             || self.live_hook_epoch.load(Ordering::Acquire) != hook_epoch
         {
             return;
@@ -5621,11 +5720,11 @@ impl OrderedCredentialWriter {
         expires_at: i64,
         attempt: Option<&OptionalAttemptLease>,
     ) -> Result<(), ()> {
-        if self.shutdown_fenced.load(Ordering::Acquire) {
+        if self.is_credentials_fenced() {
             return Err(());
         }
         let mut current = self.credential.lock().unwrap_or_else(|p| p.into_inner());
-        if self.shutdown_fenced.load(Ordering::Acquire) {
+        if self.is_credentials_fenced() {
             return Err(());
         }
         if attempt.is_some_and(|attempt| {
@@ -5660,14 +5759,14 @@ impl OrderedCredentialWriter {
         let bytes = serde_json::to_vec(&updated).map_err(|_| ())?;
         let cred_path = self.config_root.join(CREDENTIALS_FILENAME);
         let durable = atomic_write_bytes_guarded(&cred_path, &bytes, self.fault.as_ref(), &|| {
-            !self.shutdown_fenced.load(Ordering::Acquire)
+            !self.is_credentials_fenced()
                 && attempt.is_none_or(|a| {
                     a.is_current() && expires_at > jiff::Timestamp::now().as_second()
                 })
         })
         .is_ok();
         if durable
-            && (self.shutdown_fenced.load(Ordering::Acquire)
+            && (self.is_credentials_fenced()
                 || attempt.is_some_and(|a| {
                     !a.is_current() || expires_at <= jiff::Timestamp::now().as_second()
                 }))
@@ -5745,11 +5844,11 @@ impl OrderedCredentialWriter {
         caller_opener_incarnation: u64,
         attempt: Option<&OptionalAttemptLease>,
     ) -> Result<(), ()> {
-        if self.shutdown_fenced.load(Ordering::Acquire) {
+        if self.is_credentials_fenced() {
             return Err(());
         }
         let mut current = self.credential.lock().unwrap_or_else(|p| p.into_inner());
-        if self.shutdown_fenced.load(Ordering::Acquire) {
+        if self.is_credentials_fenced() {
             return Err(());
         }
         if attempt.is_some_and(|attempt| !attempt.is_current()) {
@@ -5783,7 +5882,7 @@ impl OrderedCredentialWriter {
         let bytes = serde_json::to_vec(&*current).map_err(|_| ())?;
         let cred_path = self.config_root.join(CREDENTIALS_FILENAME);
         let durable = atomic_write_bytes_guarded(&cred_path, &bytes, self.fault.as_ref(), &|| {
-            !self.shutdown_fenced.load(Ordering::Acquire) && attempt.is_none_or(|a| a.is_current())
+            !self.is_credentials_fenced() && attempt.is_none_or(|a| a.is_current())
         })
         .is_ok();
         if durable {
@@ -5814,11 +5913,11 @@ impl OrderedCredentialWriter {
     ) -> crate::private_link_access::EndpointCommit {
         use crate::private_link_access::{EndpointCommit, merge_dial_endpoints};
 
-        if self.shutdown_fenced.load(Ordering::Acquire) {
+        if self.is_credentials_fenced() {
             return EndpointCommit::Stale;
         }
         let mut current = self.credential.lock().unwrap_or_else(|p| p.into_inner());
-        if self.shutdown_fenced.load(Ordering::Acquire)
+        if self.is_credentials_fenced()
             || !attempt.is_current()
             || self.pairing_id != caller_pairing_id
         {
@@ -5879,7 +5978,7 @@ impl OrderedCredentialWriter {
         };
         let cred_path = self.config_root.join(CREDENTIALS_FILENAME);
         let durable = atomic_write_bytes_guarded(&cred_path, &bytes, self.fault.as_ref(), &|| {
-            !self.shutdown_fenced.load(Ordering::Acquire) && attempt.is_current()
+            !self.is_credentials_fenced() && attempt.is_current()
         })
         .is_ok();
 
@@ -5983,8 +6082,7 @@ impl OrderedCredentialWriter {
         attempt: Option<&OptionalAttemptLease>,
     ) -> Result<bool, ()> {
         let mut current = self.credential.lock().unwrap_or_else(|p| p.into_inner());
-        if self.shutdown_fenced.load(Ordering::Acquire) || attempt.is_some_and(|a| !a.is_current())
-        {
+        if self.is_credentials_fenced() || attempt.is_some_and(|a| !a.is_current()) {
             return Ok(false);
         }
         let revision = self.access_mutation_generation();
@@ -6002,10 +6100,7 @@ impl OrderedCredentialWriter {
                 &self.config_root.join(CREDENTIALS_FILENAME),
                 &bytes,
                 self.fault.as_ref(),
-                &|| {
-                    !self.shutdown_fenced.load(Ordering::Acquire)
-                        && attempt.is_none_or(|a| a.is_current())
-                },
+                &|| !self.is_credentials_fenced() && attempt.is_none_or(|a| a.is_current()),
             )
             .map_err(|_| {
                 tracing::warn!(error = %PrivateStateError::TokenPersistenceFailed, optional = true);
@@ -6046,7 +6141,7 @@ impl OrderedCredentialWriter {
                 &bytes,
                 self.fault.as_ref(),
                 &|| {
-                    !self.shutdown_fenced.load(Ordering::Acquire)
+                    !self.is_credentials_fenced()
                         && attempt.is_none_or(|a| {
                             a.is_current()
                                 && pending
@@ -6059,7 +6154,7 @@ impl OrderedCredentialWriter {
             .map_err(|_| {
                 tracing::warn!(error = %PrivateStateError::TokenPersistenceFailed, optional = true);
             })?;
-            if self.shutdown_fenced.load(Ordering::Acquire)
+            if self.is_credentials_fenced()
                 || attempt.is_some_and(|a| {
                     !a.is_current()
                         || pending
@@ -6343,7 +6438,7 @@ async fn start_private_link_session_inner(
     let (lan_transport, relay_transport) = legacy()?;
     #[cfg(feature = "spl2")]
     let (lan_transport, relay_transport) = if options.keyed.is_some() {
-        token_persistence.writer.fence_shutdown();
+        token_persistence.writer.fence_credentials();
         (None, None)
     } else {
         legacy()?
@@ -13074,6 +13169,134 @@ pub(crate) mod tests {
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
         assert!(cleared, "watcher must exit cleanly after viewer exits");
+        peer.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn fence_credentials_blocks_credential_writes_while_allowing_metadata_until_shutdown() {
+        let temp = tempfile::tempdir().unwrap();
+        let state_dir = temp.path().join("state");
+        fs::create_dir_all(&state_dir).unwrap();
+        let peer = PrivateLinkPeer::start().await;
+        let cred_path = temp.path().join(CREDENTIALS_FILENAME);
+        let sentinel = br#"{"spl2":"sentinel"}"#;
+        fs::write(&cred_path, sentinel).unwrap();
+
+        let session = start_private_link_session(temp.path(), peer.credential(), "stream")
+            .await
+            .unwrap();
+        let cap = session.capability();
+        let writer = cap.writer();
+        let opener = cap.opener();
+        let facts = cap.facts();
+        let epoch = facts.association_epoch();
+        facts.publish_with_source(
+            LinkFact::CarrierProven,
+            1,
+            false,
+            Some((epoch, &opener.shutdown_fenced)),
+        );
+
+        writer.fence_credentials();
+
+        let future = jiff::Timestamp::now().as_second() + 3600;
+        let access_gen = writer.access_mutation_generation();
+        let inc = opener.relay_incarnation.load(Ordering::Acquire);
+        let pid = writer.pairing_id().to_owned();
+        let hook_epoch = writer.live_hook_epoch.load(Ordering::Acquire);
+        writer.commit_mandatory_refresh(&pid, hook_epoch, "tok", future);
+        use tokio::time::Instant;
+        let access_attempt = writer.access_attempt(Instant::now() + Duration::from_secs(5));
+        let access_lease = access_attempt.lease.clone();
+        assert!(
+            writer
+                .commit_optional_relay_with_attempt(
+                    &opener,
+                    &pid,
+                    access_gen,
+                    inc,
+                    "https://link.solstone.app",
+                    "tok",
+                    future,
+                    Some(&access_lease),
+                )
+                .is_err()
+        );
+        assert!(
+            writer
+                .commit_optional_clear_with_attempt(
+                    &opener,
+                    &pid,
+                    access_gen,
+                    inc,
+                    Some(&access_lease),
+                )
+                .is_err()
+        );
+        assert_eq!(
+            writer.commit_dial_endpoints_with_attempt(
+                &access_lease,
+                &pid,
+                vec![],
+                crate::private_link_access::EndpointPath::Unknown,
+            ),
+            crate::private_link_access::EndpointCommit::Stale
+        );
+        assert_eq!(
+            writer.retry_durable_reconciliation_if_pending(&opener),
+            Ok(false)
+        );
+        assert_eq!(fs::read(&cred_path).unwrap(), sentinel);
+
+        // Metadata and about sidecars succeed while only credentials are fenced.
+        let meta_attempt = writer.metadata_attempt(Instant::now() + Duration::from_secs(5));
+        let meta_lease = meta_attempt.lease.clone();
+        let about = crate::about::About {
+            protocol_version: 1,
+            version: "2.0.99".into(),
+            build: None,
+            os: "linux".into(),
+            os_version: "1".into(),
+            arch: "x86_64".into(),
+            about: crate::about::render_line("journal", "2.0.99", None, "linux", "1", "x86_64"),
+        };
+        assert_eq!(
+            writer.publish_metadata(
+                &meta_lease,
+                epoch,
+                &state_dir,
+                "2.0.99",
+                Some("home"),
+                false
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            writer.publish_about(&meta_lease, epoch, &state_dir, &about),
+            Ok(())
+        );
+        assert_eq!(
+            crate::sync_health::load_paired_journal_version(&state_dir)
+                .unwrap()
+                .version,
+            "2.0.99"
+        );
+        assert!(fs::read(&cred_path).unwrap() == sentinel);
+
+        // After shutdown fencing, metadata and about writes fail too.
+        writer.fence_shutdown();
+        let meta_attempt2 = writer.metadata_attempt(Instant::now() + Duration::from_secs(5));
+        let meta_lease2 = meta_attempt2.lease.clone();
+        assert_eq!(
+            writer.publish_metadata(&meta_lease2, epoch, &state_dir, "2.0.100", None, true),
+            Err(())
+        );
+        assert_eq!(
+            writer.publish_about(&meta_lease2, epoch, &state_dir, &about),
+            Err(())
+        );
+
+        session.shutdown().await.unwrap();
         peer.shutdown().await;
     }
 }

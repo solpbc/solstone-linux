@@ -19,14 +19,31 @@ use spl_transport::credential::Credential;
 
 use crate::window_control::MarkRenderDocument;
 
-/// A stopped app may offer local setup only when no pairing file exists.
-/// An unreadable or malformed file remains a pairing, never an invitation to replace it.
+/// A stopped app may offer local setup only when no pairing file exists (or, when
+/// `spl2` is enabled, when the keyed slot is explicitly vacant).
+/// An unreadable, symlinked, or malformed file remains a pairing, never an invitation to replace it.
 pub fn app_pairing_is_absent() -> bool {
-    let config = crate::config::Config::default();
-    matches!(
-        std::fs::symlink_metadata(config.config_dir.join(crate::private_link::CREDENTIALS_FILENAME)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound
-    )
+    pairing_is_absent_in(&crate::config::Config::default().config_dir)
+}
+
+pub(crate) fn pairing_is_absent_in(config_dir: &Path) -> bool {
+    match std::fs::symlink_metadata(config_dir.join(crate::private_link::CREDENTIALS_FILENAME)) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
+        Err(_) => false,
+        Ok(_) => {
+            #[cfg(not(feature = "spl2"))]
+            {
+                false
+            }
+            #[cfg(feature = "spl2")]
+            {
+                matches!(
+                    crate::private_link::read_disk_credential(config_dir),
+                    Ok(crate::private_link::DiskCredential::KeyedVacant)
+                )
+            }
+        }
+    }
 }
 
 const SOCKET_ENV: &str = "SOLSTONE_JOURNAL_SOCKET";
@@ -362,5 +379,27 @@ pub(crate) mod tests {
         assert_eq!(decode_offer(&encode_offer(Some(&offer))), Some(offer));
         assert_eq!(decode_offer(&encode_offer(None)), None);
         assert_eq!(decode_offer("{"), None);
+    }
+
+    #[test]
+    fn pairing_is_absent_in_fails_closed_on_dangling_symlink_and_unreadable_dir() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let dir = tempfile::tempdir().unwrap();
+        assert!(pairing_is_absent_in(dir.path()));
+        let cred = dir.path().join(crate::private_link::CREDENTIALS_FILENAME);
+        symlink(dir.path().join("does-not-exist"), &cred).unwrap();
+        assert!(!pairing_is_absent_in(dir.path()));
+        std::fs::remove_file(&cred).unwrap();
+        std::fs::write(&cred, b"{").unwrap();
+        assert!(!pairing_is_absent_in(dir.path()));
+        std::fs::remove_file(&cred).unwrap();
+        let locked = dir.path().join("locked");
+        std::fs::create_dir(&locked).unwrap();
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let result = pairing_is_absent_in(&locked);
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
+        if rustix::process::geteuid().as_raw() != 0 {
+            assert!(!result);
+        }
     }
 }

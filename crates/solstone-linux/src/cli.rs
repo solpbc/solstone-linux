@@ -1656,10 +1656,31 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
         });
     }
 
-    let (link_line, version_line) = if crate::private_link::credential_present(&config.config_dir) {
-        let version_str = match crate::private_link::load_credential(&config.config_dir) {
-            Ok(Some(credential)) => {
-                let current_key = crate::private_link::journal_identity_key(&credential);
+    let disk = crate::private_link::read_disk_credential(&config.config_dir);
+    let commit_pending = crate::journal_mark::pairing_commit_pending(&config.config_dir);
+    let is_absent = !commit_pending
+        && match &disk {
+            Ok(crate::private_link::DiskCredential::Absent) => true,
+            #[cfg(feature = "spl2")]
+            Ok(crate::private_link::DiskCredential::KeyedVacant) => true,
+            _ => false,
+        };
+    let (link_line, version_line) = if !is_absent {
+        let version_cred = if commit_pending {
+            None
+        } else {
+            match &disk {
+                Ok(crate::private_link::DiskCredential::Legacy(cred)) => Some(cred.as_ref()),
+                #[cfg(feature = "spl2")]
+                Ok(crate::private_link::DiskCredential::KeyedConfirmed(cred)) => {
+                    Some(cred.as_ref())
+                }
+                _ => None,
+            }
+        };
+        let version_str = match version_cred {
+            Some(credential) => {
+                let current_key = crate::private_link::journal_identity_key(credential);
                 let stored = crate::sync_health::load_paired_journal_version(&config.state_dir());
                 match stored {
                     Some(entry) if entry.identity_key == current_key => {
@@ -1833,7 +1854,7 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
             let home = env::var_os("HOME")
                 .map(std::path::PathBuf::from)
                 .unwrap_or_else(|| config.base_dir.clone());
-            let paired = crate::private_link::credential_present(&config.config_dir);
+            let paired = crate::private_link::pairing_present(&config.config_dir);
             crate::folders::read_disk_document(&config.state_dir().join("folders"), home, paired)
         });
         if !folders_doc.folders.is_empty() {
@@ -3207,6 +3228,36 @@ mod tests {
         config.stream = "test-stream".into();
         save_config(&config).unwrap();
         assert!(!config.config_dir.join("credentials.json").exists());
+        let mut out = Vec::new();
+        assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
+        let out = String::from_utf8(out).unwrap();
+        assert!(out.contains(crate::journal_mark::journal_row_not_paired()));
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[test]
+    fn status_reports_keyed_confirmed_held_and_vacant_slots() {
+        let t = tempfile::tempdir().unwrap();
+        let mut config = load_config(paths(&t)).config;
+        config.stream = "test-stream".into();
+        save_config(&config).unwrap();
+        let lock = crate::private_link::PrivateStateLock::acquire(&config.config_dir).unwrap();
+        crate::private_link::persistent::fixture(&lock, true);
+        drop(lock);
+        assert!(crate::private_link::pairing_present(&config.config_dir));
+        let mut out = Vec::new();
+        assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
+        let out = String::from_utf8(out).unwrap();
+        assert!(!out.contains(crate::journal_mark::journal_row_not_paired()));
+        assert!(!out.contains(crate::journal_mark::mark_unavailable_line()));
+
+        let vacant_sum = serde_json::to_string(&spl_core::ca::sha256(b"\"Vacant\"")).unwrap();
+        fs::write(
+            config.config_dir.join("credentials.json"),
+            format!(r#"{{"spl2":"Vacant","checksum":{vacant_sum}}}"#),
+        )
+        .unwrap();
+        assert!(!crate::private_link::pairing_present(&config.config_dir));
         let mut out = Vec::new();
         assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
         let out = String::from_utf8(out).unwrap();

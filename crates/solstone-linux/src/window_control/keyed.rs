@@ -136,7 +136,7 @@ impl WindowControlSupervisor {
             let Some(session) = self.keyed_pending.take() else {
                 return self.assemble_current(None);
             };
-            let result = session.answer_window(&self.cloned_lock, action).await;
+            let result = session.answer_window(action).await;
             {
                 let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
                 phase.attempt = None;
@@ -155,17 +155,15 @@ impl WindowControlSupervisor {
                     } else {
                         // A receipt belongs only to this command reply. A status
                         // read, including one after a timeout, cannot recreate it.
-                        let current = self.assemble_current(None);
-                        if let Ok(mut doc) = serde_json::from_str::<ControlDocument>(&current) {
-                            doc.attempt = Some(AttemptDocument {
+                        return self.assemble_current_with_attempt(
+                            None,
+                            Some(AttemptDocument {
                                 id: first.into(),
                                 pairing_id: second.into(),
                                 state: "confirmed".into(),
                                 mark: None,
-                            });
-                            return serde_json::to_string(&doc).unwrap_or(current);
-                        }
-                        return current;
+                            }),
+                        );
                     }
                 }
                 Ok(ResultState::Vacant) | Err(Error::Revoked) => {

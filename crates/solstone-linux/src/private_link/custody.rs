@@ -14,8 +14,9 @@ use std::{
     net::Ipv4Addr,
     os::unix::fs::MetadataExt,
     path::Path,
-    sync::Arc,
+    sync::{Arc, atomic::Ordering},
 };
+use zeroize::{Zeroize, Zeroizing};
 
 const LIMIT: u64 = 1024 * 1024;
 type Digest = [u8; 32];
@@ -31,11 +32,17 @@ pub(super) struct Identity {
     pub cid: Digest,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Hosted {
     pub origin: String,
     pub bundle: Vec<u8>,
+}
+
+impl Drop for Hosted {
+    fn drop(&mut self) {
+        self.bundle.zeroize();
+    }
 }
 
 /// Supplied only by the verified enrollment callback with the local key.
@@ -47,7 +54,6 @@ pub(super) struct Direct {
     pub leaf: Vec<u8>,
     pub private_key: Vec<u8>,
     pub device: Digest,
-    pub migration: Digest,
     pub addresses: Vec<Ipv4Addr>,
     pub port: u16,
     // Preserve the checksum of existing 07 records.
@@ -57,6 +63,13 @@ pub(super) struct Direct {
     // link to loopback still needs the ordinary comparison prompt.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub local: bool,
+}
+
+impl Drop for Direct {
+    fn drop(&mut self) {
+        self.private_key.zeroize();
+        self.device.zeroize();
+    }
 }
 
 impl Direct {
@@ -96,7 +109,7 @@ impl Direct {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
 pub enum State {
     Unconfirmed,
     Approved,
@@ -120,9 +133,8 @@ struct FileRecord {
 
 impl Record {
     fn digest(&self) -> Result<Digest> {
-        Ok(spl_core::ca::sha256(
-            &serde_json::to_vec(self).map_err(|_| Unavailable)?,
-        ))
+        let bytes = Zeroizing::new(serde_json::to_vec(self).map_err(|_| Unavailable)?);
+        Ok(spl_core::ca::sha256(&bytes))
     }
 }
 
@@ -185,6 +197,18 @@ pub(super) struct Proof {
     pub hosted: Option<Hosted>,
 }
 
+impl Drop for Proof {
+    fn drop(&mut self) {
+        self.device.zeroize();
+    }
+}
+
+pub(super) enum KeyedDisk {
+    Vacant,
+    Held(Box<Direct>),
+    Confirmed(Box<Direct>),
+}
+
 pub(super) struct Slot {
     attempt: Arc<()>,
     lock: PrivateStateLock,
@@ -205,7 +229,7 @@ impl Slot {
             fault: Box::new(NoWriteFault),
         }
     }
-    #[cfg(all(test, feature = "spl2", feature = "full-tests"))]
+    #[cfg(all(test, feature = "full-tests"))]
     pub(super) fn set_fault(&mut self, fault: impl DurableWriteFault + 'static) {
         self.fault = Box::new(fault);
     }
@@ -227,8 +251,7 @@ impl Slot {
         }
         Ok(folder)
     }
-    #[cfg(feature = "spl2")]
-    pub fn probe(root: &Path) -> Result<Option<Vec<u8>>> {
+    pub fn probe(root: &Path) -> Result<Option<Zeroizing<Vec<u8>>>> {
         use rustix::fs::{Mode, OFlags, open};
         let flags = OFlags::NOFOLLOW | OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
         match open(root, flags, Mode::empty()) {
@@ -238,7 +261,7 @@ impl Slot {
         }
     }
 
-    fn read_at(dir: &File, sync: bool) -> Result<Option<Vec<u8>>> {
+    fn read_at(dir: &File, sync: bool) -> Result<Option<Zeroizing<Vec<u8>>>> {
         use rustix::fs::{Mode, OFlags, openat};
         let found = match openat(
             dir,
@@ -257,7 +280,7 @@ impl Slot {
                 {
                     return Err(Unavailable);
                 }
-                let mut bytes = Vec::new();
+                let mut bytes = Zeroizing::new(Vec::new());
                 (&file)
                     .take(LIMIT + 1)
                     .read_to_end(&mut bytes)
@@ -276,7 +299,7 @@ impl Slot {
         Ok(found)
     }
 
-    fn bytes(&self, sync: bool) -> Result<Option<Vec<u8>>> {
+    fn bytes(&self, sync: bool) -> Result<Option<Zeroizing<Vec<u8>>>> {
         let dir = self.root()?;
         let found = Self::read_at(&dir, sync)?;
         if sync {
@@ -299,49 +322,78 @@ impl Slot {
         Ok(spl2)
     }
 
-    #[cfg(feature = "spl2")]
-    pub(super) fn confirmed_on_disk(root: &Path) -> Option<Box<Direct>> {
-        match Self::decode(&Self::probe(root).ok()??).ok()? {
+    /// Validate and decode a keyed slot from an already-opened descriptor without re-reading.
+    pub(super) fn decode_public(root: &Path, file: &File, bytes: &[u8]) -> Result<KeyedDisk> {
+        use rustix::fs::{AtFlags, Mode, OFlags, open, statat};
+        let meta = file.metadata().map_err(|_| Unavailable)?;
+        if !meta.is_file()
+            || meta.uid() != rustix::process::geteuid().as_raw()
+            || meta.mode() & 0o7777 != 0o600
+            || meta.nlink() != 1
+            || meta.len() > LIMIT
+            || bytes.len() as u64 != meta.len()
+        {
+            return Err(Unavailable);
+        }
+        let dir = open(
+            root,
+            OFlags::NOFOLLOW | OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .map_err(|_| Unavailable)?;
+        let stat = statat(&dir, CREDENTIALS_FILENAME, AtFlags::SYMLINK_NOFOLLOW)
+            .map_err(|_| Unavailable)?;
+        if (stat.st_dev, stat.st_ino) != (meta.dev(), meta.ino()) {
+            return Err(Unavailable);
+        }
+        match Self::decode(bytes)? {
+            Record::Vacant => Ok(KeyedDisk::Vacant),
             Record::Paired {
                 direct,
                 state: State::Confirmed,
-            } => Some(direct),
-            _ => None,
+            } => Ok(KeyedDisk::Confirmed(direct)),
+            Record::Paired { direct, .. } => Ok(KeyedDisk::Held(direct)),
         }
     }
 
     pub fn load(&self) -> Result<Snapshot> {
-        let Some(bytes) = self.bytes(true)? else {
-            return Ok(Snapshot {
+        let sync = self.lock.slot_needs_sync.load(Ordering::Acquire);
+        let found = self.bytes(sync)?;
+        let snapshot = match found {
+            None => Snapshot {
                 attempt: self.attempt.clone(),
                 record: Record::Vacant,
                 revision: None,
-            });
+            },
+            Some(bytes) => Snapshot {
+                attempt: self.attempt.clone(),
+                record: Self::decode(&bytes)?,
+                revision: Some(spl_core::ca::sha256(&bytes)),
+            },
         };
-        let spl2 = Self::decode(&bytes)?;
-        Ok(Snapshot {
-            attempt: self.attempt.clone(),
-            record: spl2,
-            revision: Some(spl_core::ca::sha256(&bytes)),
-        })
+        // Clear only after decode succeeds so a damaged slot keeps re-syncing.
+        self.lock.slot_needs_sync.store(false, Ordering::Release);
+        Ok(snapshot)
     }
 
     fn replace(&mut self, revision: Option<Digest>, record: Record) -> Result<Snapshot> {
-        let bytes = serde_json::to_vec(&FileRecord {
+        let file_record = FileRecord {
             checksum: record.digest()?,
             spl2: record,
-        })
-        .map_err(|_| Unavailable)?;
+        };
+        let bytes = Zeroizing::new(serde_json::to_vec(&file_record).map_err(|_| Unavailable)?);
+        let digest = spl_core::ca::sha256(&bytes);
         // Consume even on uncertain writes. An earlier vacant snapshot
         // cannot authorize another attempt after this one is retired.
         self.attempt = Arc::new(());
         let current = || {
             self.bytes(false)
-                .is_ok_and(|b| b.map(|data| spl_core::ca::sha256(&data)) == revision)
+                .is_ok_and(|b| b.as_deref().map(|data| spl_core::ca::sha256(data)) == revision)
         };
         if bytes.len() as u64 > LIMIT || !current() {
             return Err(Unavailable);
         }
+        self.lock.slot_needs_sync.store(true, Ordering::Release);
         atomic_write_bytes_guarded(
             &self.lock.canonical_root.join(CREDENTIALS_FILENAME),
             &bytes,
@@ -349,11 +401,12 @@ impl Slot {
             &current,
         )
         .map_err(|_| Unavailable)?;
-        let saved = self.load()?;
-        if saved.revision != Some(spl_core::ca::sha256(&bytes)) {
-            return Err(Unavailable);
-        }
-        Ok(saved)
+        self.lock.slot_needs_sync.store(false, Ordering::Release);
+        Ok(Snapshot {
+            attempt: self.attempt.clone(),
+            record: file_record.spl2,
+            revision: Some(digest),
+        })
     }
 
     pub fn stage(&mut self, empty: Snapshot, direct: Direct) -> Result<Snapshot> {
@@ -401,27 +454,42 @@ impl Slot {
         self.replace(before.revision, next)
     }
 
-    #[cfg(feature = "spl2")]
     pub fn current(&self, before: &Snapshot) -> bool {
         Arc::ptr_eq(&before.attempt, &self.attempt)
-            && self.load().is_ok_and(|s| s.revision == before.revision)
+            && !self.lock.slot_needs_sync.load(Ordering::Acquire)
+            && self
+                .bytes(false)
+                .is_ok_and(|b| b.as_deref().map(|d| spl_core::ca::sha256(d)) == before.revision)
     }
 
-    pub fn proof(&mut self, identity: &Identity) -> Result<Proof> {
-        let snap = self.load()?;
-        if snap.identity() != Some(identity) {
-            return Err(Unavailable);
-        }
-        match snap.record {
-            Record::Paired { direct, state } if !matches!(state, State::Unconfirmed) => Ok(Proof {
-                device: direct.device,
-                confirmed: state == State::Confirmed,
-                addresses: direct.addresses,
-                port: direct.port,
-                hosted: direct.hosted,
-            }),
+    fn proof_from(record: &Record, identity: &Identity) -> Result<Proof> {
+        match record {
+            Record::Paired { direct, state }
+                if &direct.identity == identity && !matches!(state, State::Unconfirmed) =>
+            {
+                Ok(Proof {
+                    device: direct.device,
+                    confirmed: *state == State::Confirmed,
+                    addresses: direct.addresses.clone(),
+                    port: direct.port,
+                    hosted: direct.hosted.clone(),
+                })
+            }
             _ => Err(Unavailable),
         }
+    }
+
+    pub fn proof_current(&self, before: &Snapshot, identity: &Identity) -> Result<Proof> {
+        if !self.current(before) {
+            return Err(Unavailable);
+        }
+        Self::proof_from(&before.record, identity)
+    }
+
+    #[cfg(all(test, feature = "full-tests"))]
+    pub fn proof(&mut self, identity: &Identity) -> Result<Proof> {
+        let snap = self.load()?;
+        Self::proof_from(&snap.record, identity)
     }
 }
 #[cfg(all(test, feature = "full-tests"))]
