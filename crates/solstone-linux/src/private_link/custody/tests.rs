@@ -371,34 +371,74 @@ fn staged_record_omits_migration_field() {
 
 #[test]
 fn overlapping_sibling_load_during_failed_write_cannot_clear_sync_barrier() {
-    use std::sync::atomic::AtomicUsize;
-    struct MidWriteReader {
-        reader: Mutex<Slot>,
-        fail_dir_sync: bool,
+    use std::sync::{Condvar, atomic::AtomicUsize};
+
+    #[derive(Default)]
+    struct Gate {
+        step: Mutex<u8>,
+        cv: Condvar,
     }
-    impl DurableWriteFault for MidWriteReader {
+    impl Gate {
+        fn advance(&self, next: u8) {
+            *self.step.lock().unwrap() = next;
+            self.cv.notify_all();
+        }
+        fn wait_for(&self, target: u8) {
+            let mut guard = self.step.lock().unwrap();
+            while *guard < target {
+                let (next, status) = self
+                    .cv
+                    .wait_timeout(guard, std::time::Duration::from_secs(5))
+                    .unwrap();
+                assert!(!status.timed_out(), "timed out waiting for step {target}");
+                guard = next;
+            }
+        }
+    }
+    struct StraddlingReaderFault {
+        gate: Arc<Gate>,
+        dir_syncs: Arc<AtomicUsize>,
+    }
+    impl DurableWriteFault for StraddlingReaderFault {
+        fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+            if stage == DurableWriteStage::DirSync {
+                self.dir_syncs.fetch_add(1, Ordering::AcqRel);
+                // Signal the writer to rename and fail DirSync while we pause mid-load,
+                // then resume only after writer.stage() has returned Err and dropped its guard.
+                self.gate.advance(2);
+                self.gate.wait_for(3);
+            }
+            Ok(())
+        }
+    }
+    struct FailingWriterFault {
+        gate: Arc<Gate>,
+    }
+    impl DurableWriteFault for FailingWriterFault {
         fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
             if stage == DurableWriteStage::Rename {
-                // Concurrent sibling load while active_writes == 1 must sync pre-rename
-                // and must NOT clear needs_sync when the write subsequently fails DirSync.
-                let _ = self.reader.lock().unwrap().load();
+                // Start the sibling reader while active_writes == 1 and wait until it has
+                // already read pre-rename bytes and entered its DirSync hook.
+                self.gate.advance(1);
+                self.gate.wait_for(2);
             }
-            if self.fail_dir_sync && stage == DurableWriteStage::DirSync {
+            if stage == DurableWriteStage::DirSync {
                 return Err(io::Error::other("injected dirsync failure"));
             }
             Ok(())
         }
     }
+
     let temp = tempfile::tempdir().unwrap();
     let lock = PrivateStateLock::acquire(temp.path()).unwrap();
+    let gate = Arc::new(Gate::default());
     let reader_syncs = Arc::new(AtomicUsize::new(0));
     let mut reader = Slot::with_lock(lock.try_clone().unwrap());
-    reader.set_fault(CountingFault {
-        dir_syncs: Arc::clone(&reader_syncs),
-        fail_dir_sync: Arc::new(std::sync::atomic::AtomicBool::new(false)),
-    });
     let _ = reader.load().unwrap();
-    assert_eq!(reader_syncs.swap(0, Ordering::AcqRel), 1);
+    reader.set_fault(StraddlingReaderFault {
+        gate: Arc::clone(&gate),
+        dir_syncs: Arc::clone(&reader_syncs),
+    });
 
     let mut observer = Slot::with_lock(lock.try_clone().unwrap());
     let obs_syncs = Arc::new(AtomicUsize::new(0));
@@ -409,12 +449,21 @@ fn overlapping_sibling_load_during_failed_write_cannot_clear_sync_barrier() {
 
     let mut writer = Slot::with_lock(lock);
     let empty = writer.load().unwrap();
-    writer.set_fault(MidWriteReader {
-        reader: Mutex::new(reader),
-        fail_dir_sync: true,
+    writer.set_fault(FailingWriterFault {
+        gate: Arc::clone(&gate),
     });
+
+    let reader_gate = Arc::clone(&gate);
+    let handle = std::thread::spawn(move || {
+        reader_gate.wait_for(1);
+        reader.load().unwrap()
+    });
+
     assert!(writer.stage(empty, direct(41)).is_err());
-    // Mid-write reader ran a synced load (1) while active_writes == 1, yet needs_sync stayed true.
+    // Release the straddling reader after the writer's WriteSyncGuard has dropped.
+    gate.advance(3);
+    let _ = handle.join().unwrap();
+
     assert_eq!(reader_syncs.load(Ordering::Acquire), 1);
     assert!(observer.load().is_ok());
     assert_eq!(obs_syncs.load(Ordering::Acquire), 1);

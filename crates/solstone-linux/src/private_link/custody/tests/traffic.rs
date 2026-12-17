@@ -939,7 +939,32 @@ async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid()
     fs::write(&cred_path, &saved_vacant).unwrap();
     fs::set_permissions(&cred_path, fs::Permissions::from_mode(0o600)).unwrap();
 
-    // FIFO and oversized regular file must fail fast without blocking or reading past LIMIT.
+    // Null or duplicate keyed fields alongside valid legacy Credential JSON must stay isolated.
+    let legacy_json = serde_json::to_string(&legacy_cred).unwrap();
+    let legacy_body = legacy_json.strip_prefix('{').unwrap();
+    for mixed in [
+        format!(r#"{{"spl2":null,{legacy_body}"#),
+        format!(r#"{{"checksum":null,{legacy_body}"#),
+        format!(r#"{{"spl2":null,"spl2":"Vacant",{legacy_body}"#),
+        format!(r#"{{"checksum":[1],"checksum":[2],{legacy_body}"#),
+    ] {
+        let mixed_dir = tmp.path().join("mixed");
+        fs::create_dir_all(&mixed_dir).unwrap();
+        let mixed_path = mixed_dir.join(CREDENTIALS_FILENAME);
+        fs::write(&mixed_path, mixed.as_bytes()).unwrap();
+        fs::set_permissions(&mixed_path, fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(matches!(
+            crate::private_link::read_disk_credential(&mixed_dir),
+            Ok(crate::private_link::DiskCredential::KeyedInvalid)
+        ));
+        assert!(matches!(
+            crate::private_link::load_credential(&mixed_dir),
+            Err(crate::private_link::PrivateStateError::MalformedCredential)
+        ));
+        assert!(crate::private_link::persistent::uses_slot(&mixed_dir).unwrap());
+    }
+
+    // FIFO and oversized valid JSON must fail fast without blocking or reading past LIMIT.
     let fifo_dir = tmp.path().join("fifo");
     fs::create_dir_all(&fifo_dir).unwrap();
     rustix::fs::mkfifoat(
@@ -949,12 +974,21 @@ async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid()
     )
     .unwrap();
     assert!(!pairing_is_absent_in(&fifo_dir));
-    assert!(crate::private_link::read_disk_credential(&fifo_dir).is_err());
+    assert!(matches!(
+        crate::private_link::read_disk_credential(&fifo_dir),
+        Err(crate::private_link::PrivateStateError::InvalidTarget { .. })
+    ));
     let big_dir = tmp.path().join("big");
     fs::create_dir_all(&big_dir).unwrap();
-    let big_file = File::create(big_dir.join(CREDENTIALS_FILENAME)).unwrap();
-    big_file.set_len(super::LIMIT + 1).unwrap();
-    assert!(crate::private_link::read_disk_credential(&big_dir).is_err());
+    let mut padded = saved_vacant.clone();
+    padded.resize(super::LIMIT as usize + 1, b' ');
+    let big_path = big_dir.join(CREDENTIALS_FILENAME);
+    fs::write(&big_path, &padded).unwrap();
+    fs::set_permissions(&big_path, fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(matches!(
+        crate::private_link::read_disk_credential(&big_dir),
+        Err(crate::private_link::PrivateStateError::MalformedCredential)
+    ));
 
     // Takeover settle_locally on Confirmed keyed slot with same-journal different leaf migrates.
     let mut rec_same = direct(31);

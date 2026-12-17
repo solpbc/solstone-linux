@@ -81,13 +81,54 @@ impl Outcome {
 }
 
 pub(crate) fn has_keyed_fields(bytes: &[u8]) -> bool {
-    #[derive(serde::Deserialize)]
-    struct Probe {
-        spl2: Option<serde::de::IgnoredAny>,
-        checksum: Option<serde::de::IgnoredAny>,
+    struct Key(bool);
+    impl<'de> serde::Deserialize<'de> for Key {
+        fn deserialize<D: serde::Deserializer<'de>>(
+            deserializer: D,
+        ) -> std::result::Result<Self, D::Error> {
+            struct KeyVisitor;
+            impl serde::de::Visitor<'_> for KeyVisitor {
+                type Value = Key;
+                fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                    f.write_str("a JSON object key")
+                }
+                fn visit_str<E: serde::de::Error>(
+                    self,
+                    value: &str,
+                ) -> std::result::Result<Self::Value, E> {
+                    Ok(Key(matches!(value, "spl2" | "checksum")))
+                }
+            }
+            deserializer.deserialize_str(KeyVisitor)
+        }
     }
-    serde_json::from_slice::<Probe>(bytes)
-        .is_ok_and(|record| record.spl2.is_some() || record.checksum.is_some())
+    struct Probe(bool);
+    impl<'de> serde::Deserialize<'de> for Probe {
+        fn deserialize<D: serde::Deserializer<'de>>(
+            deserializer: D,
+        ) -> std::result::Result<Self, D::Error> {
+            struct MapVisitor;
+            impl<'de> serde::de::Visitor<'de> for MapVisitor {
+                type Value = Probe;
+                fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                    f.write_str("a JSON object")
+                }
+                fn visit_map<A: serde::de::MapAccess<'de>>(
+                    self,
+                    mut map: A,
+                ) -> std::result::Result<Self::Value, A::Error> {
+                    let mut found = false;
+                    while let Some(Key(is_keyed)) = map.next_key::<Key>()? {
+                        found |= is_keyed;
+                        let _ = map.next_value::<serde::de::IgnoredAny>()?;
+                    }
+                    Ok(Probe(found))
+                }
+            }
+            deserializer.deserialize_map(MapVisitor)
+        }
+    }
+    serde_json::from_slice::<Probe>(bytes).is_ok_and(|probe| probe.0)
 }
 
 fn storage(_: impl Sized) -> PrivateStateError {
@@ -259,5 +300,22 @@ mod tests {
         let answer = read_answer(File::from(std::os::fd::OwnedFd::from(rx)), cancel);
         assert_eq!(answer.as_deref(), Some("alpha bravo"));
         drop(tx);
+    }
+
+    #[test]
+    fn has_keyed_fields_detects_null_duplicate_and_escaped_keys() {
+        assert!(has_keyed_fields(br#"{"spl2":"Vacant","checksum":[]}"#));
+        assert!(has_keyed_fields(br#"{"spl2":null}"#));
+        assert!(has_keyed_fields(br#"{"checksum":null}"#));
+        assert!(has_keyed_fields(br#"{"spl2":null,"spl2":"Vacant"}"#));
+        assert!(has_keyed_fields(br#"{"checksum":[1],"checksum":[2]}"#));
+        assert!(has_keyed_fields(br#"{"\u0073pl2":null}"#));
+        assert!(has_keyed_fields(br#"{"other":1,"\u0063hecksum":false}"#));
+        assert!(!has_keyed_fields(br#"{"other":1}"#));
+        assert!(!has_keyed_fields(br#"{"nested":{"spl2":true}}"#));
+        assert!(!has_keyed_fields(br#"[]"#));
+        assert!(!has_keyed_fields(br#"null"#));
+        assert!(!has_keyed_fields(br#"{"spl2":"#));
+        assert!(!has_keyed_fields(br#"{"spl2":true} trailing"#));
     }
 }

@@ -357,13 +357,17 @@ impl Slot {
     }
 
     pub fn load(&self) -> Result<Snapshot> {
-        let (sync, generation) = {
+        let (sync, can_clear, generation) = {
             let state = self
                 .lock
                 .slot_sync
                 .lock()
                 .unwrap_or_else(|p| p.into_inner());
-            (state.needs_sync, state.generation)
+            (
+                state.needs_sync,
+                state.needs_sync && state.active_writes == 0,
+                state.generation,
+            )
         };
         let found = self.bytes(sync)?;
         let snapshot = match found {
@@ -378,8 +382,8 @@ impl Slot {
                 revision: Some(spl_core::ca::sha256(&bytes)),
             },
         };
-        // Clear only when this call actually synced and no sibling write overlapped.
-        if sync {
+        // Clear only when this call started quiescent, synced, and no sibling write overlapped.
+        if can_clear {
             let mut state = self
                 .lock
                 .slot_sync
@@ -402,8 +406,10 @@ impl Slot {
             fn drop(&mut self) {
                 let mut state = self.sync.lock().unwrap_or_else(|p| p.into_inner());
                 state.active_writes -= 1;
-                if self.succeeded && state.active_writes == 0 && state.generation == self.generation
-                {
+                if !self.succeeded {
+                    state.generation = state.generation.wrapping_add(1);
+                    state.needs_sync = true;
+                } else if state.active_writes == 0 && state.generation == self.generation {
                     state.needs_sync = false;
                 }
             }

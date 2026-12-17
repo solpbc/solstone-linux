@@ -3244,16 +3244,33 @@ mod tests {
         fs::create_dir_all(config.state_dir()).unwrap();
         let cred_path = config.config_dir.join("credentials.json");
 
-        // Held (Approved, not Confirmed).
+        // Held (Approved, not Confirmed), with a stored journal version already seeded
+        // so we prove Held does not report the saved version.
         let lock = crate::private_link::PrivateStateLock::acquire(&config.config_dir).unwrap();
         crate::private_link::persistent::fixture(&lock, false);
         drop(lock);
+        let held_cred = match crate::private_link::read_disk_credential(&config.config_dir).unwrap()
+        {
+            crate::private_link::DiskCredential::KeyedHeld(cred) => cred,
+            _ => panic!("expected KeyedHeld"),
+        };
+        let held_id_key = crate::private_link::journal_identity_key(&held_cred);
+        crate::sync_health::save_paired_journal_version_guarded(
+            &config.state_dir(),
+            &held_id_key,
+            "2.0.99",
+            None,
+            &crate::private_file::NoWriteFault,
+            &|| true,
+        )
+        .unwrap();
         assert!(crate::private_link::pairing_present(&config.config_dir));
         let mut out = Vec::new();
         assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
         let out = String::from_utf8(out).unwrap();
         assert!(out.contains(crate::journal_mark::journal_row_waiting()));
         assert!(out.contains(text!("linux.shared.health.unknown")));
+        assert!(!out.contains("2.0.99"));
 
         // Confirmed with saved journal version.
         fs::remove_file(&cred_path).unwrap();
@@ -3277,6 +3294,11 @@ mod tests {
             t.path().to_path_buf(),
             crate::private_link::pairing_present(&config.config_dir),
         );
+        assert!(folders_paired.paired);
+        assert_eq!(
+            folders_paired.facets_state,
+            crate::folders::FacetsAvailability::Offline
+        );
         assert!(folders_paired.folders.is_empty());
         let mut out = Vec::new();
         assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
@@ -3285,7 +3307,7 @@ mod tests {
         assert!(!out.contains(crate::journal_mark::mark_unavailable_line()));
         assert!(out.contains("2.0.99"));
 
-        // Invalid keyed checksum.
+        // Invalid keyed checksum must not surface the saved journal version.
         fs::write(&cred_path, br#"{"spl2":"Vacant","checksum":[0]}"#).unwrap();
         assert!(crate::private_link::pairing_present(&config.config_dir));
         let mut out = Vec::new();
@@ -3293,6 +3315,7 @@ mod tests {
         let out = String::from_utf8(out).unwrap();
         assert!(out.contains(crate::journal_mark::mark_unavailable_line()));
         assert!(out.contains(text!("linux.shared.health.unknown")));
+        assert!(!out.contains("2.0.99"));
 
         // Vacant keyed slot.
         let vacant_sum = serde_json::to_string(&spl_core::ca::sha256(b"\"Vacant\"")).unwrap();
@@ -3302,10 +3325,21 @@ mod tests {
         )
         .unwrap();
         assert!(!crate::private_link::pairing_present(&config.config_dir));
+        let folders_vacant = crate::folders::read_disk_document(
+            &config.state_dir().join("folders"),
+            t.path().to_path_buf(),
+            crate::private_link::pairing_present(&config.config_dir),
+        );
+        assert!(!folders_vacant.paired);
+        assert_eq!(
+            folders_vacant.facets_state,
+            crate::folders::FacetsAvailability::Unpaired
+        );
         let mut out = Vec::new();
         assert_eq!(cmd_status(paths(&t), &StatusRunner(None), &mut out), 0);
         let out = String::from_utf8(out).unwrap();
         assert!(out.contains(crate::journal_mark::journal_row_not_paired()));
+        assert!(!out.contains("2.0.99"));
     }
 
     #[test]
