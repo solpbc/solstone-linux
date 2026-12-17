@@ -509,16 +509,20 @@ impl Slot {
     }
 
     pub fn current(&self, before: &Snapshot) -> bool {
-        Arc::ptr_eq(&before.attempt, &self.attempt)
-            && !self
-                .lock
-                .slot_sync
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .needs_sync
-            && self
-                .bytes(false)
-                .is_ok_and(|b| b.as_deref().map(|d| spl_core::ca::sha256(d)) == before.revision)
+        if !Arc::ptr_eq(&before.attempt, &self.attempt) {
+            return false;
+        }
+        if self
+            .lock
+            .slot_sync
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .needs_sync
+        {
+            return self.load().is_ok_and(|s| s.revision == before.revision);
+        }
+        self.bytes(false)
+            .is_ok_and(|b| b.as_deref().map(|d| spl_core::ca::sha256(d)) == before.revision)
     }
 
     fn proof_from(record: &Record, identity: &Identity) -> Result<Proof> {

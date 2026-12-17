@@ -369,34 +369,37 @@ fn staged_record_omits_migration_field() {
     assert!(!raw.contains(&mig_json));
 }
 
+#[derive(Default)]
+struct StepGate {
+    step: Mutex<u8>,
+    cv: std::sync::Condvar,
+}
+
+impl StepGate {
+    fn advance(&self, next: u8) {
+        *self.step.lock().unwrap() = next;
+        self.cv.notify_all();
+    }
+
+    fn wait_for(&self, target: u8) {
+        let mut guard = self.step.lock().unwrap();
+        while *guard < target {
+            let (next, status) = self
+                .cv
+                .wait_timeout(guard, std::time::Duration::from_secs(5))
+                .unwrap();
+            assert!(!status.timed_out(), "timed out waiting for step {target}");
+            guard = next;
+        }
+    }
+}
+
 #[test]
 fn overlapping_sibling_load_during_failed_write_cannot_clear_sync_barrier() {
-    use std::sync::{Condvar, atomic::AtomicUsize};
+    use std::sync::atomic::AtomicUsize;
 
-    #[derive(Default)]
-    struct Gate {
-        step: Mutex<u8>,
-        cv: Condvar,
-    }
-    impl Gate {
-        fn advance(&self, next: u8) {
-            *self.step.lock().unwrap() = next;
-            self.cv.notify_all();
-        }
-        fn wait_for(&self, target: u8) {
-            let mut guard = self.step.lock().unwrap();
-            while *guard < target {
-                let (next, status) = self
-                    .cv
-                    .wait_timeout(guard, std::time::Duration::from_secs(5))
-                    .unwrap();
-                assert!(!status.timed_out(), "timed out waiting for step {target}");
-                guard = next;
-            }
-        }
-    }
     struct StraddlingReaderFault {
-        gate: Arc<Gate>,
+        gate: Arc<StepGate>,
         dir_syncs: Arc<AtomicUsize>,
     }
     impl DurableWriteFault for StraddlingReaderFault {
@@ -412,7 +415,7 @@ fn overlapping_sibling_load_during_failed_write_cannot_clear_sync_barrier() {
         }
     }
     struct FailingWriterFault {
-        gate: Arc<Gate>,
+        gate: Arc<StepGate>,
     }
     impl DurableWriteFault for FailingWriterFault {
         fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
@@ -431,7 +434,7 @@ fn overlapping_sibling_load_during_failed_write_cannot_clear_sync_barrier() {
 
     let temp = tempfile::tempdir().unwrap();
     let lock = PrivateStateLock::acquire(temp.path()).unwrap();
-    let gate = Arc::new(Gate::default());
+    let gate = Arc::new(StepGate::default());
     let reader_syncs = Arc::new(AtomicUsize::new(0));
     let mut reader = Slot::with_lock(lock.try_clone().unwrap());
     let _ = reader.load().unwrap();
@@ -467,4 +470,125 @@ fn overlapping_sibling_load_during_failed_write_cannot_clear_sync_barrier() {
     assert_eq!(reader_syncs.load(Ordering::Acquire), 1);
     assert!(observer.load().is_ok());
     assert_eq!(obs_syncs.load(Ordering::Acquire), 1);
+}
+
+#[test]
+fn overlapping_failed_writer_blocks_succeeding_writer_from_clearing_sync_barrier() {
+    use std::sync::atomic::AtomicUsize;
+
+    struct PauseBeforeRename {
+        gate: Arc<StepGate>,
+    }
+    impl DurableWriteFault for PauseBeforeRename {
+        fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+            if stage == DurableWriteStage::Rename {
+                self.gate.advance(1);
+                self.gate.wait_for(2);
+            }
+            Ok(())
+        }
+    }
+    struct PauseBeforeDirSync {
+        gate: Arc<StepGate>,
+    }
+    impl DurableWriteFault for PauseBeforeDirSync {
+        fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+            if stage == DurableWriteStage::DirSync {
+                self.gate.advance(2);
+                self.gate.wait_for(3);
+            }
+            Ok(())
+        }
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let lock = PrivateStateLock::acquire(temp.path()).unwrap();
+    let gate = Arc::new(StepGate::default());
+
+    let mut w1 = Slot::with_lock(lock.try_clone().unwrap());
+    let empty_a = w1.load().unwrap();
+    w1.set_fault(PauseBeforeRename {
+        gate: Arc::clone(&gate),
+    });
+
+    let mut w2 = Slot::with_lock(lock.try_clone().unwrap());
+    let empty_b = w2.load().unwrap();
+    w2.set_fault(PauseBeforeDirSync {
+        gate: Arc::clone(&gate),
+    });
+
+    let mut observer = Slot::with_lock(lock);
+    let obs_syncs = Arc::new(AtomicUsize::new(0));
+    observer.set_fault(CountingFault {
+        dir_syncs: Arc::clone(&obs_syncs),
+        fail_dir_sync: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    });
+
+    let w2_gate = Arc::clone(&gate);
+    let handle = std::thread::spawn(move || {
+        w2_gate.wait_for(1);
+        w2.stage(empty_b, direct(43)).unwrap()
+    });
+
+    // W1 wakes after W2 renames, fails is_current(), and drops with !succeeded,
+    // bumping generation so W2 cannot clear needs_sync when W2 later drops Ok.
+    assert!(w1.stage(empty_a, direct(42)).is_err());
+    gate.advance(3);
+    let _ = handle.join().unwrap();
+
+    assert!(observer.load().is_ok());
+    assert_eq!(obs_syncs.load(Ordering::Acquire), 1);
+}
+
+#[test]
+fn current_resyncs_after_pre_rename_sibling_write_failure() {
+    use std::sync::atomic::AtomicUsize;
+
+    struct FailRename;
+    impl DurableWriteFault for FailRename {
+        fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+            if stage == DurableWriteStage::Rename {
+                return Err(io::Error::other("injected pre-rename failure"));
+            }
+            Ok(())
+        }
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let lock = PrivateStateLock::acquire(temp.path()).unwrap();
+    let mut slot_a = Slot::with_lock(lock.try_clone().unwrap());
+    let syncs_a = Arc::new(AtomicUsize::new(0));
+    slot_a.set_fault(CountingFault {
+        dir_syncs: Arc::clone(&syncs_a),
+        fail_dir_sync: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    });
+    let empty = slot_a.load().unwrap();
+    let pair = direct(44);
+    let id = pair.identity.clone();
+    let staged = slot_a.stage(empty, pair).unwrap();
+    let approved = slot_a.apply(staged, &id, Action::Approve).unwrap();
+    let confirmed = slot_a.apply(approved, &id, Action::TrafficOk).unwrap();
+    let _ = syncs_a.swap(0, Ordering::AcqRel);
+
+    // A sibling write that fails before rename leaves credentials.json untouched.
+    // Slot::current() must re-sync once, clear the barrier, and keep the owner live.
+    let mut slot_b = Slot::with_lock(lock.try_clone().unwrap());
+    let snap_b = slot_b.load().unwrap();
+    slot_b.set_fault(FailRename);
+    assert!(slot_b.apply(snap_b, &id, Action::Revoked).is_err());
+    assert!(slot_a.current(&confirmed));
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 1);
+    assert!(slot_a.current(&confirmed));
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 0);
+
+    // Once a sibling write actually renames (even if its DirSync fails), current() returns false.
+    let mut slot_c = Slot::with_lock(lock);
+    let snap_c = slot_c.load().unwrap();
+    slot_c.set_fault(CountingFault {
+        dir_syncs: Arc::new(AtomicUsize::new(0)),
+        fail_dir_sync: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+    });
+    assert!(slot_c.apply(snap_c, &id, Action::Revoked).is_err());
+    assert!(!slot_a.current(&confirmed));
+    assert_eq!(syncs_a.swap(0, Ordering::AcqRel), 1);
 }
