@@ -116,7 +116,12 @@ impl Peer {
         }
         c.bundle?.scene(garden)
     }
-    async fn request(&self, path: &str, body: Vec<u8>) -> Option<(u16, Vec<u8>)> {
+    async fn request(
+        &self,
+        path: &str,
+        body: Vec<u8>,
+        session: Option<&str>,
+    ) -> Option<(u16, Vec<u8>)> {
         if !self.valid() {
             return None;
         }
@@ -124,13 +129,13 @@ impl Peer {
             .assoc
             .capability
             .as_ref()?
-            .glow_request(path, body)
+            .glow_request(path, body, session)
             .await?;
         self.valid().then_some(result)
     }
 
     async fn refresh(&self) -> Option<()> {
-        let (200, body) = self.request("/api/system/status", vec![]).await? else {
+        let (200, body) = self.request("/api/system/status", vec![], None).await? else {
             return None;
         };
         let active = supported(&body)?;
@@ -151,7 +156,7 @@ impl Peer {
         }
         if due {
             match self
-                .request("/app/devices/ingest/glow/bundle", vec![])
+                .request("/app/devices/ingest/glow/bundle", vec![], None)
                 .await
             {
                 Some((200, body)) => {
@@ -213,7 +218,12 @@ impl Peer {
                     return None;
                 }
             }
-            let (status, reply) = self.request(path, body).await?;
+            let session = if part.is_none() && dir.join("session").try_exists().ok()? {
+                Some(String::from_utf8(bounded(&dir.join("session"), 36).ok()?).ok()?)
+            } else {
+                None
+            };
+            let (status, reply) = self.request(path, body, session.as_deref()).await?;
             let result: Value = serde_json::from_slice(&reply).ok()?;
             if status == 409 && result["reason_code"] == "glow_conflict" {
                 let mut conflicts = self.conflicts();
@@ -383,6 +393,8 @@ async fn glow_peer_replay_and_retirement() {
         .map(|e| e.path())
         .find(|p| p.join("finish").is_file())
         .unwrap();
+    let session = "94b31086-8737-41f3-b682-0678504526a6";
+    fs::write(dir.join("session"), session).unwrap();
     let finish = fs::read(dir.join("finish")).unwrap();
     let f: Value = serde_json::from_slice(&finish).unwrap();
     let id = f["id"].as_str().unwrap();
@@ -434,6 +446,14 @@ async fn glow_peer_replay_and_retirement() {
     for request in remote.requests() {
         if request.path == PART || request.path == FINISH {
             assert_eq!(request.method, "POST");
+            assert_eq!(
+                request
+                    .headers
+                    .iter()
+                    .find(|(k, _)| k.eq_ignore_ascii_case("x-solstone-glow-session"))
+                    .map(|(_, v)| v.as_str()),
+                (request.path == FINISH).then_some(session)
+            );
             assert!(
                 request.headers.iter().any(|(k, v)| k
                     .eq_ignore_ascii_case("x-solstone-protocol-version")

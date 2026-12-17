@@ -255,23 +255,25 @@ mod tests {
         {
             peer.set_route("/api/system/status", 200, b"{}".to_vec());
             peer.set_route("/app/devices/ingest/glow/bundle", 200, b"bundle".to_vec());
-            let _ = cap.glow_request("/api/system/status", Vec::new()).await;
+            let _ = cap
+                .glow_request("/api/system/status", Vec::new(), None)
+                .await;
             assert!(!tracker.is_active());
             let _ = cap
-                .glow_request("/app/devices/ingest/glow/bundle", Vec::new())
+                .glow_request("/app/devices/ingest/glow/bundle", Vec::new(), None)
                 .await;
             assert!(!tracker.is_active());
 
             // Glow upload part failing 413 records 0 bytes; 200 activates.
             peer.set_route("/app/devices/ingest/glow/part", 413, b"{}".to_vec());
             let _ = cap
-                .glow_request("/app/devices/ingest/glow/part", b"chunk".to_vec())
+                .glow_request("/app/devices/ingest/glow/part", b"chunk".to_vec(), None)
                 .await;
             assert!(!tracker.is_active());
 
             peer.set_route("/app/devices/ingest/glow/part", 200, b"{}".to_vec());
             let _ = cap
-                .glow_request("/app/devices/ingest/glow/part", b"chunk".to_vec())
+                .glow_request("/app/devices/ingest/glow/part", b"chunk".to_vec(), None)
                 .await;
             assert!(tracker.is_active());
         }

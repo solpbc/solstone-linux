@@ -4121,7 +4121,12 @@ impl PrivateLinkCapability {
     /// `reason_code`, so the caller reads it instead of guessing from the status.
     /// 403 and a refused gateway keep today's meaning.
     #[cfg(feature = "glow")]
-    pub(crate) async fn glow_request(&self, path: &str, body: Vec<u8>) -> Option<(u16, Vec<u8>)> {
+    pub(crate) async fn glow_request(
+        &self,
+        path: &str,
+        body: Vec<u8>,
+        session: Option<&str>,
+    ) -> Option<(u16, Vec<u8>)> {
         let method = if body.is_empty() { "GET" } else { "POST" };
         let is_upload = matches!(
             path,
@@ -4134,16 +4139,20 @@ impl PrivateLinkCapability {
             None
         };
         let mut guard = tracker.as_ref().map(|t| t.begin());
+        let mut headers = vec![
+            ("Cache-Control", "no-store"),
+            ("Content-Type", "application/json"),
+        ];
+        if let Some(id) = session {
+            headers.push(("X-Solstone-Glow-Session", id));
+        }
         let response = self
             .execute_optional_http(
                 OptionalHttpCall {
                     method,
                     path,
                     query: None,
-                    headers: &[
-                        ("Cache-Control", "no-store"),
-                        ("Content-Type", "application/json"),
-                    ],
+                    headers: &headers,
                     body,
                     timeout: Duration::from_secs(45),
                 },

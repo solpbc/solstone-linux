@@ -11,7 +11,7 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
-    io::{self, Read, Write},
+    io::{self, Read, Seek, Write},
     path::{Path, PathBuf},
 };
 
@@ -248,82 +248,175 @@ pub(super) fn freeze(root: &Path) -> io::Result<()> {
         return Err(io::ErrorKind::InvalidData.into());
     }
     let s: Snapshot = serde_json::from_reader(File::open(live.join("snapshot"))?)?;
-    let id = &s.id;
-    if id.len() != 36 || !id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-') {
+    if s.id.len() != 36 || !s.id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-') {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    if !s.text.is_empty() || (s.duration_ms >= 3000 && s.voice.iter().any(|v| v[1] > 0)) {
-        let stage = root.join("packing");
-        ensure(&stage)?;
-        let mut aggregate = Sha256::new();
-        let mut index = 0u64;
-        let mut part = |item: Item| -> io::Result<()> {
-            let body = serde_json::to_vec(&Part {
+    let packed = live.join("packed");
+    if !packed.try_exists()? {
+        let staging = live.join("packing");
+        if staging.try_exists()? {
+            fs::remove_dir_all(&staging)?;
+        }
+        ensure(&staging)?;
+        prepare(&live, &staging, &s)?;
+        sync(&staging)?;
+        fs::rename(&staging, &packed)?;
+        sync(&live)?;
+    }
+    for entry in fs::read_dir(&packed)? {
+        let entry = entry?;
+        let ready = root.join(entry.file_name());
+        if ready.try_exists()? {
+            if fs::read(ready.join("finish"))? != fs::read(entry.path().join("finish"))? {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            fs::remove_dir_all(entry.path())?;
+        } else {
+            fs::rename(entry.path(), ready)?;
+        }
+        sync(root)?;
+        sync(&packed)?;
+    }
+    retire(root, &live)
+}
+
+fn prepare(live: &Path, staging: &Path, s: &Snapshot) -> io::Result<()> {
+    let duration = s
+        .voice
+        .iter()
+        .map(|[at, n]| at + n / 16)
+        .fold(s.duration_ms, u64::max);
+    if !s.text.is_empty() || duration >= 3000 {
+        let size = crate::window_control::DEFAULT_SEGMENT_INTERVAL as u64 * 1000;
+        let already_ready = live
+            .with_file_name(format!("ready-{}", s.id))
+            .try_exists()?;
+        let mut from = 0;
+        let mut windows = Vec::new();
+        loop {
+            let mut end = if already_ready {
+                duration
+            } else {
+                duration.min(from + size)
+            };
+            if (1..3000).contains(&(duration - end)) {
+                end -= 3000;
+            }
+            let mut typing_ms = Vec::new();
+            let mut text = "";
+            for (i, &[a, b]) in s.typing_ms.iter().enumerate() {
+                let lo = a.max(from);
+                let hi = b.min(end);
+                if lo < hi || (a == b && lo == hi && (lo < end || end == duration)) {
+                    typing_ms.push([lo - from, hi - from]);
+                    if i + 1 == s.typing_ms.len() && hi == b {
+                        text = &s.text;
+                    }
+                }
+            }
+            let limit = end * 16 + if end == duration { 15 } else { 0 };
+            if !text.is_empty()
+                || s.voice
+                    .iter()
+                    .any(|[at, n]| *n > 0 && at * 16 < limit && at * 16 + n > from * 16)
+            {
+                windows.push((from, end, limit, typing_ms, text));
+            }
+            if end == duration {
+                break;
+            }
+            from = end;
+        }
+        let split = windows.len() > 1;
+        for (from, end, limit, typing_ms, text) in windows {
+            let child = if split { id()? } else { s.id.clone() };
+            let id = &child;
+            let stage = staging.join(format!("ready-{id}"));
+            ensure(&stage)?;
+            if split {
+                write(&stage.join("session"), s.id.as_bytes())?;
+            }
+            let mut aggregate = Sha256::new();
+            let mut index = 0u64;
+            let mut part = |item: Item| -> io::Result<()> {
+                let body = serde_json::to_vec(&Part {
+                    v: 1,
+                    source: "glow",
+                    id,
+                    index,
+                    items: [item],
+                })?;
+                if body.len() > 4 * 1024 * 1024 {
+                    return Err(io::ErrorKind::InvalidData.into());
+                }
+                aggregate.update(Sha256::digest(&body));
+                write(&stage.join(index.to_string()), &body)?;
+                index += 1;
+                Ok(())
+            };
+            for (i, &[start, count]) in s.voice.iter().enumerate() {
+                let lo = (start * 16).max(from * 16);
+                let hi = (start * 16 + count).min(limit);
+                if lo >= hi {
+                    continue;
+                }
+                let count = hi - lo;
+                let mut f = File::open(live.join(format!("mic-{i}")))?;
+                f.seek(io::SeekFrom::Start((lo - start * 16) * 2))?;
+                let mut offset = 0;
+                while offset < count {
+                    let n = (count - offset).min(60 * 16000);
+                    let mut bytes = vec![0; (n * 2) as usize];
+                    f.read_exact(&mut bytes)?;
+                    part(Item::Voice {
+                        at_ms: lo / 16 - from + offset / 16,
+                        data: b64_encode(&wav(&bytes, s.marked.then_some(offset))),
+                    })?;
+                    offset += n;
+                }
+            }
+            if !typing_ms.is_empty() {
+                let record = serde_json::to_vec(&Writing {
+                    typing_ms: &typing_ms,
+                    text,
+                })?;
+                for chunk in record.chunks(2 * 1024 * 1024) {
+                    part(Item::Writing {
+                        data: b64_encode(chunk),
+                    })?;
+                }
+            }
+            let finish = Finish {
                 v: 1,
                 source: "glow",
                 id,
-                index,
-                items: [item],
-            })?;
-            if body.len() > 4 * 1024 * 1024 {
-                return Err(io::ErrorKind::InvalidData.into());
-            }
-            aggregate.update(Sha256::digest(&body));
-            write(&stage.join(index.to_string()), &body)?;
-            index += 1;
-            Ok(())
-        };
-        for (i, &[start, count]) in s.voice.iter().enumerate() {
-            let mut f = File::open(live.join(format!("mic-{i}")))?;
-            let mut offset = 0;
-            while offset < count {
-                let n = (count - offset).min(60 * 16000);
-                let mut bytes = vec![0; (n * 2) as usize];
-                f.read_exact(&mut bytes)?;
-                part(Item::Voice {
-                    at_ms: start + offset / 16,
-                    data: b64_encode(&wav(&bytes, s.marked.then_some(offset))),
-                })?;
-                offset += n;
-            }
+                owner: true,
+                opened_at: &shifted(&s.opened_at, from)?,
+                duration_ms: end - from,
+                parts: index,
+                parts_sha256: format!("{:x}", aggregate.finalize()),
+            };
+            save(&stage.join("finish"), &finish)?;
+            sync(&stage)?;
         }
-        if !s.typing_ms.is_empty() {
-            let record = serde_json::to_vec(&Writing {
-                typing_ms: &s.typing_ms,
-                text: &s.text,
-            })?;
-            for chunk in record.chunks(2 * 1024 * 1024) {
-                part(Item::Writing {
-                    data: b64_encode(chunk),
-                })?;
-            }
-        }
-        let finish = Finish {
-            v: 1,
-            source: "glow",
-            id,
-            owner: true,
-            opened_at: &s.opened_at,
-            duration_ms: s
-                .voice
-                .iter()
-                .map(|[at, count]| at + count / 16)
-                .fold(s.duration_ms, u64::max),
-            parts: index,
-            parts_sha256: format!("{:x}", aggregate.finalize()),
-        };
-        save(&stage.join("finish"), &finish)?;
-        let ready = root.join(format!("ready-{id}"));
-        if !ready.try_exists()? {
-            fs::rename(&stage, &ready)?;
-        } else if fs::read(ready.join("finish"))? != serde_json::to_vec(&finish)? {
-            return Err(io::ErrorKind::InvalidData.into());
-        } else {
-            fs::remove_dir_all(stage)?;
-        }
-        sync(root)?;
     }
-    retire(root, &live)
+
+    Ok(())
+}
+
+fn shifted(opened: &str, ms: u64) -> io::Result<String> {
+    if ms == 0 {
+        return Ok(opened.to_owned());
+    }
+    let start = opened
+        .get(..19)
+        .ok_or(io::ErrorKind::InvalidData)?
+        .parse::<jiff::civil::DateTime>()
+        .map_err(io::Error::other)?;
+    let later = start
+        .checked_add(jiff::SignedDuration::from_secs((ms / 1000) as i64))
+        .map_err(io::Error::other)?;
+    Ok(format!("{later}{}", &opened[19..]))
 }
 
 pub(super) fn retire(root: &Path, dir: &Path) -> io::Result<()> {
@@ -358,6 +451,80 @@ mod tests {
     fn value(p: PathBuf) -> Value {
         serde_json::from_slice(&fs::read(p).unwrap()).unwrap()
     }
+    #[test]
+    fn glow_rollover_keeps_samples_and_resumes_only_unpublished_siblings() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = open(d.path());
+        let pcm: Vec<i16> = (0..32000).map(|i| i as i16).collect();
+        draft
+            .samples(std::time::Duration::from_secs(301), &pcm)
+            .unwrap();
+        draft.mode(400000, true).unwrap();
+        draft.replace(601000, "last".into()).unwrap();
+        let packed = draft.dir.join("packed");
+        ensure(&packed).unwrap();
+        prepare(&draft.dir, &packed, &draft.state).unwrap();
+        let mut dirs = fs::read_dir(&packed)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect::<Vec<_>>();
+        dirs.sort_by_key(|p| {
+            value(p.join("finish"))["opened_at"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        });
+        assert_eq!(dirs.len(), 3);
+        for (i, p) in dirs.iter().enumerate() {
+            let f = value(p.join("finish"));
+            assert_eq!(f["duration_ms"], [300000, 297000, 4000][i]);
+            assert_eq!(
+                fs::read_to_string(p.join("session")).unwrap(),
+                draft.state.id
+            );
+            if i == 1 {
+                assert_eq!(f["opened_at"], "2026-12-13T00:04:59.999-07:00");
+            }
+            if i < 2 {
+                let item = &value(p.join("0"))["items"][0];
+                assert_eq!(item["at_ms"], [299000, 0][i]);
+                let bytes: Vec<u8> = pcm[i * 16000..(i + 1) * 16000]
+                    .iter()
+                    .flat_map(|x| x.to_le_bytes())
+                    .collect();
+                assert_eq!(item["data"], b64_encode(&wav(&bytes, Some(0))));
+            }
+            if i > 0 {
+                let v = value(p.join((2 - i).to_string()));
+                let bytes = b64_decode(v["items"][0]["data"].as_str().unwrap()).unwrap();
+                assert_eq!(
+                    serde_json::from_slice::<Value>(&bytes).unwrap()["text"],
+                    ["", "last"][i - 1]
+                );
+            }
+        }
+        let remaining = fs::read(dirs[2].join("finish")).unwrap();
+        fs::remove_dir_all(&dirs[0]).unwrap();
+        drop(draft);
+        recover(d.path()).unwrap();
+        assert_eq!(fs::read_dir(d.path()).unwrap().count(), 2);
+        assert_eq!(
+            fs::read(d.path().join(dirs[2].file_name().unwrap()).join("finish")).unwrap(),
+            remaining
+        );
+    }
+    #[test]
+    fn glow_sparse_writing_is_one_send() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = open(d.path());
+        draft.mode(0, true).unwrap();
+        draft.replace(325000, "final".into()).unwrap();
+        freeze(d.path()).unwrap();
+        let dir = send(d.path()).unwrap();
+        assert_eq!(value(dir.join("finish"))["id"], draft.state.id);
+        assert!(!dir.join("session").exists());
+    }
+
     #[test]
     fn glow_crash_at_cutoff_and_discard() {
         for (ms, voice, text, kept) in [
