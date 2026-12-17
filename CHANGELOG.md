@@ -5,6 +5,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.73] - 2026-12-17
+
 ### Fixed
 
 - in your journal's window on linux, screen frames could appear dark instead of showing the image on some graphics setups. this resolves it.
