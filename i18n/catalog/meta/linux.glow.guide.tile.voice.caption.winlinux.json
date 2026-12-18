@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Single-line caption under the return-to-voice tile. Keep Ctrl+Shift+M untranslated as the Linux shortcut.",
+  "context": "Glow visual guide on Linux. Single-line caption under the return-to-voice tile. Keep Ctrl+Shift+M untranslated as the Linux shortcut.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "ffdaa0f06226e37c61eec0b34ace917f0e06134590e60ede7c8358128a347e39",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

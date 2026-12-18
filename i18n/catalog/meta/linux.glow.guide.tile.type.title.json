@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Short title for the second tile explaining how to switch from voice to typing.",
+  "context": "Glow visual guide on Linux. Short title for the second tile explaining how to switch from voice to typing.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "9b0414f18117b685e67f9bc85e6d53d01361feb6d168023b69d7cd5dc2dace35",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -147,6 +147,7 @@ def main():
         *soup_link,
         *gtk_libs,
         "-ldl",
+        "-lm",
     ]
 
     # The shipped helper finds WebKit through the launcher's LD_LIBRARY_PATH,

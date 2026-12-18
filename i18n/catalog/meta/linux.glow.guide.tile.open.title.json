@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Short title for the first tile explaining how to open a glow.",
+  "context": "Glow visual guide on Linux. Short title for the first tile explaining how to open a glow.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "10df801ad300ae8ccc6289731aaf330a38c7963bbfdfa751764fc554f221dea0",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

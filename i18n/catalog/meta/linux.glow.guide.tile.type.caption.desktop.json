@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Single-line caption under the type-instead tile.",
+  "context": "Glow visual guide on Linux. Single-line caption under the type-instead tile.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "ab842fdc2e10eb7cb1881a9a31349b3e728acc90c73f4d6747131b6fb348ec54",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
