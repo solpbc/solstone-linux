@@ -2,71 +2,71 @@
 # marks an architecture whose images and proof values were not yet observed on
 # a native host; candidate commands for that architecture refuse it.
 [x86_64]
-build_ubuntu = "sha256:d7c957ac94d7a95b2f802abf166930b8e7e6720199d8eebf73f5776209baa98d"
-build_fedora = "sha256:a35ff05cff001ace634a1ba2aeea17a8c5a84c0ce05dfca820f207db6a21f9d5"
-proof_debian = "sha256:e8b31ce93da1504593a139d280dd89ffd7d02bdc12a88b2a29f55ea25ba4e149"
-proof_rpm = "sha256:e9657864f8bb6d08393b3585a622429ff6586c5208d9cfba0fd81d172337defd"
-proof_tar = "sha256:e8b31ce93da1504593a139d280dd89ffd7d02bdc12a88b2a29f55ea25ba4e149"
+build_ubuntu = "sha256:6e9db35d81c509666a7ebb84ff223607e9e7109e155e92d210151bc40b8ef360"
+build_fedora = "sha256:6bb5237d6fe300a28e84884679ce6dbd4bed79ff79404b9519fdc9b6e7c7eed1"
+proof_debian = "sha256:5d50ca4fcd6a9b86eb7c50a1e0579e200498737bd6a83755ee2e844c868367f8"
+proof_rpm = "sha256:6e2fba01ba1bfbdac23a0fb17db70f9c3b831cdbd32e494bb333199cb19a4dfc"
+proof_tar = "sha256:5d50ca4fcd6a9b86eb7c50a1e0579e200498737bd6a83755ee2e844c868367f8"
 
 # Operator-owned values: verify these inside the provisioned digest images and
 # commit any corrections before selecting EXPECTED_RELEASE_COMMIT.
 [x86_64.debian-amd64]
-image_digest = "sha256:e8b31ce93da1504593a139d280dd89ffd7d02bdc12a88b2a29f55ea25ba4e149"
+image_digest = "sha256:5d50ca4fcd6a9b86eb7c50a1e0579e200498737bd6a83755ee2e844c868367f8"
 os_release = "Ubuntu 22.04.5 LTS"
 package_manager_version = "Debian 'dpkg' package management program version 1.21.1 (amd64)."
-install_command = ["dpkg", "--install", "/input/solstone-linux_2.0.73-1_amd64.deb"]
+install_command = ["dpkg", "--install", "/input/solstone-linux_2.0.74-1_amd64.deb"]
 version_command = ["/usr/bin/solstone-linux", "--version"]
 executable_path = "/usr/bin/solstone-linux"
 executable_mode = 493
 
 [x86_64.rpm-x86_64]
-image_digest = "sha256:e9657864f8bb6d08393b3585a622429ff6586c5208d9cfba0fd81d172337defd"
+image_digest = "sha256:6e2fba01ba1bfbdac23a0fb17db70f9c3b831cdbd32e494bb333199cb19a4dfc"
 os_release = "Fedora Linux 42 (Container Image)"
 package_manager_version = "RPM version 4.20.1"
-install_command = ["rpm", "--install", "/input/solstone-linux-2.0.73-1.x86_64.rpm"]
+install_command = ["rpm", "--install", "/input/solstone-linux-2.0.74-1.x86_64.rpm"]
 version_command = ["/usr/bin/solstone-linux", "--version"]
 executable_path = "/usr/bin/solstone-linux"
 executable_mode = 493
 
 [x86_64.tar-x86_64]
-image_digest = "sha256:e8b31ce93da1504593a139d280dd89ffd7d02bdc12a88b2a29f55ea25ba4e149"
+image_digest = "sha256:5d50ca4fcd6a9b86eb7c50a1e0579e200498737bd6a83755ee2e844c868367f8"
 os_release = "Ubuntu 22.04.5 LTS"
 package_manager_version = "installer portable-tar"
-install_command = ["/input/install.sh", "--prefix", "/proof-root", "/input/solstone-linux-2.0.73-linux-x86_64.tar.gz"]
+install_command = ["/input/install.sh", "--prefix", "/proof-root", "/input/solstone-linux-2.0.74-linux-x86_64.tar.gz"]
 version_command = ["/bin/solstone-linux", "--version"]
 executable_path = "/bin/solstone-linux"
 executable_mode = 493
 
 [aarch64]
-build_ubuntu = "sha256:43a2196f3118cb3d40f66ffc0ff33fb9ae1d4691c5506df4e915fcc3359845c9"
-build_fedora = "sha256:b4147697a9662fd32abbccf3caa1ff6a093a9817f665fb45956683e4ccc3c8c5"
-proof_debian = "sha256:a3d0adb4180e9f7cd972f8dd207f6e2750ddbccbe87e6620dd138ac6adbf9d1d"
-proof_rpm = "sha256:920dea756210abaa81ee08ee78602a14e044e5df1dde876fec94c66d0655bbc8"
-proof_tar = "sha256:a3d0adb4180e9f7cd972f8dd207f6e2750ddbccbe87e6620dd138ac6adbf9d1d"
+build_ubuntu = "sha256:f7a88e436641f9248abd8ae3f210675ad4d9d0b6d0d179a5e6670ae96230b8c9"
+build_fedora = "sha256:e6473fa9ac67f243605b4a488fbac435322f244c7e091707754a7945e57ccc00"
+proof_debian = "sha256:897c7069830a7116ba9a13db56378dde569322a8c12a022c1e3135c9d8aff657"
+proof_rpm = "sha256:5ecc1eaf7fd808519247a1e2b30691b53c0ccf2afcd106296c444f81d1cbd890"
+proof_tar = "sha256:897c7069830a7116ba9a13db56378dde569322a8c12a022c1e3135c9d8aff657"
 
 [aarch64.debian-arm64]
-image_digest = "sha256:a3d0adb4180e9f7cd972f8dd207f6e2750ddbccbe87e6620dd138ac6adbf9d1d"
+image_digest = "sha256:897c7069830a7116ba9a13db56378dde569322a8c12a022c1e3135c9d8aff657"
 os_release = "Ubuntu 22.04.5 LTS"
 package_manager_version = "Debian 'dpkg' package management program version 1.21.1 (arm64)."
-install_command = ["dpkg", "--install", "/input/solstone-linux_2.0.73-1_arm64.deb"]
+install_command = ["dpkg", "--install", "/input/solstone-linux_2.0.74-1_arm64.deb"]
 version_command = ["/usr/bin/solstone-linux", "--version"]
 executable_path = "/usr/bin/solstone-linux"
 executable_mode = 493
 
 [aarch64.rpm-aarch64]
-image_digest = "sha256:920dea756210abaa81ee08ee78602a14e044e5df1dde876fec94c66d0655bbc8"
+image_digest = "sha256:5ecc1eaf7fd808519247a1e2b30691b53c0ccf2afcd106296c444f81d1cbd890"
 os_release = "Fedora Linux 42 (Container Image)"
 package_manager_version = "RPM version 4.20.1"
-install_command = ["rpm", "--install", "/input/solstone-linux-2.0.73-1.aarch64.rpm"]
+install_command = ["rpm", "--install", "/input/solstone-linux-2.0.74-1.aarch64.rpm"]
 version_command = ["/usr/bin/solstone-linux", "--version"]
 executable_path = "/usr/bin/solstone-linux"
 executable_mode = 493
 
 [aarch64.tar-aarch64]
-image_digest = "sha256:a3d0adb4180e9f7cd972f8dd207f6e2750ddbccbe87e6620dd138ac6adbf9d1d"
+image_digest = "sha256:897c7069830a7116ba9a13db56378dde569322a8c12a022c1e3135c9d8aff657"
 os_release = "Ubuntu 22.04.5 LTS"
 package_manager_version = "installer portable-tar"
-install_command = ["/input/install.sh", "--prefix", "/proof-root", "/input/solstone-linux-2.0.73-linux-aarch64.tar.gz"]
+install_command = ["/input/install.sh", "--prefix", "/proof-root", "/input/solstone-linux-2.0.74-linux-aarch64.tar.gz"]
 version_command = ["/bin/solstone-linux", "--version"]
 executable_path = "/bin/solstone-linux"
 executable_mode = 493
