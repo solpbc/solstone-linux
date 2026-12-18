@@ -564,6 +564,8 @@ fn spawnable_with_paths<T: Transport>(
         next_scan: CheckSchedule::default(),
         next_vault_check: CheckSchedule::default(),
         capability: CapabilityCache::default(),
+        was_paused: false,
+        last_scan_ok: true,
     };
     (handle, worker)
 }
@@ -583,6 +585,8 @@ struct Worker<T: Transport> {
     next_scan: CheckSchedule,
     next_vault_check: CheckSchedule,
     capability: CapabilityCache,
+    was_paused: bool,
+    last_scan_ok: bool,
 }
 
 impl<T: Transport> Worker<T> {
@@ -757,6 +761,7 @@ impl<T: Transport> Worker<T> {
                     let outcome = self
                         .with_engine(move |engine| engine.scan_with_options(&cancel, true))
                         .await;
+                    self.last_scan_ok = matches!(outcome, Some(Ok(ScanOutcome::Done)));
                     match outcome {
                         Some(Ok(ScanOutcome::Cancelled)) => {
                             self.cancel.store(false, Ordering::Release);
@@ -804,10 +809,16 @@ impl<T: Transport> Worker<T> {
         if !self.engine.as_ref().is_some_and(Engine::should_scan) {
             return false;
         }
+        let paused = self.paused();
+        if self.was_paused && !paused {
+            self.next_scan.defer(Duration::ZERO);
+        }
+        self.was_paused = paused;
         let mut busy = false;
         if self.next_scan.due() {
             let cancel = Arc::clone(&self.cancel);
             let outcome = self.with_engine(move |engine| engine.scan(&cancel)).await;
+            self.last_scan_ok = matches!(outcome, Some(Ok(ScanOutcome::Done)));
             match outcome {
                 Some(Ok(ScanOutcome::Cancelled)) => self.cancel.store(false, Ordering::Release),
                 Some(Err(error)) => tracing::warn!(%error, "Obsidian scan failed"),
@@ -820,14 +831,20 @@ impl<T: Transport> Worker<T> {
             self.next_scan
                 .defer(solstone_vault::next_scan_delay(duration));
         }
-        if !self.paused() {
-            let closed = self
-                .with_engine(|engine| engine.close_due_windows(CLOSE_BATCH))
-                .await;
-            match closed {
-                Some(Ok(count)) if count == CLOSE_BATCH => busy = true,
-                Some(Err(error)) => tracing::warn!(%error, "Obsidian window close failed"),
-                _ => {}
+        let paused_now = self.paused();
+        if paused_now {
+            self.was_paused = true;
+        }
+        if !paused && !paused_now {
+            if self.last_scan_ok {
+                let closed = self
+                    .with_engine(|engine| engine.close_due_windows(CLOSE_BATCH))
+                    .await;
+                match closed {
+                    Some(Ok(count)) if count == CLOSE_BATCH => busy = true,
+                    Some(Err(error)) => tracing::warn!(%error, "Obsidian window close failed"),
+                    _ => {}
+                }
             }
             if self.journal_supports_notes().await {
                 busy |= self.deliver_one().await;
@@ -1718,5 +1735,108 @@ mod tests {
         assert!(worker2.engine.is_some());
 
         let _ = handle;
+    }
+
+    #[tokio::test]
+    async fn unpausing_while_scan_deferred_scans_before_closing_due_windows() {
+        let mut f = fixture();
+        write_note(&f.vault, "a.md", "alpha", T0 - 3_600_000);
+        f.paused.send(snapshot(true)).unwrap();
+        turn_on(&mut f).await;
+        assert_eq!(state(&f).status.waiting, 1);
+
+        // Delete while paused and record the first miss.
+        fs::remove_file(f.vault.join("a.md")).unwrap();
+        f.clock.fetch_add(60_000, Ordering::SeqCst);
+        f.worker.next_scan.defer(Duration::ZERO);
+        f.worker.step().await;
+
+        // Unpause while next_scan is deferred: step must scan (confirming delete)
+        // before closing the already-due window.
+        f.clock.fetch_add(60_000, Ordering::SeqCst);
+        f.paused.send(snapshot(false)).unwrap();
+        f.worker.next_scan.defer(Duration::from_secs(3600));
+        f.worker.step().await;
+        assert!(f.journal.delivered.lock().unwrap().is_empty());
+        assert_eq!(state(&f).status.waiting, 0);
+    }
+
+    #[tokio::test]
+    async fn failed_or_cancelled_scan_skips_close_but_delivers_already_packed_outbox() {
+        let mut f = fixture();
+        write_note(&f.vault, "packed.md", "already packed", T0 - 7_200_000);
+        f.paused.send(snapshot(true)).unwrap();
+        turn_on(&mut f).await;
+
+        // Pack packed.md without delivering it.
+        *f.journal.current_capability.lock().unwrap() = Some(Capability::NotListed);
+        f.worker.capability.clear();
+        f.paused.send(snapshot(false)).unwrap();
+        f.worker.step().await;
+        assert!(f.journal.delivered.lock().unwrap().is_empty());
+        assert_eq!(state(&f).status.waiting, 1);
+
+        // Pause and stage pending.md (due window, not yet packed).
+        f.paused.send(snapshot(true)).unwrap();
+        write_note(&f.vault, "pending.md", "still pending", T0 - 3_600_000);
+        f.worker.next_scan.defer(Duration::ZERO);
+        f.worker.step().await;
+        assert_eq!(state(&f).status.waiting, 2);
+
+        // Unreadable scan skips closing pending.md while still delivering packed.md.
+        *f.journal.current_capability.lock().unwrap() = Some(Capability::Supported);
+        f.worker.capability.clear();
+        let parked = f._temp.path().join("parked");
+        fs::rename(&f.vault, &parked).unwrap();
+        f.paused.send(snapshot(false)).unwrap();
+        f.worker.next_scan.defer(Duration::ZERO);
+        f.worker.step().await;
+        assert!(!f.worker.last_scan_ok);
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
+        assert_eq!(state(&f).status.waiting, 1);
+
+        // Deferred follow-up tick still skips close while last_scan_ok is false.
+        f.worker.next_scan.defer(Duration::from_secs(3600));
+        f.worker.step().await;
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
+        assert_eq!(state(&f).status.waiting, 1);
+
+        // Restore vault; storage Err(_) keeps last_scan_ok false and skips close.
+        fs::rename(&parked, &f.vault).unwrap();
+        write_note(&f.vault, "trigger.md", "triggers save", T0 - 1_800_000);
+        let tid = &solstone_vault::wire::sha256_hex(f.vault.to_str().unwrap().as_bytes())[..16];
+        let tmp = f
+            ._temp
+            .path()
+            .join("state/tables")
+            .join(format!(".{tid}.json.tmp"));
+        fs::create_dir(&tmp).unwrap();
+        f.worker.last_scan_ok = true;
+        f.worker.next_scan.defer(Duration::ZERO);
+        f.worker.step().await;
+        fs::remove_dir(&tmp).unwrap();
+        assert!(!f.worker.last_scan_ok);
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
+
+        // Cancelled scan also keeps last_scan_ok false and skips close.
+        for i in 0..1200 {
+            write_note(&f.vault, &format!("c{i:04}.md"), "c", T0 - 1_200_000);
+        }
+        f.worker.cancel.store(true, Ordering::Release);
+        f.worker.last_scan_ok = true;
+        f.worker.next_scan.defer(Duration::ZERO);
+        f.worker.step().await;
+        assert!(!f.worker.last_scan_ok);
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
+
+        // Once a clean scan completes, pending.md closes and delivers.
+        for i in 0..1200 {
+            fs::remove_file(f.vault.join(format!("c{i:04}.md"))).unwrap();
+        }
+        fs::remove_file(f.vault.join("trigger.md")).unwrap();
+        f.worker.next_scan.defer(Duration::ZERO);
+        f.worker.step().await;
+        assert!(f.worker.last_scan_ok);
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 2);
     }
 }

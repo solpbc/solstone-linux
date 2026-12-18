@@ -2045,3 +2045,2269 @@ fn turn_off_under_storage_fault_and_switch_vault_io_rollback_preserve_invariants
     fs::set_permissions(&h.root, fs::Permissions::from_mode(0o755)).unwrap();
     fs::set_permissions(&tables_dir, fs::Permissions::from_mode(0o755)).unwrap();
 }
+
+// --- Cross-window pending deletion & crash-safety tests ---
+// The first two tests use only the original Harness/Engine API so they can be
+// run verbatim against an unpatched baseline to observe pre-fix failure.
+
+#[test]
+fn cross_window_first_grace_is_dropped() {
+    let at = |min_past_ten: i64, sec: i64| T0 + (30 + min_past_ten) * 60_000 + sec * 1_000;
+    let mut h = Harness::turned_on();
+
+    // Created in 10:00-10:05 (grace ends 10:06:30).
+    h.clock.set(at(4, 6));
+    h.write("draft.md", "unsent thought", at(4, 3));
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.close_due(), 0);
+    assert_eq!(h.status().waiting, 1);
+
+    // Deleted and seen missing twice in 10:05-10:10 while 10:00 is still in grace.
+    fs::remove_file(h.vault.join("draft.md")).unwrap();
+    h.clock.set(at(5, 7));
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.close_due(), 0);
+
+    h.clock.set(at(6, 8));
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.close_due(), 0);
+    assert_eq!(h.status().waiting, 0, "pending draft dropped across window");
+    assert_eq!(h.status().first_sync, None);
+
+    // Past 10:00 grace and past 10:05 grace: zero outbox files/bytes.
+    h.clock.set(at(7, 9));
+    assert_eq!(h.close_due(), 0);
+    assert!(outbox_files(&h).is_empty());
+
+    h.clock.set(at(12, 14));
+    assert!(h.deliver_all().is_empty());
+    assert!(outbox_files(&h).is_empty());
+}
+
+#[test]
+fn cross_window_pending_grace_emits_only_removed() {
+    let at = |min_past_ten: i64, sec: i64| T0 + (30 + min_past_ten) * 60_000 + sec * 1_000;
+    let mut h = Harness::turned_on();
+
+    // Seal initial version first.
+    h.write("note.md", "initial", T0 - 3_600_000);
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    h.clock.advance_s(1);
+    assert_eq!(h.deliver_all().len(), 1);
+
+    // Edit in 10:00-10:05 (grace ends 10:06:30).
+    h.clock.set(at(4, 6));
+    h.write("note.md", "unsent revision", at(4, 3));
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.close_due(), 0);
+
+    // Delete confirmed across boundary inside 10:00's grace.
+    fs::remove_file(h.vault.join("note.md")).unwrap();
+    let first_missing = at(5, 7);
+    h.clock.set(first_missing);
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.close_due(), 0);
+
+    h.clock.set(at(6, 8));
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.close_due(), 0);
+
+    // 10:00 window has nothing to emit once its grace passes.
+    h.clock.set(at(7, 9));
+    assert_eq!(h.close_due(), 0);
+    assert!(h.engine.next_delivery().is_none());
+
+    // 10:05 window emits only the removal stamped at first_missing.
+    h.clock.set(at(12, 14));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].1.len(), 1);
+    let line = &delivered[0].1[0];
+    assert_eq!(line.change, Change::Removed);
+    assert_eq!(line.path, "note.md");
+    assert_eq!(line.previous_path, None);
+    assert_eq!(line.text, None);
+    assert_eq!(line.content_hash, None);
+    assert_eq!(line.changed_at, rfc(first_missing));
+}
+
+fn at_min(minutes: i64, seconds: i64) -> i64 {
+    T0 + minutes * 60_000 + seconds * 1_000
+}
+
+fn all_lines(delivered: &[(Delivery, Vec<Line>)]) -> Vec<&Line> {
+    delivered
+        .iter()
+        .flat_map(|(_, lines)| lines.iter())
+        .collect()
+}
+
+fn table_path(h: &Harness) -> PathBuf {
+    h.root.join("tables").join(table_name(h))
+}
+
+fn table_tmp_path(h: &Harness) -> PathBuf {
+    h.root
+        .join("tables")
+        .join(format!(".{}.tmp", table_name(h)))
+}
+
+fn table_id_for_path(vault: &Path) -> String {
+    wire::sha256_hex(vault.to_str().unwrap().as_bytes())[..16].to_owned()
+}
+
+fn open_pending_for(h: &Harness) -> crate::pending::Pending {
+    let mut committed = BTreeMap::new();
+    let tid = table_id_for_path(&h.vault);
+    if let Ok(table) = Table::load(&table_path(h)) {
+        committed.insert(tid, table.pending_tx);
+    }
+    crate::pending::Pending::open_with_tx(&h.root.join("pending.log"), &committed).unwrap()
+}
+
+#[test]
+fn multi_window_paused_deletions_drop_edits_and_balance_first_sync() {
+    // Case 1: never-sealed edited across W1 and W2, deleted in W3 while paused (sent == 0).
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("fleeting.md", "v1", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(36, 0));
+    h.write("fleeting.md", "v2 longer", at_min(35, 30));
+    h.scan();
+    assert_eq!(h.status().waiting, 2);
+    assert_eq!(h.status().first_sync.unwrap().found, 1);
+
+    h.clock.set(at_min(41, 0));
+    fs::remove_file(h.vault.join("fleeting.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(42, 0));
+    h.scan();
+    assert_eq!(h.status().waiting, 0);
+    assert_eq!(h.status().first_sync, None);
+    h.clock.set(at_min(60, 0));
+    assert!(h.deliver_all().is_empty());
+
+    // Case 2: sent > 0 during first sync when another pending first-sight note is deleted.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("settled.md", "stays", T0 - 3_600_000);
+    h.write("drop.md", "goes", at_min(30, 30));
+    h.scan();
+    let sync = h.status().first_sync.unwrap();
+    assert_eq!((sync.sent, sync.found), (0, 2));
+    // Close and deliver only settled.md (drop.md is still in open 10:00 window).
+    let first = h.deliver_all();
+    assert_eq!(first.len(), 1);
+    let sync = h.status().first_sync.unwrap();
+    assert_eq!((sync.sent, sync.found), (1, 2));
+
+    h.clock.set(at_min(35, 30));
+    fs::remove_file(h.vault.join("drop.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(36, 0));
+    h.scan();
+    assert_eq!(h.status().waiting, 0);
+    assert_eq!(h.status().first_sync, None);
+
+    // Case 3: previously-sealed edited across W1 and W2, deleted in W3 -> only one removed.
+    let mut h = Harness::turned_on();
+    h.write("known.md", "v0", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    assert_eq!(h.deliver_all().len(), 1);
+
+    h.clock.set(at_min(31, 0));
+    h.write("known.md", "v1", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(36, 0));
+    h.write("known.md", "v2", at_min(35, 30));
+    h.scan();
+    assert_eq!(h.status().waiting, 2);
+
+    let first_missing = at_min(41, 0);
+    h.clock.set(first_missing);
+    fs::remove_file(h.vault.join("known.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(42, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "known.md");
+    assert_eq!(lines[0].changed_at, rfc(first_missing));
+}
+
+#[test]
+fn cross_window_rename_deletion_and_mid_rename_seal_track_incarnation() {
+    // Never-sealed A (W1) -> B (W2), then B deleted -> nothing emitted.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "unique-never-sealed", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(36, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(37, 0));
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(38, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    assert!(h.deliver_all().is_empty());
+
+    // Previously-sealed A (W0) -> B (W2), then B deleted -> only removed A.
+    let mut h = Harness::turned_on();
+    h.write("a.md", "unique-sealed", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    h.clock.set(at_min(31, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(36, 0));
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(37, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "a.md");
+
+    // W1 seals A while A -> B is pending in W2 and A2 sits at A.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "original-body", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(35, 30));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(36, 0));
+    h.write("a.md", "newcomer-body", at_min(35, 50));
+    h.scan();
+    // Close W1 only (10:00-10:05).
+    h.clock.set(at_min(37, 0));
+    assert_eq!(h.close_due(), 1);
+    let sealed_w1 = h.deliver_all();
+    assert_eq!(sealed_w1.len(), 1);
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.rows["b.md"].sealed_path.as_deref(), Some("a.md"));
+    assert_eq!(
+        table.rows["b.md"].sent_window.as_ref().unwrap().segment,
+        "100000_300"
+    );
+    assert_eq!(table.rows["a.md"].sealed_path, None);
+    assert_eq!(table.rows["a.md"].sent_window, None);
+
+    // Deleting A2 emits nothing; deleting B emits removed a.md.
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(38, 0));
+    h.scan();
+    h.clock.set(at_min(39, 0));
+    h.scan();
+    assert_eq!(h.status().waiting, 1, "only B rename remains");
+
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.clock.set(at_min(39, 30));
+    h.scan();
+    h.clock.set(at_min(40, 10));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "a.md");
+}
+
+#[test]
+fn slot_transfer_same_scan_both_orders_same_window_rename_and_older_mtime_restamp() {
+    // 1. A (sealed) -> B (pending) -> live A2 -> B deleted keeps A2; deleting A2 emits removed A.
+    let mut h = Harness::turned_on();
+    h.write("a.md", "orig-a", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    h.clock.set(at_min(31, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(31, 30));
+    h.write("a.md", "fresh-a2", at_min(31, 20));
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.rows["a.md"].sealed_path.as_deref(), Some("a.md"));
+    assert_eq!(h.status().waiting, 1, "only A2 pending");
+
+    h.clock.set(at_min(33, 30));
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(34, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "a.md");
+
+    // 2. Same-scan deletion of both in both lexical orders.
+    for (orig, moved) in [("a.md", "b.md"), ("z.md", "a.md")] {
+        let mut h = Harness::turned_on();
+        h.write(orig, "orig-body", T0 - 3_600_000);
+        h.scan();
+        h.clock.advance_s(1);
+        h.deliver_all();
+        h.clock.set(at_min(31, 0));
+        fs::rename(h.vault.join(orig), h.vault.join(moved)).unwrap();
+        h.scan();
+        h.clock.set(at_min(31, 30));
+        h.write(orig, "new-occupant", at_min(31, 20));
+        h.scan();
+        fs::remove_file(h.vault.join(orig)).unwrap();
+        fs::remove_file(h.vault.join(moved)).unwrap();
+        h.clock.set(at_min(32, 0));
+        h.scan();
+        h.clock.set(at_min(33, 0));
+        h.scan();
+        h.clock.set(at_min(60, 0));
+        let delivered = h.deliver_all();
+        let lines = all_lines(&delivered);
+        assert_eq!(lines.len(), 1, "{orig} -> {moved}: {lines:?}");
+        assert_eq!(lines[0].change, Change::Removed);
+        assert_eq!(lines[0].path, orig);
+    }
+
+    // 3a. Slot-transferred A2 renamed A -> D in same window emits Renamed A -> D and balances found.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "orig-a", T0 - 3_600_000);
+    h.write("hold.md", "keeps-first-sync-open", at_min(30, 30));
+    h.scan();
+    // Deliver only a.md (hold.md stays pending so first_sync remains active).
+    assert_eq!(h.deliver_all().len(), 1);
+    assert_eq!(h.status().first_sync.unwrap().found, 2);
+    h.clock.set(at_min(31, 30));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    h.write("a.md", "fresh-a2", at_min(31, 50));
+    h.scan();
+    assert_eq!(h.status().first_sync.unwrap().found, 3);
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.clock.set(at_min(32, 30));
+    h.scan();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    fs::rename(h.vault.join("a.md"), h.vault.join("d.md")).unwrap();
+    h.clock.set(at_min(33, 30));
+    h.scan();
+    assert_eq!(h.status().first_sync.unwrap().found, 2);
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let d_lines = line_for(&delivered, "d.md");
+    assert_eq!(d_lines.len(), 1);
+    assert_eq!(d_lines[0].change, Change::Renamed);
+    assert_eq!(d_lines[0].previous_path.as_deref(), Some("a.md"));
+    assert_eq!(h.status().first_sync, None);
+
+    // 3b. Slot-transferred A2 with mtime <= A.sent_window is re-stamped past sent_window.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "sealed-in-w1", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(37, 0));
+    assert_eq!(h.deliver_all().len(), 1);
+    // In W2 (10:05-10:10): rename A -> B, create A2 with mtime in W0 (09:40), delete B.
+    h.clock.set(at_min(37, 30));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(38, 0));
+    h.write("a.md", "backdated-a2", at_min(11, 0));
+    h.scan();
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.clock.set(at_min(38, 30));
+    h.scan();
+    h.clock.set(at_min(39, 0));
+    h.scan();
+    // Reopen before W2 closes and verify A2 was re-stamped past 10:00 (into 10:05).
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    assert_eq!(h.close_due(), 0, "W0 entry moved to open W2");
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].0.window.segment, "100500_300");
+    assert_eq!(delivered[0].1[0].path, "a.md");
+    assert_eq!(delivered[0].1[0].text.as_deref(), Some("backdated-a2"));
+}
+
+#[test]
+fn double_sealed_displacement_seal_delete_and_same_window_collapse() {
+    let setup = || {
+        let mut h = Harness::turned_on();
+        h.write("a.md", "sealed-a", T0 - 3_600_000);
+        h.write("c.md", "sealed-c", T0 - 3_600_000);
+        h.scan();
+        h.clock.advance_s(1);
+        h.deliver_all();
+        h.clock.set(at_min(31, 0));
+        fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+        h.scan();
+        h.clock.set(at_min(31, 30));
+        fs::rename(h.vault.join("c.md"), h.vault.join("a.md")).unwrap();
+        h.scan();
+        fs::remove_file(h.vault.join("b.md")).unwrap();
+        h.clock.set(at_min(32, 0));
+        h.scan();
+        h.clock.set(at_min(32, 30));
+        h.scan();
+        let table = Table::load(&table_path(&h)).unwrap();
+        assert_eq!(table.rows["a.md"].sealed_path.as_deref(), Some("c.md"));
+        assert_eq!(
+            table.rows["a.md"].displaced_sealed_paths,
+            vec!["a.md".to_owned()]
+        );
+        h
+    };
+
+    // (i) C seals at A, then deleting A emits only removed a.md.
+    let mut h = setup();
+    h.clock.set(at_min(40, 0));
+    h.deliver_all();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.rows["a.md"].sealed_path.as_deref(), Some("a.md"));
+    assert!(table.rows["a.md"].displaced_sealed_paths.is_empty());
+    assert_eq!(table.rows["a.md"].displaced_sent_window, None);
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(41, 0));
+    h.scan();
+    h.clock.set(at_min(42, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "a.md");
+
+    // (ii) C deleted before packing emits both removed a.md and removed c.md.
+    let mut h = setup();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    h.clock.set(at_min(33, 30));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let mut paths: Vec<&str> = all_lines(&delivered)
+        .into_iter()
+        .map(|l| {
+            assert_eq!(l.change, Change::Removed);
+            l.path.as_str()
+        })
+        .collect();
+    paths.sort_unstable();
+    assert_eq!(paths, vec!["a.md", "c.md"]);
+
+    // (iii) Same-window collapse C -> A -> D emits removed a.md and clears displaced.
+    let mut h = setup();
+    fs::rename(h.vault.join("a.md"), h.vault.join("d.md")).unwrap();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(table.rows["d.md"].displaced_sealed_paths.is_empty());
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(line_for(&delivered, "a.md")[0].change, Change::Removed);
+    let d = line_for(&delivered, "d.md");
+    assert_eq!(d[0].change, Change::Renamed);
+    assert_eq!(d[0].previous_path.as_deref(), Some("c.md"));
+
+    // (iv) Same-window away-and-back collapse C -> A -> C emits removed a.md and clears displaced.
+    let mut h = setup();
+    fs::rename(h.vault.join("a.md"), h.vault.join("c.md")).unwrap();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(table.rows["c.md"].displaced_sealed_paths.is_empty());
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(line_for(&delivered, "a.md")[0].change, Change::Removed);
+    let c = line_for(&delivered, "c.md");
+    assert_eq!(c[0].change, Change::Changed);
+    assert_eq!(c[0].previous_path, None);
+}
+
+#[test]
+fn delete_recreate_and_rename_over_pending_removed() {
+    // A (sealed W0) -> deleted W1 -> A2 created W2 -> A2 deleted W3 keeps W1 removed A.
+    let mut h = Harness::turned_on();
+    h.write("a.md", "orig", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(31, 0));
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    h.clock.set(at_min(36, 0));
+    h.write("a.md", "recreated", at_min(35, 30));
+    h.scan();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(41, 0));
+    h.scan();
+    h.clock.set(at_min(42, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].0.window.segment, "100000_300");
+    assert_eq!(delivered[0].1[0].change, Change::Removed);
+
+    // Same-window A (sealed W0) -> deleted W1 -> A2 created W1 does not over-increment found.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "orig", T0 - 3_600_000);
+    h.write("keep.md", "keeps-sync", at_min(30, 30));
+    h.scan();
+    assert_eq!(h.deliver_all().len(), 1);
+    assert_eq!(h.status().first_sync.unwrap().found, 2);
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(31, 30));
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    h.clock.set(at_min(32, 30));
+    h.write("a.md", "same-win-recreate", at_min(32, 20));
+    h.scan();
+    assert_eq!(h.status().first_sync.unwrap().found, 2);
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    h.clock.set(at_min(33, 30));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let a = line_for(&delivered, "a.md");
+    assert_eq!(a.len(), 1);
+    assert_eq!(a[0].change, Change::Removed);
+    assert_eq!(h.status().first_sync, None);
+
+    // Renamed old -> A onto pending Removed A in W1 (same-window unsealed -> Changed A, found - 1).
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "orig-a", T0 - 3_600_000);
+    h.write("old.md", "unsealed-old", at_min(30, 30));
+    h.scan();
+    assert_eq!(h.deliver_all().len(), 1);
+    assert_eq!(h.status().first_sync.unwrap().found, 2);
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(31, 30));
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    fs::rename(h.vault.join("old.md"), h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(32, 30));
+    h.scan();
+    assert_eq!(h.status().first_sync, None);
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].change, Change::Changed);
+    assert_eq!(lines[0].path, "a.md");
+    assert_eq!(lines[0].text.as_deref(), Some("unsealed-old"));
+
+    // Cross-window unsealed old (pending W0/old) onto pending Removed A in W1 defers, then moves to W2.
+    let mut h = Harness::turned_on();
+    h.write("a.md", "orig-a", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    h.clock.set(at_min(26, 0));
+    h.write("old.md", "cross-win-old", at_min(25, 30));
+    h.scan();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(31, 0));
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    fs::rename(h.vault.join("old.md"), h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(table.rows.contains_key("old.md"), "deferred in W1");
+    assert!(!table.rows.contains_key("a.md"));
+    // Next window W2: places rename without dropping W0/old or W1/Removed A.
+    h.clock.set(at_min(36, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 3);
+    assert_eq!(delivered[0].1[0].change, Change::Changed);
+    assert_eq!(delivered[0].1[0].path, "old.md");
+    assert_eq!(delivered[1].1[0].change, Change::Removed);
+    assert_eq!(delivered[1].1[0].path, "a.md");
+    assert_eq!(delivered[2].1[0].change, Change::Renamed);
+    assert_eq!(delivered[2].1[0].path, "a.md");
+    assert_eq!(delivered[2].1[0].previous_path.as_deref(), Some("old.md"));
+
+    // Sealed old != A onto pending Removed A in W1 also defers until W2.
+    let mut h = Harness::turned_on();
+    h.write("a.md", "orig-a", T0 - 3_600_000);
+    h.write("old.md", "sealed-old", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(31, 0));
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    fs::rename(h.vault.join("old.md"), h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(table.rows.contains_key("old.md"), "sealed rename deferred");
+    h.clock.set(at_min(36, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 2);
+    assert_eq!(delivered[0].1[0].change, Change::Removed);
+    assert_eq!(delivered[1].1[0].change, Change::Renamed);
+}
+
+#[test]
+fn deletion_collision_defers_atomically_coalesces_and_survives_clock_rollback() {
+    use crate::pending::Meta;
+
+    // Multi-target deletion: target 1 ("c.md") free, target 2 ("a.md") blocked in W2 -> atomic defer.
+    let mut h = Harness::turned_on();
+    h.engine.set_intake_hook(Arc::new(|_| false));
+    h.write("a.md", "sealed-a", T0 - 3_600_000);
+    h.write("c.md", "sealed-c", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    h.clock.set(at_min(31, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(31, 30));
+    fs::rename(h.vault.join("c.md"), h.vault.join("a.md")).unwrap();
+    h.scan();
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    h.clock.set(at_min(32, 30));
+    h.scan();
+    // Move C (at a.md) to d.md in W2 so a.md is free to host a colliding pending entry.
+    h.clock.set(at_min(36, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("d.md")).unwrap();
+    h.scan();
+    // Inject a non-dropped non-removed entry at (W2, Notes, a.md).
+    let w2 = Stamp::new(at_min(36, 0), OFFSET).window();
+    {
+        let mut pending = open_pending_for(&h);
+        let blocker = Meta {
+            change: Change::Changed,
+            vault: "Notes".into(),
+            path: "a.md".into(),
+            previous_path: None,
+            changed_at: Stamp::new(at_min(36, 0), OFFSET),
+            observed_at: Stamp::new(at_min(36, 0), OFFSET),
+            content_hash: Some(wire::sha256_hex(b"blocker")),
+            first_sight: false,
+            incarnation: Some(999),
+            replaces_sealed_window: None,
+        };
+        pending
+            .put(&[], Some((&w2, &blocker, Some("blocker"))))
+            .unwrap();
+        pending.sync().unwrap();
+    }
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    h.engine.set_intake_hook(Arc::new(|_| false));
+    fs::remove_file(h.vault.join("d.md")).unwrap();
+    h.clock.set(at_min(37, 0));
+    h.scan();
+    let intakes_before = h.engine.intakes().len();
+    let waiting_before = h.status().waiting;
+    // 2nd miss in W2: must defer atomically.
+    h.clock.set(at_min(38, 0));
+    h.scan();
+    assert_eq!(h.status().waiting, waiting_before);
+    assert_eq!(h.engine.intakes().len(), intakes_before);
+    assert_eq!(h.engine.intake_buf_len(), 0);
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(table.rows.contains_key("d.md"));
+    assert!(table.held.contains_key("d.md"));
+
+    // Advance to W3: deletion now succeeds.
+    h.clock.set(at_min(41, 0));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(!table.rows.contains_key("d.md"));
+    assert!(!table.held.contains_key("d.md"));
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert!(
+        all_lines(&delivered)
+            .iter()
+            .any(|l| l.change == Change::Removed && l.path == "c.md")
+    );
+    assert!(
+        all_lines(&delivered)
+            .iter()
+            .any(|l| l.change == Change::Removed && l.path == "a.md")
+    );
+
+    // Colliding with a non-dropped Removed coalesces keeping max(replaces_sealed_window).
+    let mut h = Harness::turned_on();
+    h.write("a.md", "orig", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    let w1 = Stamp::new(at_min(31, 0), OFFSET).window();
+    let later_sw = Stamp::new(at_min(10, 0), OFFSET).window();
+    {
+        let mut pending = open_pending_for(&h);
+        let existing_rem = Meta {
+            change: Change::Removed,
+            vault: "Notes".into(),
+            path: "a.md".into(),
+            previous_path: None,
+            changed_at: Stamp::new(at_min(30, 10), OFFSET),
+            observed_at: Stamp::new(at_min(30, 10), OFFSET),
+            content_hash: None,
+            first_sight: false,
+            incarnation: None,
+            replaces_sealed_window: Some(later_sw.clone()),
+        };
+        pending.put(&[], Some((&w1, &existing_rem, None))).unwrap();
+        pending.sync().unwrap();
+    }
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(31, 0));
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    assert_eq!(h.status().waiting, 1, "coalesced into one Removed");
+    let log = open_pending_for(&h);
+    let key = (w1, "Notes".to_owned(), "a.md".to_owned());
+    assert_eq!(
+        log.get(&key).unwrap().replaces_sealed_window,
+        Some(later_sw)
+    );
+
+    // Legacy None-vs-None collision triggers deferral until the next window.
+    let mut h = Harness::turned_on();
+    h.engine.turn_off().unwrap();
+    let w0 = Stamp::new(at_min(26, 0), OFFSET).window();
+    let w1 = Stamp::new(at_min(31, 0), OFFSET).window();
+    let legacy_table = serde_json::json!({
+        "rows": {
+            "b.md": {
+                "mtime_ms": at_min(31, 0),
+                "size": 4,
+                "file_id": null,
+                "content_hash": wire::sha256_hex(b"body"),
+                "last_reported_ms": at_min(31, 0),
+                "sent_window": w0
+            }
+        },
+        "held": {
+            "b.md": { "ms": at_min(31, 10), "offset_s": OFFSET }
+        },
+        "first_send_done": true,
+        "first_sync": null,
+        "first_sync_started": true
+    });
+    fs::write(table_path(&h), serde_json::to_vec(&legacy_table).unwrap()).unwrap();
+    let rec_b = serde_json::json!({
+        "replace": [],
+        "entry": {
+            "window": w1,
+            "change": "renamed",
+            "vault": "Notes",
+            "path": "b.md",
+            "previous_path": "a.md",
+            "changed_at": { "ms": at_min(31, 0), "offset_s": OFFSET },
+            "observed_at": { "ms": at_min(31, 0), "offset_s": OFFSET },
+            "content_hash": wire::sha256_hex(b"body"),
+            "first_sight": false,
+            "text": "body"
+        }
+    });
+    let rec_a = serde_json::json!({
+        "replace": [],
+        "entry": {
+            "window": w1,
+            "change": "changed",
+            "vault": "Notes",
+            "path": "a.md",
+            "previous_path": null,
+            "changed_at": { "ms": at_min(31, 5), "offset_s": OFFSET },
+            "observed_at": { "ms": at_min(31, 5), "offset_s": OFFSET },
+            "content_hash": wire::sha256_hex(b"other"),
+            "first_sight": true,
+            "text": "other"
+        }
+    });
+    fs::write(h.root.join("pending.log"), format!("{rec_b}\n{rec_a}\n")).unwrap();
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    h.engine.turn_on(&h.vault).unwrap();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(table.rows.contains_key("b.md"), "legacy collision deferred");
+    h.clock.set(at_min(36, 0));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(!table.rows.contains_key("b.md"));
+
+    // Clock rollback (observed < sent_window) does not stall indefinitely.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "sealed", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(37, 0));
+    h.deliver_all();
+    h.clock.set(at_min(21, 0));
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(22, 0));
+    h.scan();
+    assert_eq!(h.status().waiting, 1, "not stalled under rollback");
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(all_lines(&delivered)[0].change, Change::Removed);
+}
+
+#[test]
+fn one_miss_hold_does_not_delay_closing_due_windows_and_preserves_pending() {
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "pending-note", at_min(30, 30));
+    h.scan();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(37, 0)); // past 10:00-10:05 grace
+    h.scan(); // 1st miss: held
+    assert_eq!(h.status().waiting, 1);
+    assert_eq!(h.close_due(), 1, "1-miss hold must not delay close");
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].1[0].change, Change::Changed);
+}
+
+#[test]
+fn unrelated_sibling_notes_stay_intact_on_cross_window_delete() {
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(34, 6));
+    h.write("keep.md", "stays untouched\n", at_min(34, 1));
+    h.write("drop.md", "goes away\n", at_min(34, 3));
+    h.scan();
+    fs::remove_file(h.vault.join("drop.md")).unwrap();
+    h.clock.set(at_min(35, 7));
+    h.scan();
+    h.clock.set(at_min(36, 8));
+    h.scan();
+    h.clock.set(at_min(45, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].1.len(), 1);
+    assert_eq!(delivered[0].1[0].path, "keep.md");
+    assert_eq!(delivered[0].1[0].text.as_deref(), Some("stays untouched\n"));
+}
+
+#[test]
+fn already_packed_batches_and_aside_stay_byte_identical_and_file_missing_clears_sealed_fields() {
+    // firstFrozen / aside stays byte-identical on delete.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "v0", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(37, 0));
+    assert_eq!(h.close_due(), 1);
+    let delivery = h.engine.next_delivery().unwrap();
+    let frozen_bytes = fs::read(&delivery.path).unwrap();
+
+    // Add a pending edit in W2, then delete A across boundary: edit drops, packed batch unchanged.
+    h.write("a.md", "v1-unsent", at_min(36, 30));
+    h.scan();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(38, 0));
+    h.scan();
+    h.clock.set(at_min(39, 0));
+    h.scan();
+    assert_eq!(fs::read(&delivery.path).unwrap(), frozen_bytes);
+
+    // Move to aside and verify byte-identical across another delete cycle.
+    h.engine.record_answer(&delivery, Answer::Invalid).unwrap();
+    let mut aside_files = Vec::new();
+    collect_files(&h.root.join("aside"), &mut aside_files);
+    assert_eq!(aside_files.len(), 1);
+    assert_eq!(fs::read(&aside_files[0]).unwrap(), frozen_bytes);
+
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].1[0].change, Change::Removed);
+    assert_eq!(delivered[0].1[0].path, "a.md");
+
+    // record_file_missing clears sealed_path and displaced_sealed_paths alongside sent_window.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "v0", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(37, 0));
+    assert_eq!(h.close_due(), 1);
+    let delivery = h.engine.next_delivery().unwrap();
+    let mut table = Table::load(&table_path(&h)).unwrap();
+    let row = table.rows.get_mut("a.md").unwrap();
+    row.displaced_sealed_paths = vec!["old.md".into()];
+    row.displaced_sent_window = Some(delivery.window.clone());
+    table.save(&table_path(&h)).unwrap();
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    fs::remove_file(&delivery.path).unwrap();
+    h.engine.record_file_missing(&delivery).unwrap();
+    let table = Table::load(&table_path(&h)).unwrap();
+    let row = &table.rows["a.md"];
+    assert_eq!(row.sent_window, None);
+    assert_eq!(row.sealed_path, None);
+    assert!(row.displaced_sealed_paths.is_empty());
+    assert_eq!(row.displaced_sent_window, None);
+}
+
+#[test]
+fn checkpoint_uncommitted_tx_rollback_on_reopen_and_in_process_error() {
+    let mut h = Harness::turned_on();
+    h.engine.set_intake_hook(Arc::new(|_| false));
+    h.clock.set(at_min(31, 0));
+    h.write("keep.md", "committed", at_min(30, 30));
+    h.scan();
+    let tid = table_id_for_path(&h.vault);
+    let committed_tx = Table::load(&table_path(&h)).unwrap().pending_tx;
+    assert!(committed_tx >= 1);
+    let w1 = Stamp::new(at_min(31, 0), OFFSET).window();
+
+    // Append uncommitted Changed and uncommitted Removed drop past committed_tx.
+    let bad_change = serde_json::json!({
+        "replace": [],
+        "entry": {
+            "window": w1,
+            "change": "changed",
+            "vault": "Notes",
+            "path": "ghost.md",
+            "previous_path": null,
+            "changed_at": { "ms": at_min(31, 0), "offset_s": OFFSET },
+            "observed_at": { "ms": at_min(31, 0), "offset_s": OFFSET },
+            "content_hash": wire::sha256_hex(b"ghost"),
+            "first_sight": true,
+            "text": "ghost",
+            "incarnation": 50
+        },
+        "tx": { "table": tid, "seq": committed_tx + 1 }
+    });
+    let bad_drop = serde_json::json!({
+        "replace": [[w1, "Notes", "keep.md"]],
+        "entry": null,
+        "tx": { "table": tid, "seq": committed_tx + 2 }
+    });
+    {
+        use std::io::Write;
+        let mut f = fs::OpenOptions::new()
+            .append(true)
+            .open(h.root.join("pending.log"))
+            .unwrap();
+        writeln!(f, "{bad_change}").unwrap();
+        writeln!(f, "{bad_drop}").unwrap();
+    }
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    assert_eq!(h.status().waiting, 1, "keep.md survived, ghost discarded");
+
+    // In-process apply_walk error via blocked .tmp rolls back pending, intake_buf, and self.table.
+    h.engine.set_intake_hook(Arc::new(|_| false));
+    let intakes_before = h.engine.intakes().len();
+    let table_before = h.engine.table_snapshot().unwrap();
+    fs::create_dir(table_tmp_path(&h)).unwrap();
+    h.write("fail.md", "should-rollback", at_min(31, 10));
+    assert!(h.engine.scan(&AtomicBool::new(false)).is_err());
+    assert_eq!(h.engine.intake_buf_len(), 0);
+    assert_eq!(h.status().waiting, 1);
+    let snap = h.engine.table_snapshot().unwrap();
+    assert_eq!(snap.rows, table_before.rows);
+    assert!(snap.next_incarnation > h.engine.pending_max_incarnation());
+
+    // Remove blocker and fail.md; next scan must not leak intakes from the failed scan.
+    fs::remove_dir(table_tmp_path(&h)).unwrap();
+    fs::remove_file(h.vault.join("fail.md")).unwrap();
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert_eq!(h.engine.intakes().len(), intakes_before);
+
+    // If Table::load fails during rollback, scan_with_options retries and does not wedge in NotActive.
+    let saved_table_bytes = fs::read(table_path(&h)).unwrap();
+    fs::create_dir(table_tmp_path(&h)).unwrap();
+    fs::write(table_path(&h), b"{corrupt").unwrap();
+    h.write("retry.md", "later", at_min(31, 20));
+    assert!(h.engine.scan(&AtomicBool::new(false)).is_err());
+    assert!(h.engine.table_snapshot().is_none());
+    assert!(h.engine.scan(&AtomicBool::new(false)).is_err());
+    fs::write(table_path(&h), &saved_table_bytes).unwrap();
+    fs::remove_dir(table_tmp_path(&h)).unwrap();
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert!(
+        h.engine
+            .table_snapshot()
+            .unwrap()
+            .rows
+            .contains_key("retry.md")
+    );
+
+    // Unreadable unreferenced inactive table does NOT fail open; corrupt referenced table DOES.
+    let unreferenced = h.root.join("tables").join("deadbeefdeadbeef.json");
+    fs::write(&unreferenced, b"{not json").unwrap();
+    assert!(Engine::open(h.root.clone(), Arc::new(h.clock.clone())).is_ok());
+
+    let corrupt_ref = h.root.join("tables").join("cafebabecafebabe.json");
+    fs::write(&corrupt_ref, b"{not json").unwrap();
+    {
+        use std::io::Write;
+        let mut f = fs::OpenOptions::new()
+            .append(true)
+            .open(h.root.join("pending.log"))
+            .unwrap();
+        let rec = serde_json::json!({
+            "replace": [],
+            "entry": null,
+            "tx": { "table": "cafebabecafebabe", "seq": 1 }
+        });
+        writeln!(f, "{rec}").unwrap();
+    }
+    assert!(Engine::open(h.root.clone(), Arc::new(h.clock.clone())).is_err());
+}
+
+#[test]
+fn uncommitted_tx_does_not_resurrect_across_two_reopens() {
+    use std::io::Write;
+    for interleaved in [false, true] {
+        let mut h = Harness::turned_on();
+        h.clock.set(at_min(31, 0));
+        h.write("a.md", "alpha", at_min(30, 30));
+        h.scan();
+        let tid = table_id_for_path(&h.vault);
+        let committed_tx = Table::load(&table_path(&h)).unwrap().pending_tx;
+        let w1 = Stamp::new(at_min(31, 0), OFFSET).window();
+
+        let aborted = serde_json::json!({
+            "replace": [],
+            "entry": {
+                "window": w1,
+                "change": "changed",
+                "vault": "Notes",
+                "path": "aborted.md",
+                "previous_path": null,
+                "changed_at": { "ms": at_min(31, 1), "offset_s": OFFSET },
+                "observed_at": { "ms": at_min(31, 1), "offset_s": OFFSET },
+                "content_hash": wire::sha256_hex(b"aborted"),
+                "first_sight": true,
+                "text": "aborted",
+                "incarnation": 99
+            },
+            "tx": { "table": tid, "seq": committed_tx + 1 }
+        });
+        {
+            let mut f = fs::OpenOptions::new()
+                .append(true)
+                .open(h.root.join("pending.log"))
+                .unwrap();
+            writeln!(f, "{aborted}").unwrap();
+            if interleaved {
+                let tail = serde_json::json!({
+                    "replace": [],
+                    "entry": {
+                        "window": w1,
+                        "change": "changed",
+                        "vault": "Notes",
+                        "path": "kept.md",
+                        "previous_path": null,
+                        "changed_at": { "ms": at_min(31, 2), "offset_s": OFFSET },
+                        "observed_at": { "ms": at_min(31, 2), "offset_s": OFFSET },
+                        "content_hash": wire::sha256_hex(b"kept"),
+                        "first_sight": false,
+                        "text": "kept"
+                    }
+                });
+                writeln!(f, "{tail}").unwrap();
+            }
+        }
+        // Reopen 1: physically strips aborted record.
+        h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+        let expected_after_first = if interleaved { 2 } else { 1 };
+        assert_eq!(h.status().waiting, expected_after_first);
+        let raw_log = fs::read_to_string(h.root.join("pending.log")).unwrap();
+        assert!(!raw_log.contains("aborted.md"), "interleaved={interleaved}");
+
+        // Write a new note reusing seq = committed_tx + 1.
+        h.write("fresh.md", "fresh", at_min(31, 10));
+        h.scan();
+        assert_eq!(
+            Table::load(&table_path(&h)).unwrap().pending_tx,
+            committed_tx + 1
+        );
+
+        // Reopen 2: aborted.md must not resurrect.
+        h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+        assert_eq!(h.status().waiting, expected_after_first + 1);
+        let log_after = open_pending_for(&h);
+        assert!(
+            log_after
+                .get(&(w1, "Notes".to_owned(), "aborted.md".to_owned()))
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn close_crash_recovery_rolls_forward_idempotently_and_handles_damaged_and_none_table() {
+    // 1. Pre-commit leftover close-staging is removed leaving pending intact.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "alpha", at_min(30, 30));
+    h.scan();
+    let stray = h.root.join("close-staging/20261108/100000_300/1-1");
+    fs::create_dir_all(&stray).unwrap();
+    fs::write(stray.join("obsidian_stray.jsonl"), b"{}\n").unwrap();
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    assert!(!h.root.join("close-staging").exists());
+    assert_eq!(h.status().waiting, 1);
+
+    // 2. Post-commit staged-only recovery via scan() before mutating, plus immediate next_delivery().
+    let mut h = Harness::turned_on();
+    h.write("a.md", "alpha", T0 - 7_200_000);
+    h.scan();
+    let tid = table_id_for_path(&h.vault);
+    let w = Stamp::new(T0 - 7_200_000, OFFSET).window();
+    let line = Line {
+        change: Change::Changed,
+        changed_at: rfc(T0 - 7_200_000),
+        content_hash: Some(wire::sha256_hex(b"alpha")),
+        observed_at: rfc(T0),
+        path: "a.md".into(),
+        previous_path: None,
+        text: Some("alpha".into()),
+        v: 1,
+        vault: "Notes".into(),
+    };
+    let mut bytes = line.to_json();
+    bytes.push(b'\n');
+    let name = format!("obsidian_{}.jsonl", wire::sha256_hex(&bytes));
+    let rel = format!("{}/{}/1-1/{name}", w.day, w.segment);
+    let staged = h
+        .root
+        .join("close-staging")
+        .join(&w.day)
+        .join(&w.segment)
+        .join("1-1")
+        .join(&name);
+    fs::create_dir_all(staged.parent().unwrap()).unwrap();
+    fs::write(&staged, &bytes).unwrap();
+    let commit = serde_json::json!({
+        "close_tx": 1,
+        "table_id": tid,
+        "vault_name": "Notes",
+        "files": [{
+            "window": w,
+            "name": name,
+            "lines": 1,
+            "first_sight": 1,
+            "relative_path": rel
+        }],
+        "sent": [{
+            "incarnation": 1,
+            "path": "a.md",
+            "window": w,
+            "is_removed": false
+        }],
+        "damaged": [],
+        "closed_keys": [[w, "Notes", "a.md"]]
+    });
+    fs::write(
+        h.root.join("close-commit.json"),
+        serde_json::to_vec(&commit).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert!(!h.root.join("close-commit.json").exists());
+    assert!(!h.root.join("close-staging").exists());
+    assert!(h.engine.next_delivery().is_some());
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.close_tx, 1);
+    assert_eq!(table.rows["a.md"].sealed_path.as_deref(), Some("a.md"));
+
+    // 3. Post-table.save() replay with damaged first_sight decrements found once only,
+    //    and partial move (dest exists, staged still exists) cleans up cleanly.
+    let mut h = Harness::turned_on();
+    h.write("a.md", "alpha", T0 - 7_200_000);
+    h.write("b.md", "beta", T0 - 3_600_000);
+    h.scan();
+    assert_eq!(h.status().first_sync.unwrap().found, 2);
+    let tid = table_id_for_path(&h.vault);
+    let mut table = Table::load(&table_path(&h)).unwrap();
+    table.close_tx = 1;
+    table.first_sync.as_mut().unwrap().found = 1;
+    table.save(&table_path(&h)).unwrap();
+    let dest = h
+        .root
+        .join("outbox")
+        .join(&w.day)
+        .join(&w.segment)
+        .join("1-1")
+        .join(&name);
+    fs::create_dir_all(dest.parent().unwrap()).unwrap();
+    fs::write(&dest, &bytes).unwrap();
+    let staged2 = h
+        .root
+        .join("close-staging")
+        .join(&w.day)
+        .join(&w.segment)
+        .join("1-1")
+        .join(&name);
+    fs::create_dir_all(staged2.parent().unwrap()).unwrap();
+    fs::write(&staged2, &bytes).unwrap();
+    let commit_damaged = serde_json::json!({
+        "close_tx": 1,
+        "table_id": tid,
+        "vault_name": "Notes",
+        "files": [{
+            "window": w,
+            "name": name,
+            "lines": 1,
+            "first_sight": 1,
+            "relative_path": rel
+        }],
+        "sent": [],
+        "damaged": [{
+            "change": "changed",
+            "vault": "Notes",
+            "path": "a.md",
+            "previous_path": null,
+            "changed_at": { "ms": T0 - 7_200_000, "offset_s": OFFSET },
+            "observed_at": { "ms": T0, "offset_s": OFFSET },
+            "content_hash": wire::sha256_hex(b"alpha"),
+            "first_sight": true,
+            "incarnation": 1
+        }],
+        "closed_keys": [[w, "Notes", "a.md"]]
+    });
+    fs::write(
+        h.root.join("close-commit.json"),
+        serde_json::to_vec(&commit_damaged).unwrap(),
+    )
+    .unwrap();
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    assert_eq!(
+        h.status().first_sync.unwrap().found,
+        1,
+        "not decremented twice"
+    );
+    assert!(!staged2.exists());
+    assert!(dest.exists());
+    assert!(!h.root.join("close-commit.json").exists());
+
+    // 4. Post-remove_keys (keys already gone) before deleting close-commit.json is idempotent.
+    fs::write(
+        h.root.join("close-commit.json"),
+        serde_json::to_vec(&commit_damaged).unwrap(),
+    )
+    .unwrap();
+    h.engine.recover_close_commit().unwrap();
+    assert!(!h.root.join("close-commit.json").exists());
+    assert_eq!(h.status().first_sync.unwrap().found, 1);
+
+    // 5. close_due_windows works when self.table is None (turned off).
+    let mut h = Harness::turned_on();
+    h.write("a.md", "alpha", T0 - 7_200_000);
+    h.scan();
+    h.engine.turn_off().unwrap();
+    assert!(h.engine.table_snapshot().is_none());
+    assert_eq!(h.close_due(), 1);
+    assert!(h.engine.next_delivery().is_some());
+
+    // 6. Damaged pending record resets renamed row by incarnation.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "alpha-unique-payload", T0 - 7_200_000);
+    h.scan();
+    h.clock.set(at_min(32, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("a-moved.md")).unwrap();
+    h.scan();
+    let log_path = h.root.join("pending.log");
+    let mut raw = fs::read(&log_path).unwrap();
+    let pos = raw
+        .windows(b"alpha-unique-payload".len())
+        .position(|w| w == b"alpha-unique-payload")
+        .unwrap();
+    raw[pos - 1] = b'!';
+    fs::write(&log_path, &raw).unwrap();
+    assert_eq!(h.engine.close_due_windows(1).unwrap(), 1);
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.rows["a-moved.md"].mtime_ms, i64::MIN);
+    assert!(table.rows["a-moved.md"].content_hash.is_empty());
+}
+
+#[test]
+fn apply_close_commit_table_save_failure_retries_and_survives_reopen() {
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "alpha", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(37, 0));
+    let before = h.engine.table_snapshot().unwrap();
+
+    fs::create_dir(table_tmp_path(&h)).unwrap();
+    assert!(h.engine.close_due_windows(10).is_err());
+    // self.table was NOT mutated in place before save() succeeded.
+    assert_eq!(h.engine.table_snapshot().unwrap(), before);
+    assert!(h.root.join("close-commit.json").exists());
+
+    fs::remove_dir(table_tmp_path(&h)).unwrap();
+    h.engine.recover_close_commit().unwrap();
+    assert!(!h.root.join("close-commit.json").exists());
+    assert!(!h.root.join("close-staging").exists());
+    let after = h.engine.table_snapshot().unwrap();
+    assert_eq!(after.close_tx, 1);
+    assert_eq!(after.rows["a.md"].sealed_path.as_deref(), Some("a.md"));
+    assert!(h.engine.next_delivery().is_some());
+
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    let reopened = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(reopened.close_tx, 1);
+    assert_eq!(reopened.rows["a.md"].sealed_path.as_deref(), Some("a.md"));
+    assert!(h.engine.next_delivery().is_some());
+}
+
+#[test]
+fn legacy_json_compatibility_split_rename_and_outbox_overlap_reconciliation() {
+    // 1. Literal pre-change JSON bytes load cleanly; never-sealed cross-window drops.
+    let mut h = Harness::new();
+    let w1 = Stamp::new(at_min(31, 0), OFFSET).window();
+    let w2 = Stamp::new(at_min(36, 0), OFFSET).window();
+    let source_json = serde_json::json!({
+        "enabled": true,
+        "vault_root": h.vault.to_str().unwrap(),
+        "vault_name": "Notes",
+        "phase": { "kind": "active" }
+    });
+    fs::write(
+        h.root.join("source.json"),
+        serde_json::to_vec(&source_json).unwrap(),
+    )
+    .unwrap();
+    let legacy_table = serde_json::json!({
+        "rows": {
+            "b.md": {
+                "mtime_ms": at_min(36, 0),
+                "size": 5,
+                "file_id": null,
+                "content_hash": wire::sha256_hex(b"hello"),
+                "last_reported_ms": at_min(36, 0),
+                "sent_window": null
+            },
+            "split-b.md": {
+                "mtime_ms": at_min(36, 0),
+                "size": 5,
+                "file_id": null,
+                "content_hash": wire::sha256_hex(b"world"),
+                "last_reported_ms": at_min(36, 0),
+                "sent_window": w1
+            }
+        },
+        "held": {
+            "b.md": { "ms": at_min(36, 10), "offset_s": OFFSET },
+            "split-b.md": { "ms": at_min(36, 10), "offset_s": OFFSET }
+        },
+        "first_send_done": true,
+        "first_sync": { "found": 2, "sent": 1 },
+        "first_sync_started": true
+    });
+    fs::write(table_path(&h), serde_json::to_vec(&legacy_table).unwrap()).unwrap();
+    let rec1 = serde_json::json!({
+        "replace": [],
+        "entry": {
+            "window": w1,
+            "change": "changed",
+            "vault": "Notes",
+            "path": "a.md",
+            "previous_path": null,
+            "changed_at": { "ms": at_min(31, 0), "offset_s": OFFSET },
+            "observed_at": { "ms": at_min(31, 0), "offset_s": OFFSET },
+            "content_hash": wire::sha256_hex(b"hello"),
+            "first_sight": true,
+            "text": "hello"
+        }
+    });
+    let rec2 = serde_json::json!({
+        "replace": [],
+        "entry": {
+            "window": w2,
+            "change": "renamed",
+            "vault": "Notes",
+            "path": "b.md",
+            "previous_path": "a.md",
+            "changed_at": { "ms": at_min(36, 0), "offset_s": OFFSET },
+            "observed_at": { "ms": at_min(36, 0), "offset_s": OFFSET },
+            "content_hash": wire::sha256_hex(b"hello"),
+            "first_sight": false,
+            "text": "hello"
+        }
+    });
+    let rec3 = serde_json::json!({
+        "replace": [],
+        "entry": {
+            "window": w2,
+            "change": "renamed",
+            "vault": "Notes",
+            "path": "split-b.md",
+            "previous_path": "split-a.md",
+            "changed_at": { "ms": at_min(36, 0), "offset_s": OFFSET },
+            "observed_at": { "ms": at_min(36, 0), "offset_s": OFFSET },
+            "content_hash": wire::sha256_hex(b"world"),
+            "first_sight": false,
+            "text": "world"
+        }
+    });
+    fs::write(
+        h.root.join("pending.log"),
+        format!("{rec1}\n{rec2}\n{rec3}\n"),
+    )
+    .unwrap();
+    h.clock.set(at_min(37, 0));
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(
+        lines.len(),
+        1,
+        "b.md dropped, split-b.md emits removed split-a.md"
+    );
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "split-a.md");
+
+    // 2. Legacy outbox + pending overlap reconciles exact lines and skips corrupt outbox files.
+    let mut h = Harness::turned_on();
+    h.write("match.md", "exact", T0 - 7_200_000);
+    h.write("corrupt.md", "keep-pending", T0 - 3_600_000);
+    h.scan();
+    let wm = Stamp::new(T0 - 7_200_000, OFFSET).window();
+    let wc = Stamp::new(T0 - 3_600_000, OFFSET).window();
+    let outbox_line = Line {
+        change: Change::Changed,
+        changed_at: rfc(T0 - 7_200_000),
+        content_hash: Some(wire::sha256_hex(b"exact")),
+        observed_at: rfc(T0),
+        path: "match.md".into(),
+        previous_path: None,
+        text: Some("exact".into()),
+        v: 1,
+        vault: "Notes".into(),
+    };
+    let mut m_bytes = outbox_line.to_json();
+    m_bytes.push(b'\n');
+    let m_dir = h
+        .root
+        .join("outbox")
+        .join(&wm.day)
+        .join(&wm.segment)
+        .join("1-1");
+    fs::create_dir_all(&m_dir).unwrap();
+    fs::write(
+        m_dir.join(format!("obsidian_{}.jsonl", wire::sha256_hex(&m_bytes))),
+        &m_bytes,
+    )
+    .unwrap();
+    let c_dir = h
+        .root
+        .join("outbox")
+        .join(&wc.day)
+        .join(&wc.segment)
+        .join("1-1");
+    fs::create_dir_all(&c_dir).unwrap();
+    fs::write(c_dir.join("obsidian_bad.jsonl"), b"{corrupt\n").unwrap();
+
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    let log = open_pending_for(&h);
+    assert!(
+        log.get(&(wm.clone(), "Notes".into(), "match.md".into()))
+            .is_none()
+    );
+    assert!(
+        log.get(&(wc, "Notes".into(), "corrupt.md".into()))
+            .is_some()
+    );
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.rows["match.md"].sent_window, Some(wm));
+    assert_eq!(
+        table.rows["match.md"].sealed_path.as_deref(),
+        Some("match.md")
+    );
+}
+
+#[test]
+fn intake_removal_emits_for_renamed_path_and_never_for_live_occupant() {
+    // Deleting a renamed note emits removal intake for change.path.
+    let mut h = Harness::turned_on();
+    h.engine.set_intake_hook(Arc::new(|_| false));
+    h.write("a.md", "orig-a", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    h.clock.set(at_min(31, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    let ack = h.engine.intakes().last().unwrap().id;
+    h.engine.ack_intakes(ack).unwrap();
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    let removed_paths: Vec<String> = h
+        .engine
+        .intakes()
+        .into_iter()
+        .filter(|i| i.removed)
+        .map(|i| i.path)
+        .collect();
+    assert!(
+        removed_paths.contains(&"b.md".to_owned()),
+        "{removed_paths:?}"
+    );
+
+    // When origin is occupied by live A2, A2 gets no removal intake; B gets one.
+    let mut h = Harness::turned_on();
+    h.engine.set_intake_hook(Arc::new(|_| false));
+    h.write("a.md", "orig-a", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.deliver_all();
+    h.clock.set(at_min(31, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(31, 30));
+    h.write("a.md", "live-occupant", at_min(31, 20));
+    h.scan();
+    let ack = h.engine.intakes().last().unwrap().id;
+    h.engine.ack_intakes(ack).unwrap();
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.clock.set(at_min(32, 0));
+    h.scan();
+    h.clock.set(at_min(33, 0));
+    h.scan();
+    let removed_paths: Vec<String> = h
+        .engine
+        .intakes()
+        .into_iter()
+        .filter(|i| i.removed)
+        .map(|i| i.path)
+        .collect();
+    assert_eq!(removed_paths, vec!["b.md".to_owned()]);
+}
+
+#[test]
+fn multi_vault_switch_closes_window_and_isolates_same_path() {
+    // V1 creates A in W1, switches to V2, W1 closes, switches back to V1, deletes A -> removed A.
+    let mut h = Harness::turned_on();
+    let v2 = h._temp.path().join("Other");
+    fs::create_dir_all(v2.join(".obsidian")).unwrap();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "v1-note", at_min(30, 30));
+    h.scan();
+    h.engine.switch_vault(&v2).unwrap();
+    h.engine.apply_vault_list(&[]).unwrap();
+    h.clock.set(at_min(37, 0));
+    assert_eq!(h.close_due(), 1);
+    h.engine.switch_vault(&h.vault).unwrap();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(38, 0));
+    h.scan();
+    h.clock.set(at_min(39, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.vault == "Notes" && l.change == Change::Changed)
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.vault == "Notes" && l.change == Change::Removed)
+    );
+
+    // Negative twin: V2 also has a.md in W1; deleting V1's a.md does not touch V2's pending a.md.
+    let mut h = Harness::turned_on();
+    let v2 = h._temp.path().join("Other");
+    fs::create_dir_all(v2.join(".obsidian")).unwrap();
+    h.clock.set(at_min(34, 6));
+    h.write("a.md", "v1-draft", at_min(34, 3));
+    h.scan();
+    h.engine.switch_vault(&v2).unwrap();
+    h.engine.apply_vault_list(&[]).unwrap();
+    write_with_mtime(&v2.join("a.md"), "v2-draft", at_min(34, 4));
+    h.scan();
+    assert_eq!(h.status().waiting, 2);
+    h.engine.switch_vault(&h.vault).unwrap();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(35, 7));
+    h.scan();
+    h.clock.set(at_min(36, 8));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].vault, "Other");
+    assert_eq!(lines[0].change, Change::Changed);
+    assert_eq!(lines[0].text.as_deref(), Some("v2-draft"));
+}
+
+#[cfg(unix)]
+#[test]
+fn turn_off_under_pending_close_commit_and_readonly_root() {
+    let mut h = Harness::turned_on();
+    if !permissions_bind(h._temp.path()) {
+        return;
+    }
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "alpha", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(37, 0));
+
+    // Create a pending close-commit.json by blocking table.save() once.
+    fs::create_dir(table_tmp_path(&h)).unwrap();
+    assert!(h.engine.close_due_windows(10).is_err());
+    fs::remove_dir(table_tmp_path(&h)).unwrap();
+    let table_bytes_before = fs::read(table_path(&h)).unwrap();
+    assert!(h.root.join("close-commit.json").exists());
+
+    // Make state root and tables read-only so recover_close_commit() fails during turn_off().
+    let tables_dir = h.root.join("tables");
+    set_mode(&tables_dir, 0o555);
+    set_mode(&h.root, 0o555);
+    let result = h.engine.turn_off();
+    let state_after = h.status().state;
+    let table_after_is_none = h.engine.table_snapshot().is_none();
+    set_mode(&h.root, 0o700);
+    set_mode(&tables_dir, 0o700);
+
+    assert!(result.is_err());
+    assert_eq!(state_after, State::Off);
+    assert!(table_after_is_none);
+    assert_eq!(
+        fs::read(table_path(&h)).unwrap(),
+        table_bytes_before,
+        "save_table skipped when close-commit recovery failed"
+    );
+    assert!(h.root.join("close-commit.json").exists());
+
+    // Once writable again, reopen rolls forward cleanly.
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+    assert!(!h.root.join("close-commit.json").exists());
+    assert!(h.engine.next_delivery().is_some());
+}
+
+fn setup_unsealed_cross_window_transfer() -> Harness {
+    let mut h = Harness::turned_on();
+    h.write("a.md", "sealed-a", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    assert_eq!(h.deliver_all().len(), 1);
+    h.clock.set(at_min(31, 0));
+    h.write("c.md", "unsealed-c", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(35, 10));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(35, 20));
+    fs::rename(h.vault.join("c.md"), h.vault.join("a.md")).unwrap();
+    h.scan();
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.clock.set(at_min(35, 30));
+    h.scan();
+    h.clock.set(at_min(35, 40));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.rows["a.md"].sent_window, None);
+    assert_eq!(table.rows["a.md"].sealed_path, None);
+    assert_eq!(
+        table.rows["a.md"].displaced_sealed_paths,
+        vec!["a.md".to_owned()]
+    );
+    assert_eq!(
+        table.rows["a.md"].displaced_sent_window,
+        Some(Stamp::new(T0 - 3_600_000, OFFSET).window())
+    );
+    h
+}
+
+#[test]
+fn slot_transfer_unsealed_cross_window_w1_closes_before_w2_and_deletes() {
+    let close_w1 = || {
+        let mut h = setup_unsealed_cross_window_transfer();
+        h.clock.set(at_min(37, 0));
+        let closed_w1 = h.deliver_all();
+        assert_eq!(closed_w1.len(), 1);
+        assert_eq!(closed_w1[0].0.window.segment, "100000_300");
+        assert_eq!(closed_w1[0].1.len(), 1);
+        assert_eq!(closed_w1[0].1[0].change, Change::Changed);
+        assert_eq!(closed_w1[0].1[0].path, "c.md");
+        let table = Table::load(&table_path(&h)).unwrap();
+        assert_eq!(table.rows["a.md"].sealed_path.as_deref(), Some("c.md"));
+        assert_eq!(
+            table.rows["a.md"].sent_window.as_ref().unwrap().segment,
+            "100000_300"
+        );
+        assert_eq!(
+            table.rows["a.md"].displaced_sealed_paths,
+            vec!["a.md".to_owned()]
+        );
+        h
+    };
+
+    // Deleting a.md before W2 closes emits both removed a.md and removed c.md.
+    let mut h = close_w1();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(38, 0));
+    h.scan();
+    h.clock.set(at_min(39, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let mut paths: Vec<&str> = all_lines(&delivered)
+        .into_iter()
+        .map(|l| {
+            assert_eq!(l.change, Change::Removed);
+            l.path.as_str()
+        })
+        .collect();
+    paths.sort_unstable();
+    assert_eq!(paths, vec!["a.md", "c.md"]);
+
+    // Letting W2 close Renamed c -> a clears displaced_sealed_paths; later delete emits only a.md.
+    let mut h = close_w1();
+    h.clock.set(at_min(42, 0));
+    let closed_w2 = h.deliver_all();
+    let w2_lines = all_lines(&closed_w2);
+    assert_eq!(w2_lines.len(), 1);
+    assert_eq!(w2_lines[0].change, Change::Renamed);
+    assert_eq!(w2_lines[0].path, "a.md");
+    assert_eq!(w2_lines[0].previous_path.as_deref(), Some("c.md"));
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.rows["a.md"].sealed_path.as_deref(), Some("a.md"));
+    assert!(table.rows["a.md"].displaced_sealed_paths.is_empty());
+    assert_eq!(table.rows["a.md"].displaced_sent_window, None);
+
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(43, 0));
+    h.scan();
+    h.clock.set(at_min(44, 0));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "a.md");
+}
+
+#[test]
+fn slot_transfer_unsealed_cross_window_backdated_w0_closes_before_w2() {
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(36, 0));
+    h.write("a.md", "sealed-a-w1", at_min(35, 30));
+    h.scan();
+    h.clock.set(at_min(41, 40));
+    assert_eq!(h.deliver_all().len(), 1);
+
+    h.clock.set(at_min(42, 0));
+    h.write("c.md", "backdated-c-w0", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(42, 20));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(42, 40));
+    fs::rename(h.vault.join("c.md"), h.vault.join("a.md")).unwrap();
+    h.scan();
+    fs::remove_file(h.vault.join("b.md")).unwrap();
+    h.clock.set(at_min(43, 0));
+    h.scan();
+    h.clock.set(at_min(43, 20));
+    h.scan();
+
+    let closed_w0 = h.deliver_all();
+    assert_eq!(closed_w0.len(), 1);
+    assert_eq!(closed_w0[0].0.window.segment, "100000_300");
+    assert_eq!(closed_w0[0].1.len(), 1);
+    assert_eq!(closed_w0[0].1[0].change, Change::Changed);
+    assert_eq!(closed_w0[0].1[0].path, "c.md");
+
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(44, 0));
+    h.scan();
+    h.clock.set(at_min(44, 20));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let mut paths: Vec<&str> = all_lines(&delivered)
+        .into_iter()
+        .map(|l| {
+            assert_eq!(l.change, Change::Removed);
+            l.path.as_str()
+        })
+        .collect();
+    paths.sort_unstable();
+    assert_eq!(paths, vec!["a.md", "c.md"]);
+}
+
+#[test]
+fn slot_transfer_unsealed_cross_window_rename_collapse_emits_removed() {
+    let w0 = Stamp::new(T0 - 3_600_000, OFFSET).window();
+    let w2 = Stamp::new(at_min(35, 0), OFFSET).window();
+    for dest in ["d.md", "c.md"] {
+        let mut h = setup_unsealed_cross_window_transfer();
+        h.clock.set(at_min(35, 50));
+        fs::rename(h.vault.join("a.md"), h.vault.join(dest)).unwrap();
+        h.scan();
+        let table = Table::load(&table_path(&h)).unwrap();
+        assert!(table.rows[dest].displaced_sealed_paths.is_empty());
+        assert_eq!(table.rows[dest].displaced_sent_window, None);
+        let log = open_pending_for(&h);
+        let removed = log
+            .get(&(w2.clone(), "Notes".into(), "a.md".into()))
+            .expect("displaced removal queued");
+        assert_eq!(removed.change, Change::Removed);
+        assert_eq!(removed.replaces_sealed_window.as_ref(), Some(&w0));
+        drop(log);
+
+        fs::remove_file(h.vault.join(dest)).unwrap();
+        h.clock.set(at_min(36, 0));
+        h.scan();
+        h.clock.set(at_min(36, 10));
+        h.scan();
+        h.clock.set(at_min(60, 0));
+        let delivered = h.deliver_all();
+        let lines = all_lines(&delivered);
+        assert_eq!(lines.len(), 1, "dest={dest}: {lines:?}");
+        assert_eq!(lines[0].change, Change::Removed);
+        assert_eq!(lines[0].path, "a.md");
+    }
+
+    // Normal sealed a -> b (W1) -> b -> a (W2) -> a -> d (W2) emits no spurious removed a.md,
+    // and deleting d before W1 closes still emits removed a.md.
+    let mut h = Harness::turned_on();
+    h.write("a.md", "sealed-a", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    assert_eq!(h.deliver_all().len(), 1);
+    h.clock.set(at_min(31, 0));
+    fs::rename(h.vault.join("a.md"), h.vault.join("b.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(35, 20));
+    fs::rename(h.vault.join("b.md"), h.vault.join("a.md")).unwrap();
+    h.scan();
+    h.clock.set(at_min(35, 40));
+    fs::rename(h.vault.join("a.md"), h.vault.join("d.md")).unwrap();
+    h.scan();
+    let log = open_pending_for(&h);
+    assert!(
+        log.get(&(w2, "Notes".into(), "a.md".into())).is_none(),
+        "no spurious removed a.md on round-trip rename"
+    );
+    drop(log);
+
+    fs::remove_file(h.vault.join("d.md")).unwrap();
+    h.clock.set(at_min(36, 0));
+    h.scan();
+    h.clock.set(at_min(36, 15));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "a.md");
+}
+
+#[test]
+fn slot_transfer_unsealed_cross_window_delete_before_w1_closes_no_spurious_c() {
+    let mut h = setup_unsealed_cross_window_transfer();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(36, 0));
+    h.scan();
+    h.clock.set(at_min(36, 15));
+    h.scan();
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0].change, Change::Removed);
+    assert_eq!(lines[0].path, "a.md");
+}
+
+#[cfg(unix)]
+#[test]
+fn failed_rollback_blocks_close_of_uncommitted_removed_and_recovers() {
+    struct RestoreMode(PathBuf);
+    impl Drop for RestoreMode {
+        fn drop(&mut self) {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o700));
+        }
+    }
+
+    let mut h = Harness::turned_on();
+    if !permissions_bind(h._temp.path()) {
+        return;
+    }
+    h.write("a.md", "orig-a", T0 - 7_200_000);
+    h.scan();
+    h.clock.advance_s(1);
+    assert_eq!(h.deliver_all().len(), 1);
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(31, 0));
+    h.scan();
+
+    let tables_dir = h.root.join("tables");
+    let guard = RestoreMode(tables_dir.clone());
+    set_mode(&tables_dir, 0o000);
+    h.clock.set(at_min(32, 0));
+    assert!(h.engine.scan(&AtomicBool::new(false)).is_err());
+    assert!(h.engine.pending_needs_rollback());
+
+    h.clock.set(at_min(37, 0));
+    assert!(h.engine.close_due_windows(10).is_err());
+    assert!(!h.root.join("close-commit.json").exists());
+    assert!(outbox_files(&h).is_empty());
+    assert_eq!(h.status().attention, Some(crate::Attention::Storage));
+
+    h.write("a.md", "orig-a", T0 - 7_200_000);
+    drop(guard);
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    assert!(!h.engine.pending_needs_rollback());
+    assert_eq!(h.close_due(), 0);
+    assert!(outbox_files(&h).is_empty());
+
+    // A pending close-commit.json alongside needs_rollback() rolls back first once readable.
+    let mut h = Harness::turned_on();
+    h.write("a.md", "orig-a", T0 - 7_200_000);
+    h.scan();
+    h.clock.advance_s(1);
+    assert_eq!(h.deliver_all().len(), 1);
+    h.write("b.md", "committed-b", T0 - 3_600_000);
+    h.scan();
+    let snap = h.engine.table_snapshot().unwrap();
+    let b_inc = snap.rows["b.md"].incarnation;
+    let next_close_tx = snap.close_tx + 1;
+    let wb = Stamp::new(T0 - 3_600_000, OFFSET).window();
+    let tid = table_id_for_path(&h.vault);
+
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(31, 0));
+    h.scan();
+
+    let tables_dir = h.root.join("tables");
+    let guard = RestoreMode(tables_dir.clone());
+    set_mode(&tables_dir, 0o000);
+    h.clock.set(at_min(32, 0));
+    assert!(h.engine.scan(&AtomicBool::new(false)).is_err());
+    assert!(h.engine.pending_needs_rollback());
+
+    let line = Line {
+        change: Change::Changed,
+        changed_at: rfc(T0 - 3_600_000),
+        content_hash: Some(wire::sha256_hex(b"committed-b")),
+        observed_at: rfc(T0 + 1_000),
+        path: "b.md".into(),
+        previous_path: None,
+        text: Some("committed-b".into()),
+        v: 1,
+        vault: "Notes".into(),
+    };
+    let mut bytes = line.to_json();
+    bytes.push(b'\n');
+    let name = format!("obsidian_{}.jsonl", wire::sha256_hex(&bytes));
+    let rel = format!("{}/{}/1-1/{name}", wb.day, wb.segment);
+    let staged = h
+        .root
+        .join("close-staging")
+        .join(&wb.day)
+        .join(&wb.segment)
+        .join("1-1")
+        .join(&name);
+    fs::create_dir_all(staged.parent().unwrap()).unwrap();
+    fs::write(&staged, &bytes).unwrap();
+    let commit = serde_json::json!({
+        "close_tx": next_close_tx,
+        "table_id": tid,
+        "vault_name": "Notes",
+        "files": [{
+            "window": wb,
+            "name": name,
+            "lines": 1,
+            "first_sight": 1,
+            "relative_path": rel
+        }],
+        "sent": [{
+            "incarnation": b_inc,
+            "path": "b.md",
+            "window": wb,
+            "is_removed": false
+        }],
+        "damaged": [],
+        "closed_keys": [[wb, "Notes", "b.md"]]
+    });
+    fs::write(
+        h.root.join("close-commit.json"),
+        serde_json::to_vec(&commit).unwrap(),
+    )
+    .unwrap();
+
+    h.clock.set(at_min(37, 0));
+    assert!(h.engine.close_due_windows(10).is_err());
+    assert!(h.root.join("close-commit.json").exists());
+    assert!(outbox_files(&h).is_empty());
+
+    h.write("a.md", "orig-a", T0 - 7_200_000);
+    drop(guard);
+    assert_eq!(h.close_due(), 0);
+    assert!(!h.engine.pending_needs_rollback());
+    assert!(!h.root.join("close-commit.json").exists());
+    assert!(!h.root.join("close-staging").exists());
+    assert_eq!(h.scan(), ScanOutcome::Done);
+    let delivered = h.deliver_all();
+    let lines = all_lines(&delivered);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0].change, Change::Changed);
+    assert_eq!(lines[0].path, "b.md");
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(table.rows["b.md"].sealed_path.as_deref(), Some("b.md"));
+    assert_eq!(h.status().state, State::On);
+    assert_eq!(h.status().attention, None);
+}
+
+#[test]
+fn compact_preserves_causal_order_for_cross_window_replace_and_recreate() {
+    let mut h = Harness::turned_on();
+    h.write("a.md", "v0-sealed", T0 - 7_200_000);
+    h.scan();
+    h.clock.advance_s(1);
+    assert_eq!(h.deliver_all().len(), 1);
+
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "v1-edited", at_min(30, 30));
+    h.scan();
+
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(at_min(35, 30));
+    h.scan();
+    h.clock.set(at_min(35, 50));
+    h.scan();
+
+    h.clock.set(at_min(36, 0));
+    h.write("a.md", "v2-recreated-in-w1", at_min(30, 40));
+    h.scan();
+
+    h.engine.compact_pending().unwrap();
+    h.engine = Engine::open(h.root.clone(), Arc::new(h.clock.clone())).unwrap();
+
+    let w1 = Stamp::new(at_min(30, 30), OFFSET).window();
+    let log = open_pending_for(&h);
+    let meta = log
+        .get(&(w1.clone(), "Notes".into(), "a.md".into()))
+        .expect("recreated W1 entry survived compaction");
+    assert_eq!(meta.change, Change::Changed);
+    drop(log);
+
+    h.clock.set(at_min(37, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].0.window, w1);
+    assert_eq!(delivered[0].1.len(), 1);
+    assert_eq!(delivered[0].1[0].change, Change::Changed);
+    assert_eq!(delivered[0].1[0].path, "a.md");
+    assert_eq!(
+        delivered[0].1[0].text.as_deref(),
+        Some("v2-recreated-in-w1")
+    );
+}
+
+#[test]
+fn displaced_sent_window_survives_chained_transfer_and_clock_rollback() {
+    let w0_ms = T0 - 3_600_000;
+    let w0 = Stamp::new(w0_ms, OFFSET).window();
+    let w3 = Stamp::new(at_min(40, 0), OFFSET).window();
+
+    // (a) 3-hop chain: A sealed W0, C created W1, A->B / C->A / B deleted in W2,
+    // then C renamed A->D in W3, backdated A3 created at A (<= W0), and D deleted in W3.
+    let mut h = setup_unsealed_cross_window_transfer();
+    h.clock.set(at_min(40, 10));
+    fs::rename(h.vault.join("a.md"), h.vault.join("d.md")).unwrap();
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert_eq!(
+        table.rows["d.md"].displaced_sealed_paths,
+        vec!["a.md".to_owned()]
+    );
+    assert_eq!(table.rows["d.md"].displaced_sent_window.as_ref(), Some(&w0));
+
+    h.clock.set(at_min(40, 20));
+    h.write("a.md", "backdated-a3", w0_ms - 3_600_000);
+    h.scan();
+    fs::remove_file(h.vault.join("d.md")).unwrap();
+    h.clock.set(at_min(40, 30));
+    h.scan();
+    h.clock.set(at_min(40, 40));
+    h.scan();
+
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(!table.rows.contains_key("d.md"));
+    assert_eq!(table.rows["a.md"].sent_window.as_ref(), Some(&w0));
+    assert!(table.rows["a.md"].displaced_sealed_paths.is_empty());
+    assert_eq!(table.rows["a.md"].displaced_sent_window, None);
+    assert_eq!(h.close_due(), 0, "backdated A3 re-stamped into open W3");
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].0.window, w3);
+    assert_eq!(delivered[0].1.len(), 1);
+    assert_eq!(delivered[0].1[0].change, Change::Changed);
+    assert_eq!(delivered[0].1[0].path, "a.md");
+    assert_eq!(delivered[0].1[0].text.as_deref(), Some("backdated-a3"));
+
+    // (b) Clock rollback into W0 defers deleting A instead of emitting Removed inside W0.
+    let mut h = setup_unsealed_cross_window_transfer();
+    fs::remove_file(h.vault.join("a.md")).unwrap();
+    h.clock.set(w0_ms + 60_000);
+    h.scan();
+    h.clock.set(w0_ms + 120_000);
+    h.scan();
+
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(table.rows.contains_key("a.md"), "removal deferred in W0");
+    let log = open_pending_for(&h);
+    assert!(
+        log.get(&(w0.clone(), "Notes".into(), "a.md".into()))
+            .is_none(),
+        "must not emit Removed a.md inside sealed W0"
+    );
+    drop(log);
+
+    h.clock.set(at_min(40, 10));
+    h.scan();
+    let table = Table::load(&table_path(&h)).unwrap();
+    assert!(!table.rows.contains_key("a.md"));
+    let log = open_pending_for(&h);
+    let removed = log
+        .get(&(w3.clone(), "Notes".into(), "a.md".into()))
+        .expect("Removed a.md queued once past W0");
+    assert_eq!(removed.change, Change::Removed);
+    assert_eq!(removed.replaces_sealed_window.as_ref(), Some(&w0));
+    drop(log);
+    h.clock.set(at_min(60, 0));
+    let delivered = h.deliver_all();
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].0.window, w3);
+    assert_eq!(delivered[0].1[0].change, Change::Removed);
+    assert_eq!(delivered[0].1[0].path, "a.md");
+}
+
+#[cfg(unix)]
+#[test]
+fn reconcile_legacy_outbox_overlap_orders_aside_before_later_outbox() {
+    let mut h = Harness::turned_on();
+    if !permissions_bind(h._temp.path()) {
+        return;
+    }
+    h.clock.set(at_min(31, 0));
+    h.write("c.md", "note-c", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(36, 0));
+    fs::rename(h.vault.join("c.md"), h.vault.join("a.md")).unwrap();
+    h.scan();
+
+    let w1 = Stamp::new(at_min(30, 30), OFFSET).window();
+    let w2 = Stamp::new(at_min(36, 0), OFFSET).window();
+    let mut log = open_pending_for(&h);
+    let (w1_line, _) = log
+        .read_line(&(w1.clone(), "Notes".into(), "c.md".into()))
+        .unwrap();
+    let (w2_line, _) = log
+        .read_line(&(w2.clone(), "Notes".into(), "a.md".into()))
+        .unwrap();
+    drop(log);
+
+    let mut w1_bytes = w1_line.to_json();
+    w1_bytes.push(b'\n');
+    let aside_dir = h
+        .root
+        .join("aside")
+        .join(&w1.day)
+        .join(&w1.segment)
+        .join("1-1");
+    fs::create_dir_all(&aside_dir).unwrap();
+    fs::write(
+        aside_dir.join(format!("obsidian_{}.jsonl", wire::sha256_hex(&w1_bytes))),
+        &w1_bytes,
+    )
+    .unwrap();
+
+    let mut w2_bytes = w2_line.to_json();
+    w2_bytes.push(b'\n');
+    let outbox_dir = h
+        .root
+        .join("outbox")
+        .join(&w2.day)
+        .join(&w2.segment)
+        .join("1-0");
+    fs::create_dir_all(&outbox_dir).unwrap();
+    fs::write(
+        outbox_dir.join(format!("obsidian_{}.jsonl", wire::sha256_hex(&w2_bytes))),
+        &w2_bytes,
+    )
+    .unwrap();
+
+    // Keep W1 in aside across restore_aside() so reconciliation visits outbox W2 first unless sorted.
+    set_mode(&aside_dir, 0o555);
+    let reopened = Engine::open(h.root.clone(), Arc::new(h.clock.clone()));
+    set_mode(&aside_dir, 0o700);
+    h.engine = reopened.unwrap();
+
+    let log = open_pending_for(&h);
+    assert!(log.get(&(w1, "Notes".into(), "c.md".into())).is_none());
+    assert!(
+        log.get(&(w2.clone(), "Notes".into(), "a.md".into()))
+            .is_none()
+    );
+    let table = Table::load(&table_path(&h)).unwrap();
+    let row = &table.rows["a.md"];
+    assert_eq!(row.sent_window, Some(w2));
+    assert_eq!(row.sealed_path.as_deref(), Some("a.md"));
+    assert!(row.displaced_sealed_paths.is_empty());
+    assert_eq!(row.displaced_sent_window, None);
+}

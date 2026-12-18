@@ -96,16 +96,21 @@ impl Outbox {
         Ok(found)
     }
 
-    /// Durably add one file. The same bytes arriving twice lands on the same name.
-    pub fn write(&mut self, file: &NoteFile) -> io::Result<()> {
-        // Each directory made here is fsynced into its parent, so the file can't
-        // outlive a crash in name only.
-        let mut dir = self.root.clone();
-        for part in [
-            file.window.day.clone(),
-            file.window.segment.clone(),
-            format!("{}-{}", file.lines, file.first_sight),
-        ] {
+    /// Relative path under `root` (or a staging directory) for one file.
+    pub fn relative_path(file: &NoteFile) -> PathBuf {
+        PathBuf::from(&file.window.day)
+            .join(&file.window.segment)
+            .join(format!("{}-{}", file.lines, file.first_sight))
+            .join(&file.name)
+    }
+
+    /// Create and sync each parent directory between `base` and `base.join(relative)`.
+    pub fn ensure_parent_dirs(base: &Path, relative: &Path) -> io::Result<()> {
+        let Some(parent) = relative.parent() else {
+            return Ok(());
+        };
+        let mut dir = base.to_path_buf();
+        for part in parent.components() {
             let next = dir.join(part);
             if !next.is_dir() {
                 store::ensure_dir(&next)?;
@@ -113,6 +118,19 @@ impl Outbox {
             }
             dir = next;
         }
+        Ok(())
+    }
+
+    /// Durably write one file into `base` at its standard relative layout.
+    pub fn write_into(base: &Path, file: &NoteFile) -> io::Result<PathBuf> {
+        // Each directory made here is fsynced into its parent, so the file can't
+        // outlive a crash in name only.
+        let relative = Self::relative_path(file);
+        Self::ensure_parent_dirs(base, &relative)?;
+        let final_path = base.join(&relative);
+        let dir = final_path
+            .parent()
+            .ok_or_else(|| io::Error::other("a staged file needs a parent directory"))?;
         let temp = dir.join(format!(".{}.tmp", file.name));
         {
             let mut out = store::private_open_options()
@@ -123,20 +141,38 @@ impl Outbox {
             out.write_all(&file.bytes)?;
             out.sync_all()?;
         }
-        let final_path = dir.join(&file.name);
         fs::rename(&temp, &final_path)?;
-        store::sync_dir(&dir);
-        self.entries.insert(
-            (file.window.clone(), file.name.clone()),
-            Delivery {
-                window: file.window.clone(),
-                name: file.name.clone(),
-                path: final_path,
-                lines: file.lines,
-                first_sight: file.first_sight,
-            },
-        );
+        store::sync_dir(dir);
+        Ok(relative)
+    }
+
+    /// Durably add one file. The same bytes arriving twice lands on the same name.
+    pub fn write(&mut self, file: &NoteFile) -> io::Result<()> {
+        let relative = Self::write_into(&self.root, file)?;
+        let final_path = self.root.join(relative);
+        self.register_existing(Delivery {
+            window: file.window.clone(),
+            name: file.name.clone(),
+            path: final_path,
+            lines: file.lines,
+            first_sight: file.first_sight,
+        });
         Ok(())
+    }
+
+    /// Register a file already present on disk under `root`.
+    pub fn register_existing(&mut self, delivery: Delivery) {
+        self.entries
+            .insert((delivery.window.clone(), delivery.name.clone()), delivery);
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Files currently sitting in `aside`.
+    pub fn list_aside(&self) -> io::Result<Vec<Delivery>> {
+        Self::list(&self.aside)
     }
 
     /// Everything waiting, oldest window first.

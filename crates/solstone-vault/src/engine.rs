@@ -8,7 +8,7 @@ use crate::{
     clock::{Clock, Stamp, Window},
     discover::{self, Refusal},
     outbox::{Delivery, Outbox},
-    pending::{Key, Meta, Pending},
+    pending::{Key, Meta, Pending, PendingTx},
     platform::{self, DirFileIds},
     scan::{self, Note, VaultUnreadable, Walked},
     store,
@@ -162,18 +162,19 @@ enum ReadNote {
     Unreadable,
 }
 
-#[derive(Eq, PartialEq)]
 enum Emitted {
     /// Placed in pending at this time.
-    Placed(Stamp),
+    Placed {
+        at: Stamp,
+        actual_first_sight: bool,
+        adopted: Option<(String, Option<Window>)>,
+        found_delta: i64,
+        displaced_removed: Option<String>,
+    },
     /// Its window has already gone for this note and the clock has not moved past it.
     Deferred,
     /// The line would not fit in a file.
     TooLarge,
-    /// A note first seen and removed before going anywhere: nothing to say.
-    Dropped,
-    /// Removed, but what the journal knows nets to nothing further to say.
-    Netted,
 }
 
 struct Emission<'a> {
@@ -187,7 +188,74 @@ struct Emission<'a> {
     content_hash: Option<&'a str>,
     first_sight: bool,
     sent_window: Option<&'a Window>,
-    rows: &'a BTreeMap<String, Row>,
+    row_incarnation: Option<u64>,
+    row_is_new: bool,
+    row_was_sealed: bool,
+    displaced_sealed_paths: &'a [String],
+    live_incarnations: &'a LiveIncarnations,
+}
+
+struct PlannedRemoval {
+    origin: String,
+    stamp: Stamp,
+    observed: Stamp,
+    replaces_sealed_window: Option<Window>,
+    coalesce_key: Option<Key>,
+}
+
+struct PlannedRestamp {
+    old_key: Key,
+    new_stamp: Stamp,
+    coalesce_removed: Option<Key>,
+}
+
+struct PlannedTransfer {
+    occupant_path: String,
+    origin: String,
+    sent_window: Option<Window>,
+    as_displaced: bool,
+    preserve_origin: Option<String>,
+    restamp: Option<PlannedRestamp>,
+    restamped_ms: Option<i64>,
+    mark_rereport: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+struct StagedFile {
+    window: Window,
+    name: String,
+    lines: u32,
+    first_sight: u32,
+    relative_path: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+struct SentUpdate {
+    incarnation: Option<u64>,
+    path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    previous_path: Option<String>,
+    window: Window,
+    is_removed: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+struct CloseCommit {
+    close_tx: u64,
+    table_id: Option<String>,
+    vault_name: Option<String>,
+    files: Vec<StagedFile>,
+    sent: Vec<SentUpdate>,
+    damaged: Vec<Meta>,
+    closed_keys: Vec<Key>,
+}
+
+struct StagedClose {
+    closed: usize,
+    files: Vec<StagedFile>,
+    sent: Vec<SentUpdate>,
+    damaged: Vec<Meta>,
+    closed_keys: Vec<Key>,
 }
 
 /// A note that moved, ready to place in pending.
@@ -259,7 +327,8 @@ impl Engine {
         store::ensure_dir(&root)?;
         store::ensure_dir(&root.join("tables"))?;
         let source = load_source(&root.join("source.json"))?;
-        let pending = Pending::open(&root.join("pending.log"))?;
+        let committed = load_committed_txs(&root)?;
+        let pending = Pending::open_with_tx(&root.join("pending.log"), &committed)?;
         let outbox = Outbox::open(&root.join("outbox"), &root.join("aside"))?;
         let mut engine = Self {
             root,
@@ -279,16 +348,19 @@ impl Engine {
             intake_buf: Vec::new(),
             intake_hook: None,
         };
+        engine.recover_close_commit()?;
+        engine.outbox.restore_aside()?;
         if engine.source.enabled {
-            let table = Table::load(&engine.table_path())?;
+            let mut table = Table::load(&engine.table_path())?;
             // A restart saves the table before the source: stopped between the
             // two, the vault still gets its check before the first send.
             if engine.source.phase == Phase::Active && !table.first_send_done {
                 engine.source.phase = Phase::Checking;
             }
+            raise_next_incarnation(&mut table, &engine.pending);
             engine.table = Some(table);
         }
-        engine.outbox.restore_aside()?;
+        engine.reconcile_legacy_outbox_overlap()?;
         Ok(engine)
     }
 
@@ -339,7 +411,19 @@ impl Engine {
     fn table_path_for(&self, root: &str) -> PathBuf {
         self.root
             .join("tables")
-            .join(format!("{}.json", &wire::sha256_hex(root.as_bytes())[..16]))
+            .join(format!("{}.json", table_id_for(root)))
+    }
+
+    fn table_path_for_id(&self, id: &str) -> io::Result<PathBuf> {
+        table_path_for_id_in(&self.root, id)
+    }
+
+    fn close_staging_dir(&self) -> PathBuf {
+        self.root.join("close-staging")
+    }
+
+    fn close_commit_path(&self) -> PathBuf {
+        self.root.join("close-commit.json")
     }
 
     fn table_path(&self) -> PathBuf {
@@ -402,6 +486,10 @@ impl Engine {
     }
 
     fn activate_vault(&mut self, folder: &Path) -> Result<(), TurnOnError> {
+        if let Err(error) = self.ensure_recovered() {
+            self.runtime.storage_fault = true;
+            return Err(TurnOnError::Io(error));
+        }
         let name = discover::check_vault_folder(folder).map_err(TurnOnError::Refused)?;
         let root = folder
             .to_str()
@@ -410,7 +498,8 @@ impl Engine {
         if self.source.enabled && self.table_dirty {
             let _ = self.save_table();
         }
-        let table = Table::load(&self.table_path_for(&root)).map_err(TurnOnError::Io)?;
+        let mut table = Table::load(&self.table_path_for(&root)).map_err(TurnOnError::Io)?;
+        raise_next_incarnation(&mut table, &self.pending);
         let next_source = SourceState {
             enabled: true,
             vault_root: Some(root),
@@ -437,13 +526,18 @@ impl Engine {
     /// Attempts best-effort table/source persistence without trapping the owner on
     /// under a storage fault.
     pub fn turn_off(&mut self) -> io::Result<()> {
-        let table_err = self.save_table().err();
+        let recover_err = self.ensure_recovered().err();
+        let table_err = if recover_err.is_none() {
+            self.save_table().err()
+        } else {
+            None
+        };
         self.source.enabled = false;
         self.table = None;
         self.table_dirty = false;
         self.runtime = Runtime::default();
         let source_err = self.save_source().err();
-        if let Some(err) = source_err.or(table_err) {
+        if let Some(err) = recover_err.or(source_err).or(table_err) {
             return Err(err);
         }
         Ok(())
@@ -455,9 +549,14 @@ impl Engine {
     /// off, and turning it on later runs the whole first setup. What is waiting
     /// to go stays and still goes.
     pub fn restart_send(&mut self) -> io::Result<()> {
+        if let Err(error) = self.ensure_recovered() {
+            self.runtime.storage_fault = true;
+            return Err(error);
+        }
         let current = self.table_path();
         if let Some(table) = &mut self.table {
             table.restart_send();
+            raise_next_incarnation(table, &self.pending);
             table.save(&current)?;
             self.table_saved_ms = self.clock.now_ms();
             self.table_dirty = false;
@@ -481,6 +580,7 @@ impl Engine {
                 continue;
             };
             table.restart_send();
+            raise_next_incarnation(&mut table, &self.pending);
             table.save(&path)?;
         }
         Ok(())
@@ -562,8 +662,24 @@ impl Engine {
         cancel: &AtomicBool,
         interactive: bool,
     ) -> io::Result<ScanOutcome> {
-        if !self.should_scan() || self.table.is_none() {
+        if let Err(error) = self.ensure_recovered() {
+            self.runtime.storage_fault = true;
+            return Err(error);
+        }
+        if !self.should_scan() {
             return Ok(ScanOutcome::NotActive);
+        }
+        if self.table.is_none() {
+            match Table::load(&self.table_path()) {
+                Ok(mut table) => {
+                    raise_next_incarnation(&mut table, &self.pending);
+                    self.table = Some(table);
+                }
+                Err(error) => {
+                    self.runtime.storage_fault = true;
+                    return Err(error);
+                }
+            }
         }
         let (Some(root), Some(vault)) = (self.vault_root(), self.source.vault_name.clone()) else {
             return Ok(ScanOutcome::NotActive);
@@ -586,7 +702,14 @@ impl Engine {
             return Ok(ScanOutcome::Cancelled);
         }
         let mut had_unreadable = !walked.unreadable_dirs.is_empty();
+        let saved_listing_paths = self.listing_paths.clone();
+        let saved_inventory_walk = self.inventory_walk;
         let mut table = self.table.take().expect("checked above");
+        let table_id = table_id_for(root.to_str().unwrap_or_default());
+        self.pending.set_tx(Some(PendingTx {
+            table: table_id,
+            seq: table.pending_tx.saturating_add(1).max(1),
+        }));
         let outcome = self.apply_walk(
             &root,
             &vault,
@@ -595,17 +718,34 @@ impl Engine {
             cancel,
             &mut had_unreadable,
         );
-        self.table = Some(table);
+        self.pending.set_tx(None);
         match outcome {
             Err(error) => {
+                self.intake_buf.clear();
+                self.listing_paths = saved_listing_paths;
+                self.inventory_walk = saved_inventory_walk;
                 self.runtime.storage_fault = true;
+                let _ = self.rollback_pending();
+                match Table::load(&self.table_path()) {
+                    Ok(mut reloaded) => {
+                        raise_next_incarnation(&mut reloaded, &self.pending);
+                        self.table = Some(reloaded);
+                        self.table_dirty = false;
+                    }
+                    Err(_) => {
+                        self.table = None;
+                    }
+                }
                 return Err(error);
             }
             Ok(cancelled) if cancelled => {
+                self.table = Some(table);
                 self.runtime.last_scan = walk_time;
                 return Ok(ScanOutcome::Cancelled);
             }
-            Ok(_) => {}
+            Ok(_) => {
+                self.table = Some(table);
+            }
         }
         if let Err(error) =
             store::atomic_write(&self.last_scan_path(), scan_began_ms.to_string().as_bytes())
@@ -642,6 +782,7 @@ impl Engine {
         cancel: &AtomicBool,
         had_unreadable: &mut bool,
     ) -> io::Result<bool> {
+        let table_id = table_id_for(root.to_str().unwrap_or_default());
         let mut changed = false;
         // The first listing stays open across checkpoints. `first_sync_started`
         // is saved on the first one, and that alone must not make the rest count.
@@ -769,10 +910,11 @@ impl Engine {
         let mut pure_renames: Vec<PureRename<'_>> = Vec::new();
         // A new path this scan couldn't read may be where a missing note of its size went.
         let mut unreadable_sizes: BTreeSet<u64> = BTreeSet::new();
+        let mut live_incarnations = LiveIncarnations::from_rows(&table.rows);
 
         for path in &modified {
             if self.checkpoint_due(&since_checkpoint, cancel) {
-                self.checkpoint(table)?;
+                self.checkpoint(table, &table_id)?;
                 since_checkpoint = (0, 0);
                 if cancel.load(Ordering::Relaxed) {
                     return Ok(true);
@@ -807,11 +949,18 @@ impl Engine {
                         text: Some(&text),
                         content_hash: Some(&hash),
                         first_sight: false,
-                        sent_window: row.sent_window.as_ref(),
-                        rows: &table.rows,
+                        sent_window: max_window(
+                            row.sent_window.as_ref(),
+                            row.displaced_sent_window.as_ref(),
+                        ),
+                        row_incarnation: row.incarnation,
+                        row_is_new: false,
+                        row_was_sealed: false,
+                        displaced_sealed_paths: &[],
+                        live_incarnations: &live_incarnations,
                     })?;
                     match emitted {
-                        Emitted::Placed(at) => {
+                        Emitted::Placed { at, adopted, .. } => {
                             changed = true;
                             earliest.note(note.mtime_ms, observed.ms);
                             let entry = table.rows.get_mut(*path).expect("row exists");
@@ -820,9 +969,12 @@ impl Engine {
                             entry.file_id.clone_from(&note.file_id);
                             entry.content_hash = hash;
                             entry.last_reported_ms = Some(at.ms);
+                            if let Some((origin, sw)) = adopted {
+                                adopt_sealed_slot(entry, &origin, sw.as_ref(), false);
+                            }
                         }
                         Emitted::TooLarge => too_large += 1,
-                        Emitted::Deferred | Emitted::Dropped | Emitted::Netted => {}
+                        Emitted::Deferred => {}
                     }
                 }
             }
@@ -831,7 +983,7 @@ impl Engine {
 
         for path in &new_paths {
             if self.checkpoint_due(&since_checkpoint, cancel) {
-                self.checkpoint(table)?;
+                self.checkpoint(table, &table_id)?;
                 since_checkpoint = (0, 0);
                 if cancel.load(Ordering::Relaxed) {
                     return Ok(true);
@@ -871,6 +1023,7 @@ impl Engine {
                 let emitted = self.place_rename(
                     vault,
                     table,
+                    &live_incarnations,
                     Rename {
                         old: &old,
                         path,
@@ -882,17 +1035,18 @@ impl Engine {
                     },
                 )?;
                 match emitted {
-                    Emitted::Placed(_) => {
+                    Emitted::Placed { .. } => {
                         changed = true;
                         earliest.note(note.mtime_ms, observed.ms);
                     }
                     Emitted::TooLarge => too_large += 1,
                     // Left as it is: the next scan pairs it again.
-                    Emitted::Deferred | Emitted::Dropped | Emitted::Netted => {}
+                    Emitted::Deferred => {}
                 }
                 continue;
             }
             let changed_at = self.changed_rule(note.mtime_ms, observed, None);
+            let candidate_inc = table.next_incarnation.max(1);
             let emitted = self.emit(Emission {
                 change: Change::Changed,
                 vault,
@@ -904,29 +1058,45 @@ impl Engine {
                 content_hash: Some(&hash),
                 first_sight: true,
                 sent_window: None,
-                rows: &table.rows,
+                row_incarnation: Some(candidate_inc),
+                row_is_new: true,
+                row_was_sealed: false,
+                displaced_sealed_paths: &[],
+                live_incarnations: &live_incarnations,
             })?;
             match emitted {
-                Emitted::Placed(at) => {
+                Emitted::Placed {
+                    at,
+                    actual_first_sight,
+                    adopted,
+                    ..
+                } => {
+                    table.next_incarnation = candidate_inc.saturating_add(1);
                     changed = true;
                     earliest.note(note.mtime_ms, observed.ms);
-                    if let Some(first_sync) = &mut table.first_sync {
+                    if actual_first_sight && let Some(first_sync) = &mut table.first_sync {
                         first_sync.found += 1;
                     }
-                    table.rows.insert(
-                        (*path).to_owned(),
-                        Row {
-                            mtime_ms: note.mtime_ms,
-                            size: note.size,
-                            file_id: note.file_id.clone(),
-                            content_hash: hash,
-                            last_reported_ms: Some(at.ms),
-                            sent_window: None,
-                        },
-                    );
+                    let mut new_row = Row {
+                        mtime_ms: note.mtime_ms,
+                        size: note.size,
+                        file_id: note.file_id.clone(),
+                        content_hash: hash,
+                        last_reported_ms: Some(at.ms),
+                        sent_window: None,
+                        incarnation: Some(candidate_inc),
+                        sealed_path: None,
+                        displaced_sealed_paths: Vec::new(),
+                        displaced_sent_window: None,
+                    };
+                    if let Some((origin, sw)) = adopted {
+                        adopt_sealed_slot(&mut new_row, &origin, sw.as_ref(), false);
+                    }
+                    table.rows.insert((*path).to_owned(), new_row);
+                    live_incarnations.insert(Some(candidate_inc));
                 }
                 Emitted::TooLarge => too_large += 1,
-                Emitted::Deferred | Emitted::Dropped | Emitted::Netted => {}
+                Emitted::Deferred => {}
             }
         }
 
@@ -934,7 +1104,7 @@ impl Engine {
         // Their text is read again here so a large move never sits in memory.
         for rename in &pure_renames {
             if self.checkpoint_due(&since_checkpoint, cancel) {
-                self.checkpoint(table)?;
+                self.checkpoint(table, &table_id)?;
                 since_checkpoint = (0, 0);
                 if cancel.load(Ordering::Relaxed) {
                     return Ok(true);
@@ -972,6 +1142,7 @@ impl Engine {
             let emitted = self.place_rename(
                 vault,
                 table,
+                &live_incarnations,
                 Rename {
                     old: &rename.old,
                     path: rename.path,
@@ -983,9 +1154,9 @@ impl Engine {
                 },
             )?;
             match emitted {
-                Emitted::Placed(_) => changed = true,
+                Emitted::Placed { .. } => changed = true,
                 Emitted::TooLarge => too_large += 1,
-                Emitted::Deferred | Emitted::Dropped | Emitted::Netted => {}
+                Emitted::Deferred => {}
             }
         }
 
@@ -1000,7 +1171,9 @@ impl Engine {
             .collect();
         let scan_now = self.clock.now();
         for path in free {
-            let size = table.rows[&path].size;
+            let Some(size) = table.rows.get(&path).map(|row| row.size) else {
+                continue;
+            };
             if unreadable_sizes.contains(&size) {
                 continue;
             }
@@ -1012,35 +1185,8 @@ impl Engine {
             if unknown_folder || placeholder_sizes.contains(&size) {
                 continue;
             }
-            let row = table.rows[&path].clone();
-            let emitted = self.emit(Emission {
-                change: Change::Removed,
-                vault,
-                path: &path,
-                previous_path: None,
-                changed_at: first_missing,
-                observed_at: first_missing,
-                text: None,
-                content_hash: None,
-                first_sight: false,
-                sent_window: row.sent_window.as_ref(),
-                rows: &table.rows,
-            })?;
-            match emitted {
-                Emitted::Deferred => {}
-                Emitted::Dropped => {
-                    changed = true;
-                    if let Some(first_sync) = &mut table.first_sync {
-                        first_sync.found = first_sync.found.saturating_sub(1);
-                    }
-                    table.rows.remove(&path);
-                    table.held.remove(&path);
-                }
-                Emitted::Placed(_) | Emitted::TooLarge | Emitted::Netted => {
-                    changed = true;
-                    table.rows.remove(&path);
-                    table.held.remove(&path);
-                }
+            if self.emit_removal(vault, &path, first_missing, scan_now, table)? {
+                changed = true;
             }
         }
 
@@ -1096,8 +1242,11 @@ impl Engine {
         if table.listing_absent != saved_absent || table.listing_ids != saved_ids {
             changed = true;
         }
+        if finish_first_sync_in(table, &self.pending, &self.outbox) {
+            changed = true;
+        }
         if (changed || self.table_dirty)
-            && let Err(error) = self.checkpoint(table)
+            && let Err(error) = self.checkpoint(table, &table_id)
         {
             table.first_list_open = saved_open;
             table.listing_paths = saved_paths;
@@ -1156,9 +1305,14 @@ impl Engine {
         &mut self,
         vault: &str,
         table: &mut Table,
+        live_incarnations: &LiveIncarnations,
         rename: Rename<'_>,
     ) -> io::Result<Emitted> {
         let row = table.rows[rename.old].clone();
+        let row_was_sealed = row.sent_window.is_some()
+            || row.sealed_path.is_some()
+            || (row.last_reported_ms.is_some()
+                && !collect_row_pending(&self.pending, vault, rename.old, &row).1);
         let emitted = self.emit(Emission {
             change: Change::Renamed,
             vault,
@@ -1169,23 +1323,53 @@ impl Engine {
             text: Some(rename.text),
             content_hash: Some(&rename.hash),
             first_sight: false,
-            sent_window: row.sent_window.as_ref(),
-            rows: &table.rows,
+            sent_window: max_window(row.sent_window.as_ref(), row.displaced_sent_window.as_ref()),
+            row_incarnation: row.incarnation,
+            row_is_new: false,
+            row_was_sealed,
+            displaced_sealed_paths: &row.displaced_sealed_paths,
+            live_incarnations,
         })?;
-        if let Emitted::Placed(at) = emitted {
-            table.rows.remove(rename.old);
+        if let Emitted::Placed {
+            at,
+            adopted,
+            found_delta,
+            displaced_removed,
+            actual_first_sight,
+        } = emitted
+        {
+            let mut moved = table.rows.remove(rename.old).expect("row exists");
             table.held.remove(rename.old);
-            table.rows.insert(
-                rename.path.to_owned(),
-                Row {
-                    mtime_ms: rename.note.mtime_ms,
-                    size: rename.note.size,
-                    file_id: rename.note.file_id.clone(),
-                    content_hash: rename.hash,
-                    last_reported_ms: Some(at.ms),
-                    sent_window: row.sent_window,
-                },
-            );
+            moved.mtime_ms = rename.note.mtime_ms;
+            moved.size = rename.note.size;
+            moved.file_id.clone_from(&rename.note.file_id);
+            moved.content_hash = rename.hash;
+            moved.last_reported_ms = Some(at.ms);
+            if let Some(old_displaced) = &displaced_removed {
+                moved.displaced_sealed_paths.retain(|p| p != old_displaced);
+                if moved.displaced_sealed_paths.is_empty() {
+                    moved.displaced_sent_window = None;
+                }
+            }
+            if let Some((origin, sw)) = &adopted {
+                adopt_sealed_slot(&mut moved, origin, sw.as_ref(), false);
+            }
+            if found_delta < 0
+                && let Some(sync) = &mut table.first_sync
+            {
+                sync.found = sync
+                    .found
+                    .saturating_sub(found_delta.unsigned_abs())
+                    .max(sync.sent);
+            }
+            table.rows.insert(rename.path.to_owned(), moved);
+            return Ok(Emitted::Placed {
+                at,
+                actual_first_sight,
+                adopted,
+                found_delta,
+                displaced_removed,
+            });
         }
         Ok(emitted)
     }
@@ -1198,11 +1382,15 @@ impl Engine {
 
     /// The pending log first, then the table: a change is never recorded as known
     /// before the change itself is durable.
-    fn checkpoint(&mut self, table: &mut Table) -> io::Result<()> {
+    fn checkpoint(&mut self, table: &mut Table, table_id: &str) -> io::Result<()> {
         if table.first_list_open {
             table.listing_paths.clone_from(&self.listing_paths);
         }
         self.pending.sync()?;
+        let wrote = self.pending.tx_wrote();
+        if wrote {
+            table.pending_tx = table.pending_tx.saturating_add(1).max(1);
+        }
         if !self.intake_buf.is_empty() {
             // Zero means none assigned. The counter treats zero as "none applied".
             if table.next_intake_id == 0 {
@@ -1216,6 +1404,12 @@ impl Engine {
         }
         let path = self.table_path();
         table.save(&path)?;
+        if wrote {
+            self.pending.set_tx(Some(PendingTx {
+                table: table_id.to_owned(),
+                seq: table.pending_tx.saturating_add(1).max(1),
+            }));
+        }
         if let Some(hook) = self.intake_hook.clone()
             && !table.intakes.is_empty()
             && hook(&table.intakes)
@@ -1263,8 +1457,8 @@ impl Engine {
         });
     }
 
-    /// Put one change into pending, netting it against what the same window holds
-    /// for the same note, and honouring the note's already-sent window.
+    /// Put one change or rename into pending, netting it against what the same
+    /// window holds for the same note and honouring the note's already-sent window.
     fn emit(&mut self, change: Emission<'_>) -> io::Result<Emitted> {
         let mut changed_at = change.changed_at;
         let mut observed_at = change.observed_at;
@@ -1284,174 +1478,671 @@ impl Engine {
                 return Ok(Emitted::Deferred);
             }
         }
-        let line = Line {
-            change: change.change,
-            changed_at: changed_at.rfc3339(),
-            content_hash: change.content_hash.map(str::to_owned),
-            observed_at: observed_at.rfc3339(),
-            path: change.path.to_owned(),
-            previous_path: change.previous_path.map(str::to_owned),
-            text: change.text.map(str::to_owned),
-            v: 1,
-            vault: change.vault.to_owned(),
-        };
-        if line.to_json().len() >= MAX_FILE_BYTES {
-            return Ok(Emitted::TooLarge);
-        }
-        let window = changed_at.window();
-        // Set when the journal line collapses a rename but the counter still
-        // has to move the hash off the old path.
-        let mut counter_previous: Option<String> = None;
-        let mut meta = Meta {
-            change: change.change,
-            vault: change.vault.to_owned(),
-            path: change.path.to_owned(),
-            previous_path: change.previous_path.map(str::to_owned),
-            changed_at,
-            observed_at,
-            content_hash: change.content_hash.map(str::to_owned),
-            first_sight: change.first_sight,
-        };
-        let here: Key = (
-            window.clone(),
-            change.vault.to_owned(),
-            change.path.to_owned(),
-        );
-        let mut replace = Vec::new();
-        match change.change {
-            Change::Changed => {
-                if let Some(existing) = self.pending.get(&here).cloned() {
-                    replace.push(here);
-                    // A note with no row and an ordinary change waiting is one
-                    // the send restarted for: a first sight, which the first
-                    // send counts.
-                    meta.first_sight = existing.first_sight
-                        || (change.first_sight && existing.change != Change::Removed);
-                    if existing.change == Change::Renamed {
-                        meta.change = Change::Renamed;
-                        meta.previous_path = existing.previous_path;
-                    }
-                }
+        let mut candidates = vec![(changed_at, observed_at)];
+        let mut push_candidate = |cand_changed: Stamp, cand_observed: Stamp| {
+            let win = cand_changed.window();
+            if change.sent_window.is_some_and(|sent| win == *sent) {
+                return;
             }
-            Change::Renamed => {
-                if self.pending.get(&here).is_some() {
-                    replace.push(here);
-                }
-                let from: Key = (
-                    window.clone(),
-                    change.vault.to_owned(),
-                    change.previous_path.unwrap_or("").to_owned(),
-                );
-                if let Some(existing) = self.pending.get(&from).cloned() {
-                    replace.push(from);
-                    match existing.change {
-                        Change::Changed if existing.first_sight => {
-                            // The journal has never heard of this note under its old
-                            // name either: to it, this is first sight at the new one.
-                            // The counter still follows the file.
+            if candidates.iter().all(|(c, _)| c.window() != win) {
+                candidates.push((cand_changed, cand_observed));
+            }
+        };
+        push_candidate(observed_at, observed_at);
+        let now = self.clock.now();
+        push_candidate(now, now);
+
+        for (cand_changed, cand_observed) in candidates {
+            let line = Line {
+                change: change.change,
+                changed_at: cand_changed.rfc3339(),
+                content_hash: change.content_hash.map(str::to_owned),
+                observed_at: cand_observed.rfc3339(),
+                path: change.path.to_owned(),
+                previous_path: change.previous_path.map(str::to_owned),
+                text: change.text.map(str::to_owned),
+                v: 1,
+                vault: change.vault.to_owned(),
+            };
+            if line.to_json().len() >= MAX_FILE_BYTES {
+                return Ok(Emitted::TooLarge);
+            }
+            let window = cand_changed.window();
+            // Set when the journal line collapses a rename but the counter still
+            // has to move the hash off the old path.
+            let mut counter_previous: Option<String> = None;
+            let mut actual_first_sight = false;
+            let mut adopted: Option<(String, Option<Window>)> = None;
+            let mut found_delta: i64 = 0;
+            let mut displaced_removed: Option<String> = None;
+            let mut meta = Meta {
+                change: change.change,
+                vault: change.vault.to_owned(),
+                path: change.path.to_owned(),
+                previous_path: change.previous_path.map(str::to_owned),
+                changed_at: cand_changed,
+                observed_at: cand_observed,
+                content_hash: change.content_hash.map(str::to_owned),
+                first_sight: change.first_sight,
+                incarnation: change.row_incarnation,
+                replaces_sealed_window: None,
+            };
+            let here: Key = (
+                window.clone(),
+                change.vault.to_owned(),
+                change.path.to_owned(),
+            );
+            let mut replace = Vec::new();
+            match change.change {
+                Change::Changed => {
+                    if let Some(existing) = self.pending.get(&here).cloned() {
+                        if existing.change == Change::Removed {
+                            replace.push(here);
+                            meta.first_sight = false;
+                            adopted =
+                                Some((change.path.to_owned(), existing.replaces_sealed_window));
+                        } else if !change.row_is_new
+                            && existing.incarnation == change.row_incarnation
+                        {
+                            replace.push(here);
+                            meta.first_sight = existing.first_sight;
+                            if existing.change == Change::Renamed {
+                                meta.change = Change::Renamed;
+                                meta.previous_path = existing.previous_path;
+                            }
+                        } else if change.row_is_new
+                            && !change
+                                .live_incarnations
+                                .is_live_sibling(existing.incarnation)
+                        {
+                            // Orphaned prior entry (for example after restart_send):
+                            // replace cleanly under the new incarnation.
+                            replace.push(here);
                             meta.change = Change::Changed;
                             meta.previous_path = None;
                             meta.first_sight = true;
-                            counter_previous = change.previous_path.map(str::to_owned);
+                            actual_first_sight = true;
+                        } else {
+                            continue;
                         }
-                        Change::Renamed
-                            if existing.previous_path.as_deref() == Some(change.path) =>
-                        {
-                            // Renamed away and back within the window: only the text matters.
-                            meta.change = Change::Changed;
-                            meta.previous_path = None;
-                        }
-                        Change::Renamed => meta.previous_path = existing.previous_path,
-                        Change::Changed | Change::Removed => {}
+                    } else {
+                        actual_first_sight = change.first_sight;
                     }
                 }
-            }
-            Change::Removed => {
-                if let Some(existing) = self.pending.get(&here).cloned() {
-                    replace.push(here);
-                    match existing.change {
-                        Change::Changed if existing.first_sight => {
-                            self.pending.put(&replace, None)?;
-                            // The journal never saw it. The counter may already have the path.
-                            self.remember_removal(change.path);
-                            return Ok(Emitted::Dropped);
-                        }
-                        Change::Renamed => {
-                            // It never reached the journal under this name: delete the old
-                            // one, unless a live note has taken that name since.
-                            let origin = existing.previous_path.clone().unwrap_or_default();
-                            if change.rows.contains_key(&origin) {
-                                self.pending.put(&replace, None)?;
-                                self.remember_removal(change.path);
-                                return Ok(Emitted::Netted);
+                Change::Renamed => {
+                    let old = change.previous_path.unwrap_or("");
+                    let from: Key = (window.clone(), change.vault.to_owned(), old.to_owned());
+                    let matching_from = self
+                        .pending
+                        .get(&from)
+                        .filter(|existing| {
+                            existing.change != Change::Removed
+                                && existing.incarnation == change.row_incarnation
+                        })
+                        .cloned();
+                    match self.pending.get(&here).cloned() {
+                        Some(eh) if eh.change == Change::Removed => {
+                            let has_other_window = change.row_incarnation.is_some_and(|inc| {
+                                self.pending
+                                    .keys_for_incarnation(inc)
+                                    .iter()
+                                    .any(|key| key.1 == change.vault && key.0 != window)
+                            });
+                            if change.row_incarnation.is_some()
+                                && !change.row_was_sealed
+                                && change.displaced_sealed_paths.is_empty()
+                                && !has_other_window
+                                && let Some(ef) = matching_from
+                            {
+                                replace.push(from);
+                                replace.push(here);
+                                meta.change = Change::Changed;
+                                meta.previous_path = None;
+                                meta.first_sight = false;
+                                counter_previous = Some(old.to_owned());
+                                adopted = Some((change.path.to_owned(), eh.replaces_sealed_window));
+                                if ef.first_sight {
+                                    found_delta = -1;
+                                }
+                            } else {
+                                continue;
                             }
-                            replace.push((window.clone(), change.vault.to_owned(), origin.clone()));
-                            meta.path = origin;
                         }
-                        Change::Changed | Change::Removed => {}
+                        Some(_) => continue,
+                        None => {
+                            if let Some(ef) = matching_from {
+                                replace.push(from);
+                                match ef.change {
+                                    Change::Changed if ef.first_sight => {
+                                        if !change.row_was_sealed
+                                            && change.displaced_sealed_paths.is_empty()
+                                        {
+                                            // Never reached the journal under its old name:
+                                            // first sight at the new one. The counter still
+                                            // follows the file.
+                                            meta.change = Change::Changed;
+                                            meta.previous_path = None;
+                                            meta.first_sight = true;
+                                            counter_previous = Some(old.to_owned());
+                                        } else {
+                                            // Holds a sealed slot at the old name: emit a
+                                            // rename so the journal keeps the slot link.
+                                            meta.change = Change::Renamed;
+                                            meta.previous_path = Some(old.to_owned());
+                                            meta.first_sight = false;
+                                            found_delta = -1;
+                                        }
+                                    }
+                                    Change::Renamed
+                                        if ef.previous_path.as_deref() == Some(change.path) =>
+                                    {
+                                        // Renamed away and back within the window: only the text matters.
+                                        meta.change = Change::Changed;
+                                        meta.previous_path = None;
+                                        if change.displaced_sealed_paths.iter().any(|p| p == old) {
+                                            displaced_removed = Some(old.to_owned());
+                                        }
+                                    }
+                                    Change::Renamed => {
+                                        meta.previous_path = ef.previous_path;
+                                        if change.displaced_sealed_paths.iter().any(|p| p == old) {
+                                            displaced_removed = Some(old.to_owned());
+                                        }
+                                    }
+                                    Change::Changed | Change::Removed => {}
+                                }
+                            }
+                        }
                     }
+                }
+                Change::Removed => unreachable!("removals use emit_removal"),
+            }
+            self.pending
+                .put(&replace, Some((&window, &meta, change.text)))?;
+            self.intake_buf.push(Intake {
+                id: 0,
+                path: meta.path.clone(),
+                previous_path: counter_previous.or_else(|| meta.previous_path.clone()),
+                replaced: replace.iter().map(|(_, _, path)| path.clone()).collect(),
+                first_sight: meta.first_sight,
+                removed: false,
+                inventory: self.opening_inventory(&meta.path),
+                at_ms: meta.observed_at.ms,
+            });
+            if let Some(old_path) = &displaced_removed {
+                let rem_meta = Meta {
+                    change: Change::Removed,
+                    vault: change.vault.to_owned(),
+                    path: old_path.clone(),
+                    previous_path: None,
+                    changed_at: cand_changed,
+                    observed_at: cand_observed,
+                    content_hash: None,
+                    first_sight: false,
+                    incarnation: None,
+                    replaces_sealed_window: change.sent_window.cloned(),
+                };
+                self.pending.put(&[], Some((&window, &rem_meta, None)))?;
+                self.remember_removal(old_path);
+            }
+            return Ok(Emitted::Placed {
+                at: cand_changed,
+                actual_first_sight,
+                adopted,
+                found_delta,
+                displaced_removed,
+            });
+        }
+        Ok(Emitted::Deferred)
+    }
+
+    /// Apply a confirmed deletion across all open pending windows for `path`.
+    /// Returns `Ok(false)` without mutating state when any target must defer.
+    fn emit_removal(
+        &mut self,
+        vault: &str,
+        path: &str,
+        first_missing: Stamp,
+        scan_now: Stamp,
+        table: &mut Table,
+    ) -> io::Result<bool> {
+        let Some(row) = table.rows.get(path).cloned() else {
+            return Ok(false);
+        };
+        let (dropped_keys, hit_first_sight) = collect_row_pending(&self.pending, vault, path, &row);
+        let dropped_first_sight = dropped_keys
+            .iter()
+            .filter(|key| self.pending.get(key).is_some_and(|meta| meta.first_sight))
+            .count() as u64;
+        let was_sealed = row.sent_window.is_some()
+            || row.sealed_path.is_some()
+            || (row.last_reported_ms.is_some() && !hit_first_sight);
+        let effective_sw = max_window(row.sent_window.as_ref(), row.displaced_sent_window.as_ref());
+        let mut targets: Vec<String> = Vec::new();
+        if was_sealed {
+            let primary = row
+                .sealed_path
+                .clone()
+                .or_else(|| earliest_previous_path(&self.pending, &dropped_keys))
+                .unwrap_or_else(|| path.to_owned());
+            targets.push(primary);
+        }
+        for displaced in &row.displaced_sealed_paths {
+            if !targets.iter().any(|existing| existing == displaced) {
+                targets.push(displaced.clone());
+            }
+        }
+
+        // All-or-nothing pre-check before mutating pending, table or intake_buf.
+        let dropped_set: BTreeSet<Key> = dropped_keys.iter().cloned().collect();
+        let mut slot_transfers: Vec<PlannedTransfer> = Vec::new();
+        let mut removals: Vec<PlannedRemoval> = Vec::new();
+        let scan_window = scan_now.window();
+        for origin in &targets {
+            if origin != path
+                && let Some(o_row) = table.rows.get(origin)
+                && o_row.last_reported_ms.is_some()
+            {
+                let (o_keys, o_hit_first_sight) =
+                    collect_row_pending(&self.pending, vault, origin, o_row);
+                let o_was_sealed = o_row.sent_window.is_some()
+                    || o_row.sealed_path.is_some()
+                    || !o_hit_first_sight;
+                let preserve_origin = if o_was_sealed && o_row.sealed_path.is_none() {
+                    Some(
+                        earliest_previous_path(&self.pending, &o_keys)
+                            .unwrap_or_else(|| origin.clone()),
+                    )
+                } else {
+                    None
+                };
+                let mut restamp = None;
+                let mut mark_rereport = false;
+                if let Some(sw) = effective_sw {
+                    let has_newer = o_keys.iter().any(|key| {
+                        &key.0 > sw
+                            && self
+                                .pending
+                                .get(key)
+                                .is_some_and(|m| m.change != Change::Removed && m.path == *origin)
+                    });
+                    if !has_newer {
+                        let highest_older = o_keys
+                            .iter()
+                            .filter(|key| {
+                                &key.0 <= sw
+                                    && self.pending.get(key).is_some_and(|m| {
+                                        m.change != Change::Removed && m.path == *origin
+                                    })
+                            })
+                            .max()
+                            .cloned();
+                        if let Some(old_key) = highest_older {
+                            if scan_window <= *sw {
+                                return Ok(false);
+                            }
+                            let dest_key = (scan_window.clone(), vault.to_owned(), origin.clone());
+                            let mut coalesce_removed = None;
+                            if !dropped_set.contains(&dest_key)
+                                && let Some(existing) = self.pending.get(&dest_key)
+                            {
+                                if existing.change != Change::Removed {
+                                    return Ok(false);
+                                }
+                                coalesce_removed = Some(dest_key);
+                            }
+                            restamp = Some(PlannedRestamp {
+                                old_key,
+                                new_stamp: scan_now,
+                                coalesce_removed,
+                            });
+                        } else if o_row.sent_window.as_ref().is_none_or(|osw| osw <= sw) {
+                            mark_rereport = true;
+                        }
+                    }
+                }
+                let as_displaced = !o_was_sealed
+                    && o_keys.iter().any(|key| {
+                        self.pending.get(key).is_some_and(|m| {
+                            m.change != Change::Removed
+                                && (m.path != *origin || m.change == Change::Renamed)
+                        })
+                    });
+                slot_transfers.push(PlannedTransfer {
+                    occupant_path: origin.clone(),
+                    origin: origin.clone(),
+                    sent_window: effective_sw.cloned(),
+                    as_displaced,
+                    preserve_origin,
+                    restamp,
+                    restamped_ms: None,
+                    mark_rereport,
+                });
+                continue;
+            }
+
+            let is_blocked = |win: &Window| -> bool {
+                let key = (win.clone(), vault.to_owned(), origin.clone());
+                !dropped_set.contains(&key)
+                    && self
+                        .pending
+                        .get(&key)
+                        .is_some_and(|meta| meta.change != Change::Removed)
+            };
+            let mut candidate = first_missing;
+            let mut win = candidate.window();
+            if effective_sw.is_some_and(|sw| win <= *sw) || is_blocked(&win) {
+                candidate = scan_now;
+                win = candidate.window();
+            }
+            // Equal to sent_window defers; strictly earlier means the clock went
+            // back and is allowed so deletion never stalls indefinitely.
+            if effective_sw.is_some_and(|sw| win == *sw) || is_blocked(&win) {
+                return Ok(false);
+            }
+            let key = (win, vault.to_owned(), origin.clone());
+            let mut replaces_sw = effective_sw.cloned();
+            let mut coalesce_key = None;
+            if !dropped_set.contains(&key)
+                && let Some(existing) = self.pending.get(&key)
+                && existing.change == Change::Removed
+            {
+                if let Some(esw) = &existing.replaces_sealed_window
+                    && replaces_sw.as_ref().is_none_or(|cur| esw > cur)
+                {
+                    replaces_sw = Some(esw.clone());
+                }
+                coalesce_key = Some(key);
+            }
+            removals.push(PlannedRemoval {
+                origin: origin.clone(),
+                stamp: candidate,
+                observed: candidate,
+                replaces_sealed_window: replaces_sw,
+                coalesce_key,
+            });
+        }
+
+        // Commit inside the active scan transaction.
+        let mut removal_metas: Vec<(Window, Meta)> = Vec::with_capacity(removals.len());
+        for rem in &removals {
+            removal_metas.push((
+                rem.stamp.window(),
+                Meta {
+                    change: Change::Removed,
+                    vault: vault.to_owned(),
+                    path: rem.origin.clone(),
+                    previous_path: None,
+                    changed_at: rem.stamp,
+                    observed_at: rem.observed,
+                    content_hash: None,
+                    first_sight: false,
+                    incarnation: None,
+                    replaces_sealed_window: rem.replaces_sealed_window.clone(),
+                },
+            ));
+        }
+        let mut first_replace = dropped_keys;
+        for rem in &removals {
+            if let Some(ck) = &rem.coalesce_key {
+                first_replace.push(ck.clone());
+            }
+        }
+        if let Some(((first_win, first_meta), rest)) = removal_metas.split_first() {
+            self.pending
+                .put(&first_replace, Some((first_win, first_meta, None)))?;
+            for (win, meta) in rest {
+                self.pending.put(&[], Some((win, meta, None)))?;
+            }
+        } else if !first_replace.is_empty() {
+            self.pending.put(&first_replace, None)?;
+        }
+
+        for transfer in &mut slot_transfers {
+            if let Some(restamp) = transfer.restamp.take()
+                && let Some(old_meta) = self.pending.get(&restamp.old_key).cloned()
+            {
+                match self.pending.read_line(&restamp.old_key) {
+                    Ok((line, _)) => {
+                        let mut new_meta = old_meta;
+                        new_meta.changed_at = restamp.new_stamp;
+                        new_meta.observed_at = restamp.new_stamp;
+                        let mut rep = vec![restamp.old_key];
+                        if let Some(ck) = restamp.coalesce_removed {
+                            if let Some(cm) = self.pending.get(&ck)
+                                && let Some(csw) = &cm.replaces_sealed_window
+                                && transfer.sent_window.as_ref().is_none_or(|cur| csw > cur)
+                            {
+                                transfer.sent_window = Some(csw.clone());
+                            }
+                            rep.push(ck);
+                        }
+                        let new_win = restamp.new_stamp.window();
+                        self.pending
+                            .put(&rep, Some((&new_win, &new_meta, line.text.as_deref())))?;
+                        transfer.restamped_ms = Some(restamp.new_stamp.ms);
+                    }
+                    Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+                        transfer.mark_rereport = true;
+                    }
+                    Err(error) => return Err(error),
                 }
             }
         }
-        self.pending
-            .put(&replace, Some((&window, &meta, change.text)))?;
-        self.intake_buf.push(Intake {
-            id: 0,
-            path: meta.path.clone(),
-            previous_path: counter_previous.or_else(|| meta.previous_path.clone()),
-            replaced: replace.iter().map(|(_, _, path)| path.clone()).collect(),
-            first_sight: meta.first_sight,
-            removed: meta.change == Change::Removed,
-            inventory: self.opening_inventory(&meta.path),
-            at_ms: meta.observed_at.ms,
-        });
-        Ok(Emitted::Placed(changed_at))
+
+        for transfer in slot_transfers {
+            if let Some(occupant) = table.rows.get_mut(&transfer.occupant_path) {
+                if let Some(orig) = transfer.preserve_origin
+                    && occupant.sealed_path.is_none()
+                {
+                    occupant.sealed_path = Some(orig);
+                }
+                adopt_sealed_slot(
+                    occupant,
+                    &transfer.origin,
+                    transfer.sent_window.as_ref(),
+                    transfer.as_displaced,
+                );
+                if let Some(ms) = transfer.restamped_ms {
+                    occupant.last_reported_ms = occupant.last_reported_ms.max(Some(ms));
+                }
+                if transfer.mark_rereport {
+                    occupant.mtime_ms = i64::MIN;
+                    occupant.content_hash.clear();
+                }
+            }
+        }
+
+        table.rows.remove(path);
+        table.held.remove(path);
+        if dropped_first_sight > 0
+            && let Some(sync) = &mut table.first_sync
+        {
+            sync.found = sync
+                .found
+                .saturating_sub(dropped_first_sight)
+                .max(sync.sent);
+        }
+
+        let mut emitted_removal_for_path = false;
+        for (rem, (_, meta)) in removals.iter().zip(removal_metas.iter()) {
+            if rem.origin == path {
+                emitted_removal_for_path = true;
+            }
+            self.intake_buf.push(Intake {
+                id: 0,
+                path: meta.path.clone(),
+                previous_path: None,
+                replaced: Vec::new(),
+                first_sight: false,
+                removed: true,
+                inventory: self.opening_inventory(&meta.path),
+                at_ms: meta.observed_at.ms,
+            });
+        }
+        if !emitted_removal_for_path {
+            self.remember_removal(path);
+        }
+        finish_first_sync_in(table, &self.pending, &self.outbox);
+        Ok(true)
     }
 
     fn finish_first_sync_if_complete(&mut self) {
-        let done = self
-            .table
-            .as_ref()
-            .and_then(|table| table.first_sync)
-            .is_some_and(|sync| {
-                sync.sent >= sync.found
-                    && self.pending.first_sight_count() == 0
-                    && self.outbox_first_sight() == 0
-            });
-        if done {
-            if let Some(table) = &mut self.table {
-                table.first_sync = None;
-            }
+        if let Some(table) = &mut self.table
+            && finish_first_sync_in(table, &self.pending, &self.outbox)
+        {
             self.table_dirty = true;
         }
     }
 
-    fn outbox_first_sight(&self) -> u64 {
-        self.outbox_counts().1
-    }
-
     fn outbox_counts(&self) -> (u64, u64) {
-        let mut lines = 0;
-        let mut first_sight = 0;
-        for delivery in self.outbox.iter() {
-            lines += u64::from(delivery.lines);
-            first_sight += u64::from(delivery.first_sight);
-        }
-        (lines, first_sight)
+        outbox_counts_for(&self.outbox)
     }
 
-    // Windows and delivery
+    fn rollback_pending(&mut self) -> io::Result<()> {
+        self.pending.discard_writer();
+        let committed = load_committed_txs(&self.root)?;
+        self.pending.rollback_tx(&committed)
+    }
 
-    /// Close windows that ended at least 90 s ago: their lines become files in the
-    /// outbox, and the pending entries go. Bounded so a very long history doesn't
-    /// hold up everything else.
-    pub fn close_due_windows(&mut self, max_windows: usize) -> io::Result<usize> {
-        let due = self
-            .pending
-            .due_windows(self.clock.now_ms(), WINDOW_GRACE_MS);
+    fn ensure_recovered(&mut self) -> io::Result<()> {
+        if self.pending.needs_rollback() {
+            self.rollback_pending()?;
+        }
+        self.recover_close_commit()
+    }
+
+    /// Roll forward an interrupted `close-commit.json` or clean up leftover
+    /// pre-commit staging files.
+    pub(crate) fn recover_close_commit(&mut self) -> io::Result<()> {
+        let path = self.close_commit_path();
+        let bytes = match std::fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return remove_dir_if_exists(&self.close_staging_dir());
+            }
+            Err(error) => return Err(error),
+        };
+        let commit: CloseCommit = serde_json::from_slice(&bytes).map_err(io::Error::other)?;
+        self.apply_close_commit(&commit)
+    }
+
+    fn apply_close_commit(&mut self, commit: &CloseCommit) -> io::Result<()> {
+        let staging = self.close_staging_dir();
+        let outbox_root = self.outbox.root().to_path_buf();
+        for file in &commit.files {
+            let dest = relative_path_buf(&outbox_root, &file.relative_path)?;
+            let staged = relative_path_buf(&staging, &file.relative_path)?;
+            if dest.exists() {
+                match std::fs::remove_file(&staged) {
+                    Ok(()) => {}
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                    Err(error) => return Err(error),
+                }
+            } else if staged.exists() {
+                let rel_buf = relative_path_buf(Path::new(""), &file.relative_path)?;
+                Outbox::ensure_parent_dirs(&outbox_root, &rel_buf)?;
+                std::fs::rename(&staged, &dest)?;
+                if let Some(parent) = dest.parent() {
+                    store::sync_dir(parent);
+                }
+            }
+            if dest.exists() {
+                self.outbox.register_existing(Delivery {
+                    window: file.window.clone(),
+                    name: file.name.clone(),
+                    path: dest,
+                    lines: file.lines,
+                    first_sight: file.first_sight,
+                });
+            }
+        }
+        if let Some(tid) = &commit.table_id {
+            let table_path = self.table_path_for_id(tid)?;
+            let is_active = self.source.enabled
+                && self.table.is_some()
+                && self
+                    .source
+                    .vault_root
+                    .as_deref()
+                    .map(table_id_for)
+                    .as_deref()
+                    == Some(tid.as_str());
+            let mut candidate = if is_active {
+                self.table.as_ref().expect("checked above").clone()
+            } else {
+                Table::load(&table_path)?
+            };
+            if candidate.close_tx < commit.close_tx {
+                let mut by_inc: BTreeMap<u64, String> = BTreeMap::new();
+                for (path, row) in &candidate.rows {
+                    if let Some(inc) = row.incarnation {
+                        by_inc.insert(inc, path.clone());
+                    }
+                }
+                for update in &commit.sent {
+                    if update.is_removed {
+                        continue;
+                    }
+                    if let Some(row) =
+                        find_row_mut(&mut candidate, &by_inc, update.incarnation, &update.path)
+                    {
+                        record_closed_non_removed(
+                            row,
+                            &update.window,
+                            &update.path,
+                            update.previous_path.as_deref(),
+                        );
+                    }
+                }
+                for meta in &commit.damaged {
+                    if commit.vault_name.as_deref() != Some(meta.vault.as_str()) {
+                        continue;
+                    }
+                    if let Some(row) =
+                        find_row_mut(&mut candidate, &by_inc, meta.incarnation, &meta.path)
+                    {
+                        row.mtime_ms = i64::MIN;
+                        row.content_hash.clear();
+                    }
+                    if meta.first_sight
+                        && let Some(sync) = &mut candidate.first_sync
+                    {
+                        sync.found = sync.found.saturating_sub(1).max(sync.sent);
+                    }
+                }
+                candidate.close_tx = commit.close_tx;
+                candidate.save(&table_path)?;
+                if is_active {
+                    self.table = Some(candidate);
+                    self.table_saved_ms = self.clock.now_ms();
+                    self.table_dirty = false;
+                }
+            }
+        }
+        self.pending.remove_keys(&commit.closed_keys)?;
+        self.pending.sync()?;
+        match std::fs::remove_file(self.close_commit_path()) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        store::sync_dir(&self.root);
+        remove_dir_if_exists(&staging)?;
+        store::sync_dir(&self.root);
+        Ok(())
+    }
+
+    fn stage_due_windows(
+        &mut self,
+        due: &[Window],
+        max_windows: usize,
+        staging: &Path,
+    ) -> io::Result<StagedClose> {
         let mut closed_keys: Vec<Key> = Vec::new();
-        let mut sent: Vec<(String, Window)> = Vec::new();
+        let mut sent: Vec<SentUpdate> = Vec::new();
         let mut damaged: Vec<Meta> = Vec::new();
+        let mut files: Vec<StagedFile> = Vec::new();
         let mut closed = 0;
         for window in due.iter().take(max_windows) {
             let keys = self.pending.window_keys_sorted(window);
@@ -1460,6 +2151,7 @@ impl Engine {
                 // A record that can't be decoded can't be sent, so the next scan
                 // reports that note afresh. Any other failure leaves the whole window
                 // pending for the next try.
+                let incarnation = self.pending.get(key).and_then(|meta| meta.incarnation);
                 let (line, first_sight) = match self.pending.read_line(key) {
                     Ok(read) => read,
                     Err(error) if error.kind() == io::ErrorKind::InvalidData => {
@@ -1468,54 +2160,220 @@ impl Engine {
                     }
                     Err(error) => return Err(error),
                 };
-                if line.change != Change::Removed
-                    && self.source.vault_name.as_deref() == Some(line.vault.as_str())
-                {
-                    sent.push((line.path.clone(), window.clone()));
+                if self.source.vault_name.as_deref() == Some(line.vault.as_str()) {
+                    sent.push(SentUpdate {
+                        incarnation,
+                        path: line.path.clone(),
+                        previous_path: line.previous_path.clone(),
+                        window: window.clone(),
+                        is_removed: line.change == Change::Removed,
+                    });
                 }
                 if let Some(file) = builder.push(&line.to_json(), first_sight) {
-                    self.outbox.write(&file)?;
+                    files.push(stage_file(staging, &self.root, &file)?);
                 }
             }
             if let Some(file) = builder.finish() {
-                self.outbox.write(&file)?;
+                files.push(stage_file(staging, &self.root, &file)?);
             }
             closed_keys.extend(keys);
             closed += 1;
         }
-        if closed == 0 {
-            return Ok(0);
+        Ok(StagedClose {
+            closed,
+            files,
+            sent,
+            damaged,
+            closed_keys,
+        })
+    }
+
+    /// Reconcile pending entries already written verbatim into legacy `outbox` or
+    /// `aside` files before atomic close commits existed.
+    fn reconcile_legacy_outbox_overlap(&mut self) -> io::Result<()> {
+        let pending_windows = self.pending.windows();
+        if pending_windows.is_empty() {
+            return Ok(());
         }
-        if let Some(table) = &mut self.table {
-            for (path, window) in sent {
-                if let Some(row) = table.rows.get_mut(&path)
-                    && row.sent_window.as_ref().is_none_or(|sent| window > *sent)
-                {
-                    row.sent_window = Some(window);
+        let mut deliveries: Vec<Delivery> = self
+            .outbox
+            .iter()
+            .filter(|delivery| pending_windows.contains(&delivery.window))
+            .cloned()
+            .collect();
+        if let Ok(aside) = self.outbox.list_aside() {
+            for delivery in aside {
+                if pending_windows.contains(&delivery.window) {
+                    deliveries.push(delivery);
                 }
             }
-            for meta in &damaged {
-                if self.source.vault_name.as_deref() != Some(meta.vault.as_str()) {
+        }
+        if deliveries.is_empty() {
+            return Ok(());
+        }
+        deliveries.sort_by(|a, b| (&a.window, &a.name).cmp(&(&b.window, &b.name)));
+        let mut to_drop: BTreeSet<Key> = BTreeSet::new();
+        let mut backfill: Vec<(Option<u64>, String, Option<String>, Window)> = Vec::new();
+        for delivery in deliveries {
+            let Ok(bytes) = std::fs::read(&delivery.path) else {
+                continue;
+            };
+            let Ok(text) = std::str::from_utf8(&bytes) else {
+                continue;
+            };
+            let mut parsed: Vec<(Line, String)> = Vec::new();
+            let mut valid = true;
+            for raw in text.lines() {
+                if raw.is_empty() {
                     continue;
                 }
-                if let Some(row) = table.rows.get_mut(&meta.path) {
-                    row.mtime_ms = i64::MIN;
-                    row.content_hash.clear();
-                }
-                if meta.first_sight
-                    && let Some(sync) = &mut table.first_sync
+                let Ok(line) = serde_json::from_str::<Line>(raw) else {
+                    valid = false;
+                    break;
+                };
+                parsed.push((line, wire::sha256_hex(raw.as_bytes())));
+            }
+            if !valid {
+                continue;
+            }
+            for (outbox_line, outbox_hash) in parsed {
+                let key = (
+                    delivery.window.clone(),
+                    outbox_line.vault.clone(),
+                    outbox_line.path.clone(),
+                );
+                let Some(incarnation) = self.pending.get(&key).map(|meta| meta.incarnation) else {
+                    continue;
+                };
+                let Ok((pending_line, _)) = self.pending.read_line(&key) else {
+                    continue;
+                };
+                if wire::sha256_hex(&pending_line.to_json()) != outbox_hash
+                    || pending_line != outbox_line
                 {
-                    sync.found = sync.found.saturating_sub(1);
+                    continue;
+                }
+                to_drop.insert(key);
+                if outbox_line.change != Change::Removed
+                    && self.source.vault_name.as_deref() == Some(outbox_line.vault.as_str())
+                {
+                    backfill.push((
+                        incarnation,
+                        outbox_line.path,
+                        outbox_line.previous_path,
+                        delivery.window.clone(),
+                    ));
                 }
             }
         }
-        // The files are durable before the windows are forgotten, and the table is
-        // saved before the pending entries go: a crash in between re-closes the
-        // same windows into the same bytes under the same names.
-        self.save_table()?;
-        self.pending.remove_keys(&closed_keys)?;
-        self.pending.sync()?;
-        Ok(closed)
+        let mut modified = false;
+        if !backfill.is_empty()
+            && let Some(table) = &mut self.table
+        {
+            let mut by_inc: BTreeMap<u64, String> = BTreeMap::new();
+            for (path, row) in &table.rows {
+                if let Some(inc) = row.incarnation {
+                    by_inc.insert(inc, path.clone());
+                }
+            }
+            for (inc, path, previous_path, window) in backfill {
+                if let Some(row) = find_row_mut(table, &by_inc, inc, &path) {
+                    modified |=
+                        record_closed_non_removed(row, &window, &path, previous_path.as_deref());
+                }
+            }
+        }
+        if modified {
+            self.save_table()?;
+        }
+        if !to_drop.is_empty() {
+            let keys: Vec<Key> = to_drop.into_iter().collect();
+            self.pending.remove_keys(&keys)?;
+            self.pending.sync()?;
+        }
+        Ok(())
+    }
+
+    // Windows and delivery
+
+    /// Close windows that ended at least 90 s ago: their lines become files in the
+    /// outbox, and the pending entries go. Bounded so a very long history doesn't
+    /// hold up everything else.
+    pub fn close_due_windows(&mut self, max_windows: usize) -> io::Result<usize> {
+        if let Err(error) = self.ensure_recovered() {
+            self.runtime.storage_fault = true;
+            return Err(error);
+        }
+        if max_windows == 0 {
+            return Ok(0);
+        }
+        let due = self
+            .pending
+            .due_windows(self.clock.now_ms(), WINDOW_GRACE_MS);
+        if due.is_empty() {
+            return Ok(0);
+        }
+        let staging = self.close_staging_dir();
+        remove_dir_if_exists(&staging)?;
+        let staged = match self.stage_due_windows(&due, max_windows, &staging) {
+            Ok(staged) => staged,
+            Err(error) => {
+                let _ = remove_dir_if_exists(&staging);
+                return Err(error);
+            }
+        };
+        if staged.closed == 0 {
+            let _ = remove_dir_if_exists(&staging);
+            return Ok(0);
+        }
+        let (table_id, close_tx) = match &self.table {
+            Some(table) => (
+                self.source.vault_root.as_deref().map(table_id_for),
+                table.close_tx.saturating_add(1).max(1),
+            ),
+            None => (None, 0),
+        };
+        let commit = CloseCommit {
+            close_tx,
+            table_id,
+            vault_name: self.source.vault_name.clone(),
+            files: staged.files,
+            sent: staged.sent,
+            damaged: staged.damaged,
+            closed_keys: staged.closed_keys,
+        };
+        let bytes = serde_json::to_vec(&commit).map_err(io::Error::other)?;
+        if let Err(error) = store::atomic_write(&self.close_commit_path(), &bytes) {
+            let _ = remove_dir_if_exists(&staging);
+            return Err(error);
+        }
+        self.apply_close_commit(&commit)?;
+        Ok(staged.closed)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pending_max_incarnation(&self) -> u64 {
+        self.pending.max_incarnation()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn intake_buf_len(&self) -> usize {
+        self.intake_buf.len()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn table_snapshot(&self) -> Option<Table> {
+        self.table.clone()
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn pending_needs_rollback(&self) -> bool {
+        self.pending.needs_rollback()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn compact_pending(&mut self) -> io::Result<()> {
+        self.pending.compact_now()
     }
 
     /// The next file to deliver, oldest window first, if backoff allows.
@@ -1531,6 +2389,10 @@ impl Engine {
 
     /// Take the journal's answer for a file.
     pub fn record_answer(&mut self, delivery: &Delivery, answer: Answer) -> io::Result<()> {
+        if let Err(error) = self.ensure_recovered() {
+            self.runtime.storage_fault = true;
+            return Err(error);
+        }
         match answer {
             Answer::Delivered => {
                 self.outbox.remove(delivery)?;
@@ -1576,6 +2438,10 @@ impl Engine {
     /// antivirus for one. Its notes go back to unreported so the next scan sends
     /// them again, and the source says some couldn't go.
     pub fn record_file_missing(&mut self, delivery: &Delivery) -> io::Result<()> {
+        if let Err(error) = self.ensure_recovered() {
+            self.runtime.storage_fault = true;
+            return Err(error);
+        }
         self.outbox.remove(delivery)?;
         self.retry_after_ms = None;
         self.retry_step = 0;
@@ -1583,6 +2449,9 @@ impl Engine {
             for row in table.rows.values_mut() {
                 if row.sent_window.as_ref() == Some(&delivery.window) {
                     row.sent_window = None;
+                    row.sealed_path = None;
+                    row.displaced_sealed_paths.clear();
+                    row.displaced_sent_window = None;
                     row.mtime_ms = i64::MIN;
                     row.content_hash.clear();
                     row.last_reported_ms = None;
@@ -1608,6 +2477,10 @@ impl Engine {
 
     /// Save anything left unsaved. For shutdown.
     pub fn flush(&mut self) -> io::Result<()> {
+        if let Err(error) = self.ensure_recovered() {
+            self.runtime.storage_fault = true;
+            return Err(error);
+        }
         if self.table_dirty {
             self.save_table()?;
         }
@@ -1678,6 +2551,347 @@ impl Engine {
             attention,
         }
     }
+}
+
+fn table_id_for(root: &str) -> String {
+    wire::sha256_hex(root.as_bytes())[..16].to_owned()
+}
+
+fn table_path_for_id_in(root: &Path, id: &str) -> io::Result<PathBuf> {
+    if id.is_empty()
+        || id == "."
+        || id == ".."
+        || id.contains('/')
+        || id.contains('\\')
+        || id.contains('\0')
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid table identifier",
+        ));
+    }
+    Ok(root.join("tables").join(format!("{id}.json")))
+}
+
+fn load_committed_txs(root: &Path) -> io::Result<BTreeMap<String, u64>> {
+    let referenced = Pending::referenced_tables(&root.join("pending.log"))?;
+    let mut committed = BTreeMap::new();
+    for tid in referenced {
+        let path = table_path_for_id_in(root, &tid)?;
+        let table = Table::load(&path)?;
+        committed.insert(tid, table.pending_tx);
+    }
+    Ok(committed)
+}
+
+fn raise_next_incarnation(table: &mut Table, pending: &Pending) {
+    let floor = pending.max_incarnation().saturating_add(1).max(1);
+    if table.next_incarnation < floor {
+        table.next_incarnation = floor;
+    }
+}
+
+fn max_window<'a>(a: Option<&'a Window>, b: Option<&'a Window>) -> Option<&'a Window> {
+    a.max(b)
+}
+
+fn record_closed_non_removed(
+    row: &mut Row,
+    window: &Window,
+    path: &str,
+    previous_path: Option<&str>,
+) -> bool {
+    let before = (
+        row.sent_window.clone(),
+        row.sealed_path.clone(),
+        row.displaced_sealed_paths.clone(),
+        row.displaced_sent_window.clone(),
+    );
+    let prev_displaced_len = row.displaced_sealed_paths.len();
+    row.displaced_sealed_paths
+        .retain(|p| p != path && previous_path != Some(p.as_str()));
+    let consumed_displaced = row.displaced_sealed_paths.len() < prev_displaced_len;
+    if row.sent_window.as_ref().is_none_or(|sent| window >= sent) {
+        row.sent_window = Some(window.clone());
+        if let Some(old_sealed) = row.sealed_path.as_deref()
+            && old_sealed != path
+            && previous_path != Some(old_sealed)
+        {
+            if !row.displaced_sealed_paths.iter().any(|p| p == old_sealed) {
+                row.displaced_sealed_paths.push(old_sealed.to_owned());
+            }
+            if let Some(old_sent) = before.0.as_ref()
+                && row
+                    .displaced_sent_window
+                    .as_ref()
+                    .is_none_or(|cur| old_sent > cur)
+            {
+                row.displaced_sent_window = Some(old_sent.clone());
+            }
+        }
+        row.sealed_path = Some(path.to_owned());
+    } else if row.sealed_path.is_none() || row.sealed_path.as_deref() == previous_path {
+        row.sealed_path = Some(path.to_owned());
+    } else if row.sealed_path.as_deref() != Some(path) {
+        if !row.displaced_sealed_paths.iter().any(|p| p == path) {
+            row.displaced_sealed_paths.push(path.to_owned());
+        }
+        if row
+            .displaced_sent_window
+            .as_ref()
+            .is_none_or(|cur| window > cur)
+        {
+            row.displaced_sent_window = Some(window.clone());
+        }
+    }
+    if consumed_displaced
+        && row.sealed_path.as_deref() == Some(path)
+        && let Some(prev_dsw) = before.3.as_ref()
+        && row.sent_window.as_ref().is_none_or(|cur| prev_dsw > cur)
+    {
+        row.sent_window = Some(prev_dsw.clone());
+    }
+    if row.displaced_sealed_paths.is_empty() {
+        row.displaced_sent_window = None;
+    }
+    row.sent_window != before.0
+        || row.sealed_path != before.1
+        || row.displaced_sealed_paths != before.2
+        || row.displaced_sent_window != before.3
+}
+
+fn adopt_sealed_slot(
+    row: &mut Row,
+    origin: &str,
+    sent_window: Option<&Window>,
+    as_displaced: bool,
+) {
+    if as_displaced {
+        if row.sealed_path.as_deref() != Some(origin) {
+            if !row.displaced_sealed_paths.iter().any(|p| p == origin) {
+                row.displaced_sealed_paths.push(origin.to_owned());
+            }
+            if let Some(sw) = sent_window
+                && row
+                    .displaced_sent_window
+                    .as_ref()
+                    .is_none_or(|cur| sw > cur)
+            {
+                row.displaced_sent_window = Some(sw.clone());
+            }
+        }
+        return;
+    }
+    if let Some(sw) = sent_window
+        && row.sent_window.as_ref().is_none_or(|cur| sw > cur)
+    {
+        row.sent_window = Some(sw.clone());
+    }
+    match row.sealed_path.as_deref() {
+        None => {
+            row.sealed_path = Some(origin.to_owned());
+            let prev_len = row.displaced_sealed_paths.len();
+            row.displaced_sealed_paths.retain(|p| p != origin);
+            if row.displaced_sealed_paths.len() < prev_len
+                && let Some(dsw) = row.displaced_sent_window.as_ref()
+                && row.sent_window.as_ref().is_none_or(|cur| dsw > cur)
+            {
+                row.sent_window = Some(dsw.clone());
+            }
+            if row.displaced_sealed_paths.is_empty() {
+                row.displaced_sent_window = None;
+            }
+        }
+        Some(existing) if existing == origin => {}
+        Some(_) => {
+            if !row.displaced_sealed_paths.iter().any(|p| p == origin) {
+                row.displaced_sealed_paths.push(origin.to_owned());
+            }
+        }
+    }
+}
+
+struct LiveIncarnations {
+    ids: BTreeSet<u64>,
+    legacy_count: usize,
+}
+
+impl LiveIncarnations {
+    fn from_rows(rows: &BTreeMap<String, Row>) -> Self {
+        let mut live = Self {
+            ids: BTreeSet::new(),
+            legacy_count: 0,
+        };
+        for row in rows.values() {
+            live.insert(row.incarnation);
+        }
+        live
+    }
+
+    fn insert(&mut self, inc: Option<u64>) {
+        match inc {
+            Some(id) => {
+                self.ids.insert(id);
+            }
+            None => self.legacy_count += 1,
+        }
+    }
+
+    fn is_live_sibling(&self, inc: Option<u64>) -> bool {
+        match inc {
+            Some(id) => self.ids.contains(&id),
+            None => self.legacy_count > 0,
+        }
+    }
+}
+
+fn collect_row_pending(pending: &Pending, vault: &str, path: &str, row: &Row) -> (Vec<Key>, bool) {
+    if let Some(inc) = row.incarnation {
+        let keys: Vec<Key> = pending
+            .keys_for_incarnation(inc)
+            .into_iter()
+            .filter(|key| key.1 == vault)
+            .collect();
+        let hit_first_sight = keys
+            .iter()
+            .any(|key| pending.get(key).is_some_and(|meta| meta.first_sight));
+        return (keys, hit_first_sight);
+    }
+    let entries: Vec<(&Key, &Meta)> = pending.iter().filter(|(key, _)| key.1 == vault).collect();
+    let mut keys = Vec::new();
+    let mut hit_first_sight = false;
+    let mut cursor = path.to_owned();
+    let mut bound: Option<(Window, i64)> = None;
+    loop {
+        let next = entries
+            .iter()
+            .filter(|(key, meta)| {
+                key.2 == cursor
+                    && bound
+                        .as_ref()
+                        .is_none_or(|(bw, bm)| key.0 < *bw && meta.changed_at.ms <= *bm)
+            })
+            .max_by(|(ka, ma), (kb, mb)| {
+                ka.0.cmp(&kb.0)
+                    .then_with(|| ma.changed_at.ms.cmp(&mb.changed_at.ms))
+            });
+        let Some(&(key, meta)) = next else {
+            break;
+        };
+        if meta.incarnation.is_some()
+            || meta.change == Change::Removed
+            || row.sent_window.as_ref() == Some(&key.0)
+        {
+            break;
+        }
+        keys.push(key.clone());
+        if meta.first_sight {
+            hit_first_sight = true;
+            break;
+        }
+        bound = Some((key.0.clone(), meta.changed_at.ms));
+        if meta.change == Change::Renamed {
+            let Some(previous) = &meta.previous_path else {
+                break;
+            };
+            cursor.clone_from(previous);
+        }
+    }
+    (keys, hit_first_sight)
+}
+
+fn earliest_previous_path(pending: &Pending, keys: &[Key]) -> Option<String> {
+    let mut ordered: Vec<&Key> = keys.iter().collect();
+    ordered.sort_by(|a, b| {
+        let ma = pending.get(a).map_or(i64::MAX, |m| m.changed_at.ms);
+        let mb = pending.get(b).map_or(i64::MAX, |m| m.changed_at.ms);
+        ma.cmp(&mb).then_with(|| a.0.cmp(&b.0))
+    });
+    ordered
+        .into_iter()
+        .find_map(|key| pending.get(key).and_then(|meta| meta.previous_path.clone()))
+}
+
+fn find_row_mut<'a>(
+    table: &'a mut Table,
+    by_inc: &BTreeMap<u64, String>,
+    incarnation: Option<u64>,
+    path: &str,
+) -> Option<&'a mut Row> {
+    match incarnation {
+        Some(inc) => {
+            let current_path = by_inc.get(&inc)?;
+            let row = table.rows.get_mut(current_path)?;
+            (row.incarnation == Some(inc)).then_some(row)
+        }
+        None => {
+            let row = table.rows.get_mut(path)?;
+            row.incarnation.is_none().then_some(row)
+        }
+    }
+}
+
+fn stage_file(staging: &Path, root: &Path, file: &wire::NoteFile) -> io::Result<StagedFile> {
+    if !staging.is_dir() {
+        store::ensure_dir(staging)?;
+        store::sync_dir(root);
+    }
+    Outbox::write_into(staging, file)?;
+    let relative_path = format!(
+        "{}/{}/{}-{}/{}",
+        file.window.day, file.window.segment, file.lines, file.first_sight, file.name
+    );
+    Ok(StagedFile {
+        window: file.window.clone(),
+        name: file.name.clone(),
+        lines: file.lines,
+        first_sight: file.first_sight,
+        relative_path,
+    })
+}
+
+fn relative_path_buf(base: &Path, relative: &str) -> io::Result<PathBuf> {
+    let mut path = base.to_path_buf();
+    for part in relative.split('/') {
+        if part.is_empty() || part == "." || part == ".." || part.contains('\\') {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid relative path in close commit",
+            ));
+        }
+        path.push(part);
+    }
+    Ok(path)
+}
+
+fn remove_dir_if_exists(path: &Path) -> io::Result<()> {
+    match std::fs::remove_dir_all(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+fn outbox_counts_for(outbox: &Outbox) -> (u64, u64) {
+    let mut lines = 0;
+    let mut first_sight = 0;
+    for delivery in outbox.iter() {
+        lines += u64::from(delivery.lines);
+        first_sight += u64::from(delivery.first_sight);
+    }
+    (lines, first_sight)
+}
+
+fn finish_first_sync_in(table: &mut Table, pending: &Pending, outbox: &Outbox) -> bool {
+    let done = table.first_sync.is_some_and(|sync| {
+        sync.sent >= sync.found
+            && pending.first_sight_count() == 0
+            && outbox_counts_for(outbox).1 == 0
+    });
+    if done {
+        table.first_sync = None;
+    }
+    done
 }
 
 /// Where a listed file went, when the walk saw its file id at another path.
@@ -1777,7 +2991,52 @@ mod tests {
             content_hash: String::new(),
             last_reported_ms: None,
             sent_window: None,
+            incarnation: None,
+            sealed_path: None,
+            displaced_sealed_paths: Vec::new(),
+            displaced_sent_window: None,
         }
+    }
+
+    #[test]
+    fn consuming_displaced_path_lifts_sent_window() {
+        let w = |seg: &str| Window {
+            day: "20261108".to_owned(),
+            segment: seg.to_owned(),
+        };
+        let w0 = w("090000_300");
+        let w0b = w("090500_300");
+        let w1 = w("091000_300");
+
+        let mut r = row();
+        adopt_sealed_slot(&mut r, "a.md", Some(&w1), true);
+        assert!(record_closed_non_removed(&mut r, &w0, "c.md", None));
+        assert_eq!(r.sent_window.as_ref(), Some(&w0));
+        assert_eq!(r.displaced_sent_window.as_ref(), Some(&w1));
+        assert!(record_closed_non_removed(
+            &mut r,
+            &w0b,
+            "a.md",
+            Some("c.md")
+        ));
+        assert_eq!(r.sealed_path.as_deref(), Some("a.md"));
+        assert_eq!(r.sent_window.as_ref(), Some(&w1));
+        assert!(r.displaced_sealed_paths.is_empty());
+        assert_eq!(r.displaced_sent_window, None);
+
+        let mut r2 = row();
+        adopt_sealed_slot(&mut r2, "a.md", Some(&w1), true);
+        adopt_sealed_slot(&mut r2, "a.md", None, false);
+        assert_eq!(r2.sealed_path.as_deref(), Some("a.md"));
+        assert_eq!(r2.sent_window.as_ref(), Some(&w1));
+        assert!(r2.displaced_sealed_paths.is_empty());
+        assert_eq!(r2.displaced_sent_window, None);
+
+        let mut r3 = row();
+        adopt_sealed_slot(&mut r3, "a.md", Some(&w1), true);
+        adopt_sealed_slot(&mut r3, "a.md", Some(&w0), false);
+        assert_eq!(r3.sent_window.as_ref(), Some(&w1));
+        assert_eq!(r3.displaced_sent_window, None);
     }
 
     #[test]

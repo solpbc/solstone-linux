@@ -23,6 +23,14 @@ pub struct Row {
     pub content_hash: String,
     pub last_reported_ms: Option<i64>,
     pub sent_window: Option<Window>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incarnation: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub displaced_sealed_paths: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub displaced_sent_window: Option<Window>,
 }
 
 /// The first bringing-in of a vault.
@@ -46,7 +54,7 @@ pub struct Intake {
     pub at_ms: i64,
 }
 
-#[derive(Debug, Default, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 pub struct Table {
     pub rows: BTreeMap<String, Row>,
     /// Missing paths held one scan, with when each was first seen missing.
@@ -80,6 +88,15 @@ pub struct Table {
     /// that has no row yet stays recorded.
     #[serde(default)]
     pub listing_ids: BTreeMap<String, String>,
+    /// Next incarnation identifier allocated for a newly tracked note row.
+    #[serde(default)]
+    pub next_incarnation: u64,
+    /// Last committed scan transaction sequence written to `pending.log`.
+    #[serde(default)]
+    pub pending_tx: u64,
+    /// Last committed window-close sequence applied to this table.
+    #[serde(default)]
+    pub close_tx: u64,
 }
 
 impl Table {
@@ -98,7 +115,8 @@ impl Table {
 
     /// Forget what was sent, so the vault's next scan is its first send again.
     /// The intakes and their ids stay: the counters ignore an id they have
-    /// already passed.
+    /// already passed. Monotonic `next_incarnation`, `pending_tx` and `close_tx`
+    /// also stay so retained pending entries and close commits remain distinct.
     pub fn restart_send(&mut self) {
         self.rows.clear();
         self.held.clear();
