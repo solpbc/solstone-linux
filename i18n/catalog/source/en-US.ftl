@@ -2005,13 +2005,13 @@ linux.pair.retained = your pairing is still on this device. check that your jour
 linux.pair.ended = this pairing has ended
 linux.pair.endedbody = this device needs a new pairing to connect to your journal.
 
-linux.addmore.localclaudecodedesc = what you typed in Claude Code and the reply before it
+linux.addmore.localclaudecodedesc = what you typed in Claude Code, the reply before it and each session's last reply
 
-linux.addmore.localcodexdesc = what you typed in Codex and the reply before it
+linux.addmore.localcodexdesc = what you typed in Codex, the reply before it and each session's last reply
 
-linux.agents.claudecodebreath = the solstone app takes in what you typed in Claude Code along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+linux.agents.claudecodebreath = the solstone app takes in what you typed in Claude Code along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
 
-linux.agents.codexbreath = the solstone app takes in what you typed in Codex along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+linux.agents.codexbreath = the solstone app takes in what you typed in Codex along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
 
 linux.agents.automationwarning = use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
 

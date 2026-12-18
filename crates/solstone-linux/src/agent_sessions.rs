@@ -2,12 +2,15 @@
 // Copyright (c) 2026 sol pbc
 
 use crate::{observer::StateSnapshot, upload::UploadClient};
-use solstone_agent_sessions::{CAPABILITY, Delivery, dispatch};
+use solstone_agent_sessions::{CAPABILITY, Delivery, FINALS_CAPABILITY, dispatch};
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
-    time::Duration,
+    time::{Duration, Instant},
 };
+
+/// How often to ask a journal that has not yet listed final replies.
+const FINALS_RETRY: Duration = Duration::from_secs(600);
 use tokio::sync::watch;
 
 async fn command(dir: &Path, op: &str, source: &str, token: &str) -> Option<serde_json::Value> {
@@ -36,27 +39,44 @@ async fn cycle(
     dir: &Path,
     client: &UploadClient,
     paused: &watch::Receiver<StateSnapshot>,
+    asked_finals: &mut Option<Instant>,
 ) -> Option<()> {
     let asked = client.capture_association();
     let writer = asked.capability.as_ref()?.writer();
     let status = command(dir, "scan", "", writer.pairing_id()).await?;
-    if !["claude_code", "codex"]
+    let pending = ["claude_code", "codex"]
         .iter()
-        .any(|a| status[a]["pending"].as_u64().unwrap_or_default() > 0)
-    {
+        .any(|a| status[a]["pending"].as_u64().unwrap_or_default() > 0);
+    let any_on = ["claude_code", "codex"]
+        .iter()
+        .any(|a| status[a]["enabled"] == true || status[a]["busy"] == true);
+    let want_finals = any_on
+        && status["finals"] != true
+        && asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY);
+    if !pending && !want_finals {
         return Some(());
     }
     if !client.association_is_current(&asked) {
         return None;
     }
-    if !client
-        .capability()?
-        .system_capabilities()
-        .await
-        .unwrap_or_default()
-        .iter()
-        .any(|c| c == CAPABILITY)
-    {
+    let fetched = client.capability()?.system_capabilities().await;
+    // Only a list the journal returned turns last replies on or off.
+    if let Ok(listed) = &fetched {
+        let takes = listed.iter().any(|c| c == FINALS_CAPABILITY);
+        if takes && status["finals"] != true {
+            command(dir, "finals", "", writer.pairing_id()).await?;
+        } else if !takes && status["finals"] == true {
+            command(dir, "finals", "", "").await?;
+        }
+    }
+    let listed = fetched.unwrap_or_default();
+    if want_finals {
+        *asked_finals = Some(Instant::now());
+    }
+    if !pending {
+        return Some(());
+    }
+    if !listed.iter().any(|c| c == CAPABILITY) {
         for source in ["claude_code", "codex"] {
             if status[source]["pending"].as_u64().unwrap_or_default() > 0 {
                 command(dir, "trouble", source, "").await?;
@@ -101,9 +121,10 @@ pub(crate) async fn run(
     client: Arc<UploadClient>,
     paused: watch::Receiver<StateSnapshot>,
 ) {
+    let mut asked_finals = None;
     loop {
         if !paused.borrow().paused && client.has_capability() && !client.is_revoked() {
-            let _ = cycle(&dir, &client, &paused).await;
+            let _ = cycle(&dir, &client, &paused, &mut asked_finals).await;
         }
         tokio::time::sleep(Duration::from_secs(5)).await;
     }

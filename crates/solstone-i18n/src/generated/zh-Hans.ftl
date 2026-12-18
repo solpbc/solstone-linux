@@ -68,9 +68,9 @@ m6c696e75782e6164646d6f72652e6c6f6164696e676e6f7465 = 正在检查你的 journal
 
 m6c696e75782e6164646d6f72652e6c6f63616c62726f777365727364657363 = 来自你在浏览器中所允许的网站的页面
 
-m6c696e75782e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = what you typed in Claude Code and the reply before it
+m6c696e75782e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = what you typed in Claude Code, the reply before it and each session's last reply
 
-m6c696e75782e6164646d6f72652e6c6f63616c636f64657864657363 = what you typed in Codex and the reply before it
+m6c696e75782e6164646d6f72652e6c6f63616c636f64657864657363 = what you typed in Codex, the reply before it and each session's last reply
 
 m6c696e75782e6164646d6f72652e6c6f63616c666f6c6465727364657363 = 来自所选文件夹的笔记、文档和图片
 
@@ -124,7 +124,7 @@ m6c696e75782e6167656e74732e636865636b696e6764657461696c = checking your { $agent
 
 m6c696e75782e6167656e74732e63686f69636568656c706572 = with "keep on", your existing history goes into your journal and the source stays on for new sessions. with "import once", you bring in your existing history once and it stays off.
 
-m6c696e75782e6167656e74732e636c61756465636f6465627265617468 = the solstone app takes in what you typed in Claude Code along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+m6c696e75782e6167656e74732e636c61756465636f6465627265617468 = the solstone app takes in what you typed in Claude Code along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
 
 m6c696e75782e6167656e74732e636c692e61626f7574 = manage Claude Code and Codex session sources
 
@@ -154,7 +154,7 @@ m6c696e75782e6167656e74732e636c692e7475726e65646f6e = { $agent } is on, includin
 
 m6c696e75782e6167656e74732e636c692e7761726e696e67 = note: use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
 
-m6c696e75782e6167656e74732e636f646578627265617468 = the solstone app takes in what you typed in Codex along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+m6c696e75782e6167656e74732e636f646578627265617468 = the solstone app takes in what you typed in Codex along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
 
 m6c696e75782e6167656e74732e696d706f7274696e67 = importing history…
 
