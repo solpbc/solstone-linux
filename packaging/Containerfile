@@ -90,6 +90,7 @@ ARG CARGO_LOCK_SHA256
 ARG RELEASE_VERSION
 ARG UBUNTU_TOOL_BASE
 ARG RELEASE_TARGET
+ARG RELEASE_FEATURE=
 RUN actual="$(cargo deb --version)" \
     && { test "${actual}" = "cargo-deb ${CARGO_DEB_VERSION}" \
         || { echo "error: cargo-deb mismatch: expected 'cargo-deb ${CARGO_DEB_VERSION}', actual '${actual:-unavailable}'" >&2; \

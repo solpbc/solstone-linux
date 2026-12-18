@@ -2316,6 +2316,33 @@ fn lane_request<'a>(
 }
 
 #[test]
+fn containerfile_stages_declare_release_feature_before_using_it() {
+    // An ARG does not carry across FROM on every builder (podman 4.9 on the
+    // aarch64 producer drops it), so each stage that reads it must declare it.
+    let containerfile = fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packaging/Containerfile"),
+    )
+    .unwrap();
+    let mut stage = String::new();
+    let mut checked = 0;
+    for line in containerfile.lines().chain(["FROM end"]) {
+        if line.starts_with("FROM ") {
+            if stage.contains("$RELEASE_FEATURE") || stage.contains("${RELEASE_FEATURE") {
+                assert!(
+                    stage.contains("\nARG RELEASE_FEATURE="),
+                    "stage reads RELEASE_FEATURE without declaring it: {stage}"
+                );
+                checked += 1;
+            }
+            stage.clear();
+        }
+        stage.push('\n');
+        stage.push_str(line);
+    }
+    assert_eq!(checked, 3, "baseline, deb-build and rpm-build read it");
+}
+
+#[test]
 fn lane_build_argv_is_offline_no_pull_and_uses_exported_context() {
     let repo = fixture();
     let lock = CandidateLock::acquire(&repo.root).unwrap();
