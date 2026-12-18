@@ -65,25 +65,30 @@ async fn cycle(
     let writer = asked.capability.as_ref()?.writer();
     let pairing = writer.pairing_id();
     // Settle last replies before reading, so that a one-time import that
-    // finishes in one pass is read with them.
-    let before = command(dir, "status", "", "").await?;
-    let any_on = ["claude_code", "codex"]
-        .iter()
-        .any(|a| before[a]["enabled"] == true || before[a]["busy"] == true);
+    // finishes in one pass is read with them. Asked again only after the
+    // journal last answered or last replies were last on a while ago.
     let mut fetched = None;
-    if any_on
-        && before["finals"] != true
-        && asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY)
-    {
-        if !client.association_is_current(&asked) {
-            return None;
+    if asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY) {
+        let before = command(dir, "status", "", "").await?;
+        let any_on = ["claude_code", "codex"]
+            .iter()
+            .any(|a| before[a]["enabled"] == true || before[a]["busy"] == true);
+        if any_on && before["finals"] != true {
+            if !client.association_is_current(&asked) {
+                return None;
+            }
+            let listed = client.capability()?.system_capabilities().await;
+            settle(dir, &listed, &before, pairing).await?;
+            if listed.is_ok() {
+                *asked_finals = Some(Instant::now());
+            }
+            fetched = Some(listed);
         }
-        let listed = client.capability()?.system_capabilities().await;
-        settle(dir, &listed, &before, pairing).await?;
-        *asked_finals = Some(Instant::now());
-        fetched = Some(listed);
     }
     let status = command(dir, "scan", "", pairing).await?;
+    if status["finals"] == true {
+        *asked_finals = Some(Instant::now());
+    }
     let pending = ["claude_code", "codex"]
         .iter()
         .any(|a| status[a]["pending"].as_u64().unwrap_or_default() > 0);
