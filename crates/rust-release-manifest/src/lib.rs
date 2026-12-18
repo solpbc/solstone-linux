@@ -3119,7 +3119,7 @@ fn validate_live(repo: &RepoRoot, manifest: &Manifest, payload_root: &Path) -> R
         ),
         (
             matches!(&manifest.target, TargetEvidence::Compiled { triple, profile, features }
-                if ReleaseArch::from_triple(triple).is_ok() && profile == "release" && features.is_empty()),
+                if ReleaseArch::from_triple(triple).is_ok() && profile == "release" && release_features_supported(features)),
             "target",
         ),
     ];

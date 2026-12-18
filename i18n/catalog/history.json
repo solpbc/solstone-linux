@@ -16878,6 +16878,18 @@
       "selector": null
     },
     {
+      "id": "linux.pair.alreadypaired",
+      "resource": "m6c696e75782e706169722e616c7265616479706169726564",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.pair.cancel",
       "resource": "m6c696e75782e706169722e63616e63656c",
       "namespace": "linux.pair",
@@ -16892,6 +16904,18 @@
     {
       "id": "linux.pair.checking",
       "resource": "m6c696e75782e706169722e636865636b696e67",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.cleared",
+      "resource": "m6c696e75782e706169722e636c6561726564",
       "namespace": "linux.pair",
       "owner": "linux",
       "tombstone": false,
@@ -16950,6 +16974,66 @@
       "selector": null
     },
     {
+      "id": "linux.pair.disconnect",
+      "resource": "m6c696e75782e706169722e646973636f6e6e656374",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.disconnectbody",
+      "resource": "m6c696e75782e706169722e646973636f6e6e656374626f6479",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.disconnectfailed",
+      "resource": "m6c696e75782e706169722e646973636f6e6e6563746661696c6564",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.disconnectfirst",
+      "resource": "m6c696e75782e706169722e646973636f6e6e6563746669727374",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.disconnecttitle",
+      "resource": "m6c696e75782e706169722e646973636f6e6e6563747469746c65",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.pair.ended",
       "resource": "m6c696e75782e706169722e656e646564",
       "namespace": "linux.pair",
@@ -16974,8 +17058,32 @@
       "selector": null
     },
     {
+      "id": "linux.pair.incompatible",
+      "resource": "m6c696e75782e706169722e696e636f6d70617469626c65",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.pair.incomplete",
       "resource": "m6c696e75782e706169722e696e636f6d706c657465",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.insecurerelay",
+      "resource": "m6c696e75782e706169722e696e73656375726572656c6179",
       "namespace": "linux.pair",
       "owner": "linux",
       "tombstone": false,
@@ -17024,6 +17132,18 @@
     {
       "id": "linux.pair.keep",
       "resource": "m6c696e75782e706169722e6b656570",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.keeppaired",
+      "resource": "m6c696e75782e706169722e6b656570706169726564",
       "namespace": "linux.pair",
       "owner": "linux",
       "tombstone": false,
@@ -17096,6 +17216,18 @@
     {
       "id": "linux.pair.mismatch",
       "resource": "m6c696e75782e706169722e6d69736d61746368",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.nothingtoclear",
+      "resource": "m6c696e75782e706169722e6e6f7468696e67746f636c656172",
       "namespace": "linux.pair",
       "owner": "linux",
       "tombstone": false,
@@ -17218,6 +17350,30 @@
     {
       "id": "linux.pair.retained",
       "resource": "m6c696e75782e706169722e72657461696e6564",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.stopapp",
+      "resource": "m6c696e75782e706169722e73746f70617070",
+      "namespace": "linux.pair",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.pair.storage",
+      "resource": "m6c696e75782e706169722e73746f72616765",
       "namespace": "linux.pair",
       "owner": "linux",
       "tombstone": false,

@@ -2224,47 +2224,69 @@ m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e6
 
 m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e67783131 = die Bildschirm-Annahme kann nicht starten: in { "GStreamer" } fehlen { $elements }. installiere die good- und base-Plugins für { "GStreamer" } mit deinem Paketmanager. wähle dann auf der Bildschirmseite erneut versuchen.
 
-m6c696e75782e706169722e6162616e646f6e = start pairing over?
+m6c696e75782e706169722e6162616e646f6e = Kopplung von vorn beginnen?
 
-m6c696e75782e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
+m6c696e75782e706169722e6162616e646f6e626f6479 = wenn du von vorn beginnst, wird diese nicht abgeschlossene Kopplung hier entfernt. du brauchst einen neuen Link aus deinem Journal.
+
+m6c696e75782e706169722e616c7265616479706169726564 = dieser Computer ist schon gekoppelt. deine aktuelle Kopplung hat sich nicht geändert.
 
 m6c696e75782e706169722e63616e63656c = abbrechen
 
-m6c696e75782e706169722e636865636b696e67 = checking the connection…
+m6c696e75782e706169722e636865636b696e67 = Verbindung wird geprüft…
 
-m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+m6c696e75782e706169722e636c6561726564 = die nicht abgeschlossene Kopplung auf diesem Computer wurde entfernt. hol dir einen neuen Kopplungslink aus deinem Journal.
 
-m6c696e75782e706169722e636f6e6e6563746564 = connected to your journal
+m6c696e75782e706169722e636f6d70617265 = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Netzwerk-App deines Journals.
+
+m6c696e75782e706169722e636f6e6e6563746564 = verbunden mit deinem Journal
 
 m6c696e75782e706169722e636f6e74696e7565 = fortfahren
 
-m6c696e75782e706169722e64657461696c73 = full mark
+m6c696e75782e706169722e64657461696c73 = vollständige mark
 
-m6c696e75782e706169722e656e646564 = this pairing has ended
+m6c696e75782e706169722e646973636f6e6e656374 = diesen Computer trennen
 
-m6c696e75782e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
+m6c696e75782e706169722e646973636f6e6e656374626f6479 = was schon in deinem Journal angekommen ist, bleibt dort. von diesem Computer geht nichts mehr in dein Journal, und was noch wartet, geht an das nächste Journal, das du koppelst. dein Journal kann diesen Computer noch aufführen, bis du ihn dort entfernst.
 
-m6c696e75782e706169722e696e636f6d706c657465 = the mark needs both colors, pictures and angles, then both words.
+m6c696e75782e706169722e646973636f6e6e6563746661696c6564 = das Trennen dieses Computers konnte nicht abgeschlossen werden. starte die solstone-App neu und prüfe deine Kopplung.
 
-m6c696e75782e706169722e696e74616374 = your current pairing hasn't changed.
+m6c696e75782e706169722e646973636f6e6e6563746669727374 = dieser Computer ist schon gekoppelt. trenne diesen Computer zuerst, um ein neues Journal zu koppeln. deine aktuelle Kopplung hat sich nicht geändert.
 
-m6c696e75782e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
+m6c696e75782e706169722e646973636f6e6e6563747469746c65 = diesen Computer trennen?
 
-m6c696e75782e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
+m6c696e75782e706169722e656e646564 = diese Kopplung ist beendet
 
-m6c696e75782e706169722e6b656570 = keep this attempt
+m6c696e75782e706169722e656e646564626f6479 = dieses Gerät braucht eine neue Kopplung, um sich mit deinem Journal zu verbinden.
 
-m6c696e75782e706169722e6c696e6b = use a new link
+m6c696e75782e706169722e696e636f6d70617469626c65 = dieser Computer hat schon eine gespeicherte Kopplung, die hier nicht ersetzt werden kann. deine aktuelle Kopplung hat sich nicht geändert.
 
-m6c696e75782e706169722e6c6f63616c = pair with the journal on this computer?
+m6c696e75782e706169722e696e636f6d706c657465 = die mark braucht beide Farben, Bilder und Winkel, dann beide Wörter.
 
-m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+m6c696e75782e706169722e696e73656375726572656c6179 = dieser Link verwendet eine Relay-Adresse ohne HTTPS. rufe in deinem Journal einen neuen Kopplungslink ab.
 
-m6c696e75782e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
+m6c696e75782e706169722e696e74616374 = deine aktuelle Kopplung hat sich nicht geändert.
 
-m6c696e75782e706169722e6c6f63616c6d69736d61746368 = the journal on this computer doesn't match the pairing link. start again from your journal.
+m6c696e75782e706169722e696e746572727570746564 = die Kopplung wurde gestoppt, bevor du die mark prüfen konntest. öffne einen neuen Link aus deinem Journal.
 
-m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
+m6c696e75782e706169722e696e76616c6964 = dieser Kopplungslink funktioniert nicht. hol dir einen neuen aus deinem Journal.
+
+m6c696e75782e706169722e6b656570 = diesen Versuch behalten
+
+m6c696e75782e706169722e6b656570706169726564 = gekoppelt lassen
+
+m6c696e75782e706169722e6c696e6b = neuen Link verwenden
+
+m6c696e75782e706169722e6c6f63616c = mit dem Journal auf diesem Computer koppeln?
+
+m6c696e75782e706169722e6c6f63616c636865636b = prüfe die mark in der Netzwerk-App deines Journals, bevor du koppelst.
+
+m6c696e75782e706169722e6c6f63616c6661696c = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
+
+m6c696e75782e706169722e6c6f63616c6d69736d61746368 = das Journal auf diesem Computer stimmt nicht mit dem Kopplungslink überein. beginne in deinem Journal erneut.
+
+m6c696e75782e706169722e6d69736d61746368 = die marks stimmen nicht überein. hol dir einen neuen Kopplungslink aus deinem Journal.
+
+m6c696e75782e706169722e6e6f7468696e67746f636c656172 = es gibt keine nicht abgeschlossene Kopplung zum Entfernen.
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = noch ein Schritt: prüfe die mark deines Journals.{ "\u000a" }{ "\u000a  " }mark deines Journals: { $spoken }{ "\u000a" }{ "\u000a" }dein Journal zeigt dieselbe mark in seiner Netzwerk-App. sie sollte genau übereinstimmen.{ "\u000a" }stimmt das mit deinem Journal überein? gib { "yes" } oder { "no" } ein:{ "\u000a" }
 
@@ -2272,13 +2294,17 @@ m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736
 
 m6c696e75782e706169722e70616972696e6763616e63656c6c65646e6f7468696e6774686973636f6d70757465726861736b65707477656e = Kopplung abgebrochen. nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. hol einen neuen Kopplungslink aus deinem Journal und führe die Ersteinrichtung erneut aus, wenn du soweit bist.
 
-m6c696e75782e706169722e70656e64696e67 = your progress is on this device. try again to finish pairing.
+m6c696e75782e706169722e70656e64696e67 = dein Fortschritt ist auf diesem Gerät. versuch es noch einmal, um die Kopplung abzuschließen.
 
-m6c696e75782e706169722e72657374617274 = start pairing over
+m6c696e75782e706169722e72657374617274 = Kopplung von vorn beginnen
 
-m6c696e75782e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+m6c696e75782e706169722e72657461696e6564 = deine Kopplung ist noch auf diesem Gerät. prüfe, ob dein Journal läuft, und versuch es noch einmal.
 
-m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network app. you can type just the words and numbers in order, with spaces between them.
+m6c696e75782e706169722e73746f70617070 = beende die solstone-App, bevor du diesen Befehl ausführst, und starte sie danach wieder.
+
+m6c696e75782e706169722e73746f72616765 = die Kopplungsdetails auf diesem Computer konnten nicht gelesen oder gespeichert werden.
+
+m6c696e75782e706169722e7465726d696e616c = gib die vollständige mark aus der Netzwerk-App deines Journals ein. du kannst auch nur die Wörter und Zahlen der Reihe nach eingeben, mit Leerzeichen dazwischen.
 
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = die Wörter der mark, die du angegeben hast, stimmen nicht mit der mark des Journals überein, deshalb ist dieser Computer nicht gekoppelt, und nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. prüfe die Wörter, hol einen neuen Kopplungslink aus deinem Journal und führe die Ersteinrichtung erneut aus.
 
@@ -2286,11 +2312,11 @@ m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f757474686
 
 m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b7332 = dieser Computer konnte die mark des Journals nicht erkennen, deshalb können die Wörter, die du angegeben hast, nicht verglichen werden. warte auf deine Bestätigung der mark deines Journals. nichts, was wartet, geht in dein Journal, bevor du es tust. führe { "solstone-linux confirm" } in einem Terminal aus, um selbst zu entscheiden.
 
-m6c696e75782e706169722e756e66696e6973686564 = pairing isn't confirmed
+m6c696e75782e706169722e756e66696e6973686564 = die Kopplung ist nicht bestätigt
 
-m6c696e75782e706169722e756e6b6e6f776e = couldn't verify the connection
+m6c696e75782e706169722e756e6b6e6f776e = die Verbindung konnte nicht überprüft werden
 
-m6c696e75782e706169722e756e7265616461626c65 = couldn't show your journal's mark. try again before you pair.
+m6c696e75782e706169722e756e7265616461626c65 = die mark deines Journals konnte nicht angezeigt werden. versuch es noch einmal, bevor du koppelst.
 
 m6c696e75782e706169722e7768656e796f757265726561647972756e736f6c73746f6e656c696e7578636f6e6669726d = wenn du so weit bist, führe aus: { "solstone-linux confirm" }
 

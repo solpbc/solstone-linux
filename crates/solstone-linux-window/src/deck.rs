@@ -341,6 +341,16 @@ fn connected_status_presentation(
     connected_waiting: Option<u64>,
     import_surface: &shell_model::ImportStatusSurface,
 ) -> ConnectedStatusPresentation {
+    if health == "journal-mark-held" {
+        return ConnectedStatusPresentation {
+            pill_label: text!("linux.copy.confirmyourjournalsmark").to_owned(),
+            pill_mark: MarkKind::Ring,
+            lead_count: None,
+            lead_text: solstone_linux::copy::pairing_held().to_owned(),
+            lead_syncing: false,
+            soft: None,
+        };
+    }
     if health == "syncing" {
         return match connected_waiting {
             Some(count) if count > 0 => ConnectedStatusPresentation {
@@ -8484,6 +8494,7 @@ fn connection_words(health: &str) -> &'static str {
     match health {
         "connected" | "syncing" | "waiting" => solstone_linux::copy::journal_connected(),
         "connecting" | "listener-ready" => solstone_linux::copy::local_journal_connecting(),
+        "journal-mark-held" => solstone_linux::copy::pairing_held(),
         _ => solstone_linux::copy::journal_offline(),
     }
 }
@@ -10390,6 +10401,10 @@ mod tests {
     #[test]
     fn connected_status_presentation_distinguishes_syncing_linger_waiting_and_unconfirmed() {
         let calm_import = shell_model::import_status_surface_with_staged(None, &[]);
+        let held = connected_status_presentation("journal-mark-held", Some(3), &calm_import);
+        assert_eq!(held.lead_text, solstone_linux::copy::pairing_held());
+        assert_eq!(held.lead_text, connection_words("journal-mark-held"));
+        assert_eq!(held.pill_label, text!("linux.copy.confirmyourjournalsmark"));
         let syncing = connected_status_presentation("syncing", Some(3), &calm_import);
         assert_eq!(syncing.pill_mark, MarkKind::Syncing);
         assert!(syncing.pill_label.contains('3'));

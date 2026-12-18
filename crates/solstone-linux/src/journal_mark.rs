@@ -347,6 +347,47 @@ pub(crate) fn pairing_commit_pending(config_root: &Path) -> bool {
         Err(error) if error.kind() == io::ErrorKind::NotFound)
 }
 
+// A failed legacy replacement can leave the intent durable while the
+// verified empty slot is still in place. It must never admit a credential.
+#[cfg(feature = "spl2")]
+pub(crate) fn interrupted_vacancy(root: &Path) -> bool {
+    use crate::private_link::{DiskCredential, read_disk_credential};
+    if !matches!(read_disk_credential(root), Ok(DiskCredential::KeyedVacant)) {
+        return false;
+    }
+    let Ok(file) = open_regular_readonly(&root.join(PAIRING_COMMIT_FILENAME)) else {
+        return false;
+    };
+    let mut bytes = Vec::with_capacity(65);
+    let Ok(n) = file.take(65).read_to_end(&mut bytes) else {
+        return false;
+    };
+    n == 64
+        && bytes
+            .iter()
+            .all(|&c| matches!(c, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+#[cfg(feature = "spl2")]
+pub(crate) async fn prepare_keyed_setup(
+    lock: &crate::private_link::PrivateStateLock,
+) -> Result<(), PrivateStateError> {
+    let root = lock.root();
+    if !pairing_commit_pending(root) {
+        return Ok(());
+    }
+    let _answer = AnswerLock::acquire(root).await?;
+    if !interrupted_vacancy(root) {
+        return Err(PrivateStateError::PairingCommitUncertain);
+    }
+    // Only an explicit new keyed ceremony can supersede this stale intent.
+    // The checksummed vacancy fences activation until the keyed writer
+    // replaces it with an unconfirmed record. Never clear it on startup.
+    fs::remove_file(root.join(PAIRING_COMMIT_FILENAME))
+        .and_then(|()| File::open(root).and_then(|dir| dir.sync_all()))
+        .map_err(|_| PrivateStateError::PairingCommitUncertain)
+}
+
 pub(crate) fn begin_pairing_commit(
     config_root: &Path,
     pairing_id: &str,
@@ -1347,7 +1388,7 @@ mod tests {
         res2.unwrap();
         assert_eq!(status, 1);
         let err_str = String::from_utf8(err).unwrap();
-        assert!(err_str.starts_with("Error:"));
+        assert_eq!(err_str, format!("{}\n", text!("linux.pair.storage")));
         let answer = read_pairing_answer(&root).unwrap().unwrap();
         assert_eq!(answer.confirmed, "unrelated-id");
     }
@@ -1407,7 +1448,7 @@ mod tests {
         assert!(!out_str.contains(mismatch_body()));
         assert!(!out_str.contains(cancel_line()));
         let err_str = String::from_utf8(err).unwrap();
-        assert!(err_str.starts_with("Error:"));
+        assert_eq!(err_str, format!("{}\n", text!("linux.pair.storage")));
 
         peer_y.shutdown().await;
     }
@@ -1638,7 +1679,7 @@ mod tests {
         assert!(!out_str.contains(mismatch_body()));
         assert!(!out_str.contains(cancel_line()));
         let err_str = String::from_utf8(err).unwrap();
-        assert!(err_str.starts_with("Error:"));
+        assert_eq!(err_str, format!("{}\n", text!("linux.pair.storage")));
 
         peer_y.shutdown().await;
     }
@@ -1682,7 +1723,7 @@ mod tests {
         assert!(!out_str.contains(mismatch_body()));
         assert!(!out_str.contains(cancel_line()));
         let err_str = String::from_utf8(err).unwrap();
-        assert!(err_str.starts_with("Error:"));
+        assert_eq!(err_str, format!("{}\n", text!("linux.pair.storage")));
 
         peer_y.shutdown().await;
     }
@@ -1751,7 +1792,7 @@ mod tests {
         let out_str = String::from_utf8(out).unwrap();
         assert!(!out_str.contains(cancel_line()));
         let err_str = String::from_utf8(err).unwrap();
-        assert!(err_str.starts_with("Error:"));
+        assert_eq!(err_str, format!("{}\n", text!("linux.pair.storage")));
     }
 
     #[tokio::test]
@@ -1804,7 +1845,7 @@ mod tests {
         assert!(!out_str.contains(not_paired()));
         assert!(!out_str.contains(mark_mismatch_line()));
         let err_str = String::from_utf8(err).unwrap();
-        assert!(err_str.starts_with("Error:"));
+        assert_eq!(err_str, format!("{}\n", text!("linux.pair.storage")));
 
         peer_y.shutdown().await;
     }

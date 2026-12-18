@@ -1052,7 +1052,12 @@ fn create_journal_page(
     let pair_button = gtk::Button::with_label(CopyKey::ActionPair.as_str());
     pair_button.set_halign(gtk::Align::Start);
 
+    #[cfg(not(feature = "spl2"))]
     let pairing_notice = gtk::Label::new(None);
+    #[cfg(feature = "spl2")]
+    let pairing_notice = gtk::Label::builder()
+        .accessible_role(gtk::AccessibleRole::Alert)
+        .build();
     pairing_notice.set_halign(gtk::Align::Start);
     pairing_notice.set_wrap(true);
     pairing_notice.set_visible(false);
@@ -1089,6 +1094,9 @@ fn create_journal_page(
     #[cfg(feature = "spl2")]
     let recover = {
         let action = gtk::Button::new();
+        action.set_height_request(44);
+        pair_button.set_height_request(44);
+        local_connect_button.set_height_request(44);
         action.set_halign(gtk::Align::Start);
         let field = link_entry.downgrade();
         action.connect_clicked(move |_| {
@@ -1116,6 +1124,26 @@ fn create_journal_page(
     container.append(&held_invite_box);
     container.append(&unknown_journals_box);
     container.append(&mark_container);
+    #[cfg(feature = "spl2")]
+    let replacement_note = {
+        let note = gtk::Label::builder()
+            .accessible_role(gtk::AccessibleRole::Status)
+            .wrap(true)
+            .xalign(0.)
+            .build();
+        note.set_visible(false);
+        container.append(&note);
+        let weak = note.downgrade();
+        let ctrl = controller.clone();
+        link_entry.connect_changed(move |field| {
+            if let (Some(note), Ok(c)) = (weak.upgrade(), ctrl.try_borrow()) {
+                let text = verified::replacement_note(&c, !field.text().trim().is_empty());
+                note.set_text(text.unwrap_or_default());
+                note.set_visible(text.is_some());
+            }
+        });
+        note
+    };
     #[cfg(feature = "spl2")]
     let verified = verified::Panel::new(&container, &controller, &changed);
     container.append(&local_connect_button);
@@ -1607,8 +1635,17 @@ fn create_journal_page(
             *presented.borrow_mut() = presentation;
             #[cfg(feature = "spl2")]
             {
-                let asking = verified.update(&c);
-                pairing_box.set_visible(!asking);
+                let note = verified::replacement_note(&c, !link_entry.text().trim().is_empty());
+                replacement_note.set_text(note.unwrap_or_default());
+                replacement_note.set_visible(note.is_some());
+                if c.document.fault.as_deref() == Some("local-connect-failed")
+                    && c.pairing.is_none()
+                {
+                    local_connect_button.set_label(text!("linux.copy.tryagain"));
+                }
+                let active = verified.update(&c);
+                let asking = active && c.document.durable == "held";
+                pairing_box.set_visible(!active);
                 recover.set_visible(false);
                 if asking {
                     mark_container.set_visible(false);
@@ -2285,6 +2322,9 @@ fn create_settings_page(
             {
                 let c = ctrl.borrow();
                 let recover = c.older_daemon && c.service_owner_pid.is_some();
+                #[cfg(feature = "spl2")]
+                let recover =
+                    recover || (verified::needs_restart(&c) && c.service_owner_pid.is_some());
                 restart_button
                     .set_visible(keys.restart_action.is_some() || recover || c.restart.is_some());
                 restart_button.set_sensitive(

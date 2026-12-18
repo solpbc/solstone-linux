@@ -9,7 +9,6 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use spl_core::pairlink;
 use spl_transport::credential::Credential;
 use tokio::sync::{mpsc, oneshot};
 
@@ -28,8 +27,8 @@ use crate::private_file::DurableWriteFault;
 use crate::private_link::{
     CREDENTIALS_FILENAME, LinkFact, LinkFacts, OpenJournalAccess, Pairer, PrivateLinkOwner,
     PrivateStateError, PrivateStateLock, PrivateTargetKind, format_spoken_mark,
-    journal_identity_key, load_credential, pair_and_admit, persist_credential_with_fault,
-    read_private_file,
+    journal_identity_key, load_credential, pair_and_admit, parse_legacy_link,
+    persist_pairing_guarded, read_private_file,
 };
 use crate::sync::{SyncResetHandle, SyncSampler, SyncTrigger};
 use crate::sync_health::SyncHealth;
@@ -72,6 +71,16 @@ pub fn adapt_graphical_link(input: &str) -> Result<String, GraphicalLinkError> {
         return Ok(s.to_string());
     }
     Err(GraphicalLinkError)
+}
+
+#[cfg(feature = "spl2")]
+pub(crate) fn parse_graphical_v2_invitation(
+    adapted: &str,
+) -> Option<spl_core::pairlink::v2::Invitation> {
+    adapted
+        .split_once('#')
+        .filter(|(_, fragment)| !fragment.contains('#'))
+        .and_then(|(_, fragment)| spl_core::pairlink::v2::parse(fragment))
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -173,6 +182,9 @@ pub struct ControlDocument {
     pub pending_mark: Option<MarkRenderDocument>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub confirmed_mark: Option<MarkRenderDocument>,
+    #[cfg(feature = "spl2")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disconnect_id: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unknown_journals: Vec<UnknownJournalDocument>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -328,6 +340,8 @@ pub struct ControlModel {
     pub route_status: Option<RouteStatusModel>,
     pub pending_mark: Option<MarkRenderDocument>,
     pub confirmed_mark: Option<MarkRenderDocument>,
+    #[cfg(feature = "spl2")]
+    pub disconnect_id: Option<String>,
     pub unknown_journals: Vec<UnknownJournalDocument>,
     pub pause_bounded: Option<bool>,
     pub activity_through_pause: bool,
@@ -421,6 +435,8 @@ impl ControlModel {
             route_status: None,
             pending_mark: None,
             confirmed_mark: None,
+            #[cfg(feature = "spl2")]
+            disconnect_id: None,
             unknown_journals: Vec::new(),
             pause_bounded: None,
             activity_through_pause: false,
@@ -516,6 +532,8 @@ pub fn decode_control<E: std::fmt::Display>(
         }),
         pending_mark: doc.pending_mark,
         confirmed_mark: doc.confirmed_mark,
+        #[cfg(feature = "spl2")]
+        disconnect_id: doc.disconnect_id,
         unknown_journals: doc.unknown_journals,
         pause_bounded: doc.pause_bounded,
         activity_through_pause: doc.activity_through_pause,
@@ -1299,6 +1317,16 @@ fn build_control_document(
         route_status: route_status.cloned(),
         pending_mark,
         confirmed_mark,
+        #[cfg(feature = "spl2")]
+        disconnect_id: current_pairing.filter(|id| {
+            phase.durable == "confirmed"
+                && matches!(disk, Some(DiskCredential::KeyedConfirmed(_)))
+                && phase
+                    .current_owner_pairing_id
+                    .as_ref()
+                    .or(phase.failed_owner_pairing_id.as_ref())
+                    == Some(id)
+        }),
         unknown_journals,
         pause_bounded,
         activity_through_pause: snapshot.paused && snapshot.activity_through_pause,
@@ -1787,6 +1815,7 @@ impl WindowControlSupervisor {
             if !self.keyed_slot {
                 return Err(error);
             }
+            drain_origin_in_blocking(resolve_config_dir(&self.config_paths), "startup").await;
             let invalid = matches!(error, PrivateStateError::MalformedCredential);
             self.upload.publish_link_fact(if invalid {
                 LinkFact::PrivateStateInvalid
@@ -1794,7 +1823,14 @@ impl WindowControlSupervisor {
                 LinkFact::TransportUnavailable
             });
             let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
-            phase.durable = if invalid { "unavailable" } else { "held" }.into();
+            phase.durable = if invalid {
+                "unavailable"
+            } else if phase.failed_owner_pairing_id.is_some() {
+                "confirmed"
+            } else {
+                "held"
+            }
+            .into();
             phase.owner_status = "failed".into();
             phase.fault = Some("owner-start-failed".into());
         }
@@ -1953,9 +1989,11 @@ impl WindowControlSupervisor {
             Startup::Held => {
                 let session = crate::private_link::direct::window::pending(&self.cloned_lock)
                     .map_err(|_| PrivateStateError::MalformedCredential)?;
+                forget_origin_in_blocking(resolve_config_dir(&self.config_paths), "startup").await;
                 self.hold_keyed(session);
             }
             Startup::Vacant => {
+                forget_origin_in_blocking(resolve_config_dir(&self.config_paths), "startup").await;
                 self.upload.publish_link_fact(LinkFact::PairingRequired);
                 self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable = "unpaired".into();
             }
@@ -1970,6 +2008,13 @@ impl WindowControlSupervisor {
         keyed: Arc<crate::private_link::persistent::Owner>,
     ) -> Result<(), PrivateStateError> {
         use crate::private_link::persistent;
+        // A failed bridge startup can still leave a confirmed local pairing.
+        self.phase
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .failed_owner_pairing_id = Some(crate::private_link::compute_pairing_id(
+            &keyed.view()?.client_cert_pem,
+        ));
         let owner = ProductionOwner {
             owner: persistent::start(
                 keyed.clone(),
@@ -2054,6 +2099,12 @@ impl WindowControlSupervisor {
                     owner.fence_writer();
                     let _ = owner.shutdown().await;
                 }
+                close_journal_in_blocking(self.open_journal.clone()).await;
+                drain_origin_in_blocking(
+                    resolve_config_dir(&self.config_paths),
+                    "recheck-unreadable",
+                )
+                .await;
                 self.upload.prepare_new_owner();
                 self.upload.publish_link_fact(LinkFact::PrivateStateInvalid);
                 self.current_owner_identity_key = None;
@@ -2242,11 +2293,8 @@ impl WindowControlSupervisor {
             | SupervisorCommand::AnswerPairing { responder, .. }
             | SupervisorCommand::CancelPairing { responder, .. }
             | SupervisorCommand::AbandonPairing { responder, .. }
-                if self.keyed_slot
-                    || !matches!(
-                        crate::private_link::persistent::uses_slot(self.cloned_lock.root()),
-                        Ok(false)
-                    ) =>
+                if (self.keyed_slot && self.pending_candidate.is_none())
+                    || !self.legacy_writable() =>
             {
                 let _ = responder.send(self.assemble_current(None));
             }
@@ -2348,6 +2396,19 @@ impl WindowControlSupervisor {
     }
 
     async fn handle_begin_pairing(&mut self, link: String) -> String {
+        let link = adapt_graphical_link(&link)
+            .map_err(|_| PrivateStateError::PairInputInvalid)
+            .and_then(|link| parse_legacy_link(&link).map(|_| link));
+        // A refused link must not retire a registration awaiting an answer.
+        let refusal = match &link {
+            Err(PrivateStateError::InsecureRelay) => Some("insecure-relay"),
+            Err(_) if self.pending_candidate.is_some() => Some("malformed-link"),
+            _ => None,
+        };
+        if let Some(reason) = refusal {
+            self.phase.lock().unwrap_or_else(|p| p.into_inner()).fault = Some(reason.into());
+            return self.assemble_current(None);
+        }
         if let Some(cand) = self.pending_candidate.take() {
             retire_client_registration(&cand.credential).await;
             let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
@@ -2357,26 +2418,8 @@ impl WindowControlSupervisor {
         self.attempt_counter += 1;
         let attempt_id = self.attempt_counter.to_string();
 
-        let link = match adapt_graphical_link(&link) {
-            Ok(adapted) => adapted,
-            Err(_) => {
-                {
-                    let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
-                    phase.pending_instance_id = None;
-                    phase.attempt = Some(AttemptDocument {
-                        id: attempt_id,
-                        pairing_id: String::new(),
-                        state: "malformed".into(),
-                        mark: None,
-                    });
-                    phase.fault = Some("malformed-link".into());
-                }
-                return self.assemble_current(None);
-            }
-        };
-
-        let _parsed_link = match pairlink::parse(&link) {
-            Ok(p) => p,
+        let link = match link {
+            Ok(link) => link,
             Err(_) => {
                 {
                     let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
@@ -2654,9 +2697,17 @@ impl WindowControlSupervisor {
             )?;
             // No rollback can be guaranteed after an I/O error. Leave this durable fence
             // through every partial write; a fresh explicit confirmation can finish it.
+            #[cfg(feature = "spl2")]
+            if self.keyed_slot && !keyed::legacy_vacancy(&self.cloned_lock) {
+                return Err(PrivateStateError::CredentialChanged);
+            }
             begin_pairing_commit(&config_root, &cand.pairing_id, fault.as_ref())?;
             credential_write_attempted = true;
-            persist_credential_with_fault(&config_root, &cand.credential, fault.as_ref())?;
+            #[cfg(feature = "spl2")]
+            let vacant = self.keyed_slot;
+            #[cfg(not(feature = "spl2"))]
+            let vacant = false;
+            persist_pairing_guarded(&config_root, &cand.credential, fault.as_ref(), vacant)?;
             write_pairing_answer_with_fault(&config_root, &cand.pairing_id, fault.as_ref())?;
             finish_pairing_commit_with_fault(&config_root, &cand.pairing_id, fault.as_ref())
         }
@@ -2674,6 +2725,12 @@ impl WindowControlSupervisor {
                 "unavailable".into()
             } else {
                 self.check_durable_state()
+            };
+            #[cfg(feature = "spl2")]
+            let durable_state = if !uncertain && self.keyed_slot && self.legacy_writable() {
+                "unpaired".into()
+            } else {
+                durable_state
             };
             self.upload
                 .link_facts()
@@ -2711,6 +2768,10 @@ impl WindowControlSupervisor {
             return self.assemble_current(None);
         }
 
+        #[cfg(feature = "spl2")]
+        {
+            self.keyed_slot = false;
+        }
         forget_origin_in_blocking(config_root.clone(), "pairing-replaced").await;
         self.sync_reset.reset_association_blockers();
         self.paired_anew();
@@ -4326,6 +4387,77 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn malformed_https_06_keeps_the_pending_window_registration() {
+        let h = TestHarness::new(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("pending"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        let first = h.handler.begin_pairing(TEST_PAIR_LINK.to_owned()).await;
+        let pending = decode_control_str(&first).unwrap().attempt.unwrap();
+        assert_eq!(pending.state, "pending");
+        let fragment =
+            crate::private_link::tests::relay_pair_link_for("https://relay.invalid/path");
+        let reply = h
+            .handler
+            .begin_pairing(format!("https://go.solstone.app/p#{fragment}"))
+            .await;
+        let state = decode_control_str(&reply).unwrap();
+        assert_eq!(state.fault.as_deref(), Some("malformed-link"));
+        assert_eq!(state.attempt, Some(pending));
+        assert_eq!(h.pairer.calls.load(Ordering::SeqCst), 1);
+        h.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn non_https_06_window_refuses_without_dial_fallback_or_replacement() {
+        let fragment = crate::private_link::tests::relay_pair_link_for("http://127.0.0.1:9090");
+        let link = format!("https://go.solstone.app/p#{fragment}");
+        for confirmed in [false, true] {
+            let h = TestHarness::new(
+                confirmed.then(|| sample_valid_credential("before")),
+                confirmed,
+                Arc::new(FakePairer::new(sample_valid_credential("other"))),
+                Arc::new(FakeOwnerStarter::default()),
+                Arc::new(NoWriteFault),
+            )
+            .await;
+            let path = h.config_root.join(CREDENTIALS_FILENAME);
+            let before = fs::read(&path).ok();
+            let association = h.upload.capture_association();
+            let result = h.handler.begin_pairing(link.clone()).await;
+            let state = decode_control_str(&result).unwrap();
+            assert_eq!(state.fault.as_deref(), Some("insecure-relay"));
+            assert_eq!(
+                state.durable,
+                if confirmed { "confirmed" } else { "unpaired" }
+            );
+            assert!(state.attempt.is_none());
+            #[cfg(feature = "spl2")]
+            if !confirmed {
+                let reply = h
+                    .handler
+                    .verified_pairing(
+                        "link".into(),
+                        format!("solstone://pair#{fragment}"),
+                        String::new(),
+                    )
+                    .await;
+                let state = decode_control_str(&reply).unwrap();
+                assert_eq!(state.fault.as_deref(), Some("insecure-relay"));
+                assert_eq!(state.durable, "unpaired");
+            }
+            assert_eq!(h.pairer.calls.load(Ordering::SeqCst), 0);
+            assert_eq!(fs::read(path).ok(), before);
+            assert!(h.upload.association_is_current(&association));
+            h.shutdown().await;
+        }
+    }
+
     #[cfg(all(feature = "spl2", feature = "full-tests"))]
     #[tokio::test]
     async fn keyed_question_survives_restart_but_answers_do_not() {
@@ -4620,6 +4752,139 @@ mod tests {
 
     #[cfg(all(feature = "spl2", feature = "full-tests"))]
     #[tokio::test]
+    async fn keyed_disconnect_retires_only_the_displayed_owner() {
+        use crate::private_link::persistent;
+        let mut h = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| persistent::fixture(lock, true),
+        )
+        .await;
+        let shown = decode_control_str(&h.handler.get_control_state()).unwrap();
+        let old = shown.disconnect_id.unwrap();
+        let captured = h.upload.capture_association();
+        let disconnect = |id| {
+            h.handler
+                .verified_pairing("disconnect".into(), String::new(), id)
+        };
+        disconnect("stale".into()).await;
+        assert!(h.upload.association_is_current(&captured));
+        assert!(h.upload.has_capability());
+        assert!(crate::journal_origin::active_store_id_for_test(&h.config_root).is_some());
+        let result = decode_control_str(&disconnect(old).await).unwrap();
+        assert_eq!(
+            (result.durable.as_str(), result.owner.as_str()),
+            ("unpaired", "absent")
+        );
+        assert!(result.disconnect_id.is_none() && result.confirmed_mark.is_none());
+        assert!(matches!(
+            persistent::inspect(&h._daemon_lock),
+            Ok(persistent::Startup::Vacant)
+        ));
+        assert!(crate::journal_origin::active_store_id_for_test(&h.config_root).is_none());
+        assert!(!h.upload.has_capability() && !h.upload.is_revoked());
+        assert!(!h.upload.association_is_current(&captured));
+        expect_new_invitation(&h).await;
+        h.restart().await;
+        assert_eq!(
+            decode_control_str(&h.handler.get_control_state())
+                .unwrap()
+                .durable,
+            "unpaired"
+        );
+        h.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_disconnect_accepts_legacy_link_immediately_and_after_restart() {
+        use crate::private_link::persistent;
+        for restart in [false, true] {
+            let mut h = TestHarness::seeded(
+                None,
+                false,
+                Arc::new(FakePairer::new(sample_valid_credential("other"))),
+                Arc::new(FakeOwnerStarter::default()),
+                Arc::new(NoWriteFault),
+                |lock| persistent::fixture(lock, true),
+            )
+            .await;
+            let shown = decode_control_str(&h.handler.get_control_state()).unwrap();
+            h.handler
+                .verified_pairing(
+                    "disconnect".into(),
+                    String::new(),
+                    shown.disconnect_id.unwrap(),
+                )
+                .await;
+            if restart {
+                h.restart().await;
+            }
+            let begin = h
+                .handler
+                .verified_pairing("link".into(), TEST_PAIR_LINK.to_owned(), String::new())
+                .await;
+            let pending = decode_control_str(&begin).unwrap();
+            assert_eq!(pending.view, SessionView::Pending);
+            let attempt = pending.attempt.unwrap();
+            assert!(attempt.mark.is_some());
+            assert!(matches!(
+                persistent::inspect(&h._daemon_lock),
+                Ok(persistent::Startup::Vacant)
+            ));
+            let answer = h
+                .handler
+                .answer_pairing(attempt.id, attempt.pairing_id, true)
+                .await;
+            assert_eq!(decode_control_str(&answer).unwrap().owner, "running");
+            assert!(matches!(
+                persistent::inspect(&h._daemon_lock),
+                Ok(persistent::Startup::Legacy)
+            ));
+            h.restart().await;
+            let reopened = decode_control_str(&h.handler.get_control_state()).unwrap();
+            assert_eq!(reopened.durable, "confirmed");
+            assert_eq!(reopened.owner, "running");
+            assert!(reopened.disconnect_id.is_none());
+            h.shutdown().await;
+        }
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_disconnect_cannot_report_success_after_storage_loss() {
+        use crate::private_link::persistent;
+        let h = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| persistent::fixture(lock, true),
+        )
+        .await;
+        let shown = decode_control_str(&h.handler.get_control_state()).unwrap();
+        fs::write(h.config_root.join(CREDENTIALS_FILENAME), b"damaged").unwrap();
+        let reply = h
+            .handler
+            .verified_pairing(
+                "disconnect".into(),
+                String::new(),
+                shown.disconnect_id.unwrap(),
+            )
+            .await;
+        let result = decode_control_str(&reply).unwrap();
+        assert_eq!(result.durable, "unavailable");
+        assert_eq!(result.fault.as_deref(), Some("disconnect-failed"));
+        assert!(!h.upload.has_capability());
+        h.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
     async fn keyed_revocation_clears_control_state_and_keeps_terminal_health() {
         use crate::private_link::persistent;
         let harness = TestHarness::seeded(
@@ -4655,6 +4920,13 @@ mod tests {
                 .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
                 .await;
         }
+        expect_new_invitation(&harness).await;
+        assert!(harness.upload.is_revoked());
+        harness.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    async fn expect_new_invitation(harness: &TestHarness) {
         use spl_core::pairlink::v2::{Route, encode};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let fragment = encode(
@@ -4682,8 +4954,6 @@ mod tests {
             decode_control_str(&reply).unwrap().fault.as_deref(),
             Some("pair-failed")
         );
-        assert!(harness.upload.is_revoked());
-        harness.shutdown().await;
     }
 
     #[cfg(all(feature = "spl2", feature = "full-tests"))]
@@ -4718,6 +4988,224 @@ mod tests {
             );
             h.shutdown().await;
         }
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_startup_and_recheck_reconcile_journal_origin() {
+        use crate::private_link::persistent;
+        use std::os::unix::fs::PermissionsExt;
+
+        let write_vacant = |root: &std::path::Path| {
+            let body = b"\"Vacant\"";
+            let sum = serde_json::to_string(&spl_core::ca::sha256(body)).unwrap();
+            let path = root.join(CREDENTIALS_FILENAME);
+            fs::write(&path, format!(r#"{{"spl2":"Vacant","checksum":{sum}}}"#)).unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        };
+
+        // 1. Vacant keyed slot clears stale origin on startup.
+        let mut stale_vacant_dir = None;
+        let h_vacant = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| {
+                write_vacant(lock.root());
+                let prepared =
+                    crate::journal_origin::prepare_for_pairing(lock.root(), "stale", "stale:01")
+                        .unwrap();
+                stale_vacant_dir = Some(prepared.data_dir);
+            },
+        )
+        .await;
+        h_vacant.handler.recheck_terminal().await;
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&h_vacant.config_root),
+            None
+        );
+        assert!(!stale_vacant_dir.unwrap().exists());
+        assert_eq!(
+            decode_control_str(&h_vacant.handler.get_control_state())
+                .unwrap()
+                .durable,
+            "unpaired"
+        );
+        h_vacant.shutdown().await;
+
+        // 2. Held keyed slot clears stale origin on startup while keeping the attempt active.
+        let mut stale_held_dir = None;
+        let h_held = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| {
+                persistent::pending_fixture(lock, false, 64321);
+                let prepared =
+                    crate::journal_origin::prepare_for_pairing(lock.root(), "stale", "stale:02")
+                        .unwrap();
+                stale_held_dir = Some(prepared.data_dir);
+            },
+        )
+        .await;
+        h_held.handler.recheck_terminal().await;
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&h_held.config_root),
+            None
+        );
+        assert!(!stale_held_dir.unwrap().exists());
+        assert_eq!(
+            decode_control_str(&h_held.handler.get_control_state())
+                .unwrap()
+                .durable,
+            "held"
+        );
+        h_held.shutdown().await;
+
+        // 3. Damaged keyed slot preserves active origin and drains orphans on startup.
+        let mut damaged_active = None;
+        let mut damaged_orphan = None;
+        let h_damaged = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| {
+                let path = lock.root().join(CREDENTIALS_FILENAME);
+                fs::write(&path, br#"{"spl2":"Vacant","checksum":[0]}"#).unwrap();
+                fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+                let active =
+                    crate::journal_origin::prepare_for_pairing(lock.root(), "live", "live:01")
+                        .unwrap();
+                let orphan = lock
+                    .root()
+                    .join(crate::journal_origin::VIEWER_STORAGE_DIRNAME)
+                    .join("cccccccccccccccccccccccccccccccc");
+                fs::create_dir(&orphan).unwrap();
+                damaged_active = Some((active.store_id, active.data_dir));
+                damaged_orphan = Some(orphan);
+            },
+        )
+        .await;
+        h_damaged.handler.recheck_terminal().await;
+        let (active_id, active_data_dir) = damaged_active.unwrap();
+        assert!(!damaged_orphan.unwrap().exists());
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&h_damaged.config_root),
+            Some(active_id)
+        );
+        assert!(active_data_dir.exists());
+        assert_eq!(
+            decode_control_str(&h_damaged.handler.get_control_state())
+                .unwrap()
+                .durable,
+            "unavailable"
+        );
+        h_damaged.shutdown().await;
+
+        // 4. Tampered confirmed slot on runtime recheck closes retained journal, clears snapshot,
+        //    drains orphans, and preserves active origin.
+        let h_recheck = TestHarness::seeded(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+            |lock| persistent::fixture(lock, true),
+        )
+        .await;
+        h_recheck.handler.recheck_terminal().await;
+        let active_id = crate::journal_origin::active_store_id_for_test(&h_recheck.config_root)
+            .expect("confirmed keyed startup prepares active origin");
+        let active_store_dir = h_recheck
+            .config_root
+            .join(crate::journal_origin::VIEWER_STORAGE_DIRNAME)
+            .join(&active_id);
+        assert!(active_store_dir.exists());
+        let (_target, cap) = open_journal_fixture("https://journal.example");
+        h_recheck.open_journal.install(cap);
+        assert!(h_recheck.open_journal.available());
+        let orphan = h_recheck
+            .config_root
+            .join(crate::journal_origin::VIEWER_STORAGE_DIRNAME)
+            .join("dddddddddddddddddddddddddddddddd");
+        fs::create_dir(&orphan).unwrap();
+        let cred_path = h_recheck.config_root.join(CREDENTIALS_FILENAME);
+        fs::write(&cred_path, br#"{"spl2":"Vacant","checksum":[0]}"#).unwrap();
+        fs::set_permissions(&cred_path, fs::Permissions::from_mode(0o600)).unwrap();
+        h_recheck
+            .clock
+            .advance_and_yield(JOURNAL_MARK_RECHECK_INTERVAL)
+            .await;
+        h_recheck.handler.recheck_terminal().await;
+        assert!(!h_recheck.open_journal.available());
+        assert!(h_recheck.open_journal.snapshot().is_err());
+        assert!(!orphan.exists());
+        assert_eq!(
+            crate::journal_origin::active_store_id_for_test(&h_recheck.config_root),
+            Some(active_id)
+        );
+        assert!(active_store_dir.exists());
+        assert_eq!(
+            decode_control_str(&h_recheck.handler.get_control_state())
+                .unwrap()
+                .durable,
+            "unavailable"
+        );
+        h_recheck.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_gui_rejects_double_envelope_pairing_links() {
+        use spl_core::pairlink::v2::{Route, encode};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let fragment = encode(
+            &Route::Direct {
+                addresses: vec![std::net::Ipv4Addr::LOCALHOST],
+                port: listener.local_addr().unwrap().port(),
+            },
+            [5; 16],
+            &[6; 32],
+        )
+        .unwrap();
+        let h = TestHarness::new(
+            None,
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("other"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        for link in [
+            format!(
+                "solstone://pair#https://go.solstone.app/p#{}",
+                fragment.expose()
+            ),
+            format!(
+                "https://go.solstone.app/p#https://go.solstone.app/p#{}",
+                fragment.expose()
+            ),
+        ] {
+            let reply = h
+                .handler
+                .verified_pairing("link".into(), link, String::new())
+                .await;
+            let model = decode_control_str(&reply).unwrap();
+            assert_eq!(model.durable, "unpaired");
+            assert_eq!(model.fault.as_deref(), Some("malformed-link"));
+        }
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
+        h.shutdown().await;
     }
 
     #[tokio::test]
@@ -5479,6 +5967,82 @@ mod tests {
         assert_eq!(starter.starts.load(Ordering::SeqCst), 2, "running again");
         assert_eq!(harness.new_pairings.load(Ordering::SeqCst), 0);
         harness.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
+    async fn keyed_vacancy_after_interrupted_legacy_commit_allows_a_fresh_ceremony() {
+        use crate::private_link::persistent;
+        for keyed in [false, true] {
+            let fault = Arc::new(CommitWriteFault {
+                armed: AtomicBool::new(false),
+                writes: AtomicUsize::new(0),
+                target: 2,
+                stage: DurableWriteStage::Rename,
+            });
+            let mut h = TestHarness::seeded(
+                None,
+                false,
+                Arc::new(FakePairer::new(sample_valid_credential("next"))),
+                Arc::new(FakeOwnerStarter::default()),
+                fault.clone(),
+                |lock| persistent::fixture(lock, true),
+            )
+            .await;
+            let shown = decode_control_str(&h.handler.get_control_state()).unwrap();
+            h.handler
+                .verified_pairing(
+                    "disconnect".into(),
+                    String::new(),
+                    shown.disconnect_id.unwrap(),
+                )
+                .await;
+            let begin = h
+                .handler
+                .verified_pairing("link".into(), TEST_PAIR_LINK.into(), String::new())
+                .await;
+            let att = decode_control_str(&begin).unwrap().attempt.unwrap();
+            fault.armed.store(true, Ordering::SeqCst);
+            let failed = h
+                .handler
+                .answer_pairing(att.id, att.pairing_id.clone(), true)
+                .await;
+            let model = decode_control_str(&failed).unwrap();
+            assert_eq!(model.fault.as_deref(), Some("commit-failed"));
+            assert_eq!(model.durable, "unpaired");
+            assert!(crate::journal_mark::interrupted_vacancy(&h.config_root));
+            h.restart().await;
+            assert!(crate::journal_mark::interrupted_vacancy(&h.config_root));
+            assert!(!is_pairing_confirmed(&h.config_root, &att.pairing_id));
+            assert!(!h.upload.has_capability());
+            if keyed {
+                // The fresh invitation reaches the test listener; its failed
+                // handshake cannot publish the interrupted legacy pairing.
+                expect_new_invitation(&h).await;
+                assert!(matches!(
+                    persistent::inspect(&h._daemon_lock),
+                    Ok(persistent::Startup::Vacant)
+                ));
+                assert!(!h.upload.has_capability());
+            } else {
+                let begin = h
+                    .handler
+                    .verified_pairing("link".into(), TEST_PAIR_LINK.into(), String::new())
+                    .await;
+                let fresh = decode_control_str(&begin).unwrap().attempt.unwrap();
+                assert!(fresh.mark.is_some());
+                assert!(pairing_commit_pending(&h.config_root));
+                assert!(!h.upload.has_capability());
+                let yes = h
+                    .handler
+                    .answer_pairing(fresh.id, fresh.pairing_id.clone(), true)
+                    .await;
+                assert_eq!(decode_control_str(&yes).unwrap().durable, "confirmed");
+                assert!(is_pairing_confirmed(&h.config_root, &fresh.pairing_id));
+            }
+            assert!(!pairing_commit_pending(&h.config_root));
+            h.shutdown().await;
+        }
     }
 
     #[tokio::test]

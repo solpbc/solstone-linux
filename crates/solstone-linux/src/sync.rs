@@ -10813,6 +10813,90 @@ mod tests {
 
     #[cfg(all(feature = "spl2", feature = "full-tests"))]
     #[tokio::test]
+    async fn keyed_waiting_segment_follows_only_the_new_confirmed_owner() {
+        use crate::private_link::{PrivateStateLock, direct::window, persistent};
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            stream: "archon".to_owned(),
+            ..Default::default()
+        };
+        config.ensure_dirs().unwrap();
+        let old = PrivateLinkPeer::start_keyed().await;
+        let next = PrivateLinkPeer::start_keyed().await;
+        let lock = PrivateStateLock::acquire(&config.config_dir).unwrap();
+        persistent::fixture_at(&lock, true, old.credential().endpoints[0].port);
+        let persistent::Startup::Confirmed(first) = persistent::inspect(&lock).unwrap() else {
+            panic!()
+        };
+        let owner = persistent::start(
+            first,
+            lock.try_clone().unwrap(),
+            "archon",
+            Default::default(),
+        )
+        .await
+        .unwrap();
+        let id = owner.capability().writer().pairing_id().to_owned();
+        let (_, client, mut worker) = probe_worker(config, owner.capability());
+        let data = b"waiting offline";
+        let segment = create_segment(&temp, "120000_300", data);
+        let path = segment.join("screen.webm");
+        client.prepare_new_owner();
+        owner.shutdown().await.unwrap();
+        persistent::disconnect(&lock, &id).unwrap();
+        worker.sync_pass().await;
+        assert_eq!(fs::read(&path).unwrap(), data);
+        persistent::pending_fixture(&lock, false, next.credential().endpoints[0].port);
+        worker.sync_pass().await;
+        assert!(next.requests().is_empty());
+        assert_eq!(fs::read(&path).unwrap(), data);
+
+        next.enqueue_response(200, b"{}".to_vec());
+        let pending = window::pending(&lock).unwrap();
+        let window::ResultState::Connected(second) = pending.answer_window("yes").await.unwrap()
+        else {
+            panic!()
+        };
+        let owner = persistent::start(second, lock, "archon", client.link_facts())
+            .await
+            .unwrap();
+        client.install_capability(owner.capability());
+        next.enqueue_response(
+            200,
+            json!({
+                "status":"ok", "segment":"120000_300", "file_descriptors":[{
+                    "submitted":"screen.webm", "written":"screen.webm", "size":data.len(),
+                    "sha256":sha256_file(&path).unwrap(), "disposition":"written"
+                }]
+            })
+            .to_string(),
+        );
+        worker.sync_pass().await;
+        let delivered = next
+            .requests()
+            .into_iter()
+            .find(|request| request.path == "/app/devices/ingest")
+            .unwrap();
+        assert!(
+            delivered
+                .body
+                .windows(data.len())
+                .any(|bytes| bytes == data)
+        );
+        assert!(
+            !old.requests()
+                .iter()
+                .any(|request| request.path == "/app/devices/ingest")
+        );
+        owner.shutdown().await.unwrap();
+        old.shutdown().await;
+        next.shutdown().await;
+    }
+
+    #[cfg(all(feature = "spl2", feature = "full-tests"))]
+    #[tokio::test]
     async fn keyed_http_refusal_backs_off_and_recovers_on_the_same_carrier() {
         for custody in [false, true] {
             check_keyed_refusal(custody, PrivateLinkPeer::start_keyed().await, true).await;

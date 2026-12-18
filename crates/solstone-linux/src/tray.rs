@@ -217,7 +217,18 @@ impl Tray for KsniTray {
             }
             .into(),
         );
-        if journal_paired(self.model.health_state) {
+        if self.model.health_state == HealthState::JournalMarkHeld {
+            rows.push(
+                StandardItem {
+                    label: text!("linux.copy.confirmyourjournalsmark").into(),
+                    activate: Box::new(|_: &mut KsniTray| {
+                        crate::cli::spawn_journal_window_from_tray();
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            );
+        } else if journal_paired(self.model.health_state) {
             rows.push(
                 StandardItem {
                     label: text!("linux.tray.openjournal").into(),
@@ -433,6 +444,16 @@ mod tests {
             };
             assert_eq!(open_journal.enabled, expected);
         }
+    }
+
+    #[test]
+    fn keyed_held_menu_offers_confirmation_before_opening_the_journal() {
+        let mut tray = tray();
+        tray.model.health_state = HealthState::JournalMarkHeld;
+        let menu = tray.menu();
+        let labels = labels(&menu);
+        assert!(labels.contains(&text!("linux.copy.confirmyourjournalsmark")));
+        assert!(!labels.contains(&text!("linux.tray.openjournal")));
     }
 
     #[test]

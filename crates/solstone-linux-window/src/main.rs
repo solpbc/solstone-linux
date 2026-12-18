@@ -90,7 +90,13 @@ fn main() {
                 .flatten()
                 .and_then(solstone_linux::shell_model::TileId::from_slug)
         });
-        if let Some(tile) = source_tile {
+        if args
+            .iter()
+            .skip(1)
+            .any(|arg| arg.to_str() == Some(solstone_linux::cli::WINDOW_JOURNAL_ARG))
+        {
+            deck::show_journal();
+        } else if let Some(tile) = source_tile {
             ui::show_source(app, tile);
         } else if args
             .iter()

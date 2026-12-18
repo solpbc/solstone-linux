@@ -108,6 +108,8 @@ enum CandidateCommand {
         /// Must equal the host architecture; defaults to it.
         #[arg(long)]
         arch: Option<String>,
+        #[arg(long)]
+        spl2: bool,
     },
     Prove {
         #[arg(long)]
@@ -291,9 +293,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     expected_release_commit,
                     advisory_descriptor,
                     arch,
+                    spl2,
                 } => create_candidate_for_arch(
                     &root,
                     select_release_arch(arch.as_deref(), ReleaseArch::host_machine()?.as_str())?,
+                    spl2,
                     &expected_release_commit,
                     &advisory_descriptor,
                     &processes,

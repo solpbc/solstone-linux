@@ -1,0 +1,17 @@
+{
+  "description": "Disconnect a paired computer from the Linux app.",
+  "context": "Journal tab. The invitation and connection on other devices are unchanged.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "eecf695718926df345ee157b172764ed372b285b4f2d00c9f1f0cb03b5e2c1f4",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

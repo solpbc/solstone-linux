@@ -63,6 +63,7 @@ pub struct IntakeKeys {
 pub fn map_fault(model: &ControlModel) -> Option<CopyKey> {
     Some(match model.fault.as_deref()? {
         "malformed-link" => CopyKey::PairingBadLink,
+        "insecure-relay" => CopyKey::PairingInsecureRelay,
         "pair-failed" => CopyKey::PairingFailed,
         "unverifiable" if model.durable == "confirmed" => {
             CopyKey::PairingReplacementUnavailableDetail
@@ -517,6 +518,12 @@ pub fn map_pairing(model: &ControlModel, attempt_outcome: Option<&str>) -> Pairi
             "local-connect-failed" => {
                 return PairingKeys {
                     title: Some(CopyKey::LocalJournalConnectFailed),
+                    ..Default::default()
+                };
+            }
+            "insecure-relay" => {
+                return PairingKeys {
+                    title: Some(CopyKey::PairingInsecureRelay),
                     ..Default::default()
                 };
             }
@@ -1063,6 +1070,20 @@ mod tests {
         assert_eq!(
             validate_settings_changes(&saved, Some("0")),
             Err(CopyKey::SettingsSegmentInvalid)
+        );
+    }
+
+    #[test]
+    fn non_https_06_identifies_the_refused_relay() {
+        let mut model = ControlModel::unknown();
+        model.fault = Some("insecure-relay".into());
+        assert_eq!(
+            map_pairing(&model, None).title,
+            Some(CopyKey::PairingInsecureRelay)
+        );
+        assert_eq!(
+            CopyKey::PairingInsecureRelay.as_str(),
+            solstone_i18n::text!("linux.pair.insecurerelay")
         );
     }
 

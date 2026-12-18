@@ -2300,6 +2300,7 @@ fn lane_request<'a>(
     fedora: &'a ImageIdentity,
 ) -> LaneRequest<'a> {
     LaneRequest {
+        spl2: false,
         arch: ReleaseArch::X86_64,
         repo: &repo.root,
         context,
@@ -2380,8 +2381,22 @@ exit 0
         &ubuntu,
         &fedora,
     );
-    build_lane(&request).unwrap();
+    let mut evidence = build_lane(&request).unwrap();
     let argv = fs::read(record).unwrap();
+    assert!(
+        argv.split(|b| *b == 0)
+            .any(|arg| arg == b"RELEASE_FEATURE=")
+    );
+    let enabled = LaneRequest {
+        spl2: true,
+        ..request
+    };
+    assert!(validate_lane_evidence(&evidence, &enabled).is_err());
+    evidence.features.push("spl2".into());
+    validate_lane_evidence(&evidence, &enabled).unwrap();
+    assert!(validate_lane_evidence(&evidence, &request).is_err());
+    evidence.features.push("full-tests".into());
+    assert!(validate_lane_evidence(&evidence, &enabled).is_err());
     assert!(
         argv.windows(b"--pull=never".len())
             .any(|window| window == b"--pull=never")

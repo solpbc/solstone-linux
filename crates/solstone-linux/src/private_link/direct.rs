@@ -8,14 +8,13 @@ pub use super::custody::State;
 use super::custody::{Action, Direct, Hosted, Identity, Slot, Snapshot, Unavailable};
 pub use local::enroll_local;
 use spl_core::{
-    ca,
     http::HttpResponse,
     mark::{Mark, MarkComparison, mark_from_jid},
-    pairlink::v2::{RelayBundle, Route, parse},
+    pairlink::v2::{Route, parse},
 };
 use spl_transport::{
-    credential::generate_p256_csr,
-    keyed::{self, Enrollment, Failure, Generation, Request},
+    DialOptions,
+    keyed::{self, DeviceInfo, Failure, Generation, Request, RouteBudget},
 };
 use std::{future::ready, net::Ipv4Addr, path::Path, time::Duration};
 use tokio::{
@@ -74,6 +73,87 @@ struct Staged {
     acknowledged: bool,
 }
 
+fn device_info(label: &str) -> DeviceInfo<'_> {
+    DeviceInfo {
+        device_label: label,
+        platform: Some("linux"),
+        client_label: None,
+    }
+}
+
+struct Stager<'a> {
+    slot: &'a mut Slot,
+    empty: Option<Snapshot>,
+    persisted: Option<Option<Snapshot>>,
+    local: bool,
+}
+
+impl<'a> Stager<'a> {
+    fn new(slot: &'a mut Slot, empty: Snapshot, local: bool) -> Self {
+        Self {
+            slot,
+            empty: Some(empty),
+            persisted: None,
+            local,
+        }
+    }
+
+    fn stage(
+        &mut self,
+        record: keyed::Unconfirmed,
+        route: &Route,
+        key: &spl_transport::credential::GeneratedCsr,
+        relay_bundle: Option<&[u8]>,
+    ) -> bool {
+        let pair = match (route, relay_bundle) {
+            (Route::Direct { .. }, None) => {
+                Direct::from_unconfirmed(record, route, key.key_pkcs8_der.clone(), self.local, 0)
+            }
+            (Route::Relay(origin), Some(wire)) if !self.local => {
+                let mut private_key = key.key_pkcs8_der.clone();
+                let direct = Direct {
+                    identity: Identity {
+                        jid: record.jid,
+                        handle: record.id,
+                        cid: spl_core::ca::sha256(&record.leaf),
+                    },
+                    ca: record.ca,
+                    leaf: record.leaf,
+                    private_key: std::mem::take(&mut *private_key),
+                    device: record.parents.dev,
+                    addresses: Vec::new(),
+                    port: 0,
+                    hosted: Some(Hosted {
+                        origin: origin.clone(),
+                        bundle: wire.to_vec(),
+                    }),
+                    local: false,
+                };
+                direct.valid().then_some(direct)
+            }
+            _ => None,
+        };
+        let Some(pair) = pair else {
+            return false;
+        };
+        let Some(before) = self.empty.take() else {
+            return false;
+        };
+        let staged = self.slot.stage(before, pair).ok();
+        let ok = staged.is_some();
+        self.persisted = Some(staged);
+        ok
+    }
+
+    fn finish(self, acknowledged: bool) -> Result<Staged, Error> {
+        let snapshot = self
+            .persisted
+            .ok_or(Error::Unavailable)?
+            .ok_or(Error::Storage)?;
+        after_commit(self.slot, snapshot, acknowledged)
+    }
+}
+
 async fn enroll_in(
     slot: &mut Slot,
     link: spl_core::pairlink::v2::Invitation,
@@ -85,65 +165,16 @@ async fn enroll_in(
         return Err(Error::Occupied);
     }
     let route = link.route();
-    let leg_result = match route {
-        Route::Direct { .. } => {
-            let leg =
-                keyed::pair_direct_home(&link, deadline, &spl_transport::DialOptions::default())
-                    .await
-                    .map_err(|_| Error::Unavailable)?;
-            return issue(slot, empty, route, leg, label, deadline, false).await;
-        }
-        Route::Relay(_) => keyed::pair_relay_home(&link, deadline)
-            .await
-            .map_err(|_| Error::Unavailable)?,
-    };
-    issue(slot, empty, route, leg_result, label, deadline, false).await
-}
-
-pub(super) fn pairing(
-    record: keyed::Unconfirmed,
-    route: &Route,
-    mut private_key: zeroize::Zeroizing<Vec<u8>>,
-) -> Option<Direct> {
-    let (addresses, port, hosted) = match (route, record.relay) {
-        (Route::Direct { addresses, port }, None) => (addresses.clone(), *port, None),
-        (Route::Relay(origin), Some(access)) => {
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .ok()?
-                .as_secs();
-            let spki = ca::extract_spki_der(&record.ca).ok()?;
-            let raw = spl_core::relay_window::jid_bytes_from_spki(&spki).ok()?;
-            let bundle = RelayBundle::new(
-                origin,
-                raw,
-                access.bearer(origin, now)?,
-                access.expires(),
-                now,
-            )?;
-            let saved = Hosted {
-                origin: origin.clone(),
-                bundle: bundle.wire(origin, raw, now)?.to_vec(),
-            };
-            (vec![], 0, Some(saved))
-        }
-        _ => return None,
-    };
-    Some(Direct {
-        identity: Identity {
-            jid: record.jid,
-            handle: record.id,
-            cid: ca::sha256(&record.leaf),
-        },
-        ca: record.ca,
-        leaf: record.leaf,
-        private_key: std::mem::take(&mut *private_key),
-        device: record.parents.dev,
-        addresses,
-        port,
-        hosted,
-        local: false,
-    })
+    let mut stager = Stager::new(slot, empty, false);
+    let result = keyed::enroll_invitation(
+        &link,
+        device_info(label),
+        deadline,
+        &DialOptions::default(),
+        |record, key, bundle| stager.stage(record, route, key, bundle),
+    )
+    .await;
+    stager.finish(result.is_ok())
 }
 
 async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
@@ -155,37 +186,16 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
     deadline: Instant,
     local: bool,
 ) -> Result<Staged, Error> {
-    let key = generate_p256_csr(label).map_err(|_| Error::Unavailable)?;
-    let csr = pem::parse(key.csr_pem).map_err(|_| Error::Unavailable)?;
-    let mut private_key = zeroize::Zeroizing::new(
-        pem::parse(key.key_pem.as_bytes())
-            .map_err(|_| Error::Unavailable)?
-            .into_contents(),
-    );
-    let device = Enrollment {
-        csr: csr.contents(),
-        spki: &key.public_key_spki_der,
-        device_label: label,
-        platform: Some("linux"),
-        client_label: None,
-    };
-    let mut persisted = None;
-    let result = leg
-        .enroll(
-            device,
-            |record| {
-                let key_bytes = zeroize::Zeroizing::new(std::mem::take(&mut *private_key));
-                persisted = Some(pairing(record, route, key_bytes).and_then(|mut pair| {
-                    pair.local = local;
-                    slot.stage(empty, pair).ok()
-                }));
-                ready(matches!(persisted, Some(Some(_))))
-            },
-            deadline,
-        )
-        .await;
-    let snapshot = persisted.ok_or(Error::Unavailable)?.ok_or(Error::Storage)?;
-    after_commit(slot, snapshot, result.is_ok())
+    let mut stager = Stager::new(slot, empty, local);
+    let result = keyed::enroll_leg(
+        leg,
+        route,
+        device_info(label),
+        deadline,
+        |record, key, bundle| stager.stage(record, route, key, bundle),
+    )
+    .await;
+    stager.finish(result.is_ok())
 }
 
 fn after_commit(slot: &Slot, snapshot: Snapshot, acknowledged: bool) -> Result<Staged, Error> {
@@ -336,121 +346,68 @@ impl Session {
             return TrackResult::Storage;
         };
         let mut snapshot = Some(self.snapshot);
-        let candidates = proof.addresses.len().max(1);
-        // Storage guarantees exactly one route. Only 07 can have a next address.
-        enum Leg<'a> {
-            Direct(Ipv4Addr),
-            Relay(&'a Hosted),
-        }
-        let routes = proof
-            .addresses
-            .iter()
-            .copied()
-            .map(Leg::Direct)
-            .chain(proof.hosted.as_ref().map(Leg::Relay));
-        let mut uncertain = false;
-        for (index, route) in routes.enumerate() {
-            let now = Instant::now();
-            let leg_deadline = match &route {
-                Leg::Direct(_) => {
-                    let left = u32::try_from(candidates - index).unwrap_or(1);
-                    let share = (deadline.saturating_duration_since(now) / left)
-                        .min(Duration::from_secs(5));
-                    if share.is_zero() {
-                        break;
-                    }
-                    now + share
-                }
-                Leg::Relay(_) => {
-                    if now >= deadline {
-                        break;
-                    }
-                    deadline
-                }
-            };
-            let mut admitted = None;
-            let mut confirmed_snapshot = None;
-            let generation = Generation {
-                id: self.identity.handle,
-                device: &proof.device,
-            };
-            let req = Request {
-                method: request.method,
-                path: request.path,
-                headers: request.headers,
-                body: request.body,
-            };
-            let confirm = |id| {
-                let mut ok = false;
-                if id == self.identity.handle
-                    && let Some(before) = snapshot.take()
-                {
-                    if proof.confirmed {
-                        if self.slot.current(&before) {
-                            confirmed_snapshot = Some(before);
-                            ok = true;
-                        }
-                    } else if let Ok(after) =
-                        self.slot.apply(before, &self.identity, Action::TrafficOk)
-                    {
-                        confirmed_snapshot = Some(after);
+        let mut admitted = None;
+        let mut confirmed_snapshot = None;
+        let generation = Generation {
+            id: self.identity.handle,
+            device: &proof.device,
+        };
+        let confirm = |id| {
+            let mut ok = false;
+            if id == self.identity.handle
+                && let Some(before) = snapshot.take()
+            {
+                if proof.confirmed {
+                    if self.slot.current(&before) {
+                        confirmed_snapshot = Some(before);
                         ok = true;
                     }
+                } else if let Ok(after) = self.slot.apply(before, &self.identity, Action::TrafficOk)
+                {
+                    confirmed_snapshot = Some(after);
+                    ok = true;
                 }
-                admitted = Some(ok);
-                ready(ok)
+            }
+            admitted = Some(ok);
+            ready(ok)
+        };
+        let result = keyed::request_route(
+            proof.dial_route(&self.identity.jid),
+            generation,
+            request,
+            RouteBudget::capped(deadline, keyed::DEFAULT_CANDIDATE_CAP),
+            &DialOptions::default(),
+            || true,
+            confirm,
+        )
+        .await;
+        if let Some(after) = confirmed_snapshot {
+            return TrackResult::Confirmed {
+                slot: self.slot,
+                snapshot: after,
+                result,
             };
-            let result = match route {
-                Leg::Direct(ip) => {
-                    let Some(stream) = connect(ip, proof.port, leg_deadline).await else {
-                        continue;
-                    };
-                    keyed::request_after_admission(stream, generation, req, leg_deadline, confirm)
-                        .await
-                }
-                Leg::Relay(saved) => {
-                    let relay = keyed::RelayDevice {
-                        origin: &saved.origin,
-                        jid: &self.identity.jid,
-                        bundle: &saved.bundle,
-                    };
-                    relay
-                        .request_after_admission(generation, req, leg_deadline, confirm)
-                        .await
-                }
-            };
-            if let Some(after) = confirmed_snapshot {
-                return TrackResult::Confirmed {
-                    slot: self.slot,
-                    snapshot: after,
-                    result,
-                };
-            }
-            if admitted == Some(false) {
-                return TrackResult::Storage;
-            }
-            match result {
-                Err(Failure::Revoked(id)) if id == self.identity.handle => {
-                    let Some(before) = snapshot.take() else {
-                        return TrackResult::Storage;
-                    };
-                    if self
-                        .slot
-                        .apply(before, &self.identity, Action::Revoked)
-                        .is_err()
-                    {
-                        return TrackResult::Storage;
-                    }
-                    return TrackResult::Revoked;
-                }
-                Err(Failure::Unavailable) => continue,
-                Err(Failure::Uncertain) => {
-                    uncertain = true;
-                    break;
-                }
-                _ => break,
-            }
         }
+        if admitted == Some(false) {
+            return TrackResult::Storage;
+        }
+        let uncertain = match result {
+            Err(Failure::Revoked(id)) if id == self.identity.handle => {
+                let Some(before) = snapshot.take() else {
+                    return TrackResult::Storage;
+                };
+                if self
+                    .slot
+                    .apply(before, &self.identity, Action::Revoked)
+                    .is_err()
+                {
+                    return TrackResult::Storage;
+                }
+                return TrackResult::Revoked;
+            }
+            Err(Failure::Uncertain) => true,
+            _ => false,
+        };
         let Some(snap) = snapshot.take() else {
             return TrackResult::Storage;
         };
@@ -501,4 +458,115 @@ fn commit_cannot_redirect_an_answer_to_another_handle() {
         ));
         assert!(slot.load().unwrap().state() == Some(State::Unconfirmed));
     }
+}
+
+#[cfg(all(test, feature = "full-tests"))]
+#[test]
+fn stager_distinguishes_pre_write_rejection_from_storage_failure() {
+    use super::custody::tests::direct;
+    use crate::private_file::{DurableWriteFault, DurableWriteStage};
+    use crate::private_link::tests::base64url_no_pad as encode;
+    use spl_core::pairlink::v2::Access;
+
+    struct FailRename;
+    impl DurableWriteFault for FailRename {
+        fn before(&self, stage: DurableWriteStage) -> std::io::Result<()> {
+            if stage == DurableWriteStage::Rename {
+                return Err(std::io::Error::other("injected rename failure"));
+            }
+            Ok(())
+        }
+    }
+
+    let rec = direct(33);
+    let key = spl_transport::credential::generate_p256_csr("test").unwrap();
+    let origin = "https://127.0.0.1:7657";
+    let header = br#"{"typ":"JWT","alg":"EdDSA","kid":"018bcfe5-6800-7000-8000-000000000002"}"#;
+    let claims = serde_json::json!({
+        "iss": "127.0.0.1",
+        "sub": format!("instance:{}", rec.identity.jid),
+        "aud": "spl-relay",
+        "scope": "session.dial",
+        "ver": 2,
+        "instance_id": rec.identity.jid,
+        "iat": 20,
+        "exp": 4_000_000_000u64,
+        "jti": "018bcfe5-6800-7000-8000-000000000001"
+    });
+    let token = format!(
+        "{}.{}.{}",
+        encode(header),
+        encode(claims.to_string().as_bytes()),
+        encode(&[0; 64]),
+    );
+    let mut wire = vec![2];
+    for field in [origin, &token] {
+        wire.extend(u16::try_from(field.len()).unwrap().to_be_bytes());
+        wire.extend(field.as_bytes());
+    }
+    wire.extend(4_000_000_000u64.to_be_bytes());
+    let relay_route = Route::Relay(origin.into());
+    let access = Access::decode(&wire, &relay_route, &rec.identity.jid, 0).unwrap();
+    let make_unconfirmed = |relay| keyed::Unconfirmed {
+        jid: rec.identity.jid.clone(),
+        id: rec.identity.handle,
+        ca: rec.ca.clone(),
+        leaf: rec.leaf.clone(),
+        parents: spl_core::generation::Parents {
+            dev: rec.device,
+            mig: [0xA5; 32],
+        },
+        relay,
+    };
+    let direct_route = Route::Direct {
+        addresses: vec![Ipv4Addr::LOCALHOST],
+        port: 64321,
+    };
+
+    // Pre-write rejection: unexpected relay bundle on a direct route -> Unavailable, slot untouched.
+    let root = tempfile::tempdir().unwrap();
+    let mut slot = Slot::acquire(root.path()).unwrap();
+    let empty = slot.load().unwrap();
+    let mut stager = Stager::new(&mut slot, empty, false);
+    assert!(!stager.stage(make_unconfirmed(Some(access)), &direct_route, &key, None));
+    assert!(stager.persisted.is_none());
+    assert!(stager.empty.is_some());
+    assert_eq!(stager.finish(false).err(), Some(Error::Unavailable));
+    assert!(slot.load().unwrap().identity().is_none());
+
+    // Pre-write rejection: missing relay bundle on a relay route -> Unavailable.
+    let empty = slot.load().unwrap();
+    let mut stager = Stager::new(&mut slot, empty, false);
+    assert!(!stager.stage(make_unconfirmed(None), &relay_route, &key, None));
+    assert!(stager.persisted.is_none());
+    assert_eq!(stager.finish(false).err(), Some(Error::Unavailable));
+
+    // Pre-write rejection: local=true on a non-loopback direct route -> Unavailable.
+    let lan_route = Route::Direct {
+        addresses: vec![Ipv4Addr::new(192, 0, 2, 10)],
+        port: 64321,
+    };
+    let empty = slot.load().unwrap();
+    let mut stager = Stager::new(&mut slot, empty, true);
+    assert!(!stager.stage(make_unconfirmed(None), &lan_route, &key, None));
+    assert!(stager.persisted.is_none());
+    assert_eq!(stager.finish(false).err(), Some(Error::Unavailable));
+
+    // Valid relay staging reuses the pre-encoded wire bytes without re-reading the clock.
+    let empty = slot.load().unwrap();
+    let mut stager = Stager::new(&mut slot, empty, false);
+    assert!(stager.stage(make_unconfirmed(None), &relay_route, &key, Some(&wire)));
+    assert!(matches!(stager.persisted, Some(Some(_))));
+    assert!(stager.empty.is_none());
+    assert!(stager.finish(true).is_ok());
+
+    // Storage failure after passing pre-write checks -> persisted == Some(None) -> Error::Storage.
+    let fail_root = tempfile::tempdir().unwrap();
+    let mut fail_slot = Slot::acquire(fail_root.path()).unwrap();
+    let empty = fail_slot.load().unwrap();
+    fail_slot.set_fault(FailRename);
+    let mut stager = Stager::new(&mut fail_slot, empty, false);
+    assert!(!stager.stage(make_unconfirmed(None), &direct_route, &key, None));
+    assert!(matches!(stager.persisted, Some(None)));
+    assert_eq!(stager.finish(false).err(), Some(Error::Storage));
 }

@@ -23,7 +23,10 @@ pub(crate) enum Outcome {
     Mismatch,
     Interrupted,
     Invalid,
+    Unpaired,
     Occupied,
+    Incompatible,
+    NothingToClear,
     Unfinished,
     Connected,
     AlreadyConfirmed,
@@ -33,7 +36,11 @@ pub(crate) enum Outcome {
 }
 
 impl Outcome {
-    pub(crate) fn render(self, output: &mut dyn Write) -> i32 {
+    pub(crate) fn render<'a>(self, output: &'a mut dyn Write, errors: &'a mut dyn Write) -> i32 {
+        let output = match self {
+            Self::AlreadyConfirmed | Self::Connected | Self::Abandoned => output,
+            _ => errors,
+        };
         let line = |out: &mut dyn Write, s: &str| {
             let _ = writeln!(out, "{s}");
         };
@@ -58,8 +65,11 @@ impl Outcome {
             }
             Self::Mismatch => line(output, text!("linux.pair.mismatch")),
             Self::Invalid => line(output, text!("linux.pair.invalid")),
+            Self::Unpaired => line(output, crate::journal_mark::confirm_unpaired()),
             Self::Interrupted => line(output, text!("linux.pair.interrupted")),
-            Self::Occupied => line(output, text!("linux.pair.intact")),
+            Self::Occupied => line(output, text!("linux.pair.alreadypaired")),
+            Self::Incompatible => line(output, text!("linux.pair.incompatible")),
+            Self::NothingToClear => line(output, text!("linux.pair.nothingtoclear")),
             Self::Unfinished => {
                 line(output, text!("linux.pair.unfinished"));
                 line(output, text!("linux.pair.pending"));
@@ -74,7 +84,10 @@ impl Outcome {
                 line(output, text!("linux.copy.pairagain"));
             }
             Self::Kept => line(output, text!("linux.pair.keep")),
-            Self::Abandoned => line(output, text!("linux.pair.restart")),
+            Self::Abandoned => {
+                line(output, text!("linux.pair.cleared"));
+                return 0;
+            }
         }
         1
     }
@@ -143,6 +156,7 @@ pub(crate) async fn setup(
     stream: Option<&str>,
     mark: Option<&str>,
 ) -> Result<Outcome, PrivateStateError> {
+    crate::journal_mark::prepare_keyed_setup(&lock).await?;
     let root = lock.root().to_owned();
     let mut slot = Slot::with_lock(lock);
     let deadline = Instant::now() + Duration::from_secs(30);
@@ -173,19 +187,24 @@ pub(crate) async fn confirm(
     mark: Option<&str>,
     start_over: bool,
 ) -> Result<Option<Outcome>, PrivateStateError> {
-    let Some(bytes) = Slot::probe(root)
-        .map_err(storage)?
-        .filter(|b| has_keyed_fields(b))
-    else {
-        return Ok(start_over.then_some(Outcome::Kept));
+    let Some(bytes) = Slot::probe(root).map_err(storage)? else {
+        return Ok(start_over.then_some(Outcome::NothingToClear));
     };
+    if !has_keyed_fields(&bytes) {
+        serde_json::from_slice::<super::super::Credential>(&bytes).map_err(storage)?;
+        return Ok(start_over.then_some(Outcome::NothingToClear));
+    }
     let slot = Slot::with_lock(PrivateStateLock::acquire(root)?);
     let snapshot = slot.load().map_err(storage)?;
     if !snapshot.matches_bytes(&bytes) {
         return Err(PrivateStateError::CredentialChanged);
     }
     let Some(session) = Session::from_snapshot(slot, snapshot).map_err(storage)? else {
-        return Ok(Some(Outcome::Interrupted));
+        return Ok(Some(if start_over {
+            Outcome::NothingToClear
+        } else {
+            Outcome::Unpaired
+        }));
     };
     finish(session, mark, start_over).await.map(Some)
 }
@@ -242,7 +261,7 @@ async fn finish(
 ) -> Result<Outcome, PrivateStateError> {
     if start_over {
         if session.state() == State::Confirmed {
-            return Ok(Outcome::Kept);
+            return Ok(Outcome::NothingToClear);
         }
         let choice = prompt(&format!(
             "{}\n{}\n[1] {}\n2 {}",
@@ -291,6 +310,27 @@ async fn finish(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keyed_command_separates_clearing_a_pairing_from_keeping_or_missing_it() {
+        for (outcome, expected, code) in [
+            (Outcome::Abandoned, text!("linux.pair.cleared"), 0),
+            (Outcome::Kept, text!("linux.pair.keep"), 1),
+            (
+                Outcome::NothingToClear,
+                text!("linux.pair.nothingtoclear"),
+                1,
+            ),
+            (Outcome::Occupied, text!("linux.pair.alreadypaired"), 1),
+            (Outcome::Incompatible, text!("linux.pair.incompatible"), 1),
+        ] {
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            assert_eq!(outcome.render(&mut out, &mut err), code);
+            let (line, empty) = if code == 0 { (out, err) } else { (err, out) };
+            assert!(empty.is_empty());
+            assert_eq!(String::from_utf8(line).unwrap().trim(), expected);
+        }
+    }
 
     #[test]
     fn read_answer_accepts_embedded_newline_in_single_chunk() {

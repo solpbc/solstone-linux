@@ -2261,47 +2261,69 @@ m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e6
 
 m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e67783131 = la réception de l’écran ne peut pas démarrer : éléments { $elements } manquants dans { "GStreamer" }. installe les plugins good et base de { "GStreamer" } avec ton gestionnaire de paquets, puis choisis "réessayer" sur la page écran.
 
-m6c696e75782e706169722e6162616e646f6e = start pairing over?
+m6c696e75782e706169722e6162616e646f6e = recommencer l’association ?
 
-m6c696e75782e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
+m6c696e75782e706169722e6162616e646f6e626f6479 = si tu recommences, cette association inachevée sera effacée ici. il te faudra un nouveau lien de ton journal.
+
+m6c696e75782e706169722e616c7265616479706169726564 = cet ordinateur est déjà associé. ton association actuelle n’a pas changé.
 
 m6c696e75782e706169722e63616e63656c = annuler
 
-m6c696e75782e706169722e636865636b696e67 = checking the connection…
+m6c696e75782e706169722e636865636b696e67 = vérification de la connexion en cours…
 
-m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+m6c696e75782e706169722e636c6561726564 = l’association inachevée sur cet ordinateur a été effacée. obtiens un nouveau lien d’association dans ton journal.
 
-m6c696e75782e706169722e636f6e6e6563746564 = connected to your journal
+m6c696e75782e706169722e636f6d70617265 = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans l’app réseau de ton journal.
+
+m6c696e75782e706169722e636f6e6e6563746564 = connexion à ton journal établie
 
 m6c696e75782e706169722e636f6e74696e7565 = continuer
 
-m6c696e75782e706169722e64657461696c73 = full mark
+m6c696e75782e706169722e64657461696c73 = marque complète
 
-m6c696e75782e706169722e656e646564 = this pairing has ended
+m6c696e75782e706169722e646973636f6e6e656374 = déconnecter cet ordinateur
 
-m6c696e75782e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
+m6c696e75782e706169722e646973636f6e6e656374626f6479 = ce qui a déjà été reçu dans ton journal y reste. plus rien de cet ordinateur n’y ira, et ce qui reste en attente ira dans le prochain journal que tu associeras. cet ordinateur peut encore figurer dans la liste de ton journal jusqu’à ce que tu l’en retires.
 
-m6c696e75782e706169722e696e636f6d706c657465 = the mark needs both colors, pictures and angles, then both words.
+m6c696e75782e706169722e646973636f6e6e6563746661696c6564 = impossible de terminer la déconnexion de cet ordinateur. redémarre l’app solstone et vérifie ton association.
 
-m6c696e75782e706169722e696e74616374 = your current pairing hasn't changed.
+m6c696e75782e706169722e646973636f6e6e6563746669727374 = cet ordinateur est déjà associé. déconnecte d’abord cet ordinateur pour associer un nouveau journal. ton association actuelle n’a pas changé.
 
-m6c696e75782e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
+m6c696e75782e706169722e646973636f6e6e6563747469746c65 = déconnecter cet ordinateur ?
 
-m6c696e75782e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
+m6c696e75782e706169722e656e646564 = cette association a pris fin
 
-m6c696e75782e706169722e6b656570 = keep this attempt
+m6c696e75782e706169722e656e646564626f6479 = cet appareil a besoin d’une nouvelle association pour se connecter à ton journal.
 
-m6c696e75782e706169722e6c696e6b = use a new link
+m6c696e75782e706169722e696e636f6d70617469626c65 = cet ordinateur a déjà une association enregistrée qui ne peut pas être remplacée ici. ton association actuelle n’a pas changé.
 
-m6c696e75782e706169722e6c6f63616c = pair with the journal on this computer?
+m6c696e75782e706169722e696e636f6d706c657465 = la marque nécessite les deux couleurs, les deux images et les deux angles, puis les deux mots.
 
-m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+m6c696e75782e706169722e696e73656375726572656c6179 = ce lien utilise une adresse de relais sans HTTPS. obtiens un nouveau lien d’association dans ton journal.
 
-m6c696e75782e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
+m6c696e75782e706169722e696e74616374 = ton association actuelle n’a pas changé.
 
-m6c696e75782e706169722e6c6f63616c6d69736d61746368 = the journal on this computer doesn't match the pairing link. start again from your journal.
+m6c696e75782e706169722e696e746572727570746564 = l’association s’est arrêtée avant que tu puisses vérifier la marque. ouvre un nouveau lien fourni par ton journal.
 
-m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
+m6c696e75782e706169722e696e76616c6964 = ce lien d’association ne fonctionnera pas. obtiens-en un nouveau dans ton journal.
+
+m6c696e75782e706169722e6b656570 = garder cette tentative
+
+m6c696e75782e706169722e6b656570706169726564 = garder l’association
+
+m6c696e75782e706169722e6c696e6b = utiliser un nouveau lien
+
+m6c696e75782e706169722e6c6f63616c = associer le journal présent sur cet ordinateur ?
+
+m6c696e75782e706169722e6c6f63616c636865636b = vérifie la marque dans l’app réseau de ton journal avant l’association.
+
+m6c696e75782e706169722e6c6f63616c6661696c = impossible de vérifier le journal sur cet ordinateur. ouvre ton journal sous le même compte utilisateur sur cet ordinateur, puis réessaie.
+
+m6c696e75782e706169722e6c6f63616c6d69736d61746368 = le journal sur cet ordinateur ne correspond pas au lien d’association. recommence depuis ton journal.
+
+m6c696e75782e706169722e6d69736d61746368 = les marques ne correspondent pas. obtiens un nouveau lien d’association dans ton journal.
+
+m6c696e75782e706169722e6e6f7468696e67746f636c656172 = il n’y a aucune association inachevée à effacer.
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = encore une étape : vérifie la marque de ton journal.{ "\u000a" }{ "\u000a  " }marque de ton journal : { $spoken }{ "\u000a" }{ "\u000a" }ton journal affiche cette même marque dans son app réseau. elle doit correspondre exactement.{ "\u000a" }est-ce que ça correspond à ton journal ? saisis { "yes" } ou { "no" } :{ "\u000a" }
 
@@ -2309,13 +2331,17 @@ m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736
 
 m6c696e75782e706169722e70616972696e6763616e63656c6c65646e6f7468696e6774686973636f6d70757465726861736b65707477656e = association annulée. rien de ce que cet ordinateur a gardé n’est allé vers ce journal via ce lien. prends un nouveau lien d’association dans ton journal et relance la configuration quand tu veux réessayer.
 
-m6c696e75782e706169722e70656e64696e67 = your progress is on this device. try again to finish pairing.
+m6c696e75782e706169722e70656e64696e67 = ta progression est sur cet appareil. réessaie pour terminer l’association.
 
-m6c696e75782e706169722e72657374617274 = start pairing over
+m6c696e75782e706169722e72657374617274 = recommencer l’association
 
-m6c696e75782e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+m6c696e75782e706169722e72657461696e6564 = ton association est toujours sur cet appareil. vérifie que ton journal est en cours d’exécution et réessaie.
 
-m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network app. you can type just the words and numbers in order, with spaces between them.
+m6c696e75782e706169722e73746f70617070 = arrête l’app solstone avant d’exécuter cette commande. une fois la commande terminée, relance l’app.
+
+m6c696e75782e706169722e73746f72616765 = impossible de lire ou d’enregistrer les détails de l’association sur cet ordinateur.
+
+m6c696e75782e706169722e7465726d696e616c = saisis la marque complète affichée dans l’app réseau de ton journal. tu peux taper uniquement les mots et les nombres dans l’ordre, séparés par des espaces.
 
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = les mots saisis ne correspondent pas à la marque du journal. cet ordinateur n’est donc pas associé et rien de ce qu’il a gardé n’est allé vers ce journal via ce lien. vérifie les mots, prends un nouveau lien d’association dans ton journal et relance la configuration.
 
@@ -2323,11 +2349,11 @@ m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f757474686
 
 m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b7332 = cet ordinateur n’a pas pu déterminer la marque du journal ni comparer les mots saisis. il attend que tu confirmes la marque de ton journal. rien de ce qui est en attente n’y arrive avant ta confirmation. exécute { "solstone-linux confirm" } dans un terminal pour décider par toi-même.
 
-m6c696e75782e706169722e756e66696e6973686564 = pairing isn't confirmed
+m6c696e75782e706169722e756e66696e6973686564 = l’association n’est pas confirmée
 
-m6c696e75782e706169722e756e6b6e6f776e = couldn't verify the connection
+m6c696e75782e706169722e756e6b6e6f776e = impossible de vérifier la connexion
 
-m6c696e75782e706169722e756e7265616461626c65 = couldn't show your journal's mark. try again before you pair.
+m6c696e75782e706169722e756e7265616461626c65 = impossible d’afficher la marque de ton journal. réessaie avant l’association.
 
 m6c696e75782e706169722e7768656e796f757265726561647972756e736f6c73746f6e656c696e7578636f6e6669726d = quand tu veux continuer, exécute : { "solstone-linux confirm" }
 

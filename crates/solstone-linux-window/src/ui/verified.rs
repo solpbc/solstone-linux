@@ -4,16 +4,32 @@
 use super::*;
 use solstone_linux::window_control::MarkRenderDocument;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Step {
+    Compare,
+    Resume,
+    Disconnect,
+}
+
 #[derive(Clone, PartialEq)]
 struct Question {
     bus: String,
     attempt: String,
     id: String,
-    approved: bool,
+    step: Step,
     mark: Option<MarkRenderDocument>,
 }
 
 fn question(c: &Controller) -> Option<Question> {
+    if c.document.durable == "confirmed" {
+        return Some(Question {
+            bus: c.bus_owner.clone()?,
+            attempt: String::new(),
+            id: c.document.disconnect_id.clone()?,
+            step: Step::Disconnect,
+            mark: None,
+        });
+    }
     let a = c.document.attempt.as_ref()?;
     if c.document.durable != "held"
         || !(a.id.starts_with("spl2-link-") || a.id.starts_with("spl2-local-"))
@@ -25,8 +41,23 @@ fn question(c: &Controller) -> Option<Question> {
         bus: c.bus_owner.clone()?,
         attempt: a.id.clone(),
         id: a.pairing_id.clone(),
-        approved: a.state == "approved",
+        step: if a.state == "approved" {
+            Step::Resume
+        } else {
+            Step::Compare
+        },
         mark: c.document.pending_mark.clone(),
+    })
+}
+
+pub(super) fn replacement_note(c: &Controller, has_link: bool) -> Option<&'static str> {
+    if !has_link || c.document.durable != "confirmed" {
+        return None;
+    }
+    Some(if question(c).is_some() {
+        text!("linux.pair.disconnectfirst")
+    } else {
+        text!("linux.pair.alreadypaired")
     })
 }
 
@@ -40,16 +71,27 @@ pub(super) fn failure(c: &Controller) -> Option<&'static str> {
             text!("linux.copy.restartthesolstoneapp")
         }
         "storage-failed" => CopyKey::PairingSaveFailed.as_str(),
+        "disconnect-failed" => text!("linux.pair.disconnectfailed"),
         "malformed-link" => text!("linux.pair.invalid"),
+        "insecure-relay" => CopyKey::PairingInsecureRelay.as_str(),
         "pair-failed" => text!("linux.pair.interrupted"),
         _ => return None,
     })
 }
 
+pub(super) fn needs_restart(c: &Controller) -> bool {
+    c.document.durable == "unavailable"
+        && matches!(
+            c.document.fault.as_deref(),
+            Some("disconnect-failed" | "owner-stop-failed")
+        )
+}
+
 pub(super) fn recovery(c: &Controller) -> Option<&'static str> {
     Some(match c.document.fault.as_deref()? {
         "pairing-ended" if c.document.durable == "unpaired" => text!("linux.copy.pairagain"),
-        "mark-mismatch" | "pair-failed" | "malformed-link" | "different-journal" => {
+        "mark-mismatch" | "pair-failed" | "malformed-link" | "insecure-relay"
+        | "different-journal" => {
             text!("linux.pair.link")
         }
         _ => return None,
@@ -57,7 +99,8 @@ pub(super) fn recovery(c: &Controller) -> Option<&'static str> {
 }
 
 pub(super) fn consumed(c: &Controller) -> bool {
-    c.pairing.is_none() && (question(c).is_some() || recovery(c).is_some())
+    c.pairing.is_none()
+        && (question(c).is_some_and(|q| q.step != Step::Disconnect) || recovery(c).is_some())
 }
 
 type WeakChanged = std::rc::Weak<RefCell<Option<Rc<dyn Fn()>>>>;
@@ -68,6 +111,13 @@ pub(super) struct Panel {
     shown: Rc<RefCell<Option<Question>>>,
     controller: Rc<RefCell<Controller>>,
     changed: WeakChanged,
+}
+
+fn button(value: &str) -> gtk::Button {
+    let button = gtk::Button::with_label(value);
+    button.set_height_request(44);
+    button.set_receives_default(false);
+    button
 }
 
 fn label(value: &str) -> gtk::Label {
@@ -121,7 +171,12 @@ impl Panel {
         let area = gtk::Box::new(gtk::Orientation::Vertical, 8);
         area.set_visible(false);
         parent.append(&area);
-        let checking = label(text!("linux.pair.checking"));
+        let checking = gtk::Label::builder()
+            .label(text!("linux.pair.checking"))
+            .accessible_role(gtk::AccessibleRole::Status)
+            .xalign(0.)
+            .wrap(true)
+            .build();
         checking.set_visible(false);
         parent.append(&checking);
         Self {
@@ -154,20 +209,60 @@ impl Panel {
         let Some(shown) = next else {
             return false;
         };
-        if shown.approved {
-            self.area.append(&label(text!("linux.pair.unfinished")));
-            self.area.append(&label(text!("linux.pair.pending")));
+        if shown.step != Step::Compare {
+            let disconnect = shown.step == Step::Disconnect;
             let choices = gtk::Box::new(gtk::Orientation::Vertical, 8);
-            choices.append(&self.action(text!("linux.copy.tryagain"), "retry", &shown));
-            let restart = gtk::Button::with_label(text!("linux.pair.restart"));
+            let (caption, keep_label, action) = if disconnect {
+                (
+                    text!("linux.pair.disconnect"),
+                    text!("linux.pair.keeppaired"),
+                    "disconnect",
+                )
+            } else {
+                self.area.append(&label(text!("linux.pair.unfinished")));
+                self.area.append(&label(text!("linux.pair.pending")));
+                choices.append(&self.action(text!("linux.copy.tryagain"), "retry", &shown));
+                (
+                    text!("linux.pair.restart"),
+                    text!("linux.pair.keep"),
+                    "abandon",
+                )
+            };
+            let restart = button(caption);
             choices.append(&restart);
             self.area.append(&choices);
             let confirm = gtk::Box::new(gtk::Orientation::Vertical, 8);
-            confirm.append(&label(text!("linux.pair.abandon")));
-            confirm.append(&label(text!("linux.pair.abandonbody")));
-            let keep = gtk::Button::with_label(text!("linux.pair.keep"));
+            if disconnect {
+                let title = gtk::Label::builder()
+                    .label(text!("linux.pair.disconnecttitle"))
+                    .accessible_role(gtk::AccessibleRole::Heading)
+                    .xalign(0.)
+                    .wrap(true)
+                    .build();
+                title.add_css_class("heading");
+                confirm.append(&title);
+                confirm.append(&label(text!("linux.pair.disconnectbody")));
+            } else {
+                confirm.append(&label(text!("linux.pair.abandon")));
+                confirm.append(&label(text!("linux.pair.abandonbody")));
+            }
+            let keep = button(keep_label);
             confirm.append(&keep);
-            confirm.append(&self.action(text!("linux.pair.restart"), "abandon", &shown));
+            let commit = self.action(caption, action, &shown);
+            commit.add_css_class("destructive-action");
+            confirm.append(&commit);
+            let keys = gtk::EventControllerKey::new();
+            let cancel = keep.downgrade();
+            keys.connect_key_pressed(move |_, key, _, _| {
+                if key == gtk::gdk::Key::Escape
+                    && let Some(button) = cancel.upgrade()
+                {
+                    button.emit_clicked();
+                    return glib::Propagation::Stop;
+                }
+                glib::Propagation::Proceed
+            });
+            confirm.add_controller(keys);
             confirm.set_visible(false);
             self.area.append(&confirm);
             let back = restart.downgrade();
@@ -196,15 +291,14 @@ impl Panel {
             .and_then(|mark| card(mark).map(|p| (mark, p)))
         else {
             self.area.append(&label(text!("linux.pair.unreadable")));
-            let retry = gtk::Button::with_label(text!("linux.copy.tryagain"));
-            let changed = self.changed.clone();
+            let retry = button(text!("linux.copy.tryagain"));
             let cached = self.shown.clone();
             retry.connect_clicked(move |_| {
                 cached.borrow_mut().take();
-                if let Some(changed) = changed.upgrade() {
-                    notify(&changed);
-                }
             });
+            if let Some(changed) = self.changed.upgrade() {
+                connect_refresh(&retry, self.controller.clone(), changed);
+            }
             self.area.append(&retry);
             return true;
         };
@@ -233,8 +327,10 @@ impl Panel {
     }
 
     fn action(&self, caption: &str, action: &'static str, shown: &Question) -> gtk::Button {
-        let button = gtk::Button::with_label(caption);
-        button.set_receives_default(false);
+        let button = button(caption);
+        if action == "yes" {
+            button.add_css_class("suggested-action");
+        }
         let shown = shown.clone();
         let ctrl = self.controller.clone();
         let changed = self.changed.clone();
@@ -279,6 +375,57 @@ impl Panel {
 mod tests {
     use super::*;
     use solstone_linux::window_control::{MarkColorDocument, MarkIconDocument};
+
+    #[test]
+    fn keyed_disconnect_failure_offers_restart_and_non_https_06_offers_new_link() {
+        let mut c = Controller::new();
+        c.document.durable = "unavailable".into();
+        c.document.fault = Some("disconnect-failed".into());
+        assert!(needs_restart(&c));
+        assert_eq!(failure(&c), Some(text!("linux.pair.disconnectfailed")));
+        assert!(recovery(&c).is_none());
+        c.document.durable = "unpaired".into();
+        c.document.fault = Some("insecure-relay".into());
+        assert!(!needs_restart(&c));
+        assert_eq!(failure(&c), Some(text!("linux.pair.insecurerelay")));
+        assert_eq!(recovery(&c), Some(text!("linux.pair.link")));
+    }
+
+    #[test]
+    fn keyed_replacement_note_requires_a_link_and_an_available_disconnect_control() {
+        let mut c = Controller::new();
+        c.bus_owner = Some(":1.12".into());
+        c.document.durable = "confirmed".into();
+        assert!(replacement_note(&c, false).is_none());
+        assert_eq!(
+            replacement_note(&c, true),
+            Some(text!("linux.pair.alreadypaired"))
+        );
+        c.document.disconnect_id = Some("active".into());
+        assert_eq!(
+            replacement_note(&c, true),
+            Some(text!("linux.pair.disconnectfirst"))
+        );
+        c.document.durable = "unpaired".into();
+        assert!(replacement_note(&c, true).is_none());
+    }
+
+    #[test]
+    fn keyed_disconnect_survives_lost_contact_and_tracks_the_displayed_pairing() {
+        let mut c = Controller::new();
+        c.bus_owner = Some(":1.12".into());
+        c.document.durable = "confirmed".into();
+        assert!(question(&c).is_none());
+        c.document.disconnect_id = Some("first".into());
+        let shown = question(&c).unwrap();
+        assert!(shown.step == Step::Disconnect);
+        c.document.health = "disconnected".into();
+        assert!(question(&c).as_ref() == Some(&shown));
+        c.document.disconnect_id = Some("second".into());
+        assert!(question(&c).as_ref() != Some(&shown));
+        c.document.durable = "held".into();
+        assert!(question(&c).is_none());
+    }
 
     #[test]
     fn accessible_details_include_both_pictures_and_angles() {

@@ -8,10 +8,12 @@ use super::{
     custody::{Action, Direct, Identity, Slot, Snapshot},
     direct::command::has_keyed_fields,
 };
-use spl_transport::keyed::{CarrierRoute, Carriers, Failure, Generation, RelayDevice};
+use spl_transport::{
+    SelectedPath,
+    keyed::{Carriers, Failure, Generation, RouteBudget},
+};
 use std::{
     future::ready,
-    net::SocketAddrV4,
     path::Path,
     sync::{Arc, Mutex, atomic::AtomicBool},
 };
@@ -69,16 +71,30 @@ pub(crate) fn inspect(lock: &PrivateStateLock) -> Result<Startup, PrivateStateEr
     })))
 }
 
+/// The supervisor has fenced the old owner and still holds the state lock.
+/// Use the same vacant transition as a verified revocation, without making
+/// a remote request or reporting a journal decision.
+pub(crate) fn disconnect(lock: &PrivateStateLock, expected: &str) -> Result<(), PrivateStateError> {
+    let invalid = || PrivateStateError::MalformedCredential;
+    let mut slot = Slot::with_lock(lock.try_clone()?);
+    let snapshot = slot.load().map_err(|_| invalid())?;
+    let direct = snapshot.confirmed().ok_or_else(invalid)?;
+    if super::compute_pairing_id(&public_identity(direct).client_cert_pem) != expected {
+        return Err(invalid());
+    }
+    let identity = direct.identity.clone();
+    slot.apply(snapshot, &identity, Action::Revoked)
+        .map_err(|_| invalid())?;
+    Ok(())
+}
+
 // Only the public inputs to the existing journal and pairing identifiers.
 // This view cannot dial, authorize a request or supply a legacy refresh.
 pub(super) fn public_identity(record: &Direct) -> Credential {
     Credential {
         client_key_pem: String::new(),
-        client_cert_pem: pem::encode(&pem::Pem::new("CERTIFICATE", record.leaf.clone())),
-        ca_chain_pem: vec![pem::encode(&pem::Pem::new(
-            "CERTIFICATE",
-            record.ca.clone(),
-        ))],
+        client_cert_pem: spl_core::ca::encode_pem("CERTIFICATE", &record.leaf),
+        ca_chain_pem: vec![spl_core::ca::encode_pem("CERTIFICATE", &record.ca)],
         ca_fp_prefix: spl_core::ca::sha256(&record.ca)[..16].to_vec(),
         instance_id: record.identity.jid.clone(),
         home_label: String::new(),
@@ -183,52 +199,48 @@ impl Owner {
             self.retire();
             return Err(unavailable());
         };
+        if !proof.confirmed || facts.association_epoch() != association {
+            self.retire();
+            return Err(unavailable());
+        }
         let limit = Instant::now() + RELAY_LEG_ALLOWANCE;
-        let candidates = proof.addresses.len().max(1);
-        for index in 0..candidates {
-            if !proof.confirmed
-                || (index > 0 && !self.is_current())
-                || facts.association_epoch() != association
-            {
-                self.retire();
-                return Err(unavailable());
-            }
-            let route = if let Some(saved) = &proof.hosted {
-                CarrierRoute::Relay(RelayDevice {
-                    origin: &saved.origin,
-                    jid: &self.identity.jid,
-                    bundle: &saved.bundle,
-                })
-            } else {
-                CarrierRoute::Direct(SocketAddrV4::new(proof.addresses[index], proof.port))
-            };
-            let now = Instant::now();
-            let deadline = now + limit.saturating_duration_since(now) / (candidates - index) as u32;
-            let generation = Generation {
-                id: self.identity.handle,
-                device: &proof.device,
-            };
-            let result = self
-                .carriers
-                .request_after_admission(route, generation, deadline, |id| {
+        let generation = Generation {
+            id: self.identity.handle,
+            device: &proof.device,
+        };
+        let mut first = true;
+        let result = self
+            .carriers
+            .dial_route(
+                proof.dial_route(&self.identity.jid),
+                generation,
+                RouteBudget::uncapped(limit),
+                || {
+                    let skip_slot = std::mem::replace(&mut first, false);
+                    let ok = (skip_slot || self.is_current())
+                        && facts.association_epoch() == association;
+                    if !ok {
+                        self.retire();
+                    }
+                    ok
+                },
+                |id| {
                     ready(
                         id == self.identity.handle
                             && facts.association_epoch() == association
                             && self.is_current(),
                     )
-                })
-                .await;
-            match result {
-                Ok(io) => return Ok((io, proof.hosted.is_some())),
-                Err(Failure::Revoked(id)) if id == self.identity.handle => {
-                    self.revoke(facts, association, closed);
-                    return Err(unavailable());
-                }
-                Err(Failure::Unavailable) => continue,
-                Err(_) => return Err(unavailable()),
+                },
+            )
+            .await;
+        match result {
+            Ok((io, path)) => Ok((io, path == SelectedPath::Relay)),
+            Err(Failure::Revoked(id)) if id == self.identity.handle => {
+                self.revoke(facts, association, closed);
+                Err(unavailable())
             }
+            Err(_) => Err(unavailable()),
         }
-        Err(unavailable())
     }
 }
 

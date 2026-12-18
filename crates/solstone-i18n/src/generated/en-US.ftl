@@ -2228,9 +2228,13 @@ m6c696e75782e706169722e6162616e646f6e = start pairing over?
 
 m6c696e75782e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
 
+m6c696e75782e706169722e616c7265616479706169726564 = this computer is already paired. your current pairing hasn't changed.
+
 m6c696e75782e706169722e63616e63656c = cancel
 
 m6c696e75782e706169722e636865636b696e67 = checking the connection…
+
+m6c696e75782e706169722e636c6561726564 = cleared the unfinished pairing on this computer. get a new pairing link from your journal.
 
 m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
 
@@ -2240,11 +2244,25 @@ m6c696e75782e706169722e636f6e74696e7565 = continue
 
 m6c696e75782e706169722e64657461696c73 = full mark
 
+m6c696e75782e706169722e646973636f6e6e656374 = disconnect this computer
+
+m6c696e75782e706169722e646973636f6e6e656374626f6479 = what already reached your journal stays there. nothing more from this computer goes into your journal, and anything still waiting goes to the journal you pair next. your journal may still list this computer until you remove it there.
+
+m6c696e75782e706169722e646973636f6e6e6563746661696c6564 = couldn't finish disconnecting this computer. restart the solstone app and check your pairing.
+
+m6c696e75782e706169722e646973636f6e6e6563746669727374 = this computer is already paired. disconnect this computer first to pair a new journal. your current pairing hasn't changed.
+
+m6c696e75782e706169722e646973636f6e6e6563747469746c65 = disconnect this computer?
+
 m6c696e75782e706169722e656e646564 = this pairing has ended
 
 m6c696e75782e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
 
+m6c696e75782e706169722e696e636f6d70617469626c65 = this computer already has a saved pairing that can't be replaced here. your current pairing hasn't changed.
+
 m6c696e75782e706169722e696e636f6d706c657465 = the mark needs both colors, pictures and angles, then both words.
+
+m6c696e75782e706169722e696e73656375726572656c6179 = this link uses a relay address without HTTPS. get a new pairing link from your journal.
 
 m6c696e75782e706169722e696e74616374 = your current pairing hasn't changed.
 
@@ -2253,6 +2271,8 @@ m6c696e75782e706169722e696e746572727570746564 = pairing stopped before you could
 m6c696e75782e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
 
 m6c696e75782e706169722e6b656570 = keep this attempt
+
+m6c696e75782e706169722e6b656570706169726564 = keep paired
 
 m6c696e75782e706169722e6c696e6b = use a new link
 
@@ -2266,6 +2286,8 @@ m6c696e75782e706169722e6c6f63616c6d69736d61746368 = the journal on this computer
 
 m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
 
+m6c696e75782e706169722e6e6f7468696e67746f636c656172 = there is no unfinished pairing to clear.
+
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = one more step: check your journal's mark.{ "\u000a" }{ "\u000a  " }your journal's mark: { $spoken }{ "\u000a" }{ "\u000a" }your journal shows this same mark in its network app. it should match, exactly.{ "\u000a" }does this match your journal? type { "yes" } or { "no" }:{ "\u000a" }
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c32 = one more step: check your journal's mark.{ "\u000a" }{ "\u000a  " }your journal's mark: unavailable right now{ "\u000a" }{ "\u000a" }couldn't verify.{ "\u000a" }this computer couldn't work out your journal's mark, so there's nothing to compare. { "continue" } only if you're sure the link came from your journal.{ "\u000a" }type { "continue" } to pair anyway, or { "cancel" } to stop:{ "\u000a" }
@@ -2277,6 +2299,10 @@ m6c696e75782e706169722e70656e64696e67 = your progress is on this device. try aga
 m6c696e75782e706169722e72657374617274 = start pairing over
 
 m6c696e75782e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+
+m6c696e75782e706169722e73746f70617070 = stop the solstone app before running this command, then start it again after.
+
+m6c696e75782e706169722e73746f72616765 = couldn't read or save pairing details on this computer.
 
 m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network app. you can type just the words and numbers in order, with spaces between them.
 

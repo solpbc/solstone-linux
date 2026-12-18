@@ -8,6 +8,15 @@ use crate::private_link::direct::{
 };
 use std::hash::{BuildHasher, RandomState};
 
+pub(super) fn legacy_vacancy(lock: &PrivateStateLock) -> bool {
+    use crate::private_link::persistent;
+    if pairing_commit_pending(lock.root()) {
+        crate::journal_mark::interrupted_vacancy(lock.root())
+    } else {
+        matches!(persistent::inspect(lock), Ok(persistent::Startup::Vacant))
+    }
+}
+
 impl Phase {
     pub(super) fn verified_removal(&mut self, blocked: bool) {
         self.current_owner_pairing_id = None;
@@ -50,20 +59,91 @@ impl WindowControlSupervisor {
         self.keyed_pending = Some(session);
     }
 
+    async fn disconnect_here(&mut self, expected: &str) {
+        if !self.keyed_slot || self.activation_blocked || expected.is_empty() {
+            return;
+        }
+        {
+            let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+            if phase.durable != "confirmed"
+                || phase
+                    .current_owner_pairing_id
+                    .as_deref()
+                    .or(phase.failed_owner_pairing_id.as_deref())
+                    != Some(expected)
+            {
+                return;
+            }
+        }
+        if let Some(owner) = &self.owner {
+            owner.fence_writer();
+        }
+        self.upload.prepare_new_owner();
+        if let Some(keyed) = self.keyed.take() {
+            keyed.retire();
+        }
+        if let Some(owner) = self.owner.take() {
+            self.activation_blocked = owner.shutdown().await.is_err();
+        }
+        self.current_owner_identity_key = None;
+        let saved =
+            crate::private_link::persistent::disconnect(&self.cloned_lock, expected).is_ok();
+        if saved {
+            close_journal_and_forget(
+                self.open_journal.clone(),
+                self.cloned_lock.root().to_owned(),
+                "local-disconnect",
+            )
+            .await;
+            crate::sync_health::forget_paired_journal(&resolve_state_dir(&self.config_paths));
+            self.sync_reset.reset_association_blockers();
+        } else {
+            close_journal_in_blocking(self.open_journal.clone()).await;
+            self.activation_blocked = true;
+        }
+        self.upload.publish_link_fact(if self.activation_blocked {
+            LinkFact::PrivateStateInvalid
+        } else {
+            LinkFact::PairingRequired
+        });
+        let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+        phase.verified_removal(self.activation_blocked);
+        phase.failed_owner_pairing_id = None;
+        phase.open_journal = None;
+        if !saved {
+            phase.fault = Some("disconnect-failed".into());
+        }
+    }
+
+    pub(super) fn legacy_writable(&self) -> bool {
+        use crate::private_link::persistent;
+        if self.keyed_slot {
+            self.keyed.is_none()
+                && self.keyed_pending.is_none()
+                && !self.activation_blocked
+                && legacy_vacancy(&self.cloned_lock)
+        } else {
+            matches!(persistent::uses_slot(self.cloned_lock.root()), Ok(false))
+        }
+    }
+
     pub(super) async fn handle_verified(
         &mut self,
         action: &str,
         first: &str,
         second: &str,
     ) -> String {
-        if matches!(action, "local" | "link") {
+        if action == "disconnect" {
+            self.disconnect_here(second).await;
+        } else if matches!(action, "local" | "link") {
             let vacant = self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable == "unpaired";
             if !vacant
                 || self.owner.is_some()
                 || self.pending_candidate.is_some()
                 || self.keyed_pending.is_some()
                 || self.activation_blocked
-                || pairing_commit_pending(self.cloned_lock.root())
+                || (pairing_commit_pending(self.cloned_lock.root())
+                    && !(self.keyed_slot && self.legacy_writable()))
             {
                 return self.assemble_current(None);
             }
@@ -73,23 +153,31 @@ impl WindowControlSupervisor {
                 let Ok(link) = adapt_graphical_link(first) else {
                     return self.keyed_failure("malformed-link");
                 };
-                let Some(invitation) = link
-                    .split_once('#')
-                    .and_then(|(_, fragment)| pairlink::v2::parse(fragment))
-                else {
-                    if !self.keyed_slot
-                        && matches!(
-                            crate::private_link::persistent::uses_slot(self.cloned_lock.root()),
-                            Ok(false)
-                        )
-                        && pairlink::parse(&link).is_ok()
-                    {
-                        return self.handle_begin_pairing(link).await;
+                let Some(invitation) = parse_graphical_v2_invitation(&link) else {
+                    match parse_legacy_link(&link) {
+                        Err(PrivateStateError::InsecureRelay) => {
+                            return self.keyed_failure("insecure-relay");
+                        }
+                        Err(_) => return self.keyed_failure("malformed-link"),
+                        Ok(_) => {}
                     }
-                    return self.keyed_failure("malformed-link");
+                    if !self.legacy_writable() {
+                        return self.keyed_failure("storage-failed");
+                    }
+                    self.phase
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .pairing_ended = false;
+                    return self.handle_begin_pairing(link).await;
                 };
                 Source::Link(invitation)
             };
+            if crate::journal_mark::prepare_keyed_setup(&self.cloned_lock)
+                .await
+                .is_err()
+            {
+                return self.keyed_failure("storage-failed");
+            }
             match window::stage(&self.cloned_lock, source, &self.device_label).await {
                 Ok(session) => {
                     self.keyed_slot = true;

@@ -83,6 +83,7 @@ pub struct LedgerImages {
 }
 
 pub struct LedgerInput<'a> {
+    pub features: &'a [String],
     pub root: &'a RepoRoot,
     pub context: &'a ImmutableContext,
     pub arch: ReleaseArch,
@@ -129,7 +130,7 @@ pub fn construct_ledger(input: LedgerInput<'_>) -> Result<CandidateLedger> {
         target: LedgerTarget {
             triple: input.arch.triple().into(),
             profile: "release".into(),
-            features: Vec::new(),
+            features: input.features.to_vec(),
         },
         policy: LedgerPolicy {
             cargo_deny_version: input.cohort.cargo_deny_version.clone(),
@@ -198,6 +199,9 @@ pub fn validate_ledger(
         return Err(Error::new(format!("ledger schema mismatch: {error}")));
     }
     validate_version(&ledger.version)?;
+    if !release_features_supported(&ledger.target.features) {
+        return Err(Error::new("unsupported release features"));
+    }
     validate_timestamp("policy checked_at", &ledger.policy.checked_at)?;
     validate_timestamp("advisory acquired_at", &ledger.advisory_cohort.acquired_at)?;
     validate_evidence_text("ledger advisory source", &ledger.advisory_cohort.source_id)?;
@@ -575,6 +579,7 @@ pub fn finalize_candidate(input: FinalizeInput<'_>) -> Result<FinalizedCandidate
             input.engine_identity.clone(),
         )?;
         let ledger = construct_ledger(LedgerInput {
+            features: &input.deb.features,
             root: input.root,
             context: input.context,
             arch: input.arch,
@@ -1715,6 +1720,7 @@ pub fn create_candidate(
     create_candidate_for_arch(
         root,
         processes.host_arch()?,
+        false,
         expected_commit,
         descriptor,
         processes,
@@ -1724,6 +1730,7 @@ pub fn create_candidate(
 pub fn create_candidate_for_arch(
     root: &RepoRoot,
     arch: ReleaseArch,
+    spl2: bool,
     expected_commit: &str,
     descriptor: &Path,
     processes: &ProcessEnvironment,
@@ -1731,13 +1738,22 @@ pub fn create_candidate_for_arch(
     arch.require_native_on(processes.host_arch()?)?;
     require_expected_commit(root, expected_commit)?;
     let lock = CandidateLock::acquire(root)?;
-    let result = create_candidate_locked(root, arch, expected_commit, descriptor, processes, &lock);
+    let result = create_candidate_locked(
+        root,
+        arch,
+        spl2,
+        expected_commit,
+        descriptor,
+        processes,
+        &lock,
+    );
     finish_candidate_lock(lock, result)
 }
 
 fn create_candidate_locked(
     root: &RepoRoot,
     arch: ReleaseArch,
+    spl2: bool,
     expected_commit: &str,
     descriptor: &Path,
     processes: &ProcessEnvironment,
@@ -1768,6 +1784,7 @@ fn create_candidate_locked(
             repo: root,
             context: &context,
             arch,
+            spl2,
             engine,
             ubuntu: &images.build_ubuntu,
             fedora: &images.build_fedora,
@@ -1783,6 +1800,7 @@ fn create_candidate_locked(
             repo: root,
             context: &context,
             arch,
+            spl2,
             lane: Lane::Deb,
             engine,
             invocation_id: invocation,
@@ -1796,6 +1814,7 @@ fn create_candidate_locked(
             repo: root,
             context: &context,
             arch,
+            spl2,
             lane: Lane::Rpm,
             engine,
             invocation_id: invocation,

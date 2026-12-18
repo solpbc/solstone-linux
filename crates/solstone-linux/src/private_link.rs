@@ -42,8 +42,7 @@ use spl_transport::{
 use crate::config::{ConfigPaths, sanitize_link_authority, save_linked_stream};
 use crate::private_file::{
     DurableWriteFault, NoWriteFault, PrivateFileError, atomic_write_bytes,
-    atomic_write_bytes_guarded, atomic_write_bytes_with_fault, ensure_private_directory,
-    open_regular_readonly,
+    atomic_write_bytes_guarded, ensure_private_directory, open_regular_readonly,
 };
 
 pub(crate) const CREDENTIALS_FILENAME: &str = "credentials.json";
@@ -143,6 +142,7 @@ pub(crate) enum PrivateStateError {
     LockContended,
     CaptureRootInUse,
     PairInputInvalid,
+    InsecureRelay,
     PairWindowClosed,
     PairingFailed,
     BridgeUnavailable,
@@ -166,6 +166,7 @@ impl fmt::Display for PrivateStateError {
             Self::LockContended => formatter.write_str("LockContended"),
             Self::CaptureRootInUse => formatter.write_str("CaptureRootInUse"),
             Self::PairInputInvalid => formatter.write_str("PairInputInvalid"),
+            Self::InsecureRelay => formatter.write_str("InsecureRelay"),
             Self::PairWindowClosed => formatter.write_str("PairWindowClosed"),
             Self::PairingFailed => formatter.write_str("PairingFailed"),
             Self::BridgeUnavailable => formatter.write_str("BridgeUnavailable"),
@@ -883,7 +884,18 @@ pub(crate) async fn setup_with_stream<R: Read>(
     };
     #[cfg(feature = "spl2")]
     let input = {
-        if let Some(invitation) = pairlink::v2::parse(&link) {
+        let invitation = match crate::window_control::adapt_graphical_link(&link) {
+            Ok(adapted) => crate::window_control::parse_graphical_v2_invitation(&adapted),
+            Err(_) => pairlink::v2::parse(&link),
+        };
+        use direct::command::Outcome;
+        if let Some(invitation) = invitation {
+            match read_disk_credential(lock.root())? {
+                DiskCredential::Legacy(_) => return Ok(SetupOutcome::Keyed(Outcome::Incompatible)),
+                DiskCredential::KeyedInvalid => return Err(PrivateStateError::MalformedCredential),
+                DiskCredential::KeyedHeld(_) => return Ok(SetupOutcome::Keyed(Outcome::Held)),
+                _ => {}
+            }
             return direct::command::setup(
                 lock,
                 invitation,
@@ -896,16 +908,19 @@ pub(crate) async fn setup_with_stream<R: Read>(
             .map(SetupOutcome::Keyed);
         }
         // A legacy invitation needs its own positive parse. Never dial
-        // legacy after a failed keyed ceremony or replace a keyed slot.
-        if pairlink::parse(&link).is_err() {
-            return Ok(SetupOutcome::Keyed(direct::command::Outcome::Invalid));
+        // legacy after a failed keyed ceremony or replace a held or active slot.
+        match parse_legacy_link(&link) {
+            Ok(_) => {}
+            Err(PrivateStateError::InsecureRelay) => return Err(PrivateStateError::InsecureRelay),
+            Err(_) => return Ok(SetupOutcome::Keyed(direct::command::Outcome::Invalid)),
         }
-        if let Some(bytes) =
-            custody::Slot::probe(lock.root()).map_err(|_| PrivateStateError::MalformedCredential)?
-            && (direct::command::has_keyed_fields(&bytes)
-                || serde_json::from_slice::<Credential>(&bytes).is_err())
-        {
-            return Err(PrivateStateError::MalformedCredential);
+        match read_disk_credential(lock.root())? {
+            DiskCredential::KeyedConfirmed(_) => {
+                return Ok(SetupOutcome::Keyed(Outcome::Incompatible));
+            }
+            DiskCredential::KeyedHeld(_) => return Ok(SetupOutcome::Keyed(Outcome::Held)),
+            DiskCredential::KeyedInvalid => return Err(PrivateStateError::MalformedCredential),
+            DiskCredential::KeyedVacant | DiskCredential::Legacy(_) | DiskCredential::Absent => {}
         }
         link.as_bytes()
     };
@@ -924,16 +939,36 @@ pub(crate) async fn setup_with_stream<R: Read>(
     .await
 }
 
+// The shared desktop parser accepts arbitrary UTF-8 in a 06 relay
+// selector. Check the invitation itself before touching an existing pairing.
+pub(crate) fn parse_legacy_link(link: &str) -> Result<ParsedPairLink, PrivateStateError> {
+    let parsed = pairlink::parse(link).map_err(|_| PrivateStateError::PairInputInvalid)?;
+    if let ParsedPairLink::Relay(relay) = &parsed {
+        // Keep the original spelling for the transport's credential comparison.
+        pairlink::canonicalize_strict_https_origin(&relay.relay_origin).map_err(|_| {
+            if relay
+                .relay_origin
+                .get(..8)
+                .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
+            {
+                PrivateStateError::PairInputInvalid
+            } else {
+                PrivateStateError::InsecureRelay
+            }
+        })?;
+    }
+    Ok(parsed)
+}
+
 pub(crate) async fn pair_and_admit(
     pairer: &dyn Pairer,
     link: &str,
     device_label: &str,
 ) -> Result<Credential, PrivateStateError> {
-    let relay_pair_link =
-        match pairlink::parse(link).map_err(|_| PrivateStateError::PairInputInvalid)? {
-            ParsedPairLink::Relay(relay_link) => Some(relay_link),
-            ParsedPairLink::Direct(_) => None,
-        };
+    let relay_pair_link = match parse_legacy_link(link)? {
+        ParsedPairLink::Relay(relay_link) => Some(relay_link),
+        ParsedPairLink::Direct(_) => None,
+    };
     let pairing_identity = pairing_ceremony_identity(device_label);
     let mut credential = pairer.pair(link, device_label, &pairing_identity).await?;
     if let Some(relay_link) = relay_pair_link {
@@ -960,8 +995,25 @@ fn persist_new_pairing_credential(
     config_root: &Path,
     state_dir: &Path,
     credential: &Credential,
+    vacant: bool,
 ) -> Result<(), PrivateStateError> {
-    persist_credential(config_root, credential)?;
+    if vacant {
+        #[cfg(feature = "spl2")]
+        if crate::journal_mark::pairing_commit_pending(config_root) {
+            if !crate::journal_mark::interrupted_vacancy(config_root) {
+                return Err(PrivateStateError::PairingCommitUncertain);
+            }
+            crate::journal_mark::begin_pairing_commit(
+                config_root,
+                &compute_pairing_id(&credential.client_cert_pem),
+                &NoWriteFault,
+            )?;
+        }
+        // No legacy answer can be inherited across a keyed vacancy, even
+        // if the process stops between publishing the credential and answering.
+        crate::journal_mark::write_pairing_answer(config_root, "")?;
+    }
+    persist_pairing_guarded(config_root, credential, &NoWriteFault, vacant)?;
     crate::sync_health::forget_paired_journal(state_dir);
     crate::journal_origin::forget_or_warn(config_root, "cli-setup");
     Ok(())
@@ -1022,13 +1074,28 @@ async fn setup_legacy<R: Read>(
         return Ok(SetupOutcome::NoTerminal);
     }
 
+    let link = read_pair_link(input)?;
+    parse_legacy_link(&link)?;
+    #[cfg(feature = "spl2")]
+    let vacant = matches!(
+        read_disk_credential(state_lock.root())?,
+        DiskCredential::KeyedVacant
+    );
+    #[cfg(not(feature = "spl2"))]
+    let vacant = false;
+    #[cfg(feature = "spl2")]
+    if vacant
+        && crate::journal_mark::pairing_commit_pending(state_lock.root())
+        && !crate::journal_mark::interrupted_vacancy(state_lock.root())
     {
+        return Err(PrivateStateError::PairingCommitUncertain);
+    }
+    if !vacant {
         let _answer_lock = crate::journal_mark::AnswerLock::acquire(state_lock.root()).await?;
         let fault = grandfather_write_fault.unwrap_or(&NoWriteFault);
         crate::journal_mark::grandfather_answer_file_with_fault(state_lock.root(), None, fault)?;
     }
 
-    let link = read_pair_link(input)?;
     let credential = pair_and_admit(pairer, &link, device_label).await?;
     let new_pairing_id = compute_pairing_id(&credential.client_cert_pem);
 
@@ -1043,7 +1110,7 @@ async fn setup_legacy<R: Read>(
                     save_linked_stream(&private_config_paths(state_lock.root()), stream)
                         .map_err(config_persist_error)?;
                 }
-                persist_new_pairing_credential(state_lock.root(), state_dir, &credential)?;
+                persist_new_pairing_credential(state_lock.root(), state_dir, &credential, vacant)?;
 
                 let write_res = match confirmed_write_fault {
                     Some(fault) => crate::journal_mark::write_pairing_answer_with_fault(
@@ -1062,7 +1129,7 @@ async fn setup_legacy<R: Read>(
                 return Ok(SetupOutcome::Confirmed);
             }
             Ok(false) => {
-                let replacing = existing_pairing_confirmed(state_lock.root()).await?;
+                let replacing = !vacant && existing_pairing_confirmed(state_lock.root()).await?;
                 crate::journal_mark::retire_client_registration(&credential).await;
                 return Ok(if replacing {
                     SetupOutcome::ReplacementWordsWrong
@@ -1071,7 +1138,7 @@ async fn setup_legacy<R: Read>(
                 });
             }
             Err(()) => {
-                let replacing = existing_pairing_confirmed(state_lock.root()).await?;
+                let replacing = !vacant && existing_pairing_confirmed(state_lock.root()).await?;
                 crate::journal_mark::retire_client_registration(&credential).await;
                 return Ok(if replacing {
                     SetupOutcome::ReplacementUnverifiable
@@ -1088,7 +1155,7 @@ async fn setup_legacy<R: Read>(
         crate::journal_mark::QuestionOutcome::WalkedAway
     };
 
-    let is_already_confirmed = existing_pairing_confirmed(state_lock.root()).await?;
+    let is_already_confirmed = !vacant && existing_pairing_confirmed(state_lock.root()).await?;
     let _answer_lock = crate::journal_mark::AnswerLock::acquire(state_lock.root()).await?;
 
     match question_outcome {
@@ -1099,7 +1166,7 @@ async fn setup_legacy<R: Read>(
                 save_linked_stream(&private_config_paths(state_lock.root()), stream)
                     .map_err(config_persist_error)?;
             }
-            persist_new_pairing_credential(state_lock.root(), state_dir, &credential)?;
+            persist_new_pairing_credential(state_lock.root(), state_dir, &credential, vacant)?;
 
             let write_res = match confirmed_write_fault {
                 Some(fault) => crate::journal_mark::write_pairing_answer_with_fault(
@@ -1146,7 +1213,7 @@ async fn setup_legacy<R: Read>(
                     save_linked_stream(&private_config_paths(state_lock.root()), stream)
                         .map_err(config_persist_error)?;
                 }
-                persist_new_pairing_credential(state_lock.root(), state_dir, &credential)?;
+                persist_new_pairing_credential(state_lock.root(), state_dir, &credential, vacant)?;
                 Ok(SetupOutcome::WalkedAwayHeld)
             }
         }
@@ -1366,23 +1433,50 @@ pub(crate) fn persist_credential(
     })
 }
 
+// A verified vacancy stays on disk until the legacy credential is ready.
+// Check again immediately before rename, so a held or damaged slot never
+// becomes writable just because it was empty when the invitation arrived.
+pub(crate) fn persist_pairing_guarded(
+    config_root: &Path,
+    credential: &Credential,
+    fault: &dyn DurableWriteFault,
+    vacant: bool,
+) -> Result<(), PrivateStateError> {
+    let bytes =
+        serde_json::to_vec(credential).map_err(|_| PrivateStateError::MalformedCredential)?;
+    atomic_write_bytes_guarded(
+        &config_root.join(CREDENTIALS_FILENAME),
+        &bytes,
+        fault,
+        &|| {
+            #[cfg(feature = "spl2")]
+            match read_disk_credential(config_root) {
+                Ok(DiskCredential::KeyedVacant) => vacant,
+                Ok(DiskCredential::Absent | DiskCredential::Legacy(_)) => !vacant,
+                _ => false,
+            }
+            #[cfg(not(feature = "spl2"))]
+            {
+                !vacant
+            }
+        },
+    )
+    .map_err(|error| {
+        map_private_file(
+            error,
+            PrivateTargetKind::Credential,
+            PrivateIoOperation::Persist,
+        )
+    })
+}
+
 #[allow(dead_code)]
 pub(crate) fn persist_credential_with_fault(
     config_root: &Path,
     credential: &Credential,
     fault: &dyn DurableWriteFault,
 ) -> Result<(), PrivateStateError> {
-    let bytes =
-        serde_json::to_vec(credential).map_err(|_| PrivateStateError::MalformedCredential)?;
-    atomic_write_bytes_with_fault(&config_root.join(CREDENTIALS_FILENAME), &bytes, fault).map_err(
-        |error| {
-            map_private_file(
-                error,
-                PrivateTargetKind::Credential,
-                PrivateIoOperation::Persist,
-            )
-        },
-    )
+    persist_pairing_guarded(config_root, credential, fault, false)
 }
 
 pub(crate) fn journal_identity_key(credential: &Credential) -> String {
@@ -6751,7 +6845,7 @@ pub(crate) mod tests {
 
     const RELAY_PAIR_LINK: &str = "0R0J6HB7H6NWVVR1VTPVXVYAZTXBW0938NKRKAYDXW00";
 
-    fn relay_pair_link_for(origin: &str) -> String {
+    pub(crate) fn relay_pair_link_for(origin: &str) -> String {
         assert!(u8::try_from(origin.len()).is_ok());
         let mut blob = vec![0x06];
         blob.extend_from_slice(&[0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef]);
@@ -6760,6 +6854,21 @@ pub(crate) mod tests {
         blob.push(origin.len() as u8);
         blob.extend_from_slice(origin.as_bytes());
         spl_core::crockford::encode(&blob)
+    }
+
+    // Exercise the existing plaintext loopback transport fixture only after
+    // setup has persisted a valid HTTPS relay, as for an older saved pairing.
+    fn use_loopback_fixture(root: &Path, origin: String) {
+        let mut stored = load_credential(root).unwrap().unwrap();
+        assert!(
+            stored
+                .relay_origin
+                .as_deref()
+                .unwrap()
+                .starts_with("https://")
+        );
+        stored.relay_origin = Some(origin);
+        persist_credential(root, &stored).unwrap();
     }
 
     async fn read_http_head(stream: &mut tokio::net::TcpStream) -> Vec<u8> {
@@ -7251,6 +7360,124 @@ pub(crate) mod tests {
         assert_eq!(oversize["platform"], "linux");
     }
 
+    #[cfg(all(feature = "full-tests", feature = "spl2"))]
+    #[tokio::test]
+    async fn keyed_disconnect_allows_legacy_setup_only_from_verified_vacancy() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let path = root.join(CREDENTIALS_FILENAME);
+        let state = root.join("state");
+        let link = DIRECT_PAIR_LINK_FOR_TEST.as_bytes();
+        {
+            let lock = PrivateStateLock::acquire(root).unwrap();
+            persistent::fixture(&lock, true);
+            let persistent::Startup::Confirmed(owner) = persistent::inspect(&lock).unwrap() else {
+                panic!("expected confirmed owner")
+            };
+            let id = compute_pairing_id(&owner.view().unwrap().client_cert_pem);
+            persistent::disconnect(&lock, &id).unwrap();
+        }
+        let empty = fs::read(&path).unwrap();
+        crate::journal_mark::begin_pairing_commit(
+            root,
+            &compute_pairing_id("interrupted"),
+            &NoWriteFault,
+        )
+        .unwrap();
+        assert!(crate::journal_mark::interrupted_vacancy(root));
+        assert_eq!(
+            setup_with_stream(root, &state, "test", None, None, None, link)
+                .await
+                .unwrap(),
+            SetupOutcome::NoTerminal
+        );
+        assert_eq!(fs::read(&path).unwrap(), empty);
+        assert!(crate::journal_mark::interrupted_vacancy(root));
+        let cred = credential();
+        let mark = mark_for_cred(&cred);
+        let pairer = FakePairer {
+            calls: Arc::new(AtomicUsize::new(0)),
+            result: Some(cred.clone()),
+        };
+        assert_eq!(
+            setup_with_pairer_and_mark(&pairer, root, &state, "test", Some(&mark), link)
+                .await
+                .unwrap(),
+            SetupOutcome::Confirmed
+        );
+        assert_eq!(load_credential(root).unwrap(), Some(cred.clone()));
+        assert!(crate::journal_mark::is_pairing_confirmed(
+            root,
+            &compute_pairing_id(&cred.client_cert_pem)
+        ));
+        assert!(!crate::journal_mark::pairing_commit_pending(root));
+        assert!(persist_pairing_guarded(root, &cred, &NoWriteFault, true).is_err());
+    }
+
+    #[cfg(all(feature = "full-tests", feature = "spl2"))]
+    #[tokio::test]
+    async fn keyed_legacy_setup_cannot_overwrite_held_confirmed_or_corrupt_slots() {
+        for confirmed in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let root = temp.path();
+            let path = root.join(CREDENTIALS_FILENAME);
+            persistent::fixture(&PrivateStateLock::acquire(root).unwrap(), confirmed);
+            crate::journal_mark::begin_pairing_commit(
+                root,
+                &compute_pairing_id("pending"),
+                &NoWriteFault,
+            )
+            .unwrap();
+            for damaged in [false, true] {
+                if damaged {
+                    fs::write(&path, br#"{"spl2":"Vacant","checksum":[0]}"#).unwrap();
+                }
+                let before = fs::read(&path).unwrap();
+                assert!(
+                    crate::journal_mark::prepare_keyed_setup(
+                        &PrivateStateLock::acquire(root).unwrap()
+                    )
+                    .await
+                    .is_err()
+                );
+                assert!(crate::journal_mark::pairing_commit_pending(root));
+                let result = setup_with_stream(
+                    root,
+                    root,
+                    "test",
+                    None,
+                    None,
+                    None,
+                    DIRECT_PAIR_LINK_FOR_TEST.as_bytes(),
+                )
+                .await;
+                if damaged {
+                    assert!(matches!(
+                        result,
+                        Err(PrivateStateError::MalformedCredential)
+                    ));
+                } else {
+                    use direct::command::Outcome;
+                    assert_eq!(
+                        result.unwrap(),
+                        SetupOutcome::Keyed(if confirmed {
+                            Outcome::Incompatible
+                        } else {
+                            Outcome::Held
+                        })
+                    );
+                }
+                for vacant in [false, true] {
+                    assert!(
+                        persist_pairing_guarded(root, &credential(), &NoWriteFault, vacant)
+                            .is_err()
+                    );
+                }
+                assert_eq!(fs::read(&path).unwrap(), before);
+            }
+        }
+    }
+
     #[tokio::test]
     async fn setup_passes_hostname_and_linux_platform_as_pairing_identity() {
         let temporary = tempfile::tempdir().unwrap();
@@ -7269,6 +7496,147 @@ pub(crate) mod tests {
         .await
         .unwrap();
         assert_eq!(calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn malformed_https_06_cannot_dial_or_write_a_pairing_answer() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let original = credential();
+        persist_credential(root, &original).unwrap();
+        let path = root.join(CREDENTIALS_FILENAME);
+        let before = fs::read(&path).unwrap();
+        let mark = mark_for_cred(&original);
+        let pairer = FakePairer {
+            calls: Arc::new(AtomicUsize::new(0)),
+            result: None,
+        };
+        for origin in [
+            "https://",
+            "https://user@relay.invalid",
+            "https://relay.invalid/",
+            "https://relay.invalid/path",
+            "https://relay.invalid?query",
+            "https://relay.invalid#fragment",
+            "https://relay.invalid:0",
+            "https://relay.invalid:65536",
+            "HTTPS://relay.invalid:bad",
+        ] {
+            let fragment = relay_pair_link_for(origin);
+            let result = setup_with_pairer_and_mark(
+                &pairer,
+                root,
+                &root.join("state"),
+                "device",
+                Some(&mark),
+                fragment.as_bytes(),
+            )
+            .await;
+            assert!(matches!(result, Err(PrivateStateError::PairInputInvalid)));
+            assert!(
+                !root
+                    .join(crate::journal_mark::PAIRING_ANSWER_FILENAME)
+                    .exists()
+            );
+        }
+        assert_eq!(pairer.calls.load(Ordering::SeqCst), 0);
+        assert_eq!(fs::read(path).unwrap(), before);
+    }
+
+    #[tokio::test]
+    async fn non_https_06_setup_refuses_before_legacy_dial_or_grandfathering() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let original = credential();
+        persist_credential(root, &original).unwrap();
+        let mark = mark_for_cred(&original);
+        let calls = Arc::new(AtomicUsize::new(0));
+        let pairer = FakePairer {
+            calls: calls.clone(),
+            result: None,
+        };
+        for origin in [
+            "http://127.0.0.1:9090",
+            "HtTp://relay.invalid",
+            "ws://relay.invalid",
+            "relay.invalid",
+        ] {
+            let fragment = relay_pair_link_for(origin);
+            let result = setup_with_pairer_and_mark(
+                &pairer,
+                root,
+                &root.join("state"),
+                "device",
+                Some(&mark),
+                fragment.as_bytes(),
+            )
+            .await;
+            assert!(matches!(result, Err(PrivateStateError::InsecureRelay)));
+            assert!(matches!(
+                pair_and_admit(&pairer, &fragment, "device").await,
+                Err(PrivateStateError::InsecureRelay)
+            ));
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert_eq!(load_credential(root).unwrap(), Some(original));
+        assert!(
+            !root
+                .join(crate::journal_mark::PAIRING_ANSWER_FILENAME)
+                .exists()
+        );
+        for link in [
+            RELAY_PAIR_LINK,
+            &relay_pair_link_for("https://relay.invalid"),
+        ] {
+            assert!(matches!(
+                parse_legacy_link(link),
+                Ok(ParsedPairLink::Relay(_))
+            ));
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn non_https_06_cli_returns_actionable_error_without_opening_the_relay() {
+        let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+        relay.set_nonblocking(true).unwrap();
+        let fragment = relay_pair_link_for(&format!("http://{}", relay.local_addr().unwrap()));
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let mark = mark_for_cred(&credential());
+        for link in [format!("https://go.solstone.app/p#{fragment}"), fragment] {
+            let result = setup_with_stream(
+                root,
+                &root.join("state"),
+                "device",
+                None,
+                Some(&mark),
+                None,
+                link.as_bytes(),
+            )
+            .await;
+            let mut errors = Vec::new();
+            let mut output = Vec::new();
+            assert_eq!(
+                crate::cli::render_setup_result(result, &mut output, &mut errors),
+                1
+            );
+            assert!(output.is_empty());
+            assert_eq!(
+                String::from_utf8(errors).unwrap().trim(),
+                solstone_i18n::text!("linux.pair.insecurerelay")
+            );
+            assert_eq!(
+                relay.accept().unwrap_err().kind(),
+                io::ErrorKind::WouldBlock
+            );
+            assert!(!root.join(CREDENTIALS_FILENAME).exists());
+            assert!(
+                !root
+                    .join(crate::journal_mark::PAIRING_ANSWER_FILENAME)
+                    .exists()
+            );
+        }
     }
 
     #[test]
@@ -7517,8 +7885,9 @@ pub(crate) mod tests {
             .await
             .unwrap();
         let relay_origin = format!("http://{}", relay.local_addr().unwrap());
-        let relay_pair_link = relay_pair_link_for(&relay_origin);
-        paired.relay_origin = Some(relay_origin);
+        let invitation_origin = relay_origin.replacen("http://", "https://", 1);
+        let relay_pair_link = relay_pair_link_for(&invitation_origin);
+        paired.relay_origin = Some(invitation_origin);
         paired.device_token = Some(test_jwt(i64::MAX / 2));
         paired.device_token_expires_at = Some(i64::MAX / 2);
         let mark = mark_for_cred(&paired);
@@ -7535,6 +7904,7 @@ pub(crate) mod tests {
         )
         .await
         .unwrap();
+        use_loopback_fixture(temp.path(), relay_origin);
         let reloaded = load_credential(temp.path()).unwrap().unwrap();
         assert!(reloaded.endpoints.is_empty());
         assert!(reloaded.local_endpoints.is_none());
@@ -9401,10 +9771,11 @@ pub(crate) mod tests {
             .await
             .unwrap();
         });
-        let relay_pair_link = relay_pair_link_for(&relay_origin);
+        let invitation_origin = relay_origin.replacen("http://", "https://", 1);
+        let relay_pair_link = relay_pair_link_for(&invitation_origin);
         let mut paired = peer.credential();
         paired.local_endpoints = Some(serde_json::json!([{"ip":"127.0.0.1","port":7657}]));
-        paired.relay_origin = Some(relay_origin);
+        paired.relay_origin = Some(invitation_origin);
         paired.device_token = Some(test_jwt_for_instance(&paired_inst, 1));
         paired.device_token_expires_at = Some(1);
         let mark = mark_for_cred(&paired);
@@ -9421,6 +9792,7 @@ pub(crate) mod tests {
         )
         .await
         .unwrap();
+        use_loopback_fixture(temp.path(), relay_origin);
         let credential = load_credential(temp.path()).unwrap().unwrap();
         assert!(credential.endpoints.is_empty());
         assert!(credential.local_endpoints.is_none());

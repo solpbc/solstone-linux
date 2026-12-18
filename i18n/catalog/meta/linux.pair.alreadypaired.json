@@ -1,0 +1,17 @@
+{
+  "description": "Explain the outcome of a pairing command on this computer.",
+  "context": "Linux setup or confirm command in the terminal.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "1133510a9a1d5d9b0c808ab546e0a4463fc6a17f820c93248c6b043f8e37b3e8",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

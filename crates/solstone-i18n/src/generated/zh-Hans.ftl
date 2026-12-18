@@ -2189,47 +2189,69 @@ m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e6
 
 m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e67783131 = 屏幕接收无法启动：{ "GStreamer" } 缺少 { $elements }。用包管理器安装 { "GStreamer" } 的 good 和 base 插件，然后在屏幕页选择重试。
 
-m6c696e75782e706169722e6162616e646f6e = start pairing over?
+m6c696e75782e706169722e6162616e646f6e = 重新开始配对？
 
-m6c696e75782e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
+m6c696e75782e706169722e6162616e646f6e626f6479 = 重新开始会清除这里这项未完成的配对。你需要从你的 journal 获取新链接。
+
+m6c696e75782e706169722e616c7265616479706169726564 = 这台电脑已配对。你当前的配对未更改。
 
 m6c696e75782e706169722e63616e63656c = 取消
 
-m6c696e75782e706169722e636865636b696e67 = checking the connection…
+m6c696e75782e706169722e636865636b696e67 = 正在检查连接…
 
-m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+m6c696e75782e706169722e636c6561726564 = 已清除这台电脑上未完成的配对。从你的 journal 获取新的配对链接。
 
-m6c696e75782e706169722e636f6e6e6563746564 = connected to your journal
+m6c696e75782e706169722e636f6d70617265 = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络应用中的标记比对。
+
+m6c696e75782e706169722e636f6e6e6563746564 = 已连接到你的 journal
 
 m6c696e75782e706169722e636f6e74696e7565 = 继续
 
-m6c696e75782e706169722e64657461696c73 = full mark
+m6c696e75782e706169722e64657461696c73 = 完整标记
 
-m6c696e75782e706169722e656e646564 = this pairing has ended
+m6c696e75782e706169722e646973636f6e6e656374 = 断开这台电脑的连接
 
-m6c696e75782e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
+m6c696e75782e706169722e646973636f6e6e656374626f6479 = 已送到你的 journal 的内容会留在那里。这台电脑不会再有更多内容进入你的 journal，仍在等待的内容会送到你下次配对的 journal。你的 journal 可能仍会列出这台电脑，直到你在那里移除它。
 
-m6c696e75782e706169722e696e636f6d706c657465 = the mark needs both colors, pictures and angles, then both words.
+m6c696e75782e706169722e646973636f6e6e6563746661696c6564 = 未能完成断开这台电脑的连接。重启 solstone 应用并检查你的配对。
 
-m6c696e75782e706169722e696e74616374 = your current pairing hasn't changed.
+m6c696e75782e706169722e646973636f6e6e6563746669727374 = 这台电脑已配对。先断开这台电脑的连接，再配对新的 journal。你当前的配对未更改。
 
-m6c696e75782e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
+m6c696e75782e706169722e646973636f6e6e6563747469746c65 = 断开这台电脑的连接？
 
-m6c696e75782e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
+m6c696e75782e706169722e656e646564 = 此配对已结束
 
-m6c696e75782e706169722e6b656570 = keep this attempt
+m6c696e75782e706169722e656e646564626f6479 = 这台设备需要新的配对才能连接到你的 journal。
 
-m6c696e75782e706169722e6c696e6b = use a new link
+m6c696e75782e706169722e696e636f6d70617469626c65 = 这台电脑上已有保存的配对，无法在这里替换。你当前的配对未更改。
 
-m6c696e75782e706169722e6c6f63616c = pair with the journal on this computer?
+m6c696e75782e706169722e696e636f6d706c657465 = 标记需要两种颜色、两张图片和两个角度，然后是两个词。
 
-m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+m6c696e75782e706169722e696e73656375726572656c6179 = 此链接的中继地址未使用 HTTPS。从你的 journal 获取新的配对链接。
 
-m6c696e75782e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
+m6c696e75782e706169722e696e74616374 = 你当前的配对未更改。
 
-m6c696e75782e706169722e6c6f63616c6d69736d61746368 = the journal on this computer doesn't match the pairing link. start again from your journal.
+m6c696e75782e706169722e696e746572727570746564 = 在你来得及检查标记之前，配对已停止。打开来自你的 journal 的新链接。
 
-m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
+m6c696e75782e706169722e696e76616c6964 = 此配对链接无法使用。从你的 journal 获取新链接。
+
+m6c696e75782e706169722e6b656570 = 保留这次尝试
+
+m6c696e75782e706169722e6b656570706169726564 = 保持配对
+
+m6c696e75782e706169722e6c696e6b = 使用新链接
+
+m6c696e75782e706169722e6c6f63616c = 与这台电脑上的 journal 配对？
+
+m6c696e75782e706169722e6c6f63616c636865636b = 配对前，检查你的 journal 网络应用中的标记。
+
+m6c696e75782e706169722e6c6f63616c6661696c = 无法验证这台电脑上的 journal。在同一个电脑登录账户下打开你的 journal，然后重试。
+
+m6c696e75782e706169722e6c6f63616c6d69736d61746368 = 这台电脑上的 journal 与配对链接不一致。从你的 journal 重新开始。
+
+m6c696e75782e706169722e6d69736d61746368 = 标记不一致。从你的 journal 获取新的配对链接。
+
+m6c696e75782e706169722e6e6f7468696e67746f636c656172 = 没有可清除的未完成配对。
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = 还有一步：检查你的 journal 标记。{ "\u000a" }{ "\u000a  " }你的 journal 标记：{ $spoken }{ "\u000a" }{ "\u000a" }你的 journal 会在网络应用里显示同一个标记。两边的标记应完全一致。{ "\u000a" }这和你的 journal 一致吗？输入 { "yes" } 或 { "no" }：{ "\u000a" }
 
@@ -2237,13 +2259,17 @@ m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736
 
 m6c696e75782e706169722e70616972696e6763616e63656c6c65646e6f7468696e6774686973636f6d70757465726861736b65707477656e = 配对已取消。这台电脑留着的内容没有通过这个链接进入那个 journal。准备好后，从你的 journal 获取新的配对链接，并再次运行首次设置。
 
-m6c696e75782e706169722e70656e64696e67 = your progress is on this device. try again to finish pairing.
+m6c696e75782e706169722e70656e64696e67 = 你的进度在这台设备上。重试以完成配对。
 
-m6c696e75782e706169722e72657374617274 = start pairing over
+m6c696e75782e706169722e72657374617274 = 重新开始配对
 
-m6c696e75782e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+m6c696e75782e706169722e72657461696e6564 = 你的配对仍在这台设备上。检查你的 journal 是否正在运行，然后重试。
 
-m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network app. you can type just the words and numbers in order, with spaces between them.
+m6c696e75782e706169722e73746f70617070 = 运行此命令前，先停止 solstone 应用，运行后再次启动它。
+
+m6c696e75782e706169722e73746f72616765 = 无法在这台电脑上读取或保存配对详细信息。
+
+m6c696e75782e706169722e7465726d696e616c = 输入你的 journal 网络应用中的完整标记。你可以只按顺序输入词和数字，中间用空格分隔。
 
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = 你给出的标记词与这个 journal 的标记不一致，因此这台电脑未配对，而且它留着的内容没有通过这个链接进入那个 journal。检查这些词，从你的 journal 获取新的配对链接并再次运行首次设置。
 
@@ -2251,11 +2277,11 @@ m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f757474686
 
 m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b7332 = 这台电脑无法算出此 journal 标记，无法与输入的词比对。确认你的 journal 标记前，等待发送的内容不会送到你的 journal。在终端中运行 { "solstone-linux confirm" }，由你决定是否继续。
 
-m6c696e75782e706169722e756e66696e6973686564 = pairing isn't confirmed
+m6c696e75782e706169722e756e66696e6973686564 = 配对未确认
 
-m6c696e75782e706169722e756e6b6e6f776e = couldn't verify the connection
+m6c696e75782e706169722e756e6b6e6f776e = 无法验证连接
 
-m6c696e75782e706169722e756e7265616461626c65 = couldn't show your journal's mark. try again before you pair.
+m6c696e75782e706169722e756e7265616461626c65 = 无法显示你的 journal 标记。配对前重试。
 
 m6c696e75782e706169722e7768656e796f757265726561647972756e736f6c73746f6e656c696e7578636f6e6669726d = 准备好后，运行：{ "solstone-linux confirm" }
 

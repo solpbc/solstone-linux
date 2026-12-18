@@ -59,10 +59,8 @@ enum Commands {
         #[arg(long, help = text!("linux.cli.streamnamedefaultstohostnamederived"))]
         stream_name: Option<String>,
     },
-    #[command(
-        about = text!("linux.copy.confirmyourjournalsmark"),
-        long_about = text!("linux.cli.confirmyourjournalsmarkexitcodes0pairedand")
-    )]
+    #[command(about = text!("linux.copy.confirmyourjournalsmark"))]
+    #[cfg_attr(not(feature = "spl2"), command(long_about = text!("linux.cli.confirmyourjournalsmarkexitcodes0pairedand")))]
     Confirm {
         #[cfg(feature = "spl2")]
         #[arg(long, conflicts_with = "mark", help = text!("linux.pair.restart"))]
@@ -348,6 +346,8 @@ pub(crate) fn window_launch_notice(
     }
 }
 
+/// Open the journal page, including a waiting pairing confirmation.
+pub const WINDOW_JOURNAL_ARG: &str = "--journal";
 /// The window's own argument for opening on its settings tab.
 pub const WINDOW_SETTINGS_ARG: &str = "--settings";
 /// The window's own argument for opening directly on the screen page.
@@ -484,6 +484,13 @@ pub(crate) fn spawn_window_from_tray() {
     thread::spawn(|| {
         let display = crate::desktop_session::display_environment_for_children();
         let _ = launch_window(false, &[], &display);
+    });
+}
+
+pub(crate) fn spawn_journal_window_from_tray() {
+    thread::spawn(|| {
+        let display = crate::desktop_session::display_environment_for_children();
+        let _ = launch_window(false, &[WINDOW_JOURNAL_ARG], &display);
     });
 }
 
@@ -635,6 +642,13 @@ pub fn run() -> i32 {
     }
     if arguments.len() == 2 && arguments[0] == "window" && arguments[1] == "--in-scope" {
         return launch_window(true, &[], &[]);
+    }
+    if arguments.len() == 3
+        && arguments[0] == "window"
+        && arguments[1] == "--in-scope"
+        && arguments[2] == WINDOW_JOURNAL_ARG
+    {
+        return launch_window(true, &[WINDOW_JOURNAL_ARG], &[]);
     }
     if arguments.len() == 3
         && arguments[0] == "window"
@@ -1083,11 +1097,8 @@ fn cmd_confirm(
         start_over,
     )) {
         Ok(None) => {}
-        Ok(Some(result)) => return result.render(output),
-        Err(error) => {
-            let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-            return 1;
-        }
+        Ok(Some(result)) => return result.render(output, errors),
+        Err(error) => return pairing_state_error(errors, error),
     }
     let tty = open_terminal();
     runtime.block_on(confirm_async(
@@ -1133,6 +1144,16 @@ pub(crate) fn drop_same_pairing(
     Ok(())
 }
 
+fn pairing_state_error(errors: &mut dyn Write, error: PrivateStateError) -> i32 {
+    let line = if matches!(error, PrivateStateError::LockContended) {
+        text!("linux.pair.stopapp")
+    } else {
+        text!("linux.pair.storage")
+    };
+    let _ = write_line(errors, line);
+    1
+}
+
 pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
     config_root: &std::path::Path,
     mark: Option<&str>,
@@ -1155,14 +1176,12 @@ pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
     let answer_lock = match crate::journal_mark::AnswerLock::acquire(config_root).await {
         Ok(lock) => lock,
         Err(error) => {
-            let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-            return 1;
+            return pairing_state_error(errors, error);
         }
     };
 
     if let Err(error) = crate::journal_mark::grandfather_answer_file(config_root) {
-        let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-        return 1;
+        return pairing_state_error(errors, error);
     }
 
     let credential = match load_credential(config_root) {
@@ -1172,8 +1191,7 @@ pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
             return 1;
         }
         Err(error) => {
-            let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-            return 1;
+            return pairing_state_error(errors, error);
         }
     };
 
@@ -1196,14 +1214,12 @@ pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
             }
             Ok(true) => {
                 if let Err(error) = reload_same_pairing(config_root, &pairing_id) {
-                    let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                    return 1;
+                    return pairing_state_error(errors, error);
                 }
                 if let Err(error) =
                     crate::journal_mark::write_pairing_answer(config_root, &pairing_id)
                 {
-                    let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                    return 1;
+                    return pairing_state_error(errors, error);
                 }
                 let _ = write_line(output, crate::journal_mark::success_line());
                 0
@@ -1211,18 +1227,15 @@ pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
             Ok(false) => {
                 drop(answer_lock);
                 crate::journal_mark::retire_client_registration(&credential).await;
-                let _reacquired_lock = match crate::journal_mark::AnswerLock::acquire(config_root)
-                    .await
-                {
-                    Ok(lock) => lock,
-                    Err(error) => {
-                        let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                        return 1;
-                    }
-                };
+                let _reacquired_lock =
+                    match crate::journal_mark::AnswerLock::acquire(config_root).await {
+                        Ok(lock) => lock,
+                        Err(error) => {
+                            return pairing_state_error(errors, error);
+                        }
+                    };
                 if let Err(error) = drop_same_pairing(config_root, &pairing_id) {
-                    let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                    return 1;
+                    return pairing_state_error(errors, error);
                 }
                 let _ = write_line(output, crate::journal_mark::not_paired());
                 let _ = write_line(output, crate::journal_mark::confirm_mark_mismatch_line());
@@ -1238,19 +1251,16 @@ pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
                 let _lock = match crate::journal_mark::AnswerLock::acquire(config_root).await {
                     Ok(lock) => lock,
                     Err(error) => {
-                        let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                        return 1;
+                        return pairing_state_error(errors, error);
                     }
                 };
                 if let Err(error) = reload_same_pairing(config_root, &pairing_id) {
-                    let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                    return 1;
+                    return pairing_state_error(errors, error);
                 }
                 if let Err(error) =
                     crate::journal_mark::write_pairing_answer(config_root, &pairing_id)
                 {
-                    let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                    return 1;
+                    return pairing_state_error(errors, error);
                 }
                 let _ = write_line(output, crate::journal_mark::success_line());
                 0
@@ -1260,13 +1270,11 @@ pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
                 let _lock = match crate::journal_mark::AnswerLock::acquire(config_root).await {
                     Ok(lock) => lock,
                     Err(error) => {
-                        let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                        return 1;
+                        return pairing_state_error(errors, error);
                     }
                 };
                 if let Err(error) = drop_same_pairing(config_root, &pairing_id) {
-                    let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                    return 1;
+                    return pairing_state_error(errors, error);
                 }
                 let _ = write_line(output, crate::journal_mark::not_paired());
                 let _ = write_line(output, crate::journal_mark::confirm_mismatch_body());
@@ -1277,13 +1285,11 @@ pub(crate) async fn confirm_async<Fd: std::os::fd::AsFd>(
                 let _lock = match crate::journal_mark::AnswerLock::acquire(config_root).await {
                     Ok(lock) => lock,
                     Err(error) => {
-                        let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                        return 1;
+                        return pairing_state_error(errors, error);
                     }
                 };
                 if let Err(error) = drop_same_pairing(config_root, &pairing_id) {
-                    let _ = write_line(errors, message!("linux.cli.errorx", "error" => error));
-                    return 1;
+                    return pairing_state_error(errors, error);
                 }
                 let _ = write_line(output, crate::journal_mark::confirm_cancel_line());
                 1
@@ -1304,13 +1310,7 @@ pub(crate) fn render_setup_result(
 ) -> i32 {
     match result {
         #[cfg(feature = "spl2")]
-        Ok(crate::private_link::SetupOutcome::Keyed(outcome)) => {
-            if outcome == crate::private_link::direct::command::Outcome::Invalid {
-                outcome.render(errors)
-            } else {
-                outcome.render(output)
-            }
-        }
+        Ok(crate::private_link::SetupOutcome::Keyed(outcome)) => outcome.render(output, errors),
         Ok(crate::private_link::SetupOutcome::Confirmed) => {
             let _ = write_line(output, crate::journal_mark::success_line());
             0
@@ -1365,6 +1365,10 @@ pub(crate) fn render_setup_result(
             let _ = write_line(output, crate::journal_mark::pairing_kept_stopped_line());
             1
         }
+        Err(PrivateStateError::InsecureRelay) => {
+            let _ = write_line(errors, text!("linux.pair.insecurerelay"));
+            1
+        }
         Err(PrivateStateError::PairInputInvalid) => {
             let _ = write_line(errors, crate::journal_mark::setup_bad_link_line());
             1
@@ -1386,10 +1390,7 @@ pub(crate) fn render_setup_result(
                 operation: crate::private_link::PrivateIoOperation::Lock,
                 ..
             },
-        ) => {
-            let _ = write_line(errors, message!("linux.cli.setupfailedx", "error" => error));
-            1
-        }
+        ) => pairing_state_error(errors, error),
         Err(error @ (PrivateStateError::Io { .. } | PrivateStateError::InvalidTarget { .. })) => {
             let _ = write_line(errors, text!("linux.cli.setupconfigfailed"));
             let _ = write_line(
@@ -1398,10 +1399,7 @@ pub(crate) fn render_setup_result(
             );
             1
         }
-        Err(error) => {
-            let _ = write_line(errors, message!("linux.cli.setupfailedx", "error" => error));
-            1
-        }
+        Err(error) => pairing_state_error(errors, error),
     }
 }
 
@@ -2388,6 +2386,24 @@ mod tests {
         );
         assert!(input.position() > 0);
         assert!(input.position() <= 4097);
+    }
+
+    #[test]
+    fn keyed_pairing_state_errors_hide_internal_error_names() {
+        for (error, message) in [
+            (
+                PrivateStateError::LockContended,
+                text!("linux.pair.stopapp"),
+            ),
+            (
+                PrivateStateError::MalformedCredential,
+                text!("linux.pair.storage"),
+            ),
+        ] {
+            let mut errors = Vec::new();
+            assert_eq!(pairing_state_error(&mut errors, error), 1);
+            assert_eq!(String::from_utf8(errors).unwrap().trim(), message);
+        }
     }
 
     #[test]

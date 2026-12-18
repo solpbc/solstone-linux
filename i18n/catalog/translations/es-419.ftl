@@ -3115,3 +3115,81 @@ linux.import.recent.failed = no se pudo importar
 linux.import.recent.failed.rel = no se pudo importar · { $when }
 linux.import.recent.failed.a11y = { $name }, no se pudo importar, { $when }. abrir en tu diario.
 linux.import.recent.failed.plain.a11y = { $name }, no se pudo importar, { $when }.
+
+linux.pair.insecurerelay = este enlace usa una dirección de servidor de retransmisión sin HTTPS. obtén un nuevo enlace de vinculación en tu diario.
+
+linux.pair.abandon = ¿empezar la vinculación de nuevo?
+
+linux.pair.abandonbody = si empiezas de nuevo, se borrará de aquí esta vinculación sin terminar. necesitarás un nuevo enlace de tu diario.
+
+linux.pair.alreadypaired = esta computadora ya está vinculada. tu vinculación actual no cambió.
+
+linux.pair.checking = revisando la conexión…
+
+linux.pair.cleared = se borró de esta computadora la vinculación sin terminar. obtén un nuevo enlace de vinculación en tu diario.
+
+linux.pair.compare = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la app de red de tu diario.
+
+linux.pair.connected = conectado a tu diario
+
+linux.pair.details = marca completa
+
+linux.pair.disconnect = desconectar esta computadora
+
+linux.pair.disconnectbody = lo que ya llegó a tu diario se queda ahí. ya no llega nada de esta computadora a tu diario, y todo lo que siga en espera va al próximo diario que vincules. tu diario puede seguir mostrando esta computadora en la lista hasta que la quites de ahí.
+
+linux.pair.disconnectfailed = no se pudo terminar de desconectar esta computadora. reinicia la app de solstone y revisa tu vinculación.
+
+linux.pair.disconnectfirst = esta computadora ya está vinculada. primero desconecta esta computadora para vincular un nuevo diario. tu vinculación actual no cambió.
+
+linux.pair.disconnecttitle = ¿desconectar esta computadora?
+
+linux.pair.ended = esta vinculación terminó
+
+linux.pair.endedbody = este dispositivo necesita una nueva vinculación para conectarse con tu diario.
+
+linux.pair.incompatible = esta computadora ya tiene una vinculación guardada que no se puede reemplazar aquí. tu vinculación actual no cambió.
+
+linux.pair.incomplete = la marca necesita ambos colores, ambas imágenes y ambos ángulos, y luego ambas palabras.
+
+linux.pair.intact = tu vinculación actual no cambió.
+
+linux.pair.interrupted = la vinculación se detuvo antes de que pudieras revisar la marca. abre un nuevo enlace de tu diario.
+
+linux.pair.invalid = este enlace de vinculación no funcionará. obtén uno nuevo en tu diario.
+
+linux.pair.keep = mantener este intento
+
+linux.pair.keeppaired = mantener la vinculación
+
+linux.pair.link = usar un nuevo enlace
+
+linux.pair.local = ¿vincular con el diario de esta computadora?
+
+linux.pair.localcheck = revisa la marca en la app de red de tu diario antes de vincular.
+
+linux.pair.localfail = no se pudo verificar el diario de esta computadora. abre tu diario con el mismo usuario de la computadora y vuelve a intentarlo.
+
+linux.pair.localmismatch = el diario de esta computadora no coincide con el enlace de vinculación. empieza de nuevo desde tu diario.
+
+linux.pair.mismatch = las marcas no coinciden. obtén un nuevo enlace de vinculación en tu diario.
+
+linux.pair.nothingtoclear = no hay ninguna vinculación sin terminar para borrar.
+
+linux.pair.pending = tu avance está en este dispositivo. vuelve a intentarlo para terminar la vinculación.
+
+linux.pair.restart = empezar la vinculación de nuevo
+
+linux.pair.retained = tu vinculación sigue en este dispositivo. revisa que tu diario esté en ejecución y vuelve a intentarlo.
+
+linux.pair.stopapp = detén la app de solstone antes de ejecutar este comando y vuélvela a iniciar después.
+
+linux.pair.storage = no se pudieron leer ni guardar los detalles de la vinculación en esta computadora.
+
+linux.pair.terminal = ingresa la marca completa de la app de red de tu diario. puedes escribir solo las palabras y los números en orden, separados por espacios.
+
+linux.pair.unfinished = la vinculación no está confirmada
+
+linux.pair.unknown = no se pudo verificar la conexión
+
+linux.pair.unreadable = no se pudo mostrar la marca de tu diario. vuelve a intentarlo antes de vincular.

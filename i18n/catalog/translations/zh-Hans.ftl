@@ -2954,3 +2954,81 @@ linux.import.recent.failed = 导入失败
 linux.import.recent.failed.rel = 导入失败 · { $when }
 linux.import.recent.failed.a11y = { $name }，导入失败，{ $when }。在你的 journal 里打开。
 linux.import.recent.failed.plain.a11y = { $name }，导入失败，{ $when }。
+
+linux.pair.insecurerelay = 此链接的中继地址未使用 HTTPS。从你的 journal 获取新的配对链接。
+
+linux.pair.abandon = 重新开始配对？
+
+linux.pair.abandonbody = 重新开始会清除这里这项未完成的配对。你需要从你的 journal 获取新链接。
+
+linux.pair.alreadypaired = 这台电脑已配对。你当前的配对未更改。
+
+linux.pair.checking = 正在检查连接…
+
+linux.pair.cleared = 已清除这台电脑上未完成的配对。从你的 journal 获取新的配对链接。
+
+linux.pair.compare = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络应用中的标记比对。
+
+linux.pair.connected = 已连接到你的 journal
+
+linux.pair.details = 完整标记
+
+linux.pair.disconnect = 断开这台电脑的连接
+
+linux.pair.disconnectbody = 已送到你的 journal 的内容会留在那里。这台电脑不会再有更多内容进入你的 journal，仍在等待的内容会送到你下次配对的 journal。你的 journal 可能仍会列出这台电脑，直到你在那里移除它。
+
+linux.pair.disconnectfailed = 未能完成断开这台电脑的连接。重启 solstone 应用并检查你的配对。
+
+linux.pair.disconnectfirst = 这台电脑已配对。先断开这台电脑的连接，再配对新的 journal。你当前的配对未更改。
+
+linux.pair.disconnecttitle = 断开这台电脑的连接？
+
+linux.pair.ended = 此配对已结束
+
+linux.pair.endedbody = 这台设备需要新的配对才能连接到你的 journal。
+
+linux.pair.incompatible = 这台电脑上已有保存的配对，无法在这里替换。你当前的配对未更改。
+
+linux.pair.incomplete = 标记需要两种颜色、两张图片和两个角度，然后是两个词。
+
+linux.pair.intact = 你当前的配对未更改。
+
+linux.pair.interrupted = 在你来得及检查标记之前，配对已停止。打开来自你的 journal 的新链接。
+
+linux.pair.invalid = 此配对链接无法使用。从你的 journal 获取新链接。
+
+linux.pair.keep = 保留这次尝试
+
+linux.pair.keeppaired = 保持配对
+
+linux.pair.link = 使用新链接
+
+linux.pair.local = 与这台电脑上的 journal 配对？
+
+linux.pair.localcheck = 配对前，检查你的 journal 网络应用中的标记。
+
+linux.pair.localfail = 无法验证这台电脑上的 journal。在同一个电脑登录账户下打开你的 journal，然后重试。
+
+linux.pair.localmismatch = 这台电脑上的 journal 与配对链接不一致。从你的 journal 重新开始。
+
+linux.pair.mismatch = 标记不一致。从你的 journal 获取新的配对链接。
+
+linux.pair.nothingtoclear = 没有可清除的未完成配对。
+
+linux.pair.pending = 你的进度在这台设备上。重试以完成配对。
+
+linux.pair.restart = 重新开始配对
+
+linux.pair.retained = 你的配对仍在这台设备上。检查你的 journal 是否正在运行，然后重试。
+
+linux.pair.stopapp = 运行此命令前，先停止 solstone 应用，运行后再次启动它。
+
+linux.pair.storage = 无法在这台电脑上读取或保存配对详细信息。
+
+linux.pair.terminal = 输入你的 journal 网络应用中的完整标记。你可以只按顺序输入词和数字，中间用空格分隔。
+
+linux.pair.unfinished = 配对未确认
+
+linux.pair.unknown = 无法验证连接
+
+linux.pair.unreadable = 无法显示你的 journal 标记。配对前重试。

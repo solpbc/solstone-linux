@@ -51,7 +51,9 @@ RUN case "$RELEASE_TARGET" in \
 
 # Cargo currently serializes package name immediately before version. Keep the
 # non-empty guard below so any JSON ordering change fails the build.
-RUN cargo build --locked --release -p solstone-linux -p solstone-linux-window -p rust-release-manifest \
+ARG RELEASE_FEATURE=
+RUN case "$RELEASE_FEATURE" in ""|spl2) ;; *) exit 1 ;; esac \
+    && cargo build --locked --release -p solstone-linux -p solstone-linux-window -p rust-release-manifest --features "$RELEASE_FEATURE" \
     && VERSION=$(cargo metadata --locked --format-version 1 --no-deps \
         | sed -n 's/.*"name":"solstone-linux","version":"\([^"]*\)".*/\1/p') \
     && { test -n "$VERSION" \
@@ -129,7 +131,7 @@ RUN actual="$(cargo deb --version)" \
         --cargo-lock-sha256 "$CARGO_LOCK_SHA256" \
         --version "$VERSION" \
         --target "$RELEASE_TARGET" \
-        --profile release \
+        --profile release ${RELEASE_FEATURE:+--feature "$RELEASE_FEATURE"} \
         --image-digest "$UBUNTU_TOOL_BASE" \
         --baseline-executable target/release/solstone-linux \
         --artifact "$TAR_OUT" \
@@ -146,6 +148,7 @@ ARG RUST_VERSION=1.97.1
 ARG CARGO_GENERATE_RPM_VERSION=0.21.0
 ARG FEDORA_TOOL_BASE
 ARG RELEASE_TARGET
+ARG RELEASE_FEATURE=
 RUN case "$FEDORA_TOOL_BASE" in \
         sha256:*) suffix="${FEDORA_TOOL_BASE#sha256:}" ;; \
         *@sha256:*) suffix="${FEDORA_TOOL_BASE##*@sha256:}" ;; \
@@ -194,7 +197,7 @@ RUN actual="$(CARGO_NET_OFFLINE=true cargo-generate-rpm --version)" \
         --cargo-lock-sha256 "$CARGO_LOCK_SHA256" \
         --version "$VERSION" \
         --target "$RELEASE_TARGET" \
-        --profile release \
+        --profile release ${RELEASE_FEATURE:+--feature "$RELEASE_FEATURE"} \
         --image-digest "$FEDORA_TOOL_BASE" \
         --baseline-executable target/release/solstone-linux \
         --artifact "$TAR_OUT" \

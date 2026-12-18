@@ -515,10 +515,13 @@ async fn command_keeps_generations_separate_before_admission() {
     let mismatch = answer(&active, true);
     assert!(confirm(root, Some(&mismatch), false).await.is_err());
     drop(active);
-    assert!(setup(DIRECT_PAIR_LINK_FOR_TEST).await.is_err());
+    assert_eq!(
+        setup(DIRECT_PAIR_LINK_FOR_TEST).await.unwrap(),
+        SetupOutcome::Keyed(Outcome::Held)
+    );
     assert_eq!(
         setup(invitation.expose()).await.unwrap(),
-        SetupOutcome::Keyed(Outcome::Occupied)
+        SetupOutcome::Keyed(Outcome::Held)
     );
     assert_eq!(
         confirm(root, Some("yes"), false).await.unwrap(),
@@ -531,9 +534,19 @@ async fn command_keeps_generations_separate_before_admission() {
     );
     assert!(Session::open(root).unwrap().is_none());
     fixture(root, port, State::Confirmed);
+    let before = fs::read(&record).unwrap();
+    assert_eq!(
+        setup(DIRECT_PAIR_LINK_FOR_TEST).await.unwrap(),
+        SetupOutcome::Keyed(Outcome::Incompatible)
+    );
+    assert_eq!(
+        setup(invitation.expose()).await.unwrap(),
+        SetupOutcome::Keyed(Outcome::Occupied)
+    );
+    assert_eq!(fs::read(&record).unwrap(), before);
     assert_eq!(
         confirm(root, None, true).await.unwrap(),
-        Some(Outcome::Kept)
+        Some(Outcome::NothingToClear)
     );
     assert!(open(root).state() == State::Confirmed);
     assert!(
@@ -1030,6 +1043,11 @@ async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid()
     let s_same = slot.stage(slot.load().unwrap(), rec_same).unwrap();
     let a_same = slot.apply(s_same, &id_same, Action::Approve).unwrap();
     let c_same = slot.apply(a_same, &id_same, Action::TrafficOk).unwrap();
+    // A delayed disconnect for the previous certificate must leave the
+    // replacement on this same journal (and the same mark) intact.
+    let old_id = crate::private_link::compute_pairing_id(&same_legacy_cred.client_cert_pem);
+    assert!(crate::private_link::persistent::disconnect(&slot.lock, &old_id).is_err());
+    assert!(slot.current(&c_same));
     let ts_same = TakeoverState {
         phase: takeover_state::Phase::Recovered,
         config_roots: vec![same_legacy_dir],
@@ -1067,4 +1085,124 @@ async fn keyed_disk_credential_callers_cover_confirmed_held_vacant_and_invalid()
     )
     .unwrap();
     assert_eq!(journal_status_row(&leg_root), mark_unavailable_line());
+}
+
+#[tokio::test]
+async fn command_setup_accepts_graphical_v2_envelopes_and_rejects_malformed() {
+    use crate::private_link::{SetupOutcome, setup_with_stream};
+    let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let fragment = encode(
+        &Route::Direct {
+            addresses: vec![Ipv4Addr::LOCALHOST],
+            port,
+        },
+        [7; 16],
+        &[8; 32],
+    )
+    .unwrap();
+    let frag = fragment.expose();
+
+    let occupied = tempfile::tempdir().unwrap();
+    fixture(occupied.path(), port, State::Unconfirmed);
+    for link in [
+        format!("solstone://pair#{frag}"),
+        format!("solstone://pair/#{frag}"),
+        format!("SoLsToNe://pair/#{frag}"),
+        format!("HTTPS://go.solstone.app/p#{frag}"),
+        format!("https://go.solstone.app/p#{frag}"),
+        frag.to_owned(),
+    ] {
+        let out = setup_with_stream(
+            occupied.path(),
+            occupied.path(),
+            "test",
+            None,
+            None,
+            None,
+            link.as_bytes(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(out, SetupOutcome::Keyed(Outcome::Held), "link: {link}");
+    }
+
+    let vacant = tempfile::tempdir().unwrap();
+    let invalid = [
+        format!("solstone://pair#https://go.solstone.app/p#{frag}"),
+        format!("https://go.solstone.app/p#https://go.solstone.app/p#{frag}"),
+        format!("https://evil.example/p#{frag}"),
+        format!("http://go.solstone.app/p#{frag}"),
+        format!("https://go.solstone.app/p/#{frag}"),
+        format!("https://go.solstone.app/p?q=1#{frag}"),
+        format!("https://user@go.solstone.app/p#{frag}"),
+        format!("https://go.solstone.app:443/p#{frag}"),
+        "solstone://pair#".to_owned(),
+    ];
+    for root in [vacant.path(), occupied.path()] {
+        for link in &invalid {
+            let out = setup_with_stream(root, root, "test", None, None, None, link.as_bytes())
+                .await
+                .unwrap();
+            assert_eq!(out, SetupOutcome::Keyed(Outcome::Invalid), "link: {link}");
+        }
+    }
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[tokio::test]
+async fn keyed_command_confirm_reports_vacant_slot_and_rejects_corrupt() {
+    use crate::{journal_mark::PAIRING_ANSWER_FILENAME, private_link::PrivateStateError};
+    use std::os::unix::fs::PermissionsExt;
+
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut slot = Slot::acquire(root).unwrap();
+    let rec = direct(41);
+    let id = rec.identity.clone();
+    let staged = slot.stage(slot.load().unwrap(), rec).unwrap();
+    slot.apply(staged, &id, Action::Mismatch).unwrap();
+    drop(slot);
+
+    let cred_path = root.join(CREDENTIALS_FILENAME);
+    let saved = fs::read(&cred_path).unwrap();
+    assert_eq!(
+        confirm(root, None, false).await.unwrap(),
+        Some(Outcome::Unpaired)
+    );
+    assert_eq!(fs::read(&cred_path).unwrap(), saved);
+    assert!(!root.join(PAIRING_ANSWER_FILENAME).exists());
+    assert_eq!(
+        confirm(root, None, true).await.unwrap(),
+        Some(Outcome::NothingToClear)
+    );
+    assert_eq!(fs::read(&cred_path).unwrap(), saved);
+    assert!(!root.join(PAIRING_ANSWER_FILENAME).exists());
+
+    let mut rendered = Vec::new();
+    let code = Outcome::Unpaired.render(&mut Vec::new(), &mut rendered);
+    assert_eq!(code, 1);
+    assert_eq!(
+        String::from_utf8(rendered).unwrap(),
+        format!("{}\n", crate::journal_mark::confirm_unpaired())
+    );
+
+    // Negative twin: bad checksum.
+    fs::write(&cred_path, br#"{"spl2":"Vacant","checksum":[0]}"#).unwrap();
+    assert!(matches!(
+        confirm(root, None, false).await,
+        Err(PrivateStateError::MalformedCredential)
+    ));
+
+    // Negative twin: 0o644 permissions on otherwise valid Vacant record.
+    fs::write(&cred_path, &saved).unwrap();
+    fs::set_permissions(&cred_path, fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(matches!(
+        confirm(root, None, false).await,
+        Err(PrivateStateError::MalformedCredential)
+    ));
 }

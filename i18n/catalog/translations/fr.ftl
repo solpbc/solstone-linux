@@ -3125,3 +3125,81 @@ linux.import.recent.failed = échec de l’importation
 linux.import.recent.failed.rel = échec de l’importation · { $when }
 linux.import.recent.failed.a11y = { $name }, échec de l’importation, { $when }. ouvrir dans ton journal.
 linux.import.recent.failed.plain.a11y = { $name }, échec de l’importation, { $when }.
+
+linux.pair.insecurerelay = ce lien utilise une adresse de relais sans HTTPS. obtiens un nouveau lien d’association dans ton journal.
+
+linux.pair.abandon = recommencer l’association ?
+
+linux.pair.abandonbody = si tu recommences, cette association inachevée sera effacée ici. il te faudra un nouveau lien de ton journal.
+
+linux.pair.alreadypaired = cet ordinateur est déjà associé. ton association actuelle n’a pas changé.
+
+linux.pair.checking = vérification de la connexion en cours…
+
+linux.pair.cleared = l’association inachevée sur cet ordinateur a été effacée. obtiens un nouveau lien d’association dans ton journal.
+
+linux.pair.compare = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans l’app réseau de ton journal.
+
+linux.pair.connected = connexion à ton journal établie
+
+linux.pair.details = marque complète
+
+linux.pair.disconnect = déconnecter cet ordinateur
+
+linux.pair.disconnectbody = ce qui a déjà été reçu dans ton journal y reste. plus rien de cet ordinateur n’y ira, et ce qui reste en attente ira dans le prochain journal que tu associeras. cet ordinateur peut encore figurer dans la liste de ton journal jusqu’à ce que tu l’en retires.
+
+linux.pair.disconnectfailed = impossible de terminer la déconnexion de cet ordinateur. redémarre l’app solstone et vérifie ton association.
+
+linux.pair.disconnectfirst = cet ordinateur est déjà associé. déconnecte d’abord cet ordinateur pour associer un nouveau journal. ton association actuelle n’a pas changé.
+
+linux.pair.disconnecttitle = déconnecter cet ordinateur ?
+
+linux.pair.ended = cette association a pris fin
+
+linux.pair.endedbody = cet appareil a besoin d’une nouvelle association pour se connecter à ton journal.
+
+linux.pair.incompatible = cet ordinateur a déjà une association enregistrée qui ne peut pas être remplacée ici. ton association actuelle n’a pas changé.
+
+linux.pair.incomplete = la marque nécessite les deux couleurs, les deux images et les deux angles, puis les deux mots.
+
+linux.pair.intact = ton association actuelle n’a pas changé.
+
+linux.pair.interrupted = l’association s’est arrêtée avant que tu puisses vérifier la marque. ouvre un nouveau lien fourni par ton journal.
+
+linux.pair.invalid = ce lien d’association ne fonctionnera pas. obtiens-en un nouveau dans ton journal.
+
+linux.pair.keep = garder cette tentative
+
+linux.pair.keeppaired = garder l’association
+
+linux.pair.link = utiliser un nouveau lien
+
+linux.pair.local = associer le journal présent sur cet ordinateur ?
+
+linux.pair.localcheck = vérifie la marque dans l’app réseau de ton journal avant l’association.
+
+linux.pair.localfail = impossible de vérifier le journal sur cet ordinateur. ouvre ton journal sous le même compte utilisateur sur cet ordinateur, puis réessaie.
+
+linux.pair.localmismatch = le journal sur cet ordinateur ne correspond pas au lien d’association. recommence depuis ton journal.
+
+linux.pair.mismatch = les marques ne correspondent pas. obtiens un nouveau lien d’association dans ton journal.
+
+linux.pair.nothingtoclear = il n’y a aucune association inachevée à effacer.
+
+linux.pair.pending = ta progression est sur cet appareil. réessaie pour terminer l’association.
+
+linux.pair.restart = recommencer l’association
+
+linux.pair.retained = ton association est toujours sur cet appareil. vérifie que ton journal est en cours d’exécution et réessaie.
+
+linux.pair.stopapp = arrête l’app solstone avant d’exécuter cette commande. une fois la commande terminée, relance l’app.
+
+linux.pair.storage = impossible de lire ou d’enregistrer les détails de l’association sur cet ordinateur.
+
+linux.pair.terminal = saisis la marque complète affichée dans l’app réseau de ton journal. tu peux taper uniquement les mots et les nombres dans l’ordre, séparés par des espaces.
+
+linux.pair.unfinished = l’association n’est pas confirmée
+
+linux.pair.unknown = impossible de vérifier la connexion
+
+linux.pair.unreadable = impossible d’afficher la marque de ton journal. réessaie avant l’association.

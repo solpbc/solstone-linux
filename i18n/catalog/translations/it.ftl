@@ -3125,3 +3125,81 @@ linux.import.recent.failed = importazione non riuscita
 linux.import.recent.failed.rel = importazione non riuscita · { $when }
 linux.import.recent.failed.a11y = { $name }, importazione non riuscita, { $when }. apri nel tuo diario.
 linux.import.recent.failed.plain.a11y = { $name }, importazione non riuscita, { $when }.
+
+linux.pair.insecurerelay = questo link usa un indirizzo relay senza HTTPS. ottieni un nuovo link di abbinamento dal tuo diario.
+
+linux.pair.abandon = ricominciare l'abbinamento?
+
+linux.pair.abandonbody = se ricominci, questo abbinamento incompleto verrà cancellato in locale. ti servirà un nuovo link dal tuo diario.
+
+linux.pair.alreadypaired = questo computer è già abbinato. il tuo abbinamento attuale non è cambiato.
+
+linux.pair.checking = controllo della connessione in corso…
+
+linux.pair.cleared = l'abbinamento incompleto su questo computer è stato cancellato. ottieni un nuovo link di abbinamento dal tuo diario.
+
+linux.pair.compare = confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nell'app di rete del tuo diario.
+
+linux.pair.connected = connesso al tuo diario
+
+linux.pair.details = marca completa
+
+linux.pair.disconnect = disconnetti questo computer
+
+linux.pair.disconnectbody = ciò che è già arrivato nel tuo diario resta lì. da questo computer non arriva più nulla nel tuo diario e ciò che è ancora in attesa va al prossimo diario che abbini. questo computer potrebbe restare nell'elenco del tuo diario finché non lo rimuovi da lì.
+
+linux.pair.disconnectfailed = non è stato possibile completare la disconnessione di questo computer. riavvia l'app di solstone e controlla il tuo abbinamento.
+
+linux.pair.disconnectfirst = questo computer è già abbinato. disconnetti prima questo computer per abbinare un nuovo diario. il tuo abbinamento attuale non è cambiato.
+
+linux.pair.disconnecttitle = disconnettere questo computer?
+
+linux.pair.ended = questo abbinamento è terminato
+
+linux.pair.endedbody = questo dispositivo ha bisogno di un nuovo abbinamento per connettersi al tuo diario.
+
+linux.pair.incompatible = questo computer ha già un abbinamento salvato che non può essere sostituito qui. il tuo abbinamento attuale non è cambiato.
+
+linux.pair.incomplete = la marca richiede i due colori, le due immagini e i due angoli, poi le due parole.
+
+linux.pair.intact = il tuo abbinamento attuale non è cambiato.
+
+linux.pair.interrupted = l'abbinamento si è interrotto prima che tu potessi controllare la marca. apri un nuovo link dal tuo diario.
+
+linux.pair.invalid = questo link di abbinamento non funzionerà. ottienine uno nuovo dal tuo diario.
+
+linux.pair.keep = mantieni questo tentativo
+
+linux.pair.keeppaired = mantieni l'abbinamento
+
+linux.pair.link = usa un nuovo link
+
+linux.pair.local = effettuare l'abbinamento con il diario su questo computer?
+
+linux.pair.localcheck = controlla la marca nell'app di rete del tuo diario prima dell'abbinamento.
+
+linux.pair.localfail = non è stato possibile verificare il diario su questo computer. apri il tuo diario con lo stesso account di accesso al computer e riprova.
+
+linux.pair.localmismatch = il diario su questo computer non corrisponde al link di abbinamento. ricomincia dal tuo diario.
+
+linux.pair.mismatch = le marche non corrispondono. ottieni un nuovo link di abbinamento dal tuo diario.
+
+linux.pair.nothingtoclear = non c'è nessun abbinamento incompleto da cancellare.
+
+linux.pair.pending = i tuoi progressi sono su questo dispositivo. riprova per completare l'abbinamento.
+
+linux.pair.restart = ricomincia l'abbinamento
+
+linux.pair.retained = il tuo abbinamento è ancora su questo dispositivo. controlla che il tuo diario sia in esecuzione e riprova.
+
+linux.pair.stopapp = ferma l'app di solstone prima di eseguire questo comando, poi avviala di nuovo.
+
+linux.pair.storage = non è stato possibile leggere o salvare i dettagli dell'abbinamento su questo computer.
+
+linux.pair.terminal = inserisci la marca completa che trovi nell'app di rete del tuo diario. ti basta digitare le parole e i numeri in ordine, separati da spazi.
+
+linux.pair.unfinished = l'abbinamento non è confermato
+
+linux.pair.unknown = non è stato possibile verificare la connessione
+
+linux.pair.unreadable = non è stato possibile mostrare la marca del tuo diario. riprova prima dell'abbinamento.

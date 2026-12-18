@@ -3023,3 +3023,81 @@ linux.import.recent.failed = Import fehlgeschlagen
 linux.import.recent.failed.rel = Import fehlgeschlagen · { $when }
 linux.import.recent.failed.a11y = { $name }, Import fehlgeschlagen, { $when }. in deinem Journal öffnen.
 linux.import.recent.failed.plain.a11y = { $name }, Import fehlgeschlagen, { $when }.
+
+linux.pair.insecurerelay = dieser Link verwendet eine Relay-Adresse ohne HTTPS. rufe in deinem Journal einen neuen Kopplungslink ab.
+
+linux.pair.abandon = Kopplung von vorn beginnen?
+
+linux.pair.abandonbody = wenn du von vorn beginnst, wird diese nicht abgeschlossene Kopplung hier entfernt. du brauchst einen neuen Link aus deinem Journal.
+
+linux.pair.alreadypaired = dieser Computer ist schon gekoppelt. deine aktuelle Kopplung hat sich nicht geändert.
+
+linux.pair.checking = Verbindung wird geprüft…
+
+linux.pair.cleared = die nicht abgeschlossene Kopplung auf diesem Computer wurde entfernt. hol dir einen neuen Kopplungslink aus deinem Journal.
+
+linux.pair.compare = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Netzwerk-App deines Journals.
+
+linux.pair.connected = verbunden mit deinem Journal
+
+linux.pair.details = vollständige mark
+
+linux.pair.disconnect = diesen Computer trennen
+
+linux.pair.disconnectbody = was schon in deinem Journal angekommen ist, bleibt dort. von diesem Computer geht nichts mehr in dein Journal, und was noch wartet, geht an das nächste Journal, das du koppelst. dein Journal kann diesen Computer noch aufführen, bis du ihn dort entfernst.
+
+linux.pair.disconnectfailed = das Trennen dieses Computers konnte nicht abgeschlossen werden. starte die solstone-App neu und prüfe deine Kopplung.
+
+linux.pair.disconnectfirst = dieser Computer ist schon gekoppelt. trenne diesen Computer zuerst, um ein neues Journal zu koppeln. deine aktuelle Kopplung hat sich nicht geändert.
+
+linux.pair.disconnecttitle = diesen Computer trennen?
+
+linux.pair.ended = diese Kopplung ist beendet
+
+linux.pair.endedbody = dieses Gerät braucht eine neue Kopplung, um sich mit deinem Journal zu verbinden.
+
+linux.pair.incompatible = dieser Computer hat schon eine gespeicherte Kopplung, die hier nicht ersetzt werden kann. deine aktuelle Kopplung hat sich nicht geändert.
+
+linux.pair.incomplete = die mark braucht beide Farben, Bilder und Winkel, dann beide Wörter.
+
+linux.pair.intact = deine aktuelle Kopplung hat sich nicht geändert.
+
+linux.pair.interrupted = die Kopplung wurde gestoppt, bevor du die mark prüfen konntest. öffne einen neuen Link aus deinem Journal.
+
+linux.pair.invalid = dieser Kopplungslink funktioniert nicht. hol dir einen neuen aus deinem Journal.
+
+linux.pair.keep = diesen Versuch behalten
+
+linux.pair.keeppaired = gekoppelt lassen
+
+linux.pair.link = neuen Link verwenden
+
+linux.pair.local = mit dem Journal auf diesem Computer koppeln?
+
+linux.pair.localcheck = prüfe die mark in der Netzwerk-App deines Journals, bevor du koppelst.
+
+linux.pair.localfail = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
+
+linux.pair.localmismatch = das Journal auf diesem Computer stimmt nicht mit dem Kopplungslink überein. beginne in deinem Journal erneut.
+
+linux.pair.mismatch = die marks stimmen nicht überein. hol dir einen neuen Kopplungslink aus deinem Journal.
+
+linux.pair.nothingtoclear = es gibt keine nicht abgeschlossene Kopplung zum Entfernen.
+
+linux.pair.pending = dein Fortschritt ist auf diesem Gerät. versuch es noch einmal, um die Kopplung abzuschließen.
+
+linux.pair.restart = Kopplung von vorn beginnen
+
+linux.pair.retained = deine Kopplung ist noch auf diesem Gerät. prüfe, ob dein Journal läuft, und versuch es noch einmal.
+
+linux.pair.stopapp = beende die solstone-App, bevor du diesen Befehl ausführst, und starte sie danach wieder.
+
+linux.pair.storage = die Kopplungsdetails auf diesem Computer konnten nicht gelesen oder gespeichert werden.
+
+linux.pair.terminal = gib die vollständige mark aus der Netzwerk-App deines Journals ein. du kannst auch nur die Wörter und Zahlen der Reihe nach eingeben, mit Leerzeichen dazwischen.
+
+linux.pair.unfinished = die Kopplung ist nicht bestätigt
+
+linux.pair.unknown = die Verbindung konnte nicht überprüft werden
+
+linux.pair.unreadable = die mark deines Journals konnte nicht angezeigt werden. versuch es noch einmal, bevor du koppelst.

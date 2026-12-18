@@ -1,0 +1,17 @@
+{
+  "description": "Refuse a pairing link that selects a relay without HTTPS.",
+  "context": "Journal tab and setup command. Ask for a new pairing link before trying again.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "95d1409e64da4029402b76efc9a3e1089c7871f8ba96846f70df41a6e9f44461",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

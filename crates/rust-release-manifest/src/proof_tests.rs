@@ -738,6 +738,7 @@ fn creation_rejects_divergence(index: usize) {
     let policy = ReleaseImages::from_root(fixture.repo.root.path(), ReleaseArch::X86_64).unwrap();
     let members = fixture.ledger.package_members.clone();
     let error = construct_ledger(LedgerInput {
+        features: &fixture.ledger.target.features,
         arch: ReleaseArch::X86_64,
         root: &fixture.repo.root,
         context: &context,
@@ -987,6 +988,7 @@ fn candidate_creation_refuses_a_non_host_architecture_before_any_mutation() {
     let error = create_candidate_for_arch(
         &repo.root,
         other,
+        false,
         &repo.commit,
         Path::new("/nonexistent/descriptor.json"),
         &ProcessEnvironment::default(),
@@ -2050,6 +2052,7 @@ fn sha256_git_fixture_flows_through_context_lane_status_and_recovery() {
     validate_lane_evidence(
         &lane,
         &LaneRequest {
+            spl2: false,
             arch: ReleaseArch::X86_64,
             repo: &repo.root,
             context: &context,

@@ -8,6 +8,9 @@ use crate::private_file::{
     DurableWriteFault, DurableWriteStage, NoWriteFault, atomic_write_bytes_guarded,
 };
 use serde::{Deserialize, Serialize};
+pub use spl_transport::keyed::record::State;
+pub(super) use spl_transport::keyed::record::{Action, Direct, Hosted, Identity, Transition};
+use spl_transport::keyed::{DialRoute, RelayDevice, record::Digest};
 use std::{
     fs::{self, File},
     io::Read,
@@ -19,102 +22,9 @@ use std::{
 use zeroize::{Zeroize, Zeroizing};
 
 pub(super) const LIMIT: u64 = 1024 * 1024;
-type Digest = [u8; 32];
 #[derive(Debug)]
 pub(super) struct Unavailable;
 type Result<T> = std::result::Result<T, Unavailable>;
-
-#[derive(Serialize, Deserialize, PartialEq, Eq, Clone)]
-#[serde(deny_unknown_fields)]
-pub(super) struct Identity {
-    pub jid: String,
-    pub handle: [u8; 16],
-    pub cid: Digest,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct Hosted {
-    pub origin: String,
-    pub bundle: Vec<u8>,
-}
-
-impl Drop for Hosted {
-    fn drop(&mut self) {
-        self.bundle.zeroize();
-    }
-}
-
-/// Supplied only by the verified enrollment callback with the local key.
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct Direct {
-    pub identity: Identity,
-    pub ca: Vec<u8>,
-    pub leaf: Vec<u8>,
-    pub private_key: Vec<u8>,
-    pub device: Digest,
-    pub addresses: Vec<Ipv4Addr>,
-    pub port: u16,
-    // Preserve the checksum of existing 07 records.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hosted: Option<Hosted>,
-    // Only a verified owner-socket enrollment may set this. A pasted
-    // link to loopback still needs the ordinary comparison prompt.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub local: bool,
-}
-
-impl Drop for Direct {
-    fn drop(&mut self) {
-        self.private_key.zeroize();
-        self.device.zeroize();
-    }
-}
-
-impl Direct {
-    fn valid(&self) -> bool {
-        (!self.local || (self.hosted.is_none() && self.addresses == [Ipv4Addr::LOCALHOST]))
-            && !self.private_key.is_empty()
-            && !self.leaf.is_empty()
-            && spl_core::ca::sha256(&self.leaf) == self.identity.cid
-            && spl_core::ca::extract_spki_der(&self.ca)
-                .ok()
-                .and_then(|key| spl_core::relay_window::jid_from_spki(&key).ok())
-                .is_some_and(|jid| jid == self.identity.jid)
-            && match &self.hosted {
-                None => {
-                    self.port != 0
-                        && (1..=4).contains(&self.addresses.len())
-                        && self
-                            .addresses
-                            .iter()
-                            .all(|ip| (1..224).contains(&ip.octets()[0]))
-                }
-                Some(route) => {
-                    // Validate the stored binding independently of freshness.
-                    // Expiry blocks the dial, not local inspection or abandonment.
-                    use spl_core::pairlink::v2::{Access, Route};
-                    self.addresses.is_empty()
-                        && self.port == 0
-                        && Access::decode(
-                            &route.bundle,
-                            &Route::Relay(route.origin.clone()),
-                            &self.identity.jid,
-                            0,
-                        )
-                        .is_some()
-                }
-            }
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
-pub enum State {
-    Unconfirmed,
-    Approved,
-    Confirmed,
-}
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -181,20 +91,25 @@ impl Snapshot {
     }
 }
 
-pub(super) enum Action {
-    Approve,
-    Mismatch,
-    Abandon,
-    TrafficOk,
-    Revoked,
-}
-
 pub(super) struct Proof {
     pub device: Digest,
     pub confirmed: bool,
     pub addresses: Vec<Ipv4Addr>,
     pub port: u16,
     pub hosted: Option<Hosted>,
+}
+
+impl Proof {
+    pub(super) fn dial_route<'a>(&'a self, jid: &'a str) -> DialRoute<'a> {
+        match &self.hosted {
+            Some(saved) => DialRoute::Relay(RelayDevice {
+                origin: &saved.origin,
+                jid,
+                bundle: &saved.bundle,
+            }),
+            None => DialRoute::Direct(&self.addresses, self.port),
+        }
+    }
 }
 
 impl Drop for Proof {
@@ -491,19 +406,9 @@ impl Slot {
         let Record::Paired { direct, state } = before.record else {
             return Err(Unavailable);
         };
-        let next = match (state, action) {
-            (State::Unconfirmed, Action::Approve) => Record::Paired {
-                direct,
-                state: State::Approved,
-            },
-            (State::Approved, Action::TrafficOk) => Record::Paired {
-                direct,
-                state: State::Confirmed,
-            },
-            (State::Unconfirmed, Action::Mismatch)
-            | (State::Approved | State::Confirmed, Action::Revoked)
-            | (State::Unconfirmed | State::Approved, Action::Abandon) => Record::Vacant,
-            _ => return Err(Unavailable),
+        let next = match state.apply(action).ok_or(Unavailable)? {
+            Transition::Next(state) => Record::Paired { direct, state },
+            Transition::Vacant => Record::Vacant,
         };
         self.replace(before.revision, next)
     }
@@ -535,7 +440,10 @@ impl Slot {
                     confirmed: *state == State::Confirmed,
                     addresses: direct.addresses.clone(),
                     port: direct.port,
-                    hosted: direct.hosted.clone(),
+                    hosted: direct.hosted.as_ref().map(|h| Hosted {
+                        origin: h.origin.clone(),
+                        bundle: h.bundle.clone(),
+                    }),
                 })
             }
             _ => Err(Unavailable),

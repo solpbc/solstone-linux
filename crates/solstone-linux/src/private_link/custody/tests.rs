@@ -356,10 +356,12 @@ fn staged_record_omits_migration_field() {
         addresses: vec![Ipv4Addr::LOCALHOST],
         port: 64321,
     };
-    let built = crate::private_link::direct::pairing(
+    let built = Direct::from_unconfirmed(
         unconfirmed,
         &route,
         Zeroizing::new(record.private_key.clone()),
+        false,
+        0,
     )
     .unwrap();
     slot.stage(empty, built).unwrap();

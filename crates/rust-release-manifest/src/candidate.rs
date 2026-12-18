@@ -831,7 +831,12 @@ pub struct FedoraLaneTools {
     pub signing_mode: String,
 }
 
+pub(crate) fn release_features_supported(features: &[String]) -> bool {
+    features.is_empty() || features == ["spl2"]
+}
+
 pub struct LaneRequest<'a> {
+    pub spl2: bool,
     pub repo: &'a RepoRoot,
     pub context: &'a ImmutableContext,
     pub arch: ReleaseArch,
@@ -846,6 +851,7 @@ pub struct LaneRequest<'a> {
 }
 
 pub struct ProofRunnerBuildRequest<'a> {
+    pub spl2: bool,
     pub repo: &'a RepoRoot,
     pub context: &'a ImmutableContext,
     pub arch: ReleaseArch,
@@ -928,12 +934,10 @@ pub(crate) fn emit_lane_handoff_in(
             binding.cargo_lock_sha256
         )));
     }
-    if !request.features.is_empty() {
-        return Err(Error::new(
-            "lane features mismatch: expected build command's empty feature set, actual nonempty",
-        ));
+    if !release_features_supported(&request.features) {
+        return Err(Error::new("unsupported lane features"));
     }
-    let features = Vec::new();
+    let features = request.features.clone();
     let rustc_verbose = command_evidence("rustc", &["--version", "--verbose"])?;
     let actual_target = rustc_verbose
         .lines()
@@ -1255,6 +1259,7 @@ pub fn build_lane(request: &LaneRequest<'_>) -> Result<LaneEvidence> {
         ),
         ("RELEASE_VERSION", request.version),
         ("RELEASE_TARGET", request.arch.triple()),
+        ("RELEASE_FEATURE", if request.spl2 { "spl2" } else { "" }),
     ] {
         args.extend(["--build-arg".into(), format!("{key}={value}")]);
     }
@@ -1328,6 +1333,7 @@ pub fn build_proof_runner(request: &ProofRunnerBuildRequest<'_>) -> Result<PathB
         ("UBUNTU_TOOL_BASE", request.ubuntu.digest.as_str()),
         ("FEDORA_TOOL_BASE", request.fedora.digest.as_str()),
         ("RELEASE_TARGET", request.arch.triple()),
+        ("RELEASE_FEATURE", if request.spl2 { "spl2" } else { "" }),
     ] {
         args.extend(["--build-arg".into(), format!("{key}={value}")]);
     }
@@ -1468,7 +1474,14 @@ pub(crate) fn validate_lane_evidence(
         (evidence.version == request.version, "version"),
         (evidence.target == request.arch.triple(), "target"),
         (evidence.profile == "release", "profile"),
-        (evidence.features.is_empty(), "features"),
+        (
+            if request.spl2 {
+                evidence.features == ["spl2"]
+            } else {
+                evidence.features.is_empty()
+            },
+            "features",
+        ),
         (&evidence.image_digest == expected_image, "image_digest"),
         (evidence.packaging_tool == expected_tool, "packaging_tool"),
     ];

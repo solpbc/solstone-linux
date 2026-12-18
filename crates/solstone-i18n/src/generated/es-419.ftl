@@ -2261,47 +2261,69 @@ m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e6
 
 m6c696e75782e6e6f74696669636174696f6e2e73637265656e656c656d656e74736d697373696e67783131 = no se puede iniciar la recepción de pantalla: faltan { $elements } en { "GStreamer" }. instala los complementos good y base de { "GStreamer" } con tu gestor de paquetes. luego elige reintentar en la página de pantalla.
 
-m6c696e75782e706169722e6162616e646f6e = start pairing over?
+m6c696e75782e706169722e6162616e646f6e = ¿empezar la vinculación de nuevo?
 
-m6c696e75782e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
+m6c696e75782e706169722e6162616e646f6e626f6479 = si empiezas de nuevo, se borrará de aquí esta vinculación sin terminar. necesitarás un nuevo enlace de tu diario.
+
+m6c696e75782e706169722e616c7265616479706169726564 = esta computadora ya está vinculada. tu vinculación actual no cambió.
 
 m6c696e75782e706169722e63616e63656c = cancelar
 
-m6c696e75782e706169722e636865636b696e67 = checking the connection…
+m6c696e75782e706169722e636865636b696e67 = revisando la conexión…
 
-m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+m6c696e75782e706169722e636c6561726564 = se borró de esta computadora la vinculación sin terminar. obtén un nuevo enlace de vinculación en tu diario.
 
-m6c696e75782e706169722e636f6e6e6563746564 = connected to your journal
+m6c696e75782e706169722e636f6d70617265 = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la app de red de tu diario.
+
+m6c696e75782e706169722e636f6e6e6563746564 = conectado a tu diario
 
 m6c696e75782e706169722e636f6e74696e7565 = continuar
 
-m6c696e75782e706169722e64657461696c73 = full mark
+m6c696e75782e706169722e64657461696c73 = marca completa
 
-m6c696e75782e706169722e656e646564 = this pairing has ended
+m6c696e75782e706169722e646973636f6e6e656374 = desconectar esta computadora
 
-m6c696e75782e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
+m6c696e75782e706169722e646973636f6e6e656374626f6479 = lo que ya llegó a tu diario se queda ahí. ya no llega nada de esta computadora a tu diario, y todo lo que siga en espera va al próximo diario que vincules. tu diario puede seguir mostrando esta computadora en la lista hasta que la quites de ahí.
 
-m6c696e75782e706169722e696e636f6d706c657465 = the mark needs both colors, pictures and angles, then both words.
+m6c696e75782e706169722e646973636f6e6e6563746661696c6564 = no se pudo terminar de desconectar esta computadora. reinicia la app de solstone y revisa tu vinculación.
 
-m6c696e75782e706169722e696e74616374 = your current pairing hasn't changed.
+m6c696e75782e706169722e646973636f6e6e6563746669727374 = esta computadora ya está vinculada. primero desconecta esta computadora para vincular un nuevo diario. tu vinculación actual no cambió.
 
-m6c696e75782e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
+m6c696e75782e706169722e646973636f6e6e6563747469746c65 = ¿desconectar esta computadora?
 
-m6c696e75782e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
+m6c696e75782e706169722e656e646564 = esta vinculación terminó
 
-m6c696e75782e706169722e6b656570 = keep this attempt
+m6c696e75782e706169722e656e646564626f6479 = este dispositivo necesita una nueva vinculación para conectarse con tu diario.
 
-m6c696e75782e706169722e6c696e6b = use a new link
+m6c696e75782e706169722e696e636f6d70617469626c65 = esta computadora ya tiene una vinculación guardada que no se puede reemplazar aquí. tu vinculación actual no cambió.
 
-m6c696e75782e706169722e6c6f63616c = pair with the journal on this computer?
+m6c696e75782e706169722e696e636f6d706c657465 = la marca necesita ambos colores, ambas imágenes y ambos ángulos, y luego ambas palabras.
 
-m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+m6c696e75782e706169722e696e73656375726572656c6179 = este enlace usa una dirección de servidor de retransmisión sin HTTPS. obtén un nuevo enlace de vinculación en tu diario.
 
-m6c696e75782e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
+m6c696e75782e706169722e696e74616374 = tu vinculación actual no cambió.
 
-m6c696e75782e706169722e6c6f63616c6d69736d61746368 = the journal on this computer doesn't match the pairing link. start again from your journal.
+m6c696e75782e706169722e696e746572727570746564 = la vinculación se detuvo antes de que pudieras revisar la marca. abre un nuevo enlace de tu diario.
 
-m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
+m6c696e75782e706169722e696e76616c6964 = este enlace de vinculación no funcionará. obtén uno nuevo en tu diario.
+
+m6c696e75782e706169722e6b656570 = mantener este intento
+
+m6c696e75782e706169722e6b656570706169726564 = mantener la vinculación
+
+m6c696e75782e706169722e6c696e6b = usar un nuevo enlace
+
+m6c696e75782e706169722e6c6f63616c = ¿vincular con el diario de esta computadora?
+
+m6c696e75782e706169722e6c6f63616c636865636b = revisa la marca en la app de red de tu diario antes de vincular.
+
+m6c696e75782e706169722e6c6f63616c6661696c = no se pudo verificar el diario de esta computadora. abre tu diario con el mismo usuario de la computadora y vuelve a intentarlo.
+
+m6c696e75782e706169722e6c6f63616c6d69736d61746368 = el diario de esta computadora no coincide con el enlace de vinculación. empieza de nuevo desde tu diario.
+
+m6c696e75782e706169722e6d69736d61746368 = las marcas no coinciden. obtén un nuevo enlace de vinculación en tu diario.
+
+m6c696e75782e706169722e6e6f7468696e67746f636c656172 = no hay ninguna vinculación sin terminar para borrar.
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = un paso más: revisa la marca de tu diario.{ "\u000a" }{ "\u000a  " }la marca de tu diario: { $spoken }{ "\u000a" }{ "\u000a" }tu diario muestra la misma marca en su app de red. debe coincidir exactamente.{ "\u000a" }¿coincide con tu diario? escribe { "yes" } o { "no" }:{ "\u000a" }
 
@@ -2309,13 +2331,17 @@ m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736
 
 m6c696e75782e706169722e70616972696e6763616e63656c6c65646e6f7468696e6774686973636f6d70757465726861736b65707477656e = vinculación cancelada. nada de lo que esta computadora ha guardado llegó a ese diario por este enlace. obtén un nuevo enlace de vinculación de tu diario y vuelve a iniciar la configuración inicial cuando quieras.
 
-m6c696e75782e706169722e70656e64696e67 = your progress is on this device. try again to finish pairing.
+m6c696e75782e706169722e70656e64696e67 = tu avance está en este dispositivo. vuelve a intentarlo para terminar la vinculación.
 
-m6c696e75782e706169722e72657374617274 = start pairing over
+m6c696e75782e706169722e72657374617274 = empezar la vinculación de nuevo
 
-m6c696e75782e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+m6c696e75782e706169722e72657461696e6564 = tu vinculación sigue en este dispositivo. revisa que tu diario esté en ejecución y vuelve a intentarlo.
 
-m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network app. you can type just the words and numbers in order, with spaces between them.
+m6c696e75782e706169722e73746f70617070 = detén la app de solstone antes de ejecutar este comando y vuélvela a iniciar después.
+
+m6c696e75782e706169722e73746f72616765 = no se pudieron leer ni guardar los detalles de la vinculación en esta computadora.
+
+m6c696e75782e706169722e7465726d696e616c = ingresa la marca completa de la app de red de tu diario. puedes escribir solo las palabras y los números en orden, separados por espacios.
 
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = las palabras de la marca que diste no coinciden con la marca del diario, así que esta computadora no está vinculada, y nada de lo que ha guardado llegó a ese diario por este enlace. revisa las palabras, obtén un nuevo enlace de vinculación de tu diario y vuelve a iniciar la configuración inicial.
 
@@ -2323,11 +2349,11 @@ m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f757474686
 
 m6c696e75782e706169722e74686973636f6d7075746572636f756c646e74776f726b6f75747468656a6f75726e616c736d61726b7332 = en esta computadora no se pudo determinar la marca del diario, así que no se pueden comparar las palabras que diste. en espera de que confirmes la marca de tu diario. nada de lo que está en espera llega a tu diario hasta que la confirmes. ejecuta { "solstone-linux confirm" } en una terminal para decidir por tu cuenta.
 
-m6c696e75782e706169722e756e66696e6973686564 = pairing isn't confirmed
+m6c696e75782e706169722e756e66696e6973686564 = la vinculación no está confirmada
 
-m6c696e75782e706169722e756e6b6e6f776e = couldn't verify the connection
+m6c696e75782e706169722e756e6b6e6f776e = no se pudo verificar la conexión
 
-m6c696e75782e706169722e756e7265616461626c65 = couldn't show your journal's mark. try again before you pair.
+m6c696e75782e706169722e756e7265616461626c65 = no se pudo mostrar la marca de tu diario. vuelve a intentarlo antes de vincular.
 
 m6c696e75782e706169722e7768656e796f757265726561647972756e736f6c73746f6e656c696e7578636f6e6669726d = cuando quieras, ejecuta: { "solstone-linux confirm" }
 

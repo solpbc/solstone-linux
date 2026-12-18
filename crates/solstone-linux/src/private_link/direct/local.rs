@@ -8,39 +8,24 @@ use super::*;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::{Request as HttpRequest, StatusCode, body::Bytes, client::conn::http1};
 use hyper_util::rt::TokioIo;
-use spl_core::pairlink::v2::Invitation;
+use spl_core::pairlink::v2::{
+    Invitation, LocalInvitationError, is_canonical_jid, parse_local_invitation_reply,
+};
 use tokio::net::UnixStream;
 
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Reply {
-    jid: String,
-    fragment: String,
-}
-
 fn check_jid(expected: &str) -> Result<(), Error> {
-    if expected.len() != 36
-        || !expected.bytes().enumerate().all(|(i, b)| match i {
-            8 | 13 | 18 | 23 => b == b'-',
-            _ => b.is_ascii_hexdigit() && !b.is_ascii_uppercase(),
-        })
-    {
-        return Err(Error::BadInvitation);
+    if is_canonical_jid(expected) {
+        Ok(())
+    } else {
+        Err(Error::BadInvitation)
     }
-    Ok(())
 }
 
 fn verified_link(bytes: &[u8], expected: &str) -> Result<Invitation, Error> {
-    let reply: Reply = serde_json::from_slice(bytes).map_err(|_| Error::BadInvitation)?;
-    check_jid(&reply.jid)?;
-    if reply.jid != expected {
-        return Err(Error::DifferentJournal);
-    }
-    let link = parse(&reply.fragment).ok_or(Error::BadInvitation)?;
-    match link.route() {
-        Route::Direct { addresses, .. } if addresses == &[Ipv4Addr::LOCALHOST] => Ok(link),
-        _ => Err(Error::BadInvitation),
-    }
+    parse_local_invitation_reply(bytes, expected).map_err(|error| match error {
+        LocalInvitationError::BadInvitation => Error::BadInvitation,
+        LocalInvitationError::DifferentJournal => Error::DifferentJournal,
+    })
 }
 
 async fn request(stream: UnixStream, uid: u32, expected: &str) -> Result<Invitation, Error> {
