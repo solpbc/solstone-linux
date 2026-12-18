@@ -1101,8 +1101,8 @@ struct GgGuide {
     GtkWidget *stages[GG_TILE_COUNT];
     GtkWidget *save_error;
     GtkWidget *accept_button;
-    const char *pause_a11y;
-    const char *play_a11y;
+    char *pause_a11y;
+    char *play_a11y;
     GgTileSlot slots[GG_TILE_COUNT];
     GgGuide **owner_slot;
 };
@@ -1315,6 +1315,8 @@ static void gg_on_destroy(GtkWidget *widget, gpointer data) {
     GgGuide *g = (GgGuide *)data;
     gg_guide_dismiss(g);
     g->card = NULL;
+    g_free(g->pause_a11y);
+    g_free(g->play_a11y);
     if (g->owner_slot) *g->owner_slot = NULL;
     g_free(g);
 }
@@ -1340,8 +1342,8 @@ static inline GgGuide *gg_guide_new(const char *(*lookup)(const char *),
     GgGuide *g = g_new0(GgGuide, 1);
     g->dark = dark ? TRUE : FALSE;
     g->owner_slot = owner_slot;
-    g->pause_a11y = lookup(GG_GUIDE_WIRE_KEYS[GG_KEY_PAUSE_A11Y]);
-    g->play_a11y = lookup(GG_GUIDE_WIRE_KEYS[GG_KEY_PLAY_A11Y]);
+    g->pause_a11y = g_strdup(lookup(GG_GUIDE_WIRE_KEYS[GG_KEY_PAUSE_A11Y]));
+    g->play_a11y = g_strdup(lookup(GG_GUIDE_WIRE_KEYS[GG_KEY_PLAY_A11Y]));
 
     GtkSettings *settings = gtk_settings_get_default();
     gboolean reduced = gg_read_reduced_motion(settings);
@@ -1393,6 +1395,8 @@ static inline GgGuide *gg_guide_new(const char *(*lookup)(const char *),
     g->pause_glyph = gtk_drawing_area_new();
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(g->pause_glyph), 26);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(g->pause_glyph), 26);
+    gtk_widget_set_halign(g->pause_glyph, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(g->pause_glyph, GTK_ALIGN_CENTER);
     gtk_widget_set_focusable(g->pause_glyph, FALSE);
     gtk_accessible_update_state(
         GTK_ACCESSIBLE(g->pause_glyph), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
@@ -1505,6 +1509,7 @@ static inline GgGuide *gg_guide_new(const char *(*lookup)(const char *),
     /* Keep save_error outside the scroll area so retry failures stay visible. */
     g->save_error = gg_build_label(
         lookup(GG_GUIDE_WIRE_KEYS[GG_KEY_SAVE_FAILED]), "error", 0.0f, GTK_JUSTIFY_LEFT);
+    gtk_label_set_max_width_chars(GTK_LABEL(g->save_error), 46);
     gtk_widget_set_visible(g->save_error, FALSE);
     gtk_box_append(GTK_BOX(g->card), g->save_error);
 

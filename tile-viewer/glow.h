@@ -299,7 +299,7 @@ static void glow_window(void) {
         "  background: transparent; background-image: none; border: none; border-radius: 999px;"
         "  box-shadow: none; padding: 0; margin: -8px -8px -8px 0; min-width: 44px; min-height: 44px; color: #5B5246;"
         "}"
-        ".guide .guide-pause-disc { background: #F4EBD9; border: 1px solid #DFD2B8; border-radius: 999px; min-width: 28px; min-height: 28px; }"
+        ".guide .guide-pause-disc { background: #F4EBD9; border: 1px solid #DFD2B8; border-radius: 999px; min-width: 26px; min-height: 26px; }"
         ".guide.dark .guide-pause-disc { background: #221C19; border-color: #514840; }"
         ".guide button.guide-pause:hover .guide-pause-disc { border-color: #B06A1A; }"
         ".guide.dark button.guide-pause:hover .guide-pause-disc { border-color: #F2A451; }"

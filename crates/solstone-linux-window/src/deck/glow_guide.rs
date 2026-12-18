@@ -1473,6 +1473,8 @@ pub(super) fn present_replay(window: &gtk::ApplicationWindow) {
     let pause_glyph = make_decorative_area();
     pause_glyph.set_content_width(26);
     pause_glyph.set_content_height(26);
+    pause_glyph.set_halign(gtk::Align::Center);
+    pause_glyph.set_valign(gtk::Align::Center);
     disc.append(&pause_glyph);
     pause_btn.set_child(Some(&disc));
     header.append(&pause_btn);
@@ -1702,15 +1704,15 @@ pub(super) fn present_replay(window: &gtk::ApplicationWindow) {
             if let Some(surface) = dlg.surface() {
                 let scroller_weak = ctrl.scroller.clone();
                 let parent_ref = parent_weak.clone();
-                let sig = surface.connect_layout(move |surf, _w, h| {
+                let sig = surface.connect_layout(move |surf, _w, _h| {
                     if let Some(scroller) = scroller_weak.upgrade() {
                         let bound_h = surf
                             .display()
                             .monitor_at_surface(surf)
                             .map(|m| m.geometry().height())
-                            .or_else(|| parent_ref.upgrade().map(|w| w.height()))
                             .filter(|&v| v > 0)
-                            .unwrap_or(h);
+                            .or_else(|| parent_ref.upgrade().map(|w| w.height()).filter(|&v| v > 0))
+                            .unwrap_or(seed_h);
                         scroller.set_max_content_height(scroll_max_height_for(bound_h));
                     }
                 });

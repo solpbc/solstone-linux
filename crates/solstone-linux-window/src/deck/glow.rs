@@ -97,15 +97,15 @@ const GLOW_CSS: &str = "
         background-color: #F4EBD9;
         border: 1px solid #DFD2B8;
         border-radius: 999px;
-        min-width: 28px;
-        min-height: 28px;
+        min-width: 26px;
+        min-height: 26px;
     }
     .glow-guide-dark .glow-guide-pause-disc {
         background-color: #221C19;
         border: 1px solid #514840;
         border-radius: 999px;
-        min-width: 28px;
-        min-height: 28px;
+        min-width: 26px;
+        min-height: 26px;
     }
     .glow-guide button.glow-guide-pause:hover .glow-guide-pause-disc { border-color: #B06A1A; }
     .glow-guide-dark button.glow-guide-pause:hover .glow-guide-pause-disc { border-color: #F2A451; }
