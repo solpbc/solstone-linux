@@ -16,26 +16,178 @@ const GLOW_CSS: &str = "
     .glow-guide {
         background-color: #FEFCF8;
         background-image: none;
-        border: 1px solid #E2D7BF;
+        border: 1px solid #DFD2B8;
+        border-radius: 18px;
+        color: #1A1A1A;
     }
     .glow-guide-dark {
         background-color: #2B231C;
         background-image: none;
         border: 1px solid #514840;
+        border-radius: 18px;
+        color: #FCF3E4;
     }
+    .glow-guide scrolledwindow.glow-guide-scroll,
+    .glow-guide scrolledwindow.glow-guide-scroll viewport,
+    .glow-guide-dark scrolledwindow.glow-guide-scroll,
+    .glow-guide-dark scrolledwindow.glow-guide-scroll viewport {
+        background: transparent;
+        border: none;
+    }
+    .glow-guide-header { margin-bottom: 6px; }
+    .glow-guide .glow-guide-title {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.2px;
+        color: #1A1A1A;
+    }
+    .glow-guide-dark .glow-guide-title {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.2px;
+        color: #FCF3E4;
+    }
+    .glow-guide .glow-guide-lead {
+        font-size: 13.5px;
+        font-weight: 400;
+        line-height: 1.42;
+        color: #5B5246;
+        margin-bottom: 11px;
+    }
+    .glow-guide-dark .glow-guide-lead {
+        font-size: 13.5px;
+        font-weight: 400;
+        line-height: 1.42;
+        color: #D0C6B8;
+        margin-bottom: 11px;
+    }
+    .glow-guide .glow-guide-footer {
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.38;
+        color: #6E6453;
+        margin-top: 10px;
+    }
+    .glow-guide-dark .glow-guide-footer {
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.38;
+        color: #B0A699;
+        margin-top: 10px;
+    }
+    button.glow-guide-pause,
+    button.glow-guide-pause:hover,
+    button.glow-guide-pause:active {
+        background-color: transparent;
+        background-image: none;
+        border: none;
+        border-radius: 999px;
+        box-shadow: none;
+        padding: 0;
+        margin: -8px -8px -8px 0;
+        min-width: 44px;
+        min-height: 44px;
+    }
+    button.glow-guide-pause:focus { outline: none; box-shadow: none; }
+    .glow-guide button.glow-guide-pause:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }
+    .glow-guide-dark button.glow-guide-pause:focus-visible { outline: 2px solid #F2A451; outline-offset: 2px; }
+    .glow-guide .glow-guide-pause-disc {
+        background-color: #F4EBD9;
+        border: 1px solid #DFD2B8;
+        border-radius: 999px;
+        min-width: 28px;
+        min-height: 28px;
+    }
+    .glow-guide-dark .glow-guide-pause-disc {
+        background-color: #221C19;
+        border: 1px solid #514840;
+        border-radius: 999px;
+        min-width: 28px;
+        min-height: 28px;
+    }
+    .glow-guide button.glow-guide-pause:hover .glow-guide-pause-disc { border-color: #B06A1A; }
+    .glow-guide-dark button.glow-guide-pause:hover .glow-guide-pause-disc { border-color: #F2A451; }
+    .glow-guide button.glow-guide-tile,
+    .glow-guide button.glow-guide-tile:active {
+        background-color: #F4EBD9;
+        background-image: none;
+        border: 1.5px solid #ECE3D0;
+        border-radius: 14px;
+        box-shadow: none;
+        padding: 6px 8px 9px;
+        min-height: 44px;
+        color: #1A1A1A;
+    }
+    .glow-guide button.glow-guide-tile:hover,
+    .glow-guide button.glow-guide-tile.active,
+    .glow-guide button.glow-guide-tile:checked,
+    .glow-guide button.glow-guide-tile:checked:hover,
+    .glow-guide button.glow-guide-tile:checked:active {
+        background-color: #F4EBD9;
+        background-image: none;
+        border: 1.5px solid #B06A1A;
+        border-radius: 14px;
+        box-shadow: none;
+        padding: 6px 8px 9px;
+        min-height: 44px;
+        color: #1A1A1A;
+    }
+    .glow-guide-dark button.glow-guide-tile,
+    .glow-guide-dark button.glow-guide-tile:active {
+        background-color: #221C19;
+        background-image: none;
+        border: 1.5px solid #403830;
+        border-radius: 14px;
+        box-shadow: none;
+        padding: 6px 8px 9px;
+        min-height: 44px;
+        color: #FCF3E4;
+    }
+    .glow-guide-dark button.glow-guide-tile:hover,
+    .glow-guide-dark button.glow-guide-tile.active,
+    .glow-guide-dark button.glow-guide-tile:checked,
+    .glow-guide-dark button.glow-guide-tile:checked:hover,
+    .glow-guide-dark button.glow-guide-tile:checked:active {
+        background-color: #221C19;
+        background-image: none;
+        border: 1.5px solid #F2A451;
+        border-radius: 14px;
+        box-shadow: none;
+        padding: 6px 8px 9px;
+        min-height: 44px;
+        color: #FCF3E4;
+    }
+    button.glow-guide-tile:focus { outline: none; box-shadow: none; }
+    .glow-guide button.glow-guide-tile:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }
+    .glow-guide-dark button.glow-guide-tile:focus-visible { outline: 2px solid #F2A451; outline-offset: 2px; }
+    .glow-guide .glow-guide-tile-title { font-size: 13px; font-weight: 600; line-height: 1.2; color: #1A1A1A; }
+    .glow-guide-dark .glow-guide-tile-title { font-size: 13px; font-weight: 600; line-height: 1.2; color: #FCF3E4; }
+    .glow-guide .glow-guide-tile-caption { font-size: 12px; font-weight: 400; line-height: 1.28; color: #5B5246; }
+    .glow-guide-dark .glow-guide-tile-caption { font-size: 12px; font-weight: 400; line-height: 1.28; color: #D0C6B8; }
     .glow-guide label.sol-ink { color: #1A1A1A; }
     .glow-guide-dark label.sol-ink { color: #FCF3E4; }
-    button.glow-accept,
-    button.glow-accept:hover,
-    button.glow-accept:active {
+    button.glow-accept {
         background-color: #E8913A;
         background-image: none;
         border: none;
         box-shadow: none;
         color: #1A1A1A;
-        border-radius: 22px;
+        border-radius: 999px;
         padding: 10px 24px;
-        font-weight: 700;
+        min-width: 120px;
+        min-height: 44px;
+        font-size: 15.5px;
+        font-weight: 600;
+    }
+    button.glow-accept:hover,
+    button.glow-accept:active {
+        background-color: #DB8330;
+        background-image: none;
+        border: none;
+        box-shadow: none;
+        color: #1A1A1A;
     }
     button.glow-accept:focus { outline: none; box-shadow: none; }
     .glow-guide button.glow-accept:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }
@@ -363,7 +515,7 @@ fn decode_preview(bytes: &[u8]) -> Option<gtk::gdk_pixbuf::Pixbuf> {
     loader.pixbuf()
 }
 
-fn rounded_rect(context: &gtk::cairo::Context, width: f64, height: f64, radius: f64) {
+pub(super) fn rounded_rect(context: &gtk::cairo::Context, width: f64, height: f64, radius: f64) {
     let r = radius.min(width / 2.).min(height / 2.);
     let pi = std::f64::consts::PI;
     context.new_sub_path();
@@ -551,54 +703,7 @@ pub(super) fn refresh(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
 }
 
 fn guide(window: &gtk::ApplicationWindow) {
-    let dialog = gtk::Dialog::builder()
-        .transient_for(window)
-        .modal(true)
-        .title(text!("linux.glow.name"))
-        .default_width(400)
-        .build();
-    let area = dialog.content_area();
-    inset(&area);
-    let title = label(text!("linux.glow.guide.desktop.title"));
-    title.add_css_class("sol-name");
-    title.add_css_class("sol-display");
-    area.append(&title);
-    for line in [
-        text!("linux.glow.guide.desktop.body"),
-        text!("linux.glow.guide.desktop.gestures.one"),
-        text!("linux.glow.guide.desktop.gestures.two.focusends"),
-    ] {
-        let text = label(line);
-        text.set_max_width_chars(48);
-        area.append(&text);
-    }
-    let dark = window.has_css_class("sol-dark");
-    dialog.add_css_class(if dark {
-        "glow-guide-dark"
-    } else {
-        "glow-guide"
-    });
-    let accept = gtk::Button::with_label(text!("linux.glow.guide.desktop.cta"));
-    accept.add_css_class("glow-accept");
-    accept.set_halign(gtk::Align::Start);
-    area.append(&accept);
-    dialog.set_default_widget(Some(&accept));
-    let weak = dialog.downgrade();
-    accept.connect_clicked(move |_| {
-        if let Some(dialog) = weak.upgrade() {
-            dialog.close();
-        }
-    });
-    dialog.connect_response(|d, _| d.destroy());
-    dialog.present();
-}
-
-fn inset(area: &gtk::Box) {
-    area.set_margin_top(24);
-    area.set_margin_bottom(24);
-    area.set_margin_start(24);
-    area.set_margin_end(24);
-    area.set_spacing(14);
+    super::glow_guide::present_replay(window);
 }
 
 // Order opens, writes and page reloads even across navigation.

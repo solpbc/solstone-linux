@@ -38234,22 +38234,85 @@
       "locales": []
     },
     {
-      "id": "linux.glow.guide.desktop.gestures.one",
-      "source": "9c24a71c87723f665ef01f2c1684242c252eeeadd035962605abd59ef1dc14f4",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
-      "id": "linux.glow.guide.desktop.gestures.two.focusends",
-      "source": "198214eae503b478b521783dd048ddf2af932fa5a005c307b6d2d42fa3be6067",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
       "id": "linux.glow.guide.desktop.title",
       "source": "6d8993f51bc9ce07459b7fb176914dcde2a7099fae545774f2ff672f8e17cdea",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.footer.desktop",
+      "source": "20ac063ae1faf070886cf38ea5a995b33bd287206dd733b2f2707bf10f65cc70",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.motion.pause.a11y",
+      "source": "c3e18e7bd952bd84a48e7803b5cf4dc056469ea1b9ebc6b7d7e22aa0bce0b407",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.motion.play.a11y",
+      "source": "7eeac49ea0cabbc1a353a7874b8c5d056abe41e60226c4e14ea3b7caeeacf080",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.tile.finish.caption.winlinux",
+      "source": "d95607d98c2bc0b71739c1337e18837a577dc84bdecbb84e88c42eff826fbde7",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.tile.finish.title",
+      "source": "9be791af174f9980a838dcc064bceb7a242d71359d2ebf45a7b94ac3c1e20dab",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.tile.open.caption.linux",
+      "source": "9d434030ddc4aae870c2beb0fe56e39d87e4186b9b5828615c24c68188384c79",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.tile.open.title",
+      "source": "10df801ad300ae8ccc6289731aaf330a38c7963bbfdfa751764fc554f221dea0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.tile.type.caption.desktop",
+      "source": "ab842fdc2e10eb7cb1881a9a31349b3e728acc90c73f4d6747131b6fb348ec54",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.tile.type.title",
+      "source": "9b0414f18117b685e67f9bc85e6d53d01361feb6d168023b69d7cd5dc2dace35",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.tile.voice.caption.winlinux",
+      "source": "ffdaa0f06226e37c61eec0b34ace917f0e06134590e60ede7c8358128a347e39",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.glow.guide.tile.voice.title",
+      "source": "27179dc9740ebbb1fd224e62aab21c29e80332a88f08adde68c6c762c14f75d8",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Accessible label and tooltip for the header button that pauses the tile animations.",
+  "context": "Glow visual guide on Linux. Accessible label and tooltip for the header button that pauses the tile animations.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "c3e18e7bd952bd84a48e7803b5cf4dc056469ea1b9ebc6b7d7e22aa0bce0b407",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Shared quiet footer note below the four tiles covering microphone muting while typing and automatic exit on focus loss, minimize, or screen lock.",
+  "context": "Glow visual guide on Linux. Shared quiet footer note below the four tiles covering microphone muting while typing and automatic exit on focus loss, minimize, or screen lock.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "20ac063ae1faf070886cf38ea5a995b33bd287206dd733b2f2707bf10f65cc70",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -178,6 +178,45 @@ async fn signal(out: &mut ChildStdin, msg: Value) -> io::Result<()> {
     .await
 }
 
+fn guide_texts(guided: bool) -> Option<[(&'static str, &'static str); 15]> {
+    if guided {
+        return None;
+    }
+    use solstone_i18n::text;
+    Some([
+        ("guide", text!("linux.glow.guide.desktop.title")),
+        ("body", text!("linux.glow.guide.desktop.body")),
+        ("accept", text!("linux.glow.guide.desktop.cta")),
+        ("saveFailed", text!("linux.glow.settings.savefailed")),
+        ("pauseA11y", text!("linux.glow.guide.motion.pause.a11y")),
+        ("playA11y", text!("linux.glow.guide.motion.play.a11y")),
+        ("tileOpenTitle", text!("linux.glow.guide.tile.open.title")),
+        (
+            "tileOpenCaption",
+            text!("linux.glow.guide.tile.open.caption.linux"),
+        ),
+        ("tileTypeTitle", text!("linux.glow.guide.tile.type.title")),
+        (
+            "tileTypeCaption",
+            text!("linux.glow.guide.tile.type.caption.desktop"),
+        ),
+        ("tileVoiceTitle", text!("linux.glow.guide.tile.voice.title")),
+        (
+            "tileVoiceCaption",
+            text!("linux.glow.guide.tile.voice.caption.winlinux"),
+        ),
+        (
+            "tileFinishTitle",
+            text!("linux.glow.guide.tile.finish.title"),
+        ),
+        (
+            "tileFinishCaption",
+            text!("linux.glow.guide.tile.finish.caption.winlinux"),
+        ),
+        ("footer", text!("linux.glow.guide.footer.desktop")),
+    ])
+}
+
 pub(super) async fn run(
     root: &Path,
     peer: Peer,
@@ -232,15 +271,10 @@ pub(super) async fn run(
                                 ("lost",text!("linux.glow.state.miclost")),("missing",text!("linux.glow.state.micmissing")),
                                 ("selected",text!("linux.glow.state.micselectedmissing")),("unavailable",text!("linux.glow.state.micunavailable"))
                             ]{line(&mut out,&format!("text {name} {}",b64_encode(value.as_bytes()))).await?;}
-                            if !settings.guided {
-                                for (name,value) in [
-                                    ("guide",text!("linux.glow.guide.desktop.title")),
-                                    ("body",text!("linux.glow.guide.desktop.body")),
-                                    ("first",text!("linux.glow.guide.desktop.gestures.one")),
-                                    ("second",text!("linux.glow.guide.desktop.gestures.two.focusends")),
-                                    ("accept",text!("linux.glow.guide.desktop.cta")),
-                                    ("saveFailed",text!("linux.glow.settings.savefailed"))
-                                ]{line(&mut out,&format!("text {name} {}",b64_encode(value.as_bytes()))).await?;}
+                            if let Some(entries) = guide_texts(settings.guided) {
+                                for (name, value) in entries {
+                                    line(&mut out, &format!("text {name} {}", b64_encode(value.as_bytes()))).await?;
+                                }
                             }
                             line(&mut out,&scene.commands).await?;
                         }
@@ -354,6 +388,48 @@ pub(super) async fn run(
     child.wait().await?;
     closed?;
     result
+}
+
+#[test]
+fn glow_guide_payload_matches_helper_wire_keys() {
+    use std::collections::BTreeSet;
+    assert!(guide_texts(true).is_none());
+    let entries = guide_texts(false).expect("unguided session emits guide payload");
+    let header_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tile-viewer/glow_guide.h");
+    let header = std::fs::read_to_string(&header_path).expect("read tile-viewer/glow_guide.h");
+    let mut header_keys = Vec::new();
+    let mut in_macro = false;
+    for raw_line in header.lines() {
+        let trimmed = raw_line.trim();
+        if trimmed.starts_with("#define GG_GUIDE_WIRE_KEYS_INIT") {
+            in_macro = true;
+            continue;
+        }
+        if !in_macro {
+            continue;
+        }
+        if let Some(start) = trimmed.find('"')
+            && let Some(end) = trimmed[start + 1..].find('"')
+        {
+            header_keys.push(trimmed[start + 1..start + 1 + end].to_owned());
+        }
+        if !trimmed.ends_with('\\') {
+            break;
+        }
+    }
+    assert_eq!(header_keys.len(), 15);
+    let rust_keys: Vec<String> = entries.iter().map(|(k, _)| (*k).to_owned()).collect();
+    assert_eq!(rust_keys, header_keys);
+    let unique: BTreeSet<&str> = entries.iter().map(|(k, _)| *k).collect();
+    assert_eq!(unique.len(), entries.len());
+    assert!(!unique.contains("first"));
+    assert!(!unique.contains("second"));
+    for (key, value) in entries {
+        assert!(!key.is_empty() && !key.contains(char::is_whitespace));
+        assert!(!value.is_empty());
+        assert!(value.len() <= 4096);
+        assert!(!value.contains('\0'));
+    }
 }
 
 #[test]

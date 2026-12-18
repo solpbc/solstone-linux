@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Single-line caption under the finish tile. Keep esc and Ctrl+W as the Linux key names.",
+  "context": "Glow visual guide on Linux. Single-line caption under the finish tile. Keep esc and Ctrl+W as the Linux key names.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 90,
+  "source_revision": "d95607d98c2bc0b71739c1337e18837a577dc84bdecbb84e88c42eff826fbde7",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

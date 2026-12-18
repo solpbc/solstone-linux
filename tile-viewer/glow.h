@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+#include "glow_guide.h"
 #include "glow_notice.h"
 
 /* Compiled into the sealed helper only for builds with private input.
@@ -8,6 +9,7 @@
 static GtkWidget *editor, *mode_button, *mic_notice, *sheet, *close_button;
 static gboolean at_corner, reading;
 static GtkWidget *guide_card, *accept_button, *save_error;
+static GgGuide *guide_state;
 
 static void reveal_action(GObject *object, GParamSpec *spec, gpointer data) {
     (void)object; (void)spec; (void)data;
@@ -171,6 +173,7 @@ static void guide_reply(gboolean saved) {
         return;
     }
     reading = FALSE;
+    gg_guide_dismiss(guide_state);
     gtk_window_set_default_widget(app.window, NULL);
     gtk_widget_set_visible(guide_card, FALSE);
     gtk_widget_set_visible(mode_button, TRUE);
@@ -194,6 +197,7 @@ static void focus_change(GtkWindow *w, GParamSpec *pspec, gpointer data) {
 
 static void close_glow(GtkWidget *widget, gpointer data) {
     (void)widget; (void)data;
+    gg_guide_dismiss(guide_state);
     if (!app.closing) finish(0);
 }
 
@@ -274,13 +278,78 @@ static void glow_window(void) {
         ".night button { background: #181E2A; color: #FCF3E4; }"
         ".night button:focus-visible { outline-color: #F2A451; }"
         ".card { background: #1E1916; color: #FCF3E4; border: 1px solid #484038; border-radius: 16px; padding: 8px 14px; }"
-        ".guide { background: #FEFCF8; color: #1A1A1A; border: 1px solid #E2D7BF; padding: 24px; border-radius: 18px; }"
+        ".guide { background: #FEFCF8; color: #1A1A1A; border: 1px solid #DFD2B8; padding: 22px 24px 20px; border-radius: 18px; box-shadow: none; }"
         ".guide.dark { background: #2B231C; color: #FCF3E4; border-color: #514840; }"
-        ".guide .error { color: #9F2D2D; }"
+        ".guide scrolledwindow.guide-scroll, .guide scrolledwindow.guide-scroll viewport { background: transparent; border: none; }"
+        ".guide .guide-header { margin-bottom: 6px; }"
+        ".guide .guide-title { font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -0.2px; color: #1A1A1A; }"
+        ".guide.dark .guide-title { color: #FCF3E4; }"
+        ".guide .guide-lead { font-size: 13.5px; font-weight: 400; line-height: 1.42; color: #5B5246; margin-bottom: 11px; }"
+        ".guide.dark .guide-lead { color: #D0C6B8; }"
+        ".guide .guide-footer { font-size: 12px; font-weight: 400; line-height: 1.38; color: #6E6453; margin-top: 10px; }"
+        ".guide.dark .guide-footer { color: #B0A699; }"
+        ".guide .error { font-size: 12.5px; color: #9F2D2D; margin-top: 10px; }"
         ".guide.dark .error { color: #D7998C; }"
-        ".guide button.accept { background: #E8913A; background-image: none; color: #1A1A1A; border-radius: 22px; padding: 10px 24px; font-weight: bold; }"
-        ".guide button.accept:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }"
-        ".guide.dark button.accept:focus-visible { outline-color: #F2A451; }", -1);
+        ".guide button.guide-pause, .night .guide button.guide-pause,"
+        ".guide button.guide-pause:hover, .night .guide button.guide-pause:hover,"
+        ".guide button.guide-pause:active, .night .guide button.guide-pause:active,"
+        ".guide.dark button.guide-pause, .night .guide.dark button.guide-pause,"
+        ".guide.dark button.guide-pause:hover, .night .guide.dark button.guide-pause:hover,"
+        ".guide.dark button.guide-pause:active, .night .guide.dark button.guide-pause:active {"
+        "  background: transparent; background-image: none; border: none; border-radius: 999px;"
+        "  box-shadow: none; padding: 0; margin: -8px -8px -8px 0; min-width: 44px; min-height: 44px; color: #5B5246;"
+        "}"
+        ".guide .guide-pause-disc { background: #F4EBD9; border: 1px solid #DFD2B8; border-radius: 999px; min-width: 28px; min-height: 28px; }"
+        ".guide.dark .guide-pause-disc { background: #221C19; border-color: #514840; }"
+        ".guide button.guide-pause:hover .guide-pause-disc { border-color: #B06A1A; }"
+        ".guide.dark button.guide-pause:hover .guide-pause-disc { border-color: #F2A451; }"
+        ".guide button.guide-pause:focus-visible, .night .guide button.guide-pause:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }"
+        ".guide.dark button.guide-pause:focus-visible, .night .guide.dark button.guide-pause:focus-visible { outline: 2px solid #F2A451; outline-offset: 2px; }"
+        ".guide button.guide-tile, .night .guide button.guide-tile,"
+        ".guide button.guide-tile:active, .night .guide button.guide-tile:active {"
+        "  background: #F4EBD9; background-image: none; color: #1A1A1A;"
+        "  border: 1.5px solid #ECE3D0; border-radius: 14px; box-shadow: none;"
+        "  padding: 6px 8px 9px; min-height: 44px;"
+        "}"
+        ".guide button.guide-tile:hover, .night .guide button.guide-tile:hover,"
+        ".guide button.guide-tile.active, .night .guide button.guide-tile.active {"
+        "  background: #F4EBD9; background-image: none; color: #1A1A1A;"
+        "  border: 1.5px solid #B06A1A; border-radius: 14px; box-shadow: none;"
+        "  padding: 6px 8px 9px; min-height: 44px;"
+        "}"
+        ".guide.dark button.guide-tile, .night .guide.dark button.guide-tile,"
+        ".guide.dark button.guide-tile:active, .night .guide.dark button.guide-tile:active {"
+        "  background: #221C19; background-image: none; color: #FCF3E4;"
+        "  border: 1.5px solid #403830; border-radius: 14px; box-shadow: none;"
+        "  padding: 6px 8px 9px; min-height: 44px;"
+        "}"
+        ".guide.dark button.guide-tile:hover, .night .guide.dark button.guide-tile:hover,"
+        ".guide.dark button.guide-tile.active, .night .guide.dark button.guide-tile.active {"
+        "  background: #221C19; background-image: none; color: #FCF3E4;"
+        "  border: 1.5px solid #F2A451; border-radius: 14px; box-shadow: none;"
+        "  padding: 6px 8px 9px; min-height: 44px;"
+        "}"
+        ".guide button.guide-tile:focus-visible, .night .guide button.guide-tile:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }"
+        ".guide.dark button.guide-tile:focus-visible, .night .guide.dark button.guide-tile:focus-visible { outline: 2px solid #F2A451; outline-offset: 2px; }"
+        ".guide .guide-tile-title { font-size: 13px; font-weight: 600; line-height: 1.2; color: #1A1A1A; }"
+        ".guide.dark .guide-tile-title { color: #FCF3E4; }"
+        ".guide .guide-tile-caption { font-size: 12px; font-weight: 400; line-height: 1.28; color: #5B5246; }"
+        ".guide.dark .guide-tile-caption { color: #D0C6B8; }"
+        ".guide button.accept, .night .guide button.accept,"
+        ".guide.dark button.accept, .night .guide.dark button.accept {"
+        "  background: #E8913A; background-image: none; color: #1A1A1A;"
+        "  border: none; border-radius: 999px; box-shadow: none;"
+        "  padding: 10px 24px; margin-top: 16px; min-width: 120px; min-height: 44px;"
+        "  font-size: 15.5px; font-weight: 600;"
+        "}"
+        ".guide button.accept:hover, .night .guide button.accept:hover,"
+        ".guide button.accept:active, .night .guide button.accept:active,"
+        ".guide.dark button.accept:hover, .night .guide.dark button.accept:hover,"
+        ".guide.dark button.accept:active, .night .guide.dark button.accept:active {"
+        "  background: #DB8330; background-image: none; color: #1A1A1A;"
+        "}"
+        ".guide button.accept:focus-visible, .night .guide button.accept:focus-visible { outline: 2px solid #B06A1A; outline-offset: 2px; }"
+        ".guide.dark button.accept:focus-visible, .night .guide.dark button.accept:focus-visible { outline: 2px solid #F2A451; outline-offset: 2px; }", -1);
     G_GNUC_END_IGNORE_DEPRECATIONS
     gtk_style_context_add_provider_for_display(gtk_widget_get_display(editor), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     gtk_widget_add_css_class(editor, "glow-editor");
@@ -307,39 +376,38 @@ static void glow_window(void) {
     gtk_widget_add_css_class(mic_notice, "card");
     gtk_overlay_add_overlay(GTK_OVERLAY(overlay), mic_notice);
     mode_set(TRUE);
-    if (*text_for("guide")) {
+    if (*text_for(GG_GUIDE_WIRE_KEYS[GG_KEY_GUIDE])) {
         gtk_widget_set_visible(sheet, FALSE);
         gtk_widget_set_visible(mode_button, FALSE);
-        guide_card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 14);
-        gtk_widget_set_halign(guide_card, GTK_ALIGN_CENTER);
-        gtk_widget_set_valign(guide_card, GTK_ALIGN_CENTER);
-        gtk_widget_add_css_class(guide_card, "guide");
         // Use the resolved foreground, including theme overrides in the
         // isolated helper where the desktop portal is unavailable.
         GdkRGBA ink;
         G_GNUC_BEGIN_IGNORE_DEPRECATIONS
         gtk_style_context_get_color(gtk_widget_get_style_context(GTK_WIDGET(app.window)), &ink);
         G_GNUC_END_IGNORE_DEPRECATIONS
-        if (ink.red + ink.green + ink.blue > 1.5)
-            gtk_widget_add_css_class(guide_card, "dark");
-        const char *keys[] = {"guide", "body", "first", "second", "saveFailed"};
-        for (guint i = 0; i < G_N_ELEMENTS(keys); ++i) {
-            GtkWidget *line = gtk_label_new(text_for(keys[i]));
-            gtk_label_set_xalign(GTK_LABEL(line), 0);
-            gtk_label_set_max_width_chars(GTK_LABEL(line), 46);
-            gtk_label_set_wrap(GTK_LABEL(line), TRUE);
-            if (!i) gtk_widget_add_css_class(line, "title-2");
-            gtk_box_append(GTK_BOX(guide_card), line);
-            save_error = line;
+        gboolean dark = (ink.red + ink.green + ink.blue) > 1.5;
+        int seed_w = 0, seed_h = 0;
+        if (monitor) {
+            GdkRectangle rect;
+            gdk_monitor_get_geometry(monitor, &rect);
+            seed_w = rect.width;
+            seed_h = rect.height;
+        } else {
+            GListModel *monitors = gdk_display_get_monitors(display);
+            if (monitors && g_list_model_get_n_items(monitors) > 0) {
+                g_autoptr(GdkMonitor) first = g_list_model_get_item(monitors, 0);
+                GdkRectangle rect;
+                gdk_monitor_get_geometry(first, &rect);
+                seed_w = rect.width;
+                seed_h = rect.height;
+            }
         }
-        gtk_widget_add_css_class(save_error, "error");
-        gtk_widget_set_visible(save_error, FALSE);
-        accept_button = gtk_button_new_with_label(text_for("accept"));
-        gtk_widget_set_halign(accept_button, GTK_ALIGN_START);
-        gtk_widget_add_css_class(accept_button, "accept");
-        gtk_box_append(GTK_BOX(guide_card), accept_button);
+        guide_state = gg_guide_new(
+            text_for, dark, 1, seed_w, seed_h, G_CALLBACK(accept_guide), &guide_state);
+        guide_card = guide_state->card;
+        accept_button = guide_state->accept_button;
+        save_error = guide_state->save_error;
         gtk_overlay_add_overlay(GTK_OVERLAY(overlay), guide_card);
-        g_signal_connect(accept_button, "clicked", G_CALLBACK(accept_guide), NULL);
         gtk_window_set_default_widget(app.window, accept_button);
     }
 

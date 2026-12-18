@@ -1752,6 +1752,8 @@ pub fn show_screen() {
 
 #[cfg(feature = "glow")]
 mod glow;
+#[cfg(feature = "glow")]
+mod glow_guide;
 struct Ui {
     #[cfg(feature = "glow")]
     glow: glow::Panel,

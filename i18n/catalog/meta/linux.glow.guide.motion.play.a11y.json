@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Accessible label and tooltip for the header button that resumes the tile animations.",
+  "context": "Glow visual guide on Linux. Accessible label and tooltip for the header button that resumes the tile animations.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "7eeac49ea0cabbc1a353a7874b8c5d056abe41e60226c4e14ea3b7caeeacf080",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Single-line caption under the open-a-glow tile. Keep Ctrl+G untranslated as the Linux shortcut.",
+  "context": "Glow visual guide on Linux. Single-line caption under the open-a-glow tile. Keep Ctrl+G untranslated as the Linux shortcut.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 90,
+  "source_revision": "9d434030ddc4aae870c2beb0fe56e39d87e4186b9b5828615c24c68188384c79",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Glow visual guide on Linux. Short title for the third tile explaining how to return from typing to voice.",
+  "context": "Glow visual guide on Linux. Short title for the third tile explaining how to return from typing to voice.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 44,
+  "source_revision": "27179dc9740ebbb1fd224e62aab21c29e80332a88f08adde68c6c762c14f75d8",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
