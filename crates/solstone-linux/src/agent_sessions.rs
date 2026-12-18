@@ -35,6 +35,26 @@ pub(crate) async fn control(dir: PathBuf, agent: &str, action: &str) -> String {
     String::new()
 }
 
+/// Turns last replies on or off by what the journal listed. Only a list the
+/// journal returned decides.
+async fn settle<E>(
+    dir: &Path,
+    listed: &Result<Vec<String>, E>,
+    status: &serde_json::Value,
+    pairing: &str,
+) -> Option<()> {
+    let Ok(listed) = listed else {
+        return Some(());
+    };
+    let takes = listed.iter().any(|c| c == FINALS_CAPABILITY);
+    if takes && status["finals"] != true {
+        command(dir, "finals", "", pairing).await?;
+    } else if !takes && status["finals"] == true {
+        command(dir, "finals", "", "").await?;
+    }
+    Some(())
+}
+
 async fn cycle(
     dir: &Path,
     client: &UploadClient,
@@ -43,39 +63,42 @@ async fn cycle(
 ) -> Option<()> {
     let asked = client.capture_association();
     let writer = asked.capability.as_ref()?.writer();
-    let status = command(dir, "scan", "", writer.pairing_id()).await?;
+    let pairing = writer.pairing_id();
+    // Settle last replies before reading, so that a one-time import that
+    // finishes in one pass is read with them.
+    let before = command(dir, "status", "", "").await?;
+    let any_on = ["claude_code", "codex"]
+        .iter()
+        .any(|a| before[a]["enabled"] == true || before[a]["busy"] == true);
+    let mut fetched = None;
+    if any_on
+        && before["finals"] != true
+        && asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY)
+    {
+        if !client.association_is_current(&asked) {
+            return None;
+        }
+        let listed = client.capability()?.system_capabilities().await;
+        settle(dir, &listed, &before, pairing).await?;
+        *asked_finals = Some(Instant::now());
+        fetched = Some(listed);
+    }
+    let status = command(dir, "scan", "", pairing).await?;
     let pending = ["claude_code", "codex"]
         .iter()
         .any(|a| status[a]["pending"].as_u64().unwrap_or_default() > 0);
-    let any_on = ["claude_code", "codex"]
-        .iter()
-        .any(|a| status[a]["enabled"] == true || status[a]["busy"] == true);
-    let want_finals = any_on
-        && status["finals"] != true
-        && asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY);
-    if !pending && !want_finals {
+    if !pending {
         return Some(());
     }
     if !client.association_is_current(&asked) {
         return None;
     }
-    let fetched = client.capability()?.system_capabilities().await;
-    // Only a list the journal returned turns last replies on or off.
-    if let Ok(listed) = &fetched {
-        let takes = listed.iter().any(|c| c == FINALS_CAPABILITY);
-        if takes && status["finals"] != true {
-            command(dir, "finals", "", writer.pairing_id()).await?;
-        } else if !takes && status["finals"] == true {
-            command(dir, "finals", "", "").await?;
-        }
-    }
+    let fetched = match fetched {
+        Some(listed) => listed,
+        None => client.capability()?.system_capabilities().await,
+    };
+    settle(dir, &fetched, &status, pairing).await?;
     let listed = fetched.unwrap_or_default();
-    if want_finals {
-        *asked_finals = Some(Instant::now());
-    }
-    if !pending {
-        return Some(());
-    }
     if !listed.iter().any(|c| c == CAPABILITY) {
         for source in ["claude_code", "codex"] {
             if status[source]["pending"].as_u64().unwrap_or_default() > 0 {
