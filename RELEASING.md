@@ -469,7 +469,7 @@ The engine release is pinned independently of the Rust workspace in
 `journal-viewer/engine/`. Build the SDK natively on each architecture using that
 directory's Containerfile and the Jammy stock digest in the Makefile. The SDK
 recipe verifies the upstream tarball digest and signature before applying the
-two floor-compatibility patches. Keep the exact upstream and Ubuntu source
+floor-compatibility patch. Keep the exact upstream and Ubuntu source
 packages and notices with the release inputs. Use the distribution's GStreamer
 codecs and graphics drivers.
 
