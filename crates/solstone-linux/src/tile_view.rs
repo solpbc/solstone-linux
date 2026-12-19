@@ -1864,6 +1864,64 @@ fn idle_expired(deadline: tokio::time::Instant, now: tokio::time::Instant) -> bo
     now >= deadline
 }
 
+/// What a periodic status + `/package` check decides for an open tile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PollVerdict {
+    Keep,
+    LockClose,
+    Changed,
+}
+
+fn package_check_verdict(
+    outcome: &TilesApiOutcome,
+    tile_id: &str,
+    manifest_cid: &str,
+) -> PollVerdict {
+    match outcome {
+        TilesApiOutcome::Forbidden => PollVerdict::LockClose,
+        TilesApiOutcome::Rejected {
+            status: 404,
+            reason_code,
+        } if reason_code.as_deref() == Some("tile_not_found") => PollVerdict::Changed,
+        TilesApiOutcome::Rejected {
+            status: 409,
+            reason_code,
+        } if reason_code.as_deref() == Some("invalid_state") => PollVerdict::Changed,
+        TilesApiOutcome::Ok { body } => {
+            let Ok(value) = serde_json::from_slice::<serde_json::Value>(body) else {
+                return PollVerdict::Keep;
+            };
+            let Some(found_id) = value.get("tile_id").and_then(serde_json::Value::as_str) else {
+                return PollVerdict::Keep;
+            };
+            let Some(found_cid) = value
+                .get("manifest_cid")
+                .and_then(serde_json::Value::as_str)
+            else {
+                return PollVerdict::Keep;
+            };
+            if found_id == tile_id
+                && crate::tiles::valid_cid(found_cid)
+                && found_cid != manifest_cid
+            {
+                PollVerdict::Changed
+            } else {
+                PollVerdict::Keep
+            }
+        }
+        _ => PollVerdict::Keep,
+    }
+}
+
+/// Extract the numeric request id from a well-formed `data <id> <payload>` line.
+fn parse_data_id(text: &str) -> Option<u64> {
+    let mut fields = text.split(' ');
+    match (fields.next(), fields.next(), fields.next(), fields.next()) {
+        (Some("data"), Some(id), Some(_), None) => id.parse::<u64>().ok(),
+        _ => None,
+    }
+}
+
 /// How one read went, for the actor.
 enum Read {
     Done(Result<Vec<u8>, &'static str>),
@@ -1879,12 +1937,56 @@ impl Relay {
         ticks.tick().await;
         window.touch();
         let locked = !lock_is_off(&self.lock);
+        let mut poll_task: Option<tokio::task::JoinHandle<PollVerdict>> = None;
+        let mut deferred_lines = std::collections::VecDeque::<(u64, String)>::new();
         loop {
             let idle = tokio::time::sleep_until(window.idle_deadline());
+            let can_drain_deferred = poll_task.is_none()
+                && self.session.is_some()
+                && !deferred_lines.is_empty()
+                && !self.ended.load(Ordering::SeqCst);
             let keep = tokio::select! {
                 biased;
                 // A continually ready helper queue must not starve revocation.
-                _ = ticks.tick() => self.session.is_none() || self.still_allowed().await,
+                // Run the status + package check as a single background task so
+                // Present, Close, window shutdown, and LOCKED_IDLE stay responsive,
+                // while deferring incoming live data reads until the verdict returns.
+                _ = ticks.tick() => {
+                    if self.session.is_some() && poll_task.is_none() {
+                        poll_task = Some(tokio::spawn(Self::poll_once(
+                            self.cap.clone(),
+                            self.tile_id.clone(),
+                            self.lock.clone(),
+                            self.manifest_cid.clone(),
+                        )));
+                    }
+                    true
+                }
+                verdict = async {
+                    match poll_task.as_mut() {
+                        Some(handle) => handle.await.unwrap_or_else(|err| {
+                            tracing::warn!(%err, "tile status poll task failed; closing tile");
+                            PollVerdict::LockClose
+                        }),
+                        None => std::future::pending().await,
+                    }
+                }, if poll_task.is_some() => {
+                    poll_task = None;
+                    match verdict {
+                        PollVerdict::Keep => true,
+                        PollVerdict::LockClose => {
+                            deferred_lines.clear();
+                            false
+                        }
+                        PollVerdict::Changed => {
+                            deferred_lines.clear();
+                            // Stay in the loop so the sealed window stays visible
+                            // with Notice::Closed until the owner closes it.
+                            self.end_in_window(&mut window, Some(Notice::Closed)).await;
+                            true
+                        }
+                    }
+                }
                 control = window.controls.recv() => match control {
                     Some(Control::Present) => {
                         // Picked again: that counts as the owner's input.
@@ -1896,9 +1998,59 @@ impl Relay {
                     Some(Control::Close) => !window.kill.killed(),
                     None => false,
                 },
+                // Drain at most one deferred data read per iteration, after due ticks,
+                // poll verdicts, and controls, and before newly arriving lines (FIFO).
+                () = std::future::ready(()), if can_drain_deferred => {
+                    let (_, text) = deferred_lines.pop_front().expect("checked non-empty");
+                    let keep = self.on_line(&mut window, &text).await;
+                    if self.session.is_none() || self.ended.load(Ordering::SeqCst) {
+                        deferred_lines.clear();
+                    }
+                    keep
+                }
                 line = window.lines.recv() => match window.take_line(line).await {
-                    Ok(None) => true,
-                    Ok(Some(text)) => self.on_line(&mut window, &text).await,
+                    Ok(None) => {
+                        deferred_lines.retain(|(id, _)| !window.is_stale(*id));
+                        true
+                    }
+                    Ok(Some(text))
+                        if self.session.is_some()
+                            && self.ended.load(Ordering::SeqCst)
+                            && parse_data_id(&text).is_some() =>
+                    {
+                        // Ignore queued data reads ahead of the pending owner-close line.
+                        true
+                    }
+                    Ok(Some(text)) if poll_task.is_some() => {
+                        if let Some(id) = parse_data_id(&text) {
+                            if !window.is_stale(id) {
+                                deferred_lines.retain(|(queued_id, _)| !window.is_stale(*queued_id));
+                                if deferred_lines.len() < 128 {
+                                    deferred_lines.push_back((id, text));
+                                } else {
+                                    window.send(format!("reply {id} err unavailable"));
+                                }
+                            }
+                            true
+                        } else {
+                            // Handle opened, failed, and malformed lines immediately.
+                            let keep = self.on_line(&mut window, &text).await;
+                            if self.session.is_none() || self.ended.load(Ordering::SeqCst) {
+                                if let Some(handle) = poll_task.take() {
+                                    handle.abort();
+                                }
+                                deferred_lines.clear();
+                            }
+                            keep
+                        }
+                    }
+                    Ok(Some(text)) => {
+                        let keep = self.on_line(&mut window, &text).await;
+                        if self.session.is_none() || self.ended.load(Ordering::SeqCst) {
+                            deferred_lines.clear();
+                        }
+                        keep
+                    }
                     Err(Interrupt::Gone) => false,
                 },
                 // Behind the lock, nobody touched the tile for LOCKED_IDLE.
@@ -1917,6 +2069,9 @@ impl Relay {
                 break;
             }
         }
+        if let Some(handle) = poll_task.take() {
+            handle.abort();
+        }
         self.finish(window).await;
     }
 
@@ -1925,14 +2080,24 @@ impl Relay {
         self.close_session().await;
     }
 
-    /// The status read while a tile is open (D4). An unreachable journal
-    /// keeps the tile: its reads already answer `unavailable`.
-    async fn still_allowed(&self) -> bool {
-        match self.cap.tiles_status(crate::tiles::STATUS_REUSE).await {
-            None => true,
+    /// The status + package check while a tile is open (D4). An unreachable
+    /// journal keeps the tile: its reads already answer `unavailable`.
+    async fn poll_once(
+        cap: PrivateLinkCapability,
+        tile_id: String,
+        lock: LockRevision,
+        manifest_cid: String,
+    ) -> PollVerdict {
+        match cap.tiles_status(crate::tiles::STATUS_REUSE).await {
+            None => PollVerdict::Keep,
             Some(reading) => {
-                matches!(reading.availability, Availability::On { .. })
-                    && reading.lock_revision == self.lock
+                if !matches!(reading.availability, Availability::On { .. })
+                    || reading.lock_revision != lock
+                {
+                    return PollVerdict::LockClose;
+                }
+                let outcome = cap.tiles_package_get(&tile_id).await;
+                package_check_verdict(&outcome, &tile_id, &manifest_cid)
             }
         }
     }

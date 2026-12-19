@@ -431,6 +431,94 @@ async fn an_over_long_window_line_ends_the_channel() {
     );
 }
 
+#[test]
+fn package_check_verdict_matches_contract() {
+    let tile_a = "tl_0123456789abcdef01234567";
+    let cid1 = "bafyreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let cid2 = "bafyreibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    assert_eq!(
+        package_check_verdict(&TilesApiOutcome::Forbidden, tile_a, cid1),
+        PollVerdict::LockClose
+    );
+    assert_eq!(
+        package_check_verdict(
+            &TilesApiOutcome::Rejected {
+                status: 404,
+                reason_code: Some("tile_not_found".into()),
+            },
+            tile_a,
+            cid1
+        ),
+        PollVerdict::Changed
+    );
+    assert_eq!(
+        package_check_verdict(
+            &TilesApiOutcome::Rejected {
+                status: 409,
+                reason_code: Some("invalid_state".into()),
+            },
+            tile_a,
+            cid1
+        ),
+        PollVerdict::Changed
+    );
+    assert_eq!(
+        package_check_verdict(
+            &TilesApiOutcome::Ok {
+                body: format!(r#"{{"tile_id":"{tile_a}","manifest_cid":"{cid2}"}}"#).into_bytes(),
+            },
+            tile_a,
+            cid1
+        ),
+        PollVerdict::Changed
+    );
+    for benign in [
+        TilesApiOutcome::Ok {
+            body: format!(r#"{{"tile_id":"{tile_a}","manifest_cid":"{cid1}"}}"#).into_bytes(),
+        },
+        TilesApiOutcome::Rejected {
+            status: 404,
+            reason_code: None,
+        },
+        TilesApiOutcome::Rejected {
+            status: 404,
+            reason_code: Some("invalid_state".into()),
+        },
+        TilesApiOutcome::Rejected {
+            status: 409,
+            reason_code: Some("tile_not_found".into()),
+        },
+        TilesApiOutcome::Rejected {
+            status: 503,
+            reason_code: None,
+        },
+        TilesApiOutcome::Transport,
+        TilesApiOutcome::Ok {
+            body: b"not json".to_vec(),
+        },
+        TilesApiOutcome::Ok {
+            body: format!(r#"{{"tile_id":"{tile_a}","manifest_cid":""}}"#).into_bytes(),
+        },
+        TilesApiOutcome::Ok {
+            body: format!(r#"{{"tile_id":"{tile_a}","manifest_cid":" "}}"#).into_bytes(),
+        },
+        TilesApiOutcome::Ok {
+            body: format!(r#"{{"tile_id":"tl_ffffffffffffffffffffffff","manifest_cid":"{cid2}"}}"#)
+                .into_bytes(),
+        },
+    ] {
+        assert_eq!(
+            package_check_verdict(&benign, tile_a, cid1),
+            PollVerdict::Keep,
+            "expected Keep for {benign:?}"
+        );
+    }
+    assert_eq!(parse_data_id("data 42 e30="), Some(42));
+    assert_eq!(parse_data_id("failed boom"), None);
+    assert_eq!(parse_data_id("opened"), None);
+    assert_eq!(parse_data_id("data nope e30="), None);
+}
+
 // ---------------------------------------------------------------------------
 // the whole open, against a fake journal and a fake window
 
@@ -1703,5 +1791,160 @@ mod live {
         assert_eq!(pins_after_unreadable.availability, Availability::Off);
         assert!(pins_after_unreadable.pins.is_empty());
         assert!(!pins_after_unreadable.live());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn removed_tile_poll_shows_notice_keeps_window_alive_and_stops_polling() {
+        let mut rig = Rig::start().await;
+        Arc::get_mut(rig.view.inner.as_mut().unwrap())
+            .unwrap()
+            .status_every = Duration::from_millis(80);
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        let journal = rig.journal.clone();
+        rig.peer.set_handler(move |req| {
+            if req.path.ends_with("/package") {
+                return Some(PeerResponse::plain(
+                    404,
+                    br#"{"reason_code":"tile_not_found"}"#.to_vec(),
+                ));
+            }
+            respond(&journal, req)
+        });
+        rig.cap.forget_tiles_status();
+        let seen = window.until("notice").await;
+        let expected_notice = format!("notice {}", b64_encode(Notice::Closed.text().as_bytes()));
+        assert!(seen.iter().any(|line| line == &expected_notice), "{seen:?}");
+        rig.wait_closed(SID).await;
+        let pkg_count = rig.posts("/package").len();
+        tokio::time::sleep(Duration::from_millis(260)).await;
+        assert_eq!(rig.posts("/package").len(), pkg_count);
+        // Window stays alive until owner closes it: a data line still gets `reply ... err closed`
+        // rather than EOF/`close`, and no premature close was sent.
+        window.say(&data_line(99, &json!({}))).await;
+        let after_notice = window.until("reply").await;
+        assert!(
+            after_notice
+                .iter()
+                .any(|line| line == "reply 99 err closed"),
+            "{after_notice:?}"
+        );
+        assert!(
+            after_notice.iter().all(|line| line != "close"),
+            "{after_notice:?}"
+        );
+        assert!(rig.view.is_open());
+        window.say("closed").await;
+        window.ended().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn forbidden_package_poll_closes_silently() {
+        let mut rig = Rig::start().await;
+        let assoc = rig
+            .view
+            .inner
+            .as_ref()
+            .unwrap()
+            .upload
+            .capture_association();
+        Arc::get_mut(rig.view.inner.as_mut().unwrap())
+            .unwrap()
+            .status_every = Duration::from_millis(80);
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        let journal = rig.journal.clone();
+        rig.peer.set_handler(move |req| {
+            if req.path.ends_with("/package") {
+                return Some(PeerResponse::plain(403, Vec::new()));
+            }
+            respond(&journal, req)
+        });
+        rig.cap.forget_tiles_status();
+        let rest = window.ended().await;
+        rig.wait_closed(SID).await;
+        assert!(
+            rest.iter().all(|line| !line.starts_with("notice")),
+            "{rest:?}"
+        );
+        assert!(rig.notices().is_empty());
+        assert!(
+            rig.view
+                .inner
+                .as_ref()
+                .unwrap()
+                .upload
+                .association_is_current(&assoc)
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn unreadable_status_skips_package_and_closes_silently() {
+        let mut rig = Rig::start().await;
+        Arc::get_mut(rig.view.inner.as_mut().unwrap())
+            .unwrap()
+            .status_every = Duration::from_millis(80);
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        let pkg_before = rig.posts("/package").len();
+        let journal = rig.journal.clone();
+        rig.peer.set_handler(move |req| {
+            if req.path == STATUS {
+                return Some(PeerResponse::plain(
+                    200,
+                    br#"{"capabilities":["shared_sources","tiles"],"tiles_pins_rev":null,"dashboard_lock_revision":"off"}"#.to_vec(),
+                ));
+            }
+            respond(&journal, req)
+        });
+        rig.cap.forget_tiles_status();
+        let rest = window.ended().await;
+        rig.wait_closed(SID).await;
+        assert_eq!(rig.posts("/package").len(), pkg_before);
+        assert!(
+            rest.iter().all(|line| !line.starts_with("notice")),
+            "{rest:?}"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn poll_deduplicates_while_package_in_flight_and_keeps_present_responsive() {
+        let mut rig = Rig::start().await;
+        Arc::get_mut(rig.view.inner.as_mut().unwrap())
+            .unwrap()
+            .status_every = Duration::from_millis(60);
+        rig.view.open(TILE_A, Entry::Card).await;
+        let mut window = rig.window().await;
+        window.open().await;
+        let pkg_before = rig.posts("/package").len();
+        let gate = Arc::new(AtomicBool::new(false));
+        let hold = gate.clone();
+        let journal = rig.journal.clone();
+        rig.peer.set_handler(move |req| {
+            let answer = respond(&journal, req)?;
+            Some(if req.path.ends_with("/package") {
+                answer.with_nonblocking_gate(hold.clone())
+            } else {
+                answer
+            })
+        });
+        rig.cap.forget_tiles_status();
+        wait_for(|| rig.posts("/package").len() == pkg_before + 1).await;
+        // Multiple poll ticks pass while /package is blocked; only 1 check is sent.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(rig.posts("/package").len(), pkg_before + 1);
+        // Re-opening the same tile sends Present immediately without waiting for /package.
+        let view = rig.view.clone();
+        let present_task = tokio::spawn(async move { view.open(TILE_A, Entry::Card).await });
+        window.until("present").await;
+        let _ = present_task.await;
+        // Closing while /package is in flight succeeds immediately and drops the poll.
+        rig.view.close();
+        window.ended().await;
+        gate.store(true, Ordering::SeqCst);
+        rig.peer.notify_response_gates();
     }
 }
