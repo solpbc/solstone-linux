@@ -58,7 +58,7 @@ for package in ("libicu70", "libjpeg-turbo8", "libxml2", "libmanette-0.2-0"):
     install(Path("/usr/share/doc") / package / "copyright", doc / (package + ".copyright"))
 packages = ["libicu70", "libjpeg-turbo8", "libxml2", "libmanette-0.2-0"]
 versions = subprocess.check_output(["dpkg-query", "-W", "-f=" + '${source:Package} ${source:Version}\\n', *packages], text=True)
-(doc / "sources").write_text("https://webkitgtk.org/releases/webkitgtk-2.54.3.tar.xz\n"
+(doc / "sources").write_text("https://webkitgtk.org/releases/webkitgtk-2.54.5.tar.xz\n"
     "Patches and build instructions: journal-viewer/engine in the matching solstone-linux source.\n"
     "Ubuntu source packages (archive.ubuntu.com or ports.ubuntu.com; apt-get source name=version):\n" + versions)
 shutil.copytree(args.sdk / "include/webkitgtk-6.0", args.dest / "include/webkitgtk-6.0")
@@ -66,4 +66,4 @@ install(libdir / "libsoup-3.0.so.0", args.dest / "link/libsoup-3.0.so.0")
 shutil.copytree("/usr/include/libsoup-3.0", args.dest / "include/libsoup-3.0")
 files = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
          for p in sorted(root.rglob("*")) if p.is_file()}
-(root / "runtime.json").write_text(json.dumps({"webkit": "2.54.3", "files": files}, indent=2) + "\n")
+(root / "runtime.json").write_text(json.dumps({"webkit": "2.54.5", "files": files}, indent=2) + "\n")

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 //
 // QUALIFIED_BASELINE
-// Bundled WebKitGTK 2.54.3 (ENABLE_WEB_RTC=OFF).
+// Bundled WebKitGTK 2.54.5 (ENABLE_WEB_RTC=OFF).
 // Reference SHA-256 of the qualified host sources this tree lands from:
 //   solstone_tile_host.h  75de34e19d4446e337a57920905a216cf52f58b8ccaae93b4511b6de9d4c6dce
 //   solstone_tile_host.c  1d5e281ff6456dbebaec4b4e4e44c90ed18e1c3afb3246c8ab0600750ca45a18
