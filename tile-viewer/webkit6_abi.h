@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 //
-// Minimal verified public C ABI declarations for WebKitGTK 6.0 (2.54.3),
+// Minimal verified public C ABI declarations for WebKitGTK 6.0 (2.54.5),
 // JavaScriptCoreGTK 6.0, and libsoup-3.0 when building standalone against
 // solstone-linux's bundled shared libraries without the full SDK headers.
 // Inside solstone-linux's SDK image, define SOLSTONE_HAVE_WEBKIT_HEADERS

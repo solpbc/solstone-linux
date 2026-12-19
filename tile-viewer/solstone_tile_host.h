@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 //
 // Reusable locked-down DASL Web Tile host widget for solstone-linux
-// (GTK4 + bundled WebKitGTK 2.54.3).
+// (GTK4 + bundled WebKitGTK 2.54.5).
 
 #ifndef SOLSTONE_TILE_HOST_H
 #define SOLSTONE_TILE_HOST_H
