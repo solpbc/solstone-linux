@@ -2861,6 +2861,12 @@ m6c696e75782e77656c636f6d652e636f6e6e656374 = connect your journal
 
 m6c696e75782e77656c636f6d652e637265617465 = create your journal
 
+m6c696e75782e77656c636f6d652e64656d6f64657669636573 = devices
+
+m6c696e75782e77656c636f6d652e64656d6f6e6574776f726b = network
+
+m6c696e75782e77656c636f6d652e64656d6f70616972 = pair a device
+
 m6c696e75782e77656c636f6d652e6578697374696e67 = i already have a journal
 
 m6c696e75782e77656c636f6d652e66696e64 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a phone, start with more. in the network view, scroll to devices and choose pair a device.
@@ -2868,6 +2874,12 @@ m6c696e75782e77656c636f6d652e66696e64 = open your journal's dashboard on the com
 m6c696e75782e77656c636f6d652e68657265 = on this device
 
 m6c696e75782e77656c636f6d652e696e74726f = you can start now. your memories wait on this device until you connect your journal.
+
+m6c696e75782e77656c636f6d652e6c6567656e64626f6f6b = in your journal
+
+m6c696e75782e77656c636f6d652e6c6567656e64646576696365 = on this device
+
+m6c696e75782e77656c636f6d652e6c6567656e64706c6179 = replay animation
 
 m6c696e75782e77656c636f6d652e6c696e7578 = linux
 

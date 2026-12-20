@@ -78763,6 +78763,27 @@
       "locales": []
     },
     {
+      "id": "linux.welcome.demodevices",
+      "source": "d48e648e6c0b144d6fde462418c0bf77f0b6a2b5e66a080b8b883d534291feff",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.welcome.demonetwork",
+      "source": "44816c0ecc39ecbd145873d420895a45eb09bd307eb526de3620032d492a2e55",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.welcome.demopair",
+      "source": "2b50268026aebd328925dfc9b484df4f8aef5680c1cb86c7b162788a424648b8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.welcome.existing",
       "source": "7beff308ebbee30337cdf2f4e65c5b2a26d91555284a96c15c7ee28d65c0c01c",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -78786,6 +78807,27 @@
     {
       "id": "linux.welcome.intro",
       "source": "41ba5036eb2a4838cc1b638a59338637f248cdeaefb64ddb06384d408161288b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.welcome.legendbook",
+      "source": "e2084d849f1028b794dfc720cc372588fc99ab97fe5e53393db80b4980e6098d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.welcome.legenddevice",
+      "source": "56863d43233acf6cb326d192ff09a0dbcacba584ca65d1c71034be7fcad74295",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.welcome.legendplay",
+      "source": "bfa34ceec36a5b1dfe4d0c26788aabac8d32ce47cb9863dbc21e742176ba9a48",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

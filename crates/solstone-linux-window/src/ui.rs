@@ -1094,9 +1094,31 @@ fn create_journal_page(
     held_box.set_visible(false);
 
     let help = gtk::Expander::new(Some(text!("linux.welcome.where")));
-    help.set_child(Some(&crate::deck::note_label(Some(text!(
-        "linux.welcome.find"
-    )))));
+    let guide = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    guide.append(&crate::deck::note_label(Some(text!("linux.welcome.find"))));
+    guide.append(&crate::welcome::dashboard());
+    help.set_child(Some(&guide));
+    let viewport = scrolled.downgrade();
+    help.connect_expanded_notify(move |expander| {
+        if expander.is_expanded() {
+            let viewport = viewport.clone();
+            expander.add_tick_callback(move |expander, _| {
+                if let Some(view) = viewport.upgrade()
+                    && let Some(bounds) = expander.compute_bounds(&view)
+                    && bounds.height() > 100.
+                {
+                    let scroll = view.vadjustment();
+                    scroll.set_value(scroll.value() + f64::from(bounds.y()) - 18.);
+                    return gtk::glib::ControlFlow::Break;
+                }
+                if expander.is_expanded() {
+                    gtk::glib::ControlFlow::Continue
+                } else {
+                    gtk::glib::ControlFlow::Break
+                }
+            });
+        }
+    });
     let service_help = crate::deck::note_label(Some(text!("linux.welcome.service")));
     pairing_box.append(&help);
     pairing_box.append(&service_help);

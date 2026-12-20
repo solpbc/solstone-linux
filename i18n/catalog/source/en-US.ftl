@@ -2105,6 +2105,18 @@ linux.window.audioinputs = microphone and computer sound
 linux.window.audiobreath = the solstone app takes in sound for your journal, even when screen is off.
 linux.window.audioactivityonly = under screen, turn off "activity only", save settings, then restart the app.
 linux.window.audiounavailable = check your sound settings, then turn audio off and back on.
+linux.welcome.demonetwork = network
+
+linux.welcome.demodevices = devices
+
+linux.welcome.demopair = pair a device
+
+linux.welcome.legenddevice = on this device
+
+linux.welcome.legendbook = in your journal
+
+linux.welcome.legendplay = replay animation
+
 linux.welcome.title = welcome to solstone.
 linux.welcome.intro = you can start now. your memories wait on this device until you connect your journal.
 linux.welcome.begin = let's start remembering

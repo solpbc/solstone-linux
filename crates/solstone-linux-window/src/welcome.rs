@@ -243,7 +243,7 @@ impl Welcome {
     }
 }
 
-fn illustration() -> gtk::DrawingArea {
+fn illustration() -> gtk::Box {
     let art = gtk::DrawingArea::builder()
         .content_width(294)
         .content_height(184)
@@ -257,13 +257,45 @@ fn illustration() -> gtk::DrawingArea {
         325 * scale,
         187 * scale,
     );
-    let start = std::time::Instant::now();
+    let panel = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    panel.set_valign(gtk::Align::Center);
+    let overlay = gtk::Overlay::new();
+    overlay.set_child(Some(&art));
+    panel.append(&overlay);
+    let captions = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+    captions.set_homogeneous(true);
+    for title in [
+        text!("linux.welcome.legenddevice"),
+        text!("linux.welcome.legendbook"),
+    ] {
+        let label = gtk::Label::new(Some(title));
+        label.set_wrap(true);
+        label.add_css_class("sol-ink");
+        captions.append(&label);
+    }
+    panel.append(&captions);
+    let start = std::rc::Rc::new(std::cell::Cell::new(std::time::Instant::now()));
     let reduce = !art.settings().is_gtk_enable_animations();
     if !reduce {
-        art.add_tick_callback(move |area, _| {
-            area.queue_draw();
-            (start.elapsed().as_secs_f64() < 1.6).into()
+        let replay = gtk::Button::from_icon_name("view-refresh-symbolic");
+        replay.set_tooltip_text(Some(text!("linux.welcome.legendplay")));
+        replay.add_css_class("flat");
+        replay.set_size_request(44, 44);
+        replay.set_halign(gtk::Align::End);
+        replay.set_valign(gtk::Align::Start);
+        let clock = start.clone();
+        let weak = art.downgrade();
+        replay.connect_clicked(move |_| {
+            if let Some(area) = weak.upgrade() {
+                let running = clock.get().elapsed().as_secs_f64() < 1.6;
+                clock.set(std::time::Instant::now());
+                if !running {
+                    animate(&area, clock.clone(), 1.6);
+                }
+            }
         });
+        overlay.add_overlay(&replay);
+        animate(&art, start.clone(), 1.6);
     }
     art.set_draw_func(move |_, cr, w, h| {
         let ratio = (f64::from(w) / 325.).min(f64::from(h) / 187.);
@@ -275,7 +307,7 @@ fn illustration() -> gtk::DrawingArea {
         let t = if reduce {
             1.6
         } else {
-            start.elapsed().as_secs_f64()
+            start.get().elapsed().as_secs_f64()
         };
         let rise = 12. * (1. - (t / 0.75).min(1.)).powi(2);
         let _ = cr.save();
@@ -308,7 +340,102 @@ fn illustration() -> gtk::DrawingArea {
             }
         }
     });
-    art
+    panel
+}
+
+fn animate(
+    area: &gtk::DrawingArea,
+    start: std::rc::Rc<std::cell::Cell<std::time::Instant>>,
+    seconds: f64,
+) {
+    area.add_tick_callback(move |area, _| {
+        area.queue_draw();
+        (start.get().elapsed().as_secs_f64() < seconds).into()
+    });
+}
+
+/// An example only. The adjacent instructions expose the same steps to assistive technology.
+pub(crate) fn dashboard() -> gtk::DrawingArea {
+    let area = gtk::DrawingArea::builder()
+        .content_height(156)
+        .accessible_role(gtk::AccessibleRole::Presentation)
+        .build();
+    area.connect_map(|area| {
+        let start = std::rc::Rc::new(std::cell::Cell::new(std::time::Instant::now()));
+        let reduce = !area.settings().is_gtk_enable_animations();
+        if !reduce {
+            animate(area, start.clone(), 3.5);
+        }
+        area.set_draw_func(move |_, cr, width, _| {
+            let t = if reduce {
+                4.
+            } else {
+                start.get().elapsed().as_secs_f64()
+            };
+            let unit = (f64::from(width) / 352.).min(1.);
+            cr.translate((f64::from(width) - 352. * unit) / 2., 0.);
+            cr.scale(unit, unit);
+            cr.set_source_rgb(0.99, 0.95, 0.89);
+            cr.rectangle(0., 0., 352., 156.);
+            let _ = cr.fill();
+            cr.set_source_rgb(1., 0.99, 0.97);
+            cr.rectangle(0., 0., 105., 156.);
+            let _ = cr.fill();
+            cr.set_line_cap(gtk::cairo::LineCap::Round);
+            let bar = |x: f64, y: f64, length: f64, thick: f64| {
+                cr.set_line_width(thick);
+                cr.move_to(x, y);
+                cr.line_to(x + length, y);
+                let _ = cr.stroke();
+            };
+            cr.set_source_rgb(0.89, 0.85, 0.78);
+            for y in [25., 43., 61., 79.] {
+                bar(18., y, 62., 6.);
+            }
+            cr.set_source_rgb(0.99, 0.89, 0.76);
+            bar(25., 111., 55., 30.);
+            cr.select_font_face(
+                "Sans",
+                gtk::cairo::FontSlant::Normal,
+                gtk::cairo::FontWeight::Bold,
+            );
+            cr.set_font_size(14.);
+            let label = |x, y, text: &str| {
+                cr.set_source_rgb(0.16, 0.12, 0.08);
+                cr.move_to(x, y);
+                let _ = cr.show_text(text);
+            };
+            let tap = |x, y| {
+                cr.set_source_rgb(0.54, 0.31, 0.1);
+                cr.arc(x, y, 9., 0., std::f64::consts::TAU);
+                let _ = cr.fill_preserve();
+                cr.set_source_rgb(1., 1., 1.);
+                cr.set_line_width(2.);
+                let _ = cr.stroke();
+            };
+            label(18., 116., text!("linux.welcome.demonetwork"));
+            if t < 1.15 {
+                tap(91., 123.);
+            }
+            cr.translate(0., -86. * ((t - 1.25) / 0.75).clamp(0., 1.));
+            for y in [30., 82., 134.] {
+                cr.set_source_rgb(1., 1., 1.);
+                bar(136., y, 184., 42.);
+                cr.set_source_rgb(0.85, 0.78, 0.69);
+                bar(136., y - 6., 75., 6.);
+                cr.set_source_rgb(0.93, 0.89, 0.83);
+                bar(136., y + 7., 153., 5.);
+            }
+            label(117., 181., text!("linux.welcome.demodevices"));
+            cr.set_source_rgb(0.91, 0.57, 0.23);
+            bar(133., 207., 103., 32.);
+            label(128., 212., text!("linux.welcome.demopair"));
+            if (2.35..3.5).contains(&t) {
+                tap(244., 217.);
+            }
+        });
+    });
+    area
 }
 
 #[cfg(test)]

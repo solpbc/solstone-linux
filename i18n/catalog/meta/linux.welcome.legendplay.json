@@ -1,0 +1,17 @@
+{
+  "description": "replay animation",
+  "context": "Label in an illustrated guide to finding the pairing action in the journal dashboard.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "bfa34ceec36a5b1dfe4d0c26788aabac8d32ce47cb9863dbc21e742176ba9a48",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
