@@ -1282,7 +1282,7 @@ linux.window.screenaudioandactivitystillon = el audio y la actividad siguen acti
 
 linux.window.screenaudiostillon = el audio sigue activado.
 
-linux.window.screenbreath = mientras esto está activado, la app de solstone recibe lo que hay en tu pantalla, el sonido y qué aplicaciones y ventanas estás usando, y todo pasa a tu diario.
+linux.window.screenbreath = la app de solstone recibe lo que hay en tu pantalla para tu diario. la actividad de escritorio se inicia con la pantalla, a menos que la desactives abajo.
 
 linux.window.screenloginunavailable = no se puede revisar qué sesión está activa en la pantalla.
 
@@ -1292,9 +1292,9 @@ linux.window.screenmissingelementsx11 = no se puede iniciar la recepción de pan
 
 linux.window.screenretrying = la recepción de pantalla no se inició al primer intento. se vuelve a intentar en un momento.
 
-linux.window.screensharingnotallowed = no se permitió compartir la pantalla. elige reintentar para compartir tu pantalla.
+linux.window.screensharingnotallowed = no se permitió compartir la pantalla. elige reintentar para compartir tu pantalla o desactiva pantalla para detener la actividad de escritorio.
 
-linux.window.screensound = el sonido incluye tu micrófono y lo que reproduce esta computadora. si no hay micrófono, no se recibe ninguno de los dos.
+linux.window.screensound = el sonido incluye tu micrófono y lo que reproduce esta computadora. si uno no está disponible, el otro igual entra.
 
 linux.window.screenstartfailed = no se pudo iniciar la recepción de pantalla.
 
@@ -1690,7 +1690,7 @@ linux.shell.month.december = diciembre
 
 linux.import.explanation = agrega cualquier archivo que elijas aquí o sueltes en esta ventana. tu diario averigua qué es.
 
-linux.import.storeerror = no se pudieron leer las importaciones en este dispositivo. no se quitó nada. reinicia la app de solstone para volver a intentarlo.
+linux.import.storeerror = no se pudieron leer las importaciones en esta computadora. no se quitó nada.
 
 linux.import.steperror = no se pudo terminar este paso. vuelve a intentarlo.
 
@@ -2276,7 +2276,7 @@ linux.addmore.sectionotherdevices = disponibles en tus otros dispositivos
 
 linux.addmore.setup = configurar
 
-linux.addmore.localscreendesc = pantalla, audio y actividad de escritorio
+linux.addmore.localscreendesc = tu pantalla y actividad de escritorio
 
 linux.addmore.localterminaldesc = sesiones de tmux en esta computadora
 
@@ -3191,3 +3191,177 @@ linux.pair.unfinished = la vinculación no está confirmada
 linux.pair.unknown = no se pudo verificar la conexión
 
 linux.pair.unreadable = no se pudo mostrar la marca de tu diario. vuelve a intentarlo antes de vincular.
+linux.addmore.localclaudecodedesc = lo que escribiste en Claude Code, la respuesta anterior y la última respuesta de cada sesión
+linux.addmore.localcodexdesc = lo que escribiste en Codex, la respuesta anterior y la última respuesta de cada sesión
+linux.agents.automationwarning = usa esto solo para sesiones en las que escribes tú. evítalo si otra herramienta controla o envuelve a { $agent } aquí, porque la entrada automatizada se ve igual que la tuya.
+linux.agents.checking = revisando sesiones…
+linux.agents.checkingdetail = revisando tus sesiones de { $agent }…
+linux.agents.choicehelper = con "mantener activado", tu historial existente pasa a tu diario y la fuente sigue activada para las sesiones nuevas. con "importar una vez", traes tu historial existente una sola vez y queda desactivada.
+linux.agents.claudecodebreath = la app de solstone recibe lo que escribiste en Claude Code junto con la respuesta anterior y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera. las indicaciones más antiguas que las transcripciones guardadas de Claude Code llegan sin respuestas.
+linux.agents.cli.about = administrar las fuentes de sesión de Claude Code y Codex
+linux.agents.cli.busyline = trabajando en las sesiones de { $agent }…
+linux.agents.cli.helpwarning = usa esto solo para sesiones en las que escribes tú. evítalo si otra herramienta controla o envuelve a Claude Code o Codex aquí, porque la entrada automatizada se ve igual que la tuya.
+linux.agents.cli.nonefound = no se encontraron registros de sesión de Claude Code ni de Codex en sus ubicaciones habituales.
+linux.agents.cli.notdetected = no se encontraron registros de sesión de { $agent } en la ubicación habitual.
+linux.agents.cli.offabout = desactivar una fuente de agente de programación
+linux.agents.cli.onabout = activar una fuente de agente de programación (incluye el historial existente)
+linux.agents.cli.onceabout = importar una sola vez el historial existente sin activar la fuente
+linux.agents.cli.oncestarted = importando tu historial de { $agent } una sola vez. { $agent } queda desactivada cuando termine.
+linux.agents.cli.statusabout = mostrar las fuentes de agente de programación detectadas y su estado
+linux.agents.cli.statusline = { $agent }: { $state }
+linux.agents.cli.turnedoff = { $agent } está desactivada. lo que ya está en tu diario se queda.
+linux.agents.cli.turnedon = { $agent } está activada, incluido tu historial existente.
+linux.agents.cli.warning = nota: usa esto solo para sesiones en las que escribes tú. evítalo si otra herramienta controla o envuelve a { $agent } aquí, porque la entrada automatizada se ve igual que la tuya.
+linux.agents.codexbreath = la app de solstone recibe lo que escribiste en Codex junto con la respuesta anterior y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera.
+linux.agents.importing = importando historial…
+linux.agents.importingdetail = importando tu historial de { $agent }…
+linux.agents.importonce = importar una vez
+linux.agents.keepon = mantener activado
+linux.agents.paused = en pausa mientras la app de solstone está en pausa.
+linux.agents.staysinjournal = lo que ya está en tu diario se queda si desactivas esto.
+linux.agents.trouble = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer y que se pueda conectar con tu diario y esté actualizado; luego vuelve a intentarlo.
+linux.agents.troublesub = no se pudo terminar
+linux.agents.turnoff = desactivar
+linux.agents.waiting = { $count ->
+    [one] 1 en espera de sincronización
+    [many] { $display } en espera de sincronización
+   *[other] { $display } en espera de sincronización
+}
+linux.copy.noticealerts = notificaciones en esta computadora
+linux.copy.noticealertsoff = desactivado. actívalo para recibir notificaciones de escritorio en tu sesión de escritorio.
+linux.copy.noticealertson = activado. las notificaciones nuevas aparecen como avisos de escritorio.
+linux.copy.noticeapionly = el historial de notificaciones todavía no está listo en tu diario. actualiza tu diario para abrirlo aquí.
+linux.copy.noticedenied = esta computadora no puede abrir el historial de notificaciones.
+linux.copy.noticeheadless = las instalaciones de línea de comandos sin escritorio no muestran avisos. abre el historial de notificaciones en tu diario.
+linux.copy.noticehistory = historial de notificaciones
+linux.copy.noticehistorybody = abre las notificaciones guardadas en tu diario.
+linux.copy.noticehistoryopen = abrir historial de notificaciones
+linux.copy.noticelocked = desbloquea tu diario y vuelve a intentar abrir el historial de notificaciones.
+linux.copy.noticeportal = algunos escritorios de linux no abren la app cuando haces clic en un aviso. si hacer clic no hace nada, abre el historial de notificaciones aquí.
+linux.copy.noticesection = notificaciones
+linux.copy.noticeunavailable = ningún servicio de notificaciones de escritorio respondió en esta sesión. el historial de notificaciones sigue funcionando aquí.
+linux.copy.noticeunsupported = tu diario todavía no tiene historial de notificaciones.
+linux.glow.close.a11y = cerrar glow
+linux.glow.editor.placeholder.a11y = pensamiento escrito
+linux.glow.guide.desktop.body = en el modo de voz, tu micrófono está activado y lo que compartes va directo a tu diario. los glows también le enseñan a tu diario tu propia voz.
+linux.glow.guide.desktop.cta = entendido
+linux.glow.guide.desktop.title = cómo funciona glow
+linux.glow.guide.footer.desktop = escribir silencia el micrófono. cambiar de ventana, minimizar o bloquear la pantalla también termina el glow.
+linux.glow.guide.motion.pause.a11y = pausar animaciones
+linux.glow.guide.motion.play.a11y = reproducir animaciones
+linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W o pasa el cursor por × arriba a la derecha
+linux.glow.guide.tile.finish.title = terminar
+linux.glow.guide.tile.open.caption.linux = Ctrl+G en app · bandeja o config. de glow
+linux.glow.guide.tile.open.title = abrir un glow
+linux.glow.guide.tile.type.caption.desktop = haz clic en el centro o empieza a escribir
+linux.glow.guide.tile.type.title = escribir en su lugar
+linux.glow.guide.tile.voice.caption.winlinux = haz clic en el borde o Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = volver a voz
+linux.glow.home.action.hint.desktop = abre un espacio privado para hablar o escribir en tu diario
+linux.glow.menu.item = abrir glow
+linux.glow.mode.type.a11y = cambiar a escritura
+linux.glow.mode.voice.a11y = cambiar a voz
+linux.glow.name = glow
+linux.glow.settings.guide.button = mostrar cómo funciona glow
+linux.glow.settings.inputs.heading = entradas
+linux.glow.settings.mic.default = predeterminado del sistema
+linux.glow.settings.mic.label = micrófono
+linux.glow.settings.mic.listfailed = no se pudieron listar los micrófonos
+linux.glow.settings.mic.none = no se encontró ningún micrófono
+linux.glow.settings.mic.selectedmissing = { $name } no está conectado
+linux.glow.settings.savefailed = no se pudo guardar la configuración de glow. vuelve a intentarlo en un momento.
+linux.glow.settings.scene.garden = jardín
+linux.glow.settings.scene.heading = escena
+linux.glow.settings.scene.stars = estrellas
+linux.glow.settings.sensitivity.heading = sensibilidad de voz
+linux.glow.settings.sensitivity.help = con qué intensidad responde la escena a una voz baja.
+linux.glow.settings.sensitivity.reset = restablecer a 3x
+linux.glow.state.miclost = micrófono desconectado · cambió a escritura
+linux.glow.state.micmissing = no se encontró ningún micrófono · solo escritura
+linux.glow.state.micselectedmissing = el micrófono elegido no está conectado · solo escritura
+linux.glow.state.micunavailable = el micrófono no está disponible · solo escritura
+linux.glow.state.notready = glow todavía no está listo en este dispositivo. todavía falta terminar de configurarlo desde tu diario.
+linux.glow.state.notready.retry = reintentar
+linux.glow.state.openfailed = no se pudo abrir glow ahora mismo. vuelve a intentarlo en un momento.
+linux.glow.state.savefailed.generic = no se pudo guardar un glow en este dispositivo. vuelve a intentarlo en un momento.
+linux.glow.state.savefailed.storagefull = no se pudo guardar un glow porque el almacenamiento está lleno. libera espacio en este dispositivo y vuelve a intentarlo.
+linux.glow.state.sendconflict = no se pudo agregar un glow a tu diario y se quedó en este dispositivo.
+linux.health.synchealthwaiting = estado de sincronización: conectado; en espera de sincronización
+linux.health.syncwaiting = sincronización: conectado; en espera de sincronización
+linux.pill.syncing = { $count } sincronizando
+linux.pill.syncinglinger = sincronizando
+linux.pill.waiting = { $count } en espera
+linux.pill.waitingunconfirmed = en espera de sincronización
+linux.screenshots.unreadable = no se puede leer { $folder }.
+linux.shell.browserroomfull = no hay espacio para más páginas del navegador ahora mismo.
+linux.shell.screenactivityfailed = no se pudo guardar la actividad de escritorio.
+linux.shell.terminalrestarting = la recepción de terminal no pudo mantenerse en ejecución.
+linux.shell.terminaltmuxmissing = no se encontró { $literal1 }.
+linux.shell.terminalwaitinglegacy = solstone para { $literal1 } todavía está instalado.
+linux.shell.withactivity = con actividad
+linux.technical.heldnote = los elementos retenidos en esta computadora no se pudieron entregar ni terminar. la app reintenta por su cuenta los elementos rechazados. quita uno aquí solo si no quieres conservarlo.
+linux.technical.removeconfirm = ¿quitar este elemento retenido de esta computadora? esto no se puede deshacer.
+linux.technical.removefailed = no se pudo quitar ese elemento ahora mismo. vuelve a intentarlo en un momento.
+linux.technical.removing = quitando…
+linux.tile.manage = administrar en mosaicos
+linux.tile.moreoptions = más opciones
+linux.tile.notice.busy = hay demasiados mosaicos abiertos en tu diario. cierra uno que no estés usando o vuelve a intentarlo más tarde.
+linux.tile.notice.cantopenhere = los mosaicos no se pueden abrir en esta computadora.
+linux.tile.notice.closed = este mosaico se cerró. vuelve a abrirlo desde inicio si todavía está ahí.
+linux.tile.notice.offline = no se puede conectar con tu diario ahora mismo. vuelve a conectarte para abrir este mosaico.
+linux.tile.reload = recargar
+linux.tile.reloadtile = recargar mosaico
+linux.tile.unpin = quitar de inicio
+linux.tray.connectedwaiting = conectado · { $count } en espera
+linux.tray.connectedwaitingunconfirmed = conectado · en espera de sincronización
+linux.tray.connecting = conectando…
+linux.tray.syncing = { $count } sincronizando
+linux.welcome.alert = conecta tu diario para recibir alertas de él.
+linux.welcome.another = usar otra computadora
+linux.welcome.begin = empecemos a recordar
+linux.welcome.confirm = al confirmar, tus recuerdos en espera irán a este diario.
+linux.welcome.connect = conecta tu diario
+linux.welcome.create = crear tu diario
+linux.welcome.demodevices = dispositivos
+linux.welcome.demonetwork = red
+linux.welcome.demopair = vincular un dispositivo
+linux.welcome.existing = ya tengo un diario
+linux.welcome.find = abre el panel de tu diario en la computadora donde funciona o en cualquier dispositivo ya vinculado con tu diario. en un teléfono, empieza con más. en la vista de red, desplázate hasta dispositivos y elige vincular un dispositivo.
+linux.welcome.here = en este dispositivo
+linux.welcome.intro = puedes empezar ahora. tus recuerdos esperan en este dispositivo hasta que conectes tu diario.
+linux.welcome.legendbook = en tu diario
+linux.welcome.legenddevice = en este dispositivo
+linux.welcome.legendplay = volver a reproducir la animación
+linux.welcome.linux = linux
+linux.welcome.local = tus recuerdos esperan en este dispositivo hasta que conectes tu diario.
+linux.welcome.mac = mac
+linux.welcome.range = conecta primero tu diario para elegir una sola vez cuánto hacia atrás ir.
+linux.welcome.save = este dispositivo no pudo guardar tu elección. vuelve a intentarlo.
+linux.welcome.service = inicia la app de solstone desde inicio para usar un enlace de vinculación.
+linux.welcome.some = algunos recuerdos esperan en este dispositivo.
+linux.welcome.title = te damos la bienvenida a solstone.
+linux.welcome.unknown = este dispositivo todavía no puede mostrar el conteo completo.
+linux.welcome.waiting = { $count ->
+    [one] { $formatted } recuerdo en espera
+    [many] { $formatted } de recuerdos en espera
+   *[other] { $formatted } recuerdos en espera
+}
+linux.welcome.where = muéstrame dónde
+linux.welcome.windows = windows
+linux.window.audioactivityonly = en pantalla, desactiva "solo actividad", guarda la configuración y reinicia la app.
+linux.window.audiobreath = la app de solstone recibe sonido para tu diario, incluso cuando la pantalla está desactivada.
+linux.window.audioinputs = micrófono y sonido de la computadora
+linux.window.audiounavailable = revisa la configuración de sonido y luego desactiva y vuelve a activar el audio.
+linux.window.browserdiscard = descartar páginas del navegador en espera
+linux.window.browserdiscardcommit = descartar páginas
+linux.window.browserdiscardconfirm = las páginas del navegador que todavía esperan pasar a tu diario se quitarán de esta computadora.
+linux.window.browserdiscarded = descartadas
+linux.window.browserdiscardfailed = no se pudo terminar de descartar. lo que queda sigue en esta computadora.
+linux.window.browserroomfull = el espacio para páginas del navegador en esta computadora está lleno. no entran páginas nuevas hasta que las páginas en espera pasen a tu diario o las descartes.
+linux.window.screenactivityfailed = no se pudo guardar la actividad de escritorio en esta computadora. revisa el espacio libre y elige reintentar.
+linux.window.screenloginunavailabledetail = no se puede revisar qué sesión está al frente. revisa que { $literal1 } esté en ejecución y elige reintentar.
+linux.window.screenunreachabledetail = no se puede conectar con tu sesión de escritorio. elige reintentar o cierra sesión y vuelve a iniciarla.
+linux.window.terminalrestarting = la recepción de terminal no pudo mantenerse en ejecución. elige reintentar.
+linux.window.terminaltmuxmissing = no se encontró { $literal1 } en esta computadora. instala { $literal1 } y elige reintentar.
+linux.window.terminalwaitinglegacy = solstone para { $literal1 } todavía está instalado. ejecuta { $literal2 } terminal on en una terminal para transferirlo.
+linux.window.whatiswaiting = qué está en espera

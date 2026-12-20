@@ -1282,7 +1282,7 @@ linux.window.screenaudioandactivitystillon = အသံနှင့် မျက�
 
 linux.window.screenaudiostillon = အသံ ဖွင့်ထားဆဲ ဖြစ်သည်။
 
-linux.window.screenbreath = ဖွင့်ထားစဉ် solstone အက်ပ်က မျက်နှာပြင်ပေါ်ရှိ အရာများ၊ အသံနှင့် သုံးနေသည့် အက်ပ်များ၊ ဝင်းဒိုးများကို လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
+linux.window.screenbreath = solstone အက်ပ်သည် သင့်ဂျာနယ်အတွက် မျက်နှာပြင်ပေါ်ရှိ အရာများကို လက်ခံသည်။ အောက်တွင် ပိတ်မထားပါက မျက်နှာပြင်အသုံးပြုမှုသည် မျက်နှာပြင်နှင့်အတူ စတင်သည်။
 
 linux.window.screenloginunavailable = မည်သည့်ဆက်ရှင် ရှေ့ဆုံးတွင် ရှိသည်ကို မစစ်ဆေးနိုင်ပါ။
 
@@ -1292,9 +1292,9 @@ linux.window.screenmissingelementsx11 = မျက်နှာပြင်ကိ�
 
 linux.window.screenretrying = ပထမအကြိမ်တွင် မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရခဲ့ပါ။ ခဏကြာလျှင် ထပ်ကြိုးစားမည်။
 
-linux.window.screensharingnotallowed = မျက်နှာပြင် မျှဝေခွင့် မပြုခဲ့ပါ။ မျက်နှာပြင် မျှဝေရန် "ထပ်စမ်းပါ" ကို ရွေးပါ။
+linux.window.screensharingnotallowed = မျက်နှာပြင် မျှဝေခွင့် မပြုခဲ့ပါ။ မျက်နှာပြင် မျှဝေရန် "ထပ်စမ်းပါ" ကို ရွေးပါ၊ သို့မဟုတ် မျက်နှာပြင်အသုံးပြုမှုကို ရပ်ရန် မျက်နှာပြင်ကို ပိတ်ပါ။
 
-linux.window.screensound = အသံတွင် မိုက်ခရိုဖုန်းအသံနှင့် ဤကွန်ပျူတာ ထုတ်သည့်အသံ ပါသည်။ မိုက်ခရိုဖုန်း မရှိလျှင် နှစ်မျိုးလုံး ဝင်မလာပါ။
+linux.window.screensound = အသံတွင် မိုက်ခရိုဖုန်းအသံနှင့် ဤကွန်ပျူတာ ထုတ်သည့်အသံ ပါသည်။ တစ်ခု မရနိုင်ပါက ကျန်တစ်ခု ဆက်ဝင်လာသည်။
 
 linux.window.screenstartfailed = မျက်နှာပြင်ကို စတင်လက်ခံ၍ မရခဲ့ပါ။
 
@@ -1671,7 +1671,7 @@ linux.shell.month.december = ဒီဇင်ဘာ
 
 linux.import.explanation = ဤနေရာတွင် ရွေးသည့် သို့မဟုတ် ဤဝင်းဒိုးထဲ ဆွဲထည့်သည့် မည်သည့်ဖိုင်မဆို ထည့်ပေးသည်။ ဖိုင်အမျိုးအစားကို ဂျာနယ်က ခွဲခြားသိရှိပေးသည်။
 
-linux.import.storeerror = ဤစက်ပေါ်ရှိ ထည့်သွင်းမှုများကို ဖတ်မရပါ။ မည်သည်ကိုမျှ မဖယ်ရှားထားပါ။ ထပ်စမ်းရန် solstone အက်ပ်ကို ပြန်စတင်ပါ။
+linux.import.storeerror = ဤကွန်ပျူတာပေါ်ရှိ ထည့်သွင်းမှုများကို ဖတ်မရပါ။ မည်သည်ကိုမျှ မဖယ်ရှားထားပါ။
 
 linux.import.steperror = ဤအဆင့်ကို အပြီးသတ်မရပါ။ ထပ်စမ်းပါ။
 
@@ -2229,7 +2229,7 @@ linux.addmore.sectionotherdevices = အခြားစက်များတွ�
 
 linux.addmore.setup = စီစဉ်သတ်မှတ်
 
-linux.addmore.localscreendesc = မျက်နှာပြင်၊ အသံနှင့် ဒက်စတော့ လုပ်ဆောင်ချက်
+linux.addmore.localscreendesc = သင့်မျက်နှာပြင်နှင့် မျက်နှာပြင်အသုံးပြုမှု
 
 linux.addmore.localterminaldesc = ဤကွန်ပျူတာပေါ်ရှိ tmux ဆက်ရှင်များ
 
@@ -3040,3 +3040,173 @@ linux.pair.unfinished = တွဲချိတ်မှု အတည်မပြ�
 linux.pair.unknown = ချိတ်ဆက်မှုကို အတည်ပြုမရပါ
 
 linux.pair.unreadable = သင့်ဂျာနယ်အမှတ်အသားကို ပြသ၍မရပါ။ မတွဲချိတ်မီ ထပ်စမ်းပါ။
+linux.addmore.localclaudecodedesc = Claude Code တွင် ရိုက်ထည့်ခဲ့သည်များ၊ ၎င်းမတိုင်မီ အဖြေနှင့် ဆက်ရှင်တစ်ခုစီ၏ နောက်ဆုံးအဖြေ
+linux.addmore.localcodexdesc = Codex တွင် ရိုက်ထည့်ခဲ့သည်များ၊ ၎င်းမတိုင်မီ အဖြေနှင့် ဆက်ရှင်တစ်ခုစီ၏ နောက်ဆုံးအဖြေ
+linux.agents.automationwarning = ကိုယ်တိုင် ရိုက်ထည့်သည့် ဆက်ရှင်များအတွက်သာ ဤအရာကို သုံးပါ။ ဤနေရာတွင် အခြားကိရိယာတစ်ခုက { $agent } ကို မောင်းနှင် သို့မဟုတ် ကြားခံထိန်းချုပ်နေပါက အလိုအလျောက် အဝင်ဒေတာသည် သင့်အဝင်ဒေတာနှင့် တူညီနေမည်ဖြစ်သဖြင့် ရှောင်ပါ။
+linux.agents.checking = ဆက်ရှင်များ စစ်ဆေးနေသည်…
+linux.agents.checkingdetail = သင့် { $agent } ဆက်ရှင်များကို စစ်ဆေးနေသည်…
+linux.agents.choicehelper = "ဆက်ဖွင့်ထား" ဖြင့် ရှိပြီးသား ယခင်မှတ်တမ်းသည် သင့်ဂျာနယ်ထဲသို့ ဝင်ရောက်မည်ဖြစ်ပြီး ဆက်ရှင်အသစ်များအတွက် ရင်းမြစ်ကို ဆက်ဖွင့်ထားမည်။ "တစ်ကြိမ် ထည့်သွင်း" ဖြင့် ရှိပြီးသား ယခင်မှတ်တမ်းကို တစ်ကြိမ် ထည့်သွင်းမည်ဖြစ်ပြီး ရင်းမြစ် ပိတ်ထားဆဲ ဖြစ်မည်။
+linux.agents.claudecodebreath = solstone အက်ပ်သည် Claude Code တွင် ရိုက်ထည့်ခဲ့သည်များ၊ ၎င်းမတိုင်မီ အဖြေနှင့် ဆက်ရှင် မိနစ် 30 တိတ်ဆိတ်ပြီးနောက် ဆက်ရှင်တစ်ခုစီ၏ နောက်ဆုံးအဖြေတို့ကို လက်ခံသည်။ အားလုံး သင့်ဂျာနယ်ထဲသို့ ရောက်သည်။ ကိရိယာ အထွက်နှင့် အပြန်အလှန် မပါသည့် သို့မဟုတ် SDK ဆက်ရှင်များ မပါဝင်ပါ။ Claude Code က သိမ်းထားသည့် စာသားမှတ်တမ်းများထက် ပိုဟောင်းသော မေးခွန်းများသည် အဖြေမပါဘဲ ရောက်ရှိမည်။
+linux.agents.cli.about = Claude Code နှင့် Codex ဆက်ရှင် ရင်းမြစ်များကို စီမံပါ
+linux.agents.cli.busyline = { $agent } ဆက်ရှင်များ လုပ်ဆောင်နေသည်…
+linux.agents.cli.helpwarning = ကိုယ်တိုင် ရိုက်ထည့်သည့် ဆက်ရှင်များအတွက်သာ ဤအရာကို သုံးပါ။ ဤနေရာတွင် အခြားကိရိယာတစ်ခုက Claude Code သို့မဟုတ် Codex ကို မောင်းနှင် သို့မဟုတ် ကြားခံထိန်းချုပ်နေပါက အလိုအလျောက် အဝင်ဒေတာသည် သင့်အဝင်ဒေတာနှင့် တူညီနေမည်ဖြစ်သဖြင့် ရှောင်ပါ။
+linux.agents.cli.nonefound = Claude Code သို့မဟုတ် Codex ဆက်ရှင် လုပ်ဆောင်မှုမှတ်တမ်းများကို ၎င်းတို့၏ ပုံမှန်နေရာများတွင် မတွေ့ပါ။
+linux.agents.cli.notdetected = { $agent } ဆက်ရှင် လုပ်ဆောင်မှုမှတ်တမ်းများကို ပုံမှန်နေရာတွင် မတွေ့ပါ။
+linux.agents.cli.offabout = ကုဒ်ရေးအေးဂျင့် ရင်းမြစ်တစ်ခုကို ပိတ်ပါ
+linux.agents.cli.onabout = ကုဒ်ရေးအေးဂျင့် ရင်းမြစ်တစ်ခုကို ဖွင့်ပါ (ရှိပြီးသား ယခင်မှတ်တမ်း ပါဝင်သည်)
+linux.agents.cli.onceabout = ရင်းမြစ်ကို မဖွင့်ဘဲ ရှိပြီးသား ယခင်မှတ်တမ်းကို တစ်ကြိမ် ထည့်သွင်းပါ
+linux.agents.cli.oncestarted = သင့် { $agent } ယခင်မှတ်တမ်းကို တစ်ကြိမ် ထည့်သွင်းနေသည်။ ပြီးဆုံးသည့်အခါ { $agent } ပိတ်ထားဆဲ ဖြစ်မည်။
+linux.agents.cli.statusabout = တွေ့ရှိထားသည့် ကုဒ်ရေးအေးဂျင့် ရင်းမြစ်များနှင့် အခြေအနေကို ပြပါ
+linux.agents.cli.statusline = { $agent }: { $state }
+linux.agents.cli.turnedoff = { $agent } ပိတ်ထားသည်။ သင့်ဂျာနယ်ထဲတွင် ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+linux.agents.cli.turnedon = သင့်ရှိပြီးသား ယခင်မှတ်တမ်း အပါအဝင် { $agent } ကို ဖွင့်ထားသည်။
+linux.agents.cli.warning = မှတ်ချက်: ကိုယ်တိုင် ရိုက်ထည့်သည့် ဆက်ရှင်များအတွက်သာ ဤအရာကို သုံးပါ။ ဤနေရာတွင် အခြားကိရိယာတစ်ခုက { $agent } ကို မောင်းနှင် သို့မဟုတ် ကြားခံထိန်းချုပ်နေပါက အလိုအလျောက် အဝင်ဒေတာသည် သင့်အဝင်ဒေတာနှင့် တူညီနေမည်ဖြစ်သဖြင့် ရှောင်ပါ။
+linux.agents.codexbreath = solstone အက်ပ်သည် Codex တွင် ရိုက်ထည့်ခဲ့သည်များ၊ ၎င်းမတိုင်မီ အဖြေနှင့် ဆက်ရှင် မိနစ် 30 တိတ်ဆိတ်ပြီးနောက် ဆက်ရှင်တစ်ခုစီ၏ နောက်ဆုံးအဖြေတို့ကို လက်ခံသည်။ အားလုံး သင့်ဂျာနယ်ထဲသို့ ရောက်သည်။ ကိရိယာ အထွက်နှင့် အပြန်အလှန် မပါသည့် သို့မဟုတ် SDK ဆက်ရှင်များ မပါဝင်ပါ။
+linux.agents.importing = ယခင်မှတ်တမ်း ထည့်သွင်းနေသည်…
+linux.agents.importingdetail = သင့် { $agent } ယခင်မှတ်တမ်းကို ထည့်သွင်းနေသည်…
+linux.agents.importonce = တစ်ကြိမ် ထည့်သွင်း
+linux.agents.keepon = ဆက်ဖွင့်ထား
+linux.agents.paused = solstone အက်ပ် ခဏရပ်ထားစဉ် ခဏရပ်ထားသည်။
+linux.agents.staysinjournal = ဤအရာကို ပိတ်လိုက်လျှင် သင့်ဂျာနယ်ထဲတွင် ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+linux.agents.trouble = သင့် { $agent } ဆက်ရှင်များတွင် ပြဿနာရှိနေသည်။ သင့် { $agent } ဆက်ရှင် လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်နိုင်ကြောင်းနှင့် သင့်ဂျာနယ်သို့ ချိတ်ဆက်နိုင်ကာ နောက်ဆုံးဗားရှင်း ဖြစ်နေကြောင်း စစ်ဆေးပြီး ထပ်စမ်းပါ။
+linux.agents.troublesub = အပြီးသတ်မရပါ
+linux.agents.turnoff = ပိတ်
+linux.agents.waiting = { $count ->
+    *[other] { $display } ခု ထပ်တူညှိရန် စောင့်နေသည်
+}
+linux.copy.noticealerts = ဤကွန်ပျူတာပေါ်ရှိ အသိပေးချက်များ
+linux.copy.noticealertsoff = ပိတ်ထားသည်။ သင့်ဒက်စတော့ ဆက်ရှင်မှတစ်ဆင့် ဒက်စတော့ အသိပေးဘောင်များ လက်ခံရန် ဤအရာကို ဖွင့်ပါ။
+linux.copy.noticealertson = ဖွင့်ထားသည်။ အသိပေးချက်အသစ်များ ဒက်စတော့ အသိပေးဘောင်များအဖြစ် ပေါ်လာသည်။
+linux.copy.noticeapionly = သင့်ဂျာနယ်တွင် အသိပေးချက် ယခင်မှတ်တမ်း အဆင်သင့် မဖြစ်သေးပါ။ ဤနေရာတွင် ဖွင့်ရန် သင့်ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပါ။
+linux.copy.noticedenied = ဤကွန်ပျူတာက အသိပေးချက် ယခင်မှတ်တမ်းကို ဖွင့်မရပါ။
+linux.copy.noticeheadless = ဒက်စတော့ မပါသည့် ကွန်မန်းလိုင်း ထည့်သွင်းမှုများသည် အသိပေးဘောင်များကို မပြပါ။ ယင်းအစား သင့်ဂျာနယ်ရှိ အသိပေးချက် ယခင်မှတ်တမ်းကို ဖွင့်ပါ။
+linux.copy.noticehistory = အသိပေးချက် ယခင်မှတ်တမ်း
+linux.copy.noticehistorybody = သင့်ဂျာနယ်တွင် သိမ်းထားသည့် အသိပေးချက်များကို ဖွင့်ပါ။
+linux.copy.noticehistoryopen = အသိပေးချက် ယခင်မှတ်တမ်း ဖွင့်
+linux.copy.noticelocked = သင့်ဂျာနယ်ကို သော့ဖွင့်ပြီး အသိပေးချက် ယခင်မှတ်တမ်းကို ထပ်စမ်းပါ။
+linux.copy.noticeportal = အချို့ linux ဒက်စတော့များသည် အသိပေးဘောင်ကို နှိပ်သည့်အခါ အက်ပ်ကို မဖွင့်ပါ။ နှိပ်၍ ဘာမှမဖြစ်ပါက ဤနေရာတွင် အသိပေးချက် ယခင်မှတ်တမ်းကို ဖွင့်ပါ။
+linux.copy.noticesection = အသိပေးချက်များ
+linux.copy.noticeunavailable = ဤဆက်ရှင်တွင် မည်သည့် ဒက်စတော့ အသိပေးချက် ဝန်ဆောင်မှုမျှ မတုံ့ပြန်ပါ။ အသိပေးချက် ယခင်မှတ်တမ်းသည် ဤနေရာတွင် ဆက်လက် အလုပ်လုပ်သည်။
+linux.copy.noticeunsupported = သင့်ဂျာနယ်တွင် အသိပေးချက် ယခင်မှတ်တမ်း မရှိသေးပါ။
+linux.glow.close.a11y = glow ပိတ်
+linux.glow.editor.placeholder.a11y = ရိုက်ထည့်ထားသည့် စဉ်းစားချက်
+linux.glow.guide.desktop.body = အသံမုဒ်တွင် မိုက်ခရိုဖုန်း ဖွင့်ထားပြီး မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်ထဲသို့ တိုက်ရိုက် ရောက်သည်။ glow များသည် သင့်ကိုယ်ပိုင် အသံကိုလည်း သင့်ဂျာနယ်အား သင်ပေးသည်။
+linux.glow.guide.desktop.cta = နားလည်ပြီ
+linux.glow.guide.desktop.title = glow အလုပ်လုပ်ပုံ
+linux.glow.guide.footer.desktop = စာရိုက်ခြင်းက မိုက်ခရိုဖုန်းကို အသံပိတ်သည်။ အခြားဝင်းဒိုးသို့ ပြောင်းခြင်း၊ အရွယ်ချုံ့ခြင်း သို့မဟုတ် မျက်နှာပြင်ကို သော့ခတ်ခြင်းကလည်း glow ကို အဆုံးသတ်သည်။
+linux.glow.guide.motion.pause.a11y = လှုပ်ရှားမှုပုံများ ခဏရပ်
+linux.glow.guide.motion.play.a11y = လှုပ်ရှားမှုပုံများ ဖွင့်
+linux.glow.guide.tile.finish.caption.winlinux = esc၊ Ctrl+W သို့မဟုတ် ညာဘက်အပေါ် × ပေါ် မောက်စ်တင်
+linux.glow.guide.tile.finish.title = အပြီးသတ်
+linux.glow.guide.tile.open.caption.linux = အက်ပ်တွင် Ctrl+G · စနစ်အိုင်ကွန်တန်း သို့မဟုတ် glow ဆက်တင်များ
+linux.glow.guide.tile.open.title = glow ဖွင့်
+linux.glow.guide.tile.type.caption.desktop = အလယ်ကို နှိပ် သို့မဟုတ် စာစရိုက်
+linux.glow.guide.tile.type.title = စာရိုက်မည်
+linux.glow.guide.tile.voice.caption.winlinux = အစွန်းကို နှိပ် သို့မဟုတ် Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = အသံသို့ ပြန်သွား
+linux.glow.home.action.hint.desktop = သင့်ဂျာနယ်ထဲသို့ စကားပြောရန် သို့မဟုတ် စာရိုက်ရန် သီးသန့် နေရာတစ်ခု ဖွင့်သည်
+linux.glow.menu.item = glow ဖွင့်
+linux.glow.mode.type.a11y = စာရိုက်မုဒ်သို့ ပြောင်း
+linux.glow.mode.voice.a11y = အသံမုဒ်သို့ ပြောင်း
+linux.glow.name = glow
+linux.glow.settings.guide.button = glow အလုပ်လုပ်ပုံ ပြ
+linux.glow.settings.inputs.heading = အဝင်များ
+linux.glow.settings.mic.default = စနစ် မူလသတ်မှတ်ချက်
+linux.glow.settings.mic.label = မိုက်ခရိုဖုန်း
+linux.glow.settings.mic.listfailed = မိုက်ခရိုဖုန်းများ စာရင်းပြမရပါ
+linux.glow.settings.mic.none = မိုက်ခရိုဖုန်း မတွေ့ပါ
+linux.glow.settings.mic.selectedmissing = { $name } ချိတ်ဆက်မထားပါ
+linux.glow.settings.savefailed = glow ဆက်တင်များကို သိမ်းမရပါ။ ခဏနေ ထပ်စမ်းပါ။
+linux.glow.settings.scene.garden = ဥယျာဉ်
+linux.glow.settings.scene.heading = မြင်ကွင်း
+linux.glow.settings.scene.stars = ကြယ်များ
+linux.glow.settings.sensitivity.heading = အသံ တုံ့ပြန်နိုင်စွမ်း
+linux.glow.settings.sensitivity.help = အသံတိုးတိုးကို မြင်ကွင်းက မည်မျှ ပြင်းထန်စွာ တုံ့ပြန်မည်နည်း။
+linux.glow.settings.sensitivity.reset = 3x သို့ ပြန်ထား
+linux.glow.state.miclost = မိုက်ခရိုဖုန်း ချိတ်ဆက်မှု ပြတ်သွားသည် · စာရိုက်မုဒ်သို့ ပြောင်းပြီး
+linux.glow.state.micmissing = မိုက်ခရိုဖုန်း မတွေ့ပါ · စာရိုက်သာ
+linux.glow.state.micselectedmissing = ရွေးထားသည့် မိုက်ခရိုဖုန်း ချိတ်ဆက်မထားပါ · စာရိုက်သာ
+linux.glow.state.micunavailable = မိုက်ခရိုဖုန်း မရနိုင်ပါ · စာရိုက်သာ
+linux.glow.state.notready = glow သည် ဤစက်တွင် အဆင်သင့် မဖြစ်သေးပါ။ သင့်ဂျာနယ်မှ စီစဉ်သတ်မှတ်မှု ပြီးဆုံးရန် လိုသေးသည်။
+linux.glow.state.notready.retry = ထပ်စမ်းပါ
+linux.glow.state.openfailed = glow ကို ယခု ဖွင့်မရပါ။ ခဏနေ ထပ်စမ်းပါ။
+linux.glow.state.savefailed.generic = glow ကို ဤစက်တွင် သိမ်းမရပါ။ ခဏနေ ထပ်စမ်းပါ။
+linux.glow.state.savefailed.storagefull = သိုလှောင်မှု ပြည့်နေသဖြင့် glow ကို သိမ်းမရပါ။ ဤစက်တွင် နေရာလွတ်အောင် လုပ်ပြီး ထပ်စမ်းပါ။
+linux.glow.state.sendconflict = glow ကို သင့်ဂျာနယ်ထဲ ထည့်မရသဖြင့် ဤစက်တွင် ကျန်ရှိနေသည်။
+linux.health.synchealthwaiting = ထပ်တူညှိမှု အခြေအနေ: ချိတ်ဆက်ထားသည်၊ ထပ်တူညှိရန် စောင့်နေသည်
+linux.health.syncwaiting = ထပ်တူညှိမှု: ချိတ်ဆက်ထားသည်၊ ထပ်တူညှိရန် စောင့်နေသည်
+linux.pill.syncing = { $count } ခု ထပ်တူညှိနေသည်
+linux.pill.syncinglinger = ထပ်တူညှိနေသည်
+linux.pill.waiting = { $count } ခု စောင့်နေသည်
+linux.pill.waitingunconfirmed = ထပ်တူညှိရန် စောင့်နေသည်
+linux.screenshots.unreadable = { $folder } ကို ဖတ်မရပါ။
+linux.shell.browserroomfull = ဘရောက်ဇာစာမျက်နှာများ ထပ်ထည့်ရန် နေရာလွတ် ယခု မရှိပါ။
+linux.shell.screenactivityfailed = မျက်နှာပြင်အသုံးပြုမှုကို သိမ်းမရပါ။
+linux.shell.terminalrestarting = တာမီနယ် လက်ခံရရှိမှု ဆက်လက် မလည်ပတ်နိုင်ခဲ့ပါ။
+linux.shell.terminaltmuxmissing = { $literal1 } ကို ရှာမတွေ့ပါ။
+linux.shell.terminalwaitinglegacy = solstone for { $literal1 } ကို ထည့်သွင်းထားဆဲ ဖြစ်သည်။
+linux.shell.withactivity = မျက်နှာပြင်အသုံးပြုမှု ပါဝင်သည်
+linux.technical.heldnote = ဤကွန်ပျူတာတွင် ဆိုင်းထားသည့် အရာများကို ပို့မရခဲ့ပါ သို့မဟုတ် အပြီးမသတ်နိုင်ခဲ့ပါ။ ငြင်းပယ်ခံရသည့် အရာများကို အက်ပ်က အလိုအလျောက် ထပ်စမ်းသည်။ မသိမ်းထားလိုမှသာ ဤနေရာတွင် ဖယ်ရှားပါ။
+linux.technical.removeconfirm = ဆိုင်းထားသည့် ဤအရာကို ဤကွန်ပျူတာမှ ဖယ်ရှားမည်လား။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်း၍ မရပါ။
+linux.technical.removefailed = ထိုအရာကို ယခု ဖယ်ရှားမရပါ။ ခဏနေ ထပ်စမ်းပါ။
+linux.technical.removing = ဖယ်ရှားနေသည်…
+linux.tile.manage = tiles တွင် စီမံ
+linux.tile.moreoptions = နောက်ထပ် ရွေးစရာများ
+linux.tile.notice.busy = သင့်ဂျာနယ်တွင် tile များ အလွန်များစွာ ဖွင့်ထားသည်။ အသုံးမပြုသည့် တစ်ခုကို ပိတ်ပါ သို့မဟုတ် နောက်မှ ထပ်စမ်းပါ။
+linux.tile.notice.cantopenhere = ဤကွန်ပျူတာတွင် tiles ဖွင့်မရပါ။
+linux.tile.notice.closed = ဤ tile ပိတ်သွားသည်။ ရှိနေသေးပါက ပင်မမှ ပြန်ဖွင့်ပါ။
+linux.tile.notice.offline = သင့်ဂျာနယ်သို့ ယခု ချိတ်ဆက်မရပါ။ ဤ tile ကို ဖွင့်ရန် ပြန်ချိတ်ဆက်ပါ။
+linux.tile.reload = ပြန်ဖွင့်
+linux.tile.reloadtile = tile ပြန်ဖွင့်
+linux.tile.unpin = ပင်မမှ ဖယ်ရှား
+linux.tray.connectedwaiting = ချိတ်ဆက်ထားသည် · { $count } ခု စောင့်နေသည်
+linux.tray.connectedwaitingunconfirmed = ချိတ်ဆက်ထားသည် · ထပ်တူညှိရန် စောင့်နေသည်
+linux.tray.connecting = ချိတ်ဆက်နေသည်…
+linux.tray.syncing = { $count } ခု ထပ်တူညှိနေသည်
+linux.welcome.alert = သင့်ဂျာနယ်မှ အချက်ပေးချက်များ ရယူရန် ချိတ်ဆက်ပါ။
+linux.welcome.another = အခြားကွန်ပျူတာ သုံး
+linux.welcome.begin = စတင်မှတ်ထား
+linux.welcome.confirm = အတည်ပြုလိုက်သည့်အခါ စောင့်နေသည့် သင့်အမှတ်တရများ ဤဂျာနယ်သို့ ရောက်သွားမည်။
+linux.welcome.connect = သင့်ဂျာနယ် ချိတ်ဆက်
+linux.welcome.create = သင့်ဂျာနယ် ဖန်တီး
+linux.welcome.demodevices = စက်များ
+linux.welcome.demonetwork = ကွန်ရက်
+linux.welcome.demopair = စက် တွဲချိတ်
+linux.welcome.existing = ဂျာနယ် ရှိပြီးသား
+linux.welcome.find = ဂျာနယ် လည်ပတ်နေသည့် ကွန်ပျူတာတွင် သို့မဟုတ် တွဲချိတ်ထားပြီးသား စက်တစ်ခုခုတွင် သင့်ဂျာနယ်၏ ဒက်ရှ်ဘုတ်ကို ဖွင့်ပါ။ ဖုန်းတွင် နောက်ထပ်မှ စတင်ပါ။ ကွန်ရက် မြင်ကွင်းတွင် စက်များသို့ ဆင်းပြီး "စက် တွဲချိတ်" ကို ရွေးပါ။
+linux.welcome.here = ဤစက်တွင်
+linux.welcome.intro = ယခု စတင်နိုင်သည်။ သင့်ဂျာနယ်ကို မချိတ်ဆက်မချင်း သင့်အမှတ်တရများ ဤစက်တွင် စောင့်နေမည်။
+linux.welcome.legendbook = သင့်ဂျာနယ်ထဲတွင်
+linux.welcome.legenddevice = ဤစက်တွင်
+linux.welcome.legendplay = လှုပ်ရှားမှုပုံ ပြန်ဖွင့်
+linux.welcome.linux = linux
+linux.welcome.local = သင့်ဂျာနယ်ကို မချိတ်ဆက်မချင်း သင့်အမှတ်တရများ ဤစက်တွင် စောင့်နေမည်။
+linux.welcome.mac = mac
+linux.welcome.range = မည်မျှ ယခင်အထိ ယူမည်ကို တစ်ကြိမ်သာ ရွေးရန် သင့်ဂျာနယ်ကို အရင် ချိတ်ဆက်ပါ။
+linux.welcome.save = ဤစက်က သင့်ရွေးချယ်မှုကို သိမ်းမရပါ။ ထပ်စမ်းပါ။
+linux.welcome.service = တွဲချိတ်လင့်ခ် သုံးရန် ပင်မမှ solstone အက်ပ်ကို စတင်ပါ။
+linux.welcome.some = ဤစက်တွင် အမှတ်တရအချို့ စောင့်နေသည်။
+linux.welcome.title = solstone မှ ကြိုဆိုပါသည်။
+linux.welcome.unknown = ဤစက်သည် စုစုပေါင်း အရေအတွက်ကို မပြနိုင်သေးပါ။
+linux.welcome.waiting = { $count ->
+    *[other] အမှတ်တရ { $formatted } ခု စောင့်နေသည်
+}
+linux.welcome.where = နေရာ ပြ
+linux.welcome.windows = windows
+linux.window.audioactivityonly = မျက်နှာပြင်အောက်တွင် "မျက်နှာပြင်အသုံးပြုမှုသာ" ကို ပိတ်ပါ၊ ဆက်တင်များကို သိမ်းပြီး အက်ပ်ကို ပြန်ဖွင့်ပါ။
+linux.window.audiobreath = မျက်နှာပြင် ပိတ်ထားချိန်တွင်ပင် solstone အက်ပ်သည် သင့်ဂျာနယ်အတွက် အသံကို လက်ခံသည်။
+linux.window.audioinputs = မိုက်ခရိုဖုန်းနှင့် ကွန်ပျူတာအသံ
+linux.window.audiounavailable = သင့်အသံ ဆက်တင်များကို စစ်ဆေးပြီး အသံကို ပိတ်၍ ပြန်ဖွင့်ပါ။
+linux.window.browserdiscard = ပို့ရန် စောင့်နေသည့် ဘရောက်ဇာစာမျက်နှာများ ဖယ်ပစ်
+linux.window.browserdiscardcommit = စာမျက်နှာများ ဖယ်ပစ်
+linux.window.browserdiscardconfirm = သင့်ဂျာနယ်ထဲသို့ ဝင်ရန် စောင့်နေဆဲ ဘရောက်ဇာစာမျက်နှာများကို ဤကွန်ပျူတာမှ ဖယ်ရှားမည်။
+linux.window.browserdiscarded = ဖယ်ပစ်ပြီး
+linux.window.browserdiscardfailed = ဖယ်ပစ်ခြင်း အပြီးသတ်မရပါ။ ကျန်သမျှ ဤကွန်ပျူတာတွင် ရှိနေဆဲ ဖြစ်သည်။
+linux.window.browserroomfull = ဤကွန်ပျူတာရှိ ဘရောက်ဇာစာမျက်နှာများအတွက် နေရာလွတ် ပြည့်နေသည်။ စောင့်နေသည့် စာမျက်နှာများ သင့်ဂျာနယ်ထဲသို့ ရောက်သွားသည်အထိ သို့မဟုတ် ၎င်းတို့ကို ဖယ်ပစ်သည်အထိ စာမျက်နှာအသစ်များ ဝင်မလာပါ။
+linux.window.screenactivityfailed = ဤကွန်ပျူတာတွင် မျက်နှာပြင်အသုံးပြုမှုကို သိမ်းမရပါ။ နေရာလွတ်ကို စစ်ဆေးပြီး "ထပ်စမ်းပါ" ကို ရွေးပါ။
+linux.window.screenloginunavailabledetail = မည်သည့်ဆက်ရှင် ရှေ့ဆုံးတွင် ရှိသည်ကို မစစ်ဆေးနိုင်ပါ။ { $literal1 } လည်ပတ်နေကြောင်း စစ်ဆေးပြီး "ထပ်စမ်းပါ" ကို ရွေးပါ။
+linux.window.screenunreachabledetail = သင့်ဒက်စတော့ ဆက်ရှင်သို့ ချိတ်ဆက်မရပါ။ "ထပ်စမ်းပါ" ကို ရွေးပါ၊ သို့မဟုတ် စနစ်မှ ထွက်ပြီး ပြန်ဝင်ပါ။
+linux.window.terminalrestarting = တာမီနယ် လက်ခံရရှိမှု ဆက်လက် မလည်ပတ်နိုင်ခဲ့ပါ။ "ထပ်စမ်းပါ" ကို ရွေးပါ။
+linux.window.terminaltmuxmissing = ဤကွန်ပျူတာတွင် { $literal1 } ကို ရှာမတွေ့ပါ။ { $literal1 } ကို ထည့်သွင်းပြီး "ထပ်စမ်းပါ" ကို ရွေးပါ။
+linux.window.terminalwaitinglegacy = solstone for { $literal1 } ကို ထည့်သွင်းထားဆဲ ဖြစ်သည်။ ရွှေ့ယူရန် တာမီနယ်တွင် { $literal2 } terminal on ကို လုပ်ဆောင်ပါ။
+linux.window.whatiswaiting = စောင့်နေသည့်အရာများ

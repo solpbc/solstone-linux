@@ -72,7 +72,7 @@ linux.addmore.localfoldersdesc = โน้ต เอกสาร และรู
 
 linux.addmore.localobsidiandesc = โน้ต Markdown จาก vault บนเครื่องนี้
 
-linux.addmore.localscreendesc = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป
+linux.addmore.localscreendesc = หน้าจอและกิจกรรมบนเดสก์ท็อปของคุณ
 
 linux.addmore.localscreenshotsdesc = ภาพหน้าจอที่บันทึกไว้บนคอมพิวเตอร์นี้
 
@@ -1522,7 +1522,7 @@ linux.import.statusrow.a11y = นำเข้า { $detail }
 
 linux.import.steperror = ทำขั้นตอนนี้ไม่สำเร็จ ลองอีกครั้ง
 
-linux.import.storeerror = อ่านรายการนำเข้าบนอุปกรณ์นี้ไม่ได้ ยังไม่มีรายการใดถูกนำออก เริ่มแอป solstone ใหม่เพื่อลองอีกครั้ง
+linux.import.storeerror = อ่านรายการนำเข้าบนคอมพิวเตอร์เครื่องนี้ไม่ได้ ยังไม่มีรายการใดถูกนำออก
 
 linux.import.tile.a11y = นำเข้า { $state }: { $detail }
 
@@ -2192,7 +2192,7 @@ linux.window.screenaudioandactivitystillon = การรับเสียง�
 
 linux.window.screenaudiostillon = การรับเสียงยังเปิดอยู่
 
-linux.window.screenbreath = เมื่อเปิดใช้ แอป solstone จะรับสิ่งที่อยู่บนหน้าจอ เสียง และข้อมูลว่าคุณกำลังใช้แอปและหน้าต่างใด ทั้งหมดจะไปยัง journal ของคุณ
+linux.window.screenbreath = แอป solstone รับสิ่งที่อยู่บนหน้าจอสำหรับ journal ของคุณ กิจกรรมบนเดสก์ท็อปจะเริ่มพร้อมหน้าจอ เว้นแต่คุณจะปิดไว้ด้านล่าง
 
 linux.window.screenloginunavailable = ตรวจไม่ได้ว่าเซสชันใดอยู่หน้าจอ
 
@@ -2202,9 +2202,9 @@ linux.window.screenmissingelementsx11 = เริ่มรับข้อมู�
 
 linux.window.screenretrying = การรับข้อมูลหน้าจอไม่เริ่มในการลองครั้งแรก จะลองอีกครั้งในอีกสักครู่
 
-linux.window.screensharingnotallowed = ไม่ได้รับอนุญาตให้แชร์หน้าจอ เลือก "ลองอีกครั้ง" เพื่อแชร์หน้าจอ
+linux.window.screensharingnotallowed = ไม่อนุญาตให้แชร์หน้าจอ เลือก "ลองอีกครั้ง" เพื่อแชร์หน้าจอ หรือปิดหน้าจอเพื่อหยุดกิจกรรมบนเดสก์ท็อป
 
-linux.window.screensound = เสียงรวมทั้งเสียงจากไมโครโฟนและเสียงที่คอมพิวเตอร์นี้เล่น หากไม่มีไมโครโฟน จะไม่รับเสียงทั้งสองอย่าง
+linux.window.screensound = เสียงรวมทั้งเสียงจากไมโครโฟนและเสียงที่คอมพิวเตอร์นี้เล่น หากไม่มีอย่างใดอย่างหนึ่ง อีกอย่างยังเข้ามาได้
 
 linux.window.screenstartfailed = เริ่มรับข้อมูลหน้าจอไม่สำเร็จ
 
@@ -2999,3 +2999,173 @@ linux.pair.unfinished = ยังไม่ได้ยืนยันการ�
 linux.pair.unknown = ยืนยันการเชื่อมต่อไม่ได้
 
 linux.pair.unreadable = แสดงเครื่องหมายของ journal ของคุณไม่ได้ ลองอีกครั้งก่อนจับคู่
+linux.addmore.localclaudecodedesc = สิ่งที่คุณพิมพ์ใน Claude Code คำตอบก่อนหน้า และคำตอบสุดท้ายของแต่ละเซสชัน
+linux.addmore.localcodexdesc = สิ่งที่คุณพิมพ์ใน Codex คำตอบก่อนหน้า และคำตอบสุดท้ายของแต่ละเซสชัน
+linux.agents.automationwarning = ใช้เฉพาะกับเซสชันที่คุณพิมพ์ด้วยตัวเองเท่านั้น หลีกเลี่ยงการใช้หากมีเครื่องมืออื่นควบคุมหรือครอบ { $agent } อยู่ตรงนี้ เพราะข้อมูลป้อนเข้าอัตโนมัติมีลักษณะเหมือนที่คุณพิมพ์
+linux.agents.checking = กำลังตรวจสอบเซสชัน…
+linux.agents.checkingdetail = กำลังตรวจสอบเซสชัน { $agent } ของคุณ…
+linux.agents.choicehelper = เมื่อเลือก "เปิดไว้ต่อ" ประวัติที่มีอยู่จะเข้า journal ของคุณและแหล่งข้อมูลจะยังเปิดไว้สำหรับเซสชันใหม่ เมื่อเลือก "นำเข้าครั้งเดียว" คุณจะนำเข้าประวัติที่มีอยู่ครั้งเดียวแล้วแหล่งข้อมูลจะยังปิดอยู่
+linux.agents.claudecodebreath = แอป solstone รับสิ่งที่คุณพิมพ์ใน Claude Code พร้อมคำตอบก่อนหน้า และคำตอบสุดท้ายของแต่ละเซสชันเมื่อเซสชันเงียบครบ 30 นาที ทั้งหมดจะเข้า journal ของคุณ ผลลัพธ์จากเครื่องมือและเซสชันที่ไม่โต้ตอบหรือ SDK จะเว้นไว้ พรอมต์ที่เก่ากว่าข้อความถอดเสียงที่ Claude Code เก็บไว้จะเข้ามาโดยไม่มีคำตอบ
+linux.agents.cli.about = จัดการแหล่งข้อมูลเซสชัน Claude Code และ Codex
+linux.agents.cli.busyline = กำลังทำงานกับเซสชัน { $agent }…
+linux.agents.cli.helpwarning = ใช้เฉพาะกับเซสชันที่คุณพิมพ์ด้วยตัวเองเท่านั้น หลีกเลี่ยงการใช้หากมีเครื่องมืออื่นควบคุมหรือครอบ Claude Code หรือ Codex อยู่ตรงนี้ เพราะข้อมูลป้อนเข้าอัตโนมัติมีลักษณะเหมือนที่คุณพิมพ์
+linux.agents.cli.nonefound = ไม่พบบันทึกระบบของเซสชัน Claude Code หรือ Codex ในตำแหน่งปกติ
+linux.agents.cli.notdetected = ไม่พบบันทึกระบบของเซสชัน { $agent } ในตำแหน่งปกติ
+linux.agents.cli.offabout = ปิดแหล่งข้อมูลเอเจนต์เขียนโค้ด
+linux.agents.cli.onabout = เปิดแหล่งข้อมูลเอเจนต์เขียนโค้ด (รวมประวัติที่มีอยู่)
+linux.agents.cli.onceabout = นำเข้าประวัติที่มีอยู่ครั้งเดียวโดยไม่เปิดแหล่งข้อมูล
+linux.agents.cli.oncestarted = กำลังนำเข้าประวัติ { $agent } ของคุณครั้งเดียว { $agent } จะยังปิดอยู่เมื่อเสร็จ
+linux.agents.cli.statusabout = แสดงแหล่งข้อมูลเอเจนต์เขียนโค้ดที่ตรวจพบและสถานะ
+linux.agents.cli.statusline = { $agent }: { $state }
+linux.agents.cli.turnedoff = ปิด { $agent } แล้ว สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+linux.agents.cli.turnedon = เปิด { $agent } แล้ว รวมถึงประวัติที่มีอยู่ของคุณ
+linux.agents.cli.warning = หมายเหตุ: ใช้เฉพาะกับเซสชันที่คุณพิมพ์ด้วยตัวเองเท่านั้น หลีกเลี่ยงการใช้หากมีเครื่องมืออื่นควบคุมหรือครอบ { $agent } อยู่ตรงนี้ เพราะข้อมูลป้อนเข้าอัตโนมัติมีลักษณะเหมือนที่คุณพิมพ์
+linux.agents.codexbreath = แอป solstone รับสิ่งที่คุณพิมพ์ใน Codex พร้อมคำตอบก่อนหน้า และคำตอบสุดท้ายของแต่ละเซสชันเมื่อเซสชันเงียบครบ 30 นาที ทั้งหมดจะเข้า journal ของคุณ ผลลัพธ์จากเครื่องมือและเซสชันที่ไม่โต้ตอบหรือ SDK จะเว้นไว้
+linux.agents.importing = กำลังนำเข้าประวัติ…
+linux.agents.importingdetail = กำลังนำเข้าประวัติ { $agent } ของคุณ…
+linux.agents.importonce = นำเข้าครั้งเดียว
+linux.agents.keepon = เปิดไว้ต่อ
+linux.agents.paused = พักอยู่ขณะที่แอป solstone พักอยู่
+linux.agents.staysinjournal = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่หากคุณปิดตัวเลือกนี้
+linux.agents.trouble = เกิดปัญหากับเซสชัน { $agent } ของคุณ ตรวจสอบว่าอ่านบันทึกระบบของเซสชัน { $agent } ได้ และเชื่อมต่อกับ journal ของคุณได้รวมถึงเป็นปัจจุบัน แล้วลองอีกครั้ง
+linux.agents.troublesub = ทำไม่เสร็จ
+linux.agents.turnoff = ปิด
+linux.agents.waiting = { $count ->
+   *[other] รอซิงก์ { $display } รายการ
+}
+linux.copy.noticealerts = การแจ้งเตือนบนคอมพิวเตอร์เครื่องนี้
+linux.copy.noticealertsoff = ปิดอยู่ เปิดตัวเลือกนี้เพื่อรับแบนเนอร์เดสก์ท็อปผ่านเดสก์ท็อปเซสชันของคุณ
+linux.copy.noticealertson = เปิดอยู่ การแจ้งเตือนใหม่จะแสดงเป็นแบนเนอร์เดสก์ท็อป
+linux.copy.noticeapionly = ประวัติการแจ้งเตือนยังไม่พร้อมใน journal ของคุณ อัปเดต journal เพื่อเปิดที่นี่
+linux.copy.noticedenied = คอมพิวเตอร์เครื่องนี้เปิดประวัติการแจ้งเตือนไม่ได้
+linux.copy.noticeheadless = การติดตั้งแบบบรรทัดคำสั่งที่ไม่มีเดสก์ท็อปจะไม่แสดงแบนเนอร์ ให้เปิดประวัติการแจ้งเตือนใน journal ของคุณแทน
+linux.copy.noticehistory = ประวัติการแจ้งเตือน
+linux.copy.noticehistorybody = เปิดการแจ้งเตือนที่บันทึกไว้ใน journal ของคุณ
+linux.copy.noticehistoryopen = เปิดประวัติการแจ้งเตือน
+linux.copy.noticelocked = ปลดล็อก journal ของคุณ แล้วลองเปิดประวัติการแจ้งเตือนอีกครั้ง
+linux.copy.noticeportal = เดสก์ท็อป linux บางตัวไม่เปิดแอปเมื่อคุณคลิกแบนเนอร์ หากคลิกแล้วไม่มีอะไรเกิดขึ้น ให้เปิดประวัติการแจ้งเตือนที่นี่
+linux.copy.noticesection = การแจ้งเตือน
+linux.copy.noticeunavailable = ไม่มีบริการแจ้งเตือนบนเดสก์ท็อปตอบสนองในเซสชันนี้ ประวัติการแจ้งเตือนยังใช้ได้ที่นี่
+linux.copy.noticeunsupported = journal ของคุณยังไม่มีประวัติการแจ้งเตือน
+linux.glow.close.a11y = ปิด glow
+linux.glow.editor.placeholder.a11y = ข้อความที่พิมพ์
+linux.glow.guide.desktop.body = ในโหมดเสียง ไมโครโฟนจะเปิดอยู่ และสิ่งที่คุณแชร์จะเข้า journal ของคุณโดยตรง glow ยังช่วยสอนให้ journal รู้จักเสียงของคุณด้วย
+linux.glow.guide.desktop.cta = เข้าใจแล้ว
+linux.glow.guide.desktop.title = วิธีทำงานของ glow
+linux.glow.guide.footer.desktop = การพิมพ์จะปิดเสียงไมโครโฟน การสลับไปแอปอื่น ย่อหน้าต่าง หรือล็อกหน้าจอจะสิ้นสุด glow ด้วย
+linux.glow.guide.motion.pause.a11y = พักแอนิเมชัน
+linux.glow.guide.motion.play.a11y = เล่นแอนิเมชัน
+linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W หรือวางเมาส์มุมขวาบน ×
+linux.glow.guide.tile.finish.title = เสร็จสิ้น
+linux.glow.guide.tile.open.caption.linux = Ctrl+G ในแอป · ถาดระบบหรือการตั้งค่า glow
+linux.glow.guide.tile.open.title = เปิด glow
+linux.glow.guide.tile.type.caption.desktop = คลิกตรงกลางหรือเริ่มพิมพ์
+linux.glow.guide.tile.type.title = พิมพ์แทน
+linux.glow.guide.tile.voice.caption.winlinux = คลิกขอบหรือ Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = กลับไปใช้เสียง
+linux.glow.home.action.hint.desktop = เปิดพื้นที่ส่วนตัวสำหรับพูดหรือพิมพ์ลงใน journal ของคุณ
+linux.glow.menu.item = เปิด glow
+linux.glow.mode.type.a11y = สลับเป็นโหมดพิมพ์
+linux.glow.mode.voice.a11y = สลับเป็นโหมดเสียง
+linux.glow.name = glow
+linux.glow.settings.guide.button = ดูวิธีทำงานของ glow
+linux.glow.settings.inputs.heading = อุปกรณ์รับเข้า
+linux.glow.settings.mic.default = ค่าเริ่มต้นของระบบ
+linux.glow.settings.mic.label = ไมโครโฟน
+linux.glow.settings.mic.listfailed = แสดงรายการไมโครโฟนไม่ได้
+linux.glow.settings.mic.none = ไม่พบไมโครโฟน
+linux.glow.settings.mic.selectedmissing = ไม่ได้เชื่อมต่อ { $name }
+linux.glow.settings.savefailed = บันทึกการตั้งค่า glow ของคุณไม่ได้ ลองอีกครั้งในอีกสักครู่
+linux.glow.settings.scene.garden = สวน
+linux.glow.settings.scene.heading = ฉาก
+linux.glow.settings.scene.stars = ดวงดาว
+linux.glow.settings.sensitivity.heading = ความไวต่อเสียง
+linux.glow.settings.sensitivity.help = ระดับที่ฉากตอบสนองต่อเสียงเบา
+linux.glow.settings.sensitivity.reset = รีเซ็ตเป็น 3x
+linux.glow.state.miclost = ตัดการเชื่อมต่อไมโครโฟนแล้ว · สลับเป็นพิมพ์
+linux.glow.state.micmissing = ไม่พบไมโครโฟน · พิมพ์เท่านั้น
+linux.glow.state.micselectedmissing = ไม่ได้เชื่อมต่อไมโครโฟนที่เลือก · พิมพ์เท่านั้น
+linux.glow.state.micunavailable = ใช้ไมโครโฟนไม่ได้ · พิมพ์เท่านั้น
+linux.glow.state.notready = glow ยังไม่พร้อมบนอุปกรณ์นี้ ต้องตั้งค่าให้เสร็จจาก journal ของคุณก่อน
+linux.glow.state.notready.retry = ลองอีกครั้ง
+linux.glow.state.openfailed = ตอนนี้เปิด glow ไม่ได้ ลองอีกครั้งในอีกสักครู่
+linux.glow.state.savefailed.generic = บันทึก glow บนอุปกรณ์นี้ไม่ได้ ลองอีกครั้งในอีกสักครู่
+linux.glow.state.savefailed.storagefull = บันทึก glow ไม่ได้เพราะพื้นที่จัดเก็บเต็ม เพิ่มพื้นที่ว่างบนอุปกรณ์นี้แล้วลองอีกครั้ง
+linux.glow.state.sendconflict = เพิ่ม glow ลงใน journal ของคุณไม่ได้ และเก็บไว้บนอุปกรณ์นี้แล้ว
+linux.health.synchealthwaiting = สถานะการซิงก์: เชื่อมต่อแล้ว รอซิงก์
+linux.health.syncwaiting = การซิงก์: เชื่อมต่อแล้ว รอซิงก์
+linux.pill.syncing = กำลังซิงก์ { $count }
+linux.pill.syncinglinger = กำลังซิงก์
+linux.pill.waiting = รออยู่ { $count }
+linux.pill.waitingunconfirmed = รอซิงก์
+linux.screenshots.unreadable = อ่าน { $folder } ไม่ได้
+linux.shell.browserroomfull = ตอนนี้ไม่มีพื้นที่ว่างสำหรับหน้าเบราว์เซอร์เพิ่มเติม
+linux.shell.screenactivityfailed = บันทึกกิจกรรมบนเดสก์ท็อปไม่ได้
+linux.shell.terminalrestarting = การรับข้อมูลเทอร์มินัลทำงานต่อไม่ได้
+linux.shell.terminaltmuxmissing = ไม่พบ { $literal1 }
+linux.shell.terminalwaitinglegacy = ยังติดตั้ง solstone สำหรับ { $literal1 } อยู่
+linux.shell.withactivity = พร้อมกิจกรรม
+linux.technical.heldnote = รายการที่พักไว้บนคอมพิวเตอร์เครื่องนี้ส่งหรือดำเนินการให้เสร็จไม่ได้ แอปจะลองส่งรายการที่ถูกปฏิเสธอีกครั้งเอง นำรายการออกที่นี่เฉพาะเมื่อไม่ต้องการเก็บไว้แล้ว
+linux.technical.removeconfirm = นำรายการที่พักไว้นี้ออกจากคอมพิวเตอร์เครื่องนี้ไหม? ย้อนกลับไม่ได้
+linux.technical.removefailed = ตอนนี้นำรายการนั้นออกไม่ได้ ลองอีกครั้งในอีกสักครู่
+linux.technical.removing = กำลังนำออก…
+linux.tile.manage = จัดการในไทล์
+linux.tile.moreoptions = ตัวเลือกเพิ่มเติม
+linux.tile.notice.busy = เปิดไทล์ไว้ใน journal ของคุณมากเกินไป ปิดไทล์ที่ไม่ได้ใช้ หรือลองอีกครั้งภายหลัง
+linux.tile.notice.cantopenhere = เปิดไทล์บนคอมพิวเตอร์เครื่องนี้ไม่ได้
+linux.tile.notice.closed = ไทล์นี้ปิดลง เปิดอีกครั้งจากหน้าหลักหากยังอยู่
+linux.tile.notice.offline = ตอนนี้เชื่อมต่อกับ journal ของคุณไม่ได้ เชื่อมต่อใหม่เพื่อเปิดไทล์นี้
+linux.tile.reload = โหลดใหม่
+linux.tile.reloadtile = โหลดไทล์ใหม่
+linux.tile.unpin = นำออกจากหน้าหลัก
+linux.tray.connectedwaiting = เชื่อมต่อแล้ว · รออยู่ { $count }
+linux.tray.connectedwaitingunconfirmed = เชื่อมต่อแล้ว · รอซิงก์
+linux.tray.connecting = กำลังเชื่อมต่อ…
+linux.tray.syncing = กำลังซิงก์ { $count }
+linux.welcome.alert = เชื่อมต่อกับ journal ของคุณเพื่อรับการแจ้งเตือน
+linux.welcome.another = ใช้คอมพิวเตอร์เครื่องอื่น
+linux.welcome.begin = มาเริ่มจดจำกัน
+linux.welcome.confirm = เมื่อคุณยืนยัน ความทรงจำที่รออยู่จะส่งไปยัง journal นี้
+linux.welcome.connect = เชื่อมต่อกับ journal ของคุณ
+linux.welcome.create = สร้าง journal ของคุณ
+linux.welcome.demodevices = อุปกรณ์
+linux.welcome.demonetwork = เครือข่าย
+linux.welcome.demopair = จับคู่อุปกรณ์
+linux.welcome.existing = ฉันมี journal อยู่แล้ว
+linux.welcome.find = เปิดแดชบอร์ดของ journal บนคอมพิวเตอร์ที่รันอยู่ หรือบนอุปกรณ์ที่จับคู่ไว้แล้ว บนโทรศัพท์ ให้เริ่มจากหน้าเพิ่มเติม ในมุมมองเครือข่าย เลื่อนไปที่อุปกรณ์ แล้วเลือก "จับคู่อุปกรณ์"
+linux.welcome.here = บนอุปกรณ์นี้
+linux.welcome.intro = คุณเริ่มได้เลย ความทรงจำของคุณจะรออยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal
+linux.welcome.legendbook = ใน journal ของคุณ
+linux.welcome.legenddevice = บนอุปกรณ์นี้
+linux.welcome.legendplay = เล่นแอนิเมชันอีกครั้ง
+linux.welcome.linux = linux
+linux.welcome.local = ความทรงจำของคุณจะรออยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal
+linux.welcome.mac = mac
+linux.welcome.range = เชื่อมต่อกับ journal ของคุณก่อน เพื่อจะได้เลือกเพียงครั้งเดียวว่าจะย้อนกลับไปนานแค่ไหน
+linux.welcome.save = อุปกรณ์นี้บันทึกตัวเลือกของคุณไม่ได้ ลองอีกครั้ง
+linux.welcome.service = เริ่มแอป solstone จากหน้าหลักเพื่อใช้ลิงก์จับคู่
+linux.welcome.some = มีความทรงจำบางรายการรออยู่บนอุปกรณ์นี้
+linux.welcome.title = ยินดีต้อนรับสู่ solstone
+linux.welcome.unknown = อุปกรณ์นี้ยังแสดงจำนวนทั้งหมดไม่ได้
+linux.welcome.waiting = { $count ->
+   *[other] มีความทรงจำรออยู่ { $formatted } รายการ
+}
+linux.welcome.where = แสดงให้ดูว่าอยู่ที่ไหน
+linux.welcome.windows = windows
+linux.window.audioactivityonly = ในส่วนหน้าจอ ให้ปิด "เฉพาะกิจกรรม" บันทึกการตั้งค่า แล้วเริ่มแอปใหม่
+linux.window.audiobreath = แอป solstone รับเสียงสำหรับ journal ของคุณ แม้ขณะปิดหน้าจออยู่
+linux.window.audioinputs = ไมโครโฟนและเสียงจากคอมพิวเตอร์
+linux.window.audiounavailable = ตรวจสอบการตั้งค่าเสียง แล้วปิดและเปิดเสียงอีกครั้ง
+linux.window.browserdiscard = ละทิ้งหน้าเบราว์เซอร์ที่รออยู่
+linux.window.browserdiscardcommit = ละทิ้งหน้า
+linux.window.browserdiscardconfirm = ระบบจะนำหน้าจากเบราว์เซอร์ที่ยังรอเข้า journal ของคุณออกจากคอมพิวเตอร์เครื่องนี้
+linux.window.browserdiscarded = ละทิ้งแล้ว
+linux.window.browserdiscardfailed = ละทิ้งไม่เสร็จ สิ่งที่เหลือยังอยู่บนคอมพิวเตอร์เครื่องนี้
+linux.window.browserroomfull = พื้นที่สำหรับหน้าเบราว์เซอร์บนคอมพิวเตอร์เครื่องนี้เต็มแล้ว จะไม่มีหน้าใหม่เข้ามาจนกว่าหน้าที่รอจะเข้า journal ของคุณหรือคุณจะละทิ้ง
+linux.window.screenactivityfailed = บันทึกกิจกรรมบนเดสก์ท็อปบนคอมพิวเตอร์เครื่องนี้ไม่ได้ ตรวจสอบพื้นที่ว่าง แล้วเลือก "ลองอีกครั้ง"
+linux.window.screenloginunavailabledetail = ตรวจสอบไม่ได้ว่าเซสชันใดอยู่หน้าจอ ตรวจว่า { $literal1 } ทำงานอยู่ แล้วเลือก "ลองอีกครั้ง"
+linux.window.screenunreachabledetail = เชื่อมต่อกับเดสก์ท็อปเซสชันของคุณไม่ได้ เลือก "ลองอีกครั้ง" หรือออกจากระบบแล้วเข้าสู่ระบบใหม่
+linux.window.terminalrestarting = การรับข้อมูลเทอร์มินัลทำงานต่อไม่ได้ เลือก "ลองอีกครั้ง"
+linux.window.terminaltmuxmissing = ไม่พบ { $literal1 } บนคอมพิวเตอร์เครื่องนี้ ติดตั้ง { $literal1 } แล้วเลือก "ลองอีกครั้ง"
+linux.window.terminalwaitinglegacy = ยังติดตั้ง solstone สำหรับ { $literal1 } อยู่ รัน { $literal2 } terminal on ในเทอร์มินัลเพื่อย้ายเข้ามา
+linux.window.whatiswaiting = รายการที่รออยู่

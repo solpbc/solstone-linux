@@ -1282,7 +1282,7 @@ linux.window.screenaudioandactivitystillon = ऑडियो और गतिव
 
 linux.window.screenaudiostillon = ऑडियो अब भी चालू है।
 
-linux.window.screenbreath = इसके चालू रहने पर solstone ऐप आपकी स्क्रीन पर जो है, आवाज़ और इस्तेमाल हो रहे ऐप और विंडो लेता है, और वह सब आपके जर्नल में जाता है।
+linux.window.screenbreath = आपकी स्क्रीन पर जो है, solstone ऐप आपके जर्नल के लिए उसे लेता है। नीचे बंद करने तक डेस्कटॉप गतिविधि स्क्रीन के साथ शुरू होती है।
 
 linux.window.screenloginunavailable = यह जाँच नहीं हो सकी कि कौन-सा सत्र स्क्रीन पर खुला है।
 
@@ -1292,9 +1292,9 @@ linux.window.screenmissingelementsx11 = स्क्रीन लेना श�
 
 linux.window.screenretrying = पहली कोशिश में स्क्रीन लेना शुरू नहीं हुआ। थोड़ी देर में फिर कोशिश होगी।
 
-linux.window.screensharingnotallowed = स्क्रीन साझा करने की अनुमति नहीं मिली। स्क्रीन साझा करने के लिए "फिर कोशिश करें" चुनें।
+linux.window.screensharingnotallowed = स्क्रीन साझा करने की अनुमति नहीं मिली। स्क्रीन साझा करने के लिए "फिर कोशिश करें" चुनें, या डेस्कटॉप गतिविधि रोकने के लिए स्क्रीन बंद करें।
 
-linux.window.screensound = आवाज़ में आपका माइक्रोफ़ोन और इस कंप्यूटर पर बजने वाली आवाज़ शामिल हैं। माइक्रोफ़ोन न होने पर दोनों में से कुछ नहीं आता।
+linux.window.screensound = आवाज़ में आपका माइक्रोफ़ोन और इस कंप्यूटर पर बजने वाली आवाज़ शामिल हैं। अगर इनमें से एक उपलब्ध न हो, तो दूसरा फिर भी आता है।
 
 linux.window.screenstartfailed = स्क्रीन लेना शुरू नहीं हो सका।
 
@@ -1671,7 +1671,7 @@ linux.shell.month.december = दिसंबर
 
 linux.import.explanation = आप यहाँ जो भी फ़ाइल चुनें या इस विंडो में छोड़ें, वह जुड़ जाती है। आपका जर्नल पहचानता है कि वह किस तरह की फ़ाइल है।
 
-linux.import.storeerror = इस डिवाइस पर इंपोर्ट पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया है। फिर कोशिश करने के लिए solstone ऐप दोबारा शुरू करें।
+linux.import.storeerror = इस कंप्यूटर पर इंपोर्ट पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया है।
 
 linux.import.steperror = यह चरण पूरा नहीं हो सका। फिर कोशिश करें।
 
@@ -2237,7 +2237,7 @@ linux.addmore.sectionotherdevices = आपके दूसरे डिवाइ
 
 linux.addmore.setup = सेट अप करें
 
-linux.addmore.localscreendesc = स्क्रीन, ऑडियो और डेस्कटॉप गतिविधि
+linux.addmore.localscreendesc = आपकी स्क्रीन और डेस्कटॉप गतिविधि
 
 linux.addmore.localterminaldesc = इस कंप्यूटर पर tmux सत्र
 
@@ -3095,3 +3095,175 @@ linux.pair.unfinished = जोड़ी की पुष्टि नहीं �
 linux.pair.unknown = कनेक्शन की पुष्टि नहीं हो सकी
 
 linux.pair.unreadable = आपके जर्नल का निशान नहीं दिखाया जा सका। जोड़ी बनाने से पहले फिर कोशिश करें।
+linux.addmore.localclaudecodedesc = Claude Code में आपने जो टाइप किया, उससे पहले वाला जवाब और हर सत्र का आखिरी जवाब
+linux.addmore.localcodexdesc = Codex में आपने जो टाइप किया, उससे पहले वाला जवाब और हर सत्र का आखिरी जवाब
+linux.agents.automationwarning = इसका इस्तेमाल सिर्फ़ उन्हीं सत्रों के लिए करें जिनमें आप खुद टाइप करते हैं। अगर कोई दूसरा टूल यहाँ { $agent } को चलाता या रैप करता है, तो इससे बचें, क्योंकि अपने आप आने वाला इनपुट आपके जैसा ही दिखता है।
+linux.agents.checking = सत्रों की जाँच जारी है…
+linux.agents.checkingdetail = आपके { $agent } सत्रों की जाँच जारी है…
+linux.agents.choicehelper = "चालू रखें" से आपका मौजूदा इतिहास आपके जर्नल में जाता है और नए सत्रों के लिए यह स्रोत चालू रहता है। "एक बार इंपोर्ट करें" से मौजूदा इतिहास एक बार आता है और स्रोत बंद रहता है।
+linux.agents.claudecodebreath = Claude Code में आपने जो टाइप किया, उसके पहले वाला जवाब और सत्र के 30 मिनट शांत रहने के बाद हर सत्र का आखिरी जवाब, solstone ऐप इसे लेता है और यह सब आपके जर्नल में जाता है। टूल आउटपुट और बिना बातचीत वाले या SDK सत्र बाहर रहते हैं। Claude Code में सहेजे गए बातचीत के टेक्स्ट से पुराने प्रॉम्प्ट बिना जवाब के आते हैं।
+linux.agents.cli.about = Claude Code और Codex सत्र स्रोत प्रबंधित करें
+linux.agents.cli.busyline = { $agent } सत्रों पर काम जारी है…
+linux.agents.cli.helpwarning = इसका इस्तेमाल सिर्फ़ उन्हीं सत्रों के लिए करें जिनमें आप खुद टाइप करते हैं। अगर कोई दूसरा टूल यहाँ Claude Code या Codex को चलाता या रैप करता है, तो इससे बचें, क्योंकि अपने आप आने वाला इनपुट आपके जैसा ही दिखता है।
+linux.agents.cli.nonefound = सामान्य जगहों पर Claude Code या Codex के कोई सत्र लॉग नहीं मिले।
+linux.agents.cli.notdetected = सामान्य जगह पर { $agent } के कोई सत्र लॉग नहीं मिले।
+linux.agents.cli.offabout = कोडिंग एजेंट स्रोत बंद करें
+linux.agents.cli.onabout = कोडिंग एजेंट स्रोत चालू करें (मौजूदा इतिहास शामिल)
+linux.agents.cli.onceabout = स्रोत चालू किए बिना मौजूदा इतिहास एक बार इंपोर्ट करें
+linux.agents.cli.oncestarted = आपका { $agent } इतिहास एक बार इंपोर्ट हो रहा है। पूरा होने पर { $agent } बंद रहता है।
+linux.agents.cli.statusabout = पहचाने गए कोडिंग एजेंट स्रोत और उनकी स्थिति दिखाएँ
+linux.agents.cli.statusline = { $agent }: { $state }
+linux.agents.cli.turnedoff = { $agent } बंद है। आपके जर्नल में पहले से मौजूद डेटा बना रहता है।
+linux.agents.cli.turnedon = { $agent } चालू है, जिसमें आपका मौजूदा इतिहास भी शामिल है।
+linux.agents.cli.warning = नोट: इसका इस्तेमाल सिर्फ़ उन्हीं सत्रों के लिए करें जिनमें आप खुद टाइप करते हैं। अगर कोई दूसरा टूल यहाँ { $agent } को चलाता या रैप करता है, तो इससे बचें, क्योंकि अपने आप आने वाला इनपुट आपके जैसा ही दिखता है।
+linux.agents.codexbreath = Codex में आपने जो टाइप किया, उसके पहले वाला जवाब और सत्र के 30 मिनट शांत रहने के बाद हर सत्र का आखिरी जवाब, solstone ऐप इसे लेता है और यह सब आपके जर्नल में जाता है। टूल आउटपुट और बिना बातचीत वाले या SDK सत्र बाहर रहते हैं।
+linux.agents.importing = इतिहास इंपोर्ट हो रहा है…
+linux.agents.importingdetail = आपका { $agent } इतिहास इंपोर्ट हो रहा है…
+linux.agents.importonce = एक बार इंपोर्ट करें
+linux.agents.keepon = चालू रखें
+linux.agents.paused = solstone ऐप रुका होने के दौरान यह भी रुका है।
+linux.agents.staysinjournal = इसे बंद करने पर आपके जर्नल में पहले से मौजूद डेटा बना रहता है।
+linux.agents.trouble = आपके { $agent } सत्रों में समस्या है। जाँचें कि आपके { $agent } सत्र लॉग पढ़े जा सकते हैं और आपके जर्नल से कनेक्शन बन सकता है व वह अपडेट है, फिर कोशिश करें।
+linux.agents.troublesub = पूरा नहीं हो सका
+linux.agents.turnoff = बंद करें
+linux.agents.waiting = { $count ->
+    [one] { $display } सिंक होने की प्रतीक्षा में
+   *[other] { $display } सिंक होने की प्रतीक्षा में
+}
+linux.copy.noticealerts = इस कंप्यूटर पर सूचनाएँ
+linux.copy.noticealertsoff = बंद है। अपने डेस्कटॉप सत्र के ज़रिए डेस्कटॉप बैनर पाने के लिए इसे चालू करें।
+linux.copy.noticealertson = चालू है। नई सूचनाएँ डेस्कटॉप बैनर के रूप में दिखती हैं।
+linux.copy.noticeapionly = आपके जर्नल में सूचना इतिहास अभी तैयार नहीं है। इसे यहाँ खोलने के लिए अपना जर्नल अपडेट करें।
+linux.copy.noticedenied = यह कंप्यूटर सूचना इतिहास नहीं खोल सकता।
+linux.copy.noticeheadless = बिना डेस्कटॉप वाले कमांड लाइन इंस्टॉल बैनर नहीं दिखाते। इसके बजाय अपने जर्नल में सूचना इतिहास खोलें।
+linux.copy.noticehistory = सूचना इतिहास
+linux.copy.noticehistorybody = अपने जर्नल में सहेजी गई सूचनाएँ खोलें।
+linux.copy.noticehistoryopen = सूचना इतिहास खोलें
+linux.copy.noticelocked = अपना जर्नल अनलॉक करें, फिर सूचना इतिहास के लिए फिर कोशिश करें।
+linux.copy.noticeportal = कुछ Linux डेस्कटॉप पर बैनर क्लिक करने से ऐप नहीं खुलता। अगर क्लिक करने पर कुछ न हो, तो यहाँ सूचना इतिहास खोलें।
+linux.copy.noticesection = सूचनाएँ
+linux.copy.noticeunavailable = इस सत्र में किसी डेस्कटॉप सूचना सेवा ने जवाब नहीं दिया। सूचना इतिहास यहाँ अब भी काम करता है।
+linux.copy.noticeunsupported = आपके जर्नल में अभी तक सूचना इतिहास नहीं है।
+linux.glow.close.a11y = ग्लो बंद करें
+linux.glow.editor.placeholder.a11y = टाइप किया गया विचार
+linux.glow.guide.desktop.body = वॉइस मोड में आपका माइक्रोफ़ोन चालू रहता है, और आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। ग्लो आपके जर्नल को आपकी अपनी आवाज़ भी सिखाते हैं।
+linux.glow.guide.desktop.cta = समझ आ गया
+linux.glow.guide.desktop.title = ग्लो कैसे काम करता है
+linux.glow.guide.footer.desktop = टाइप करने पर माइक्रोफ़ोन म्यूट हो जाता है। दूसरी विंडो पर जाने, मिनिमाइज़ करने या स्क्रीन लॉक करने पर भी ग्लो बंद हो जाता है।
+linux.glow.guide.motion.pause.a11y = ऐनिमेशन रोकें
+linux.glow.guide.motion.play.a11y = ऐनिमेशन चलाएँ
+linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W या ऊपर-दाएँ × पर कर्सर रखें
+linux.glow.guide.tile.finish.title = पूरा करें
+linux.glow.guide.tile.open.caption.linux = ऐप में Ctrl+G · ट्रे या ग्लो सेटिंग्स
+linux.glow.guide.tile.open.title = ग्लो खोलें
+linux.glow.guide.tile.type.caption.desktop = बीच में क्लिक करें या टाइप करना शुरू करें
+linux.glow.guide.tile.type.title = इसके बजाय टाइप करें
+linux.glow.guide.tile.voice.caption.winlinux = किनारे पर क्लिक करें या Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = वॉइस मोड पर लौटें
+linux.glow.home.action.hint.desktop = अपने जर्नल में बोलने या टाइप करने के लिए एक निजी जगह खोलता है
+linux.glow.menu.item = ग्लो खोलें
+linux.glow.mode.type.a11y = टाइपिंग पर जाएँ
+linux.glow.mode.voice.a11y = वॉइस मोड पर जाएँ
+linux.glow.name = ग्लो
+linux.glow.settings.guide.button = दिखाएँ कि ग्लो कैसे काम करता है
+linux.glow.settings.inputs.heading = इनपुट
+linux.glow.settings.mic.default = सिस्टम डिफ़ॉल्ट
+linux.glow.settings.mic.label = माइक्रोफ़ोन
+linux.glow.settings.mic.listfailed = माइक्रोफ़ोन की सूची नहीं मिल सकी
+linux.glow.settings.mic.none = कोई माइक्रोफ़ोन नहीं मिला
+linux.glow.settings.mic.selectedmissing = { $name } कनेक्ट नहीं है
+linux.glow.settings.savefailed = आपकी ग्लो सेटिंग्स सहेजी नहीं जा सकीं। थोड़ी देर में फिर कोशिश करें।
+linux.glow.settings.scene.garden = बगीचा
+linux.glow.settings.scene.heading = दृश्य
+linux.glow.settings.scene.stars = तारे
+linux.glow.settings.sensitivity.heading = आवाज़ की संवेदनशीलता
+linux.glow.settings.sensitivity.help = धीमी आवाज़ पर दृश्य कितनी मज़बूती से प्रतिक्रिया देता है।
+linux.glow.settings.sensitivity.reset = 3x पर रीसेट करें
+linux.glow.state.miclost = माइक्रोफ़ोन का कनेक्शन टूट गया · टाइपिंग पर स्विच हुआ
+linux.glow.state.micmissing = कोई माइक्रोफ़ोन नहीं मिला · सिर्फ़ टाइपिंग
+linux.glow.state.micselectedmissing = चुना हुआ माइक्रोफ़ोन कनेक्ट नहीं है · सिर्फ़ टाइपिंग
+linux.glow.state.micunavailable = माइक्रोफ़ोन उपलब्ध नहीं है · सिर्फ़ टाइपिंग
+linux.glow.state.notready = इस डिवाइस पर ग्लो अभी तैयार नहीं है। आपके जर्नल से इसका शुरुआती सेटअप पूरा होना बाकी है।
+linux.glow.state.notready.retry = फिर कोशिश करें
+linux.glow.state.openfailed = अभी ग्लो खुल नहीं सका। थोड़ी देर में फिर कोशिश करें।
+linux.glow.state.savefailed.generic = इस डिवाइस पर ग्लो सहेजा नहीं जा सका। थोड़ी देर में फिर कोशिश करें।
+linux.glow.state.savefailed.storagefull = स्टोरेज भर जाने से ग्लो सहेजा नहीं जा सका। इस डिवाइस पर जगह खाली करके फिर कोशिश करें।
+linux.glow.state.sendconflict = ग्लो आपके जर्नल में जोड़ा नहीं जा सका और इस डिवाइस पर बना रहा।
+linux.health.synchealthwaiting = सिंक स्थिति: कनेक्शन है; सिंक होने की प्रतीक्षा
+linux.health.syncwaiting = सिंक: कनेक्शन है; सिंक होने की प्रतीक्षा
+linux.pill.syncing = { $count } सिंक हो रहे हैं
+linux.pill.syncinglinger = सिंक हो रहा है
+linux.pill.waiting = { $count } प्रतीक्षा में
+linux.pill.waitingunconfirmed = सिंक होने की प्रतीक्षा
+linux.screenshots.unreadable = { $folder } पढ़ा नहीं जा सका।
+linux.shell.browserroomfull = अभी और ब्राउज़र पेजों के लिए जगह नहीं है।
+linux.shell.screenactivityfailed = डेस्कटॉप गतिविधि सहेजी नहीं जा सकी।
+linux.shell.terminalrestarting = टर्मिनल का डेटा लेना चलता नहीं रह सका।
+linux.shell.terminaltmuxmissing = { $literal1 } नहीं मिला।
+linux.shell.terminalwaitinglegacy = solstone for { $literal1 } अभी भी इंस्टॉल है।
+linux.shell.withactivity = गतिविधि के साथ
+linux.technical.heldnote = इस कंप्यूटर पर रुके आइटम पहुँचाए या पूरे नहीं किए जा सके। ऐप अस्वीकृत आइटम की फिर से कोशिश अपने आप करता है। किसी आइटम को यहाँ तभी हटाएँ जब उसे न रखना हो।
+linux.technical.removeconfirm = यह रुका हुआ आइटम इस कंप्यूटर से हटाएँ? इसे पहले जैसा नहीं किया जा सकता।
+linux.technical.removefailed = अभी वह आइटम हटाया नहीं जा सका। थोड़ी देर में फिर कोशिश करें।
+linux.technical.removing = हटाया जा रहा है…
+linux.tile.manage = "टाइलें" में प्रबंधित करें
+linux.tile.moreoptions = और विकल्प
+linux.tile.notice.busy = आपके जर्नल पर बहुत ज़्यादा टाइलें खुली हैं। कोई बिना इस्तेमाल वाली टाइल बंद करें या बाद में फिर कोशिश करें।
+linux.tile.notice.cantopenhere = इस कंप्यूटर पर टाइलें नहीं खुल सकतीं।
+linux.tile.notice.closed = यह टाइल बंद हो गई। अगर यह अभी भी होम पर है, तो इसे वहाँ से फिर खोलें।
+linux.tile.notice.offline = अभी आपके जर्नल से कनेक्शन नहीं बन सकता। यह टाइल खोलने के लिए फिर कनेक्ट करें।
+linux.tile.reload = फिर लोड करें
+linux.tile.reloadtile = टाइल फिर लोड करें
+linux.tile.unpin = होम से हटाएँ
+linux.tray.connectedwaiting = कनेक्शन है · { $count } प्रतीक्षा में
+linux.tray.connectedwaitingunconfirmed = कनेक्शन है · सिंक होने की प्रतीक्षा
+linux.tray.connecting = कनेक्शन बन रहा है…
+linux.tray.syncing = { $count } सिंक हो रहे हैं
+linux.welcome.alert = उससे अलर्ट पाने के लिए अपना जर्नल कनेक्ट करें।
+linux.welcome.another = दूसरा कंप्यूटर इस्तेमाल करें
+linux.welcome.begin = आइए, याद रखना शुरू करें
+linux.welcome.confirm = पुष्टि करने पर, प्रतीक्षा में मौजूद आपकी यादें इस जर्नल में जाएँगी।
+linux.welcome.connect = अपना जर्नल कनेक्ट करें
+linux.welcome.create = अपना जर्नल बनाएँ
+linux.welcome.demodevices = डिवाइस
+linux.welcome.demonetwork = नेटवर्क
+linux.welcome.demopair = डिवाइस की जोड़ी बनाएँ
+linux.welcome.existing = मेरे पास पहले से जर्नल है
+linux.welcome.find = जिस कंप्यूटर पर आपका जर्नल चलता है, या उससे पहले से जोड़ी बने किसी भी डिवाइस पर अपने जर्नल का डैशबोर्ड खोलें। फ़ोन पर ज़्यादा विकल्पों के साथ शुरू करें। नेटवर्क व्यू में "डिवाइस" तक स्क्रॉल करें और "डिवाइस की जोड़ी बनाएँ" चुनें।
+linux.welcome.here = इस डिवाइस पर
+linux.welcome.intro = अभी शुरुआत करें। अपना जर्नल कनेक्ट करने तक आपकी यादें इस डिवाइस पर प्रतीक्षा में रहती हैं।
+linux.welcome.legendbook = आपके जर्नल में
+linux.welcome.legenddevice = इस डिवाइस पर
+linux.welcome.legendplay = ऐनिमेशन फिर चलाएँ
+linux.welcome.linux = Linux
+linux.welcome.local = अपना जर्नल कनेक्ट करने तक आपकी यादें इस डिवाइस पर प्रतीक्षा में रहती हैं।
+linux.welcome.mac = Mac
+linux.welcome.range = पहले अपना जर्नल कनेक्ट करें, ताकि कितना पीछे तक जाना है यह सिर्फ़ एक बार चुनना पड़े।
+linux.welcome.save = यह डिवाइस आपका चुनाव सहेज नहीं सका। फिर कोशिश करें।
+linux.welcome.service = जोड़ी बनाने का लिंक इस्तेमाल करने के लिए होम से solstone ऐप शुरू करें।
+linux.welcome.some = कुछ यादें इस डिवाइस पर प्रतीक्षा में हैं।
+linux.welcome.title = solstone में आपका स्वागत है।
+linux.welcome.unknown = यह डिवाइस अभी पूरी संख्या नहीं दिखा सकता।
+linux.welcome.waiting = { $count ->
+    [one] { $formatted } याद प्रतीक्षा में
+   *[other] { $formatted } यादें प्रतीक्षा में
+}
+linux.welcome.where = दिखाएँ कहाँ है
+linux.welcome.windows = Windows
+linux.window.audioactivityonly = स्क्रीन के अंतर्गत "सिर्फ़ गतिविधि" बंद करें, सेटिंग्स सहेजें, फिर ऐप रीस्टार्ट करें।
+linux.window.audiobreath = स्क्रीन बंद होने पर भी solstone ऐप आपके जर्नल के लिए आवाज़ लेता है।
+linux.window.audioinputs = माइक्रोफ़ोन और कंप्यूटर की आवाज़
+linux.window.audiounavailable = अपनी आवाज़ की सेटिंग्स जाँचें, फिर ऑडियो बंद करके दोबारा चालू करें।
+linux.window.browserdiscard = प्रतीक्षा में मौजूद ब्राउज़र पेज छोड़ें
+linux.window.browserdiscardcommit = पेज छोड़ें
+linux.window.browserdiscardconfirm = आपके जर्नल में जाने की प्रतीक्षा में मौजूद ब्राउज़र पेज इस कंप्यूटर से हटा दिए जाएँगे।
+linux.window.browserdiscarded = हटा दिया गया
+linux.window.browserdiscardfailed = छोड़ने की प्रक्रिया पूरी नहीं हो सकी। जो बचा है, वह अब भी इस कंप्यूटर पर है।
+linux.window.browserroomfull = इस कंप्यूटर पर ब्राउज़र पेजों के लिए जगह भर गई है। प्रतीक्षा में मौजूद पेज आपके जर्नल में जाने या उन्हें हटाए जाने तक नए पेज नहीं आएँगे।
+linux.window.screenactivityfailed = इस कंप्यूटर पर डेस्कटॉप गतिविधि सहेजी नहीं जा सकी। खाली जगह जाँचें, फिर "फिर कोशिश करें" चुनें।
+linux.window.screenloginunavailabledetail = यह जाँच नहीं हो सकी कि कौन-सा सत्र सामने है। जाँचें कि { $literal1 } चल रहा है, फिर "फिर कोशिश करें" चुनें।
+linux.window.screenunreachabledetail = आपके डेस्कटॉप सत्र से कनेक्शन नहीं बन सकता। "फिर कोशिश करें" चुनें, या लॉग आउट करके फिर लॉग इन करें।
+linux.window.terminalrestarting = टर्मिनल का डेटा लेना चलता नहीं रह सका। "फिर कोशिश करें" चुनें।
+linux.window.terminaltmuxmissing = इस कंप्यूटर पर { $literal1 } नहीं मिला। { $literal1 } इंस्टॉल करें, फिर "फिर कोशिश करें" चुनें।
+linux.window.terminalwaitinglegacy = solstone for { $literal1 } अभी भी इंस्टॉल है। इसे यहाँ ले आने के लिए टर्मिनल में { $literal2 } terminal on चलाएँ।
+linux.window.whatiswaiting = क्या प्रतीक्षा में है

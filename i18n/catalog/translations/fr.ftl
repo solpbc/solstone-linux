@@ -1282,7 +1282,7 @@ linux.window.screenaudioandactivitystillon = l’audio et l’activité sont tou
 
 linux.window.screenaudiostillon = l’audio est toujours activé.
 
-linux.window.screenbreath = tant que cette source est activée, l’app solstone reçoit ce qui s’affiche à l’écran, le son et les informations sur les apps et fenêtres utilisées. tout va dans ton journal.
+linux.window.screenbreath = l’app solstone reçoit ce qui s’affiche à ton écran pour ton journal. l’activité du bureau démarre avec l’écran, sauf si tu la désactives ci-dessous.
 
 linux.window.screenloginunavailable = impossible de vérifier quelle session est au premier plan.
 
@@ -1292,9 +1292,9 @@ linux.window.screenmissingelementsx11 = la réception de l’écran ne peut pas 
 
 linux.window.screenretrying = la réception de l’écran n’a pas démarré au premier essai. nouvel essai dans un instant.
 
-linux.window.screensharingnotallowed = le partage d’écran n’a pas été autorisé. choisis "réessayer" pour partager ton écran.
+linux.window.screensharingnotallowed = le partage d’écran n’a pas été autorisé. choisis "réessayer" pour partager ton écran ou désactive l’écran pour arrêter l’activité du bureau.
 
-linux.window.screensound = le son comprend ton microphone et ce que cet ordinateur joue. sans microphone, aucun des deux n’est reçu.
+linux.window.screensound = le son comprend ton microphone et ce que cet ordinateur joue. si l’un n’est pas disponible, l’autre est quand même reçu.
 
 linux.window.screenstartfailed = la réception de l’écran n’a pas pu démarrer.
 
@@ -1690,7 +1690,7 @@ linux.shell.month.december = décembre
 
 linux.import.explanation = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
 
-linux.import.storeerror = impossible de lire les importations sur cet appareil. rien n’a été supprimé. redémarre l’app solstone pour réessayer.
+linux.import.storeerror = impossible de lire les importations sur cet ordinateur. rien n’a été supprimé.
 
 linux.import.steperror = cette étape n’a pas abouti. réessaie.
 
@@ -2276,7 +2276,7 @@ linux.addmore.sectionotherdevices = disponible sur tes autres appareils
 
 linux.addmore.setup = configurer
 
-linux.addmore.localscreendesc = écran, audio et activité du bureau
+linux.addmore.localscreendesc = ton écran et l’activité du bureau
 
 linux.addmore.localterminaldesc = sessions tmux sur cet ordinateur
 
@@ -3201,3 +3201,177 @@ linux.pair.unfinished = l’association n’est pas confirmée
 linux.pair.unknown = impossible de vérifier la connexion
 
 linux.pair.unreadable = impossible d’afficher la marque de ton journal. réessaie avant l’association.
+linux.addmore.localclaudecodedesc = ce que tu as saisi dans Claude Code, la réponse précédente et la dernière réponse de chaque session
+linux.addmore.localcodexdesc = ce que tu as saisi dans Codex, la réponse précédente et la dernière réponse de chaque session
+linux.agents.automationwarning = utilise-le uniquement pour les sessions dans lesquelles tu écris toi-même. évite-le si un autre outil pilote ou encapsule { $agent } ici, car une saisie automatisée ressemble à la tienne.
+linux.agents.checking = vérification des sessions…
+linux.agents.checkingdetail = vérification de tes sessions { $agent }…
+linux.agents.choicehelper = avec "laisser activé", ton historique existant va dans ton journal et la source reste activée pour les nouvelles sessions. avec "importer une fois", tu importes ton historique existant une seule fois et elle reste désactivée.
+linux.agents.claudecodebreath = l’app solstone reçoit ce que tu as saisi dans Claude Code ainsi que la réponse précédente, et la dernière réponse de chaque session une fois la session inactive depuis 30 minutes. tout va dans ton journal. les sorties d’outils et les sessions non interactives ou SDK restent exclues. les prompts plus anciens que les transcriptions conservées par Claude Code arrivent sans réponse.
+linux.agents.cli.about = gérer les sources de sessions Claude Code et Codex
+linux.agents.cli.busyline = traitement des sessions { $agent }…
+linux.agents.cli.helpwarning = utilise-le uniquement pour les sessions dans lesquelles tu écris toi-même. évite-le si un autre outil pilote ou encapsule Claude Code ou Codex ici, car une saisie automatisée ressemble à la tienne.
+linux.agents.cli.nonefound = aucun log de session Claude Code ou Codex trouvé aux emplacements habituels.
+linux.agents.cli.notdetected = aucun log de session { $agent } trouvé à l’emplacement habituel.
+linux.agents.cli.offabout = désactiver une source d’agent de programmation
+linux.agents.cli.onabout = activer une source d’agent de programmation (inclut l’historique existant)
+linux.agents.cli.onceabout = importer l’historique existant une fois sans activer la source
+linux.agents.cli.oncestarted = importation unique de ton historique { $agent }. { $agent } reste désactivé une fois terminé.
+linux.agents.cli.statusabout = afficher les sources d’agents de programmation détectées et leur état
+linux.agents.cli.statusline = { $agent } : { $state }
+linux.agents.cli.turnedoff = { $agent } est désactivé. ce qui est déjà dans ton journal y reste.
+linux.agents.cli.turnedon = { $agent } est activé, y compris ton historique existant.
+linux.agents.cli.warning = note : utilise-le uniquement pour les sessions dans lesquelles tu écris toi-même. évite-le si un autre outil pilote ou encapsule { $agent } ici, car une saisie automatisée ressemble à la tienne.
+linux.agents.codexbreath = l’app solstone reçoit ce que tu as saisi dans Codex ainsi que la réponse précédente, et la dernière réponse de chaque session une fois la session inactive depuis 30 minutes. tout va dans ton journal. les sorties d’outils et les sessions non interactives ou SDK restent exclues.
+linux.agents.importing = importation de l’historique…
+linux.agents.importingdetail = importation de ton historique { $agent }…
+linux.agents.importonce = importer une fois
+linux.agents.keepon = laisser activé
+linux.agents.paused = en pause tant que l’app solstone est en pause.
+linux.agents.staysinjournal = ce qui est déjà dans ton journal y reste si tu désactives cette option.
+linux.agents.trouble = problème avec tes sessions { $agent }. vérifie que tes logs de session { $agent } sont lisibles et que ton journal est joignable et à jour, puis réessaie.
+linux.agents.troublesub = impossible de terminer
+linux.agents.turnoff = désactiver
+linux.agents.waiting = { $count ->
+    [one] { $display } en attente de synchronisation
+    [many] { $display } en attente de synchronisation
+   *[other] { $display } en attente de synchronisation
+}
+linux.copy.noticealerts = notifications sur cet ordinateur
+linux.copy.noticealertsoff = désactivées. active cette option pour recevoir des bannières via ta session graphique.
+linux.copy.noticealertson = activées. les nouvelles notifications apparaissent sous forme de bannières de bureau.
+linux.copy.noticeapionly = l’historique des notifications n’est pas encore prêt dans ton journal. mets à jour ton journal pour l’ouvrir ici.
+linux.copy.noticedenied = cet ordinateur ne peut pas ouvrir l’historique des notifications.
+linux.copy.noticeheadless = les installations en ligne de commande sans bureau n’affichent pas de bannières. ouvre plutôt l’historique des notifications dans ton journal.
+linux.copy.noticehistory = historique des notifications
+linux.copy.noticehistorybody = ouvre les notifications enregistrées dans ton journal.
+linux.copy.noticehistoryopen = ouvrir l’historique des notifications
+linux.copy.noticelocked = déverrouille ton journal, puis réessaie d’ouvrir l’historique des notifications.
+linux.copy.noticeportal = certains bureaux linux n’ouvrent pas l’app quand tu cliques sur une bannière. si le clic ne fait rien, ouvre l’historique des notifications ici.
+linux.copy.noticesection = notifications
+linux.copy.noticeunavailable = aucun service de notifications de bureau n’a répondu dans cette session. l’historique des notifications fonctionne toujours ici.
+linux.copy.noticeunsupported = ton journal n’a pas encore d’historique des notifications.
+linux.glow.close.a11y = fermer la lueur
+linux.glow.editor.placeholder.a11y = pensée saisie
+linux.glow.guide.desktop.body = en mode voix, ton microphone est activé et ce que tu partages va directement dans ton journal. les lueurs apprennent aussi à ton journal ta propre voix.
+linux.glow.guide.desktop.cta = compris
+linux.glow.guide.desktop.title = comment fonctionne une lueur
+linux.glow.guide.footer.desktop = la saisie coupe le microphone. changer de fenêtre, réduire ou verrouiller ton écran met aussi fin à la lueur.
+linux.glow.guide.motion.pause.a11y = mettre en pause les animations
+linux.glow.guide.motion.play.a11y = lancer les animations
+linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W ou survole × en haut à droite
+linux.glow.guide.tile.finish.title = terminer
+linux.glow.guide.tile.open.caption.linux = Ctrl+G dans l’app · zone de notification ou paramètres de lueur
+linux.glow.guide.tile.open.title = ouvrir une lueur
+linux.glow.guide.tile.type.caption.desktop = clique au centre ou commence à écrire
+linux.glow.guide.tile.type.title = écrire plutôt
+linux.glow.guide.tile.voice.caption.winlinux = clique sur le bord ou Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = revenir à la voix
+linux.glow.home.action.hint.desktop = ouvre un espace privé pour parler ou écrire dans ton journal
+linux.glow.menu.item = ouvrir une lueur
+linux.glow.mode.type.a11y = passer en saisie
+linux.glow.mode.voice.a11y = passer en mode voix
+linux.glow.name = lueur
+linux.glow.settings.guide.button = voir comment fonctionne une lueur
+linux.glow.settings.inputs.heading = entrées
+linux.glow.settings.mic.default = par défaut du système
+linux.glow.settings.mic.label = microphone
+linux.glow.settings.mic.listfailed = impossible de lister les microphones
+linux.glow.settings.mic.none = aucun microphone trouvé
+linux.glow.settings.mic.selectedmissing = { $name } n’est pas connecté
+linux.glow.settings.savefailed = impossible d’enregistrer tes paramètres de lueur. réessaie dans un instant.
+linux.glow.settings.scene.garden = jardin
+linux.glow.settings.scene.heading = scène
+linux.glow.settings.scene.stars = étoiles
+linux.glow.settings.sensitivity.heading = sensibilité vocale
+linux.glow.settings.sensitivity.help = intensité de réaction de la scène à une voix faible.
+linux.glow.settings.sensitivity.reset = réinitialiser à 3x
+linux.glow.state.miclost = microphone déconnecté · passage en saisie
+linux.glow.state.micmissing = aucun microphone trouvé · saisie uniquement
+linux.glow.state.micselectedmissing = microphone sélectionné non connecté · saisie uniquement
+linux.glow.state.micunavailable = microphone indisponible · saisie uniquement
+linux.glow.state.notready = lueur pas encore prête sur cet appareil. sa configuration depuis ton journal doit encore se terminer.
+linux.glow.state.notready.retry = réessayer
+linux.glow.state.openfailed = impossible d’ouvrir la lueur pour le moment. réessaie dans un instant.
+linux.glow.state.savefailed.generic = impossible d’enregistrer une lueur sur cet appareil. réessaie dans un instant.
+linux.glow.state.savefailed.storagefull = impossible d’enregistrer une lueur, car l’espace de stockage est plein. libère de l’espace sur cet appareil et réessaie.
+linux.glow.state.sendconflict = une lueur n’a pas pu être ajoutée à ton journal et est restée sur cet appareil.
+linux.health.synchealthwaiting = état de synchronisation : connecté ; en attente de synchronisation
+linux.health.syncwaiting = synchronisation : connecté ; en attente de synchronisation
+linux.pill.syncing = { $count } en synchronisation
+linux.pill.syncinglinger = synchronisation en cours
+linux.pill.waiting = { $count } en attente
+linux.pill.waitingunconfirmed = en attente de synchronisation
+linux.screenshots.unreadable = impossible de lire { $folder }.
+linux.shell.browserroomfull = plus de place pour d’autres pages de navigateur pour le moment.
+linux.shell.screenactivityfailed = impossible d’enregistrer l’activité du bureau.
+linux.shell.terminalrestarting = la réception du terminal n’a pas pu rester active.
+linux.shell.terminaltmuxmissing = impossible de trouver { $literal1 }.
+linux.shell.terminalwaitinglegacy = solstone for { $literal1 } est encore installé.
+linux.shell.withactivity = avec l’activité
+linux.technical.heldnote = les éléments retenus sur cet ordinateur n’ont pas pu être acheminés ou terminés. l’app réessaie toute seule les éléments refusés. retire un élément ici uniquement si tu ne veux pas le garder.
+linux.technical.removeconfirm = retirer cet élément retenu de cet ordinateur ? cette action est irréversible.
+linux.technical.removefailed = impossible de retirer cet élément pour le moment. réessaie dans un instant.
+linux.technical.removing = retrait en cours…
+linux.tile.manage = gérer dans les tuiles
+linux.tile.moreoptions = plus d’options
+linux.tile.notice.busy = trop de tuiles sont ouvertes sur ton journal. ferme-en une que tu n’utilises pas ou réessaie plus tard.
+linux.tile.notice.cantopenhere = les tuiles ne peuvent pas s’ouvrir sur cet ordinateur.
+linux.tile.notice.closed = cette tuile s’est fermée. rouvre-la depuis l’accueil si elle y est encore.
+linux.tile.notice.offline = ton journal n’est pas joignable pour le moment. reconnecte-toi pour ouvrir cette tuile.
+linux.tile.reload = recharger
+linux.tile.reloadtile = recharger la tuile
+linux.tile.unpin = retirer de l’accueil
+linux.tray.connectedwaiting = connecté · { $count } en attente
+linux.tray.connectedwaitingunconfirmed = connecté · en attente de synchronisation
+linux.tray.connecting = connexion en cours…
+linux.tray.syncing = { $count } en synchronisation
+linux.welcome.alert = connecte ton journal pour recevoir ses alertes.
+linux.welcome.another = utiliser un autre ordinateur
+linux.welcome.begin = commençons à nous souvenir
+linux.welcome.confirm = quand tu confirmeras, tes souvenirs en attente iront dans ce journal.
+linux.welcome.connect = connecter ton journal
+linux.welcome.create = créer ton journal
+linux.welcome.demodevices = appareils
+linux.welcome.demonetwork = réseau
+linux.welcome.demopair = associer un appareil
+linux.welcome.existing = j’ai déjà un journal
+linux.welcome.find = ouvre le tableau de bord de ton journal sur l’ordinateur où il s’exécute ou sur tout appareil déjà associé. sur un téléphone, commence par "plus". dans la vue "réseau", fais défiler jusqu’à "appareils" et choisis "associer un appareil".
+linux.welcome.here = sur cet appareil
+linux.welcome.intro = tu peux commencer maintenant. tes souvenirs attendent sur cet appareil tant que tu ne connectes pas ton journal.
+linux.welcome.legendbook = dans ton journal
+linux.welcome.legenddevice = sur cet appareil
+linux.welcome.legendplay = rejouer l’animation
+linux.welcome.linux = linux
+linux.welcome.local = tes souvenirs attendent sur cet appareil tant que tu ne connectes pas ton journal.
+linux.welcome.mac = mac
+linux.welcome.range = connecte d’abord ton journal pour ne choisir qu’une seule fois jusqu’où remonter.
+linux.welcome.save = cet appareil n’a pas pu enregistrer ton choix. réessaie.
+linux.welcome.service = démarre l’app solstone depuis l’accueil pour utiliser un lien d’association.
+linux.welcome.some = certains souvenirs attendent sur cet appareil.
+linux.welcome.title = bienvenue dans solstone.
+linux.welcome.unknown = cet appareil ne peut pas encore afficher le nombre complet.
+linux.welcome.waiting = { $count ->
+    [one] { $formatted } souvenir en attente
+    [many] { $formatted } de souvenirs en attente
+   *[other] { $formatted } souvenirs en attente
+}
+linux.welcome.where = voir où
+linux.welcome.windows = windows
+linux.window.audioactivityonly = sous "écran", désactive "activité seulement", enregistre les paramètres, puis redémarre l’app.
+linux.window.audiobreath = l’app solstone reçoit le son pour ton journal, même quand l’écran est désactivé.
+linux.window.audioinputs = microphone et son de l’ordinateur
+linux.window.audiounavailable = vérifie tes paramètres de son, puis désactive et réactive l’audio.
+linux.window.browserdiscard = abandonner les pages de navigateur en attente
+linux.window.browserdiscardcommit = abandonner les pages
+linux.window.browserdiscardconfirm = les pages de navigateur encore en attente d’aller dans ton journal seront retirées de cet ordinateur.
+linux.window.browserdiscarded = abandonnées
+linux.window.browserdiscardfailed = impossible de terminer l’abandon. ce qui reste est encore sur cet ordinateur.
+linux.window.browserroomfull = la place réservée aux pages de navigateur sur cet ordinateur est pleine. aucune nouvelle page n’arrive tant que les pages en attente ne vont pas dans ton journal ou que tu ne les abandonnes pas.
+linux.window.screenactivityfailed = impossible d’enregistrer l’activité du bureau sur cet ordinateur. vérifie l’espace disponible, puis choisis "réessayer".
+linux.window.screenloginunavailabledetail = impossible de vérifier quelle session est au premier plan. vérifie que { $literal1 } est en cours d’exécution, puis choisis "réessayer".
+linux.window.screenunreachabledetail = impossible de joindre ta session graphique. choisis "réessayer", ou ferme ta session puis reconnecte-toi.
+linux.window.terminalrestarting = la réception du terminal n’a pas pu rester active. choisis "réessayer".
+linux.window.terminaltmuxmissing = impossible de trouver { $literal1 } sur cet ordinateur. installe { $literal1 }, puis choisis "réessayer".
+linux.window.terminalwaitinglegacy = solstone for { $literal1 } est encore installé. exécute { $literal2 } terminal on dans un terminal pour le transférer.
+linux.window.whatiswaiting = ce qui attend

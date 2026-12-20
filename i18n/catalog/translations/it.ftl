@@ -1146,7 +1146,7 @@ linux.import.statusrow.a11y = importazione, { $detail }.
 
 linux.import.steperror = non è stato possibile completare questo passaggio. riprova.
 
-linux.import.storeerror = non è stato possibile leggere le importazioni su questo dispositivo. non è stato rimosso niente. riavvia l'app di solstone per riprovare.
+linux.import.storeerror = non è stato possibile leggere le importazioni su questo computer. non è stato rimosso niente.
 
 linux.import.tile.a11y = importazione, { $state }. { $detail }.
 
@@ -1844,7 +1844,7 @@ linux.window.screenaudioandactivitystillon = l'audio e l'attività sono ancora a
 
 linux.window.screenaudiostillon = l'audio è ancora attivo.
 
-linux.window.screenbreath = quando è attivo, l'app di solstone prende ciò che vedi sullo schermo, l'audio e le informazioni su quali app e finestre usi. tutto va nel tuo diario.
+linux.window.screenbreath = l'app di solstone prende ciò che c'è sul tuo schermo per il tuo diario. l'attività sul desktop si avvia con lo schermo, a meno che tu non la disattivi qui sotto.
 
 linux.window.screenloginunavailable = non è stato possibile controllare quale sessione è in primo piano.
 
@@ -1854,9 +1854,9 @@ linux.window.screenmissingelementsx11 = la ricezione dei contenuti dello schermo
 
 linux.window.screenretrying = la ricezione dei contenuti dello schermo non si è avviata al primo tentativo. si riprova tra un momento.
 
-linux.window.screensharingnotallowed = condivisione dello schermo non consentita. scegli riprova per condividere il tuo schermo.
+linux.window.screensharingnotallowed = condivisione dello schermo non consentita. scegli riprova per condividere il tuo schermo, oppure disattiva schermo per fermare l'attività sul desktop.
 
-linux.window.screensound = l'audio comprende ciò che arriva dal microfono e ciò che riproduce questo computer. se manca il microfono, non viene preso nessuno dei due.
+linux.window.screensound = l'audio comprende il tuo microfono e ciò che riproduce questo computer. se uno non è disponibile, l'altro continua ad arrivare.
 
 linux.window.screenstartfailed = non è stato possibile avviare la ricezione dei contenuti dello schermo.
 
@@ -2208,7 +2208,7 @@ linux.addmore.localfoldersdesc = note, documenti e immagini dalle cartelle scelt
 
 linux.addmore.localobsidiandesc = note markdown da un vault in locale
 
-linux.addmore.localscreendesc = schermo, audio e attività sul desktop
+linux.addmore.localscreendesc = il tuo schermo e l'attività sul desktop
 
 linux.addmore.localscreenshotsdesc = screenshot salvati su questo computer
 
@@ -3201,3 +3201,177 @@ linux.pair.unfinished = l'abbinamento non è confermato
 linux.pair.unknown = non è stato possibile verificare la connessione
 
 linux.pair.unreadable = non è stato possibile mostrare la marca del tuo diario. riprova prima dell'abbinamento.
+linux.addmore.localclaudecodedesc = ciò che hai scritto in Claude Code, la risposta precedente e l'ultima risposta di ogni sessione
+linux.addmore.localcodexdesc = ciò che hai scritto in Codex, la risposta precedente e l'ultima risposta di ogni sessione
+linux.agents.automationwarning = usalo solo per le sessioni in cui scrivi di persona. evitalo se qui un altro strumento controlla o incapsula { $agent }, perché l'input automatizzato sembra uguale al tuo.
+linux.agents.checking = controllo delle sessioni in corso…
+linux.agents.checkingdetail = controllo delle tue sessioni di { $agent } in corso…
+linux.agents.choicehelper = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", porti dentro la cronologia esistente una sola volta e la fonte resta disattiva.
+linux.agents.claudecodebreath = l'app di solstone prende ciò che hai scritto in Claude Code insieme alla risposta precedente e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori. i prompt più vecchi delle trascrizioni conservate da Claude Code arrivano senza risposte.
+linux.agents.cli.about = gestisci le fonti di sessione Claude Code e Codex
+linux.agents.cli.busyline = elaborazione delle sessioni di { $agent } in corso…
+linux.agents.cli.helpwarning = usalo solo per le sessioni in cui scrivi di persona. evitalo se qui un altro strumento controlla o incapsula Claude Code o Codex, perché l'input automatizzato sembra uguale al tuo.
+linux.agents.cli.nonefound = nessun registro di sessione Claude Code o Codex trovato nei percorsi consueti.
+linux.agents.cli.notdetected = nessun registro di sessione di { $agent } trovato nel percorso consueto.
+linux.agents.cli.offabout = disattiva una fonte di agente di programmazione
+linux.agents.cli.onabout = attiva una fonte di agente di programmazione (include la cronologia esistente)
+linux.agents.cli.onceabout = importa la cronologia esistente una sola volta senza attivare la fonte
+linux.agents.cli.oncestarted = importazione unica della tua cronologia di { $agent } in corso. { $agent } resta disattivo al termine.
+linux.agents.cli.statusabout = mostra le fonti di agenti di programmazione rilevate e il loro stato
+linux.agents.cli.statusline = { $agent }: { $state }
+linux.agents.cli.turnedoff = { $agent } è disattivo. ciò che è già nel tuo diario resta.
+linux.agents.cli.turnedon = { $agent } è attivo, inclusa la tua cronologia esistente.
+linux.agents.cli.warning = nota: usalo solo per le sessioni in cui scrivi di persona. evitalo se qui un altro strumento controlla o incapsula { $agent }, perché l'input automatizzato sembra uguale al tuo.
+linux.agents.codexbreath = l'app di solstone prende ciò che hai scritto in Codex insieme alla risposta precedente e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori.
+linux.agents.importing = importazione della cronologia in corso…
+linux.agents.importingdetail = importazione della tua cronologia di { $agent } in corso…
+linux.agents.importonce = importa una volta
+linux.agents.keepon = tieni attivo
+linux.agents.paused = in pausa mentre l'app di solstone è in pausa.
+linux.agents.staysinjournal = ciò che è già nel tuo diario resta se lo disattivi.
+linux.agents.trouble = problema con le tue sessioni di { $agent }. controlla che i registri delle sessioni di { $agent } siano leggibili e che il tuo diario sia raggiungibile e aggiornato, poi riprova.
+linux.agents.troublesub = non completato
+linux.agents.turnoff = disattiva
+linux.agents.waiting = { $count ->
+    [one] 1 in attesa di sincronizzazione
+    [many] { $display } in attesa di sincronizzazione
+   *[other] { $display } in attesa di sincronizzazione
+}
+linux.copy.noticealerts = notifiche su questo computer
+linux.copy.noticealertsoff = disattivo. attivalo per ricevere banner del desktop tramite la tua sessione desktop.
+linux.copy.noticealertson = attivo. le nuove notifiche compaiono come banner del desktop.
+linux.copy.noticeapionly = la cronologia delle notifiche non è ancora pronta nel tuo diario. aggiorna il tuo diario per aprirla qui.
+linux.copy.noticedenied = questo computer non può aprire la cronologia delle notifiche.
+linux.copy.noticeheadless = le installazioni da riga di comando senza desktop non mostrano banner. apri invece la cronologia delle notifiche nel tuo diario.
+linux.copy.noticehistory = cronologia delle notifiche
+linux.copy.noticehistorybody = apri le notifiche salvate nel tuo diario.
+linux.copy.noticehistoryopen = apri la cronologia delle notifiche
+linux.copy.noticelocked = sblocca il tuo diario, poi riprova con la cronologia delle notifiche.
+linux.copy.noticeportal = alcuni desktop linux non aprono l'app quando fai clic su un banner. se il clic non fa nulla, apri la cronologia delle notifiche qui.
+linux.copy.noticesection = notifiche
+linux.copy.noticeunavailable = nessun servizio di notifiche desktop ha risposto in questa sessione. la cronologia delle notifiche funziona comunque qui.
+linux.copy.noticeunsupported = il tuo diario non ha ancora una cronologia delle notifiche.
+linux.glow.close.a11y = chiudi glow
+linux.glow.editor.placeholder.a11y = pensiero scritto
+linux.glow.guide.desktop.body = in modalità voce, il microfono è attivo e ciò che condividi va direttamente nel tuo diario. i glow insegnano anche al tuo diario la tua voce.
+linux.glow.guide.desktop.cta = ho capito
+linux.glow.guide.desktop.title = come funziona glow
+linux.glow.guide.footer.desktop = scrivere disattiva il microfono. anche cambiare finestra, ridurre a icona o bloccare lo schermo termina il glow.
+linux.glow.guide.motion.pause.a11y = metti in pausa le animazioni
+linux.glow.guide.motion.play.a11y = riproduci le animazioni
+linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W o passa sopra la × in alto a destra
+linux.glow.guide.tile.finish.title = concludi
+linux.glow.guide.tile.open.caption.linux = Ctrl+G nell'app · area di notifica o impostazioni di glow
+linux.glow.guide.tile.open.title = apri un glow
+linux.glow.guide.tile.type.caption.desktop = fai clic al centro o inizia a scrivere
+linux.glow.guide.tile.type.title = scrivi invece
+linux.glow.guide.tile.voice.caption.winlinux = fai clic sul bordo o Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = torna alla voce
+linux.glow.home.action.hint.desktop = apre uno spazio privato per parlare o scrivere nel tuo diario
+linux.glow.menu.item = apri glow
+linux.glow.mode.type.a11y = passa alla scrittura
+linux.glow.mode.voice.a11y = passa alla voce
+linux.glow.name = glow
+linux.glow.settings.guide.button = mostra come funziona glow
+linux.glow.settings.inputs.heading = ingressi
+linux.glow.settings.mic.default = predefinito di sistema
+linux.glow.settings.mic.label = microfono
+linux.glow.settings.mic.listfailed = non è stato possibile elencare i microfoni
+linux.glow.settings.mic.none = nessun microfono trovato
+linux.glow.settings.mic.selectedmissing = { $name } non è connesso
+linux.glow.settings.savefailed = non è stato possibile salvare le impostazioni di glow. riprova tra un momento.
+linux.glow.settings.scene.garden = giardino
+linux.glow.settings.scene.heading = scena
+linux.glow.settings.scene.stars = stelle
+linux.glow.settings.sensitivity.heading = sensibilità della voce
+linux.glow.settings.sensitivity.help = quanto intensamente la scena risponde a una voce bassa.
+linux.glow.settings.sensitivity.reset = reimposta a 3x
+linux.glow.state.miclost = microfono disconnesso · passaggio alla scrittura
+linux.glow.state.micmissing = nessun microfono trovato · solo scrittura
+linux.glow.state.micselectedmissing = microfono selezionato non connesso · solo scrittura
+linux.glow.state.micunavailable = microfono non disponibile · solo scrittura
+linux.glow.state.notready = glow non è ancora pronto su questo dispositivo. deve ancora completare la configurazione iniziale dal tuo diario.
+linux.glow.state.notready.retry = riprova
+linux.glow.state.openfailed = non è stato possibile aprire glow in questo momento. riprova tra un momento.
+linux.glow.state.savefailed.generic = non è stato possibile salvare un glow su questo dispositivo. riprova tra un momento.
+linux.glow.state.savefailed.storagefull = non è stato possibile salvare un glow perché lo spazio di archiviazione è pieno. libera spazio su questo dispositivo e riprova.
+linux.glow.state.sendconflict = non è stato possibile aggiungere un glow al tuo diario ed è rimasto su questo dispositivo.
+linux.health.synchealthwaiting = stato sincronizzazione: connesso; in attesa di sincronizzazione
+linux.health.syncwaiting = sincronizzazione: connesso; in attesa di sincronizzazione
+linux.pill.syncing = { $count } in sincronizzazione
+linux.pill.syncinglinger = sincronizzazione in corso
+linux.pill.waiting = { $count } in attesa
+linux.pill.waitingunconfirmed = in attesa di sincronizzazione
+linux.screenshots.unreadable = non è possibile leggere { $folder }.
+linux.shell.browserroomfull = spazio esaurito per altre pagine del browser al momento.
+linux.shell.screenactivityfailed = non è stato possibile salvare l'attività sul desktop.
+linux.shell.terminalrestarting = la ricezione dal terminale non ha potuto restare in esecuzione.
+linux.shell.terminaltmuxmissing = non è stato possibile trovare { $literal1 }.
+linux.shell.terminalwaitinglegacy = solstone for { $literal1 } è ancora installato.
+linux.shell.withactivity = con attività
+linux.technical.heldnote = non è stato possibile consegnare o completare gli elementi trattenuti su questo computer. l'app riprova da sola con quelli rifiutati. rimuovine uno qui solo se non vuoi conservarlo.
+linux.technical.removeconfirm = rimuovere questo elemento trattenuto da questo computer? non si può annullare.
+linux.technical.removefailed = non è stato possibile rimuovere quell'elemento in questo momento. riprova tra un momento.
+linux.technical.removing = rimozione in corso…
+linux.tile.manage = gestisci in riquadri
+linux.tile.moreoptions = altre opzioni
+linux.tile.notice.busy = troppi riquadri sono aperti nel tuo diario. chiudine uno che non usi oppure riprova più tardi.
+linux.tile.notice.cantopenhere = i riquadri non possono aprirsi su questo computer.
+linux.tile.notice.closed = questo riquadro si è chiuso. riaprilo da inizio se è ancora lì.
+linux.tile.notice.offline = non è possibile connettersi al tuo diario in questo momento. riconnettiti per aprire questo riquadro.
+linux.tile.reload = ricarica
+linux.tile.reloadtile = ricarica riquadro
+linux.tile.unpin = rimuovi da inizio
+linux.tray.connectedwaiting = connesso · { $count } in attesa
+linux.tray.connectedwaitingunconfirmed = connesso · in attesa di sincronizzazione
+linux.tray.connecting = connessione in corso…
+linux.tray.syncing = { $count } in sincronizzazione
+linux.welcome.alert = connetti il tuo diario per riceverne gli avvisi.
+linux.welcome.another = usa un altro computer
+linux.welcome.begin = iniziamo a ricordare
+linux.welcome.confirm = quando confermi, i ricordi in attesa andranno in questo diario.
+linux.welcome.connect = connetti il tuo diario
+linux.welcome.create = crea il tuo diario
+linux.welcome.demodevices = dispositivi
+linux.welcome.demonetwork = rete
+linux.welcome.demopair = abbina un dispositivo
+linux.welcome.existing = ho già un diario
+linux.welcome.find = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato. su un telefono, inizia da altro. nella vista rete, scorri fino a dispositivi e scegli abbina un dispositivo.
+linux.welcome.here = su questo dispositivo
+linux.welcome.intro = puoi iniziare subito. i tuoi ricordi restano in attesa su questo dispositivo finché non connetti il tuo diario.
+linux.welcome.legendbook = nel tuo diario
+linux.welcome.legenddevice = su questo dispositivo
+linux.welcome.legendplay = riproduci di nuovo l'animazione
+linux.welcome.linux = linux
+linux.welcome.local = i tuoi ricordi restano in attesa su questo dispositivo finché non connetti il tuo diario.
+linux.welcome.mac = mac
+linux.welcome.range = connetti prima il tuo diario, così dovrai scegliere una sola volta fino a quanto indietro andare.
+linux.welcome.save = questo dispositivo non ha potuto salvare la tua scelta. riprova.
+linux.welcome.service = avvia l'app di solstone da inizio per usare un link di abbinamento.
+linux.welcome.some = alcuni ricordi sono in attesa su questo dispositivo.
+linux.welcome.title = ti diamo il benvenuto in solstone.
+linux.welcome.unknown = questo dispositivo non può ancora mostrare il conteggio completo.
+linux.welcome.waiting = { $count ->
+    [one] { $formatted } ricordo in attesa
+    [many] { $formatted } di ricordi in attesa
+   *[other] { $formatted } ricordi in attesa
+}
+linux.welcome.where = mostrami dove
+linux.welcome.windows = windows
+linux.window.audioactivityonly = in schermo, disattiva "solo attività", salva le impostazioni, poi riavvia l'app.
+linux.window.audiobreath = l'app di solstone prende l'audio per il tuo diario, anche quando schermo è disattivo.
+linux.window.audioinputs = microfono e audio del computer
+linux.window.audiounavailable = controlla le impostazioni audio, poi disattiva e riattiva audio.
+linux.window.browserdiscard = scarta le pagine del browser in attesa
+linux.window.browserdiscardcommit = scarta le pagine
+linux.window.browserdiscardconfirm = le pagine del browser ancora in attesa di entrare nel tuo diario verranno rimosse da questo computer.
+linux.window.browserdiscarded = scartate
+linux.window.browserdiscardfailed = non è stato possibile completare lo scarto. ciò che resta è ancora su questo computer.
+linux.window.browserroomfull = lo spazio per le pagine del browser su questo computer è pieno. non arrivano nuove pagine finché quelle in attesa non entrano nel tuo diario o non le scarti.
+linux.window.screenactivityfailed = non è stato possibile salvare l'attività sul desktop su questo computer. controlla lo spazio libero, poi scegli riprova.
+linux.window.screenloginunavailabledetail = non è possibile controllare quale sessione sia in primo piano. controlla che { $literal1 } sia in esecuzione, poi scegli riprova.
+linux.window.screenunreachabledetail = non è possibile connettersi alla tua sessione desktop. scegli riprova, oppure esci e accedi di nuovo.
+linux.window.terminalrestarting = la ricezione dal terminale non ha potuto restare in esecuzione. scegli riprova.
+linux.window.terminaltmuxmissing = non è stato possibile trovare { $literal1 } su questo computer. installa { $literal1 }, poi scegli riprova.
+linux.window.terminalwaitinglegacy = solstone for { $literal1 } è ancora installato. esegui { $literal2 } terminal on in un terminale per spostarlo.
+linux.window.whatiswaiting = cosa è in attesa

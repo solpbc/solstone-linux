@@ -1264,7 +1264,7 @@ linux.window.screenaudioandactivitystillon = ఆడియో, స్క్రీ
 
 linux.window.screenaudiostillon = ఆడియో ఇంకా ఆన్‌లో ఉంది.
 
-linux.window.screenbreath = ఇది ఆన్‌లో ఉన్నప్పుడు స్క్రీన్‌పై ఉన్నదాన్నీ, ఆడియోనూ, మీరు ఏ యాప్‌లు, విండోలు వాడుతున్నారనే సమాచారాన్నీ solstone యాప్ స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+linux.window.screenbreath = మీ జర్నల్ కోసం మీ స్క్రీన్‌పై ఉన్నదాన్ని solstone యాప్ స్వీకరిస్తుంది. మీరు కింద ఆఫ్ చేస్తేనే తప్ప, డెస్క్‌టాప్ కార్యకలాపం స్క్రీన్‌తోనే స్టార్ట్ అవుతుంది.
 
 linux.window.screenloginunavailable = స్క్రీన్‌పై ఏ సెషన్ ఉందో సరిచూడలేకపోయింది.
 
@@ -1274,9 +1274,9 @@ linux.window.screenmissingelementsx11 = స్క్రీన్ స్వీక
 
 linux.window.screenretrying = స్క్రీన్ స్వీకరణ మొదటి ప్రయత్నంలో స్టార్ట్ కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నిస్తుంది.
 
-linux.window.screensharingnotallowed = స్క్రీన్ షేర్ చేయడానికి అనుమతి లేదు. మీ స్క్రీన్‌ను షేర్ చేయడానికి మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.screensharingnotallowed = స్క్రీన్ షేర్ చేయడానికి అనుమతి లభించలేదు. మీ స్క్రీన్‌ను షేర్ చేయడానికి మళ్ళీ ప్రయత్నించండి ఎంచుకోండి, లేదా డెస్క్‌టాప్ కార్యకలాపం ఆపడానికి స్క్రీన్ ఆఫ్ చేయండి.
 
-linux.window.screensound = ధ్వనిలో మీ మైక్రోఫోన్ నుంచి వచ్చేదీ, ఈ కంప్యూటర్ ప్లే చేసేదీ ఉంటాయి. మైక్రోఫోన్ లేకపోతే రెండూ స్వీకరించబడవు.
+linux.window.screensound = ధ్వనిలో మీ మైక్రోఫోన్, ఈ కంప్యూటర్ ప్లే చేసే ధ్వని ఉంటాయి. ఒకటి అందుబాటులో లేకపోయినా మరొకటి ఇంకా వస్తుంది.
 
 linux.window.screenstartfailed = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేకపోయింది.
 
@@ -1653,7 +1653,7 @@ linux.shell.month.december = డిసెంబర్
 
 linux.import.explanation = మీరు ఇక్కడ ఎంచుకునే లేదా ఈ విండోపైకి లాగి వదిలే ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
-linux.import.storeerror = ఈ పరికరంలోని దిగుమతులను చదవలేకపోయింది. ఏమీ తీసివేయబడలేదు. మళ్ళీ ప్రయత్నించడానికి solstone యాప్‌ను రీస్టార్ట్ చేయండి.
+linux.import.storeerror = ఈ కంప్యూటర్‌లోని దిగుమతులను చదవడం సాధ్యం కాలేదు. ఏదీ తీసివేయబడలేదు.
 
 linux.import.steperror = ఈ దశ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
@@ -2187,7 +2187,7 @@ linux.addmore.localfoldersdesc = ఎంచుకున్న ఫోల్డర�
 
 linux.addmore.localobsidiandesc = ఈ కంప్యూటర్‌లో ఉన్న వాల్ట్ నుండి మార్క్‌డౌన్ నోట్‌లు
 
-linux.addmore.localscreendesc = స్క్రీన్, ఆడియో, డెస్క్‌టాప్ కార్యకలాపం
+linux.addmore.localscreendesc = మీ స్క్రీన్, డెస్క్‌టాప్ కార్యకలాపం
 
 linux.addmore.localscreenshotsdesc = ఈ కంప్యూటర్‌లో సేవ్ చేసిన స్క్రీన్‌షాట్‌లు
 
@@ -3114,3 +3114,175 @@ linux.pair.unfinished = పెయిరింగ్ నిర్ధారణ క
 linux.pair.unknown = కనెక్షన్‌ను ధృవీకరించలేకపోయింది
 
 linux.pair.unreadable = మీ జర్నల్ మార్క్‌ను చూపించలేకపోయింది. పెయిరింగ్ చేసే ముందు మళ్ళీ ప్రయత్నించండి.
+linux.addmore.localclaudecodedesc = Claude Code లో మీరు టైప్ చేసినది, దానికి ముందరి జవాబు, ప్రతి సెషన్ చివరి జవాబు
+linux.addmore.localcodexdesc = Codex లో మీరు టైప్ చేసినది, దానికి ముందరి జవాబు, ప్రతి సెషన్ చివరి జవాబు
+linux.agents.automationwarning = మీరు స్వయంగా టైప్ చేసే సెషన్‌లకు మాత్రమే దీన్ని వాడండి. ఇక్కడ వేరే టూల్ { $agent } ను నడుపుతుంటే లేదా దాని చుట్టూ పనిచేస్తుంటే దీన్ని వాడకండి, ఎందుకంటే ఆటోమేటెడ్ ఇన్‌పుట్ మీ ఇన్‌పుట్ లాగే కనిపిస్తుంది.
+linux.agents.checking = సెషన్‌లు సరిచూస్తోంది…
+linux.agents.checkingdetail = మీ { $agent } సెషన్‌లను సరిచూస్తోంది…
+linux.agents.choicehelper = "ఆన్‌లోనే ఉంచండి" ఎంచుకుంటే, మీ ప్రస్తుత చరిత్ర మీ జర్నల్‌లోకి వెళ్తుంది, కొత్త సెషన్‌ల కోసం ఆ మూలం ఆన్‌లోనే ఉంటుంది. "ఒక్కసారి దిగుమతి చేయండి" ఎంచుకుంటే, మీ ప్రస్తుత చరిత్రను ఒక్కసారి తీసుకువస్తారు, ఆ మూలం ఆఫ్‌లోనే ఉంటుంది.
+linux.agents.claudecodebreath = Claude Code లో మీరు టైప్ చేసినదాన్నీ, దానికి ముందరి జవాబునూ, సెషన్ 30 నిమిషాలు పని లేకుండా ఉన్న తర్వాత ప్రతి సెషన్ చివరి జవాబునూ solstone యాప్ స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది. టూల్ అవుట్‌పుట్, నాన్-ఇంటరాక్టివ్ లేదా SDK సెషన్‌లు మినహాయించబడతాయి. Claude Code ఉంచిన ట్రాన్స్క్రిప్ట్‌ల కంటే పాత ప్రాంప్ట్‌లు జవాబులు లేకుండా వస్తాయి.
+linux.agents.cli.about = Claude Code, Codex సెషన్ మూలాలను నిర్వహించండి
+linux.agents.cli.busyline = { $agent } సెషన్‌లపై పనిచేస్తోంది…
+linux.agents.cli.helpwarning = మీరు స్వయంగా టైప్ చేసే సెషన్‌లకు మాత్రమే దీన్ని వాడండి. ఇక్కడ వేరే టూల్ Claude Code లేదా Codex ను నడుపుతుంటే లేదా వాటి చుట్టూ పనిచేస్తుంటే దీన్ని వాడకండి, ఎందుకంటే ఆటోమేటెడ్ ఇన్‌పుట్ మీ ఇన్‌పుట్ లాగే కనిపిస్తుంది.
+linux.agents.cli.nonefound = Claude Code లేదా Codex సెషన్ లాగ్‌లు వాటి సాధారణ ప్రదేశాలలో కనిపించలేదు.
+linux.agents.cli.notdetected = { $agent } సెషన్ లాగ్‌లు సాధారణ ప్రదేశంలో కనిపించలేదు.
+linux.agents.cli.offabout = కోడింగ్ ఏజెంట్ మూలాన్ని ఆఫ్ చేయండి
+linux.agents.cli.onabout = కోడింగ్ ఏజెంట్ మూలాన్ని ఆన్ చేయండి (ప్రస్తుత చరిత్రతో కలిపి)
+linux.agents.cli.onceabout = మూలాన్ని ఆన్ చేయకుండా ప్రస్తుత చరిత్రను ఒక్కసారి దిగుమతి చేయండి
+linux.agents.cli.oncestarted = మీ { $agent } చరిత్రను ఒక్కసారి దిగుమతి చేస్తోంది. అది పూర్తయ్యాక { $agent } ఆఫ్‌లోనే ఉంటుంది.
+linux.agents.cli.statusabout = గుర్తించిన కోడింగ్ ఏజెంట్ మూలాలు, వాటి స్థితిని చూపండి
+linux.agents.cli.statusline = { $agent }: { $state }
+linux.agents.cli.turnedoff = { $agent } ఆఫ్‌లో ఉంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అలాగే ఉంటుంది.
+linux.agents.cli.turnedon = { $agent } ఆన్‌లో ఉంది, మీ ప్రస్తుత చరిత్రతో కలిపి.
+linux.agents.cli.warning = గమనిక: మీరు స్వయంగా టైప్ చేసే సెషన్‌లకు మాత్రమే దీన్ని వాడండి. ఇక్కడ వేరే టూల్ { $agent } ను నడుపుతుంటే లేదా దాని చుట్టూ పనిచేస్తుంటే దీన్ని వాడకండి, ఎందుకంటే ఆటోమేటెడ్ ఇన్‌పుట్ మీ ఇన్‌పుట్ లాగే కనిపిస్తుంది.
+linux.agents.codexbreath = Codex లో మీరు టైప్ చేసినదాన్నీ, దానికి ముందరి జవాబునూ, సెషన్ 30 నిమిషాలు పని లేకుండా ఉన్న తర్వాత ప్రతి సెషన్ చివరి జవాబునూ solstone యాప్ స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది. టూల్ అవుట్‌పుట్, నాన్-ఇంటరాక్టివ్ లేదా SDK సెషన్‌లు మినహాయించబడతాయి.
+linux.agents.importing = చరిత్ర దిగుమతి అవుతోంది…
+linux.agents.importingdetail = మీ { $agent } చరిత్ర దిగుమతి అవుతోంది…
+linux.agents.importonce = ఒక్కసారి దిగుమతి చేయండి
+linux.agents.keepon = ఆన్‌లోనే ఉంచండి
+linux.agents.paused = solstone యాప్ పాజ్ అయి ఉన్నప్పుడు ఇది పాజ్ అయి ఉంటుంది.
+linux.agents.staysinjournal = మీరు దీన్ని ఆఫ్ చేస్తే, ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అలాగే ఉంటుంది.
+linux.agents.trouble = మీ { $agent } సెషన్‌లలో సమస్య ఉంది. మీ { $agent } సెషన్ లాగ్‌లు చదవగలిగేలా ఉన్నాయో, మీ జర్నల్‌తో కనెక్ట్ అవ్వగలదో, అది తాజాగా ఉందో సరిచూసి మళ్ళీ ప్రయత్నించండి.
+linux.agents.troublesub = పూర్తి చేయడం సాధ్యం కాలేదు
+linux.agents.turnoff = ఆఫ్ చేయండి
+linux.agents.waiting = { $count ->
+    [one] 1 సింక్ కోసం వేచి ఉంది
+   *[other] { $display } సింక్ కోసం వేచి ఉన్నాయి
+}
+linux.copy.noticealerts = ఈ కంప్యూటర్‌లో నోటిఫికేషన్‌లు
+linux.copy.noticealertsoff = ఆఫ్. మీ డెస్క్‌టాప్ సెషన్ ద్వారా డెస్క్‌టాప్ బ్యానర్‌లు పొందడానికి దీన్ని ఆన్ చేయండి.
+linux.copy.noticealertson = ఆన్. కొత్త నోటిఫికేషన్‌లు డెస్క్‌టాప్ బ్యానర్‌లుగా కనిపిస్తాయి.
+linux.copy.noticeapionly = మీ జర్నల్‌లో నోటిఫికేషన్ చరిత్ర ఇంకా సిద్ధంగా లేదు. ఇక్కడ తెరవడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
+linux.copy.noticedenied = ఈ కంప్యూటర్ నోటిఫికేషన్ చరిత్రను తెరవలేదు.
+linux.copy.noticeheadless = డెస్క్‌టాప్ లేని కమాండ్ లైన్ ఇన్‌స్టాల్‌లు బ్యానర్‌లను చూపవు. బదులుగా మీ జర్నల్‌లో నోటిఫికేషన్ చరిత్రను తెరవండి.
+linux.copy.noticehistory = నోటిఫికేషన్ చరిత్ర
+linux.copy.noticehistorybody = మీ జర్నల్‌లో సేవ్ చేసిన నోటిఫికేషన్‌లను తెరవండి.
+linux.copy.noticehistoryopen = నోటిఫికేషన్ చరిత్ర తెరవండి
+linux.copy.noticelocked = మీ జర్నల్‌ను అన్‌లాక్ చేసి, నోటిఫికేషన్ చరిత్రను మళ్ళీ ప్రయత్నించండి.
+linux.copy.noticeportal = కొన్ని linux డెస్క్‌టాప్‌లు బ్యానర్‌పై క్లిక్ చేసినప్పుడు యాప్‌ను తెరవవు. క్లిక్ చేస్తే ఏమీ జరగకపోతే, ఇక్కడ నోటిఫికేషన్ చరిత్రను తెరవండి.
+linux.copy.noticesection = నోటిఫికేషన్‌లు
+linux.copy.noticeunavailable = ఈ సెషన్‌లో ఏ డెస్క్‌టాప్ నోటిఫికేషన్ సర్వీసూ స్పందించలేదు. నోటిఫికేషన్ చరిత్ర ఇక్కడ ఇంకా పనిచేస్తుంది.
+linux.copy.noticeunsupported = మీ జర్నల్‌లో ఇంకా నోటిఫికేషన్ చరిత్ర లేదు.
+linux.glow.close.a11y = గ్లో మూసివేయండి
+linux.glow.editor.placeholder.a11y = టైప్ చేసిన ఆలోచన
+linux.glow.guide.desktop.body = వాయిస్ మోడ్‌లో మీ మైక్రోఫోన్ ఆన్‌లో ఉంటుంది, మీరు పంచుకునేది నేరుగా మీ జర్నల్‌కు వెళ్తుంది. గ్లోలు మీ జర్నల్‌కు మీ సొంత గొంతును కూడా నేర్పుతాయి.
+linux.glow.guide.desktop.cta = అర్థమైంది
+linux.glow.guide.desktop.title = గ్లో ఎలా పనిచేస్తుంది
+linux.glow.guide.footer.desktop = టైప్ చేయడం మైక్రోఫోన్‌ను మ్యూట్ చేస్తుంది. వేరే విండోకు మారడం, మినిమైజ్ చేయడం లేదా మీ స్క్రీన్ లాక్ చేయడం కూడా గ్లోను ముగిస్తుంది.
+linux.glow.guide.motion.pause.a11y = యానిమేషన్‌లను పాజ్ చేయండి
+linux.glow.guide.motion.play.a11y = యానిమేషన్‌లను ప్లే చేయండి
+linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W, లేదా కుడి పై × పై ఉంచండి
+linux.glow.guide.tile.finish.title = ముగించండి
+linux.glow.guide.tile.open.caption.linux = యాప్‌లో Ctrl+G · ట్రే లేదా గ్లో సెట్టింగ్‌లు
+linux.glow.guide.tile.open.title = గ్లో తెరవండి
+linux.glow.guide.tile.type.caption.desktop = మధ్యలో క్లిక్ చేయండి లేదా టైప్ చేయండి
+linux.glow.guide.tile.type.title = బదులుగా టైప్ చేయండి
+linux.glow.guide.tile.voice.caption.winlinux = అంచున క్లిక్ చేయండి లేదా Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = తిరిగి వాయిస్‌కు రండి
+linux.glow.home.action.hint.desktop = మాట్లాడటానికి లేదా మీ జర్నల్‌లో టైప్ చేయడానికి ప్రైవేట్ స్థలాన్ని తెరుస్తుంది
+linux.glow.menu.item = గ్లో తెరవండి
+linux.glow.mode.type.a11y = టైపింగ్‌కు మారండి
+linux.glow.mode.voice.a11y = వాయిస్‌కు మారండి
+linux.glow.name = గ్లో
+linux.glow.settings.guide.button = గ్లో ఎలా పనిచేస్తుందో చూపండి
+linux.glow.settings.inputs.heading = ఇన్‌పుట్‌లు
+linux.glow.settings.mic.default = సిస్టమ్ డిఫాల్ట్
+linux.glow.settings.mic.label = మైక్రోఫోన్
+linux.glow.settings.mic.listfailed = మైక్రోఫోన్‌ల జాబితా చూపడం సాధ్యం కాలేదు
+linux.glow.settings.mic.none = మైక్రోఫోన్ ఏదీ కనిపించలేదు
+linux.glow.settings.mic.selectedmissing = { $name } కనెక్ట్ కాలేదు
+linux.glow.settings.savefailed = మీ గ్లో సెట్టింగ్‌లను సేవ్ చేయడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+linux.glow.settings.scene.garden = తోట
+linux.glow.settings.scene.heading = దృశ్యం
+linux.glow.settings.scene.stars = నక్షత్రాలు
+linux.glow.settings.sensitivity.heading = గొంతు సున్నితత్వం
+linux.glow.settings.sensitivity.help = తక్కువ గొంతుకు దృశ్యం ఎంత బలంగా స్పందిస్తుంది.
+linux.glow.settings.sensitivity.reset = 3x కు రీసెట్ చేయండి
+linux.glow.state.miclost = మైక్రోఫోన్ డిస్‌కనెక్ట్ అయింది · టైపింగ్‌కు మారింది
+linux.glow.state.micmissing = మైక్రోఫోన్ ఏదీ కనిపించలేదు · టైపింగ్ మాత్రమే
+linux.glow.state.micselectedmissing = ఎంచుకున్న మైక్రోఫోన్ కనెక్ట్ కాలేదు · టైపింగ్ మాత్రమే
+linux.glow.state.micunavailable = మైక్రోఫోన్ అందుబాటులో లేదు · టైపింగ్ మాత్రమే
+linux.glow.state.notready = ఈ పరికరంలో గ్లో ఇంకా సిద్ధంగా లేదు. మీ జర్నల్ నుండి సెటప్ పూర్తి కావాలి.
+linux.glow.state.notready.retry = మళ్ళీ ప్రయత్నించండి
+linux.glow.state.openfailed = ప్రస్తుతం గ్లో తెరవడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+linux.glow.state.savefailed.generic = ఈ పరికరంలో గ్లోను సేవ్ చేయడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+linux.glow.state.savefailed.storagefull = నిల్వ నిండినందున గ్లోను సేవ్ చేయడం సాధ్యం కాలేదు. ఈ పరికరంలో చోటు ఖాళీ చేసి మళ్ళీ ప్రయత్నించండి.
+linux.glow.state.sendconflict = గ్లోను మీ జర్నల్‌కు చేర్చడం సాధ్యం కాలేదు, అది ఈ పరికరంలోనే ఉంది.
+linux.health.synchealthwaiting = సింక్ స్థితి: కనెక్ట్ అయి ఉంది; సింక్ కోసం వేచి ఉంది
+linux.health.syncwaiting = సింక్: కనెక్ట్ అయి ఉంది; సింక్ కోసం వేచి ఉంది
+linux.pill.syncing = { $count } సింక్ అవుతున్నాయి
+linux.pill.syncinglinger = సింక్ అవుతోంది
+linux.pill.waiting = { $count } వేచి ఉన్నాయి
+linux.pill.waitingunconfirmed = సింక్ కోసం వేచి ఉంది
+linux.screenshots.unreadable = { $folder } ఫోల్డర్‌ను చదవడం సాధ్యం కాలేదు.
+linux.shell.browserroomfull = ప్రస్తుతం మరిన్ని బ్రౌజర్ పేజీలకు చోటు లేదు.
+linux.shell.screenactivityfailed = డెస్క్‌టాప్ కార్యకలాపాన్ని సేవ్ చేయడం సాధ్యం కాలేదు.
+linux.shell.terminalrestarting = టర్మినల్ స్వీకరణ నడుస్తూ ఉండలేకపోయింది.
+linux.shell.terminaltmuxmissing = { $literal1 } కనిపించలేదు.
+linux.shell.terminalwaitinglegacy = solstone for { $literal1 } ఇంకా ఇన్‌స్టాల్ అయి ఉంది.
+linux.shell.withactivity = కార్యకలాపంతో
+linux.technical.heldnote = ఈ కంప్యూటర్‌లో నిలిచి ఉన్న అంశాలు చేరవేత కాలేకపోయాయి లేదా పూర్తి కాలేకపోయాయి. తిరస్కరించిన అంశాలను యాప్ తనంతట తానే మళ్ళీ ప్రయత్నిస్తుంది. ఉంచుకోవడం ఇష్టం లేకపోతే మాత్రమే ఇక్కడ ఒకదాన్ని తీసివేయండి.
+linux.technical.removeconfirm = నిలిచి ఉన్న ఈ అంశాన్ని ఈ కంప్యూటర్ నుండి తీసివేయాలా? దీన్ని అన్‌డూ చేయలేం.
+linux.technical.removefailed = ప్రస్తుతం ఆ అంశాన్ని తీసివేయడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+linux.technical.removing = తీసివేస్తోంది…
+linux.tile.manage = టైల్‌లలో నిర్వహించండి
+linux.tile.moreoptions = మరిన్ని ఆప్షన్‌లు
+linux.tile.notice.busy = మీ జర్నల్‌లో చాలా టైల్‌లు తెరిచి ఉన్నాయి. మీరు వాడనిదాన్ని మూసివేయండి, లేదా తర్వాత మళ్ళీ ప్రయత్నించండి.
+linux.tile.notice.cantopenhere = ఈ కంప్యూటర్‌లో టైల్‌లు తెరుచుకోవు.
+linux.tile.notice.closed = ఈ టైల్ మూసుకుపోయింది. అది ఇంకా హోమ్‌లో ఉంటే మళ్ళీ తెరవండి.
+linux.tile.notice.offline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు. ఈ టైల్ తెరవడానికి మళ్ళీ కనెక్ట్ చేయండి.
+linux.tile.reload = మళ్ళీ లోడ్ చేయండి
+linux.tile.reloadtile = టైల్ మళ్ళీ లోడ్ చేయండి
+linux.tile.unpin = హోమ్ నుండి తీసివేయండి
+linux.tray.connectedwaiting = కనెక్ట్ అయి ఉంది · { $count } వేచి ఉన్నాయి
+linux.tray.connectedwaitingunconfirmed = కనెక్ట్ అయి ఉంది · సింక్ కోసం వేచి ఉంది
+linux.tray.connecting = కనెక్ట్ అవుతోంది…
+linux.tray.syncing = { $count } సింక్ అవుతున్నాయి
+linux.welcome.alert = మీ జర్నల్ నుండి అలర్ట్‌లు పొందడానికి దాన్ని కనెక్ట్ చేయండి.
+linux.welcome.another = మరో కంప్యూటర్ వాడండి
+linux.welcome.begin = గుర్తుంచుకోవడం మొదలుపెడదాం
+linux.welcome.confirm = మీరు నిర్ధారించినప్పుడు, వేచి ఉన్న మీ జ్ఞాపకాలు ఈ జర్నల్‌కు వెళ్తాయి.
+linux.welcome.connect = మీ జర్నల్‌ను కనెక్ట్ చేయండి
+linux.welcome.create = మీ జర్నల్‌ను సృష్టించండి
+linux.welcome.demodevices = పరికరాలు
+linux.welcome.demonetwork = నెట్‌వర్క్
+linux.welcome.demopair = పరికరాన్ని పెయిరింగ్ చేయండి
+linux.welcome.existing = నాకు ఇప్పటికే జర్నల్ ఉంది
+linux.welcome.find = మీ జర్నల్ నడుస్తున్న కంప్యూటర్‌లో లేదా ఇప్పటికే దానితో పెయిర్ అయిన ఏ పరికరంలోనైనా మీ జర్నల్ డాష్‌బోర్డ్ తెరవండి. ఫోన్‌లో, ముందుగా మరిన్ని ఎంచుకోండి. నెట్‌వర్క్ వీక్షణలో పరికరాలు విభాగానికి స్క్రోల్ చేసి, పరికరాన్ని పెయిరింగ్ చేయండి ఎంచుకోండి.
+linux.welcome.here = ఈ పరికరంలో
+linux.welcome.intro = మీరు ఇప్పుడే స్టార్ట్ చేయవచ్చు. మీ జర్నల్‌ను కనెక్ట్ చేసే వరకు మీ జ్ఞాపకాలు ఈ పరికరంలో వేచి ఉంటాయి.
+linux.welcome.legendbook = మీ జర్నల్‌లో
+linux.welcome.legenddevice = ఈ పరికరంలో
+linux.welcome.legendplay = యానిమేషన్ మళ్ళీ ప్లే చేయండి
+linux.welcome.linux = linux
+linux.welcome.local = మీ జర్నల్‌ను కనెక్ట్ చేసే వరకు మీ జ్ఞాపకాలు ఈ పరికరంలో వేచి ఉంటాయి.
+linux.welcome.mac = mac
+linux.welcome.range = ముందుగా మీ జర్నల్‌ను కనెక్ట్ చేయండి, అప్పుడు ఎంత వెనుకకు వెళ్ళాలో ఒక్కసారే ఎంచుకుంటే చాలు.
+linux.welcome.save = ఈ పరికరం మీ ఎంపికను సేవ్ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+linux.welcome.service = పెయిరింగ్ లింక్ వాడటానికి హోమ్ నుండి solstone యాప్‌ను స్టార్ట్ చేయండి.
+linux.welcome.some = కొన్ని జ్ఞాపకాలు ఈ పరికరంలో వేచి ఉన్నాయి.
+linux.welcome.title = solstone కు స్వాగతం.
+linux.welcome.unknown = ఈ పరికరం పూర్తి సంఖ్యను ఇంకా చూపలేదు.
+linux.welcome.waiting = { $count ->
+    [one] { $formatted } జ్ఞాపకం వేచి ఉంది
+   *[other] { $formatted } జ్ఞాపకాలు వేచి ఉన్నాయి
+    }
+linux.welcome.where = ఎక్కడో చూపండి
+linux.welcome.windows = windows
+linux.window.audioactivityonly = స్క్రీన్ కింద "కార్యకలాపం మాత్రమే" ఆఫ్ చేసి, సెట్టింగ్‌లు సేవ్ చేసి, యాప్‌ను రీస్టార్ట్ చేయండి.
+linux.window.audiobreath = స్క్రీన్ ఆఫ్‌లో ఉన్నా, మీ జర్నల్ కోసం solstone యాప్ ధ్వనిని స్వీకరిస్తుంది.
+linux.window.audioinputs = మైక్రోఫోన్, కంప్యూటర్ ధ్వని
+linux.window.audiounavailable = మీ ధ్వని సెట్టింగ్‌లను సరిచూసి, ఆడియోను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి.
+linux.window.browserdiscard = వేచి ఉన్న బ్రౌజర్ పేజీలను వదలండి
+linux.window.browserdiscardcommit = పేజీలను వదలండి
+linux.window.browserdiscardconfirm = మీ జర్నల్‌లోకి వెళ్ళడానికి ఇంకా వేచి ఉన్న బ్రౌజర్ పేజీలు ఈ కంప్యూటర్ నుండి తీసివేయబడతాయి.
+linux.window.browserdiscarded = వదలడం పూర్తయింది
+linux.window.browserdiscardfailed = వదలడం పూర్తి చేయడం సాధ్యం కాలేదు. మిగిలినవి ఇంకా ఈ కంప్యూటర్‌లోనే ఉన్నాయి.
+linux.window.browserroomfull = ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీల కోసం ఉన్న చోటు నిండింది. వేచి ఉన్న పేజీలు మీ జర్నల్‌లోకి వెళ్ళే వరకు లేదా మీరు వాటిని వదిలే వరకు కొత్త పేజీలు రావు.
+linux.window.screenactivityfailed = ఈ కంప్యూటర్‌లో డెస్క్‌టాప్ కార్యకలాపాన్ని సేవ్ చేయడం సాధ్యం కాలేదు. ఖాళీ చోటు సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.screenloginunavailabledetail = ఏ సెషన్ ముందు ఉందో సరిచూడడం సాధ్యం కాలేదు. { $literal1 } నడుస్తోందో సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.screenunreachabledetail = మీ డెస్క్‌టాప్ సెషన్‌తో కనెక్ట్ అవ్వడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి ఎంచుకోండి, లేదా లాగ్ అవుట్ చేసి మళ్ళీ లాగిన్ చేయండి.
+linux.window.terminalrestarting = టర్మినల్ స్వీకరణ నడుస్తూ ఉండలేకపోయింది. మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.terminaltmuxmissing = ఈ కంప్యూటర్‌లో { $literal1 } కనిపించలేదు. { $literal1 } ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.terminalwaitinglegacy = solstone for { $literal1 } ఇంకా ఇన్‌స్టాల్ అయి ఉంది. దాన్ని ఇక్కడికి తరలించడానికి టర్మినల్‌లో { $literal2 } terminal on నడపండి.
+linux.window.whatiswaiting = ఏది వేచి ఉంది

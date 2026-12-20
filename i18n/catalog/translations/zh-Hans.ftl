@@ -1282,7 +1282,7 @@ linux.window.screenaudioandactivitystillon = 音频和桌面活动仍开启。
 
 linux.window.screenaudiostillon = 音频仍开启。
 
-linux.window.screenbreath = 在这项开启期间，solstone 应用收下你屏幕上的内容、声音，以及你正在使用的应用和窗口，并且所有这些都进入你的 journal。
+linux.window.screenbreath = solstone 应用会为你的 journal 收下屏幕上的内容。除非你在下方关闭，否则桌面活动会随屏幕一起开启。
 
 linux.window.screenloginunavailable = 无法检查哪个会话在前台。
 
@@ -1292,9 +1292,9 @@ linux.window.screenmissingelementsx11 = 屏幕接收无法启动：{ $literal1 }
 
 linux.window.screenretrying = 屏幕接收在第一次尝试时没有启动。片刻后会重试。
 
-linux.window.screensharingnotallowed = 屏幕共享未被允许。选择“重试”来共享你的屏幕。
+linux.window.screensharingnotallowed = 屏幕共享未获允许。选择“重试”以共享你的屏幕，或关闭屏幕以停止桌面活动。
 
-linux.window.screensound = 音频包括麦克风收到的声音和电脑播放的声音。如果没有麦克风，这两种声音都不会收下。
+linux.window.screensound = 音频包括麦克风和电脑播放的声音。如果其中一种不可用，另一种仍会收下。
 
 linux.window.screenstartfailed = 屏幕接收未能开始。
 
@@ -1671,7 +1671,7 @@ linux.shell.month.december = 12月
 
 linux.import.explanation = 会添加你在这里选择或拖到此窗口的任何文件。你的 journal 会判断它是什么。
 
-linux.import.storeerror = 无法读取这台设备上的导入。没有任何内容被移除。重启 solstone 应用后再重试。
+linux.import.storeerror = 无法读取这台电脑上的导入内容。未移除任何内容。
 
 linux.import.steperror = 这一步未能完成。重试。
 
@@ -2229,7 +2229,7 @@ linux.addmore.sectionotherdevices = 在你的其他设备上可用
 
 linux.addmore.setup = 设置
 
-linux.addmore.localscreendesc = 屏幕、音频和桌面活动
+linux.addmore.localscreendesc = 你的屏幕和桌面活动
 
 linux.addmore.localterminaldesc = 这台电脑上的 tmux 会话
 
@@ -3030,3 +3030,173 @@ linux.pair.unfinished = 配对未确认
 linux.pair.unknown = 无法验证连接
 
 linux.pair.unreadable = 无法显示你的 journal 标记。配对前重试。
+linux.addmore.localclaudecodedesc = 你在 Claude Code 中输入的内容、前一条回复，以及每个会话的最后一条回复
+linux.addmore.localcodexdesc = 你在 Codex 中输入的内容、前一条回复，以及每个会话的最后一条回复
+linux.agents.automationwarning = 仅对由你自己输入的会话启用此项。如果这里有其他工具驱动或包装 { $agent }，避免启用，因为自动化输入看起来与你的输入相同。
+linux.agents.checking = 正在检查会话…
+linux.agents.checkingdetail = 正在检查你的 { $agent } 会话…
+linux.agents.choicehelper = 选择“保持开启”后，现有历史记录会进入你的 journal，该来源也会为新会话保持开启。选择“仅导入一次”后，会导入一次现有历史记录，该来源保持关闭。
+linux.agents.claudecodebreath = solstone 应用会收下你在 Claude Code 中输入的内容、前一条回复，以及每个会话在安静 30 分钟后的最后一条回复。这些内容全部会进入你的 journal。工具输出以及非交互式或 SDK 会话不会纳入。早于 Claude Code 所保留转写内容的提示词会在没有回复的情况下进入。
+linux.agents.cli.about = 管理 Claude Code 和 Codex 会话来源
+linux.agents.cli.busyline = 正在处理 { $agent } 会话…
+linux.agents.cli.helpwarning = 仅对由你自己输入的会话启用此项。如果这里有其他工具驱动或包装 Claude Code 或 Codex，避免启用，因为自动化输入看起来与你的输入相同。
+linux.agents.cli.nonefound = 在常见位置未找到 Claude Code 或 Codex 会话日志。
+linux.agents.cli.notdetected = 在常见位置未找到 { $agent } 会话日志。
+linux.agents.cli.offabout = 关闭编程智能体来源
+linux.agents.cli.onabout = 开启编程智能体来源（包含现有历史记录）
+linux.agents.cli.onceabout = 仅导入一次现有历史记录，不开启该来源
+linux.agents.cli.oncestarted = 正在单次导入你的 { $agent } 历史记录。完成后 { $agent } 会保持关闭。
+linux.agents.cli.statusabout = 显示已检测到的编程智能体来源及其状态
+linux.agents.cli.statusline = { $agent }：{ $state }
+linux.agents.cli.turnedoff = { $agent } 已关闭。你的 journal 中已有的内容会保留。
+linux.agents.cli.turnedon = { $agent } 已开启，包含现有历史记录。
+linux.agents.cli.warning = 注意：仅对由你自己输入的会话启用此项。如果这里有其他工具驱动或包装 { $agent }，避免启用，因为自动化输入看起来与你的输入相同。
+linux.agents.codexbreath = solstone 应用会收下你在 Codex 中输入的内容、前一条回复，以及每个会话在安静 30 分钟后的最后一条回复。这些内容全部会进入你的 journal。工具输出以及非交互式或 SDK 会话不会纳入。
+linux.agents.importing = 正在导入历史记录…
+linux.agents.importingdetail = 正在导入你的 { $agent } 历史记录…
+linux.agents.importonce = 仅导入一次
+linux.agents.keepon = 保持开启
+linux.agents.paused = solstone 应用暂停期间已暂停。
+linux.agents.staysinjournal = 关闭后，你的 journal 中已有的内容会保留。
+linux.agents.trouble = 你的 { $agent } 会话出现问题。检查 { $agent } 会话日志是否可读，以及你的 journal 是否能连上且已更新到最新版本，然后重试。
+linux.agents.troublesub = 未能完成
+linux.agents.turnoff = 关闭
+linux.agents.waiting = { $count ->
+   *[other] { $display } 项等待同步
+}
+linux.copy.noticealerts = 这台电脑上的通知
+linux.copy.noticealertsoff = 已关闭。开启后即可通过桌面会话接收桌面横幅。
+linux.copy.noticealertson = 已开启。新通知会以桌面横幅显示。
+linux.copy.noticeapionly = 你 journal 中的通知历史尚未就绪。更新你的 journal 后即可在这里打开。
+linux.copy.noticedenied = 这台电脑无法打开通知历史。
+linux.copy.noticeheadless = 无桌面的命令行安装不会显示横幅。改为在你的 journal 中打开通知历史。
+linux.copy.noticehistory = 通知历史
+linux.copy.noticehistorybody = 打开保存在你的 journal 中的通知。
+linux.copy.noticehistoryopen = 打开通知历史
+linux.copy.noticelocked = 解锁你的 journal，然后重试打开通知历史。
+linux.copy.noticeportal = 部分 linux 桌面在点按横幅时不会打开应用。如果点按没有反应，在这里打开通知历史。
+linux.copy.noticesection = 通知
+linux.copy.noticeunavailable = 当前会话中没有桌面通知服务响应。你仍可在这里查看通知历史。
+linux.copy.noticeunsupported = 你的 journal 还没有通知历史。
+linux.glow.close.a11y = 关闭 glow
+linux.glow.editor.placeholder.a11y = 键入的想法
+linux.glow.guide.desktop.body = 语音模式下麦克风会开启，你分享的内容会直接进入你的 journal。glow 也会教你的 journal 识别你自己的声音。
+linux.glow.guide.desktop.cta = 知道了
+linux.glow.guide.desktop.title = glow 使用说明
+linux.glow.guide.footer.desktop = 打字时麦克风会静音。切换窗口、最小化或锁屏也会结束 glow。
+linux.glow.guide.motion.pause.a11y = 暂停动画
+linux.glow.guide.motion.play.a11y = 播放动画
+linux.glow.guide.tile.finish.caption.winlinux = esc、Ctrl+W 或悬停右上角 ×
+linux.glow.guide.tile.finish.title = 完成
+linux.glow.guide.tile.open.caption.linux = 应用内 Ctrl+G · 托盘或 glow 设置
+linux.glow.guide.tile.open.title = 打开 glow
+linux.glow.guide.tile.type.caption.desktop = 点按中间或直接打字
+linux.glow.guide.tile.type.title = 改为打字
+linux.glow.guide.tile.voice.caption.winlinux = 点按边缘或按 Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = 回到语音
+linux.glow.home.action.hint.desktop = 打开一个私密空间，用来说话或打字写入你的 journal
+linux.glow.menu.item = 打开 glow
+linux.glow.mode.type.a11y = 切换到打字
+linux.glow.mode.voice.a11y = 切换到语音
+linux.glow.name = glow
+linux.glow.settings.guide.button = 查看 glow 使用说明
+linux.glow.settings.inputs.heading = 输入
+linux.glow.settings.mic.default = 系统默认
+linux.glow.settings.mic.label = 麦克风
+linux.glow.settings.mic.listfailed = 无法列出麦克风
+linux.glow.settings.mic.none = 未找到麦克风
+linux.glow.settings.mic.selectedmissing = { $name } 未连接
+linux.glow.settings.savefailed = 无法保存你的 glow 设置。过一会儿再试。
+linux.glow.settings.scene.garden = 花园
+linux.glow.settings.scene.heading = 场景
+linux.glow.settings.scene.stars = 星空
+linux.glow.settings.sensitivity.heading = 语音灵敏度
+linux.glow.settings.sensitivity.help = 场景对轻声说话的响应强度。
+linux.glow.settings.sensitivity.reset = 重置为 3x
+linux.glow.state.miclost = 麦克风已断开连接 · 已切换为打字
+linux.glow.state.micmissing = 未找到麦克风 · 仅限打字
+linux.glow.state.micselectedmissing = 所选麦克风未连接 · 仅限打字
+linux.glow.state.micunavailable = 麦克风不可用 · 仅限打字
+linux.glow.state.notready = glow 在这台设备上尚未就绪，还需从你的 journal 完成设置。
+linux.glow.state.notready.retry = 重试
+linux.glow.state.openfailed = 目前无法打开 glow。过一会儿再试。
+linux.glow.state.savefailed.generic = 无法在这台设备上保存 glow。过一会儿再试。
+linux.glow.state.savefailed.storagefull = 存储空间已满，无法保存 glow。在这台设备上腾出空间后再试。
+linux.glow.state.sendconflict = 无法将 glow 添加到你的 journal，已留在这台设备上。
+linux.health.synchealthwaiting = 同步状态：已连接；等待同步
+linux.health.syncwaiting = 同步：已连接；等待同步
+linux.pill.syncing = { $count } 项正在同步
+linux.pill.syncinglinger = 正在同步
+linux.pill.waiting = { $count } 项等待
+linux.pill.waitingunconfirmed = 等待同步
+linux.screenshots.unreadable = 无法读取 { $folder }。
+linux.shell.browserroomfull = 目前没有足够空间存放更多浏览器页面。
+linux.shell.screenactivityfailed = 无法保存桌面活动。
+linux.shell.terminalrestarting = 终端接收无法保持运行。
+linux.shell.terminaltmuxmissing = 找不到 { $literal1 }。
+linux.shell.terminalwaitinglegacy = 仍安装着 solstone for { $literal1 }。
+linux.shell.withactivity = 含桌面活动
+linux.technical.heldnote = 暂留在这台电脑上的项目未能送达或完成。应用会自动重试被拒绝的项目。只有在不想保留时才在此移除。
+linux.technical.removeconfirm = 从这台电脑移除这个暂留项？此操作无法撤销。
+linux.technical.removefailed = 目前无法移除该项。过一会儿再试。
+linux.technical.removing = 正在移除…
+linux.tile.manage = 在卡片中管理
+linux.tile.moreoptions = 更多选项
+linux.tile.notice.busy = 你的 journal 上打开的卡片过多。关闭一张未使用的卡片，或稍后再试。
+linux.tile.notice.cantopenhere = 这台电脑无法打开卡片。
+linux.tile.notice.closed = 这张卡片已关闭。如果仍在主页上，可从主页重新打开。
+linux.tile.notice.offline = 目前连不上你的 journal。重新连接即可打开这张卡片。
+linux.tile.reload = 重新加载
+linux.tile.reloadtile = 重新加载卡片
+linux.tile.unpin = 从主页移除
+linux.tray.connectedwaiting = 已连接 · { $count } 项等待
+linux.tray.connectedwaitingunconfirmed = 已连接 · 等待同步
+linux.tray.connecting = 正在连接…
+linux.tray.syncing = { $count } 项正在同步
+linux.welcome.alert = 连接你的 journal 以接收来自它的提醒。
+linux.welcome.another = 使用其他电脑
+linux.welcome.begin = 开始记忆吧
+linux.welcome.confirm = 确认后，你等待中的记忆会送到这个 journal。
+linux.welcome.connect = 连接你的 journal
+linux.welcome.create = 创建你的 journal
+linux.welcome.demodevices = 设备
+linux.welcome.demonetwork = 网络
+linux.welcome.demopair = 配对设备
+linux.welcome.existing = 我已经有 journal 了
+linux.welcome.find = 在运行 journal 的电脑或任意已配对设备上打开你的 journal 仪表盘。在手机上，先进入“更多”。在“网络”视图中滚动到“设备”，然后选择“配对设备”。
+linux.welcome.here = 在这台设备上
+linux.welcome.intro = 现在就可以开始。在连接你的 journal 之前，你的记忆会先留在这台设备上等待。
+linux.welcome.legendbook = 在你的 journal 里
+linux.welcome.legenddevice = 在这台设备上
+linux.welcome.legendplay = 重播动画
+linux.welcome.linux = linux
+linux.welcome.local = 在连接你的 journal 之前，你的记忆会先留在这台设备上等待。
+linux.welcome.mac = mac
+linux.welcome.range = 先连接你的 journal，这样你只需选择一次要回溯多久。
+linux.welcome.save = 这台设备无法保存你的选择。重试。
+linux.welcome.service = 从主页启动 solstone 应用以使用配对链接。
+linux.welcome.some = 这台设备上还有一些记忆在等待。
+linux.welcome.title = 欢迎使用 solstone。
+linux.welcome.unknown = 这台设备暂时无法显示完整数量。
+linux.welcome.waiting = { $count ->
+   *[other] { $formatted } 条记忆等待中
+}
+linux.welcome.where = 看看在哪里
+linux.welcome.windows = windows
+linux.window.audioactivityonly = 在“屏幕”下关闭“仅桌面活动”，保存设置，然后重启应用。
+linux.window.audiobreath = 即使屏幕关闭，solstone 应用也会为你的 journal 收下音频。
+linux.window.audioinputs = 麦克风和电脑声音
+linux.window.audiounavailable = 检查声音设置，然后关闭音频再重新打开。
+linux.window.browserdiscard = 丢弃等待中的浏览器页面
+linux.window.browserdiscardcommit = 丢弃页面
+linux.window.browserdiscardconfirm = 仍在等待进入你的 journal 的浏览器页面会从这台电脑移除。
+linux.window.browserdiscarded = 已丢弃
+linux.window.browserdiscardfailed = 未能完成丢弃。剩余内容仍在这台电脑上。
+linux.window.browserroomfull = 这台电脑上存放浏览器页面的空间已满。在等待中的页面进入你的 journal 或被丢弃之前，不会再有新页面进来。
+linux.window.screenactivityfailed = 无法在这台电脑上保存桌面活动。检查可用空间，然后选择“重试”。
+linux.window.screenloginunavailabledetail = 无法检查哪个会话在前台。确认 { $literal1 } 正在运行，然后选择“重试”。
+linux.window.screenunreachabledetail = 连不上你的桌面会话。选择“重试”，或退出登录后重新登录。
+linux.window.terminalrestarting = 终端接收无法保持运行。选择“重试”。
+linux.window.terminaltmuxmissing = 在这台电脑上找不到 { $literal1 }。安装 { $literal1 } 后，选择“重试”。
+linux.window.terminalwaitinglegacy = 仍安装着 solstone for { $literal1 }。在终端中运行 { $literal2 } terminal on 以将其迁过来。
+linux.window.whatiswaiting = 等待同步的内容

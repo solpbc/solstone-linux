@@ -75,7 +75,7 @@ linux.addmore.localfoldersdesc = Notizen, Dokumente und Bilder aus ausgewählten
 
 linux.addmore.localobsidiandesc = Markdown-Notizen aus einem lokalen Vault
 
-linux.addmore.localscreendesc = Bildschirm, Audio und Desktop-Aktivität
+linux.addmore.localscreendesc = dein Bildschirm und deine Desktop-Aktivität
 
 linux.addmore.localscreenshotsdesc = Bildschirmfotos, die auf diesem Computer gespeichert sind
 
@@ -1550,7 +1550,7 @@ linux.import.statusrow.a11y = Import, { $detail }.
 
 linux.import.steperror = dieser Schritt konnte nicht abgeschlossen werden. versuch es noch einmal.
 
-linux.import.storeerror = die Importe auf diesem Gerät konnten nicht gelesen werden. nichts wurde entfernt. starte die solstone-App neu, um es noch einmal zu versuchen.
+linux.import.storeerror = die Importe auf diesem Computer konnten nicht gelesen werden. nichts wurde entfernt.
 
 linux.import.tile.a11y = Import, { $state }. { $detail }.
 
@@ -2235,7 +2235,7 @@ linux.window.screenaudioandactivitystillon = Ton und Desktop-Aktivität sind noc
 
 linux.window.screenaudiostillon = Ton ist noch an.
 
-linux.window.screenbreath = solange das an ist, nimmt die solstone-App den Inhalt deines Bildschirms, den Ton und die Information darüber entgegen, welche Apps und Fenster du nutzt. das alles geht in dein Journal.
+linux.window.screenbreath = die solstone-App nimmt für dein Journal entgegen, was auf deinem Bildschirm ist. Desktop-Aktivität startet mit Bildschirm, außer du schaltest sie unten aus.
 
 linux.window.screenloginunavailable = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist.
 
@@ -2245,9 +2245,9 @@ linux.window.screenmissingelementsx11 = die Bildschirm-Annahme kann nicht starte
 
 linux.window.screenretrying = die Bildschirm-Annahme ist beim ersten Versuch nicht gestartet. der Versuch wird gleich wiederholt.
 
-linux.window.screensharingnotallowed = Bildschirmfreigabe war nicht erlaubt. wähle erneut versuchen, um deinen Bildschirm zu teilen.
+linux.window.screensharingnotallowed = Bildschirmfreigabe war nicht erlaubt. wähle "erneut versuchen", um deinen Bildschirm zu teilen, oder schalte Bildschirm aus, um die Desktop-Aktivität zu stoppen.
 
-linux.window.screensound = zum Ton gehört, was dein Mikrofon liefert und was dieser Computer abspielt. ohne Mikrofon wird beides nicht entgegengenommen.
+linux.window.screensound = zum Ton gehört, was dein Mikrofon liefert und was dieser Computer abspielt. ist eins nicht verfügbar, kommt das andere trotzdem herein.
 
 linux.window.screenstartfailed = Bildschirm-Annahme konnte nicht starten.
 
@@ -3099,3 +3099,175 @@ linux.pair.unfinished = die Kopplung ist nicht bestätigt
 linux.pair.unknown = die Verbindung konnte nicht überprüft werden
 
 linux.pair.unreadable = die mark deines Journals konnte nicht angezeigt werden. versuch es noch einmal, bevor du koppelst.
+linux.addmore.localclaudecodedesc = was du in Claude Code getippt hast, die Antwort davor und die letzte Antwort jeder Sitzung
+linux.addmore.localcodexdesc = was du in Codex getippt hast, die Antwort davor und die letzte Antwort jeder Sitzung
+linux.agents.automationwarning = nutze das nur für Sitzungen, in die du selbst tippst. vermeide es, wenn ein anderes Tool { $agent } hier steuert oder einbettet, da automatisierte Eingaben genauso aussehen wie deine.
+linux.agents.checking = Sitzungen werden geprüft…
+linux.agents.checkingdetail = deine { $agent }-Sitzungen werden geprüft…
+linux.agents.choicehelper = mit "eingeschaltet lassen" geht dein vorhandener Verlauf in dein Journal, und die Quelle bleibt für neue Sitzungen an. mit "einmal importieren" holst du deinen vorhandenen Verlauf einmal herein, und sie bleibt aus.
+linux.agents.claudecodebreath = die solstone-App nimmt entgegen, was du in Claude Code getippt hast, zusammen mit der Antwort davor sowie der letzten Antwort jeder Sitzung, sobald die Sitzung 30 Minuten lang ruhig war. all das geht in dein Journal. Tool-Ausgaben sowie nicht interaktive oder SDK-Sitzungen bleiben draußen. Prompts, die älter sind als die aufbewahrten Transkripte von Claude Code, kommen ohne Antworten an.
+linux.agents.cli.about = Sitzungsquellen für Claude Code und Codex verwalten
+linux.agents.cli.busyline = { $agent }-Sitzungen werden bearbeitet…
+linux.agents.cli.helpwarning = nutze das nur für Sitzungen, in die du selbst tippst. vermeide es, wenn ein anderes Tool Claude Code oder Codex hier steuert oder einbettet, da automatisierte Eingaben genauso aussehen wie deine.
+linux.agents.cli.nonefound = keine Sitzungsprotokolle von Claude Code oder Codex an den üblichen Orten gefunden.
+linux.agents.cli.notdetected = keine { $agent }-Sitzungsprotokolle am üblichen Ort gefunden.
+linux.agents.cli.offabout = eine Coding-Agent-Quelle ausschalten
+linux.agents.cli.onabout = eine Coding-Agent-Quelle einschalten (inklusive vorhandenem Verlauf)
+linux.agents.cli.onceabout = vorhandenen Verlauf einmal importieren, ohne die Quelle einzuschalten
+linux.agents.cli.oncestarted = dein { $agent }-Verlauf wird einmal importiert. danach bleibt { $agent } aus.
+linux.agents.cli.statusabout = erkannte Coding-Agent-Quellen und ihren Status anzeigen
+linux.agents.cli.statusline = { $agent }: { $state }
+linux.agents.cli.turnedoff = { $agent } ist aus. was bereits in deinem Journal ist, bleibt dort.
+linux.agents.cli.turnedon = { $agent } ist an, inklusive deines vorhandenen Verlaufs.
+linux.agents.cli.warning = Hinweis: nutze das nur für Sitzungen, in die du selbst tippst. vermeide es, wenn ein anderes Tool { $agent } hier steuert oder einbettet, da automatisierte Eingaben genauso aussehen wie deine.
+linux.agents.codexbreath = die solstone-App nimmt entgegen, was du in Codex getippt hast, zusammen mit der Antwort davor sowie der letzten Antwort jeder Sitzung, sobald die Sitzung 30 Minuten lang ruhig war. all das geht in dein Journal. Tool-Ausgaben sowie nicht interaktive oder SDK-Sitzungen bleiben draußen.
+linux.agents.importing = Verlauf wird importiert…
+linux.agents.importingdetail = dein { $agent }-Verlauf wird importiert…
+linux.agents.importonce = einmal importieren
+linux.agents.keepon = eingeschaltet lassen
+linux.agents.paused = pausiert, solange die solstone-App pausiert ist.
+linux.agents.staysinjournal = was bereits in deinem Journal ist, bleibt dort, wenn du das ausschaltest.
+linux.agents.trouble = Probleme mit deinen { $agent }-Sitzungen. prüfe, ob deine { $agent }-Sitzungsprotokolle lesbar sind und dein Journal erreichbar sowie auf dem neuesten Stand ist, und versuch es dann noch einmal.
+linux.agents.troublesub = konnte nicht abgeschlossen werden
+linux.agents.turnoff = ausschalten
+linux.agents.waiting = { $count ->
+    [one] 1 wartet auf den Abgleich
+   *[other] { $display } warten auf den Abgleich
+}
+linux.copy.noticealerts = Benachrichtigungen auf diesem Computer
+linux.copy.noticealertsoff = aus. schalte das ein, um Desktop-Banner über deine Desktop-Sitzung zu erhalten.
+linux.copy.noticealertson = an. neue Benachrichtigungen erscheinen als Desktop-Banner.
+linux.copy.noticeapionly = der Benachrichtigungsverlauf ist in deinem Journal noch nicht bereit. aktualisiere dein Journal, um ihn hier zu öffnen.
+linux.copy.noticedenied = dieser Computer kann den Benachrichtigungsverlauf nicht öffnen.
+linux.copy.noticeheadless = Befehlszeilen-Installationen ohne Desktop zeigen keine Banner. öffne stattdessen den Benachrichtigungsverlauf in deinem Journal.
+linux.copy.noticehistory = Benachrichtigungsverlauf
+linux.copy.noticehistorybody = in deinem Journal gespeicherte Benachrichtigungen öffnen.
+linux.copy.noticehistoryopen = Benachrichtigungsverlauf öffnen
+linux.copy.noticelocked = entsperre dein Journal und versuch es mit dem Benachrichtigungsverlauf erneut.
+linux.copy.noticeportal = einige Linux-Desktops öffnen die App nicht, wenn du auf ein Banner klickst. passiert beim Klicken nichts, öffne den Benachrichtigungsverlauf hier.
+linux.copy.noticesection = Benachrichtigungen
+linux.copy.noticeunavailable = in dieser Sitzung hat kein Desktop-Benachrichtigungsdienst geantwortet. der Benachrichtigungsverlauf funktioniert hier weiterhin.
+linux.copy.noticeunsupported = dein Journal hat noch keinen Benachrichtigungsverlauf.
+linux.glow.close.a11y = Glow schließen
+linux.glow.editor.placeholder.a11y = getippter Gedanke
+linux.glow.guide.desktop.body = im Sprachmodus ist dein Mikrofon an, und was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal außerdem deine eigene Stimme bei.
+linux.glow.guide.desktop.cta = verstanden
+linux.glow.guide.desktop.title = so funktioniert Glow
+linux.glow.guide.footer.desktop = Tippen schaltet das Mikrofon stumm. Wegwechseln, Minimieren oder Sperren des Bildschirms beendet den Glow ebenfalls.
+linux.glow.guide.motion.pause.a11y = Animationen pausieren
+linux.glow.guide.motion.play.a11y = Animationen abspielen
+linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W oder oben rechts auf × zeigen
+linux.glow.guide.tile.finish.title = fertig
+linux.glow.guide.tile.open.caption.linux = Ctrl+G in der App · Panel-Symbol oder Glow-Einstellungen
+linux.glow.guide.tile.open.title = Glow öffnen
+linux.glow.guide.tile.type.caption.desktop = in die Mitte klicken oder lostippen
+linux.glow.guide.tile.type.title = stattdessen tippen
+linux.glow.guide.tile.voice.caption.winlinux = auf den Rand klicken oder Ctrl+Shift+M
+linux.glow.guide.tile.voice.title = zurück zur Sprache
+linux.glow.home.action.hint.desktop = öffnet einen privaten Bereich zum Sprechen oder Tippen in dein Journal
+linux.glow.menu.item = Glow öffnen
+linux.glow.mode.type.a11y = zum Tippen wechseln
+linux.glow.mode.voice.a11y = zur Sprache wechseln
+linux.glow.name = Glow
+linux.glow.settings.guide.button = zeigen, wie Glow funktioniert
+linux.glow.settings.inputs.heading = Eingänge
+linux.glow.settings.mic.default = Systemstandard
+linux.glow.settings.mic.label = Mikrofon
+linux.glow.settings.mic.listfailed = Mikrofone konnten nicht aufgelistet werden
+linux.glow.settings.mic.none = kein Mikrofon gefunden
+linux.glow.settings.mic.selectedmissing = { $name } ist nicht verbunden
+linux.glow.settings.savefailed = deine Glow-Einstellungen konnten nicht gespeichert werden. versuch es in einem Moment noch einmal.
+linux.glow.settings.scene.garden = Garten
+linux.glow.settings.scene.heading = Szene
+linux.glow.settings.scene.stars = Sterne
+linux.glow.settings.sensitivity.heading = Sprachempfindlichkeit
+linux.glow.settings.sensitivity.help = wie stark die Szene auf eine leise Stimme reagiert.
+linux.glow.settings.sensitivity.reset = auf 3x zurücksetzen
+linux.glow.state.miclost = Mikrofon getrennt · zu Tippen gewechselt
+linux.glow.state.micmissing = kein Mikrofon gefunden · nur Tippen
+linux.glow.state.micselectedmissing = gewähltes Mikrofon nicht verbunden · nur Tippen
+linux.glow.state.micunavailable = Mikrofon nicht verfügbar · nur Tippen
+linux.glow.state.notready = Glow ist auf diesem Gerät noch nicht bereit. er muss noch die Einrichtung aus deinem Journal abschließen.
+linux.glow.state.notready.retry = erneut versuchen
+linux.glow.state.openfailed = Glow konnte gerade nicht geöffnet werden. versuch es in einem Moment noch einmal.
+linux.glow.state.savefailed.generic = ein Glow konnte auf diesem Gerät nicht gespeichert werden. versuch es in einem Moment noch einmal.
+linux.glow.state.savefailed.storagefull = ein Glow konnte nicht gespeichert werden, weil der Speicher voll ist. gib auf diesem Gerät Speicherplatz frei und versuch es noch einmal.
+linux.glow.state.sendconflict = ein Glow konnte nicht zu deinem Journal hinzugefügt werden und blieb auf diesem Gerät.
+linux.health.synchealthwaiting = Zustand des Abgleichs: verbunden; wartet auf den Abgleich
+linux.health.syncwaiting = Abgleich: verbunden; wartet auf den Abgleich
+linux.pill.syncing = wird abgeglichen: { $count }
+linux.pill.syncinglinger = wird abgeglichen
+linux.pill.waiting = wartend: { $count }
+linux.pill.waitingunconfirmed = wartet auf den Abgleich
+linux.screenshots.unreadable = { $folder } kann nicht gelesen werden.
+linux.shell.browserroomfull = gerade kein Platz für weitere Browserseiten.
+linux.shell.screenactivityfailed = Desktop-Aktivität konnte nicht gespeichert werden.
+linux.shell.terminalrestarting = die Terminal-Annahme konnte nicht weiterlaufen.
+linux.shell.terminaltmuxmissing = { $literal1 } konnte nicht gefunden werden.
+linux.shell.terminalwaitinglegacy = solstone für { $literal1 } ist noch installiert.
+linux.shell.withactivity = mit Aktivität
+linux.technical.heldnote = auf diesem Computer zurückgehaltene Elemente konnten nicht zugestellt oder abgeschlossen werden. abgelehnte Elemente versucht die App von selbst erneut. entferne hier nur eines, wenn du es nicht behalten willst.
+linux.technical.removeconfirm = dieses zurückgehaltene Element von diesem Computer entfernen? das lässt sich nicht rückgängig machen.
+linux.technical.removefailed = dieses Element konnte gerade nicht entfernt werden. versuch es in einem Moment noch einmal.
+linux.technical.removing = wird entfernt…
+linux.tile.manage = in Kacheln verwalten
+linux.tile.moreoptions = weitere Optionen
+linux.tile.notice.busy = zu viele Kacheln sind in deinem Journal offen. schließe eine, die du nicht nutzt, oder versuch es später noch einmal.
+linux.tile.notice.cantopenhere = Kacheln können auf diesem Computer nicht geöffnet werden.
+linux.tile.notice.closed = diese Kachel wurde geschlossen. öffne sie erneut auf Start, wenn sie noch dort ist.
+linux.tile.notice.offline = dein Journal ist gerade nicht erreichbar. verbinde dich erneut, um diese Kachel zu öffnen.
+linux.tile.reload = neu laden
+linux.tile.reloadtile = Kachel neu laden
+linux.tile.unpin = von Start entfernen
+linux.tray.connectedwaiting = verbunden · wartend: { $count }
+linux.tray.connectedwaitingunconfirmed = verbunden · wartet auf den Abgleich
+linux.tray.connecting = wird verbunden…
+linux.tray.syncing = wird abgeglichen: { $count }
+linux.welcome.alert = verbinde dein Journal, um Hinweise von ihm zu erhalten.
+linux.welcome.another = anderen Computer verwenden
+linux.welcome.begin = lass uns mit dem Erinnern beginnen
+linux.welcome.confirm = wenn du bestätigst, gehen deine wartenden Erinnerungen in dieses Journal.
+linux.welcome.connect = dein Journal verbinden
+linux.welcome.create = dein Journal erstellen
+linux.welcome.demodevices = Geräte
+linux.welcome.demonetwork = Netzwerk
+linux.welcome.demopair = Gerät koppeln
+linux.welcome.existing = ich habe schon ein Journal
+linux.welcome.find = öffne das Dashboard deines Journals auf dem Computer, auf dem es läuft, oder auf einem bereits damit gekoppelten Gerät. auf einem Telefon starte über "mehr". scrolle in der Ansicht Netzwerk zu Geräte und wähle "Gerät koppeln".
+linux.welcome.here = auf diesem Gerät
+linux.welcome.intro = du kannst jetzt starten. deine Erinnerungen warten auf diesem Gerät, bis du dein Journal verbindest.
+linux.welcome.legendbook = in deinem Journal
+linux.welcome.legenddevice = auf diesem Gerät
+linux.welcome.legendplay = Animation erneut abspielen
+linux.welcome.linux = Linux
+linux.welcome.local = deine Erinnerungen warten auf diesem Gerät, bis du dein Journal verbindest.
+linux.welcome.mac = Mac
+linux.welcome.range = verbinde zuerst dein Journal, damit du nur einmal wählen musst, wie weit es zurückgehen soll.
+linux.welcome.save = deine Auswahl konnte auf diesem Gerät nicht gespeichert werden. versuch es noch einmal.
+linux.welcome.service = starte die solstone-App von Start aus, um einen Kopplungslink zu nutzen.
+linux.welcome.some = einige Erinnerungen warten auf diesem Gerät.
+linux.welcome.title = willkommen bei solstone.
+linux.welcome.unknown = dieses Gerät kann die volle Anzahl noch nicht anzeigen.
+linux.welcome.waiting = { $count ->
+    [one] { $formatted } Erinnerung wartet
+   *[other] { $formatted } Erinnerungen warten
+}
+linux.welcome.where = zeig mir, wo
+linux.welcome.windows = Windows
+linux.window.audioactivityonly = schalte unter Bildschirm "nur Aktivität" aus, speichere die Einstellungen und starte die App neu.
+linux.window.audiobreath = die solstone-App nimmt Ton für dein Journal entgegen, auch wenn Bildschirm aus ist.
+linux.window.audioinputs = Mikrofon und Computerton
+linux.window.audiounavailable = prüfe deine Toneinstellungen und schalte Audio dann aus und wieder ein.
+linux.window.browserdiscard = wartende Browserseiten verwerfen
+linux.window.browserdiscardcommit = Seiten verwerfen
+linux.window.browserdiscardconfirm = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem Computer entfernt.
+linux.window.browserdiscarded = verworfen
+linux.window.browserdiscardfailed = das Verwerfen konnte nicht abgeschlossen werden. was übrig ist, liegt weiterhin auf diesem Computer.
+linux.window.browserroomfull = der Platz für Browserseiten auf diesem Computer ist voll. es kommen keine neuen Seiten herein, bis wartende Seiten in dein Journal gehen oder du sie verwirfst.
+linux.window.screenactivityfailed = Desktop-Aktivität konnte auf diesem Computer nicht gespeichert werden. prüfe den freien Speicherplatz und wähle dann "erneut versuchen".
+linux.window.screenloginunavailabledetail = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist. prüfe, ob { $literal1 } läuft, und wähle dann "erneut versuchen".
+linux.window.screenunreachabledetail = deine Desktop-Sitzung ist nicht erreichbar. wähle "erneut versuchen", oder melde dich ab und wieder an.
+linux.window.terminalrestarting = die Terminal-Annahme konnte nicht weiterlaufen. wähle "erneut versuchen".
+linux.window.terminaltmuxmissing = { $literal1 } konnte auf diesem Computer nicht gefunden werden. installiere { $literal1 } und wähle dann "erneut versuchen".
+linux.window.terminalwaitinglegacy = solstone für { $literal1 } ist noch installiert. führe { $literal2 } terminal on in einem Terminal aus, um es herüberzuholen.
+linux.window.whatiswaiting = was wartet
