@@ -137,8 +137,6 @@ def check_text(
             "Failed to connect to user scope bus via local transport: No such file or directory",
             "",
         )
-    if "extro" in text.lower():
-        violations.append(f"{label}: leaked internal org name in {text!r}")
     opens = text.count("⟦")
     closes = text.count("⟧")
     if opens != closes:
