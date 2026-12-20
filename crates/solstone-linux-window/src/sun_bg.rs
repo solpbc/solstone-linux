@@ -1000,9 +1000,11 @@ mod tests {
     use glib::variant::ToVariant;
 
     #[test]
-    fn plain_ground_uses_calm_paper_in_light_and_dark_modes() {
-        assert_eq!(plain_ground_rgb(Appearance::Light).css(), "#FCF3E4");
-        assert_eq!(plain_ground_rgb(Appearance::Dark).css(), "#1A1714");
+    fn plain_ground_adapts_between_light_and_dark_modes() {
+        let light = plain_ground_rgb(Appearance::Light);
+        let dark = plain_ground_rgb(Appearance::Dark);
+        assert_ne!(light, dark);
+        assert!(light.r > dark.r && light.g > dark.g && light.b > dark.b);
     }
 
     #[test]

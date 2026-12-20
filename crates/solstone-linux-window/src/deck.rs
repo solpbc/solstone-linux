@@ -5352,12 +5352,11 @@ fn is_authoritatively_unpaired(
     match snap.reading {
         ServiceReading::Answering => snap.durable == "unpaired",
         ServiceReading::Stopped => snap.bus_owner.is_none() && !has_persisted_pairing,
-        ServiceReading::Checking => {
+        ServiceReading::Checking | ServiceReading::Unavailable => {
             start_snap.phase == ServiceStartPhase::Starting
                 && snap.bus_owner.is_none()
                 && !has_persisted_pairing
         }
-        ServiceReading::Unavailable => false,
     }
 }
 
@@ -10480,7 +10479,9 @@ impl StartUi {
             }
             ServiceReading::Unavailable => {
                 self.auto_start_armed = false;
-                self.clear_all_pending_switches();
+                if self.flight != StartFlight::Starting {
+                    self.clear_all_pending_switches();
+                }
                 (StartTrigger::None, Vec::new())
             }
             ServiceReading::Checking => (StartTrigger::None, Vec::new()),
@@ -12286,10 +12287,36 @@ mod tests {
         ));
         assert!(ctl2.pending_switches.is_empty());
 
-        // Unavailable clears pending switches (config.json already holds the persisted value).
+        // Unavailable when NOT starting clears pending switches (config.json already holds the persisted value).
         ctl2.record_pending_switch(OwnerSwitch::Audio, true);
         let _ = ctl2.on_reading(ServiceReading::Unavailable, None);
         assert!(ctl2.pending_switches.is_empty());
+
+        // Intermediate systemd `activating` poll during an in-flight start reports
+        // ServiceReading::Unavailable + ServicePresence::Active; it MUST NOT wipe
+        // pending_switches before the service finishes booting and answers on D-Bus.
+        let mut ctl_boot = StartUi::new();
+        assert!(ctl_boot.apply_switch_save_outcome(
+            OwnerSwitch::Audio,
+            true,
+            SwitchSaveOutcome::SavedForStart,
+            false,
+        ));
+        let StartTrigger::SpawnStart { .. } = ctl_boot.request_auto_start(ServiceReading::Stopped)
+        else {
+            panic!("expected SpawnStart");
+        };
+        assert_eq!(ctl_boot.flight, StartFlight::Starting);
+        let (mid_trigger, mid_replay) =
+            ctl_boot.on_reading(ServiceReading::Unavailable, Some(ServicePresence::Active));
+        assert_eq!(mid_trigger, StartTrigger::None);
+        assert!(mid_replay.is_empty());
+        assert_eq!(ctl_boot.pending_switches, vec![(OwnerSwitch::Audio, true)]);
+        let (_, boot_replay) =
+            ctl_boot.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        let boot_pairs: Vec<(OwnerSwitch, bool)> =
+            boot_replay.iter().map(|r| (r.which, r.on)).collect();
+        assert_eq!(boot_pairs, vec![(OwnerSwitch::Audio, true)]);
 
         // Failed D-Bus replay is retained for retry unless superseded by a newer owner toggle.
         ctl2.record_pending_switch(OwnerSwitch::Audio, true);
@@ -12394,7 +12421,8 @@ mod tests {
         assert!(!is_authoritatively_unpaired(&checking, &starting, true));
         assert!(!is_authoritatively_unpaired(&checking, &idle, false));
 
-        // ServiceReading::Unavailable -> NEVER masked as unpaired.
+        // ServiceReading::Unavailable -> NEVER masked as unpaired when Idle/Unavailable/Failed,
+        // and only stays unpaired during an active Starting boot when no pairing is persisted.
         let mut unavailable = ServiceSnap::unread();
         unavailable.reading = ServiceReading::Unavailable;
         assert!(!is_authoritatively_unpaired(
@@ -12403,6 +12431,13 @@ mod tests {
             false
         ));
         assert!(!is_authoritatively_unpaired(&unavailable, &idle, false));
+        let failed = ServiceStartSnapshot {
+            phase: ServiceStartPhase::Failed,
+            detail: "unit failed".into(),
+        };
+        assert!(!is_authoritatively_unpaired(&unavailable, &failed, false));
+        assert!(is_authoritatively_unpaired(&unavailable, &starting, false));
+        assert!(!is_authoritatively_unpaired(&unavailable, &starting, true));
     }
 
     #[test]
