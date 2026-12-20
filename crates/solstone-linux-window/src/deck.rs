@@ -404,6 +404,7 @@ struct DeckState {
     page_open: Rc<Cell<bool>>,
     unpaired_status_requested: Rc<Cell<bool>>,
     welcome_connect: Rc<Cell<bool>>,
+    persisted_pairing_present: Rc<Cell<bool>>,
     service_wake: Rc<tokio::sync::Notify>,
     catalog: Rc<RefCell<CatalogState>>,
     runtime: Rc<RefCell<DeckRuntime>>,
@@ -1057,6 +1058,11 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         journal_mark_shown: RefCell::new(None),
     });
 
+    let initial_persisted_pairing = match deck_fixture.as_ref().and_then(|fx| fx.paired) {
+        Some(paired) => paired,
+        None => !solstone_linux::local_journal::app_pairing_is_absent(),
+    };
+
     let state = Rc::new(DeckState {
         ui: Rc::clone(&ui),
         view: Rc::clone(&view),
@@ -1068,6 +1074,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         page_open: Rc::clone(&page_open),
         unpaired_status_requested: Rc::new(Cell::new(false)),
         welcome_connect: Rc::new(Cell::new(false)),
+        persisted_pairing_present: Rc::new(Cell::new(initial_persisted_pairing)),
         service_wake: Rc::new(tokio::sync::Notify::new()),
         catalog: Rc::new(RefCell::new(initial_catalog)),
         runtime: Rc::new(RefCell::new(DeckRuntime {
@@ -1344,22 +1351,25 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         let back: Rc<dyn Fn()> = Rc::new(move || close_pane(&state_back, false));
         let state_pill = Rc::clone(&state);
         pill.connect_clicked(move |_| {
-            state_pill.unpaired_status_requested.set(true);
             let narrow =
                 shell_model::width_class(state_pill.ui.window.width()) == WidthClass::Phone;
             if narrow && !state_pill.page_open.get() {
+                state_pill.unpaired_status_requested.set(true);
                 state_pill.page_open.set(true);
                 state_pill.ui.unpaired_setup_pane.set_visible(false);
                 state_pill.ui.page.show_status();
                 apply_layout(&state_pill);
             } else if !narrow && !state_pill.page_open.get() {
+                state_pill.unpaired_status_requested.set(true);
                 state_pill.ui.unpaired_setup_pane.set_visible(false);
                 state_pill.ui.page.show_status();
                 apply_layout(&state_pill);
             } else {
                 close_pane(&state_pill, false);
-                state_pill.unpaired_status_requested.set(true);
-                apply_layout(&state_pill);
+                if !narrow {
+                    state_pill.unpaired_status_requested.set(true);
+                    apply_layout(&state_pill);
+                }
             }
         });
         let state_close_btn = Rc::clone(&state);
@@ -4809,27 +4819,32 @@ async fn save_owner_switch(which: OwnerSwitch, on: bool) -> SwitchSaveOutcome {
     }
 }
 
+fn leave_welcome_connect(state: &DeckState) {
+    if state.welcome_connect.replace(false) {
+        notify_ui_start_or_layout();
+    }
+}
+
 /// Persist a local `OwnerSwitch` toggle, recording a pending replay write when the
 /// daemon is booting (or about to boot) so switch flips during boot are never lost,
-/// and transparently auto-starting the stopped local service when toggled ON.
+/// clearing any stale queued entry once D-Bus accepts a write or the switch turns off
+/// while stopped, and transparently auto-starting the stopped local service when toggled ON.
 async fn toggle_owner_switch(state: &Rc<DeckState>, which: OwnerSwitch, on: bool) -> bool {
     let was_starting = {
         let start = state.ui.start.borrow();
         start.flight == StartFlight::Starting || start.auto_start_armed
     };
-    match save_owner_switch(which, on).await {
-        SwitchSaveOutcome::AppliedViaDbus => true,
-        SwitchSaveOutcome::SavedForStart => {
-            if was_starting || on {
-                state.ui.start.borrow_mut().record_pending_switch(which, on);
-            }
-            if on {
-                ensure_service_started_for_state(state);
-            }
-            true
-        }
-        SwitchSaveOutcome::Failed => false,
+    let outcome = save_owner_switch(which, on).await;
+    let should_start =
+        state
+            .ui
+            .start
+            .borrow_mut()
+            .apply_switch_save_outcome(which, on, outcome, was_starting);
+    if should_start {
+        ensure_service_started_for_state(state);
     }
+    outcome != SwitchSaveOutcome::Failed
 }
 
 fn owner_switch_value(view: &View, which: OwnerSwitch) -> bool {
@@ -4867,7 +4882,7 @@ fn clear_browsers_discard_feedback(page: &Page) {
 }
 
 fn open_tile(state: &Rc<DeckState>, id: TileId) {
-    state.welcome_connect.set(false);
+    leave_welcome_connect(state);
     if let Some(first) = &state.ui.welcome {
         first.leave();
     }
@@ -4903,7 +4918,7 @@ fn open_tile(state: &Rc<DeckState>, id: TileId) {
 }
 
 fn open_add_more(state: &Rc<DeckState>) {
-    state.welcome_connect.set(false);
+    leave_welcome_connect(state);
     clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(ShelfRow::Home);
     state.selected.set(Some(SelectedPane::AddMore));
@@ -4922,7 +4937,7 @@ fn open_add_more(state: &Rc<DeckState>) {
 }
 
 fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
-    state.welcome_connect.set(false);
+    leave_welcome_connect(state);
     if let Some(first) = &state.ui.welcome {
         first.leave();
     }
@@ -4976,7 +4991,7 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
 }
 
 fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
-    state.welcome_connect.set(false);
+    leave_welcome_connect(state);
     if let Some(first) = &state.ui.welcome {
         first.leave();
     }
@@ -4992,10 +5007,16 @@ fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
         state.unpaired_status_requested.set(false);
         state.ui.page.show_status();
     }
+    if which == ShelfRow::Journal && current_snap().bus_owner.is_none() {
+        ensure_service_started_for_state(state);
+    }
     if shelf_button_mode(state.ui.window.width()) {
         state.shelf_open.set(false);
     }
     apply_layout(state);
+    if which == ShelfRow::Journal {
+        notify_ui_start_or_layout();
+    }
 }
 
 fn reconcile_catalog_lifecycle(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
@@ -5320,13 +5341,32 @@ fn intake_has_any_rows(file: &IntakeFile) -> bool {
     }
 }
 
+fn is_authoritatively_unpaired(
+    snap: &ServiceSnap,
+    start_snap: &ServiceStartSnapshot,
+    has_persisted_pairing: bool,
+) -> bool {
+    if snap.pending {
+        return false;
+    }
+    match snap.reading {
+        ServiceReading::Answering => snap.durable == "unpaired",
+        ServiceReading::Stopped => snap.bus_owner.is_none() && !has_persisted_pairing,
+        ServiceReading::Checking => {
+            start_snap.phase == ServiceStartPhase::Starting
+                && snap.bus_owner.is_none()
+                && !has_persisted_pairing
+        }
+        ServiceReading::Unavailable => false,
+    }
+}
+
 fn should_show_unpaired_setup_pane(
-    paired: bool,
-    pending: bool,
+    authoritatively_unpaired: bool,
     has_waiting_or_intake: bool,
     unpaired_status_requested: bool,
 ) -> bool {
-    !paired && !pending && !has_waiting_or_intake && !unpaired_status_requested
+    authoritatively_unpaired && !has_waiting_or_intake && !unpaired_status_requested
 }
 
 fn has_waiting_or_intake(view: &View, snap: &ServiceSnap) -> bool {
@@ -6379,15 +6419,17 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     let page_open = state.page_open.get();
     let pane_open = home && (!phone || page_open);
     let view_ref = state.view.borrow();
+    let start_snap = ui.start.borrow().snapshot(snap.reading);
+    let authoritatively_unpaired = !view_ref.paired
+        && is_authoritatively_unpaired(&snap, &start_snap, state.persisted_pairing_present.get());
     let unpaired_doors = home
         && !page_open
         && should_show_unpaired_setup_pane(
-            view_ref.paired,
-            snap.pending,
+            authoritatively_unpaired,
             has_waiting_or_intake(&view_ref, &snap),
             state.unpaired_status_requested.get(),
         );
-    let show_compact_setup = phone && !pane_open && !view_ref.paired && !snap.pending;
+    let show_compact_setup = phone && !pane_open && authoritatively_unpaired;
     drop(view_ref);
     if home && !page_open {
         ui.unpaired_setup_pane.set_visible(unpaired_doors);
@@ -9406,7 +9448,7 @@ fn paint_pairing(
     paint_journal_facts(ui, view);
     paint_journal_name(ui, view);
     if snap.reading == ServiceReading::Answering && (snap.durable != "unpaired" || snap.pending) {
-        state.welcome_connect.set(false);
+        leave_welcome_connect(state);
         if let Some(first) = &ui.welcome {
             first.leave();
         }
@@ -9428,12 +9470,9 @@ fn paint_pairing(
         show_connect(
             ui,
             !starting
-                && matches!(
-                    view.service,
-                    ServiceReading::Stopped | ServiceReading::Unavailable
-                )
+                && view.service == ServiceReading::Stopped
                 && snap.bus_owner.is_none()
-                && solstone_linux::local_journal::app_pairing_is_absent(),
+                && !state.persisted_pairing_present.get(),
             None,
         );
         apply_mark_kind(&ui.pill_mark, MarkKind::Ring);
@@ -10098,14 +10137,29 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
             HOST_UP.with(|cell| cell.set(host));
             match fetch_service().await {
                 Ok(mut next) => {
+                    if !has_deck_fixture {
+                        state
+                            .persisted_pairing_present
+                            .set(next.durable != "unpaired");
+                    }
                     let (_, replay) = state.ui.start.borrow_mut().on_reading(
                         ServiceReading::Answering,
                         Some(solstone_linux::service::ServicePresence::Active),
                     );
                     if !replay.is_empty() {
-                        replay_pending_switches(&replay).await;
+                        let failed = replay_pending_switches(&replay).await;
+                        state
+                            .ui
+                            .start
+                            .borrow_mut()
+                            .reconcile_replay_results(&replay, &failed);
                         if let Ok(refreshed) = fetch_service().await {
                             next = refreshed;
+                            if !has_deck_fixture {
+                                state
+                                    .persisted_pairing_present
+                                    .set(next.durable != "unpaired");
+                            }
                         }
                     }
                     paint_start(&state.ui, true);
@@ -10131,17 +10185,28 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     // A timeout or a malformed reply can come from a live foreground
                     // app even when the unit is stopped. Only a missing bus owner
                     // lets the unit's inactive state earn a stopped verdict.
-                    let presence = if error == ControlClientError::NoOwner {
+                    let (presence, pairing_absent) = if error == ControlClientError::NoOwner {
                         gio::spawn_blocking(|| {
-                            solstone_linux::service::classify_user_service(
-                                &solstone_linux::cli::SystemRunner,
+                            (
+                                Some(solstone_linux::service::classify_user_service(
+                                    &solstone_linux::cli::SystemRunner,
+                                )),
+                                solstone_linux::local_journal::app_pairing_is_absent(),
                             )
                         })
                         .await
-                        .ok()
+                        .unwrap_or((None, false))
                     } else {
-                        None
+                        let absent = gio::spawn_blocking(
+                            solstone_linux::local_journal::app_pairing_is_absent,
+                        )
+                        .await
+                        .unwrap_or(false);
+                        (None, absent)
                     };
+                    if !has_deck_fixture {
+                        state.persisted_pairing_present.set(!pairing_absent);
+                    }
                     let reading = ServiceReading::unanswered(presence);
                     snap.borrow_mut().withdraw(presence);
                     if !has_deck_fixture {
@@ -10190,6 +10255,22 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
 }
 
 const START_TIMEOUT: Duration = Duration::from_secs(35);
+const MAX_SWITCH_REPLAY_RETRIES: u8 = 3;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PendingSwitchReplay {
+    which: OwnerSwitch,
+    on: bool,
+    epoch: u64,
+}
+
+fn owner_switch_index(which: OwnerSwitch) -> usize {
+    match which {
+        OwnerSwitch::Screen => 0,
+        OwnerSwitch::Audio => 1,
+        OwnerSwitch::Terminal => 2,
+    }
+}
 
 /// Where the unified service start controller stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10218,6 +10299,8 @@ struct StartUi {
     auto_start_armed: bool,
     timeout_source: Option<glib::SourceId>,
     pending_switches: Vec<(OwnerSwitch, bool)>,
+    switch_epochs: [u64; 3],
+    replay_failures: [u8; 3],
 }
 
 impl StartUi {
@@ -10231,6 +10314,8 @@ impl StartUi {
             auto_start_armed: false,
             timeout_source: None,
             pending_switches: Vec::new(),
+            switch_epochs: [0; 3],
+            replay_failures: [0; 3],
         }
     }
 
@@ -10238,6 +10323,23 @@ impl StartUi {
         if let Some(id) = self.timeout_source.take() {
             id.remove();
         }
+    }
+
+    fn bump_switch_epoch(&mut self, which: OwnerSwitch) {
+        let idx = owner_switch_index(which);
+        self.switch_epochs[idx] = self.switch_epochs[idx].wrapping_add(1);
+        self.replay_failures[idx] = 0;
+    }
+
+    fn clear_pending_switch(&mut self, which: OwnerSwitch) {
+        self.bump_switch_epoch(which);
+        self.pending_switches
+            .retain(|(existing, _)| *existing != which);
+    }
+
+    fn clear_all_pending_switches(&mut self) {
+        self.pending_switches.clear();
+        self.replay_failures = [0; 3];
     }
 
     fn begin_attempt(&mut self) -> StartTrigger {
@@ -10305,6 +10407,7 @@ impl StartUi {
     }
 
     fn record_pending_switch(&mut self, which: OwnerSwitch, on: bool) {
+        self.bump_switch_epoch(which);
         if let Some(entry) = self
             .pending_switches
             .iter_mut()
@@ -10316,11 +10419,39 @@ impl StartUi {
         }
     }
 
+    /// Reconcile a finished owner-switch save with the pending replay queue, returning
+    /// `true` when the stopped local service should be auto-started.
+    fn apply_switch_save_outcome(
+        &mut self,
+        which: OwnerSwitch,
+        on: bool,
+        outcome: SwitchSaveOutcome,
+        was_starting: bool,
+    ) -> bool {
+        let starting =
+            was_starting || self.flight == StartFlight::Starting || self.auto_start_armed;
+        match outcome {
+            SwitchSaveOutcome::AppliedViaDbus => {
+                self.clear_pending_switch(which);
+                false
+            }
+            SwitchSaveOutcome::SavedForStart => {
+                if starting || on {
+                    self.record_pending_switch(which, on);
+                } else {
+                    self.clear_pending_switch(which);
+                }
+                on
+            }
+            SwitchSaveOutcome::Failed => false,
+        }
+    }
+
     fn on_reading(
         &mut self,
         reading: ServiceReading,
         presence: Option<solstone_linux::service::ServicePresence>,
-    ) -> (StartTrigger, Vec<(OwnerSwitch, bool)>) {
+    ) -> (StartTrigger, Vec<PendingSwitchReplay>) {
         self.presence = presence;
         match reading {
             ServiceReading::Answering => {
@@ -10329,7 +10460,14 @@ impl StartUi {
                 self.detail.clear();
                 self.pending_detail.clear();
                 self.auto_start_armed = false;
-                let replay = std::mem::take(&mut self.pending_switches);
+                let replay = std::mem::take(&mut self.pending_switches)
+                    .into_iter()
+                    .map(|(which, on)| PendingSwitchReplay {
+                        which,
+                        on,
+                        epoch: self.switch_epochs[owner_switch_index(which)],
+                    })
+                    .collect();
                 (StartTrigger::None, replay)
             }
             ServiceReading::Stopped => {
@@ -10342,9 +10480,48 @@ impl StartUi {
             }
             ServiceReading::Unavailable => {
                 self.auto_start_armed = false;
+                self.clear_all_pending_switches();
                 (StartTrigger::None, Vec::new())
             }
             ServiceReading::Checking => (StartTrigger::None, Vec::new()),
+        }
+    }
+
+    fn reconcile_replay_results(
+        &mut self,
+        attempted: &[PendingSwitchReplay],
+        failed: &[PendingSwitchReplay],
+    ) {
+        for item in attempted {
+            let idx = owner_switch_index(item.which);
+            if !failed.contains(item) {
+                if self.switch_epochs[idx] == item.epoch {
+                    self.replay_failures[idx] = 0;
+                }
+                continue;
+            }
+            // A newer toggle while the D-Bus write was in flight supersedes this replay.
+            if self.switch_epochs[idx] != item.epoch {
+                continue;
+            }
+            self.replay_failures[idx] = self.replay_failures[idx].saturating_add(1);
+            if self.replay_failures[idx] < MAX_SWITCH_REPLAY_RETRIES {
+                if !self
+                    .pending_switches
+                    .iter()
+                    .any(|(existing, _)| *existing == item.which)
+                {
+                    self.pending_switches.push((item.which, item.on));
+                }
+            } else {
+                eprintln!(
+                    "solstone-linux-window: could not replay pending switch {}={} after {} attempts",
+                    owner_switch_field(item.which),
+                    item.on,
+                    self.replay_failures[idx],
+                );
+                self.replay_failures[idx] = 0;
+            }
         }
     }
 
@@ -10370,6 +10547,7 @@ impl StartUi {
                 self.flight = StartFlight::Failed;
                 self.detail = trimmed;
                 self.pending_detail.clear();
+                self.clear_all_pending_switches();
                 true
             }
         }
@@ -10381,6 +10559,7 @@ impl StartUi {
             return false;
         }
         self.flight = StartFlight::Failed;
+        self.clear_all_pending_switches();
         if self.detail.is_empty() && !self.pending_detail.is_empty() {
             self.detail = std::mem::take(&mut self.pending_detail);
         }
@@ -10479,17 +10658,42 @@ fn paint_start(ui: &Ui, answering: bool) {
     }
 }
 
-async fn replay_pending_switches(switches: &[(OwnerSwitch, bool)]) {
-    let Ok(client) = crate::dbus_session::session_client().await else {
-        return;
+async fn replay_pending_switches(switches: &[PendingSwitchReplay]) -> Vec<PendingSwitchReplay> {
+    let client = match crate::dbus_session::session_client().await {
+        Ok(client) => client,
+        Err(error) => {
+            eprintln!(
+                "solstone-linux-window: could not connect to session bus to replay {} pending switch(es): {error}",
+                switches.len()
+            );
+            return switches.to_vec();
+        }
     };
-    for &(which, on) in switches {
-        let field = owner_switch_field(which);
-        let _ = crate::dbus_session::note_result(
+    let mut failed = Vec::new();
+    for &item in switches {
+        let field = owner_switch_field(item.which);
+        match crate::dbus_session::note_result(
             &client,
-            client.write_setting(field, &on.to_string()).await,
-        );
+            client.write_setting(field, &item.on.to_string()).await,
+        ) {
+            Ok(reply) if setting_taken(&reply) => {}
+            Ok(reply) => {
+                eprintln!(
+                    "solstone-linux-window: daemon rejected pending switch {field}={}: {reply}",
+                    item.on
+                );
+                failed.push(item);
+            }
+            Err(error) => {
+                eprintln!(
+                    "solstone-linux-window: failed to replay pending switch {field}={}: {error}",
+                    item.on
+                );
+                failed.push(item);
+            }
+        }
     }
+    failed
 }
 
 fn ensure_service_started_for_state(state: &Rc<DeckState>) {
@@ -10756,10 +10960,15 @@ async fn kept_label() -> (u64, String) {
 
 fn measure_kept() -> (u64, String) {
     let config = config::load_config(config::ConfigPaths::default()).config;
+    measure_kept_for_config(&config)
+}
+
+/// Count ONLY owner captures under `config.captures_dir()` — never internal state files
+/// in `config.state_dir()`.
+fn measure_kept_for_config(config: &config::Config) -> (u64, String) {
     measure_kept_in(&config.captures_dir())
 }
 
-/// Count ONLY owner captures under `captures_dir()` — never internal state files in `state_dir()`.
 fn measure_kept_in(captures_dir: &std::path::Path) -> (u64, String) {
     let mut bytes = 0u64;
     let mut seen = 0u32;
@@ -12002,8 +12211,9 @@ mod tests {
             ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
         assert_eq!(post, StartTrigger::None);
         assert_eq!(ctl.flight, StartFlight::Idle);
+        let pairs: Vec<(OwnerSwitch, bool)> = replay.iter().map(|r| (r.which, r.on)).collect();
         assert_eq!(
-            replay,
+            pairs,
             vec![(OwnerSwitch::Audio, false), (OwnerSwitch::Screen, true)]
         );
         // Drained on Answering so subsequent polls do not replay again.
@@ -12012,39 +12222,196 @@ mod tests {
     }
 
     #[test]
+    fn pending_switches_close_consent_races_and_retain_failed_replays() {
+        use solstone_linux::service::WindowStart;
+
+        // Race (a): SavedForStart(true) while starting, then AppliedViaDbus(false) once
+        // the daemon comes up before watch_service polls -> queue MUST be empty so a stale
+        // `true` never replays over D-Bus and re-enables capture.
+        let mut ctl = StartUi::new();
+        assert!(ctl.apply_switch_save_outcome(
+            OwnerSwitch::Audio,
+            true,
+            SwitchSaveOutcome::SavedForStart,
+            false,
+        ));
+        assert_eq!(ctl.pending_switches, vec![(OwnerSwitch::Audio, true)]);
+        assert!(!ctl.apply_switch_save_outcome(
+            OwnerSwitch::Audio,
+            false,
+            SwitchSaveOutcome::AppliedViaDbus,
+            true,
+        ));
+        assert!(ctl.pending_switches.is_empty());
+        let (_, replay) = ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        assert!(replay.is_empty());
+
+        // Race (b): SavedForStart(true) -> start fails -> SavedForStart(false) while stopped
+        // -> subsequent restart must NOT replay stale `true`.
+        let mut ctl2 = StartUi::new();
+        assert!(ctl2.apply_switch_save_outcome(
+            OwnerSwitch::Screen,
+            true,
+            SwitchSaveOutcome::SavedForStart,
+            false,
+        ));
+        let StartTrigger::SpawnStart { generation: gen1 } =
+            ctl2.request_auto_start(ServiceReading::Stopped)
+        else {
+            panic!("expected SpawnStart");
+        };
+        assert!(ctl2.on_start_command_finished(gen1, WindowStart::Failed, "boom"));
+        assert!(ctl2.pending_switches.is_empty());
+        assert!(!ctl2.apply_switch_save_outcome(
+            OwnerSwitch::Screen,
+            false,
+            SwitchSaveOutcome::SavedForStart,
+            false,
+        ));
+        assert!(ctl2.pending_switches.is_empty());
+        let StartTrigger::SpawnStart { .. } = ctl2.request_retry(ServiceReading::Stopped) else {
+            panic!("expected retry SpawnStart");
+        };
+        let (_, replay_after_retry) =
+            ctl2.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        assert!(replay_after_retry.is_empty());
+
+        // Even if a stale entry existed while stopped/idle, SavedForStart(false) clears it.
+        ctl2.record_pending_switch(OwnerSwitch::Terminal, true);
+        assert!(!ctl2.apply_switch_save_outcome(
+            OwnerSwitch::Terminal,
+            false,
+            SwitchSaveOutcome::SavedForStart,
+            false,
+        ));
+        assert!(ctl2.pending_switches.is_empty());
+
+        // Unavailable clears pending switches (config.json already holds the persisted value).
+        ctl2.record_pending_switch(OwnerSwitch::Audio, true);
+        let _ = ctl2.on_reading(ServiceReading::Unavailable, None);
+        assert!(ctl2.pending_switches.is_empty());
+
+        // Failed D-Bus replay is retained for retry unless superseded by a newer owner toggle.
+        ctl2.record_pending_switch(OwnerSwitch::Audio, true);
+        let (_, first_batch) =
+            ctl2.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        assert_eq!(first_batch.len(), 1);
+        ctl2.reconcile_replay_results(&first_batch, &first_batch);
+        assert_eq!(ctl2.pending_switches, vec![(OwnerSwitch::Audio, true)]);
+
+        // If the owner turns Audio OFF via D-Bus while a retry is in flight, a failed replay
+        // of the older `true` epoch must NOT re-queue `true`.
+        let (_, second_batch) =
+            ctl2.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        assert!(!ctl2.apply_switch_save_outcome(
+            OwnerSwitch::Audio,
+            false,
+            SwitchSaveOutcome::AppliedViaDbus,
+            false,
+        ));
+        ctl2.reconcile_replay_results(&second_batch, &second_batch);
+        assert!(ctl2.pending_switches.is_empty());
+    }
+
+    #[test]
     fn measure_kept_counts_only_captures_dir_not_state_dir() {
         let base = std::env::temp_dir().join(format!(
             "solstone-kept-only-captures-{}",
             std::process::id()
         ));
-        let captures = base.join("captures");
-        let state = base.join("state");
         let _ = std::fs::remove_dir_all(&base);
-        std::fs::create_dir_all(&captures).unwrap();
-        std::fs::create_dir_all(&state).unwrap();
+        let config = config::Config {
+            base_dir: base.clone(),
+            config_dir: base.join("config"),
+            ..config::Config::default()
+        };
+        config.ensure_dirs().unwrap();
         // Metadata in state_dir must never count as kept captures.
-        std::fs::write(state.join("welcome-dismissed"), b"").unwrap();
-        std::fs::write(state.join("source-intake.json"), vec![b'x'; 2048]).unwrap();
-        let (bytes, label) = measure_kept_in(&captures);
+        std::fs::write(config.state_dir().join("welcome-dismissed"), b"").unwrap();
+        std::fs::write(
+            config.state_dir().join("source-intake.json"),
+            vec![b'x'; 2048],
+        )
+        .unwrap();
+        let (bytes, label) = measure_kept_for_config(&config);
         assert_eq!(bytes, 0);
         assert_eq!(label, text!("linux.window.nothingyet"));
 
         // Actual capture file inside captures_dir IS counted.
-        std::fs::write(captures.join("seg.bin"), vec![b'a'; 4096]).unwrap();
-        let (bytes2, label2) = measure_kept_in(&captures);
+        std::fs::write(config.captures_dir().join("seg.bin"), vec![b'a'; 4096]).unwrap();
+        let (bytes2, label2) = measure_kept_for_config(&config);
         assert_eq!(bytes2, 4096);
         assert_ne!(label2, text!("linux.window.nothingyet"));
         let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
+    fn authoritative_unpaired_gate_rejects_paired_stopped_and_unavailable() {
+        let idle = ServiceStartSnapshot {
+            phase: ServiceStartPhase::Idle,
+            detail: String::new(),
+        };
+        let starting = ServiceStartSnapshot {
+            phase: ServiceStartPhase::Starting,
+            detail: String::new(),
+        };
+        let unavailable_start = ServiceStartSnapshot {
+            phase: ServiceStartPhase::Unavailable,
+            detail: String::new(),
+        };
+
+        // Answering + unpaired + !pending -> authoritatively unpaired.
+        let mut snap = ServiceSnap::unread();
+        snap.reading = ServiceReading::Answering;
+        snap.durable = "unpaired".into();
+        assert!(is_authoritatively_unpaired(&snap, &idle, true));
+        assert!(is_authoritatively_unpaired(&snap, &idle, false));
+
+        // Answering + durable == "unavailable" -> NEVER treated as unpaired.
+        snap.durable = "unavailable".into();
+        assert!(!is_authoritatively_unpaired(&snap, &idle, false));
+
+        // Answering + confirmed -> NOT unpaired.
+        snap.durable = "confirmed".into();
+        assert!(!is_authoritatively_unpaired(&snap, &idle, false));
+
+        // Pending mark confirmation -> NOT unpaired.
+        snap.durable = "unpaired".into();
+        snap.pending = true;
+        assert!(!is_authoritatively_unpaired(&snap, &idle, false));
+
+        // Stopped with no persisted pairing -> authoritatively unpaired; with persisted
+        // pairing (paired-but-stopped install) -> NEVER leaks unpaired setup!
+        let mut stopped = ServiceSnap::unread();
+        stopped.reading = ServiceReading::Stopped;
+        assert!(is_authoritatively_unpaired(&stopped, &idle, false));
+        assert!(!is_authoritatively_unpaired(&stopped, &idle, true));
+
+        // Checking while Starting with no persisted pairing -> unpaired; Idle or paired -> false.
+        let mut checking = ServiceSnap::unread();
+        checking.reading = ServiceReading::Checking;
+        assert!(is_authoritatively_unpaired(&checking, &starting, false));
+        assert!(!is_authoritatively_unpaired(&checking, &starting, true));
+        assert!(!is_authoritatively_unpaired(&checking, &idle, false));
+
+        // ServiceReading::Unavailable -> NEVER masked as unpaired.
+        let mut unavailable = ServiceSnap::unread();
+        unavailable.reading = ServiceReading::Unavailable;
+        assert!(!is_authoritatively_unpaired(
+            &unavailable,
+            &unavailable_start,
+            false
+        ));
+        assert!(!is_authoritatively_unpaired(&unavailable, &idle, false));
+    }
+
+    #[test]
     fn unpaired_pane_lead_and_pause_and_tile_subs_follow_normalization_rules() {
-        // Two-door setup pane shows only when unpaired, not pending, 0 waiting, and pill not clicked.
-        assert!(should_show_unpaired_setup_pane(false, false, false, false));
-        assert!(!should_show_unpaired_setup_pane(false, false, true, false));
-        assert!(!should_show_unpaired_setup_pane(false, false, false, true));
-        assert!(!should_show_unpaired_setup_pane(true, false, false, false));
-        assert!(!should_show_unpaired_setup_pane(false, true, false, false));
+        // Two-door setup pane shows only when authoritatively unpaired, 0 waiting, and pill not clicked.
+        assert!(should_show_unpaired_setup_pane(true, false, false));
+        assert!(!should_show_unpaired_setup_pane(true, true, false));
+        assert!(!should_show_unpaired_setup_pane(true, false, true));
+        assert!(!should_show_unpaired_setup_pane(false, false, false));
 
         // 0 memories waiting falls back to "on this device", never "0 memories waiting".
         assert_eq!(

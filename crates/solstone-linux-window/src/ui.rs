@@ -1079,36 +1079,48 @@ fn create_journal_page(
     held_box.append(&cancel_btn);
     held_box.set_visible(false);
 
-    let help = gtk::Expander::new(Some(text!("linux.welcome.where")));
-    help.add_css_class("sol-ink");
-    help.set_halign(gtk::Align::Fill);
-    let guide = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    guide.set_margin_top(8);
-    guide.append(&crate::welcome::dashboard());
-    help.set_child(Some(&guide));
-    let viewport = scrolled.downgrade();
-    help.connect_expanded_notify(move |expander| {
-        if expander.is_expanded() {
-            let viewport = viewport.clone();
-            expander.add_tick_callback(move |expander, _| {
-                // The window's link set is closed: `compute_bounds` hands back a graphene rectangle and
-                // would make `libgraphene` a direct import of the window binary (the package audit refuses it).
-                if let Some(view) = viewport.upgrade()
-                    && expander.allocated_height() > 100
-                    && let Some((_, top)) = expander.translate_coordinates(&view, 0., 0.)
-                {
-                    let scroll = view.vadjustment();
-                    scroll.set_value(scroll.value() + top - 18.);
-                    return gtk::glib::ControlFlow::Break;
-                }
-                if expander.is_expanded() {
-                    gtk::glib::ControlFlow::Continue
-                } else {
-                    gtk::glib::ControlFlow::Break
-                }
-            });
+    let build_where_expander = |include_find_text: bool| {
+        let expander = gtk::Expander::new(Some(text!("linux.welcome.where")));
+        expander.add_css_class("sol-ink");
+        expander.set_halign(gtk::Align::Fill);
+        let guide = crate::deck::labeled_group_box(
+            gtk::Orientation::Vertical,
+            8,
+            text!("linux.welcome.find"),
+        );
+        guide.set_margin_top(8);
+        if include_find_text {
+            guide.append(&crate::deck::note_label(Some(text!("linux.welcome.find"))));
         }
-    });
+        guide.append(&crate::welcome::dashboard());
+        expander.set_child(Some(&guide));
+        let viewport = scrolled.downgrade();
+        expander.connect_expanded_notify(move |expander| {
+            if expander.is_expanded() {
+                let viewport = viewport.clone();
+                expander.add_tick_callback(move |expander, _| {
+                    // The window's link set is closed: `compute_bounds` hands back a graphene rectangle and
+                    // would make `libgraphene` a direct import of the window binary (the package audit refuses it).
+                    if let Some(view) = viewport.upgrade()
+                        && expander.allocated_height() > 100
+                        && let Some((_, top)) = expander.translate_coordinates(&view, 0., 0.)
+                    {
+                        let scroll = view.vadjustment();
+                        scroll.set_value(scroll.value() + top - 18.);
+                        return gtk::glib::ControlFlow::Break;
+                    }
+                    if expander.is_expanded() {
+                        gtk::glib::ControlFlow::Continue
+                    } else {
+                        gtk::glib::ControlFlow::Break
+                    }
+                });
+            }
+        });
+        expander
+    };
+    let help = build_where_expander(false);
+    let paired_help = build_where_expander(true);
 
     // Calm starting banner & honest failure + retry box for transparent auto-start.
     let start_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -1138,6 +1150,7 @@ fn create_journal_page(
     start_box.append(&start_diag);
     start_box.append(&start_retry_btn);
 
+    pairing_box.append(&paired_help);
     pairing_box.append(&link_label);
     pairing_box.append(&link_entry);
     pairing_box.append(&pair_button);
@@ -1587,19 +1600,19 @@ fn create_journal_page(
             let can_create = can_setup || (offer.is_some() && c.pairing.is_none());
             let asking = crate::copy_map::attempt_pending(&c.document);
             let is_paired = c.document.durable == "confirmed";
-            let suppress_unavailable_banner = welcome_origin
-                || matches!(
-                    start_snap.phase,
-                    crate::deck::ServiceStartPhase::Starting
-                        | crate::deck::ServiceStartPhase::Failed
-                )
-                || (can_setup && start_snap.phase != crate::deck::ServiceStartPhase::Unavailable);
-            let suppress_unpaired_banner = (welcome_origin || can_create)
-                && journal_keys.status == Some(CopyKey::JournalNotPaired);
+            let confirming = asking || c.document.durable == "held" || offer.is_some();
+            let banner = journal_banner_state(
+                welcome_origin,
+                is_paired,
+                can_create,
+                confirming,
+                c.bus_owner.is_some(),
+                journal_keys.status,
+                start_snap.phase,
+            );
 
             if let Some(k) = journal_keys.status
-                && !suppress_unavailable_banner
-                && !suppress_unpaired_banner
+                && banner.show_status_and_detail
             {
                 status_label.set_text(k.as_str());
                 status_label.set_visible(true);
@@ -1608,8 +1621,7 @@ fn create_journal_page(
             }
 
             if let Some(k) = journal_keys.detail
-                && !suppress_unavailable_banner
-                && !suppress_unpaired_banner
+                && banner.show_status_and_detail
             {
                 detail_label.set_text(k.as_str());
                 detail_label.set_visible(true);
@@ -1617,11 +1629,7 @@ fn create_journal_page(
                 detail_label.set_visible(false);
             }
 
-            check_button.set_visible(
-                !welcome_origin
-                    && (is_paired
-                        || start_snap.phase == crate::deck::ServiceStartPhase::Unavailable),
-            );
+            check_button.set_visible(banner.show_check_button);
 
             open_button
                 .set_sensitive(c.browser_request.is_none() && c.held_invite_request.is_none());
@@ -1801,7 +1809,6 @@ fn create_journal_page(
             pairing_detail.set_text(pairing_keys.detail.map_or("", |key| key.as_str()));
             pairing_detail.set_visible(pairing_keys.detail.is_some());
             // Nothing stands between the mark and the question it's asking about.
-            let confirming = asking || c.document.durable == "held" || offer.is_some();
             waiting.set_visible(confirming);
             if confirming {
                 let count = crate::deck::pairing_waiting(c.bus_owner.as_deref(), &c.document);
@@ -1819,8 +1826,8 @@ fn create_journal_page(
                 }
                 waiting.set_text(&summary);
             }
-            match start_snap.phase {
-                crate::deck::ServiceStartPhase::Starting if !confirming => {
+            match banner.start_box {
+                JournalStartBoxMode::Starting => {
                     start_box.set_visible(true);
                     start_heading.set_text(text!("linux.copy.starting"));
                     start_heading.remove_css_class("sol-attn");
@@ -1830,7 +1837,7 @@ fn create_journal_page(
                     start_diag.set_visible(false);
                     start_retry_btn.set_visible(false);
                 }
-                crate::deck::ServiceStartPhase::Failed if !confirming => {
+                JournalStartBoxMode::Failed => {
                     start_box.set_visible(true);
                     start_heading.set_text(text!(
                         "linux.copy.couldntstartthesolstoneappcheckthedetailsth"
@@ -1844,15 +1851,28 @@ fn create_journal_page(
                         start_diag.set_text(&start_snap.detail);
                         start_diag.set_visible(true);
                     }
+                    start_retry_btn.set_label(CopyKey::ActionRetry.as_str());
                     start_retry_btn.set_visible(true);
                 }
-                _ => {
+                JournalStartBoxMode::IdleStopped => {
+                    start_box.set_visible(true);
+                    start_heading.set_text(CopyKey::StatusStartDisclosure.as_str());
+                    start_heading.remove_css_class("sol-attn");
+                    start_heading.add_css_class("sol-ink");
+                    start_detail.set_visible(false);
+                    start_diag.set_visible(false);
+                    start_retry_btn.set_label(CopyKey::ActionStart.as_str());
+                    start_retry_btn.set_visible(true);
+                }
+                JournalStartBoxMode::Hidden => {
                     start_box.set_visible(false);
                 }
             }
-            help.set_visible(!asking);
-            connect_left.set_visible(!asking);
-            let show_alt = (can_create || welcome_origin) && !asking && welcome_origin;
+            let show_connect_left = connect_left_visible(can_create, welcome_origin, asking);
+            help.set_visible(show_connect_left);
+            connect_left.set_visible(show_connect_left);
+            paired_help.set_visible(!asking && !show_connect_left);
+            let show_alt = show_connect_left && welcome_origin;
             connect_alt_actions.set_visible(show_alt);
             connect_create_btn.set_visible(show_alt);
             connect_start_remembering.set_visible(show_alt);
@@ -1966,6 +1986,66 @@ fn create_journal_page(
     };
 
     (scrolled, update, clicked_link_entry)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum JournalStartBoxMode {
+    Hidden,
+    Starting,
+    Failed,
+    IdleStopped,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct JournalBannerState {
+    show_status_and_detail: bool,
+    show_check_button: bool,
+    start_box: JournalStartBoxMode,
+}
+
+fn connect_left_visible(can_create: bool, welcome_origin: bool, asking: bool) -> bool {
+    !asking && (can_create || welcome_origin)
+}
+
+fn journal_banner_state(
+    welcome_origin: bool,
+    is_paired: bool,
+    can_create: bool,
+    confirming: bool,
+    bus_owner_present: bool,
+    status_key: Option<CopyKey>,
+    start_phase: crate::deck::ServiceStartPhase,
+) -> JournalBannerState {
+    use crate::deck::ServiceStartPhase;
+
+    let service_unavailable = start_phase == ServiceStartPhase::Unavailable;
+    let start_box = if confirming {
+        JournalStartBoxMode::Hidden
+    } else {
+        match start_phase {
+            ServiceStartPhase::Starting => JournalStartBoxMode::Starting,
+            ServiceStartPhase::Answering if !bus_owner_present => JournalStartBoxMode::Starting,
+            ServiceStartPhase::Failed => JournalStartBoxMode::Failed,
+            ServiceStartPhase::Idle if !bus_owner_present => JournalStartBoxMode::IdleStopped,
+            ServiceStartPhase::Idle
+            | ServiceStartPhase::Answering
+            | ServiceStartPhase::Unavailable => JournalStartBoxMode::Hidden,
+        }
+    };
+
+    // Never suppress ServiceStartPhase::Unavailable — including on Welcome-origin Connect —
+    // so an unreachable service always shows honest status, detail, and check/retry.
+    let suppress_service_banner = !service_unavailable
+        && status_key == Some(CopyKey::StatusUnavailable)
+        && start_box != JournalStartBoxMode::Hidden;
+    let suppress_unpaired_banner =
+        (welcome_origin || can_create) && status_key == Some(CopyKey::JournalNotPaired);
+
+    JournalBannerState {
+        show_status_and_detail: !suppress_service_banner && !suppress_unpaired_banner,
+        show_check_button: service_unavailable || (!welcome_origin && is_paired),
+        start_box,
+    }
 }
 
 fn split_exclusion_list(text: &str) -> Vec<String> {
@@ -3605,13 +3685,79 @@ fn show_invalid_link(window: &gtk::ApplicationWindow) {
 #[cfg(test)]
 mod tests {
     use super::{
-        ObsidianVaultAction, apply_absent_owner_state, join_exclusion_list,
-        should_abort_daemon_rpc, should_query_service_pid, should_scan_obsidian_vaults,
-        split_exclusion_list,
+        JournalBannerState, JournalStartBoxMode, ObsidianVaultAction, apply_absent_owner_state,
+        connect_left_visible, join_exclusion_list, journal_banner_state, should_abort_daemon_rpc,
+        should_query_service_pid, should_scan_obsidian_vaults, split_exclusion_list,
     };
     use crate::controller::{Controller, ServicePidCache};
+    use crate::deck::ServiceStartPhase;
+    use solstone_linux::copy::CopyKey;
     use solstone_linux::dbus_client::ControlClientError;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn journal_banner_keeps_unavailable_honest_and_handles_idle_stopped() {
+        // Unavailable on Welcome-origin Connect MUST show status/detail and check button.
+        assert_eq!(
+            journal_banner_state(
+                true,
+                false,
+                true,
+                false,
+                false,
+                Some(CopyKey::StatusUnavailable),
+                ServiceStartPhase::Unavailable,
+            ),
+            JournalBannerState {
+                show_status_and_detail: true,
+                show_check_button: true,
+                start_box: JournalStartBoxMode::Hidden,
+            }
+        );
+
+        // Starting replaces generic StatusUnavailable with the calm starting box.
+        assert_eq!(
+            journal_banner_state(
+                true,
+                false,
+                true,
+                false,
+                false,
+                Some(CopyKey::StatusUnavailable),
+                ServiceStartPhase::Starting,
+            ),
+            JournalBannerState {
+                show_status_and_detail: false,
+                show_check_button: false,
+                start_box: JournalStartBoxMode::Starting,
+            }
+        );
+
+        // Idle with no bus owner never leaves a silent disabled connect button: it shows
+        // the start disclosure + start action.
+        assert_eq!(
+            journal_banner_state(
+                true,
+                false,
+                true,
+                false,
+                false,
+                Some(CopyKey::StatusUnavailable),
+                ServiceStartPhase::Idle,
+            ),
+            JournalBannerState {
+                show_status_and_detail: false,
+                show_check_button: false,
+                start_box: JournalStartBoxMode::IdleStopped,
+            }
+        );
+
+        // Paired journal hides connect_left to avoid an empty half-width column.
+        assert!(!connect_left_visible(false, false, false));
+        assert!(connect_left_visible(true, false, false));
+        assert!(connect_left_visible(false, true, false));
+        assert!(!connect_left_visible(true, true, true));
+    }
 
     #[test]
     fn exclusion_list_keeps_a_comma_inside_one_title() {
