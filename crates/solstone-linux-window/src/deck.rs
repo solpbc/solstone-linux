@@ -733,9 +733,10 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     let (pill, pill_mark, pill_label) = status_pill();
     let greet_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     greet_row.append(&greet_text);
-    let greet_spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    greet_spacer.set_hexpand(true);
-    greet_row.append(&greet_spacer);
+    greet_text.set_hexpand(true);
+    let greet_actions = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    greet_actions.set_halign(gtk::Align::End);
+    greet_row.append(&greet_actions);
     let (pause_button, resume_button) = pause_controls();
     let start_button = gtk::Button::with_label(solstone_linux::copy::CopyKey::ActionStart.as_str());
     start_button.add_css_class("sol-pill");
@@ -750,10 +751,10 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     ] {
         widget.set_valign(gtk::Align::Center);
     }
-    greet_row.append(&start_button);
-    greet_row.append(&pause_button);
-    greet_row.append(&resume_button);
-    greet_row.append(&pill);
+    greet_actions.append(&start_button);
+    greet_actions.append(&pause_button);
+    greet_actions.append(&resume_button);
+    greet_actions.append(&pill);
 
     let grid = gtk::Grid::new();
     grid.set_column_spacing(12);
@@ -1002,7 +1003,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         pane: built.root.clone(),
         greet_row,
         greet_text,
-        greet_spacer,
+        greet_actions,
         greet,
         pause_line,
         pill_mark,
@@ -1842,7 +1843,7 @@ struct Ui {
     pane: gtk::Box,
     greet_row: gtk::Box,
     greet_text: gtk::Box,
-    greet_spacer: gtk::Box,
+    greet_actions: gtk::Box,
     greet: gtk::Label,
     pause_line: gtk::Label,
     pill_mark: gtk::DrawingArea,
@@ -5808,12 +5809,11 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     // the status pill under the adjacent pane.
     let start_below = ui.start_button.parent().as_ref() == Some(ui.greet_text.upcast_ref());
     if tuck && !start_below {
-        ui.greet_row.remove(&ui.start_button);
+        ui.greet_actions.remove(&ui.start_button);
         ui.greet_text.append(&ui.start_button);
     } else if !tuck && start_below {
         ui.greet_text.remove(&ui.start_button);
-        ui.greet_row
-            .insert_child_after(&ui.start_button, Some(&ui.greet_spacer));
+        ui.greet_actions.prepend(&ui.start_button);
     }
     if tuck {
         ui.shelf_button.set_visible(true);
@@ -5911,6 +5911,18 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     } else {
         ui.body.set_margin_end(sun_bg::INSET);
     }
+    // Keep Pause and the complete waiting count together. A clipped header
+    // would also push the right-hand source switches out of reach.
+    let horizontal = gtk::Orientation::Horizontal;
+    let room = width - ui.body.margin_start() - ui.body.margin_end() - 2 * sun_bg::INSET;
+    let need = ui.greet_text.measure(horizontal, -1).0
+        + ui.greet_row.spacing()
+        + ui.greet_actions.measure(horizontal, -1).0;
+    ui.greet_row.set_orientation(if need > room {
+        gtk::Orientation::Vertical
+    } else {
+        horizontal
+    });
     let phone_page = phone && page_open;
     // The desktop close sits on this corner. The page's way back is a link.
     ui.page.close.set_visible(false);
