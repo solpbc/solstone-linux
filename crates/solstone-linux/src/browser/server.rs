@@ -69,6 +69,7 @@ struct Shared {
     dev_enabled: bool,
     uid: u32,
     on_period_finished: Arc<dyn Fn() + Send + Sync>,
+    on_discard: Arc<dyn Fn() + Send + Sync>,
     about: Arc<dyn Fn(&Facts) -> crate::about::NativeAbout + Send + Sync>,
     state_dir: PathBuf,
 }
@@ -260,6 +261,7 @@ pub struct ServerConfig {
     pub dev_enabled: bool,
     pub paused: watch::Receiver<StateSnapshot>,
     pub on_period_finished: Arc<dyn Fn() + Send + Sync>,
+    pub on_discard: Arc<dyn Fn() + Send + Sync>,
     pub about: Arc<dyn Fn(&Facts) -> crate::about::NativeAbout + Send + Sync>,
 }
 
@@ -290,6 +292,7 @@ pub fn start(config: ServerConfig) -> io::Result<ServerHandle> {
         dev_enabled: config.dev_enabled,
         uid,
         on_period_finished: config.on_period_finished,
+        on_discard: config.on_discard,
         about: config.about,
         state_dir: config.base_dir.join("state"),
     });
@@ -563,6 +566,8 @@ async fn session(shared: Arc<Shared>, stream: UnixStream) {
             .with_custody(|custody| custody.discard_pending())
             .await
             .and_then(|result| result);
+        // Even a failed discard may have deleted earlier directories.
+        (shared.on_discard)();
         shared.write_status();
         let response = match result {
             Ok(()) => json!({"type": "local_discard_result", "ok": true}),
@@ -745,6 +750,7 @@ mod tests {
     use super::*;
     use crate::browser::host::write_frame;
     use crate::observer::Mode;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::io::AsyncReadExt;
 
     fn snapshot(paused: bool) -> StateSnapshot {
@@ -772,6 +778,7 @@ mod tests {
         endpoint: PathBuf,
         pause: watch::Sender<StateSnapshot>,
         fingerprint: Arc<Mutex<Option<String>>>,
+        discards: Arc<AtomicUsize>,
         handle: ServerHandle,
     }
 
@@ -786,6 +793,8 @@ mod tests {
         ));
         let fingerprint = Arc::new(Mutex::new(journal.map(str::to_owned)));
         let fingerprint_source = Arc::clone(&fingerprint);
+        let discards = Arc::new(AtomicUsize::new(0));
+        let observed = Arc::clone(&discards);
         let handle = start(ServerConfig {
             base_dir,
             endpoint: endpoint.clone(),
@@ -799,6 +808,9 @@ mod tests {
             dev_enabled,
             paused,
             on_period_finished: Arc::new(|| {}),
+            on_discard: Arc::new(move || {
+                observed.fetch_add(1, Ordering::Relaxed);
+            }),
             about: Arc::new(|_| {
                 crate::about::AboutBlock::unknown(crate::about::HostFacts::default()).native()
             }),
@@ -809,6 +821,7 @@ mod tests {
             endpoint,
             pause,
             fingerprint,
+            discards,
             handle,
         }
     }
@@ -1022,6 +1035,33 @@ mod tests {
         assert_eq!(facts.held_bytes, 0);
         assert_eq!(facts.delivery, "unknown");
         assert!(!pending_pages.exists());
+        assert_eq!(rig.discards.load(Ordering::Relaxed), 1);
+        rig.handle.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn local_discard_reports_partial_failure_without_a_journal_generation() {
+        let rig = rig(None, false);
+        let browser = rig.handle.shared.layout.captures.join("20261214/_browser");
+        let first = browser.join("120000_300");
+        let second = browser.join("130000_300");
+        for dir in [&first, &second] {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join(crate::browser::PAGES_FILENAME), b"page").unwrap();
+        }
+        rig.handle
+            .shared
+            .custody
+            .lock()
+            .unwrap()
+            .discard_remove_fault = Some(second.clone());
+        let mut stream = UnixStream::connect(&rig.endpoint).await.unwrap();
+        frame(&mut stream, br#"{"type":"local_discard"}"#).await;
+        let reply = read(&mut stream).await;
+        assert_eq!(reply["ok"], false);
+        assert!(!first.exists());
+        assert!(second.exists());
+        assert_eq!(rig.discards.load(Ordering::Relaxed), 1);
         rig.handle.shutdown().await;
     }
 
@@ -1126,8 +1166,6 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn clock_step_skips_idle_ticks_rotates_once_and_retries_unfinished() {
-        use std::sync::atomic::{AtomicUsize, Ordering};
-
         let temp = tempfile::tempdir().unwrap();
         let base_dir = temp.path().to_path_buf();
         let layout = Layout::new(&base_dir);
@@ -1156,6 +1194,7 @@ mod tests {
             next_id: Mutex::new(0),
             dev_enabled: false,
             uid: rustix::process::geteuid().as_raw(),
+            on_discard: Arc::new(|| {}),
             on_period_finished: Arc::new(move || {
                 finished_counter.fetch_add(1, Ordering::Relaxed);
             }),

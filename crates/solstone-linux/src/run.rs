@@ -559,8 +559,8 @@ fn run_capture(
             config.captures_dir(),
             config.state_dir(),
             Arc::clone(&legacy_probe),
-            Arc::new(move || {
-                seals.note("terminal");
+            Arc::new(move |closed| {
+                seals.terminal(&closed);
                 wake.trigger();
             }),
             terminal_activity,
@@ -1247,10 +1247,8 @@ fn start_browser(
         }),
         dev_enabled: crate::browser::DEV_ENABLED,
         paused,
-        on_period_finished: Arc::new(move || {
-            seals.note("browsers");
-            sync.trigger();
-        }),
+        on_period_finished: Arc::new(move || sync.trigger()),
+        on_discard: Arc::new(move || seals.discard_browsers()),
         about,
     }) {
         Ok(handle) => Some(handle),

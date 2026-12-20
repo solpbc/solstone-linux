@@ -74,6 +74,8 @@ use crate::tmux::{TmuxAdapter, WarningSink};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClosedSegment {
+    /// Already sealed before this recovery pass, even if since acknowledged.
+    pub replayed: bool,
     pub day: String,
     pub segment: String,
     pub dir: PathBuf,
@@ -424,17 +426,23 @@ fn recover_layout(config: &EngineConfig) -> Result<Vec<ClosedSegment>, EngineErr
             recovery::RecoveryOptions::default(),
         )
         .map_err(|error| EngineError::RecoveryFailed(error.to_string()))?;
+        let mut recovered = std::collections::HashSet::new();
         for record in records {
-            if matches!(
-                record.action,
-                RecoveryAction::Retain | RecoveryAction::Quarantine | RecoveryAction::Failed
-            ) {
-                (config.diagnostics)(Diagnostic::Recovery(format!(
-                    "recovery {:?} for {}: {}",
-                    record.action,
-                    record.candidate.display(),
-                    record.detail
-                )));
+            match record.action {
+                // Remove can finish a rename by removing the last metadata sidecar.
+                RecoveryAction::Finalized
+                | RecoveryAction::RepairThenFinalize
+                | RecoveryAction::Remove => {
+                    recovered.insert(record.candidate);
+                }
+                RecoveryAction::Retain | RecoveryAction::Quarantine | RecoveryAction::Failed => {
+                    (config.diagnostics)(Diagnostic::Recovery(format!(
+                        "recovery {:?} for {}: {}",
+                        record.action,
+                        record.candidate.display(),
+                        record.detail
+                    )));
+                }
             }
         }
 
@@ -460,9 +468,11 @@ fn recover_layout(config: &EngineConfig) -> Result<Vec<ClosedSegment>, EngineErr
         }
         names.sort();
         for name in names {
+            let dir = directory.join(&name);
             finished.push(ClosedSegment {
+                replayed: !recovered.contains(&dir),
                 day: day.clone(),
-                dir: directory.join(&name),
+                dir,
                 segment: name,
             });
         }
@@ -784,6 +794,7 @@ fn closed_segment_from_path(path: PathBuf, clock: &dyn Clock) -> ClosedSegment {
         day = d;
     }
     ClosedSegment {
+        replayed: false,
         day,
         segment,
         dir: path,

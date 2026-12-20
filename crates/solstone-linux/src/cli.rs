@@ -4853,6 +4853,7 @@ mod tests {
             dev_enabled: false,
             paused,
             on_period_finished: Arc::new(|| {}),
+            on_discard: Arc::new(|| {}),
             about: Arc::new(|_| {
                 crate::about::AboutBlock::unknown(crate::about::HostFacts::default()).native()
             }),

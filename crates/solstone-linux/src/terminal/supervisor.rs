@@ -43,7 +43,7 @@ const STABLE_RUN: Duration = Duration::from_secs(60);
 
 pub type LegacyProbe = Arc<dyn Fn() -> LegacyFindings + Send + Sync>;
 pub type DependencyFactory = Arc<dyn Fn() -> EngineDependencies + Send + Sync>;
-pub type Wake = Arc<dyn Fn() + Send + Sync>;
+pub type Wake = solstone_terminal::ClosedSegmentSink;
 
 pub struct SupervisorConfig {
     pub captures_dir: PathBuf,
@@ -464,7 +464,7 @@ impl Supervisor {
                     &closed.segment,
                     &closed.dir,
                 );
-                wake();
+                wake(closed);
             }),
             diagnostics: Arc::new(|diagnostic: Diagnostic| {
                 tracing::warn!(diagnostic = %diagnostic.message(), "terminal");
@@ -541,7 +541,7 @@ mod intake {
             temp.path().join("captures"),
             state.clone(),
             Arc::new(LegacyFindings::default),
-            Arc::new(|| {}),
+            Arc::new(|_| {}),
             receiver,
         ));
         let config = supervisor.engine_config(PathBuf::from("/usr/bin/tmux"));
@@ -549,6 +549,7 @@ mod intake {
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("tmux_s1_screen.jsonl"), b"frame").unwrap();
         let closed = ClosedSegment {
+            replayed: false,
             day: "20990101".into(),
             segment: "120000_005".into(),
             dir: dir.clone(),
@@ -559,6 +560,7 @@ mod intake {
         fs::create_dir_all(&earlier).unwrap();
         fs::write(earlier.join("tmux_s1_screen.jsonl"), b"frame").unwrap();
         (config.closed_segments)(ClosedSegment {
+            replayed: false,
             day: "20000101".into(),
             segment: "120000_005".into(),
             dir: earlier,
@@ -629,7 +631,7 @@ mod tests {
                 }
                 findings
             }),
-            Arc::new(|| {}),
+            Arc::new(|_| {}),
             activity,
         );
         config.enabled = enabled;

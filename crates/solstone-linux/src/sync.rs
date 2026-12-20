@@ -1677,17 +1677,30 @@ impl LocalSeals {
         if self.client.has_capability() {
             return;
         }
-        // The terminal replays closed segments during recovery. A browser
-        // rotation need not seal anything. Neither proves a new increment.
-        facts.pending_confirmed = match origin {
-            "terminal" | "browsers" => None,
-            _ => facts.pending_confirmed.and_then(|n| n.checked_add(1)),
-        };
-        if origin != "browsers" {
-            let mut sources = self.sources.lock().unwrap_or_else(|p| p.into_inner());
-            if !sources.iter().any(|s| s == origin) {
-                sources.push(origin.to_owned());
-            }
+        facts.pending_confirmed = facts.pending_confirmed.and_then(|n| n.checked_add(1));
+        let mut sources = self.sources.lock().unwrap_or_else(|p| p.into_inner());
+        if !sources.iter().any(|s| s == origin) {
+            sources.push(origin.to_owned());
+        }
+    }
+
+    pub(crate) fn terminal(&self, closed: &solstone_terminal::ClosedSegment) {
+        if !closed.replayed {
+            self.note("terminal");
+        }
+    }
+
+    pub(crate) fn discard_browsers(&self) {
+        let mut facts = self.facts.lock().unwrap_or_else(|p| p.into_inner());
+        if self.client.has_capability() {
+            return;
+        }
+        // A discard can remove part of the queue before failing. The old
+        // count and browser row are no longer evidence of what is left.
+        let mut sources = self.sources.lock().unwrap_or_else(|p| p.into_inner());
+        if sources.iter().any(|s| s == "browsers") {
+            sources.retain(|s| s != "browsers");
+            facts.pending_confirmed = None;
         }
     }
 }
@@ -9820,7 +9833,7 @@ mod tests {
             captures.clone(),
             temp.path().join("state"),
             Arc::new(Default::default),
-            Arc::new(move || {
+            Arc::new(move |_| {
                 wake_count.fetch_add(1, Ordering::SeqCst);
             }),
             activity,
@@ -11489,10 +11502,60 @@ mod tests {
         let facts = sampler.facts();
         assert_eq!(facts.total_confirmed_waiting(), Some(4));
         assert_eq!(facts.waiting_sources, ["screen", "audio", "import"]);
-        seals.note("terminal");
-        assert_eq!(sampler.facts().total_confirmed_waiting(), None);
+        seals.discard_browsers();
+        assert_eq!(sampler.facts().total_confirmed_waiting(), Some(4));
         service.reset_handle().reset_association_blockers();
         assert_eq!(sampler.facts().waiting_sources, ["import"]);
+        service.shutdown(Duration::from_secs(2)).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn local_queue_ignores_replayed_terminal_and_invalidates_discarded_browser_evidence() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let mut terminal = solstone_terminal::ClosedSegment {
+            replayed: true,
+            day: "20261214".into(),
+            segment: "120000_300".into(),
+            dir: config.captures_dir().join("20261214/_tmux/120000_300"),
+        };
+        fs::create_dir_all(&terminal.dir).unwrap();
+        fs::write(terminal.dir.join("tmux_s1_screen.jsonl"), b"frame").unwrap();
+        let ack = create_test_ack(&terminal.dir, &terminal.segment, "old", "pair");
+        write_ack(&terminal.dir, &ack).unwrap();
+        let browser = config.captures_dir().join("20261214/_browser/130000_300");
+        fs::create_dir_all(&browser).unwrap();
+        fs::write(browser.join(crate::browser::PAGES_FILENAME), b"page").unwrap();
+        let clock = Arc::new(FixedClock {
+            wall: 1_800_000_000.,
+            mono: 100.,
+        });
+        let client = Arc::new(UploadClient::new(
+            &config,
+            None::<crate::private_link::PrivateLinkCapability>,
+            clock.clone(),
+        ));
+        let service = SyncService::start(config, client.clone(), clock);
+        let sampler = service.sampler_handle();
+        sampler.waiting_sources.inner.write().unwrap().attached = true;
+        let seals = service.local_seals(client);
+        seals.terminal(&terminal);
+        assert_eq!(sampler.facts().total_confirmed_waiting(), Some(1));
+        assert_eq!(sampler.facts().waiting_sources, ["browsers"]);
+        terminal.replayed = false;
+        terminal.segment = "140000_300".into();
+        terminal.dir.set_file_name(&terminal.segment);
+        seals.terminal(&terminal);
+        terminal.replayed = true;
+        seals.terminal(&terminal);
+        assert_eq!(sampler.facts().total_confirmed_waiting(), Some(2));
+        seals.discard_browsers();
+        assert_eq!(sampler.facts().total_confirmed_waiting(), None);
+        assert_eq!(sampler.facts().waiting_sources, ["terminal"]);
         service.shutdown(Duration::from_secs(2)).await.unwrap();
     }
 

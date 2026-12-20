@@ -1441,13 +1441,13 @@ async fn startup_reports_finalized_incomplete_and_skips_failed_and_empty() {
 
     let has_yesterday = reported
         .iter()
-        .any(|s| s.day == "20260630" && s.segment == "140000_001");
+        .any(|s| !s.replayed && s.day == "20260630" && s.segment == "140000_001");
     let has_today_incomplete = reported
         .iter()
-        .any(|s| s.day == "20260701" && s.segment == "100000_001");
+        .any(|s| !s.replayed && s.day == "20260701" && s.segment == "100000_001");
     let has_today_finished = reported
         .iter()
-        .any(|s| s.day == "20260701" && s.segment == "090000_300");
+        .any(|s| s.replayed && s.day == "20260701" && s.segment == "090000_300");
 
     assert!(
         has_yesterday,

@@ -176,7 +176,7 @@ pub struct Custody {
     #[cfg(test)]
     pub(crate) evidence_fault: Option<crate::private_file::DurableWriteStage>,
     #[cfg(test)]
-    discard_remove_fault: Option<PathBuf>,
+    pub(super) discard_remove_fault: Option<PathBuf>,
     #[cfg(test)]
     pub(crate) refresh_held_calls: u64,
     #[cfg(test)]
