@@ -126,7 +126,7 @@ pub fn journal_button() -> gtk::Button {
 #[derive(Debug, PartialEq)]
 pub enum Waiting {
     Count(i64),
-    SomeWaiting,
+    Uncounted,
     ImportsOnly(i64),
     Unknown,
 }
@@ -135,14 +135,14 @@ impl Waiting {
     pub fn from_snapshot(count: Option<i64>, sources: &[String]) -> Self {
         match count {
             Some(n) if n > 0 || (n == 0 && sources.is_empty()) => Self::Count(n),
-            _ if !sources.is_empty() => Self::SomeWaiting,
+            _ if !sources.is_empty() => Self::Uncounted,
             _ => Self::Unknown,
         }
     }
 
     pub fn with_imports(self, imports: Option<u64>) -> Self {
         match (self, imports.and_then(|n| i64::try_from(n).ok())) {
-            (Self::SomeWaiting, Some(n)) if n > 0 => Self::ImportsOnly(n),
+            (Self::Uncounted, Some(n)) if n > 0 => Self::ImportsOnly(n),
             (sample, _) => sample,
         }
     }
@@ -163,7 +163,7 @@ impl Waiting {
                 Self::Count(n).label(),
                 text!("linux.welcome.unknown")
             ),
-            Self::SomeWaiting => text!("linux.welcome.some").into(),
+            Self::Uncounted => text!("linux.welcome.some").into(),
             Self::Unknown => text!("linux.welcome.unknown").into(),
         }
     }
@@ -383,7 +383,7 @@ mod tests {
         );
         assert_eq!(
             Waiting::from_snapshot(None, &sources).with_imports(Some(0)),
-            Waiting::SomeWaiting
+            Waiting::Uncounted
         );
         assert_eq!(
             Waiting::from_snapshot(Some(5), &sources).with_imports(Some(3)),
@@ -392,7 +392,7 @@ mod tests {
         assert_eq!(Waiting::from_snapshot(None, &[]), Waiting::Unknown);
         assert_eq!(Waiting::from_snapshot(Some(0), &[]), Waiting::Count(0));
         for n in [None, Some(-1), Some(0)] {
-            assert_eq!(Waiting::from_snapshot(n, &sources), Waiting::SomeWaiting);
+            assert_eq!(Waiting::from_snapshot(n, &sources), Waiting::Uncounted);
         }
         for n in [1, 3] {
             assert_eq!(Waiting::from_snapshot(Some(n), &sources), Waiting::Count(n));

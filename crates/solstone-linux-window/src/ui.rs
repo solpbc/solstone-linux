@@ -1655,7 +1655,7 @@ fn create_journal_page(
                     && matches!(
                         count,
                         crate::welcome::Waiting::Count(1..)
-                            | crate::welcome::Waiting::SomeWaiting
+                            | crate::welcome::Waiting::Uncounted
                             | crate::welcome::Waiting::ImportsOnly(_)
                     )
                 {
@@ -1667,7 +1667,7 @@ fn create_journal_page(
             let stopped =
                 c.bus_owner.is_none() && c.local_pairing_absent && crate::deck::offers_start();
             service_help.set_visible(stopped && !confirming);
-            help.set_visible(!confirming);
+            help.set_visible(!asking);
             // Initial navigation may precede construction of the deferred pages.
             // Consume the destination once, when the controls can actually receive focus.
             if can_create

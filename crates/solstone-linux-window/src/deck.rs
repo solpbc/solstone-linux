@@ -6386,7 +6386,7 @@ pub(crate) fn pairing_waiting(
     doc: &solstone_linux::window_control::ControlModel,
 ) -> welcome::Waiting {
     let sample = welcome::Waiting::from_snapshot(doc.queue_count, &doc.waiting_sources);
-    if owner.is_none() || sample != welcome::Waiting::SomeWaiting {
+    if owner.is_none() || sample != welcome::Waiting::Uncounted {
         return sample;
     }
     let snap = current_snap();
@@ -8828,7 +8828,7 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
             (_, false) if snap.pending => text!("linux.copy.confirmyourjournalsmark").to_owned(),
             (_, false) => text!("linux.window.notpaired").to_owned(),
             (welcome::Waiting::Count(n), true) if *n > 0 => waiting.label(),
-            (welcome::Waiting::SomeWaiting | welcome::Waiting::ImportsOnly(_), true) => {
+            (welcome::Waiting::Uncounted | welcome::Waiting::ImportsOnly(_), true) => {
                 text!("linux.copy.waitingtosync").to_owned()
             }
             _ => text!("linux.welcome.here").to_owned(),
