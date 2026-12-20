@@ -71,15 +71,15 @@ m6c696e75782e6164646d6f72652e6c6f6164696e676e6f7465 = dein Journal wird geprüft
 
 m6c696e75782e6164646d6f72652e6c6f63616c62726f777365727364657363 = Seiten auf Websites, die du in deinen Browsern erlaubst
 
-m6c696e75782e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = what you typed in Claude Code, the reply before it and each session's last reply
+m6c696e75782e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = was du in Claude Code getippt hast, die Antwort davor und die letzte Antwort jeder Sitzung
 
-m6c696e75782e6164646d6f72652e6c6f63616c636f64657864657363 = what you typed in Codex, the reply before it and each session's last reply
+m6c696e75782e6164646d6f72652e6c6f63616c636f64657864657363 = was du in Codex getippt hast, die Antwort davor und die letzte Antwort jeder Sitzung
 
 m6c696e75782e6164646d6f72652e6c6f63616c666f6c6465727364657363 = Notizen, Dokumente und Bilder aus ausgewählten Ordnern
 
 m6c696e75782e6164646d6f72652e6c6f63616c6f6273696469616e64657363 = Markdown-Notizen aus einem lokalen Vault
 
-m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = your screen and desktop activity
+m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = dein Bildschirm und deine Desktop-Aktivität
 
 m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = Bildschirmfotos, die auf diesem Computer gespeichert sind
 
@@ -119,67 +119,67 @@ m6c696e75782e6164646d6f72652e756e737570706f727465646e6f7465 = aktualisiere dein 
 
 m6c696e75782e6164646d6f72652e757365646f6e = genutzt auf { $devices }
 
-m6c696e75782e6167656e74732e6175746f6d6174696f6e7761726e696e67 = use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+m6c696e75782e6167656e74732e6175746f6d6174696f6e7761726e696e67 = nutze das nur für Sitzungen, in die du selbst tippst. vermeide es, wenn ein anderes Tool { $agent } hier steuert oder einbettet, da automatisierte Eingaben genauso aussehen wie deine.
 
-m6c696e75782e6167656e74732e636865636b696e67 = checking sessions…
+m6c696e75782e6167656e74732e636865636b696e67 = Sitzungen werden geprüft…
 
-m6c696e75782e6167656e74732e636865636b696e6764657461696c = checking your { $agent } sessions…
+m6c696e75782e6167656e74732e636865636b696e6764657461696c = deine { $agent }-Sitzungen werden geprüft…
 
-m6c696e75782e6167656e74732e63686f69636568656c706572 = with "keep on", your existing history goes into your journal and the source stays on for new sessions. with "import once", you bring in your existing history once and it stays off.
+m6c696e75782e6167656e74732e63686f69636568656c706572 = mit "eingeschaltet lassen" geht dein vorhandener Verlauf in dein Journal, und die Quelle bleibt für neue Sitzungen an. mit "einmal importieren" holst du deinen vorhandenen Verlauf einmal herein, und sie bleibt aus.
 
-m6c696e75782e6167656e74732e636c61756465636f6465627265617468 = the solstone app takes in what you typed in Claude Code along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+m6c696e75782e6167656e74732e636c61756465636f6465627265617468 = die solstone-App nimmt entgegen, was du in Claude Code getippt hast, zusammen mit der Antwort davor sowie der letzten Antwort jeder Sitzung, sobald die Sitzung 30 Minuten lang ruhig war. all das geht in dein Journal. Tool-Ausgaben sowie nicht interaktive oder SDK-Sitzungen bleiben draußen. Prompts, die älter sind als die aufbewahrten Transkripte von Claude Code, kommen ohne Antworten an.
 
-m6c696e75782e6167656e74732e636c692e61626f7574 = manage Claude Code and Codex session sources
+m6c696e75782e6167656e74732e636c692e61626f7574 = Sitzungsquellen für Claude Code und Codex verwalten
 
-m6c696e75782e6167656e74732e636c692e627573796c696e65 = working on { $agent } sessions…
+m6c696e75782e6167656e74732e636c692e627573796c696e65 = { $agent }-Sitzungen werden bearbeitet…
 
-m6c696e75782e6167656e74732e636c692e68656c707761726e696e67 = use this only for sessions you type into yourself. avoid it if another tool drives or wraps Claude Code or Codex here, because automated input looks the same as yours.
+m6c696e75782e6167656e74732e636c692e68656c707761726e696e67 = nutze das nur für Sitzungen, in die du selbst tippst. vermeide es, wenn ein anderes Tool Claude Code oder Codex hier steuert oder einbettet, da automatisierte Eingaben genauso aussehen wie deine.
 
-m6c696e75782e6167656e74732e636c692e6e6f6e65666f756e64 = no Claude Code or Codex session logs found in their usual places.
+m6c696e75782e6167656e74732e636c692e6e6f6e65666f756e64 = keine Sitzungsprotokolle von Claude Code oder Codex an den üblichen Orten gefunden.
 
-m6c696e75782e6167656e74732e636c692e6e6f746465746563746564 = no { $agent } session logs found in the usual place.
+m6c696e75782e6167656e74732e636c692e6e6f746465746563746564 = keine { $agent }-Sitzungsprotokolle am üblichen Ort gefunden.
 
-m6c696e75782e6167656e74732e636c692e6f666661626f7574 = turn a coding agent source off
+m6c696e75782e6167656e74732e636c692e6f666661626f7574 = eine Coding-Agent-Quelle ausschalten
 
-m6c696e75782e6167656e74732e636c692e6f6e61626f7574 = turn a coding agent source on (includes existing history)
+m6c696e75782e6167656e74732e636c692e6f6e61626f7574 = eine Coding-Agent-Quelle einschalten (inklusive vorhandenem Verlauf)
 
-m6c696e75782e6167656e74732e636c692e6f6e636561626f7574 = import existing history once without turning the source on
+m6c696e75782e6167656e74732e636c692e6f6e636561626f7574 = vorhandenen Verlauf einmal importieren, ohne die Quelle einzuschalten
 
-m6c696e75782e6167656e74732e636c692e6f6e636573746172746564 = importing your { $agent } history once. { $agent } stays off when it finishes.
+m6c696e75782e6167656e74732e636c692e6f6e636573746172746564 = dein { $agent }-Verlauf wird einmal importiert. danach bleibt { $agent } aus.
 
-m6c696e75782e6167656e74732e636c692e73746174757361626f7574 = show detected coding agent sources and their status
+m6c696e75782e6167656e74732e636c692e73746174757361626f7574 = erkannte Coding-Agent-Quellen und ihren Status anzeigen
 
 m6c696e75782e6167656e74732e636c692e7374617475736c696e65 = { $agent }: { $state }
 
-m6c696e75782e6167656e74732e636c692e7475726e65646f6666 = { $agent } is off. what's already in your journal stays.
+m6c696e75782e6167656e74732e636c692e7475726e65646f6666 = { $agent } ist aus. was bereits in deinem Journal ist, bleibt dort.
 
-m6c696e75782e6167656e74732e636c692e7475726e65646f6e = { $agent } is on, including your existing history.
+m6c696e75782e6167656e74732e636c692e7475726e65646f6e = { $agent } ist an, inklusive deines vorhandenen Verlaufs.
 
-m6c696e75782e6167656e74732e636c692e7761726e696e67 = note: use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+m6c696e75782e6167656e74732e636c692e7761726e696e67 = Hinweis: nutze das nur für Sitzungen, in die du selbst tippst. vermeide es, wenn ein anderes Tool { $agent } hier steuert oder einbettet, da automatisierte Eingaben genauso aussehen wie deine.
 
-m6c696e75782e6167656e74732e636f646578627265617468 = the solstone app takes in what you typed in Codex along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+m6c696e75782e6167656e74732e636f646578627265617468 = die solstone-App nimmt entgegen, was du in Codex getippt hast, zusammen mit der Antwort davor sowie der letzten Antwort jeder Sitzung, sobald die Sitzung 30 Minuten lang ruhig war. all das geht in dein Journal. Tool-Ausgaben sowie nicht interaktive oder SDK-Sitzungen bleiben draußen.
 
-m6c696e75782e6167656e74732e696d706f7274696e67 = importing history…
+m6c696e75782e6167656e74732e696d706f7274696e67 = Verlauf wird importiert…
 
-m6c696e75782e6167656e74732e696d706f7274696e6764657461696c = importing your { $agent } history…
+m6c696e75782e6167656e74732e696d706f7274696e6764657461696c = dein { $agent }-Verlauf wird importiert…
 
-m6c696e75782e6167656e74732e696d706f72746f6e6365 = import once
+m6c696e75782e6167656e74732e696d706f72746f6e6365 = einmal importieren
 
-m6c696e75782e6167656e74732e6b6565706f6e = keep on
+m6c696e75782e6167656e74732e6b6565706f6e = eingeschaltet lassen
 
-m6c696e75782e6167656e74732e706175736564 = paused while the solstone app is paused.
+m6c696e75782e6167656e74732e706175736564 = pausiert, solange die solstone-App pausiert ist.
 
-m6c696e75782e6167656e74732e7374617973696e6a6f75726e616c = what's already in your journal stays if you turn this off.
+m6c696e75782e6167656e74732e7374617973696e6a6f75726e616c = was bereits in deinem Journal ist, bleibt dort, wenn du das ausschaltest.
 
-m6c696e75782e6167656e74732e74726f75626c65 = trouble with your { $agent } sessions. check that your { $agent } session logs are readable and your journal is reachable and up to date, then try again.
+m6c696e75782e6167656e74732e74726f75626c65 = Probleme mit deinen { $agent }-Sitzungen. prüfe, ob deine { $agent }-Sitzungsprotokolle lesbar sind und dein Journal erreichbar sowie auf dem neuesten Stand ist, und versuch es dann noch einmal.
 
-m6c696e75782e6167656e74732e74726f75626c65737562 = couldn't finish
+m6c696e75782e6167656e74732e74726f75626c65737562 = konnte nicht abgeschlossen werden
 
-m6c696e75782e6167656e74732e7475726e6f6666 = turn off
+m6c696e75782e6167656e74732e7475726e6f6666 = ausschalten
 
 m6c696e75782e6167656e74732e77616974696e67 = { $i18nCategory ->
-    [one] 1 waiting to sync
-   *[other] { $display } waiting to sync
+    [one] 1 wartet auf den Abgleich
+   *[other] { $display } warten auf den Abgleich
 }
 
 m6c696e75782e62696e2e736f6c73746f6e657465726d696e616c2e636f756c646e6f74696e7374616c6c736967696e7468616e646c6572 = konnte den { "SIGINT" }-Handler nicht installieren: { $err }
@@ -589,33 +589,33 @@ m6c696e75782e636f70792e6e6f7468696e6774686973636f6d70757465726861736b657074 = ni
 
 m6c696e75782e636f70792e6e6f7468696e6777616974696e67676f6573696e746f796f75726a6f75726e616c756e74696c796f75646f = ohne Bestätigung geht nichts Wartendes ins Journal.
 
-m6c696e75782e636f70792e6e6f74696365616c65727473 = notifications on this computer
+m6c696e75782e636f70792e6e6f74696365616c65727473 = Benachrichtigungen auf diesem Computer
 
-m6c696e75782e636f70792e6e6f74696365616c657274736f6666 = off. turn this on to receive desktop banners through your desktop session.
+m6c696e75782e636f70792e6e6f74696365616c657274736f6666 = aus. schalte das ein, um Desktop-Banner über deine Desktop-Sitzung zu erhalten.
 
-m6c696e75782e636f70792e6e6f74696365616c657274736f6e = on. new notifications appear as desktop banners.
+m6c696e75782e636f70792e6e6f74696365616c657274736f6e = an. neue Benachrichtigungen erscheinen als Desktop-Banner.
 
-m6c696e75782e636f70792e6e6f746963656170696f6e6c79 = notification history isn't ready in your journal yet. update your journal to open it here.
+m6c696e75782e636f70792e6e6f746963656170696f6e6c79 = der Benachrichtigungsverlauf ist in deinem Journal noch nicht bereit. aktualisiere dein Journal, um ihn hier zu öffnen.
 
-m6c696e75782e636f70792e6e6f7469636564656e696564 = this computer can't open notification history.
+m6c696e75782e636f70792e6e6f7469636564656e696564 = dieser Computer kann den Benachrichtigungsverlauf nicht öffnen.
 
-m6c696e75782e636f70792e6e6f74696365686561646c657373 = command-line installs without a desktop don't show banners. open notification history in your journal instead.
+m6c696e75782e636f70792e6e6f74696365686561646c657373 = Befehlszeilen-Installationen ohne Desktop zeigen keine Banner. öffne stattdessen den Benachrichtigungsverlauf in deinem Journal.
 
-m6c696e75782e636f70792e6e6f74696365686973746f7279 = notification history
+m6c696e75782e636f70792e6e6f74696365686973746f7279 = Benachrichtigungsverlauf
 
-m6c696e75782e636f70792e6e6f74696365686973746f7279626f6479 = open notifications saved in your journal.
+m6c696e75782e636f70792e6e6f74696365686973746f7279626f6479 = in deinem Journal gespeicherte Benachrichtigungen öffnen.
 
-m6c696e75782e636f70792e6e6f74696365686973746f72796f70656e = open notification history
+m6c696e75782e636f70792e6e6f74696365686973746f72796f70656e = Benachrichtigungsverlauf öffnen
 
-m6c696e75782e636f70792e6e6f746963656c6f636b6564 = unlock your journal, then try notification history again.
+m6c696e75782e636f70792e6e6f746963656c6f636b6564 = entsperre dein Journal und versuch es mit dem Benachrichtigungsverlauf erneut.
 
-m6c696e75782e636f70792e6e6f74696365706f7274616c = some linux desktops don't open the app when you click a banner. if clicking does nothing, open notification history here.
+m6c696e75782e636f70792e6e6f74696365706f7274616c = einige Linux-Desktops öffnen die App nicht, wenn du auf ein Banner klickst. passiert beim Klicken nichts, öffne den Benachrichtigungsverlauf hier.
 
-m6c696e75782e636f70792e6e6f7469636573656374696f6e = notifications
+m6c696e75782e636f70792e6e6f7469636573656374696f6e = Benachrichtigungen
 
-m6c696e75782e636f70792e6e6f74696365756e617661696c61626c65 = no desktop notification service responded in this session. notification history still works here.
+m6c696e75782e636f70792e6e6f74696365756e617661696c61626c65 = in dieser Sitzung hat kein Desktop-Benachrichtigungsdienst geantwortet. der Benachrichtigungsverlauf funktioniert hier weiterhin.
 
-m6c696e75782e636f70792e6e6f74696365756e737570706f72746564 = your journal doesn't have notification history yet.
+m6c696e75782e636f70792e6e6f74696365756e737570706f72746564 = dein Journal hat noch keinen Benachrichtigungsverlauf.
 
 m6c696e75782e636f70792e6e6f74706169726564 = nicht gekoppelt
 
@@ -1373,95 +1373,95 @@ m6c696e75782e666f6c646572732e77616974696e67 = { $count } auf den Abgleich warten
 
 m6c696e75782e666f6c646572732e77686174636f6d6573696e = was übernommen wird
 
-m6c696e75782e676c6f772e636c6f73652e61313179 = close glow
+m6c696e75782e676c6f772e636c6f73652e61313179 = Glow schließen
 
-m6c696e75782e676c6f772e656469746f722e706c616365686f6c6465722e61313179 = typed thought
+m6c696e75782e676c6f772e656469746f722e706c616365686f6c6465722e61313179 = getippter Gedanke
 
-m6c696e75782e676c6f772e67756964652e6465736b746f702e626f6479 = in voice mode, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
+m6c696e75782e676c6f772e67756964652e6465736b746f702e626f6479 = im Sprachmodus ist dein Mikrofon an, und was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal außerdem deine eigene Stimme bei.
 
-m6c696e75782e676c6f772e67756964652e6465736b746f702e637461 = got it
+m6c696e75782e676c6f772e67756964652e6465736b746f702e637461 = verstanden
 
-m6c696e75782e676c6f772e67756964652e6465736b746f702e7469746c65 = how glow works
+m6c696e75782e676c6f772e67756964652e6465736b746f702e7469746c65 = so funktioniert Glow
 
-m6c696e75782e676c6f772e67756964652e666f6f7465722e6465736b746f70 = typing mutes the microphone. switching away, minimizing, or locking your screen ends the glow too.
+m6c696e75782e676c6f772e67756964652e666f6f7465722e6465736b746f70 = Tippen schaltet das Mikrofon stumm. Wegwechseln, Minimieren oder Sperren des Bildschirms beendet den Glow ebenfalls.
 
-m6c696e75782e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179 = pause animations
+m6c696e75782e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179 = Animationen pausieren
 
-m6c696e75782e676c6f772e67756964652e6d6f74696f6e2e706c61792e61313179 = play animations
+m6c696e75782e676c6f772e67756964652e6d6f74696f6e2e706c61792e61313179 = Animationen abspielen
 
-m6c696e75782e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e77696e6c696e7578 = esc, Ctrl+W, or hover top-right ×
+m6c696e75782e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e77696e6c696e7578 = esc, Ctrl+W oder oben rechts auf × zeigen
 
-m6c696e75782e676c6f772e67756964652e74696c652e66696e6973682e7469746c65 = finish
+m6c696e75782e676c6f772e67756964652e74696c652e66696e6973682e7469746c65 = fertig
 
-m6c696e75782e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e6c696e7578 = Ctrl+G in app · tray or glow settings
+m6c696e75782e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e6c696e7578 = Ctrl+G in der App · Panel-Symbol oder Glow-Einstellungen
 
-m6c696e75782e676c6f772e67756964652e74696c652e6f70656e2e7469746c65 = open a glow
+m6c696e75782e676c6f772e67756964652e74696c652e6f70656e2e7469746c65 = Glow öffnen
 
-m6c696e75782e676c6f772e67756964652e74696c652e747970652e63617074696f6e2e6465736b746f70 = click middle or start typing
+m6c696e75782e676c6f772e67756964652e74696c652e747970652e63617074696f6e2e6465736b746f70 = in die Mitte klicken oder lostippen
 
-m6c696e75782e676c6f772e67756964652e74696c652e747970652e7469746c65 = type instead
+m6c696e75782e676c6f772e67756964652e74696c652e747970652e7469746c65 = stattdessen tippen
 
-m6c696e75782e676c6f772e67756964652e74696c652e766f6963652e63617074696f6e2e77696e6c696e7578 = click edge or Ctrl+Shift+M
+m6c696e75782e676c6f772e67756964652e74696c652e766f6963652e63617074696f6e2e77696e6c696e7578 = auf den Rand klicken oder Ctrl+Shift+M
 
-m6c696e75782e676c6f772e67756964652e74696c652e766f6963652e7469746c65 = return to voice
+m6c696e75782e676c6f772e67756964652e74696c652e766f6963652e7469746c65 = zurück zur Sprache
 
-m6c696e75782e676c6f772e686f6d652e616374696f6e2e68696e742e6465736b746f70 = opens a private space to speak or type into your journal
+m6c696e75782e676c6f772e686f6d652e616374696f6e2e68696e742e6465736b746f70 = öffnet einen privaten Bereich zum Sprechen oder Tippen in dein Journal
 
-m6c696e75782e676c6f772e6d656e752e6974656d = open glow
+m6c696e75782e676c6f772e6d656e752e6974656d = Glow öffnen
 
-m6c696e75782e676c6f772e6d6f64652e747970652e61313179 = switch to typing
+m6c696e75782e676c6f772e6d6f64652e747970652e61313179 = zum Tippen wechseln
 
-m6c696e75782e676c6f772e6d6f64652e766f6963652e61313179 = switch to voice
+m6c696e75782e676c6f772e6d6f64652e766f6963652e61313179 = zur Sprache wechseln
 
-m6c696e75782e676c6f772e6e616d65 = glow
+m6c696e75782e676c6f772e6e616d65 = Glow
 
-m6c696e75782e676c6f772e73657474696e67732e67756964652e627574746f6e = show how glow works
+m6c696e75782e676c6f772e73657474696e67732e67756964652e627574746f6e = zeigen, wie Glow funktioniert
 
-m6c696e75782e676c6f772e73657474696e67732e696e707574732e68656164696e67 = inputs
+m6c696e75782e676c6f772e73657474696e67732e696e707574732e68656164696e67 = Eingänge
 
-m6c696e75782e676c6f772e73657474696e67732e6d69632e64656661756c74 = system default
+m6c696e75782e676c6f772e73657474696e67732e6d69632e64656661756c74 = Systemstandard
 
-m6c696e75782e676c6f772e73657474696e67732e6d69632e6c6162656c = microphone
+m6c696e75782e676c6f772e73657474696e67732e6d69632e6c6162656c = Mikrofon
 
-m6c696e75782e676c6f772e73657474696e67732e6d69632e6c6973746661696c6564 = couldn't list microphones
+m6c696e75782e676c6f772e73657474696e67732e6d69632e6c6973746661696c6564 = Mikrofone konnten nicht aufgelistet werden
 
-m6c696e75782e676c6f772e73657474696e67732e6d69632e6e6f6e65 = no microphone found
+m6c696e75782e676c6f772e73657474696e67732e6d69632e6e6f6e65 = kein Mikrofon gefunden
 
-m6c696e75782e676c6f772e73657474696e67732e6d69632e73656c65637465646d697373696e67 = { $name } isn't connected
+m6c696e75782e676c6f772e73657474696e67732e6d69632e73656c65637465646d697373696e67 = { $name } ist nicht verbunden
 
-m6c696e75782e676c6f772e73657474696e67732e736176656661696c6564 = couldn't save your glow settings. try again in a moment.
+m6c696e75782e676c6f772e73657474696e67732e736176656661696c6564 = deine Glow-Einstellungen konnten nicht gespeichert werden. versuch es in einem Moment noch einmal.
 
-m6c696e75782e676c6f772e73657474696e67732e7363656e652e67617264656e = garden
+m6c696e75782e676c6f772e73657474696e67732e7363656e652e67617264656e = Garten
 
-m6c696e75782e676c6f772e73657474696e67732e7363656e652e68656164696e67 = scene
+m6c696e75782e676c6f772e73657474696e67732e7363656e652e68656164696e67 = Szene
 
-m6c696e75782e676c6f772e73657474696e67732e7363656e652e7374617273 = stars
+m6c696e75782e676c6f772e73657474696e67732e7363656e652e7374617273 = Sterne
 
-m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67 = voice sensitivity
+m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67 = Stimmempfindlichkeit
 
-m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = how strongly the scene responds to a quiet voice.
+m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = wie stark die Szene auf eine leise Stimme reagiert.
 
-m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = reset to 3x
+m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = auf 3x zurücksetzen
 
-m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = microphone disconnected · switched to typing
+m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = Mikrofon getrennt · zu Tippen gewechselt
 
-m6c696e75782e676c6f772e73746174652e6d69636d697373696e67 = no microphone found · typing only
+m6c696e75782e676c6f772e73746174652e6d69636d697373696e67 = kein Mikrofon gefunden · nur Tippen
 
-m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = selected microphone isn't connected · typing only
+m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = gewähltes Mikrofon nicht verbunden · nur Tippen
 
-m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65 = microphone isn't available · typing only
+m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65 = Mikrofon nicht verfügbar · nur Tippen
 
-m6c696e75782e676c6f772e73746174652e6e6f747265616479 = glow isn't ready on this device yet. it still needs to finish setting up from your journal.
+m6c696e75782e676c6f772e73746174652e6e6f747265616479 = Glow ist auf diesem Gerät noch nicht bereit. er muss noch die Einrichtung aus deinem Journal abschließen.
 
-m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279 = try again
+m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279 = erneut versuchen
 
-m6c696e75782e676c6f772e73746174652e6f70656e6661696c6564 = glow couldn't open right now. try again in a moment.
+m6c696e75782e676c6f772e73746174652e6f70656e6661696c6564 = Glow konnte gerade nicht geöffnet werden. versuch es in einem Moment noch einmal.
 
-m6c696e75782e676c6f772e73746174652e736176656661696c65642e67656e65726963 = a glow couldn't be saved on this device. try again in a moment.
+m6c696e75782e676c6f772e73746174652e736176656661696c65642e67656e65726963 = ein Glow konnte auf diesem Gerät nicht gespeichert werden. versuch es in einem Moment noch einmal.
 
-m6c696e75782e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c = a glow couldn't be saved because storage is full. free up space on this device and try again.
+m6c696e75782e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c = ein Glow konnte nicht gespeichert werden, weil der Speicher voll ist. gib auf diesem Gerät Speicherplatz frei und versuch es noch einmal.
 
-m6c696e75782e676c6f772e73746174652e73656e64636f6e666c696374 = a glow couldn't be added to your journal and stayed on this device.
+m6c696e75782e676c6f772e73746174652e73656e64636f6e666c696374 = ein Glow konnte nicht zu deinem Journal hinzugefügt werden und blieb auf diesem Gerät.
 
 m6c696e75782e6865616c74682e69646c65636f6e6669726d696e6777697468796f75726a6f75726e616c = Leerlauf, Bestätigung mit deinem Journal läuft
 
@@ -1567,7 +1567,7 @@ m6c696e75782e6865616c74682e73796e636865616c7468706169727468697364657669636577697
 
 m6c696e75782e6865616c74682e73796e636865616c74687570646174657265717569726564757064617465746865736f6c73746f6e65617070 = Zustand des Abgleichs: Aktualisierung nötig; aktualisiere die solstone-App
 
-m6c696e75782e6865616c74682e73796e636865616c746877616974696e67 = sync status: connected; waiting to sync
+m6c696e75782e6865616c74682e73796e636865616c746877616974696e67 = Zustand des Abgleichs: verbunden; wartet auf den Abgleich
 
 m6c696e75782e6865616c74682e73796e636865616c7468776169747768696c6574686973646576696365636f6e6669726d7377697468796f75 = Zustand des Abgleichs: warte, bis dieses Gerät und dein Journal die Bestätigung abgeschlossen haben
 
@@ -1615,7 +1615,7 @@ m6c696e75782e6865616c74682e73796e63757064617465746865736f6c73746f6e65617070 = Ab
 
 m6c696e75782e6865616c74682e73796e637570746f64617465 = Abgleich: auf dem neuesten Stand
 
-m6c696e75782e6865616c74682e73796e6377616974696e67 = sync: connected; waiting to sync
+m6c696e75782e6865616c74682e73796e6377616974696e67 = Abgleich: verbunden; wartet auf den Abgleich
 
 m6c696e75782e6865616c74682e73796e63776169747768696c6574686973646576696365636f6e6669726d7377697468796f75726a6f75726e = Abgleich: warte, bis dieses Gerät und dein Journal die Bestätigung abgeschlossen haben
 
@@ -2152,7 +2152,7 @@ m6c696e75782e696d706f72742e737461747573726f772e61313179 = Import, { $detail }.
 
 m6c696e75782e696d706f72742e737465706572726f72 = dieser Schritt konnte nicht abgeschlossen werden. versuch es noch einmal.
 
-m6c696e75782e696d706f72742e73746f72656572726f72 = couldn't read imports on this computer. nothing has been removed.
+m6c696e75782e696d706f72742e73746f72656572726f72 = die Importe auf diesem Computer konnten nicht gelesen werden. nichts wurde entfernt.
 
 m6c696e75782e696d706f72742e74696c652e61313179 = Import, { $state }. { $detail }.
 
@@ -2424,13 +2424,13 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = fortgesetzt.
 
-m6c696e75782e70696c6c2e73796e63696e67 = { $count } syncing
+m6c696e75782e70696c6c2e73796e63696e67 = wird abgeglichen: { $count }
 
-m6c696e75782e70696c6c2e73796e63696e676c696e676572 = syncing
+m6c696e75782e70696c6c2e73796e63696e676c696e676572 = wird abgeglichen
 
-m6c696e75782e70696c6c2e77616974696e67 = { $count } waiting
+m6c696e75782e70696c6c2e77616974696e67 = wartend: { $count }
 
-m6c696e75782e70696c6c2e77616974696e67756e636f6e6669726d6564 = waiting to sync
+m6c696e75782e70696c6c2e77616974696e67756e636f6e6669726d6564 = wartet auf den Abgleich
 
 m6c696e75782e73637265656e73686f74732e6272696e67636f756e74 = { $i18nCategory ->
     [one] 1 Bildschirmfoto hereinholen
@@ -2447,7 +2447,7 @@ m6c696e75782e73637265656e73686f74732e746f74616c = { $i18nCategory ->
    *[other] { $formatted } Bildschirmfotos
 }
 
-m6c696e75782e73637265656e73686f74732e756e7265616461626c65 = can't read { $folder }.
+m6c696e75782e73637265656e73686f74732e756e7265616461626c65 = { $folder } kann nicht gelesen werden.
 
 m6c696e75782e73637265656e73686f74732e756e7265616461626c65636f756e74 = { $i18nCategory ->
     [one] 1 Bildschirmfoto konnte nicht gelesen werden.
@@ -2546,7 +2546,7 @@ m6c696e75782e7368656c6c2e616d6f756e7473696e6365 = { $total }, seit { $date }
 
 m6c696e75782e7368656c6c2e617474656e74696f6e = braucht Aufmerksamkeit
 
-m6c696e75782e7368656c6c2e62726f77736572726f6f6d66756c6c = no room for more browser pages right now.
+m6c696e75782e7368656c6c2e62726f77736572726f6f6d66756c6c = gerade kein Platz für weitere Browserseiten.
 
 m6c696e75782e7368656c6c2e62726f77736572756e617661696c61626c65 = Browserseiten: Start gerade nicht möglich.
 
@@ -2626,7 +2626,7 @@ m6c696e75782e7368656c6c2e70617573656c656674 = pausiert, noch { $minutes } min
 
 m6c696e75782e7368656c6c2e7265616479746f7365747570 = bereit zum Einrichten
 
-m6c696e75782e7368656c6c2e73637265656e61637469766974796661696c6564 = couldn't save desktop activity.
+m6c696e75782e7368656c6c2e73637265656e61637469766974796661696c6564 = Desktop-Aktivität konnte nicht gespeichert werden.
 
 m6c696e75782e7368656c6c2e73637265656e6d697373696e67706c7567696e = ein { "GStreamer" }-Plugin fehlt.
 
@@ -2641,19 +2641,19 @@ m6c696e75782e7368656c6c2e73637265656e73746172746661696c6564 = Bildschirm-Annahme
 
 m6c696e75782e7368656c6c2e73657474696e677570 = wird eingerichtet
 
-m6c696e75782e7368656c6c2e7465726d696e616c72657374617274696e67 = terminal intake couldn't stay running.
+m6c696e75782e7368656c6c2e7465726d696e616c72657374617274696e67 = die Terminal-Annahme konnte nicht weiterlaufen.
 
-m6c696e75782e7368656c6c2e7465726d696e616c746d75786d697373696e67 = couldn't find { "tmux" }.
+m6c696e75782e7368656c6c2e7465726d696e616c746d75786d697373696e67 = { "tmux" } konnte nicht gefunden werden.
 
 m6c696e75782e7368656c6c2e7465726d696e616c756e617661696c61626c65 = Terminal-Sitzungen können gerade nicht starten.
 
-m6c696e75782e7368656c6c2e7465726d696e616c77616974696e676c6567616379 = solstone for { "tmux" } is still installed.
+m6c696e75782e7368656c6c2e7465726d696e616c77616974696e676c6567616379 = solstone für { "tmux" } ist noch installiert.
 
 m6c696e75782e7368656c6c2e74696c656e65656473617474656e74696f6e = { $source } braucht Aufmerksamkeit
 
 m6c696e75782e7368656c6c2e756e74696c726573756d65 = pausiert, bis du fortsetzt
 
-m6c696e75782e7368656c6c2e776974686163746976697479 = with activity
+m6c696e75782e7368656c6c2e776974686163746976697479 = mit Aktivität
 
 m6c696e75782e7368656c6c2e77697468617564696f = mit Ton
 
@@ -2705,13 +2705,13 @@ m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726
 
 m6c696e75782e73796e636865616c74682e7468697369736c6573736365727461696e7468616e = das gibt weniger Sicherheit als eine direkte Verbindung.
 
-m6c696e75782e746563686e6963616c2e68656c646e6f7465 = items held on this computer couldn't be delivered or finished. the app retries refused items on its own. remove one here only if you don't want to keep it.
+m6c696e75782e746563686e6963616c2e68656c646e6f7465 = auf diesem Computer zurückgehaltene Elemente konnten nicht zugestellt oder abgeschlossen werden. abgelehnte Elemente versucht die App von selbst erneut. entferne hier nur eines, wenn du es nicht behalten willst.
 
-m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = remove this held item from this computer? this can't be undone.
+m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = dieses zurückgehaltene Element von diesem Computer entfernen? das lässt sich nicht rückgängig machen.
 
-m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = couldn't remove that item right now. try again in a moment.
+m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = dieses Element konnte gerade nicht entfernt werden. versuch es in einem Moment noch einmal.
 
-m6c696e75782e746563686e6963616c2e72656d6f76696e67 = removing…
+m6c696e75782e746563686e6963616c2e72656d6f76696e67 = wird entfernt…
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64 = holt herüber, was wartet
 
@@ -2807,23 +2807,23 @@ m6c696e75782e7465726d696e616c2e74616b656f76657272756e6e65722e636f756c646e6f74747
 
 m6c696e75782e7465726d696e616c2e7761726e696e67 = Warnung: { $detail }
 
-m6c696e75782e74696c652e6d616e616765 = manage in tiles
+m6c696e75782e74696c652e6d616e616765 = in Kacheln verwalten
 
-m6c696e75782e74696c652e6d6f72656f7074696f6e73 = more options
+m6c696e75782e74696c652e6d6f72656f7074696f6e73 = weitere Optionen
 
-m6c696e75782e74696c652e6e6f746963652e62757379 = too many tiles are open on your journal. close one you're not using, or try again later.
+m6c696e75782e74696c652e6e6f746963652e62757379 = zu viele Kacheln sind in deinem Journal offen. schließe eine, die du nicht nutzt, oder versuch es später noch einmal.
 
-m6c696e75782e74696c652e6e6f746963652e63616e746f70656e68657265 = tiles can't open on this computer.
+m6c696e75782e74696c652e6e6f746963652e63616e746f70656e68657265 = Kacheln können auf diesem Computer nicht geöffnet werden.
 
-m6c696e75782e74696c652e6e6f746963652e636c6f736564 = this tile closed. open it again from home if it's still there.
+m6c696e75782e74696c652e6e6f746963652e636c6f736564 = diese Kachel wurde geschlossen. öffne sie erneut auf Start, wenn sie noch dort ist.
 
-m6c696e75782e74696c652e6e6f746963652e6f66666c696e65 = your journal isn't reachable right now. reconnect to open this tile.
+m6c696e75782e74696c652e6e6f746963652e6f66666c696e65 = dein Journal ist gerade nicht erreichbar. verbinde dich erneut, um diese Kachel zu öffnen.
 
-m6c696e75782e74696c652e72656c6f6164 = reload
+m6c696e75782e74696c652e72656c6f6164 = neu laden
 
-m6c696e75782e74696c652e72656c6f616474696c65 = reload tile
+m6c696e75782e74696c652e72656c6f616474696c65 = Kachel neu laden
 
-m6c696e75782e74696c652e756e70696e = remove from home
+m6c696e75782e74696c652e756e70696e = von Start entfernen
 
 m6c696e75782e747261792e61626f7574736f6c73746f6e65 = über solstone
 
@@ -2835,11 +2835,11 @@ m6c696e75782e747261792e63616e747265616368796f75726465736b746f70 = Desktop nicht 
 
 m6c696e75782e747261792e636f6e6e6563746564616c6c6361756768747570 = verbunden · alles auf dem neuesten Stand
 
-m6c696e75782e747261792e636f6e6e656374656477616974696e67 = connected · { $count } waiting
+m6c696e75782e747261792e636f6e6e656374656477616974696e67 = verbunden · wartend: { $count }
 
-m6c696e75782e747261792e636f6e6e656374656477616974696e67756e636f6e6669726d6564 = connected · waiting to sync
+m6c696e75782e747261792e636f6e6e656374656477616974696e67756e636f6e6669726d6564 = verbunden · wartet auf den Abgleich
 
-m6c696e75782e747261792e636f6e6e656374696e67 = connecting…
+m6c696e75782e747261792e636f6e6e656374696e67 = wird verbunden…
 
 m6c696e75782e747261792e69646c6573637265656e696e616374697665 = Leerlauf (Bildschirm inaktiv)
 
@@ -2881,7 +2881,7 @@ m6c696e75782e747261792e73637265656e6e65656473617474656e74696f6e = Bildschirm bra
 
 m6c696e75782e747261792e73637265656e73686172696e676e6f74616c6c6f776564 = Bildschirmfreigabe war nicht erlaubt
 
-m6c696e75782e747261792e73796e63696e67 = { $count } syncing
+m6c696e75782e747261792e73796e63696e67 = wird abgeglichen: { $count }
 
 m6c696e75782e747261792e746f6f6c746970 = { $status }{ "\u000a" }{ $health }
 
@@ -2897,90 +2897,90 @@ m6c696e75782e747261792e77616974696e67796f757273657373696f6e69736e74696e66726f6e7
 
 m6c696e75782e75692e7465726d696e616c7465726d696e616c737461747573 = Terminal: { $terminal-status }
 
-m6c696e75782e77656c636f6d652e616c657274 = connect your journal to get alerts from it.
+m6c696e75782e77656c636f6d652e616c657274 = verbinde dein Journal, um Hinweise von ihm zu erhalten.
 
-m6c696e75782e77656c636f6d652e616e6f74686572 = use another computer
+m6c696e75782e77656c636f6d652e616e6f74686572 = anderen Computer verwenden
 
-m6c696e75782e77656c636f6d652e626567696e = let's start remembering
+m6c696e75782e77656c636f6d652e626567696e = lass uns mit dem Erinnern beginnen
 
-m6c696e75782e77656c636f6d652e636f6e6669726d = when you confirm, your waiting memories will go to this journal.
+m6c696e75782e77656c636f6d652e636f6e6669726d = wenn du bestätigst, gehen deine wartenden Erinnerungen in dieses Journal.
 
-m6c696e75782e77656c636f6d652e636f6e6e656374 = connect your journal
+m6c696e75782e77656c636f6d652e636f6e6e656374 = dein Journal verbinden
 
-m6c696e75782e77656c636f6d652e637265617465 = create your journal
+m6c696e75782e77656c636f6d652e637265617465 = dein Journal erstellen
 
-m6c696e75782e77656c636f6d652e64656d6f64657669636573 = devices
+m6c696e75782e77656c636f6d652e64656d6f64657669636573 = Geräte
 
-m6c696e75782e77656c636f6d652e64656d6f6e6574776f726b = network
+m6c696e75782e77656c636f6d652e64656d6f6e6574776f726b = Netzwerk
 
-m6c696e75782e77656c636f6d652e64656d6f70616972 = pair a device
+m6c696e75782e77656c636f6d652e64656d6f70616972 = Gerät koppeln
 
-m6c696e75782e77656c636f6d652e6578697374696e67 = i already have a journal
+m6c696e75782e77656c636f6d652e6578697374696e67 = ich habe schon ein Journal
 
-m6c696e75782e77656c636f6d652e66696e64 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a phone, start with more. in the network view, scroll to devices and choose pair a device.
+m6c696e75782e77656c636f6d652e66696e64 = öffne das Dashboard deines Journals auf dem Computer, auf dem es läuft, oder auf einem bereits damit gekoppelten Gerät. auf einem Telefon starte über "mehr". scrolle in der Ansicht Netzwerk zu Geräte und wähle "Gerät koppeln".
 
-m6c696e75782e77656c636f6d652e68657265 = on this device
+m6c696e75782e77656c636f6d652e68657265 = auf diesem Gerät
 
-m6c696e75782e77656c636f6d652e696e74726f = you can start now. your memories wait on this device until you connect your journal.
+m6c696e75782e77656c636f6d652e696e74726f = du kannst jetzt starten. deine Erinnerungen warten auf diesem Gerät, bis du dein Journal verbindest.
 
-m6c696e75782e77656c636f6d652e6c6567656e64626f6f6b = in your journal
+m6c696e75782e77656c636f6d652e6c6567656e64626f6f6b = in deinem Journal
 
-m6c696e75782e77656c636f6d652e6c6567656e64646576696365 = on this device
+m6c696e75782e77656c636f6d652e6c6567656e64646576696365 = auf diesem Gerät
 
-m6c696e75782e77656c636f6d652e6c6567656e64706c6179 = replay animation
+m6c696e75782e77656c636f6d652e6c6567656e64706c6179 = Animation erneut abspielen
 
-m6c696e75782e77656c636f6d652e6c696e7578 = linux
+m6c696e75782e77656c636f6d652e6c696e7578 = Linux
 
-m6c696e75782e77656c636f6d652e6c6f63616c = your memories wait on this device until you connect your journal.
+m6c696e75782e77656c636f6d652e6c6f63616c = deine Erinnerungen warten auf diesem Gerät, bis du dein Journal verbindest.
 
-m6c696e75782e77656c636f6d652e6d6163 = mac
+m6c696e75782e77656c636f6d652e6d6163 = Mac
 
-m6c696e75782e77656c636f6d652e72616e6765 = connect your journal first so you only have to choose how far back to go once.
+m6c696e75782e77656c636f6d652e72616e6765 = verbinde zuerst dein Journal, damit du nur einmal wählen musst, wie weit es zurückgehen soll.
 
-m6c696e75782e77656c636f6d652e73617665 = this device couldn't save your choice. try again.
+m6c696e75782e77656c636f6d652e73617665 = deine Auswahl konnte auf diesem Gerät nicht gespeichert werden. versuch es noch einmal.
 
-m6c696e75782e77656c636f6d652e73657276696365 = start the solstone app from home to use a pairing link.
+m6c696e75782e77656c636f6d652e73657276696365 = starte die solstone-App von Start aus, um einen Kopplungslink zu nutzen.
 
-m6c696e75782e77656c636f6d652e736f6d65 = some memories are waiting on this device.
+m6c696e75782e77656c636f6d652e736f6d65 = einige Erinnerungen warten auf diesem Gerät.
 
-m6c696e75782e77656c636f6d652e7469746c65 = welcome to solstone.
+m6c696e75782e77656c636f6d652e7469746c65 = willkommen bei solstone.
 
-m6c696e75782e77656c636f6d652e756e6b6e6f776e = this device can't show the full count yet.
+m6c696e75782e77656c636f6d652e756e6b6e6f776e = dieses Gerät kann die volle Anzahl noch nicht anzeigen.
 
 m6c696e75782e77656c636f6d652e77616974696e67 = { $i18nCategory ->
-    [one] { $formatted } memory waiting
-   *[other] { $formatted } memories waiting
+    [one] { $formatted } Erinnerung wartet
+   *[other] { $formatted } Erinnerungen warten
 }
 
-m6c696e75782e77656c636f6d652e7768657265 = show me where
+m6c696e75782e77656c636f6d652e7768657265 = zeig mir, wo
 
-m6c696e75782e77656c636f6d652e77696e646f7773 = windows
+m6c696e75782e77656c636f6d652e77696e646f7773 = Windows
 
 m6c696e75782e77696e646f772e6164646d6f7265 = mehr hinzufügen
 
 m6c696e75782e77696e646f772e616c6c6361756768747570 = alles auf dem neuesten Stand
 
-m6c696e75782e77696e646f772e617564696f61637469766974796f6e6c79 = under screen, turn off "activity only", save settings, then restart the app.
+m6c696e75782e77696e646f772e617564696f61637469766974796f6e6c79 = schalte unter Bildschirm "nur Aktivität" aus, speichere die Einstellungen und starte die App neu.
 
-m6c696e75782e77696e646f772e617564696f627265617468 = the solstone app takes in sound for your journal, even when screen is off.
+m6c696e75782e77696e646f772e617564696f627265617468 = die solstone-App nimmt Ton für dein Journal entgegen, auch wenn Bildschirm aus ist.
 
-m6c696e75782e77696e646f772e617564696f696e70757473 = microphone and computer sound
+m6c696e75782e77696e646f772e617564696f696e70757473 = Mikrofon und Computerton
 
-m6c696e75782e77696e646f772e617564696f756e617661696c61626c65 = check your sound settings, then turn audio off and back on.
+m6c696e75782e77696e646f772e617564696f756e617661696c61626c65 = prüfe deine Toneinstellungen und schalte Audio dann aus und wieder ein.
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264 = discard waiting browser pages
+m6c696e75782e77696e646f772e62726f7773657264697363617264 = wartende Browserseiten verwerfen
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = discard pages
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = Seiten verwerfen
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = browser pages still waiting to go into your journal will be removed from this computer.
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem Computer entfernt.
 
-m6c696e75782e77696e646f772e62726f77736572646973636172646564 = discarded
+m6c696e75782e77696e646f772e62726f77736572646973636172646564 = verworfen
 
-m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = couldn't finish discarding. what's left is still on this computer.
+m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = das Verwerfen konnte nicht abgeschlossen werden. was übrig ist, liegt weiterhin auf diesem Computer.
 
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. no new pages come in until waiting pages go into your journal or you discard them.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = der Platz für Browserseiten auf diesem Computer ist voll. es kommen keine neuen Seiten herein, bis wartende Seiten in dein Journal gehen oder du sie verwirfst.
 
 m6c696e75782e77696e646f772e62726f7773657273 = Browser
 
@@ -3056,17 +3056,17 @@ m6c696e75782e77696e646f772e726573756d65 = fortsetzen
 
 m6c696e75782e77696e646f772e73637265656e = Bildschirm
 
-m6c696e75782e77696e646f772e73637265656e61637469766974796661696c6564 = couldn't save desktop activity on this computer. check free space, then choose try again.
+m6c696e75782e77696e646f772e73637265656e61637469766974796661696c6564 = Desktop-Aktivität konnte auf diesem Computer nicht gespeichert werden. prüfe den freien Speicherplatz und wähle dann "erneut versuchen".
 
 m6c696e75782e77696e646f772e73637265656e617564696f616e6461637469766974797374696c6c6f6e = Ton und Desktop-Aktivität sind noch an.
 
 m6c696e75782e77696e646f772e73637265656e617564696f7374696c6c6f6e = Ton ist noch an.
 
-m6c696e75782e77696e646f772e73637265656e627265617468 = the solstone app takes in what's on your screen for your journal. desktop activity starts with screen unless you turn it off below.
+m6c696e75782e77696e646f772e73637265656e627265617468 = die solstone-App nimmt für dein Journal entgegen, was auf deinem Bildschirm ist. Desktop-Aktivität startet mit Bildschirm, außer du schaltest sie unten aus.
 
 m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c65 = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist.
 
-m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c6564657461696c = can't check which session is in front. check that { "systemd-logind" } is running, then choose try again.
+m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c6564657461696c = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist. prüfe, ob { "systemd-logind" } läuft, und wähle dann "erneut versuchen".
 
 m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473 = die Bildschirm-Annahme kann nicht starten: in { "GStreamer" } fehlen { $elements }. installiere die { "PipeWire" }-, good- und base-Plugins für { "GStreamer" } mit deinem Paketmanager. wähle dann erneut versuchen.
 
@@ -3074,15 +3074,15 @@ m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473783131 = di
 
 m6c696e75782e77696e646f772e73637265656e7265747279696e67 = die Bildschirm-Annahme ist beim ersten Versuch nicht gestartet. der Versuch wird gleich wiederholt.
 
-m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = screen sharing wasn't allowed. choose try again to share your screen, or turn off screen to stop desktop activity.
+m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = Bildschirmfreigabe war nicht erlaubt. wähle "erneut versuchen", um deinen Bildschirm zu teilen, oder schalte Bildschirm aus, um die Desktop-Aktivität zu stoppen.
 
-m6c696e75782e77696e646f772e73637265656e736f756e64 = sound covers your microphone and what this computer plays. if one isn't available, the other still comes in.
+m6c696e75782e77696e646f772e73637265656e736f756e64 = zum Ton gehört, was dein Mikrofon liefert und was dieser Computer abspielt. ist eins nicht verfügbar, kommt das andere trotzdem herein.
 
 m6c696e75782e77696e646f772e73637265656e73746172746661696c6564 = Bildschirm-Annahme konnte nicht starten.
 
 m6c696e75782e77696e646f772e73637265656e756e726561636861626c65 = dein Desktop ist nicht erreichbar.
 
-m6c696e75782e77696e646f772e73637265656e756e726561636861626c6564657461696c = can't reach your desktop session. choose try again, or log out and back in.
+m6c696e75782e77696e646f772e73637265656e756e726561636861626c6564657461696c = deine Desktop-Sitzung ist nicht erreichbar. wähle "erneut versuchen", oder melde dich ab und wieder an.
 
 m6c696e75782e77696e646f772e73637265656e77616974696e67 = wartet darauf, den Bildschirm entgegenzunehmen.
 
@@ -3623,11 +3623,11 @@ m6c696e75782e77696e646f772e7465726d696e616c = Terminal
 
 m6c696e75782e77696e646f772e7465726d696e616c627265617468 = die solstone-App nimmt deine { "tmux" }-Sitzungen entgegen, und das alles geht in dein Journal. sie braucht { "tmux" } auf diesem Computer und funktioniert in jeder Terminal-Sitzung, auch bei einer Verbindung zu diesem Computer per { "SSH" }.
 
-m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = terminal intake couldn't stay running. choose try again.
+m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = die Terminal-Annahme konnte nicht weiterlaufen. wähle "erneut versuchen".
 
-m6c696e75782e77696e646f772e7465726d696e616c746d75786d697373696e67 = couldn't find { "tmux" } on this computer. install { "tmux" }, then choose try again.
+m6c696e75782e77696e646f772e7465726d696e616c746d75786d697373696e67 = { "tmux" } konnte auf diesem Computer nicht gefunden werden. installiere { "tmux" } und wähle dann "erneut versuchen".
 
-m6c696e75782e77696e646f772e7465726d696e616c77616974696e676c6567616379 = solstone for { "tmux" } is still installed. run { "solstone-linux" } terminal on in a terminal to move it over.
+m6c696e75782e77696e646f772e7465726d696e616c77616974696e676c6567616379 = solstone für { "tmux" } ist noch installiert. führe { "solstone-linux" } terminal on in einem Terminal aus, um es herüberzuholen.
 
 m6c696e75782e77696e646f772e746865636f70796973616c7265616479676f6e65736f74686973 = die Kopie ist schon weg, also wird sie nur von hier entfernt.
 
@@ -3643,7 +3643,7 @@ m6c696e75782e77696e646f772e7472796e6f77 = jetzt versuchen
 
 m6c696e75782e77696e646f772e75706461746573 = Aktualisierungen
 
-m6c696e75782e77696e646f772e77686174697377616974696e67 = what is waiting
+m6c696e75782e77696e646f772e77686174697377616974696e67 = was wartet
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c = dein Journal
 

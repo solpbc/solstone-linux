@@ -3228,7 +3228,7 @@ linux.agents.waiting = { $count ->
    *[other] { $display } en espera de sincronización
 }
 linux.copy.noticealerts = notificaciones en esta computadora
-linux.copy.noticealertsoff = desactivado. actívalo para recibir notificaciones de escritorio en tu sesión de escritorio.
+linux.copy.noticealertsoff = desactivado. actívalo para recibir avisos de escritorio en tu sesión de escritorio.
 linux.copy.noticealertson = activado. las notificaciones nuevas aparecen como avisos de escritorio.
 linux.copy.noticeapionly = el historial de notificaciones todavía no está listo en tu diario. actualiza tu diario para abrirlo aquí.
 linux.copy.noticedenied = esta computadora no puede abrir el historial de notificaciones.

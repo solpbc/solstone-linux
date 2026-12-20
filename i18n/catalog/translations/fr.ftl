@@ -1690,7 +1690,7 @@ linux.shell.month.december = décembre
 
 linux.import.explanation = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
 
-linux.import.storeerror = impossible de lire les importations sur cet ordinateur. rien n’a été supprimé.
+linux.import.storeerror = impossible de lire les importations sur cet ordinateur. rien n’a été retiré.
 
 linux.import.steperror = cette étape n’a pas abouti. réessaie.
 
@@ -3307,7 +3307,7 @@ linux.shell.browserroomfull = plus de place pour d’autres pages de navigateur 
 linux.shell.screenactivityfailed = impossible d’enregistrer l’activité du bureau.
 linux.shell.terminalrestarting = la réception du terminal n’a pas pu rester active.
 linux.shell.terminaltmuxmissing = impossible de trouver { $literal1 }.
-linux.shell.terminalwaitinglegacy = solstone for { $literal1 } est encore installé.
+linux.shell.terminalwaitinglegacy = solstone pour { $literal1 } est encore installé.
 linux.shell.withactivity = avec l’activité
 linux.technical.heldnote = les éléments retenus sur cet ordinateur n’ont pas pu être acheminés ou terminés. l’app réessaie toute seule les éléments refusés. retire un élément ici uniquement si tu ne veux pas le garder.
 linux.technical.removeconfirm = retirer cet élément retenu de cet ordinateur ? cette action est irréversible.
@@ -3373,5 +3373,5 @@ linux.window.screenloginunavailabledetail = impossible de vérifier quelle sessi
 linux.window.screenunreachabledetail = impossible de joindre ta session graphique. choisis "réessayer", ou ferme ta session puis reconnecte-toi.
 linux.window.terminalrestarting = la réception du terminal n’a pas pu rester active. choisis "réessayer".
 linux.window.terminaltmuxmissing = impossible de trouver { $literal1 } sur cet ordinateur. installe { $literal1 }, puis choisis "réessayer".
-linux.window.terminalwaitinglegacy = solstone for { $literal1 } est encore installé. exécute { $literal2 } terminal on dans un terminal pour le transférer.
+linux.window.terminalwaitinglegacy = solstone pour { $literal1 } est encore installé. exécute { $literal2 } terminal on dans un terminal pour le transférer.
 linux.window.whatiswaiting = ce qui attend
