@@ -119,6 +119,11 @@ pub fn build_ui(app: &gtk::Application) {
 /// Page setup waits until a requested frame file is written, so that work cannot
 /// block the paint. A normal launch builds the pages on idle.
 fn schedule_pages(window: gtk::ApplicationWindow) {
+    #[cfg(feature = "pseudo-locale")]
+    if std::env::var("SOLSTONE_PSEUDO_PAGE").is_ok_and(|page| !page.is_empty()) {
+        let _ = glib::idle_add_local_once(move || build_deferred_pages(&window));
+        return;
+    }
     if std::env::var("SOLSTONE_FRAME_PNG")
         .ok()
         .is_none_or(|path| path.is_empty())

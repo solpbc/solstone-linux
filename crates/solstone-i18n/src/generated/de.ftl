@@ -918,7 +918,7 @@ m6c696e75782e636f70792e796f7573616964746869736d61726b646f65736e746d6174636874686
 
 m6c696e75782e6465736b746f702e636c6970626f617264636f6d6d616e64657869746564756e7375636365737366756c6c79 = Zwischenablage-Befehl ohne Erfolg beendet
 
-m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = Dein Journal konnte nicht geöffnet werden. Warte, bis die solstone-App wieder verbunden ist, und versuch es noch einmal.
+m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = could not open your journal. wait for the solstone app to reconnect, then try again.
 
 m6c696e75782e6465736b746f702e636f756c646e74636f707972756e736f6c73746f6e656c696e757861626f7574746f73656c656374616e64 = kopieren ist nicht gelungen. führe `{ "solstone-linux" } about` aus, um deine Versionen auszuwählen und zu kopieren.
 
@@ -984,7 +984,7 @@ m6c696e75782e646f63746f722e6e6f746170706c696361626c656e6f783131646973706c6179 = 
 
 m6c696e75782e646f63746f722e6e6f746170706c696361626c657761796c616e6473657373696f6e = nicht zutreffend (wayland-Sitzung)
 
-m6c696e75782e646f63746f722e6e6f74726567697374657265646e6f746e65656465646f6e7831317573696e6778696d616765737263 = nicht registriert — nicht nötig auf { "X11" } (nutzt { "ximagesrc" })
+m6c696e75782e646f63746f722e6e6f74726567697374657265646e6f746e65656465646f6e7831317573696e6778696d616765737263 = not registered; not needed on { "X11" } (using { "ximagesrc" })
 
 m6c696e75782e646f63746f722e6f6b62726f77736572726567697374726174696f6e6368726f6d656368726f6d69756d65646765616e64666972 = ok{ "    " }Browser-Registrierung{ "          " }Chrome, Chromium, Edge und Firefox
 
@@ -2445,6 +2445,8 @@ m6c696e75782e73637265656e73686f74732e6272696e67636f756e74 = { $i18nCategory ->
    *[other] { $formatted } Bildschirmfotos hereinholen
 }
 
+m6c696e75782e73637265656e73686f74732e6d697373696e6767656e65726963 = the screenshots folder isn't on this computer anymore.
+
 m6c696e75782e73637265656e73686f74732e72656675736564636f756e74 = { $i18nCategory ->
     [one] 1 Bildschirmfoto kann nicht hereinkommen, deshalb bleibt es im Ordner.
    *[other] { $formatted } Bildschirmfotos können nicht hereinkommen, deshalb bleiben sie im Ordner.
@@ -2461,6 +2463,8 @@ m6c696e75782e73637265656e73686f74732e756e7265616461626c65636f756e74 = { $i18nCat
     [one] 1 Bildschirmfoto konnte nicht gelesen werden.
    *[other] { $formatted } Bildschirmfotos konnten nicht gelesen werden.
 }
+
+m6c696e75782e73637265656e73686f74732e756e7265616461626c6567656e65726963 = can't read the screenshots folder.
 
 m6c696e75782e736572766963652e63757272656e7465786563757461626c656861736e6f706172656e746469726563746f7279 = aktuelle Programmdatei ohne übergeordnetes Verzeichnis
 

@@ -404,8 +404,16 @@ impl ScreenshotsSection {
             Mode::NotSetUp | Mode::Choosing if confirmed && doc.folder.is_none() => {
                 Some(copy::d8().to_owned())
             }
-            Mode::On if doc.folder_gone => doc.folder_name.as_deref().map(copy::d9),
-            Mode::On if doc.folder_unreadable => doc.folder_name.as_deref().map(copy::unreadable),
+            Mode::On if doc.folder_gone => Some(
+                doc.folder_name
+                    .as_deref()
+                    .map_or_else(|| copy::d9_generic().to_owned(), copy::d9),
+            ),
+            Mode::On if doc.folder_unreadable => Some(
+                doc.folder_name
+                    .as_deref()
+                    .map_or_else(|| copy::unreadable_generic().to_owned(), copy::unreadable),
+            ),
             Mode::On if doc.paused => Some(copy::s16_computer().to_owned()),
             Mode::On if doc.journal_lists == Some(false) => Some(copy::s21().to_owned()),
             _ => None,

@@ -14,6 +14,8 @@ mod import_page;
 mod journal_setup;
 mod logs;
 mod mark_card;
+#[cfg(feature = "pseudo-locale")]
+mod pseudo_dump;
 mod screenshots_page;
 mod sun_bg;
 mod takeout_photos;
@@ -34,6 +36,10 @@ fn main() {
     }
     if args.get(1).map(String::as_str) == Some(solstone_linux::folders::PREPARE_PHOTO_PREVIEW_ARG) {
         std::process::exit(convert::run_photo_preview(&args[2..]));
+    }
+    #[cfg(feature = "pseudo-locale")]
+    if args.iter().any(|arg| arg == "--pseudo-models") {
+        std::process::exit(pseudo_dump::dump_models());
     }
 
     // Comfortaa is the display face for names and headings. Fontconfig reads

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-//! Native prerequisite checks. The Python doctor had 12 checks; Rust has eight.
+//! Native prerequisite checks. The Python doctor had 12 checks; Rust has nine.
 //! Retired Python-install checks are `check_python_version`, `check_gtk4_typelib`,
 //! `check_cairo`, and `check_pipx`. The external `xrandr` binary mechanism is
 //! retired, while its "cannot query RandR" failure behavior is ported through
@@ -422,9 +422,21 @@ fn pulse_result(result: Result<(), String>) -> CheckResult {
     }
 }
 
-fn systemd_result(result: Result<Option<String>, String>) -> CheckResult {
+fn systemd_result(result: Result<Option<(bool, String)>, String>) -> CheckResult {
     match result {
-        Ok(Some(detail)) => CheckResult::ok("systemd --user", detail),
+        Ok(Some((true, detail))) => CheckResult::ok("systemd --user", detail),
+        Ok(Some((false, detail)))
+            if matches!(
+                detail.as_str(),
+                "initializing" | "starting" | "degraded" | "maintenance" | "stopping"
+            ) =>
+        {
+            CheckResult::warn("systemd --user", detail)
+        }
+        Ok(Some((false, error))) => CheckResult::fail(
+            "systemd --user",
+            message!("linux.doctor.systemctlusernotreachablexruninsideasystemd", "error" => error),
+        ),
         Ok(None) => CheckResult::fail(
             "systemd --user",
             text!("linux.doctor.systemctlusernotreachableruninsideasystemdus"),
@@ -570,7 +582,7 @@ impl DoctorChecks for RealDoctor<'_> {
                 .lines()
                 .next()
                 .filter(|detail| !detail.is_empty())
-                .map(str::to_owned)),
+                .map(|detail| (output.success, detail.to_owned()))),
             Err(error) => Err(error.to_string()),
         })
     }
@@ -967,9 +979,26 @@ mod tests {
     // the native systemd decision covers success, empty output, and runner errors.
     #[test]
     fn systemd_decision_matrix() {
-        let running = systemd_result(Ok(Some("running".into())));
+        let running = systemd_result(Ok(Some((true, "running".into()))));
         assert_eq!(running.severity, Severity::Ok);
         assert_eq!(running.detail, "running");
+
+        let degraded = systemd_result(Ok(Some((false, "degraded".into()))));
+        assert_eq!(degraded.severity, Severity::Warn);
+        assert_eq!(degraded.detail, "degraded");
+
+        let bus_failed = systemd_result(Ok(Some((
+            false,
+            "Failed to connect to user scope bus via local transport: No such file or directory"
+                .into(),
+        ))));
+        assert_eq!(bus_failed.severity, Severity::Fail);
+        assert!(bus_failed.detail.contains("Failed to connect"));
+        assert!(
+            bus_failed
+                .detail
+                .contains("run inside a systemd user session")
+        );
 
         let empty = systemd_result(Ok(None));
         assert_eq!(empty.severity, Severity::Fail);

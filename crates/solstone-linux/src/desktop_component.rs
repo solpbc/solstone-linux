@@ -297,7 +297,7 @@ mod tests {
             DesktopComponent::new(Config::default())
                 .perform_desktop_command(crate::tray::TrayCommand::OpenJournal),
             Err(
-                "Could not open your journal. Wait for the solstone app to reconnect, then try again."
+                "could not open your journal. wait for the solstone app to reconnect, then try again."
                     .to_owned()
             )
         );

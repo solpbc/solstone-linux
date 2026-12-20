@@ -1884,6 +1884,46 @@ pub fn adopt_pages(
     });
     quit.set_visible(quit_on_help());
     QUIT_ROW.with(|slot| *slot.borrow_mut() = Some(quit.as_ref().clone().upcast()));
+    #[cfg(feature = "pseudo-locale")]
+    apply_pseudo_page();
+}
+
+#[cfg(feature = "pseudo-locale")]
+fn apply_pseudo_page() {
+    let Ok(page) = std::env::var("SOLSTONE_PSEUDO_PAGE") else {
+        return;
+    };
+    if page.is_empty() {
+        return;
+    }
+    glib::timeout_add_local_once(Duration::from_millis(200), move || {
+        with_active_state(|state| match page.as_str() {
+            "welcome" | "home" | "home_tiles" => {}
+            "connect" => show_journal_setup(welcome::Destination::Connect),
+            "create_journal" => show_journal_setup(welcome::Destination::Create),
+            "screen" => open_tile(state, TileId::Screen),
+            "audio" => open_tile(state, TileId::Audio),
+            "terminal" => open_tile(state, TileId::Terminal),
+            "browsers" => open_tile(state, TileId::Browsers),
+            "obsidian" => open_tile(state, TileId::Obsidian),
+            "screenshots" => open_tile(state, TileId::Screenshots),
+            "folders" => open_tile(state, TileId::Folders),
+            "claude_code" => open_tile(state, TileId::ClaudeCode),
+            "codex" => open_tile(state, TileId::Codex),
+            "import" => open_tile(state, TileId::Import),
+            "add_more" => open_add_more(state),
+            "journal" => show_shelf_row(state, ShelfRow::Journal),
+            "help" => show_shelf_row(state, ShelfRow::Help),
+            #[cfg(feature = "glow")]
+            "glow" => show_shelf_row(state, ShelfRow::Glow),
+            #[cfg(feature = "glow")]
+            "glow_guide" => glow_guide::present_replay(&state.ui.window),
+            other => {
+                eprintln!("unknown SOLSTONE_PSEUDO_PAGE: {other}");
+                std::process::exit(2);
+            }
+        });
+    });
 }
 
 /// Put the Obsidian flow (vaults found, choose a folder, the warning before the
@@ -2614,14 +2654,21 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
     title.add_css_class("sol-name");
     title.add_css_class("sol-display");
     title.add_css_class("sol-ink");
-    title.set_halign(gtk::Align::Start);
+    title.set_halign(gtk::Align::Fill);
     title.set_xalign(0.0);
+    title.set_wrap(true);
+    title.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     let state = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    state.set_hexpand(true);
     let mark = mark_widget();
+    mark.set_valign(gtk::Align::Center);
     word.add_css_class("sol-state");
     word.add_css_class("sol-faint");
-    word.set_halign(gtk::Align::Start);
+    word.set_halign(gtk::Align::Fill);
+    word.set_hexpand(true);
     word.set_xalign(0.0);
+    word.set_wrap(true);
+    word.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     state.append(&mark);
     state.append(&word);
     if dashed {
@@ -7607,6 +7654,10 @@ fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
 }
 
 fn frame_capture_active() -> bool {
+    #[cfg(feature = "pseudo-locale")]
+    if crate::pseudo_dump::dump_active() {
+        return true;
+    }
     std::env::var("SOLSTONE_FRAME_PNG")
         .ok()
         .is_some_and(|value| !value.is_empty())

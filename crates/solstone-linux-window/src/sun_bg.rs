@@ -368,6 +368,8 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
     });
 
     queue_frame_file(window, &paint);
+    #[cfg(feature = "pseudo-locale")]
+    crate::pseudo_dump::schedule_dump(window);
 
     let ground = GroundControl {
         paint: Rc::clone(&paint),

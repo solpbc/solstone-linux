@@ -195,12 +195,15 @@ build-tile-viewer:
 test-tile-viewer: build-tile-viewer
 	tile-viewer/out/test_tile_host
 
-.PHONY: check-i18n i18n-dev
+.PHONY: check-i18n i18n-dev pseudo-locale
 check-i18n:
 	python3 scripts/i18n.py --check
 
 i18n-dev:
 	python3 scripts/i18n.py --channel development
+
+pseudo-locale: rust-preflight
+	python3 scripts/pseudo_locale.py --strict
 
 ci: rust-preflight check-cargo-deny check-observer-contract check-rust-release-manifest check-audit-signed-packet check-i18n
 	sha256sum -c vendor/solstone-core-structured-exports.sha256

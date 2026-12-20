@@ -13,6 +13,8 @@ mod generated;
 mod locales;
 #[cfg(test)]
 mod meta_parser;
+#[cfg(feature = "pseudo-locale")]
+pub mod pseudo;
 
 use locales::SUPPORTED_LOCALES;
 
@@ -281,6 +283,10 @@ fn negotiate(preferred: &[LanguageIdentifier], supported: &[&str]) -> String {
 
 pub fn locale() -> &'static str {
     LOCALE.get_or_init(|| {
+        #[cfg(feature = "pseudo-locale")]
+        if pseudo::requested() {
+            return pseudo::PSEUDO_LOCALE.to_owned();
+        }
         let language = std::env::var("LANGUAGE").ok();
         let lc_all = std::env::var("LC_ALL").ok();
         let lc_messages = std::env::var("LC_MESSAGES").ok();
@@ -310,6 +316,10 @@ fn render_with_fallback(
     args: &[(&str, Value<'_>)],
     strict_dev: bool,
 ) -> String {
+    #[cfg(feature = "pseudo-locale")]
+    if locale == pseudo::PSEUDO_LOCALE {
+        return pseudo::render(id, args, strict_dev);
+    }
     let result =
         match generated::render_dotted_with_options(locale, id, args, is_rtl_locale(locale)) {
             Ok(rendered) => return rendered,

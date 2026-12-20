@@ -1,0 +1,17 @@
+{
+  "description": "Needs-attention fallback when the screenshots folder is gone and has no folder name.",
+  "context": "Needs-attention fallback when the screenshots folder is gone and has no folder name.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 72,
+  "source_revision": "3327140cbf0898be87ff0b60c17dd4cf683e2eb22fc0e9e515aebfafe8539b8b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

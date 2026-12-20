@@ -27910,7 +27910,7 @@
     },
     {
       "id": "linux.desktop.couldnotopenyourjournalwaitforthesolstoneap",
-      "source": "0438d8cb048f161e30531f3baa884ba8b24327445bf6335151132333095a501a",
+      "source": "24d3e264df7b27359e468c1ae313cb34087f5265bbb729db9dc4ef8620d561a8",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -29956,7 +29956,7 @@
     },
     {
       "id": "linux.doctor.notregisterednotneededonx11usingximagesrc",
-      "source": "ed5517aab0d1f61d558e8036b3bcca7acffd92343741134742b63b8bf8e1ea7c",
+      "source": "25864c9ee919956b0eb9be4e123d2f11af676a9930e3af650c4e5ab161a96916",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "7a54c3027567a81156a520c98999fb4b6569bba3e2709e935ab53bca662ca297",
       "locales": [
@@ -72384,6 +72384,13 @@
       ]
     },
     {
+      "id": "linux.screenshots.missinggeneric",
+      "source": "3327140cbf0898be87ff0b60c17dd4cf683e2eb22fc0e9e515aebfafe8539b8b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.screenshots.refusedcount",
       "source": "9cd62a0c417e8e7f559abfe3fdb0a27aa8b2b8b75382295f9dc5de7cdcbeeb55",
       "contract": "fc31fca0a587367ffde04ed7f57f0926b9f062460c564e1c9ac4b0043cf99b28",
@@ -72630,6 +72637,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.screenshots.unreadablegeneric",
+      "source": "7a1207adf5ea9451482a600bebb9112a4cf404dc6fb2b1b6439a5a631aa9aec4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "linux.service.currentexecutablehasnoparentdirectory",

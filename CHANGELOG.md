@@ -17,6 +17,9 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - the welcome screen no longer cuts off text or buttons in small windows, and fresh installs no longer greet you with "status unavailable" or repeated "not running" messages.
 - links on the connect screen now match the app's colors and line up cleanly, and the "show me where" preview now adapts to dark mode.
 - narrow home windows no longer show an unclickable bar at the bottom, "pause" stays hidden when all sources are off, and status no longer shows empty counters or empty headings.
+- `solstone-linux doctor` now reports `systemd --user` as failed when `systemctl` fails to connect to the user bus, and reports states such as degraded or starting as warnings.
+- home tiles now wrap long names and state labels so they stay clear of the right pane instead of overflowing beneath it.
+- screenshots now explains when the folder is gone or unreadable even when the folder's name isn't available.
 
 ## [2.0.76] - 2026-12-20
 

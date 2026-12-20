@@ -70,6 +70,13 @@ browser-dev-host = ["browser"]
 # `full-tests` selects tests that start a process, open a socket, read host
 # state or wait on the wall clock; `make ci-full` runs them. Not a shipping feature.
 full-tests = []
+# Dev/test-only pseudo-locale support (`en-XA`). Never enabled in release builds.
+pseudo-locale = ["solstone-i18n/pseudo-locale"]
+
+[[example]]
+name = "pseudo_probe"
+path = "examples/pseudo_probe.rs"
+required-features = ["pseudo-locale"]
 
 [build-dependencies]
 resvg = { version = "0.48.1", default-features = false }

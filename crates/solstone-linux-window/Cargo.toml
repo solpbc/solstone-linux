@@ -10,6 +10,8 @@ publish = false
 default = ["glow"]
 glow = ["solstone-linux/glow"]
 spl2 = ["solstone-linux/spl2"]
+# Dev/test-only pseudo-locale support (`en-XA`). Never enabled in release builds.
+pseudo-locale = ["solstone-i18n/pseudo-locale", "solstone-linux/pseudo-locale"]
 
 [lints]
 workspace = true

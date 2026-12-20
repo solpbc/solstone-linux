@@ -18464,6 +18464,18 @@
       }
     },
     {
+      "id": "linux.screenshots.missinggeneric",
+      "resource": "m6c696e75782e73637265656e73686f74732e6d697373696e6767656e65726963",
+      "namespace": "linux.screenshots",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.screenshots.refusedcount",
       "resource": "m6c696e75782e73637265656e73686f74732e72656675736564636f756e74",
       "namespace": "linux.screenshots",
@@ -18578,6 +18590,18 @@
         "enum_values": [],
         "enum_default": null
       }
+    },
+    {
+      "id": "linux.screenshots.unreadablegeneric",
+      "resource": "m6c696e75782e73637265656e73686f74732e756e7265616461626c6567656e65726963",
+      "namespace": "linux.screenshots",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
     },
     {
       "id": "linux.service.currentexecutablehasnoparentdirectory",
