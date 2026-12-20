@@ -143,7 +143,7 @@ impl DesktopComponent {
             // Handled by the observer before a command reaches this point.
             #[cfg(feature = "glow")]
             crate::tray::TrayCommand::Glow => Ok(()),
-            crate::tray::TrayCommand::SetDesktopCapture(_) => Ok(()),
+            crate::tray::TrayCommand::SetDesktopCapture(_, _) => Ok(()),
             crate::tray::TrayCommand::OpenJournal => self
                 .open_journal
                 .open()

@@ -715,7 +715,7 @@ pub fn config_for_status(paths: &ConfigPaths, config: &Config, runner: &dyn Runn
 
 /// Whether screen and audio can run, for `status`.
 pub fn desktop_lines(config: &Config) -> Vec<String> {
-    if !config.desktop_capture {
+    if !config.desktop_capture && !config.audio_capture {
         return vec![text!("linux.terminal.control.screenoffstatus").to_owned()];
     }
     let mut lines = Vec::new();
@@ -760,6 +760,8 @@ pub struct DaemonLiveSettings {
     pub terminal: TerminalSwitches,
     pub terminal_sync: super::TerminalSync,
     pub commands: Mutex<Sender<TrayCommand>>,
+    pub(crate) audio_status: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub(crate) inputs: Arc<dyn Fn(bool, bool) + Send + Sync>,
     pub(crate) notices: crate::notices::NoticesHandle,
 }
 
@@ -790,7 +792,16 @@ impl crate::window_control::LiveSettings for DaemonLiveSettings {
     }
 
     fn desktop_capture(&self, enabled: bool) {
-        self.send(TrayCommand::SetDesktopCapture(enabled));
+        self.desktop_inputs(enabled, enabled);
+    }
+
+    fn audio_available(&self) -> Option<bool> {
+        Some((self.audio_status)())
+    }
+
+    fn desktop_inputs(&self, screen: bool, audio: bool) {
+        (self.inputs)(screen, audio);
+        self.send(TrayCommand::SetDesktopCapture(screen, audio));
     }
 
     fn journal_notice_alerts(&self, enabled: bool) {

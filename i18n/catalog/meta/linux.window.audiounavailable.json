@@ -1,0 +1,17 @@
+{
+  "description": "Shown in the desktop window.",
+  "context": "Linux audio source, on Home or in the details for audio.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 156,
+  "source_revision": "c1ed074733c682af3179c61d0cfe53c802de5cd00407a29038fedebbd2b0856a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

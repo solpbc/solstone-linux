@@ -291,9 +291,8 @@ fn visible_waiting_rows(
     };
     for slug in waiting_sources {
         match slug.as_str() {
-            "screen" | "audio" | "activity" => {
-                push_unique(WaitingSourceTarget::Tile(TileId::Screen))
-            }
+            "audio" => push_unique(WaitingSourceTarget::Tile(TileId::Audio)),
+            "screen" | "activity" => push_unique(WaitingSourceTarget::Tile(TileId::Screen)),
             "terminal" => push_unique(WaitingSourceTarget::Tile(TileId::Terminal)),
             "browsers" => push_unique(WaitingSourceTarget::Tile(TileId::Browsers)),
             "obsidian" => push_unique(WaitingSourceTarget::Tile(TileId::Obsidian)),
@@ -309,16 +308,17 @@ fn visible_waiting_rows(
     }
     rows.sort_by_key(|target| match target {
         WaitingSourceTarget::Tile(TileId::Screen) => 0_u8,
-        WaitingSourceTarget::Tile(TileId::Terminal) => 1,
-        WaitingSourceTarget::Tile(TileId::Browsers) => 2,
-        WaitingSourceTarget::Tile(TileId::Obsidian) => 3,
-        WaitingSourceTarget::Tile(TileId::Screenshots) => 4,
-        WaitingSourceTarget::Tile(TileId::Folders) => 5,
-        WaitingSourceTarget::Tile(TileId::ClaudeCode) => 6,
-        WaitingSourceTarget::Tile(TileId::Codex) => 7,
-        WaitingSourceTarget::Tile(TileId::Import) => 8,
+        WaitingSourceTarget::Tile(TileId::Audio) => 1,
+        WaitingSourceTarget::Tile(TileId::Terminal) => 2,
+        WaitingSourceTarget::Tile(TileId::Browsers) => 3,
+        WaitingSourceTarget::Tile(TileId::Obsidian) => 4,
+        WaitingSourceTarget::Tile(TileId::Screenshots) => 5,
+        WaitingSourceTarget::Tile(TileId::Folders) => 6,
+        WaitingSourceTarget::Tile(TileId::ClaudeCode) => 7,
+        WaitingSourceTarget::Tile(TileId::Codex) => 8,
+        WaitingSourceTarget::Tile(TileId::Import) => 9,
         #[cfg(feature = "glow")]
-        WaitingSourceTarget::Glow => 9,
+        WaitingSourceTarget::Glow => 10,
     });
     if total_waiting > 0 && rows.is_empty() {
         rows.push(WaitingSourceTarget::Tile(TileId::Screen));
@@ -422,6 +422,8 @@ struct DeckState {
 struct View {
     service: ServiceReading,
     screen_on: bool,
+    audio_on: bool,
+    audio: StateWord,
     terminal_on: bool,
     screen: StateWord,
     screen_sub: ScreenSub,
@@ -476,6 +478,7 @@ struct View {
     activity_urls: bool,
     activity_through_pause: bool,
     activity_only: bool,
+    live_activity_only: bool,
     exclude_apps: usize,
     exclude_titles: usize,
     draw_cursor: bool,
@@ -528,6 +531,7 @@ struct ServiceSnap {
     screen_start: Option<ScreenStartDocument>,
     screen_retry_seq: u64,
     audio_available: bool,
+    effective_activity_only: Option<bool>,
     activity_fault: bool,
     activity_source: bool,
     activity_through_pause: bool,
@@ -557,6 +561,14 @@ struct ServiceSnap {
 }
 
 impl ServiceSnap {
+    fn activity_only(&self, saved: bool) -> bool {
+        if self.reading == ServiceReading::Answering {
+            self.effective_activity_only.unwrap_or(saved)
+        } else {
+            saved
+        }
+    }
+
     fn unread() -> Self {
         Self {
             reading: ServiceReading::Checking,
@@ -565,7 +577,8 @@ impl ServiceSnap {
             capture_attention: false,
             screen_start: None,
             screen_retry_seq: 0,
-            audio_available: true,
+            audio_available: false,
+            effective_activity_only: None,
             activity_fault: false,
             activity_source: true,
             activity_through_pause: false,
@@ -757,6 +770,12 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         Some(view.borrow().screen_on),
         false,
     );
+    let audio = make_tile(
+        text!("linux.copy.audio"),
+        add_more_page::catalog_icon_paths("mic"),
+        Some(view.borrow().audio_on),
+        false,
+    );
     let terminal = make_tile(
         text!("linux.window.terminal"),
         GLYPH_TERMINAL,
@@ -805,6 +824,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         tile_widgets(folders, TileId::Folders),
         tile_widgets(claude_code, TileId::ClaudeCode),
         tile_widgets(codex, TileId::Codex),
+        tile_widgets(audio, TileId::Audio),
         tile_widgets(import, TileId::Import),
     ];
 
@@ -1407,6 +1427,11 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         AgentSessionId::Codex,
         Rc::clone(&state),
     );
+    wire_switch(
+        ui.tiles[8].switch.as_ref(),
+        OwnerSwitch::Audio,
+        Rc::clone(&state),
+    );
     wire_pause(&state);
     wire_activity_save(&state);
     wire_computer(&state);
@@ -1843,7 +1868,7 @@ struct Page {
     box_: gtk::ScrolledWindow,
     add_more: AddMorePage,
     home: gtk::Button,
-    glyphs: [gtk::Widget; 9],
+    glyphs: [gtk::Widget; 10],
     verdict: gtk::Box,
     imports: crate::import_page::ImportPage,
     title: gtk::Label,
@@ -2015,6 +2040,7 @@ impl Page {
     ) {
         let word = view.service.source_word().unwrap_or(match id {
             TileId::Screen => view.screen,
+            TileId::Audio => view.audio,
             TileId::Terminal => view.terminal,
             TileId::Browsers => view.browsers,
             TileId::Obsidian => view.obsidian,
@@ -2026,6 +2052,7 @@ impl Page {
         });
         let shown = match id {
             TileId::Screen => 0,
+            TileId::Audio => 9,
             TileId::Terminal => 1,
             TileId::Browsers => 2,
             TileId::Obsidian => 3,
@@ -2091,7 +2118,7 @@ impl Page {
         });
         self.breath.set_text(page_breath(id));
         let screen = id == TileId::Screen;
-        self.sound.set_visible(screen);
+        self.sound.set_visible(id == TileId::Audio);
         self.screen_extra
             .set_visible(screen && view.service == ServiceReading::Answering);
         self.browsers_extra.set_visible(id == TileId::Browsers);
@@ -2175,13 +2202,14 @@ impl Page {
             let status = view.agent_sessions.source(aid);
             status.enabled.then_some(true)
         });
-        let show_switch = matches!(id, TileId::Screen | TileId::Terminal)
+        let show_switch = matches!(id, TileId::Screen | TileId::Audio | TileId::Terminal)
             || screenshots_switch.is_some()
             || agent_switch.is_some();
         self.switch.set_visible(show_switch);
         if show_switch {
             let on = match id {
                 TileId::Screen => view.screen_on,
+                TileId::Audio => view.audio_on,
                 TileId::Terminal => view.terminal_on,
                 TileId::Screenshots => screenshots_switch.unwrap_or(false),
                 TileId::ClaudeCode | TileId::Codex => agent_switch.unwrap_or(false),
@@ -2482,6 +2510,11 @@ fn make_pane() -> BuiltPane {
 
     let rows = [
         (TileId::Screen, text!("linux.window.screen"), GLYPH_SCREEN),
+        (
+            TileId::Audio,
+            text!("linux.copy.audio"),
+            add_more_page::catalog_icon_paths("mic"),
+        ),
         (
             TileId::Terminal,
             text!("linux.window.terminal"),
@@ -2808,6 +2841,7 @@ fn make_source_page(status: gtk::Box) -> Page {
         glyph_widget(GLYPH_CODING_AGENT),
         glyph_widget(GLYPH_CODING_AGENT),
         glyph_widget(GLYPH_IMPORT),
+        glyph_widget(add_more_page::catalog_icon_paths("mic")),
     ];
     for glyph in &glyphs {
         glyph.set_visible(false);
@@ -3125,6 +3159,7 @@ fn obsidian_settings() -> gtk::Box {
 fn page_breath(id: TileId) -> &'static str {
     match id {
         TileId::Screen => screen_breath(),
+        TileId::Audio => text!("linux.window.audiobreath"),
         TileId::Terminal => terminal_breath(),
         TileId::Browsers => browsers_breath(),
         TileId::Obsidian => solstone_linux::copy::obsidian_explain(),
@@ -3196,6 +3231,21 @@ fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Opt
             );
         }
         return (None, None);
+    }
+    if id == TileId::Audio
+        && word == StateWord::Unavailable
+        && view.service == ServiceReading::Answering
+    {
+        return (
+            Some(text!("linux.window.audiounavailable").to_owned()),
+            None,
+        );
+    }
+    if id == TileId::Audio && view.live_activity_only {
+        return (
+            Some(text!("linux.window.audioactivityonly").to_owned()),
+            None,
+        );
     }
     if word != StateWord::NeedsAttention {
         return (None, None);
@@ -3281,6 +3331,7 @@ fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Opt
         | TileId::Folders
         | TileId::ClaudeCode
         | TileId::Codex
+        | TileId::Audio
         | TileId::Import => (None, None),
     }
 }
@@ -3288,6 +3339,7 @@ fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Opt
 fn page_facts(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>) {
     let total = match id {
         TileId::Screen => shell_model::screen_so_far(file),
+        TileId::Audio => shell_model::audio_so_far(file),
         TileId::Terminal => shell_model::terminal_so_far(file),
         TileId::Browsers => shell_model::browsers_so_far(file),
         TileId::Obsidian => shell_model::obsidian_so_far(file),
@@ -3299,6 +3351,7 @@ fn page_facts(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>)
     let started = match file {
         IntakeFile::Rows(rows) => match id {
             TileId::Screen => rows.screen.started.as_deref(),
+            TileId::Audio => rows.audio.started.as_deref(),
             TileId::Terminal => rows.terminal.started.as_deref(),
             TileId::Browsers => rows.browsers.started.as_deref(),
             TileId::Obsidian => rows.obsidian.started.as_deref(),
@@ -3606,6 +3659,7 @@ fn wire_page_switch(state: &Rc<DeckState>) {
         }
         let which = match state_cb.selected.get() {
             Some(SelectedPane::Tile(TileId::Screen)) => Some(OwnerSwitch::Screen),
+            Some(SelectedPane::Tile(TileId::Audio)) => Some(OwnerSwitch::Audio),
             Some(SelectedPane::Tile(TileId::Terminal)) => Some(OwnerSwitch::Terminal),
             Some(SelectedPane::Tile(TileId::Screenshots)) => {
                 state_cb.ui.page.screenshots.set_on(on);
@@ -4367,18 +4421,19 @@ fn wire_switch(switch: Option<&gtk::Switch>, which: OwnerSwitch, state: Rc<DeckS
     });
 }
 
-/// Screen and terminal go to the running app, which saves the switch and applies it
+/// Screen, audio and terminal go to the running app, which saves the switch and applies it
 /// at once. With no app running there is nothing to apply it to, so the switch is
 /// saved for its next start, the way the command line does it.
 async fn save_owner_switch(which: OwnerSwitch, on: bool) -> bool {
     let field = match which {
-        OwnerSwitch::Screen => "desktop_capture",
+        OwnerSwitch::Screen => "screen_capture",
+        OwnerSwitch::Audio => "audio_capture",
         OwnerSwitch::Terminal => "terminal",
     };
     let save_for_start =
         || config::set_owner_switch(&config::ConfigPaths::default(), which, on).is_ok();
     let Ok(client) = crate::dbus_session::session_client().await else {
-        return save_for_start();
+        return false;
     };
     match crate::dbus_session::note_result(
         &client,
@@ -4393,6 +4448,7 @@ async fn save_owner_switch(which: OwnerSwitch, on: bool) -> bool {
 fn owner_switch_value(view: &View, which: OwnerSwitch) -> bool {
     match which {
         OwnerSwitch::Screen => view.screen_on,
+        OwnerSwitch::Audio => view.audio_on,
         OwnerSwitch::Terminal => view.terminal_on,
     }
 }
@@ -4880,6 +4936,7 @@ fn apply_view(state: &DeckState, view: &View) {
         view.folders,
         view.claude_code,
         view.codex,
+        view.audio,
     ];
     let subs = tile_subs(view);
     for (tile, (word, sub)) in ui.tiles.iter().zip(words.into_iter().zip(subs)) {
@@ -4928,6 +4985,7 @@ fn apply_view(state: &DeckState, view: &View) {
             } else {
                 let on = match tile.id {
                     TileId::Screen => view.screen_on,
+                    TileId::Audio => view.audio_on,
                     TileId::Terminal => view.terminal_on,
                     TileId::Browsers
                     | TileId::Obsidian
@@ -4972,6 +5030,7 @@ fn apply_view(state: &DeckState, view: &View) {
     }
     let ids = [
         TileId::Screen,
+        TileId::Audio,
         TileId::Terminal,
         TileId::Browsers,
         TileId::Obsidian,
@@ -5130,6 +5189,7 @@ fn focus_import_pane(ui: &Rc<Ui>) {
 fn facts_for(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>) {
     let total = match id {
         TileId::Screen => shell_model::screen_so_far(file),
+        TileId::Audio => shell_model::audio_so_far(file),
         TileId::Terminal => shell_model::terminal_so_far(file),
         TileId::Browsers => shell_model::browsers_so_far(file),
         TileId::Obsidian => shell_model::obsidian_so_far(file),
@@ -5151,6 +5211,7 @@ fn facts_for(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>) 
 fn counter_last(rows: &IntakeRows, id: TileId) -> Option<&str> {
     let counter = match id {
         TileId::Screen => &rows.screen,
+        TileId::Audio => &rows.audio,
         TileId::Terminal => &rows.terminal,
         TileId::Browsers => &rows.browsers,
         TileId::Obsidian => &rows.obsidian,
@@ -5175,6 +5236,7 @@ fn set_fact(label: &gtk::Label, text: Option<&str>) {
 fn tile_glyph(id: TileId) -> &'static str {
     match id {
         TileId::Screen => GLYPH_SCREEN,
+        TileId::Audio => add_more_page::catalog_icon_paths("mic"),
         TileId::Terminal => GLYPH_TERMINAL,
         TileId::Browsers => GLYPH_BROWSERS,
         TileId::Obsidian => GLYPH_OBSIDIAN,
@@ -5316,7 +5378,12 @@ fn compute_home_partition(
         }
     }
 
-    let partition = shell_model::partition_home_deck(service_answering, screen_active(view), &bg);
+    let partition = shell_model::partition_home_deck(
+        service_answering,
+        screen_active(view),
+        view.audio_on,
+        &bg,
+    );
     if service_answering {
         last_active.clear();
         for fact in &bg {
@@ -5337,12 +5404,20 @@ fn build_add_more_input(
 ) -> AddMoreInput {
     let partition = compute_home_partition(state, view, snap, config);
     let subs = tile_subs(view);
-    let mut raw_words = vec![(
-        TileId::Screen,
-        view.screen,
-        subs[0].clone(),
-        Some(view.screen_on),
-    )];
+    let mut raw_words = vec![
+        (
+            TileId::Screen,
+            view.screen,
+            subs[0].clone(),
+            Some(view.screen_on),
+        ),
+        (
+            TileId::Audio,
+            view.audio,
+            subs[8].clone(),
+            Some(view.audio_on),
+        ),
+    ];
     if view.terminal_visible {
         raw_words.push((
             TileId::Terminal,
@@ -5391,6 +5466,8 @@ fn build_add_more_input(
             let word = view.service.source_word().unwrap_or(raw_word);
             let active = if id == TileId::Screen {
                 screen_active(view)
+            } else if id == TileId::Audio {
+                view.audio_on
             } else {
                 !partition.inactive_background.contains(&id)
             };
@@ -5554,6 +5631,7 @@ fn paint_quiet_fold(
         .map(|id| {
             let (raw_word, sub) = match id {
                 TileId::Screen => (view.screen, subs[0].clone()),
+                TileId::Audio => (view.audio, subs[8].clone()),
                 TileId::Terminal => (view.terminal, subs[1].clone()),
                 TileId::Browsers => (view.browsers, subs[2].clone()),
                 TileId::Obsidian => (view.obsidian, subs[3].clone()),
@@ -5915,6 +5993,7 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
     }
     let id = match which.as_str() {
         "screen" => Some(TileId::Screen),
+        "audio" => Some(TileId::Audio),
         "terminal" => Some(TileId::Terminal),
         "browsers" => Some(TileId::Browsers),
         "obsidian" => Some(TileId::Obsidian),
@@ -5955,18 +6034,27 @@ fn read_view(
     let snap = effective_snap(deck_fixture);
     let paused = pause_left(config, &snap);
     let app_paused = paused.is_some();
-    let activity_running = if snap.reading == ServiceReading::Answering {
-        shell_model::activity_running(
+    let answering = snap.reading == ServiceReading::Answering;
+    let live = answering && snap.capture != "waiting";
+    let activity_running = live
+        && config.desktop_capture
+        && !snap.activity_fault
+        && shell_model::activity_running(
             snap.activity_source,
             app_paused,
             snap.activity_through_pause,
-        )
+        );
+    let live_activity_only = snap.activity_only(config.activity_only);
+    let audio = if !config.audio_capture || live_activity_only {
+        StateWord::Off
+    } else if app_paused {
+        StateWord::Paused
+    } else if !live {
+        StateWord::Checking
+    } else if snap.audio_available {
+        StateWord::On
     } else {
-        shell_model::activity_running(
-            config.activity_source,
-            app_paused,
-            config.activity_through_pause,
-        )
+        StateWord::Unavailable
     };
     let screen = screen_now(config, app_paused, activity_running, &snap);
     let daemon_up = if snap.reading == ServiceReading::Answering {
@@ -6058,12 +6146,14 @@ fn read_view(
     let mut view = View {
         service: snap.reading,
         screen_on: config.desktop_capture,
+        audio_on: config.audio_capture,
+        audio,
         terminal_on: config.terminal,
         screen: hold_pause_word(screen.word, app_paused),
         screen_sub: screen.sub,
         screen_start: snap.screen_start,
         screen_retry_seq: snap.screen_retry_seq,
-        audio_available: snap.audio_available,
+        audio_available: audio == StateWord::On,
         activity_running,
         terminal: terminal_word_held,
         terminal_visible,
@@ -6109,6 +6199,7 @@ fn read_view(
         activity_urls: config.activity_urls,
         activity_through_pause: config.activity_through_pause,
         activity_only: config.activity_only,
+        live_activity_only,
         exclude_apps: config.activity_exclude_apps.len(),
         exclude_titles: config.activity_exclude_titles.len(),
         draw_cursor: config.draw_cursor,
@@ -7014,10 +7105,10 @@ fn screen_now(
     snap: &ServiceSnap,
 ) -> shell_model::ScreenTile {
     let activity_fault = snap.reading == ServiceReading::Answering && snap.activity_fault;
-    if config.activity_only || !config.desktop_capture {
+    if snap.activity_only(config.activity_only) || !config.desktop_capture {
         return shell_model::screen_tile(
             config.desktop_capture,
-            config.activity_only,
+            snap.activity_only(config.activity_only),
             activity_running,
             snap.audio_available,
             activity_fault,
@@ -7044,9 +7135,9 @@ fn screen_now(
     };
     shell_model::screen_tile(
         config.desktop_capture,
-        config.activity_only,
+        snap.activity_only(config.activity_only),
         activity_running,
-        snap.audio_available,
+        false,
         activity_fault,
         status,
     )
@@ -7159,6 +7250,7 @@ fn apply_screen_fixture(snap: &mut ServiceSnap) {
     };
     snap.reading = ServiceReading::Answering;
     snap.capture = capture.into();
+    snap.audio_available = std::env::var("SOLSTONE_AUDIO_STATE").as_deref() == Ok("on");
     snap.capture_attention = attention;
     snap.screen_start = screen_start;
     snap.obsidian = Some(solstone_linux::obsidian::State::Off);
@@ -8659,6 +8751,10 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
 fn waiting_target_label_and_glyph(target: WaitingSourceTarget) -> (&'static str, &'static str) {
     match target {
         WaitingSourceTarget::Tile(TileId::Screen) => (text!("linux.window.screen"), GLYPH_SCREEN),
+        WaitingSourceTarget::Tile(TileId::Audio) => (
+            text!("linux.copy.audio"),
+            add_more_page::catalog_icon_paths("mic"),
+        ),
         WaitingSourceTarget::Tile(TileId::Terminal) => {
             (text!("linux.window.terminal"), GLYPH_TERMINAL)
         }
@@ -8975,14 +9071,23 @@ fn agent_session_tile_sub(
     None
 }
 
-fn tile_subs(view: &View) -> [Option<String>; 8] {
+fn tile_subs(view: &View) -> [Option<String>; 9] {
     if view.service != ServiceReading::Answering {
-        return [None, None, None, None, None, None, None, None];
+        return std::array::from_fn(|_| None);
     }
     let off_sub = |word: StateWord| (word == StateWord::Off).then(|| off_sub().to_owned());
-    let screen = shell_model::screen_sub_label(view.screen_sub)
+    let mut screen = shell_model::screen_sub_label(view.screen_sub)
         .map(str::to_owned)
+        .or_else(|| {
+            (view.screen == StateWord::Off && view.activity_source)
+                .then(|| text!("linux.addmore.localscreendesc").to_owned())
+        })
         .or_else(|| off_sub(view.screen));
+    if view.screen_sub == ScreenSub::SharingNotAllowed
+        && let Some(note) = screen_still_on_note(view.audio_available, view.activity_running)
+    {
+        screen = Some(format!("{} {note}", screen.unwrap_or_default()));
+    }
     let terminal = view
         .terminal_reason
         .map(str::to_owned)
@@ -9017,6 +9122,14 @@ fn tile_subs(view: &View) -> [Option<String>; 8] {
         folders,
         claude_code,
         codex,
+        Some(
+            if view.live_activity_only {
+                text!("linux.window.audioactivityonly")
+            } else {
+                text!("linux.window.audioinputs")
+            }
+            .to_owned(),
+        ),
     ]
 }
 
@@ -9398,7 +9511,11 @@ fn apply_document(
         capture_attention: doc.capture_attention,
         screen_start: doc.screen_start,
         screen_retry_seq: doc.screen_retry_seq,
-        audio_available: doc.audio_available.unwrap_or(true),
+        audio_available: doc.audio_available.unwrap_or(false),
+        effective_activity_only: doc
+            .effective
+            .as_ref()
+            .map(|settings| settings.activity_only),
         activity_fault: doc.fault.as_deref()
             == Some(solstone_linux::activity_source::ACTIVITY_FAULT),
         activity_source: doc.settings.activity_source,
@@ -9747,6 +9864,18 @@ mod tests {
         let (so_far, last) = page_facts(TileId::Import, &rows);
         assert!(so_far.as_deref().is_some_and(|s| s.starts_with("3 items")));
         assert!(last.is_some());
+    }
+
+    #[test]
+    fn activity_only_follows_the_running_app_until_restart_in_both_directions() {
+        let mut snap = ServiceSnap::unread();
+        snap.reading = ServiceReading::Answering;
+        for saved in [true, false] {
+            snap.effective_activity_only = Some(!saved);
+            assert_eq!(snap.activity_only(saved), !saved);
+            snap.effective_activity_only = Some(saved);
+            assert_eq!(snap.activity_only(saved), saved);
+        }
     }
 
     #[test]
@@ -10278,6 +10407,8 @@ mod tests {
         let mut view = View {
             service: ServiceReading::Answering,
             screen_on: true,
+            audio_on: false,
+            audio: StateWord::Off,
             terminal_on: true,
             screen: StateWord::NeedsAttention,
             screen_sub: ScreenSub::SharingNotAllowed,
@@ -10333,6 +10464,7 @@ mod tests {
             activity_urls: true,
             activity_through_pause: false,
             activity_only: false,
+            live_activity_only: false,
             exclude_apps: 0,
             exclude_titles: 0,
             draw_cursor: false,
@@ -10374,7 +10506,7 @@ mod tests {
         assert!(visible_waiting_rows(false, &["screen".into()], 2).is_empty());
         assert!(visible_waiting_rows(true, &[], 0).is_empty());
 
-        // screen + audio + activity deduplicate into a single Screen row; import stays distinct.
+        // Activity stays with screen, but audio has its own destination.
         let rows = visible_waiting_rows(
             true,
             &[
@@ -10390,6 +10522,7 @@ mod tests {
             rows,
             vec![
                 WaitingSourceTarget::Tile(TileId::Screen),
+                WaitingSourceTarget::Tile(TileId::Audio),
                 WaitingSourceTarget::Tile(TileId::Browsers),
                 WaitingSourceTarget::Tile(TileId::Import),
             ]

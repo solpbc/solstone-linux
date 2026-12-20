@@ -287,6 +287,8 @@ pub struct SettingsDocument {
     #[serde(default = "default_true")]
     pub desktop_capture: bool,
     #[serde(default)]
+    pub audio_capture: bool,
+    #[serde(default)]
     pub journal_notice_alerts: bool,
     /// One line on what terminal capture is doing now.
     #[serde(default)]
@@ -305,6 +307,14 @@ pub trait LiveSettings: Send + Sync {
     /// Looks again now for anything that holds terminal capture back.
     fn recheck_terminal(&self) {}
     fn desktop_capture(&self, enabled: bool);
+    fn audio_available(&self) -> Option<bool> {
+        None
+    }
+    fn desktop_inputs(&self, screen: bool, audio: bool) {
+        if screen == audio {
+            self.desktop_capture(screen);
+        }
+    }
     fn journal_notice_alerts(&self, _enabled: bool) {}
     fn pause(&self, minutes: Option<u64>);
     fn resume(&self);
@@ -934,6 +944,7 @@ pub fn default_settings_doc() -> SettingsDocument {
         activity_only: false,
         terminal: crate::config::DEFAULT_TERMINAL,
         desktop_capture: crate::config::DEFAULT_DESKTOP_CAPTURE,
+        audio_capture: false,
         journal_notice_alerts: false,
         terminal_status: String::new(),
     }
@@ -1006,10 +1017,8 @@ pub fn read_saved_settings(config_paths: &ConfigPaths) -> (SettingsDocument, boo
                     .get("terminal")
                     .and_then(Value::as_bool)
                     .unwrap_or(crate::config::DEFAULT_TERMINAL),
-                desktop_capture: obj
-                    .get("desktop_capture")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(crate::config::DEFAULT_DESKTOP_CAPTURE),
+                desktop_capture: crate::config::desktop_inputs(obj).0,
+                audio_capture: crate::config::desktop_inputs(obj).1,
                 journal_notice_alerts: obj
                     .get("journal_notice_alerts")
                     .and_then(Value::as_bool)
@@ -1451,6 +1460,8 @@ fn validate_setting(field: &str, value: &str) -> Result<Value, &'static str> {
         | "activity_only"
         | "terminal"
         | "desktop_capture"
+        | "screen_capture"
+        | "audio_capture"
         | "journal_notice_alerts" => {
             let normalized = value.trim().to_lowercase();
             match normalized.as_str() {
@@ -1585,7 +1596,7 @@ pub struct WindowControlSupervisor {
     route_status: Arc<Mutex<Option<RouteStatusDocument>>>,
     activity_fault: Arc<Mutex<Option<Arc<crate::activity_source::ActivityFault>>>>,
     activity_capability: Arc<Mutex<Option<Arc<Mutex<crate::activity_source::CapabilityStatus>>>>>,
-    live_settings: Mutex<Option<Arc<dyn LiveSettings>>>,
+    live_settings: SharedLiveSettings,
     captures_dir: Option<PathBuf>,
     owner: Option<Box<dyn ManagedOwner>>,
     current_owner_identity_key: Option<String>,
@@ -1644,8 +1655,10 @@ impl WindowControlSupervisor {
         }));
         let activity_fault = Arc::new(Mutex::new(None));
         let activity_capability = Arc::new(Mutex::new(None));
+        let live_settings = Arc::new(Mutex::new(None));
         let handler = WindowControlHandler {
             inner: Arc::new(WindowControlHandlerInner {
+                live_settings: Arc::clone(&live_settings),
                 phase: Arc::clone(&phase),
                 tx: Some(cmd_tx),
                 config_paths: config_paths.clone(),
@@ -1685,7 +1698,7 @@ impl WindowControlSupervisor {
             route_status,
             activity_fault,
             activity_capability,
-            live_settings: Mutex::new(None),
+            live_settings,
             captures_dir,
             #[cfg(feature = "spl2")]
             keyed_slot: false,
@@ -1780,7 +1793,7 @@ impl WindowControlSupervisor {
             },
             SyncSampler::health,
         );
-        let snapshot = self.snapshot.lock().unwrap_or_else(|p| p.into_inner());
+        let snapshot = live_snapshot(&self.snapshot, &self.live_settings);
         let eff = self.effective_settings.lock().ok().and_then(|g| g.clone());
         let doc = build_control_document(
             &phase,
@@ -2917,7 +2930,11 @@ impl WindowControlSupervisor {
             Ok(saved) => {
                 if matches!(
                     field.as_str(),
-                    "terminal" | "desktop_capture" | "journal_notice_alerts"
+                    "terminal"
+                        | "desktop_capture"
+                        | "screen_capture"
+                        | "audio_capture"
+                        | "journal_notice_alerts"
                 ) {
                     let enabled = normalized.as_bool().unwrap_or_default();
                     let live = self
@@ -2928,7 +2945,9 @@ impl WindowControlSupervisor {
                     if let Some(live) = live {
                         match field.as_str() {
                             "terminal" => live.terminal(enabled),
-                            "desktop_capture" => live.desktop_capture(enabled),
+                            "desktop_capture" | "screen_capture" | "audio_capture" => {
+                                live.desktop_inputs(saved.desktop_capture, saved.audio_capture)
+                            }
                             "journal_notice_alerts" => live.journal_notice_alerts(enabled),
                             _ => {}
                         }
@@ -2938,7 +2957,10 @@ impl WindowControlSupervisor {
                     {
                         match field.as_str() {
                             "terminal" => eff.terminal = enabled,
-                            "desktop_capture" => eff.desktop_capture = enabled,
+                            "desktop_capture" | "screen_capture" | "audio_capture" => {
+                                eff.desktop_capture = saved.desktop_capture;
+                                eff.audio_capture = saved.audio_capture;
+                            }
                             "journal_notice_alerts" => eff.journal_notice_alerts = enabled,
                             _ => {}
                         }
@@ -3227,7 +3249,25 @@ impl WindowControlSupervisor {
 #[allow(dead_code)]
 pub type CustomOpener = Arc<dyn Fn(&str) -> Result<(), ()> + Send + Sync>;
 
+type SharedLiveSettings = Arc<Mutex<Option<Arc<dyn LiveSettings>>>>;
+
+// The observer can be blocked in the screen picker while the independent
+// audio device starts or stops between snapshots. Sample without draining.
+fn live_snapshot(snapshot: &Mutex<StateSnapshot>, live: &SharedLiveSettings) -> StateSnapshot {
+    let mut current = snapshot.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    if current.session.is_live()
+        && let Some(available) = live
+            .lock()
+            .ok()
+            .and_then(|live| live.as_ref()?.audio_available())
+    {
+        current.audio_available = available;
+    }
+    current
+}
+
 struct WindowControlHandlerInner {
+    live_settings: SharedLiveSettings,
     phase: Arc<Mutex<Phase>>,
     tx: Option<mpsc::Sender<SupervisorCommand>>,
     config_paths: ConfigPaths,
@@ -3267,6 +3307,7 @@ impl Default for WindowControlHandler {
         Self {
             inner: Arc::new(WindowControlHandlerInner {
                 phase,
+                live_settings: Arc::new(Mutex::new(None)),
                 tx: None,
                 config_paths: paths,
                 health: Arc::new(Mutex::new(crate::sync_health::derive_health(
@@ -3309,6 +3350,7 @@ impl WindowControlHandler {
         Self {
             inner: Arc::new(WindowControlHandlerInner {
                 phase: Arc::clone(&self.inner.phase),
+                live_settings: Arc::clone(&self.inner.live_settings),
                 tx: self.inner.tx.clone(),
                 config_paths: self.inner.config_paths.clone(),
                 health: Arc::clone(&self.inner.health),
@@ -3366,11 +3408,7 @@ impl WindowControlHandler {
             },
             SyncSampler::health,
         );
-        let snapshot = self
-            .inner
-            .snapshot
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        let snapshot = live_snapshot(&self.inner.snapshot, &self.inner.live_settings);
         let eff = self
             .inner
             .effective_settings
@@ -3563,12 +3601,16 @@ impl WindowControlHandler {
             .lock()
             .ok()
             .and_then(|g| g.clone());
-        let desktop_capture = eff.as_ref().is_none_or(|s| s.desktop_capture);
+        let desktop_capture = eff.as_ref().is_some_and(|s| s.desktop_capture);
         let activity_only = eff.as_ref().is_some_and(|s| s.activity_only);
         let activity_source = eff.as_ref().is_some_and(|s| s.activity_source);
         let activity_through_pause = eff.as_ref().is_some_and(|s| s.activity_through_pause);
-        let activity_running =
-            crate::shell_model::activity_running(activity_source, paused, activity_through_pause);
+        let activity_running = desktop_capture
+            && crate::shell_model::activity_running(
+                activity_source,
+                paused,
+                activity_through_pause,
+            );
         let activity_fault = self
             .inner
             .activity_fault

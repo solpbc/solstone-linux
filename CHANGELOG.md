@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- audio and screen now have separate switches on home. both start off on a new installation. if you decline screen sharing, you can see whether audio or desktop activity is still on.
+
 ## [2.0.75] - 2026-12-19
 
 ### Changed

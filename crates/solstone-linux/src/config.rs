@@ -32,8 +32,8 @@ pub const DEFAULT_ACTIVITY_URLS: bool = true;
 pub const DEFAULT_ACTIVITY_THROUGH_PAUSE: bool = false;
 /// Terminal capture is off until the owner turns it on.
 pub const DEFAULT_TERMINAL: bool = false;
-/// Screen, audio and desktop activity stay as every earlier release had them.
-pub const DEFAULT_DESKTOP_CAPTURE: bool = true;
+/// Starting the service is not a request for any input.
+pub const DEFAULT_DESKTOP_CAPTURE: bool = false;
 /// The installer leaves this empty file in the data directory to mean "this
 /// computer starts terminal-only". Whichever process creates `config.json` while
 /// it exists records `desktop_capture: false` in that write; only the daemon
@@ -105,6 +105,8 @@ pub struct Config {
     /// Screen, audio and desktop activity together.
     #[serde(default = "default_desktop_capture", skip_serializing)]
     pub desktop_capture: bool,
+    #[serde(default, skip_serializing)]
+    pub audio_capture: bool,
     /// The engine's capture settings and `tmux_path`, as saved. Read key by key
     /// by `terminal::settings`; never written from a settings snapshot.
     #[serde(skip)]
@@ -155,6 +157,7 @@ impl Default for Config {
             activity_only: false,
             terminal: DEFAULT_TERMINAL,
             desktop_capture: DEFAULT_DESKTOP_CAPTURE,
+            audio_capture: false,
             terminal_settings: None,
             misplaced_terminal_settings: Vec::new(),
             base_dir: home.join(".local/share/solstone-linux"),
@@ -294,6 +297,21 @@ fn load_owner_bool(
             default
         }
     }
+}
+
+/// Files written before separate controls used one switch, implicitly on.
+/// An incomplete split record never inherits a grant from another switch.
+pub(crate) fn desktop_inputs(values: &Map<String, Value>) -> (bool, bool) {
+    if values.contains_key("screen_capture") || values.contains_key("audio_capture") {
+        return (
+            values.get("screen_capture") == Some(&Value::Bool(true)),
+            values.get("audio_capture") == Some(&Value::Bool(true)),
+        );
+    }
+    let both = values
+        .get("desktop_capture")
+        .is_none_or(|v| v == &Value::Bool(true));
+    (both, both)
 }
 
 fn load_activity_bool(value: Option<&Value>, default: bool) -> Result<bool, ()> {
@@ -615,12 +633,7 @@ fn load_resolved_config(mut config: Config) -> LoadedConfig {
     apply_loaded_activity_policy(values, &mut config, &mut warnings);
     config.activity_only = json_truthy(values.get("activity_only"), false);
     config.terminal = load_owner_bool(values, "terminal", DEFAULT_TERMINAL, &mut warnings);
-    config.desktop_capture = load_owner_bool(
-        values,
-        "desktop_capture",
-        DEFAULT_DESKTOP_CAPTURE,
-        &mut warnings,
-    );
+    (config.desktop_capture, config.audio_capture) = desktop_inputs(values);
     config.terminal_settings = values.get("terminal_settings").cloned();
     config.misplaced_terminal_settings = crate::terminal::settings::misplaced_keys(values);
     for key in &config.misplaced_terminal_settings {
@@ -781,7 +794,9 @@ fn write_config_merge(
     }
     // The installer's terminal-only marker: the write that creates this file
     // records it. An owner choice in this same write still wins below.
-    if merge_basis.is_none() && resolved.desktop_capture_marker_path().exists() {
+    // Older binaries interpret an absent key as permission for both inputs.
+    // Preserve their explicit off representation even on a downgrade.
+    if merge_basis.is_none() {
         map.insert("desktop_capture".into(), Value::Bool(false));
     }
 
@@ -1021,7 +1036,25 @@ fn write_config_merge(
                     })?;
                     Value::Bool(b)
                 }
+                "screen_capture" | "audio_capture" => {
+                    let enabled = value.as_bool().ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::InvalidInput, "invalid source switch")
+                    })?;
+                    let (mut screen, mut audio) = desktop_inputs(&map);
+                    if key == "screen_capture" {
+                        screen = enabled;
+                    } else {
+                        audio = enabled;
+                    }
+                    map.insert("screen_capture".into(), Value::Bool(screen));
+                    map.insert("audio_capture".into(), Value::Bool(audio));
+                    map.insert("desktop_capture".into(), Value::Bool(screen && audio));
+                    Value::Bool(enabled)
+                }
                 "desktop_capture" => {
+                    // The CLI still controls the whole desktop in one write.
+                    map.remove("screen_capture");
+                    map.remove("audio_capture");
                     let b = value.as_bool().ok_or_else(|| {
                         io::Error::new(io::ErrorKind::InvalidInput, "invalid desktop_capture")
                     })?;
@@ -1169,12 +1202,7 @@ fn write_config_merge(
     }
 
     let terminal = load_owner_bool(&map, "terminal", DEFAULT_TERMINAL, &mut warnings);
-    let desktop_capture = load_owner_bool(
-        &map,
-        "desktop_capture",
-        DEFAULT_DESKTOP_CAPTURE,
-        &mut warnings,
-    );
+    let (desktop_capture, audio_capture) = desktop_inputs(&map);
     let returned_config = Config {
         stream: stream.clone(),
         segment_interval,
@@ -1193,6 +1221,7 @@ fn write_config_merge(
         activity_only,
         terminal,
         desktop_capture,
+        audio_capture,
         terminal_settings: map.get("terminal_settings").cloned(),
         misplaced_terminal_settings: crate::terminal::settings::misplaced_keys(&map),
         base_dir: resolved.base_dir.clone(),
@@ -1336,16 +1365,18 @@ pub fn set_journal_notice_alerts(paths: &ConfigPaths, value: bool) -> io::Result
     set_guided_field(paths, "journal_notice_alerts", Value::Bool(value))
 }
 
-/// The two owner switches the deck can write. One key, leaving every other key as it is.
+/// Each switch preserves the choices made for the other sources.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OwnerSwitch {
     Screen,
+    Audio,
     Terminal,
 }
 
 pub fn set_owner_switch(paths: &ConfigPaths, switch: OwnerSwitch, on: bool) -> io::Result<Config> {
     let key = match switch {
-        OwnerSwitch::Screen => "desktop_capture",
+        OwnerSwitch::Screen => "screen_capture",
+        OwnerSwitch::Audio => "audio_capture",
         OwnerSwitch::Terminal => "terminal",
     };
     set_guided_field(paths, key, Value::Bool(on))
@@ -1695,10 +1726,10 @@ mod tests {
         sanitize_link_authority(&paths(t.path())).unwrap();
         let saved = set_owner_switch(&paths(t.path()), OwnerSwitch::Terminal, true).unwrap();
         assert!(saved.terminal);
-        assert!(saved.desktop_capture);
+        assert!(!saved.desktop_capture && !saved.audio_capture);
         let map = saved_map(t.path());
         assert_eq!(map["terminal"], json!(true));
-        assert!(map.get("desktop_capture").is_none());
+        assert_eq!(map["desktop_capture"], false);
         let saved = set_owner_switch(&paths(t.path()), OwnerSwitch::Screen, false).unwrap();
         assert!(!saved.desktop_capture);
         assert!(saved.terminal);
@@ -3480,7 +3511,7 @@ mod tests {
         assert!(value.get("key").is_none());
         assert!(value.get("chat_bridge_enabled").is_none());
         assert!(value.get("cache_retention_days").is_none());
-        assert_eq!(text, concat!("{\n", "  \"config_version\": 2\n", "}\n"));
+        assert_eq!(value, json!({"config_version":2,"desktop_capture":false}));
     }
 
     #[test]
@@ -3640,7 +3671,7 @@ mod tests {
     }
 
     #[test]
-    fn terminal_is_off_and_desktop_capture_on_when_absent() {
+    fn fresh_start_opens_no_inputs() {
         let temp = tempfile::tempdir().unwrap();
         let config = load_config(ConfigPaths {
             base_dir: Some(temp.path().join("data")),
@@ -3648,7 +3679,58 @@ mod tests {
         })
         .config;
         assert!(!config.terminal);
-        assert!(config.desktop_capture);
+        assert!(!config.desktop_capture && !config.audio_capture);
+    }
+
+    #[test]
+    fn independent_inputs_survive_first_write_upgrades_and_combined_commands() {
+        for (old, expected) in [
+            (None, (false, false)),
+            (Some(json!({"config_version":2})), (true, true)),
+            (
+                Some(json!({"desktop_capture":false,"terminal":true})),
+                (false, false),
+            ),
+            (
+                Some(json!({"desktop_capture":true,"activity_only":true})),
+                (true, true),
+            ),
+            (
+                Some(json!({"screen_capture":true,"audio_capture":"bad"})),
+                (true, false),
+            ),
+            (Some(json!({"audio_capture":true})), (false, true)),
+        ] {
+            let t = tempfile::tempdir().unwrap();
+            let p = paths(t.path());
+            if let Some(v) = old {
+                write(t.path(), v);
+            }
+            let c = sanitize_link_authority(&p).unwrap();
+            assert_eq!((c.desktop_capture, c.audio_capture), expected);
+            let (doc, ok) = crate::window_control::read_saved_settings(&p);
+            assert!(ok);
+            assert_eq!((doc.desktop_capture, doc.audio_capture), expected);
+            let c = set_owner_switch(&p, OwnerSwitch::Audio, !expected.1).unwrap();
+            assert_eq!(
+                (c.desktop_capture, c.audio_capture),
+                (expected.0, !expected.1)
+            );
+            set_owner_switch(&p, OwnerSwitch::Screen, !expected.0).unwrap();
+            let c = load_config(p.clone()).config;
+            assert_eq!(
+                (c.desktop_capture, c.audio_capture),
+                (!expected.0, !expected.1)
+            );
+            assert_eq!(
+                saved_map(t.path())["desktop_capture"],
+                !expected.0 && !expected.1
+            );
+            for on in [false, true] {
+                let c = set_guided_field(&p, "desktop_capture", json!(on)).unwrap();
+                assert_eq!((c.desktop_capture, c.audio_capture), (on, on));
+            }
+        }
     }
 
     #[test]

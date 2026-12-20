@@ -129,6 +129,7 @@ fn report_redetect(failures: &FailureCounter, observe: &mut dyn FnMut(AudioDiagn
 struct CaptureState {
     accumulator: StereoAccumulator,
     available: bool,
+    ready: bool,
     muted: bool,
     failures: u8,
 }
@@ -140,6 +141,7 @@ impl Default for CaptureState {
             // audio_recorder.py:47 seeds this true so an initial detection failure is
             // an unavailable edge, while a successful startup does not log recovery.
             available: true,
+            ready: false,
             muted: false,
             failures: 0,
         }
@@ -158,6 +160,7 @@ impl CaptureState {
                     tracing::warn!(%reason, "unmuted (query failed)");
                 }
                 self.muted = muted;
+                self.ready = true;
                 self.accumulator.set_active_legs(active_legs);
                 self.set_available(true)
             }
@@ -185,10 +188,12 @@ impl CaptureState {
                 self.set_available(true)
             }
             PulseMessage::Degraded(reason) => {
+                self.ready = false;
                 tracing::debug!(%reason, "audio source detection degraded");
                 self.set_available(false)
             }
             PulseMessage::Failed(reason) => {
+                self.ready = false;
                 tracing::debug!(%reason, "recoverable audio capture failure");
                 self.failures = self.failures.saturating_add(1);
                 if self.failures >= MAX_CONSECUTIVE_FAILURES {
@@ -388,7 +393,7 @@ impl AudioCapture for PulseAudioCapture {
         let mut shared = self.shared.lock().expect("audio state lock");
         let mut observe = |_| {};
         shared.pump(&mut observe);
-        shared.state.available
+        shared.state.ready && shared.state.available
     }
 
     fn fatal_error(&self) -> Option<String> {
