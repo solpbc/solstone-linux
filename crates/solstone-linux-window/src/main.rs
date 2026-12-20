@@ -18,6 +18,7 @@ mod screenshots_page;
 mod sun_bg;
 mod takeout_photos;
 mod ui;
+mod welcome;
 
 use gtk::gio::prelude::*;
 

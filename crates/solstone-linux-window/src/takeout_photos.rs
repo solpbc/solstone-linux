@@ -1874,6 +1874,9 @@ impl TakeoutPhotosWidget {
         Self::clear_box(&self.idle_box);
         if let Some(proj) = project_idle_card(&doc, &self.strings) {
             self.idle_box.append(&self.build_card(&proj));
+            if doc.availability == TakeoutPhotosAvailability::Unpaired {
+                self.idle_box.append(&crate::welcome::journal_button());
+            }
             self.idle_box.set_visible(true);
         } else {
             self.idle_box.set_visible(false);

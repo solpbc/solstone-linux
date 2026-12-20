@@ -1,0 +1,31 @@
+{
+  "description": "First use and journal setup in the desktop app. waiting.",
+  "context": "First use and journal setup in the desktop app. waiting.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "formatted",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 202,
+  "source_revision": "026cbb41ba0ac43d49cea73c5f309b2ca3510e7b0b7c9e94ea16db4c9e027784",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

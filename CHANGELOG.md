@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- you can now start with a file or a local source and connect your journal later. screenshots and folders wait for a journal so you only have to choose how far back to go once.
+
 ## [2.0.75] - 2026-12-19
 
 ### Changed

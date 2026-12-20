@@ -62,16 +62,21 @@ pub fn show_source(app: &gtk::Application, tile: solstone_linux::shell_model::Ti
 type ShowClickedLink = Rc<dyn Fn(&str)>;
 
 thread_local! {
+    static SETUP_GOAL: Cell<Option<crate::welcome::Destination>> = const { Cell::new(None) };
     static SHOW_CLICKED_LINK: RefCell<Option<ShowClickedLink>> = const { RefCell::new(None) };
 }
 
+pub(crate) fn open_setup(goal: crate::welcome::Destination) {
+    SETUP_GOAL.set(Some(goal));
+    crate::deck::show_journal();
+}
+
 fn show_any_clicked_link() {
-    let path = solstone_linux::pending_link::default_path();
-    let Some(link) = solstone_linux::pending_link::take(&path) else {
-        return;
-    };
     SHOW_CLICKED_LINK.with_borrow(|show| {
-        if let Some(show) = show {
+        if let Some(show) = show
+            && let Some(link) =
+                solstone_linux::pending_link::take(&solstone_linux::pending_link::default_path())
+        {
             show(&link);
         }
     });
@@ -997,6 +1002,8 @@ fn create_journal_page(
     let setup_outcome = Rc::new(Cell::new(None::<crate::journal_setup::Outcome>));
     let setup_button = gtk::Button::with_label(solstone_linux::copy::journal_setup_action());
     setup_button.set_halign(gtk::Align::Center);
+    setup_button.add_css_class("sol-action");
+    setup_button.add_css_class("sol-primary");
     setup_button.set_visible(false);
     let setup_notice = gtk::Label::new(None);
     setup_notice.set_wrap(true);
@@ -1086,6 +1093,13 @@ fn create_journal_page(
     held_box.append(&cancel_btn);
     held_box.set_visible(false);
 
+    let help = gtk::Expander::new(Some(text!("linux.welcome.where")));
+    help.set_child(Some(&crate::deck::note_label(Some(text!(
+        "linux.welcome.find"
+    )))));
+    let service_help = crate::deck::note_label(Some(text!("linux.welcome.service")));
+    pairing_box.append(&help);
+    pairing_box.append(&service_help);
     pairing_box.append(&link_label);
     pairing_box.append(&link_entry);
     pairing_box.append(&pair_button);
@@ -1118,11 +1132,49 @@ fn create_journal_page(
     };
     pairing_box.append(&held_box);
 
+    let home = gtk::Button::with_label(text!("linux.window.home"));
+    home.set_halign(gtk::Align::Start);
+    home.add_css_class("flat");
+    home.connect_clicked(|_| crate::deck::show_home());
+    container.append(&home);
     container.append(&status_label);
     container.append(&detail_label);
     container.append(&open_button);
     container.append(&held_invite_box);
     container.append(&unknown_journals_box);
+    let create = gtk::Expander::new(Some(text!("linux.welcome.create")));
+    create.set_halign(gtk::Align::Center);
+    let setup = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    setup.set_margin_top(12);
+    setup.append(&setup_button);
+    setup.append(&setup_notice);
+    setup.append(&setup_install);
+    setup.append(&gtk::Label::new(Some(text!("linux.welcome.another"))));
+    let platforms = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    platforms.set_halign(gtk::Align::Center);
+    for (url, label) in [
+        (
+            "https://solstone.app/install#macos",
+            text!("linux.welcome.mac"),
+        ),
+        (
+            "https://solstone.app/install#windows",
+            text!("linux.welcome.windows"),
+        ),
+        (
+            "https://solstone.app/install#linux",
+            text!("linux.welcome.linux"),
+        ),
+    ] {
+        platforms.append(&gtk::LinkButton::with_label(url, label));
+    }
+    setup.append(&platforms);
+    create.set_child(Some(&setup));
+    container.append(&create);
+    let connect_heading = crate::mark_card::semibold_label(text!("linux.welcome.connect"));
+    container.append(&connect_heading);
+    let waiting = crate::deck::note_label(None);
+    container.append(&waiting);
     container.append(&mark_container);
     #[cfg(feature = "spl2")]
     let replacement_note = {
@@ -1147,9 +1199,6 @@ fn create_journal_page(
     #[cfg(feature = "spl2")]
     let verified = verified::Panel::new(&container, &controller, &changed);
     container.append(&local_connect_button);
-    container.append(&setup_button);
-    container.append(&setup_notice);
-    container.append(&setup_install);
     container.append(&pairing_box);
     scrolled.set_child(Some(&container));
 
@@ -1392,6 +1441,8 @@ fn create_journal_page(
     }
 
     let clicked_link_entry = link_entry.clone();
+    let journal_page = scrolled.downgrade();
+    scrolled.connect_unmap(|_| SETUP_GOAL.set(None));
 
     let update = {
         let ctrl = Rc::clone(&controller);
@@ -1500,6 +1551,8 @@ fn create_journal_page(
             // Mark chip rendering
             let offer = c.offer_to_show();
             let can_setup = c.can_setup_local_journal();
+            create.set_visible(can_setup);
+            connect_heading.set_visible(can_setup);
             setup_button.set_visible(can_setup);
             setup_button.set_sensitive(!setup_running.get());
             setup_button.set_label(if setup_running.get() {
@@ -1568,7 +1621,7 @@ fn create_journal_page(
                 }
                 *rendered_mark.borrow_mut() = mark_state;
             }
-            mark_container.set_visible(true);
+            mark_container.set_visible(!can_setup || mark.is_some());
 
             // A later confirmation or status refresh must not erase a new link.
             let consumed = c.pairing_attempt_outcome.as_deref() == Some("confirmed");
@@ -1591,6 +1644,47 @@ fn create_journal_page(
             pairing_detail.set_visible(pairing_keys.detail.is_some());
             // Nothing stands between the mark and the question it's asking about.
             let asking = crate::copy_map::attempt_pending(&c.document);
+            let confirming = asking || c.document.durable == "held" || offer.is_some();
+            waiting.set_visible(confirming);
+            if confirming {
+                let count = crate::welcome::Waiting::from_snapshot(
+                    c.document.queue_count,
+                    &c.document.waiting_sources,
+                );
+                let mut summary = count.label();
+                if (asking || c.document.durable == "held")
+                    && matches!(
+                        count,
+                        crate::welcome::Waiting::Count(1..) | crate::welcome::Waiting::SomeWaiting
+                    )
+                {
+                    summary.push('\n');
+                    summary.push_str(text!("linux.welcome.confirm"));
+                }
+                waiting.set_text(&summary);
+            }
+            let stopped =
+                c.bus_owner.is_none() && c.local_pairing_absent && crate::deck::offers_start();
+            service_help.set_visible(stopped && !confirming);
+            help.set_visible(!confirming);
+            // Initial navigation may precede construction of the deferred pages.
+            // Consume the destination once, when the controls can actually receive focus.
+            if (can_setup || offer.is_some())
+                && journal_page.upgrade().is_some_and(|page| page.is_mapped())
+                && let Some(goal) = SETUP_GOAL.take()
+            {
+                use crate::welcome::Destination;
+                let creating = can_setup && matches!(goal, Destination::Create);
+                create.set_expanded(creating);
+                help.set_expanded(!creating && offer.is_none());
+                if creating {
+                    setup_button.grab_focus();
+                } else if offer.is_some() {
+                    local_connect_button.grab_focus();
+                } else {
+                    link_entry.grab_focus();
+                }
+            }
             link_label.set_visible(!asking);
             link_entry.set_visible(!asking);
             pair_button.set_visible(!asking);

@@ -2101,3 +2101,28 @@ linux.pair.incompatible = this computer already has a saved pairing that can't b
 linux.pair.storage = couldn't read or save pairing details on this computer.
 linux.pair.cleared = cleared the unfinished pairing on this computer. get a new pairing link from your journal.
 linux.pair.nothingtoclear = there is no unfinished pairing to clear.
+linux.welcome.title = welcome to solstone.
+linux.welcome.intro = you can start now. your memories wait on this device until you connect your journal.
+linux.welcome.begin = let's start remembering
+linux.welcome.create = create your journal
+linux.welcome.existing = i already have a journal
+linux.welcome.connect = connect your journal
+linux.welcome.here = on this device
+linux.welcome.some = some memories are waiting on this device.
+linux.welcome.unknown = this device can't show the full count yet.
+linux.welcome.confirm = when you confirm, your waiting memories will go to this journal.
+linux.welcome.local = your memories wait on this device until you connect your journal.
+linux.welcome.alert = connect your journal to get alerts from it.
+linux.welcome.range = connect your journal first so you only have to choose how far back to go once.
+linux.welcome.where = show me where
+linux.welcome.find = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a phone, start with more. in the network view, scroll to devices and choose pair a device.
+linux.welcome.service = start the solstone app from home to use a pairing link.
+linux.welcome.another = use another computer
+linux.welcome.mac = mac
+linux.welcome.windows = windows
+linux.welcome.linux = linux
+linux.welcome.save = this device couldn't save your choice. try again.
+linux.welcome.waiting = { $count ->
+    [one] { $formatted } memory waiting
+   *[other] { $formatted } memories waiting
+    }

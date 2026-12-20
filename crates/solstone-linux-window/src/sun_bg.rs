@@ -560,16 +560,20 @@ fn mark_surface(paint: &Paint, diameter: i32) -> Option<Rc<ImageSurface>> {
     Some(surface)
 }
 
-fn render_mark(diameter: i32) -> Option<ImageSurface> {
+pub(crate) fn render_mark(diameter: i32) -> Option<ImageSurface> {
+    render_svg(MARK_SVG, diameter, diameter)
+}
+
+pub(crate) fn render_svg(svg: &str, width: i32, height: i32) -> Option<ImageSurface> {
     let options = resvg::usvg::Options::default();
-    let tree = resvg::usvg::Tree::from_str(MARK_SVG, &options).ok()?;
+    let tree = resvg::usvg::Tree::from_str(svg, &options).ok()?;
     let size = tree.size().width();
     if size <= 0.0 {
         return None;
     }
-    let px = u32::try_from(diameter).ok()?;
+    let px = u32::try_from(width).ok()?;
     let scale = px as f32 / size;
-    let mut pixmap = resvg::tiny_skia::Pixmap::new(px, px)?;
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(px, u32::try_from(height).ok()?)?;
     resvg::render(
         &tree,
         resvg::tiny_skia::Transform::from_scale(scale, scale),
@@ -581,8 +585,8 @@ fn render_mark(diameter: i32) -> Option<ImageSurface> {
     for pixel in data.chunks_exact_mut(4) {
         pixel.swap(0, 2);
     }
-    let stride = diameter * 4;
-    ImageSurface::create_for_data(data, cairo::Format::ARgb32, diameter, diameter, stride).ok()
+    let stride = width * 4;
+    ImageSurface::create_for_data(data, cairo::Format::ARgb32, width, height, stride).ok()
 }
 
 fn apply_css(paint: &Paint, ground: &str) {

@@ -334,6 +334,8 @@ fn format_local_date(ms: i64) -> String {
 
 pub struct FoldersSection {
     pub root: gtk::Box,
+    confirmed: Cell<bool>,
+    history_notice: gtk::Box,
 
     // List view
     list_box: gtk::Box,
@@ -471,10 +473,27 @@ pub struct FoldersSection {
     picker: RefCell<Option<gtk::FileChooserNative>>,
 }
 
+fn allowed(req: &FolderActionRequest, confirmed: bool) -> bool {
+    use FolderActionRequest::*;
+    confirmed
+        || !matches!(
+            req,
+            BeginSetup { .. }
+                | TurnOn { .. }
+                | Preview { .. }
+                | Confirm { .. }
+                | SetPhotoPath { enabled: true, .. }
+                | ScanOlderPhotoHistory { .. }
+                | RefreshFacets
+        )
+}
+
 impl FoldersSection {
     pub fn new() -> Rc<Self> {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
         root.set_visible(false);
+        let history_notice = crate::welcome::history_notice();
+        root.append(&history_notice);
 
         // --- List view ---
         let list_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -915,6 +934,8 @@ impl FoldersSection {
         root.append(&detail_box);
 
         let section = Rc::new(Self {
+            confirmed: Cell::new(false),
+            history_notice,
             root,
             list_box,
             empty_breath,
@@ -1517,7 +1538,7 @@ impl FoldersSection {
 
     pub fn set_shown(self: &Rc<Self>, shown: bool) {
         self.shown.set(shown);
-        if shown {
+        if shown && self.confirmed.get() {
             if !self.facets_requested.replace(true) {
                 self.run_action(FolderActionRequest::RefreshFacets, false);
             }
@@ -1537,6 +1558,10 @@ impl FoldersSection {
     }
 
     fn open_journal_path(self: &Rc<Self>, path: String) {
+        if !self.confirmed.get() {
+            crate::deck::show_journal();
+            return;
+        }
         self.clear_photos_open_error();
         let section = Rc::clone(self);
         glib::MainContext::default().spawn_local(async move {
@@ -1580,6 +1605,9 @@ impl FoldersSection {
     }
 
     fn pick_folder(self: &Rc<Self>, button: &gtk::Button, repoint_id: Option<String>) {
+        if repoint_id.is_none() && !self.confirmed.get() {
+            return;
+        }
         let picker = gtk::FileChooserNative::new(
             Some(copy::choose_folder()),
             button.root().and_downcast::<gtk::Window>().as_ref(),
@@ -1610,7 +1638,7 @@ impl FoldersSection {
     }
 
     fn check_new_folder(self: &Rc<Self>, path: String) {
-        if self.busy.get() {
+        if self.busy.get() || !self.confirmed.get() {
             return;
         }
         self.busy.set(true);
@@ -1642,7 +1670,7 @@ impl FoldersSection {
     }
 
     fn run_action(self: &Rc<Self>, req: FolderActionRequest, select_newest: bool) {
-        if self.busy.get() {
+        if self.busy.get() || !allowed(&req, self.confirmed.get()) {
             return;
         }
         let prev_ids: Vec<String> = self
@@ -1711,18 +1739,23 @@ impl FoldersSection {
 
     fn paint_busy(&self) {
         let busy = self.busy.get();
-        self.add_button.set_sensitive(!busy);
+        let can_start = self.confirmed.get() && !busy;
+        self.add_button.set_sensitive(can_start);
+        self.check_actions.set_sensitive(can_start);
+        self.detail_switch
+            .set_sensitive(can_start || self.detail_switch.is_active() && !busy);
         self.pause_button.set_sensitive(!busy);
         self.resume_button.set_sensitive(!busy);
         self.change_folder_button.set_sensitive(!busy);
-        self.bring_older_button.set_sensitive(!busy);
+        self.bring_older_button.set_sensitive(can_start);
         self.mount_switch.set_sensitive(!busy);
         self.mount_confirm_btn.set_sensitive(!busy);
-        self.photos_use_switch.set_sensitive(!busy);
+        self.photos_use_switch
+            .set_sensitive(can_start || self.photos_use_switch.is_active() && !busy);
         self.photos_interp_mixed.set_sensitive(!busy);
         self.photos_interp_personal.set_sensitive(!busy);
         self.photos_keep_originals_switch.set_sensitive(!busy);
-        self.photos_scan_older_btn.set_sensitive(!busy);
+        self.photos_scan_older_btn.set_sensitive(can_start);
         self.photos_open_journal_btn.set_sensitive(!busy);
         self.remove_confirm_btn.set_sensitive(!busy);
         for radio in &self.span_radios {
@@ -1737,7 +1770,19 @@ impl FoldersSection {
         crate::deck::refresh_now();
     }
 
-    pub fn update(self: &Rc<Self>, doc: Option<&FoldersDocument>, intake: &IntakeFile) {
+    pub fn update(
+        self: &Rc<Self>,
+        doc: Option<&FoldersDocument>,
+        intake: &IntakeFile,
+        confirmed: bool,
+    ) {
+        if !confirmed {
+            self.backfill_open.set(false);
+            self.pending_check.borrow_mut().take();
+            self.facets_requested.set(false);
+        }
+        self.confirmed.set(confirmed);
+        self.history_notice.set_visible(!confirmed);
         *self.doc.borrow_mut() = doc.cloned();
         let Some(doc) = doc else {
             self.root.set_visible(false);
@@ -2259,7 +2304,7 @@ impl FoldersSection {
         self.facet_help.set_text(&facet_note);
 
         // History / Backfill chooser
-        let chooser_shown = setting_up || self.backfill_open.get();
+        let chooser_shown = self.confirmed.get() && (setting_up || self.backfill_open.get());
         self.chooser_box.set_visible(chooser_shown);
         self.bring_older_button.set_visible(
             folder.mode == FolderMode::On && !chooser_shown && folder.attention.is_none(),
@@ -2459,6 +2504,39 @@ async fn send_action_dbus(req: &FolderActionRequest) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_destination_is_required_for_setup_and_backfill_only() {
+        use FolderActionRequest::*;
+        for req in [
+            BeginSetup {
+                path: "/notes".into(),
+                overlap: None,
+            },
+            Preview {
+                id: "a".into(),
+                span: Span::Today,
+            },
+            Confirm {
+                id: "a".into(),
+                span: Span::Today,
+            },
+            TurnOn { id: "a".into() },
+            ScanOlderPhotoHistory { id: "a".into() },
+        ] {
+            assert!(!allowed(&req, false));
+            assert!(allowed(&req, true));
+        }
+        for req in [
+            Pause { id: "a".into() },
+            Resume { id: "a".into() },
+            TurnOff { id: "a".into() },
+            Remove { id: "a".into() },
+            Retry { id: "a".into() },
+        ] {
+            assert!(allowed(&req, false));
+        }
+    }
 
     #[test]
     fn remove_confirm_takes_the_selection_and_closes_the_detail() {

@@ -1,0 +1,17 @@
+{
+  "description": "First use and journal setup in the desktop app. begin.",
+  "context": "First use and journal setup in the desktop app. begin.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 46,
+  "source_revision": "efb8af7a7826c248968960aabe8f81d0f77bc6bf6343962047b8ac24284cfd14",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

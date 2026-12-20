@@ -3,6 +3,7 @@
 
 //! The deck, the shelf, and the status pane on the sun-arc chrome.
 
+use crate::welcome;
 use solstone_i18n::{message, text};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
@@ -275,14 +276,7 @@ impl TechnicalDetailsModel {
     }
 }
 
-fn visible_waiting_rows(
-    paired: bool,
-    waiting_sources: &[String],
-    total_waiting: u64,
-) -> Vec<WaitingSourceTarget> {
-    if !paired {
-        return Vec::new();
-    }
+fn visible_waiting_rows(waiting_sources: &[String]) -> Vec<WaitingSourceTarget> {
     let mut rows = Vec::new();
     let mut push_unique = |target: WaitingSourceTarget| {
         if !rows.contains(&target) {
@@ -320,9 +314,6 @@ fn visible_waiting_rows(
         #[cfg(feature = "glow")]
         WaitingSourceTarget::Glow => 9,
     });
-    if total_waiting > 0 && rows.is_empty() {
-        rows.push(WaitingSourceTarget::Tile(TileId::Screen));
-    }
     rows
 }
 
@@ -532,6 +523,7 @@ struct ServiceSnap {
     activity_source: bool,
     activity_through_pause: bool,
     durable: String,
+    pending: bool,
     health: String,
     last_sync: Option<f64>,
     queue: Option<i64>,
@@ -570,6 +562,7 @@ impl ServiceSnap {
             activity_source: true,
             activity_through_pause: false,
             durable: String::new(),
+            pending: false,
             health: String::new(),
             last_sync: None,
             queue: None,
@@ -691,6 +684,11 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             agent_errors: &empty_errors,
         },
     )));
+    let welcome = (deck_fixture.is_none() && welcome::eligible(&config_now, &view.borrow().intake))
+        .then(|| welcome::Welcome::new(config_now.state_dir()));
+    if let Some(first) = &welcome {
+        chrome.body.append(&first.scroll);
+    }
     let selected: Rc<Cell<Option<SelectedPane>>> = Rc::new(Cell::new(None));
     let row = Rc::new(Cell::new(ShelfRow::Home));
     let shelf_open = Rc::new(Cell::new(false));
@@ -889,6 +887,14 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     deck_scroll.set_child(Some(&deck_content));
     column.append(&greet_row);
     column.append(&deck_scroll);
+    let status_home = gtk::Button::with_label(text!("linux.window.home"));
+    status_home.set_halign(gtk::Align::Start);
+    status_home.add_css_class("flat");
+    status_home.connect_clicked(|_| show_home());
+    built.page.status.prepend(&status_home);
+    let home_setup = welcome::journal_actions();
+    home_setup.set_visible(false);
+    deck_content.append(&home_setup);
     column.append(&journal);
 
     let other = gtk::Label::new(None);
@@ -901,6 +907,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     // The journal lands under the row's name. Help lands on its own card, which
     // carries its title.
     let journal_slot = page_slot();
+    journal_slot.add_css_class("sol-pane");
+    journal_slot.add_css_class("sol-flush");
     let help_slot = page_slot();
     help_slot.add_css_class("sol-pane");
     help_slot.add_css_class("sol-flush");
@@ -939,6 +947,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     let ui = Rc::new(Ui {
         #[cfg(feature = "glow")]
         glow,
+        welcome,
+        home_setup,
+        status_home,
         window: window.clone(),
         shelf: chrome.shelf.clone(),
         body: chrome.body.clone(),
@@ -1293,8 +1304,18 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     {
         let state_back = Rc::clone(&state);
         let back: Rc<dyn Fn()> = Rc::new(move || close_pane(&state_back, false));
-        let back_pill = Rc::clone(&back);
-        pill.connect_clicked(move |_| back_pill());
+        let state_pill = Rc::clone(&state);
+        pill.connect_clicked(move |_| {
+            let narrow =
+                shell_model::width_class(state_pill.ui.window.width()) == WidthClass::Phone;
+            if narrow && !state_pill.page_open.get() {
+                state_pill.page_open.set(true);
+                state_pill.ui.page.show_status();
+                apply_layout(&state_pill);
+            } else {
+                close_pane(&state_pill, false);
+            }
+        });
         let state_close_btn = Rc::clone(&state);
         ui.page
             .close
@@ -1307,7 +1328,10 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         let escape = gtk::EventControllerKey::new();
         let state_escape = Rc::clone(&state);
         escape.connect_key_pressed(move |_, key, _, _| {
-            if key == gtk::gdk::Key::Escape && state_escape.selected.get().is_some() {
+            if key == gtk::gdk::Key::Escape
+                && state_escape.page_open.get()
+                && state_escape.row.get() == ShelfRow::Home
+            {
                 close_pane(&state_escape, true);
                 glib::Propagation::Stop
             } else {
@@ -1364,11 +1388,6 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         shelf
             .button
             .connect_clicked(move |_| show_shelf_row(&state_row, which));
-    }
-    {
-        let state_connect = Rc::clone(&state);
-        ui.connect
-            .connect_clicked(move |_| show_shelf_row(&state_connect, ShelfRow::Journal));
     }
     {
         let state_journal = Rc::clone(&state);
@@ -1595,6 +1614,12 @@ fn confirm_remove_held_segment(segment_key: String) {
     });
 }
 
+pub fn offers_start() -> bool {
+    let mut offered = false;
+    with_active_state(|state| offered = state.ui.start_button.get_visible());
+    offered
+}
+
 /// Open the journal row, where pairing lives.
 pub fn show_journal() {
     SHOW_JOURNAL.with(|slot| {
@@ -1755,6 +1780,9 @@ mod glow;
 #[cfg(feature = "glow")]
 mod glow_guide;
 struct Ui {
+    welcome: Option<welcome::Welcome>,
+    home_setup: gtk::Box,
+    status_home: gtk::Button,
     #[cfg(feature = "glow")]
     glow: glow::Panel,
     window: gtk::ApplicationWindow,
@@ -1799,7 +1827,7 @@ struct Ui {
     start_button: gtk::Button,
     start_note: gtk::Label,
     start: RefCell<StartUi>,
-    connect: gtk::Button,
+    connect: gtk::Box,
     shelf_button: gtk::Button,
     tiles: Vec<TileWidgets>,
     add_more: Card,
@@ -2197,7 +2225,8 @@ impl Page {
                     view.service == ServiceReading::Answering && !(status.busy || local_busy),
                 );
             } else {
-                self.switch.set_sensitive(true);
+                self.switch
+                    .set_sensitive(id != TileId::Screenshots || on || self.screenshots.can_start());
             }
             self.painting.set(true);
             paint_switch(&self.switch, on);
@@ -2377,7 +2406,7 @@ struct BuiltPane {
     lead_count: gtk::Label,
     lead_mark: gtk::DrawingArea,
     lead: gtk::Label,
-    connect: gtk::Button,
+    connect: gtk::Box,
     soft: gtk::Label,
     waiting_section: gtk::Box,
     waiting_list: gtk::Box,
@@ -2438,9 +2467,7 @@ fn make_pane() -> BuiltPane {
     lead_row.append(&lead_mark);
     lead_row.append(&lead);
     // Pairing stays on the journal page. This button does not open another flow.
-    let connect = gtk::Button::with_label(text!("linux.window.connectajournal"));
-    connect.add_css_class("sol-action");
-    connect.set_halign(gtk::Align::Start);
+    let connect = welcome::journal_actions();
     let soft = gtk::Label::new(None);
     soft.add_css_class("sol-faint");
     soft.set_halign(gtk::Align::Start);
@@ -3608,6 +3635,9 @@ fn wire_page_switch(state: &Rc<DeckState>) {
             Some(SelectedPane::Tile(TileId::Screen)) => Some(OwnerSwitch::Screen),
             Some(SelectedPane::Tile(TileId::Terminal)) => Some(OwnerSwitch::Terminal),
             Some(SelectedPane::Tile(TileId::Screenshots)) => {
+                if on && !state_cb.ui.page.screenshots.can_start() {
+                    return glib::Propagation::Stop;
+                }
                 state_cb.ui.page.screenshots.set_on(on);
                 return glib::Propagation::Proceed;
             }
@@ -3940,6 +3970,7 @@ async fn notification_service_responded() -> bool {
 }
 
 struct NoticeCardUi {
+    connection_note: gtk::Label,
     alerts_switch: gtk::Switch,
     alerts_off: gtk::Label,
     alerts_on: gtk::Label,
@@ -4004,6 +4035,8 @@ fn notice_card() -> (gtk::Box, NoticeCardUi) {
     card.append(&history_button);
     card.append(&history_status);
     card.append(&toggle_row);
+    let connection_note = note_label(Some(text!("linux.welcome.alert")));
+    card.append(&connection_note);
     card.append(&alerts_off);
     card.append(&alerts_on);
     card.append(&portal);
@@ -4053,6 +4086,7 @@ fn notice_card() -> (gtk::Box, NoticeCardUi) {
     (
         card,
         NoticeCardUi {
+            connection_note,
             alerts_switch,
             alerts_off,
             alerts_on,
@@ -4424,6 +4458,9 @@ fn clear_browsers_discard_feedback(page: &Page) {
 }
 
 fn open_tile(state: &Rc<DeckState>, id: TileId) {
+    if let Some(first) = &state.ui.welcome {
+        first.leave();
+    }
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
     if id != TileId::Browsers || state.selected.get() != Some(SelectedPane::Tile(TileId::Browsers))
     {
@@ -4472,6 +4509,9 @@ fn open_add_more(state: &Rc<DeckState>) {
 }
 
 fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
+    if let Some(first) = &state.ui.welcome {
+        first.leave();
+    }
     let prev = state.selected.get();
     clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(ShelfRow::Home);
@@ -4518,6 +4558,9 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
 }
 
 fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
+    if let Some(first) = &state.ui.welcome {
+        first.leave();
+    }
     clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(which);
     #[cfg(feature = "glow")]
@@ -4867,10 +4910,13 @@ fn apply_view(state: &DeckState, view: &View) {
     }
     paint_waiting_section(state, view);
     paint_technical_details(state, view);
+    let confirmed = snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
     ui.page
         .screenshots
-        .update(snap.screenshots.as_ref(), &view.intake);
-    ui.page.folders.update(snap.folders.as_ref(), &view.intake);
+        .update(snap.screenshots.as_ref(), &view.intake, confirmed);
+    ui.page
+        .folders
+        .update(snap.folders.as_ref(), &view.intake, confirmed);
     let words = [
         view.screen,
         view.terminal,
@@ -5018,6 +5064,9 @@ fn apply_view(state: &DeckState, view: &View) {
             && service_state == Some(true)
             && !ui.notices.saving.get()
             && view.journal_notice_alerts.is_some();
+        ui.notices
+            .connection_note
+            .set_visible(view.service == ServiceReading::Answering && snap.durable == "unpaired");
         ui.notices.alerts_switch.set_sensitive(sensitive);
         if !ui.notices.saving.get() {
             paint_switch(&ui.notices.alerts_switch, active);
@@ -5659,6 +5708,21 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     } else {
         ui.window.default_width()
     };
+    if let Some(first) = &ui.welcome
+        && first.scroll.get_visible()
+    {
+        first.layout(width);
+        ui.body.set_margin_start(sun_bg::INSET);
+        ui.shelf.set_visible(false);
+        ui.shelf_button.set_visible(false);
+        ui.deck_column.set_visible(false);
+        ui.pane.set_visible(false);
+        ui.other_box.set_visible(false);
+        ui.help_slot.set_visible(false);
+        ui.computer.set_visible(false);
+        ui.updates.set_visible(false);
+        return;
+    }
     let class = shell_model::width_class(width);
     let phone = class == WidthClass::Phone;
     let tuck = shell_model::shelf_button(width);
@@ -5743,6 +5807,9 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
 
     let page_open = state.page_open.get();
     let pane_open = home && (!phone || page_open);
+    ui.status_home.set_visible(phone);
+    ui.home_setup
+        .set_visible(phone && !pane_open && ui.connect.get_visible());
     // At Phone width, hide the entire deck content (grid + discovery card + quiet fold)
     // behind an open pane so nothing bleeds beneath.
     ui.deck_content.set_visible(home && !(phone && page_open));
@@ -6816,6 +6883,9 @@ fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
         if let Some(paired) = fx.paired {
             snap.durable = if paired { "confirmed" } else { "unpaired" }.into();
         }
+        if let Some(count) = fx.connected_waiting {
+            snap.queue = i64::try_from(count).ok();
+        }
         if let Some(offline) = fx.offline {
             snap.health = if offline { "offline" } else { "connected" }.into();
         }
@@ -7433,6 +7503,8 @@ const DECK_CSS: &str = "\
 .sol-display { font-family: \"Comfortaa\", sans-serif; font-weight: 700; }\
 .sol-greet.sol-display { font-size: 22px; }\
 .sol-name.sol-display { font-size: 17px; }\
+.sol-welcome { background: #FEFCF8; border-radius: 28px; padding: 32px 20px; }\
+window.sol-dark .sol-welcome { background: #2A221C; }\
 .sol-pane-title.sol-display { font-size: 19px; }\
 .sol-lead.sol-display { font-size: 22px; }\
 .sol-lead-count.sol-display { font-size: 32px; line-height: 1.05; }\
@@ -8591,6 +8663,12 @@ fn paint_journal_name(ui: &Ui, view: &View) {
 fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[CatalogStagedReview]) {
     paint_journal_facts(ui, view);
     paint_journal_name(ui, view);
+    if snap.reading == ServiceReading::Answering
+        && (snap.durable != "unpaired" || snap.pending)
+        && let Some(first) = &ui.welcome
+    {
+        first.leave();
+    }
     if !view.fixture_mark
         && let Some(line) = view.service.status_line()
     {
@@ -8599,17 +8677,42 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
         ui.lead_mark.set_visible(false);
         apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
         ui.lead.set_text(line);
-        show_connect(ui, false, None);
+        show_connect(
+            ui,
+            matches!(
+                view.service,
+                ServiceReading::Stopped | ServiceReading::Unavailable
+            ) && snap.bus_owner.is_none()
+                && solstone_linux::local_journal::app_pairing_is_absent(),
+            None,
+        );
         apply_mark_kind(&ui.pill_mark, MarkKind::Ring);
         return;
     }
     if !view.paired {
-        ui.pill_label.set_text(text!("linux.window.notpaired"));
+        let local = snap.durable == "unpaired" && !snap.pending;
+        let waiting = welcome::Waiting::from_snapshot(snap.queue, &view.waiting_sources);
+        let label = match (&waiting, local) {
+            (_, false) if snap.pending => text!("linux.copy.confirmyourjournalsmark").to_owned(),
+            (_, false) => text!("linux.window.notpaired").to_owned(),
+            (welcome::Waiting::Count(n), true) if *n > 0 => waiting.label(),
+            (welcome::Waiting::SomeWaiting, true) => text!("linux.copy.waitingtosync").to_owned(),
+            _ => text!("linux.welcome.here").to_owned(),
+        };
+        ui.pill_label.set_text(&label);
         ui.lead_count.set_visible(false);
         ui.lead_mark.set_visible(false);
         apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
-        ui.lead.set_text(text!("linux.window.notpaired"));
-        show_connect(ui, true, None);
+        ui.lead.set_wrap(true);
+        ui.lead
+            .set_text(&if local && !matches!(waiting, welcome::Waiting::Unknown) {
+                waiting.label()
+            } else if local {
+                text!("linux.welcome.local").to_owned()
+            } else {
+                label
+            });
+        show_connect(ui, local, None);
         apply_mark_kind(&ui.pill_mark, MarkKind::Ring);
         return;
     }
@@ -8691,18 +8794,8 @@ fn waiting_target_label_and_glyph(target: WaitingSourceTarget) -> (&'static str,
 }
 
 fn paint_waiting_section(state: &DeckState, view: &View) {
-    let total_waiting = if view.offline {
-        view.offline_waiting
-            .and_then(|c| u64::try_from(c).ok())
-            .unwrap_or(0)
-    } else {
-        view.connected_waiting.unwrap_or(0)
-    };
-    let show_when_paired = view.offline
-        || matches!(view.connected_health.as_str(), "syncing" | "waiting")
-        || total_waiting > 0;
-    let rows = if show_when_paired {
-        visible_waiting_rows(view.paired, &view.waiting_sources, total_waiting)
+    let rows = if view.service == ServiceReading::Answering {
+        visible_waiting_rows(&view.waiting_sources)
     } else {
         Vec::new()
     };
@@ -9404,6 +9497,10 @@ fn apply_document(
         activity_source: doc.settings.activity_source,
         activity_through_pause: doc.settings.activity_through_pause,
         durable: doc.durable,
+        pending: doc
+            .attempt
+            .as_ref()
+            .is_some_and(|attempt| attempt.state == "pending"),
         health: doc.health,
         last_sync: doc.last_delivery.as_ref().and_then(|item| item.at),
         queue: doc.queue_count,
@@ -10369,23 +10466,17 @@ mod tests {
     }
 
     #[test]
-    fn visible_waiting_rows_deduplicates_desktop_sources_and_preserves_post_filter_invariant() {
-        // Unpaired or empty waiting -> always empty.
-        assert!(visible_waiting_rows(false, &["screen".into()], 2).is_empty());
-        assert!(visible_waiting_rows(true, &[], 0).is_empty());
+    fn visible_waiting_rows_use_only_reported_sources_and_deduplicate_them() {
+        assert!(visible_waiting_rows(&[]).is_empty());
 
         // screen + audio + activity deduplicate into a single Screen row; import stays distinct.
-        let rows = visible_waiting_rows(
-            true,
-            &[
-                "screen".into(),
-                "audio".into(),
-                "activity".into(),
-                "import".into(),
-                "browsers".into(),
-            ],
-            5,
-        );
+        let rows = visible_waiting_rows(&[
+            "screen".into(),
+            "audio".into(),
+            "activity".into(),
+            "import".into(),
+            "browsers".into(),
+        ]);
         assert_eq!(
             rows,
             vec![
@@ -10395,9 +10486,7 @@ mod tests {
             ]
         );
 
-        // Post-filter invariant: total_waiting > 0 never produces empty rows even with unknown slugs.
-        let fallback = visible_waiting_rows(true, &["unknown-future-source".into()], 1);
-        assert_eq!(fallback, vec![WaitingSourceTarget::Tile(TileId::Screen)]);
+        assert!(visible_waiting_rows(&["unknown-future-source".into()]).is_empty());
     }
 
     #[test]
@@ -10651,11 +10740,7 @@ mod tests {
 
     #[test]
     fn waiting_sources_map_claude_code_and_codex_and_facts_do_not_fabricate_rows() {
-        let targets = visible_waiting_rows(
-            true,
-            &["codex".into(), "claude_code".into(), "codex".into()],
-            2,
-        );
+        let targets = visible_waiting_rows(&["codex".into(), "claude_code".into(), "codex".into()]);
         assert_eq!(
             targets,
             vec![

@@ -2951,6 +2951,53 @@ m6c696e75782e747261792e77616974696e67796f757273657373696f6e69736e74696e66726f6e7
 
 m6c696e75782e75692e7465726d696e616c7465726d696e616c737461747573 = terminal : { $terminal-status }
 
+m6c696e75782e77656c636f6d652e616c657274 = connect your journal to get alerts from it.
+
+m6c696e75782e77656c636f6d652e616e6f74686572 = use another computer
+
+m6c696e75782e77656c636f6d652e626567696e = let's start remembering
+
+m6c696e75782e77656c636f6d652e636f6e6669726d = when you confirm, your waiting memories will go to this journal.
+
+m6c696e75782e77656c636f6d652e636f6e6e656374 = connect your journal
+
+m6c696e75782e77656c636f6d652e637265617465 = create your journal
+
+m6c696e75782e77656c636f6d652e6578697374696e67 = i already have a journal
+
+m6c696e75782e77656c636f6d652e66696e64 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a phone, start with more. in the network view, scroll to devices and choose pair a device.
+
+m6c696e75782e77656c636f6d652e68657265 = on this device
+
+m6c696e75782e77656c636f6d652e696e74726f = you can start now. your memories wait on this device until you connect your journal.
+
+m6c696e75782e77656c636f6d652e6c696e7578 = linux
+
+m6c696e75782e77656c636f6d652e6c6f63616c = your memories wait on this device until you connect your journal.
+
+m6c696e75782e77656c636f6d652e6d6163 = mac
+
+m6c696e75782e77656c636f6d652e72616e6765 = connect your journal first so you only have to choose how far back to go once.
+
+m6c696e75782e77656c636f6d652e73617665 = this device couldn't save your choice. try again.
+
+m6c696e75782e77656c636f6d652e73657276696365 = start the solstone app from home to use a pairing link.
+
+m6c696e75782e77656c636f6d652e736f6d65 = some memories are waiting on this device.
+
+m6c696e75782e77656c636f6d652e7469746c65 = welcome to solstone.
+
+m6c696e75782e77656c636f6d652e756e6b6e6f776e = this device can't show the full count yet.
+
+m6c696e75782e77656c636f6d652e77616974696e67 = { $i18nCategory ->
+    [one] { $formatted } memory waiting
+   *[other] { $formatted } memories waiting
+}
+
+m6c696e75782e77656c636f6d652e7768657265 = show me where
+
+m6c696e75782e77656c636f6d652e77696e646f7773 = windows
+
 m6c696e75782e77696e646f772e6164646d6f7265 = ajouter d’autres sources
 
 m6c696e75782e77696e646f772e616c6c6361756768747570 = tout est à jour

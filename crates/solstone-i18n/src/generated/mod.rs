@@ -1405,6 +1405,28 @@ pub enum MessageId {
     m6c696e75782e747261792e77616974696e676e6f6e656f66796f757273657373696f6e736973696e66726f6e74,
     m6c696e75782e747261792e77616974696e67796f757273657373696f6e69736e74696e66726f6e74,
     m6c696e75782e75692e7465726d696e616c7465726d696e616c737461747573,
+    m6c696e75782e77656c636f6d652e616c657274,
+    m6c696e75782e77656c636f6d652e616e6f74686572,
+    m6c696e75782e77656c636f6d652e626567696e,
+    m6c696e75782e77656c636f6d652e636f6e6669726d,
+    m6c696e75782e77656c636f6d652e636f6e6e656374,
+    m6c696e75782e77656c636f6d652e637265617465,
+    m6c696e75782e77656c636f6d652e6578697374696e67,
+    m6c696e75782e77656c636f6d652e66696e64,
+    m6c696e75782e77656c636f6d652e68657265,
+    m6c696e75782e77656c636f6d652e696e74726f,
+    m6c696e75782e77656c636f6d652e6c696e7578,
+    m6c696e75782e77656c636f6d652e6c6f63616c,
+    m6c696e75782e77656c636f6d652e6d6163,
+    m6c696e75782e77656c636f6d652e72616e6765,
+    m6c696e75782e77656c636f6d652e73617665,
+    m6c696e75782e77656c636f6d652e73657276696365,
+    m6c696e75782e77656c636f6d652e736f6d65,
+    m6c696e75782e77656c636f6d652e7469746c65,
+    m6c696e75782e77656c636f6d652e756e6b6e6f776e,
+    m6c696e75782e77656c636f6d652e77616974696e67,
+    m6c696e75782e77656c636f6d652e7768657265,
+    m6c696e75782e77656c636f6d652e77696e646f7773,
     m6c696e75782e77696e646f772e6164646d6f7265,
     m6c696e75782e77696e646f772e616c6c6361756768747570,
     m6c696e75782e77696e646f772e627269676874686172626f72,
@@ -3077,6 +3099,28 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.tray.waitingnoneofyoursessionsisinfront", MessageId::m6c696e75782e747261792e77616974696e676e6f6e656f66796f757273657373696f6e736973696e66726f6e74),
         ("linux.tray.waitingyoursessionisntinfront", MessageId::m6c696e75782e747261792e77616974696e67796f757273657373696f6e69736e74696e66726f6e74),
         ("linux.ui.terminalterminalstatus", MessageId::m6c696e75782e75692e7465726d696e616c7465726d696e616c737461747573),
+        ("linux.welcome.alert", MessageId::m6c696e75782e77656c636f6d652e616c657274),
+        ("linux.welcome.another", MessageId::m6c696e75782e77656c636f6d652e616e6f74686572),
+        ("linux.welcome.begin", MessageId::m6c696e75782e77656c636f6d652e626567696e),
+        ("linux.welcome.confirm", MessageId::m6c696e75782e77656c636f6d652e636f6e6669726d),
+        ("linux.welcome.connect", MessageId::m6c696e75782e77656c636f6d652e636f6e6e656374),
+        ("linux.welcome.create", MessageId::m6c696e75782e77656c636f6d652e637265617465),
+        ("linux.welcome.existing", MessageId::m6c696e75782e77656c636f6d652e6578697374696e67),
+        ("linux.welcome.find", MessageId::m6c696e75782e77656c636f6d652e66696e64),
+        ("linux.welcome.here", MessageId::m6c696e75782e77656c636f6d652e68657265),
+        ("linux.welcome.intro", MessageId::m6c696e75782e77656c636f6d652e696e74726f),
+        ("linux.welcome.linux", MessageId::m6c696e75782e77656c636f6d652e6c696e7578),
+        ("linux.welcome.local", MessageId::m6c696e75782e77656c636f6d652e6c6f63616c),
+        ("linux.welcome.mac", MessageId::m6c696e75782e77656c636f6d652e6d6163),
+        ("linux.welcome.range", MessageId::m6c696e75782e77656c636f6d652e72616e6765),
+        ("linux.welcome.save", MessageId::m6c696e75782e77656c636f6d652e73617665),
+        ("linux.welcome.service", MessageId::m6c696e75782e77656c636f6d652e73657276696365),
+        ("linux.welcome.some", MessageId::m6c696e75782e77656c636f6d652e736f6d65),
+        ("linux.welcome.title", MessageId::m6c696e75782e77656c636f6d652e7469746c65),
+        ("linux.welcome.unknown", MessageId::m6c696e75782e77656c636f6d652e756e6b6e6f776e),
+        ("linux.welcome.waiting", MessageId::m6c696e75782e77656c636f6d652e77616974696e67),
+        ("linux.welcome.where", MessageId::m6c696e75782e77656c636f6d652e7768657265),
+        ("linux.welcome.windows", MessageId::m6c696e75782e77656c636f6d652e77696e646f7773),
         ("linux.window.addmore", MessageId::m6c696e75782e77696e646f772e6164646d6f7265),
         ("linux.window.allcaughtup", MessageId::m6c696e75782e77696e646f772e616c6c6361756768747570),
         ("linux.window.brightharbor", MessageId::m6c696e75782e77696e646f772e627269676874686172626f72),
@@ -4845,6 +4889,28 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e747261792e77616974696e676e6f6e656f66796f757273657373696f6e736973696e66726f6e74", no_arguments),
     ("m6c696e75782e747261792e77616974696e67796f757273657373696f6e69736e74696e66726f6e74", no_arguments),
     ("m6c696e75782e75692e7465726d696e616c7465726d696e616c737461747573", prepare_m6c696e75782e75692e7465726d696e616c7465726d696e616c737461747573),
+    ("m6c696e75782e77656c636f6d652e616c657274", no_arguments),
+    ("m6c696e75782e77656c636f6d652e616e6f74686572", no_arguments),
+    ("m6c696e75782e77656c636f6d652e626567696e", no_arguments),
+    ("m6c696e75782e77656c636f6d652e636f6e6669726d", no_arguments),
+    ("m6c696e75782e77656c636f6d652e636f6e6e656374", no_arguments),
+    ("m6c696e75782e77656c636f6d652e637265617465", no_arguments),
+    ("m6c696e75782e77656c636f6d652e6578697374696e67", no_arguments),
+    ("m6c696e75782e77656c636f6d652e66696e64", no_arguments),
+    ("m6c696e75782e77656c636f6d652e68657265", no_arguments),
+    ("m6c696e75782e77656c636f6d652e696e74726f", no_arguments),
+    ("m6c696e75782e77656c636f6d652e6c696e7578", no_arguments),
+    ("m6c696e75782e77656c636f6d652e6c6f63616c", no_arguments),
+    ("m6c696e75782e77656c636f6d652e6d6163", no_arguments),
+    ("m6c696e75782e77656c636f6d652e72616e6765", no_arguments),
+    ("m6c696e75782e77656c636f6d652e73617665", no_arguments),
+    ("m6c696e75782e77656c636f6d652e73657276696365", no_arguments),
+    ("m6c696e75782e77656c636f6d652e736f6d65", no_arguments),
+    ("m6c696e75782e77656c636f6d652e7469746c65", no_arguments),
+    ("m6c696e75782e77656c636f6d652e756e6b6e6f776e", no_arguments),
+    ("m6c696e75782e77656c636f6d652e77616974696e67", prepare_m6c696e75782e77656c636f6d652e77616974696e67),
+    ("m6c696e75782e77656c636f6d652e7768657265", no_arguments),
+    ("m6c696e75782e77656c636f6d652e77696e646f7773", no_arguments),
     ("m6c696e75782e77696e646f772e6164646d6f7265", no_arguments),
     ("m6c696e75782e77696e646f772e616c6c6361756768747570", no_arguments),
     ("m6c696e75782e77696e646f772e627269676874686172626f72", no_arguments),
@@ -12432,6 +12498,32 @@ fn prepare_m6c696e75782e75692e7465726d696e616c7465726d696e616c737461747573(_reso
         _ => return Err(RenderError::InvalidArgumentType("terminal-status".to_string())),
     };
     f_args.set("terminal-status", FluentValue::from(v0.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e77656c636f6d652e77616974696e67(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["count", "formatted"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "count").ok_or_else(|| RenderError::MissingArgument("count".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::Cardinal(c) => c,
+        _ => return Err(RenderError::InvalidArgumentType("count".to_string())),
+    };
+    if v0 < -2147483648_i64 || v0 > 2147483647_i64 { return Err(RenderError::OutOfRange("count".to_string())); }
+    f_args.set("count", FluentValue::from(v0));
+    let val_v1 = args.iter().find(|(n, _)| *n == "formatted").ok_or_else(|| RenderError::MissingArgument("formatted".to_string()))?.1.clone();
+    let v1 = match val_v1 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("formatted".to_string())),
+    };
+    f_args.set("formatted", FluentValue::from(v1.clone()));
+    f_args.set("i18nCategory", plural_category(_cardinal_rule, v0));
     Ok((_resource_key, f_args))
 }
 

@@ -1,0 +1,17 @@
+{
+  "description": "First use and journal setup in the desktop app. find.",
+  "context": "First use and journal setup in the desktop app. find.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 388,
+  "source_revision": "ce27a935fd81d9843685677097576e29412b2650e319badbdb3c59439727b486",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

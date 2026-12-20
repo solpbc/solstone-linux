@@ -36,8 +36,14 @@ enum Op {
     Retry,
 }
 
+fn allowed(op: &Op, confirmed: bool) -> bool {
+    confirmed || matches!(op, Op::TurnOff | Op::Retry)
+}
+
 pub struct ScreenshotsSection {
     pub root: gtk::Box,
+    confirmed: Cell<bool>,
+    history_notice: gtk::Box,
     reason: gtk::Label,
     reason_actions: gtk::Box,
     reason_retry: gtk::Button,
@@ -90,6 +96,8 @@ impl ScreenshotsSection {
     pub fn new() -> Rc<Self> {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
         root.set_visible(false);
+        let history_notice = crate::welcome::history_notice();
+        root.append(&history_notice);
 
         let reason = ink(note_label(None));
         let reason_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -171,6 +179,8 @@ impl ScreenshotsSection {
         root.append(&more);
 
         let section = Rc::new(Self {
+            confirmed: Cell::new(false),
+            history_notice,
             root,
             reason,
             reason_actions,
@@ -273,6 +283,10 @@ impl ScreenshotsSection {
         }
     }
 
+    pub fn can_start(&self) -> bool {
+        allowed(&Op::TurnOn, self.confirmed.get())
+    }
+
     pub fn set_on(self: &Rc<Self>, on: bool) {
         self.run(if on { Op::TurnOn } else { Op::TurnOff });
     }
@@ -285,6 +299,9 @@ impl ScreenshotsSection {
     }
 
     fn pick_folder(self: &Rc<Self>, button: &gtk::Button) {
+        if !self.can_start() {
+            return;
+        }
         let picker = gtk::FileChooserNative::new(
             Some(copy::d8_picker_title()),
             button.root().and_downcast::<gtk::Window>().as_ref(),
@@ -311,7 +328,7 @@ impl ScreenshotsSection {
 
     /// Count for the chosen span when the chooser shows and has no count for it.
     fn ask_count(self: &Rc<Self>) {
-        if !self.shown.get() || self.busy.get() {
+        if !self.can_start() || !self.shown.get() || self.busy.get() {
             return;
         }
         let needs = self.doc.borrow().as_ref().is_some_and(|doc| {
@@ -326,7 +343,7 @@ impl ScreenshotsSection {
     }
 
     fn run(self: &Rc<Self>, op: Op) {
-        if self.busy.get() {
+        if self.busy.get() || !allowed(&op, self.confirmed.get()) {
             return;
         }
         self.busy.set(true);
@@ -351,9 +368,9 @@ impl ScreenshotsSection {
         for choice in &self.choices {
             choice.set_sensitive(!busy);
         }
-        self.folder_button.set_sensitive(!busy);
+        self.folder_button.set_sensitive(!busy && self.can_start());
         self.reason_retry.set_sensitive(!busy);
-        self.reason_action.set_sensitive(!busy);
+        self.reason_action.set_sensitive(!busy && self.can_start());
         if busy {
             self.confirm.set_label(copy::s10_counting());
             self.confirm.set_sensitive(false);
@@ -361,7 +378,14 @@ impl ScreenshotsSection {
     }
 
     /// Show what the running app says, with this install's totals.
-    pub fn update(self: &Rc<Self>, doc: Option<&ScreenshotsDocument>, intake: &IntakeFile) {
+    pub fn update(
+        self: &Rc<Self>,
+        doc: Option<&ScreenshotsDocument>,
+        intake: &IntakeFile,
+        confirmed: bool,
+    ) {
+        self.confirmed.set(confirmed);
+        self.history_notice.set_visible(!confirmed);
         *self.doc.borrow_mut() = doc.cloned();
         let Some(doc) = doc else {
             self.root.set_visible(false);
@@ -372,7 +396,9 @@ impl ScreenshotsSection {
 
         // The reason, and its actions.
         let reason: Option<String> = match doc.mode {
-            Mode::NotSetUp | Mode::Choosing if doc.folder.is_none() => Some(copy::d8().to_owned()),
+            Mode::NotSetUp | Mode::Choosing if confirmed && doc.folder.is_none() => {
+                Some(copy::d8().to_owned())
+            }
             Mode::On if doc.folder_gone => doc.folder_name.as_deref().map(copy::d9),
             Mode::On if doc.folder_unreadable => doc.folder_name.as_deref().map(copy::unreadable),
             Mode::On if doc.paused => Some(copy::s16_computer().to_owned()),
@@ -395,7 +421,7 @@ impl ScreenshotsSection {
             .set_visible(folder_action || retry_action);
 
         // The chooser.
-        let choosing = setting_up && doc.folder.is_some();
+        let choosing = confirmed && setting_up && doc.folder.is_some();
         self.chooser.set_visible(choosing);
         if choosing {
             self.returning.set_visible(doc.returning);
@@ -499,4 +525,24 @@ async fn request(op: Op) -> Option<String> {
         Op::Retry => client.screenshots_retry().await,
     };
     crate::dbus_session::note_result(&client, answer).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn choosing_and_activating_needs_a_destination_but_stopping_and_retrying_do_not() {
+        for op in [
+            Op::ChooseFolder("shots".into()),
+            Op::Count(Span::Today),
+            Op::Confirm(Span::Today),
+            Op::TurnOn,
+        ] {
+            assert!(!allowed(&op, false));
+            assert!(allowed(&op, true));
+        }
+        assert!(allowed(&Op::TurnOff, false));
+        assert!(allowed(&Op::Retry, false));
+    }
 }

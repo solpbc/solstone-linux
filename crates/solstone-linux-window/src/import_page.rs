@@ -458,7 +458,7 @@ fn pane_layout(
         show_more_imports: document.paired_confirmed,
         show_review_card: review_count > 0,
         show_device_section: device_count > 0,
-        show_recent_section: true,
+        show_recent_section: document.paired_confirmed || !document.recent_receipts.is_empty(),
         show_all_history: document.paired_confirmed,
         review_count,
         device_count,
@@ -888,6 +888,8 @@ impl ImportPage {
             discovery_model::DiscoveryPairingStatus::Unpaired => {
                 self.discovery_card
                     .append(&label(text!("linux.import.discovery.deferunpaired")));
+                self.discovery_card
+                    .append(&crate::welcome::journal_actions());
             }
             discovery_model::DiscoveryPairingStatus::MarkUnconfirmed => {
                 self.discovery_card
@@ -1999,6 +2001,10 @@ impl ImportPage {
     }
 
     fn open_journal_path(&self, path: String) {
+        if !self.more_box.get_visible() {
+            crate::deck::show_journal();
+            return;
+        }
         self.clear_step();
         let page = self.clone();
         glib::MainContext::default().spawn_local(async move {
@@ -2158,6 +2164,9 @@ impl ImportPage {
         self.review_card.set_visible(layout.show_review_card);
         clear_box(&self.review_rows);
         if layout.show_review_card {
+            if !document.paired_confirmed {
+                self.review_rows.append(&crate::welcome::journal_button());
+            }
             let mut rendered = 0usize;
             for row in document.rows.iter().filter(|r| is_review_row(r)) {
                 if rendered > 0 {
@@ -2262,6 +2271,7 @@ impl ImportPage {
             let page = self.clone();
             let target = review_target_path(row);
             review.connect_clicked(move |_| page.open_journal_path(target.clone()));
+            review.set_visible(self.more_box.get_visible());
             actions.append(&review);
         }
 
@@ -2343,6 +2353,12 @@ impl ImportPage {
         state_label.add_css_class(word_class);
         status.append(&mark);
         status.append(&state_label);
+        if row.size_bytes > 0
+            && row.state != "sending"
+            && row.transfer_phase.as_deref() != Some("paused")
+        {
+            status.append(&label(&shell_model::format_transfer_bytes(row.size_bytes)));
+        }
         box_.append(&status);
 
         if let Some(fraction) = transfer_progress_fraction(row) {
@@ -2403,7 +2419,7 @@ impl ImportPage {
     fn build_recent_row(&self, receipt: &RecentReceipt) -> gtk::Widget {
         let rel = shell_model::format_relative_millis(receipt.delivered_at_epoch_ms);
         let sub_text = recent_subtitle(receipt.outcome, &rel);
-        let target = recent_target_path(receipt);
+        let target = recent_target_path(receipt).filter(|_| self.more_box.get_visible());
         let a11y = recent_accessible_label(receipt, &rel, target.is_some());
 
         let content = if target.is_some() {
@@ -2661,7 +2677,7 @@ mod tests {
         assert!(!layout.show_all_history);
         assert!(!layout.show_review_card);
         assert!(!layout.show_device_section);
-        assert!(layout.show_recent_section);
+        assert!(!layout.show_recent_section);
 
         let paired_with_review_only = ImportDocument {
             paired_confirmed: true,
