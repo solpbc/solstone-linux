@@ -1103,12 +1103,14 @@ fn create_journal_page(
         if expander.is_expanded() {
             let viewport = viewport.clone();
             expander.add_tick_callback(move |expander, _| {
+                // The window's link set is closed: `compute_bounds` hands back a graphene rectangle and
+                // would make `libgraphene` a direct import of the window binary (the package audit refuses it).
                 if let Some(view) = viewport.upgrade()
-                    && let Some(bounds) = expander.compute_bounds(&view)
-                    && bounds.height() > 100.
+                    && expander.allocated_height() > 100
+                    && let Some((_, top)) = expander.translate_coordinates(&view, 0., 0.)
                 {
                     let scroll = view.vadjustment();
-                    scroll.set_value(scroll.value() + f64::from(bounds.y()) - 18.);
+                    scroll.set_value(scroll.value() + top - 18.);
                     return gtk::glib::ControlFlow::Break;
                 }
                 if expander.is_expanded() {
