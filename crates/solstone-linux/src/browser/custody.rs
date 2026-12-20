@@ -163,6 +163,7 @@ pub struct Facts {
 }
 
 pub struct Custody {
+    pub(crate) on_sealed: Option<Box<dyn Fn() + Send + Sync>>,
     layout: Layout,
     period: Option<Period>,
     receipts: HashMap<(String, String), Receipt>,
@@ -199,6 +200,7 @@ impl Custody {
             tracing::warn!(%error, "Could not remove legacy browser generation file");
         }
         let mut custody = Self {
+            on_sealed: None,
             layout,
             period: None,
             receipts: HashMap::new(),
@@ -557,7 +559,12 @@ impl Custody {
             |day| captures.join(day).join(super::STREAM_DIR),
             start_ms,
             now_ms(&end).min(window_end),
-        )
+        )?;
+        // Only successful nonempty publications count, including unfinished retries.
+        if let Some(notify) = &self.on_sealed {
+            notify();
+        }
+        Ok(())
     }
 
     fn recover_open(&mut self, now: Timestamp) {

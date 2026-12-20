@@ -562,12 +562,17 @@ async fn session(shared: Arc<Shared>, stream: UnixStream) {
         .ok()
         .is_some_and(|message| message.get("type").and_then(Value::as_str) == Some("local_discard"))
     {
+        let discard = Arc::clone(&shared.on_discard);
         let result = shared
-            .with_custody(|custody| custody.discard_pending())
+            .with_custody(move |custody| {
+                let result = custody.discard_pending();
+                // Even a failed discard may have deleted some directories.
+                // Invalidate before a newer seal can publish.
+                discard();
+                result
+            })
             .await
             .and_then(|result| result);
-        // Even a failed discard may have deleted earlier directories.
-        (shared.on_discard)();
         shared.write_status();
         let response = match result {
             Ok(()) => json!({"type": "local_discard_result", "ok": true}),

@@ -1310,6 +1310,16 @@ impl SyncService {
         let transfer_activity = client.transfer_activity();
         let waiting_sources = WaitingSourcesRegistry::default();
         let segment_sources = Arc::new(Mutex::new(initial_segment_sources));
+        // Recovery ran before the startup count. Later seals need no journal generation.
+        if let Some(custody) = &browser_custody {
+            let seals = LocalSeals {
+                client: Arc::clone(&client),
+                facts: Arc::clone(&facts),
+                sources: Arc::clone(&segment_sources),
+            };
+            custody.lock().unwrap_or_else(|p| p.into_inner()).on_sealed =
+                Some(Box::new(move || seals.note("browsers")));
+        }
         let legacy_refused = Arc::new(Mutex::new(HashSet::new()));
         let segment_mutation_lock = Arc::new(tokio::sync::Mutex::new(()));
         {
@@ -11506,6 +11516,65 @@ mod tests {
         assert_eq!(sampler.facts().total_confirmed_waiting(), Some(4));
         service.reset_handle().reset_association_blockers();
         assert_eq!(sampler.facts().waiting_sources, ["import"]);
+        service.shutdown(Duration::from_secs(2)).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn local_queue_counts_only_published_browser_periods_before_pairing() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let clock = Arc::new(FixedClock {
+            wall: 1_800_000_000.,
+            mono: 100.,
+        });
+        let client = Arc::new(UploadClient::new(
+            &config,
+            None::<crate::private_link::PrivateLinkCapability>,
+            clock.clone(),
+        ));
+        let at = |minute| crate::local_time::wall_for_test(2026, 10, 2, 10, minute, 0);
+        let layout = crate::browser::custody::Layout::new(temp.path());
+        let handle = Arc::new(Mutex::new(
+            crate::browser::custody::Custody::open(layout, at(1)).unwrap(),
+        ));
+        let service = SyncService::start_with_browser_custody(
+            config,
+            client.clone(),
+            clock,
+            None,
+            Some(handle.clone()),
+        );
+        let sampler = service.sampler_handle();
+        sampler.waiting_sources.inner.write().unwrap().attached = true;
+        assert_eq!(sampler.facts().total_confirmed_waiting(), Some(0));
+        {
+            let mut custody = handle.lock().unwrap();
+            let batch = json!({
+                "type": "batch",
+                "destination_generation": "g1",
+                "inst": "inst-a",
+                "batch_id": "0123456789abcdef0123456789abcdef",
+                "queued_at_ms": at(1).as_millisecond() - 1000,
+                "records": [{"t": "segment_start", "ts": 1, "ctx": "c1", "inst": "inst-a",
+                             "blocks": [{"id": "b1", "text": "browser marker"}]}],
+            });
+            assert!(matches!(
+                custody.accept(&batch, at(1)).0,
+                crate::browser::custody::Outcome::Accepted { .. }
+            ));
+            assert!(custody.tick(at(5)).is_some());
+            assert!(custody.tick(at(10)).is_some());
+            assert_eq!(sampler.facts().total_confirmed_waiting(), Some(1));
+            assert_eq!(sampler.facts().waiting_sources, ["browsers"]);
+            custody.discard_pending().unwrap();
+            service.local_seals(client).discard_browsers();
+        }
+        assert_eq!(sampler.facts().total_confirmed_waiting(), None);
+        assert!(sampler.facts().waiting_sources.is_empty());
         service.shutdown(Duration::from_secs(2)).await.unwrap();
     }
 
