@@ -1976,7 +1976,9 @@ impl TakeoutPhotosWidget {
         }
 
         if !proj.buttons.is_empty() {
-            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            // Retry and both file pickers can appear together in a narrow pane.
+            let row = gtk::Box::new(gtk::Orientation::Vertical, 8);
+            row.set_halign(gtk::Align::Start);
             for spec in &proj.buttons {
                 let btn = make_gtk_button(&spec.label, spec.a11y_label.as_deref());
                 btn.add_css_class("sol-action");
