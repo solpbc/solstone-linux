@@ -6272,7 +6272,7 @@ fn current_snap() -> ServiceSnap {
 }
 
 fn discovery_pairing_fingerprint(snap: &ServiceSnap) -> Option<DiscoveryPairingFingerprint> {
-    if snap.reading != ServiceReading::Answering || snap.durable != "confirmed" {
+    if snap.reading != ServiceReading::Answering || snap.durable != "confirmed" || snap.pending {
         return None;
     }
     let imports = snap.imports.as_ref()?;
@@ -6320,25 +6320,26 @@ fn discovery_input_from_snap(
     snap: &ServiceSnap,
     rt: Option<&DeckRuntime>,
 ) -> crate::import_page::DiscoveryViewInput {
+    use shell_model::discovery_model::DiscoveryPairingStatus;
     let pairing_status = match snap.durable.as_str() {
-        "confirmed" => shell_model::discovery_model::DiscoveryPairingStatus::Ready,
-        "awaiting_confirmation" => {
-            shell_model::discovery_model::DiscoveryPairingStatus::MarkUnconfirmed
-        }
-        _ => shell_model::discovery_model::DiscoveryPairingStatus::Unpaired,
+        "held" | "awaiting_confirmation" => Some(DiscoveryPairingStatus::MarkUnconfirmed),
+        "confirmed" | "unpaired" if snap.pending => Some(DiscoveryPairingStatus::MarkUnconfirmed),
+        "confirmed" => Some(DiscoveryPairingStatus::Ready),
+        "unpaired" => Some(DiscoveryPairingStatus::Unpaired),
+        _ => None,
     };
     let imports_valid = snap.reading == ServiceReading::Answering
         && snap.imports.as_ref().is_some_and(|d| !d.store_error);
     let ready = imports_valid
         && discovery_pairing_fingerprint(snap).is_some()
-        && pairing_status == shell_model::discovery_model::DiscoveryPairingStatus::Ready;
+        && pairing_status == Some(DiscoveryPairingStatus::Ready);
     crate::import_page::DiscoveryViewInput {
         state: if imports_valid {
             snap.import_discovery.clone()
         } else {
             None
         },
-        pairing_status: Some(pairing_status),
+        pairing_status,
         local_mark: if ready { snap.mark.clone() } else { None },
         busy: imports_valid && rt.is_some_and(|r| r.discovery_busy),
         transport_error: if ready {
@@ -10463,6 +10464,32 @@ mod tests {
             screen_next.as_deref(),
             Some(text!("linux.shell.activitystillon"))
         );
+    }
+
+    #[test]
+    fn discovery_offers_setup_only_without_a_pairing_or_pending_question() {
+        use shell_model::discovery_model::DiscoveryPairingStatus::*;
+        for (durable, pending, expected) in [
+            ("confirmed", false, Some(Ready)),
+            ("unpaired", false, Some(Unpaired)),
+            ("unpaired", true, Some(MarkUnconfirmed)),
+            ("confirmed", true, Some(MarkUnconfirmed)),
+            ("held", false, Some(MarkUnconfirmed)),
+            ("awaiting_confirmation", false, Some(MarkUnconfirmed)),
+            ("unavailable", false, None),
+            ("", false, None),
+        ] {
+            let snap = ServiceSnap {
+                reading: ServiceReading::Answering,
+                durable: durable.into(),
+                pending,
+                ..ServiceSnap::unread()
+            };
+            assert_eq!(
+                discovery_input_from_snap(&snap, None).pairing_status,
+                expected
+            );
+        }
     }
 
     #[test]

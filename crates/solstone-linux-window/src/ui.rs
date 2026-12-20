@@ -1551,8 +1551,10 @@ fn create_journal_page(
             // Mark chip rendering
             let offer = c.offer_to_show();
             let can_setup = c.can_setup_local_journal();
-            create.set_visible(can_setup);
-            connect_heading.set_visible(can_setup);
+            // A journal found here only rules out creating a second one here.
+            let can_create = can_setup || (offer.is_some() && c.pairing.is_none());
+            create.set_visible(can_create);
+            connect_heading.set_visible(can_create);
             setup_button.set_visible(can_setup);
             setup_button.set_sensitive(!setup_running.get());
             setup_button.set_label(if setup_running.get() {
@@ -1652,7 +1654,7 @@ fn create_journal_page(
                     &c.document.waiting_sources,
                 );
                 let mut summary = count.label();
-                if (asking || c.document.durable == "held")
+                if asking
                     && matches!(
                         count,
                         crate::welcome::Waiting::Count(1..) | crate::welcome::Waiting::SomeWaiting
@@ -1669,16 +1671,18 @@ fn create_journal_page(
             help.set_visible(!confirming);
             // Initial navigation may precede construction of the deferred pages.
             // Consume the destination once, when the controls can actually receive focus.
-            if (can_setup || offer.is_some())
+            if can_create
                 && journal_page.upgrade().is_some_and(|page| page.is_mapped())
                 && let Some(goal) = SETUP_GOAL.take()
             {
                 use crate::welcome::Destination;
-                let creating = can_setup && matches!(goal, Destination::Create);
+                let creating = matches!(goal, Destination::Create);
                 create.set_expanded(creating);
                 help.set_expanded(!creating && offer.is_none());
-                if creating {
+                if creating && can_setup {
                     setup_button.grab_focus();
+                } else if creating {
+                    platforms.child_focus(gtk::DirectionType::TabForward);
                 } else if offer.is_some() {
                     local_connect_button.grab_focus();
                 } else {

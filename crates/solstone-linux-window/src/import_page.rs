@@ -880,22 +880,27 @@ impl ImportPage {
 
         let state = input.state.as_ref();
         let has_checks = state.is_some_and(|s| s.one_time.is_some() || s.repeat_check.is_some());
-        let pairing = input
-            .pairing_status
-            .unwrap_or(discovery_model::DiscoveryPairingStatus::Ready);
-
-        match pairing {
-            discovery_model::DiscoveryPairingStatus::Unpaired => {
+        use discovery_model::DiscoveryPairingStatus;
+        match input.pairing_status {
+            None => {
+                self.discovery_card
+                    .append(&label(text!("linux.import.discovery.issueunavailable")));
+                self.discovery_card
+                    .append(&crate::welcome::journal_button());
+            }
+            Some(DiscoveryPairingStatus::Unpaired) => {
                 self.discovery_card
                     .append(&label(text!("linux.import.discovery.deferunpaired")));
                 self.discovery_card
                     .append(&crate::welcome::journal_actions());
             }
-            discovery_model::DiscoveryPairingStatus::MarkUnconfirmed => {
+            Some(DiscoveryPairingStatus::MarkUnconfirmed) => {
                 self.discovery_card
                     .append(&label(text!("linux.import.discovery.defermark")));
+                self.discovery_card
+                    .append(&crate::welcome::journal_button());
             }
-            discovery_model::DiscoveryPairingStatus::Ready => {
+            Some(DiscoveryPairingStatus::Ready) => {
                 if !has_checks
                     && state.and_then(|s| s.capability_issue)
                         == Some(discovery_model::DiscoveryCapabilityIssue::Unsupported)

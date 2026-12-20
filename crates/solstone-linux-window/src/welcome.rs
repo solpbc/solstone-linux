@@ -337,6 +337,22 @@ mod tests {
 
     #[test]
     fn waiting_labels_use_the_catalog_plural() {
+        use solstone_i18n::Value;
+        for (n, expected) in [
+            (0, "0 memories waiting"),
+            (1, "1 memory waiting"),
+            (3, "3 memories waiting"),
+        ] {
+            let label = solstone_i18n::render(
+                "en-US",
+                "linux.welcome.waiting",
+                &[
+                    ("count", Value::Cardinal(n)),
+                    ("formatted", Value::String(&n.to_string())),
+                ],
+            );
+            assert_eq!(label, expected);
+        }
         for count in [0, 1, 3] {
             let label = Waiting::Count(count).label();
             assert!(label.contains(&crate::format::format_integer(count)));
