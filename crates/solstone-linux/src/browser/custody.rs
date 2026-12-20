@@ -163,6 +163,8 @@ pub struct Facts {
 }
 
 pub struct Custody {
+    #[cfg(test)]
+    pub(crate) fail_parent_sync: bool,
     pub(crate) on_sealed: Option<Box<dyn Fn() + Send + Sync>>,
     layout: Layout,
     period: Option<Period>,
@@ -200,6 +202,8 @@ impl Custody {
             tracing::warn!(%error, "Could not remove legacy browser generation file");
         }
         let mut custody = Self {
+            #[cfg(test)]
+            fail_parent_sync: false,
             on_sealed: None,
             layout,
             period: None,
@@ -554,17 +558,21 @@ impl Custody {
             .filter(|window_end| *window_end > start_ms)
             .unwrap_or(start_ms + PERIOD_MS);
         let captures = &self.layout.captures;
-        move_period(
+        let parent = move_period(
             &directory,
             |day| captures.join(day).join(super::STREAM_DIR),
             start_ms,
             now_ms(&end).min(window_end),
         )?;
-        // Only successful nonempty publications count, including unfinished retries.
+        // Rename publishes a nonempty segment even if the following sync fails.
         if let Some(notify) = &self.on_sealed {
             notify();
         }
-        Ok(())
+        #[cfg(test)]
+        if self.fail_parent_sync {
+            return Err(io::Error::other("browser directory sync fixture"));
+        }
+        sync_dir(&parent)
     }
 
     fn recover_open(&mut self, now: Timestamp) {
@@ -947,7 +955,7 @@ fn move_period(
     parent_for_day: impl Fn(&str) -> PathBuf,
     start_ms: u64,
     end_ms: u64,
-) -> io::Result<()> {
+) -> io::Result<PathBuf> {
     let start = local_time::at_millis(start_ms as i64)
         .ok_or_else(|| io::Error::other("period start is not a local time"))?;
     let day = format!("{:04}{:02}{:02}", start.year(), start.month(), start.day());
@@ -982,8 +990,7 @@ fn move_period(
                 }
             }
         }
-        sync_dir(&parent)?;
-        return Ok(());
+        return Ok(parent);
     }
     Err(io::Error::new(
         io::ErrorKind::AlreadyExists,

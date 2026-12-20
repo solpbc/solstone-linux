@@ -11566,8 +11566,14 @@ mod tests {
                 custody.accept(&batch, at(1)).0,
                 crate::browser::custody::Outcome::Accepted { .. }
             ));
+            assert_eq!(sampler.facts().total_confirmed_waiting(), Some(0));
+            custody.fail_parent_sync = true;
             assert!(custody.tick(at(5)).is_some());
+            assert!(custody.has_unfinished());
+            assert_eq!(sampler.facts().total_confirmed_waiting(), Some(1));
+            custody.fail_parent_sync = false;
             assert!(custody.tick(at(10)).is_some());
+            assert!(!custody.has_unfinished());
             assert_eq!(sampler.facts().total_confirmed_waiting(), Some(1));
             assert_eq!(sampler.facts().waiting_sources, ["browsers"]);
             custody.discard_pending().unwrap();
