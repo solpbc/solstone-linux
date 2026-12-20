@@ -5,10 +5,14 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.76] - 2026-12-20
+
 ### Changed
 
-- you can now start with a file or a local source and connect your journal later. screenshots and folders wait for a journal so you only have to choose how far back to go once.
-- audio and screen now have separate switches on home. both start off on a new installation. if you decline screen sharing, you can see whether audio or desktop activity is still on.
+- audio and screen now have separate switches on home. both start off on a new installation, and an installation that already has them on keeps them on. turning off screen stops desktop activity with it and leaves audio as it is. if you decline screen sharing, home now says which of audio or desktop activity is still on.
+- on a new installation, the solstone app now opens with a short welcome. your memories wait on this computer until you connect your journal, and home shows what's waiting.
+- until your journal is connected, screenshots and folders can't be set up, so you only choose how far back each one reaches once.
+- connecting your journal now starts with two choices, "create your journal" and "i already have a journal". "show me where" above the pairing link opens a short guide to the "pair a device" button in your journal's network view.
 
 ## [2.0.75] - 2026-12-19
 
