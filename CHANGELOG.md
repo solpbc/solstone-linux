@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- after you turned screen on, the solstone app could wait up to five seconds before screen intake started, and until then the tray read "idle (screen inactive)". screen intake now starts right away, and while it starts, including while a screen sharing prompt is open, the tray reads "waiting for screen intake".
+
 ## [2.0.76] - 2026-12-20
 
 ### Changed

@@ -351,6 +351,8 @@ pub struct ObserverState {
     /// suppresses background video start retries until explicit owner retry or
     /// toggling desktop capture.
     pub portal_declined_awaiting_owner: bool,
+    /// The owner just turned the screen on and its first start is in flight.
+    pub screen_starting: bool,
     /// The main pause is holding desktop activity, and the desktop readers know it.
     #[cfg(feature = "glow")]
     pub(crate) glow_held: bool,
@@ -453,6 +455,7 @@ where
                 screen_start_failure: None,
                 screen_retry_seq: 0,
                 portal_declined_awaiting_owner: false,
+                screen_starting: false,
                 #[cfg(feature = "glow")]
                 glow_held: false,
                 activity_held: starting.paused,
@@ -909,10 +912,22 @@ where
             self.publish();
             return Ok(());
         }
-        let result = self.wait_for_session();
+        // Turning the screen on starts it now, as a launch or a retry does,
+        // and says so while it starts, rather than reading idle until the
+        // next tick.
+        let starting = screen && !self.state.paused && !self.config.activity_only;
+        self.state.screen_starting = starting;
+        let mut result = self.wait_for_session();
         self.state.activity_alone = false;
         if !screen {
             self.backends.video.release();
+        }
+        if starting {
+            if result.is_ok() {
+                result = self.tick();
+            }
+            self.state.screen_starting = false;
+            self.publish();
         }
         result
     }
@@ -1620,7 +1635,7 @@ where
                 && !self.state.activity_held,
             // The same test desktop activity uses for someone being here.
             away: self.state.cached_activity.screen_locked || !self.session_in_front(),
-            screen_starting: false,
+            screen_starting: self.state.screen_starting,
             screen_start_failure: self.state.screen_start_failure.clone(),
             screen_retry_seq: self.state.screen_retry_seq,
             audio_available: self.config.audio_capture
@@ -1789,10 +1804,16 @@ pub(crate) mod tests {
         fail_stop: bool,
         stopped: Vec<StoppedStream>,
         streams: usize,
+        /// What the owner was last shown when each start began, when watched.
+        watch: Option<Rc<RefCell<Vec<StateSnapshot>>>>,
+        shown_at_start: Vec<Option<StateSnapshot>>,
     }
     impl VideoCapture for FakeVideo {
         fn start(&mut self, d: &Path, _: bool) -> Result<Vec<VideoStream>, String> {
             self.starts.set(self.starts.get() + 1);
+            if let Some(watch) = &self.watch {
+                self.shown_at_start.push(watch.borrow().last().cloned());
+            }
             if self.fail_start {
                 return Err("start".into());
             }
@@ -2075,6 +2096,8 @@ pub(crate) mod tests {
                 fail_stop: false,
                 stopped: vec![],
                 streams: 1,
+                watch: None,
+                shown_at_start: vec![],
             },
             audio: FakeAudio {
                 opens: 0,
@@ -4415,6 +4438,52 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn turning_screen_on_alone_starts_it_now_and_never_reads_idle() {
+        use crate::tray_model::{TrayStatus, status};
+        let mut f = fixture(false);
+        f.observer.config.desktop_capture = false;
+        f.observer.config.audio_capture = false;
+        initialize(&mut f);
+        assert_eq!(f.starts.get(), 0);
+        f.observer.backends.video.watch = Some(f.states.0.clone());
+        let before = f.states.0.borrow().len();
+        f.observer.set_inputs(true, false).unwrap();
+        // No tick: the switch itself starts the screen, and while it starts
+        // (a share prompt can be up) the owner is told so.
+        assert_eq!(f.starts.get(), 1);
+        let shown = f.observer.backends.video.shown_at_start[0]
+            .as_ref()
+            .unwrap();
+        assert_eq!(status(shown), TrayStatus::ScreenStarting);
+        let seen: Vec<TrayStatus> = f.states.0.borrow()[before..].iter().map(status).collect();
+        assert!(!seen.contains(&TrayStatus::Idle), "{seen:?}");
+        assert_eq!(seen.last(), Some(&TrayStatus::Recording));
+        assert_eq!(f.observer.backends.audio.opens, 0);
+        assert!(!f.states.0.borrow().last().unwrap().audio_available);
+        // The next tick does not start it a second time.
+        f.mono.set(f.mono.get() + 5.0);
+        f.observer.tick().unwrap();
+        assert_eq!(f.starts.get(), 1);
+    }
+
+    #[test]
+    fn a_declined_screen_start_reads_declined_not_starting() {
+        use crate::tray_model::{ScreenStartFault, TrayStatus, status};
+        let mut f = fixture(false);
+        f.observer.config.desktop_capture = false;
+        f.observer.config.audio_capture = false;
+        initialize(&mut f);
+        f.observer.backends.video.fail_start = true;
+        f.observer.backends.video.fail_kind = Some(ScreenStartFailureKind::PortalDeclined);
+        f.observer.set_inputs(true, false).unwrap();
+        assert_eq!(f.starts.get(), 1);
+        assert_eq!(
+            status(f.states.0.borrow().last().unwrap()),
+            TrayStatus::ScreenAttention(ScreenStartFault::PortalDeclined)
+        );
+    }
+
+    #[test]
     fn audio_alone_never_opens_video_or_foreground_and_refusal_keeps_only_chosen_inputs() {
         let mut f = fixture(false);
         f.observer.config.desktop_capture = false;
@@ -4422,11 +4491,10 @@ pub(crate) mod tests {
         assert_eq!(f.starts.get(), 0);
         assert!(f.observer.state.activity_held);
         assert_eq!(f.observer.backends.audio.opens, 1);
-        f.observer.set_inputs(true, false).unwrap();
-        assert!(f.observer.backends.audio.stopped.get());
         f.observer.backends.video.fail_start = true;
         f.observer.backends.video.fail_kind = Some(ScreenStartFailureKind::PortalDeclined);
-        f.observer.tick().unwrap();
+        f.observer.set_inputs(true, false).unwrap();
+        assert!(f.observer.backends.audio.stopped.get());
         assert_eq!(f.starts.get(), 1);
         assert_eq!(f.observer.backends.audio.opens, 1);
         assert!(!f.observer.state.activity_held);
@@ -4464,10 +4532,11 @@ pub(crate) mod tests {
         f.observer.tick().unwrap();
         assert_eq!(f.starts.get(), 1, "off stays off");
         f.observer.set_desktop_capture(true).unwrap();
+        assert_eq!(f.starts.get(), 2, "on takes in again at once");
         f.observer.backends.activity.0.push_back(Ok(active()));
         f.mono.set(f.mono.get() + 5.0);
         f.observer.tick().unwrap();
-        assert_eq!(f.starts.get(), 2, "on takes in again");
+        assert_eq!(f.starts.get(), 2, "and the next tick keeps that start");
     }
 
     #[test]
