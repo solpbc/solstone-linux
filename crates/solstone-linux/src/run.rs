@@ -405,6 +405,7 @@ fn run_capture(
     );
     let sync_trigger = sync.trigger_handle();
     let sync_sampler = sync.sampler_handle();
+    let local_seals = sync.local_seals(Arc::clone(&upload));
     sync.trigger();
 
     runtime.spawn(crate::network_watch::watch(sync.new_episode_handle()));
@@ -545,11 +546,15 @@ fn run_capture(
     let legacy_probe = crate::terminal::control::production_legacy_probe(config.state_dir());
     let terminal = {
         let wake = sync_trigger.clone();
+        let seals = local_seals.clone();
         let mut terminal_config = crate::terminal::supervisor::SupervisorConfig::new(
             config.captures_dir(),
             config.state_dir(),
             Arc::clone(&legacy_probe),
-            Arc::new(move || wake.trigger()),
+            Arc::new(move || {
+                seals.note("terminal");
+                wake.trigger();
+            }),
             terminal_activity,
         );
         terminal_config.enabled = config.terminal;
@@ -695,6 +700,7 @@ fn run_capture(
                 &config,
                 tray_receiver.clone(),
                 sync_trigger.clone(),
+                local_seals.clone(),
                 custody,
             )
         })
@@ -716,7 +722,12 @@ fn run_capture(
         ),
         mute,
         writer: FlacAudioWriter,
-        events: UploadEventSink { sync: sync_trigger },
+        events: UploadEventSink {
+            sync: move |origin| {
+                local_seals.note(origin);
+                sync_trigger.trigger();
+            },
+        },
         clock,
         stats: BackgroundCaptureStats::new(),
         states,
@@ -1152,6 +1163,7 @@ fn start_browser(
     config: &Config,
     paused: tokio::sync::watch::Receiver<StateSnapshot>,
     sync: SyncTrigger,
+    seals: crate::sync::LocalSeals,
     custody_handle: Arc<Mutex<crate::browser::custody::Custody>>,
 ) -> Option<crate::browser::server::ServerHandle> {
     use crate::browser::{custody, registration, server};
@@ -1201,7 +1213,10 @@ fn start_browser(
         }),
         dev_enabled: crate::browser::DEV_ENABLED,
         paused,
-        on_period_finished: Arc::new(move || sync.trigger()),
+        on_period_finished: Arc::new(move || {
+            seals.note("browsers");
+            sync.trigger();
+        }),
         about,
     }) {
         Ok(handle) => Some(handle),
@@ -1989,23 +2004,14 @@ async fn forward_pause_to_terminal(
     }
 }
 
-trait SyncWake: Send {
-    fn trigger(&self);
-}
-impl SyncWake for SyncTrigger {
-    fn trigger(&self) {
-        SyncTrigger::trigger(self);
-    }
-}
-
-struct UploadEventSink<W = SyncTrigger> {
+struct UploadEventSink<W> {
     sync: W,
 }
 
-impl<W: SyncWake> EventSink for UploadEventSink<W> {
+impl<W: Fn(&'static str) + Send> EventSink for UploadEventSink<W> {
     fn segment_completed(&mut self, event: SegmentCompletedEvent) {
         tracing::debug!(key = %event.key, "segment completed");
-        self.sync.trigger();
+        (self.sync)(event.origin);
     }
 }
 
@@ -2614,22 +2620,19 @@ mod tests {
         assert_eq!(advance_tick_deadline(start, late), late + TICK_INTERVAL);
     }
 
-    struct CountingWake(Arc<AtomicUsize>);
-    impl SyncWake for CountingWake {
-        fn trigger(&self) {
-            self.0.fetch_add(1, Ordering::AcqRel);
-        }
-    }
-
     // Segment completion wakes sync.
     #[tokio::test]
     async fn segment_completion_is_the_only_sync_trigger() {
         let count = Arc::new(AtomicUsize::new(0));
         let mut sink = UploadEventSink {
-            sync: CountingWake(Arc::clone(&count)),
+            sync: |origin| {
+                assert_eq!(origin, "audio");
+                count.fetch_add(1, Ordering::AcqRel);
+            },
         };
         sink.segment_completed(SegmentCompletedEvent {
             key: "120000_300".into(),
+            origin: "audio",
         });
         assert_eq!(count.load(Ordering::Acquire), 1);
     }

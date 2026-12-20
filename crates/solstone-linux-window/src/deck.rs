@@ -6271,6 +6271,32 @@ fn current_snap() -> ServiceSnap {
     })
 }
 
+fn import_subtotal(snap: &ServiceSnap, sources: &[String]) -> Option<u64> {
+    let imports = snap.imports.as_ref()?;
+    (!imports.store_error && sources.iter().any(|s| s == "import")).then_some(imports.waiting)
+}
+
+/// Pairing and the deck poll separately. A partial total can only borrow
+/// import detail from the same daemon and association state.
+pub(crate) fn pairing_waiting(
+    owner: Option<&str>,
+    doc: &solstone_linux::window_control::ControlModel,
+) -> welcome::Waiting {
+    let sample = welcome::Waiting::from_snapshot(doc.queue_count, &doc.waiting_sources);
+    if owner.is_none() || sample != welcome::Waiting::SomeWaiting {
+        return sample;
+    }
+    let snap = current_snap();
+    if snap.reading == ServiceReading::Answering
+        && snap.bus_owner.as_deref() == owner
+        && snap.durable == doc.durable
+    {
+        sample.with_imports(import_subtotal(&snap, &doc.waiting_sources))
+    } else {
+        sample
+    }
+}
+
 fn discovery_pairing_fingerprint(snap: &ServiceSnap) -> Option<DiscoveryPairingFingerprint> {
     if snap.reading != ServiceReading::Answering || snap.durable != "confirmed" || snap.pending {
         return None;
@@ -8692,12 +8718,15 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
     }
     if !view.paired {
         let local = snap.durable == "unpaired" && !snap.pending;
-        let waiting = welcome::Waiting::from_snapshot(snap.queue, &view.waiting_sources);
+        let waiting = welcome::Waiting::from_snapshot(snap.queue, &view.waiting_sources)
+            .with_imports(import_subtotal(snap, &view.waiting_sources));
         let label = match (&waiting, local) {
             (_, false) if snap.pending => text!("linux.copy.confirmyourjournalsmark").to_owned(),
             (_, false) => text!("linux.window.notpaired").to_owned(),
             (welcome::Waiting::Count(n), true) if *n > 0 => waiting.label(),
-            (welcome::Waiting::SomeWaiting, true) => text!("linux.copy.waitingtosync").to_owned(),
+            (welcome::Waiting::SomeWaiting | welcome::Waiting::ImportsOnly(_), true) => {
+                text!("linux.copy.waitingtosync").to_owned()
+            }
             _ => text!("linux.welcome.here").to_owned(),
         };
         ui.pill_label.set_text(&label);

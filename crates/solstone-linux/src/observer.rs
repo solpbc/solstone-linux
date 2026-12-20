@@ -223,6 +223,7 @@ impl CaptureStatsSource for BackgroundCaptureStats {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SegmentCompletedEvent {
     pub key: String,
+    pub origin: &'static str,
 }
 pub trait EventSink {
     fn segment_completed(&mut self, event: SegmentCompletedEvent);
@@ -1136,7 +1137,7 @@ where
         let Some(dir) = self.state.segment_dir.take() else {
             return Ok(());
         };
-        let mut nonempty = false;
+        let mut payloads = Vec::new();
         for entry in fs::read_dir(&dir)? {
             let Ok(entry) = entry else {
                 continue;
@@ -1149,9 +1150,9 @@ where
                 let _ = fs::remove_file(&path);
                 continue;
             }
-            nonempty = true;
+            payloads.push(path);
         }
-        if !nonempty {
+        if payloads.is_empty() {
             let _ = fs::remove_file(dir.join(".metadata"));
             let _ = fs::remove_file(dir.join(CAPTURE_ZONE_FILENAME));
             let _ = fs::remove_dir(&dir);
@@ -1177,7 +1178,10 @@ where
         let _ = fs::remove_file(final_dir.join(".metadata"));
         self.backends
             .events
-            .segment_completed(SegmentCompletedEvent { key });
+            .segment_completed(SegmentCompletedEvent {
+                key,
+                origin: crate::sync::primary_origin_for_segment(&final_dir, &payloads),
+            });
         if !self.config.activity_only {
             crate::source_intake::add_audio_seconds(&self.config.state_dir(), audio_seconds);
             crate::source_intake::add_screen_seconds(&self.config.state_dir(), screen_seconds);

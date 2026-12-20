@@ -127,6 +127,7 @@ pub fn journal_button() -> gtk::Button {
 pub enum Waiting {
     Count(i64),
     SomeWaiting,
+    ImportsOnly(i64),
     Unknown,
 }
 
@@ -139,6 +140,13 @@ impl Waiting {
         }
     }
 
+    pub fn with_imports(self, imports: Option<u64>) -> Self {
+        match (self, imports.and_then(|n| i64::try_from(n).ok())) {
+            (Self::SomeWaiting, Some(n)) if n > 0 => Self::ImportsOnly(n),
+            (sample, _) => sample,
+        }
+    }
+
     pub fn label(&self) -> String {
         match *self {
             Self::Count(n) => solstone_i18n::cardinal(
@@ -148,6 +156,12 @@ impl Waiting {
                     "formatted",
                     solstone_i18n::Value::String(&crate::format::format_integer(n)),
                 )],
+            ),
+            Self::ImportsOnly(n) => format!(
+                "{} · {}\n{}",
+                text!("linux.window.import"),
+                Self::Count(n).label(),
+                text!("linux.welcome.unknown")
             ),
             Self::SomeWaiting => text!("linux.welcome.some").into(),
             Self::Unknown => text!("linux.welcome.unknown").into(),
@@ -363,6 +377,18 @@ mod tests {
     #[test]
     fn a_partial_sample_keeps_source_evidence_without_counting_it() {
         let sources = ["import".to_owned()];
+        assert_eq!(
+            Waiting::from_snapshot(None, &sources).with_imports(Some(3)),
+            Waiting::ImportsOnly(3)
+        );
+        assert_eq!(
+            Waiting::from_snapshot(None, &sources).with_imports(Some(0)),
+            Waiting::SomeWaiting
+        );
+        assert_eq!(
+            Waiting::from_snapshot(Some(5), &sources).with_imports(Some(3)),
+            Waiting::Count(5)
+        );
         assert_eq!(Waiting::from_snapshot(None, &[]), Waiting::Unknown);
         assert_eq!(Waiting::from_snapshot(Some(0), &[]), Waiting::Count(0));
         for n in [None, Some(-1), Some(0)] {

@@ -1649,15 +1649,14 @@ fn create_journal_page(
             let confirming = asking || c.document.durable == "held" || offer.is_some();
             waiting.set_visible(confirming);
             if confirming {
-                let count = crate::welcome::Waiting::from_snapshot(
-                    c.document.queue_count,
-                    &c.document.waiting_sources,
-                );
+                let count = crate::deck::pairing_waiting(c.bus_owner.as_deref(), &c.document);
                 let mut summary = count.label();
                 if asking
                     && matches!(
                         count,
-                        crate::welcome::Waiting::Count(1..) | crate::welcome::Waiting::SomeWaiting
+                        crate::welcome::Waiting::Count(1..)
+                            | crate::welcome::Waiting::SomeWaiting
+                            | crate::welcome::Waiting::ImportsOnly(_)
                     )
                 {
                     summary.push('\n');

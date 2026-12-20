@@ -1085,6 +1085,9 @@ impl SyncSampler {
         self.with_facts(|facts| {
             facts.imports = Some(self.imports.document().into());
             let mut combined = facts.with_import_counts();
+            if facts.imports.as_ref().is_some_and(|i| i.store_error) {
+                combined.pending_confirmed = None;
+            }
             // This public snapshot already includes imports in pending_confirmed.
             combined.imports = None;
             combined
@@ -1290,13 +1293,19 @@ impl SyncService {
         facts.link_epoch = process_epoch;
         let (seed_identity, seed_pairing) =
             crate::private_link::current_identity_and_pairing_from_config(&config.config_dir);
-        let initial_segment_sources = collect_waiting_segments(
+        let initial_segments = collect_waiting_segments(
             &config.captures_dir(),
             seed_identity.as_deref(),
             seed_pairing.as_deref(),
-        )
-        .map(|w| w.sources)
-        .unwrap_or_else(|_| facts.waiting_sources.clone());
+        );
+        if !client.has_capability() {
+            // Until pairing there is no upload pass to refresh the local count.
+            facts.pending_confirmed = initial_segments
+                .as_ref()
+                .ok()
+                .and_then(|s| i64::try_from(s.total).ok());
+        }
+        let initial_segment_sources = initial_segments.map(|w| w.sources).unwrap_or_default();
         let facts = Arc::new(Mutex::new(facts));
         let transfer_activity = client.transfer_activity();
         let waiting_sources = WaitingSourcesRegistry::default();
@@ -1436,6 +1445,16 @@ impl SyncService {
         self.imports.clone()
     }
 
+    /// Only actual source notifications enter here. The generic wake can be
+    /// coalesced, replayed, or unrelated to a segment.
+    pub(crate) fn local_seals(&self, client: Arc<UploadClient>) -> LocalSeals {
+        LocalSeals {
+            client,
+            facts: Arc::clone(&self.facts),
+            sources: Arc::clone(&self.segment_sources),
+        }
+    }
+
     pub fn trigger_handle(&self) -> SyncTrigger {
         SyncTrigger {
             notify: Arc::clone(&self.notify),
@@ -1565,23 +1584,36 @@ impl SyncResetHandle {
     }
 
     pub(crate) fn reset_association_blockers(&self) {
+        self.reset(false);
+    }
+
+    #[cfg(feature = "spl2")]
+    pub(crate) fn stage_from_vacant_slot(&self) {
+        // There was no previous owner. Only the local segment sample carries
+        // through to the question. All association facts are still cleared.
+        self.reset(true);
+    }
+
+    fn reset(&self, keep_local_segments: bool) {
         self.shared_circuit_open_permanent
             .store(false, Ordering::Release);
         self.circuit_unblock_requested
             .store(true, Ordering::Release);
         self.link_facts.clear_terminal_revocation();
-        self.segment_sources
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clear();
         {
             let mut facts = self.facts.lock().unwrap_or_else(|p| p.into_inner());
+            if !keep_local_segments {
+                self.segment_sources
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .clear();
+                facts.pending_confirmed = None;
+            }
             facts.link = Some(self.link_facts.snapshot());
             facts.last_error_class = None;
             facts.last_error_code = None;
             facts.last_successful_contact = None;
             facts.last_successful_sync = None;
-            facts.pending_confirmed = None;
             facts.imports = None;
             facts.in_progress = false;
             facts.other_waiting = 0;
@@ -1629,6 +1661,34 @@ impl SyncResetHandle {
     #[cfg(test)]
     pub(crate) fn shared_circuit_open_permanent(&self) -> &Arc<AtomicBool> {
         &self.shared_circuit_open_permanent
+    }
+}
+
+#[derive(Clone)]
+pub(crate) struct LocalSeals {
+    client: Arc<UploadClient>,
+    facts: Arc<Mutex<SyncFacts>>,
+    sources: Arc<Mutex<Vec<String>>>,
+}
+
+impl LocalSeals {
+    pub(crate) fn note(&self, origin: &'static str) {
+        let mut facts = self.facts.lock().unwrap_or_else(|p| p.into_inner());
+        if self.client.has_capability() {
+            return;
+        }
+        // The terminal replays closed segments during recovery. A browser
+        // rotation need not seal anything. Neither proves a new increment.
+        facts.pending_confirmed = match origin {
+            "terminal" | "browsers" => None,
+            _ => facts.pending_confirmed.and_then(|n| n.checked_add(1)),
+        };
+        if origin != "browsers" {
+            let mut sources = self.sources.lock().unwrap_or_else(|p| p.into_inner());
+            if !sources.iter().any(|s| s == origin) {
+                sources.push(origin.to_owned());
+            }
+        }
     }
 }
 
@@ -11383,6 +11443,57 @@ mod tests {
             Some("jid"),
             Some("pair")
         ));
+    }
+
+    #[tokio::test]
+    async fn local_queue_tracks_seals_and_imports_without_an_upload_pass() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let segment = config.captures_dir().join("20261214/laptop/120000_300");
+        fs::create_dir_all(&segment).unwrap();
+        fs::write(segment.join("screen.webm"), b"data").unwrap();
+        let clock = Arc::new(FixedClock {
+            wall: 1_800_000_000.,
+            mono: 100.,
+        });
+        let client = Arc::new(UploadClient::new(
+            &config,
+            None::<crate::private_link::PrivateLinkCapability>,
+            clock.clone(),
+        ));
+        let service = SyncService::start(config, client.clone(), clock);
+        let sampler = service.sampler_handle();
+        let seals = service.local_seals(client);
+        sampler.waiting_sources.inner.write().unwrap().attached = true;
+        assert_eq!(sampler.facts().total_confirmed_waiting(), Some(1));
+        let source = temp.path().join("note.txt");
+        fs::write(&source, b"local import").unwrap();
+        assert!(
+            service
+                .import_handle()
+                .add_files(vec![source.display().to_string()])
+                .await
+        );
+        assert_eq!(service.import_handle().document().waiting, 1);
+        assert_eq!(sampler.facts().total_confirmed_waiting(), Some(2));
+        service.trigger();
+        service.trigger();
+        seals.note("audio");
+        seals.note("audio");
+        #[cfg(feature = "spl2")]
+        service.reset_handle().stage_from_vacant_slot();
+        let facts = sampler.facts();
+        assert_eq!(facts.total_confirmed_waiting(), Some(4));
+        assert_eq!(facts.waiting_sources, ["screen", "audio", "import"]);
+        seals.note("terminal");
+        assert_eq!(sampler.facts().total_confirmed_waiting(), None);
+        service.reset_handle().reset_association_blockers();
+        assert_eq!(sampler.facts().waiting_sources, ["import"]);
+        service.shutdown(Duration::from_secs(2)).await.unwrap();
     }
 
     #[test]

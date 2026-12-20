@@ -1727,7 +1727,12 @@ impl ImportHandle {
             let attention = refusal.is_some();
             if attention {
                 document.needs_attention += 1;
-            } else if ready && supported && item.phase != Phase::Copying {
+            } else if item.phase != Phase::Copying
+                && (capability.is_none()
+                    || facts.as_ref().is_some_and(|f| f.journal_mark_held)
+                    || (ready && supported))
+            {
+                // A completed local copy is waiting even before a destination is chosen.
                 document.waiting += 1;
             }
             document.sending |= sending;

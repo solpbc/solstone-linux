@@ -185,7 +185,7 @@ impl WindowControlSupervisor {
                     if crate::config::sanitize_link_authority(&self.config_paths).is_err() {
                         return self.keyed_failure("storage-failed");
                     }
-                    self.sync_reset.reset_association_blockers();
+                    self.sync_reset.stage_from_vacant_slot();
                     crate::sync_health::forget_paired_journal(&resolve_state_dir(
                         &self.config_paths,
                     ));
