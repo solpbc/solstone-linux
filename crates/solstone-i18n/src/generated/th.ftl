@@ -76,7 +76,7 @@ m6c696e75782e6164646d6f72652e6c6f63616c666f6c6465727364657363 = โน้ต เ
 
 m6c696e75782e6164646d6f72652e6c6f63616c6f6273696469616e64657363 = โน้ต Markdown จาก vault บนเครื่องนี้
 
-m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป
+m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = your screen and desktop activity
 
 m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = ภาพหน้าจอที่บันทึกไว้บนคอมพิวเตอร์นี้
 
@@ -2900,6 +2900,14 @@ m6c696e75782e77696e646f772e6164646d6f7265 = เพิ่มอีก
 
 m6c696e75782e77696e646f772e616c6c6361756768747570 = ซิงก์ครบแล้ว
 
+m6c696e75782e77696e646f772e617564696f61637469766974796f6e6c79 = under screen, turn off "activity only", save settings, then restart the app.
+
+m6c696e75782e77696e646f772e617564696f627265617468 = the solstone app takes in sound for your journal, even when screen is off.
+
+m6c696e75782e77696e646f772e617564696f696e70757473 = microphone and computer sound
+
+m6c696e75782e77696e646f772e617564696f756e617661696c61626c65 = check your sound settings, then turn audio off and back on.
+
 m6c696e75782e77696e646f772e627269676874686172626f72 = สว่าง · ท่าเรือ
 
 m6c696e75782e77696e646f772e62726f7773657264697363617264 = discard waiting browser pages
@@ -2994,7 +3002,7 @@ m6c696e75782e77696e646f772e73637265656e617564696f616e6461637469766974797374696c6
 
 m6c696e75782e77696e646f772e73637265656e617564696f7374696c6c6f6e = การรับเสียงยังเปิดอยู่
 
-m6c696e75782e77696e646f772e73637265656e627265617468 = เมื่อเปิดใช้ แอป solstone จะรับสิ่งที่อยู่บนหน้าจอ เสียง และข้อมูลว่าคุณกำลังใช้แอปและหน้าต่างใด ทั้งหมดจะไปยัง journal ของคุณ
+m6c696e75782e77696e646f772e73637265656e627265617468 = the solstone app takes in what's on your screen for your journal. desktop activity starts with screen unless you turn it off below.
 
 m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c65 = ตรวจไม่ได้ว่าเซสชันใดอยู่หน้าจอ
 
@@ -3006,7 +3014,7 @@ m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473783131 = �
 
 m6c696e75782e77696e646f772e73637265656e7265747279696e67 = การรับข้อมูลหน้าจอไม่เริ่มในการลองครั้งแรก จะลองอีกครั้งในอีกสักครู่
 
-m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = ไม่ได้รับอนุญาตให้แชร์หน้าจอ เลือก "ลองอีกครั้ง" เพื่อแชร์หน้าจอ
+m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = screen sharing wasn't allowed. choose try again to share your screen, or turn off screen to stop desktop activity.
 
 m6c696e75782e77696e646f772e73637265656e736f756e64 = sound covers your microphone and what this computer plays. if one isn't available, the other still comes in.
 

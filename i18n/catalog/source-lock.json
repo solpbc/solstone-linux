@@ -2125,7 +2125,7 @@
     },
     {
       "id": "linux.addmore.localscreendesc",
-      "source": "239ed1274cc02630432a528c4470aa2a07283803365344c0a15c1fafd262165c",
+      "source": "36aadfdd0994b88610e259fcdbb7b11d74f372fdb9787a643320dd8ef3a1a6a7",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -78999,6 +78999,34 @@
       ]
     },
     {
+      "id": "linux.window.audioactivityonly",
+      "source": "f45e74b0d7f21cd8562f67d1319042d91c566424296f5a9f6f54d8dc86a14764",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.audiobreath",
+      "source": "2e66cf85ac929833f4b9a53eb6292fc80b0e0333785a62671149d95c904fc9b9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.audioinputs",
+      "source": "5564d7572f0670875f366f5ba59fb92da9d3a1ac6458ca9db5c8c7d9f58936db",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.window.audiounavailable",
+      "source": "c1ed074733c682af3179c61d0cfe53c802de5cd00407a29038fedebbd2b0856a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.window.brightharbor",
       "source": "189eb393e230a11b2d716f9b407e20d485d97bf5e8c37547e62cd4b1832e7a84",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -81529,7 +81557,7 @@
     },
     {
       "id": "linux.window.screenbreath",
-      "source": "be9512df2aea562bae5d9ce20ad2d7fe4e8e31d2ca3923a7a045e72d9377d794",
+      "source": "945580208be84b87474653916f88805840c25d0dacf8a4205c4e1910a0d74d32",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -81846,7 +81874,7 @@
     },
     {
       "id": "linux.window.screensharingnotallowed",
-      "source": "1722089f6508dcbc5933cc9110d87aed3ec226de9cf15593b40c1e632a86a721",
+      "source": "7d8acbac046008f3870f424bdb5ec89be98c4692871367da2c3090af1d0cbf62",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [

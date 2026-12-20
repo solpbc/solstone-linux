@@ -348,7 +348,9 @@ solstone-linux status
 
 ## Desktop notes
 
-On Wayland, the first time the solstone app starts, your desktop asks which screens to share. Nothing from the screen is taken in until you answer, and your choice is kept for later starts.
+on a new installation, screen and audio start off. turn them on separately on home. when you turn on screen, desktop activity starts with it unless you've turned activity off.
+
+on Wayland, your desktop can ask which screens to share. declining leaves desktop activity and audio as you set them. turn off screen to stop desktop activity too. turn off audio to stop the microphone and computer sound.
 
 Activity detection uses screen-lock and power-save signals to notice when you step away. GNOME provides both signals; KDE Wayland provides screen lock; X11 can also provide DPMS power save. Where neither signal is available, the solstone app on linux still takes in what you share and that material goes into your journal, but activity-based segment boundaries do not trigger.
 
@@ -389,7 +391,7 @@ Terminal settings are read only inside `terminal_settings`. `output_sessions` le
 top of the file is not used, and `solstone-linux terminal status` lists it as an ignored setting.
 
 `solstone-linux desktop-capture off` turns off screen, audio and desktop activity, and the
-window has the same switch.
+window has separate switches for screen and audio.
 
 ### Which desktop session it takes in
 

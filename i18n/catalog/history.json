@@ -22343,6 +22343,54 @@
       "selector": null
     },
     {
+      "id": "linux.window.audioactivityonly",
+      "resource": "m6c696e75782e77696e646f772e617564696f61637469766974796f6e6c79",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.audiobreath",
+      "resource": "m6c696e75782e77696e646f772e617564696f627265617468",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.audioinputs",
+      "resource": "m6c696e75782e77696e646f772e617564696f696e70757473",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.audiounavailable",
+      "resource": "m6c696e75782e77696e646f772e617564696f756e617661696c61626c65",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.brightharbor",
       "resource": "m6c696e75782e77696e646f772e627269676874686172626f72",
       "namespace": "linux.window",

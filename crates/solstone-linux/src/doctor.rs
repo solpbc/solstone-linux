@@ -623,11 +623,11 @@ impl DoctorChecks for RealDoctor<'_> {
         sync_health_result(health)
     }
     fn desktop_capture_off(&mut self) -> bool {
-        !self.config().desktop_capture
+        !self.config().desktop_capture && !self.config().audio_capture
     }
 
     fn desktop_not_applicable(&mut self) -> Option<&'static str> {
-        if !self.config().desktop_capture {
+        if !self.config().desktop_capture && !self.config().audio_capture {
             return Some(text!("linux.doctor.screenaudioanddesktopactivityareoff"));
         }
         let presence = crate::desktop_session::doctor_resolver()

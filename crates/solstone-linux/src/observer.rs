@@ -255,7 +255,7 @@ pub struct StateSnapshot {
     pub screen_start_failure: Option<ScreenStartFailure>,
     /// Incremented after each explicit owner retry attempt completes.
     pub screen_retry_seq: u64,
-    /// True while audio capture is available (or has not yet failed to start).
+    /// True only when at least one audio input is available.
     pub audio_available: bool,
 }
 pub trait StateSink {
@@ -322,6 +322,12 @@ pub struct ObserverState {
     pub video_started: bool,
     pub hit_gate: HitGate,
     pub frames: Vec<f32>,
+    // A video segment has one audio timeline. Fill gaps only when Audio
+    // resumes inside it, excluding that silence from the intake counter.
+    audio_padding: usize,
+    audio_resuming: bool,
+    audio_start_pending: bool,
+    resumed_mute: Option<bool>,
     pub capture_stats: CaptureStats,
     pub last_stats_refresh: f64,
     /// The session epoch the open segment was started under.
@@ -430,6 +436,10 @@ where
                 video_started: false,
                 hit_gate: HitGate::default(),
                 frames: vec![],
+                audio_padding: 0,
+                audio_resuming: false,
+                audio_start_pending: false,
+                resumed_mute: None,
                 capture_stats: CaptureStats {
                     captures_today: 0,
                     total_size_mb: 0,
@@ -475,7 +485,13 @@ where
     pub fn initialize(&mut self) -> Result<(), ObserverError> {
         let now_ms = wall_millis(self.backends.clock.wall_seconds());
         self.set_activity_hold(self.activity_paused(), now_ms);
-        let target = self.probe_status().unwrap_or(Mode::Screencast);
+        let target = self
+            .probe_status()
+            .unwrap_or(if self.config.desktop_capture {
+                Mode::Screencast
+            } else {
+                Mode::Idle
+            });
         self.state.segment_is_muted = self.state.cached_is_muted;
         self.state.cached_is_active = target == Mode::Screencast;
         self.state.mode = target;
@@ -577,11 +593,12 @@ where
         if self.state.glow_held {
             return true;
         }
-        self.state.paused
-            && !self
-                .activity
-                .as_ref()
-                .is_some_and(|activity| activity.prefs.runs_through_pause())
+        !self.config.desktop_capture
+            || self.state.paused
+                && !self
+                    .activity
+                    .as_ref()
+                    .is_some_and(|activity| activity.prefs.runs_through_pause())
     }
 
     fn sync_activity_hold(&mut self, at_ms: u64) {
@@ -717,12 +734,44 @@ where
         let mode_changed = target != self.state.mode;
         let screen_transition =
             mode_changed && (self.state.mode == Mode::Screencast || target == Mode::Screencast);
-        let mute_transition = self.state.cached_is_muted != self.state.segment_is_muted;
+        // A pause and resume can both arrive between ticks. Only start
+        // after this tick's pause and live-session checks have succeeded.
+        if self.config.audio_capture && std::mem::take(&mut self.state.audio_start_pending) {
+            let elapsed = (self.backends.clock.monotonic_seconds() - self.state.segment_start_mono)
+                .clamp(0.0, self.config.segment_interval as f64);
+            let offset = (elapsed * f64::from(crate::chunking::SAMPLE_RATE)) as usize * 2;
+            if offset > self.state.frames.len() {
+                self.state.audio_padding += offset - self.state.frames.len();
+                self.state.frames.resize(offset, 0.0);
+            }
+            self.state.audio_resuming = true;
+            if let Err(error) = self.backends.audio.ensure_started() {
+                tracing::warn!(%error, "audio did not start");
+            }
+        }
+        let mute_transition = self.config.audio_capture
+            && !self.state.audio_resuming
+            && self.state.cached_is_muted
+                != self
+                    .state
+                    .resumed_mute
+                    .unwrap_or(self.state.segment_is_muted);
         let session_transition =
             self.state.cached_activity.session_epoch != self.state.segment_session_epoch;
-        let chunk = self.backends.audio.drain();
-        self.state.frames.extend_from_slice(chunk.interleaved());
-        self.state.hit_gate.observe(&chunk);
+        if self.config.audio_capture {
+            let chunk = self.backends.audio.drain();
+            if self.state.audio_resuming && !chunk.interleaved().is_empty() {
+                // One file plan per segment. Keep the plan of any audio
+                // already taken in and track later mute transitions separately.
+                if self.state.frames.len() == self.state.audio_padding {
+                    self.state.segment_is_muted = self.state.cached_is_muted;
+                }
+                self.state.resumed_mute = Some(self.state.cached_is_muted);
+                self.state.audio_resuming = false;
+            }
+            self.state.frames.extend_from_slice(chunk.interleaved());
+            self.state.hit_gate.observe(&chunk);
+        }
         let elapsed = now - self.state.segment_start_mono;
         if elapsed >= self.config.segment_interval as f64
             || screen_transition
@@ -768,8 +817,7 @@ where
             self.stop_video()?;
         }
         self.write_gated_audio()?;
-        self.state.frames.clear();
-        self.state.hit_gate = HitGate::default();
+        self.clear_audio();
         self.finalize_segment_at(end_ms)?;
         self.state.segment_is_muted = self.state.cached_is_muted;
         self.state.mode = target;
@@ -823,37 +871,49 @@ where
     /// A session of the owner's is in front and desktop capture is on: the only
     /// time screen, audio and desktop activity are taken in.
     fn session_live(&self) -> bool {
-        self.config.desktop_capture && self.session_in_front()
+        (self.config.desktop_capture || (self.config.audio_capture && !self.config.activity_only))
+            && self.session_in_front()
     }
 
     fn session_in_front(&self) -> bool {
         self.state.cached_activity.session.is_live()
     }
 
-    /// The owner's desktop-capture switch, applied live. Off closes the open
-    /// screen and audio segment as a lost session does and lets go of the
-    /// backends; on takes in again from the next tick a session is in front.
     pub fn set_desktop_capture(&mut self, enabled: bool) -> Result<(), ObserverError> {
-        if self.config.desktop_capture == enabled {
+        self.set_inputs(enabled, enabled)
+    }
+
+    /// Change the two inputs independently, retaining any granted screen session.
+    pub fn set_inputs(&mut self, screen: bool, audio: bool) -> Result<(), ObserverError> {
+        let screen_changed = self.config.desktop_capture != screen;
+        if !screen_changed && self.config.audio_capture == audio {
             return Ok(());
         }
-        self.config.desktop_capture = enabled;
-        if enabled {
-            tracing::info!("desktop capture on");
+        self.config.desktop_capture = screen;
+        self.config.audio_capture = audio;
+        self.sync_activity_hold(wall_millis(self.backends.clock.wall_seconds()));
+        if screen_changed {
+            self.state.video_start_failures = 0;
+            self.state.screen_start_failure = None;
             self.state.portal_declined_awaiting_owner = false;
             self.state.video_retry_after = f64::NEG_INFINITY;
+        }
+        if !audio {
+            self.backends.audio.release();
+        }
+        // A segment boundary would tear down the owner's granted portal
+        // session. Keep the video and activity timelines intact.
+        if !screen_changed && screen {
+            self.state.audio_start_pending =
+                audio && !self.config.activity_only && self.state.segment_dir.is_some();
             self.publish();
             return Ok(());
         }
-        tracing::info!("desktop capture off");
-        self.state.video_start_failures = 0;
-        self.state.screen_start_failure = None;
-        self.state.portal_declined_awaiting_owner = false;
-        self.state.video_retry_after = f64::NEG_INFINITY;
         let result = self.wait_for_session();
         self.state.activity_alone = false;
-        self.backends.video.release();
-        self.backends.audio.release();
+        if !screen {
+            self.backends.video.release();
+        }
         result
     }
 
@@ -934,11 +994,19 @@ where
         }
         if !self.config.activity_only {
             self.write_gated_audio()?;
-            self.state.frames.clear();
-            self.state.hit_gate = HitGate::default();
+            self.clear_audio();
         }
         self.finalize_segment()
     }
+    fn clear_audio(&mut self) {
+        self.state.frames.clear();
+        self.state.audio_padding = 0;
+        self.state.audio_resuming = false;
+        self.state.audio_start_pending = false;
+        self.state.resumed_mute = None;
+        self.state.hit_gate = HitGate::default();
+    }
+
     fn write_gated_audio(&mut self) -> Result<(), ObserverError> {
         if self.state.hit_gate.should_save()
             && let Some(directory) = self.state.segment_dir.as_deref()
@@ -952,7 +1020,10 @@ where
                 )
                 .map_err(ObserverError::AudioWrite)?;
             let seconds = crate::source_intake::audio_seconds(
-                self.state.frames.len(),
+                self.state
+                    .frames
+                    .len()
+                    .saturating_sub(self.state.audio_padding),
                 crate::chunking::SAMPLE_RATE,
             );
             self.state.pending_audio_seconds =
@@ -961,12 +1032,15 @@ where
         Ok(())
     }
     fn start_capture(&mut self, target: Mode) -> Result<(), ObserverError> {
-        if let Err(error) = self.backends.audio.ensure_started() {
+        if self.config.audio_capture
+            && let Err(error) = self.backends.audio.ensure_started()
+        {
             tracing::warn!(%error, "audio did not start; the segment goes on without it");
         }
         let dir = self.start_segment()?;
         self.state.segment_session_epoch = self.state.cached_activity.session_epoch;
-        if target == Mode::Screencast
+        if self.config.desktop_capture
+            && target == Mode::Screencast
             && !self.state.cached_activity.screen_locked
             && !self.state.portal_declined_awaiting_owner
         {
@@ -1251,8 +1325,7 @@ where
         if self.state.segment_dir.is_some() {
             self.write_gated_audio()?;
         }
-        self.state.frames.clear();
-        self.state.hit_gate = HitGate::default();
+        self.clear_audio();
         self.finalize_segment_at(end_ms)?;
         self.resume_activity_continuation(continued, end_ms);
         Ok(())
@@ -1320,6 +1393,9 @@ where
     }
 
     fn note_activity(&mut self) {
+        if !self.config.desktop_capture {
+            return;
+        }
         let Some(activity) = self.activity.as_ref() else {
             return;
         };
@@ -1504,7 +1580,11 @@ where
         let muted = self.backends.mute.probe_muted()?;
         self.take_activity(activity);
         self.state.cached_is_muted = muted;
-        let target = mode(activity);
+        let target = if self.config.desktop_capture {
+            mode(activity)
+        } else {
+            Mode::Idle
+        };
         // Deliberate reference parity: activity.active observes hits from before this tick drains.
         self.state.cached_is_active =
             target == Mode::Screencast || self.state.hit_gate.should_save();
@@ -1535,13 +1615,18 @@ where
                 .map(|_| self.state.segment_start_mono),
             process_start_mono: self.state.process_start_mono,
             session: self.state.cached_activity.session,
-            activity_through_pause: self.state.paused && !self.state.activity_held,
+            activity_through_pause: self.config.desktop_capture
+                && self.state.paused
+                && !self.state.activity_held,
             // The same test desktop activity uses for someone being here.
             away: self.state.cached_activity.screen_locked || !self.session_in_front(),
             screen_starting: false,
             screen_start_failure: self.state.screen_start_failure.clone(),
             screen_retry_seq: self.state.screen_retry_seq,
-            audio_available: self.backends.audio.audio_available(),
+            audio_available: self.config.audio_capture
+                && !self.config.activity_only
+                && self.session_live()
+                && self.backends.audio.audio_available(),
         })
     }
 }
@@ -1739,6 +1824,7 @@ pub(crate) mod tests {
         }
     }
     struct FakeAudio {
+        opens: usize,
         chunks: VecDeque<DrainedChunk>,
         drains: Rc<Cell<usize>>,
         available: bool,
@@ -1760,6 +1846,14 @@ pub(crate) mod tests {
         }
     }
     impl AudioCapture for FakeAudio {
+        fn ensure_started(&mut self) -> Result<(), String> {
+            self.opens += 1;
+            self.stopped.set(false);
+            Ok(())
+        }
+        fn release(&mut self) {
+            self.stop();
+        }
         #[cfg(feature = "glow")]
         fn stop_for_glow(&mut self) -> bool {
             self.stop();
@@ -1964,6 +2058,8 @@ pub(crate) mod tests {
         let mut config = Config {
             base_dir: temp.path().into(),
             stream: "desk".into(),
+            desktop_capture: true,
+            audio_capture: true,
             start_paused,
             ..Config::default()
         };
@@ -1981,6 +2077,7 @@ pub(crate) mod tests {
                 streams: 1,
             },
             audio: FakeAudio {
+                opens: 0,
                 chunks: VecDeque::new(),
                 drains: drains.clone(),
                 available: true,
@@ -4269,6 +4366,7 @@ pub(crate) mod tests {
     fn desktop_capture_off_opens_nothing_with_a_session_in_front() {
         let mut f = fixture(false);
         f.observer.config.desktop_capture = false;
+        f.observer.config.audio_capture = false;
         initialize(&mut f);
         for _ in 0..3 {
             f.observer.backends.activity.0.push_back(Ok(active()));
@@ -4278,6 +4376,78 @@ pub(crate) mod tests {
         assert_eq!(f.starts.get(), 0, "no screen sharing starts");
         assert_eq!(segment_dirs(&f), 0);
         assert!(f.events.completed.borrow().is_empty());
+    }
+
+    #[test]
+    fn audio_changes_leave_a_granted_screen_alone_and_do_not_count_the_gap() {
+        let mut f = fixture(false);
+        f.observer.config.audio_capture = false;
+        initialize(&mut f);
+        let start = f.mono.get();
+        for seconds in [3.0, 9.0] {
+            f.mono.set(start + seconds);
+            f.observer.pause(0);
+            f.observer.set_inputs(true, true).unwrap();
+            f.observer.resume();
+            f.observer.tick().unwrap();
+            assert!(!f.observer.backends.audio.stopped.get());
+            assert_eq!(
+                f.observer.state.frames.len(),
+                seconds as usize * crate::chunking::SAMPLE_RATE as usize * 2
+            );
+            for _ in 0..3 {
+                f.observer.backends.audio.chunks.push_back(chunk(0.5));
+                f.observer.backends.mute.0.push_back(Ok(seconds == 3.0));
+                f.observer.tick().unwrap();
+            }
+            f.observer.set_inputs(true, false).unwrap();
+            f.observer.tick().unwrap();
+            assert_eq!((f.starts.get(), f.stops.get()), (1, 0));
+        }
+        assert!(f.observer.state.segment_is_muted);
+        let kept = f.observer.state.frames.len() - f.observer.state.audio_padding;
+        assert_eq!(kept, chunk(0.5).interleaved().len() * 6);
+        f.observer.shutdown().unwrap();
+        assert_eq!(
+            intake(&f)["audio"]["seconds"],
+            crate::source_intake::audio_seconds(kept, crate::chunking::SAMPLE_RATE)
+        );
+    }
+
+    #[test]
+    fn audio_alone_never_opens_video_or_foreground_and_refusal_keeps_only_chosen_inputs() {
+        let mut f = fixture(false);
+        f.observer.config.desktop_capture = false;
+        initialize(&mut f);
+        assert_eq!(f.starts.get(), 0);
+        assert!(f.observer.state.activity_held);
+        assert_eq!(f.observer.backends.audio.opens, 1);
+        f.observer.set_inputs(true, false).unwrap();
+        assert!(f.observer.backends.audio.stopped.get());
+        f.observer.backends.video.fail_start = true;
+        f.observer.backends.video.fail_kind = Some(ScreenStartFailureKind::PortalDeclined);
+        f.observer.tick().unwrap();
+        assert_eq!(f.starts.get(), 1);
+        assert_eq!(f.observer.backends.audio.opens, 1);
+        assert!(!f.observer.state.activity_held);
+        assert!(!f.states.0.borrow().last().unwrap().audio_available);
+        f.observer.set_inputs(true, true).unwrap();
+        for i in 1..=4 {
+            f.mono.set(i as f64 * 5.0);
+            f.wall.set(f.wall.get() + 5.0);
+            f.observer.backends.audio.chunks.push_back(chunk(0.5));
+            f.observer.tick().unwrap();
+        }
+        assert!(f.states.0.borrow().last().unwrap().audio_available);
+        f.observer.set_inputs(true, false).unwrap();
+        assert!(f.observer.backends.audio.stopped.get());
+        assert!(!f.states.0.borrow().last().unwrap().audio_available);
+        assert!(f.observer.state.portal_declined_awaiting_owner);
+        assert_eq!(f.starts.get(), 1);
+        f.observer.set_inputs(false, false).unwrap();
+        assert!(f.observer.state.activity_held);
+        assert!(f.observer.state.segment_dir.is_none());
+        assert_eq!(f.writes.0.borrow().len(), 1);
     }
 
     #[test]

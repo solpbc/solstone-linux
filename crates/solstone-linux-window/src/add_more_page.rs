@@ -149,6 +149,7 @@ pub struct AddMoreModel {
 pub fn local_description(id: TileId) -> &'static str {
     match id {
         TileId::Screen => text!("linux.addmore.localscreendesc"),
+        TileId::Audio => text!("linux.window.audioinputs"),
         TileId::Terminal => text!("linux.addmore.localterminaldesc"),
         TileId::Browsers => text!("linux.addmore.localbrowsersdesc"),
         TileId::Obsidian => text!("linux.addmore.localobsidiandesc"),
@@ -162,16 +163,8 @@ pub fn local_description(id: TileId) -> &'static str {
 
 fn local_synonyms(id: TileId) -> &'static [&'static str] {
     match id {
-        TileId::Screen => &[
-            "display",
-            "apps",
-            "windows",
-            "activity",
-            "audio",
-            "microphone",
-            "sound",
-            "voice",
-        ],
+        TileId::Screen => &["display", "apps", "windows", "activity"],
+        TileId::Audio => &["audio", "microphone", "sound", "voice"],
         TileId::Terminal => &["shell", "cli", "tmux", "command line", "coding", "ssh"],
         TileId::Browsers => &[
             "chrome",
@@ -202,6 +195,7 @@ fn local_synonyms(id: TileId) -> &'static [&'static str] {
 fn local_icon_token(id: TileId) -> &'static str {
     match id {
         TileId::Screen => "monitor",
+        TileId::Audio => "mic",
         TileId::Terminal => "terminal",
         TileId::Browsers => "globe",
         TileId::Obsidian => "book-open",
@@ -408,6 +402,7 @@ pub fn derive_add_more_model(input: &AddMoreInput) -> AddMoreModel {
                 || matches!(
                     ds.slug.as_str(),
                     "screen"
+                        | "audio"
                         | "terminal"
                         | "browsers"
                         | "obsidian"
@@ -898,6 +893,7 @@ impl AddMorePage {
             switch.add_controller(eat);
             let which = match row.id {
                 TileId::Screen => Some(OwnerSwitch::Screen),
+                TileId::Audio => Some(OwnerSwitch::Audio),
                 TileId::Terminal => Some(OwnerSwitch::Terminal),
                 _ => None,
             };

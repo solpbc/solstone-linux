@@ -8,6 +8,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 ### Changed
 
 - you can now start with a file or a local source and connect your journal later. screenshots and folders wait for a journal so you only have to choose how far back to go once.
+- audio and screen now have separate switches on home. both start off on a new installation. if you decline screen sharing, you can see whether audio or desktop activity is still on.
 
 ## [2.0.75] - 2026-12-19
 

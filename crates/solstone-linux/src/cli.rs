@@ -2059,6 +2059,7 @@ pub(crate) fn prepare_run_config_waiting(
     };
     if marker.forces_desktop_capture_off() {
         config.desktop_capture = false;
+        config.audio_capture = false;
     }
     let process_epoch = match ProcessEpoch::generate() {
         Ok(epoch) => Some(epoch),
@@ -2477,6 +2478,7 @@ mod tests {
             ..resolved.clone()
         })
         .unwrap();
+        set_guided_field(&paths, "desktop_capture", serde_json::json!(true)).unwrap();
         std::fs::create_dir_all(&resolved.base_dir).unwrap();
         std::fs::write(resolved.desktop_capture_marker_path(), b"").unwrap();
         let (_lock, config, _, _) = prepare_run_config_waiting(paths, Duration::ZERO).unwrap();

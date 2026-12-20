@@ -311,12 +311,16 @@ fn run_capture(
     // Neither opens a device until capture starts: a computer with no desktop, or with
     // desktop capture off, never touches screen sharing or audio.
     let shared_probe: SharedMuteProbe = Arc::new(Mutex::new(None));
+    // Device stops must reach a blocked observer even while the desktop is
+    // asking for permission. A child token leaves shutdown and notices alone.
+    let portal = Arc::new(Mutex::new(portal_startup_cancellation.child_token()));
     let media = open_media_stack(
         config.activity_only,
         || {
             Ok(VideoBackend::new(
                 &config,
                 portal_startup_cancellation,
+                Arc::clone(&portal),
                 follower.shared(),
                 Arc::clone(&notifier),
             ))
@@ -326,10 +330,14 @@ fn run_capture(
     let (video, audio, mute) = match media {
         Some((video, audio)) => (
             CaptureVideo::Live(video),
-            CaptureAudio::Live(audio),
+            CaptureAudio::Live(Arc::new(Mutex::new(audio))),
             CaptureMute::Live(shared_probe),
         ),
         None => (CaptureVideo::Idle, CaptureAudio::Idle, CaptureMute::Idle),
+    };
+    let audio_stop = match &audio {
+        CaptureAudio::Live(a) => Some(Arc::clone(a)),
+        CaptureAudio::Idle => None,
     };
     let activity_fault = Arc::new(crate::activity_source::ActivityFault::new());
     let activity_capability = Arc::new(Mutex::new(
@@ -454,7 +462,7 @@ fn run_capture(
         ),
         screen_start_failure: None,
         screen_retry_seq: 0,
-        audio_available: true,
+        audio_available: false,
     };
     let snapshot = Arc::new(Mutex::new(initial_snapshot.clone()));
     let (states, tray_receiver) = WatchStateSink::channel(initial_snapshot);
@@ -574,11 +582,54 @@ fn run_capture(
         tray_receiver.clone(),
         terminal_switches.clone(),
     ));
+    let effective_settings = Arc::new(Mutex::new(Some(crate::window_control::SettingsDocument {
+        draw_cursor: config.draw_cursor,
+        start_paused: config.start_paused,
+        segment_interval: config.segment_interval,
+        activity_source: config.activity_source,
+        activity_titles: config.activity_titles,
+        activity_urls: config.activity_urls,
+        activity_exclude_apps: config.activity_exclude_apps.clone(),
+        activity_exclude_titles: config.activity_exclude_titles.clone(),
+        activity_through_pause: config.activity_through_pause,
+        activity_only: config.activity_only,
+        terminal: config.terminal,
+        desktop_capture: config.desktop_capture,
+        audio_capture: config.audio_capture,
+        journal_notice_alerts: initial_notice_alerts,
+        terminal_status: String::new(),
+    })));
+    let input_settings = Arc::clone(&effective_settings);
+    let audio_status = audio_stop.clone();
     let live_settings: Arc<dyn crate::window_control::LiveSettings> =
         Arc::new(crate::terminal::control::DaemonLiveSettings {
             terminal: terminal_switches.clone(),
             terminal_sync: terminal_sync.clone(),
             commands: Mutex::new(commands.tray_sender()),
+            audio_status: Arc::new(move || {
+                audio_status
+                    .as_ref()
+                    .is_some_and(|device| device.lock().expect("audio input").audio_available())
+            }),
+            inputs: Arc::new(move |screen, audio| {
+                // CLI and window writes both reach this point. Only a falling
+                // edge owns a portal to cancel. A redundant off must leave the
+                // next grant's child token intact.
+                if let Some(effective) = input_settings.lock().expect("live settings").as_mut() {
+                    if effective.desktop_capture && !screen {
+                        portal.lock().expect("portal token").cancel();
+                    }
+                    effective.desktop_capture = screen;
+                    effective.audio_capture = audio;
+                }
+                if let Some(a) = &audio_stop {
+                    let mut device = a.lock().expect("audio input");
+                    device.blocked = !audio;
+                    if !audio {
+                        device.release();
+                    }
+                }
+            }),
             notices: notices_handle.clone(),
         });
     let takeover = {
@@ -617,23 +668,6 @@ fn run_capture(
     let (linked_start, window_control) = if process_epoch.is_some() {
         let shutdown_notify = Arc::clone(&linked_shutdown_notify);
         let on_confirmed = Some(sync_trigger.clone());
-        let effective_settings =
-            Arc::new(Mutex::new(Some(crate::window_control::SettingsDocument {
-                draw_cursor: config.draw_cursor,
-                start_paused: config.start_paused,
-                segment_interval: config.segment_interval,
-                activity_source: config.activity_source,
-                activity_titles: config.activity_titles,
-                activity_urls: config.activity_urls,
-                activity_exclude_apps: config.activity_exclude_apps.clone(),
-                activity_exclude_titles: config.activity_exclude_titles.clone(),
-                activity_through_pause: config.activity_through_pause,
-                activity_only: config.activity_only,
-                terminal: config.terminal,
-                desktop_capture: config.desktop_capture,
-                journal_notice_alerts: initial_notice_alerts,
-                terminal_status: String::new(),
-            })));
         let captures_dir = Some(config.captures_dir());
         let (mut supervisor, handler) = crate::window_control::WindowControlSupervisor::new(
             linked_state_lock,
@@ -1339,8 +1373,8 @@ fn apply_command<V, A, P, M, W, E, C, Q, N>(
     match route_command(command) {
         ObserverAction::Pause(seconds) => observer.pause(seconds),
         ObserverAction::Resume => observer.resume(),
-        ObserverAction::SetDesktopCapture(enabled) => {
-            if let Err(error) = observer.set_desktop_capture(enabled) {
+        ObserverAction::SetDesktopCapture(screen, audio) => {
+            if let Err(error) = observer.set_inputs(screen, audio) {
                 tracing::warn!(?error, "Failed to apply the desktop capture switch");
             }
         }
@@ -1394,7 +1428,7 @@ fn apply_command<V, A, P, M, W, E, C, Q, N>(
 enum ObserverAction {
     Pause(u64),
     Resume,
-    SetDesktopCapture(bool),
+    SetDesktopCapture(bool, bool),
     RetryScreen,
     Quit,
     Desktop(TrayCommand),
@@ -1405,7 +1439,9 @@ fn route_command(command: TrayCommand) -> ObserverAction {
         TrayCommand::Pause(seconds) => ObserverAction::Pause(seconds),
         TrayCommand::PauseIndefinite => ObserverAction::Pause(0),
         TrayCommand::Resume => ObserverAction::Resume,
-        TrayCommand::SetDesktopCapture(enabled) => ObserverAction::SetDesktopCapture(enabled),
+        TrayCommand::SetDesktopCapture(screen, audio) => {
+            ObserverAction::SetDesktopCapture(screen, audio)
+        }
         TrayCommand::RetryScreen => ObserverAction::RetryScreen,
         TrayCommand::Quit => ObserverAction::Quit,
         command => ObserverAction::Desktop(command),
@@ -1549,7 +1585,7 @@ enum CaptureVideo {
 }
 
 enum CaptureAudio {
-    Live(LazyAudio),
+    Live(Arc<Mutex<LazyAudio>>),
     Idle,
 }
 
@@ -1569,6 +1605,7 @@ enum LazyAudioState {
 /// The audio devices, opened when capture first starts and closed while desktop
 /// capture is off.
 struct LazyAudio {
+    blocked: bool,
     #[cfg(feature = "glow")]
     detached: bool,
     state: LazyAudioState,
@@ -1580,6 +1617,7 @@ impl LazyAudio {
         Self {
             #[cfg(feature = "glow")]
             detached: false,
+            blocked: false,
             state: LazyAudioState::NotStarted,
             probe,
         }
@@ -1602,7 +1640,7 @@ impl AudioCapture for LazyAudio {
 
     fn audio_available(&self) -> bool {
         match &self.state {
-            LazyAudioState::NotStarted => true,
+            LazyAudioState::NotStarted => false,
             LazyAudioState::Running(audio) => audio.audio_available(),
             LazyAudioState::StartFailed => false,
         }
@@ -1636,6 +1674,9 @@ impl AudioCapture for LazyAudio {
     }
 
     fn ensure_started(&mut self) -> Result<(), String> {
+        if self.blocked {
+            return Ok(());
+        }
         if matches!(self.state, LazyAudioState::Running(_)) {
             return Ok(());
         }
@@ -1692,7 +1733,13 @@ impl VideoCapture for CaptureVideo {
 
     fn release(&mut self) {
         if let Self::Live(video) = self {
-            video.active = None;
+            // Stop closes the session. Keep the worker runtime alive for
+            // ashpd's shared bus connection across later grants.
+            let token = video.portal_startup_cancellation.child_token();
+            if let Some(ActiveVideo::Portal(portal)) = video.active.as_mut() {
+                portal.reset_startup(token.clone());
+            }
+            *video.portal.lock().expect("portal token") = token;
             video.last_failure = None;
         }
     }
@@ -1709,47 +1756,47 @@ impl AudioCapture for CaptureAudio {
     #[cfg(feature = "glow")]
     fn stop_for_glow(&mut self) -> bool {
         match self {
-            Self::Live(a) => a.stop_for_glow(),
+            Self::Live(a) => a.lock().expect("audio input").stop_for_glow(),
             Self::Idle => true,
         }
     }
     fn drain(&mut self) -> crate::chunking::DrainedChunk {
         match self {
-            Self::Live(audio) => audio.drain(),
+            Self::Live(audio) => audio.lock().expect("audio input").drain(),
             Self::Idle => crate::chunking::DrainedChunk::silent(),
         }
     }
 
     fn audio_available(&self) -> bool {
         match self {
-            Self::Live(audio) => audio.audio_available(),
+            Self::Live(audio) => audio.lock().expect("audio input").audio_available(),
             Self::Idle => false,
         }
     }
 
     fn fatal_error(&self) -> Option<String> {
         match self {
-            Self::Live(audio) => audio.fatal_error(),
+            Self::Live(audio) => audio.lock().expect("audio input").fatal_error(),
             Self::Idle => None,
         }
     }
 
     fn stop(&mut self) {
         if let Self::Live(audio) = self {
-            audio.stop();
+            audio.lock().expect("audio input").stop();
         }
     }
 
     fn ensure_started(&mut self) -> Result<(), String> {
         match self {
-            Self::Live(audio) => audio.ensure_started(),
+            Self::Live(audio) => audio.lock().expect("audio input").ensure_started(),
             Self::Idle => Ok(()),
         }
     }
 
     fn release(&mut self) {
         if let Self::Live(audio) = self {
-            audio.release();
+            audio.lock().expect("audio input").release();
         }
     }
 }
@@ -1780,6 +1827,7 @@ struct VideoBackend {
     target: SharedTarget,
     restore_token_path: std::path::PathBuf,
     portal_startup_cancellation: CancellationToken,
+    portal: Arc<Mutex<CancellationToken>>,
     notifier: Arc<dyn ServiceNotifier>,
     last_failure: Option<crate::observer::ScreenStartFailureKind>,
 }
@@ -1801,6 +1849,7 @@ impl VideoBackend {
     fn new(
         config: &Config,
         portal_startup_cancellation: CancellationToken,
+        portal: Arc<Mutex<CancellationToken>>,
         target: SharedTarget,
         notifier: Arc<dyn ServiceNotifier>,
     ) -> Self {
@@ -1809,6 +1858,7 @@ impl VideoBackend {
             target,
             restore_token_path: config.restore_token_path(),
             portal_startup_cancellation,
+            portal,
             notifier,
             last_failure: None,
         }
@@ -1865,7 +1915,7 @@ impl VideoBackend {
                 wanted,
                 &target,
                 &self.restore_token_path,
-                self.portal_startup_cancellation.clone(),
+                self.portal.lock().expect("portal token").clone(),
             )?);
         }
         self.active
@@ -4321,7 +4371,7 @@ mod tests {
     fn lazy_audio_tracks_not_started_start_failed_and_stop_reset() {
         let probe: SharedMuteProbe = Arc::new(std::sync::Mutex::new(None));
         let mut audio = LazyAudio::new(Arc::clone(&probe));
-        assert!(audio.audio_available());
+        assert!(!audio.audio_available());
         assert!(audio.fatal_error().is_none());
         assert!(audio.drain().interleaved().is_empty());
 
@@ -4332,6 +4382,6 @@ mod tests {
 
         audio.stop();
         assert!(matches!(audio.state, LazyAudioState::NotStarted));
-        assert!(audio.audio_available());
+        assert!(!audio.audio_available());
     }
 }

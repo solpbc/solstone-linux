@@ -82,7 +82,7 @@ m6c696e75782e6164646d6f72652e6c6f63616c666f6c6465727364657363 = notes, documents
 
 m6c696e75782e6164646d6f72652e6c6f63616c6f6273696469616e64657363 = notes Markdown d’un coffre local
 
-m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = écran, audio et activité du bureau
+m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = your screen and desktop activity
 
 m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = captures d’écran enregistrées sur cet ordinateur
 
@@ -3002,6 +3002,14 @@ m6c696e75782e77696e646f772e6164646d6f7265 = ajouter d’autres sources
 
 m6c696e75782e77696e646f772e616c6c6361756768747570 = tout est à jour
 
+m6c696e75782e77696e646f772e617564696f61637469766974796f6e6c79 = under screen, turn off "activity only", save settings, then restart the app.
+
+m6c696e75782e77696e646f772e617564696f627265617468 = the solstone app takes in sound for your journal, even when screen is off.
+
+m6c696e75782e77696e646f772e617564696f696e70757473 = microphone and computer sound
+
+m6c696e75782e77696e646f772e617564696f756e617661696c61626c65 = check your sound settings, then turn audio off and back on.
+
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
 m6c696e75782e77696e646f772e62726f7773657264697363617264 = discard waiting browser pages
@@ -3096,7 +3104,7 @@ m6c696e75782e77696e646f772e73637265656e617564696f616e6461637469766974797374696c6
 
 m6c696e75782e77696e646f772e73637265656e617564696f7374696c6c6f6e = l’audio est toujours activé.
 
-m6c696e75782e77696e646f772e73637265656e627265617468 = tant que cette source est activée, l’app solstone reçoit ce qui s’affiche à l’écran, le son et les informations sur les apps et fenêtres utilisées. tout va dans ton journal.
+m6c696e75782e77696e646f772e73637265656e627265617468 = the solstone app takes in what's on your screen for your journal. desktop activity starts with screen unless you turn it off below.
 
 m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c65 = impossible de vérifier quelle session est au premier plan.
 
@@ -3108,7 +3116,7 @@ m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473783131 = la
 
 m6c696e75782e77696e646f772e73637265656e7265747279696e67 = la réception de l’écran n’a pas démarré au premier essai. nouvel essai dans un instant.
 
-m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = le partage d’écran n’a pas été autorisé. choisis "réessayer" pour partager ton écran.
+m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = screen sharing wasn't allowed. choose try again to share your screen, or turn off screen to stop desktop activity.
 
 m6c696e75782e77696e646f772e73637265656e736f756e64 = sound covers your microphone and what this computer plays. if one isn't available, the other still comes in.
 

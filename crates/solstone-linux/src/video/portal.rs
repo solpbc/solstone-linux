@@ -413,6 +413,7 @@ struct PortalPipeline {
 
 enum Command {
     Start {
+        cancellation: CancellationToken,
         directory: PathBuf,
         draw_cursor: bool,
         reply: mpsc::Sender<Result<Vec<VideoStream>, String>>,
@@ -427,6 +428,7 @@ enum Command {
 }
 
 pub struct PortalVideoCapture {
+    startup_cancellation: CancellationToken,
     commands: mpsc::Sender<Command>,
     healthy: Arc<AtomicBool>,
     declined: Arc<AtomicBool>,
@@ -485,7 +487,6 @@ impl PortalVideoCapture {
         let declined = Arc::new(AtomicBool::new(false));
         let worker_health = healthy.clone();
         let worker_declined = declined.clone();
-        let worker_cancellation = startup_cancellation.clone();
         thread::Builder::new().name("solstone-portal".into()).spawn(move || {
             let runtime = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
                 Ok(runtime) => runtime,
@@ -504,7 +505,7 @@ impl PortalVideoCapture {
                     Err(mpsc::RecvTimeoutError::Disconnected) => break,
                 };
                 match command {
-                    Command::Start { directory, draw_cursor, reply } => {
+                    Command::Start { directory, draw_cursor, reply, cancellation: worker_cancellation } => {
                         worker_declined.store(false, Ordering::Release);
                         if !tracked.is_empty() {
                             let _ = reply.send(Err("portal capture is already active".into()));
@@ -615,10 +616,15 @@ impl PortalVideoCapture {
             worker_health.store(false, Ordering::Release);
         }).map_err(|error| error.to_string())?;
         Ok(Self {
+            startup_cancellation,
             commands,
             healthy,
             declined,
         })
+    }
+
+    pub(crate) fn reset_startup(&mut self, cancellation: CancellationToken) {
+        self.startup_cancellation = cancellation;
     }
 
     fn request<T>(
@@ -640,6 +646,7 @@ impl PortalVideoCapture {
 impl VideoCapture for PortalVideoCapture {
     fn start(&mut self, directory: &Path, draw_cursor: bool) -> Result<Vec<VideoStream>, String> {
         self.request(COMMAND_TIMEOUT, |reply| Command::Start {
+            cancellation: self.startup_cancellation.clone(),
             directory: directory.to_owned(),
             draw_cursor,
             reply,

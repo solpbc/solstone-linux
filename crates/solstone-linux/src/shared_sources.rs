@@ -106,20 +106,19 @@ pub(crate) fn local(
             }
         }
     }
-    if config.desktop_capture
-        && !config.activity_only
-        && desktop.session == crate::desktop_session::SessionPresence::Live
-    {
-        add(
-            "screen",
-            if !desktop.paused && desktop.screen_needs_attention {
-                "needs_attention"
-            } else {
-                active
-            },
-            None,
-        );
-        if desktop.audio_available {
+    if !config.activity_only && desktop.session == crate::desktop_session::SessionPresence::Live {
+        if config.desktop_capture {
+            add(
+                "screen",
+                if !desktop.paused && desktop.screen_needs_attention {
+                    "needs_attention"
+                } else {
+                    active
+                },
+                None,
+            );
+        }
+        if config.audio_capture && desktop.audio_available {
             add("audio", active, None);
         }
     }
@@ -866,6 +865,7 @@ mod tests {
             base_dir: temp.path().join("data"),
             config_dir: temp.path().join("config"),
             desktop_capture: true,
+            audio_capture: true,
             activity_only: false,
             ..Config::default()
         };

@@ -159,17 +159,10 @@ fn scope_of(doc: Option<&TilesDocument>) -> String {
 
 /// The card key for a source card. Import and add more are not movable.
 pub(super) fn source_card_key(id: TileId) -> Option<String> {
-    let slug = match id {
-        TileId::Screen => "screen",
-        TileId::Terminal => "terminal",
-        TileId::Browsers => "browsers",
-        TileId::Obsidian => "obsidian",
-        TileId::Screenshots => "screenshots",
-        TileId::Folders => "folders",
-        TileId::ClaudeCode => "claude_code",
-        TileId::Codex => "codex",
-        TileId::Import => return None,
-    };
+    if id == TileId::Import {
+        return None;
+    }
+    let slug = id.slug();
     Some(tiles::source_key(slug))
 }
 

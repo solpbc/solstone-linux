@@ -18,6 +18,7 @@ use crate::tray_model::{ScreenStartFault, TrayStatus};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TileId {
     Screen,
+    Audio,
     Terminal,
     Browsers,
     Obsidian,
@@ -33,6 +34,7 @@ impl TileId {
     pub const fn slug(self) -> &'static str {
         match self {
             Self::Screen => "screen",
+            Self::Audio => "audio",
             Self::Terminal => "terminal",
             Self::Browsers => "browsers",
             Self::Obsidian => "obsidian",
@@ -48,6 +50,7 @@ impl TileId {
     pub fn from_slug(slug: &str) -> Option<Self> {
         match slug {
             "screen" => Some(Self::Screen),
+            "audio" => Some(Self::Audio),
             "terminal" => Some(Self::Terminal),
             "browsers" => Some(Self::Browsers),
             "obsidian" => Some(Self::Obsidian),
@@ -656,6 +659,7 @@ pub enum PauseFor {
 pub fn tile_name(tile: TileId) -> &'static str {
     match tile {
         TileId::Screen => text!("linux.window.screen"),
+        TileId::Audio => crate::copy::status_audio_label(),
         TileId::Terminal => text!("linux.window.terminal"),
         TileId::Browsers => text!("linux.window.browsers"),
         TileId::Obsidian => text!("linux.copy.obsidian"),
@@ -2785,10 +2789,11 @@ pub struct HomeDeckPartition {
 pub fn partition_home_deck(
     service_answering: bool,
     screen_active: bool,
+    audio_active: bool,
     background: &[BackgroundSourceFact],
 ) -> HomeDeckPartition {
     if !service_answering {
-        let mut visible = vec![TileId::Screen];
+        let mut visible = vec![TileId::Screen, TileId::Audio];
         let mut inactive_background = Vec::new();
         for fact in background {
             if fact.configured_or_was_active {
@@ -2798,7 +2803,9 @@ pub fn partition_home_deck(
             }
         }
         visible.push(TileId::Import);
-        let active_count = usize::from(screen_active) + visible.len().saturating_sub(2);
+        let active_count = usize::from(screen_active)
+            + usize::from(audio_active)
+            + visible.len().saturating_sub(3);
         return HomeDeckPartition {
             visible,
             quiet: Vec::new(),
@@ -2836,10 +2843,11 @@ pub fn partition_home_deck(
         }
     }
 
-    let active_count = usize::from(screen_active) + promoted.len() + settled.len();
+    let active_count =
+        usize::from(screen_active) + usize::from(audio_active) + promoted.len() + settled.len();
     let should_fold = settled.len() > 2 || (active_count >= 5 && !settled.is_empty());
 
-    let mut visible = vec![TileId::Screen];
+    let mut visible = vec![TileId::Screen, TileId::Audio];
     for fact in background {
         let in_inactive = inactive_background.contains(&fact.id);
         let in_quiet = should_fold && settled.iter().any(|s| s.id == fact.id);
@@ -4126,9 +4134,10 @@ mod tests {
             configured_or_was_active: configured,
         };
 
-        // 0-active install: only Screen and Import stay visible; unused Browsers stays in + add more.
+        // 0-active install: Screen, Audio and Import stay visible; unused Browsers stays in + add more.
         let fresh = partition_home_deck(
             true,
+            false,
             false,
             &[
                 make(TileId::Terminal, StateWord::Off, false, false, false),
@@ -4156,7 +4165,10 @@ mod tests {
                 ),
             ],
         );
-        assert_eq!(fresh.visible, vec![TileId::Screen, TileId::Import]);
+        assert_eq!(
+            fresh.visible,
+            vec![TileId::Screen, TileId::Audio, TileId::Import]
+        );
         assert!(fresh.quiet.is_empty());
         assert_eq!(fresh.inactive_background.len(), 5);
         assert_eq!(fresh.active_count, 0);
@@ -4165,6 +4177,7 @@ mod tests {
         let missing_doc = partition_home_deck(
             true,
             true,
+            false,
             &[
                 make(TileId::Terminal, StateWord::Off, false, false, false),
                 make(TileId::Browsers, StateWord::Checking, false, false, false),
@@ -4179,13 +4192,17 @@ mod tests {
                 make(TileId::Folders, StateWord::Checking, false, false, false),
             ],
         );
-        assert_eq!(missing_doc.visible, vec![TileId::Screen, TileId::Import]);
+        assert_eq!(
+            missing_doc.visible,
+            vec![TileId::Screen, TileId::Audio, TileId::Import]
+        );
         assert!(missing_doc.quiet.is_empty());
 
         // Small active set (Screen + 2 healthy bg = 3 total): flat, no fold.
         let small = partition_home_deck(
             true,
             true,
+            false,
             &[
                 make(TileId::Terminal, StateWord::On, false, false, true),
                 make(TileId::Browsers, StateWord::On, false, true, true),
@@ -4204,6 +4221,7 @@ mod tests {
             small.visible,
             vec![
                 TileId::Screen,
+                TileId::Audio,
                 TileId::Terminal,
                 TileId::Browsers,
                 TileId::Import
@@ -4216,6 +4234,7 @@ mod tests {
         let all_running = partition_home_deck(
             true,
             true,
+            false,
             &[
                 make(TileId::Terminal, StateWord::On, false, false, true),
                 make(TileId::Browsers, StateWord::On, false, true, true),
@@ -4224,7 +4243,10 @@ mod tests {
                 make(TileId::Folders, StateWord::Off, false, false, false),
             ],
         );
-        assert_eq!(all_running.visible, vec![TileId::Screen, TileId::Import]);
+        assert_eq!(
+            all_running.visible,
+            vec![TileId::Screen, TileId::Audio, TileId::Import]
+        );
         assert_eq!(
             all_running.quiet,
             vec![
@@ -4242,6 +4264,7 @@ mod tests {
         let all_paused = partition_home_deck(
             true,
             true,
+            false,
             &[
                 make(TileId::Terminal, StateWord::Paused, false, false, true),
                 make(TileId::Browsers, StateWord::Paused, false, true, true),
@@ -4255,6 +4278,7 @@ mod tests {
         let mixed = partition_home_deck(
             true,
             true,
+            false,
             &[
                 make(TileId::Terminal, StateWord::On, false, false, true),
                 make(TileId::Browsers, StateWord::On, false, true, true),
@@ -4272,7 +4296,12 @@ mod tests {
         // NeedsAttention promotes OUT of the quiet fold onto Home.
         assert_eq!(
             mixed.visible,
-            vec![TileId::Screen, TileId::Screenshots, TileId::Import]
+            vec![
+                TileId::Screen,
+                TileId::Audio,
+                TileId::Screenshots,
+                TileId::Import
+            ]
         );
         assert_eq!(
             mixed.quiet,
@@ -4290,6 +4319,7 @@ mod tests {
         let mid_setup = partition_home_deck(
             true,
             true,
+            false,
             &[
                 make(TileId::Terminal, StateWord::ReadyToSetUp, true, false, true),
                 make(TileId::Browsers, StateWord::On, false, true, true),
@@ -4309,6 +4339,7 @@ mod tests {
             mid_setup.visible,
             vec![
                 TileId::Screen,
+                TileId::Audio,
                 TileId::Terminal,
                 TileId::Obsidian,
                 TileId::Screenshots,
@@ -4319,6 +4350,7 @@ mod tests {
 
         // Daemon Stopped/Checking/Unavailable keeps configured feeders visible without folding.
         let stopped = partition_home_deck(
+            false,
             false,
             false,
             &[
@@ -4339,6 +4371,7 @@ mod tests {
             stopped.visible,
             vec![
                 TileId::Screen,
+                TileId::Audio,
                 TileId::Terminal,
                 TileId::Browsers,
                 TileId::Obsidian,
@@ -5246,6 +5279,7 @@ mod tests {
     fn tile_id_from_slug_allows_all_seven_sources_and_rejects_unknown() {
         for (slug, expected) in [
             ("screen", Some(TileId::Screen)),
+            ("audio", Some(TileId::Audio)),
             ("terminal", Some(TileId::Terminal)),
             ("browsers", Some(TileId::Browsers)),
             ("obsidian", Some(TileId::Obsidian)),

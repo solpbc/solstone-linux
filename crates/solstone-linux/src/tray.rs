@@ -27,7 +27,7 @@ pub enum TrayCommand {
     OpenConfig,
     CopyInstructions,
     /// The owner's desktop-capture switch, already saved.
-    SetDesktopCapture(bool),
+    SetDesktopCapture(bool, bool),
     /// Owner asked to retry starting screen intake right away.
     RetryScreen,
     Quit,

@@ -79,7 +79,7 @@ m6c696e75782e6164646d6f72652e6c6f63616c666f6c6465727364657363 = चुने ग
 
 m6c696e75782e6164646d6f72652e6c6f63616c6f6273696469616e64657363 = लोकल वॉल्ट से Markdown नोट
 
-m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = स्क्रीन, ऑडियो और डेस्कटॉप गतिविधि
+m6c696e75782e6164646d6f72652e6c6f63616c73637265656e64657363 = your screen and desktop activity
 
 m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = इस कंप्यूटर पर सहेजे गए स्क्रीनशॉट
 
@@ -2950,6 +2950,14 @@ m6c696e75782e77696e646f772e6164646d6f7265 = और जोड़ें
 
 m6c696e75782e77696e646f772e616c6c6361756768747570 = सिंक पूरा है
 
+m6c696e75782e77696e646f772e617564696f61637469766974796f6e6c79 = under screen, turn off "activity only", save settings, then restart the app.
+
+m6c696e75782e77696e646f772e617564696f627265617468 = the solstone app takes in sound for your journal, even when screen is off.
+
+m6c696e75782e77696e646f772e617564696f696e70757473 = microphone and computer sound
+
+m6c696e75782e77696e646f772e617564696f756e617661696c61626c65 = check your sound settings, then turn audio off and back on.
+
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
 m6c696e75782e77696e646f772e62726f7773657264697363617264 = discard waiting browser pages
@@ -3044,7 +3052,7 @@ m6c696e75782e77696e646f772e73637265656e617564696f616e6461637469766974797374696c6
 
 m6c696e75782e77696e646f772e73637265656e617564696f7374696c6c6f6e = ऑडियो अब भी चालू है।
 
-m6c696e75782e77696e646f772e73637265656e627265617468 = इसके चालू रहने पर solstone ऐप आपकी स्क्रीन पर जो है, आवाज़ और इस्तेमाल हो रहे ऐप और विंडो लेता है, और वह सब आपके जर्नल में जाता है।
+m6c696e75782e77696e646f772e73637265656e627265617468 = the solstone app takes in what's on your screen for your journal. desktop activity starts with screen unless you turn it off below.
 
 m6c696e75782e77696e646f772e73637265656e6c6f67696e756e617661696c61626c65 = यह जाँच नहीं हो सकी कि कौन-सा सत्र स्क्रीन पर खुला है।
 
@@ -3056,7 +3064,7 @@ m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473783131 = �
 
 m6c696e75782e77696e646f772e73637265656e7265747279696e67 = पहली कोशिश में स्क्रीन लेना शुरू नहीं हुआ। थोड़ी देर में फिर कोशिश होगी।
 
-m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = स्क्रीन साझा करने की अनुमति नहीं मिली। स्क्रीन साझा करने के लिए "फिर कोशिश करें" चुनें।
+m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = screen sharing wasn't allowed. choose try again to share your screen, or turn off screen to stop desktop activity.
 
 m6c696e75782e77696e646f772e73637265656e736f756e64 = sound covers your microphone and what this computer plays. if one isn't available, the other still comes in.
 
