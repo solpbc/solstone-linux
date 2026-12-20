@@ -45,9 +45,6 @@ const PANE_WIDTH: i32 = 360;
 /// Space between the deck and the pane's hairline. The shelf inset stays 8 px.
 const PANE_GUTTER: i32 = 24;
 const GLYPH_IMPORT: &str = r#"<path d="M12 3v11m-4-4 4 4 4-4M4 14v6h16v-6"/>"#;
-fn off_sub() -> &'static str {
-    text!("linux.window.offsub")
-}
 fn screen_waiting() -> &'static str {
     text!("linux.window.screenwaiting")
 }
@@ -301,8 +298,8 @@ fn visible_waiting_rows(waiting_sources: &[String]) -> Vec<WaitingSourceTarget> 
         }
     }
     rows.sort_by_key(|target| match target {
-        WaitingSourceTarget::Tile(TileId::Screen) => 0_u8,
-        WaitingSourceTarget::Tile(TileId::Audio) => 1,
+        WaitingSourceTarget::Tile(TileId::Audio) => 0_u8,
+        WaitingSourceTarget::Tile(TileId::Screen) => 1,
         WaitingSourceTarget::Tile(TileId::Terminal) => 2,
         WaitingSourceTarget::Tile(TileId::Browsers) => 3,
         WaitingSourceTarget::Tile(TileId::Obsidian) => 4,
@@ -405,6 +402,9 @@ struct DeckState {
     row: Rc<Cell<ShelfRow>>,
     shelf_open: Rc<Cell<bool>>,
     page_open: Rc<Cell<bool>>,
+    unpaired_status_requested: Rc<Cell<bool>>,
+    welcome_connect: Rc<Cell<bool>>,
+    service_wake: Rc<tokio::sync::Notify>,
     catalog: Rc<RefCell<CatalogState>>,
     runtime: Rc<RefCell<DeckRuntime>>,
     tiles: Rc<RefCell<home_tiles::TilesState>>,
@@ -463,6 +463,7 @@ struct View {
     config_path: Option<String>,
     connection: Option<String>,
     last_reached: Option<String>,
+    kept_bytes: u64,
     kept: String,
     activity_source: bool,
     activity_titles: bool,
@@ -545,6 +546,7 @@ struct ServiceSnap {
     imports: Option<solstone_linux::import::ImportDocument>,
     import_discovery: Option<shell_model::discovery_model::ImportDiscoveryState>,
     takeout_photos_raw: Option<String>,
+    kept_bytes: u64,
     kept: String,
     /// The running app's own pause: `Some(bounded)` while it is paused.
     pause_bounded: Option<bool>,
@@ -593,6 +595,7 @@ impl ServiceSnap {
             imports: None,
             import_discovery: None,
             takeout_photos_raw: None,
+            kept_bytes: 0,
             kept: text!("linux.window.nothingyet").to_owned(),
             pause_bounded: None,
             mark: None,
@@ -894,7 +897,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
 
     let built = make_pane();
     place_pane(&chrome.body, &built.root);
-    let (journal, journal_label, journal_mark) = journal_pill();
+    let (journal, journal_row, journal_label, journal_mark) = journal_pill();
+    journal.connect_clicked(|_| show_journal());
+    journal.set_visible(false);
 
     let column = gtk::Box::new(gtk::Orientation::Vertical, 12);
     column.add_css_class("sol-deck-column");
@@ -913,7 +918,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     status_home.add_css_class("flat");
     status_home.connect_clicked(|_| show_home());
     built.page.status.prepend(&status_home);
-    let home_setup = welcome::journal_actions();
+    let home_setup = welcome::primary_journal_actions();
+    home_setup.set_margin_top(6);
+    home_setup.set_margin_bottom(8);
     home_setup.set_visible(false);
     deck_content.append(&home_setup);
     column.append(&journal);
@@ -971,6 +978,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         welcome,
         home_setup,
         status_home,
+        ground: chrome.ground.clone(),
         window: window.clone(),
         shelf: chrome.shelf.clone(),
         body: chrome.body.clone(),
@@ -1012,15 +1020,14 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         resume_button,
         start_button,
         start_note,
-        start: RefCell::new(StartUi {
-            presence: None,
-            flight: StartFlight::Idle,
-            detail: String::new(),
-        }),
+        start: RefCell::new(StartUi::new()),
         shelf_button: shelf_button.clone(),
         tiles,
         add_more,
+        unpaired_setup_pane: built.unpaired_setup_pane,
+        sources_head: built.sources_head,
         facts: built.facts,
+        journal_head: built.journal_head,
         lead_count: built.lead_count,
         lead_mark: built.lead_mark,
         lead: built.lead,
@@ -1044,6 +1051,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         import_attention_a11y: built.import_attention_a11y,
         shelf_rows,
         journal,
+        journal_row,
         journal_label,
         journal_mark,
         journal_mark_shown: RefCell::new(None),
@@ -1058,6 +1066,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         row: Rc::clone(&row),
         shelf_open: Rc::clone(&shelf_open),
         page_open: Rc::clone(&page_open),
+        unpaired_status_requested: Rc::new(Cell::new(false)),
+        welcome_connect: Rc::new(Cell::new(false)),
+        service_wake: Rc::new(tokio::sync::Notify::new()),
         catalog: Rc::new(RefCell::new(initial_catalog)),
         runtime: Rc::new(RefCell::new(DeckRuntime {
             last_active_bg: BTreeSet::new(),
@@ -1267,7 +1278,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
                 switch.set_sensitive(false);
                 let state = Rc::clone(&state_toggle_local);
                 glib::MainContext::default().spawn_local(async move {
-                    let done = save_owner_switch(which, on).await;
+                    let done = toggle_owner_switch(&state, which, on).await;
                     switch.set_sensitive(true);
                     let terminal_on = done && which == OwnerSwitch::Terminal && on;
                     if terminal_on {
@@ -1310,6 +1321,12 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
                 });
             }),
             on_retry_catalog: Rc::new(move || fetch_catalog(&state_retry, true)),
+            on_create_journal: Rc::new(|| {
+                crate::ui::open_setup(welcome::Destination::Create);
+            }),
+            on_connect_journal: Rc::new(|| {
+                crate::ui::open_setup(welcome::Destination::Connect);
+            }),
             on_open_journal_shelf: Rc::new(move || {
                 show_shelf_row(&state_journal_shelf, ShelfRow::Journal)
             }),
@@ -1327,14 +1344,22 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         let back: Rc<dyn Fn()> = Rc::new(move || close_pane(&state_back, false));
         let state_pill = Rc::clone(&state);
         pill.connect_clicked(move |_| {
+            state_pill.unpaired_status_requested.set(true);
             let narrow =
                 shell_model::width_class(state_pill.ui.window.width()) == WidthClass::Phone;
             if narrow && !state_pill.page_open.get() {
                 state_pill.page_open.set(true);
+                state_pill.ui.unpaired_setup_pane.set_visible(false);
+                state_pill.ui.page.show_status();
+                apply_layout(&state_pill);
+            } else if !narrow && !state_pill.page_open.get() {
+                state_pill.ui.unpaired_setup_pane.set_visible(false);
                 state_pill.ui.page.show_status();
                 apply_layout(&state_pill);
             } else {
                 close_pane(&state_pill, false);
+                state_pill.unpaired_status_requested.set(true);
+                apply_layout(&state_pill);
             }
         });
         let state_close_btn = Rc::clone(&state);
@@ -1484,16 +1509,62 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             maybe_record_discovery_seen(&state_focus, &snap);
         }
     });
-    focus_window.connect_map(move |window| {
-        window.set_focus_visible(false);
-        let none: Option<&gtk::Widget> = None;
-        gtk::prelude::GtkWindowExt::set_focus(window, none);
-    });
+    // Wire live window resize hooks so Welcome (400x480 compact adaptation) and Dedicated
+    // Connect reflow immediately without waiting on the 2-second service poll.
+    {
+        let last_size = Rc::new(Cell::new((0i32, 0i32)));
+        let resize_pending = Rc::new(Cell::new(false));
+        let surface_hooked = Rc::new(Cell::new(false));
+        let schedule_resize = {
+            let state = Rc::clone(&state);
+            let last_size = Rc::clone(&last_size);
+            let resize_pending = Rc::clone(&resize_pending);
+            Rc::new(move |w: i32, h: i32| {
+                if w <= 1 || h <= 1 || last_size.get() == (w, h) {
+                    return;
+                }
+                last_size.set((w, h));
+                if resize_pending.replace(true) {
+                    return;
+                }
+                let state = Rc::clone(&state);
+                let resize_pending = Rc::clone(&resize_pending);
+                glib::idle_add_local_once(move || {
+                    resize_pending.set(false);
+                    apply_layout(&state);
+                    notify_ui_start_or_layout();
+                });
+            })
+        };
+        let sched_w = Rc::clone(&schedule_resize);
+        focus_window.connect_default_width_notify(move |win| {
+            sched_w(win.default_width(), win.default_height());
+        });
+        let sched_h = Rc::clone(&schedule_resize);
+        focus_window.connect_default_height_notify(move |win| {
+            sched_h(win.default_width(), win.default_height());
+        });
+        let sched_map = Rc::clone(&schedule_resize);
+        focus_window.connect_map(move |window| {
+            window.set_focus_visible(false);
+            let none: Option<&gtk::Widget> = None;
+            gtk::prelude::GtkWindowExt::set_focus(window, none);
+            if !surface_hooked.replace(true)
+                && let Some(surface) = window.surface()
+            {
+                let sched_surf = Rc::clone(&sched_map);
+                surface.connect_layout(move |_, w, h| {
+                    sched_surf(w, h);
+                });
+            }
+            sched_map(window.width(), window.height());
+        });
+    }
 
     {
-        let starter = Rc::clone(&ui);
+        let state_start = Rc::clone(&state);
         ui.start_button
-            .connect_clicked(move |_| begin_start(&starter));
+            .connect_clicked(move |_| retry_service_start_for_state(&state_start));
     }
 
     {
@@ -1531,6 +1602,143 @@ thread_local! {
     /// `quit solstone` on help, shown while no panel menu carries it.
     static QUIT_ROW: RefCell<Option<gtk::Widget>> = const { RefCell::new(None) };
     static ACTIVE_STATE: RefCell<Option<std::rc::Weak<DeckState>>> = const { RefCell::new(None) };
+    static UI_START_OR_LAYOUT_CB: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static UI_SERVICE_ANSWERING_CB: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+}
+
+pub(crate) fn register_ui_callbacks(
+    on_start_or_layout: Rc<dyn Fn()>,
+    on_service_answering: Rc<dyn Fn()>,
+) {
+    UI_START_OR_LAYOUT_CB.with(|slot| *slot.borrow_mut() = Some(on_start_or_layout));
+    UI_SERVICE_ANSWERING_CB.with(|slot| *slot.borrow_mut() = Some(on_service_answering));
+}
+
+fn notify_ui_start_or_layout() {
+    let cb = UI_START_OR_LAYOUT_CB.with(|slot| slot.borrow().clone());
+    if let Some(cb) = cb {
+        cb();
+    }
+}
+
+fn notify_ui_service_answering() {
+    let cb = UI_SERVICE_ANSWERING_CB.with(|slot| slot.borrow().clone());
+    if let Some(cb) = cb {
+        cb();
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ServiceStartPhase {
+    Idle,
+    Starting,
+    Failed,
+    Answering,
+    Unavailable,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ServiceStartSnapshot {
+    pub phase: ServiceStartPhase,
+    pub detail: String,
+}
+
+pub(crate) fn start_snapshot() -> ServiceStartSnapshot {
+    let mut snap = ServiceStartSnapshot {
+        phase: ServiceStartPhase::Idle,
+        detail: String::new(),
+    };
+    with_active_state(|state| {
+        let reading = current_snap().reading;
+        snap = state.ui.start.borrow().snapshot(reading);
+    });
+    snap
+}
+
+pub(crate) fn retry_service_start() {
+    with_active_state(retry_service_start_for_state);
+}
+
+pub(crate) fn window_width() -> i32 {
+    let mut width = 1180;
+    with_active_state(|state| {
+        let measured = state.ui.window.width();
+        width = if measured > 1 {
+            measured
+        } else {
+            state.ui.window.default_width()
+        };
+    });
+    width
+}
+
+pub(crate) fn is_welcome_connect() -> bool {
+    let mut active = false;
+    with_active_state(|state| active = state.welcome_connect.get());
+    active
+}
+
+pub(crate) fn return_to_welcome() {
+    with_active_state(|state| {
+        state.welcome_connect.set(false);
+        if let Some(first) = &state.ui.welcome {
+            first.restore();
+        }
+        state.row.set(ShelfRow::Home);
+        apply_layout(state);
+        notify_ui_start_or_layout();
+    });
+}
+
+pub(crate) fn begin_from_welcome_home() {
+    with_active_state(|state| {
+        state.welcome_connect.set(false);
+        if let Some(first) = &state.ui.welcome {
+            first.leave();
+        }
+        ensure_service_started_for_state(state);
+        close_pane(state, false);
+        notify_ui_start_or_layout();
+    });
+}
+
+pub(crate) fn show_journal_setup(goal: welcome::Destination) {
+    with_active_state(|state| match goal {
+        welcome::Destination::Connect => {
+            let from_welcome = state
+                .ui
+                .welcome
+                .as_ref()
+                .is_some_and(|w| w.scroll.get_visible());
+            if from_welcome {
+                if let Some(first) = &state.ui.welcome {
+                    first.hide_temporarily();
+                }
+                state.welcome_connect.set(true);
+            } else {
+                state.welcome_connect.set(false);
+                if let Some(first) = &state.ui.welcome {
+                    first.leave();
+                }
+            }
+            clear_browsers_discard_feedback(&state.ui.page);
+            state.row.set(ShelfRow::Journal);
+            if shelf_button_mode(state.ui.window.width()) {
+                state.shelf_open.set(false);
+            }
+            ensure_service_started_for_state(state);
+            apply_layout(state);
+            notify_ui_start_or_layout();
+        }
+        welcome::Destination::Create => {
+            state.welcome_connect.set(false);
+            show_shelf_row(state, ShelfRow::Journal);
+            notify_ui_start_or_layout();
+        }
+        welcome::Destination::Home => {
+            begin_from_welcome_home();
+        }
+    });
 }
 
 fn with_active_state(f: impl FnOnce(&Rc<DeckState>)) {
@@ -1638,12 +1846,6 @@ fn confirm_remove_held_segment(segment_key: String) {
             }
         });
     });
-}
-
-pub fn offers_start() -> bool {
-    let mut offered = false;
-    with_active_state(|state| offered = state.ui.start_button.get_visible());
-    offered
 }
 
 /// Open the journal row, where pairing lives.
@@ -1809,6 +2011,7 @@ struct Ui {
     welcome: Option<welcome::Welcome>,
     home_setup: gtk::Box,
     status_home: gtk::Button,
+    ground: sun_bg::GroundControl,
     #[cfg(feature = "glow")]
     glow: glow::Panel,
     window: gtk::ApplicationWindow,
@@ -1857,7 +2060,10 @@ struct Ui {
     shelf_button: gtk::Button,
     tiles: Vec<TileWidgets>,
     add_more: Card,
-    facts: [FactWidgets; 6],
+    unpaired_setup_pane: gtk::ScrolledWindow,
+    sources_head: gtk::Box,
+    facts: [FactWidgets; 7],
+    journal_head: gtk::Label,
     lead_count: gtk::Label,
     lead_mark: gtk::DrawingArea,
     lead: gtk::Label,
@@ -1879,7 +2085,8 @@ struct Ui {
     import_attention_mark: gtk::DrawingArea,
     import_attention_a11y: gtk::Label,
     shelf_rows: Vec<ShelfWidgets>,
-    journal: gtk::Box,
+    journal: gtk::Button,
+    journal_row: gtk::Box,
     journal_label: gtk::Label,
     journal_mark: gtk::DrawingArea,
     /// The mark the pill is drawing now, so a repaint redraws only a new one.
@@ -2431,7 +2638,10 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
 
 struct BuiltPane {
     root: gtk::Box,
-    facts: [FactWidgets; 6],
+    unpaired_setup_pane: gtk::ScrolledWindow,
+    sources_head: gtk::Box,
+    facts: [FactWidgets; 7],
+    journal_head: gtk::Label,
     lead_count: gtk::Label,
     lead_mark: gtk::DrawingArea,
     lead: gtk::Label,
@@ -2496,7 +2706,7 @@ fn make_pane() -> BuiltPane {
     lead_row.append(&lead_mark);
     lead_row.append(&lead);
     // Pairing stays on the journal page. This button does not open another flow.
-    let connect = welcome::journal_actions();
+    let connect = welcome::primary_journal_actions();
     let soft = gtk::Label::new(None);
     soft.add_css_class("sol-faint");
     soft.set_halign(gtk::Align::Start);
@@ -2537,12 +2747,12 @@ fn make_pane() -> BuiltPane {
     status.append(&head);
 
     let rows = [
-        (TileId::Screen, text!("linux.window.screen"), GLYPH_SCREEN),
         (
             TileId::Audio,
             text!("linux.copy.audio"),
             add_more_page::catalog_icon_paths("mic"),
         ),
+        (TileId::Screen, text!("linux.window.screen"), GLYPH_SCREEN),
         (
             TileId::Terminal,
             text!("linux.window.terminal"),
@@ -2649,6 +2859,9 @@ fn make_pane() -> BuiltPane {
     status_container.append(&status_scroll);
     pane.append(&status_container);
 
+    let unpaired_setup_pane = make_unpaired_setup_pane();
+    pane.append(&unpaired_setup_pane);
+
     let page = make_source_page(status_container);
     pane.append(&page.box_);
     pane.append(&page.add_more.root);
@@ -2660,10 +2873,14 @@ fn make_pane() -> BuiltPane {
         facts.remove(0),
         facts.remove(0),
         facts.remove(0),
+        facts.remove(0),
     ];
     BuiltPane {
         root: pane,
+        unpaired_setup_pane,
+        sources_head: head,
         facts,
+        journal_head,
         lead_count,
         lead_mark,
         lead,
@@ -3588,10 +3805,98 @@ fn status_pill() -> (gtk::Button, gtk::DrawingArea, gtk::Label) {
     (pill, mark, label)
 }
 
-fn journal_pill() -> (gtk::Box, gtk::Label, gtk::DrawingArea) {
+fn make_unpaired_setup_pane() -> gtk::ScrolledWindow {
+    let scroll = gtk::ScrolledWindow::new();
+    scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    scroll.set_propagate_natural_width(false);
+    scroll.set_vexpand(true);
+    scroll.set_hexpand(true);
+    scroll.set_visible(false);
+
+    let body = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    body.set_hexpand(true);
+
+    let heading = gtk::Label::new(Some(text!("linux.window.yourjournal")));
+    heading.add_css_class("sol-display");
+    heading.add_css_class("sol-pane-title");
+    heading.add_css_class("sol-ink");
+    heading.set_halign(gtk::Align::Start);
+    body.append(&heading);
+
+    // Paper-backed `your · journal` placeholder mark badge.
+    let badge = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    badge.add_css_class("sol-journal-badge");
+    badge.set_halign(gtk::Align::Start);
+    let left_chip = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    left_chip.add_css_class("sol-chip");
+    left_chip.set_size_request(11, 11);
+    let right_chip = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    right_chip.add_css_class("sol-chip");
+    right_chip.set_size_request(11, 11);
+    let badge_label = gtk::Label::new(Some(text!("linux.window.yourjournal.vc43fd4d5")));
+    badge_label.add_css_class("sol-display");
+    badge_label.add_css_class("sol-ink");
+    badge.append(&left_chip);
+    badge.append(&right_chip);
+    badge.append(&badge_label);
+    body.append(&badge);
+
+    let lead = note_label(Some(text!("linux.welcome.local")));
+    lead.set_max_width_chars(32);
+    body.append(&lead);
+
+    // Door 1: create a new journal.
+    let create_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    create_card.add_css_class("sol-door-card");
+    let create_title = gtk::Label::new(Some(text!("linux.local.doorcreate")));
+    create_title.add_css_class("sol-ink");
+    create_title.add_css_class("sol-import-name");
+    create_title.set_halign(gtk::Align::Start);
+    create_title.set_xalign(0.0);
+    create_title.set_wrap(true);
+    let create_btn = welcome::action_styled(
+        text!("linux.welcome.create"),
+        welcome::Destination::Create,
+        true,
+    );
+    create_btn.set_halign(gtk::Align::Start);
+    create_card.append(&create_title);
+    create_card.append(&create_btn);
+    body.append(&create_card);
+
+    // Door 2: connect an existing journal.
+    let connect_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    connect_card.add_css_class("sol-door-card");
+    let connect_title = gtk::Label::new(Some(text!("linux.local.doorhaveone")));
+    connect_title.add_css_class("sol-ink");
+    connect_title.add_css_class("sol-import-name");
+    connect_title.set_halign(gtk::Align::Start);
+    connect_title.set_xalign(0.0);
+    connect_title.set_wrap(true);
+    let connect_sub = note_label(Some(text!("linux.local.doorhaveonesub")));
+    connect_sub.add_css_class("sol-quiet");
+    let connect_btn = welcome::action_styled(
+        text!("linux.welcome.connectsubmit"),
+        welcome::Destination::Connect,
+        false,
+    );
+    connect_btn.set_halign(gtk::Align::Start);
+    connect_card.append(&connect_title);
+    connect_card.append(&connect_sub);
+    connect_card.append(&connect_btn);
+    body.append(&connect_card);
+
+    scroll.set_child(Some(&body));
+    scroll
+}
+
+fn journal_pill() -> (gtk::Button, gtk::Box, gtk::Label, gtk::DrawingArea) {
+    let button = gtk::Button::new();
+    button.set_halign(gtk::Align::Center);
+    button.set_has_frame(false);
+    button.add_css_class("sol-journal");
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 9);
     row.set_halign(gtk::Align::Center);
-    row.add_css_class("sol-journal");
     let left = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     left.add_css_class("sol-chip");
     left.add_css_class("sol-chip-a");
@@ -3610,7 +3915,8 @@ fn journal_pill() -> (gtk::Box, gtk::Label, gtk::DrawingArea) {
     row.append(&right);
     row.append(&mark);
     row.append(&label);
-    (row, label, mark)
+    button.set_child(Some(&row));
+    (button, row, label, mark)
 }
 
 fn wire_pause(state: &Rc<DeckState>) {
@@ -3738,7 +4044,7 @@ fn wire_page_switch(state: &Rc<DeckState>) {
         let painting = Rc::clone(&painting);
         let state = Rc::clone(&state_cb);
         glib::MainContext::default().spawn_local(async move {
-            let done = save_owner_switch(which, on).await;
+            let done = toggle_owner_switch(&state, which, on).await;
             switch.set_sensitive(true);
             let terminal_on = done && which == OwnerSwitch::Terminal && on;
             if terminal_on {
@@ -4435,7 +4741,7 @@ fn wire_switch(switch: Option<&gtk::Switch>, which: OwnerSwitch, state: Rc<DeckS
         let switch = switch.clone();
         let state = Rc::clone(&state);
         glib::MainContext::default().spawn_local(async move {
-            let done = save_owner_switch(which, on).await;
+            let done = toggle_owner_switch(&state, which, on).await;
             switch.set_sensitive(true);
             let terminal_on = done && which == OwnerSwitch::Terminal && on;
             if terminal_on {
@@ -4456,27 +4762,73 @@ fn wire_switch(switch: Option<&gtk::Switch>, which: OwnerSwitch, state: Rc<DeckS
     });
 }
 
-/// Screen, audio and terminal go to the running app, which saves the switch and applies it
-/// at once. With no app running there is nothing to apply it to, so the switch is
-/// saved for its next start, the way the command line does it.
-async fn save_owner_switch(which: OwnerSwitch, on: bool) -> bool {
-    let field = match which {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SwitchSaveOutcome {
+    AppliedViaDbus,
+    SavedForStart,
+    Failed,
+}
+
+fn owner_switch_field(which: OwnerSwitch) -> &'static str {
+    match which {
         OwnerSwitch::Screen => "screen_capture",
         OwnerSwitch::Audio => "audio_capture",
         OwnerSwitch::Terminal => "terminal",
-    };
+    }
+}
+
+/// Screen, audio and terminal go to the running app, which saves the switch and applies it
+/// at once. With no app running there is nothing to apply it to, so the switch is
+/// saved for its next start, the way the command line does it.
+async fn save_owner_switch(which: OwnerSwitch, on: bool) -> SwitchSaveOutcome {
+    let field = owner_switch_field(which);
     let save_for_start =
         || config::set_owner_switch(&config::ConfigPaths::default(), which, on).is_ok();
     let Ok(client) = crate::dbus_session::session_client().await else {
-        return false;
+        return SwitchSaveOutcome::Failed;
     };
     match crate::dbus_session::note_result(
         &client,
         client.write_setting(field, &on.to_string()).await,
     ) {
-        Ok(reply) => setting_taken(&reply),
-        Err(solstone_linux::dbus_client::ControlClientError::NoOwner) => save_for_start(),
-        Err(_) => false,
+        Ok(reply) => {
+            if setting_taken(&reply) {
+                SwitchSaveOutcome::AppliedViaDbus
+            } else {
+                SwitchSaveOutcome::Failed
+            }
+        }
+        Err(solstone_linux::dbus_client::ControlClientError::NoOwner) => {
+            if save_for_start() {
+                SwitchSaveOutcome::SavedForStart
+            } else {
+                SwitchSaveOutcome::Failed
+            }
+        }
+        Err(_) => SwitchSaveOutcome::Failed,
+    }
+}
+
+/// Persist a local `OwnerSwitch` toggle, recording a pending replay write when the
+/// daemon is booting (or about to boot) so switch flips during boot are never lost,
+/// and transparently auto-starting the stopped local service when toggled ON.
+async fn toggle_owner_switch(state: &Rc<DeckState>, which: OwnerSwitch, on: bool) -> bool {
+    let was_starting = {
+        let start = state.ui.start.borrow();
+        start.flight == StartFlight::Starting || start.auto_start_armed
+    };
+    match save_owner_switch(which, on).await {
+        SwitchSaveOutcome::AppliedViaDbus => true,
+        SwitchSaveOutcome::SavedForStart => {
+            if was_starting || on {
+                state.ui.start.borrow_mut().record_pending_switch(which, on);
+            }
+            if on {
+                ensure_service_started_for_state(state);
+            }
+            true
+        }
+        SwitchSaveOutcome::Failed => false,
     }
 }
 
@@ -4515,9 +4867,11 @@ fn clear_browsers_discard_feedback(page: &Page) {
 }
 
 fn open_tile(state: &Rc<DeckState>, id: TileId) {
+    state.welcome_connect.set(false);
     if let Some(first) = &state.ui.welcome {
         first.leave();
     }
+    state.ui.unpaired_setup_pane.set_visible(false);
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
     if id != TileId::Browsers || state.selected.get() != Some(SelectedPane::Tile(TileId::Browsers))
     {
@@ -4549,10 +4903,12 @@ fn open_tile(state: &Rc<DeckState>, id: TileId) {
 }
 
 fn open_add_more(state: &Rc<DeckState>) {
+    state.welcome_connect.set(false);
     clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(ShelfRow::Home);
     state.selected.set(Some(SelectedPane::AddMore));
     state.page_open.set(true);
+    state.ui.unpaired_setup_pane.set_visible(false);
     state.ui.page.add_more.clear_open_error();
     let config = config::load_config(config::ConfigPaths::default()).config;
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
@@ -4566,6 +4922,7 @@ fn open_add_more(state: &Rc<DeckState>) {
 }
 
 fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
+    state.welcome_connect.set(false);
     if let Some(first) = &state.ui.welcome {
         first.leave();
     }
@@ -4574,6 +4931,10 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
     state.row.set(ShelfRow::Home);
     state.selected.set(None);
     state.page_open.set(false);
+    let phone = shell_model::width_class(state.ui.window.width()) == WidthClass::Phone;
+    if phone {
+        state.unpaired_status_requested.set(false);
+    }
     state.ui.page.show_status();
     apply_layout(state);
     if !restore_focus {
@@ -4615,6 +4976,7 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
 }
 
 fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
+    state.welcome_connect.set(false);
     if let Some(first) = &state.ui.welcome {
         first.leave();
     }
@@ -4627,6 +4989,7 @@ fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
     if which == ShelfRow::Home {
         state.selected.set(None);
         state.page_open.set(false);
+        state.unpaired_status_requested.set(false);
         state.ui.page.show_status();
     }
     if shelf_button_mode(state.ui.window.width()) {
@@ -4899,12 +5262,91 @@ fn refresh(state: &Rc<DeckState>) {
     apply_layout_with_config(state, &config);
 }
 
+fn any_local_source_active(view: &View) -> bool {
+    let active_word = |w: StateWord| matches!(w, StateWord::On | StateWord::SettingUp);
+    view.screen_on
+        || view.activity_running
+        || active_word(view.screen)
+        || view.audio_on
+        || active_word(view.audio)
+        || view.terminal_on
+        || active_word(view.terminal)
+        || active_word(view.browsers)
+        || active_word(view.obsidian)
+        || active_word(view.screenshots)
+        || active_word(view.folders)
+        || view.agent_sessions.claude_code.enabled
+        || active_word(view.claude_code)
+        || view.agent_sessions.codex.enabled
+        || active_word(view.codex)
+}
+
+fn source_has_intake(id: TileId, file: &IntakeFile) -> bool {
+    match file {
+        IntakeFile::Rows(rows) => {
+            let counter = match id {
+                TileId::Screen => &rows.screen,
+                TileId::Audio => &rows.audio,
+                TileId::Terminal => &rows.terminal,
+                TileId::Browsers => &rows.browsers,
+                TileId::Obsidian => &rows.obsidian,
+                TileId::Screenshots => &rows.screenshots,
+                TileId::Folders => &rows.folders,
+                TileId::Import => &rows.imports,
+                TileId::ClaudeCode | TileId::Codex => return false,
+            };
+            counter.total > 0 || counter.last.is_some()
+        }
+        IntakeFile::Missing | IntakeFile::Refused => false,
+    }
+}
+
+fn intake_has_any_rows(file: &IntakeFile) -> bool {
+    match file {
+        IntakeFile::Missing => false,
+        IntakeFile::Refused => true,
+        IntakeFile::Rows(rows) => [
+            &rows.audio,
+            &rows.screen,
+            &rows.terminal,
+            &rows.browsers,
+            &rows.obsidian,
+            &rows.screenshots,
+            &rows.folders,
+            &rows.imports,
+        ]
+        .iter()
+        .any(|c| c.total > 0 || c.last.is_some()),
+    }
+}
+
+fn should_show_unpaired_setup_pane(
+    paired: bool,
+    pending: bool,
+    has_waiting_or_intake: bool,
+    unpaired_status_requested: bool,
+) -> bool {
+    !paired && !pending && !has_waiting_or_intake && !unpaired_status_requested
+}
+
+fn has_waiting_or_intake(view: &View, snap: &ServiceSnap) -> bool {
+    snap.queue.is_some_and(|n| n > 0)
+        || !view.waiting_sources.is_empty()
+        || snap
+            .imports
+            .as_ref()
+            .is_some_and(|d| d.waiting > 0 || d.sending)
+        || view.kept_bytes > 0
+        || intake_has_any_rows(&view.intake)
+}
+
 fn apply_view(state: &DeckState, view: &View) {
     let ui = &state.ui;
     ui.greet.set_text(shell_model::greeting_now());
     let host = HOST_UP.with(|cell| cell.get());
     let show_pause = view.service == ServiceReading::Answering
         && view.pause.is_none()
+        && any_local_source_active(view)
         && shell_model::header_shows_pause(host == Some(true), host.is_none());
     match &view.pause {
         Some(left) => {
@@ -4927,7 +5369,7 @@ fn apply_view(state: &DeckState, view: &View) {
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
     reconcile_discovery_transient_state(&mut state.runtime.borrow_mut(), &snap);
     let extra_staged = current_extra_staged(state, view, &snap);
-    paint_pairing(ui, view, &snap, &extra_staged);
+    paint_pairing(state, view, &snap, &extra_staged);
     if let Some(imports) = &snap.imports {
         ui.page
             .imports
@@ -4974,6 +5416,7 @@ fn apply_view(state: &DeckState, view: &View) {
     ui.page
         .folders
         .update(snap.folders.as_ref(), &view.intake, confirmed);
+    let starting_service = ui.start.borrow().is_starting(view.service);
     let words = [
         view.screen,
         view.terminal,
@@ -4985,9 +5428,20 @@ fn apply_view(state: &DeckState, view: &View) {
         view.codex,
         view.audio,
     ];
-    let subs = tile_subs(view);
+    let subs = tile_subs(view, starting_service);
     for (tile, (word, sub)) in ui.tiles.iter().zip(words.into_iter().zip(subs)) {
-        let word = view.service.source_word().unwrap_or(word);
+        let starting_tile = starting_service && view.service != ServiceReading::Answering;
+        let switch_on = match tile.id {
+            TileId::Screen => view.screen_on,
+            TileId::Audio => view.audio_on,
+            TileId::Terminal => view.terminal_on,
+            _ => false,
+        };
+        let word = if starting_tile {
+            StateWord::Off
+        } else {
+            view.service.source_word().unwrap_or(word)
+        };
         let elsewhere = tile.id == TileId::Obsidian
             && snap.reading == ServiceReading::Answering
             && snap.durable == "confirmed"
@@ -4997,6 +5451,9 @@ fn apply_view(state: &DeckState, view: &View) {
             tile.word
                 .set_text(&solstone_linux::shared_sources::heading(&snap.others));
             Some(elsewhere_sub(&snap.others[0]))
+        } else if starting_tile && switch_on {
+            tile.word.set_text(text!("linux.copy.starting"));
+            sub
         } else {
             tile.word.set_text(shell_model::state_label(word));
             sub
@@ -5076,8 +5533,8 @@ fn apply_view(state: &DeckState, view: &View) {
         paint_import_tile(import_tile, &model);
     }
     let ids = [
-        TileId::Screen,
         TileId::Audio,
+        TileId::Screen,
         TileId::Terminal,
         TileId::Browsers,
         TileId::Obsidian,
@@ -5085,26 +5542,34 @@ fn apply_view(state: &DeckState, view: &View) {
         TileId::Folders,
     ];
     let mut hidden = false;
+    let mut any_fact_visible = false;
     for (fact, id) in ui.facts.iter().zip(ids) {
-        if id == TileId::Terminal {
-            fact.row.set_visible(view.terminal_visible);
-            if !view.terminal_visible {
-                continue;
-            }
-        }
         let (so_far, last) = facts_for(id, &view.intake);
+        if so_far.is_none() && (id != TileId::Terminal || view.terminal_visible) {
+            hidden = true;
+        }
+        let show_row = if id == TileId::Terminal && !view.terminal_visible {
+            false
+        } else if !view.paired {
+            source_has_intake(id, &view.intake)
+        } else {
+            true
+        };
+        fact.row.set_visible(show_row);
+        if !show_row {
+            continue;
+        }
+        any_fact_visible = true;
         match &so_far {
             Some(text) => fact.so_far.set_text(text),
-            None => {
-                fact.so_far.set_text("");
-                hidden = true;
-            }
+            None => fact.so_far.set_text(""),
         }
         match &last {
             Some(text) => fact.last.set_text(text),
             None => fact.last.set_text(""),
         }
     }
+    ui.sources_head.set_visible(any_fact_visible);
     ui.kept.set_text(&view.kept);
     // A switch waiting on its save keeps the owner's flip until the app answers.
     ui.computer_painting.set(true);
@@ -5453,19 +5918,19 @@ fn build_add_more_input(
     config: &config::Config,
 ) -> AddMoreInput {
     let partition = compute_home_partition(state, view, snap, config);
-    let subs = tile_subs(view);
+    let subs = tile_subs(view, state.ui.start.borrow().is_starting(view.service));
     let mut raw_words = vec![
-        (
-            TileId::Screen,
-            view.screen,
-            subs[0].clone(),
-            Some(view.screen_on),
-        ),
         (
             TileId::Audio,
             view.audio,
             subs[8].clone(),
             Some(view.audio_on),
+        ),
+        (
+            TileId::Screen,
+            view.screen,
+            subs[0].clone(),
+            Some(view.screen_on),
         ),
     ];
     if view.terminal_visible {
@@ -5669,7 +6134,7 @@ fn paint_quiet_fold(
     ui.quiet_chevron_open.set_visible(expanded);
     ui.quiet_rows.set_visible(expanded);
 
-    let subs = tile_subs(view);
+    let subs = tile_subs(view, ui.start.borrow().is_starting(view.service));
     let selected_tile = match state.selected.get() {
         Some(SelectedPane::Tile(id)) if partition.quiet.contains(&id) => Some(id),
         _ => None,
@@ -5787,11 +6252,19 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     } else {
         ui.window.default_width()
     };
+    let measured_h = ui.window.height();
+    let height = if measured_h > 1 {
+        measured_h
+    } else {
+        ui.window.default_height()
+    };
     if let Some(first) = &ui.welcome
         && first.scroll.get_visible()
     {
-        first.layout(width);
+        ui.ground.set_plain(true);
+        first.layout(width, height);
         ui.body.set_margin_start(sun_bg::INSET);
+        ui.body.set_margin_end(sun_bg::INSET);
         ui.shelf.set_visible(false);
         ui.shelf_button.set_visible(false);
         ui.deck_column.set_visible(false);
@@ -5802,6 +6275,26 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
         ui.updates.set_visible(false);
         return;
     }
+    if state.welcome_connect.get() {
+        ui.ground.set_plain(true);
+        ui.body.set_margin_start(sun_bg::INSET);
+        ui.body.set_margin_end(sun_bg::INSET);
+        ui.shelf.set_visible(false);
+        ui.shelf_button.set_visible(false);
+        ui.deck_column.set_visible(false);
+        ui.pane.set_visible(false);
+        ui.other.set_visible(false);
+        ui.journal_slot.remove_css_class("sol-pane");
+        ui.other_box.set_visible(true);
+        ui.journal_slot.set_visible(true);
+        ui.help_slot.set_visible(false);
+        ui.computer.set_visible(false);
+        ui.updates.set_visible(false);
+        return;
+    }
+    ui.ground.set_plain(false);
+    ui.journal_slot.add_css_class("sol-pane");
+    ui.other.set_visible(true);
     let class = shell_model::width_class(width);
     let phone = class == WidthClass::Phone;
     let tuck = shell_model::shelf_button(width);
@@ -5885,9 +6378,27 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
 
     let page_open = state.page_open.get();
     let pane_open = home && (!phone || page_open);
+    let view_ref = state.view.borrow();
+    let unpaired_doors = home
+        && !page_open
+        && should_show_unpaired_setup_pane(
+            view_ref.paired,
+            snap.pending,
+            has_waiting_or_intake(&view_ref, &snap),
+            state.unpaired_status_requested.get(),
+        );
+    let show_compact_setup = phone && !pane_open && !view_ref.paired && !snap.pending;
+    drop(view_ref);
+    if home && !page_open {
+        ui.unpaired_setup_pane.set_visible(unpaired_doors);
+        ui.page.status.set_visible(!unpaired_doors);
+        ui.page.box_.set_visible(false);
+        ui.page.add_more.root.set_visible(false);
+    } else {
+        ui.unpaired_setup_pane.set_visible(false);
+    }
     ui.status_home.set_visible(phone);
-    ui.home_setup
-        .set_visible(phone && !pane_open && ui.connect.get_visible());
+    ui.home_setup.set_visible(show_compact_setup);
     // At Phone width, hide the entire deck content (grid + discovery card + quiet fold)
     // behind an open pane so nothing bleeds beneath.
     ui.deck_content.set_visible(home && !(phone && page_open));
@@ -6272,6 +6783,7 @@ fn read_view(
         config_path: snap.config_path.clone(),
         connection,
         last_reached,
+        kept_bytes: snap.kept_bytes,
         kept: snap.kept,
         activity_source: config.activity_source,
         activity_titles: config.activity_titles,
@@ -7634,8 +8146,66 @@ const DECK_CSS: &str = "\
 .sol-display { font-family: \"Comfortaa\", sans-serif; font-weight: 700; }\
 .sol-greet.sol-display { font-size: 22px; }\
 .sol-name.sol-display { font-size: 17px; }\
-.sol-welcome { background: #FEFCF8; border-radius: 28px; padding: 32px 20px; }\
-window.sol-dark .sol-welcome { background: #2A221C; }\
+.sol-welcome { background: transparent; padding: 24px 20px; }\
+.sol-welcome.sol-welcome-compact { padding: 8px 12px; }\
+.sol-welcome.sol-welcome-compact .sol-greet.sol-display { font-size: 19px; }\
+.sol-wordmark.sol-display { font-size: 18px; }\
+button.link, button.link:visited, button.link > label, button.link:visited > label,\
+button.sol-link-btn, button.sol-link-btn > label,\
+button.sol-welcome-link, button.sol-welcome-link > label {\
+  color: #A15F17;\
+  font-weight: 600;\
+  text-decoration: none;\
+}\
+button.link:hover, button.link:hover > label,\
+button.sol-link-btn:hover, button.sol-link-btn:hover > label,\
+button.sol-welcome-link:hover, button.sol-welcome-link:hover > label {\
+  color: #824A0E;\
+  text-decoration: underline;\
+}\
+window.sol-dark button.link, window.sol-dark button.link:visited,\
+window.sol-dark button.link > label, window.sol-dark button.link:visited > label,\
+window.sol-dark button.sol-link-btn, window.sol-dark button.sol-link-btn > label,\
+window.sol-dark button.sol-welcome-link, window.sol-dark button.sol-welcome-link > label {\
+  color: #F2A754;\
+  font-weight: 600;\
+}\
+window.sol-dark button.link:hover, window.sol-dark button.link:hover > label,\
+window.sol-dark button.sol-link-btn:hover, window.sol-dark button.sol-link-btn:hover > label,\
+window.sol-dark button.sol-welcome-link:hover, window.sol-dark button.sol-welcome-link:hover > label {\
+  color: #F7BC78;\
+}\
+.sol-connect-card {\
+  background-color: #FEFCF8;\
+  border: 1px solid rgba(58, 46, 36, 0.14);\
+  border-radius: 18px;\
+  padding: 20px;\
+}\
+window.sol-dark .sol-connect-card {\
+  background-color: #2A221C;\
+  border-color: rgba(255, 244, 230, 0.16);\
+}\
+.sol-door-card {\
+  background-color: rgba(58, 46, 36, 0.035);\
+  border: 1px solid rgba(58, 46, 36, 0.12);\
+  border-radius: 14px;\
+  padding: 14px;\
+}\
+window.sol-dark .sol-door-card {\
+  background-color: rgba(255, 244, 230, 0.045);\
+  border-color: rgba(255, 244, 230, 0.14);\
+}\
+.sol-journal-badge {\
+  background-color: #FCF3E4;\
+  border: 1px solid rgba(58, 46, 36, 0.14);\
+  border-radius: 999px;\
+  padding: 6px 14px;\
+}\
+window.sol-dark .sol-journal-badge {\
+  background-color: #221C19;\
+  border-color: rgba(255, 244, 230, 0.18);\
+}\
+.sol-journal-badge .sol-display { font-size: 13.5px; }\
 .sol-pane-title.sol-display { font-size: 19px; }\
 .sol-lead.sol-display { font-size: 22px; }\
 .sol-lead-count.sol-display { font-size: 32px; line-height: 1.05; }\
@@ -7864,16 +8434,29 @@ window.sol-dark .sol-shelf.sol-shelf-over {\
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);\
 }\
 .sol-shelf-row { padding: 7px 9px; }\
-.sol-journal {\
+button.sol-journal, .sol-journal {\
   background-color: #FEFCF8;\
+  background-image: none;\
   border: 1px solid rgba(58, 46, 36, 0.16);\
   border-radius: 999px;\
+  box-shadow: none;\
   padding: 7px 16px;\
+  min-height: 0;\
+  min-width: 0;\
 }\
-window.sol-dark .sol-journal {\
+button.sol-journal:hover {\
+  background-color: #F7EFE2;\
+  background-image: none;\
+}\
+window.sol-dark button.sol-journal, window.sol-dark .sol-journal {\
   background-color: #2A221C;\
   border-color: rgba(255, 244, 230, 0.22);\
 }\
+window.sol-dark button.sol-journal:hover {\
+  background-color: #352B23;\
+}\
+button.sol-journal:focus { outline: none; box-shadow: none; }\
+button.sol-journal:focus-visible { outline: 2px solid #E8913A; outline-offset: 2px; }\
 .sol-chip {\
   border-radius: 2px;\
   border: 1.5px dashed #A99C86;\
@@ -8689,7 +9272,7 @@ fn ink_rgb(dark: bool) -> (f64, f64, f64) {
     }
 }
 
-fn widget_dark(widget: &gtk::Widget) -> bool {
+pub(crate) fn widget_dark(widget: &gtk::Widget) -> bool {
     widget
         .ancestor(gtk::Window::static_type())
         .is_some_and(|window| window.has_css_class("sol-dark"))
@@ -8724,17 +9307,20 @@ fn place_fact_value(row: &gtk::Box, value: &gtk::Label, text: &str) {
 
 fn paint_journal_facts(ui: &Ui, view: &View) {
     if !view.paired {
-        ui.kept_row
-            .set_visible(view.service == ServiceReading::Answering);
+        let show_kept = view.service == ServiceReading::Answering && view.kept_bytes > 0;
+        ui.kept_row.set_visible(show_kept);
         ui.connection_row.set_visible(false);
         ui.reached_row.set_visible(false);
+        ui.journal_head.set_visible(show_kept);
         return;
     }
     ui.kept_row.set_visible(false);
+    let mut any_row = false;
     if let Some(text) = &view.connection {
         place_fact_value(&ui.connection_row, &ui.connection, text);
         ui.connection.set_visible(true);
         ui.connection_row.set_visible(true);
+        any_row = true;
     } else {
         ui.connection_row.set_visible(false);
     }
@@ -8742,17 +9328,21 @@ fn paint_journal_facts(ui: &Ui, view: &View) {
         place_fact_value(&ui.reached_row, &ui.reached, text);
         ui.reached.set_visible(true);
         ui.reached_row.set_visible(true);
+        any_row = true;
     } else {
         ui.reached_row.set_visible(false);
     }
+    ui.journal_head.set_visible(any_row);
 }
 
 fn paint_journal_name(ui: &Ui, view: &View) {
+    // Hide the bottom journal pill on all unpaired views (split and compact).
+    ui.journal.set_visible(view.paired);
     let mark = view.mark.as_ref().filter(|_| {
         !view.fixture_mark && (view.paired || view.service != ServiceReading::Answering)
     });
     ui.journal_mark.set_visible(mark.is_some());
-    let mut chip = ui.journal.first_child();
+    let mut chip = ui.journal_row.first_child();
     while let Some(widget) = chip {
         if widget.has_css_class("sol-chip") {
             widget.set_visible(mark.is_none());
@@ -8791,29 +9381,58 @@ fn paint_journal_name(ui: &Ui, view: &View) {
     }
 }
 
-fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[CatalogStagedReview]) {
+fn unpaired_lead_label(local: bool, pending: bool, waiting: &welcome::Waiting) -> String {
+    if pending {
+        return text!("linux.copy.confirmyourjournalsmark").to_owned();
+    }
+    if !local {
+        return text!("linux.window.notpaired").to_owned();
+    }
+    match waiting {
+        welcome::Waiting::Count(n) if *n > 0 => waiting.label(),
+        welcome::Waiting::Count(_) => text!("linux.welcome.here").to_owned(),
+        welcome::Waiting::Uncounted | welcome::Waiting::ImportsOnly(_) => waiting.label(),
+        welcome::Waiting::Unknown => text!("linux.welcome.local").to_owned(),
+    }
+}
+
+fn paint_pairing(
+    state: &DeckState,
+    view: &View,
+    snap: &ServiceSnap,
+    extra_staged: &[CatalogStagedReview],
+) {
+    let ui = &state.ui;
     paint_journal_facts(ui, view);
     paint_journal_name(ui, view);
-    if snap.reading == ServiceReading::Answering
-        && (snap.durable != "unpaired" || snap.pending)
-        && let Some(first) = &ui.welcome
-    {
-        first.leave();
+    if snap.reading == ServiceReading::Answering && (snap.durable != "unpaired" || snap.pending) {
+        state.welcome_connect.set(false);
+        if let Some(first) = &ui.welcome {
+            first.leave();
+        }
     }
     if !view.fixture_mark
         && let Some(line) = view.service.status_line()
     {
-        ui.pill_label.set_text(line);
+        let starting = ui.start.borrow().is_starting(view.service);
+        let display_line = if starting {
+            text!("linux.copy.starting")
+        } else {
+            line
+        };
+        ui.pill_label.set_text(display_line);
         ui.lead_count.set_visible(false);
         ui.lead_mark.set_visible(false);
         apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
-        ui.lead.set_text(line);
+        ui.lead.set_text(display_line);
         show_connect(
             ui,
-            matches!(
-                view.service,
-                ServiceReading::Stopped | ServiceReading::Unavailable
-            ) && snap.bus_owner.is_none()
+            !starting
+                && matches!(
+                    view.service,
+                    ServiceReading::Stopped | ServiceReading::Unavailable
+                )
+                && snap.bus_owner.is_none()
                 && solstone_linux::local_journal::app_pairing_is_absent(),
             None,
         );
@@ -8839,13 +9458,7 @@ fn paint_pairing(ui: &Ui, view: &View, snap: &ServiceSnap, extra_staged: &[Catal
         apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
         ui.lead.set_wrap(true);
         ui.lead
-            .set_text(&if local && !matches!(waiting, welcome::Waiting::Unknown) {
-                waiting.label()
-            } else if local {
-                text!("linux.welcome.local").to_owned()
-            } else {
-                label
-            });
+            .set_text(&unpaired_lead_label(local, snap.pending, &waiting));
         show_connect(ui, local, None);
         apply_mark_kind(&ui.pill_mark, MarkKind::Ring);
         return;
@@ -9029,6 +9642,13 @@ fn paint_technical_details(state: &DeckState, view: &View) {
             daemon_version: view.daemon_version.clone(),
             config_path: view.config_path.clone(),
         };
+        let has_tech = next_key.daemon_version.is_some()
+            || next_key.config_path.is_some()
+            || !next_key.items.is_empty()
+            || next_key.error.is_some();
+        let show_tech =
+            has_tech && (view.paired || view.kept_bytes > 0 || !next_key.items.is_empty());
+        state.ui.technical_expander.set_visible(show_tech);
         if rt.technical_render_key.as_ref() == Some(&next_key) {
             return;
         }
@@ -9206,42 +9826,53 @@ fn agent_session_tile_sub(
     None
 }
 
-fn tile_subs(view: &View) -> [Option<String>; 9] {
+fn tile_subs(view: &View, starting_service: bool) -> [Option<String>; 9] {
     if view.service != ServiceReading::Answering {
+        if starting_service {
+            return [
+                Some(text!("linux.addmore.localscreendesc").to_owned()),
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                Some(
+                    if view.live_activity_only {
+                        text!("linux.window.audioactivityonly")
+                    } else {
+                        text!("linux.window.audioinputs")
+                    }
+                    .to_owned(),
+                ),
+            ];
+        }
         return std::array::from_fn(|_| None);
     }
-    let off_sub = |word: StateWord| (word == StateWord::Off).then(|| off_sub().to_owned());
     let mut screen = shell_model::screen_sub_label(view.screen_sub)
         .map(str::to_owned)
         .or_else(|| {
-            (view.screen == StateWord::Off && view.activity_source)
+            (view.screen == StateWord::Off)
                 .then(|| text!("linux.addmore.localscreendesc").to_owned())
-        })
-        .or_else(|| off_sub(view.screen));
+        });
     if view.screen_sub == ScreenSub::SharingNotAllowed
         && let Some(note) = screen_still_on_note(view.audio_available, view.activity_running)
     {
         screen = Some(format!("{} {note}", screen.unwrap_or_default()));
     }
-    let terminal = view
-        .terminal_reason
-        .map(str::to_owned)
-        .or_else(|| off_sub(view.terminal));
+    let terminal = view.terminal_reason.map(str::to_owned);
     let browsers = view
         .browsers_reason
         .map(str::to_owned)
-        .or_else(|| view.browsers_sub.clone())
-        .or_else(|| off_sub(view.browsers));
+        .or_else(|| view.browsers_sub.clone());
     let obsidian = if view.obsidian == StateWord::NeedsAttention {
         obsidian_attention_sub(view.obsidian_attention).map(str::to_owned)
     } else {
-        off_sub(view.obsidian)
+        None
     };
-    let screenshots = view
-        .screenshots_sub
-        .clone()
-        .or_else(|| off_sub(view.screenshots));
-    let folders = view.folders_sub.clone().or_else(|| off_sub(view.folders));
+    let screenshots = view.screenshots_sub.clone();
+    let folders = view.folders_sub.clone();
     let claude_code = agent_session_tile_sub(
         view.agent_sessions.claude_code,
         view.claude_code,
@@ -9319,9 +9950,12 @@ async fn resolve_kept_for_snap(next: &mut ServiceSnap, prev: &ServiceSnap) {
         last_measured,
         now,
     ) {
-        next.kept = kept_label().await;
+        let (bytes, label) = kept_label().await;
+        next.kept_bytes = bytes;
+        next.kept = label;
         KEPT_LAST_MEASURED.with(|cell| cell.set(Some(Instant::now())));
     } else {
+        next.kept_bytes = prev.kept_bytes;
         next.kept.clone_from(&prev.kept);
     }
 }
@@ -9355,7 +9989,7 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
         });
     }
 
-    let wake = Rc::new(tokio::sync::Notify::new());
+    let wake = Rc::clone(&state.service_wake);
     let was_shown = Rc::new(Cell::new(sun_bg::shown(&state.ui.window)));
     let parked = Rc::new(Cell::new(false));
     let toplevel_hooked = Rc::new(Cell::new(false));
@@ -9426,8 +10060,10 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
         let destroyed = Rc::clone(&destroyed);
         let wake = Rc::clone(&wake);
         let timer_id = Rc::clone(&timer_id);
+        let ui_destroy = Rc::clone(&state.ui);
         state.ui.window.connect_destroy(move |_| {
             destroyed.set(true);
+            ui_destroy.start.borrow_mut().cancel_timeout();
             if let Some(id) = timer_id.borrow_mut().take() {
                 id.remove();
             }
@@ -9438,6 +10074,7 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
     glib::MainContext::default().spawn_local(async move {
         let has_deck_fixture = state.runtime.borrow().deck_fixture.is_some();
         let mut first_poll = true;
+        let mut was_answering = false;
         loop {
             if destroyed.get() {
                 return;
@@ -9461,13 +10098,25 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
             HOST_UP.with(|cell| cell.set(host));
             match fetch_service().await {
                 Ok(mut next) => {
-                    state.ui.start.borrow_mut().presence =
-                        Some(solstone_linux::service::ServicePresence::Active);
+                    let (_, replay) = state.ui.start.borrow_mut().on_reading(
+                        ServiceReading::Answering,
+                        Some(solstone_linux::service::ServicePresence::Active),
+                    );
+                    if !replay.is_empty() {
+                        replay_pending_switches(&replay).await;
+                        if let Ok(refreshed) = fetch_service().await {
+                            next = refreshed;
+                        }
+                    }
                     paint_start(&state.ui, true);
                     let prev = snap.borrow().clone();
                     resolve_kept_for_snap(&mut next, &prev).await;
                     *snap.borrow_mut() = next;
                     refresh(&state);
+                    if !was_answering {
+                        was_answering = true;
+                        notify_ui_service_answering();
+                    }
                     if frame && !released.get() {
                         released.set(true);
                         let window = state.ui.window.clone();
@@ -9478,6 +10127,7 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     }
                 }
                 Err(error) => {
+                    was_answering = false;
                     // A timeout or a malformed reply can come from a live foreground
                     // app even when the unit is stopped. Only a missing bus owner
                     // lets the unit's inactive state earn a stopped verdict.
@@ -9492,10 +10142,16 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     } else {
                         None
                     };
+                    let reading = ServiceReading::unanswered(presence);
                     snap.borrow_mut().withdraw(presence);
                     if !has_deck_fixture {
-                        state.ui.start.borrow_mut().presence = presence;
+                        let (trigger, _) =
+                            state.ui.start.borrow_mut().on_reading(reading, presence);
+                        if let StartTrigger::SpawnStart { generation } = trigger {
+                            spawn_start_attempt(&state, generation);
+                        }
                         paint_start(&state.ui, false);
+                        notify_ui_start_or_layout();
                     }
                     if state.ui.window.is_mapped() {
                         refresh(&state);
@@ -9508,9 +10164,17 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
             if !sun_bg::shown(&state.ui.window) {
                 continue;
             }
+            let poll_wait = {
+                let start = state.ui.start.borrow();
+                if start.flight == StartFlight::Starting || start.auto_start_armed {
+                    Duration::from_millis(250)
+                } else {
+                    Duration::from_secs(2)
+                }
+            };
             let wake_timer = Rc::clone(&wake);
             let timer_slot = Rc::clone(&timer_id);
-            let id = glib::timeout_add_local_once(Duration::from_secs(2), move || {
+            let id = glib::timeout_add_local_once(poll_wait, move || {
                 timer_slot.borrow_mut().take();
                 wake_timer.notify_one();
             });
@@ -9525,12 +10189,20 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
     });
 }
 
-/// Where the header's start control stands.
+const START_TIMEOUT: Duration = Duration::from_secs(35);
+
+/// Where the unified service start controller stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum StartFlight {
     Idle,
     Starting,
     Failed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum StartTrigger {
+    None,
+    SpawnStart { generation: u64 },
 }
 
 struct StartUi {
@@ -9539,10 +10211,223 @@ struct StartUi {
     flight: StartFlight,
     /// What the failed start printed, shown under its sentence.
     detail: String,
+    /// Captured output from `start_for_window` while waiting on D-Bus, surfaced if the
+    /// 35-second startup deadline expires without an answer.
+    pending_detail: String,
+    generation: u64,
+    auto_start_armed: bool,
+    timeout_source: Option<glib::SourceId>,
+    pending_switches: Vec<(OwnerSwitch, bool)>,
 }
 
-/// The header start control's words and whether it shows: only while the app isn't
-/// answering and its service is absent or stopped, or while a start is still settling.
+impl StartUi {
+    fn new() -> Self {
+        Self {
+            presence: None,
+            flight: StartFlight::Idle,
+            detail: String::new(),
+            pending_detail: String::new(),
+            generation: 0,
+            auto_start_armed: false,
+            timeout_source: None,
+            pending_switches: Vec::new(),
+        }
+    }
+
+    fn cancel_timeout(&mut self) {
+        if let Some(id) = self.timeout_source.take() {
+            id.remove();
+        }
+    }
+
+    fn begin_attempt(&mut self) -> StartTrigger {
+        self.cancel_timeout();
+        self.generation = self.generation.wrapping_add(1);
+        self.flight = StartFlight::Starting;
+        self.detail.clear();
+        self.pending_detail.clear();
+        StartTrigger::SpawnStart {
+            generation: self.generation,
+        }
+    }
+
+    /// Idempotent transparent auto-start trigger. Starts ONLY when `Stopped` and `Idle`
+    /// (or arms while `Checking`, firing as soon as `Stopped` is observed). Never masks
+    /// `Unavailable` or auto-starts on `Unavailable`.
+    fn request_auto_start(&mut self, reading: ServiceReading) -> StartTrigger {
+        match reading {
+            ServiceReading::Answering | ServiceReading::Unavailable => {
+                self.auto_start_armed = false;
+                StartTrigger::None
+            }
+            ServiceReading::Checking => {
+                if self.flight == StartFlight::Idle {
+                    self.auto_start_armed = true;
+                }
+                StartTrigger::None
+            }
+            ServiceReading::Stopped => {
+                self.auto_start_armed = false;
+                if self.flight == StartFlight::Idle {
+                    self.begin_attempt()
+                } else {
+                    StartTrigger::None
+                }
+            }
+        }
+    }
+
+    /// Explicit start / `try again` request from the owner.
+    fn request_retry(&mut self, reading: ServiceReading) -> StartTrigger {
+        match reading {
+            ServiceReading::Answering => {
+                self.auto_start_armed = false;
+                StartTrigger::None
+            }
+            ServiceReading::Checking => {
+                if self.flight != StartFlight::Starting {
+                    self.auto_start_armed = true;
+                }
+                StartTrigger::None
+            }
+            ServiceReading::Stopped | ServiceReading::Unavailable => {
+                if self.flight == StartFlight::Starting {
+                    return StartTrigger::None;
+                }
+                if reading == ServiceReading::Stopped || self.flight == StartFlight::Failed {
+                    self.auto_start_armed = false;
+                    self.begin_attempt()
+                } else {
+                    StartTrigger::None
+                }
+            }
+        }
+    }
+
+    fn record_pending_switch(&mut self, which: OwnerSwitch, on: bool) {
+        if let Some(entry) = self
+            .pending_switches
+            .iter_mut()
+            .find(|(existing, _)| *existing == which)
+        {
+            entry.1 = on;
+        } else {
+            self.pending_switches.push((which, on));
+        }
+    }
+
+    fn on_reading(
+        &mut self,
+        reading: ServiceReading,
+        presence: Option<solstone_linux::service::ServicePresence>,
+    ) -> (StartTrigger, Vec<(OwnerSwitch, bool)>) {
+        self.presence = presence;
+        match reading {
+            ServiceReading::Answering => {
+                self.cancel_timeout();
+                self.flight = StartFlight::Idle;
+                self.detail.clear();
+                self.pending_detail.clear();
+                self.auto_start_armed = false;
+                let replay = std::mem::take(&mut self.pending_switches);
+                (StartTrigger::None, replay)
+            }
+            ServiceReading::Stopped => {
+                if self.auto_start_armed && self.flight == StartFlight::Idle {
+                    self.auto_start_armed = false;
+                    (self.begin_attempt(), Vec::new())
+                } else {
+                    (StartTrigger::None, Vec::new())
+                }
+            }
+            ServiceReading::Unavailable => {
+                self.auto_start_armed = false;
+                (StartTrigger::None, Vec::new())
+            }
+            ServiceReading::Checking => (StartTrigger::None, Vec::new()),
+        }
+    }
+
+    fn on_start_command_finished(
+        &mut self,
+        generation: u64,
+        result: solstone_linux::service::WindowStart,
+        output: &str,
+    ) -> bool {
+        if self.generation != generation || self.flight != StartFlight::Starting {
+            return false;
+        }
+        let trimmed = output.trim().to_owned();
+        match result {
+            solstone_linux::service::WindowStart::Started
+            | solstone_linux::service::WindowStart::AlreadyActive => {
+                self.pending_detail = trimmed;
+                false
+            }
+            solstone_linux::service::WindowStart::Failed
+            | solstone_linux::service::WindowStart::Uncertain => {
+                self.cancel_timeout();
+                self.flight = StartFlight::Failed;
+                self.detail = trimmed;
+                self.pending_detail.clear();
+                true
+            }
+        }
+    }
+
+    fn on_timeout(&mut self, generation: u64) -> bool {
+        self.timeout_source = None;
+        if self.generation != generation || self.flight != StartFlight::Starting {
+            return false;
+        }
+        self.flight = StartFlight::Failed;
+        if self.detail.is_empty() && !self.pending_detail.is_empty() {
+            self.detail = std::mem::take(&mut self.pending_detail);
+        }
+        true
+    }
+
+    fn is_starting(&self, reading: ServiceReading) -> bool {
+        reading != ServiceReading::Answering
+            && (self.flight == StartFlight::Starting
+                || (self.auto_start_armed && reading == ServiceReading::Checking))
+    }
+
+    fn snapshot(&self, reading: ServiceReading) -> ServiceStartSnapshot {
+        if reading == ServiceReading::Answering {
+            return ServiceStartSnapshot {
+                phase: ServiceStartPhase::Answering,
+                detail: String::new(),
+            };
+        }
+        if self.is_starting(reading) {
+            return ServiceStartSnapshot {
+                phase: ServiceStartPhase::Starting,
+                detail: String::new(),
+            };
+        }
+        if self.flight == StartFlight::Failed {
+            return ServiceStartSnapshot {
+                phase: ServiceStartPhase::Failed,
+                detail: self.detail.clone(),
+            };
+        }
+        if reading == ServiceReading::Unavailable {
+            return ServiceStartSnapshot {
+                phase: ServiceStartPhase::Unavailable,
+                detail: String::new(),
+            };
+        }
+        ServiceStartSnapshot {
+            phase: ServiceStartPhase::Idle,
+            detail: String::new(),
+        }
+    }
+}
+
+/// The header start control's words and whether it shows: hidden while `Starting`
+/// (the status pill carries calm `starting…`), shows `try again` + error on `Failed`,
+/// and shows `start` when stopped and idle.
 fn start_keys(
     presence: Option<solstone_linux::service::ServicePresence>,
     flight: StartFlight,
@@ -9557,10 +10442,8 @@ fn start_keys(
         Some(ServicePresence::Absent | ServicePresence::Inactive)
     );
     match flight {
-        StartFlight::Starting => {
-            Some((CopyKey::ActionStarting, CopyKey::StatusStartWaiting, false))
-        }
-        StartFlight::Failed => Some((CopyKey::ActionStart, CopyKey::StatusStartFailed, true)),
+        StartFlight::Starting => None,
+        StartFlight::Failed => Some((CopyKey::ActionRetry, CopyKey::StatusStartFailed, true)),
         StartFlight::Idle if down => {
             Some((CopyKey::ActionStart, CopyKey::StatusStartDisclosure, true))
         }
@@ -9572,6 +10455,7 @@ fn start_keys(
 fn paint_start(ui: &Ui, answering: bool) {
     let mut start = ui.start.borrow_mut();
     if answering {
+        start.cancel_timeout();
         start.flight = StartFlight::Idle;
         start.detail.clear();
     }
@@ -9595,19 +10479,70 @@ fn paint_start(ui: &Ui, answering: bool) {
     }
 }
 
-/// Start the app as the window's start control asks: the same path the CLI's
-/// install-service takes, writing the user service and starting it.
-fn begin_start(ui: &Rc<Ui>) {
-    {
-        let mut start = ui.start.borrow_mut();
-        if start.flight == StartFlight::Starting {
-            return;
-        }
-        start.flight = StartFlight::Starting;
-        start.detail.clear();
+async fn replay_pending_switches(switches: &[(OwnerSwitch, bool)]) {
+    let Ok(client) = crate::dbus_session::session_client().await else {
+        return;
+    };
+    for &(which, on) in switches {
+        let field = owner_switch_field(which);
+        let _ = crate::dbus_session::note_result(
+            &client,
+            client.write_setting(field, &on.to_string()).await,
+        );
     }
-    paint_start(ui, false);
-    let ui = Rc::clone(ui);
+}
+
+fn ensure_service_started_for_state(state: &Rc<DeckState>) {
+    if state.runtime.borrow().deck_fixture.is_some() {
+        return;
+    }
+    let reading = current_snap().reading;
+    let trigger = state.ui.start.borrow_mut().request_auto_start(reading);
+    if let StartTrigger::SpawnStart { generation } = trigger {
+        spawn_start_attempt(state, generation);
+    } else if reading == ServiceReading::Checking {
+        state.service_wake.notify_one();
+        refresh(state);
+        notify_ui_start_or_layout();
+    }
+}
+
+fn retry_service_start_for_state(state: &Rc<DeckState>) {
+    if state.runtime.borrow().deck_fixture.is_some() {
+        return;
+    }
+    let reading = current_snap().reading;
+    let trigger = state.ui.start.borrow_mut().request_retry(reading);
+    if let StartTrigger::SpawnStart { generation } = trigger {
+        spawn_start_attempt(state, generation);
+    } else if reading == ServiceReading::Checking {
+        state.service_wake.notify_one();
+        refresh(state);
+        notify_ui_start_or_layout();
+    }
+}
+
+/// Start the app via `start_for_window` with a bounded 35-second startup deadline,
+/// waking `watch_service` immediately on completion and refreshing both Home and Connect.
+fn spawn_start_attempt(state: &Rc<DeckState>, generation: u64) {
+    {
+        let state_timeout = Rc::clone(state);
+        let id = glib::timeout_add_local_once(START_TIMEOUT, move || {
+            let timed_out = state_timeout.ui.start.borrow_mut().on_timeout(generation);
+            if timed_out && current_snap().reading != ServiceReading::Answering {
+                paint_start(&state_timeout.ui, false);
+                refresh(&state_timeout);
+                notify_ui_start_or_layout();
+            }
+        });
+        state.ui.start.borrow_mut().timeout_source = Some(id);
+    }
+    paint_start(&state.ui, false);
+    refresh(state);
+    notify_ui_start_or_layout();
+    state.service_wake.notify_one();
+
+    let state = Rc::clone(state);
     glib::MainContext::default().spawn_local(async move {
         use solstone_linux::service::{ServicePaths, WindowStart, start_for_window};
         let (result, detail) = gio::spawn_blocking(|| {
@@ -9622,12 +10557,20 @@ fn begin_start(ui: &Rc<Ui>) {
         })
         .await
         .unwrap_or((WindowStart::Uncertain, String::new()));
-        if matches!(result, WindowStart::Failed | WindowStart::Uncertain) {
-            let mut start = ui.start.borrow_mut();
-            start.flight = StartFlight::Failed;
-            start.detail = detail.trim().to_owned();
+
+        let failed = state
+            .ui
+            .start
+            .borrow_mut()
+            .on_start_command_finished(generation, result, &detail);
+        let answering = current_snap().reading == ServiceReading::Answering;
+        if failed && !answering {
+            paint_start(&state.ui, false);
+            refresh(&state);
+            notify_ui_start_or_layout();
+        } else {
+            state.service_wake.notify_one();
         }
-        paint_start(&ui, current_snap().reading == ServiceReading::Answering);
     });
 }
 
@@ -9681,6 +10624,7 @@ fn apply_document(
             .is_some_and(|document| document.status.vault.is_some()),
         screenshots: screenshots_text.and_then(solstone_linux::screenshots::decode_document),
         folders: folders_text.and_then(solstone_linux::folders::decode_document),
+        kept_bytes: 0,
         kept: text!("linux.window.nothingyet").to_owned(),
         pause_bounded: doc.pause_bounded,
         mark: doc.confirmed_mark,
@@ -9804,17 +10748,22 @@ async fn watcher_present() -> Option<bool> {
     reply.child_value(0).get::<bool>()
 }
 
-async fn kept_label() -> String {
+async fn kept_label() -> (u64, String) {
     gio::spawn_blocking(measure_kept)
         .await
-        .unwrap_or_else(|_| text!("linux.window.nothingyet").to_owned())
+        .unwrap_or_else(|_| (0, text!("linux.window.nothingyet").to_owned()))
 }
 
-fn measure_kept() -> String {
+fn measure_kept() -> (u64, String) {
     let config = config::load_config(config::ConfigPaths::default()).config;
+    measure_kept_in(&config.captures_dir())
+}
+
+/// Count ONLY owner captures under `captures_dir()` — never internal state files in `state_dir()`.
+fn measure_kept_in(captures_dir: &std::path::Path) -> (u64, String) {
     let mut bytes = 0u64;
     let mut seen = 0u32;
-    let mut stack = vec![config.captures_dir(), config.state_dir()];
+    let mut stack = vec![captures_dir.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let Ok(entries) = std::fs::read_dir(&dir) else {
             continue;
@@ -9822,7 +10771,7 @@ fn measure_kept() -> String {
         for entry in entries.flatten() {
             seen = seen.saturating_add(1);
             if seen > KEPT_WALK_CAP {
-                return format_kept(bytes);
+                return (bytes, format_kept(bytes));
             }
             let Ok(kind) = entry.file_type() else {
                 continue;
@@ -9841,7 +10790,7 @@ fn measure_kept() -> String {
             }
         }
     }
-    format_kept(bytes)
+    (bytes, format_kept(bytes))
 }
 
 fn format_kept(bytes: u64) -> String {
@@ -9943,11 +10892,11 @@ mod tests {
         }
         assert_eq!(
             start_keys(Some(ServicePresence::Active), StartFlight::Starting),
-            Some((CopyKey::ActionStarting, CopyKey::StatusStartWaiting, false))
+            None
         );
         assert_eq!(
             start_keys(Some(ServicePresence::Inactive), StartFlight::Failed),
-            Some((CopyKey::ActionStart, CopyKey::StatusStartFailed, true))
+            Some((CopyKey::ActionRetry, CopyKey::StatusStartFailed, true))
         );
     }
 
@@ -10597,6 +11546,7 @@ mod tests {
             config_path: None,
             connection: None,
             last_reached: None,
+            kept_bytes: 0,
             kept: String::new(),
             activity_source: true,
             activity_titles: true,
@@ -10680,8 +11630,8 @@ mod tests {
         assert_eq!(
             rows,
             vec![
-                WaitingSourceTarget::Tile(TileId::Screen),
                 WaitingSourceTarget::Tile(TileId::Audio),
+                WaitingSourceTarget::Tile(TileId::Screen),
                 WaitingSourceTarget::Tile(TileId::Browsers),
                 WaitingSourceTarget::Tile(TileId::Import),
             ]
@@ -10962,5 +11912,272 @@ mod tests {
             page_facts(TileId::Codex, &IntakeFile::Missing),
             (None, None)
         );
+    }
+
+    #[test]
+    fn start_controller_handles_autostart_timeout_reentry_unavailable_and_boot_switch_race() {
+        use solstone_linux::service::WindowStart;
+
+        let mut ctl = StartUi::new();
+        // Unavailable never masks as starting and never silently auto-starts.
+        assert_eq!(
+            ctl.request_auto_start(ServiceReading::Unavailable),
+            StartTrigger::None
+        );
+        assert_eq!(
+            ctl.snapshot(ServiceReading::Unavailable).phase,
+            ServiceStartPhase::Unavailable
+        );
+
+        // Requesting auto-start during Checking arms; observing Unavailable disarms cleanly.
+        assert_eq!(
+            ctl.request_auto_start(ServiceReading::Checking),
+            StartTrigger::None
+        );
+        assert_eq!(
+            ctl.snapshot(ServiceReading::Checking).phase,
+            ServiceStartPhase::Starting
+        );
+        assert_eq!(
+            ctl.on_reading(ServiceReading::Unavailable, None),
+            (StartTrigger::None, Vec::new())
+        );
+        assert!(!ctl.auto_start_armed);
+        assert_eq!(
+            ctl.snapshot(ServiceReading::Unavailable).phase,
+            ServiceStartPhase::Unavailable
+        );
+
+        // Requesting auto-start during Checking then observing Stopped triggers start once.
+        assert_eq!(
+            ctl.request_auto_start(ServiceReading::Checking),
+            StartTrigger::None
+        );
+        let (trigger, replay) =
+            ctl.on_reading(ServiceReading::Stopped, Some(ServicePresence::Inactive));
+        assert!(replay.is_empty());
+        let StartTrigger::SpawnStart { generation: gen1 } = trigger else {
+            panic!("expected SpawnStart on Stopped after armed Checking");
+        };
+        assert_eq!(
+            ctl.snapshot(ServiceReading::Stopped).phase,
+            ServiceStartPhase::Starting
+        );
+        // Re-entry while Starting is idempotent.
+        assert_eq!(
+            ctl.request_auto_start(ServiceReading::Stopped),
+            StartTrigger::None
+        );
+        assert_eq!(
+            ctl.request_retry(ServiceReading::Stopped),
+            StartTrigger::None
+        );
+
+        // Command returns Started with diagnostic output, then 35s timeout fires -> Failed with detail.
+        assert!(!ctl.on_start_command_finished(gen1, WindowStart::Started, "unit starting"));
+        assert!(ctl.on_timeout(gen1));
+        assert_eq!(
+            ctl.snapshot(ServiceReading::Stopped),
+            ServiceStartSnapshot {
+                phase: ServiceStartPhase::Failed,
+                detail: "unit starting".into(),
+            }
+        );
+
+        // Explicit retry starts gen2; stale gen1 timeout is ignored.
+        let StartTrigger::SpawnStart { generation: gen2 } =
+            ctl.request_retry(ServiceReading::Stopped)
+        else {
+            panic!("expected SpawnStart on retry from Failed");
+        };
+        assert_ne!(gen1, gen2);
+        assert!(!ctl.on_timeout(gen1));
+        assert_eq!(ctl.flight, StartFlight::Starting);
+
+        // Switch flipped on during boot, then Audio toggled off -> latest value wins on Answering.
+        ctl.record_pending_switch(OwnerSwitch::Audio, true);
+        ctl.record_pending_switch(OwnerSwitch::Screen, true);
+        ctl.record_pending_switch(OwnerSwitch::Audio, false);
+        let (post, replay) =
+            ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        assert_eq!(post, StartTrigger::None);
+        assert_eq!(ctl.flight, StartFlight::Idle);
+        assert_eq!(
+            replay,
+            vec![(OwnerSwitch::Audio, false), (OwnerSwitch::Screen, true)]
+        );
+        // Drained on Answering so subsequent polls do not replay again.
+        let (_, replay2) = ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        assert!(replay2.is_empty());
+    }
+
+    #[test]
+    fn measure_kept_counts_only_captures_dir_not_state_dir() {
+        let base = std::env::temp_dir().join(format!(
+            "solstone-kept-only-captures-{}",
+            std::process::id()
+        ));
+        let captures = base.join("captures");
+        let state = base.join("state");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&captures).unwrap();
+        std::fs::create_dir_all(&state).unwrap();
+        // Metadata in state_dir must never count as kept captures.
+        std::fs::write(state.join("welcome-dismissed"), b"").unwrap();
+        std::fs::write(state.join("source-intake.json"), vec![b'x'; 2048]).unwrap();
+        let (bytes, label) = measure_kept_in(&captures);
+        assert_eq!(bytes, 0);
+        assert_eq!(label, text!("linux.window.nothingyet"));
+
+        // Actual capture file inside captures_dir IS counted.
+        std::fs::write(captures.join("seg.bin"), vec![b'a'; 4096]).unwrap();
+        let (bytes2, label2) = measure_kept_in(&captures);
+        assert_eq!(bytes2, 4096);
+        assert_ne!(label2, text!("linux.window.nothingyet"));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn unpaired_pane_lead_and_pause_and_tile_subs_follow_normalization_rules() {
+        // Two-door setup pane shows only when unpaired, not pending, 0 waiting, and pill not clicked.
+        assert!(should_show_unpaired_setup_pane(false, false, false, false));
+        assert!(!should_show_unpaired_setup_pane(false, false, true, false));
+        assert!(!should_show_unpaired_setup_pane(false, false, false, true));
+        assert!(!should_show_unpaired_setup_pane(true, false, false, false));
+        assert!(!should_show_unpaired_setup_pane(false, true, false, false));
+
+        // 0 memories waiting falls back to "on this device", never "0 memories waiting".
+        assert_eq!(
+            unpaired_lead_label(true, false, &welcome::Waiting::Count(0)),
+            text!("linux.welcome.here")
+        );
+        assert!(unpaired_lead_label(true, false, &welcome::Waiting::Count(2)).contains('2'));
+        assert_eq!(
+            unpaired_lead_label(true, false, &welcome::Waiting::Unknown),
+            text!("linux.welcome.local")
+        );
+
+        // Pause stays hidden when all 9 local sources are off, and shows if ANY single source is on.
+        let blank_view = || View {
+            service: ServiceReading::Answering,
+            screen_on: false,
+            audio_on: false,
+            audio: StateWord::Off,
+            terminal_on: false,
+            screen: StateWord::Off,
+            screen_sub: ScreenSub::None,
+            screen_start: None,
+            screen_retry_seq: 0,
+            audio_available: false,
+            activity_running: false,
+            terminal: StateWord::Off,
+            terminal_visible: false,
+            terminal_reason: None,
+            terminal_detail_reason: None,
+            terminal_can_retry: false,
+            browsers: StateWord::ReadyToSetUp,
+            browsers_reason: None,
+            browsers_detail_reason: None,
+            browsers_room_full: false,
+            browsers_sub: None,
+            obsidian: StateWord::Off,
+            obsidian_attention: None,
+            screenshots: StateWord::ReadyToSetUp,
+            screenshots_sub: None,
+            folders: StateWord::ReadyToSetUp,
+            folders_sub: None,
+            agent_sessions: AgentSessionsStatus::default(),
+            claude_code: StateWord::Off,
+            codex: StateWord::Off,
+            claude_code_busy: false,
+            codex_busy: false,
+            claude_code_error: false,
+            codex_error: false,
+            intake: IntakeFile::Missing,
+            pause: None,
+            paired: false,
+            fixture_mark: false,
+            mark: None,
+            offline: false,
+            offline_waiting: None,
+            connected_health: String::new(),
+            connected_waiting: None,
+            waiting_sources: Vec::new(),
+            held_segments: Vec::new(),
+            daemon_version: None,
+            config_path: None,
+            connection: None,
+            last_reached: None,
+            kept_bytes: 0,
+            kept: String::new(),
+            activity_source: true,
+            activity_titles: true,
+            activity_urls: true,
+            activity_through_pause: false,
+            activity_only: false,
+            live_activity_only: false,
+            exclude_apps: 0,
+            exclude_titles: 0,
+            draw_cursor: false,
+            start_paused: false,
+            segment_interval: 300,
+            journal_notice_alerts: None,
+        };
+        let view = blank_view();
+        assert!(!any_local_source_active(&view));
+
+        // Tile subs never use "turn it on any time.", and Screen/Audio show descriptions.
+        let subs = tile_subs(&view, false);
+        assert_eq!(
+            subs[0].as_deref(),
+            Some(text!("linux.addmore.localscreendesc"))
+        );
+        assert_eq!(subs[8].as_deref(), Some(text!("linux.window.audioinputs")));
+        for sub in subs.iter().flatten() {
+            assert_ne!(sub, text!("linux.window.offsub"));
+        }
+
+        // Turning on any single one of the 9 local sources activates pause eligibility.
+        for toggle in 0..9 {
+            let mut v = blank_view();
+            match toggle {
+                0 => v.screen_on = true,
+                1 => v.audio_on = true,
+                2 => v.terminal_on = true,
+                3 => v.browsers = StateWord::On,
+                4 => v.obsidian = StateWord::On,
+                5 => v.screenshots = StateWord::On,
+                6 => v.folders = StateWord::On,
+                7 => v.agent_sessions.claude_code.enabled = true,
+                8 => v.agent_sessions.codex.enabled = true,
+                _ => unreachable!(),
+            }
+            assert!(any_local_source_active(&v), "source index {toggle}");
+        }
+
+        // Source intake check includes Folders (7th fact row).
+        let empty = solstone_linux::source_intake::Counter {
+            total: 0,
+            started: None,
+            last: None,
+        };
+        let folder_intake = IntakeFile::Rows(Box::new(IntakeRows {
+            audio: empty.clone(),
+            screen: empty.clone(),
+            terminal: empty.clone(),
+            browsers: empty.clone(),
+            obsidian: empty.clone(),
+            screenshots: empty.clone(),
+            folders: solstone_linux::source_intake::Counter {
+                total: 2,
+                started: None,
+                last: None,
+            },
+            imports: empty,
+        }));
+        assert!(source_has_intake(TileId::Folders, &folder_intake));
+        assert!(!source_has_intake(TileId::Audio, &folder_intake));
+        assert!(intake_has_any_rows(&folder_intake));
+        assert!(!intake_has_any_rows(&view.intake));
     }
 }

@@ -5,9 +5,18 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- the welcome screen now uses a plain background and shows the solstone logo, "i already have a journal" opens a dedicated connect screen with a "connect" button, and "add more" and screenshots now offer "create your journal" alongside connect.
+- before you connect a journal, wide home windows now open to options to create or connect your journal until memories are waiting, and sources on home now list audio before screen.
+- the solstone app now starts automatically in the background when you choose "let's start remembering", turn on a source, or open connect.
+
 ### Fixed
 
 - after you turned screen on, the solstone app could wait up to five seconds before screen intake started, and until then the tray read "idle (screen inactive)". screen intake now starts right away, and while it starts, including while a screen sharing prompt is open, the tray reads "waiting for screen intake".
+- the welcome screen no longer cuts off text or buttons in small windows, and fresh installs no longer greet you with "status unavailable" or repeated "not running" messages.
+- links on the connect screen now match the app's colors and line up cleanly, and the "show me where" preview now adapts to dark mode.
+- narrow home windows no longer show an unclickable bar at the bottom, "pause" stays hidden when all sources are off, and status no longer shows empty counters or empty headings.
 
 ## [2.0.76] - 2026-12-20
 

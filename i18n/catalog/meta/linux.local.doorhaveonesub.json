@@ -1,0 +1,17 @@
+{
+  "description": "Sub-line under the existing-journal option in the unpaired home setup pane.",
+  "context": "Unpaired home right pane journal setup.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "c2cfad5033315a878173325b9559fecaf796a3da555991c58bb0fdf7dc8f9404",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

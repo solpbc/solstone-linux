@@ -1,0 +1,17 @@
+{
+  "description": "Back link on the dedicated connect screen returning to welcome.",
+  "context": "First use and journal setup in the desktop app.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 24,
+  "source_revision": "d1ae5922b7253405212000f90889de318ee436a18faec36f0094dbf6d0b122ba",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

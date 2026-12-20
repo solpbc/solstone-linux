@@ -2420,6 +2420,13 @@
       ]
     },
     {
+      "id": "linux.addmore.needsjournal",
+      "source": "4ee5a36bb9841c1ef63d2d52ffd149fb9bd6eed69e77a9340fa365f5a2f08a76",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.addmore.offlinenote",
       "source": "50cbc0e6d2b4a0e284446eb552ba8f410fd4d059032ec2b4a1dd5b2beb2cbb0b",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -65536,6 +65543,27 @@
       ]
     },
     {
+      "id": "linux.local.doorcreate",
+      "source": "cb86952cc5421d1eed5b311c533bf8b004aeac96b84bb7d48bfee47f714e153e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.local.doorhaveone",
+      "source": "62ada20cd5af54512347fb690a96654688b8a97891d397bd134d10649a063b56",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.local.doorhaveonesub",
+      "source": "c2cfad5033315a878173325b9559fecaf796a3da555991c58bb0fdf7dc8f9404",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.metadata.autostartcomment",
       "source": "3989ebc3df55283a5047b6277ef9b879cea85a467f5bac10c4efb54b2670daec",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -85438,6 +85466,13 @@
       ]
     },
     {
+      "id": "linux.welcome.back",
+      "source": "d1ae5922b7253405212000f90889de318ee436a18faec36f0094dbf6d0b122ba",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.welcome.begin",
       "source": "efb8af7a7826c248968960aabe8f81d0f77bc6bf6343962047b8ac24284cfd14",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -85622,6 +85657,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.welcome.connectsubmit",
+      "source": "304555481a3c290e070d192fb886dad65835223a3a4b6c2fedfa695850a92d74",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "linux.welcome.create",
@@ -86738,6 +86780,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.welcome.startingdetail",
+      "source": "5684746946813c1f2d98b3f4d57761bd0c8eee30cb373fcfc0f0fd04f2d31ba6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "linux.welcome.title",

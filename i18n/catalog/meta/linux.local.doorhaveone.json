@@ -1,0 +1,17 @@
+{
+  "description": "Option heading for connecting an existing journal in the unpaired home setup pane.",
+  "context": "Unpaired home right pane journal setup.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "62ada20cd5af54512347fb690a96654688b8a97891d397bd134d10649a063b56",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

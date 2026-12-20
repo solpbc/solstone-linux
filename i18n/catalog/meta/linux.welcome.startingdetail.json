@@ -1,0 +1,17 @@
+{
+  "description": "Helper text shown on the connect screen while the local solstone app starts in the background.",
+  "context": "First use and journal setup in the desktop app.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "5684746946813c1f2d98b3f4d57761bd0c8eee30cb373fcfc0f0fd04f2d31ba6",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

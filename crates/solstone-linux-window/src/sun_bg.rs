@@ -36,12 +36,51 @@ pub const SHELF_WIDTH: i32 = 186;
 pub const INSET: i32 = 8;
 pub const HEADER_HEIGHT: i32 = 46;
 
+const PLAIN_LIGHT: Rgb = Rgb {
+    r: 0xFC,
+    g: 0xF3,
+    b: 0xE4,
+};
+const PLAIN_DARK: Rgb = Rgb {
+    r: 0x1A,
+    g: 0x17,
+    b: 0x14,
+};
+
+fn plain_ground_rgb(appearance: Appearance) -> Rgb {
+    match appearance {
+        Appearance::Light => PLAIN_LIGHT,
+        Appearance::Dark => PLAIN_DARK,
+    }
+}
+
+/// Toggle between the calm plain paper ground (Welcome / Welcome-origin Connect)
+/// and the live sun-arc backdrop (Home and app surfaces).
+#[derive(Clone)]
+pub struct GroundControl {
+    paint: Rc<Paint>,
+    canvas: gtk::DrawingArea,
+}
+
+impl GroundControl {
+    pub fn set_plain(&self, plain: bool) {
+        if self.paint.plain_ground.replace(plain) != plain {
+            if plain {
+                let appearance = current_appearance(&self.paint);
+                apply_css(&self.paint, &plain_ground_rgb(appearance).css());
+            }
+            self.canvas.queue_draw();
+        }
+    }
+}
+
 /// The shelf, the deck body, and the slot beside the window buttons.
 pub struct Chrome {
     pub root: gtk::Widget,
     pub shelf: gtk::Box,
     pub body: gtk::Box,
     pub header_extra: gtk::Box,
+    pub ground: GroundControl,
 }
 
 const PORTAL_APPEARANCE_NS: &str = "org.freedesktop.appearance";
@@ -167,6 +206,7 @@ struct Paint {
     minute_tick: RefCell<Option<glib::SourceId>>,
     frame_shot: RefCell<Option<glib::SourceId>>,
     toplevel_hooked: Cell<bool>,
+    plain_ground: Cell<bool>,
 }
 
 /// Sun-arc content, a transparent header, and the inset shelf. No title text.
@@ -221,6 +261,7 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
         minute_tick: RefCell::new(None),
         frame_shot: RefCell::new(None),
         toplevel_hooked: Cell::new(false),
+        plain_ground: Cell::new(false),
     });
     apply_css(
         &paint,
@@ -328,11 +369,17 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
 
     queue_frame_file(window, &paint);
 
+    let ground = GroundControl {
+        paint: Rc::clone(&paint),
+        canvas,
+    };
+
     Chrome {
         root: root.upcast(),
         shelf,
         body,
         header_extra,
+        ground,
     }
 }
 
@@ -465,6 +512,14 @@ fn paint_frame(
     } else {
         shelf.remove_css_class("sol-shelf-dark");
         window.remove_css_class("sol-dark");
+    }
+    if paint.plain_ground.get() {
+        let ground = plain_ground_rgb(appearance);
+        apply_css(paint, &ground.css());
+        cr.rectangle(0.0, 0.0, f64::from(width), f64::from(height));
+        cr.clip();
+        paint_rgb(cr, ground);
+        return;
     }
     let sample = sun_arc::local_clock_sample();
     let times = paint.times.borrow_mut().get_or_compute(&sample, || {
@@ -943,6 +998,12 @@ fn minimized(window: &gtk::ApplicationWindow) -> bool {
 mod tests {
     use super::*;
     use glib::variant::ToVariant;
+
+    #[test]
+    fn plain_ground_uses_calm_paper_in_light_and_dark_modes() {
+        assert_eq!(plain_ground_rgb(Appearance::Light).css(), "#FCF3E4");
+        assert_eq!(plain_ground_rgb(Appearance::Dark).css(), "#1A1714");
+    }
 
     #[test]
     fn theme_state_transitions_and_gtk_fallback() {

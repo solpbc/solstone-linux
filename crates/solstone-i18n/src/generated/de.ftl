@@ -85,6 +85,8 @@ m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = Bildschi
 
 m6c696e75782e6164646d6f72652e6c6f63616c7465726d696e616c64657363 = tmux-Sitzungen auf diesem Computer
 
+m6c696e75782e6164646d6f72652e6e656564736a6f75726e616c = needs a journal
+
 m6c696e75782e6164646d6f72652e6f66666c696e656e6f7465 = dein Journal war gerade nicht erreichbar. Quellen auf diesem Computer und Dateiimporte funktionieren weiterhin.
 
 m6c696e75782e6164646d6f72652e6f70656e6661696c6564 = dein Journal konnte gerade nicht geöffnet werden. versuch es noch einmal.
@@ -2214,6 +2216,12 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = du hast gesagt, diese mark stimmt nicht mit der überein, die dein Journal zeigt, deshalb ist dieser Computer nicht gekoppelt. du hast vielleicht den falschen Link eingefügt, oder etwas stimmt nicht. hol einen neuen Kopplungslink aus deinem Journal und kopple erneut, oder schreib an { "support@solstone.app" }, und wir helfen.
 
+m6c696e75782e6c6f63616c2e646f6f72637265617465 = set up a journal
+
+m6c696e75782e6c6f63616c2e646f6f72686176656f6e65 = i already have one
+
+m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562 = paste a pairing link from your journal
+
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = die solstone-App nimmt entgegen, was du mit ihr teilst, und das alles geht in dein Journal
 
 m6c696e75782e6d657461646174612e6175746f73746172746e616d65 = solstone-App
@@ -2901,11 +2909,15 @@ m6c696e75782e77656c636f6d652e616c657274 = verbinde dein Journal, um Hinweise von
 
 m6c696e75782e77656c636f6d652e616e6f74686572 = anderen Computer verwenden
 
+m6c696e75782e77656c636f6d652e6261636b = ‹ back
+
 m6c696e75782e77656c636f6d652e626567696e = lass uns mit dem Erinnern beginnen
 
 m6c696e75782e77656c636f6d652e636f6e6669726d = wenn du bestätigst, gehen deine wartenden Erinnerungen in dieses Journal.
 
 m6c696e75782e77656c636f6d652e636f6e6e656374 = dein Journal verbinden
+
+m6c696e75782e77656c636f6d652e636f6e6e6563747375626d6974 = connect
 
 m6c696e75782e77656c636f6d652e637265617465 = dein Journal erstellen
 
@@ -2942,6 +2954,8 @@ m6c696e75782e77656c636f6d652e73617665 = deine Auswahl konnte auf diesem Gerät n
 m6c696e75782e77656c636f6d652e73657276696365 = starte die solstone-App von Start aus, um einen Kopplungslink zu nutzen.
 
 m6c696e75782e77656c636f6d652e736f6d65 = einige Erinnerungen warten auf diesem Gerät.
+
+m6c696e75782e77656c636f6d652e7374617274696e6764657461696c = starting the solstone app so you can paste a pairing link.
 
 m6c696e75782e77656c636f6d652e7469746c65 = willkommen bei solstone.
 

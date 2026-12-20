@@ -892,7 +892,7 @@ impl ImportPage {
                 self.discovery_card
                     .append(&label(text!("linux.import.discovery.deferunpaired")));
                 self.discovery_card
-                    .append(&crate::welcome::journal_actions());
+                    .append(&crate::welcome::primary_journal_actions());
             }
             Some(DiscoveryPairingStatus::MarkUnconfirmed) => {
                 self.discovery_card

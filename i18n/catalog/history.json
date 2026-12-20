@@ -930,6 +930,18 @@
       "selector": null
     },
     {
+      "id": "linux.addmore.needsjournal",
+      "resource": "m6c696e75782e6164646d6f72652e6e656564736a6f75726e616c",
+      "namespace": "linux.addmore",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.addmore.offlinenote",
       "resource": "m6c696e75782e6164646d6f72652e6f66666c696e656e6f7465",
       "namespace": "linux.addmore",
@@ -16785,6 +16797,42 @@
       "selector": null
     },
     {
+      "id": "linux.local.doorcreate",
+      "resource": "m6c696e75782e6c6f63616c2e646f6f72637265617465",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.local.doorhaveone",
+      "resource": "m6c696e75782e6c6f63616c2e646f6f72686176656f6e65",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.local.doorhaveonesub",
+      "resource": "m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.metadata.autostartcomment",
       "resource": "m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74",
       "namespace": "linux.metadata",
@@ -22059,6 +22107,18 @@
       "selector": null
     },
     {
+      "id": "linux.welcome.back",
+      "resource": "m6c696e75782e77656c636f6d652e6261636b",
+      "namespace": "linux.welcome",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.welcome.begin",
       "resource": "m6c696e75782e77656c636f6d652e626567696e",
       "namespace": "linux.welcome",
@@ -22085,6 +22145,18 @@
     {
       "id": "linux.welcome.connect",
       "resource": "m6c696e75782e77656c636f6d652e636f6e6e656374",
+      "namespace": "linux.welcome",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.welcome.connectsubmit",
+      "resource": "m6c696e75782e77656c636f6d652e636f6e6e6563747375626d6974",
       "namespace": "linux.welcome",
       "owner": "linux",
       "tombstone": false,
@@ -22301,6 +22373,18 @@
     {
       "id": "linux.welcome.some",
       "resource": "m6c696e75782e77656c636f6d652e736f6d65",
+      "namespace": "linux.welcome",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.welcome.startingdetail",
+      "resource": "m6c696e75782e77656c636f6d652e7374617274696e6764657461696c",
       "namespace": "linux.welcome",
       "owner": "linux",
       "tombstone": false,

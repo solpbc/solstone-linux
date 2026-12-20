@@ -88,6 +88,8 @@ m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = screensh
 
 m6c696e75782e6164646d6f72652e6c6f63616c7465726d696e616c64657363 = sessioni tmux su questo computer
 
+m6c696e75782e6164646d6f72652e6e656564736a6f75726e616c = needs a journal
+
 m6c696e75782e6164646d6f72652e6f66666c696e656e6f7465 = non è stato possibile connettersi al tuo diario ora. le fonti su questo computer e le importazioni di file funzionano ancora.
 
 m6c696e75782e6164646d6f72652e6f70656e6661696c6564 = non è stato possibile aprire il tuo diario ora. riprova.
@@ -2252,6 +2254,12 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = hai detto che questa marca non corrisponde a quella che mostra il tuo diario, quindi questo computer non è abbinato. potresti aver incollato il link sbagliato, o qualcosa non va. prendi un nuovo link di abbinamento dal tuo diario e abbina di nuovo, oppure scrivi a { "support@solstone.app" } e ti aiuteremo.
 
+m6c696e75782e6c6f63616c2e646f6f72637265617465 = set up a journal
+
+m6c696e75782e6c6f63616c2e646f6f72686176656f6e65 = i already have one
+
+m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562 = paste a pairing link from your journal
+
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = l'app di solstone prende ciò che condividi con lei, e tutto va nel tuo diario
 
 m6c696e75782e6d657461646174612e6175746f73746172746e616d65 = app di solstone
@@ -2954,11 +2962,15 @@ m6c696e75782e77656c636f6d652e616c657274 = connetti il tuo diario per riceverne g
 
 m6c696e75782e77656c636f6d652e616e6f74686572 = usa un altro computer
 
+m6c696e75782e77656c636f6d652e6261636b = ‹ back
+
 m6c696e75782e77656c636f6d652e626567696e = iniziamo a ricordare
 
 m6c696e75782e77656c636f6d652e636f6e6669726d = quando confermi, i ricordi in attesa andranno in questo diario.
 
 m6c696e75782e77656c636f6d652e636f6e6e656374 = connetti il tuo diario
+
+m6c696e75782e77656c636f6d652e636f6e6e6563747375626d6974 = connect
 
 m6c696e75782e77656c636f6d652e637265617465 = crea il tuo diario
 
@@ -2995,6 +3007,8 @@ m6c696e75782e77656c636f6d652e73617665 = questo dispositivo non ha potuto salvare
 m6c696e75782e77656c636f6d652e73657276696365 = avvia l'app di solstone da inizio per usare un link di abbinamento.
 
 m6c696e75782e77656c636f6d652e736f6d65 = alcuni ricordi sono in attesa su questo dispositivo.
+
+m6c696e75782e77656c636f6d652e7374617274696e6764657461696c = starting the solstone app so you can paste a pairing link.
 
 m6c696e75782e77656c636f6d652e7469746c65 = ti diamo il benvenuto in solstone.
 

@@ -1816,7 +1816,9 @@ impl FoldersSection {
 
     fn paint_list(self: &Rc<Self>, doc: &FoldersDocument, intake: &IntakeFile) {
         let empty = doc.folders.is_empty();
-        self.empty_breath.set_visible(empty);
+        let confirmed = self.confirmed.get();
+        self.empty_breath.set_visible(empty && confirmed);
+        self.add_button.set_visible(confirmed);
         self.add_button.set_label(if empty {
             copy::choose_folder()
         } else {
@@ -2442,7 +2444,8 @@ impl FoldersSection {
 
         // Facts
         self.path_value.set_text(&folder.path);
-        self.change_folder_button.set_visible(!show_pick);
+        self.change_folder_button
+            .set_visible(!show_pick && (self.confirmed.get() || !setting_up));
         if let Some(overlap) = &folder.overlap {
             let other = copy::overlap_target(overlap);
             self.overlap_fact_label

@@ -90,6 +90,7 @@ pub struct AddMoreLocalRow {
     pub word: StateWord,
     pub active: bool,
     pub switch_on: Option<bool>,
+    pub needs_journal: bool,
     pub remote_heading: Option<String>,
     pub remote_sub: Option<String>,
 }
@@ -268,6 +269,10 @@ pub fn derive_add_more_model(input: &AddMoreInput) -> AddMoreModel {
         if !matches_catalog_query(q, &haystacks) {
             continue;
         }
+        let needs_journal = input.service_answering
+            && !input.paired_confirmed
+            && !src.active
+            && matches!(src.id, TileId::Screenshots | TileId::Folders);
         let row = AddMoreLocalRow {
             id: src.id,
             name: src.name.clone(),
@@ -279,6 +284,7 @@ pub fn derive_add_more_model(input: &AddMoreInput) -> AddMoreModel {
             word: src.word,
             active: src.active,
             switch_on: src.switch_on,
+            needs_journal,
             remote_heading: src.remote_heading.clone(),
             remote_sub: src.remote_sub.clone(),
         };
@@ -567,6 +573,8 @@ pub struct AddMoreCallbacks {
     pub on_choose_files: Rc<dyn Fn()>,
     pub on_open_journal_path: Rc<dyn Fn(String)>,
     pub on_retry_catalog: Rc<dyn Fn()>,
+    pub on_create_journal: Rc<dyn Fn()>,
+    pub on_connect_journal: Rc<dyn Fn()>,
     pub on_open_journal_shelf: Rc<dyn Fn()>,
     pub on_close: Rc<dyn Fn()>,
 }
@@ -923,6 +931,12 @@ impl AddMorePage {
             chevron.add_css_class("sol-faint");
             chevron.set_valign(gtk::Align::Center);
             container.append(&chevron);
+        } else if row.needs_journal {
+            let badge = gtk::Label::new(Some(text!("linux.addmore.needsjournal")));
+            badge.add_css_class("sol-addmore-badge");
+            badge.add_css_class("sol-faint");
+            badge.set_valign(gtk::Align::Center);
+            container.append(&badge);
         } else {
             let setup = gtk::Label::new(Some(text!("linux.addmore.setup")));
             setup.add_css_class("sol-addmore-badge");
@@ -1252,15 +1266,29 @@ impl AddMorePage {
         let mut has_action = false;
         match model.catalog_status {
             AddMoreCatalogStatus::Unpaired => {
-                let btn = gtk::Button::with_label(text!("linux.window.connectajournal"));
-                btn.add_css_class("sol-action");
-                let callbacks = Rc::clone(&self.callbacks);
-                btn.connect_clicked(move |_| {
-                    if let Some(cb) = callbacks.borrow().as_ref() {
-                        (cb.on_open_journal_shelf)();
+                actions.set_orientation(gtk::Orientation::Vertical);
+                actions.set_halign(gtk::Align::Start);
+                let create_btn = gtk::Button::with_label(text!("linux.welcome.create"));
+                create_btn.add_css_class("sol-action");
+                create_btn.add_css_class("sol-primary");
+                create_btn.set_halign(gtk::Align::Start);
+                let callbacks_create = Rc::clone(&self.callbacks);
+                create_btn.connect_clicked(move |_| {
+                    if let Some(cb) = callbacks_create.borrow().as_ref() {
+                        (cb.on_create_journal)();
                     }
                 });
-                actions.append(&btn);
+                let connect_btn = gtk::Button::with_label(text!("linux.welcome.connect"));
+                connect_btn.add_css_class("sol-action");
+                connect_btn.set_halign(gtk::Align::Start);
+                let callbacks_connect = Rc::clone(&self.callbacks);
+                connect_btn.connect_clicked(move |_| {
+                    if let Some(cb) = callbacks_connect.borrow().as_ref() {
+                        (cb.on_connect_journal)();
+                    }
+                });
+                actions.append(&create_btn);
+                actions.append(&connect_btn);
                 has_action = true;
             }
             AddMoreCatalogStatus::Refused => {
@@ -1592,6 +1620,100 @@ mod tests {
         });
         assert!(!down_model.show_choose_files);
         assert!(!down_model.show_browse_all);
+
+        let local_gate_rows = vec![
+            LocalSourceCandidate {
+                id: TileId::Screenshots,
+                name: "screenshots".into(),
+                word: StateWord::ReadyToSetUp,
+                sub: None,
+                active: false,
+                switch_on: None,
+                remote_heading: None,
+                remote_sub: None,
+                remote_labels: Vec::new(),
+            },
+            LocalSourceCandidate {
+                id: TileId::Folders,
+                name: "folders".into(),
+                word: StateWord::ReadyToSetUp,
+                sub: None,
+                active: false,
+                switch_on: None,
+                remote_heading: None,
+                remote_sub: None,
+                remote_labels: Vec::new(),
+            },
+            LocalSourceCandidate {
+                id: TileId::Obsidian,
+                name: "Obsidian".into(),
+                word: StateWord::Off,
+                sub: None,
+                active: false,
+                switch_on: None,
+                remote_heading: None,
+                remote_sub: None,
+                remote_labels: Vec::new(),
+            },
+        ];
+        // Answering + unpaired -> Screenshots and Folders badge "needs a journal"; Obsidian does not.
+        let unpaired = derive_add_more_model(&AddMoreInput {
+            query: String::new(),
+            local_sources: local_gate_rows.clone(),
+            catalog_status: AddMoreCatalogStatus::Unpaired,
+            catalog: None,
+            self_cid: None,
+            paired_confirmed: false,
+            service_answering: true,
+        });
+        assert!(
+            unpaired
+                .local_off
+                .iter()
+                .find(|r| r.id == TileId::Screenshots)
+                .unwrap()
+                .needs_journal
+        );
+        assert!(
+            unpaired
+                .local_off
+                .iter()
+                .find(|r| r.id == TileId::Folders)
+                .unwrap()
+                .needs_journal
+        );
+        assert!(
+            !unpaired
+                .local_off
+                .iter()
+                .find(|r| r.id == TileId::Obsidian)
+                .unwrap()
+                .needs_journal
+        );
+
+        // Checking / stopped (service_answering == false) must NEVER show "needs a journal".
+        let checking = derive_add_more_model(&AddMoreInput {
+            query: String::new(),
+            local_sources: local_gate_rows.clone(),
+            catalog_status: AddMoreCatalogStatus::ServiceChecking,
+            catalog: None,
+            self_cid: None,
+            paired_confirmed: false,
+            service_answering: false,
+        });
+        assert!(checking.local_off.iter().all(|r| !r.needs_journal));
+
+        // Paired machine never shows "needs a journal".
+        let paired = derive_add_more_model(&AddMoreInput {
+            query: String::new(),
+            local_sources: local_gate_rows,
+            catalog_status: AddMoreCatalogStatus::Ok,
+            catalog: Some(sample_catalog()),
+            self_cid: Some("sha256:self".into()),
+            paired_confirmed: true,
+            service_answering: true,
+        });
+        assert!(paired.local_off.iter().all(|r| !r.needs_journal));
 
         let shipped_tokens = [
             "mic",

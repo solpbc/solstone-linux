@@ -68,7 +68,7 @@ thread_local! {
 
 pub(crate) fn open_setup(goal: crate::welcome::Destination) {
     SETUP_GOAL.set(Some(goal));
-    crate::deck::show_journal();
+    crate::deck::show_journal_setup(goal);
 }
 
 fn show_any_clicked_link() {
@@ -246,6 +246,22 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
     };
 
     *changed.borrow_mut() = Some(Rc::clone(&update_all));
+    {
+        let on_start_or_layout = Rc::clone(&update_all);
+        let ctrl_answering = Rc::clone(&controller);
+        let upd_answering = Rc::clone(&update_all);
+        crate::deck::register_ui_callbacks(
+            on_start_or_layout,
+            Rc::new(move || {
+                let ctrl = Rc::clone(&ctrl_answering);
+                let upd = Rc::clone(&upd_answering);
+                glib::MainContext::default().spawn_local(async move {
+                    refresh_state(&ctrl).await;
+                    upd();
+                });
+            }),
+        );
+    }
     update_all();
 
     show_any_clicked_link();
@@ -541,61 +557,6 @@ fn spawn_poll_loop(
     };
     refresh();
     glib::timeout_add_local(Duration::from_secs(2), refresh);
-}
-
-fn begin_start(controller: Rc<RefCell<Controller>>, changed: Changed) {
-    if controller.borrow().start.is_some() {
-        return;
-    }
-    let id = controller.borrow_mut().start_service_start("");
-    controller.borrow_mut().start_deadline =
-        Some(std::time::Instant::now() + Duration::from_secs(45));
-    notify(&changed);
-    glib::MainContext::default().spawn_local(async move {
-        use solstone_linux::service::{ServicePaths, WindowStart, start_for_window};
-        let absent = match crate::dbus_session::session_client().await {
-            Ok(client) => matches!(
-                crate::dbus_session::note_result(&client, client.get_owner().await),
-                Err(ControlClientError::NoOwner)
-            ),
-            Err(_) => false,
-        };
-        let (result, diagnostic) = if absent {
-            gio::spawn_blocking(|| {
-                let mut output = Vec::new();
-                let result = match ServicePaths::for_window() {
-                    Ok(paths) => {
-                        start_for_window(&paths, &solstone_linux::cli::SystemRunner, &mut output)
-                    }
-                    Err(error) => return (WindowStart::Failed, error.to_string()),
-                };
-                (result, String::from_utf8_lossy(&output).into_owned())
-            })
-            .await
-            .unwrap_or((WindowStart::Uncertain, String::new()))
-        } else {
-            (WindowStart::Uncertain, String::new())
-        };
-        {
-            let mut c = controller.borrow_mut();
-            if c.start.as_ref().is_some_and(|flight| flight.id == id)
-                && result != WindowStart::Started
-            {
-                c.start = None;
-                c.start_deadline = None;
-                c.service_diagnostic = (!diagnostic.is_empty()).then_some(diagnostic);
-                c.start_error = Some(
-                    if result == WindowStart::Failed {
-                        "failed"
-                    } else {
-                        "unavailable"
-                    }
-                    .into(),
-                );
-            }
-        }
-        notify(&changed);
-    });
 }
 
 fn begin_restart(controller: Rc<RefCell<Controller>>, changed: Changed) {
@@ -975,9 +936,10 @@ fn create_journal_page(
     held_invite_box.set_visible(false);
 
     let check_button = gtk::Button::with_label(CopyKey::PairingCheckStatus.as_str());
+    check_button.add_css_class("sol-action");
     check_button.set_halign(gtk::Align::Start);
+    check_button.set_visible(false);
     connect_refresh(&check_button, Rc::clone(&controller), Rc::clone(&changed));
-    container.append(&check_button);
     let unknown_journals_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let rendered_unknown_journals = Rc::new(RefCell::new(
         None::<(
@@ -992,27 +954,34 @@ fn create_journal_page(
         gtk::Button,
     )>::new()));
     let mark_container = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    mark_container.set_halign(gtk::Align::Start);
 
     let local_connect_button = gtk::Button::with_label(CopyKey::LocalJournalConnect.as_str());
-    local_connect_button.add_css_class("suggested-action");
-    local_connect_button.set_halign(gtk::Align::Center);
+    local_connect_button.add_css_class("sol-action");
+    local_connect_button.add_css_class("sol-primary");
+    local_connect_button.set_height_request(44);
+    local_connect_button.set_halign(gtk::Align::Start);
     local_connect_button.set_visible(false);
 
     let setup_running = Rc::new(Cell::new(false));
     let setup_outcome = Rc::new(Cell::new(None::<crate::journal_setup::Outcome>));
     let setup_button = gtk::Button::with_label(solstone_linux::copy::journal_setup_action());
-    setup_button.set_halign(gtk::Align::Center);
+    setup_button.set_halign(gtk::Align::Start);
+    setup_button.set_height_request(44);
     setup_button.add_css_class("sol-action");
     setup_button.add_css_class("sol-primary");
     setup_button.set_visible(false);
     let setup_notice = gtk::Label::new(None);
+    setup_notice.set_halign(gtk::Align::Start);
+    setup_notice.set_xalign(0.0);
     setup_notice.set_wrap(true);
     setup_notice.set_visible(false);
     let setup_install = gtk::LinkButton::with_label(
         "https://solstone.app/install#linux",
         solstone_linux::copy::journal_setup_install(),
     );
-    setup_install.set_halign(gtk::Align::Center);
+    setup_install.add_css_class("sol-link-btn");
+    setup_install.set_halign(gtk::Align::Start);
     setup_install.set_visible(false);
     {
         let running = Rc::clone(&setup_running);
@@ -1044,7 +1013,7 @@ fn create_journal_page(
                         | crate::journal_setup::Outcome::OpenFailed
                 ) && ctrl.borrow().bus_owner.is_none()
                 {
-                    begin_start(Rc::clone(&ctrl), Rc::clone(&changed));
+                    crate::deck::retry_service_start();
                 }
                 refresh_state(&ctrl).await;
                 notify(&changed);
@@ -1053,10 +1022,15 @@ fn create_journal_page(
     }
 
     let pairing_box = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    pairing_box.set_hexpand(true);
     let link_entry = gtk::Entry::new();
+    link_entry.set_hexpand(true);
     let submitted_link = Rc::new(RefCell::new(None::<glib::GString>));
     link_entry.set_placeholder_text(Some(CopyKey::JournalLinkPlaceholder.as_str()));
-    let pair_button = gtk::Button::with_label(CopyKey::ActionPair.as_str());
+    let pair_button = gtk::Button::with_label(text!("linux.welcome.connectsubmit"));
+    pair_button.add_css_class("sol-action");
+    pair_button.add_css_class("sol-primary");
+    pair_button.set_height_request(44);
     pair_button.set_halign(gtk::Align::Start);
 
     #[cfg(not(feature = "spl2"))]
@@ -1066,36 +1040,50 @@ fn create_journal_page(
         .accessible_role(gtk::AccessibleRole::Alert)
         .build();
     pairing_notice.set_halign(gtk::Align::Start);
+    pairing_notice.set_xalign(0.0);
     pairing_notice.set_wrap(true);
     pairing_notice.set_visible(false);
     let pairing_detail = gtk::Label::new(None);
     pairing_detail.set_halign(gtk::Align::Start);
+    pairing_detail.set_xalign(0.0);
     pairing_detail.set_wrap(true);
     pairing_detail.set_visible(false);
 
     let link_label = gtk::Label::new(Some(CopyKey::JournalLinkLabel.as_str()));
+    link_label.add_css_class("sol-ink");
     link_label.set_halign(gtk::Align::Start);
     link_label.set_mnemonic_widget(Some(&link_entry));
     let question = gtk::Label::new(Some(CopyKey::PairingQuestion.as_str()));
     question.set_wrap(true);
     question.set_halign(gtk::Align::Start);
+    question.set_xalign(0.0);
     let question_detail = gtk::Label::new(Some(CopyKey::PairingQuestionDetail.as_str()));
     question_detail.set_wrap(true);
     question_detail.set_halign(gtk::Align::Start);
+    question_detail.set_xalign(0.0);
     let held_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
     held_box.append(&question);
     held_box.append(&question_detail);
     let confirm_btn = gtk::Button::with_label(CopyKey::PairingConfirm.as_str());
+    confirm_btn.add_css_class("sol-action");
+    confirm_btn.add_css_class("sol-primary");
+    confirm_btn.set_halign(gtk::Align::Start);
     let reject_btn = gtk::Button::with_label(CopyKey::PairingReject.as_str());
+    reject_btn.add_css_class("sol-action");
+    reject_btn.set_halign(gtk::Align::Start);
     let cancel_btn = gtk::Button::with_label(CopyKey::PairingCancel.as_str());
+    cancel_btn.add_css_class("sol-action");
+    cancel_btn.set_halign(gtk::Align::Start);
     held_box.append(&confirm_btn);
     held_box.append(&reject_btn);
     held_box.append(&cancel_btn);
     held_box.set_visible(false);
 
     let help = gtk::Expander::new(Some(text!("linux.welcome.where")));
+    help.add_css_class("sol-ink");
+    help.set_halign(gtk::Align::Fill);
     let guide = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    guide.append(&crate::deck::note_label(Some(text!("linux.welcome.find"))));
+    guide.set_margin_top(8);
     guide.append(&crate::welcome::dashboard());
     help.set_child(Some(&guide));
     let viewport = scrolled.downgrade();
@@ -1121,9 +1109,35 @@ fn create_journal_page(
             });
         }
     });
-    let service_help = crate::deck::note_label(Some(text!("linux.welcome.service")));
-    pairing_box.append(&help);
-    pairing_box.append(&service_help);
+
+    // Calm starting banner & honest failure + retry box for transparent auto-start.
+    let start_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    start_box.set_visible(false);
+    let start_heading = gtk::Label::new(Some(text!("linux.copy.starting")));
+    start_heading.add_css_class("sol-state");
+    start_heading.add_css_class("sol-ink");
+    start_heading.set_halign(gtk::Align::Start);
+    start_heading.set_xalign(0.0);
+    start_heading.set_wrap(true);
+    let start_detail = crate::deck::note_label(Some(text!("linux.welcome.startingdetail")));
+    let start_diag = gtk::Label::new(None);
+    start_diag.add_css_class("sol-faint");
+    start_diag.add_css_class("sol-quiet");
+    start_diag.set_halign(gtk::Align::Start);
+    start_diag.set_xalign(0.0);
+    start_diag.set_wrap(true);
+    start_diag.set_selectable(true);
+    start_diag.set_visible(false);
+    let start_retry_btn = gtk::Button::with_label(text!("linux.copy.tryagain"));
+    start_retry_btn.add_css_class("sol-action");
+    start_retry_btn.set_halign(gtk::Align::Start);
+    start_retry_btn.set_visible(false);
+    start_retry_btn.connect_clicked(|_| crate::deck::retry_service_start());
+    start_box.append(&start_heading);
+    start_box.append(&start_detail);
+    start_box.append(&start_diag);
+    start_box.append(&start_retry_btn);
+
     pairing_box.append(&link_label);
     pairing_box.append(&link_entry);
     pairing_box.append(&pair_button);
@@ -1132,6 +1146,7 @@ fn create_journal_page(
     #[cfg(feature = "spl2")]
     let recover = {
         let action = gtk::Button::new();
+        action.add_css_class("sol-action");
         action.set_height_request(44);
         pair_button.set_height_request(44);
         local_connect_button.set_height_request(44);
@@ -1156,26 +1171,51 @@ fn create_journal_page(
     };
     pairing_box.append(&held_box);
 
+    // Top navigation bar: Welcome-origin Connect shows wordmark + `‹ back`; normal journal shows `‹ home`.
+    let top_bar = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    top_bar.set_hexpand(true);
+    top_bar.set_halign(gtk::Align::Fill);
+    let welcome_wordmark = crate::welcome::wordmark();
+    welcome_wordmark.set_visible(false);
+    let back_to_welcome = gtk::Button::with_label(text!("linux.welcome.back"));
+    back_to_welcome.add_css_class("sol-back");
+    back_to_welcome.set_has_frame(false);
+    back_to_welcome.set_halign(gtk::Align::Start);
+    back_to_welcome.set_visible(false);
+    back_to_welcome.connect_clicked(|_| crate::deck::return_to_welcome());
     let home = gtk::Button::with_label(text!("linux.window.home"));
     home.set_halign(gtk::Align::Start);
-    home.add_css_class("flat");
+    home.add_css_class("sol-back");
+    home.set_has_frame(false);
     home.connect_clicked(|_| crate::deck::show_home());
-    container.append(&home);
+    top_bar.append(&welcome_wordmark);
+    top_bar.append(&back_to_welcome);
+    top_bar.append(&home);
+    container.append(&top_bar);
+
     container.append(&status_label);
     container.append(&detail_label);
+    container.append(&check_button);
     container.append(&open_button);
     container.append(&held_invite_box);
     container.append(&unknown_journals_box);
+
     let create = gtk::Expander::new(Some(text!("linux.welcome.create")));
-    create.set_halign(gtk::Align::Center);
+    create.add_css_class("sol-ink");
+    create.set_halign(gtk::Align::Start);
     let setup = gtk::Box::new(gtk::Orientation::Vertical, 8);
     setup.set_margin_top(12);
+    setup.set_halign(gtk::Align::Start);
     setup.append(&setup_button);
     setup.append(&setup_notice);
     setup.append(&setup_install);
-    setup.append(&gtk::Label::new(Some(text!("linux.welcome.another"))));
+    let another_label = gtk::Label::new(Some(text!("linux.welcome.another")));
+    another_label.add_css_class("sol-faint");
+    another_label.set_halign(gtk::Align::Start);
+    another_label.set_xalign(0.0);
+    setup.append(&another_label);
     let platforms = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    platforms.set_halign(gtk::Align::Center);
+    platforms.set_halign(gtk::Align::Start);
     for (url, label) in [
         (
             "https://solstone.app/install#macos",
@@ -1190,16 +1230,49 @@ fn create_journal_page(
             text!("linux.welcome.linux"),
         ),
     ] {
-        platforms.append(&gtk::LinkButton::with_label(url, label));
+        let link = gtk::LinkButton::with_label(url, label);
+        link.add_css_class("sol-link-btn");
+        link.set_halign(gtk::Align::Start);
+        platforms.append(&link);
     }
     setup.append(&platforms);
     create.set_child(Some(&setup));
     container.append(&create);
-    let connect_heading = crate::mark_card::semibold_label(text!("linux.welcome.connect"));
-    container.append(&connect_heading);
+
+    // Unified responsive two-column Connect section (left: heading + instructions + inline guide;
+    // right: pairing card + secondary create + Welcome-origin `let's start remembering`).
+    let connect_columns = gtk::Box::new(gtk::Orientation::Horizontal, 24);
+    connect_columns.set_hexpand(true);
+    connect_columns.set_halign(gtk::Align::Fill);
+
+    let connect_left = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    connect_left.set_hexpand(true);
+    connect_left.set_halign(gtk::Align::Fill);
+    connect_left.set_valign(gtk::Align::Start);
+    let connect_heading = gtk::Label::new(Some(text!("linux.welcome.connect")));
+    connect_heading.add_css_class("sol-display");
+    connect_heading.add_css_class("sol-greet");
+    connect_heading.add_css_class("sol-ink");
+    connect_heading.set_halign(gtk::Align::Start);
+    connect_heading.set_xalign(0.0);
+    connect_heading.set_wrap(true);
+    let connect_instructions = crate::deck::note_label(Some(text!("linux.welcome.find")));
+    connect_instructions.remove_css_class("sol-faint");
+    connect_instructions.add_css_class("sol-ink");
+    connect_left.append(&connect_heading);
+    connect_left.append(&connect_instructions);
+    connect_left.append(&help);
+
+    let connect_card = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    connect_card.add_css_class("sol-connect-card");
+    connect_card.set_hexpand(true);
+    connect_card.set_halign(gtk::Align::Fill);
+    connect_card.set_valign(gtk::Align::Start);
+
+    connect_card.append(&start_box);
     let waiting = crate::deck::note_label(None);
-    container.append(&waiting);
-    container.append(&mark_container);
+    connect_card.append(&waiting);
+    connect_card.append(&mark_container);
     #[cfg(feature = "spl2")]
     let replacement_note = {
         let note = gtk::Label::builder()
@@ -1208,7 +1281,7 @@ fn create_journal_page(
             .xalign(0.)
             .build();
         note.set_visible(false);
-        container.append(&note);
+        connect_card.append(&note);
         let weak = note.downgrade();
         let ctrl = controller.clone();
         link_entry.connect_changed(move |field| {
@@ -1221,9 +1294,32 @@ fn create_journal_page(
         note
     };
     #[cfg(feature = "spl2")]
-    let verified = verified::Panel::new(&container, &controller, &changed);
-    container.append(&local_connect_button);
-    container.append(&pairing_box);
+    let verified = verified::Panel::new(&connect_card, &controller, &changed);
+    connect_card.append(&local_connect_button);
+    connect_card.append(&pairing_box);
+
+    let connect_alt_actions = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    connect_alt_actions.set_margin_top(8);
+    connect_alt_actions.set_halign(gtk::Align::Start);
+    let connect_create_btn = crate::welcome::action_styled(
+        text!("linux.welcome.create"),
+        crate::welcome::Destination::Create,
+        false,
+    );
+    connect_create_btn.set_halign(gtk::Align::Start);
+    let connect_start_remembering = gtk::Button::with_label(text!("linux.welcome.begin"));
+    connect_start_remembering.add_css_class("flat");
+    connect_start_remembering.add_css_class("sol-welcome-link");
+    connect_start_remembering.set_halign(gtk::Align::Start);
+    connect_start_remembering.set_height_request(44);
+    connect_start_remembering.connect_clicked(|_| crate::deck::begin_from_welcome_home());
+    connect_alt_actions.append(&connect_create_btn);
+    connect_alt_actions.append(&connect_start_remembering);
+    connect_card.append(&connect_alt_actions);
+
+    connect_columns.append(&connect_left);
+    connect_columns.append(&connect_card);
+    container.append(&connect_columns);
     scrolled.set_child(Some(&container));
 
     connect_open_journal(&open_button, Rc::clone(&controller), Rc::clone(&changed));
@@ -1474,20 +1570,58 @@ fn create_journal_page(
         Rc::new(move || {
             let c = ctrl.borrow();
             let journal_keys = map_journal_health(&c.document);
+            let welcome_origin = crate::deck::is_welcome_connect();
+            let start_snap = crate::deck::start_snapshot();
+            let wide = crate::deck::window_width() >= 760;
+            connect_columns.set_orientation(if wide {
+                gtk::Orientation::Horizontal
+            } else {
+                gtk::Orientation::Vertical
+            });
+            welcome_wordmark.set_visible(welcome_origin);
+            back_to_welcome.set_visible(welcome_origin);
+            home.set_visible(!welcome_origin);
 
-            if let Some(k) = journal_keys.status {
+            let offer = c.offer_to_show();
+            let can_setup = c.can_setup_local_journal();
+            let can_create = can_setup || (offer.is_some() && c.pairing.is_none());
+            let asking = crate::copy_map::attempt_pending(&c.document);
+            let is_paired = c.document.durable == "confirmed";
+            let suppress_unavailable_banner = welcome_origin
+                || matches!(
+                    start_snap.phase,
+                    crate::deck::ServiceStartPhase::Starting
+                        | crate::deck::ServiceStartPhase::Failed
+                )
+                || (can_setup && start_snap.phase != crate::deck::ServiceStartPhase::Unavailable);
+            let suppress_unpaired_banner = (welcome_origin || can_create)
+                && journal_keys.status == Some(CopyKey::JournalNotPaired);
+
+            if let Some(k) = journal_keys.status
+                && !suppress_unavailable_banner
+                && !suppress_unpaired_banner
+            {
                 status_label.set_text(k.as_str());
                 status_label.set_visible(true);
             } else {
                 status_label.set_visible(false);
             }
 
-            if let Some(k) = journal_keys.detail {
+            if let Some(k) = journal_keys.detail
+                && !suppress_unavailable_banner
+                && !suppress_unpaired_banner
+            {
                 detail_label.set_text(k.as_str());
                 detail_label.set_visible(true);
             } else {
                 detail_label.set_visible(false);
             }
+
+            check_button.set_visible(
+                !welcome_origin
+                    && (is_paired
+                        || start_snap.phase == crate::deck::ServiceStartPhase::Unavailable),
+            );
 
             open_button
                 .set_sensitive(c.browser_request.is_none() && c.held_invite_request.is_none());
@@ -1573,12 +1707,10 @@ fn create_journal_page(
             }
 
             // Mark chip rendering
-            let offer = c.offer_to_show();
-            let can_setup = c.can_setup_local_journal();
             // A journal found here only rules out creating a second one here.
-            let can_create = can_setup || (offer.is_some() && c.pairing.is_none());
-            create.set_visible(can_create);
-            connect_heading.set_visible(can_create);
+            create.set_visible(can_create && !welcome_origin);
+            connect_heading.set_visible(can_create || welcome_origin);
+            connect_instructions.set_visible(!asking && (can_create || welcome_origin));
             setup_button.set_visible(can_setup);
             setup_button.set_sensitive(!setup_running.get());
             setup_button.set_label(if setup_running.get() {
@@ -1669,7 +1801,6 @@ fn create_journal_page(
             pairing_detail.set_text(pairing_keys.detail.map_or("", |key| key.as_str()));
             pairing_detail.set_visible(pairing_keys.detail.is_some());
             // Nothing stands between the mark and the question it's asking about.
-            let asking = crate::copy_map::attempt_pending(&c.document);
             let confirming = asking || c.document.durable == "held" || offer.is_some();
             waiting.set_visible(confirming);
             if confirming {
@@ -1688,20 +1819,53 @@ fn create_journal_page(
                 }
                 waiting.set_text(&summary);
             }
-            let stopped =
-                c.bus_owner.is_none() && c.local_pairing_absent && crate::deck::offers_start();
-            service_help.set_visible(stopped && !confirming);
+            match start_snap.phase {
+                crate::deck::ServiceStartPhase::Starting if !confirming => {
+                    start_box.set_visible(true);
+                    start_heading.set_text(text!("linux.copy.starting"));
+                    start_heading.remove_css_class("sol-attn");
+                    start_heading.add_css_class("sol-ink");
+                    start_detail.set_text(text!("linux.welcome.startingdetail"));
+                    start_detail.set_visible(true);
+                    start_diag.set_visible(false);
+                    start_retry_btn.set_visible(false);
+                }
+                crate::deck::ServiceStartPhase::Failed if !confirming => {
+                    start_box.set_visible(true);
+                    start_heading.set_text(text!(
+                        "linux.copy.couldntstartthesolstoneappcheckthedetailsth"
+                    ));
+                    start_heading.remove_css_class("sol-ink");
+                    start_heading.add_css_class("sol-attn");
+                    start_detail.set_visible(false);
+                    if start_snap.detail.is_empty() {
+                        start_diag.set_visible(false);
+                    } else {
+                        start_diag.set_text(&start_snap.detail);
+                        start_diag.set_visible(true);
+                    }
+                    start_retry_btn.set_visible(true);
+                }
+                _ => {
+                    start_box.set_visible(false);
+                }
+            }
             help.set_visible(!asking);
+            connect_left.set_visible(!asking);
+            let show_alt = (can_create || welcome_origin) && !asking && welcome_origin;
+            connect_alt_actions.set_visible(show_alt);
+            connect_create_btn.set_visible(show_alt);
+            connect_start_remembering.set_visible(show_alt);
             // Initial navigation may precede construction of the deferred pages.
             // Consume the destination once, when the controls can actually receive focus.
-            if can_create
+            if (can_create || welcome_origin)
                 && journal_page.upgrade().is_some_and(|page| page.is_mapped())
                 && let Some(goal) = SETUP_GOAL.take()
             {
                 use crate::welcome::Destination;
                 let creating = matches!(goal, Destination::Create);
                 create.set_expanded(creating);
-                help.set_expanded(!creating && offer.is_none());
+                help.set_expanded(false);
                 if creating && can_setup {
                     setup_button.grab_focus();
                 } else if creating {
@@ -1745,14 +1909,11 @@ fn create_journal_page(
                     && c.bus_owner.is_some()
                     && c.document.view != solstone_linux::window_control::SessionView::Unknown,
             );
-            pair_button.set_label(
-                if c.pairing.is_some() {
-                    CopyKey::ActionPairing
-                } else {
-                    CopyKey::ActionPair
-                }
-                .as_str(),
-            );
+            pair_button.set_label(if c.pairing.is_some() {
+                CopyKey::ActionPairing.as_str()
+            } else {
+                text!("linux.welcome.connectsubmit")
+            });
             *presented.borrow_mut() = presentation;
             #[cfg(feature = "spl2")]
             {
@@ -1767,6 +1928,10 @@ fn create_journal_page(
                 let active = verified.update(&c);
                 let asking = active && c.document.durable == "held";
                 pairing_box.set_visible(!active);
+                if active {
+                    connect_left.set_visible(false);
+                    connect_alt_actions.set_visible(false);
+                }
                 recover.set_visible(false);
                 if asking {
                     mark_container.set_visible(false);

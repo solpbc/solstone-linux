@@ -1,0 +1,17 @@
+{
+  "description": "Quiet status badge on journal-gated local source rows in the add more pane while unpaired.",
+  "context": "Linux desktop shell universal add more pane.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 32,
+  "source_revision": "4ee5a36bb9841c1ef63d2d52ffd149fb9bd6eed69e77a9340fa365f5a2f08a76",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

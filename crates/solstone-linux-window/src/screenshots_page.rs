@@ -40,6 +40,10 @@ fn allowed(op: &Op, confirmed: bool) -> bool {
     confirmed || matches!(op, Op::TurnOff | Op::Retry)
 }
 
+fn gate_hides_setup_controls(confirmed: bool, mode: Mode) -> bool {
+    !confirmed && matches!(mode, Mode::NotSetUp | Mode::Choosing)
+}
+
 pub struct ScreenshotsSection {
     pub root: gtk::Box,
     confirmed: Cell<bool>,
@@ -393,6 +397,7 @@ impl ScreenshotsSection {
         };
         self.root.set_visible(true);
         let setting_up = matches!(doc.mode, Mode::NotSetUp | Mode::Choosing);
+        let hide_unpaired = gate_hides_setup_controls(confirmed, doc.mode);
 
         // The reason, and its actions.
         let reason: Option<String> = match doc.mode {
@@ -405,7 +410,7 @@ impl ScreenshotsSection {
             Mode::On if doc.journal_lists == Some(false) => Some(copy::s21().to_owned()),
             _ => None,
         };
-        let folder_action = (setting_up && doc.folder.is_none())
+        let folder_action = (confirmed && setting_up && doc.folder.is_none())
             || (doc.mode == Mode::On && (doc.folder_gone || doc.folder_unreadable));
         let retry_action = doc.mode == Mode::On && (doc.folder_gone || doc.folder_unreadable);
         match &reason {
@@ -474,11 +479,12 @@ impl ScreenshotsSection {
             IntakeFile::Missing | IntakeFile::Refused => (None, None),
         };
         let so_far = shell_model::page_total_now(&total, started);
-        self.so_far_row.set_visible(so_far.is_some());
+        self.so_far_row
+            .set_visible(!hide_unpaired && so_far.is_some());
         self.so_far.set_text(so_far.as_deref().unwrap_or_default());
         let last = shell_model::source_last_now(intake, last_raw);
         let last = shell_model::last_text(&last);
-        self.last_row.set_visible(last.is_some());
+        self.last_row.set_visible(!hide_unpaired && last.is_some());
         self.last.set_text(last.unwrap_or_default());
 
         match doc.progress {
@@ -489,26 +495,31 @@ impl ScreenshotsSection {
             }
             _ => self.progress.set_visible(false),
         }
-        self.folder_row.set_visible(doc.folder.is_some());
+        self.folder_row
+            .set_visible(!hide_unpaired && doc.folder.is_some());
         self.folder
             .set_text(doc.folder.as_deref().unwrap_or_default());
         // The reason carries the folder's action when there's no folder to show.
         self.folder_button
-            .set_visible(doc.folder.is_some() && !folder_action);
+            .set_visible(!hide_unpaired && doc.folder.is_some() && !folder_action);
         let checked = doc
             .last_checked_ms
             .and_then(|ms| shell_model::relative_unix_now(ms as f64 / 1000.0));
-        self.checked_row.set_visible(checked.is_some());
+        self.checked_row
+            .set_visible(!hide_unpaired && checked.is_some());
         self.checked
             .set_text(checked.as_deref().unwrap_or_default());
-        self.waiting_row.set_visible(doc.waiting > 0);
+        self.waiting_row
+            .set_visible(!hide_unpaired && doc.waiting > 0);
         self.waiting.set_text(&group(doc.waiting));
         self.cant_come_in
             .set_text(&copy::d12(doc.cant_come_in, &group(doc.cant_come_in)));
-        self.cant_come_in.set_visible(doc.cant_come_in > 0);
+        self.cant_come_in
+            .set_visible(!hide_unpaired && doc.cant_come_in > 0);
         self.cant_read_text
             .set_text(&copy::d13(doc.cant_read, &group(doc.cant_read)));
-        self.cant_read.set_visible(doc.cant_read > 0);
+        self.cant_read
+            .set_visible(!hide_unpaired && doc.cant_read > 0);
         self.paint_busy();
         self.ask_count();
     }
@@ -544,5 +555,16 @@ mod tests {
         }
         assert!(allowed(&Op::TurnOff, false));
         assert!(allowed(&Op::Retry, false));
+    }
+
+    #[test]
+    fn unpaired_gate_hides_setup_controls_only_when_never_enabled() {
+        assert!(gate_hides_setup_controls(false, Mode::NotSetUp));
+        assert!(gate_hides_setup_controls(false, Mode::Choosing));
+        assert!(!gate_hides_setup_controls(false, Mode::On));
+        assert!(!gate_hides_setup_controls(false, Mode::Off));
+        for mode in [Mode::NotSetUp, Mode::Choosing, Mode::On, Mode::Off] {
+            assert!(!gate_hides_setup_controls(true, mode));
+        }
     }
 }

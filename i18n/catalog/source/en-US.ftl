@@ -2141,3 +2141,10 @@ linux.welcome.waiting = { $count ->
     [one] { $formatted } memory waiting
    *[other] { $formatted } memories waiting
     }
+linux.welcome.back = ‹ back
+linux.welcome.connectsubmit = connect
+linux.welcome.startingdetail = starting the solstone app so you can paste a pairing link.
+linux.local.doorcreate = set up a journal
+linux.local.doorhaveone = i already have one
+linux.local.doorhaveonesub = paste a pairing link from your journal
+linux.addmore.needsjournal = needs a journal

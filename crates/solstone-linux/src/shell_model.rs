@@ -2776,7 +2776,7 @@ pub struct HomeDeckPartition {
 }
 
 /// Partition Linux's real source deck for Active-Only Home + Quiet Fold:
-/// - `TileId::Screen` and `TileId::Import` always remain visible on Home.
+/// - `TileId::Audio`, `TileId::Screen` and `TileId::Import` always remain visible on Home.
 /// - While `service_answering == false` (`Checking`/`Stopped`/`Unavailable`), every
 ///   configured background feeder stays visible in place (never folded under
 ///   "running quietly" and never vanished).
@@ -2793,7 +2793,7 @@ pub fn partition_home_deck(
     background: &[BackgroundSourceFact],
 ) -> HomeDeckPartition {
     if !service_answering {
-        let mut visible = vec![TileId::Screen, TileId::Audio];
+        let mut visible = vec![TileId::Audio, TileId::Screen];
         let mut inactive_background = Vec::new();
         for fact in background {
             if fact.configured_or_was_active {
@@ -2847,7 +2847,7 @@ pub fn partition_home_deck(
         usize::from(screen_active) + usize::from(audio_active) + promoted.len() + settled.len();
     let should_fold = settled.len() > 2 || (active_count >= 5 && !settled.is_empty());
 
-    let mut visible = vec![TileId::Screen, TileId::Audio];
+    let mut visible = vec![TileId::Audio, TileId::Screen];
     for fact in background {
         let in_inactive = inactive_background.contains(&fact.id);
         let in_quiet = should_fold && settled.iter().any(|s| s.id == fact.id);
@@ -4167,7 +4167,7 @@ mod tests {
         );
         assert_eq!(
             fresh.visible,
-            vec![TileId::Screen, TileId::Audio, TileId::Import]
+            vec![TileId::Audio, TileId::Screen, TileId::Import]
         );
         assert!(fresh.quiet.is_empty());
         assert_eq!(fresh.inactive_background.len(), 5);
@@ -4194,7 +4194,7 @@ mod tests {
         );
         assert_eq!(
             missing_doc.visible,
-            vec![TileId::Screen, TileId::Audio, TileId::Import]
+            vec![TileId::Audio, TileId::Screen, TileId::Import]
         );
         assert!(missing_doc.quiet.is_empty());
 
@@ -4220,8 +4220,8 @@ mod tests {
         assert_eq!(
             small.visible,
             vec![
-                TileId::Screen,
                 TileId::Audio,
+                TileId::Screen,
                 TileId::Terminal,
                 TileId::Browsers,
                 TileId::Import
@@ -4245,7 +4245,7 @@ mod tests {
         );
         assert_eq!(
             all_running.visible,
-            vec![TileId::Screen, TileId::Audio, TileId::Import]
+            vec![TileId::Audio, TileId::Screen, TileId::Import]
         );
         assert_eq!(
             all_running.quiet,
@@ -4297,8 +4297,8 @@ mod tests {
         assert_eq!(
             mixed.visible,
             vec![
-                TileId::Screen,
                 TileId::Audio,
+                TileId::Screen,
                 TileId::Screenshots,
                 TileId::Import
             ]
@@ -4338,8 +4338,8 @@ mod tests {
         assert_eq!(
             mid_setup.visible,
             vec![
-                TileId::Screen,
                 TileId::Audio,
+                TileId::Screen,
                 TileId::Terminal,
                 TileId::Obsidian,
                 TileId::Screenshots,
@@ -4370,8 +4370,8 @@ mod tests {
         assert_eq!(
             stopped.visible,
             vec![
-                TileId::Screen,
                 TileId::Audio,
+                TileId::Screen,
                 TileId::Terminal,
                 TileId::Browsers,
                 TileId::Obsidian,

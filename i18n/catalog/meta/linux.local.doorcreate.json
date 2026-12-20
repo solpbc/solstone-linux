@@ -1,0 +1,17 @@
+{
+  "description": "Option heading for creating a new journal in the unpaired home setup pane.",
+  "context": "Unpaired home right pane journal setup.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "cb86952cc5421d1eed5b311c533bf8b004aeac96b84bb7d48bfee47f714e153e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
