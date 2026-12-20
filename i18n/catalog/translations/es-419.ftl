@@ -2092,8 +2092,6 @@ linux.folders.estvalues = ~{ $segments } segmentos · { $days } días · ~{ $tho
 
 linux.folders.estgloss = los archivos que se modifican en un intervalo de 5 minutos comparten un segmento. los archivos de los que solo se guardan detalles no requieren pensamientos.
 
-linux.folders.estunpaired = conecta un diario para ver un estimado. puedes confirmar de todos modos y los archivos se quedarán en esta computadora.
-
 linux.folders.estoffline = el estimado no está disponible mientras tu diario esté sin conexión. puedes confirmar de todos modos y los archivos se quedarán en esta computadora.
 
 linux.folders.scopenote = incluye las subcarpetas. los archivos esperan a que se complete la descarga y se omiten los archivos ocultos.

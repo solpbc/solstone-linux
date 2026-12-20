@@ -1086,8 +1086,6 @@ m6c696e75782e666f6c646572732e65737468656164696e67 = geschätzter Aufwand in dein
 
 m6c696e75782e666f6c646572732e6573746f66666c696e65 = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
 
-m6c696e75782e666f6c646572732e657374756e706169726564 = verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
-
 m6c696e75782e666f6c646572732e65737476616c756573 = ~{ $segments } Segmente · { $days } Tage · ~{ $thoughts } Gedanken
 
 m6c696e75782e666f6c646572732e666163657468656164696e67 = Facette (optional)

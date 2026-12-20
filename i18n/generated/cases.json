@@ -17279,36 +17279,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.",
-      "folder": null,
-      "inputs": {},
-      "locale": "de",
-      "logical_expected": "verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"de\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "segments",
@@ -72524,36 +72494,6 @@
       "own_reader_call": "render(\"en-US\", \"linux.folders.estoffline\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e666f6c646572732e6573746f66666c696e65",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "connect a journal to see an estimate. you can still confirm and files will wait on this computer.",
-      "folder": null,
-      "inputs": {},
-      "locale": "en-US",
-      "logical_expected": "connect a journal to see an estimate. you can still confirm and files will wait on this computer.",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"en-US\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
       "target": "rust"
     },
     {
@@ -127779,36 +127719,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "resource-golden",
-      "expected": "conecta un diario para ver un estimado. puedes confirmar de todos modos y los archivos se quedarán en esta computadora.",
-      "folder": null,
-      "inputs": {},
-      "locale": "es-419",
-      "logical_expected": "conecta un diario para ver un estimado. puedes confirmar de todos modos y los archivos se quedarán en esta computadora.",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"es-419\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "segments",
@@ -183024,36 +182934,6 @@
       "own_reader_call": "render(\"fr\", \"linux.folders.estoffline\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e666f6c646572732e6573746f66666c696e65",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "resource-golden",
-      "expected": "connecte un journal pour voir l’estimation. tu peux quand même confirmer. les fichiers resteront en attente sur cet ordinateur.",
-      "folder": null,
-      "inputs": {},
-      "locale": "fr",
-      "logical_expected": "connecte un journal pour voir l’estimation. tu peux quand même confirmer. les fichiers resteront en attente sur cet ordinateur.",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"fr\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
       "target": "rust"
     },
     {
@@ -238279,36 +238159,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "resource-golden",
-      "expected": "अनुमान देखने के लिए जर्नल से कनेक्ट करें। आप फिर भी पुष्टि कर सकते हैं। फ़ाइलें इसी कंप्यूटर पर इंतज़ार में रहेंगी।",
-      "folder": null,
-      "inputs": {},
-      "locale": "hi",
-      "logical_expected": "अनुमान देखने के लिए जर्नल से कनेक्ट करें। आप फिर भी पुष्टि कर सकते हैं। फ़ाइलें इसी कंप्यूटर पर इंतज़ार में रहेंगी।",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"hi\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "segments",
@@ -293524,36 +293374,6 @@
       "own_reader_call": "render(\"it\", \"linux.folders.estoffline\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e666f6c646572732e6573746f66666c696e65",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "resource-golden",
-      "expected": "connetti un diario per vedere una stima. puoi comunque confermare e i file resteranno in attesa su questo computer.",
-      "folder": null,
-      "inputs": {},
-      "locale": "it",
-      "logical_expected": "connetti un diario per vedere una stima. puoi comunque confermare e i file resteranno in attesa su questo computer.",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"it\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
       "target": "rust"
     },
     {
@@ -348779,36 +348599,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "ခန့်မှန်းချက် ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဤကွန်ပျူတာတွင် စောင့်နေမည်။",
-      "folder": null,
-      "inputs": {},
-      "locale": "my",
-      "logical_expected": "ခန့်မှန်းချက် ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဤကွန်ပျူတာတွင် စောင့်နေမည်။",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"my\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "segments",
@@ -404024,36 +403814,6 @@
       "own_reader_call": "render(\"te\", \"linux.folders.estoffline\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e666f6c646572732e6573746f66666c696e65",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "అంచనా చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఇప్పుడే నిర్ధారించవచ్చు. ఫైళ్లు ఈ కంప్యూటర్‌లో వేచి ఉంటాయి.",
-      "folder": null,
-      "inputs": {},
-      "locale": "te",
-      "logical_expected": "అంచనా చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఇప్పుడే నిర్ధారించవచ్చు. ఫైళ్లు ఈ కంప్యూటర్‌లో వేచి ఉంటాయి.",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"te\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
       "target": "rust"
     },
     {
@@ -459279,36 +459039,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "เชื่อมต่อกับ journal เพื่อดูค่าประมาณ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้",
-      "folder": null,
-      "inputs": {},
-      "locale": "th",
-      "logical_expected": "เชื่อมต่อกับ journal เพื่อดูค่าประมาณ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"th\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "segments",
@@ -514524,36 +514254,6 @@
       "own_reader_call": "render(\"zh-Hans\", \"linux.folders.estoffline\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e666f6c646572732e6573746f66666c696e65",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.folders.estunpaired\u0004m6c696e75782e666f6c646572732e657374756e706169726564",
-        "gettext_plural_key": "m6c696e75782e666f6c646572732e657374756e706169726564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "linux.folders.estunpaired",
-        "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "连接 journal 以查看估算。你仍可以确认，文件会在这台电脑上等待。",
-      "folder": null,
-      "inputs": {},
-      "locale": "zh-Hans",
-      "logical_expected": "连接 journal 以查看估算。你仍可以确认，文件会在这台电脑上等待。",
-      "message_id": "linux.folders.estunpaired",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"zh-Hans\", \"linux.folders.estunpaired\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e666f6c646572732e657374756e706169726564",
       "target": "rust"
     },
     {

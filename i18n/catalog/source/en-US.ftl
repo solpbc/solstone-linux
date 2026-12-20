@@ -1092,7 +1092,6 @@ linux.folders.previewmetaonly = { $meta } other files (details only)
 linux.folders.estheading = estimated work in your journal
 linux.folders.estvalues = ~{ $segments } segments · { $days } days · ~{ $thoughts } thoughts
 linux.folders.estgloss = files touched within 5 minutes share one segment. details-only files take no thoughts.
-linux.folders.estunpaired = connect a journal to see an estimate. you can still confirm and files will wait on this computer.
 linux.folders.estoffline = journal estimate unavailable while your journal is offline. you can still confirm and files will wait on this computer.
 linux.folders.scopenote = includes subfolders. unfinished downloads wait until they finish; hidden files are skipped.
 linux.folders.nothinguntilconfirm = nothing from this folder comes in until you confirm.

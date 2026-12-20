@@ -1646,9 +1646,6 @@ pub mod folders {
     pub fn est_gloss() -> &'static str {
         text!("linux.folders.estgloss")
     }
-    pub fn est_unpaired() -> &'static str {
-        text!("linux.folders.estunpaired")
-    }
     pub fn est_offline() -> &'static str {
         text!("linux.folders.estoffline")
     }

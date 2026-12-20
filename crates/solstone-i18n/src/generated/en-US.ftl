@@ -1086,8 +1086,6 @@ m6c696e75782e666f6c646572732e65737468656164696e67 = estimated work in your journ
 
 m6c696e75782e666f6c646572732e6573746f66666c696e65 = journal estimate unavailable while your journal is offline. you can still confirm and files will wait on this computer.
 
-m6c696e75782e666f6c646572732e657374756e706169726564 = connect a journal to see an estimate. you can still confirm and files will wait on this computer.
-
 m6c696e75782e666f6c646572732e65737476616c756573 = ~{ $segments } segments · { $days } days · ~{ $thoughts } thoughts
 
 m6c696e75782e666f6c646572732e666163657468656164696e67 = facet (optional)

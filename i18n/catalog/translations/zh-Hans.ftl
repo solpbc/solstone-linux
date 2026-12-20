@@ -2072,8 +2072,6 @@ linux.folders.estvalues = 约 { $segments } 段 · { $days } 天 · 约 { $thoug
 
 linux.folders.estgloss = 5 分钟内有改动的文件共用一段。仅导入详细信息的文件无需思考。
 
-linux.folders.estunpaired = 连接 journal 以查看估算。你仍可以确认，文件会在这台电脑上等待。
-
 linux.folders.estoffline = 你的 journal 离线时，journal 估算不可用。你仍可以确认，文件会在这台电脑上等待。
 
 linux.folders.scopenote = 包括子文件夹。未完成的下载会等到完成后再导入，隐藏文件会跳过。

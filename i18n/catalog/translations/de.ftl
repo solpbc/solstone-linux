@@ -997,8 +997,6 @@ linux.folders.estheading = geschätzter Aufwand in deinem Journal
 
 linux.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
 
-linux.folders.estunpaired = verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
-
 linux.folders.estvalues = ~{ $segments } Segmente · { $days } Tage · ~{ $thoughts } Gedanken
 
 linux.folders.facetheading = Facette (optional)

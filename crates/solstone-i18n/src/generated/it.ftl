@@ -1091,8 +1091,6 @@ m6c696e75782e666f6c646572732e65737468656164696e67 = stima del lavoro nel tuo dia
 
 m6c696e75782e666f6c646572732e6573746f66666c696e65 = la stima non è disponibile mentre il tuo diario è non in linea. puoi comunque confermare e i file resteranno in attesa su questo computer.
 
-m6c696e75782e666f6c646572732e657374756e706169726564 = connetti un diario per vedere una stima. puoi comunque confermare e i file resteranno in attesa su questo computer.
-
 m6c696e75782e666f6c646572732e65737476616c756573 = ~{ $segments } segmenti · { $days } giorni · ~{ $thoughts } ragionamenti
 
 m6c696e75782e666f6c646572732e666163657468656164696e67 = faccetta (facoltativa)

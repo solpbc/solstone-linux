@@ -1091,8 +1091,6 @@ m6c696e75782e666f6c646572732e65737468656164696e67 = travail estimé dans ton jou
 
 m6c696e75782e666f6c646572732e6573746f66666c696e65 = estimation indisponible tant que ton journal est hors ligne. tu peux quand même confirmer. les fichiers resteront en attente sur cet ordinateur.
 
-m6c696e75782e666f6c646572732e657374756e706169726564 = connecte un journal pour voir l’estimation. tu peux quand même confirmer. les fichiers resteront en attente sur cet ordinateur.
-
 m6c696e75782e666f6c646572732e65737476616c756573 = segments : ~{ $segments } · jours : { $days } · réflexions : ~{ $thoughts }
 
 m6c696e75782e666f6c646572732e666163657468656164696e67 = facette (facultative)

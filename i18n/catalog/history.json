@@ -8465,7 +8465,7 @@
       "resource": "m6c696e75782e666f6c646572732e657374756e706169726564",
       "namespace": "linux.folders",
       "owner": "linux",
-      "tombstone": false,
+      "tombstone": true,
       "replacement": null,
       "format_intent": "text",
       "arguments": [],

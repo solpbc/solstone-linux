@@ -2304,10 +2304,15 @@ impl FoldersSection {
         self.facet_help.set_text(&facet_note);
 
         // History / Backfill chooser
-        let chooser_shown = self.confirmed.get() && (setting_up || self.backfill_open.get());
+        let chooser_shown =
+            self.confirmed.get() && doc.paired && (setting_up || self.backfill_open.get());
         self.chooser_box.set_visible(chooser_shown);
         self.bring_older_button.set_visible(
-            folder.mode == FolderMode::On && !chooser_shown && folder.attention.is_none(),
+            folder.mode == FolderMode::On
+                && !chooser_shown
+                && self.confirmed.get()
+                && doc.paired
+                && folder.attention.is_none(),
         );
         if chooser_shown {
             let span = self.span.get();
@@ -2406,16 +2411,13 @@ impl FoldersSection {
                             self.preview_split.set_visible(false);
                         }
 
-                        self.preview_est_heading.set_visible(true);
-                        if !doc.paired {
-                            self.preview_est_values.set_text(copy::est_unpaired());
-                            self.preview_est_values.set_visible(true);
-                            self.preview_est_gloss.set_visible(false);
-                        } else if doc.offline {
+                        if doc.offline {
+                            self.preview_est_heading.set_visible(true);
                             self.preview_est_values.set_text(copy::est_offline());
                             self.preview_est_values.set_visible(true);
                             self.preview_est_gloss.set_visible(false);
                         } else if let Some(est) = &p.estimate {
+                            self.preview_est_heading.set_visible(true);
                             self.preview_est_values.set_text(&copy::est_values(
                                 &group(est.segments),
                                 &group(est.days),
@@ -2424,6 +2426,7 @@ impl FoldersSection {
                             self.preview_est_values.set_visible(true);
                             self.preview_est_gloss.set_visible(true);
                         } else {
+                            self.preview_est_heading.set_visible(false);
                             self.preview_est_values.set_visible(false);
                             self.preview_est_gloss.set_visible(false);
                         }

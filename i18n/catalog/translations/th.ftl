@@ -992,8 +992,6 @@ linux.folders.estheading = ปริมาณงานโดยประมา�
 
 linux.folders.estoffline = ดูค่าประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
 
-linux.folders.estunpaired = เชื่อมต่อกับ journal เพื่อดูค่าประมาณ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
-
 linux.folders.estvalues = ~{ $segments } ช่วง · { $days } วัน · ~{ $thoughts } งานคิด
 
 linux.folders.facetheading = facet (ไม่บังคับ)
