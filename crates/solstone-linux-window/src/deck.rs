@@ -955,8 +955,15 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     shelf_button.set_has_frame(false);
     shelf_button.set_child(Some(&glyph_widget(GLYPH_SIDE)));
     shelf_button.set_visible(false);
-    let (computer, notices_ui, cursor_switch, paused_switch, segment_value, computer_note) =
-        computer_page();
+    let (
+        computer,
+        notices_ui,
+        cursor_switch,
+        paused_switch,
+        starts_at_login,
+        segment_value,
+        computer_note,
+    ) = computer_page();
     let (updates, updates_journal_row, updates_journal) = updates_page();
 
     chrome.body.append(&column);
@@ -1005,6 +1012,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         updates_journal,
         cursor: cursor_switch,
         start_paused: paused_switch,
+        starts_at_login,
         computer_note,
         computer_painting: Cell::new(false),
         tile_painting: Cell::new(false),
@@ -2089,6 +2097,7 @@ struct Ui {
     updates_journal: gtk::Label,
     cursor: gtk::Switch,
     start_paused: gtk::Switch,
+    starts_at_login: gtk::Label,
     computer_note: gtk::Label,
     computer_painting: Cell<bool>,
     tile_painting: Cell<bool>,
@@ -4526,6 +4535,7 @@ fn computer_page() -> (
     gtk::Switch,
     gtk::Label,
     gtk::Label,
+    gtk::Label,
 ) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
     page.add_css_class("sol-pane");
@@ -4555,6 +4565,9 @@ fn computer_page() -> (
     let (segment_row, segment) = fact_row(solstone_linux::copy::settings_segment());
     content.append(&cursor_row);
     content.append(&paused_row);
+    let starts_at_login = note_label(Some(text!("linux.window.startsatlogin")));
+    starts_at_login.set_visible(false);
+    content.append(&starts_at_login);
     let note = note_label(None);
     content.append(&note);
     content.append(&segment_row);
@@ -4565,7 +4578,15 @@ fn computer_page() -> (
     content.append(&file_row);
     scroll.set_child(Some(&content));
     page.append(&scroll);
-    (page, notices_ui, cursor, start_paused, segment, note)
+    (
+        page,
+        notices_ui,
+        cursor,
+        start_paused,
+        starts_at_login,
+        segment,
+        note,
+    )
 }
 
 /// The app's version, the paired journal's version when it is known, and how to
@@ -5037,6 +5058,19 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
     }
 }
 
+/// Say the app starts at login only when systemd says the service is enabled.
+fn paint_starts_at_login(state: &Rc<DeckState>) {
+    let line = state.ui.starts_at_login.clone();
+    glib::MainContext::default().spawn_local(async move {
+        let enabled = gio::spawn_blocking(|| {
+            solstone_linux::service::starts_at_login(&solstone_linux::cli::SystemRunner)
+        })
+        .await
+        .unwrap_or(false);
+        line.set_visible(enabled);
+    });
+}
+
 fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
     leave_welcome_connect(state);
     if let Some(first) = &state.ui.welcome {
@@ -5056,6 +5090,9 @@ fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
     }
     if which == ShelfRow::Journal && current_snap().bus_owner.is_none() {
         ensure_service_started_for_state(state);
+    }
+    if which == ShelfRow::Computer {
+        paint_starts_at_login(state);
     }
     if shelf_button_mode(state.ui.window.width()) {
         state.shelf_open.set(false);
@@ -6657,6 +6694,7 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
     };
     if which == "computer" {
         state.row.set(ShelfRow::Computer);
+        paint_starts_at_login(state);
         return;
     }
     if which == "add_more" {

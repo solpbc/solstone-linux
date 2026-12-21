@@ -157,6 +157,15 @@ fn service_is_active(runner: &dyn Runner) -> bool {
     )
 }
 
+/// Whether the user service starts at each login. Any other answer, or none,
+/// is not a yes.
+pub fn starts_at_login(runner: &dyn Runner) -> bool {
+    matches!(
+        systemctl(runner, &["--user", "is-enabled", "solstone-linux.service"]),
+        Ok(result) if result.success && result.stdout.trim() == "enabled"
+    )
+}
+
 /// Earlier releases enabled the service under the graphical session. It starts with
 /// the account now, so that enablement goes before `enable` adds the new one.
 fn remove_graphical_enablement(paths: &ServicePaths, output: &mut dyn io::Write) {
@@ -771,6 +780,24 @@ mod tests {
             assert!(value.contains(expected));
         }
     }
+    #[test]
+    fn starts_at_login_only_when_systemd_says_enabled() {
+        let mut runner = FakeRunner::ok();
+        runner.stdout = "enabled\n".into();
+        assert!(starts_at_login(&runner));
+        assert_eq!(
+            runner.calls.borrow()[0],
+            ["--user", "is-enabled", "solstone-linux.service"]
+        );
+        for other in ["disabled\n", "static\n", ""] {
+            runner.stdout = other.into();
+            assert!(!starts_at_login(&runner));
+        }
+        runner.stdout = "enabled\n".into();
+        runner.error = true;
+        assert!(!starts_at_login(&runner));
+    }
+
     #[test]
     fn stop_for_window_stops_and_does_not_disable() {
         let runner = FakeRunner::ok();

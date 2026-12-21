@@ -23432,6 +23432,18 @@
       "selector": null
     },
     {
+      "id": "linux.window.startsatlogin",
+      "resource": "m6c696e75782e77696e646f772e73746172747361746c6f67696e",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.status",
       "resource": "m6c696e75782e77696e646f772e737461747573",
       "namespace": "linux.window",

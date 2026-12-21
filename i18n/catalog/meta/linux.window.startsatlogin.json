@@ -1,0 +1,17 @@
+{
+  "description": "Line on the \"this computer\" settings page, shown only when the app is set to start at login.",
+  "context": "Below the start paused switch in the desktop app.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "c7e5ad4d314fa26e16f61fde0369eed6d4d73129b07086a1658a053787b835fa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

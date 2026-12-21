@@ -91886,6 +91886,13 @@
       ]
     },
     {
+      "id": "linux.window.startsatlogin",
+      "source": "c7e5ad4d314fa26e16f61fde0369eed6d4d73129b07086a1658a053787b835fa",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.window.status",
       "source": "c9b3aa7f82cce943e5304d5d48675306aeac0ac762c7c85783fa6584eedd123d",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

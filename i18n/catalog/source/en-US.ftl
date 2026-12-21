@@ -675,6 +675,7 @@ linux.window.terminal = terminal
 linux.window.terminalbreath = the solstone app takes in your { $literal1 } sessions, and all of it goes into your journal. needs { $literal1 } on this computer, and works in any terminal session, including when you { $literal2 } into this computer.
 linux.window.thecopyisalreadygonesothis = the copy is already gone, so this only clears it from here.
 linux.window.thiscomputer = this computer
+linux.window.startsatlogin = the solstone app starts when you log in to this computer.
 linux.window.thisremovesthecopyonthisdevice = this removes the copy on this device. your journal may still bring in the copy it already has.
 linux.window.thisremovesthecopyonthisdevice.v558a0c4f = this removes the copy on this device, so it won't reach your journal.
 linux.window.trying = trying…
