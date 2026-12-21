@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- the solstone icon in your app menu and dock now has a see-through center instead of a cream one, and its sun is slightly larger.
+
 ## [2.0.77] - 2026-12-21
 
 ### Changed
