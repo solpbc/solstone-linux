@@ -671,7 +671,15 @@ pub fn status_lines_with_options(
     } else {
         config.terminal
     };
-    let mut lines = vec![format!("terminal: {}", if on { "on" } else { "off" })];
+    let status_word = if on {
+        text!("linux.copy.on")
+    } else {
+        text!("linux.copy.off")
+    };
+    let mut lines = vec![message!(
+        "linux.ui.terminalterminalstatus",
+        "terminal-status" => status_word
+    )];
     lines.extend(takeover_lines(config, include_held));
     match (daemon, &state) {
         (false, _) => {

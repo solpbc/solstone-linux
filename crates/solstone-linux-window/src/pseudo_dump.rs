@@ -40,7 +40,7 @@ fn sample_mark() -> MarkRenderDocument {
     MarkRenderDocument {
         icon1: icon("sun", 0),
         icon2: icon("circle", 45),
-        words: ["amber".into(), "river".into()],
+        words: ["FixtureMarkA".into(), "FixtureMarkB".into()],
     }
 }
 
@@ -175,7 +175,7 @@ pub fn dump_models() -> i32 {
     ] {
         let lines = map_obsidian(&obsidian::Status {
             state,
-            vault: Some("Notes".into()),
+            vault: Some("FixtureVault".into()),
             warning: None,
             last_checked_ms: None,
             waiting: 0,
@@ -190,7 +190,14 @@ pub fn dump_models() -> i32 {
     }
     copy_map_strings.push(map_obsidian_refusal(obsidian::Refusal::NotAVault).to_owned());
     copy_map_strings.push(map_obsidian_refusal(obsidian::Refusal::UnusableName).to_owned());
-    let _ = copy_map::mark_heading(&uj_model);
+    push_opt(
+        &mut copy_map_strings,
+        copy_map::mark_heading(&uj_model).map(|k| k.as_str()),
+    );
+    push_opt(
+        &mut copy_map_strings,
+        copy_map::mark_heading_after_connect(&uj_model).map(|k| k.as_str()),
+    );
 
     // Takeout photos cards across availability & run phases.
     let tp_strings = TakeoutPhotosStrings::live();
@@ -208,13 +215,13 @@ pub fn dump_models() -> i32 {
         r#"{"service_available":true,"availability":"ready","phase":{"kind":"transferring","sent":1,"total":4,"paused":false}}"#,
         r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"journal_offline","auto_resumes_when_online":true}}"#,
         r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"source_missing","can_resume_in_place":false,"can_relocate":true}}"#,
-        r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"journal_error","error_message":"sample-error","can_resume_in_place":true}}"#,
+        r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"journal_error","error_message":"FixtureErr","can_resume_in_place":true}}"#,
         r#"{"service_available":true,"availability":"ready","phase":{"kind":"cancelled","stage_before_cancel":"transferring","received_count":2}}"#,
         r#"{"service_available":true,"availability":"ready","phase":{"kind":"completed","scanned_total":12,"received_count":4,"matched_on_receipt":4,"suppressed_at_receipt":0,"left_out_at_receipt":0}}"#,
         r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"corrupt_archive","can_retry":false}}"#,
         r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"archives","has_tgz":true,"reason":"limit","can_retry":false}}"#,
         r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"folder","has_tgz":false,"reason":"no_photos","can_retry":false}}"#,
-        r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"other","error_message":"sample-error","can_retry":true}}"#,
+        r#"{"service_available":true,"availability":"ready","phase":{"kind":"failed","input_kind":"archives","has_tgz":false,"reason":"other","error_message":"FixtureErr","can_retry":true}}"#,
     ];
     for raw in tp_fixtures {
         let doc = solstone_linux::takeout_photos_model::parse_state(raw);
@@ -237,42 +244,42 @@ pub fn dump_models() -> i32 {
     let sample_catalog = SourcesCatalog {
         version: 1,
         syncs: vec![CatalogSync {
-            slug: "email".into(),
-            name: "email".into(),
-            description: "Messages".into(),
+            slug: "fixture_sync".into(),
+            name: "FixtureSync".into(),
+            description: "FixtureDesc".into(),
             icon: "mail".into(),
             status: "connected".into(),
-            status_label: "connected".into(),
-            href: "/app/sources/email".into(),
+            status_label: "FixtureStatus".into(),
+            href: "/app/sources/fixture_sync".into(),
             synonyms: vec![],
         }],
         importers: vec![CatalogImporter {
-            slug: "old_blogs".into(),
-            name: "old blogs".into(),
-            description: "Blog posts".into(),
+            slug: "fixture_importer".into(),
+            name: "FixtureImporter".into(),
+            description: "FixtureImpDesc".into(),
             icon: "rss".into(),
-            scope_label: "blog export".into(),
+            scope_label: "FixtureScope".into(),
             categories: vec![],
             synonyms: vec![],
-            family: vec!["WordPress".into()],
+            family: vec!["FixtureFamily".into()],
             popular: true,
             heavy_desktop: false,
             has_guide: true,
             accept: None,
-            href: "/app/import/#guide/old_blogs".into(),
+            href: "/app/import/#guide/fixture_importer".into(),
         }],
         devices: vec![CatalogDevice {
             client_id: "mac-1".into(),
-            label: "Work Mac".into(),
+            label: "FixtureDevice".into(),
             platform: "macos".into(),
             kind: "desktop".into(),
             ..Default::default()
         }],
         devices_unavailable: false,
         device_sources: vec![CatalogDeviceSource {
-            slug: "location".into(),
-            name: "location".into(),
-            description: "Places".into(),
+            slug: "fixture_dev_src".into(),
+            name: "FixtureDevSrc".into(),
+            description: "FixtureDevDesc".into(),
             icon: "map-pin".into(),
             platforms: vec!["ios".into()],
             scope_label: "iOS".into(),
@@ -360,7 +367,7 @@ fn inside_stock_gtk_chrome(widget: &gtk::Widget) -> bool {
     let mut cur = widget.parent();
     while let Some(parent) = cur {
         let name = parent.type_().name();
-        if matches!(name, "GtkSearchEntry" | "GtkDropDown") {
+        if matches!(name, "GtkSearchEntry" | "GtkDropDown" | "GtkComboBoxText") {
             return true;
         }
         cur = parent.parent();
@@ -401,29 +408,74 @@ fn walk_widget(widget: &gtk::Widget, out: &mut Vec<Json>) {
     let visible = widget.is_visible();
     let kind = widget.type_().name().to_owned();
     let tooltip = widget.tooltip_text().map(|s| s.to_string());
-    let (text, placeholder) = if let Some(lbl) = widget.downcast_ref::<gtk::Label>() {
-        (Some(lbl.text().to_string()), None)
+    #[allow(deprecated)]
+    let (text, placeholder, items) = if let Some(lbl) = widget.downcast_ref::<gtk::Label>() {
+        (Some(lbl.text().to_string()), None, Vec::new())
     } else if let Some(btn) = widget.downcast_ref::<gtk::Button>() {
-        (btn.label().map(|s| s.to_string()), None)
+        (btn.label().map(|s| s.to_string()), None, Vec::new())
     } else if let Some(entry) = widget.downcast_ref::<gtk::Entry>() {
         (
             Some(entry.text().to_string()),
             entry.placeholder_text().map(|s| s.to_string()),
+            Vec::new(),
         )
     } else if let Some(search) = widget.downcast_ref::<gtk::SearchEntry>() {
         (
             Some(search.text().to_string()),
             search.placeholder_text().map(|s| s.to_string()),
+            Vec::new(),
         )
     } else if let Some(chk) = widget.downcast_ref::<gtk::CheckButton>() {
-        (chk.label().map(|s| s.to_string()), None)
+        (chk.label().map(|s| s.to_string()), None, Vec::new())
+    } else if let Some(tv) = widget.downcast_ref::<gtk::TextView>() {
+        let buf = tv.buffer();
+        let body = buf
+            .text(&buf.start_iter(), &buf.end_iter(), false)
+            .to_string();
+        (Some(body), None, Vec::new())
+    } else if let Some(dd) = widget.downcast_ref::<gtk::DropDown>() {
+        let selected = dd
+            .selected_item()
+            .and_downcast::<gtk::StringObject>()
+            .map(|s| s.string().to_string());
+        let mut opts = Vec::new();
+        if let Some(model) = dd.model() {
+            for idx in 0..model.n_items() {
+                if let Some(item) = model.item(idx).and_downcast::<gtk::StringObject>() {
+                    let s = item.string().to_string();
+                    if !s.is_empty() {
+                        opts.push(s);
+                    }
+                }
+            }
+        }
+        (selected, None, opts)
+    } else if let Some(combo) = widget.downcast_ref::<gtk::ComboBoxText>() {
+        let active = combo.active_text().map(|s| s.to_string());
+        let mut opts = Vec::new();
+        if let Some(model) = combo.model()
+            && let Some(mut iter) = model.iter_first()
+        {
+            loop {
+                if let Ok(val) = model.get_value(&iter, 0).get::<String>()
+                    && !val.is_empty()
+                {
+                    opts.push(val);
+                }
+                if !model.iter_next(&mut iter) {
+                    break;
+                }
+            }
+        }
+        (active, None, opts)
     } else {
-        (None, None)
+        (None, None, Vec::new())
     };
     let has_text = text.as_deref().is_some_and(|t| !t.is_empty());
     let has_placeholder = placeholder.as_deref().is_some_and(|t| !t.is_empty());
     let has_tooltip = tooltip.as_deref().is_some_and(|t| !t.is_empty());
-    if has_text || has_placeholder || has_tooltip {
+    let has_items = !items.is_empty();
+    if has_text || has_placeholder || has_tooltip || has_items {
         let alloc = widget.allocation();
         let classes: Vec<String> = widget
             .css_classes()
@@ -437,6 +489,7 @@ fn walk_widget(widget: &gtk::Widget, out: &mut Vec<Json>) {
             "text": text,
             "placeholder": placeholder,
             "tooltip": tooltip,
+            "items": items,
             "w": alloc.width(),
             "h": alloc.height(),
             "css": classes,
@@ -475,17 +528,26 @@ pub fn schedule_dump(window: &gtk::ApplicationWindow) {
         if page == "glow_guide"
             && let Ok(png_path) = std::env::var("SOLSTONE_FRAME_PNG")
             && !png_path.is_empty()
-            && let Some(dialog) = all_windows
+        {
+            match all_windows
                 .iter()
                 .find(|win| *win != window.upcast_ref::<gtk::Window>() && win.is_visible())
-        {
-            if !snapshot_window_png(dialog, &png_path) {
-                eprintln!(
-                    "widget-dump: glow_guide dialog snapshot failed ({}x{}, mapped={})",
-                    dialog.width(),
-                    dialog.height(),
-                    dialog.is_mapped()
-                );
+            {
+                Some(dialog) => {
+                    if !snapshot_window_png(dialog, &png_path) {
+                        eprintln!(
+                            "widget-dump: glow_guide dialog snapshot failed ({}x{}, mapped={})",
+                            dialog.width(),
+                            dialog.height(),
+                            dialog.is_mapped()
+                        );
+                        std::process::exit(1);
+                    }
+                }
+                None => {
+                    eprintln!("widget-dump: glow_guide dialog window not visible");
+                    std::process::exit(1);
+                }
             }
         }
         for win in all_windows {

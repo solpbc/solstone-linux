@@ -64,7 +64,7 @@ const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
     slice_eq(a, 0, a.len(), b)
 }
 
-const fn find_contract_range(id: &str) -> Option<(usize, usize)> {
+pub(crate) const fn find_contract_range(id: &str) -> Option<(usize, usize)> {
     let data = CONTRACTS_DATA;
     let target = id.as_bytes();
     let mut lo = 0;

@@ -9,9 +9,9 @@ with `--skip-build`), launches each surface under `SOLSTONE_PSEUDO_LOCALE=en-XA`
 with disposable `HOME`/`XDG_*` directories and a private `Xvfb` + `dbus-run-session`
 for GTK4 windows, and fails strictly on:
   - unbalanced `⟦...⟧` brackets
-  - unexpected unbracketed alphabetic runs outside an explicit allowlist
+  - unexpected unbracketed alphabetic runs outside narrow, surface-scoped allowlists
   - skipped or failed plural (`i18nCategory`) selector branches
-  - scenario count mismatches
+  - empty probe/model surfaces or scenario count mismatches
   - missing PNGs when `--render-pngs` is passed
 """
 
@@ -30,90 +30,134 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED_EN = ROOT / "crates/solstone-i18n/src/generated/en-US.ftl"
 
-# Explicit allowlist of tokens legitimately outside `⟦...⟧`:
-#   1) fixed product/org marks (never include internal org names)
-#   2) Fluent protected `{ "literal" }` tokens shipped in en-US.ftl
-#   3) synthetic fixture inputs supplied by pseudo_probe.rs / pseudo_dump.rs / GTK fixtures
-#   4) CLI flag/subcommand/identifier syntax & unit suffixes
+# Exact multi-word protected literals shipped in `en-US.ftl` (longest-first).
+# Matched only as whole phrases so individual English words like `status`, `open`,
+# `start`, `enable`, `on`, `off`, `confirm` are never globally allowlisted on GTK4 UI.
+FLUENT_PROTECTED_PHRASES: tuple[str, ...] = (
+    "https://github.com/solpbc/solstone-linux/blob/main/INSTALL.md",
+    "https://github.com/solpbc/solstone-linux",
+    "systemctl --user enable --now solstone-linux.service",
+    "systemctl --user start solstone-linux.service",
+    "systemctl --user status solstone-linux",
+    "journalctl --user -u solstone-linux -f",
+    "solstone journal open /init",
+    "solstone journal setup",
+    "solstone-linux panel-icon",
+    "solstone-linux confirm",
+    "solstone-linux status",
+    "systemctl --user",
+    "sol pbc",
+)
+
+# Narrow global allowlist of tokens legitimately outside `⟦...⟧` across surfaces:
+#   1) fixed product/org/platform marks & technical identifiers
+#   2) distinctive synthetic `Fixture*` inputs supplied by pseudo_probe / pseudo_dump / GTK fixtures
+# Never add common English UI words (`status`, `running`, `unavailable`, `cancel`, `continue`,
+# `ok`, `on`, `off`, `yes`, `no`, `settings`, `about`, `confirm`, `connected`, `attention`, etc.).
 EXPLICIT_ALLOWLIST = frozenset({
-    # Fixed marks & domain identifiers
-    "solstone", "sol", "pbc", "vit", "solstone.me", "solstone.app", "support@solstone.app",
-    "solpbc.org", "solstone-linux", "solstone-linux-window", "solstone-terminal",
-    "solstone-observer", "solstone-tmux", "solstone-logs.txt", "go.solstone.app",
-    "trust.solstone.app", "org.freedesktop.portal.Desktop", "org.gnome.Shell",
-    "org.kde.StatusNotifierWatcher", "org.solpbc.solstone.Observer1",
-    "xdg-desktop-portal", "xdg-open", "gnome-shell-extension-appindicator",
-    # Technical/platform literals emitted as Fluent StringLiterals or CLI syntax
-    "X11", "Wayland", "wayland", "x11", "DISPLAY", "HOME", "XDG_SESSION_TYPE",
-    "SSH", "ssh", "tmux", "ximagesrc", "pipewiresrc", "vp8enc", "webmmux",
-    "GStreamer", "PipeWire", "PulseAudio", "Pulse", "GNOME", "KDE", "KWin",
-    "wl-clipboard", "xclip", "systemd", "systemd-logind", "user", "status",
-    "systemctl", "restart", "linux", "arm64", "x86_64", "aarch64", "amd64",
+    # Fixed product/org marks & technical identifiers
+    "solstone", "vit", "solstone.me", "solstone.app", "support@solstone.app",
+    "support.solstone.app", "solpbc.org", "go.solstone.app", "trust.solstone.app",
+    "solstone-linux", "solstone-linux-window", "solstone-terminal",
+    "solstone-observer", "solstone-tmux", "solstone-logs.txt", "solstone-linux.service",
+    "org.freedesktop.portal.Desktop", "org.gnome.Shell", "org.kde.StatusNotifierWatcher",
+    "org.solpbc.solstone.Observer1", "org.freedesktop.impl.portal.PermissionStore.DeletePermission",
+    "org.freedesktop.appearance", "color-scheme", "xdg-desktop-portal", "xdg-open",
+    "gnome-shell-extension-appindicator", "systemd-logind", "systemd", "wl-clipboard", "xclip",
+    # Platform/protocol/third-party literals
+    "X11", "Wayland", "DISPLAY", "HOME", "XDG_SESSION_TYPE", "SSH", "tmux",
+    "ximagesrc", "pipewiresrc", "vp8enc", "webmmux", "GStreamer", "PipeWire", "PulseAudio",
+    "GNOME", "KDE", "KWin", "GTK", "Obsidian", "Claude", "Code", "Codex",
+    "Chrome", "Edge", "Firefox", "chrome", "chromium", "brave", "edge", "firefox",
+    "Google", "Takeout", "Photos",
     "ZIP", "TGZ", "HEIC", "HEIF", "PDF", "JSON", "CLI", "USB", "WiFi", "VPN",
     "URL", "URLs", "HTTPS", "https", "http", "localhost", "API", "AI", "LLM", "MCP",
-    "Ctrl", "Shift", "Alt", "Esc", "esc", "Enter", "Tab", "OK", "ok", "warn", "fail",
-    "on", "off", "yes", "no", "true", "false", "MB", "GB", "KB", "ms", "min", "hr",
-    "Claude", "Code", "Codex", "Obsidian", "Google", "Takeout", "Photos", "Chrome",
-    "Edge", "Firefox", "WordPress", "Blogger", "Tumblr", "Day", "One", "Downloads",
-    "Pictures", "Screenshots", "Documents", "Notes", "Work", "Mac", "iPhone", "iPad",
-    "Android", "iOS", "macOS", "Windows", "Linux",
-    # Synthetic fixture values supplied by pseudo_probe / pseudo_dump / GTK fixtures
-    "SampleValue", "SampleVault", "sample-error", "PlainValue", "tmp", "solstone-sample",
-    "example.invalid", "amber", "river", "bright", "harbor", "abc1234", "email",
-    "old_blogs", "location", "Places", "Messages", "Blog", "posts", "blog", "export",
-    "connected", "attention", "need", "my", "tile", "Demo", "Tile", "demo", "journal",
-    "v2.0.76", "en-XA", "en-US", "UTF-8", "tty", "pipe", "dbus", "session",
-    # CLI help/subcommand syntax is matched via CLI_HELP_ALLOWLIST on CLI invocations only.
-    "run", "setup", "confirm", "doctor", "settings", "install-service",
-    "uninstall-service", "about", "panel-icon", "activity-helpers", "pause", "resume",
-    "terminal", "sessions", "desktop-capture", "discard-browser-pages", "interval",
-    "mark", "stream-name", "start-over", "minutes", "agent", "state", "import",
-    "adopt-tmux", "INTERVAL", "MARK", "STREAM_NAME", "MINUTES", "AGENT", "STATE",
-    "COMMAND", "claude-code", "codex", "solstone-linux",
-    "y", "n", "N", "V", "h", "v", "d", "B",
-    # Technical examples / Fluent protected literals
-    "SIGINT", "SIGTERM", "github.com", "solpbc", "blob", "main", "INSTALL.md",
-    "journalctl", "support.solstone.app", "open", "init", "GTK",
-    "org.freedesktop.impl.portal.PermissionStore.DeletePermission",
-    "continue", "cancel", "enable", "solstone-linux.service", "start",
-    "chrome", "chromium", "brave", "edge", "firefox", "now", "bramble", "quokka",
-    # Doctor check column names (fixed identifiers in doctor.rs table)
-    "session", "type", "desktop", "pipewire", "pulse", "gstreamer", "capture",
-    "panel", "icon", "sync", "health", "unavailable", "not", "applicable",
-    "check", "failed", "warnings", "running", "ok", "n/a",
-    # CLI subcommand error/value text from clap or filesystem fixtures
-    "config.toml", "solstone-logs.txt", "sync_health.json", "journal",
-    "Tile", "Web", "Tiles",
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    "am", "pm",
-    "http://", "https://", "solstone://", "pair", "app", "sources", "notifications",
-    "tiles", "guide", "dev", "null",
-    "org.freedesktop.appearance", "color-scheme",
-    "upgrade", "check-only", "dry-run", "json", "quiet",
+    "Ctrl", "Shift", "Alt", "Esc", "MB", "GB", "KB", "ms",
+    "SIGINT", "SIGTERM", "Linux", "linux", "macOS", "Windows", "iOS", "Android", "iPhone", "iPad",
+    "arm64", "x86_64", "aarch64", "amd64", "UTF-8", "en-XA", "en-US",
+    "v2.0.76",
+    # Distinctive synthetic fixture tokens supplied by pseudo_probe / pseudo_dump / GTK fixtures
+    "FixtureValue", "FixtureVault", "FixtureFolder", "FixtureDevice", "FixtureMember",
+    "FixtureErr", "FixtureMarkA", "FixtureMarkB", "FixtureTile", "FixtureSync",
+    "FixtureDesc", "FixtureStatus", "FixtureImporter", "FixtureImpDesc", "FixtureScope",
+    "FixtureDevSrc", "FixtureDevDesc", "FixtureFamily", "FixtureDetail", "FixtureBuild",
+    "FixtureJournalAbout", "tmp", "solstone-sample", "example.invalid",
 })
 
-# Clap-generated boilerplate allowed strictly on CLI `--help` output lines.
+# Clap-generated boilerplate and CLI subcommand/flag names allowed strictly on `cli:* --help` lines.
 CLI_HELP_ALLOWLIST = frozenset({
     "Usage", "Commands", "Options", "OPTIONS", "Arguments", "help", "version", "verbose",
     "Print", "this", "message", "or", "the", "of", "given", "subcommand", "subcommands",
     "possible", "values", "more", "information", "short", "long", "see", "summary",
     "with", "For", "try",
+    "run", "setup", "confirm", "doctor", "settings", "install-service",
+    "uninstall-service", "about", "panel-icon", "activity-helpers", "pause", "resume",
+    "terminal", "sessions", "desktop-capture", "discard-browser-pages", "interval",
+    "mark", "stream-name", "start-over", "minutes", "agent", "state", "import",
+    "adopt-tmux", "upgrade", "check-only", "dry-run", "json", "quiet",
+    "INTERVAL", "MARK", "STREAM_NAME", "MINUTES", "AGENT", "STATE", "COMMAND",
+    "claude-code", "codex", "on", "off", "status",
 })
 
-# Exact multi-word or hyphenated technical tokens split carefully before lookup.
+# Fixed doctor check row labels and status columns allowed strictly on `cli:doctor:` and `probe.doctor[`.
+DOCTOR_PHRASES: tuple[str, ...] = (
+    "session type",
+    "desktop session",
+    "pipewire (pulse)",
+    "x11 capture",
+    "panel icon",
+    "sync health",
+    "Failed to connect to user scope bus via local transport: No such file or directory",
+)
+DOCTOR_ALLOWLIST = frozenset({
+    "gstreamer", "ok", "warn", "fail", "n/a", "tty", "pipe", "wayland", "x11",
+})
+
 RUN_RE = re.compile(r"[A-Za-z0-9_.@:/+-]*[A-Za-z]{2,}[A-Za-z0-9_.@:/+-]*")
-SPLIT_PUNCT_RE = re.compile(r"[:/,()\[\]{}<>;'\"=]+")
+SPLIT_PUNCT_RE = re.compile(r"[:/,()\[\]{}<>;'\"=·]+")
 BRACKET_SPAN_RE = re.compile(r"⟦[^⟦⟧]*⟧")
+FLUENT_LIT_RE = re.compile(r'\{\s*"((?:[^"\\]|\\.)+)"\s*\}')
 
 
-def catalog_counts() -> tuple[int, int]:
+def _unescape_fluent_lit(raw: str) -> str:
+    return raw.replace('\\"', '"').replace("\\\\", "\\")
+
+
+def load_catalog_metadata() -> tuple[int, int, dict[str, tuple[str, ...]]]:
     text = GENERATED_EN.read_text(encoding="utf-8")
-    total = sum(1 for line in text.splitlines() if re.match(r"^m[0-9a-f]+ = ", line))
-    plurals = sum(
-        1 for line in text.splitlines()
-        if re.match(r"^m[0-9a-f]+ = ", line) and "$i18nCategory ->" in line
-    )
-    return total, plurals
+    total = 0
+    plurals = 0
+    per_msg_literals: dict[str, tuple[str, ...]] = {}
+    current_id: str | None = None
+    current_lits: list[str] = []
+
+    def flush() -> None:
+        if current_id is not None and current_lits:
+            unique = sorted(set(current_lits), key=len, reverse=True)
+            per_msg_literals[current_id] = tuple(unique)
+
+    for line in text.splitlines():
+        m = re.match(r"^(m[0-9a-f]+) = (.*)$", line)
+        if m:
+            flush()
+            total += 1
+            hex_key, rest = m.group(1), m.group(2)
+            if "$i18nCategory ->" in rest:
+                plurals += 1
+            current_id = bytes.fromhex(hex_key[1:]).decode("utf-8")
+            current_lits = [
+                _unescape_fluent_lit(lit)
+                for lit in FLUENT_LIT_RE.findall(rest)
+                if re.search(r"[A-Za-z]", lit)
+            ]
+        elif current_id is not None and line.startswith(" "):
+            current_lits.extend(
+                _unescape_fluent_lit(lit)
+                for lit in FLUENT_LIT_RE.findall(line)
+                if re.search(r"[A-Za-z]", lit)
+            )
+    flush()
+    return total, plurals, per_msg_literals
 
 
 def check_text(
@@ -122,6 +166,8 @@ def check_text(
     violations: list[str],
     require_bracket: bool = False,
     allow_cli_help: bool = False,
+    allow_doctor: bool = False,
+    extra_phrases: tuple[str, ...] = (),
     strip_prefix: str = "",
 ) -> None:
     if not text:
@@ -131,12 +177,6 @@ def check_text(
     # Exact disposable per-scenario config path shown in hidden settings label.
     if re.fullmatch(r"<tmp>/gtk-[a-z0-9_]+/config/solstone-linux/config\.json", text):
         return
-    # Headless systemd --user error string emitted by systemctl itself (passed via {$error}).
-    if allow_cli_help is False and label.startswith("cli:doctor:") and "systemctl --user" in text:
-        text = text.replace(
-            "Failed to connect to user scope bus via local transport: No such file or directory",
-            "",
-        )
     opens = text.count("⟦")
     closes = text.count("⟧")
     if opens != closes:
@@ -152,11 +192,26 @@ def check_text(
     if "⟦" in stripped or "⟧" in stripped:
         violations.append(f"{label}: malformed bracket span in {text!r}")
         return
-    active_allow = EXPLICIT_ALLOWLIST | CLI_HELP_ALLOWLIST if allow_cli_help else EXPLICIT_ALLOWLIST
-    # Remove URLs/paths whose components are synthetic fixture paths or flags (--foo).
+
+    for phrase in extra_phrases:
+        if phrase in stripped:
+            stripped = stripped.replace(phrase, " ")
+    for phrase in FLUENT_PROTECTED_PHRASES:
+        if phrase in stripped:
+            stripped = stripped.replace(phrase, " ")
+    if allow_doctor:
+        for phrase in DOCTOR_PHRASES:
+            if phrase in stripped:
+                stripped = stripped.replace(phrase, " ")
+
+    active_allow = set(EXPLICIT_ALLOWLIST)
+    if allow_cli_help:
+        active_allow |= CLI_HELP_ALLOWLIST
+    if allow_doctor:
+        active_allow |= DOCTOR_ALLOWLIST
+
     for raw_tok in RUN_RE.findall(stripped):
-        # Allow CLI flags like --stream-name or -h once stripped of dashes.
-        if raw_tok.startswith("--"):
+        if allow_cli_help and raw_tok.startswith("--"):
             flag = raw_tok.lstrip("-")
             if flag in active_allow or all(part in active_allow for part in flag.split("-")):
                 continue
@@ -166,23 +221,16 @@ def check_text(
                 continue
             if piece in active_allow:
                 continue
-            # Allow hyphenated combinations of allowlisted tokens (e.g. xdg-desktop-portal, install-service).
             if "-" in piece and all(
                 not part or not re.search(r"[A-Za-z]{2,}", part) or part in active_allow
                 for part in piece.split("-")
             ):
                 continue
-            # Allow dotted identifiers whose segments are allowlisted (e.g. solstone.app, /app/import).
             if "." in piece and all(
                 not part or not re.search(r"[A-Za-z]{2,}", part) or part in active_allow
                 for part in piece.split(".")
             ):
                 continue
-            # Allow synthetic file names like sample-01.png, export-part-1.zip.
-            if piece.endswith((".zip", ".tgz", ".png", ".md", ".txt", ".json", ".toml", ".svg", ".xml")):
-                stem = piece.rsplit(".", 1)[0]
-                if stem in EXPLICIT_ALLOWLIST or re.fullmatch(r"[a-z0-9_-]+", stem) and stem.startswith(("sample", "export", "notes", "shot", "config")):
-                    continue
             violations.append(f"{label}: unbracketed token {piece!r} in {text!r}")
 
 
@@ -256,7 +304,7 @@ def sample_mark() -> dict:
     return {
         "icon1": {"name": "sun", "svg": "<path d='M2 2h20'/>", "color": {"name": "amber", "hex": "#f59e0b"}, "rot": 0},
         "icon2": {"name": "circle", "svg": "<circle cx='12' cy='12' r='8'/>", "color": {"name": "blue", "hex": "#3b82f6"}, "rot": 45},
-        "words": ["amber", "river"],
+        "words": ["FixtureMarkA", "FixtureMarkB"],
     }
 
 
@@ -266,41 +314,41 @@ def sample_catalog() -> dict:
         "catalog": {
             "version": 1,
             "syncs": [{
-                "slug": "email",
-                "name": "email",
-                "description": "Messages",
+                "slug": "fixture_sync",
+                "name": "FixtureSync",
+                "description": "FixtureDesc",
                 "icon": "mail",
                 "status": "connected",
-                "status_label": "connected",
-                "href": "/app/sources/email",
+                "status_label": "FixtureStatus",
+                "href": "/app/sources/fixture_sync",
                 "synonyms": [],
             }],
             "importers": [{
-                "slug": "old_blogs",
-                "name": "old blogs",
-                "description": "Blog posts",
+                "slug": "fixture_importer",
+                "name": "FixtureImporter",
+                "description": "FixtureImpDesc",
                 "icon": "rss",
-                "scope_label": "blog export",
+                "scope_label": "FixtureScope",
                 "categories": [],
                 "synonyms": [],
-                "family": ["WordPress"],
+                "family": ["FixtureFamily"],
                 "popular": True,
                 "heavy_desktop": False,
                 "has_guide": True,
                 "accept": None,
-                "href": "/app/import/#guide/old_blogs",
+                "href": "/app/import/#guide/fixture_importer",
             }],
             "devices": [{
                 "client_id": "mac-1",
-                "label": "Work Mac",
+                "label": "FixtureDevice",
                 "platform": "macos",
                 "kind": "desktop",
             }],
             "devices_unavailable": False,
             "device_sources": [{
-                "slug": "location",
-                "name": "location",
-                "description": "Places",
+                "slug": "fixture_dev_src",
+                "name": "FixtureDevSrc",
+                "description": "FixtureDevDesc",
                 "icon": "map-pin",
                 "platforms": ["ios"],
                 "scope_label": "iOS",
@@ -315,11 +363,11 @@ def sample_tiles_doc() -> dict:
     return {
         "v": 1,
         "availability": {"state": "on", "rev": "r1"},
-        "scope": "demo",
+        "scope": "fixture",
         "pins": [{
-            "tile_id": "demo-tile",
-            "manifest_cid": "bafkdemo",
-            "name": "Demo Tile",
+            "tile_id": "fixture-tile",
+            "manifest_cid": "bafkfixture",
+            "name": "FixtureTile",
             "origin": {"kind": "owner_file"},
             "icons": [],
         }],
@@ -346,7 +394,7 @@ def gtk_scenarios() -> list[dict]:
         {"name": "audio_on", "page": "audio", "fixture": {"paired": True, "health": "connected", "mark": mark}, "png": False},
         {"name": "terminal_on", "page": "terminal", "fixture": {"paired": True, "health": "connected", "terminal_on": True, "terminal": "on", "mark": mark}, "png": False},
         {"name": "browsers_attention", "page": "browsers", "fixture": {"paired": True, "health": "connected", "browsers_active": True, "browsers": "needs_attention", "mark": mark}, "png": False},
-        {"name": "obsidian_off", "page": "obsidian", "fixture": {"paired": True, "health": "connected", "obsidian_configured": False, "discovery_vaults": ["Notes"], "mark": mark}, "png": False},
+        {"name": "obsidian_off", "page": "obsidian", "fixture": {"paired": True, "health": "connected", "obsidian_configured": False, "discovery_vaults": ["FixtureVault"], "mark": mark}, "png": False},
         {"name": "screenshots_attention", "page": "screenshots", "fixture": {"paired": True, "health": "connected", "screenshots_configured": True, "screenshots": "needs_attention", "mark": mark}, "png": True},
         {"name": "folders_off", "page": "folders", "fixture": {"paired": True, "health": "connected", "folders_configured": False, "mark": mark}, "png": False},
         {"name": "claude_code_off", "page": "claude_code", "fixture": {"paired": True, "health": "connected", "mark": mark}, "png": False},
@@ -355,6 +403,7 @@ def gtk_scenarios() -> list[dict]:
         {"name": "add_more_ok", "page": "add_more", "fixture": {"paired": True, "health": "connected", "mark": mark, "catalog": cat}, "png": True},
         {"name": "journal_paired", "page": "journal", "fixture": {"paired": True, "health": "connected", "mark": mark}, "png": False},
         {"name": "help", "page": "help", "fixture": {"paired": True, "health": "connected", "mark": mark}, "png": False},
+        {"name": "glow_page", "page": "glow", "fixture": {"paired": True, "health": "connected", "mark": mark}, "png": True},
         {"name": "glow_guide", "page": "glow_guide", "fixture": {"paired": True, "health": "connected", "mark": mark}, "png": True},
     ]
 
@@ -409,7 +458,7 @@ def main() -> int:
             print(f"error: missing prebuilt pseudo-locale binary: {binary}", file=sys.stderr)
             return 1
 
-    expected_catalog, expected_plurals = catalog_counts()
+    expected_catalog, expected_plurals, per_msg_literals = load_catalog_metadata()
     violations: list[str] = []
     clip_warnings: list[str] = []
 
@@ -438,15 +487,30 @@ def main() -> int:
                 f"plural count mismatch: probe={probe['meta']['plural_checked']} vs en-US.ftl={expected_plurals}"
             )
         for msg_id, val in probe["catalog_all"].items():
-            check_text(f"catalog:{msg_id}", val, violations)
+            check_text(
+                f"catalog:{msg_id}",
+                val,
+                violations,
+                extra_phrases=per_msg_literals.get(msg_id, ()),
+            )
         for item in probe["plural_checks"]:
-            check_text(f"plural:{item['id']}[one]", item["one"], violations)
-            check_text(f"plural:{item['id']}[other]", item["other"], violations)
+            extra = per_msg_literals.get(item["id"], ())
+            check_text(f"plural:{item['id']}[one]", item["one"], violations, extra_phrases=extra)
+            check_text(f"plural:{item['id']}[other]", item["other"], violations, extra_phrases=extra)
             if item["one"] == item["other"]:
                 violations.append(f"plural:{item['id']}: [one] and [other] rendered identically: {item['one']!r}")
+        if not probe["surfaces"]:
+            violations.append("pseudo_probe: surfaces map is empty")
         for surface, items in probe["surfaces"].items():
+            if not items:
+                violations.append(f"probe.{surface}: empty output")
             for idx, val in enumerate(items):
-                check_text(f"probe.{surface}[{idx}]", val, violations)
+                check_text(
+                    f"probe.{surface}[{idx}]",
+                    val,
+                    violations,
+                    allow_doctor=(surface == "doctor"),
+                )
 
         # 2. Pure-Rust window models probe.
         win_models_res = subprocess.run(
@@ -461,13 +525,15 @@ def main() -> int:
         win_models = json.loads(win_models_res.stdout)
         if win_models["meta"]["locale"] != "en-XA":
             violations.append(f"win_models locale={win_models['meta']['locale']!r}")
+        if not win_models["surfaces"]:
+            violations.append("win_models: surfaces map is empty")
         for surface, items in win_models["surfaces"].items():
             if not items:
                 violations.append(f"win_models.{surface}: empty output")
             for idx, val in enumerate(items):
                 check_text(f"win_models.{surface}[{idx}]", val, violations)
 
-        # 3. CLI invocations (doctor exits 1 on headless synthetic env; that is expected).
+        # 3. CLI invocations (doctor exits 1 on headless synthetic env; check both stdout & stderr).
         cli_cmds = cli_invocations()
         cli_ran = 0
         for idx, argv in enumerate(cli_cmds):
@@ -483,16 +549,18 @@ def main() -> int:
                 violations.append(f"cli {argv}: unexpected exit {res.returncode}: {res.stderr.strip()}")
                 continue
             cli_ran += 1
-            combined = res.stdout + ("\n" + res.stderr if argv != ["doctor"] else "")
             is_help = "--help" in argv
-            for line_no, line in enumerate(combined.splitlines(), 1):
-                check_text(
-                    f"cli:{' '.join(argv)}:{line_no}",
-                    line,
-                    violations,
-                    allow_cli_help=is_help,
-                    strip_prefix=str(tmp_root),
-                )
+            is_doctor = argv == ["doctor"]
+            for stream_name, chunk in (("stdout", res.stdout), ("stderr", res.stderr)):
+                for line_no, line in enumerate(chunk.splitlines(), 1):
+                    check_text(
+                        f"cli:{' '.join(argv)}:{stream_name}:{line_no}",
+                        line,
+                        violations,
+                        allow_cli_help=is_help,
+                        allow_doctor=is_doctor,
+                        strip_prefix=str(tmp_root),
+                    )
         if cli_ran != len(cli_cmds):
             violations.append(f"cli count mismatch: ran {cli_ran} of {len(cli_cmds)}")
 
@@ -563,6 +631,8 @@ def main() -> int:
                                 check_text(prefix + ".placeholder", widget["placeholder"], violations, require_bracket=True, strip_prefix=str(tmp_root))
                             if widget.get("tooltip"):
                                 check_text(prefix + ".tooltip", widget["tooltip"], violations, strip_prefix=str(tmp_root))
+                            for item_idx, item_text in enumerate(widget.get("items") or []):
+                                check_text(f"{prefix}.items[{item_idx}]", item_text, violations, strip_prefix=str(tmp_root))
                             if widget.get("visible") and widget.get("mapped") and widget.get("text"):
                                 if widget.get("w", 0) == 0 or widget.get("h", 0) == 0:
                                     clip_warnings.append(

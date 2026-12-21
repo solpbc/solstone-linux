@@ -665,10 +665,36 @@ async fn confirm_running(connection: &Connection) -> SetupOutcome {
     }
 }
 
+/// Localized owner-facing reason when `InstallRemoteExtension` fails over D-Bus.
+/// Raw `zbus::Error` text is logged separately and never forwarded into desktop
+/// notifications or CLI status copy.
+fn install_dbus_error_reason(dbus_error_name: &str) -> String {
+    let fallback = if dbus_error_name.starts_with("org.gnome.Shell.Extensions.Error.") {
+        text!("linux.panel.gnomewouldnotturntheextensionon")
+    } else {
+        text!("linux.panel.couldnotreachthedesktoptocheckwhatitneeds")
+    };
+    install_error_reason(dbus_error_name, fallback)
+}
+
+/// Localized owner-facing reason when `EnableExtension` fails over D-Bus.
+fn enable_dbus_error_reason(dbus_error_name: &str) -> String {
+    if dbus_error_name.starts_with("org.gnome.Shell.") {
+        text!("linux.panel.gnomewouldnotturntheextensionon").into()
+    } else {
+        text!("linux.panel.couldnotreachthedesktoptocheckwhatitneeds").into()
+    }
+}
+
 async fn install(connection: &Connection) -> SetupOutcome {
     let proxy = match extensions_proxy(connection).await {
         Ok(proxy) => proxy,
-        Err(error) => return SetupOutcome::Failed(error),
+        Err(error) => {
+            tracing::warn!(%error, "Could not reach GNOME Shell extensions interface");
+            return SetupOutcome::Failed(
+                text!("linux.panel.couldnotreachthedesktoptocheckwhatitneeds").into(),
+            );
+        }
     };
     // Deliberately unbounded: this call does not return until the owner answers GNOME's
     // confirmation dialog, and a timeout here would report a refusal the owner never made.
@@ -682,7 +708,8 @@ async fn install(connection: &Connection) -> SetupOutcome {
                 zbus::Error::MethodError(name, _, _) => name.as_str().to_owned(),
                 _ => String::new(),
             };
-            SetupOutcome::Failed(install_error_reason(&name, &error.to_string()))
+            tracing::warn!(%error, dbus_name = %name, "GNOME InstallRemoteExtension failed");
+            SetupOutcome::Failed(install_dbus_error_reason(&name))
         }
     }
 }
@@ -690,7 +717,12 @@ async fn install(connection: &Connection) -> SetupOutcome {
 async fn enable(connection: &Connection) -> SetupOutcome {
     let proxy = match extensions_proxy(connection).await {
         Ok(proxy) => proxy,
-        Err(error) => return SetupOutcome::Failed(error),
+        Err(error) => {
+            tracing::warn!(%error, "Could not reach GNOME Shell extensions interface");
+            return SetupOutcome::Failed(
+                text!("linux.panel.couldnotreachthedesktoptocheckwhatitneeds").into(),
+            );
+        }
     };
     for uuid in [APPINDICATOR_UUID, UBUNTU_APPINDICATOR_UUID] {
         if !matches!(
@@ -708,7 +740,14 @@ async fn enable(connection: &Connection) -> SetupOutcome {
                     text!("linux.panel.gnomewouldnotturntheextensionon").into(),
                 );
             }
-            Err(error) => return SetupOutcome::Failed(error.to_string()),
+            Err(error) => {
+                let name = match &error {
+                    zbus::Error::MethodError(name, _, _) => name.as_str().to_owned(),
+                    _ => String::new(),
+                };
+                tracing::warn!(%error, dbus_name = %name, uuid, "GNOME EnableExtension failed");
+                return SetupOutcome::Failed(enable_dbus_error_reason(&name));
+            }
         }
     }
     SetupOutcome::Failed(text!("linux.panel.noinstalledappindicatorextensiontoturnon").into())
@@ -1104,6 +1143,30 @@ mod tests {
         assert_eq!(
             extension_state_from_info(&dictionary),
             ExtensionState::Present
+        );
+    }
+
+    #[test]
+    fn dbus_setup_errors_resolve_to_localized_copy_never_raw_names() {
+        let transport = install_dbus_error_reason("org.freedesktop.DBus.Error.ServiceUnknown");
+        assert!(
+            !transport.contains("org.freedesktop"),
+            "must not leak raw D-Bus name: {transport}"
+        );
+        let unknown_gnome = install_dbus_error_reason("org.gnome.Shell.Extensions.Error.Other");
+        assert!(
+            !unknown_gnome.contains("org.gnome"),
+            "must not leak raw GNOME error name: {unknown_gnome}"
+        );
+        let enable_bus = enable_dbus_error_reason("");
+        assert!(
+            !enable_bus.is_empty() && !enable_bus.contains("org."),
+            "{enable_bus}"
+        );
+        let enable_shell = enable_dbus_error_reason("org.gnome.Shell.Extensions.Error.Failed");
+        assert!(
+            !enable_shell.contains("org.gnome"),
+            "must not leak raw GNOME error name: {enable_shell}"
         );
     }
 

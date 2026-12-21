@@ -202,6 +202,22 @@ pub fn plural_catalog_ids() -> Vec<String> {
     ids
 }
 
+/// Look up the first declared cardinal argument name in `contracts.tsv` for `dotted_id`.
+/// `i18n-catalog` binds that primary cardinal to `$i18nCategory` and any subsequent
+/// cardinal argument `name` to `$i18nCategory-{name}`, regardless of caller arg order.
+fn primary_cardinal_arg(dotted_id: &str) -> Option<&'static str> {
+    let (args_start, args_end) = crate::find_contract_range(dotted_id)?;
+    let raw_args = std::str::from_utf8(&crate::CONTRACTS_DATA[args_start..args_end]).ok()?;
+    for item in raw_args.split(',') {
+        if let Some((name, tag)) = item.split_once(':')
+            && tag == "c"
+        {
+            return Some(name);
+        }
+    }
+    None
+}
+
 /// Render a dotted message ID through the transformed `en-US` Fluent bundle.
 pub fn render(dotted_id: &str, args: &[(&str, Value<'_>)], strict_dev: bool) -> String {
     let key = hex_message_id(dotted_id);
@@ -218,9 +234,9 @@ pub fn render(dotted_id: &str, args: &[(&str, Value<'_>)], strict_dev: bool) -> 
         }
         return dotted_id.to_owned();
     };
+    let primary_cardinal = primary_cardinal_arg(dotted_id);
     let mut f_args = FluentArgs::new();
     let mut seen = BTreeMap::<&str, ()>::new();
-    let mut set_primary_category = false;
     for (name, val) in args {
         if seen.insert(name, ()).is_some() {
             if strict_dev {
@@ -241,9 +257,8 @@ pub fn render(dotted_id: &str, args: &[(&str, Value<'_>)], strict_dev: bool) -> 
                 } else {
                     "other"
                 };
-                if !set_primary_category {
+                if primary_cardinal.is_none_or(|primary| primary == *name) {
                     f_args.set("i18nCategory", FluentValue::from(category));
-                    set_primary_category = true;
                 } else {
                     f_args.set(format!("i18nCategory-{name}"), FluentValue::from(category));
                 }
@@ -308,6 +323,36 @@ mod tests {
         assert!(one.contains('⟦') && many.contains('⟦'));
         assert!(one.contains("1 ") && many.contains("4 "));
 
-        assert_eq!(plural_catalog_ids().len(), 93);
+        assert!(!plural_catalog_ids().is_empty());
+
+        // Multi-cardinal messages bind `$i18nCategory` by declared contract name,
+        // even when the caller passes arguments in reverse order.
+        let reversed = render(
+            "linux.import.stagedthoughtsdays",
+            &[
+                ("days", Value::Cardinal(1)),
+                ("daysDisplay", Value::String("1")),
+                ("thoughts", Value::Cardinal(4)),
+                ("thoughtsDisplay", Value::String("4")),
+            ],
+            true,
+        );
+        let canonical = render(
+            "linux.import.stagedthoughtsdays",
+            &[
+                ("thoughts", Value::Cardinal(4)),
+                ("thoughtsDisplay", Value::String("4")),
+                ("days", Value::Cardinal(1)),
+                ("daysDisplay", Value::String("1")),
+            ],
+            true,
+        );
+        assert_eq!(reversed, canonical, "order-independent multi-cardinal");
+        assert!(
+            reversed.contains("4 ") && reversed.contains("1 "),
+            "{reversed}"
+        );
+        assert!(reversed.contains("thóoúughts"), "{reversed}");
+        assert!(reversed.contains("dáay⟧"), "{reversed}");
     }
 }

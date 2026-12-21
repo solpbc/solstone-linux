@@ -41,35 +41,35 @@ fn synth_value<'a>(name: &str, tag: char, cardinal_override: i64) -> I18nValue<'
             }
             "address" => I18nValue::String("192.0.2.10:5015"),
             "path" => I18nValue::String("/tmp/solstone-sample"),
-            "folder" => I18nValue::String("Downloads"),
+            "folder" => I18nValue::String("FixtureFolder"),
             "agent" => I18nValue::String("Claude Code"),
             "handle" => I18nValue::String("example.invalid"),
-            "devices" => I18nValue::String("Work Mac"),
-            "member" => I18nValue::String("WordPress"),
+            "devices" => I18nValue::String("FixtureDevice"),
+            "member" => I18nValue::String("FixtureMember"),
             "missing" | "parts" => I18nValue::String("2, 3"),
-            "error" | "errorMessage" | "reason" | "detail" => I18nValue::String("sample-error"),
+            "error" | "errorMessage" | "reason" | "detail" => I18nValue::String("FixtureErr"),
             "sent" => I18nValue::String("12 MB"),
             "size" => I18nValue::String("48 MB"),
             "when" | "age" => I18nValue::String("4m"),
-            "name" | "vault" | "device" => I18nValue::String("Notes"),
+            "name" | "vault" | "device" => I18nValue::String("FixtureVault"),
             "date" | "start" | "end" => I18nValue::String("2026-12-20"),
             "version" => I18nValue::String("2.0.76"),
-            "build" => I18nValue::String("abc1234"),
+            "build" => I18nValue::String("FixtureBuild"),
             "os" => I18nValue::String("linux"),
             "osversion" => I18nValue::String("6.12"),
             "arch" => I18nValue::String("x86_64"),
-            "spoken" | "paired" => I18nValue::String("amber·river"),
+            "spoken" | "paired" => I18nValue::String("FixtureMarkA·FixtureMarkB"),
             "elements" => I18nValue::String("pipewiresrc"),
             "session" => I18nValue::String("3"),
-            "answer" => I18nValue::String("SampleValue"),
-            "footer" => I18nValue::String("\n  SampleValue"),
+            "answer" => I18nValue::String("FixtureValue"),
+            "footer" => I18nValue::String("\n  FixtureValue"),
             "current" => I18nValue::String("300"),
             "progress" => I18nValue::String("2 / 5"),
             "elementsDisplay" => I18nValue::String("pipewiresrc"),
             "ws1" | "ws2" | "ws3" | "ws4" | "ws5" | "ws6" | "ws7" | "ws8" | "ws9" => {
                 I18nValue::String(" ")
             }
-            _ => I18nValue::String("SampleValue"),
+            _ => I18nValue::String("FixtureValue"),
         },
     }
 }
@@ -102,7 +102,7 @@ impl FakeDoctor {
         CheckResult {
             name,
             severity: self.severity,
-            detail: "ok".into(),
+            detail: "FixtureDetail".into(),
         }
     }
 }
@@ -344,11 +344,11 @@ fn main() {
         about: Some(About {
             protocol_version: 1,
             version: "2.0.76".into(),
-            build: Some("abc1234".into()),
+            build: Some("FixtureBuild".into()),
             os: "linux".into(),
             os_version: "6.12".into(),
             arch: "x86_64".into(),
-            about: "journal 2.0.76 (abc1234) · linux 6.12 · x86_64".into(),
+            about: "FixtureJournalAbout 2.0.76 (FixtureBuild) · linux 6.12 · x86_64".into(),
         }),
         about_observed_at: Some(1_000.0),
     };
@@ -373,7 +373,7 @@ fn main() {
         SetupOutcome::Installed,
         SetupOutcome::AcceptedNotYetRunning,
         SetupOutcome::NeedsRelogin,
-        SetupOutcome::Failed("sample-error".into()),
+        SetupOutcome::Failed("FixtureErr".into()),
     ] {
         if let Some(body) = panel_icon::offer_result_body(&outcome) {
             panel_strings.push(body);
