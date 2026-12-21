@@ -85,7 +85,7 @@ m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = Bildschi
 
 m6c696e75782e6164646d6f72652e6c6f63616c7465726d696e616c64657363 = tmux-Sitzungen auf diesem Computer
 
-m6c696e75782e6164646d6f72652e6e656564736a6f75726e616c = needs a journal
+m6c696e75782e6164646d6f72652e6e656564736a6f75726e616c = braucht ein Journal
 
 m6c696e75782e6164646d6f72652e6f66666c696e656e6f7465 = dein Journal war gerade nicht erreichbar. Quellen auf diesem Computer und Dateiimporte funktionieren weiterhin.
 
@@ -918,7 +918,7 @@ m6c696e75782e636f70792e796f7573616964746869736d61726b646f65736e746d6174636874686
 
 m6c696e75782e6465736b746f702e636c6970626f617264636f6d6d616e64657869746564756e7375636365737366756c6c79 = Zwischenablage-Befehl ohne Erfolg beendet
 
-m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = could not open your journal. wait for the solstone app to reconnect, then try again.
+m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = dein Journal konnte nicht geöffnet werden. warte, bis die solstone-App wieder verbunden ist, und versuch es noch einmal.
 
 m6c696e75782e6465736b746f702e636f756c646e74636f707972756e736f6c73746f6e656c696e757861626f7574746f73656c656374616e64 = kopieren ist nicht gelungen. führe `{ "solstone-linux" } about` aus, um deine Versionen auszuwählen und zu kopieren.
 
@@ -984,7 +984,7 @@ m6c696e75782e646f63746f722e6e6f746170706c696361626c656e6f783131646973706c6179 = 
 
 m6c696e75782e646f63746f722e6e6f746170706c696361626c657761796c616e6473657373696f6e = nicht zutreffend (wayland-Sitzung)
 
-m6c696e75782e646f63746f722e6e6f74726567697374657265646e6f746e65656465646f6e7831317573696e6778696d616765737263 = not registered; not needed on { "X11" } (using { "ximagesrc" })
+m6c696e75782e646f63746f722e6e6f74726567697374657265646e6f746e65656465646f6e7831317573696e6778696d616765737263 = nicht registriert; nicht nötig auf { "X11" } (nutzt { "ximagesrc" })
 
 m6c696e75782e646f63746f722e6f6b62726f77736572726567697374726174696f6e6368726f6d656368726f6d69756d65646765616e64666972 = ok{ "    " }Browser-Registrierung{ "          " }Chrome, Chromium, Edge und Firefox
 
@@ -2216,11 +2216,11 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = du hast gesagt, diese mark stimmt nicht mit der überein, die dein Journal zeigt, deshalb ist dieser Computer nicht gekoppelt. du hast vielleicht den falschen Link eingefügt, oder etwas stimmt nicht. hol einen neuen Kopplungslink aus deinem Journal und kopple erneut, oder schreib an { "support@solstone.app" }, und wir helfen.
 
-m6c696e75782e6c6f63616c2e646f6f72637265617465 = set up a journal
+m6c696e75782e6c6f63616c2e646f6f72637265617465 = Journal einrichten
 
-m6c696e75782e6c6f63616c2e646f6f72686176656f6e65 = i already have one
+m6c696e75782e6c6f63616c2e646f6f72686176656f6e65 = ich habe schon eins
 
-m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562 = paste a pairing link from your journal
+m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562 = Kopplungslink aus deinem Journal einfügen
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = die solstone-App nimmt entgegen, was du mit ihr teilst, und das alles geht in dein Journal
 
@@ -2445,7 +2445,7 @@ m6c696e75782e73637265656e73686f74732e6272696e67636f756e74 = { $i18nCategory ->
    *[other] { $formatted } Bildschirmfotos hereinholen
 }
 
-m6c696e75782e73637265656e73686f74732e6d697373696e6767656e65726963 = the screenshots folder isn't on this computer anymore.
+m6c696e75782e73637265656e73686f74732e6d697373696e6767656e65726963 = der Bildschirmfotos-Ordner ist nicht mehr auf diesem Computer.
 
 m6c696e75782e73637265656e73686f74732e72656675736564636f756e74 = { $i18nCategory ->
     [one] 1 Bildschirmfoto kann nicht hereinkommen, deshalb bleibt es im Ordner.
@@ -2464,7 +2464,7 @@ m6c696e75782e73637265656e73686f74732e756e7265616461626c65636f756e74 = { $i18nCat
    *[other] { $formatted } Bildschirmfotos konnten nicht gelesen werden.
 }
 
-m6c696e75782e73637265656e73686f74732e756e7265616461626c6567656e65726963 = can't read the screenshots folder.
+m6c696e75782e73637265656e73686f74732e756e7265616461626c6567656e65726963 = der Bildschirmfotos-Ordner kann nicht gelesen werden.
 
 m6c696e75782e736572766963652e63757272656e7465786563757461626c656861736e6f706172656e746469726563746f7279 = aktuelle Programmdatei ohne übergeordnetes Verzeichnis
 
@@ -2913,7 +2913,7 @@ m6c696e75782e77656c636f6d652e616c657274 = verbinde dein Journal, um Hinweise von
 
 m6c696e75782e77656c636f6d652e616e6f74686572 = anderen Computer verwenden
 
-m6c696e75782e77656c636f6d652e6261636b = ‹ back
+m6c696e75782e77656c636f6d652e6261636b = ‹ zurück
 
 m6c696e75782e77656c636f6d652e626567696e = lass uns mit dem Erinnern beginnen
 
@@ -2921,7 +2921,7 @@ m6c696e75782e77656c636f6d652e636f6e6669726d = wenn du bestätigst, gehen deine w
 
 m6c696e75782e77656c636f6d652e636f6e6e656374 = dein Journal verbinden
 
-m6c696e75782e77656c636f6d652e636f6e6e6563747375626d6974 = connect
+m6c696e75782e77656c636f6d652e636f6e6e6563747375626d6974 = verbinden
 
 m6c696e75782e77656c636f6d652e637265617465 = dein Journal erstellen
 
@@ -2959,7 +2959,7 @@ m6c696e75782e77656c636f6d652e73657276696365 = starte die solstone-App von Start 
 
 m6c696e75782e77656c636f6d652e736f6d65 = einige Erinnerungen warten auf diesem Gerät.
 
-m6c696e75782e77656c636f6d652e7374617274696e6764657461696c = starting the solstone app so you can paste a pairing link.
+m6c696e75782e77656c636f6d652e7374617274696e6764657461696c = die solstone-App wird gestartet, damit du einen Kopplungslink einfügen kannst.
 
 m6c696e75782e77656c636f6d652e7469746c65 = willkommen bei solstone.
 

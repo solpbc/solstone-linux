@@ -88,7 +88,7 @@ m6c696e75782e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = captures
 
 m6c696e75782e6164646d6f72652e6c6f63616c7465726d696e616c64657363 = sessions tmux sur cet ordinateur
 
-m6c696e75782e6164646d6f72652e6e656564736a6f75726e616c = needs a journal
+m6c696e75782e6164646d6f72652e6e656564736a6f75726e616c = nécessite un journal
 
 m6c696e75782e6164646d6f72652e6f66666c696e656e6f7465 = impossible de joindre ton journal pour l’instant. les sources sur cet ordinateur et les importations de fichiers fonctionnent toujours.
 
@@ -924,7 +924,7 @@ m6c696e75782e636f70792e796f7573616964746869736d61726b646f65736e746d6174636874686
 
 m6c696e75782e6465736b746f702e636c6970626f617264636f6d6d616e64657869746564756e7375636365737366756c6c79 = la commande du presse-papiers a échoué
 
-m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = could not open your journal. wait for the solstone app to reconnect, then try again.
+m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = impossible d’ouvrir ton journal. attends que l’app solstone se reconnecte, puis réessaie.
 
 m6c696e75782e6465736b746f702e636f756c646e74636f707972756e736f6c73746f6e656c696e757861626f7574746f73656c656374616e64 = copie impossible. exécute `{ "solstone-linux" } about` pour sélectionner et copier tes versions.
 
@@ -990,7 +990,7 @@ m6c696e75782e646f63746f722e6e6f746170706c696361626c656e6f783131646973706c6179 = 
 
 m6c696e75782e646f63746f722e6e6f746170706c696361626c657761796c616e6473657373696f6e = sans objet (session wayland)
 
-m6c696e75782e646f63746f722e6e6f74726567697374657265646e6f746e65656465646f6e7831317573696e6778696d616765737263 = not registered; not needed on { "X11" } (using { "ximagesrc" })
+m6c696e75782e646f63746f722e6e6f74726567697374657265646e6f746e65656465646f6e7831317573696e6778696d616765737263 = non enregistré ; inutile sur { "X11" } (avec { "ximagesrc" })
 
 m6c696e75782e646f63746f722e6f6b62726f77736572726567697374726174696f6e6368726f6d656368726f6d69756d65646765616e64666972 = ok{ "    " }enregistrement des navigateurs{ "          " }chrome, chromium, edge et firefox
 
@@ -2254,11 +2254,11 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = tu as indiqué que cette marque ne correspond pas à celle de ton journal. cet ordinateur n’est donc pas associé. le lien est peut-être incorrect, ou il y a un problème. prends un nouveau lien d’association dans ton journal et associe l’ordinateur à nouveau, ou écris à { "support@solstone.app" } pour obtenir de l’aide.
 
-m6c696e75782e6c6f63616c2e646f6f72637265617465 = set up a journal
+m6c696e75782e6c6f63616c2e646f6f72637265617465 = configurer un journal
 
-m6c696e75782e6c6f63616c2e646f6f72686176656f6e65 = i already have one
+m6c696e75782e6c6f63616c2e646f6f72686176656f6e65 = j’en ai déjà un
 
-m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562 = paste a pairing link from your journal
+m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562 = coller un lien d’association depuis ton journal
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = l’app solstone reçoit ce que tu partages avec elle, et tout va dans ton journal
 
@@ -2484,7 +2484,7 @@ m6c696e75782e73637265656e73686f74732e6272696e67636f756e74 = { $i18nCategory ->
    *[other] importer { $formatted } captures d’écran
 }
 
-m6c696e75782e73637265656e73686f74732e6d697373696e6767656e65726963 = the screenshots folder isn't on this computer anymore.
+m6c696e75782e73637265656e73686f74732e6d697373696e6767656e65726963 = le dossier de captures d’écran n’est plus sur cet ordinateur.
 
 m6c696e75782e73637265656e73686f74732e72656675736564636f756e74 = { $i18nCategory ->
     [one] { $formatted } capture d’écran n’a pas pu être importée et reste dans le dossier.
@@ -2506,7 +2506,7 @@ m6c696e75782e73637265656e73686f74732e756e7265616461626c65636f756e74 = { $i18nCat
    *[other] impossible de lire { $formatted } captures d’écran.
 }
 
-m6c696e75782e73637265656e73686f74732e756e7265616461626c6567656e65726963 = can't read the screenshots folder.
+m6c696e75782e73637265656e73686f74732e756e7265616461626c6567656e65726963 = impossible de lire le dossier de captures d’écran.
 
 m6c696e75782e736572766963652e63757272656e7465786563757461626c656861736e6f706172656e746469726563746f7279 = l’exécutable actuel n’a pas de répertoire parent
 
@@ -2966,7 +2966,7 @@ m6c696e75782e77656c636f6d652e616c657274 = connecte ton journal pour recevoir ses
 
 m6c696e75782e77656c636f6d652e616e6f74686572 = utiliser un autre ordinateur
 
-m6c696e75782e77656c636f6d652e6261636b = ‹ back
+m6c696e75782e77656c636f6d652e6261636b = ‹ retour
 
 m6c696e75782e77656c636f6d652e626567696e = commençons à nous souvenir
 
@@ -2974,7 +2974,7 @@ m6c696e75782e77656c636f6d652e636f6e6669726d = quand tu confirmeras, tes souvenir
 
 m6c696e75782e77656c636f6d652e636f6e6e656374 = connecter ton journal
 
-m6c696e75782e77656c636f6d652e636f6e6e6563747375626d6974 = connect
+m6c696e75782e77656c636f6d652e636f6e6e6563747375626d6974 = connecter
 
 m6c696e75782e77656c636f6d652e637265617465 = créer ton journal
 
@@ -3012,7 +3012,7 @@ m6c696e75782e77656c636f6d652e73657276696365 = démarre l’app solstone depuis l
 
 m6c696e75782e77656c636f6d652e736f6d65 = certains souvenirs attendent sur cet appareil.
 
-m6c696e75782e77656c636f6d652e7374617274696e6764657461696c = starting the solstone app so you can paste a pairing link.
+m6c696e75782e77656c636f6d652e7374617274696e6764657461696c = démarrage de l’app solstone pour que tu puisses coller un lien d’association.
 
 m6c696e75782e77656c636f6d652e7469746c65 = bienvenue dans solstone.
 
