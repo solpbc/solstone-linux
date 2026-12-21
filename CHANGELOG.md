@@ -5,21 +5,20 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.77] - 2026-12-21
+
 ### Changed
 
-- the welcome screen now uses a plain background and shows the solstone logo, "i already have a journal" opens a dedicated connect screen with a "connect" button, and "add more" and screenshots now offer "create your journal" alongside connect.
-- before you connect a journal, wide home windows now open to options to create or connect your journal until memories are waiting, and sources on home now list audio before screen.
-- the solstone app now starts automatically in the background when you choose "let's start remembering", turn on a source, or open connect.
+- on a new installation, the welcome screen now has a plain background and the solstone logo. from it, "i already have a journal" opens a connect screen of its own, and the button that connects your journal now reads "connect" instead of "pair a device".
+- until you connect a journal, "add more", screenshots and folders now offer "create your journal" beside "connect your journal".
+- the solstone app now starts in the background when it isn't running and you choose "let's start remembering", open the connect screen, or turn on screen, audio or terminal. it also starts at each login to your computer, as "start the solstone app" does.
+- if your system language is german, spanish, french, hindi, italian, burmese, telugu, thai or simplified chinese, more of the app now shows in it instead of english. the labels new in this release are still in english in those languages.
 
 ### Fixed
 
-- after you turned screen on, the solstone app could wait up to five seconds before screen intake started, and until then the tray read "idle (screen inactive)". screen intake now starts right away, and while it starts, including while a screen sharing prompt is open, the tray reads "waiting for screen intake".
-- the welcome screen no longer cuts off text or buttons in small windows, and fresh installs no longer greet you with "status unavailable" or repeated "not running" messages.
-- links on the connect screen now match the app's colors and line up cleanly, and the "show me where" preview now adapts to dark mode.
-- narrow home windows no longer show an unclickable bar at the bottom, "pause" stays hidden when all sources are off, and status no longer shows empty counters or empty headings.
-- `solstone-linux doctor` now reports `systemd --user` as failed when `systemctl` fails to connect to the user bus, and reports states such as degraded or starting as warnings.
-- home tiles now wrap long names and state labels so they stay clear of the right pane instead of overflowing beneath it.
-- screenshots now explains when the folder is gone or unreadable even when the folder's name isn't available.
+- after you turned screen on, the solstone app could wait up to five seconds before screen intake started, and the tray's hover text read "idle (screen inactive)" meanwhile. screen intake now starts right away, and the tray reads "waiting for screen intake" while it starts, including while a screen sharing prompt is open.
+- on a new installation, the welcome screen no longer cuts off text or buttons in small windows. home no longer shows "status unavailable" or repeated "not running" messages while the solstone app is starting, and before you connect a journal it no longer shows empty counters or empty headings.
+- smaller fixes: `solstone-linux doctor` now reports `systemd --user` as failed when `systemctl` can't connect to it, and reports systemd states such as degraded or starting as warnings. the bar at the bottom of home that shows your journal now opens the "your journal" page. the screenshots page explains when its folder is gone or unreadable, even when it has no name to show for it.
 
 ## [2.0.76] - 2026-12-20
 
