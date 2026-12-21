@@ -147,7 +147,7 @@ pub struct SampledInstantDocument {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ScreenStartDocument {
-    /// `"retrying"` | `"missing_elements"` | `"portal_declined"` | `"start_failed"`
+    /// `"starting"` | `"retrying"` | `"missing_elements"` | `"portal_declined"` | `"start_failed"`
     /// | `"desktop_unreachable"` | `"login_unavailable"`
     pub state: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
