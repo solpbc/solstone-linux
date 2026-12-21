@@ -9,6 +9,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - the solstone icon in your app menu and dock now has a see-through center instead of a cream one, and its sun is slightly larger.
 - "this computer" now says so when the solstone app is set to start at login.
+- when you pair this computer, the solstone app now says "network view" for the part of your journal it used to call the "network app".
 
 ## [2.0.77] - 2026-12-21
 

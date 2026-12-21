@@ -1787,8 +1787,6 @@ linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = 警告{ $ws1 }chromium
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = 警告{ $ws1 }firefox (snap){ $ws2 }会询问你一次是否让它启动 solstone 应用；doctor 无法读取你的回答
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = 警告{ $ws1 }firefox (snap){ $ws2 }你曾告诉桌面不要让 firefox 启动 solstone 应用，因此不会从它收下任何内容。若要再次被询问，运行：{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = 警告{ $ws1 }{ $id }{ $ws1 }在 flatpak 内连不上 solstone 应用；使用安装在 flatpak 之外的 chrome、edge 或 firefox
 
 linux.status.browsernobrowserconnected = 浏览器：没有已连接的浏览器

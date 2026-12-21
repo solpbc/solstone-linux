@@ -7,27 +7,10 @@
   "bundles": [
     "linux"
   ],
-  "arguments": [
-    {
-      "name": "value1",
-      "type": "string"
-    },
-    {
-      "name": "PERMISSION-TABLE",
-      "type": "string"
-    },
-    {
-      "name": "value2",
-      "type": "string"
-    },
-    {
-      "name": "SNAP-FIREFOX",
-      "type": "string"
-    }
-  ],
+  "arguments": [],
   "format_intent": "text",
   "max_length": 302,
-  "source_revision": "29786739074f12af645720ce8b03027810ab600f08d4250f650ac73391378856",
+  "source_revision": "3ce0eed09aad468ef4ee14e185efeff7359b00bab2680d08c583cb70da03911c",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": [
@@ -47,9 +30,9 @@
       "value": "\n      "
     },
     {
-      "name": "literal4",
+      "name": "command",
       "kind": "command",
-      "value": "org.freedesktop.impl.portal.PermissionStore.DeletePermission"
+      "value": "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox"
     }
   ]
 }

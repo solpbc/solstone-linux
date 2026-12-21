@@ -34,6 +34,10 @@ GENERATED_EN = ROOT / "crates/solstone-i18n/src/generated/en-US.ftl"
 # Matched only as whole phrases so individual English words like `status`, `open`,
 # `start`, `enable`, `on`, `off`, `confirm` are never globally allowlisted on GTK4 UI.
 FLUENT_PROTECTED_PHRASES: tuple[str, ...] = (
+    "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path "
+    "/org/freedesktop/impl/portal/PermissionStore --method "
+    "org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions "
+    "app.solstone.browser snap.firefox",
     "https://github.com/solpbc/solstone-linux/blob/main/INSTALL.md",
     "https://github.com/solpbc/solstone-linux",
     "systemctl --user enable --now solstone-linux.service",
@@ -61,7 +65,7 @@ EXPLICIT_ALLOWLIST = frozenset({
     "solstone-linux", "solstone-linux-window", "solstone-terminal",
     "solstone-observer", "solstone-tmux", "solstone-logs.txt", "solstone-linux.service",
     "org.freedesktop.portal.Desktop", "org.gnome.Shell", "org.kde.StatusNotifierWatcher",
-    "org.solpbc.solstone.Observer1", "org.freedesktop.impl.portal.PermissionStore.DeletePermission",
+    "org.solpbc.solstone.Observer1",
     "org.freedesktop.appearance", "color-scheme", "xdg-desktop-portal", "xdg-open",
     "gnome-shell-extension-appindicator", "systemd-logind", "systemd", "wl-clipboard", "xclip",
     # Platform/protocol/third-party literals

@@ -256,7 +256,9 @@ pub fn doctor_lines(home: &Path, binary: &Path, installs: &BrowserInstalls) -> V
             SnapDecision::Allowed => {
                 text!("linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp").to_owned()
             }
-            SnapDecision::Refused => message!("linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf", "value1" => PERMISSION_STORE.join(" "), "PERMISSION-TABLE" => PERMISSION_TABLE, "value2" => native_browser_frame::PROD_HOST, "SNAP-FIREFOX" => SNAP_FIREFOX),
+            SnapDecision::Refused => {
+                text!("linux.doctor.warnfirefoxsnaprefusedaskagain").to_owned()
+            }
         });
     }
     if installs.chromium_snap {
@@ -393,9 +395,14 @@ mod tests {
             &refused,
         );
         assert!(lines[1].starts_with("warn  firefox (snap)"));
-        assert!(
-            lines[1].contains("DeletePermission webextensions app.solstone.browser snap.firefox")
-        );
+        // The catalog holds the command as one fixed value; it has to name the same store,
+        // table, app and snap this module reads.
+        assert!(lines[1].ends_with(&format!(
+            "gdbus {} --method {}.DeletePermission {PERMISSION_TABLE} {} {SNAP_FIREFOX}",
+            PERMISSION_STORE.join(" "),
+            PERMISSION_STORE[3],
+            native_browser_frame::PROD_HOST,
+        )));
     }
 
     #[test]

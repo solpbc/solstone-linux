@@ -941,8 +941,6 @@ linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = warn{ $ws1 }Chromium (
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = warn{ $ws1 }Firefox (snap){ $ws2 }fragt dich einmal, ob es die solstone-App starten darf. doctor konnte nicht lesen, was du geantwortet hast
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = warn{ $ws1 }Firefox (snap){ $ws2 }du hast Firefox in deiner Desktop-Umgebung nicht erlaubt, die solstone-App zu starten. deshalb wird von Firefox nichts entgegengenommen. um erneut gefragt zu werden, führe aus:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = warn{ $ws1 }{ $id }{ $ws1 }erreicht die solstone-App aus einem flatpak nicht. nimm Chrome, Edge oder Firefox, außerhalb von flatpak installiert
 
 linux.doctor.wayland = wayland

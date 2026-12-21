@@ -652,7 +652,7 @@ m6c696e75782e636f70792e6f6d69747465646279746573 = { $i18nCategory ->
 
 m6c696e75782e636f70792e6f6e = on
 
-m6c696e75782e636f70792e6f70656e7468656e6574776f726b617070696e796f75726a6f75726e616c616e64676574617061697269 = open the network app in your journal and get a pairing link.
+m6c696e75782e636f70792e6f70656e7468656e6574776f726b617070696e796f75726a6f75726e616c616e64676574617061697269 = open the network view in your journal and get a pairing link.
 
 m6c696e75782e636f70792e6f70656e796f75726a6f75726e616c = open your journal
 
@@ -916,6 +916,8 @@ m6c696e75782e636f70792e796f757273657474696e67736368616e6765646f75747369646574686
 
 m6c696e75782e636f70792e796f7573616964746869736d61726b646f65736e746d617463687468656f6e65796f75726a6f75726e6132 = you said this mark doesn't match the one your journal shows. your current pairing stays in use. get a fresh pairing link from your journal, or email { "support@solstone.app" } and we'll help.
 
+m6c696e75782e6465736b746f702e616e6f74686572636f70796973616c726561647972756e6e696e67 = another copy of the solstone app is already running (it holds { "org.solpbc.solstone.Observer1" }), so this one did not start. to check on it, run: { "systemctl --user status solstone-linux" }
+
 m6c696e75782e6465736b746f702e636c6970626f617264636f6d6d616e64657869746564756e7375636365737366756c6c79 = clipboard command exited unsuccessfully
 
 m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = could not open your journal. wait for the solstone app to reconnect, then try again.
@@ -1032,7 +1034,7 @@ m6c696e75782e646f63746f722e7761726e6368726f6d69756d736e617063616e747265616368746
 
 m6c696e75782e646f63746f722e7761726e66697265666f78736e617061736b73796f756f6e6365746f6c657469747374617274746865 = warn{ "  " }firefox (snap){ "                " }asks you once to let it start the solstone app; doctor couldn't read what you answered
 
-m6c696e75782e646f63746f722e7761726e66697265666f78736e6170796f75746f6c64796f75726465736b746f706e6f74746f6c657466 = warn{ "  " }firefox (snap){ "                " }you told your desktop not to let firefox start the solstone app, so nothing is taken in from it. to be asked again, run:{ "\u000a      " }gdbus { $value1 } --method { "org.freedesktop.impl.portal.PermissionStore.DeletePermission" } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e = warn{ "  " }firefox (snap){ "                " }you told your desktop not to let firefox start the solstone app, so nothing is taken in from it. to be asked again, run:{ "\u000a      " }{ "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox" }
 
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = warn{ "  " }{ $id }{ "  " }can't reach the solstone app from inside a flatpak; use chrome, edge or firefox installed outside flatpak
 
@@ -2260,7 +2262,7 @@ m6c696e75782e706169722e636865636b696e67 = checking the connection…
 
 m6c696e75782e706169722e636c6561726564 = cleared the unfinished pairing on this computer. get a new pairing link from your journal.
 
-m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
 
 m6c696e75782e706169722e636f6e6e6563746564 = connected to your journal
 
@@ -2302,7 +2304,7 @@ m6c696e75782e706169722e6c696e6b = use a new link
 
 m6c696e75782e706169722e6c6f63616c = pair with the journal on this computer?
 
-m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
 
 m6c696e75782e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
 
@@ -2312,7 +2314,7 @@ m6c696e75782e706169722e6d69736d61746368 = the marks don't match. get a new pairi
 
 m6c696e75782e706169722e6e6f7468696e67746f636c656172 = there is no unfinished pairing to clear.
 
-m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = one more step: check your journal's mark.{ "\u000a" }{ "\u000a  " }your journal's mark: { $spoken }{ "\u000a" }{ "\u000a" }your journal shows this same mark in its network app. it should match, exactly.{ "\u000a" }does this match your journal? type { "yes" } or { "no" }:{ "\u000a" }
+m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = one more step: check your journal's mark.{ "\u000a" }{ "\u000a  " }your journal's mark: { $spoken }{ "\u000a" }{ "\u000a" }your journal shows this same mark in its network view. it should match, exactly.{ "\u000a" }does this match your journal? type { "yes" } or { "no" }:{ "\u000a" }
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c32 = one more step: check your journal's mark.{ "\u000a" }{ "\u000a  " }your journal's mark: unavailable right now{ "\u000a" }{ "\u000a" }couldn't verify.{ "\u000a" }this computer couldn't work out your journal's mark, so there's nothing to compare. { "continue" } only if you're sure the link came from your journal.{ "\u000a" }type { "continue" } to pair anyway, or { "cancel" } to stop:{ "\u000a" }
 
@@ -2328,7 +2330,7 @@ m6c696e75782e706169722e73746f70617070 = stop the solstone app before running thi
 
 m6c696e75782e706169722e73746f72616765 = couldn't read or save pairing details on this computer.
 
-m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network app. you can type just the words and numbers in order, with spaces between them.
+m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network view. you can type just the words and numbers in order, with spaces between them.
 
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = the mark words you gave don't match the journal's mark, so this computer isn't paired, and nothing it has kept went to that journal through this link. check the words, get a fresh pairing link from your journal and run setup again.
 
@@ -2514,7 +2516,7 @@ m6c696e75782e7368617265642e636f70792e636f6e6e6563746564 = connected
 
 m6c696e75782e7368617265642e636f70792e737461747573 = status
 
-m6c696e75782e7368617265642e636f70792e796f75726a6f75726e616c73686f77737468697373616d656d61726b696e6974736e6574776f726b617070 = your journal shows this same mark in its network app. it should match, exactly.
+m6c696e75782e7368617265642e636f70792e796f75726a6f75726e616c73686f77737468697373616d656d61726b696e6974736e6574776f726b617070 = your journal shows this same mark in its network view. it should match, exactly.
 
 m6c696e75782e7368617265642e6865616c74682e756e6b6e6f776e = unknown
 
@@ -2530,7 +2532,7 @@ m6c696e75782e7368617265642e706169722e6e6f74706169726564 = not paired.
 
 m6c696e75782e7368617265642e706169722e736574757063616e7461736b796f7561626f7574796f75726a6f75726e616c736d61726b6865726572 = setup can't ask you about your journal's mark here. run it in a terminal, or give the mark's two words with --mark "word word".
 
-m6c696e75782e7368617265642e706169722e74686574776f776f7264736f667468656d61726b796f75726a6f75726e616c736e6574776f726b617070 = the two words of the mark your journal's network app shows. needed when there's no terminal to ask you on.
+m6c696e75782e7368617265642e706169722e74686574776f776f7264736f667468656d61726b796f75726a6f75726e616c736e6574776f726b617070 = the two words of the mark your journal's network view shows. needed when there's no terminal to ask you on.
 
 m6c696e75782e7368617265642e706169722e74797065636f6e74696e7565746f70616972616e797761796f7263616e63656c746f73746f70 = type { "continue" } to pair anyway, or { "cancel" } to stop:{ "\u000a" }
 

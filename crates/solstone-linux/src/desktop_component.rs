@@ -12,7 +12,9 @@ use std::sync::{
 };
 
 pub const OBSERVER_BUS_NAME: &str = "org.solpbc.solstone.Observer1";
-pub const ALREADY_RUNNING_MESSAGE: &str = "Another solstone app process is already running (owns org.solpbc.solstone.Observer1). Check: systemctl --user status solstone-linux";
+fn already_running_message() -> &'static str {
+    text!("linux.desktop.anothercopyisalreadyrunning")
+}
 pub(crate) fn open_journal_remediation() -> &'static str {
     text!("linux.desktop.couldnotopenyourjournalwaitforthesolstoneap")
 }
@@ -104,7 +106,7 @@ impl DesktopComponent {
                 true
             }
             Ok(_) => {
-                log(ALREADY_RUNNING_MESSAGE);
+                log(already_running_message());
                 false
             }
             // The capture-root lock already keeps this the only copy. Without a session
@@ -517,7 +519,7 @@ mod tests {
         );
         assert_eq!(code, 1);
         assert!(!recovered.get());
-        assert_eq!(*messages.borrow(), [ALREADY_RUNNING_MESSAGE]);
+        assert_eq!(*messages.borrow(), [already_running_message()]);
         assert_eq!(
             *bus.requested.borrow(),
             [(

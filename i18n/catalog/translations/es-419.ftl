@@ -1806,8 +1806,6 @@ linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = aviso{ $ws1 }Chromium 
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = aviso{ $ws1 }Firefox (snap){ $ws2 }te pide una vez que le permitas iniciar la app de solstone; doctor no pudo leer lo que respondiste
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = aviso{ $ws1 }Firefox (snap){ $ws2 }le dijiste a tu escritorio que no permitiera que Firefox iniciara la app de solstone, así que no se recibe nada desde Firefox. para que te vuelva a preguntar, ejecuta:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = aviso{ $ws1 }{ $id }{ $ws1 }no se puede conectar con la app de solstone desde dentro de un flatpak; usa Chrome, Edge o Firefox instalados fuera de flatpak
 
 linux.status.browsernobrowserconnected = navegador: ningún navegador conectado

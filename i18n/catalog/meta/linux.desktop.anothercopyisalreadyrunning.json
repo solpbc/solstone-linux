@@ -1,0 +1,28 @@
+{
+  "description": "Presentation from the desktop component component.",
+  "context": "Presentation from the desktop component component.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "e4d1d30a14f3194fd531b05e221d701089cdb90de70a08d6a7ad6378321922da",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "busname",
+      "kind": "command",
+      "value": "org.solpbc.solstone.Observer1"
+    },
+    {
+      "name": "statuscommand",
+      "kind": "command",
+      "value": "systemctl --user status solstone-linux"
+    }
+  ]
+}

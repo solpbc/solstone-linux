@@ -658,7 +658,7 @@ m6c696e75782e636f70792e6f6d69747465646279746573 = { $i18nCategory ->
 
 m6c696e75782e636f70792e6f6e = activé
 
-m6c696e75782e636f70792e6f70656e7468656e6574776f726b617070696e796f75726a6f75726e616c616e64676574617061697269 = ouvre l’app réseau dans ton journal et obtiens un lien d’association.
+m6c696e75782e636f70792e6f70656e7468656e6574776f726b617070696e796f75726a6f75726e616c616e64676574617061697269 = open the network view in your journal and get a pairing link.
 
 m6c696e75782e636f70792e6f70656e796f75726a6f75726e616c = ouvrir ton journal
 
@@ -922,6 +922,8 @@ m6c696e75782e636f70792e796f757273657474696e67736368616e6765646f75747369646574686
 
 m6c696e75782e636f70792e796f7573616964746869736d61726b646f65736e746d617463687468656f6e65796f75726a6f75726e6132 = tu as indiqué que cette marque ne correspond pas à celle de ton journal. ton association actuelle reste utilisée. prends un nouveau lien d’association dans ton journal ou écris à { "support@solstone.app" } pour obtenir de l’aide.
 
+m6c696e75782e6465736b746f702e616e6f74686572636f70796973616c726561647972756e6e696e67 = another copy of the solstone app is already running (it holds { "org.solpbc.solstone.Observer1" }), so this one did not start. to check on it, run: { "systemctl --user status solstone-linux" }
+
 m6c696e75782e6465736b746f702e636c6970626f617264636f6d6d616e64657869746564756e7375636365737366756c6c79 = la commande du presse-papiers a échoué
 
 m6c696e75782e6465736b746f702e636f756c646e6f746f70656e796f75726a6f75726e616c77616974666f72746865736f6c73746f6e656170 = impossible d’ouvrir ton journal. attends que l’app solstone se reconnecte, puis réessaie.
@@ -1038,7 +1040,7 @@ m6c696e75782e646f63746f722e7761726e6368726f6d69756d736e617063616e747265616368746
 
 m6c696e75782e646f63746f722e7761726e66697265666f78736e617061736b73796f756f6e6365746f6c657469747374617274746865 = av. { "  " }firefox (snap){ "                " }te demande une fois l’autorisation de démarrer l’app solstone. doctor n’a pas pu lire ta réponse
 
-m6c696e75782e646f63746f722e7761726e66697265666f78736e6170796f75746f6c64796f75726465736b746f706e6f74746f6c657466 = av. { "  " }firefox (snap){ "                " }tu as refusé que firefox démarre l’app solstone, qui ne reçoit donc rien de ce navigateur. pour revoir la demande, exécute :{ "\u000a      " }gdbus { $value1 } --method { "org.freedesktop.impl.portal.PermissionStore.DeletePermission" } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
+m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e = warn{ "  " }firefox (snap){ "                " }you told your desktop not to let firefox start the solstone app, so nothing is taken in from it. to be asked again, run:{ "\u000a      " }{ "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox" }
 
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = av. { "  " }{ $id }{ "  " }impossible de joindre l’app solstone depuis un flatpak. utilise chrome, edge ou firefox installé hors de flatpak
 
@@ -2298,7 +2300,7 @@ m6c696e75782e706169722e636865636b696e67 = vérification de la connexion en cours
 
 m6c696e75782e706169722e636c6561726564 = l’association inachevée sur cet ordinateur a été effacée. obtiens un nouveau lien d’association dans ton journal.
 
-m6c696e75782e706169722e636f6d70617265 = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans l’app réseau de ton journal.
+m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
 
 m6c696e75782e706169722e636f6e6e6563746564 = connexion à ton journal établie
 
@@ -2340,7 +2342,7 @@ m6c696e75782e706169722e6c696e6b = utiliser un nouveau lien
 
 m6c696e75782e706169722e6c6f63616c = associer le journal présent sur cet ordinateur ?
 
-m6c696e75782e706169722e6c6f63616c636865636b = vérifie la marque dans l’app réseau de ton journal avant l’association.
+m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
 
 m6c696e75782e706169722e6c6f63616c6661696c = impossible de vérifier le journal sur cet ordinateur. ouvre ton journal sous le même compte utilisateur sur cet ordinateur, puis réessaie.
 
@@ -2350,7 +2352,7 @@ m6c696e75782e706169722e6d69736d61746368 = les marques ne correspondent pas. obti
 
 m6c696e75782e706169722e6e6f7468696e67746f636c656172 = il n’y a aucune association inachevée à effacer.
 
-m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = encore une étape : vérifie la marque de ton journal.{ "\u000a" }{ "\u000a  " }marque de ton journal : { $spoken }{ "\u000a" }{ "\u000a" }ton journal affiche cette même marque dans son app réseau. elle doit correspondre exactement.{ "\u000a" }est-ce que ça correspond à ton journal ? saisis { "yes" } ou { "no" } :{ "\u000a" }
+m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = one more step: check your journal's mark.{ "\u000a" }{ "\u000a  " }your journal's mark: { $spoken }{ "\u000a" }{ "\u000a" }your journal shows this same mark in its network view. it should match, exactly.{ "\u000a" }does this match your journal? type { "yes" } or { "no" }:{ "\u000a" }
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c32 = encore une étape : vérifie la marque de ton journal.{ "\u000a" }{ "\u000a  " }marque de ton journal : indisponible pour l’instant{ "\u000a" }{ "\u000a" }vérification impossible.{ "\u000a" }cet ordinateur n’a pas pu déterminer la marque de ton journal. il n’y a donc rien à comparer. { "continue" } seulement si tu sais que le lien vient de ton journal.{ "\u000a" }saisis { "continue" } pour associer quand même ou { "cancel" } pour arrêter :{ "\u000a" }
 
@@ -2366,7 +2368,7 @@ m6c696e75782e706169722e73746f70617070 = arrête l’app solstone avant d’exéc
 
 m6c696e75782e706169722e73746f72616765 = impossible de lire ou d’enregistrer les détails de l’association sur cet ordinateur.
 
-m6c696e75782e706169722e7465726d696e616c = saisis la marque complète affichée dans l’app réseau de ton journal. tu peux taper uniquement les mots et les nombres dans l’ordre, séparés par des espaces.
+m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network view. you can type just the words and numbers in order, with spaces between them.
 
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = les mots saisis ne correspondent pas à la marque du journal. cet ordinateur n’est donc pas associé et rien de ce qu’il a gardé n’est allé vers ce journal via ce lien. vérifie les mots, prends un nouveau lien d’association dans ton journal et relance la configuration.
 
@@ -2556,7 +2558,7 @@ m6c696e75782e7368617265642e636f70792e636f6e6e6563746564 = connecté
 
 m6c696e75782e7368617265642e636f70792e737461747573 = état
 
-m6c696e75782e7368617265642e636f70792e796f75726a6f75726e616c73686f77737468697373616d656d61726b696e6974736e6574776f726b617070 = ton journal affiche cette même marque dans son app réseau. elle doit correspondre exactement.
+m6c696e75782e7368617265642e636f70792e796f75726a6f75726e616c73686f77737468697373616d656d61726b696e6974736e6574776f726b617070 = your journal shows this same mark in its network view. it should match, exactly.
 
 m6c696e75782e7368617265642e6865616c74682e756e6b6e6f776e = inconnu
 
@@ -2572,7 +2574,7 @@ m6c696e75782e7368617265642e706169722e6e6f74706169726564 = non associé.
 
 m6c696e75782e7368617265642e706169722e736574757063616e7461736b796f7561626f7574796f75726a6f75726e616c736d61726b6865726572 = setup ne peut pas te demander la marque de ton journal ici. lance la commande dans un terminal ou indique les deux mots avec --mark "word word".
 
-m6c696e75782e7368617265642e706169722e74686574776f776f7264736f667468656d61726b796f75726a6f75726e616c736e6574776f726b617070 = les deux mots de la marque affichée par l’app réseau de ton journal. nécessaires si aucun terminal ne permet de te les demander.
+m6c696e75782e7368617265642e706169722e74686574776f776f7264736f667468656d61726b796f75726a6f75726e616c736e6574776f726b617070 = the two words of the mark your journal's network view shows. needed when there's no terminal to ask you on.
 
 m6c696e75782e7368617265642e706169722e74797065636f6e74696e7565746f70616972616e797761796f7263616e63656c746f73746f70 = saisis { "continue" } pour associer quand même ou { "cancel" } pour arrêter :{ "\u000a" }
 

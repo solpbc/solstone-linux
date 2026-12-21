@@ -1769,8 +1769,6 @@ linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = హెచ్చరి�
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = హెచ్చరిక{ $ws1 }firefox (snap){ $ws2 }solstone యాప్‌ను స్టార్ట్ చేయడానికి ఒకసారి అడుగుతుంది. మీరు ఏమి సమాధానం ఇచ్చారో doctor చదవలేకపోయింది.
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = హెచ్చరిక{ $ws1 }firefox (snap){ $ws2 }solstone యాప్‌ను స్టార్ట్ చేయడానికి firefoxకు మీరు డెస్క్‌టాప్‌లో అనుమతి ఇవ్వలేదు. అందుకే firefox నుంచి ఏదీ స్వీకరించబడదు. అనుమతి కోసం మళ్ళీ అడగాలంటే ఇది రన్ చేయండి:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = హెచ్చరిక{ $ws1 }{ $id }{ $ws1 }flatpak లోపలి నుంచి solstone యాప్‌తో కనెక్ట్ కాలేదు. flatpak బయట ఇన్‌స్టాల్ చేసిన chrome, edge లేదా firefox వాడండి.
 
 linux.status.browsernobrowserconnected = బ్రౌజర్: ఏ బ్రౌజర్ కనెక్ట్ కాలేదు

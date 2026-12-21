@@ -862,8 +862,6 @@ linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = avviso{ $ws1 }chromium
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = avviso{ $ws1 }firefox (snap){ $ws2 }ti chiede una volta il permesso di avviare l'app di solstone. doctor non è riuscito a leggere la tua risposta
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = avviso{ $ws1 }firefox (snap){ $ws2 }hai detto al tuo desktop di non lasciare che firefox avvii l'app di solstone, quindi da firefox non viene preso niente. perché ti venga chiesto di nuovo, esegui:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = avviso{ $ws1 }{ $id }{ $ws1 }non è stato possibile connettersi all'app di solstone da dentro un flatpak; usa chrome, edge o firefox installati fuori da flatpak
 
 linux.doctor.wayland = wayland

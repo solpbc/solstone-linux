@@ -936,8 +936,6 @@ linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = เตือน{ $ws1 
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = เตือน{ $ws1 }firefox (snap){ $ws2 }จะขอให้คุณอนุญาตให้เปิดแอป solstone หนึ่งครั้ง doctor อ่านคำตอบของคุณไม่ได้
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = เตือน{ $ws1 }firefox (snap){ $ws2 }คุณไม่อนุญาตให้ firefox เปิดแอป solstone บนเดสก์ท็อป จึงไม่มีการรับข้อมูลจาก firefox หากต้องการให้ถามอีกครั้ง ให้เรียกใช้:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = เตือน{ $ws1 }{ $id }{ $ws1 }ติดต่อแอป solstone จากใน flatpak ไม่ได้ ให้ใช้ chrome, edge หรือ firefox ที่ติดตั้งนอก flatpak
 
 linux.doctor.wayland = wayland

@@ -1787,8 +1787,6 @@ linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = သတိပေး{ $w
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = သတိပေး{ $ws1 }firefox (snap){ $ws2 }solstone အက်ပ်ကို စတင်ခွင့် တစ်ကြိမ် မေးမည်။ စနစ်စစ်ဆေးမှုက ဖြေထားချက်ကို မဖတ်နိုင်ခဲ့ပါ။
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = သတိပေး{ $ws1 }firefox (snap){ $ws2 }firefox က solstone အက်ပ်ကို စတင်ခြင်းကို ခွင့်မပြုရန် ဒက်စတော့တွင် ရွေးထားသဖြင့် ဘာမှ လက်မခံပါ။ ပြန်မေးစေရန် ယင်းကို လုပ်ဆောင်ပါ:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = သတိပေး{ $ws1 }{ $id }{ $ws1 }flatpak ထဲမှ solstone အက်ပ်သို့ ချိတ်ဆက်မရပါ။ flatpak အပြင်တွင် ထည့်ထားသည့် chrome၊ edge သို့မဟုတ် firefox သုံးပါ။
 
 linux.status.browsernobrowserconnected = ဘရောက်ဇာ: ဘရောက်ဇာတစ်ခုမှ မချိတ်ဆက်ထားပါ

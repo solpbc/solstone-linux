@@ -6891,6 +6891,29 @@
       "selector": null
     },
     {
+      "id": "linux.desktop.anothercopyisalreadyrunning",
+      "resource": "m6c696e75782e6465736b746f702e616e6f74686572636f70796973616c726561647972756e6e696e67",
+      "namespace": "linux.desktop",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "busname",
+          "kind": "command",
+          "value": "org.solpbc.solstone.Observer1"
+        },
+        {
+          "name": "statuscommand",
+          "kind": "command",
+          "value": "systemctl --user status solstone-linux"
+        }
+      ],
+      "selector": null
+    },
+    {
       "id": "linux.desktop.clipboardcommandexitedunsuccessfully",
       "resource": "m6c696e75782e6465736b746f702e636c6970626f617264636f6d6d616e64657869746564756e7375636365737366756c6c79",
       "namespace": "linux.desktop",
@@ -7964,12 +7987,45 @@
       "selector": null
     },
     {
-      "id": "linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf",
-      "resource": "m6c696e75782e646f63746f722e7761726e66697265666f78736e6170796f75746f6c64796f75726465736b746f706e6f74746f6c657466",
+      "id": "linux.doctor.warnfirefoxsnaprefusedaskagain",
+      "resource": "m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e",
       "namespace": "linux.doctor",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "  "
+        },
+        {
+          "name": "ws2",
+          "kind": "whitespace",
+          "value": "                "
+        },
+        {
+          "name": "ws3",
+          "kind": "whitespace",
+          "value": "\n      "
+        },
+        {
+          "name": "command",
+          "kind": "command",
+          "value": "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "id": "linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf",
+      "resource": "m6c696e75782e646f63746f722e7761726e66697265666f78736e6170796f75746f6c64796f75726465736b746f706e6f74746f6c657466",
+      "namespace": "linux.doctor",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.doctor.warnfirefoxsnaprefusedaskagain",
       "format_intent": "text",
       "arguments": [
         {

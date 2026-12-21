@@ -1787,8 +1787,6 @@ linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = चेतावनी{
 
 linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = चेतावनी{ $ws1 }firefox (snap){ $ws2 }solstone ऐप शुरू करने की अनुमति एक बार माँगता है। doctor आपका जवाब नहीं पढ़ सका
 
-linux.doctor.warnfirefoxsnapyoutoldyourdesktopnottoletf = चेतावनी{ $ws1 }firefox (snap){ $ws2 }आपने डेस्कटॉप को firefox से solstone ऐप शुरू करने की अनुमति नहीं दी, इसलिए उससे कुछ नहीं लिया जाता। फिर से अनुमति माँगने के लिए चलाएँ:{ $ws3 }gdbus { $value1 } --method { $literal4 } { $PERMISSION-TABLE } { $value2 } { $SNAP-FIREFOX }
-
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = चेतावनी{ $ws1 }{ $id }{ $ws1 }flatpak के अंदर से solstone ऐप तक पहुँच नहीं है। flatpak के बाहर इंस्टॉल किया हुआ chrome, edge या firefox इस्तेमाल करें
 
 linux.status.browsernobrowserconnected = ब्राउज़र: कोई ब्राउज़र जुड़ा नहीं है
