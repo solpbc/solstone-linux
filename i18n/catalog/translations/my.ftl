@@ -604,7 +604,7 @@ linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = ဤအမှတ်အ�
 
 linux.desktop.clipboardcommandexitedunsuccessfully = ကလစ်ဘုတ် ကွန်မန်း မအောင်မြင်ဘဲ ပြီးဆုံးသွားသည်
 
-linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = ဂျာနယ်ကို ဖွင့်မရခဲ့ပါ။ solstone အက်ပ် ပြန်ချိတ်ဆက်မချင်း စောင့်ပြီး ထပ်စမ်းပါ။
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = သင့်ဂျာနယ်ကို ဖွင့်မရခဲ့ပါ။ solstone အက်ပ် ပြန်ချိတ်ဆက်မချင်း စောင့်ပြီး ထပ်စမ်းပါ။
 
 linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = မကူးယူနိုင်ခဲ့ပါ။ ဗားရှင်းများကို ရွေးပြီး ကူးယူရန် `{ $literal1 } about` ကို လုပ်ဆောင်ပါ။
 
@@ -3068,7 +3068,7 @@ linux.agents.importonce = တစ်ကြိမ် ထည့်သွင်း
 linux.agents.keepon = ဆက်ဖွင့်ထား
 linux.agents.paused = solstone အက်ပ် ခဏရပ်ထားစဉ် ခဏရပ်ထားသည်။
 linux.agents.staysinjournal = ဤအရာကို ပိတ်လိုက်လျှင် သင့်ဂျာနယ်ထဲတွင် ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
-linux.agents.trouble = သင့် { $agent } ဆက်ရှင်များတွင် ပြဿနာရှိနေသည်။ သင့် { $agent } ဆက်ရှင် လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်နိုင်ကြောင်းနှင့် သင့်ဂျာနယ်သို့ ချိတ်ဆက်နိုင်ကာ နောက်ဆုံးဗားရှင်း ဖြစ်နေကြောင်း စစ်ဆေးပြီး ထပ်စမ်းပါ။
+linux.agents.trouble = သင့် { $agent } ဆက်ရှင်များတွင် ပြဿနာရှိနေသည်။ သင့် { $agent } ဆက်ရှင် လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်နိုင်ကြောင်းနှင့် သင့်ဂျာနယ်သို့ ချိတ်ဆက်နိုင်ကာ နောက်ဆုံးအခြေအနေ ဖြစ်နေကြောင်း စစ်ဆေးပြီး ထပ်စမ်းပါ။
 linux.agents.troublesub = အပြီးသတ်မရပါ
 linux.agents.turnoff = ပိတ်
 linux.agents.waiting = { $count ->
@@ -3210,3 +3210,13 @@ linux.window.terminalrestarting = တာမီနယ် လက်ခံရရှ
 linux.window.terminaltmuxmissing = ဤကွန်ပျူတာတွင် { $literal1 } ကို ရှာမတွေ့ပါ။ { $literal1 } ကို ထည့်သွင်းပြီး "ထပ်စမ်းပါ" ကို ရွေးပါ။
 linux.window.terminalwaitinglegacy = { $literal1 } အတွက် solstone ကို ထည့်သွင်းထားဆဲ ဖြစ်သည်။ ရွှေ့ယူရန် တာမီနယ်တွင် { $literal2 } terminal on ကို လုပ်ဆောင်ပါ။
 linux.window.whatiswaiting = စောင့်နေသည့်အရာများ
+
+linux.addmore.needsjournal = ဂျာနယ် လိုအပ်သည်
+linux.local.doorcreate = ဂျာနယ် စီစဉ်သတ်မှတ်
+linux.local.doorhaveone = ဂျာနယ် ရှိပြီးသားဖြစ်သည်
+linux.local.doorhaveonesub = သင့်ဂျာနယ်မှ တွဲချိတ်လင့်ခ် ကူးထည့်
+linux.screenshots.missinggeneric = မျက်နှာပြင်ပုံများ ဖိုင်တွဲသည် ဤကွန်ပျူတာတွင် မရှိတော့ပါ။
+linux.screenshots.unreadablegeneric = မျက်နှာပြင်ပုံများ ဖိုင်တွဲကို ဖတ်မရပါ။
+linux.welcome.back = ‹ နောက်သို့
+linux.welcome.connectsubmit = ချိတ်ဆက်
+linux.welcome.startingdetail = တွဲချိတ်လင့်ခ် ကူးထည့်နိုင်ရန် solstone အက်ပ်ကို စတင်နေသည်။

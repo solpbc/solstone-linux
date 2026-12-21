@@ -748,7 +748,7 @@ linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = hai detto che questa ma
 
 linux.desktop.clipboardcommandexitedunsuccessfully = il comando degli appunti è terminato senza successo
 
-linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = Non è stato possibile aprire il tuo diario. Aspetta che l'app di solstone si riconnetta, poi riprova.
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = non è stato possibile aprire il tuo diario. attendi che l'app di solstone si riconnetta, poi riprova.
 
 linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = non è stato possibile copiare. esegui `{ $literal1 } about` per selezionare e copiare le tue versioni.
 
@@ -814,7 +814,7 @@ linux.doctor.notapplicablenox11display = non applicabile (nessun display { $lite
 
 linux.doctor.notapplicablewaylandsession = non applicabile (sessione wayland)
 
-linux.doctor.notregisterednotneededonx11usingximagesrc = non registrato — non necessario su { $literal1 } (si usa { $literal2 })
+linux.doctor.notregisterednotneededonx11usingximagesrc = non registrato; non necessario su { $literal1 } (si usa { $literal2 })
 
 linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ok{ $ws1 }registrazione del browser{ $ws2 }chrome, chromium, edge e firefox
 
@@ -3375,3 +3375,13 @@ linux.window.terminalrestarting = la ricezione dal terminale non ha potuto resta
 linux.window.terminaltmuxmissing = non è stato possibile trovare { $literal1 } su questo computer. installa { $literal1 }, poi scegli riprova.
 linux.window.terminalwaitinglegacy = solstone per { $literal1 } è ancora installato. esegui { $literal2 } terminal on in un terminale per spostarlo.
 linux.window.whatiswaiting = cosa è in attesa
+
+linux.addmore.needsjournal = serve un diario
+linux.local.doorcreate = configura un diario
+linux.local.doorhaveone = ne ho già uno
+linux.local.doorhaveonesub = incolla un link di abbinamento dal tuo diario
+linux.screenshots.missinggeneric = la cartella degli screenshot non è più su questo computer.
+linux.screenshots.unreadablegeneric = non è stato possibile leggere la cartella degli screenshot.
+linux.welcome.back = ‹ indietro
+linux.welcome.connectsubmit = connetti
+linux.welcome.startingdetail = avvio dell'app di solstone in corso per permetterti di incollare un link di abbinamento.

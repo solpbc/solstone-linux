@@ -604,7 +604,7 @@ linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = dijiste que esta marca 
 
 linux.desktop.clipboardcommandexitedunsuccessfully = el comando del portapapeles terminó sin éxito
 
-linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = No se pudo abrir tu diario. Espera a que la app de solstone vuelva a conectarse y luego vuelve a intentarlo.
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = no se pudo abrir tu diario. espera a que la app de solstone se vuelva a conectar y vuelve a intentarlo.
 
 linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = no se pudo copiar. ejecuta `{ $literal1 } about` para seleccionar y copiar tus versiones.
 
@@ -644,7 +644,7 @@ linux.doctor.notapplicablenox11display = no aplica (sin pantalla { $literal1 })
 
 linux.doctor.notapplicablewaylandsession = no aplica (sesión wayland)
 
-linux.doctor.notregisterednotneededonx11usingximagesrc = sin registrar — no hace falta en { $literal1 } (se usa { $literal2 })
+linux.doctor.notregisterednotneededonx11usingximagesrc = sin registrar; no hace falta en { $literal1 } (se usa { $literal2 })
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } sin registrar en el bus de sesión; instala o inicia { $literal2 }
 
@@ -3365,3 +3365,13 @@ linux.window.terminalrestarting = la recepción de terminal no pudo mantenerse e
 linux.window.terminaltmuxmissing = no se encontró { $literal1 } en esta computadora. instala { $literal1 } y elige reintentar.
 linux.window.terminalwaitinglegacy = solstone para { $literal1 } todavía está instalado. ejecuta { $literal2 } terminal on en una terminal para transferirlo.
 linux.window.whatiswaiting = qué está en espera
+
+linux.addmore.needsjournal = necesita un diario
+linux.local.doorcreate = configurar un diario
+linux.local.doorhaveone = ya tengo uno
+linux.local.doorhaveonesub = pega un enlace de vinculación de tu diario
+linux.screenshots.missinggeneric = la carpeta de capturas de pantalla ya no está en esta computadora.
+linux.screenshots.unreadablegeneric = no se puede leer la carpeta de capturas de pantalla.
+linux.welcome.back = ‹ atrás
+linux.welcome.connectsubmit = conectar
+linux.welcome.startingdetail = iniciando la app de solstone para que puedas pegar un enlace de vinculación.

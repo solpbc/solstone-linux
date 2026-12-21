@@ -586,7 +586,7 @@ linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = ఈ మార్క్ 
 
 linux.desktop.clipboardcommandexitedunsuccessfully = క్లిప్‌బోర్డ్ కమాండ్ విజయవంతం కాలేదు
 
-linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = మీ జర్నల్‌ను తెరవలేకపోయింది. solstone యాప్ మళ్ళీ కనెక్ట్ అయే వరకు వేచి ఉండి, మళ్ళీ ప్రయత్నించండి.
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = మీ జర్నల్ తెరవలేకపోయింది. solstone యాప్ మళ్ళీ కనెక్ట్ అయ్యాక, మళ్ళీ ప్రయత్నించండి.
 
 linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = కాపీ చేయలేకపోయింది. మీ వెర్షన్‌లను ఎంచుకుని కాపీ చేయడానికి `{ $literal1 } about` రన్ చేయండి.
 
@@ -626,7 +626,7 @@ linux.doctor.notapplicablenox11display = వర్తించదు ({ $literal
 
 linux.doctor.notapplicablewaylandsession = వర్తించదు (wayland సెషన్)
 
-linux.doctor.notregisterednotneededonx11usingximagesrc = రిజిస్టర్ కాలేదు — { $literal1 } కోసం అవసరం లేదు ({ $literal2 } వాడుతోంది)
+linux.doctor.notregisterednotneededonx11usingximagesrc = రిజిస్టర్ కాలేదు; { $literal1 } కోసం అవసరం లేదు ({ $literal2 } వాడుతోంది)
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = సెషన్ బస్‌లో { $literal1 } రిజిస్టర్ కాలేదు. { $literal2 } ఇన్‌స్టాల్ లేదా స్టార్ట్ చేయండి.
 
@@ -3286,3 +3286,13 @@ linux.window.terminalrestarting = టర్మినల్ స్వీకరణ
 linux.window.terminaltmuxmissing = ఈ కంప్యూటర్‌లో { $literal1 } కనిపించలేదు. { $literal1 } ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 linux.window.terminalwaitinglegacy = { $literal1 } కోసం solstone ఇంకా ఇన్‌స్టాల్ అయి ఉంది. దాన్ని ఇక్కడికి తరలించడానికి టర్మినల్‌లో { $literal2 } terminal on నడపండి.
 linux.window.whatiswaiting = ఏది వేచి ఉంది
+
+linux.addmore.needsjournal = జర్నల్ అవసరం
+linux.local.doorcreate = జర్నల్‌ను సెటప్ చేయండి
+linux.local.doorhaveone = నా వద్ద ఇప్పటికే ఒకటి ఉంది
+linux.local.doorhaveonesub = మీ జర్నల్ నుండి పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి
+linux.screenshots.missinggeneric = స్క్రీన్‌షాట్‌ల ఫోల్డర్ ఇక ఈ కంప్యూటర్‌లో లేదు.
+linux.screenshots.unreadablegeneric = స్క్రీన్‌షాట్‌ల ఫోల్డర్‌ను చదవడం సాధ్యం కాదు.
+linux.welcome.back = ‹ వెనుకకు
+linux.welcome.connectsubmit = కనెక్ట్ చేయండి
+linux.welcome.startingdetail = మీరు పెయిరింగ్ లింక్‌ను పేస్ట్ చేయగలిగేలా solstone యాప్ స్టార్ట్ అవుతోంది.

@@ -822,7 +822,7 @@ linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = คุณระบุ�
 
 linux.desktop.clipboardcommandexitedunsuccessfully = คำสั่งคลิปบอร์ดจบลงโดยไม่สำเร็จ
 
-linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = เปิด journal ของคุณไม่ได้ รอให้แอป solstone เชื่อมต่อใหม่แล้วลองอีกครั้ง
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = เปิด journal ของคุณไม่ได้ รอให้แอป solstone เชื่อมต่อใหม่ แล้วลองอีกครั้ง
 
 linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = คัดลอกไม่ได้ เรียกใช้ `{ $literal1 } about` เพื่อเลือกและคัดลอกข้อมูลเวอร์ชัน
 
@@ -888,7 +888,7 @@ linux.doctor.notapplicablenox11display = ไม่เกี่ยวข้อง
 
 linux.doctor.notapplicablewaylandsession = ไม่เกี่ยวข้อง (เซสชัน wayland)
 
-linux.doctor.notregisterednotneededonx11usingximagesrc = ยังไม่ได้ลงทะเบียน แต่ไม่จำเป็นบน { $literal1 } (ใช้ { $literal2 })
+linux.doctor.notregisterednotneededonx11usingximagesrc = ยังไม่ได้ลงทะเบียน ไม่จำเป็นบน { $literal1 } (ใช้ { $literal2 })
 
 linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ผ่าน{ $ws1 }การลงทะเบียนเบราว์เซอร์{ $ws2 }chrome, chromium, edge และ firefox
 
@@ -3169,3 +3169,13 @@ linux.window.terminalrestarting = การรับข้อมูลเทอ�
 linux.window.terminaltmuxmissing = ไม่พบ { $literal1 } บนคอมพิวเตอร์เครื่องนี้ ติดตั้ง { $literal1 } แล้วเลือก "ลองอีกครั้ง"
 linux.window.terminalwaitinglegacy = ยังติดตั้ง solstone สำหรับ { $literal1 } อยู่ รัน { $literal2 } terminal on ในเทอร์มินัลเพื่อย้ายเข้ามา
 linux.window.whatiswaiting = รายการที่รออยู่
+
+linux.addmore.needsjournal = ต้องมี journal
+linux.local.doorcreate = ตั้งค่า journal
+linux.local.doorhaveone = มีอยู่แล้ว
+linux.local.doorhaveonesub = วางลิงก์จับคู่จาก journal ของคุณ
+linux.screenshots.missinggeneric = ไม่มีโฟลเดอร์ภาพหน้าจอบนคอมพิวเตอร์เครื่องนี้แล้ว
+linux.screenshots.unreadablegeneric = อ่านโฟลเดอร์ภาพหน้าจอไม่ได้
+linux.welcome.back = ‹ ย้อนกลับ
+linux.welcome.connectsubmit = เชื่อมต่อ
+linux.welcome.startingdetail = กำลังเริ่มแอป solstone เพื่อให้คุณวางลิงก์จับคู่ได้

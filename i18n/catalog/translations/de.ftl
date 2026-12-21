@@ -827,7 +827,7 @@ linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = du hast gesagt, diese m
 
 linux.desktop.clipboardcommandexitedunsuccessfully = Zwischenablage-Befehl ohne Erfolg beendet
 
-linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = Dein Journal konnte nicht geöffnet werden. Warte, bis die solstone-App wieder verbunden ist, und versuch es noch einmal.
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = dein Journal konnte nicht geöffnet werden. warte, bis die solstone-App wieder verbunden ist, und versuch es noch einmal.
 
 linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = kopieren ist nicht gelungen. führe `{ $literal1 } about` aus, um deine Versionen auszuwählen und zu kopieren.
 
@@ -893,7 +893,7 @@ linux.doctor.notapplicablenox11display = nicht zutreffend (kein { $literal1 }-Di
 
 linux.doctor.notapplicablewaylandsession = nicht zutreffend (wayland-Sitzung)
 
-linux.doctor.notregisterednotneededonx11usingximagesrc = nicht registriert — nicht nötig auf { $literal1 } (nutzt { $literal2 })
+linux.doctor.notregisterednotneededonx11usingximagesrc = nicht registriert; nicht nötig auf { $literal1 } (nutzt { $literal2 })
 
 linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ok{ $ws1 }Browser-Registrierung{ $ws2 }Chrome, Chromium, Edge und Firefox
 
@@ -3271,3 +3271,13 @@ linux.window.terminalrestarting = die Terminal-Annahme konnte nicht weiterlaufen
 linux.window.terminaltmuxmissing = { $literal1 } konnte auf diesem Computer nicht gefunden werden. installiere { $literal1 } und wähle dann "erneut versuchen".
 linux.window.terminalwaitinglegacy = solstone für { $literal1 } ist noch installiert. führe { $literal2 } terminal on in einem Terminal aus, um es herüberzuholen.
 linux.window.whatiswaiting = was wartet
+
+linux.addmore.needsjournal = braucht ein Journal
+linux.local.doorcreate = Journal einrichten
+linux.local.doorhaveone = ich habe schon eins
+linux.local.doorhaveonesub = Kopplungslink aus deinem Journal einfügen
+linux.screenshots.missinggeneric = der Bildschirmfotos-Ordner ist nicht mehr auf diesem Computer.
+linux.screenshots.unreadablegeneric = der Bildschirmfotos-Ordner kann nicht gelesen werden.
+linux.welcome.back = ‹ zurück
+linux.welcome.connectsubmit = verbinden
+linux.welcome.startingdetail = die solstone-App wird gestartet, damit du einen Kopplungslink einfügen kannst.

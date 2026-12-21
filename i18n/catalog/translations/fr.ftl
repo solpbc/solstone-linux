@@ -604,7 +604,7 @@ linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = tu as indiqué que cett
 
 linux.desktop.clipboardcommandexitedunsuccessfully = la commande du presse-papiers a échoué
 
-linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = Impossible d’ouvrir ton journal. Attends que l’app solstone se reconnecte, puis réessaie.
+linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = impossible d’ouvrir ton journal. attends que l’app solstone se reconnecte, puis réessaie.
 
 linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = copie impossible. exécute `{ $literal1 } about` pour sélectionner et copier tes versions.
 
@@ -644,7 +644,7 @@ linux.doctor.notapplicablenox11display = sans objet (aucun affichage { $literal1
 
 linux.doctor.notapplicablewaylandsession = sans objet (session wayland)
 
-linux.doctor.notregisterednotneededonx11usingximagesrc = non enregistré — inutile sur { $literal1 } (utilise { $literal2 })
+linux.doctor.notregisterednotneededonx11usingximagesrc = non enregistré ; inutile sur { $literal1 } (avec { $literal2 })
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } non enregistré sur le bus de session. installe ou démarre { $literal2 }
 
@@ -3375,3 +3375,13 @@ linux.window.terminalrestarting = la réception du terminal n’a pas pu rester 
 linux.window.terminaltmuxmissing = impossible de trouver { $literal1 } sur cet ordinateur. installe { $literal1 }, puis choisis "réessayer".
 linux.window.terminalwaitinglegacy = solstone pour { $literal1 } est encore installé. exécute { $literal2 } terminal on dans un terminal pour le transférer.
 linux.window.whatiswaiting = ce qui attend
+
+linux.addmore.needsjournal = nécessite un journal
+linux.local.doorcreate = configurer un journal
+linux.local.doorhaveone = j’en ai déjà un
+linux.local.doorhaveonesub = coller un lien d’association depuis ton journal
+linux.screenshots.missinggeneric = le dossier de captures d’écran n’est plus sur cet ordinateur.
+linux.screenshots.unreadablegeneric = impossible de lire le dossier de captures d’écran.
+linux.welcome.back = ‹ retour
+linux.welcome.connectsubmit = connecter
+linux.welcome.startingdetail = démarrage de l’app solstone pour que tu puisses coller un lien d’association.

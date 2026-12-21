@@ -644,7 +644,7 @@ linux.doctor.notapplicablenox11display = 不适用（没有 { $literal1 } 显示
 
 linux.doctor.notapplicablewaylandsession = 不适用（wayland 会话）
 
-linux.doctor.notregisterednotneededonx11usingximagesrc = 未注册（在 { $literal1 } 上不需要，使用 { $literal2 }）
+linux.doctor.notregisterednotneededonx11usingximagesrc = 未注册；在 { $literal1 } 上不需要（使用 { $literal2 }）
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } 未在会话总线上注册；安装或启动 { $literal2 }
 
@@ -3200,3 +3200,13 @@ linux.window.terminalrestarting = 终端接收无法保持运行。选择“重�
 linux.window.terminaltmuxmissing = 在这台电脑上找不到 { $literal1 }。安装 { $literal1 } 后，选择“重试”。
 linux.window.terminalwaitinglegacy = 仍安装着适用于 { $literal1 } 的 solstone。在终端中运行 { $literal2 } terminal on 以将其迁过来。
 linux.window.whatiswaiting = 等待同步的内容
+
+linux.addmore.needsjournal = 需要 journal
+linux.local.doorcreate = 设置 journal
+linux.local.doorhaveone = 我已有一个
+linux.local.doorhaveonesub = 粘贴来自 journal 的配对链接
+linux.screenshots.missinggeneric = 截图文件夹已不在这台电脑上。
+linux.screenshots.unreadablegeneric = 无法读取截图文件夹。
+linux.welcome.back = ‹ 返回
+linux.welcome.connectsubmit = 连接
+linux.welcome.startingdetail = 正在启动 solstone 应用，以便你粘贴配对链接。

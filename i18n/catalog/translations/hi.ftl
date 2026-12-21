@@ -644,7 +644,7 @@ linux.doctor.notapplicablenox11display = लागू नहीं ({ $literal1 
 
 linux.doctor.notapplicablewaylandsession = लागू नहीं (wayland सत्र)
 
-linux.doctor.notregisterednotneededonx11usingximagesrc = रजिस्टर नहीं है। { $literal1 } पर ज़रूरत नहीं ({ $literal2 } इस्तेमाल हो रहा है)
+linux.doctor.notregisterednotneededonx11usingximagesrc = रजिस्टर नहीं है; { $literal1 } पर ज़रूरत नहीं ({ $literal2 } इस्तेमाल हो रहा है)
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } सेशन बस पर रजिस्टर नहीं है। { $literal2 } इंस्टॉल या शुरू करें
 
@@ -3146,7 +3146,7 @@ linux.copy.noticeunavailable = इस सत्र में किसी डे
 linux.copy.noticeunsupported = आपके जर्नल में अभी तक सूचना इतिहास नहीं है।
 linux.glow.close.a11y = ग्लो बंद करें
 linux.glow.editor.placeholder.a11y = टाइप किया गया विचार
-linux.glow.guide.desktop.body = वॉइस मोड में आपका माइक्रोफ़ोन चालू रहता है, और आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। ग्लो आपके जर्नल को आपकी अपनी आवाज़ भी सिखाते हैं।
+linux.glow.guide.desktop.body = आवाज़ मोड में आपका माइक्रोफ़ोन चालू रहता है, और आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। ग्लो आपके जर्नल को आपकी अपनी आवाज़ भी सिखाते हैं।
 linux.glow.guide.desktop.cta = समझ आ गया
 linux.glow.guide.desktop.title = ग्लो कैसे काम करता है
 linux.glow.guide.footer.desktop = टाइप करने पर माइक्रोफ़ोन म्यूट हो जाता है। दूसरी विंडो पर जाने, मिनिमाइज़ करने या स्क्रीन लॉक करने पर भी ग्लो बंद हो जाता है।
@@ -3159,11 +3159,11 @@ linux.glow.guide.tile.open.title = ग्लो खोलें
 linux.glow.guide.tile.type.caption.desktop = बीच में क्लिक करें या टाइप करना शुरू करें
 linux.glow.guide.tile.type.title = इसके बजाय टाइप करें
 linux.glow.guide.tile.voice.caption.winlinux = किनारे पर क्लिक करें या Ctrl+Shift+M
-linux.glow.guide.tile.voice.title = वॉइस मोड पर लौटें
+linux.glow.guide.tile.voice.title = आवाज़ मोड पर लौटें
 linux.glow.home.action.hint.desktop = अपने जर्नल में बोलने या टाइप करने के लिए एक निजी जगह खोलता है
 linux.glow.menu.item = ग्लो खोलें
 linux.glow.mode.type.a11y = टाइपिंग पर जाएँ
-linux.glow.mode.voice.a11y = वॉइस मोड पर जाएँ
+linux.glow.mode.voice.a11y = आवाज़ मोड पर जाएँ
 linux.glow.name = ग्लो
 linux.glow.settings.guide.button = दिखाएँ कि ग्लो कैसे काम करता है
 linux.glow.settings.inputs.heading = इनपुट
@@ -3267,3 +3267,13 @@ linux.window.terminalrestarting = टर्मिनल का डेटा ल�
 linux.window.terminaltmuxmissing = इस कंप्यूटर पर { $literal1 } नहीं मिला। { $literal1 } इंस्टॉल करें, फिर "फिर कोशिश करें" चुनें।
 linux.window.terminalwaitinglegacy = { $literal1 } के लिए solstone अभी भी इंस्टॉल है। इसे यहाँ ले आने के लिए टर्मिनल में { $literal2 } terminal on चलाएँ।
 linux.window.whatiswaiting = क्या प्रतीक्षा में है
+
+linux.addmore.needsjournal = जर्नल चाहिए
+linux.local.doorcreate = जर्नल सेट अप करें
+linux.local.doorhaveone = मेरे पास पहले से एक है
+linux.local.doorhaveonesub = अपने जर्नल से जोड़ी बनाने का लिंक पेस्ट करें
+linux.screenshots.missinggeneric = स्क्रीनशॉट फ़ोल्डर अब इस कंप्यूटर पर नहीं है।
+linux.screenshots.unreadablegeneric = स्क्रीनशॉट फ़ोल्डर पढ़ा नहीं जा सका।
+linux.welcome.back = ‹ वापस
+linux.welcome.connectsubmit = कनेक्ट करें
+linux.welcome.startingdetail = solstone ऐप शुरू हो रहा है ताकि आप जोड़ी बनाने का लिंक पेस्ट कर सकें।
