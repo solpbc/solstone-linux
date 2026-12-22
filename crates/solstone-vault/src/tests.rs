@@ -4311,3 +4311,129 @@ fn reconcile_legacy_outbox_overlap_orders_aside_before_later_outbox() {
     assert!(row.displaced_sealed_paths.is_empty());
     assert_eq!(row.displaced_sent_window, None);
 }
+
+#[test]
+fn close_due_windows_skips_recovery_when_clean_and_recovers_after_pre_and_post_remove_faults() {
+    // (a) Clean open leaves needs_recovery == false; 10 idle close_due_windows calls never
+    // run recover_close_commit (a sentinel close-commit.json planted after open stays untouched).
+    let mut h = Harness::turned_on();
+    assert!(!h.engine.has_pending_windows());
+    assert!(!h.engine.needs_recovery());
+    let sentinel = h.root.join("close-commit.json");
+    fs::write(&sentinel, b"not-json-sentinel").unwrap();
+    for _ in 0..10 {
+        assert_eq!(h.engine.close_due_windows(10).unwrap(), 0);
+    }
+    assert_eq!(fs::read(&sentinel).unwrap(), b"not-json-sentinel");
+    // Full scan_with_options still checks recovery, surfaces the out-of-band sentinel,
+    // and arms needs_recovery() fail-closed until recovery succeeds.
+    assert!(h.engine.scan(&AtomicBool::new(false)).is_err());
+    assert!(h.engine.needs_recovery());
+    fs::remove_file(&sentinel).unwrap();
+    assert_eq!(h.engine.close_due_windows(0).unwrap(), 0);
+    assert!(!h.engine.needs_recovery());
+
+    // (b1) Fault BEFORE remove_keys (table save failure): both has_pending_windows and
+    // needs_recovery stay true; next close_due_windows rolls forward and clears needs_recovery.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("a.md", "alpha", at_min(30, 30));
+    h.scan();
+    assert!(h.engine.has_pending_windows());
+    h.clock.set(at_min(37, 0));
+    fs::create_dir(table_tmp_path(&h)).unwrap();
+    assert!(h.engine.close_due_windows(10).is_err());
+    assert!(h.engine.has_pending_windows());
+    assert!(h.engine.needs_recovery());
+    assert!(h.root.join("close-commit.json").exists());
+
+    fs::remove_dir(table_tmp_path(&h)).unwrap();
+    assert_eq!(h.engine.close_due_windows(10).unwrap(), 0);
+    assert!(!h.engine.has_pending_windows());
+    assert!(!h.engine.needs_recovery());
+    assert!(!h.root.join("close-commit.json").exists());
+    assert!(!h.root.join("close-staging").exists());
+    assert!(h.engine.next_delivery().is_some());
+
+    // (b2) Fault AFTER remove_keys: has_pending_windows == false while needs_recovery == true;
+    // next close_due_windows still runs recovery and cleans up close-commit.json & close-staging.
+    let mut h = Harness::turned_on();
+    h.clock.set(at_min(31, 0));
+    h.write("b.md", "beta", at_min(30, 30));
+    h.scan();
+    h.clock.set(at_min(37, 0));
+    h.engine.set_fail_after_remove_keys(true);
+    assert!(h.engine.close_due_windows(10).is_err());
+    assert!(
+        !h.engine.has_pending_windows(),
+        "keys were already removed before post-remove fault"
+    );
+    assert!(
+        h.engine.needs_recovery(),
+        "needs_recovery must remain true after post-remove fault"
+    );
+    assert!(h.root.join("close-commit.json").exists());
+
+    h.engine.set_fail_after_remove_keys(false);
+    assert_eq!(h.engine.close_due_windows(10).unwrap(), 0);
+    assert!(!h.engine.needs_recovery());
+    assert!(!h.root.join("close-commit.json").exists());
+    assert!(!h.root.join("close-staging").exists());
+    assert!(h.engine.next_delivery().is_some());
+}
+
+#[cfg(unix)]
+#[test]
+fn close_due_windows_double_fault_keeps_needs_recovery_armed_after_rollback() {
+    struct RestoreMode(PathBuf);
+    impl Drop for RestoreMode {
+        fn drop(&mut self) {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o700));
+        }
+    }
+
+    let mut h = Harness::turned_on();
+    if !permissions_bind(h._temp.path()) {
+        return;
+    }
+    h.write("a.md", "orig-a", T0 - 7_200_000);
+    h.clock.set(at_min(31, 0));
+    h.scan();
+
+    // Force pending.needs_rollback() == true by writing a change and blocking tables dir
+    // so scan() appends an uncommitted pending tx before failing on table.save().
+    h.write("b.md", "uncommitted-b", at_min(31, 30));
+    let tables_dir = h.root.join("tables");
+    let guard = RestoreMode(tables_dir.clone());
+    set_mode(&tables_dir, 0o000);
+    h.clock.set(at_min(32, 0));
+    assert!(h.engine.scan(&AtomicBool::new(false)).is_err());
+    assert!(h.engine.pending_needs_rollback());
+    assert!(h.engine.needs_recovery());
+    drop(guard);
+
+    // Plant corrupt close-commit.json so rollback_pending() succeeds while
+    // recover_close_commit() fails.
+    let commit_path = h.root.join("close-commit.json");
+    let staging_dir = h.root.join("close-staging");
+    fs::create_dir_all(&staging_dir).unwrap();
+    fs::write(&commit_path, b"{corrupt").unwrap();
+
+    assert!(h.engine.close_due_windows(10).is_err());
+    assert!(
+        !h.engine.pending_needs_rollback(),
+        "rollback_pending() succeeded before close recovery failed"
+    );
+    assert!(
+        h.engine.needs_recovery(),
+        "close_recovery_needed must remain armed after double-fault"
+    );
+
+    // Clear the corrupt close-commit.json; next close_due_windows(0) runs ONLY recovery,
+    // removes close-staging, and clears needs_recovery only on Ok(()).
+    fs::remove_file(&commit_path).unwrap();
+    assert_eq!(h.engine.close_due_windows(0).unwrap(), 0);
+    assert!(!h.engine.needs_recovery());
+    assert!(!staging_dir.exists());
+}

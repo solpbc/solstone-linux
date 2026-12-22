@@ -29,6 +29,7 @@ pub const CAPABILITY: &str = "obsidian_notes";
 pub(crate) const INVALID_REASON: &str = "obsidian_note_invalid";
 
 const TICK: Duration = Duration::from_secs(2);
+const IDLE_WAIT: Duration = Duration::from_secs(3600);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(30);
 const VAULT_CHECK_RETRY: Duration = Duration::from_secs(30);
 const CLOSE_BATCH: usize = 500;
@@ -582,6 +583,10 @@ fn spawnable_with_paths<T: Transport>(
         capability: CapabilityCache::default(),
         was_paused: false,
         last_scan_ok: true,
+        #[cfg(test)]
+        publish_count: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+        #[cfg(test)]
+        close_dispatch_count: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
     };
     (handle, worker)
 }
@@ -604,6 +609,10 @@ struct Worker<T: Transport> {
     capability: CapabilityCache,
     was_paused: bool,
     last_scan_ok: bool,
+    #[cfg(test)]
+    publish_count: Arc<std::sync::atomic::AtomicUsize>,
+    #[cfg(test)]
+    close_dispatch_count: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl<T: Transport> Worker<T> {
@@ -677,7 +686,13 @@ impl<T: Transport> Worker<T> {
             if self.stop.load(Ordering::Acquire) {
                 break;
             }
-            let wait = if busy { Duration::ZERO } else { TICK };
+            let wait = if busy {
+                Duration::ZERO
+            } else if self.engine.as_ref().is_none_or(|e| !e.is_on()) {
+                IDLE_WAIT
+            } else {
+                TICK
+            };
             tokio::select! {
                 () = self.stop_notify.notified() => break,
                 event = folder_worker::wait(&mut self.commands, &self.wake, wait) => match event {
@@ -694,6 +709,8 @@ impl<T: Transport> Worker<T> {
 
     fn publish(&self) {
         let Some(engine) = &self.engine else { return };
+        #[cfg(test)]
+        self.publish_count.fetch_add(1, Ordering::AcqRel);
         let mut status = engine.status(self.paused(), self.capability.listed());
         // The vault check waits for a journal that takes notes.
         if status.state == State::Checking && self.capability.listed() == Some(false) {
@@ -862,7 +879,14 @@ impl<T: Transport> Worker<T> {
             self.was_paused = true;
         }
         if !paused && !paused_now {
-            if self.last_scan_ok {
+            if self.last_scan_ok
+                && self
+                    .engine
+                    .as_ref()
+                    .is_some_and(|e| e.has_pending_windows() || e.needs_recovery())
+            {
+                #[cfg(test)]
+                self.close_dispatch_count.fetch_add(1, Ordering::AcqRel);
                 let closed = self
                     .with_engine(|engine| engine.close_due_windows(CLOSE_BATCH))
                     .await;
@@ -1925,5 +1949,240 @@ mod tests {
         assert_eq!(cancelled_doc.status.state, State::Off);
         assert_eq!(cancelled_doc.has_chosen_vault, Some(false));
         assert_eq!(state(&f2).has_chosen_vault, Some(false));
+    }
+
+    async fn wait_until_real(timeout: Duration, mut pred: impl FnMut() -> bool) -> bool {
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            for _ in 0..8 {
+                tokio::task::yield_now().await;
+            }
+            if pred() {
+                return true;
+            }
+            if std::time::Instant::now() >= deadline {
+                return false;
+            }
+            let _ =
+                tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(5))).await;
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn off_worker_parks_and_wakes_on_restart_send_and_turn_on() {
+        // Seed a vault whose table has `first_send_done: true` on disk, then turn it off
+        // so we can verify `restart_send()` while `State::Off` actually mutates disk state.
+        let mut f = fixture();
+        write_note(&f.vault, "seed.md", "seed", T0 - 7_200_000);
+        turn_on(&mut f).await;
+        steps_until_quiet(&mut f).await;
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
+        let (reply, answer) = oneshot::channel();
+        f.worker.handle(Command::TurnOff(reply)).await;
+        assert_eq!(answer.await.unwrap().status.state, State::Off);
+
+        let tables_dir = f._temp.path().join("state").join("tables");
+        let table_file = fs::read_dir(&tables_dir)
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .find(|p| p.extension().and_then(|e| e.to_str()) == Some("json"))
+            .expect("persisted vault table json");
+        let before_restart: serde_json::Value =
+            serde_json::from_slice(&fs::read(&table_file).unwrap()).unwrap();
+        assert_eq!(before_restart["first_send_done"], serde_json::json!(true));
+
+        let publish_count = Arc::clone(&f.worker.publish_count);
+        let handle = f.handle.clone();
+        let vault = f.vault.clone();
+        let task = tokio::spawn(f.worker.run());
+
+        // Let boot step() + publish() complete and enter IDLE_WAIT.
+        let initial_publishes = publish_count.load(Ordering::Acquire);
+        assert!(
+            wait_until_real(Duration::from_secs(2), || {
+                publish_count.load(Ordering::Acquire) > initial_publishes
+            })
+            .await,
+            "boot publish did not run"
+        );
+        let boot_publishes = publish_count.load(Ordering::Acquire);
+
+        // Over 60 s (30 × TICK) while State::Off, zero post-boot publish/step ticks run.
+        tokio::time::advance(Duration::from_secs(60)).await;
+        for _ in 0..16 {
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(
+            publish_count.load(Ordering::Acquire),
+            boot_publishes,
+            "State::Off worker must not wake every 2 s"
+        );
+
+        // restart_send while State::Off executes Engine::restart_send on disk (flipping
+        // first_send_done -> false) and returns to IDLE_WAIT parking.
+        handle.restart_send();
+        assert!(
+            wait_until_real(Duration::from_secs(2), || {
+                fs::read(&table_file)
+                    .ok()
+                    .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+                    .is_some_and(|v| v["first_send_done"] == serde_json::json!(false))
+            })
+            .await,
+            "restart_send while State::Off must persist first_send_done = false"
+        );
+        // Wait briefly for the post-restart step()+publish() to finish and park.
+        let _ = wait_until_real(Duration::from_millis(50), || false).await;
+        let after_restart = publish_count.load(Ordering::Acquire);
+        tokio::time::advance(Duration::from_secs(60)).await;
+        for _ in 0..16 {
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(
+            publish_count.load(Ordering::Acquire),
+            after_restart,
+            "State::Off worker must return to IDLE_WAIT after restart_send"
+        );
+
+        // turn_on wakes immediately, settles into State::On (last_checked_ms.is_some()),
+        // and then fires scheduled TICKs on each 2 s advance.
+        let turned_on = handle.turn_on(vault.to_str().unwrap().to_owned()).await;
+        let doc = decode_document(&turned_on).unwrap();
+        assert_ne!(doc.status.state, State::Off);
+        assert!(
+            wait_until_real(Duration::from_secs(5), || {
+                let d = decode_document(&handle.state_json()).unwrap();
+                d.status.state == State::On && d.status.last_checked_ms.is_some()
+            })
+            .await,
+            "worker did not settle into State::On after turn_on"
+        );
+        // Wait for publish_count to stabilize without advancing virtual time (confirming
+        // the worker is now parked in folder_worker::wait(..., TICK), not mid-command).
+        let mut settled_publishes = publish_count.load(Ordering::Acquire);
+        for _ in 0..5 {
+            let _ =
+                tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(10))).await;
+            for _ in 0..8 {
+                tokio::task::yield_now().await;
+            }
+            let now = publish_count.load(Ordering::Acquire);
+            if now == settled_publishes {
+                break;
+            }
+            settled_publishes = now;
+        }
+
+        // Advance paused clock by TICK twice; each TICK must drive a new loop iteration.
+        tokio::time::advance(TICK).await;
+        assert!(
+            wait_until_real(Duration::from_secs(2), || {
+                publish_count.load(Ordering::Acquire) > settled_publishes
+            })
+            .await,
+            "State::On worker must fire first scheduled TICK"
+        );
+        let after_tick1 = publish_count.load(Ordering::Acquire);
+
+        tokio::time::advance(TICK).await;
+        assert!(
+            wait_until_real(Duration::from_secs(2), || {
+                publish_count.load(Ordering::Acquire) > after_tick1
+            })
+            .await,
+            "State::On worker must fire second scheduled TICK"
+        );
+
+        handle.shutdown(task).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn active_idle_worker_skips_close_dispatch_until_pending_or_recovery() {
+        let mut f = fixture();
+        turn_on(&mut f).await;
+        steps_until_quiet(&mut f).await;
+
+        let engine = f.worker.engine.as_ref().unwrap();
+        assert!(!engine.has_pending_windows());
+        assert!(!engine.needs_recovery());
+
+        // Clean active idle ticks perform 0 close_due_windows dispatches.
+        f.worker.close_dispatch_count.store(0, Ordering::Release);
+        for _ in 0..10 {
+            f.worker.next_scan.defer(Duration::from_secs(3600));
+            f.worker.step().await;
+        }
+        assert_eq!(
+            f.worker.close_dispatch_count.load(Ordering::Acquire),
+            0,
+            "clean active idle vault must skip close_due_windows spawn_blocking dispatch"
+        );
+
+        // Writing a note + scanning creates pending windows -> close_due_windows dispatches,
+        // closes & delivers, then returns to 0 dispatches once idle again.
+        write_note(&f.vault, "note.md", "hello", T0 - 7_200_000);
+        f.worker.next_scan.defer(Duration::ZERO);
+        f.worker.step().await;
+        assert!(
+            f.worker.close_dispatch_count.load(Ordering::Acquire) >= 1,
+            "pending windows must dispatch close_due_windows"
+        );
+        steps_until_quiet(&mut f).await;
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
+
+        f.worker.close_dispatch_count.store(0, Ordering::Release);
+        for _ in 0..5 {
+            f.worker.next_scan.defer(Duration::from_secs(3600));
+            f.worker.step().await;
+        }
+        assert_eq!(f.worker.close_dispatch_count.load(Ordering::Acquire), 0);
+
+        // Isolated `|| e.needs_recovery()` falsification: arm needs_recovery() via a
+        // failed ensure_recovered() on an empty-pending vault so has_pending_windows() == false
+        // and ONLY needs_recovery() authorizes close_due_windows dispatch.
+        let state_dir = f._temp.path().join("state");
+        let commit_path = state_dir.join("close-commit.json");
+        let staging_dir = state_dir.join("close-staging");
+        fs::create_dir_all(&staging_dir).unwrap();
+        fs::write(&commit_path, b"{corrupt").unwrap();
+        assert!(
+            f.worker
+                .engine
+                .as_mut()
+                .unwrap()
+                .scan(&AtomicBool::new(false))
+                .is_err()
+        );
+        let engine = f.worker.engine.as_ref().unwrap();
+        assert!(
+            !engine.has_pending_windows(),
+            "test must isolate needs_recovery() with zero pending windows"
+        );
+        assert!(
+            engine.needs_recovery(),
+            "failed recovery during scan must leave needs_recovery() armed"
+        );
+
+        // Remove corrupt commit while leaving close-staging behind; step() must dispatch
+        // close_due_windows via needs_recovery(), remove close-staging, and clear the flag.
+        fs::remove_file(&commit_path).unwrap();
+        f.worker.last_scan_ok = true;
+        f.worker.close_dispatch_count.store(0, Ordering::Release);
+        f.worker.next_scan.defer(Duration::from_secs(3600));
+        f.worker.step().await;
+        assert_eq!(
+            f.worker.close_dispatch_count.load(Ordering::Acquire),
+            1,
+            "needs_recovery() must dispatch close_due_windows even with zero pending windows"
+        );
+        assert!(!f.worker.engine.as_ref().unwrap().needs_recovery());
+        assert!(!staging_dir.exists());
+
+        // Back to clean idle -> 0 dispatches again.
+        f.worker.close_dispatch_count.store(0, Ordering::Release);
+        f.worker.next_scan.defer(Duration::from_secs(3600));
+        f.worker.step().await;
+        assert_eq!(f.worker.close_dispatch_count.load(Ordering::Acquire), 0);
     }
 }

@@ -320,6 +320,9 @@ pub struct Engine {
     listing_paths: Option<BTreeSet<String>>,
     intake_buf: Vec<Intake>,
     intake_hook: Option<IntakeHook>,
+    close_recovery_needed: bool,
+    #[cfg(test)]
+    fail_after_remove_keys: bool,
 }
 
 impl Engine {
@@ -347,8 +350,12 @@ impl Engine {
             listing_paths: None,
             intake_buf: Vec::new(),
             intake_hook: None,
+            close_recovery_needed: true,
+            #[cfg(test)]
+            fail_after_remove_keys: false,
         };
         engine.recover_close_commit()?;
+        engine.close_recovery_needed = false;
         engine.outbox.restore_aside()?;
         if engine.source.enabled {
             let mut table = Table::load(&engine.table_path())?;
@@ -2005,11 +2012,42 @@ impl Engine {
         self.pending.rollback_tx(&committed)
     }
 
+    /// Whether any unclosed note changes are waiting in `pending.log`.
+    pub fn has_pending_windows(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
+    /// Whether a prior pending transaction or close commit still needs recovery.
+    pub fn needs_recovery(&self) -> bool {
+        self.close_recovery_needed || self.pending.needs_rollback()
+    }
+
     fn ensure_recovered(&mut self) -> io::Result<()> {
         if self.pending.needs_rollback() {
             self.rollback_pending()?;
         }
-        self.recover_close_commit()
+        // Arm before recover_close_commit so any failure leaves needs_recovery() == true.
+        self.close_recovery_needed = true;
+        self.recover_close_commit()?;
+        self.close_recovery_needed = false;
+        Ok(())
+    }
+
+    fn ensure_recovered_if_needed(&mut self) -> io::Result<()> {
+        if self.pending.needs_rollback() {
+            self.rollback_pending()?;
+            // Arm before recover_close_commit so a double-fault where rollback
+            // succeeds and close recovery fails leaves needs_recovery() == true.
+            self.close_recovery_needed = true;
+            self.recover_close_commit()?;
+            self.close_recovery_needed = false;
+            return Ok(());
+        }
+        if self.close_recovery_needed {
+            self.recover_close_commit()?;
+            self.close_recovery_needed = false;
+        }
+        Ok(())
     }
 
     /// Roll forward an interrupted `close-commit.json` or clean up leftover
@@ -2122,6 +2160,10 @@ impl Engine {
         }
         self.pending.remove_keys(&commit.closed_keys)?;
         self.pending.sync()?;
+        #[cfg(test)]
+        if self.fail_after_remove_keys {
+            return Err(io::Error::other("injected post-remove_keys fault"));
+        }
         match std::fs::remove_file(self.close_commit_path()) {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -2300,7 +2342,7 @@ impl Engine {
     /// outbox, and the pending entries go. Bounded so a very long history doesn't
     /// hold up everything else.
     pub fn close_due_windows(&mut self, max_windows: usize) -> io::Result<usize> {
-        if let Err(error) = self.ensure_recovered() {
+        if let Err(error) = self.ensure_recovered_if_needed() {
             self.runtime.storage_fault = true;
             return Err(error);
         }
@@ -2313,6 +2355,7 @@ impl Engine {
         if due.is_empty() {
             return Ok(0);
         }
+        self.close_recovery_needed = true;
         let staging = self.close_staging_dir();
         remove_dir_if_exists(&staging)?;
         let staged = match self.stage_due_windows(&due, max_windows, &staging) {
@@ -2323,7 +2366,8 @@ impl Engine {
             }
         };
         if staged.closed == 0 {
-            let _ = remove_dir_if_exists(&staging);
+            remove_dir_if_exists(&staging)?;
+            self.close_recovery_needed = false;
             return Ok(0);
         }
         let (table_id, close_tx) = match &self.table {
@@ -2348,7 +2392,13 @@ impl Engine {
             return Err(error);
         }
         self.apply_close_commit(&commit)?;
+        self.close_recovery_needed = false;
         Ok(staged.closed)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_fail_after_remove_keys(&mut self, fail: bool) {
+        self.fail_after_remove_keys = fail;
     }
 
     #[cfg(test)]
