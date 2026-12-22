@@ -960,7 +960,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         notices_ui,
         cursor_switch,
         paused_switch,
-        starts_at_login,
+        login_switch,
+        login_note,
         segment_value,
         computer_note,
     ) = computer_page();
@@ -1012,7 +1013,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         updates_journal,
         cursor: cursor_switch,
         start_paused: paused_switch,
-        starts_at_login,
+        login: login_switch,
+        login_note,
+        login_saving: Cell::new(false),
         computer_note,
         computer_painting: Cell::new(false),
         tile_painting: Cell::new(false),
@@ -1673,6 +1676,13 @@ pub(crate) fn start_snapshot() -> ServiceStartSnapshot {
     snap
 }
 
+/// The line beside the start button, true to the owner's start at login choice.
+pub(crate) fn start_disclosure() -> solstone_linux::copy::CopyKey {
+    let mut at_login = true;
+    with_active_state(|state| at_login = state.ui.start.borrow().at_login);
+    disclosure_key(at_login)
+}
+
 pub(crate) fn retry_service_start() {
     with_active_state(retry_service_start_for_state);
 }
@@ -2097,7 +2107,9 @@ struct Ui {
     updates_journal: gtk::Label,
     cursor: gtk::Switch,
     start_paused: gtk::Switch,
-    starts_at_login: gtk::Label,
+    login: gtk::Switch,
+    login_note: gtk::Label,
+    login_saving: Cell<bool>,
     computer_note: gtk::Label,
     computer_painting: Cell<bool>,
     tile_painting: Cell<bool>,
@@ -4241,6 +4253,50 @@ fn wire_computer(state: &Rc<DeckState>) {
         });
     }
     {
+        // Unlike the switches above, this one is the window's own to make: it works
+        // whether or not the app is running.
+        let state_cb = Rc::clone(state);
+        state.ui.login.connect_state_set(move |switch, on| {
+            if state_cb.ui.computer_painting.get() || !switch.is_sensitive() {
+                return glib::Propagation::Proceed;
+            }
+            state_cb.ui.login_saving.set(true);
+            state_cb.ui.login_note.set_visible(false);
+            switch.set_sensitive(false);
+            let state = Rc::clone(&state_cb);
+            glib::MainContext::default().spawn_local(async move {
+                let at_login = gio::spawn_blocking(move || {
+                    let paths = solstone_linux::service::ServicePaths::for_window().ok()?;
+                    let mut output = Vec::new();
+                    if let Err(error) = solstone_linux::service::set_start_at_login(
+                        &paths,
+                        &solstone_linux::cli::SystemRunner,
+                        on,
+                        &mut output,
+                    ) {
+                        eprintln!(
+                            "solstone-linux-window: start at login: {error}\n{}",
+                            String::from_utf8_lossy(&output)
+                        );
+                    }
+                    read_start_at_login()
+                })
+                .await
+                .unwrap_or(None);
+                state.ui.login_saving.set(false);
+                show_start_at_login(&state, at_login);
+                if at_login != Some(on) {
+                    state
+                        .ui
+                        .login_note
+                        .set_text(solstone_linux::copy::start_at_login_unchanged());
+                    state.ui.login_note.set_visible(true);
+                }
+            });
+            glib::Propagation::Proceed
+        });
+    }
+    {
         let state_cb = Rc::clone(state);
         state
             .ui
@@ -4533,6 +4589,7 @@ fn computer_page() -> (
     NoticeCardUi,
     gtk::Switch,
     gtk::Switch,
+    gtk::Switch,
     gtk::Label,
     gtk::Label,
     gtk::Label,
@@ -4563,11 +4620,14 @@ fn computer_page() -> (
     let (cursor_row, cursor) = setting_row(solstone_linux::copy::settings_cursor());
     let (paused_row, start_paused) = setting_row(solstone_linux::copy::settings_start_paused());
     let (segment_row, segment) = fact_row(solstone_linux::copy::settings_segment());
+    let (login_row, login) = setting_row(solstone_linux::copy::start_at_login());
+    // Waits for the first answer about what the next login does.
+    login.set_sensitive(false);
+    let login_note = note_label(None);
+    content.append(&login_row);
+    content.append(&login_note);
     content.append(&cursor_row);
     content.append(&paused_row);
-    let starts_at_login = note_label(Some(text!("linux.window.startsatlogin")));
-    starts_at_login.set_visible(false);
-    content.append(&starts_at_login);
     let note = note_label(None);
     content.append(&note);
     content.append(&segment_row);
@@ -4583,7 +4643,8 @@ fn computer_page() -> (
         notices_ui,
         cursor,
         start_paused,
-        starts_at_login,
+        login,
+        login_note,
         segment,
         note,
     )
@@ -5058,17 +5119,45 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
     }
 }
 
-/// Say the app starts at login only when systemd says the service is enabled.
-fn paint_starts_at_login(state: &Rc<DeckState>) {
-    let line = state.ui.starts_at_login.clone();
+/// Read what the next login does and show it on the switch.
+fn paint_start_at_login(state: &Rc<DeckState>) {
+    let state = Rc::clone(state);
     glib::MainContext::default().spawn_local(async move {
-        let enabled = gio::spawn_blocking(|| {
-            solstone_linux::service::starts_at_login(&solstone_linux::cli::SystemRunner)
-        })
-        .await
-        .unwrap_or(false);
-        line.set_visible(enabled);
+        let at_login = gio::spawn_blocking(read_start_at_login)
+            .await
+            .unwrap_or(None);
+        // A change still saving paints its own result.
+        if !state.ui.login_saving.get() {
+            show_start_at_login(&state, at_login);
+        }
     });
+}
+
+fn read_start_at_login() -> Option<bool> {
+    let paths = solstone_linux::service::ServicePaths::for_window().ok()?;
+    Some(solstone_linux::service::starts_at_login(
+        &paths,
+        &solstone_linux::cli::SystemRunner,
+    ))
+}
+
+/// With no answer the switch stays out of reach rather than guess.
+fn show_start_at_login(state: &Rc<DeckState>, at_login: Option<bool>) {
+    let ui = &state.ui;
+    ui.login.set_sensitive(at_login.is_some());
+    let Some(on) = at_login else {
+        ui.login_note.set_visible(false);
+        return;
+    };
+    let painting = ui.computer_painting.replace(true);
+    paint_switch(&ui.login, on);
+    ui.computer_painting.set(painting);
+    ui.login_note
+        .set_text(solstone_linux::copy::start_at_login_state(false));
+    ui.login_note.set_visible(!on);
+    ui.start.borrow_mut().at_login = on;
+    // The start button's line follows the choice on the next reading.
+    state.service_wake.notify_one();
 }
 
 fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
@@ -5092,7 +5181,7 @@ fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
         ensure_service_started_for_state(state);
     }
     if which == ShelfRow::Computer {
-        paint_starts_at_login(state);
+        paint_start_at_login(state);
     }
     if shelf_button_mode(state.ui.window.width()) {
         state.shelf_open.set(false);
@@ -6694,7 +6783,7 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
     };
     if which == "computer" {
         state.row.set(ShelfRow::Computer);
-        paint_starts_at_login(state);
+        paint_start_at_login(state);
         return;
     }
     if which == "add_more" {
@@ -10273,25 +10362,30 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     // A timeout or a malformed reply can come from a live foreground
                     // app even when the unit is stopped. Only a missing bus owner
                     // lets the unit's inactive state earn a stopped verdict.
-                    let (presence, pairing_absent) = if error == ControlClientError::NoOwner {
-                        gio::spawn_blocking(|| {
-                            (
-                                Some(solstone_linux::service::classify_user_service(
-                                    &solstone_linux::cli::SystemRunner,
-                                )),
-                                solstone_linux::local_journal::app_pairing_is_absent(),
+                    let (presence, pairing_absent, at_login) =
+                        if error == ControlClientError::NoOwner {
+                            gio::spawn_blocking(|| {
+                                (
+                                    Some(solstone_linux::service::classify_user_service(
+                                        &solstone_linux::cli::SystemRunner,
+                                    )),
+                                    solstone_linux::local_journal::app_pairing_is_absent(),
+                                    read_start_at_login(),
+                                )
+                            })
+                            .await
+                            .unwrap_or((None, false, None))
+                        } else {
+                            let absent = gio::spawn_blocking(
+                                solstone_linux::local_journal::app_pairing_is_absent,
                             )
-                        })
-                        .await
-                        .unwrap_or((None, false))
-                    } else {
-                        let absent = gio::spawn_blocking(
-                            solstone_linux::local_journal::app_pairing_is_absent,
-                        )
-                        .await
-                        .unwrap_or(false);
-                        (None, absent)
-                    };
+                            .await
+                            .unwrap_or(false);
+                            (None, absent, None)
+                        };
+                    if let Some(at_login) = at_login {
+                        state.ui.start.borrow_mut().at_login = at_login;
+                    }
                     if !has_deck_fixture {
                         state.persisted_pairing_present.set(!pairing_absent);
                     }
@@ -10378,6 +10472,8 @@ struct StartUi {
     /// The user service as systemd last reported it while the app wasn't answering.
     presence: Option<solstone_linux::service::ServicePresence>,
     flight: StartFlight,
+    /// Whether the app starts at login, for the line beside the start button.
+    at_login: bool,
     /// What the failed start printed, shown under its sentence.
     detail: String,
     /// Captured output from `start_for_window` while waiting on D-Bus, surfaced if the
@@ -10396,6 +10492,7 @@ impl StartUi {
         Self {
             presence: None,
             flight: StartFlight::Idle,
+            at_login: true,
             detail: String::new(),
             pending_detail: String::new(),
             generation: 0,
@@ -10700,6 +10797,7 @@ impl StartUi {
 fn start_keys(
     presence: Option<solstone_linux::service::ServicePresence>,
     flight: StartFlight,
+    at_login: bool,
 ) -> Option<(
     solstone_linux::copy::CopyKey,
     solstone_linux::copy::CopyKey,
@@ -10713,10 +10811,17 @@ fn start_keys(
     match flight {
         StartFlight::Starting => None,
         StartFlight::Failed => Some((CopyKey::ActionRetry, CopyKey::StatusStartFailed, true)),
-        StartFlight::Idle if down => {
-            Some((CopyKey::ActionStart, CopyKey::StatusStartDisclosure, true))
-        }
+        StartFlight::Idle if down => Some((CopyKey::ActionStart, disclosure_key(at_login), true)),
         StartFlight::Idle => None,
+    }
+}
+
+fn disclosure_key(at_login: bool) -> solstone_linux::copy::CopyKey {
+    use solstone_linux::copy::CopyKey;
+    if at_login {
+        CopyKey::StatusStartDisclosure
+    } else {
+        CopyKey::StatusStartNowDisclosure
     }
 }
 
@@ -10731,7 +10836,7 @@ fn paint_start(ui: &Ui, answering: bool) {
     let keys = if answering {
         None
     } else {
-        start_keys(start.presence, start.flight)
+        start_keys(start.presence, start.flight, start.at_login)
     };
     ui.start_button.set_visible(keys.is_some());
     ui.start_note.set_visible(keys.is_some());
@@ -11177,24 +11282,29 @@ mod tests {
     #[test]
     fn start_control_shows_only_for_an_app_that_is_not_running() {
         for presence in [ServicePresence::Absent, ServicePresence::Inactive] {
-            assert_eq!(
-                start_keys(Some(presence), StartFlight::Idle),
-                Some((CopyKey::ActionStart, CopyKey::StatusStartDisclosure, true))
-            );
+            for (at_login, disclosure) in [
+                (true, CopyKey::StatusStartDisclosure),
+                (false, CopyKey::StatusStartNowDisclosure),
+            ] {
+                assert_eq!(
+                    start_keys(Some(presence), StartFlight::Idle, at_login),
+                    Some((CopyKey::ActionStart, disclosure, true))
+                );
+            }
         }
         for presence in [
             None,
             Some(ServicePresence::Active),
             Some(ServicePresence::Uncertain),
         ] {
-            assert_eq!(start_keys(presence, StartFlight::Idle), None);
+            assert_eq!(start_keys(presence, StartFlight::Idle, true), None);
         }
         assert_eq!(
-            start_keys(Some(ServicePresence::Active), StartFlight::Starting),
+            start_keys(Some(ServicePresence::Active), StartFlight::Starting, true),
             None
         );
         assert_eq!(
-            start_keys(Some(ServicePresence::Inactive), StartFlight::Failed),
+            start_keys(Some(ServicePresence::Inactive), StartFlight::Failed, true),
             Some((CopyKey::ActionRetry, CopyKey::StatusStartFailed, true))
         );
     }

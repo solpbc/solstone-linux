@@ -1,0 +1,17 @@
+{
+  "description": "Label of the switch that decides whether the app starts when the owner logs in to the computer.",
+  "context": "First switch on the \"this computer\" settings page.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "400dc03cfecbca5197603b0fd8d2c4b78b13a71441042ed723cee3bfaef2a7c3",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

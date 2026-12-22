@@ -310,6 +310,10 @@ m6c696e75782e636c692e73686f77776865746865727465726d696e616c697377686174 = zeige,
 
 m6c696e75782e636c692e73686f77796f7572617070616e646a6f75726e616c76657273696f6e73 = zeige die Versionen deiner App und des Journals
 
+m6c696e75782e636c692e737461727461746c6f67696e = start the solstone app at login: on or off
+
+m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = the solstone app isn't set up to run on this computer yet. { "solstone-linux install-service" } starts it now and when you log in.
+
 m6c696e75782e636c692e7374617274706175736564 = Pausiert starten
 
 m6c696e75782e636c692e73746172747570636f756c646e6f74636f6e74696e756562656361757365746865736f6c73746f6e65617070 = Die solstone-App konnte den Abgleichstatus vom letzten Start nicht löschen. Prüfe, ob sie ihre lokalen Daten schreiben kann, und versuch es erneut.
@@ -845,6 +849,8 @@ m6c696e75782e636f70792e74686577696e646f776e6565647367746b34366f726e65776572636f7
 m6c696e75782e636f70792e7468697369736a6f75726e616c = das ist dein Journal
 
 m6c696e75782e636f70792e746869736d6f766573736f6c73746f6e65746d7578696e746f = das verschiebt solstone für { "tmux" } in diese App, und es endet endgültig. was noch wartet, geht über diese App in dein Journal, und was nicht gehen kann, bleibt auf diesem Computer. wenn diese App noch nicht gekoppelt ist, koppelt sie mit dem Journal, das solstone für { "tmux" } nutzt.
+
+m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = this starts the solstone app now. opening this window alone doesn't start intake.
 
 m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77616e6461747369676e696e6f70656e = das startet die solstone-App jetzt und bei der Anmeldung. dieses Fenster allein zu öffnen startet die Annahme nicht.
 
@@ -2478,6 +2484,8 @@ m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757
 
 m6c696e75782e736572766963652e696e76616c696473657276696365706964 = ungültige Dienst-PID
 
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = couldn't change start at login. try again.
+
 m6c696e75782e736572766963652e72656d6f766564 = Entfernt: { $value1 }
 
 m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65 = Dienst-PID nicht verfügbar
@@ -3114,6 +3122,8 @@ m6c696e75782e77696e646f772e736f6d657468696e67796f7577657265616464696e676469646e7
 
 m6c696e75782e77696e646f772e736f7572636573 = Quellen
 
+m6c696e75782e77696e646f772e737461727461746c6f67696e = start at login
+
 m6c696e75782e77696e646f772e73746172747361746c6f67696e = die solstone-App startet, wenn du dich an diesem Computer anmeldest.
 
 m6c696e75782e77696e646f772e737461747573 = Status
@@ -3666,6 +3676,8 @@ m6c696e75782e77696e646f772e7472796e6f77 = jetzt versuchen
 m6c696e75782e77696e646f772e75706461746573 = Aktualisierungen
 
 m6c696e75782e77696e646f772e77686174697377616974696e67 = was wartet
+
+m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = the solstone app won't start when you log in to this computer. while it isn't running, it takes nothing in, terminal included.
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c = dein Journal
 

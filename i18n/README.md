@@ -11,7 +11,9 @@ Each process resolves its message locale once. The window resolves it at startup
 `C` and `POSIX`. Fluent tries the listed languages, then the base locale, then `en-US`. The terminal helper inherits its
 parent's environment. The service uses the systemd user manager's
 environment. The graphical autostart entry imports the session's locale
-variables into that manager before it asks systemd to start the service.
+variables into that manager before it asks systemd to start the service. With
+start at login off there is no such entry, so the window imports the same
+variables when it starts the service.
 
 GTK reads the session locale for its own widgets and dialogs. The window
 sets its layout direction from the app's selected language before building

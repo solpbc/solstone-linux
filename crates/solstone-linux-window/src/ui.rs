@@ -1861,7 +1861,7 @@ fn create_journal_page(
                 }
                 JournalStartBoxMode::IdleStopped => {
                     start_box.set_visible(true);
-                    start_heading.set_text(CopyKey::StatusStartDisclosure.as_str());
+                    start_heading.set_text(crate::deck::start_disclosure().as_str());
                     start_heading.remove_css_class("sol-attn");
                     start_heading.add_css_class("sol-ink");
                     start_detail.set_visible(false);
@@ -3433,8 +3433,8 @@ fn create_help_page(
             button.set_sensitive(false);
             quit_error.set_text("");
             glib::MainContext::default().spawn_local(async move {
-                // Stops the user service and does not disable it, so it still
-                // starts at sign-in. The window exits only once the stop is done.
+                // Stops the user service and leaves the start at login choice alone.
+                // The window exits only once the stop is done.
                 let stopped = gio::spawn_blocking(|| {
                     solstone_linux::service::stop_for_window(&solstone_linux::cli::SystemRunner)
                 })

@@ -1,0 +1,17 @@
+{
+  "description": "What happens at the next login while start at login is off. It doesn't stop an app that is running now.",
+  "context": "Below the start at login switch while it is off, and printed by solstone-linux start-at-login off.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "28ffaf3aa98d81beae2181c57ea232d8ab17b4c62419d6b044d7622c770bc18a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

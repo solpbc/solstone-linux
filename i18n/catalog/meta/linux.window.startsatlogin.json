@@ -1,6 +1,6 @@
 {
-  "description": "Line on the \"this computer\" settings page, shown only when the app is set to start at login.",
-  "context": "Below the start paused switch in the desktop app.",
+  "description": "What the terminal command says while start at login is on.",
+  "context": "Output of solstone-linux start-at-login, with or without a choice.",
   "surfaces": [
     "linux"
   ],

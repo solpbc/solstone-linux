@@ -63,7 +63,7 @@ When you install from the package repository, open the app from your app menu
 and choose `start the solstone app`, or run `solstone-linux install-service`
 under your own account. Your distribution's package manager (`apt upgrade`,
 `dnf upgrade` or `zypper update`) updates the package from then on; run
-`systemctl --user restart solstone-linux` after a package upgrade so the running
+`systemctl --user try-restart solstone-linux` after a package upgrade so the running
 service switches to the new version.
 
 Install the system dependencies below first if your desktop doesn't have them.
@@ -236,10 +236,11 @@ where you can see your sources and status. the sidebar also has `your journal`,
 `this computer`, `updates` and `help`. in a narrow window, use the menu button
 at the upper left to open the sidebar.
 
-if `home` shows `start the solstone app`, choose it when you're ready. this sets
-the app up to run now and when you sign in. opening or closing the window does
-not start or stop intake. if your version has an older layout or no window, you
-can [pair from a terminal](#pair-from-a-terminal).
+if `home` shows `start the solstone app`, choose it when you're ready. this
+starts the app now, and when you log in to this computer unless `start at login`
+is off. opening or closing the window does not start or stop intake. if your
+version has an older layout or no window, you can
+[pair from a terminal](#pair-from-a-terminal).
 
 in `your journal`, the window says when it has found your journal running on this
 computer under your account. choose `connect to your journal` to let the app
@@ -255,6 +256,13 @@ The solstone installer and the packages register the `solstone:` link handler wh
 the desktop's `update-desktop-database` is installed. If you used the quick way and
 a clicked link goes nowhere, [update](#update-a-release). If it still goes nowhere,
 paste it.
+
+`start at login` in `this computer` is on until you turn it off. with it off, the
+app doesn't start when you log in, and while it isn't running it takes nothing in,
+terminal included. choosing `start the solstone app`, turning on screen, audio or
+terminal, or opening `your journal` still starts it. changing `start at login`
+doesn't start or stop the app, and updates keep your choice. you can also
+[change it from a terminal](#start-at-login-from-a-terminal).
 
 while the solstone app is running, you can choose whether to show the cursor and
 whether to start paused in `this computer`. these changes apply the next time
@@ -272,9 +280,10 @@ with no desktop can run the app without GTK, for terminal.
 ### Pair from a terminal
 
 Save the pairing link as `pairing-link.txt`. The service command writes the
-systemd user unit and desktop autostart entry, enables the unit, and starts the
-solstone app the first time. From version 2.0.45, it leaves an app you quit
-stopped:
+systemd user unit and starts the solstone app the first time. It also enables the
+unit and writes the desktop autostart entry, so the app starts when you log in,
+unless you've turned [start at login](#start-at-login-from-a-terminal) off. From
+version 2.0.45, it leaves an app you quit stopped:
 
 ```bash
 solstone-linux install-service
@@ -297,6 +306,24 @@ The pairing link comes from your journal. A journal on the same machine uses the
 same private network path as any other journal. There is no URL, key, local installation
 of the journal or Python, or direct fallback to configure. The solstone app can
 continue taking in what you share while unpaired or offline. Setup asks you to confirm your journal's mark, or takes `--mark` when there is no terminal. Nothing goes into your journal until you confirm. `solstone-linux confirm` confirms a mark while the solstone app is running. Setup still needs the app stopped, because setup takes the private-state lock.
+
+### Start at login from a terminal
+
+This works with or without a desktop:
+
+```bash
+solstone-linux start-at-login off
+```
+
+`on` turns it back on. On its own, `solstone-linux start-at-login` says whether the
+app starts at your next login.
+Changing it doesn't start or stop the app. Your choice holds through updates,
+`solstone-linux install-service`, and removing and reinstalling the app. With it
+off, start the app when you want it with `systemctl --user start solstone-linux`.
+
+On a computer with a desktop, `systemctl --user disable solstone-linux` alone
+doesn't turn it off, because your desktop still starts the app from its autostart
+entry. On any computer, `solstone-linux install-service` enables the service again.
 
 ## Build from source
 

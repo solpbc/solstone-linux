@@ -1,0 +1,23 @@
+{
+  "description": "What the terminal command says when start at login is on but the app has never been started or installed as a service.",
+  "context": "Output of solstone-linux start-at-login with no choice given.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "a5f1a4d434347f88879e264b25bc3a194c424762b489223e223f019fbc27eec0",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "solstone-linux install-service"
+    }
+  ]
+}

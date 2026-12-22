@@ -2,8 +2,9 @@ solstone-linux Rust release install notes
 
 This package contains the solstone app for linux, its window and canonical icons.
 Open solstone from the app menu. If the app isn't running, choose
-`start the solstone app` when you're ready; this sets it up to run now and when
-you sign in. Opening or closing the window does not start or stop intake.
+`start the solstone app` when you're ready; this starts it now, and when you log
+in to this computer unless `start at login` is off. Opening or closing
+the window does not start or stop intake.
 Packages do not run service installation scripts. Service setup happens only
 when you choose it in the window or run `solstone-linux install-service`.
 

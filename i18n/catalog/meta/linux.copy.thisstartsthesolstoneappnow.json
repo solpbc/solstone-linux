@@ -1,0 +1,17 @@
+{
+  "description": "What the start button does when start at login is off. The version for on also says \"and at sign-in\".",
+  "context": "Beside the button that starts the app, in the desktop app.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "44f2024dce5f842440d2ab26f64078538c901fc2f52764e264ebc65a16e52e33",
+  "risk": "account",
+  "auto_merge": true,
+  "protected_slots": []
+}

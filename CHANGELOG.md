@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- you can now choose whether the solstone app starts when you log in to your computer. it's on until you turn off "start at login" in "this computer", or run `solstone-linux start-at-login off` in a terminal. updates keep your choice.
+
 ### Fixed
 
 - while checking your screenshots folder, the solstone app no longer re-reads unchanged non-screenshot PNG images when your desktop's recent-files list changes, and does less repeated work when nothing has changed.

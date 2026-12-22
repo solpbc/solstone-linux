@@ -9302,6 +9302,20 @@
       ]
     },
     {
+      "id": "linux.cli.startatlogin",
+      "source": "ab53007f805da56a8cff347eb95d02589cce06240e5dc9a5cd09ae27ed401179",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.cli.startatloginnotinstalled",
+      "source": "a5f1a4d434347f88879e264b25bc3a194c424762b489223e223f019fbc27eec0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "79669305760a481410dd4cb467b457499e3341a360cbef7dcceb7cf058d46dae",
+      "locales": []
+    },
+    {
       "id": "linux.cli.startpaused",
       "source": "d7081d6b022be55cf998d4f68dfae5e373e13230e17d8f03857779e2bab780ce",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -25730,6 +25744,13 @@
           "protected": "915724fc631ed8ec7e4c5b842ccc906c7376b9a6f8c907ad16fc62ddb550ef69"
         }
       ]
+    },
+    {
+      "id": "linux.copy.thisstartsthesolstoneappnow",
+      "source": "44f2024dce5f842440d2ab26f64078538c901fc2f52764e264ebc65a16e52e33",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "linux.copy.thisstartsthesolstoneappnowandatsigninopen",
@@ -73348,6 +73369,13 @@
       ]
     },
     {
+      "id": "linux.service.loginstartunchanged",
+      "source": "85fc094d2a3705582ca3229fbb524a0504d73ef13513ece03a407276571f9a18",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.service.removed",
       "source": "2138ba1cafed1556281cc6511869c2a610c9328e7659c3f5280631a93d3929f6",
       "contract": "16ab3e60f8ba356635b67bf2e7a798b200256695e052a881f0b763fd9d98ba5e",
@@ -91948,6 +91976,13 @@
       ]
     },
     {
+      "id": "linux.window.startatlogin",
+      "source": "400dc03cfecbca5197603b0fd8d2c4b78b13a71441042ed723cee3bfaef2a7c3",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.window.startsatlogin",
       "source": "c7e5ad4d314fa26e16f61fde0369eed6d4d73129b07086a1658a053787b835fa",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -104904,6 +104939,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.window.wontstartatlogin",
+      "source": "28ffaf3aa98d81beae2181c57ea232d8ab17b4c62419d6b044d7622c770bc18a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "linux.window.yourjournal",

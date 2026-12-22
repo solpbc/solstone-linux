@@ -2812,6 +2812,36 @@
       "selector": null
     },
     {
+      "id": "linux.cli.startatlogin",
+      "resource": "m6c696e75782e636c692e737461727461746c6f67696e",
+      "namespace": "linux.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.cli.startatloginnotinstalled",
+      "resource": "m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564",
+      "namespace": "linux.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "solstone-linux install-service"
+        }
+      ],
+      "selector": null
+    },
+    {
       "id": "linux.cli.startpaused",
       "resource": "m6c696e75782e636c692e7374617274706175736564",
       "namespace": "linux.cli",
@@ -6446,6 +6476,18 @@
           "value": "tmux"
         }
       ],
+      "selector": null
+    },
+    {
+      "id": "linux.copy.thisstartsthesolstoneappnow",
+      "resource": "m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
       "selector": null
     },
     {
@@ -18743,6 +18785,18 @@
       "selector": null
     },
     {
+      "id": "linux.service.loginstartunchanged",
+      "resource": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "namespace": "linux.service",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.service.removed",
       "resource": "m6c696e75782e736572766963652e72656d6f766564",
       "namespace": "linux.service",
@@ -23488,6 +23542,18 @@
       "selector": null
     },
     {
+      "id": "linux.window.startatlogin",
+      "resource": "m6c696e75782e77696e646f772e737461727461746c6f67696e",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.startsatlogin",
       "resource": "m6c696e75782e77696e646f772e73746172747361746c6f67696e",
       "namespace": "linux.window",
@@ -27082,6 +27148,18 @@
     {
       "id": "linux.window.whatiswaiting",
       "resource": "m6c696e75782e77696e646f772e77686174697377616974696e67",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.wontstartatlogin",
+      "resource": "m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e",
       "namespace": "linux.window",
       "owner": "linux",
       "tombstone": false,

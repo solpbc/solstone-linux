@@ -893,6 +893,28 @@ pub fn action_starting() -> &'static str {
 pub fn status_start_disclosure() -> &'static str {
     text!("linux.copy.thisstartsthesolstoneappnowandatsigninopen")
 }
+/// Beside the start button when the owner turned start at login off.
+pub fn status_start_now_disclosure() -> &'static str {
+    text!("linux.copy.thisstartsthesolstoneappnow")
+}
+pub fn start_at_login() -> &'static str {
+    text!("linux.window.startatlogin")
+}
+/// What the next login does, in the window and from a terminal.
+pub fn start_at_login_state(on: bool) -> &'static str {
+    if on {
+        text!("linux.window.startsatlogin")
+    } else {
+        text!("linux.window.wontstartatlogin")
+    }
+}
+/// On, but nothing is installed yet that could start.
+pub fn start_at_login_not_set_up() -> &'static str {
+    text!("linux.cli.startatloginnotinstalled")
+}
+pub fn start_at_login_unchanged() -> &'static str {
+    text!("linux.service.loginstartunchanged")
+}
 pub fn status_start_waiting() -> &'static str {
     text!("linux.copy.waitingforthesolstoneapptoanswerifyourdeskt")
 }
@@ -1181,6 +1203,7 @@ pub enum CopyKey {
     ActionStart,
     ActionStarting,
     StatusStartDisclosure,
+    StatusStartNowDisclosure,
     StatusStartWaiting,
     StatusStartUnavailable,
     StatusStartFailed,
@@ -1400,6 +1423,7 @@ impl CopyKey {
             Self::ActionStart => action_start(),
             Self::ActionStarting => action_starting(),
             Self::StatusStartDisclosure => status_start_disclosure(),
+            Self::StatusStartNowDisclosure => status_start_now_disclosure(),
             Self::StatusStartWaiting => status_start_waiting(),
             Self::StatusStartUnavailable => status_start_unavailable(),
             Self::StatusStartFailed => status_start_failed(),

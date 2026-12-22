@@ -113,6 +113,11 @@ enum Commands {
         #[arg(value_enum)]
         state: OnOff,
     },
+    #[command(name = "start-at-login", about = text!("linux.cli.startatlogin"))]
+    StartAtLogin {
+        #[arg(value_enum)]
+        state: Option<OnOff>,
+    },
     #[cfg(feature = "browser")]
     #[command(
         name = "discard-browser-pages",
@@ -874,6 +879,19 @@ pub fn run() -> i32 {
             &mut io::stdout(),
             &mut io::stderr(),
         ),
+        Commands::StartAtLogin { state } => match crate::service::ServicePaths::production() {
+            Ok(paths) => crate::service::run_start_at_login(
+                &paths,
+                &SystemRunner,
+                state.map(|state| state == OnOff::On),
+                &mut io::stdout(),
+                &mut io::stderr(),
+            ),
+            Err(error) => {
+                eprintln!("{}", message!("linux.cli.errorx", "error" => error));
+                1
+            }
+        },
         Commands::Doctor => crate::doctor::run_doctor(
             &mut crate::doctor::RealDoctor::new(&SystemRunner),
             &mut io::stdout(),
@@ -2149,6 +2167,7 @@ mod tests {
             "terminal",
             "sessions",
             "desktop-capture",
+            "start-at-login",
         ];
         if crate::browser::ENABLED {
             expected.push("discard-browser-pages");

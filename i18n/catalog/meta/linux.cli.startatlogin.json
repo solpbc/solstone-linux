@@ -1,0 +1,17 @@
+{
+  "description": "Help for the terminal command that turns start at login on or off.",
+  "context": "Command list of solstone-linux --help.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "ab53007f805da56a8cff347eb95d02589cce06240e5dc9a5cd09ae27ed401179",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}
