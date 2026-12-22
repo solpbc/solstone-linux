@@ -163,23 +163,54 @@ impl SystemLauncher {
         Ok(parent.join("solstone-linux-tile"))
     }
 
-    pub(crate) fn command() -> io::Result<tokio::process::Command> {
-        let mut command = tokio::process::Command::new(Self::program()?);
+    fn build_command(
+        program: PathBuf,
+        display_env: Vec<(&'static str, String)>,
+    ) -> tokio::process::Command {
+        let mut command = tokio::process::Command::new(program);
         // Started by the running app, which may predate the desktop's display.
         command
-            .envs(crate::desktop_session::display_environment_for_children())
+            .envs(display_env)
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::null())
             .kill_on_drop(true);
-        Ok(command)
+        command
     }
+
+    fn command() -> io::Result<tokio::process::Command> {
+        Ok(Self::build_command(
+            Self::program()?,
+            crate::desktop_session::display_environment_for_children(),
+        ))
+    }
+
+    pub(crate) async fn command_with_env_async<F>(env: F) -> io::Result<tokio::process::Command>
+    where
+        F: FnOnce() -> Vec<(&'static str, String)> + Send + 'static,
+    {
+        let (program, display_env) =
+            tokio::task::spawn_blocking(move || Ok::<_, io::Error>((Self::program()?, env())))
+                .await
+                .map_err(io::Error::other)??;
+        Ok(Self::build_command(program, display_env))
+    }
+}
+
+async fn spawn_launcher(launcher: Arc<dyn Launcher>) -> io::Result<HelperIo> {
+    tokio::task::spawn_blocking(move || launcher.spawn())
+        .await
+        .map_err(io::Error::other)?
 }
 
 impl Launcher for SystemLauncher {
     fn check(&self) -> BoxFuture<'_, bool> {
         Box::pin(async {
-            let Ok(mut command) = Self::command() else {
+            let Ok(mut command) = Self::command_with_env_async(
+                crate::desktop_session::display_environment_for_children,
+            )
+            .await
+            else {
                 return false;
             };
             command.arg("--check").stdin(std::process::Stdio::null());
@@ -1205,7 +1236,7 @@ impl Inner {
         controls: mpsc::UnboundedReceiver<Control>,
         package: &Package,
     ) -> Result<Window, (Stop, Option<Window>)> {
-        let Ok(io) = self.launcher.spawn() else {
+        let Ok(io) = spawn_launcher(Arc::clone(&self.launcher)).await else {
             return Err((Stop::CantOpenHere, None));
         };
         let mut window = Window::start(self, open, io, controls, open.wake.clone());

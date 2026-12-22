@@ -65,13 +65,10 @@ fn main() {
         }
     }
 
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-        .unwrap_or_else(|error| {
-            eprintln!("{error}");
-            std::process::exit(70);
-        });
+    let runtime = build_window_runtime().unwrap_or_else(|error| {
+        eprintln!("{error}");
+        std::process::exit(70);
+    });
     let _runtime_context = runtime.enter();
 
     // A second launch hands its arguments to the window already open, so the panel's
@@ -150,4 +147,32 @@ fn display_face_dir() -> Option<std::path::PathBuf> {
         return None;
     }
     Some(std::path::PathBuf::from(home).join(".local/share/fonts"))
+}
+
+const WINDOW_RUNTIME_WORKERS: usize = 2;
+
+/// Build the window's bounded multi-thread Tokio runtime.
+///
+/// `multi_thread` is required rather than `current_thread` for two invariants:
+/// 1. `main()` enters this runtime while GLib's `app.run()` owns the main thread, so
+///    a `current_thread` runtime would never poll Tokio's I/O/timer reactor or `zbus`'s
+///    background session-bus reader task.
+/// 2. `ui.rs` drives D-Bus calls with `runtime.block_on(...)` from `gio::spawn_blocking`
+///    threads while background worker threads service timers and socket I/O.
+fn build_window_runtime() -> std::io::Result<tokio::runtime::Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(WINDOW_RUNTIME_WORKERS)
+        .enable_all()
+        .build()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn window_runtime_uses_two_workers() {
+        let runtime = build_window_runtime().unwrap();
+        assert_eq!(runtime.metrics().num_workers(), 2);
+    }
 }

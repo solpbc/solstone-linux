@@ -217,14 +217,12 @@ fn guide_texts(guided: bool) -> Option<[(&'static str, &'static str); 15]> {
     ])
 }
 
-pub(super) async fn run(
-    root: &Path,
-    peer: Peer,
-    scene: Scene,
-    settings: Settings,
-    stop: Arc<AtomicBool>,
-) -> io::Result<()> {
-    let mut command = SystemLauncher::command()?;
+async fn prepare_command_with<F>(env: F) -> io::Result<tokio::process::Command>
+where
+    F: FnOnce() -> Vec<(&'static str, String)> + Send + 'static,
+{
+    #[allow(unused_mut)]
+    let mut command = SystemLauncher::command_with_env_async(env).await?;
     #[cfg(all(test, feature = "full-tests"))]
     if std::env::var_os("GLOW_TEST_FIXTURE").is_some() {
         command
@@ -235,6 +233,18 @@ pub(super) async fn run(
                 std::env::var_os("GLOW_TEST_DISPLAY").ok_or(io::ErrorKind::NotConnected)?,
             );
     }
+    Ok(command)
+}
+
+pub(super) async fn run(
+    root: &Path,
+    peer: Peer,
+    scene: Scene,
+    settings: Settings,
+    stop: Arc<AtomicBool>,
+) -> io::Result<()> {
+    let mut command =
+        prepare_command_with(crate::desktop_session::display_environment_for_children).await?;
     let mut child = command.spawn()?;
     let mut out = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
     let mut input = BufReader::new(child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?).lines();
@@ -472,4 +482,44 @@ async fn glow_drain_uses_sample_clock_and_excludes_post_stop_queue() {
         std::fs::read(live.join("mic-1")).unwrap(),
         [4, 0].repeat(16)
     );
+}
+
+#[test]
+fn glow_live_prepare_command_offloads_env_probe_off_two_worker_runtime() {
+    use std::sync::mpsc as std_mpsc;
+
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
+    let (entered_tx, entered_rx) = std_mpsc::channel();
+    let (rel1_tx, rel1_rx) = std_mpsc::channel();
+    let (rel2_tx, rel2_rx) = std_mpsc::channel();
+    let e1 = entered_tx.clone();
+    let e2 = entered_tx;
+    let t1 = rt.spawn(prepare_command_with(move || {
+        let _ = e1.send(());
+        let _ = rel1_rx.recv_timeout(Duration::from_secs(10));
+        Vec::new()
+    }));
+    let t2 = rt.spawn(prepare_command_with(move || {
+        let _ = e2.send(());
+        let _ = rel2_rx.recv_timeout(Duration::from_secs(10));
+        Vec::new()
+    }));
+    entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    let (probe_tx, probe_rx) = std_mpsc::channel();
+    rt.spawn(async move {
+        let _ = probe_tx.send(());
+    });
+    let probe_result = probe_rx.recv_timeout(Duration::from_secs(2));
+    let _ = rel1_tx.send(());
+    let _ = rel2_tx.send(());
+    probe_result.expect("async workers were starved by glow::live::prepare_command_with");
+    rt.block_on(async {
+        t1.await.unwrap().unwrap();
+        t2.await.unwrap().unwrap();
+    });
 }

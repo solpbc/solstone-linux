@@ -196,16 +196,31 @@ where
 //    snapshot and commands wake the absolute-deadline tick loop.
 // 6. desktop surfaces stop first, then observer capture/audio cleanup and sync.
 // 7. the linked owner closes streams and joins bridge/carrier tasks last, then releases its lock.
+const OBSERVER_RUNTIME_MIN_WORKERS: usize = 2;
+const OBSERVER_RUNTIME_MAX_WORKERS: usize = 4;
+
+fn build_observer_runtime_with(
+    parallelism: Option<usize>,
+) -> std::io::Result<tokio::runtime::Runtime> {
+    let workers = parallelism.map_or(OBSERVER_RUNTIME_MIN_WORKERS, |n| {
+        n.clamp(OBSERVER_RUNTIME_MIN_WORKERS, OBSERVER_RUNTIME_MAX_WORKERS)
+    });
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(workers)
+        .enable_all()
+        .build()
+}
+
 pub(crate) fn run_observer(
     config: Config,
     state_lock: PrivateStateLock,
     transport_enabled: bool,
     process_epoch: Option<ProcessEpoch>,
 ) -> i32 {
-    let runtime = match tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-    {
+    let parallelism = std::thread::available_parallelism()
+        .ok()
+        .map(std::num::NonZeroUsize::get);
+    let runtime = match build_observer_runtime_with(parallelism) {
         Ok(runtime) => runtime,
         Err(error) => {
             tracing::error!(%error, "Failed to create observer runtime");
@@ -4385,5 +4400,24 @@ mod tests {
         audio.stop();
         assert!(matches!(audio.state, LazyAudioState::NotStarted));
         assert!(!audio.audio_available());
+    }
+
+    #[test]
+    fn observer_runtime_clamps_workers_between_two_and_four() {
+        for (parallelism, expected) in [
+            (None, 2),
+            (Some(1), 2),
+            (Some(2), 2),
+            (Some(4), 4),
+            (Some(8), 4),
+            (Some(32), 4),
+        ] {
+            let runtime = build_observer_runtime_with(parallelism).unwrap();
+            assert_eq!(
+                runtime.metrics().num_workers(),
+                expected,
+                "parallelism={parallelism:?}"
+            );
+        }
     }
 }

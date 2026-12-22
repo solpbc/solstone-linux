@@ -519,6 +519,106 @@ fn package_check_verdict_matches_contract() {
     assert_eq!(parse_data_id("data nope e30="), None);
 }
 
+#[test]
+fn system_launcher_command_and_spawn_offload_blocking_work_off_two_worker_runtime() {
+    use std::sync::mpsc as std_mpsc;
+
+    struct BlockingLauncher {
+        entered: std_mpsc::Sender<()>,
+        release: Mutex<std_mpsc::Receiver<()>>,
+    }
+
+    impl Launcher for BlockingLauncher {
+        fn check(&self) -> BoxFuture<'_, bool> {
+            Box::pin(async { true })
+        }
+
+        fn spawn(&self) -> io::Result<HelperIo> {
+            let _ = self.entered.send(());
+            let _ = self
+                .release
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(10));
+            let (app_write, _test_read) = tokio::io::duplex(64);
+            let (_test_write, app_read) = tokio::io::duplex(64);
+            Ok(HelperIo {
+                input: Box::pin(app_write),
+                output: Box::pin(BufReader::new(app_read)),
+                child: None,
+            })
+        }
+    }
+
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
+
+    // Part A: hold 2 concurrent `SystemLauncher::command_with_env_async` probes on a
+    // 2-worker runtime; probe from outside Tokio's timer driver so starvation fails cleanly.
+    let (entered_tx, entered_rx) = std_mpsc::channel();
+    let (rel1_tx, rel1_rx) = std_mpsc::channel();
+    let (rel2_tx, rel2_rx) = std_mpsc::channel();
+    let e1 = entered_tx.clone();
+    let e2 = entered_tx;
+    let t1 = rt.spawn(SystemLauncher::command_with_env_async(move || {
+        let _ = e1.send(());
+        let _ = rel1_rx.recv_timeout(Duration::from_secs(10));
+        Vec::new()
+    }));
+    let t2 = rt.spawn(SystemLauncher::command_with_env_async(move || {
+        let _ = e2.send(());
+        let _ = rel2_rx.recv_timeout(Duration::from_secs(10));
+        Vec::new()
+    }));
+    entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    let (probe_tx, probe_rx) = std_mpsc::channel();
+    rt.spawn(async move {
+        let _ = probe_tx.send(());
+    });
+    let probe_result = probe_rx.recv_timeout(Duration::from_secs(2));
+    let _ = rel1_tx.send(());
+    let _ = rel2_tx.send(());
+    probe_result.expect("async workers were starved by command_with_env_async");
+    rt.block_on(async {
+        t1.await.unwrap().unwrap();
+        t2.await.unwrap().unwrap();
+    });
+
+    // Part B: hold 2 concurrent `spawn_launcher` calls on a 2-worker runtime; probe from
+    // outside Tokio's timer driver so starvation fails cleanly.
+    let (s_entered_tx, s_entered_rx) = std_mpsc::channel();
+    let (s_rel1_tx, s_rel1_rx) = std_mpsc::channel();
+    let (s_rel2_tx, s_rel2_rx) = std_mpsc::channel();
+    let l1: Arc<dyn Launcher> = Arc::new(BlockingLauncher {
+        entered: s_entered_tx.clone(),
+        release: Mutex::new(s_rel1_rx),
+    });
+    let l2: Arc<dyn Launcher> = Arc::new(BlockingLauncher {
+        entered: s_entered_tx,
+        release: Mutex::new(s_rel2_rx),
+    });
+    let st1 = rt.spawn(spawn_launcher(l1));
+    let st2 = rt.spawn(spawn_launcher(l2));
+    s_entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    s_entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    let (s_probe_tx, s_probe_rx) = std_mpsc::channel();
+    rt.spawn(async move {
+        let _ = s_probe_tx.send(());
+    });
+    let s_probe_result = s_probe_rx.recv_timeout(Duration::from_secs(2));
+    let _ = s_rel1_tx.send(());
+    let _ = s_rel2_tx.send(());
+    s_probe_result.expect("async workers were starved by spawn_launcher");
+    rt.block_on(async {
+        st1.await.unwrap().unwrap();
+        st2.await.unwrap().unwrap();
+    });
+}
+
 // ---------------------------------------------------------------------------
 // the whole open, against a fake journal and a fake window
 

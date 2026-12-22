@@ -64,7 +64,7 @@ fn write_stdout_json(val: &serde_json::Value) -> bool {
     true
 }
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() {
     let cli = Cli::parse();
     match cli.command {

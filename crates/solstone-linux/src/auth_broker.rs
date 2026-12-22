@@ -550,6 +550,14 @@ impl Default for AuthHandle {
     }
 }
 
+type UrlOpener = Arc<dyn Fn(&str) -> Result<(), String> + Send + Sync>;
+
+async fn open_authorize_url_async(opener: UrlOpener, authorize_url: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || (opener)(&authorize_url))
+        .await
+        .map_err(|_| "browser_open_failed".to_owned())?
+}
+
 impl AuthHandle {
     pub fn new() -> Self {
         Self::with_opener(
@@ -914,7 +922,11 @@ impl AuthHandle {
             Arc::clone(current)
         };
 
-        if (self.inner.open_url)(&authorize_url).is_err() {
+        let opener = Arc::clone(&self.inner.open_url);
+        if open_authorize_url_async(opener, authorize_url)
+            .await
+            .is_err()
+        {
             session
                 .settle(SessionOutcome::Error("browser_open_failed"))
                 .await;
@@ -1299,6 +1311,63 @@ mod tests {
                 CallbackValidation::Rejected { status: *expected }
             );
         }
+    }
+
+    #[test]
+    fn open_authorize_url_offloads_blocking_opener_off_two_worker_runtime() {
+        use std::sync::mpsc as std_mpsc;
+
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .unwrap();
+        let (entered_tx, entered_rx) = std_mpsc::channel();
+        let (rel1_tx, rel1_rx) = std_mpsc::channel();
+        let (rel2_tx, rel2_rx) = std_mpsc::channel();
+        let rel1_rx = std::sync::Mutex::new(rel1_rx);
+        let rel2_rx = std::sync::Mutex::new(rel2_rx);
+        let e1 = entered_tx.clone();
+        let e2 = entered_tx;
+        let o1: UrlOpener = Arc::new(move |_| {
+            let _ = e1.send(());
+            let _ = rel1_rx
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(10));
+            Ok(())
+        });
+        let o2: UrlOpener = Arc::new(move |_| {
+            let _ = e2.send(());
+            let _ = rel2_rx
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(10));
+            Ok(())
+        });
+        let t1 = rt.spawn(open_authorize_url_async(
+            o1,
+            "https://provider.example/auth".to_owned(),
+        ));
+        let t2 = rt.spawn(open_authorize_url_async(
+            o2,
+            "https://provider.example/auth".to_owned(),
+        ));
+        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+
+        let (probe_tx, probe_rx) = std_mpsc::channel();
+        rt.spawn(async move {
+            let _ = probe_tx.send(());
+        });
+        let probe_result = probe_rx.recv_timeout(Duration::from_secs(2));
+        let _ = rel1_tx.send(());
+        let _ = rel2_tx.send(());
+        probe_result.expect("async workers were starved by open_authorize_url_async");
+        rt.block_on(async {
+            t1.await.unwrap().unwrap();
+            t2.await.unwrap().unwrap();
+        });
     }
 
     #[cfg(feature = "full-tests")]
@@ -2006,6 +2075,125 @@ mod tests {
                     .await
                     .is_err()
             );
+        }
+
+        #[test]
+        fn authorize_offloads_blocking_opener_off_two_worker_runtime() {
+            use std::sync::mpsc as std_mpsc;
+
+            let rt = tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .enable_all()
+                .build()
+                .unwrap();
+            let (entered_tx, entered_rx) = std_mpsc::channel();
+            let (rel1_tx, rel1_rx) = std_mpsc::channel();
+            let (rel2_tx, rel2_rx) = std_mpsc::channel();
+            let rel1_rx = std::sync::Mutex::new(rel1_rx);
+            let rel2_rx = std::sync::Mutex::new(rel2_rx);
+            let e1 = entered_tx.clone();
+            let e2 = entered_tx;
+            let h1 = AuthHandle::with_opener(
+                move |_| {
+                    let _ = e1.send(());
+                    let _ = rel1_rx
+                        .lock()
+                        .unwrap()
+                        .recv_timeout(Duration::from_secs(10));
+                    Err("blocked-test".to_owned())
+                },
+                Duration::from_secs(10),
+            );
+            let h2 = AuthHandle::with_opener(
+                move |_| {
+                    let _ = e2.send(());
+                    let _ = rel2_rx
+                        .lock()
+                        .unwrap()
+                        .recv_timeout(Duration::from_secs(10));
+                    Err("blocked-test".to_owned())
+                },
+                Duration::from_secs(10),
+            );
+            let (sid1, sid2) = rt.block_on(async {
+                let (_, sid1) = h1
+                    .prepare(
+                        ":1.50",
+                        &json!({
+                            "type": "auth.prepare",
+                            "id": "off1",
+                            "preferences": [{"mode": "loopback", "host": "localhost", "path": "/cb", "port": 0}]
+                        })
+                        .to_string(),
+                    )
+                    .await;
+                let (_, sid2) = h2
+                    .prepare(
+                        ":1.51",
+                        &json!({
+                            "type": "auth.prepare",
+                            "id": "off2",
+                            "preferences": [{"mode": "loopback", "host": "localhost", "path": "/cb", "port": 0}]
+                        })
+                        .to_string(),
+                    )
+                    .await;
+                (sid1.unwrap(), sid2.unwrap())
+            });
+            let t1 = rt.spawn({
+                let h1 = h1.clone();
+                async move {
+                    h1.authorize(
+                        ":1.50",
+                        &json!({
+                            "type": "auth.authorize",
+                            "id": "a1",
+                            "session_id": sid1,
+                            "authorize_url": "https://provider.example/auth",
+                            "expected_state": "s1",
+                            "timeout_seconds": 5.0
+                        })
+                        .to_string(),
+                    )
+                    .await
+                }
+            });
+            let t2 = rt.spawn({
+                let h2 = h2.clone();
+                async move {
+                    h2.authorize(
+                        ":1.51",
+                        &json!({
+                            "type": "auth.authorize",
+                            "id": "a2",
+                            "session_id": sid2,
+                            "authorize_url": "https://provider.example/auth",
+                            "expected_state": "s2",
+                            "timeout_seconds": 5.0
+                        })
+                        .to_string(),
+                    )
+                    .await
+                }
+            });
+            entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+
+            let (probe_tx, probe_rx) = std_mpsc::channel();
+            rt.spawn(async move {
+                let _ = probe_tx.send(());
+            });
+            let probe_result = probe_rx.recv_timeout(Duration::from_secs(2));
+            let _ = rel1_tx.send(());
+            let _ = rel2_tx.send(());
+            probe_result.expect("async workers were starved by AuthHandle::authorize");
+
+            rt.block_on(async {
+                let r1: Value = serde_json::from_str(&t1.await.unwrap()).unwrap();
+                let r2: Value = serde_json::from_str(&t2.await.unwrap()).unwrap();
+                assert_eq!(r1["reason"], "browser_open_failed");
+                assert_eq!(r2["reason"], "browser_open_failed");
+            });
         }
     }
 }
