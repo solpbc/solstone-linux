@@ -44,6 +44,7 @@ pub struct Observer1<C: Clock, O: ObserverCommands> {
     pub tile_view: crate::tile_view::TileViewHandle,
     pub(crate) notices: crate::notices::NoticesHandle,
     pub held_segments: crate::sync::HeldSegmentRemover,
+    pub(crate) agent_sessions_wake: crate::agent_sessions::WakeSignal,
 }
 impl<C: Clock, O: ObserverCommands> Observer1<C, O> {
     fn with_snapshot<R>(&self, f: impl FnOnce(&StateSnapshot) -> R) -> R {
@@ -507,10 +508,22 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
         self.tile_view.close();
     }
     async fn agent_sessions_status(&self) -> String {
-        crate::agent_sessions::control(self.config.state_dir(), "", "status").await
+        crate::agent_sessions::control(
+            self.config.state_dir(),
+            "",
+            "status",
+            &self.agent_sessions_wake,
+        )
+        .await
     }
     async fn agent_sessions_set(&self, agent: String, action: String) -> String {
-        crate::agent_sessions::control(self.config.state_dir(), &agent, &action).await
+        crate::agent_sessions::control(
+            self.config.state_dir(),
+            &agent,
+            &action,
+            &self.agent_sessions_wake,
+        )
+        .await
     }
     fn obsidian_state(&self) -> String {
         self.obsidian.state_json()
@@ -799,6 +812,7 @@ mod tests {
                 tile_view: crate::tile_view::TileViewHandle::default(),
                 notices: crate::notices::NoticesHandle::default(),
                 held_segments: crate::sync::HeldSegmentRemover::default(),
+                agent_sessions_wake: Default::default(),
             },
             commands,
             clock,
@@ -902,6 +916,7 @@ mod tests {
             tile_view: crate::tile_view::TileViewHandle::default(),
             notices: crate::notices::NoticesHandle::default(),
             held_segments: crate::sync::HeldSegmentRemover::default(),
+            agent_sessions_wake: Default::default(),
         };
         let mut xml = String::new();
         service.introspect_to_writer(&mut xml, 0);
@@ -954,6 +969,7 @@ mod tests {
             tile_view: crate::tile_view::TileViewHandle::default(),
             notices: crate::notices::NoticesHandle::default(),
             held_segments: crate::sync::HeldSegmentRemover::default(),
+            agent_sessions_wake: Default::default(),
         };
         let first = service.segment_timer();
         now.store(101, std::sync::atomic::Ordering::Release);

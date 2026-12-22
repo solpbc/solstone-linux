@@ -15,6 +15,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - in the background, the solstone app no longer keeps asking screen-lock or idle services that aren't running on your desktop, and cuts back repeated session and display checks.
 - on a desktop that can't show a panel icon, the solstone app stops refreshing it until one is available. when a panel icon is shown, it updates only when what it shows changes. the app also reuses unchanged local status files instead of re-reading them on every check.
 - when the solstone app is stopped in the background, its open window checks less often whether the app is running. while your desktop reports the window as minimized, it stops waking up to refresh. the window also stops re-reading local settings during a resize, and reuses live status for Obsidian, screenshots, and folders instead of re-reading their local status files while the app is running.
+- when Claude Code and Codex are off, not importing, and have nothing waiting to sync, the solstone app pauses its background check for them after pairing instead of re-checking every five seconds. that check resumes when you turn one on or start a one-time import.
 
 ## [2.0.78] - 2026-12-22
 

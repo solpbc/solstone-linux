@@ -821,6 +821,7 @@ pub fn run() -> i32 {
                     eprintln!("{}", text!("linux.agents.troublesub"));
                     return 1;
                 }
+                poke_agent_sessions_daemon();
                 let response = match op {
                     "on" => message!("linux.agents.cli.turnedon","agent"=>name),
                     "off" => message!("linux.agents.cli.turnedoff","agent"=>name),
@@ -926,6 +927,26 @@ struct SetupOptions {
 enum Control {
     Pause(Option<u64>),
     Resume,
+}
+
+/// Best-effort bounded wake for the running daemon after a local `sessions` CLI edit.
+/// If no session bus or running daemon is reachable, the daemon's 15 s stamp fallback
+/// picks up the change on disk.
+fn poke_agent_sessions_daemon() {
+    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    else {
+        return;
+    };
+    runtime.block_on(async {
+        let _ = tokio::time::timeout(std::time::Duration::from_millis(300), async {
+            let client = crate::dbus_client::ControlClient::session().await.ok()?;
+            let _ = client.agent_sessions_status().await;
+            Some(())
+        })
+        .await;
+    });
 }
 
 /// Pause and resume from a terminal.

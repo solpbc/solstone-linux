@@ -467,10 +467,12 @@ fn run_capture(
     let snapshot = Arc::new(Mutex::new(initial_snapshot.clone()));
     let (states, tray_receiver) = WatchStateSink::channel(initial_snapshot);
     crate::source_intake::ensure(&config.state_dir());
+    let agent_sessions_wake = crate::agent_sessions::WakeSignal::default();
     let agent_task = runtime.spawn(crate::agent_sessions::run(
         config.state_dir(),
         Arc::clone(&upload),
         tray_receiver.clone(),
+        agent_sessions_wake.clone(),
     ));
     let (obsidian, obsidian_task) = crate::obsidian::start(
         runtime,
@@ -869,6 +871,7 @@ fn run_capture(
                 sync.facts_handle(),
                 sync.segment_sources_handle(),
             ),
+            agent_sessions_wake,
         },
     );
     let initialized = !stopped.load(Ordering::Acquire);
