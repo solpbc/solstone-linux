@@ -342,7 +342,7 @@ linux.copy.ofscreenshotsinyourjournal = 你的 journal 里已有 { $done } / { $
 
 linux.copy.on = 开
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = 打开你的 journal 里的网络应用，并获取配对链接。
+linux.copy.openthenetworkappinyourjournalandgetapairi = 打开你的 journal 里的网络视图，并获取配对链接。
 
 linux.copy.openyourjournal = 打开你的 journal
 
@@ -878,7 +878,7 @@ linux.pair.cancel = 取消
 
 linux.pair.continue = 继续
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = 还有一步：检查你的 journal 标记。{ $ws1 }{ $ws2 }你的 journal 标记：{ $spoken }{ $ws1 }{ $ws1 }你的 journal 会在网络应用里显示同一个标记。两边的标记应完全一致。{ $ws1 }这和你的 journal 一致吗？输入 { $literal3 } 或 { $literal4 }：{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = 还有一步：检查你的 journal 标记。{ $ws1 }{ $ws2 }你的 journal 标记：{ $spoken }{ $ws1 }{ $ws1 }你的 journal 会在网络视图里显示同一个标记。两边的标记应完全一致。{ $ws1 }这和你的 journal 一致吗？输入 { $literal3 } 或 { $literal4 }：{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = 还有一步：检查你的 journal 标记。{ $ws1 }{ $ws2 }你的 journal 标记：目前不可用{ $ws1 }{ $ws1 }无法验证。{ $ws1 }这台电脑无法算出你的 journal 标记，因此无法比对。只有确定链接来自你的 journal，才可使用 { $literal3 }。{ $ws1 }输入 { $literal3 } 继续配对，或输入 { $literal4 } 停止：{ $ws1 }
 
@@ -1026,7 +1026,7 @@ linux.shared.copy.connected = 已连接
 
 linux.shared.copy.status = 状态
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = 你的 journal 会在网络应用里显示同一个标记。两边的标记应完全一致。
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = 你的 journal 会在网络视图里显示同一个标记。两边的标记应完全一致。
 
 linux.shared.health.unknown = 未知
 
@@ -1042,7 +1042,7 @@ linux.shared.pair.notpaired = 未配对。
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup 无法在这里询问你的 journal 的标记。在终端中运行它，或用 --mark "word word" 给出标记的两个词。
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = 你的 journal 的网络应用所显示标记的两个词。没有终端可询问你时需要。
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = 你的 journal 的网络视图所显示标记的两个词。没有终端可询问你时需要。
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = 输入 { $literal1 } 继续配对，或输入 { $literal2 } 停止：{ $ws3 }
 
@@ -2963,7 +2963,7 @@ linux.pair.checking = 正在检查连接…
 
 linux.pair.cleared = 已清除这台电脑上未完成的配对。从你的 journal 获取新的配对链接。
 
-linux.pair.compare = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络应用中的标记比对。
+linux.pair.compare = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络视图中的标记比对。
 
 linux.pair.connected = 已连接到你的 journal
 
@@ -3001,7 +3001,7 @@ linux.pair.link = 使用新链接
 
 linux.pair.local = 与这台电脑上的 journal 配对？
 
-linux.pair.localcheck = 配对前，检查你的 journal 网络应用中的标记。
+linux.pair.localcheck = 配对前，检查你的 journal 网络视图中的标记。
 
 linux.pair.localfail = 无法验证这台电脑上的 journal。在同一个电脑登录账户下打开你的 journal，然后重试。
 
@@ -3021,7 +3021,7 @@ linux.pair.stopapp = 运行此命令前，先停止 solstone 应用，运行后�
 
 linux.pair.storage = 无法在这台电脑上读取或保存配对详细信息。
 
-linux.pair.terminal = 输入你的 journal 网络应用中的完整标记。你可以只按顺序输入词和数字，中间用空格分隔。
+linux.pair.terminal = 输入你的 journal 网络视图中的完整标记。你可以只按顺序输入词和数字，中间用空格分隔。
 
 linux.pair.unfinished = 配对未确认
 
@@ -3208,3 +3208,7 @@ linux.screenshots.unreadablegeneric = 无法读取截图文件夹。
 linux.welcome.back = ‹ 返回
 linux.welcome.connectsubmit = 连接
 linux.welcome.startingdetail = 正在启动 solstone 应用，以便你粘贴配对链接。
+
+linux.desktop.anothercopyisalreadyrunning = solstone 应用的另一个实例已在运行（占用 { $busname }），因此此次未启动。如需查看状态，运行：{ $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = 警告{ $ws1 }firefox (snap){ $ws2 }你已设置桌面不允许 firefox 启动 solstone 应用，因此不会从中接收任何内容。如需再次询问，运行：{ $ws3 }{ $command }
+linux.window.startsatlogin = 登录这台电脑时，solstone 应用会启动。

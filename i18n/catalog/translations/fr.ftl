@@ -342,7 +342,7 @@ linux.copy.ofscreenshotsinyourjournal = captures d’écran dans ton journal : 
 
 linux.copy.on = activé
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = ouvre l’app réseau dans ton journal et obtiens un lien d’association.
+linux.copy.openthenetworkappinyourjournalandgetapairi = ouvre la vue réseau dans ton journal et obtiens un lien d’association.
 
 linux.copy.openyourjournal = ouvrir ton journal
 
@@ -878,7 +878,7 @@ linux.pair.cancel = annuler
 
 linux.pair.continue = continuer
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = encore une étape : vérifie la marque de ton journal.{ $ws1 }{ $ws2 }marque de ton journal : { $spoken }{ $ws1 }{ $ws1 }ton journal affiche cette même marque dans son app réseau. elle doit correspondre exactement.{ $ws1 }est-ce que ça correspond à ton journal ? saisis { $literal3 } ou { $literal4 } :{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = encore une étape : vérifie la marque de ton journal.{ $ws1 }{ $ws2 }marque de ton journal : { $spoken }{ $ws1 }{ $ws1 }ton journal affiche cette même marque dans sa vue réseau. elle doit correspondre exactement.{ $ws1 }est-ce que ça correspond à ton journal ? saisis { $literal3 } ou { $literal4 } :{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = encore une étape : vérifie la marque de ton journal.{ $ws1 }{ $ws2 }marque de ton journal : indisponible pour l’instant{ $ws1 }{ $ws1 }vérification impossible.{ $ws1 }cet ordinateur n’a pas pu déterminer la marque de ton journal. il n’y a donc rien à comparer. { $literal3 } seulement si tu sais que le lien vient de ton journal.{ $ws1 }saisis { $literal3 } pour associer quand même ou { $literal4 } pour arrêter :{ $ws1 }
 
@@ -1026,7 +1026,7 @@ linux.shared.copy.connected = connecté
 
 linux.shared.copy.status = état
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = ton journal affiche cette même marque dans son app réseau. elle doit correspondre exactement.
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = ton journal affiche cette même marque dans sa vue réseau. elle doit correspondre exactement.
 
 linux.shared.health.unknown = inconnu
 
@@ -1042,7 +1042,7 @@ linux.shared.pair.notpaired = non associé.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ne peut pas te demander la marque de ton journal ici. lance la commande dans un terminal ou indique les deux mots avec --mark "word word".
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = les deux mots de la marque affichée par l’app réseau de ton journal. nécessaires si aucun terminal ne permet de te les demander.
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = les deux mots de la marque affichée dans la vue réseau de ton journal. nécessaires sans terminal pour te poser la question.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = saisis { $literal1 } pour associer quand même ou { $literal2 } pour arrêter :{ $ws3 }
 
@@ -3134,7 +3134,7 @@ linux.pair.checking = vérification de la connexion en cours…
 
 linux.pair.cleared = l’association inachevée sur cet ordinateur a été effacée. obtiens un nouveau lien d’association dans ton journal.
 
-linux.pair.compare = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans l’app réseau de ton journal.
+linux.pair.compare = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans la vue réseau de ton journal.
 
 linux.pair.connected = connexion à ton journal établie
 
@@ -3172,7 +3172,7 @@ linux.pair.link = utiliser un nouveau lien
 
 linux.pair.local = associer le journal présent sur cet ordinateur ?
 
-linux.pair.localcheck = vérifie la marque dans l’app réseau de ton journal avant l’association.
+linux.pair.localcheck = vérifie la marque dans la vue réseau de ton journal avant l’association.
 
 linux.pair.localfail = impossible de vérifier le journal sur cet ordinateur. ouvre ton journal sous le même compte utilisateur sur cet ordinateur, puis réessaie.
 
@@ -3192,7 +3192,7 @@ linux.pair.stopapp = arrête l’app solstone avant d’exécuter cette commande
 
 linux.pair.storage = impossible de lire ou d’enregistrer les détails de l’association sur cet ordinateur.
 
-linux.pair.terminal = saisis la marque complète affichée dans l’app réseau de ton journal. tu peux taper uniquement les mots et les nombres dans l’ordre, séparés par des espaces.
+linux.pair.terminal = saisis la marque complète affichée dans la vue réseau de ton journal. tu peux taper uniquement les mots et les nombres dans l’ordre, séparés par des espaces.
 
 linux.pair.unfinished = l’association n’est pas confirmée
 
@@ -3383,3 +3383,7 @@ linux.screenshots.unreadablegeneric = impossible de lire le dossier de captures 
 linux.welcome.back = ‹ retour
 linux.welcome.connectsubmit = connecter
 linux.welcome.startingdetail = démarrage de l’app solstone pour que tu puisses coller un lien d’association.
+
+linux.desktop.anothercopyisalreadyrunning = une autre instance de l’app solstone est déjà en cours d’exécution (elle détient { $busname }). celle-ci n’a donc pas démarré. pour vérifier son état, exécute : { $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = av. { $ws1 }firefox (snap){ $ws2 }tu as demandé à ton bureau de ne pas laisser firefox démarrer l’app solstone, donc rien n’est reçu depuis ce navigateur. pour qu’il te le redemande, exécute :{ $ws3 }{ $command }
+linux.window.startsatlogin = l’app solstone démarre quand tu ouvres une session sur cet ordinateur.

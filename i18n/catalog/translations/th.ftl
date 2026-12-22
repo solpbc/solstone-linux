@@ -556,7 +556,7 @@ linux.copy.omittedbytes = { $count ->
 
 linux.copy.on = เปิด
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = เปิดแอปเครือข่ายใน journal ของคุณและรับลิงก์จับคู่
+linux.copy.openthenetworkappinyourjournalandgetapairi = เปิดหน้าเครือข่ายใน journal ของคุณและรับลิงก์จับคู่
 
 linux.copy.openyourjournal = เปิด journal ของคุณ
 
@@ -1602,7 +1602,7 @@ linux.pair.cancel = ยกเลิก
 
 linux.pair.continue = ดำเนินการต่อ
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal ของคุณ: { $spoken }{ $ws1 }{ $ws1 }journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายควรตรงกันทุกประการ{ $ws1 }ตรงกับ journal ของคุณไหม? พิมพ์ { $literal3 } หรือ { $literal4 }:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal: { $spoken }{ $ws1 }{ $ws1 }journal แสดงเครื่องหมายเดียวกันในหน้าเครือข่าย ควรตรงกันทุกประการ{ $ws1 }ตรงกับ journal ของคุณไหม? พิมพ์ { $literal3 } หรือ { $literal4 }:{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = อีกขั้นเดียว: ตรวจเครื่องหมายของ journal ของคุณ{ $ws1 }{ $ws2 }เครื่องหมายของ journal ของคุณ: ตอนนี้ยังแสดงไม่ได้{ $ws1 }{ $ws1 }ตรวจสอบไม่ได้{ $ws1 }คอมพิวเตอร์นี้ระบุเครื่องหมายของ journal ของคุณไม่ได้ จึงไม่มีเครื่องหมายให้เทียบ พิมพ์ { $literal3 } เฉพาะเมื่อแน่ใจว่าลิงก์มาจาก journal ของคุณ{ $ws1 }พิมพ์ { $literal3 } เพื่อจับคู่ต่อแม้ยังไม่ได้ยืนยัน หรือ { $literal4 } เพื่อหยุด:{ $ws1 }
 
@@ -1768,7 +1768,7 @@ linux.shared.copy.connected = เชื่อมต่อแล้ว
 
 linux.shared.copy.status = สถานะ
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = journal ของคุณแสดงเครื่องหมายเดียวกันในแอปเครือข่าย เครื่องหมายต้องตรงกันทุกประการ
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = journal ของคุณแสดงเครื่องหมายเดียวกันในหน้าเครือข่าย ต้องตรงกันทุกประการ
 
 linux.shared.health.unknown = ไม่ทราบ
 
@@ -1784,7 +1784,7 @@ linux.shared.pair.notpaired = ยังไม่ได้จับคู่
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ถามคุณเรื่องเครื่องหมายของ journal ที่นี่ไม่ได้ เรียกใช้ในเทอร์มินัล หรือระบุคำทั้งสองในเครื่องหมายด้วย --mark "word word"
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = คำทั้งสองในเครื่องหมายที่แอปเครือข่ายใน journal ของคุณแสดง ต้องระบุเมื่อไม่มีเทอร์มินัลให้ถาม
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = คำทั้งสองในเครื่องหมายที่หน้าเครือข่ายใน journal ของคุณแสดง ต้องระบุเมื่อไม่มีเทอร์มินัลให้ถาม
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = พิมพ์ { $literal1 } เพื่อจับคู่ต่อแม้ยังไม่ได้ยืนยัน หรือ { $literal2 } เพื่อหยุด:{ $ws3 }
 
@@ -2932,7 +2932,7 @@ linux.pair.checking = กำลังตรวจสอบการเชื่�
 
 linux.pair.cleared = ล้างการจับคู่ที่ยังไม่เสร็จบนคอมพิวเตอร์เครื่องนี้แล้ว รับลิงก์จับคู่ใหม่จาก journal ของคุณ
 
-linux.pair.compare = เปรียบเทียบรูปภาพทั้งสองรูป สีและมุมของรูป และคำทั้งสองคำ กับเครื่องหมายในแอปเครือข่ายของ journal ของคุณ
+linux.pair.compare = เปรียบเทียบรูปภาพทั้งสองรูป สีและมุมของรูป และคำทั้งสองคำ กับเครื่องหมายในหน้าเครือข่ายของ journal ของคุณ
 
 linux.pair.connected = เชื่อมต่อกับ journal ของคุณแล้ว
 
@@ -2970,7 +2970,7 @@ linux.pair.link = ใช้ลิงก์ใหม่
 
 linux.pair.local = จับคู่กับ journal บนคอมพิวเตอร์เครื่องนี้ไหม?
 
-linux.pair.localcheck = ตรวจสอบเครื่องหมายในแอปเครือข่ายของ journal ของคุณก่อนจับคู่
+linux.pair.localcheck = ตรวจสอบเครื่องหมายในหน้าเครือข่ายของ journal ของคุณก่อนจับคู่
 
 linux.pair.localfail = ยืนยัน journal บนคอมพิวเตอร์เครื่องนี้ไม่ได้ เปิด journal ของคุณภายใต้บัญชีเข้าสู่ระบบคอมพิวเตอร์เดียวกัน แล้วลองอีกครั้ง
 
@@ -2990,7 +2990,7 @@ linux.pair.stopapp = หยุดแอป solstone ก่อนเรียก�
 
 linux.pair.storage = อ่านหรือบันทึกรายละเอียดการจับคู่บนคอมพิวเตอร์เครื่องนี้ไม่ได้
 
-linux.pair.terminal = ป้อนเครื่องหมายแบบเต็มจากแอปเครือข่ายของ journal ของคุณ คุณพิมพ์เฉพาะคำและตัวเลขตามลำดับโดยคั่นด้วยช่องว่างได้
+linux.pair.terminal = ป้อนเครื่องหมายแบบเต็มจากหน้าเครือข่ายของ journal ของคุณ คุณพิมพ์เฉพาะคำและตัวเลขตามลำดับโดยคั่นด้วยช่องว่างได้
 
 linux.pair.unfinished = ยังไม่ได้ยืนยันการจับคู่
 
@@ -3177,3 +3177,7 @@ linux.screenshots.unreadablegeneric = อ่านโฟลเดอร์ภา
 linux.welcome.back = ‹ ย้อนกลับ
 linux.welcome.connectsubmit = เชื่อมต่อ
 linux.welcome.startingdetail = กำลังเริ่มแอป solstone เพื่อให้คุณวางลิงก์จับคู่ได้
+
+linux.desktop.anothercopyisalreadyrunning = แอป solstone อีกตัวกำลังทำงานอยู่ (ถือครอง { $busname }) จึงไม่ได้เริ่มตัวนี้ หากต้องการตรวจสอบ ให้รันคำสั่ง: { $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = เตือน{ $ws1 }firefox (snap){ $ws2 }คุณตั้งค่าเดสก์ท็อปไม่ให้ firefox เปิดแอป solstone จึงไม่ได้รับข้อมูลจาก firefox หากต้องการให้ถามอีกครั้ง ให้รัน:{ $ws3 }{ $command }
+linux.window.startsatlogin = แอป solstone จะเริ่มทำงานเมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้

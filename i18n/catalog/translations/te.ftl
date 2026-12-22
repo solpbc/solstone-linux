@@ -324,7 +324,7 @@ linux.copy.ofscreenshotsinyourjournal = మీ జర్నల్‌లో { $do
 
 linux.copy.on = ఆన్
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = మీ జర్నల్‌లో నెట్‌వర్క్ యాప్ తెరిచి, పెయిరింగ్ లింక్ తీసుకోండి.
+linux.copy.openthenetworkappinyourjournalandgetapairi = జర్నల్ నెట్‌వర్క్ వీక్షణ తెరిచి, పెయిరింగ్ లింక్ తీసుకోండి.
 
 linux.copy.openyourjournal = మీ జర్నల్‌ను తెరవండి
 
@@ -860,7 +860,7 @@ linux.pair.cancel = రద్దు చేయండి
 
 linux.pair.continue = కొనసాగించండి
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = ఇంకో అడుగు: మీ జర్నల్ మార్క్‌ను సరిచూడండి.{ $ws1 }{ $ws2 }మీ జర్నల్ మార్క్: { $spoken }{ $ws1 }{ $ws1 }మీ జర్నల్ తన నెట్‌వర్క్ యాప్‌లో ఇదే మార్క్‌ను చూపిస్తుంది. అది సరిగ్గా సరిపోవాలి.{ $ws1 }ఇది మీ జర్నల్‌తో సరిపోతుందా? { $literal3 } లేదా { $literal4 } టైప్ చేయండి:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = ఇంకో అడుగు: మీ జర్నల్ మార్క్‌ను సరిచూడండి.{ $ws1 }{ $ws2 }మీ జర్నల్ మార్క్: { $spoken }{ $ws1 }{ $ws1 }మీ జర్నల్ తన నెట్‌వర్క్ వీక్షణలో ఇదే మార్క్‌ను చూపిస్తుంది. అది సరిగ్గా సరిపోవాలి.{ $ws1 }ఇది మీ జర్నల్‌తో సరిపోతుందా? { $literal3 } లేదా { $literal4 } టైప్ చేయండి:{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = ఇంకో అడుగు: మీ జర్నల్ మార్క్‌ను సరిచూడండి.{ $ws1 }{ $ws2 }మీ జర్నల్ మార్క్: ఇప్పుడు అందుబాటులో లేదు{ $ws1 }{ $ws1 }ధృవీకరించలేకపోయింది.{ $ws1 }ఈ కంప్యూటర్ మీ జర్నల్ మార్క్‌ను తేల్చలేకపోయింది, కాబట్టి పోల్చడానికి ఏమీ లేదు. లింక్ మీ జర్నల్ నుండి వచ్చిందని మీకు ఖచ్చితంగా తెలిస్తేనే { $literal3 }.{ $ws1 }అయినా పెయిర్ చేయడానికి { $literal3 } టైప్ చేయండి, లేదా ఆపడానికి { $literal4 }:{ $ws1 }
 
@@ -1008,7 +1008,7 @@ linux.shared.copy.connected = కనెక్ట్ అయి ఉంది
 
 linux.shared.copy.status = స్థితి
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = మీ జర్నల్ తన నెట్‌వర్క్ యాప్‌లో ఇదే మార్క్ చూపిస్తుంది. అది కచ్చితంగా సరిపోవాలి.
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = మీ జర్నల్ నెట్‌వర్క్ వీక్షణలో ఇదే మార్క్ చూపిస్తుంది. అది కచ్చితంగా సరిపోవాలి.
 
 linux.shared.health.unknown = తెలియదు
 
@@ -1024,7 +1024,7 @@ linux.shared.pair.notpaired = పెయిర్ కాలేదు.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేదు. దీన్ని టర్మినల్‌లో రన్ చేయండి లేదా --mark "word word"తో మార్క్‌లోని రెండు పదాలను ఇవ్వండి.
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = మీ జర్నల్ నెట్‌వర్క్ యాప్ చూపించే మార్క్ యొక్క రెండు పదాలు. అడగడానికి టర్మినల్ లేనప్పుడు ఇది కావాలి.
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = మీ జర్నల్ నెట్‌వర్క్ వీక్షణ చూపే మార్క్‌లోని రెండు పదాలు. అడగడానికి టర్మినల్ లేనప్పుడు ఇది అవసరం.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = అయినా పెయిర్ చేయడానికి { $literal1 } టైప్ చేయండి, లేదా ఆపడానికి { $literal2 }:{ $ws3 }
 
@@ -3047,7 +3047,7 @@ linux.pair.checking = కనెక్షన్‌ను సరిచూస్త
 
 linux.pair.cleared = ఈ కంప్యూటర్‌లోని పూర్తి కాని పెయిరింగ్ తీసివేయబడింది. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ పొందండి.
 
-linux.pair.compare = రెండు చిత్రాలను, వాటి రంగులు, కోణాలను, అలాగే రెండు పదాలను మీ జర్నల్ నెట్‌వర్క్ యాప్‌లోని మార్క్‌తో పోల్చండి.
+linux.pair.compare = రెండు చిత్రాలను, వాటి రంగులు, కోణాలను, అలాగే రెండు పదాలను మీ జర్నల్ నెట్‌వర్క్ వీక్షణలోని మార్క్‌తో పోల్చండి.
 
 linux.pair.connected = మీ జర్నల్‌తో కనెక్ట్ అయి ఉంది
 
@@ -3085,7 +3085,7 @@ linux.pair.link = కొత్త లింక్ వాడండి
 
 linux.pair.local = ఈ కంప్యూటర్‌లోని జర్నల్‌తో పెయిరింగ్ చేయాలా?
 
-linux.pair.localcheck = పెయిరింగ్ చేసే ముందు మీ జర్నల్ నెట్‌వర్క్ యాప్‌లోని మార్క్‌ను సరిచూడండి.
+linux.pair.localcheck = పెయిరింగ్ చేసే ముందు మీ జర్నల్ నెట్‌వర్క్ వీక్షణలోని మార్క్‌ను సరిచూడండి.
 
 linux.pair.localfail = ఈ కంప్యూటర్‌లోని జర్నల్‌ను ధృవీకరించలేకపోయింది. అదే కంప్యూటర్ లాగిన్‌లో మీ జర్నల్‌ను తెరిచి, మళ్ళీ ప్రయత్నించండి.
 
@@ -3105,7 +3105,7 @@ linux.pair.stopapp = ఈ కమాండ్‌ను రన్ చేసే మ�
 
 linux.pair.storage = ఈ కంప్యూటర్‌లో పెయిరింగ్ వివరాలను చదవడం లేదా సేవ్ చేయడం సాధ్యం కాలేదు.
 
-linux.pair.terminal = మీ జర్నల్ నెట్‌వర్క్ యాప్ నుండి పూర్తి మార్క్‌ను ఎంటర్ చేయండి. మీరు కేవలం పదాలను, సంఖ్యలను మధ్యలో స్పేస్‌లతో వరుస క్రమంలో టైప్ చేయవచ్చు.
+linux.pair.terminal = మీ జర్నల్ నెట్‌వర్క్ వీక్షణ నుండి పూర్తి మార్క్‌ను ఎంటర్ చేయండి. మీరు కేవలం పదాలను, సంఖ్యలను మధ్యలో స్పేస్‌లతో వరుస క్రమంలో టైప్ చేయవచ్చు.
 
 linux.pair.unfinished = పెయిరింగ్ నిర్ధారణ కాలేదు
 
@@ -3294,3 +3294,7 @@ linux.screenshots.unreadablegeneric = స్క్రీన్‌షాట్‌
 linux.welcome.back = ‹ వెనుకకు
 linux.welcome.connectsubmit = కనెక్ట్ చేయండి
 linux.welcome.startingdetail = మీరు పెయిరింగ్ లింక్‌ను పేస్ట్ చేయగలిగేలా solstone యాప్ స్టార్ట్ అవుతోంది.
+
+linux.desktop.anothercopyisalreadyrunning = solstone యాప్ మరో కాపీ ఇప్పటికే నడుస్తోంది (అది { $busname } నామాన్ని కలిగి ఉంది), కాబట్టి ఇది స్టార్ట్ కాలేదు. దాన్ని సరిచూడటానికి ఇది రన్ చేయండి: { $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = హెచ్చరిక{ $ws1 }firefox (snap){ $ws2 }firefox ద్వారా solstone యాప్ స్టార్ట్ అవ్వకూడదని మీరు డెస్క్‌టాప్‌లో పెట్టారు, కాబట్టి దాని నుండి ఏదీ స్వీకరించడం లేదు. మళ్ళీ అడగడానికి ఇది రన్ చేయండి:{ $ws3 }{ $command }
+linux.window.startsatlogin = మీరు ఈ కంప్యూటర్‌లో లాగిన్ అయినప్పుడు solstone యాప్ స్టార్ట్ అవుతుంది.

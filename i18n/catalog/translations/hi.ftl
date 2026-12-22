@@ -342,7 +342,7 @@ linux.copy.ofscreenshotsinyourjournal = { $total } में से { $done } �
 
 linux.copy.on = चालू
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = अपने जर्नल में नेटवर्क ऐप खोलें और जोड़ी बनाने का लिंक लें।
+linux.copy.openthenetworkappinyourjournalandgetapairi = अपने जर्नल में नेटवर्क व्यू खोलें और जोड़ी बनाने का लिंक लें।
 
 linux.copy.openyourjournal = अपना जर्नल खोलें
 
@@ -878,7 +878,7 @@ linux.pair.cancel = रद्द करें
 
 linux.pair.continue = जारी रखें
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = एक कदम और: अपने जर्नल का निशान जाँचें।{ $ws1 }{ $ws2 }आपके जर्नल का निशान: { $spoken }{ $ws1 }{ $ws1 }आपका जर्नल अपने नेटवर्क ऐप में यही निशान दिखाता है। दोनों बिल्कुल एक जैसे होने चाहिए।{ $ws1 }क्या यह आपके जर्नल से मेल खाता है? { $literal3 } या { $literal4 } टाइप करें:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = एक कदम और: जर्नल का निशान जाँचें।{ $ws1 }{ $ws2 }आपके जर्नल का निशान: { $spoken }{ $ws1 }{ $ws1 }आपका जर्नल नेटवर्क व्यू में यही निशान दिखाता है। यह हूबहू मेल खाना चाहिए।{ $ws1 }क्या यह आपके जर्नल से मेल खाता है? { $literal3 } या { $literal4 } टाइप करें:{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = एक कदम और: अपने जर्नल का निशान जाँचें।{ $ws1 }{ $ws2 }आपके जर्नल का निशान: अभी उपलब्ध नहीं है{ $ws1 }{ $ws1 }पुष्टि नहीं हो सकी।{ $ws1 }यह कंप्यूटर आपके जर्नल का निशान पता नहीं कर सका, इसलिए तुलना के लिए कुछ नहीं है। { $literal3 } सिर्फ़ तभी चुनें जब यक़ीन हो कि लिंक आपके जर्नल से आया है।{ $ws1 }फिर भी जोड़ी बनाने के लिए { $literal3 } या रोकने के लिए { $literal4 } टाइप करें:{ $ws1 }
 
@@ -1026,7 +1026,7 @@ linux.shared.copy.connected = कनेक्शन है
 
 linux.shared.copy.status = स्थिति
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = आपका जर्नल अपने नेटवर्क ऐप में यही निशान दिखाता है। दोनों निशान बिल्कुल एक जैसे होने चाहिए।
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = आपका जर्नल अपने नेटवर्क व्यू में यही निशान दिखाता है। यह हूबहू मेल खाना चाहिए।
 
 linux.shared.health.unknown = मालूम नहीं
 
@@ -1042,7 +1042,7 @@ linux.shared.pair.notpaired = जोड़ी नहीं बनी।
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup यहाँ आपके जर्नल के निशान के बारे में नहीं पूछ सकता। उसे टर्मिनल में चलाएँ या --mark "word word" के साथ निशान के दोनों शब्द दें।
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = निशान के दोनों शब्द, जो आपके जर्नल का नेटवर्क ऐप दिखाता है। पूछने के लिए टर्मिनल न हो, तब इनकी ज़रूरत है।
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = आपके जर्नल के नेटवर्क व्यू में दिखने वाले निशान के दो शब्द। पूछने के लिए टर्मिनल न हो, तब इनकी ज़रूरत है।
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = फिर भी जोड़ी बनाने के लिए { $literal1 } या रोकने के लिए { $literal2 } टाइप करें:{ $ws3 }
 
@@ -3028,7 +3028,7 @@ linux.pair.checking = कनेक्शन की जाँच जारी ह
 
 linux.pair.cleared = इस कंप्यूटर पर जोड़ी बनाने की अधूरी प्रक्रिया हटा दी गई। अपने जर्नल से जोड़ी बनाने का नया लिंक लें।
 
-linux.pair.compare = दोनों तस्वीरों, उनके रंगों और कोणों, और दोनों शब्दों की तुलना अपने जर्नल के नेटवर्क ऐप के निशान से करें।
+linux.pair.compare = दोनों तस्वीरों, उनके रंगों और कोणों, और दोनों शब्दों की तुलना अपने जर्नल के नेटवर्क व्यू के निशान से करें।
 
 linux.pair.connected = आपके जर्नल से कनेक्शन है
 
@@ -3066,7 +3066,7 @@ linux.pair.link = नया लिंक इस्तेमाल करें
 
 linux.pair.local = इस कंप्यूटर पर मौजूद जर्नल से जोड़ी बनाएँ?
 
-linux.pair.localcheck = जोड़ी बनाने से पहले अपने जर्नल के नेटवर्क ऐप में निशान जाँचें।
+linux.pair.localcheck = जोड़ी बनाने से पहले अपने जर्नल के नेटवर्क व्यू में निशान जाँचें।
 
 linux.pair.localfail = इस कंप्यूटर पर मौजूद जर्नल की पुष्टि नहीं हो सकी। उसी कंप्यूटर लॉगिन में अपना जर्नल खोलें और फिर कोशिश करें।
 
@@ -3086,7 +3086,7 @@ linux.pair.stopapp = यह कमांड चलाने से पहले 
 
 linux.pair.storage = इस कंप्यूटर पर जोड़ी बनाने का विवरण पढ़ा या सहेजा नहीं जा सका।
 
-linux.pair.terminal = अपने जर्नल के नेटवर्क ऐप से पूरा निशान दर्ज करें। आप क्रम से सिर्फ़ शब्द और नंबर टाइप कर सकते हैं, उनके बीच स्पेस देकर।
+linux.pair.terminal = अपने जर्नल के नेटवर्क व्यू से पूरा निशान दर्ज करें। बीच में स्पेस देकर सिर्फ़ शब्दों और नंबरों को क्रम से टाइप किया जा सकता है।
 
 linux.pair.unfinished = जोड़ी की पुष्टि नहीं हुई है
 
@@ -3275,3 +3275,7 @@ linux.screenshots.unreadablegeneric = स्क्रीनशॉट फ़ो�
 linux.welcome.back = ‹ वापस
 linux.welcome.connectsubmit = कनेक्ट करें
 linux.welcome.startingdetail = solstone ऐप शुरू हो रहा है ताकि आप जोड़ी बनाने का लिंक पेस्ट कर सकें।
+
+linux.desktop.anothercopyisalreadyrunning = solstone ऐप की एक और कॉपी पहले से चल रही है (उसके पास { $busname } है), इसलिए यह कॉपी शुरू नहीं हुई। इसकी जाँच के लिए चलाएँ: { $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = चेतावनी{ $ws1 }firefox (snap){ $ws2 }आपने डेस्कटॉप को firefox से solstone ऐप शुरू करने की अनुमति न देने के लिए कहा है, इसलिए इससे कुछ नहीं लिया जाता। फिर से पूछने के लिए चलाएँ:{ $ws3 }{ $command }
+linux.window.startsatlogin = इस कंप्यूटर पर लॉग इन करने पर solstone ऐप शुरू होता है।

@@ -342,7 +342,7 @@ linux.copy.ofscreenshotsinyourjournal = မျက်နှာပြင်ပု�
 
 linux.copy.on = ဖွင့်
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = ဂျာနယ်ထဲရှိ ကွန်ရက်အက်ပ်ကို ဖွင့်ပြီး တွဲချိတ်လင့်ခ် ရယူပါ။
+linux.copy.openthenetworkappinyourjournalandgetapairi = ဂျာနယ်ရှိ ကွန်ရက် မြင်ကွင်းဖွင့်ပြီး တွဲချိတ်လင့်ခ် ရယူပါ။
 
 linux.copy.openyourjournal = ဂျာနယ်ကို ဖွင့်
 
@@ -878,7 +878,7 @@ linux.pair.cancel = ပယ်ဖျက်
 
 linux.pair.continue = ဆက်လုပ်
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = နောက်တစ်ဆင့်: ဂျာနယ်အမှတ်အသားကို စစ်ပါ။{ $ws1 }{ $ws2 }ဂျာနယ်အမှတ်အသား: { $spoken }{ $ws1 }{ $ws1 }ဂျာနယ်၏ ကွန်ရက်အက်ပ်တွင် ဤအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။{ $ws1 }ယင်းသည် ဂျာနယ်နှင့် ကိုက်ညီပါသလား။ { $literal3 } သို့မဟုတ် { $literal4 } ရိုက်ထည့်ပါ:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = နောက်တစ်ဆင့်: ဂျာနယ်အမှတ်အသားကို စစ်ပါ။{ $ws1 }{ $ws2 }ဂျာနယ်အမှတ်အသား: { $spoken }{ $ws1 }{ $ws1 }ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းတွင် ဤအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။{ $ws1 }ယင်းသည် ဂျာနယ်နှင့် ကိုက်ညီပါသလား။ { $literal3 } သို့မဟုတ် { $literal4 } ရိုက်ထည့်ပါ:{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = နောက်တစ်ဆင့်: ဂျာနယ်အမှတ်အသားကို စစ်ပါ။{ $ws1 }{ $ws2 }ဂျာနယ်အမှတ်အသား: ယခု မရနိုင်ပါ{ $ws1 }{ $ws1 }အတည်မပြုနိုင်ခဲ့ပါ။{ $ws1 }ဤကွန်ပျူတာက ဂျာနယ်အမှတ်အသားကို မဖော်ထုတ်နိုင်ခဲ့သဖြင့် နှိုင်းယှဉ်စရာ မရှိပါ။ လင့်ခ်သည် ဂျာနယ်မှ လာကြောင်း သေချာမှသာ { $literal3 } ဟု ရိုက်ထည့်ပါ။{ $ws1 }ဆက်တွဲချိတ်ရန် { $literal3 } သို့မဟုတ် ရပ်ရန် { $literal4 } ရိုက်ထည့်ပါ:{ $ws1 }
 
@@ -1026,7 +1026,7 @@ linux.shared.copy.connected = ချိတ်ဆက်ထားသည်
 
 linux.shared.copy.status = အခြေအနေ
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = ဂျာနယ်၏ ကွန်ရက်အက်ပ်တွင် ဤအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းတွင် ဤအမှတ်အသားကို ပြထားသည်။ အတိအကျ ကိုက်ညီရမည်။
 
 linux.shared.health.unknown = မသိရသေးပါ
 
@@ -1042,7 +1042,7 @@ linux.shared.pair.notpaired = မတွဲချိတ်ထားပါ။
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup က ဂျာနယ်အမှတ်အသားအကြောင်း ဤနေရာတွင် မမေးနိုင်ပါ။ တာမီနယ်တွင် လုပ်ဆောင်ပါ၊ သို့မဟုတ် --mark "word word" နှင့် အမှတ်အသား စကားလုံးနှစ်လုံးကို ထည့်ပါ။
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = ဂျာနယ်၏ ကွန်ရက်အက်ပ်တွင် ပြထားသည့် အမှတ်အသား စကားလုံးနှစ်လုံး။ မေးစရာ တာမီနယ် မရှိလျှင် လိုအပ်သည်။
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းတွင် ပြထားသည့် အမှတ်အသား စကားလုံးနှစ်လုံး။ မေးရန် တာမီနယ် မရှိလျှင် လိုအပ်သည်။
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = ဆက်တွဲချိတ်ရန် { $literal1 } သို့မဟုတ် ရပ်ရန် { $literal2 } ရိုက်ထည့်ပါ:{ $ws3 }
 
@@ -2973,7 +2973,7 @@ linux.pair.checking = ချိတ်ဆက်မှုကို စစ်ဆေ
 
 linux.pair.cleared = ဤကွန်ပျူတာပေါ်ရှိ မပြီးသေးသည့် တွဲချိတ်မှုကို ရှင်းလင်းပြီးပါပြီ။ သင့်ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပါ။
 
-linux.pair.compare = ပုံနှစ်ပုံလုံး၊ ၎င်းတို့၏ အရောင်နှင့် ထောင့်များ၊ စကားလုံးနှစ်လုံးလုံးကို သင့်ဂျာနယ်၏ ကွန်ရက်အက်ပ်ရှိ အမှတ်အသားနှင့် နှိုင်းယှဉ်ပါ။
+linux.pair.compare = ပုံနှစ်ပုံလုံး၊ ၎င်းတို့၏ အရောင်နှင့် ထောင့်များ၊ စကားလုံးနှစ်လုံးလုံးကို သင့်ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းရှိ အမှတ်အသားနှင့် နှိုင်းယှဉ်ပါ။
 
 linux.pair.connected = ဂျာနယ်နှင့် ချိတ်ဆက်ထားသည်
 
@@ -3011,7 +3011,7 @@ linux.pair.link = လင့်ခ်အသစ် သုံး
 
 linux.pair.local = ဤကွန်ပျူတာပေါ်ရှိ ဂျာနယ်နှင့် တွဲချိတ်မည်လား။
 
-linux.pair.localcheck = မတွဲချိတ်မီ သင့်ဂျာနယ်၏ ကွန်ရက်အက်ပ်ရှိ အမှတ်အသားကို စစ်ဆေးပါ။
+linux.pair.localcheck = မတွဲချိတ်မီ သင့်ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းရှိ အမှတ်အသားကို စစ်ဆေးပါ။
 
 linux.pair.localfail = ဤကွန်ပျူတာပေါ်ရှိ ဂျာနယ်ကို အတည်ပြုမရပါ။ ကွန်ပျူတာစနစ်ထဲ လက်ရှိဝင်ထားသည့် အကောင့်ဖြင့်ပင် သင့်ဂျာနယ်ကို ဖွင့်ပြီး ထပ်စမ်းပါ။
 
@@ -3031,7 +3031,7 @@ linux.pair.stopapp = ဤကွန်မန်းကို မလုပ်ဆေ�
 
 linux.pair.storage = ဤကွန်ပျူတာတွင် တွဲချိတ်မှု အသေးစိတ်ကို ဖတ်မရပါ သို့မဟုတ် သိမ်းမရပါ။
 
-linux.pair.terminal = သင့်ဂျာနယ်၏ ကွန်ရက်အက်ပ်မှ အမှတ်အသား အပြည့်အစုံကို ထည့်ပါ။ စကားလုံးများနှင့် ဂဏန်းများကိုသာ နေရာလပ်ဖြင့် ခြား၍ အစဉ်လိုက် ရိုက်ထည့်နိုင်သည်။
+linux.pair.terminal = သင့်ဂျာနယ်၏ ကွန်ရက် မြင်ကွင်းမှ အမှတ်အသား အပြည့်အစုံကို ထည့်ပါ။ စကားလုံးများနှင့် ဂဏန်းများကိုသာ နေရာလပ်ဖြင့် ခြား၍ အစဉ်လိုက် ရိုက်ထည့်နိုင်သည်။
 
 linux.pair.unfinished = တွဲချိတ်မှု အတည်မပြုရသေးပါ
 
@@ -3218,3 +3218,7 @@ linux.screenshots.unreadablegeneric = မျက်နှာပြင်ပုံ
 linux.welcome.back = ‹ နောက်သို့
 linux.welcome.connectsubmit = ချိတ်ဆက်
 linux.welcome.startingdetail = တွဲချိတ်လင့်ခ် ကူးထည့်နိုင်ရန် solstone အက်ပ်ကို စတင်နေသည်။
+
+linux.desktop.anothercopyisalreadyrunning = solstone အက်ပ်၏ အခြားတစ်ခု လည်ပတ်နေပြီးသား ဖြစ်သဖြင့် (ယင်းက { $busname } ကို ကိုင်ထားသည်) ဤအက်ပ် မစတင်ခဲ့ပါ။ စစ်ဆေးရန် လုပ်ဆောင်ပါ: { $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = သတိပေး{ $ws1 }firefox (snap){ $ws2 }firefox မှ solstone အက်ပ်ကို စတင်ခွင့်မပြုရန် ဒက်စတော့တွင် သတ်မှတ်ထားသဖြင့် ၎င်းမှ မည်သည့်အရာမျှ လက်မခံပါ။ ပြန်မေးရန် လုပ်ဆောင်ပါ:{ $ws3 }{ $command }
+linux.window.startsatlogin = ဤကွန်ပျူတာ စနစ်ထဲဝင်သည့်အခါ solstone အက်ပ် စတင်လည်ပတ်မည်။

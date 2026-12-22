@@ -561,7 +561,7 @@ linux.copy.omittedbytes = { $count ->
 
 linux.copy.on = an
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = öffne die Netzwerk-App in deinem Journal und hol einen Kopplungslink.
+linux.copy.openthenetworkappinyourjournalandgetapairi = öffne die Ansicht Netzwerk in deinem Journal und hole einen Kopplungslink.
 
 linux.copy.openyourjournal = dein Journal öffnen
 
@@ -1630,7 +1630,7 @@ linux.pair.cancel = abbrechen
 
 linux.pair.continue = fortfahren
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = noch ein Schritt: prüfe die mark deines Journals.{ $ws1 }{ $ws2 }mark deines Journals: { $spoken }{ $ws1 }{ $ws1 }dein Journal zeigt dieselbe mark in seiner Netzwerk-App. sie sollte genau übereinstimmen.{ $ws1 }stimmt das mit deinem Journal überein? gib { $literal3 } oder { $literal4 } ein:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = noch ein Schritt: prüfe die mark deines Journals.{ $ws1 }{ $ws2 }mark deines Journals: { $spoken }{ $ws1 }{ $ws1 }dein Journal zeigt dieselbe mark in seiner Ansicht Netzwerk. sie sollte genau übereinstimmen.{ $ws1 }stimmt das mit deinem Journal überein? gib { $literal3 } oder { $literal4 } ein:{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = noch ein Schritt: prüfe die mark deines Journals.{ $ws1 }{ $ws2 }mark deines Journals: gerade nicht verfügbar{ $ws1 }{ $ws1 }das konnte nicht überprüft werden.{ $ws1 }dieser Computer konnte die mark deines Journals nicht erkennen, deshalb gibt es nichts zum Vergleichen. { $literal3 } nur, wenn du sicher bist, dass der Link aus deinem Journal kommt.{ $ws1 }gib { $literal3 } ein, um trotzdem zu koppeln, oder { $literal4 }, um aufzuhören:{ $ws1 }
 
@@ -1800,7 +1800,7 @@ linux.shared.copy.connected = verbunden
 
 linux.shared.copy.status = Status
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = dein Journal zeigt dieselbe mark in seiner Netzwerk-App. sie sollte genau übereinstimmen.
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = dein Journal zeigt dieselbe mark in seiner Ansicht Netzwerk. sie sollte genau übereinstimmen.
 
 linux.shared.health.unknown = unbekannt
 
@@ -1816,7 +1816,7 @@ linux.shared.pair.notpaired = nicht gekoppelt.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup kann dich hier nicht nach der mark deines Journals fragen. führe es in einem Terminal aus oder gib die zwei Wörter der mark mit --mark "word word" an.
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = die zwei Wörter der mark, die die Netzwerk-App deines Journals zeigt. nötig, wenn die Abfrage im Terminal nicht möglich ist.
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = die zwei Wörter der mark, die die Ansicht Netzwerk deines Journals zeigt. nötig, wenn die Abfrage im Terminal nicht möglich ist.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = gib { $literal1 } ein, um trotzdem zu koppeln, oder { $literal2 }, um aufzuhören:{ $ws3 }
 
@@ -3032,7 +3032,7 @@ linux.pair.checking = Verbindung wird geprüft…
 
 linux.pair.cleared = die nicht abgeschlossene Kopplung auf diesem Computer wurde entfernt. hol dir einen neuen Kopplungslink aus deinem Journal.
 
-linux.pair.compare = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Netzwerk-App deines Journals.
+linux.pair.compare = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Ansicht Netzwerk deines Journals.
 
 linux.pair.connected = verbunden mit deinem Journal
 
@@ -3070,7 +3070,7 @@ linux.pair.link = neuen Link verwenden
 
 linux.pair.local = mit dem Journal auf diesem Computer koppeln?
 
-linux.pair.localcheck = prüfe die mark in der Netzwerk-App deines Journals, bevor du koppelst.
+linux.pair.localcheck = prüfe die mark in der Ansicht Netzwerk deines Journals, bevor du koppelst.
 
 linux.pair.localfail = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
 
@@ -3090,7 +3090,7 @@ linux.pair.stopapp = beende die solstone-App, bevor du diesen Befehl ausführst,
 
 linux.pair.storage = die Kopplungsdetails auf diesem Computer konnten nicht gelesen oder gespeichert werden.
 
-linux.pair.terminal = gib die vollständige mark aus der Netzwerk-App deines Journals ein. du kannst auch nur die Wörter und Zahlen der Reihe nach eingeben, mit Leerzeichen dazwischen.
+linux.pair.terminal = gib die vollständige mark aus der Ansicht Netzwerk deines Journals ein. du kannst auch nur die Wörter und Zahlen der Reihe nach eingeben, mit Leerzeichen dazwischen.
 
 linux.pair.unfinished = die Kopplung ist nicht bestätigt
 
@@ -3279,3 +3279,7 @@ linux.screenshots.unreadablegeneric = der Bildschirmfotos-Ordner kann nicht gele
 linux.welcome.back = ‹ zurück
 linux.welcome.connectsubmit = verbinden
 linux.welcome.startingdetail = die solstone-App wird gestartet, damit du einen Kopplungslink einfügen kannst.
+
+linux.desktop.anothercopyisalreadyrunning = eine weitere Instanz der solstone-App läuft bereits (sie hält { $busname }), daher wurde diese nicht gestartet. um sie zu prüfen, führe aus: { $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = warn{ $ws1 }Firefox (snap){ $ws2 }du hast deinem Desktop untersagt, Firefox die solstone-App starten zu lassen, daher wird nichts von dort entgegengenommen. um erneut gefragt zu werden, führe aus:{ $ws3 }{ $command }
+linux.window.startsatlogin = die solstone-App startet, wenn du dich an diesem Computer anmeldest.

@@ -342,7 +342,7 @@ linux.copy.ofscreenshotsinyourjournal = { $done } de { $total } capturas de pant
 
 linux.copy.on = activado
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = abre la app de red en tu diario y obtén un enlace de vinculación.
+linux.copy.openthenetworkappinyourjournalandgetapairi = abre la vista de red en tu diario y obtén un enlace de vinculación.
 
 linux.copy.openyourjournal = abrir tu diario
 
@@ -878,7 +878,7 @@ linux.pair.cancel = cancelar
 
 linux.pair.continue = continuar
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = un paso más: revisa la marca de tu diario.{ $ws1 }{ $ws2 }la marca de tu diario: { $spoken }{ $ws1 }{ $ws1 }tu diario muestra la misma marca en su app de red. debe coincidir exactamente.{ $ws1 }¿coincide con tu diario? escribe { $literal3 } o { $literal4 }:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = un paso más: revisa la marca de tu diario.{ $ws1 }{ $ws2 }la marca de tu diario: { $spoken }{ $ws1 }{ $ws1 }tu diario muestra esta misma marca en su vista de red. debe coincidir exactamente.{ $ws1 }¿coincide con tu diario? escribe { $literal3 } o { $literal4 }:{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = un paso más: revisa la marca de tu diario.{ $ws1 }{ $ws2 }la marca de tu diario: no disponible en este momento{ $ws1 }{ $ws1 }no se pudo verificar.{ $ws1 }en esta computadora no se pudo determinar la marca de tu diario, así que no hay nada que comparar. { $literal3 } solo si tienes la certeza de que el enlace vino de tu diario.{ $ws1 }escribe { $literal3 } para vincular de todos modos, o { $literal4 } para detener:{ $ws1 }
 
@@ -1026,7 +1026,7 @@ linux.shared.copy.connected = conectado
 
 linux.shared.copy.status = estado
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = tu diario muestra esta misma marca en su app de red. debe coincidir exactamente.
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = tu diario muestra esta misma marca en su vista de red. debe coincidir exactamente.
 
 linux.shared.health.unknown = desconocido
 
@@ -1042,7 +1042,7 @@ linux.shared.pair.notpaired = sin vincular.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup no puede preguntarte aquí por la marca de tu diario. ejecútalo en una terminal o indica las dos palabras de la marca con --mark "word word".
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = las dos palabras de la marca que muestra la app de red de tu diario. se necesitan cuando no hay una terminal en la que preguntarte.
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = las dos palabras de la marca que muestra la vista de red de tu diario. se necesitan cuando no hay una terminal en la que preguntarte.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = escribe { $literal1 } para vincular de todos modos, o { $literal2 } para detener:{ $ws3 }
 
@@ -3124,7 +3124,7 @@ linux.pair.checking = revisando la conexión…
 
 linux.pair.cleared = se borró de esta computadora la vinculación sin terminar. obtén un nuevo enlace de vinculación en tu diario.
 
-linux.pair.compare = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la app de red de tu diario.
+linux.pair.compare = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la vista de red de tu diario.
 
 linux.pair.connected = conectado a tu diario
 
@@ -3162,7 +3162,7 @@ linux.pair.link = usar un nuevo enlace
 
 linux.pair.local = ¿vincular con el diario de esta computadora?
 
-linux.pair.localcheck = revisa la marca en la app de red de tu diario antes de vincular.
+linux.pair.localcheck = revisa la marca en la vista de red de tu diario antes de vincular.
 
 linux.pair.localfail = no se pudo verificar el diario de esta computadora. abre tu diario con el mismo usuario de la computadora y vuelve a intentarlo.
 
@@ -3182,7 +3182,7 @@ linux.pair.stopapp = detén la app de solstone antes de ejecutar este comando y 
 
 linux.pair.storage = no se pudieron leer ni guardar los detalles de la vinculación en esta computadora.
 
-linux.pair.terminal = ingresa la marca completa de la app de red de tu diario. puedes escribir solo las palabras y los números en orden, separados por espacios.
+linux.pair.terminal = ingresa la marca completa de la vista de red de tu diario. puedes escribir solo las palabras y los números en orden, separados por espacios.
 
 linux.pair.unfinished = la vinculación no está confirmada
 
@@ -3373,3 +3373,7 @@ linux.screenshots.unreadablegeneric = no se puede leer la carpeta de capturas de
 linux.welcome.back = ‹ atrás
 linux.welcome.connectsubmit = conectar
 linux.welcome.startingdetail = iniciando la app de solstone para que puedas pegar un enlace de vinculación.
+
+linux.desktop.anothercopyisalreadyrunning = ya se está ejecutando otra copia de la app de solstone (mantiene { $busname }), así que esta no se inició. para revisarla, ejecuta: { $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = aviso{ $ws1 }Firefox (snap){ $ws2 }le indicaste a tu escritorio que no permita que Firefox inicie la app de solstone, así que no se recibe nada de ahí. para que vuelva a preguntarte, ejecuta:{ $ws3 }{ $command }
+linux.window.startsatlogin = la app de solstone se inicia cuando inicias sesión en esta computadora.

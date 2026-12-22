@@ -482,7 +482,7 @@ linux.copy.omittedbytes = { $count ->
 
 linux.copy.on = attivo
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = apri l'app della rete nel tuo diario e ottieni un link di abbinamento.
+linux.copy.openthenetworkappinyourjournalandgetapairi = apri la vista rete nel tuo diario per un link di abbinamento.
 
 linux.copy.openyourjournal = apri il tuo diario
 
@@ -1224,7 +1224,7 @@ linux.pair.cancel = annulla
 
 linux.pair.continue = continua
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = ancora un passaggio: controlla la marca del tuo diario.{ $ws1 }{ $ws2 }marca del tuo diario: { $spoken }{ $ws1 }{ $ws1 }il tuo diario mostra la stessa marca nella sua app di rete. deve corrispondere esattamente.{ $ws1 }corrisponde al tuo diario? digita { $literal3 } o { $literal4 }:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = ancora un passaggio: controlla la marca del tuo diario.{ $ws1 }{ $ws2 }marca del tuo diario: { $spoken }{ $ws1 }{ $ws1 }il tuo diario mostra la stessa marca nella vista rete. dovrebbe essere identica.{ $ws1 }corrisponde al tuo diario? digita { $literal3 } o { $literal4 }:{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = ancora un passaggio: controlla la marca del tuo diario.{ $ws1 }{ $ws2 }marca del tuo diario: non disponibile ora{ $ws1 }{ $ws1 }non è stato possibile verificare.{ $ws1 }questo computer non ha potuto determinare la marca del tuo diario, quindi non c'è niente da confrontare. { $literal3 } solo se hai la certezza che il link provenga dal tuo diario.{ $ws1 }digita { $literal3 } per abbinare comunque, o { $literal4 } per fermarti:{ $ws1 }
 
@@ -1398,7 +1398,7 @@ linux.shared.copy.connected = connesso
 
 linux.shared.copy.status = stato
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = il tuo diario mostra la stessa marca nella sua app di rete. dovrebbe corrispondere esattamente.
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = il tuo diario mostra la stessa marca nella vista rete. dovrebbe essere identica.
 
 linux.shared.health.unknown = sconosciuto
 
@@ -1414,7 +1414,7 @@ linux.shared.pair.notpaired = non abbinato.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = qui setup non può chiederti la marca del tuo diario. eseguilo in un terminale oppure indica le due parole della marca con --mark "word word".
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = le due parole della marca mostrate nell'app di rete del tuo diario. servono quando non si può chiederti di inserirle in un terminale.
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = le due parole della marca nella vista rete del diario. servono senza un terminale per chiedertelo.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = digita { $literal1 } per abbinare comunque, o { $literal2 } per fermarti:{ $ws3 }
 
@@ -3134,7 +3134,7 @@ linux.pair.checking = controllo della connessione in corso…
 
 linux.pair.cleared = l'abbinamento incompleto su questo computer è stato cancellato. ottieni un nuovo link di abbinamento dal tuo diario.
 
-linux.pair.compare = confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nell'app di rete del tuo diario.
+linux.pair.compare = confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nella vista rete del tuo diario.
 
 linux.pair.connected = connesso al tuo diario
 
@@ -3172,7 +3172,7 @@ linux.pair.link = usa un nuovo link
 
 linux.pair.local = effettuare l'abbinamento con il diario su questo computer?
 
-linux.pair.localcheck = controlla la marca nell'app di rete del tuo diario prima dell'abbinamento.
+linux.pair.localcheck = controlla la marca nella vista rete del tuo diario prima dell'abbinamento.
 
 linux.pair.localfail = non è stato possibile verificare il diario su questo computer. apri il tuo diario con lo stesso account di accesso al computer e riprova.
 
@@ -3192,7 +3192,7 @@ linux.pair.stopapp = ferma l'app di solstone prima di eseguire questo comando, p
 
 linux.pair.storage = non è stato possibile leggere o salvare i dettagli dell'abbinamento su questo computer.
 
-linux.pair.terminal = inserisci la marca completa che trovi nell'app di rete del tuo diario. ti basta digitare le parole e i numeri in ordine, separati da spazi.
+linux.pair.terminal = inserisci la marca completa che trovi nella vista rete del tuo diario. ti basta digitare le parole e i numeri in ordine, separati da spazi.
 
 linux.pair.unfinished = l'abbinamento non è confermato
 
@@ -3383,3 +3383,7 @@ linux.screenshots.unreadablegeneric = non è stato possibile leggere la cartella
 linux.welcome.back = ‹ indietro
 linux.welcome.connectsubmit = connetti
 linux.welcome.startingdetail = avvio dell'app di solstone in corso per permetterti di incollare un link di abbinamento.
+
+linux.desktop.anothercopyisalreadyrunning = un'altra copia dell'app di solstone è già in esecuzione (occupa { $busname }), quindi questa non si è avviata. per controllarla, esegui: { $statuscommand }
+linux.doctor.warnfirefoxsnaprefusedaskagain = avviso{ $ws1 }firefox (snap){ $ws2 }hai impostato il desktop per non lasciare che firefox avvii l'app di solstone, quindi non viene preso nulla da firefox. per ricevere di nuovo la richiesta, esegui:{ $ws3 }{ $command }
+linux.window.startsatlogin = l'app di solstone si avvia quando accedi a questo computer.
