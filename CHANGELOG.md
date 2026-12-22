@@ -5,11 +5,14 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.78] - 2026-12-22
+
 ### Changed
 
 - the solstone icon in your app menu and dock now has a see-through center instead of a cream one, and its sun is slightly larger.
 - "this computer" now says so when the solstone app is set to start at login.
 - when you pair this computer, the solstone app now says "network view" for the part of your journal it used to call the "network app".
+- if your system language is german, spanish, french, hindi, italian, burmese, telugu, thai or simplified chinese, the labels added or reworded in 2.0.77 now show in it. the new login line on "this computer" is in english for now. the pairing lines that now say "network view" and the `solstone-linux doctor` warning that your desktop won't let firefox (snap) start the solstone app have gone back to english for now.
 
 ## [2.0.77] - 2026-12-21
 
