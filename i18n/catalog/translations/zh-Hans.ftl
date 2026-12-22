@@ -380,11 +380,11 @@ linux.copy.quitfailed = 无法停止 solstone 应用。重试。
 
 linux.copy.readinglogs = 正在读取日志…
 
-linux.copy.readrecentlogs = 阅读最近的日志
+linux.copy.readrecentlogs = 查看最近的日志
 
 linux.copy.readsettingsagain = 重新读取设置
 
-linux.copy.readthelogsbelowthenchoosewhethertosaveaco = 阅读下方的日志，然后选择是否保存副本。
+linux.copy.readthelogsbelowthenchoosewhethertosaveaco = 查看下方的日志，然后选择是否保存副本。
 
 linux.copy.readthesolstoneappsrecentlogsbeforesavinga = 保存副本用于支持报告前，先查看 solstone 应用的近期日志。这里不会发送任何内容。
 
@@ -498,7 +498,7 @@ linux.copy.statusunavailable = 状态不可用
 
 linux.copy.syncingjournal = 正在同步到你的 journal…
 
-linux.copy.takestmuxsessionsallit = 收下你的 { $literal1 } 会话，全部内容都会进入你的 journal。这台电脑上需要有 { $literal1 }，可通过 { $literal2 } 工作，没有桌面也可以。
+linux.copy.takestmuxsessionsallit = 收下你的 { $literal1 } 会话，全部内容都会进入你的 journal。这台电脑上需要有 { $literal1 }，通过 { $literal2 } 连接时也能用，没有桌面也可以。
 
 linux.copy.terminal = 终端
 
@@ -1058,7 +1058,7 @@ linux.state.terminalisoff = 终端已关闭
 
 linux.state.tmuxnotfound = { $literal1 } 未找到
 
-linux.state.waitingsolstonefortmuxisstillinstalled = 等待：solstone for { $literal1 } 仍然安装着。在应用中打开终端，或运行 `{ $literal2 } terminal on`，以把它迁过来
+linux.state.waitingsolstonefortmuxisstillinstalled = 等待：solstone for { $literal1 } 仍然安装着。在应用中开启终端，或运行 `{ $literal2 } terminal on`，即可把它迁过来
 
 linux.status.heldxsegmentsnotsent = 暂留：{ $value1 } 段未发送
 
@@ -1152,7 +1152,7 @@ linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } 不是 solstone f
 
 linux.terminal.takeoverrunner.couldnotsaveterminalsettings = 无法保存终端设置：{ $error }
 
-linux.terminal.takeoverrunner.couldnotturnterminalerror = 无法打开终端：{ $error }
+linux.terminal.takeoverrunner.couldnotturnterminalerror = 无法开启终端：{ $error }
 
 linux.tray.aboutsolstone = 关于 solstone
 
@@ -1541,7 +1541,7 @@ linux.cli.discardwaitingbrowserpages = 丢弃等待中的浏览器页面
 
 linux.cli.showwhetherterminaliswhat = 显示终端是否已开启，以及它在做什么
 
-linux.cli.turnterminal = 打开终端
+linux.cli.turnterminal = 开启终端
 
 linux.cli.turnterminaloff = 关闭终端
 
@@ -1958,7 +1958,7 @@ linux.folders.waiting = { $count } 项等待同步
 
 linux.folders.unpaired = 更改在这台电脑上等待，直到你连接 journal。
 
-linux.folders.journalupdate = 等待 journal 更新。更改在这台电脑上等待。
+linux.folders.journalupdate = 等待 journal 更新。更改暂留在这台电脑上。
 
 linux.folders.finishsetup = 完成 { $folder } 的设置。
 
@@ -2461,7 +2461,7 @@ linux.import.discovery.confirmregularkeepableunsized = 这个文件会传到你�
 
 linux.import.discovery.defermark = 先确认你的 journal 标记再查找导出。你仍可手动选择文件。
 
-linux.import.discovery.deferoffline = 目前无法连接你的 journal，因此此应用无法确认支持哪些导出格式。手动选择文件，或在连接后重试。
+linux.import.discovery.deferoffline = 目前连不上你的 journal，所以这个应用无法确认你的 journal 支持哪些导出格式。手动选择文件，或在连接后重试。
 
 linux.import.discovery.deferunpaired = 连接 journal 即可在这里查找导出。你的 journal 会告诉此应用支持哪些格式。你仍可手动选择文件。
 
@@ -2485,13 +2485,13 @@ linux.import.discovery.emptypartial = 在 { $folder } 中未找到支持的导�
 
 linux.import.discovery.heading = 查找导出
 
-linux.import.discovery.issueaccess = solstone 应用无法打开此项目。检查文件夹权限或选择其他文件夹。
+linux.import.discovery.issueaccess = solstone 应用无法打开此项。检查文件夹权限或选择其他文件夹。
 
-linux.import.discovery.issuechanged = 此项目自上次检查后已发生变化。查看更新后的详细信息并重新选择。
+linux.import.discovery.issuechanged = 此项自上次检查后已发生变化。查看更新后的详细信息并重新选择。
 
-linux.import.discovery.issuefailed = 无法为此项目做好导入准备。再次检查后再试一次。
+linux.import.discovery.issuefailed = 无法为此项做好导入准备。再次检查后再试一次。
 
-linux.import.discovery.issuegone = 该项目已不在 { $folder } 中。再次检查以刷新列表。
+linux.import.discovery.issuegone = 该项已不在 { $folder } 中。再次检查以刷新列表。
 
 linux.import.discovery.issueunavailable = 无法为此次导入确认你的 journal。检查 journal 连接后重试。
 
@@ -2629,7 +2629,7 @@ linux.import.discovery.splitgap = { $count ->
    *[other] 此处缺少第 { $missing } 卷，且总卷数未知。solstone 应用不会自动合并分卷。
 }
 
-linux.import.discovery.splitguidance = 为了顺畅导入，重新申请只包含所需产品的较小 Google Takeout 导出。
+linux.import.discovery.splitguidance = 为了顺畅导入，重新申请只包含所需产品的较小的 Google Takeout 导出。
 
 linux.import.discovery.splitheading = { $count ->
    *[other] 可能的分卷导出 · 找到 { $count } 个分卷
