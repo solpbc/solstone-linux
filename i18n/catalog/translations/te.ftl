@@ -1669,7 +1669,7 @@ linux.import.waitformark = మీరు మీ జర్నల్ మార్�
 
 linux.import.pairagain = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు దిగుమతులు ఇక్కడ వేచి ఉంటాయి.
 
-linux.import.waitforupdate = మీ జర్నల్ అప్‌డేట్ అయే వరకు దిగుమతులు వేచి ఉంటాయి.
+linux.import.waitforupdate = మీ జర్నల్ అప్‌డేట్ అయ్యే వరకు దిగుమతులు వేచి ఉంటాయి.
 
 linux.import.sendingtojournal = మీ జర్నల్‌కు పంపుతోంది.
 
@@ -1981,7 +1981,7 @@ linux.folders.overlapobsidian = మీ Obsidian వాల్ట్ ({ $name })
 
 linux.folders.overlapscreenshots = మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్ ({ $name })
 
-linux.folders.overlapfolder = మీ ఫోల్డర్: { $name }
+linux.folders.overlapfolder = మీ { $name } ఫోల్డర్‌
 
 linux.folders.whatcomesin = స్వీకరించేవి
 
@@ -2298,7 +2298,7 @@ linux.home.tile.a11y.hint = ఈ టైల్‌ను తెరుస్తు�
 
 linux.home.tile.a11y.kind = టైల్
 
-linux.home.tile.a11y.moved = { $count }లో { $position } స్థానానికి జరిపాం
+linux.home.tile.a11y.moved = { $count }లో { $position }వ స్థానానికి తరలింది
 
 linux.home.tile.menu.earlier = ముందుకు జరపండి
 
@@ -2306,11 +2306,11 @@ linux.home.tile.menu.later = తర్వాతికి జరపండి
 
 linux.home.tile.menu.unpin = హోమ్ నుండి తీసివేయండి
 
-linux.home.tile.offline = కనెక్ట్ అయాక తెరుస్తుంది
+linux.home.tile.offline = కనెక్ట్ అయ్యాక తెరుచుకుంటుంది
 
 linux.home.tile.origin.agent = { $agent } చేసింది
 
-linux.home.tile.origin.file = ఫైల్ నుండి చేర్చాం
+linux.home.tile.origin.file = ఫైల్ నుండి చేర్చినది
 
 linux.home.tile.origin.record = @{ $handle } నుండి
 
@@ -2520,7 +2520,7 @@ linux.import.discovery.heading = ఎగుమతులను కనుగొన�
 
 linux.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన్ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
-linux.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను చూసి మళ్ళీ ఎంచుకోండి.
+linux.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను సమీక్షించి మళ్ళీ ఎంచుకోండి.
 
 linux.import.discovery.issuefailed = ఈ అంశాన్ని దిగుమతి కోసం సిద్ధం చేయడం సాధ్యం కాలేదు. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
 
@@ -2584,9 +2584,9 @@ linux.import.discovery.otherheader = ఒకసారి తనిఖీ · { $fo
 
 linux.import.discovery.othersubnote = పునరావృత తనిఖీలు { $repeatfolder }లోనే ఉంటాయి.
 
-linux.import.discovery.overlaponetime = { $folder } "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు "ఫోల్డర్‌లు"లో సింక్‌ను మార్చదు.
+linux.import.discovery.overlaponetime = { $folder } "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతుల కోసం తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు "ఫోల్డర్‌లు"లో సింక్‌ను మార్చదు.
 
-linux.import.discovery.overlaprepeat = { $folder } "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది "ఫోల్డర్‌లు"లో సింక్ అవుతూనే ఉంటుంది.
+linux.import.discovery.overlaprepeat = { $folder } "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతుల కోసం తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది "ఫోల్డర్‌లు"లో సింక్ అవుతూనే ఉంటుంది.
 
 linux.import.discovery.oversizechip = చాలా పెద్దది
 
@@ -2678,7 +2678,7 @@ linux.import.discovery.splitunknown = { $count ->
 
 linux.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, వదిలివేసిన వాటి జాబితా తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
-linux.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు వదిలివేసిన వాటి సేవ్ చేసిన జాబితా తొలగించబడుతుంది. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
+linux.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు దానిలో వదిలివేసిన వాటి సేవ్ చేసిన జాబితా తొలగించబడుతుంది. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
 linux.import.discovery.switchconfirm = ఫోల్డర్ మార్చండి
 
@@ -3228,7 +3228,7 @@ linux.tile.moreoptions = మరిన్ని ఆప్షన్‌లు
 linux.tile.notice.busy = మీ జర్నల్‌లో చాలా టైల్‌లు తెరిచి ఉన్నాయి. మీరు వాడనిదాన్ని మూసివేయండి, లేదా తర్వాత మళ్ళీ ప్రయత్నించండి.
 linux.tile.notice.cantopenhere = ఈ కంప్యూటర్‌లో టైల్‌లు తెరుచుకోవు.
 linux.tile.notice.closed = ఈ టైల్ మూసుకుపోయింది. అది ఇంకా హోమ్‌లో ఉంటే మళ్ళీ తెరవండి.
-linux.tile.notice.offline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు. ఈ టైల్ తెరవడానికి మళ్ళీ కనెక్ట్ చేయండి.
+linux.tile.notice.offline = మీ జర్నల్‌తో ప్రస్తుతం కనెక్ట్ కాలేదు. ఈ టైల్ తెరవడానికి మళ్ళీ కనెక్ట్ చేయండి.
 linux.tile.reload = మళ్ళీ లోడ్ చేయండి
 linux.tile.reloadtile = టైల్ మళ్ళీ లోడ్ చేయండి
 linux.tile.unpin = హోమ్ నుండి తీసివేయండి
