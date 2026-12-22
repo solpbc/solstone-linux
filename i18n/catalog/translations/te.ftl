@@ -510,7 +510,7 @@ linux.copy.thesolstoneapprestartedwithyoursavedsettings = మీరు సేవ
 
 linux.copy.thewindowcouldntstartopenxfordetails = విండో స్టార్ట్ కాలేదు. వివరాల కోసం { $path } తెరవండి.
 
-linux.copy.thewindowcouldntstarttryopeningitagain = విండో స్టార్ట్ కాలేదు. దాన్ని మళ్ళీ తెరవడం ప్రయత్నించండి.
+linux.copy.thewindowcouldntstarttryopeningitagain = విండో స్టార్ట్ కాలేదు. దాన్ని మళ్ళీ తెరవడానికి ప్రయత్నించండి.
 
 linux.copy.thewindowneedsgtk46ornewercouldntloadits = విండోకు { $literal1 } 4.6 లేదా తర్వాతిది కావాలి. దాని డెస్క్‌టాప్ లైబ్రరీలను లోడ్ చేయలేకపోయింది. వివరాల కోసం { $path } తెరవండి.
 
@@ -898,7 +898,7 @@ linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } మాకు తెల
 
 linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } ఎక్స్‌టెన్షన్‌ను ఇన్‌స్టాల్ చేసింది, కానీ ఆన్ చేయలేకపోయింది
 
-linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } ఎక్స్‌టెన్షన్‌లు లోడ్ చేయకూడదని సెట్ అయి ఉంది, కాబట్టి ప్యానెల్ ఐకాన్ ఈ దారిన తిరిగి రాలేదు
+linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } ఎక్స్‌టెన్షన్‌లు లోడ్ చేయకూడదని సెట్ అయి ఉంది, కాబట్టి ప్యానెల్ ఐకాన్ ఈ దారిన తిరిగి రావడం సాధ్యం కాదు
 
 linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = ప్యానెల్ ఐకాన్ కనిపించాలంటే { $literal1 }కు ఒక ఎక్స్‌టెన్షన్ కావాలి. ఆ ఐకాన్ నుంచి పాజ్ చేయవచ్చు, కొనసాగించవచ్చు.
 
@@ -1012,7 +1012,7 @@ linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = మీ జర్
 
 linux.shared.health.unknown = తెలియదు
 
-linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేదు. దీన్ని టర్మినల్‌లో రన్ చేయండి లేదా --mark "word word"తో మార్క్‌లోని రెండు పదాలను ఇవ్వండి.
+linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేకపోతోంది. దీన్ని టర్మినల్‌లో రన్ చేయండి లేదా --mark "word word"తో మార్క్‌లోని రెండు పదాలను ఇవ్వండి.
 
 linux.shared.pair.couldntverify = ధృవీకరించలేకపోయింది.
 
@@ -1022,7 +1022,7 @@ linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = మీ జర్�
 
 linux.shared.pair.notpaired = పెయిర్ కాలేదు.
 
-linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేదు. దీన్ని టర్మినల్‌లో రన్ చేయండి లేదా --mark "word word"తో మార్క్‌లోని రెండు పదాలను ఇవ్వండి.
+linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup ఇక్కడ మీ జర్నల్ మార్క్ గురించి అడగలేకపోతోంది. దీన్ని టర్మినల్‌లో రన్ చేయండి లేదా --mark "word word"తో మార్క్‌లోని రెండు పదాలను ఇవ్వండి.
 
 linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = మీ జర్నల్ నెట్‌వర్క్ వీక్షణ చూపే మార్క్‌లోని రెండు పదాలు. అడగడానికి టర్మినల్ లేనప్పుడు ఇది అవసరం.
 
@@ -1372,8 +1372,8 @@ linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
 linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
 
 linux.copy.attentioncount = { $count ->
-    [one] { $formatted } శ్రద్ధ కావాలి
-   *[other] { $formatted } శ్రద్ధ కావాలి
+    [one] { $formatted } అంశానికి శ్రద్ధ కావాలి
+   *[other] { $formatted } అంశాలకు శ్రద్ధ కావాలి
 }
 
 linux.copy.lastdeliveryvalue = చివరి చేరవేత: { $value }
@@ -1441,7 +1441,7 @@ linux.screenshots.bringcount = { $count ->
 }
 
 linux.screenshots.refusedcount = { $count ->
-    [one] 1 స్క్రీన్‌షాట్ లోపలికి రాలేదు, కాబట్టి అది ఫోల్డర్‌లోనే ఉంటుంది.
+    [one] 1 స్క్రీన్‌షాట్ లోపలికి రాదు, కాబట్టి అది ఫోల్డర్‌లోనే ఉంటుంది.
    *[other] { $formatted } స్క్రీన్‌షాట్‌లు లోపలికి రావు, కాబట్టి అవి ఫోల్డర్‌లోనే ఉంటాయి.
 }
 
@@ -1527,7 +1527,7 @@ linux.cli.turnterminal = టర్మినల్ ఆన్ చేయండి
 
 linux.cli.turnterminaloff = టర్మినల్ ఆఫ్ చేయండి
 
-linux.cli.moveexistingsolstonetmuxinto = ఇప్పటికే ఉన్న { $command0 } కోసం solstoneను ఈ యాప్‌లోకి తరలించండి
+linux.cli.moveexistingsolstonetmuxinto = { $command0 } కోసం ఇప్పటికే ఉన్న solstoneను ఈ యాప్‌లోకి తరలించండి
 
 linux.cli.agreewithoutbeingasked = అడగకుండా అంగీకరించడం
 
@@ -2097,7 +2097,7 @@ linux.folders.mount.toggle = ఈ మౌంట్ చేసిన డ్రైవ
 
 linux.folders.mount.offnote = మౌంట్ చేసిన డ్రైవ్‌లోని ఫైల్‌ను చదివితే అది నెట్‌వర్క్ ద్వారా డౌన్‌లోడ్ కావచ్చు. అందుకే మీరు దీన్ని ఆన్ చేసే వరకు solstone యాప్ ఆ డ్రైవ్‌లోని ఫైళ్లను చదవదు.
 
-linux.folders.mount.onnote = మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే, ఒకసారి కొన్నింటిని చదువుతుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
+linux.folders.mount.onnote = మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే, కొన్ని కొన్నిగా చదువుతుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
 
 linux.folders.mount.waitingoff =
     { $count ->
@@ -2151,11 +2151,11 @@ linux.folders.mount.confirmtitle = ఈ మౌంట్ చేసిన డ్ర
 
 linux.folders.mount.confirmsize =
     { $count ->
-        [one] దీనితో solstone యాప్ ఈ మౌంట్ చేసిన డ్రైవ్ నుండి { $formatted } ఫైల్ (సుమారు { $size }) చదవగలదు. అది నెట్‌వర్క్ ద్వారా డౌన్‌లోడ్ కావచ్చు. సరిపోతే మీ జర్నల్‌కు చేర్చగలదు. మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే ఒకసారి కొన్నింటిని చదువుతుంది. ఫైల్ మీ జర్నల్‌కు చేరగానే solstone యాప్ తన తాత్కాలిక కాపీని తీసివేస్తుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
-       *[other] దీనితో solstone యాప్ ఈ మౌంట్ చేసిన డ్రైవ్ నుండి { $formatted } ఫైళ్లు (సుమారు { $size }) చదవగలదు. అవి నెట్‌వర్క్ ద్వారా డౌన్‌లోడ్ కావచ్చు. సరిపోయేవి మీ జర్నల్‌కు చేర్చగలదు. మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే ఒకసారి కొన్నింటిని చదువుతుంది. ప్రతి ఫైల్ మీ జర్నల్‌కు చేరగానే solstone యాప్ దాని తాత్కాలిక కాపీని తీసివేస్తుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
+        [one] దీనితో solstone యాప్ ఈ మౌంట్ చేసిన డ్రైవ్ నుండి { $formatted } ఫైల్ (సుమారు { $size }) చదవగలదు. అది నెట్‌వర్క్ ద్వారా డౌన్‌లోడ్ కావచ్చు. సరిపోతే మీ జర్నల్‌కు చేర్చగలదు. మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే కొన్ని కొన్నిగా చదువుతుంది. ఫైల్ మీ జర్నల్‌కు చేరగానే solstone యాప్ తన తాత్కాలిక కాపీని తీసివేస్తుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
+       *[other] దీనితో solstone యాప్ ఈ మౌంట్ చేసిన డ్రైవ్ నుండి { $formatted } ఫైళ్లు (సుమారు { $size }) చదవగలదు. అవి నెట్‌వర్క్ ద్వారా డౌన్‌లోడ్ కావచ్చు. సరిపోయేవి మీ జర్నల్‌కు చేర్చగలదు. మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే కొన్ని కొన్నిగా చదువుతుంది. ప్రతి ఫైల్ మీ జర్నల్‌కు చేరగానే solstone యాప్ దాని తాత్కాలిక కాపీని తీసివేస్తుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
     }
 
-linux.folders.mount.confirmempty = దీనితో solstone యాప్ ఈ ఫోల్డర్‌లో మీ ఎంపికలకు సరిపడగల ఫైళ్లను మౌంట్ చేసిన డ్రైవ్ నుండి చదవగలదు. అవి నెట్‌వర్క్ ద్వారా డౌన్‌లోడ్ కావచ్చు. సరిపోయేవి మీ జర్నల్‌కు చేర్చగలదు. మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే ఒకసారి కొన్నింటిని చదువుతుంది. ప్రతి ఫైల్ మీ జర్నల్‌కు చేరగానే solstone యాప్ దాని తాత్కాలిక కాపీని తీసివేస్తుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
+linux.folders.mount.confirmempty = దీనితో solstone యాప్ ఈ ఫోల్డర్‌లో మీ ఎంపికలకు సరిపడగల ఫైళ్లను మౌంట్ చేసిన డ్రైవ్ నుండి చదవగలదు. అవి నెట్‌వర్క్ ద్వారా డౌన్‌లోడ్ కావచ్చు. సరిపోయేవి మీ జర్నల్‌కు చేర్చగలదు. మీరు ఎంచుకున్న రకాలు, పరిధికి సరిపడగల ఫైళ్లను మాత్రమే కొన్ని కొన్నిగా చదువుతుంది. ప్రతి ఫైల్ మీ జర్నల్‌కు చేరగానే solstone యాప్ దాని తాత్కాలిక కాపీని తీసివేస్తుంది. మౌంట్ స్వయంగా కాష్‌లో పెట్టిన కాపీని అదే తొలగించే వరకు అది ఉంటుంది.
 
 linux.folders.mount.confirmaction = ఈ మౌంట్ నుండి చదవండి
 
@@ -2191,7 +2191,7 @@ linux.addmore.localscreenshotsdesc = ఈ కంప్యూటర్‌లో �
 
 linux.addmore.localterminaldesc = ఈ కంప్యూటర్‌లో tmux సెషన్‌లు
 
-linux.addmore.offlinenote = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. ఈ కంప్యూటర్‌లోని మూలాలు, ఫైల్ దిగుమతులు ఇంకా పనిచేస్తాయి.
+linux.addmore.offlinenote = ప్రస్తుతం మీ జర్నల్‌తో కనెక్ట్ కాలేదు. ఈ కంప్యూటర్‌లోని మూలాలు, ఫైల్ దిగుమతులు ఇంకా పనిచేస్తాయి.
 
 linux.addmore.openfailed = ప్రస్తుతం మీ జర్నల్‌ను తెరవలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
@@ -2406,7 +2406,7 @@ linux.folders.photos.waitingdevice =
        *[other] ఈ కంప్యూటర్‌లో { $display } ఫోటోలు వేచి ఉన్నాయి
     }
 
-linux.import.discovery.a11ydismiss = { $name } తీసివేయండి
+linux.import.discovery.a11ydismiss = { $name } వదిలివేయండి
 
 linux.import.discovery.a11yimport = { $name } దిగుమతి చేయండి
 
@@ -2420,7 +2420,7 @@ linux.import.discovery.actioncheckagain = మళ్ళీ తనిఖీ చే
 
 linux.import.discovery.actioncheckanother = మరో ఫోల్డర్ తనిఖీ చేయండి…
 
-linux.import.discovery.actioncheckdefault = { $folder }ని తనిఖీ చేయండి
+linux.import.discovery.actioncheckdefault = { $folder } ఫోల్డర్‌ను తనిఖీ చేయండి
 
 linux.import.discovery.actionchecknow = ఇప్పుడే తనిఖీ చేయండి
 
@@ -2432,7 +2432,7 @@ linux.import.discovery.actionchooselocal = లోకల్ ఫోల్డర్
 
 linux.import.discovery.actionclose = ఫలితాలు మూసివేయండి
 
-linux.import.discovery.actiondismiss = తీసివేయండి
+linux.import.discovery.actiondismiss = వదిలివేయండి
 
 linux.import.discovery.actionimport = దిగుమతి చేయండి…
 
@@ -2440,13 +2440,13 @@ linux.import.discovery.actionreveal = ఫైల్‌లలో చూపండ�
 
 linux.import.discovery.actionshowagain = మళ్ళీ చూపండి
 
-linux.import.discovery.actionswitchrepeat = పునరావృత తనిఖీలను { $folder }కి మార్చండి
+linux.import.discovery.actionswitchrepeat = పునరావృత తనిఖీలను { $folder } ఫోల్డర్‌కు మార్చండి
 
 linux.import.discovery.actiontryagain = మళ్ళీ ప్రయత్నించండి
 
 linux.import.discovery.actionturnoff = ఆఫ్ చేయండి
 
-linux.import.discovery.alldismissed = ఈ తనిఖీలోని అన్ని సూచనలు తీసివేయబడ్డాయి.
+linux.import.discovery.alldismissed = ఈ తనిఖీలోని అన్ని సూచనలు వదిలివేయబడ్డాయి.
 
 linux.import.discovery.cancelled = తనిఖీ రద్దు చేయబడింది.
 
@@ -2472,9 +2472,9 @@ linux.import.discovery.confirmmixedbloggersized = ఈ దిగుమతి Blog
 
 linux.import.discovery.confirmmixedbloggerunsized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedgeminisized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedgeminisized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmmixedgeminiunsized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmmixedgeminiunsized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
 linux.import.discovery.confirmmixedkeepbloggersized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
@@ -2488,9 +2488,9 @@ linux.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల�
 
 linux.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-linux.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
 linux.import.discovery.defermark = ఎగుమతులను తనిఖీ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
 
@@ -2504,17 +2504,17 @@ linux.import.discovery.detailsb1 = మీరు ఎంచుకున్న ఫ�
 
 linux.import.discovery.detailsb2 = ఎంట్రీల కంటెంట్‌ను ఎప్పుడూ చదవదు, ఆర్కైవ్‌లను ఎక్స్‌ట్రాక్ట్ చేయదు మరియు ఫైల్ పేర్లు, పాత్‌లు లేదా సరిపోలికలను ఈ కంప్యూటర్ బయటకు పంపదు.
 
-linux.import.discovery.detailsb3 = క్లౌడ్-మాత్రమే ప్లేస్‌హోల్డర్‌లు, కొనసాగుతున్న డౌన్‌లోడ్‌లు, దాచిన ఫైల్‌లు, లింక్‌లు మరియు ఎన్‌క్రిప్ట్ లేదా చదవలేని ఆర్కైవ్‌లను దాటవేస్తుంది.
+linux.import.discovery.detailsb3 = క్లౌడ్-మాత్రమే ప్లేస్‌హోల్డర్‌లు, కొనసాగుతున్న డౌన్‌లోడ్‌లు, దాచిన ఫైల్‌లు, లింక్‌లు మరియు ఎన్‌క్రిప్ట్ చేసిన లేదా చదవలేని ఆర్కైవ్‌లను దాటవేస్తుంది.
 
 linux.import.discovery.detailsb4 = మీ సింక్ అవుతున్న ఫోల్డర్‌లకు వేరుగా ఉంటుంది; తనిఖీని ఆఫ్ చేసినా అవి అలాగే ఉంటాయి.
 
 linux.import.discovery.detailstoggle = తనిఖీ ఏమి చూస్తుంది
 
-linux.import.discovery.dismissedtoggle = తీసివేసినవి ({ $count })
+linux.import.discovery.dismissedtoggle = వదిలివేసినవి ({ $count })
 
 linux.import.discovery.emptyclean = { $folder }లో మద్దతు ఉన్న ఎగుమతులు ఏవీ కనబడలేదు.
 
-linux.import.discovery.emptypartial = { $folder }లో మద్దతు ఉన్న ఎగుమతులు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
+linux.import.discovery.emptypartial = { $folder }లో మద్దతు ఉన్న ఎగుమతులు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయడం సాధ్యం కాలేదు.
 
 linux.import.discovery.heading = ఎగుమతులను కనుగొనండి
 
@@ -2522,11 +2522,11 @@ linux.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన�
 
 linux.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను చూసి మళ్ళీ ఎంచుకోండి.
 
-linux.import.discovery.issuefailed = ఈ అంశాన్ని దిగుమతి కోసం సిద్ధం చేయలేకపోయాము. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
+linux.import.discovery.issuefailed = ఈ అంశాన్ని దిగుమతి కోసం సిద్ధం చేయడం సాధ్యం కాలేదు. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
 
 linux.import.discovery.issuegone = ఆ అంశం ఇక { $folder }లో లేదు. జాబితాను రిఫ్రెష్ చేయడానికి మళ్ళీ తనిఖీ చేయండి.
 
-linux.import.discovery.issueunavailable = ఈ దిగుమతి కోసం మీ జర్నల్‌ను నిర్ధారించలేకపోయాము. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
+linux.import.discovery.issueunavailable = ఈ దిగుమతి కోసం మీ జర్నల్‌ను నిర్ధారించడం సాధ్యం కాలేదు. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
 
 linux.import.discovery.kindblogger = సంభావ్య Blogger ఎగుమతి
 
@@ -2548,7 +2548,7 @@ linux.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 linux.import.discovery.metaunsized = { $folder } · { $date }
 
-linux.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+linux.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 
 linux.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 linux.import.discovery.actionimportkeep = Google Keep దిగుమతి చేయండి…
@@ -2574,19 +2574,19 @@ linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో �
 linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 linux.import.discovery.confirmbtnsendentire = మొత్తం ఫైల్ పంపండి
 
-linux.import.discovery.onetimeaccess = solstone యాప్ { $folder }ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+linux.import.discovery.onetimeaccess = solstone యాప్ { $folder } ఫోల్డర్‌ను తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
 linux.import.discovery.onetimecloudbody = ఈ కంప్యూటర్‌లోని మరో ఫోల్డర్‌ను ప్రయత్నించండి లేదా ఎగుమతి ఫైల్‌ను మీరే ఎంచుకోండి.
 
-linux.import.discovery.onetimecloudheadline = solstone యాప్ { $folder }ని తనిఖీ చేయలేదు
+linux.import.discovery.onetimecloudheadline = solstone యాప్ { $folder } ఫోల్డర్‌ను తనిఖీ చేయలేకపోతోంది
 
 linux.import.discovery.otherheader = ఒకసారి తనిఖీ · { $folder }
 
 linux.import.discovery.othersubnote = పునరావృత తనిఖీలు { $repeatfolder }లోనే ఉంటాయి.
 
-linux.import.discovery.overlaponetime = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు ఫోల్డర్‌లులో సింక్‌ను మార్చదు.
+linux.import.discovery.overlaponetime = { $folder } "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు "ఫోల్డర్‌లు"లో సింక్‌ను మార్చదు.
 
-linux.import.discovery.overlaprepeat = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది ఫోల్డర్‌లులో సింక్ అవుతూనే ఉంటుంది.
+linux.import.discovery.overlaprepeat = { $folder } "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది "ఫోల్డర్‌లు"లో సింక్ అవుతూనే ఉంటుంది.
 
 linux.import.discovery.oversizechip = చాలా పెద్దది
 
@@ -2596,11 +2596,11 @@ linux.import.discovery.oversizedetailunsized = ఈ ఫైల్ { $limit } ద�
 
 linux.import.discovery.pausedaccessbody = మునుపటి సూచనలు దాచబడ్డాయి. తనిఖీని మళ్ళీ ప్రారంభించడానికి యాక్సెస్ పునరుద్ధరించండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
-linux.import.discovery.pausedaccessheadline = తనిఖీ విరామంలో ఉంది · solstone యాప్ { $folder }ని యాక్సెస్ చేయలేదు
+linux.import.discovery.pausedaccessheadline = తనిఖీ పాజ్ అయి ఉంది · solstone యాప్ { $folder } ఫోల్డర్‌ను యాక్సెస్ చేయలేకపోతోంది
 
 linux.import.discovery.pausedcloudbody = ఈ కంప్యూటర్‌లోని మరో ఫోల్డర్‌ను ప్రయత్నించండి లేదా { $folder } నుండి ఎగుమతి ఫైల్‌ను మీరే ఎంచుకోండి.
 
-linux.import.discovery.pausedcloudheadline = తనిఖీ విరామంలో ఉంది · solstone యాప్ { $folder }ని తనిఖీ చేయలేదు
+linux.import.discovery.pausedcloudheadline = తనిఖీ పాజ్ అయి ఉంది · solstone యాప్ { $folder } ఫోల్డర్‌ను తనిఖీ చేయలేకపోతోంది
 
 linux.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎగుమతితో సరిపోలుతోంది.
 
@@ -2634,28 +2634,28 @@ linux.import.discovery.repeatmeta = చివరి తనిఖీ { $when }
 
 linux.import.discovery.repeatmetapartial = చివరి తనిఖీ { $when } · కొన్ని అంశాలు దాటవేయబడ్డాయి
 
-linux.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎగుమతిని అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎగుమతి వచ్చినప్పుడు దిగుమతిపై సంఖ్యను చూపుతాయి.
+linux.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎగుమతిని అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder } ఫోల్డర్‌ను మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎగుమతి వచ్చినప్పుడు దిగుమతిపై సంఖ్యను చూపుతాయి.
 
-linux.import.discovery.repeatoptinenable = { $folder }ని తనిఖీ చేస్తూ ఉండండి
+linux.import.discovery.repeatoptinenable = { $folder } ఫోల్డర్‌ను తనిఖీ చేస్తూ ఉండండి
 
-linux.import.discovery.repeatoptinheading = { $folder }ని తనిఖీ చేస్తూ ఉండాలా?
+linux.import.discovery.repeatoptinheading = { $folder } ఫోల్డర్‌ను తనిఖీ చేస్తూ ఉండాలా?
 
-linux.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీ ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎగుమతులు మాత్రమే దిగుమతిపై సంఖ్యను చూపుతాయి.
+linux.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder } ఫోల్డర్‌ను మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీ ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎగుమతులు మాత్రమే దిగుమతిపై సంఖ్యను చూపుతాయి.
 
 linux.import.discovery.repeatoptinnotnow = ఇప్పుడు కాదు
 
-linux.import.discovery.scopedefault = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతుల కోసం { $folder }ని తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+linux.import.discovery.scopedefault = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతుల కోసం { $folder } ఫోల్డర్‌ను తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
 
 linux.import.discovery.scopemanual = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతులను తనిఖీ చేయడానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
 
-linux.import.discovery.skippedbody = ఏదీ దానంతట అదే డౌన్‌లోడ్ కాకుండా solstone యాప్ క్లౌడ్ ప్లేస్‌హోల్డర్‌లను దాటవేస్తుంది; అలాగే కొనసాగుతున్న డౌన్‌లోడ్‌లు, లింక్‌లు, దాచిన అంశాలు, ఎన్‌క్రిప్ట్ లేదా చదవలేని ZIP ఫైల్‌లు, జాబితా పరిమితికి మించిన ఆర్కైవ్‌లు మరియు చాలా పెద్ద ఫోల్డర్ తనిఖీ పరిమితికి చేరితే మిగిలిన అంశాలను దాటవేస్తుంది.
+linux.import.discovery.skippedbody = ఏదీ దానంతట అదే డౌన్‌లోడ్ కాకుండా solstone యాప్ క్లౌడ్ ప్లేస్‌హోల్డర్‌లను దాటవేస్తుంది; అలాగే కొనసాగుతున్న డౌన్‌లోడ్‌లు, లింక్‌లు, దాచిన అంశాలు, ఎన్‌క్రిప్ట్ చేసిన లేదా చదవలేని ZIP ఫైల్‌లు, జాబితా పరిమితికి మించిన ఆర్కైవ్‌లు మరియు చాలా పెద్ద ఫోల్డర్ తనిఖీ పరిమితికి చేరితే మిగిలిన అంశాలను దాటవేస్తుంది.
 
 linux.import.discovery.skippedcounted = { $count ->
     [one] తనిఖీ చేయలేని { $count } అంశం { $folder }లో దాటవేయబడింది.
    *[other] తనిఖీ చేయలేని { $count } అంశాలు { $folder }లో దాటవేయబడ్డాయి.
 }
 
-linux.import.discovery.skippedlimit = { $folder }లోని కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
+linux.import.discovery.skippedlimit = { $folder }లోని కొన్ని అంశాలను తనిఖీ చేయడం సాధ్యం కాలేదు.
 
 linux.import.discovery.skippedtoggle = కొన్ని అంశాలు ఎందుకు దాటవేయబడ్డాయి
 
@@ -2676,15 +2676,15 @@ linux.import.discovery.splitunknown = { $count ->
    *[other] ఇక్కడ భాగాలు { $parts } మాత్రమే ఉన్నాయి, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
 }
 
-linux.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, తీసివేతలు తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
+linux.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, వదిలివేసిన వాటి జాబితా తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
-linux.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు సేవ్ చేసిన తీసివేతలు తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
+linux.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు వదిలివేసిన వాటి సేవ్ చేసిన జాబితా తొలగించబడుతుంది. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
 linux.import.discovery.switchconfirm = ఫోల్డర్ మార్చండి
 
-linux.import.discovery.switchheading = పునరావృత తనిఖీలను { $newfolder }కి మార్చాలా?
+linux.import.discovery.switchheading = పునరావృత తనిఖీలను { $newfolder } ఫోల్డర్‌కు మార్చాలా?
 
-linux.import.discovery.switchkeep = { $oldfolder }నే ఉంచండి
+linux.import.discovery.switchkeep = { $oldfolder } ఫోల్డర్‌నే ఉంచండి
 
 linux.import.discovery.xdghome = ఈ కంప్యూటర్‌లో ప్రత్యేక Downloads ఫోల్డర్ సెట్ చేయలేదు. solstone యాప్ మీ మొత్తం హోమ్ ఫోల్డర్‌ను తనిఖీ చేయదు; బదులుగా నిర్దిష్ట ఫోల్డర్ ఎంచుకోండి.
 
@@ -2756,8 +2756,8 @@ linux.window.takeoutphotos.completed.availability = { $count ->
    *[other] మీ జర్నల్ ఉంచుకున్న ఫోటోలు, జర్నల్ వాటిని వివరించాక ఆయా తేదీల కింద కనిపిస్తాయి.
 }
 linux.window.takeoutphotos.completed.localdups = { $count ->
-    [one] ఈ ఎగుమతులోని 1 నకలు కాపీని లోకల్‌గా అదనపు ఫోటోగా పరిగణించలేదు.
-   *[other] ఈ ఎగుమతులోని { $display } నకలు కాపీలను లోకల్‌గా అదనపు ఫోటోలుగా పరిగణించలేదు.
+    [one] ఈ ఎగుమతిలోని 1 నకలు కాపీని లోకల్‌గా అదనపు ఫోటోగా పరిగణించలేదు.
+   *[other] ఈ ఎగుమతిలోని { $display } నకలు కాపీలను లోకల్‌గా అదనపు ఫోటోలుగా పరిగణించలేదు.
 }
 linux.window.takeoutphotos.completed.maincopyplain = మీ ఎగుమతి ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది.
 linux.window.takeoutphotos.completed.maincopyreceived = మీ ఎగుమతి ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది. మీరు మీ జర్నల్‌లో ఈ దిగుమతిని సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
@@ -2804,15 +2804,15 @@ linux.window.takeoutphotos.completed.stayedout.heading = కొత్త ఫో�
 linux.window.takeoutphotos.destination = గమ్యం
 linux.window.takeoutphotos.details.leftoutreceipt = { $count ->
     [one] మీ జర్నల్‌లో ఇంతకుముందు 1 మినహాయించబడింది (ఈసారీ చేరలేదు)
-   *[other] మీ జరర్నల్‌లో ఇంతకుముందు { $display } మినహాయించబడ్డాయి (ఈసారీ చేరలేదు)
+   *[other] మీ జర్నల్‌లో ఇంతకుముందు { $display } మినహాయించబడ్డాయి (ఈసారీ చేరలేదు)
 }
 linux.window.takeoutphotos.details.linked = { $count ->
     [one] మీ జర్నల్‌లో ఇప్పటికే ఉన్నదానితో 1 సరిపోయింది (లింక్ అయింది)
    *[other] మీ జర్నల్‌లో ఇప్పటికే ఉన్నవాటితో { $display } సరిపోయాయి (లింక్ అయ్యాయి)
 }
 linux.window.takeoutphotos.details.localdups = { $count ->
-    [one] ఎగుమతులో 1 నకలు కాపీని అదనపు ఫోటోగా పరిగణించలేదు
-   *[other] ఎగుమతులో { $display } నకలు కాపీలను అదనపు ఫోటోలుగా పరిగణించలేదు
+    [one] ఎగుమతిలో 1 నకలు కాపీని అదనపు ఫోటోగా పరిగణించలేదు
+   *[other] ఎగుమతిలో { $display } నకలు కాపీలను అదనపు ఫోటోలుగా పరిగణించలేదు
 }
 linux.window.takeoutphotos.details.otherleftout = { $count ->
     [one] మరో 1 అంశం మినహాయించబడింది
@@ -2831,14 +2831,14 @@ linux.window.takeoutphotos.details.unsupported = { $count ->
     [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
    *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
 }
-linux.window.takeoutphotos.empty.noeligible.body = ఈ ఎగుమతులో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.empty.noeligible.body = ఈ ఎగుమతిలో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 linux.window.takeoutphotos.empty.noeligible.heading = సరిచూడటానికి అర్హమైన ఫోటోలు లేవు
 linux.window.takeoutphotos.empty.nomemorable.body = { $count ->
     [one] సరిచూసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
    *[other] సరిచూసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 }
 linux.window.takeoutphotos.empty.nomemorable.heading = తీసుకురావడానికి గుర్తుండిపోయే ఫోటోలు లేవు
-linux.window.takeoutphotos.empty.nophotos.body = ఈ ఎగుమతులో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.empty.nophotos.body = ఈ ఎగుమతిలో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 linux.window.takeoutphotos.empty.nophotos.heading = సరిచూడటానికి ఫోటోలు కనబడలేదు
 linux.window.takeoutphotos.failed.archive.body = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
 linux.window.takeoutphotos.failed.archive.bodypartial = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
@@ -2853,7 +2853,7 @@ linux.window.takeoutphotos.failed.generic.bodymsg = { $errorMessage } మీ ఎ
 linux.window.takeoutphotos.failed.generic.bodypartial = దిగుమతి పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.failed.generic.heading = Google Takeout ఫోటోల దిగుమతి పూర్తి చేయలేకపోయింది
-linux.window.takeoutphotos.failed.limit.body = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగలిగే దానికంటే ఈ ఎగుమతులో ఫైల్‌లు లేదా డేటా ఎక్కువగా ఉన్నాయి. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. ఏమీ కాపీ కాలేదు.
+linux.window.takeoutphotos.failed.limit.body = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగలిగే దానికంటే ఈ ఎగుమతిలో ఫైల్‌లు లేదా డేటా ఎక్కువగా ఉన్నాయి. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. ఏమీ కాపీ కాలేదు.
 linux.window.takeoutphotos.failed.limit.bodypartial = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగల పరిమితిని ఈ ఎగుమతి దాటింది. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.failed.limit.heading = ఒకేసారి దిగుమతి చేయడానికి ఎగుమతి చాలా పెద్దది
 linux.window.takeoutphotos.failed.limittgz.body = ఈ TGZ ఎగుమతి, TGZ దిగుమతి పరిమితిని దాటింది. ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. ఏమీ కాపీ కాలేదు.
@@ -2921,7 +2921,7 @@ linux.window.takeoutphotos.issue.pickerlimit.body = మీరు ఒకేసా
 linux.window.takeoutphotos.issue.pickerlimit.heading = ఒకేసారి చాలా ఎక్కువ ఆర్కైవ్ భాగాలు ఎంచుకున్నారు
 linux.window.takeoutphotos.issue.unreadable.body = solstone యాప్ ఈ లోకల్ ఎగుమతిని తెరవలేకపోయింది. ఫైల్‌లు లోకల్ డ్రైవ్‌లో చదవగలిగే స్థితిలో ఉన్నాయో సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
 linux.window.takeoutphotos.issue.unreadable.heading = మీరు ఎంచుకున్నదాన్ని చదవలేకపోయింది
-linux.window.takeoutphotos.picker.helper = ఒకే ఎగుమతులోని అన్ని ZIP లేదా TGZ భాగాలను ఎంచుకోండి, లేదా విప్పిన Google Takeout ఫోల్డర్‌ను ఎంచుకోండి.
+linux.window.takeoutphotos.picker.helper = ఒకే ఎగుమతిలోని అన్ని ZIP లేదా TGZ భాగాలను ఎంచుకోండి, లేదా విప్పిన Google Takeout ఫోల్డర్‌ను ఎంచుకోండి.
 linux.window.takeoutphotos.preparing.archives = { $count ->
     [one] 1 ఆర్కైవ్ భాగం ఎంపిక అయింది ({ $size })
    *[other] { $display } ఆర్కైవ్ భాగాలు ఎంపిక అయ్యాయి ({ $size })
@@ -2929,8 +2929,8 @@ linux.window.takeoutphotos.preparing.archives = { $count ->
 linux.window.takeoutphotos.preparing.folder = విప్పిన ఎగుమతి ఫోల్డర్: { $folder }
 linux.window.takeoutphotos.preparing.tgznote = TGZ భాగాలను మొదటి నుండి చివరి వరకు నేరుగా చదువుతుంది, కాబట్టి స్కాన్ చేయడానికి ఒకసారి, ఎంచుకున్న ఫోటోలను తీసుకురావడానికి మరోసారి ఆర్కైవ్‌ను లోకల్‌గా చదువుతుంది.
 linux.window.takeoutphotos.preparing.unknowntotal = { $count ->
-    [one] భాగం { $parts } ఎంపిక అయింది. ఎగుమతులో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
-   *[other] భాగాలు { $parts } ఎంపిక అయ్యాయి. ఎగుమతులో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
+    [one] భాగం { $parts } ఎంపిక అయింది. ఎగుమతిలో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
+   *[other] భాగాలు { $parts } ఎంపిక అయ్యాయి. ఎగుమతిలో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
 }
 linux.window.takeoutphotos.prescan.disclosure = మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, మీ ప్రధాన కాపీగా అలాగే ఉంటుంది. solstone యాప్ మొత్తం ఆర్కైవ్‌ను ఎప్పుడూ కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలు మాత్రమే చిన్న కాపీలుగా వస్తాయి. పెద్ద ఎగుమతిని లోకల్‌గా చదవడానికి కొంత సమయం పట్టవచ్చు.
 linux.window.takeoutphotos.recap.leftout = { $count ->
@@ -3022,7 +3022,7 @@ linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
    *[other] ZIP జాబితాలు { $display } భాగాలలో Google Photosతో సరిపోతాయి.
 }
 linux.window.takeoutphotos.discovery.guarantee = ఉన్న చోటే స్కాన్ చేస్తుంది. మొత్తం ఆర్కైవ్‌ను కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది, మీ ఎగుమతి ప్రధాన కాపీగా ఉంటుంది.
-linux.window.takeoutphotos.discovery.mixedcaveat = ఈ ఎగుమతులోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ దిగుమతి కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎగుమతి కోరండి.
+linux.window.takeoutphotos.discovery.mixedcaveat = ఈ ఎగుమతిలోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ దిగుమతి కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎగుమతి కోరండి.
 linux.window.takeoutphotos.discovery.action.scanphotos = ఫోటోలు స్కాన్ చేయండి…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = { $name } నుండి ఫోటోలను సమీక్షించి స్కాన్ చేయండి
 linux.import.recent.arrived.plain.a11y = { $name }, జర్నల్‌కు చేరింది, { $when }.
@@ -3151,7 +3151,7 @@ linux.copy.noticealerts = ఈ కంప్యూటర్‌లో నోటి�
 linux.copy.noticealertsoff = ఆఫ్. మీ డెస్క్‌టాప్ సెషన్ ద్వారా డెస్క్‌టాప్ బ్యానర్‌లు పొందడానికి దీన్ని ఆన్ చేయండి.
 linux.copy.noticealertson = ఆన్. కొత్త నోటిఫికేషన్‌లు డెస్క్‌టాప్ బ్యానర్‌లుగా కనిపిస్తాయి.
 linux.copy.noticeapionly = మీ జర్నల్‌లో నోటిఫికేషన్ చరిత్ర ఇంకా సిద్ధంగా లేదు. ఇక్కడ తెరవడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
-linux.copy.noticedenied = ఈ కంప్యూటర్ నోటిఫికేషన్ చరిత్రను తెరవలేదు.
+linux.copy.noticedenied = ఈ కంప్యూటర్‌లో నోటిఫికేషన్ చరిత్రను తెరవడం సాధ్యం కాదు.
 linux.copy.noticeheadless = డెస్క్‌టాప్ లేని కమాండ్ లైన్ ఇన్‌స్టాల్‌లు బ్యానర్‌లను చూపవు. బదులుగా మీ జర్నల్‌లో నోటిఫికేషన్ చరిత్రను తెరవండి.
 linux.copy.noticehistory = నోటిఫికేషన్ చరిత్ర
 linux.copy.noticehistorybody = మీ జర్నల్‌లో సేవ్ చేసిన నోటిఫికేషన్‌లను తెరవండి.
