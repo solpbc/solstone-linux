@@ -371,11 +371,42 @@ pub fn startup_environment() -> StartupEnvironment {
         .unwrap_or_default()
 }
 
+/// Shorter cache TTL for `route_environment` while waiting for a Sway or
+/// TTY-launched compositor to publish its IPC socket.
+const ROUTE_COLD_TTL: Duration = Duration::from_secs(15);
+
+/// Normalizes known `XDG_SESSION_DESKTOP` / logind `Session.Desktop` tokens
+/// into canonical desktop names understood by lock/session policy checks.
+pub(crate) fn normalize_desktop_token(raw: &str) -> &str {
+    let trimmed = raw.trim();
+    if trimmed.eq_ignore_ascii_case("plasma")
+        || trimmed.eq_ignore_ascii_case("plasmawayland")
+        || trimmed.eq_ignore_ascii_case("plasmax11")
+    {
+        "KDE"
+    } else if trimmed.eq_ignore_ascii_case("ubuntu")
+        || trimmed.eq_ignore_ascii_case("gnome-wayland")
+        || trimmed.eq_ignore_ascii_case("gnome-xorg")
+        || trimmed.eq_ignore_ascii_case("pop")
+    {
+        "GNOME"
+    } else {
+        trimmed
+    }
+}
+
 /// The last live resolution of a session, reused until [`RECHECK_INTERVAL`] passes.
 struct Proven {
     session_id: String,
     display: Option<String>,
     credential: Option<XCredential>,
+    at: Instant,
+}
+
+struct CachedRouteEnv {
+    session_id: String,
+    epoch: u64,
+    env: SessionRouteEnv,
     at: Instant,
 }
 
@@ -388,6 +419,7 @@ pub struct Resolver<L, P, X> {
     fallback_files: Vec<PathBuf>,
     fallback_display: Option<String>,
     proven: Option<Proven>,
+    route_cache: Option<CachedRouteEnv>,
     last_answer: Option<Instant>,
     current: CaptureTarget,
     read_only: bool,
@@ -419,6 +451,7 @@ impl<L: LoginSessions, P: SessionProcesses, X: XServer> Resolver<L, P, X> {
             fallback_files,
             fallback_display: startup.display.filter(|value| !value.is_empty()),
             proven: None,
+            route_cache: None,
             last_answer: None,
             read_only: false,
             text_launched: HashMap::new(),
@@ -449,20 +482,39 @@ impl<L: LoginSessions, P: SessionProcesses, X: XServer> Resolver<L, P, X> {
     }
 
     pub fn route_environment(&mut self, session_id: &str) -> SessionRouteEnv {
+        self.route_environment_at(session_id, Instant::now())
+    }
+
+    pub fn route_environment_at(&mut self, session_id: &str, now: Instant) -> SessionRouteEnv {
         if self.current.session_id.as_deref() != Some(session_id)
             || !self.current.presence.is_live()
         {
             return SessionRouteEnv::default();
         }
+        if let Some(cached) = &self.route_cache
+            && cached.session_id == session_id
+            && cached.epoch == self.current.epoch
+        {
+            let fast_recheck = cached.env.sway_socket.is_none()
+                && cached
+                    .env
+                    .desktop
+                    .as_deref()
+                    .is_none_or(|d| crate::activity::desktop_has_token(d, "sway"));
+            let ttl = if fast_recheck {
+                ROUTE_COLD_TTL
+            } else {
+                RECHECK_INTERVAL
+            };
+            if now.saturating_duration_since(cached.at) < ttl {
+                return cached.env.clone();
+            }
+        }
         let mut env = self.processes.route_environment(session_id);
         // Desktop and eligibility come from the same logind selection. A second
         // selection here could describe a different seat/session snapshot.
         {
-            let desktop = if self.current.desktop.eq_ignore_ascii_case("plasma") {
-                "KDE"
-            } else {
-                &self.current.desktop
-            };
+            let desktop = normalize_desktop_token(&self.current.desktop);
             if ["KDE", "GNOME", "sway"]
                 .iter()
                 .any(|token| crate::activity::desktop_has_token(desktop, token))
@@ -470,6 +522,12 @@ impl<L: LoginSessions, P: SessionProcesses, X: XServer> Resolver<L, P, X> {
                 env.desktop = Some(desktop.to_owned());
             }
         }
+        self.route_cache = Some(CachedRouteEnv {
+            session_id: session_id.to_owned(),
+            epoch: self.current.epoch,
+            env: env.clone(),
+            at: now,
+        });
         env
     }
 
@@ -1852,5 +1910,138 @@ mod tests {
         // Two names inside the one session: neither is trusted.
         add("33", scope, "WAYLAND_DISPLAY=wayland-2\0");
         assert_eq!(scan.route_environment("3").wayland_display, None);
+    }
+
+    #[test]
+    fn route_environment_at_caches_by_ttl_and_invalidates_on_session_or_epoch_change() {
+        struct CountingProcesses {
+            walks: Rc<RefCell<usize>>,
+            env: Rc<RefCell<SessionRouteEnv>>,
+        }
+        impl SessionProcesses for CountingProcesses {
+            fn environments(&mut self, _session_id: &str) -> Vec<HashMap<String, String>> {
+                Vec::new()
+            }
+            fn route_environment(&mut self, _session_id: &str) -> SessionRouteEnv {
+                *self.walks.borrow_mut() += 1;
+                self.env.borrow().clone()
+            }
+        }
+
+        let temp = tempfile::tempdir().unwrap();
+        let script: Script = Rc::new(RefCell::new(VecDeque::new()));
+        let walks = Rc::new(RefCell::new(0usize));
+        let next_env = Rc::new(RefCell::new(SessionRouteEnv::default()));
+        let mut resolver = Resolver::new(
+            Logind(Rc::clone(&script)),
+            CountingProcesses {
+                walks: Rc::clone(&walks),
+                env: Rc::clone(&next_env),
+            },
+            Servers(
+                Rc::new(RefCell::new(HashMap::new())),
+                Rc::new(RefCell::new(0)),
+            ),
+            1000,
+            temp.path().join("xauth"),
+            StartupEnvironment::default(),
+        );
+
+        let t0 = Instant::now();
+        // 1. Non-Sway (GNOME) with sway_socket == None stays cached for 60 s.
+        script.borrow_mut().push_back(Ok(vec![LoginSession {
+            desktop: "ubuntu".into(),
+            ..session("1", "wayland", true)
+        }]));
+        let target = resolver.resolve(t0);
+        assert!(target.presence.is_live());
+        let env1 = resolver.route_environment_at("1", t0);
+        assert_eq!(env1.desktop.as_deref(), Some("GNOME"));
+        assert_eq!(*walks.borrow(), 1);
+        let _ = resolver.route_environment_at("1", t0 + Duration::from_secs(15));
+        let _ = resolver.route_environment_at("1", t0 + Duration::from_secs(59));
+        assert_eq!(*walks.borrow(), 1);
+        // Mismatched session_id performs 0 walks and does not poison cache.
+        assert_eq!(
+            resolver.route_environment_at("999", t0 + Duration::from_secs(59)),
+            SessionRouteEnv::default()
+        );
+        assert_eq!(*walks.borrow(), 1);
+        let _ = resolver.route_environment_at("1", t0 + Duration::from_secs(59));
+        assert_eq!(*walks.borrow(), 1);
+        // Re-walks at >= 60 s.
+        let _ = resolver.route_environment_at("1", t0 + Duration::from_secs(60));
+        assert_eq!(*walks.borrow(), 2);
+
+        // 2. Sway with sway_socket == None re-walks at >= 15 s.
+        let t1 = t0 + Duration::from_secs(70);
+        script.borrow_mut().push_back(Ok(vec![LoginSession {
+            desktop: "sway".into(),
+            ..session("2", "wayland", true)
+        }]));
+        let _ = resolver.resolve(t1);
+        let _ = resolver.route_environment_at("2", t1);
+        assert_eq!(*walks.borrow(), 3);
+        let _ = resolver.route_environment_at("2", t1 + Duration::from_secs(14));
+        assert_eq!(*walks.borrow(), 3);
+        // Populate sway_socket before the 15 s re-walk.
+        next_env.borrow_mut().sway_socket = Some("/run/user/1000/sway.sock".into());
+        let env_sway = resolver.route_environment_at("2", t1 + Duration::from_secs(15));
+        assert_eq!(*walks.borrow(), 4);
+        assert_eq!(
+            env_sway.sway_socket.as_deref(),
+            Some("/run/user/1000/sway.sock")
+        );
+
+        // 3. Negative twin: Sway WITH sway_socket == Some stays cached past 15 s until 60 s.
+        let t2 = t1 + Duration::from_secs(15);
+        let _ = resolver.route_environment_at("2", t2 + Duration::from_secs(15));
+        let _ = resolver.route_environment_at("2", t2 + Duration::from_secs(59));
+        assert_eq!(*walks.borrow(), 4);
+        let _ = resolver.route_environment_at("2", t2 + Duration::from_secs(60));
+        assert_eq!(*walks.borrow(), 5);
+
+        // 4. TTY compositor cold start (desktop == None, sway_socket == None) re-walks at 15 s.
+        let t3 = t2 + Duration::from_secs(70);
+        *next_env.borrow_mut() = SessionRouteEnv::default();
+        script.borrow_mut().push_back(Ok(vec![LoginSession {
+            desktop: String::new(),
+            ..session("3", "wayland", true)
+        }]));
+        let _ = resolver.resolve(t3);
+        let _ = resolver.route_environment_at("3", t3);
+        assert_eq!(*walks.borrow(), 6);
+        let _ = resolver.route_environment_at("3", t3 + Duration::from_secs(14));
+        assert_eq!(*walks.borrow(), 6);
+        let _ = resolver.route_environment_at("3", t3 + Duration::from_secs(15));
+        assert_eq!(*walks.borrow(), 7);
+
+        // 5. Non-live session performs 0 walks.
+        let t4 = t3 + Duration::from_secs(20);
+        script.borrow_mut().push_back(Ok(Vec::new()));
+        let absent = resolver.resolve(t4);
+        assert!(!absent.presence.is_live());
+        assert_eq!(
+            resolver.route_environment_at("3", t4),
+            SessionRouteEnv::default()
+        );
+        assert_eq!(*walks.borrow(), 7);
+
+        // 6. Same session_id ("3") returning live at a newer epoch within TTL (< 15 s
+        //    since the walk at t3 + 15 s) must invalidate by epoch immediately.
+        let t5 = t4 + Duration::from_secs(1);
+        script.borrow_mut().push_back(Ok(vec![LoginSession {
+            desktop: String::new(),
+            ..session("3", "wayland", true)
+        }]));
+        let relived = resolver.resolve(t5);
+        assert!(relived.presence.is_live());
+        assert!(relived.epoch > absent.epoch);
+        let _ = resolver.route_environment_at("3", t5);
+        assert_eq!(
+            *walks.borrow(),
+            8,
+            "same session_id with newer epoch within TTL must re-walk immediately"
+        );
     }
 }

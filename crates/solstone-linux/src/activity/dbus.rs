@@ -2,23 +2,306 @@
 // Copyright (c) 2026 sol pbc
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     future::Future,
-    sync::{Arc, mpsc},
+    pin::Pin,
+    sync::{Arc, Mutex, mpsc},
+    task::{Context, Poll},
+    time::Duration,
 };
 
-use futures_util::StreamExt;
+use futures_util::{Stream, StreamExt};
 use zbus::{Connection, Proxy, fdo::PropertiesProxy};
 
 use super::{
-    ActivityLogLevel, ActivityOps, BackendOutcome, BoundBackends, CacheState, DBUS_TIMEOUT,
-    LockSignal, ScreenSaverSpec, SessionBusOps, SystemBusOps, probe_backends, resolve,
-    wayland_idle::NativeWaylandIdle, x11::NativeX11,
+    ActivityLogLevel, ActivityOps, BackendOutcome, BoundBackends, CINNAMON, CacheState,
+    DBUS_TIMEOUT, FDO, GNOME, LockSignal, MATE, ScreenSaverSpec, SessionBusOps, SystemBusOps, XFCE,
+    probe_backends, resolve, wayland_idle::NativeWaylandIdle, x11::NativeX11,
 };
 use crate::{
-    desktop_session::{DesktopKind, SessionFollower},
+    desktop_session::{DesktopKind, SessionFollower, normalize_desktop_token},
     observer::ActivityState,
 };
+
+const WATCHED_SESSION_NAMES: [&str; 7] = [
+    FDO.bus,
+    GNOME.bus,
+    CINNAMON.bus,
+    XFCE.bus,
+    MATE.bus,
+    "org.gnome.Mutter.DisplayConfig",
+    "org.gnome.Mutter.IdleMonitor",
+];
+
+const PRESENCE_RETRY_BACKOFF: Duration = Duration::from_secs(60);
+
+fn screensaver_key_for_bus(bus: &str) -> Option<&'static str> {
+    [FDO, GNOME, CINNAMON, XFCE, MATE]
+        .into_iter()
+        .find(|spec| spec.bus == bus)
+        .map(|spec| spec.key)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct OwnerChange {
+    name: &'static str,
+    old_owner: String,
+    new_owner: String,
+}
+
+type OwnerChangeStream = Pin<Box<dyn Stream<Item = Result<OwnerChange, String>> + Send>>;
+type SeedOutput = Result<(HashSet<&'static str>, Vec<OwnerChangeStream>), String>;
+type SeedFuture<'a> = Pin<Box<dyn Future<Output = SeedOutput> + Send + 'a>>;
+
+trait PresenceBackend: Send + 'static {
+    fn has_connection(&self) -> bool;
+
+    fn subscribe_and_seed(&self) -> SeedFuture<'_>;
+}
+
+struct NativePresenceBackend {
+    connection: Option<Connection>,
+}
+
+impl PresenceBackend for NativePresenceBackend {
+    fn has_connection(&self) -> bool {
+        self.connection.is_some()
+    }
+
+    fn subscribe_and_seed(&self) -> SeedFuture<'_> {
+        let connection = self.connection.clone();
+        Box::pin(async move {
+            let Some(connection) = connection else {
+                return Err("session bus unavailable".into());
+            };
+            tokio::time::timeout(DBUS_TIMEOUT, async move {
+                let proxy = zbus::fdo::DBusProxy::new(&connection)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                // Subscribe with server-side arg0 filters BEFORE seeding so no
+                // NameOwnerChanged event can slip between subscribe and ListNames
+                // and ephemeral `:1.xxx` churn never enters zbus's bounded queue.
+                let mut raw_streams = Vec::with_capacity(WATCHED_SESSION_NAMES.len());
+                for name in WATCHED_SESSION_NAMES {
+                    let stream = proxy
+                        .receive_name_owner_changed_with_args(&[(0, name)])
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    raw_streams.push((name, stream));
+                }
+                let listed = proxy.list_names().await.map_err(|e| e.to_string())?;
+                let mut owned = HashSet::new();
+                for name in listed {
+                    if let Some(&watched) =
+                        WATCHED_SESSION_NAMES.iter().find(|&&w| w == name.as_str())
+                    {
+                        owned.insert(watched);
+                    }
+                }
+                let streams: Vec<OwnerChangeStream> = raw_streams
+                    .into_iter()
+                    .map(|(watched, stream)| {
+                        let mapped = stream.map(move |change| {
+                            let args = change.args().map_err(|e| e.to_string())?;
+                            let old_owner = args
+                                .old_owner()
+                                .as_ref()
+                                .map(|s| s.as_str().to_owned())
+                                .unwrap_or_default();
+                            let new_owner = args
+                                .new_owner()
+                                .as_ref()
+                                .map(|s| s.as_str().to_owned())
+                                .unwrap_or_default();
+                            Ok(OwnerChange {
+                                name: watched,
+                                old_owner,
+                                new_owner,
+                            })
+                        });
+                        Box::pin(mapped) as OwnerChangeStream
+                    })
+                    .collect();
+                Ok((owned, streams))
+            })
+            .await
+            .map_err(|_| {
+                format!(
+                    "presence subscribe timed out after {}s",
+                    DBUS_TIMEOUT.as_secs()
+                )
+            })?
+        })
+    }
+}
+
+#[derive(Default)]
+struct PresenceShared {
+    healthy: bool,
+    owned: HashSet<&'static str>,
+    evicted_buses: HashSet<&'static str>,
+    evict_all: bool,
+    died_at: Option<tokio::time::Instant>,
+}
+
+struct NextFromAll<'a>(&'a mut [OwnerChangeStream]);
+
+impl Future for NextFromAll<'_> {
+    type Output = Option<OwnerChange>;
+
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        for stream in self.0.iter_mut() {
+            match stream.as_mut().poll_next(cx) {
+                Poll::Ready(Some(Ok(change))) => return Poll::Ready(Some(change)),
+                // Any single watched stream terminating or erroring degrades the
+                // entire tracker so no name can become silently stale.
+                Poll::Ready(Some(Err(_))) | Poll::Ready(None) => return Poll::Ready(None),
+                Poll::Pending => {}
+            }
+        }
+        Poll::Pending
+    }
+}
+
+async fn drive_presence_streams(
+    mut streams: Vec<OwnerChangeStream>,
+    shared: Arc<Mutex<PresenceShared>>,
+) {
+    while let Some(change) = NextFromAll(&mut streams).await {
+        let mut guard = shared.lock().unwrap_or_else(|p| p.into_inner());
+        if change.new_owner.is_empty() {
+            guard.owned.remove(change.name);
+        } else {
+            guard.owned.insert(change.name);
+        }
+        if change.old_owner != change.new_owner {
+            guard.evicted_buses.insert(change.name);
+        }
+    }
+    drop(streams);
+    let mut guard = shared.lock().unwrap_or_else(|p| p.into_inner());
+    guard.healthy = false;
+    guard.died_at = Some(tokio::time::Instant::now());
+}
+
+struct SessionPresenceTracker<B: PresenceBackend> {
+    backend: B,
+    shared: Arc<Mutex<PresenceShared>>,
+    task: Option<tokio::task::JoinHandle<()>>,
+    next_retry: Option<tokio::time::Instant>,
+    was_degraded: bool,
+}
+
+impl<B: PresenceBackend> SessionPresenceTracker<B> {
+    fn new(backend: B) -> Self {
+        Self {
+            backend,
+            shared: Arc::new(Mutex::new(PresenceShared::default())),
+            task: None,
+            next_retry: None,
+            was_degraded: false,
+        }
+    }
+
+    async fn ensure_subscribed_async(&mut self) {
+        // Yield once so already-buffered NameOwnerChanged events on the
+        // current_thread runtime apply before reading presence state.
+        tokio::task::yield_now().await;
+        {
+            let mut guard = self.shared.lock().unwrap_or_else(|p| p.into_inner());
+            if guard.healthy {
+                return;
+            }
+            if let Some(died_at) = guard.died_at.take() {
+                self.was_degraded = true;
+                self.next_retry = Some(died_at + PRESENCE_RETRY_BACKOFF);
+            }
+        }
+        if !self.backend.has_connection() {
+            return;
+        }
+        let now = tokio::time::Instant::now();
+        if self.next_retry.is_some_and(|at| now < at) {
+            return;
+        }
+        if let Some(old) = self.task.take() {
+            old.abort();
+        }
+        match self.backend.subscribe_and_seed().await {
+            Ok((owned, streams)) => {
+                {
+                    let mut guard = self.shared.lock().unwrap_or_else(|p| p.into_inner());
+                    guard.owned = owned;
+                    guard.healthy = true;
+                    guard.died_at = None;
+                    if self.was_degraded {
+                        guard.evict_all = true;
+                        self.was_degraded = false;
+                    }
+                }
+                self.next_retry = None;
+                let shared = Arc::clone(&self.shared);
+                self.task = Some(tokio::spawn(drive_presence_streams(streams, shared)));
+                // Drain any event buffered on the subscribed streams while seeding ran
+                // so it applies strictly after the seed.
+                tokio::task::yield_now().await;
+            }
+            Err(error) => {
+                tracing::debug!(%error, "Session-bus presence tracker degraded; falling back to direct probes");
+                self.was_degraded = true;
+                self.next_retry = Some(tokio::time::Instant::now() + PRESENCE_RETRY_BACKOFF);
+            }
+        }
+    }
+
+    fn take_evictions(&self) -> (bool, Vec<&'static str>) {
+        let mut guard = self.shared.lock().unwrap_or_else(|p| p.into_inner());
+        let all = std::mem::take(&mut guard.evict_all);
+        let buses = guard.evicted_buses.drain().collect();
+        (all, buses)
+    }
+
+    fn is_owned_if_healthy(&self, bus: &'static str) -> Option<bool> {
+        let guard = self.shared.lock().unwrap_or_else(|p| p.into_inner());
+        guard.healthy.then(|| guard.owned.contains(bus))
+    }
+}
+
+impl<B: PresenceBackend> Drop for SessionPresenceTracker<B> {
+    fn drop(&mut self) {
+        if let Some(task) = self.task.take() {
+            task.abort();
+        }
+    }
+}
+
+async fn wait_next_async(notify: &tokio::sync::Notify, wait: Duration) {
+    tokio::select! {
+        () = notify.notified() => {}
+        () = tokio::time::sleep(wait) => {}
+    }
+}
+
+fn effective_desktop(
+    startup: &str,
+    switched_from_startup: bool,
+    route_desktop: &str,
+    target_desktop: &str,
+) -> String {
+    let route_norm = normalize_desktop_token(route_desktop);
+    if !route_norm.is_empty() {
+        return route_norm.to_owned();
+    }
+    let target_norm = normalize_desktop_token(target_desktop);
+    if !target_norm.is_empty() {
+        return target_norm.to_owned();
+    }
+    if switched_from_startup {
+        String::new()
+    } else {
+        startup.to_owned()
+    }
+}
 
 trait ScreenSaverProxyOps {
     type Proxy: Clone;
@@ -79,13 +362,18 @@ impl ScreenSaverProxyOps for NativeScreenSaverProxyOps {
     }
 }
 
-struct NativeSessionBus {
-    runtime: Arc<tokio::runtime::Runtime>,
-    connection: Option<Connection>,
-    screensavers: CachedScreenSavers<NativeScreenSaverProxyOps>,
+trait DirectSessionOps {
+    fn name_has_owner(&mut self, bus: &'static str) -> BackendOutcome<bool>;
+    fn mutter_power_mode(&mut self) -> BackendOutcome<i32>;
+    fn mutter_idletime_ms(&mut self) -> BackendOutcome<u64>;
 }
 
-impl NativeSessionBus {
+struct NativeDirectSessionOps {
+    runtime: Arc<tokio::runtime::Runtime>,
+    connection: Option<Connection>,
+}
+
+impl NativeDirectSessionOps {
     fn property_i32(
         &self,
         destination: &'static str,
@@ -109,11 +397,7 @@ impl NativeSessionBus {
     }
 }
 
-impl SessionBusOps for NativeSessionBus {
-    fn get_active(&mut self, spec: &ScreenSaverSpec) -> BackendOutcome<bool> {
-        self.screensavers.get_active(spec)
-    }
-
+impl DirectSessionOps for NativeDirectSessionOps {
     fn name_has_owner(&mut self, bus: &'static str) -> BackendOutcome<bool> {
         let Some(connection) = &self.connection else {
             return BackendOutcome::Absent;
@@ -150,6 +434,79 @@ impl SessionBusOps for NativeSessionBus {
             .await?;
             proxy.call::<_, _, u64>("GetIdletime", &()).await
         }))
+    }
+}
+
+struct PresenceSessionBus<P: PresenceBackend, S: ScreenSaverProxyOps, D: DirectSessionOps> {
+    runtime: Arc<tokio::runtime::Runtime>,
+    screensavers: CachedScreenSavers<S>,
+    direct: D,
+    presence: SessionPresenceTracker<P>,
+}
+
+type NativeSessionBus =
+    PresenceSessionBus<NativePresenceBackend, NativeScreenSaverProxyOps, NativeDirectSessionOps>;
+
+impl<P: PresenceBackend, S: ScreenSaverProxyOps, D: DirectSessionOps> PresenceSessionBus<P, S, D> {
+    fn sync_presence(&mut self) {
+        self.runtime
+            .block_on(self.presence.ensure_subscribed_async());
+        let (all, evicted) = self.presence.take_evictions();
+        if all {
+            self.screensavers.proxies.clear();
+        } else {
+            for bus in evicted {
+                if let Some(key) = screensaver_key_for_bus(bus) {
+                    self.screensavers.proxies.remove(key);
+                }
+            }
+        }
+    }
+}
+
+impl<P: PresenceBackend, S: ScreenSaverProxyOps, D: DirectSessionOps> SessionBusOps
+    for PresenceSessionBus<P, S, D>
+{
+    fn get_active(&mut self, spec: &ScreenSaverSpec) -> BackendOutcome<bool> {
+        self.sync_presence();
+        if self.presence.is_owned_if_healthy(spec.bus) == Some(false) {
+            return BackendOutcome::Absent;
+        }
+        self.screensavers.get_active(spec)
+    }
+
+    fn name_has_owner(&mut self, bus: &'static str) -> BackendOutcome<bool> {
+        self.sync_presence();
+        if WATCHED_SESSION_NAMES.contains(&bus)
+            && let Some(owned) = self.presence.is_owned_if_healthy(bus)
+        {
+            return BackendOutcome::Available(owned);
+        }
+        self.direct.name_has_owner(bus)
+    }
+
+    fn mutter_power_mode(&mut self) -> BackendOutcome<i32> {
+        self.sync_presence();
+        if self
+            .presence
+            .is_owned_if_healthy("org.gnome.Mutter.DisplayConfig")
+            == Some(false)
+        {
+            return BackendOutcome::Absent;
+        }
+        self.direct.mutter_power_mode()
+    }
+
+    fn mutter_idletime_ms(&mut self) -> BackendOutcome<u64> {
+        self.sync_presence();
+        if self
+            .presence
+            .is_owned_if_healthy("org.gnome.Mutter.IdleMonitor")
+            == Some(false)
+        {
+            return BackendOutcome::Absent;
+        }
+        self.direct.mutter_idletime_ms()
     }
 }
 
@@ -291,6 +648,8 @@ impl SystemBusOps for NativeSystemBus {
 }
 
 pub struct NativeActivitySources {
+    runtime: Arc<tokio::runtime::Runtime>,
+    watch_notify: Arc<tokio::sync::Notify>,
     desktop: String,
     session_type: String,
     session: NativeSessionBus,
@@ -301,6 +660,7 @@ pub struct NativeActivitySources {
     /// Startup name probes run once. Row publication uses each `resolve` bound.
     probed_inventory: bool,
     follower: Option<SessionFollower>,
+    initial_session_id: Option<String>,
     last_kind: Option<crate::desktop_session::DesktopKind>,
     last_display: Option<String>,
     last_desktop_token: String,
@@ -310,16 +670,27 @@ pub struct NativeActivitySources {
 impl NativeActivitySources {
     /// Activity read from the session capture follows, re-resolved at every poll.
     pub fn following(desktop: String, session_type: String, follower: SessionFollower) -> Self {
+        #[cfg(feature = "glow")]
+        let notify = super::watch_notify();
+        #[cfg(not(feature = "glow"))]
+        let notify = Arc::new(tokio::sync::Notify::new());
         Self::build(
             desktop,
             session_type,
             NativeX11::unconnected(),
             Some(follower),
+            notify,
         )
     }
 
     pub fn new(desktop: String, session_type: String) -> Self {
-        Self::build(desktop, session_type, NativeX11::new(), None)
+        Self::build(
+            desktop,
+            session_type,
+            NativeX11::new(),
+            None,
+            Arc::new(tokio::sync::Notify::new()),
+        )
     }
 
     fn build(
@@ -327,6 +698,7 @@ impl NativeActivitySources {
         session_type: String,
         x11: NativeX11,
         follower: Option<SessionFollower>,
+        watch_notify: Arc<tokio::sync::Notify>,
     ) -> Self {
         let runtime = Arc::new(
             tokio::runtime::Builder::new_current_thread()
@@ -338,18 +710,26 @@ impl NativeActivitySources {
         let system_connection = runtime.block_on(Connection::system()).ok();
         let (signals_tx, signals_rx) = mpsc::channel();
         Self {
+            runtime: Arc::clone(&runtime),
+            watch_notify,
             desktop: desktop.clone(),
             session_type,
             session: NativeSessionBus {
                 runtime: Arc::clone(&runtime),
-                connection: session_connection.clone(),
                 screensavers: CachedScreenSavers {
                     ops: NativeScreenSaverProxyOps {
                         runtime: Arc::clone(&runtime),
-                        connection: session_connection,
+                        connection: session_connection.clone(),
                     },
                     proxies: HashMap::new(),
                 },
+                direct: NativeDirectSessionOps {
+                    runtime: Arc::clone(&runtime),
+                    connection: session_connection.clone(),
+                },
+                presence: SessionPresenceTracker::new(NativePresenceBackend {
+                    connection: session_connection,
+                }),
             },
             system: NativeSystemBus {
                 runtime,
@@ -364,6 +744,7 @@ impl NativeActivitySources {
             cache: CacheState::default(),
             probed_inventory: false,
             follower,
+            initial_session_id: None,
             last_kind: None,
             last_display: None,
             last_desktop_token: desktop.clone(),
@@ -375,11 +756,19 @@ impl NativeActivitySources {
 impl ActivityOps for NativeActivitySources {
     fn probe_once(&mut self) -> (ActivityState, BoundBackends) {
         let target = self.follower.as_mut().map(SessionFollower::resolve);
-        if let Some(target) = &target {
+        let effective = if let Some(target) = &target {
             self.last_kind = target.kind;
             self.last_display = target.display.clone();
             let mut session_wayland = None;
+            let mut switched_from_startup = false;
             if let (Some(follower), Some(session_id)) = (&mut self.follower, &target.session_id) {
+                if target.presence.is_live() {
+                    if self.initial_session_id.is_none() {
+                        self.initial_session_id = Some(session_id.clone());
+                    }
+                    switched_from_startup =
+                        self.initial_session_id.as_deref() != Some(session_id.as_str());
+                }
                 let route_env = follower.route_environment(session_id);
                 self.last_desktop_token = route_env.desktop.unwrap_or_default();
                 self.last_sway_socket = route_env.sway_socket;
@@ -423,16 +812,27 @@ impl ActivityOps for NativeActivitySources {
                 self.cache.subscription_attempted = false;
                 self.cache.lock_signal = Default::default();
             }
+            if target.presence.is_live() {
+                effective_desktop(
+                    &self.desktop,
+                    switched_from_startup,
+                    &self.last_desktop_token,
+                    &target.desktop,
+                )
+            } else {
+                self.desktop.clone()
+            }
         } else {
             self.last_kind = None;
             self.last_display = None;
             self.last_desktop_token = self.desktop.clone();
             self.last_sway_socket = None;
-        }
+            self.desktop.clone()
+        };
         if !self.probed_inventory {
             self.probed_inventory = true;
             let (_inventory, warnings) = probe_backends(
-                &self.desktop,
+                &effective,
                 &self.session_type,
                 &mut self.session,
                 &mut self.system,
@@ -444,7 +844,7 @@ impl ActivityOps for NativeActivitySources {
             }
         }
         let (mut state, current) = resolve(
-            &self.desktop,
+            &effective,
             &self.session_type,
             &mut self.session,
             &mut self.system,
@@ -479,6 +879,11 @@ impl ActivityOps for NativeActivitySources {
             self.last_desktop_token.clone(),
             self.last_sway_socket.clone(),
         )
+    }
+
+    fn wait_next(&mut self, wait: Duration) {
+        let notify = Arc::clone(&self.watch_notify);
+        self.runtime.block_on(wait_next_async(&notify, wait));
     }
 }
 
@@ -762,5 +1167,348 @@ mod tests {
             }),
             tracing::Level::DEBUG
         );
+    }
+
+    struct CountingStream {
+        rx: tokio::sync::mpsc::UnboundedReceiver<Result<OwnerChange, String>>,
+        drops: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl Drop for CountingStream {
+        fn drop(&mut self) {
+            self.drops.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    impl Stream for CountingStream {
+        type Item = Result<OwnerChange, String>;
+
+        fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+            self.rx.poll_recv(cx)
+        }
+    }
+
+    struct ScriptedPresenceBackend {
+        connected: bool,
+        attempts: Arc<std::sync::atomic::AtomicUsize>,
+        replies: Arc<Mutex<VecDeque<SeedOutput>>>,
+    }
+
+    impl PresenceBackend for ScriptedPresenceBackend {
+        fn has_connection(&self) -> bool {
+            self.connected
+        }
+
+        fn subscribe_and_seed(&self) -> SeedFuture<'_> {
+            self.attempts
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let reply = self
+                .replies
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or_else(|| Err("no scripted reply".into()));
+            Box::pin(async move { reply })
+        }
+    }
+
+    fn make_seven_streams(
+        drops: &Arc<std::sync::atomic::AtomicUsize>,
+    ) -> (
+        Vec<tokio::sync::mpsc::UnboundedSender<Result<OwnerChange, String>>>,
+        Vec<OwnerChangeStream>,
+    ) {
+        let mut txs = Vec::new();
+        let mut streams = Vec::new();
+        for _ in 0..WATCHED_SESSION_NAMES.len() {
+            let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+            txs.push(tx);
+            streams.push(Box::pin(CountingStream {
+                rx,
+                drops: Arc::clone(drops),
+            }) as OwnerChangeStream);
+        }
+        (txs, streams)
+    }
+
+    struct CountingDirectOps {
+        rpc_calls: Rc<Cell<usize>>,
+    }
+
+    impl DirectSessionOps for CountingDirectOps {
+        fn name_has_owner(&mut self, _bus: &'static str) -> BackendOutcome<bool> {
+            self.rpc_calls.set(self.rpc_calls.get() + 1);
+            BackendOutcome::Available(false)
+        }
+
+        fn mutter_power_mode(&mut self) -> BackendOutcome<i32> {
+            self.rpc_calls.set(self.rpc_calls.get() + 1);
+            BackendOutcome::Available(0)
+        }
+
+        fn mutter_idletime_ms(&mut self) -> BackendOutcome<u64> {
+            self.rpc_calls.set(self.rpc_calls.get() + 1);
+            BackendOutcome::Available(123)
+        }
+    }
+
+    #[test]
+    fn presence_session_bus_short_circuits_rpcs_evicts_proxies_and_degrades_on_none_or_err() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        // Dedicated current_thread runtime with paused Tokio time so SessionBusOps
+        // calls `self.runtime.block_on(...)` directly without nesting block_on.
+        let runtime = Arc::new(
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .start_paused(true)
+                .build()
+                .unwrap(),
+        );
+
+        let attempts = Arc::new(AtomicUsize::new(0));
+        let drops1 = Arc::new(AtomicUsize::new(0));
+        let (mut txs1, streams1) = make_seven_streams(&drops1);
+
+        // Buffer a GNOME removal BEFORE seeding runs: seed includes GNOME, FIFO drain
+        // applies removal AFTER seed so seed never overwrites it.
+        txs1[1]
+            .send(Ok(OwnerChange {
+                name: GNOME.bus,
+                old_owner: ":1.10".into(),
+                new_owner: String::new(),
+            }))
+            .unwrap();
+        let initial_seed: HashSet<&'static str> = [GNOME.bus].into_iter().collect();
+
+        let drops2 = Arc::new(AtomicUsize::new(0));
+        let (txs2, streams2) = make_seven_streams(&drops2);
+
+        let drops3 = Arc::new(AtomicUsize::new(0));
+        let (txs3, streams3) = make_seven_streams(&drops3);
+
+        let replies = Arc::new(Mutex::new(VecDeque::from([
+            Ok((initial_seed, streams1)),
+            Err("bus temporarily unavailable".into()),
+            Ok((HashSet::from([FDO.bus]), streams2)),
+            Ok((HashSet::from([FDO.bus]), streams3)),
+        ])));
+
+        let constructions = Rc::new(Cell::new(0));
+        let direct_rpcs = Rc::new(Cell::new(0));
+        let mut bus = PresenceSessionBus {
+            runtime: Arc::clone(&runtime),
+            screensavers: CachedScreenSavers {
+                ops: FakeProxyOps {
+                    constructions: Rc::clone(&constructions),
+                    calls: [
+                        BackendOutcome::Available(false),
+                        BackendOutcome::Available(false),
+                        BackendOutcome::Available(true),
+                        BackendOutcome::Available(false),
+                        BackendOutcome::Available(true),
+                        BackendOutcome::Available(false),
+                    ]
+                    .into(),
+                },
+                proxies: HashMap::new(),
+            },
+            direct: CountingDirectOps {
+                rpc_calls: Rc::clone(&direct_rpcs),
+            },
+            presence: SessionPresenceTracker::new(ScriptedPresenceBackend {
+                connected: true,
+                attempts: Arc::clone(&attempts),
+                replies,
+            }),
+        };
+
+        // 1. All 7 watched names unowned (GNOME removal buffered during seed wins):
+        //    get_active, mutter_power_mode, mutter_idletime_ms -> Absent with 0 RPCs;
+        //    name_has_owner -> Available(false) with 0 RPCs.
+        assert_eq!(bus.get_active(&FDO), BackendOutcome::Absent);
+        assert_eq!(bus.get_active(&GNOME), BackendOutcome::Absent);
+        assert_eq!(bus.mutter_power_mode(), BackendOutcome::Absent);
+        assert_eq!(bus.mutter_idletime_ms(), BackendOutcome::Absent);
+        assert_eq!(
+            bus.name_has_owner(FDO.bus),
+            BackendOutcome::Available(false)
+        );
+        assert_eq!(
+            bus.name_has_owner(GNOME.bus),
+            BackendOutcome::Available(false)
+        );
+        assert_eq!(attempts.load(Ordering::SeqCst), 1);
+        assert_eq!(constructions.get(), 0);
+        assert_eq!(direct_rpcs.get(), 0);
+
+        // 2. Deliver NameOwnerChanged while parked in wait_next_async -> processed with 0
+        //    other RPCs; name_has_owner returns Available(true) with 0 direct RPCs, and
+        //    get_active constructs + reuses the CachedScreenSavers proxy.
+        let notify = Arc::new(tokio::sync::Notify::new());
+        let tx_fdo = txs1[0].clone();
+        runtime.block_on(async {
+            let wake_task = tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                tx_fdo
+                    .send(Ok(OwnerChange {
+                        name: FDO.bus,
+                        old_owner: String::new(),
+                        new_owner: ":1.20".into(),
+                    }))
+                    .unwrap();
+            });
+            wait_next_async(&notify, Duration::from_secs(2)).await;
+            wake_task.await.unwrap();
+        });
+        assert_eq!(bus.name_has_owner(FDO.bus), BackendOutcome::Available(true));
+        assert_eq!(direct_rpcs.get(), 0);
+        assert_eq!(bus.get_active(&FDO), BackendOutcome::Available(false));
+        assert_eq!(bus.get_active(&FDO), BackendOutcome::Available(false));
+        assert_eq!(constructions.get(), 1);
+
+        // 3. Direct owner replacement (:1.20 -> :1.21) keeps FDO owned AND evicts the
+        //    CachedScreenSavers proxy so the next get_active reconstructs it.
+        txs1[0]
+            .send(Ok(OwnerChange {
+                name: FDO.bus,
+                old_owner: ":1.20".into(),
+                new_owner: ":1.21".into(),
+            }))
+            .unwrap();
+        assert_eq!(bus.get_active(&FDO), BackendOutcome::Available(true));
+        assert_eq!(constructions.get(), 2);
+
+        // 4. Releasing FDO (:1.21 -> "") stops probing with 0 further constructions/RPCs.
+        txs1[0]
+            .send(Ok(OwnerChange {
+                name: FDO.bus,
+                old_owner: ":1.21".into(),
+                new_owner: String::new(),
+            }))
+            .unwrap();
+        assert_eq!(bus.get_active(&FDO), BackendOutcome::Absent);
+        assert_eq!(
+            bus.name_has_owner(FDO.bus),
+            BackendOutcome::Available(false)
+        );
+        assert_eq!(constructions.get(), 2);
+        assert_eq!(direct_rpcs.get(), 0);
+
+        // 5. Dropping just 1 of the 7 streams (None) tears down ALL 7 streams and degrades
+        //    the tracker -> falls back to direct probes while respecting 60 s backoff.
+        drop(txs1.remove(3));
+        runtime.block_on(async {
+            tokio::task::yield_now().await;
+            tokio::task::yield_now().await;
+        });
+        assert_eq!(drops1.load(Ordering::SeqCst), WATCHED_SESSION_NAMES.len());
+        // Direct probe runs while degraded (populates cached FDO proxy while unmonitored).
+        assert_eq!(bus.mutter_power_mode(), BackendOutcome::Available(0));
+        assert_eq!(direct_rpcs.get(), 1);
+        assert_eq!(bus.get_active(&FDO), BackendOutcome::Available(false));
+        assert_eq!(constructions.get(), 3);
+        assert_eq!(attempts.load(Ordering::SeqCst), 1);
+
+        // Backoff: at 59 s still no retry.
+        runtime.block_on(tokio::time::advance(Duration::from_secs(59)));
+        assert_eq!(bus.mutter_idletime_ms(), BackendOutcome::Available(123));
+        assert_eq!(direct_rpcs.get(), 2);
+        assert_eq!(attempts.load(Ordering::SeqCst), 1);
+
+        // At 60 s, retry runs (scripted Err), staying degraded for another 60 s.
+        runtime.block_on(tokio::time::advance(Duration::from_secs(1)));
+        assert_eq!(bus.mutter_idletime_ms(), BackendOutcome::Available(123));
+        assert_eq!(attempts.load(Ordering::SeqCst), 2);
+        assert_eq!(direct_rpcs.get(), 3);
+
+        // At another 60 s, retry recovers healthy AND evicts pre-recovery CachedScreenSavers
+        // proxies (forcing construction #4 on get_active(&FDO)).
+        runtime.block_on(tokio::time::advance(Duration::from_secs(60)));
+        assert_eq!(bus.get_active(&FDO), BackendOutcome::Available(true));
+        assert_eq!(attempts.load(Ordering::SeqCst), 3);
+        assert_eq!(constructions.get(), 4);
+        assert_eq!(bus.mutter_power_mode(), BackendOutcome::Absent);
+        assert_eq!(direct_rpcs.get(), 3);
+
+        // 6. Stream error (Err) on ANY 1 of the 7 streams also tears down ALL 7 streams
+        //    immediately and degrades the tracker, recovering cleanly after 60 s.
+        txs2[5].send(Err("malformed signal args".into())).unwrap();
+        runtime.block_on(async {
+            tokio::task::yield_now().await;
+            tokio::task::yield_now().await;
+        });
+        assert_eq!(drops2.load(Ordering::SeqCst), WATCHED_SESSION_NAMES.len());
+        assert_eq!(bus.mutter_power_mode(), BackendOutcome::Available(0));
+        assert_eq!(direct_rpcs.get(), 4);
+        runtime.block_on(tokio::time::advance(Duration::from_secs(60)));
+        assert_eq!(bus.get_active(&FDO), BackendOutcome::Available(false));
+        assert_eq!(attempts.load(Ordering::SeqCst), 4);
+        assert_eq!(constructions.get(), 5);
+        drop(txs2);
+        drop(txs3);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn disconnected_presence_tracker_never_runs_retry_loop() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let attempts = Arc::new(AtomicUsize::new(0));
+        let mut tracker = SessionPresenceTracker::new(ScriptedPresenceBackend {
+            connected: false,
+            attempts: Arc::clone(&attempts),
+            replies: Arc::new(Mutex::new(VecDeque::new())),
+        });
+        tracker.ensure_subscribed_async().await;
+        tokio::time::advance(Duration::from_secs(120)).await;
+        tracker.ensure_subscribed_async().await;
+        assert_eq!(attempts.load(Ordering::SeqCst), 0);
+        assert_eq!(tracker.is_owned_if_healthy(FDO.bus), None);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn wait_next_wakes_immediately_when_notify_one_fired_before_select() {
+        let notify = Arc::new(tokio::sync::Notify::new());
+        // Simulate watch_lock(true) landing after WATCHING.load(false) and BEFORE wait_next enters select!.
+        notify.notify_one();
+        let before = tokio::time::Instant::now();
+        wait_next_async(&notify, super::super::POLL_INTERVAL).await;
+        assert_eq!(tokio::time::Instant::now() - before, Duration::ZERO);
+    }
+
+    #[test]
+    fn effective_desktop_preserves_ubuntu_gnome_normalizes_variants_and_blocks_stale_startup_leak()
+    {
+        // Ubuntu GNOME: Session.Desktop="ubuntu" with empty route_env must keep GNOME semantics.
+        let ubuntu = effective_desktop("ubuntu:GNOME", false, "", "ubuntu");
+        assert!(super::super::desktop_has_token(&ubuntu, "gnome"));
+        assert_eq!(
+            super::super::lock_chain(&ubuntu)[0].key,
+            GNOME.key,
+            "Ubuntu GNOME must stay on GNOME_LOCK_CHAIN"
+        );
+
+        // Session variants normalize cleanly even with empty startup XDG_CURRENT_DESKTOP.
+        for gnome_var in ["gnome-wayland", "gnome-xorg", "pop"] {
+            let eff = effective_desktop("", false, "", gnome_var);
+            assert!(
+                super::super::desktop_has_token(&eff, "gnome"),
+                "{gnome_var}"
+            );
+        }
+        for kde_var in ["plasma", "plasmawayland", "plasmax11"] {
+            let eff = effective_desktop("", false, "", kde_var);
+            assert!(super::super::desktop_has_token(&eff, "kde"), "{kde_var}");
+        }
+
+        // Live-session precedence on cross-desktop switch.
+        assert_eq!(effective_desktop("KDE", true, "GNOME", "plasma"), "GNOME");
+        assert_eq!(effective_desktop("ubuntu:GNOME", true, "", "sway"), "sway");
+
+        // Switching away from startup ubuntu:GNOME to a live TTY compositor with empty
+        // route_desktop and empty target_desktop must NOT leak startup ubuntu:GNOME.
+        let switched_tty = effective_desktop("ubuntu:GNOME", true, "", "");
+        assert_eq!(switched_tty, "");
+        assert!(!super::super::desktop_has_token(&switched_tty, "gnome"));
     }
 }

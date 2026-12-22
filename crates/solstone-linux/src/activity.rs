@@ -19,14 +19,22 @@ pub const DBUS_TIMEOUT: Duration = Duration::from_secs(2);
 pub const POLL_INTERVAL: Duration = Duration::from_secs(5);
 
 #[cfg(feature = "glow")]
-static WATCH: std::sync::OnceLock<thread::Thread> = std::sync::OnceLock::new();
+static WATCH_NOTIFY: std::sync::OnceLock<Arc<tokio::sync::Notify>> = std::sync::OnceLock::new();
 #[cfg(feature = "glow")]
 static WATCHING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(feature = "glow")]
+pub(crate) fn watch_notify() -> Arc<tokio::sync::Notify> {
+    Arc::clone(WATCH_NOTIFY.get_or_init(|| Arc::new(tokio::sync::Notify::new())))
+}
+
 #[cfg(feature = "glow")]
 pub(crate) fn watch_lock(enabled: bool) {
     WATCHING.store(enabled, std::sync::atomic::Ordering::Release);
-    if let Some(t) = WATCH.get() {
-        t.unpark();
+    if enabled {
+        // Permit-retaining wake so a transition between the WATCHING load and
+        // wait_next() entering select! is never lost.
+        watch_notify().notify_one();
     }
 }
 pub const IDLE_THRESHOLD: Duration = Duration::from_secs(600);
@@ -561,6 +569,10 @@ pub trait ActivityOps: Send + 'static {
     fn route_facts(&self) -> (String, Option<String>) {
         (String::new(), None)
     }
+
+    fn wait_next(&mut self, wait: Duration) {
+        thread::park_timeout(wait);
+    }
 }
 
 pub struct CompositeActivityProbe {
@@ -607,8 +619,6 @@ impl CompositeActivityProbe {
         if let Err(error) = thread::Builder::new()
             .name("solstone-activity".into())
             .spawn(move || {
-                #[cfg(feature = "glow")]
-                let _ = WATCH.set(thread::current());
                 run_worker(
                     dbus::NativeActivitySources::following(desktop, session_type, follower),
                     worker_latest,
@@ -675,10 +685,10 @@ fn run_worker(mut ops: impl ActivityOps, latest: Arc<Mutex<(ActivityState, Activ
         }
         #[cfg(feature = "glow")]
         if WATCHING.load(std::sync::atomic::Ordering::Acquire) {
-            thread::park_timeout(Duration::from_millis(250));
+            ops.wait_next(Duration::from_millis(250));
             continue;
         }
-        thread::park_timeout(POLL_INTERVAL);
+        ops.wait_next(POLL_INTERVAL);
     }
 }
 

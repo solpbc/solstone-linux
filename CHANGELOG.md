@@ -8,6 +8,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 ### Fixed
 
 - while checking your screenshots folder, the solstone app no longer re-reads unchanged non-screenshot PNG images when your desktop's recent-files list changes, and does less repeated work when nothing has changed.
+- in the background, the solstone app no longer keeps asking screen-lock or idle services that aren't running on your desktop, and cuts back repeated session and display checks.
 
 ## [2.0.78] - 2026-12-22
 
