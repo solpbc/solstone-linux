@@ -22,9 +22,9 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs::{self, File, OpenOptions};
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use jiff::civil::{Date, Time};
 use jiff::tz::Offset;
@@ -33,12 +33,13 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::local_time;
-use crate::private_file::atomic_write_bytes;
+use crate::private_file::{FileStamp, PrivateFileError, atomic_write_bytes, open_regular_readonly};
 
 pub const FILENAME: &str = "source-intake.json";
 const LOCK_NAME: &str = "source-intake.lock";
 const FILE_VERSION: u64 = 2;
 const SEEN_TAIL_LIMIT: usize = 32;
+const SEEN_CACHE_CAPACITY: usize = 64;
 /// The sources whose counted keys are only ever added.
 const SEEN_SOURCES: [&str; 4] = ["terminal", "screenshots", "imports", "folders"];
 
@@ -272,33 +273,63 @@ fn apply_notes(
     intakes: &[solstone_vault::Intake],
     stamp: &ClockStamp,
 ) -> bool {
+    let needs_baseline =
+        known_paths.is_some() && file["obsidian"]["baselined"].as_bool() != Some(true);
+    let mut cursor = file["obsidian"]
+        .get("intake")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if !needs_baseline
+        && !intakes
+            .iter()
+            .any(|intake| intake.id == 0 || intake.id > cursor)
+    {
+        return false;
+    }
+
     let mut changed = false;
+    let mut paths: Option<BTreeSet<String>> = None;
+    let mut paths_changed = false;
+
     if let Some(known_paths) = known_paths
-        && file["obsidian"]["baselined"].as_bool() != Some(true)
+        && needs_baseline
     {
         let fresh: BTreeSet<&str> = intakes
             .iter()
             .filter(|intake| is_fresh_place(intake))
             .map(|intake| intake.path.as_str())
             .collect();
-        let mut paths = path_set(file);
         for path in known_paths {
-            if !fresh.contains(path.as_str()) && paths.insert(path_digest(path)) {
-                changed = true;
+            if !fresh.contains(path.as_str()) {
+                let set = paths.get_or_insert_with(|| path_set(file));
+                if set.insert(path_digest(path)) {
+                    paths_changed = true;
+                }
             }
-        }
-        if changed {
-            set_path_set(file, &paths);
         }
         file["obsidian"]["baselined"] = json!(true);
         changed = true;
     }
-    let mut ordered: Vec<&solstone_vault::Intake> = intakes.iter().collect();
+
+    let mut ordered: Vec<&solstone_vault::Intake> = intakes
+        .iter()
+        .filter(|intake| intake.id == 0 || intake.id > cursor)
+        .collect();
     ordered.sort_by_key(|intake| intake.id);
     for intake in ordered {
-        if apply_intake(file, intake, stamp) {
+        if apply_intake_cached(
+            file,
+            intake,
+            stamp,
+            &mut cursor,
+            &mut paths,
+            &mut paths_changed,
+        ) {
             changed = true;
         }
+    }
+    if paths_changed && let Some(ref paths) = paths {
+        set_path_set(file, paths);
     }
     changed
 }
@@ -313,63 +344,71 @@ fn is_fresh_place(intake: &solstone_vault::Intake) -> bool {
 
 /// `id` of 0 was assigned before ids started at 1. Apply it once, by the path
 /// set, and do not store 0 as the cursor: the cursor's 0 means nothing applied.
-fn apply_intake(file: &mut Value, intake: &solstone_vault::Intake, stamp: &ClockStamp) -> bool {
+fn apply_intake_cached(
+    file: &mut Value,
+    intake: &solstone_vault::Intake,
+    stamp: &ClockStamp,
+    cursor: &mut u64,
+    paths: &mut Option<BTreeSet<String>>,
+    paths_changed: &mut bool,
+) -> bool {
     if intake.id != 0 {
-        let cursor = file["obsidian"]
-            .get("intake")
-            .and_then(Value::as_u64)
-            .unwrap_or(0);
-        if intake.id <= cursor {
+        if intake.id <= *cursor {
             return false;
         }
+        *cursor = intake.id;
         file["obsidian"]["intake"] = json!(intake.id);
     }
-    let effects = apply_effects(file, intake, stamp);
+    let effects = apply_effects_cached(file, intake, stamp, paths, paths_changed);
     intake.id != 0 || effects
 }
 
-fn apply_effects(file: &mut Value, intake: &solstone_vault::Intake, stamp: &ClockStamp) -> bool {
+fn apply_effects_cached(
+    file: &mut Value,
+    intake: &solstone_vault::Intake,
+    stamp: &ClockStamp,
+    paths: &mut Option<BTreeSet<String>>,
+    paths_changed: &mut bool,
+) -> bool {
     let digest = path_digest(&intake.path);
+    let set = paths.get_or_insert_with(|| path_set(file));
     if intake.removed {
-        let mut paths = path_set(file);
-        if !paths.remove(&digest) {
+        if !set.remove(&digest) {
             return false;
         }
-        set_path_set(file, &paths);
+        *paths_changed = true;
         return true;
     }
     if intake.inventory {
-        let mut paths = path_set(file);
-        if !paths.insert(digest) {
+        if !set.insert(digest) {
             return false;
         }
-        set_path_set(file, &paths);
+        *paths_changed = true;
         return true;
     }
-    let mut paths = path_set(file);
     let mut moved = false;
     if let Some(previous) = intake.previous_path.as_deref()
-        && paths.remove(&path_digest(previous))
+        && set.remove(&path_digest(previous))
     {
         moved = true;
     }
     for replaced in &intake.replaced {
-        if paths.remove(&path_digest(replaced)) {
+        if set.remove(&path_digest(replaced)) {
             moved = true;
         }
     }
     if moved || !intake.first_sight {
-        let inserted = paths.insert(digest);
+        let inserted = set.insert(digest);
         if moved || inserted {
-            set_path_set(file, &paths);
+            *paths_changed = true;
             return true;
         }
         return false;
     }
-    if !paths.insert(digest) {
+    if !set.insert(digest) {
         return false;
     }
-    set_path_set(file, &paths);
+    *paths_changed = true;
     let Some(total) = total_of(file, "obsidian") else {
         return true;
     };
@@ -613,6 +652,8 @@ fn set_tab_url(file: &mut Value, inst: &str, ctx: &str, url: &str) {
 }
 
 fn path_set(file: &Value) -> BTreeSet<String> {
+    #[cfg(test)]
+    PATH_SET_CALLS.with(|calls| calls.set(calls.get() + 1));
     file["obsidian"]
         .get("paths")
         .and_then(Value::as_array)
@@ -623,6 +664,8 @@ fn path_set(file: &Value) -> BTreeSet<String> {
 }
 
 fn set_path_set(file: &mut Value, paths: &BTreeSet<String>) {
+    #[cfg(test)]
+    SET_PATH_SET_CALLS.with(|calls| calls.set(calls.get() + 1));
     file["obsidian"]["paths"] = json!(paths.iter().cloned().collect::<Vec<_>>());
 }
 
@@ -672,7 +715,131 @@ fn tail_contains(file: &Value, source: &str, key: &str) -> bool {
 /// A log's keys and the length of its complete lines, or `None` when the log
 /// cannot be trusted: unreadable, or missing or shorter than the file says it
 /// committed.
-type LoggedKeys = Option<(HashSet<String>, u64)>;
+type LoggedKeys = Option<(Arc<HashSet<String>>, u64)>;
+
+struct SeenCacheEntry {
+    stamp: FileStamp,
+    keys: Arc<HashSet<String>>,
+    complete_len: u64,
+    last_touch: u64,
+}
+
+#[derive(Default)]
+struct SeenLogCache {
+    entries: BTreeMap<PathBuf, SeenCacheEntry>,
+    touch_seq: u64,
+}
+
+enum SeenCacheLookup {
+    Hit(Arc<HashSet<String>>, u64),
+    ShorterThanCommitted,
+    Miss,
+}
+
+impl SeenLogCache {
+    fn insert_entry(
+        &mut self,
+        key: PathBuf,
+        stamp: FileStamp,
+        keys: Arc<HashSet<String>>,
+        complete_len: u64,
+    ) {
+        self.touch_seq = self.touch_seq.wrapping_add(1);
+        let touch = self.touch_seq;
+        if !self.entries.contains_key(&key)
+            && self.entries.len() >= SEEN_CACHE_CAPACITY
+            && let Some(oldest_key) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, entry)| entry.last_touch)
+                .map(|(path, _)| path.clone())
+        {
+            self.entries.remove(&oldest_key);
+        }
+        self.entries.insert(
+            key,
+            SeenCacheEntry {
+                stamp,
+                keys,
+                complete_len,
+                last_touch: touch,
+            },
+        );
+    }
+
+    fn lookup(&mut self, key: &Path, observed: FileStamp, committed: u64) -> SeenCacheLookup {
+        let Some(entry) = self.entries.get(key) else {
+            return SeenCacheLookup::Miss;
+        };
+        if entry.stamp != observed {
+            self.entries.remove(key);
+            return SeenCacheLookup::Miss;
+        }
+        if entry.complete_len < committed {
+            self.entries.remove(key);
+            return SeenCacheLookup::ShorterThanCommitted;
+        }
+        self.touch_seq = self.touch_seq.wrapping_add(1);
+        let touch = self.touch_seq;
+        let entry = self.entries.get_mut(key).expect("entry checked above");
+        entry.last_touch = touch;
+        SeenCacheLookup::Hit(Arc::clone(&entry.keys), entry.complete_len)
+    }
+}
+
+static SEEN_LOG_CACHE: OnceLock<Mutex<SeenLogCache>> = OnceLock::new();
+
+fn lock_seen_cache() -> MutexGuard<'static, SeenLogCache> {
+    SEEN_LOG_CACHE
+        .get_or_init(|| Mutex::new(SeenLogCache::default()))
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Canonicalize only the parent directory so symlinks on the log file itself
+/// are never resolved and still fail closed on `symlink_metadata` / `O_NOFOLLOW`.
+fn seen_log_cache_key(path: &Path) -> PathBuf {
+    match (
+        path.parent()
+            .and_then(|parent| fs::canonicalize(parent).ok()),
+        path.file_name(),
+    ) {
+        (Some(parent), Some(name)) => parent.join(name),
+        _ => path.to_path_buf(),
+    }
+}
+
+fn evict_seen_cache(key: &Path) {
+    lock_seen_cache().entries.remove(key);
+}
+
+fn insert_seen_cache(
+    key: PathBuf,
+    stamp: FileStamp,
+    keys: Arc<HashSet<String>>,
+    complete_len: u64,
+) {
+    lock_seen_cache().insert_entry(key, stamp, keys, complete_len);
+}
+
+#[cfg(test)]
+fn seen_cache_contains(path: &Path) -> bool {
+    let key = seen_log_cache_key(path);
+    lock_seen_cache().entries.contains_key(&key)
+}
+
+#[cfg(test)]
+type SyncSeenHook = Box<dyn FnMut(&Path) -> io::Result<()>>;
+
+#[cfg(test)]
+thread_local! {
+    static PATH_SET_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static SET_PATH_SET_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static READ_SEEN_LOG_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static SEEN_ARC_CLONES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static SYNC_SEEN_HOOK: RefCell<Option<(PathBuf, SyncSeenHook)>> = const { RefCell::new(None) };
+    static APPEND_SEEN_FAULT_PATH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+}
 
 /// A source's counted keys for one locked pass: the file's tail and the
 /// source's seen log. Each log is read at most once, and only when asked about.
@@ -705,7 +872,7 @@ impl SeenLogs {
             return;
         }
         let committed = self.committed.get(source).copied().unwrap_or(0);
-        let read = read_seen_log(&seen_log_path(&self.state_dir, source), committed).ok();
+        let read = load_seen_log_cached(&seen_log_path(&self.state_dir, source), committed).ok();
         self.logged.borrow_mut().insert(source.to_owned(), read);
     }
 
@@ -751,20 +918,36 @@ impl SeenLogs {
                 .cloned()
                 .collect();
             let log = seen_log_path(&self.state_dir, source);
+            let cache_key = seen_log_cache_key(&log);
             if fresh.is_empty() {
                 // Lines an earlier pass wrote may never have reached the disk if
                 // its sync failed, so sync them before the file stops holding
                 // these keys.
                 if *length > 0 && sync_seen_log(&log).is_err() {
+                    evict_seen_cache(&cache_key);
                     continue;
                 }
             } else {
-                match append_seen_log(&log, &fresh, *length) {
-                    Ok(appended) => *length = appended,
+                // Evict before appending so any error/panic structurally leaves the
+                // cache clean AND `keys` holds the sole Arc (`strong_count == 1`),
+                // letting `Arc::make_mut` extend in place without cloning the set.
+                evict_seen_cache(&cache_key);
+                let appended_stamp = match append_seen_log(&log, &fresh, *length) {
+                    Ok((appended, stamp)) => {
+                        *length = appended;
+                        stamp
+                    }
                     Err(_) => continue,
+                };
+                #[cfg(test)]
+                if Arc::strong_count(keys) > 1 {
+                    SEEN_ARC_CLONES.with(|clones| clones.set(clones.get() + 1));
+                }
+                Arc::make_mut(keys).extend(adding);
+                if let Some(stamp) = appended_stamp {
+                    insert_seen_cache(cache_key, stamp, Arc::clone(keys), *length);
                 }
             }
-            keys.extend(adding);
             file[source]["seen"] = json!([]);
             if !file.get("seen_logs").is_some_and(Value::is_object) {
                 file["seen_logs"] = json!({});
@@ -774,17 +957,77 @@ impl SeenLogs {
     }
 }
 
+fn load_seen_log_cached(path: &Path, committed: u64) -> io::Result<(Arc<HashSet<String>>, u64)> {
+    let key = seen_log_cache_key(path);
+    match fs::symlink_metadata(path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            evict_seen_cache(&key);
+            if committed == 0 {
+                return Ok((Arc::new(HashSet::new()), 0));
+            }
+            return Err(error);
+        }
+        Err(error) => {
+            evict_seen_cache(&key);
+            return Err(error);
+        }
+        Ok(meta) if !meta.file_type().is_file() => {
+            evict_seen_cache(&key);
+            return Err(io::Error::other("seen log is not a regular file"));
+        }
+        Ok(meta) => {
+            let observed = FileStamp::from_metadata(&meta);
+            match lock_seen_cache().lookup(&key, observed, committed) {
+                SeenCacheLookup::Hit(keys, complete_len) => return Ok((keys, complete_len)),
+                SeenCacheLookup::ShorterThanCommitted => {
+                    return Err(io::Error::other("seen log is shorter than committed"));
+                }
+                SeenCacheLookup::Miss => {}
+            }
+        }
+    }
+
+    match read_seen_log_with_stamp(path, committed) {
+        Ok((stamp, keys, complete_len)) => {
+            if let Some(stamp) = stamp {
+                insert_seen_cache(key, stamp, Arc::clone(&keys), complete_len);
+            }
+            Ok((keys, complete_len))
+        }
+        Err(error) => {
+            evict_seen_cache(&key);
+            Err(error)
+        }
+    }
+}
+
 /// The keys on the log's complete lines, and their length. A last line without
 /// its newline is an append that did not finish; its keys are still in the
 /// file. A log shorter than the file says it committed has lost keys.
-fn read_seen_log(path: &Path, committed: u64) -> io::Result<(HashSet<String>, u64)> {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == io::ErrorKind::NotFound && committed == 0 => {
-            return Ok((HashSet::new(), 0));
+fn read_seen_log_with_stamp(
+    path: &Path,
+    committed: u64,
+) -> io::Result<(Option<FileStamp>, Arc<HashSet<String>>, u64)> {
+    #[cfg(test)]
+    READ_SEEN_LOG_CALLS.with(|calls| calls.set(calls.get() + 1));
+
+    let mut file = match open_regular_readonly(path) {
+        Ok(file) => file,
+        Err(PrivateFileError::Io {
+            kind: io::ErrorKind::NotFound,
+            ..
+        }) if committed == 0 => {
+            return Ok((None, Arc::new(HashSet::new()), 0));
         }
-        Err(error) => return Err(error),
+        Err(error) => return Err(io::Error::other(error.to_string())),
     };
+    let meta_before = file.metadata()?;
+    if !meta_before.file_type().is_file() {
+        return Err(io::Error::other("seen log is not a regular file"));
+    }
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    let meta_after = file.metadata()?;
     let length = bytes
         .iter()
         .rposition(|byte| *byte == b'\n')
@@ -799,12 +1042,28 @@ fn read_seen_log(path: &Path, committed: u64) -> io::Result<(HashSet<String>, u6
             keys.insert(unescape_seen_key(&String::from_utf8_lossy(line)));
         }
     }
-    Ok((keys, length as u64))
+    let stamp_before = FileStamp::from_metadata(&meta_before);
+    let stamp_after = FileStamp::from_metadata(&meta_after);
+    let stable_stamp = (stamp_before == stamp_after).then_some(stamp_after);
+    Ok((stable_stamp, Arc::new(keys), length as u64))
 }
 
 /// Append whole lines after the last complete one and sync them, so they are
 /// on disk before the write that drops the same keys from the file.
-fn append_seen_log(path: &Path, keys: &[String], after: u64) -> io::Result<u64> {
+fn append_seen_log(
+    path: &Path,
+    keys: &[String],
+    after: u64,
+) -> io::Result<(u64, Option<FileStamp>)> {
+    #[cfg(test)]
+    {
+        let key = seen_log_cache_key(path);
+        let injected = APPEND_SEEN_FAULT_PATH
+            .with(|slot| slot.borrow().as_ref().is_some_and(|target| *target == key));
+        if injected {
+            return Err(io::Error::other("injected append_seen_log fault"));
+        }
+    }
     use std::io::{Seek, SeekFrom, Write};
     use std::os::unix::fs::OpenOptionsExt;
     let created = !path.exists();
@@ -827,10 +1086,34 @@ fn append_seen_log(path: &Path, keys: &[String], after: u64) -> io::Result<u64> 
     if created && let Some(directory) = path.parent() {
         File::open(directory)?.sync_all()?;
     }
-    Ok(after + bytes.len() as u64)
+    let stamp = file
+        .metadata()
+        .ok()
+        .map(|meta| FileStamp::from_metadata(&meta));
+    Ok((after + bytes.len() as u64, stamp))
 }
 
 fn sync_seen_log(path: &Path) -> io::Result<()> {
+    #[cfg(test)]
+    {
+        let key = seen_log_cache_key(path);
+        let hooked = SYNC_SEEN_HOOK.with(|slot| {
+            let mut borrow = slot.borrow_mut();
+            if let Some((target, hook)) = borrow.as_mut()
+                && *target == key
+            {
+                return Some(hook(path));
+            }
+            None
+        });
+        if let Some(result) = hooked {
+            return result;
+        }
+    }
+    sync_seen_log_raw(path)
+}
+
+fn sync_seen_log_raw(path: &Path) -> io::Result<()> {
     use std::os::unix::fs::OpenOptionsExt;
     OpenOptions::new()
         .read(true)
@@ -3402,5 +3685,769 @@ mod read_rows_tests {
         assert_eq!(after.imports.total, 2);
         assert!(after.imports.last.is_some());
         assert_eq!(after.screen.total, 60);
+    }
+}
+
+#[cfg(test)]
+mod scaling_and_cache_tests {
+    use super::*;
+    use std::cell::Cell;
+    use std::os::unix::fs::PermissionsExt;
+    use std::rc::Rc;
+
+    fn test_stamp() -> ClockStamp {
+        ClockStamp {
+            started: "2026-12-22".to_owned(),
+            at: "2026-12-22T12:00:00Z".to_owned(),
+        }
+    }
+
+    fn reset_counters() {
+        PATH_SET_CALLS.with(|c| c.set(0));
+        SET_PATH_SET_CALLS.with(|c| c.set(0));
+        READ_SEEN_LOG_CALLS.with(|c| c.set(0));
+        SEEN_ARC_CLONES.with(|c| c.set(0));
+    }
+
+    fn intake(
+        id: u64,
+        path: &str,
+        previous_path: Option<&str>,
+        replaced: &[&str],
+        first_sight: bool,
+        removed: bool,
+        inventory: bool,
+    ) -> solstone_vault::Intake {
+        solstone_vault::Intake {
+            id,
+            path: path.to_owned(),
+            previous_path: previous_path.map(str::to_owned),
+            replaced: replaced.iter().map(|s| (*s).to_owned()).collect(),
+            first_sight,
+            removed,
+            inventory,
+            at_ms: 1_700_000_000_000,
+        }
+    }
+
+    // Self-contained pre-change reference oracle for apply_notes parity verification.
+    fn ref_path_set(file: &Value) -> BTreeSet<String> {
+        file["obsidian"]
+            .get("paths")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|item| item.as_str().map(str::to_owned))
+            .collect()
+    }
+
+    fn ref_set_path_set(file: &mut Value, paths: &BTreeSet<String>) {
+        file["obsidian"]["paths"] = json!(paths.iter().cloned().collect::<Vec<_>>());
+    }
+
+    fn ref_apply_effects(
+        file: &mut Value,
+        intake: &solstone_vault::Intake,
+        stamp: &ClockStamp,
+    ) -> bool {
+        let digest = path_digest(&intake.path);
+        if intake.removed {
+            let mut paths = ref_path_set(file);
+            if !paths.remove(&digest) {
+                return false;
+            }
+            ref_set_path_set(file, &paths);
+            return true;
+        }
+        if intake.inventory {
+            let mut paths = ref_path_set(file);
+            if !paths.insert(digest) {
+                return false;
+            }
+            ref_set_path_set(file, &paths);
+            return true;
+        }
+        let mut paths = ref_path_set(file);
+        let mut moved = false;
+        if let Some(previous) = intake.previous_path.as_deref()
+            && paths.remove(&path_digest(previous))
+        {
+            moved = true;
+        }
+        for replaced in &intake.replaced {
+            if paths.remove(&path_digest(replaced)) {
+                moved = true;
+            }
+        }
+        if moved || !intake.first_sight {
+            let inserted = paths.insert(digest);
+            if moved || inserted {
+                ref_set_path_set(file, &paths);
+                return true;
+            }
+            return false;
+        }
+        if !paths.insert(digest) {
+            return false;
+        }
+        ref_set_path_set(file, &paths);
+        let Some(total) = total_of(file, "obsidian") else {
+            return true;
+        };
+        file["obsidian"]["notes"] = json!(total.saturating_add(1));
+        file["obsidian"]["last"] = json!(stamp.at.clone());
+        file["obsidian"]["baselined"] = json!(true);
+        true
+    }
+
+    fn ref_apply_intake(
+        file: &mut Value,
+        intake: &solstone_vault::Intake,
+        stamp: &ClockStamp,
+    ) -> bool {
+        if intake.id != 0 {
+            let cursor = file["obsidian"]
+                .get("intake")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            if intake.id <= cursor {
+                return false;
+            }
+            file["obsidian"]["intake"] = json!(intake.id);
+        }
+        let effects = ref_apply_effects(file, intake, stamp);
+        intake.id != 0 || effects
+    }
+
+    fn ref_apply_notes(
+        file: &mut Value,
+        known_paths: Option<&[String]>,
+        intakes: &[solstone_vault::Intake],
+        stamp: &ClockStamp,
+    ) -> bool {
+        let mut changed = false;
+        if let Some(known_paths) = known_paths
+            && file["obsidian"]["baselined"].as_bool() != Some(true)
+        {
+            let fresh: BTreeSet<&str> = intakes
+                .iter()
+                .filter(|intake| is_fresh_place(intake))
+                .map(|intake| intake.path.as_str())
+                .collect();
+            let mut paths = ref_path_set(file);
+            for path in known_paths {
+                if !fresh.contains(path.as_str()) && paths.insert(path_digest(path)) {
+                    changed = true;
+                }
+            }
+            if changed {
+                ref_set_path_set(file, &paths);
+            }
+            file["obsidian"]["baselined"] = json!(true);
+            changed = true;
+        }
+        let mut ordered: Vec<&solstone_vault::Intake> = intakes.iter().collect();
+        ordered.sort_by_key(|intake| intake.id);
+        for intake in ordered {
+            if ref_apply_intake(file, intake, stamp) {
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    #[test]
+    fn apply_notes_parity_and_call_counts_against_reference_oracle() {
+        let stamp = test_stamp();
+
+        // (a) Mixed path-mutating batch: first_sight, moved, replaced, duplicate ids, out-of-order.
+        {
+            let mut actual = fresh_file(&stamp);
+            actual["obsidian"]["baselined"] = json!(true);
+            actual["obsidian"]["paths"] = json!([path_digest("old.md"), path_digest("rep.md")]);
+            actual["obsidian"]["intake"] = json!(2);
+            let mut expected = actual.clone();
+            let batch = vec![
+                intake(
+                    5,
+                    "moved.md",
+                    Some("old.md"),
+                    &["rep.md"],
+                    true,
+                    false,
+                    false,
+                ),
+                intake(3, "new1.md", None, &[], true, false, false),
+                intake(3, "dup-id-ignored.md", None, &[], true, false, false),
+                intake(4, "inv.md", None, &[], false, false, true),
+                intake(6, "new2.md", None, &[], true, false, false),
+                intake(2, "stale-cursor.md", None, &[], true, false, false),
+                intake(7, "inv.md", None, &[], false, true, false),
+            ];
+            reset_counters();
+            let actual_changed = apply_notes(&mut actual, None, &batch, &stamp);
+            let ps = PATH_SET_CALLS.with(Cell::get);
+            let sps = SET_PATH_SET_CALLS.with(Cell::get);
+            let expected_changed = ref_apply_notes(&mut expected, None, &batch, &stamp);
+            assert_eq!(actual_changed, expected_changed);
+            assert!(actual_changed);
+            assert_eq!(
+                serde_json::to_vec(&actual).unwrap(),
+                serde_json::to_vec(&expected).unwrap()
+            );
+            assert_eq!(ps, 1);
+            assert_eq!(sps, 1);
+        }
+
+        // (b) first_sight when obsidian.notes is absent (total_of == None).
+        {
+            let mut actual = fresh_file(&stamp);
+            actual["obsidian"].as_object_mut().unwrap().remove("notes");
+            actual["obsidian"]["baselined"] = json!(true);
+            let mut expected = actual.clone();
+            let batch = vec![intake(1, "orphan.md", None, &[], true, false, false)];
+            reset_counters();
+            let actual_changed = apply_notes(&mut actual, None, &batch, &stamp);
+            let sps = SET_PATH_SET_CALLS.with(Cell::get);
+            let expected_changed = ref_apply_notes(&mut expected, None, &batch, &stamp);
+            assert_eq!(actual_changed, expected_changed);
+            assert!(actual_changed);
+            assert_eq!(
+                serde_json::to_vec(&actual).unwrap(),
+                serde_json::to_vec(&expected).unwrap()
+            );
+            assert_eq!(sps, 1);
+        }
+
+        // (c) Cursor-only update AND id == 0 no-op over unsorted/duplicate obsidian.paths.
+        {
+            let unsorted = json!(["zzz", "aaa", "zzz"]);
+            // c1: cursor advance with no path mutation preserves obsidian.paths verbatim.
+            let mut actual = fresh_file(&stamp);
+            actual["obsidian"]["baselined"] = json!(true);
+            actual["obsidian"]["intake"] = json!(4);
+            actual["obsidian"]["paths"] = unsorted.clone();
+            let mut expected = actual.clone();
+            let batch = vec![intake(5, "absent.md", None, &[], false, true, false)];
+            reset_counters();
+            let actual_changed = apply_notes(&mut actual, None, &batch, &stamp);
+            let sps = SET_PATH_SET_CALLS.with(Cell::get);
+            let expected_changed = ref_apply_notes(&mut expected, None, &batch, &stamp);
+            assert_eq!(actual_changed, expected_changed);
+            assert!(actual_changed);
+            assert_eq!(actual["obsidian"]["paths"], unsorted);
+            assert_eq!(
+                serde_json::to_vec(&actual).unwrap(),
+                serde_json::to_vec(&expected).unwrap()
+            );
+            assert_eq!(sps, 0);
+
+            // c2: id == 0 no-op preserves obsidian.paths verbatim and returns false.
+            let mut actual0 = fresh_file(&stamp);
+            actual0["obsidian"]["baselined"] = json!(true);
+            actual0["obsidian"]["paths"] = unsorted.clone();
+            let mut expected0 = actual0.clone();
+            let batch0 = vec![intake(0, "absent.md", None, &[], false, true, false)];
+            reset_counters();
+            let actual0_changed = apply_notes(&mut actual0, None, &batch0, &stamp);
+            let sps0 = SET_PATH_SET_CALLS.with(Cell::get);
+            let expected0_changed = ref_apply_notes(&mut expected0, None, &batch0, &stamp);
+            assert_eq!(actual0_changed, expected0_changed);
+            assert!(!actual0_changed);
+            assert_eq!(actual0["obsidian"]["paths"], unsorted);
+            assert_eq!(
+                serde_json::to_vec(&actual0).unwrap(),
+                serde_json::to_vec(&expected0).unwrap()
+            );
+            assert_eq!(sps0, 0);
+        }
+
+        // (d) No-op (baselined == true, empty or all id <= cursor): 0 path_set / 0 set_path_set.
+        {
+            let mut actual = fresh_file(&stamp);
+            actual["obsidian"]["baselined"] = json!(true);
+            actual["obsidian"]["intake"] = json!(10);
+            actual["obsidian"]["paths"] = json!(["bbb", "aaa"]);
+            let mut expected = actual.clone();
+
+            for batch in [
+                Vec::new(),
+                vec![
+                    intake(5, "x.md", None, &[], true, false, false),
+                    intake(10, "y.md", None, &[], true, false, false),
+                ],
+            ] {
+                reset_counters();
+                let actual_changed = apply_notes(&mut actual, None, &batch, &stamp);
+                let ps = PATH_SET_CALLS.with(Cell::get);
+                let sps = SET_PATH_SET_CALLS.with(Cell::get);
+                let expected_changed = ref_apply_notes(&mut expected, None, &batch, &stamp);
+                assert_eq!(actual_changed, expected_changed);
+                assert!(!actual_changed);
+                assert_eq!(ps, 0);
+                assert_eq!(sps, 0);
+                assert_eq!(
+                    serde_json::to_vec(&actual).unwrap(),
+                    serde_json::to_vec(&expected).unwrap()
+                );
+            }
+        }
+    }
+
+    fn seed_seen_log_dir(dir: &Path, count: usize, stamp: &ClockStamp) -> PathBuf {
+        fs::create_dir_all(dir).unwrap();
+        let log = seen_log_path(dir, "screenshots");
+        let mut lines = String::new();
+        for i in 0..count {
+            lines.push_str(&format!("seed-item-{i:04}\n"));
+        }
+        fs::write(&log, lines.as_bytes()).unwrap();
+        let mut file = fresh_file(stamp);
+        file["screenshots"]["screenshots"] = json!(count as u64);
+        file["seen_logs"] = json!({ "screenshots": lines.len() as u64 });
+        atomic_write_bytes(&path(dir), &serde_json::to_vec_pretty(&file).unwrap()).unwrap();
+        log
+    }
+
+    #[test]
+    fn seen_logs_warm_cache_zero_clones_and_byte_parity_across_rotations() {
+        let stamp = test_stamp();
+        let temp_cached = tempfile::tempdir().unwrap();
+        let temp_uncached = tempfile::tempdir().unwrap();
+        let log_cached = seed_seen_log_dir(temp_cached.path(), 100, &stamp);
+        let log_uncached = seed_seen_log_dir(temp_uncached.path(), 100, &stamp);
+
+        // Cached run across 100 new items (triggering 3 rotations at SEEN_TAIL_LIMIT = 32).
+        reset_counters();
+        for i in 0..100 {
+            add_screenshot_at(temp_cached.path(), &format!("new-item-{i:04}"), &stamp);
+        }
+        assert_eq!(
+            READ_SEEN_LOG_CALLS.with(Cell::get),
+            1,
+            "100 warm calls + 3 rotations must read the seen log from disk exactly once"
+        );
+        assert_eq!(
+            SEEN_ARC_CLONES.with(Cell::get),
+            0,
+            "all 3 rotations must extend HashSet in place with zero Arc::make_mut clones"
+        );
+
+        // Consecutive warm cache hits share the exact same Arc allocation (Arc::ptr_eq).
+        let committed = fs::metadata(&log_cached).unwrap().len();
+        let (arc1, len1) = load_seen_log_cached(&log_cached, committed).unwrap();
+        let (arc2, len2) = load_seen_log_cached(&log_cached, committed).unwrap();
+        assert_eq!(len1, len2);
+        assert!(
+            Arc::ptr_eq(&arc1, &arc2),
+            "consecutive cache hits must share the same Arc without cloning HashSet"
+        );
+        assert_eq!(READ_SEEN_LOG_CALLS.with(Cell::get), 1);
+
+        // Reference uncached run (evicting before every call) produces byte-identical files.
+        let uncached_key = seen_log_cache_key(&log_uncached);
+        for i in 0..100 {
+            evict_seen_cache(&uncached_key);
+            add_screenshot_at(temp_uncached.path(), &format!("new-item-{i:04}"), &stamp);
+        }
+        assert_eq!(
+            fs::read(path(temp_cached.path())).unwrap(),
+            fs::read(path(temp_uncached.path())).unwrap(),
+            "source-intake.json must be byte-identical to uncached behavior"
+        );
+        assert_eq!(
+            fs::read(&log_cached).unwrap(),
+            fs::read(&log_uncached).unwrap(),
+            "seen log must be byte-identical to uncached behavior"
+        );
+    }
+
+    #[test]
+    fn seen_logs_invalidation_and_direct_eviction_cases() {
+        let stamp = test_stamp();
+
+        // (a) Unchanged FileStamp while source-intake.json bumps seen_logs[source] > cached_len.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let log = seed_seen_log_dir(temp.path(), 5, &stamp);
+            let orig_len = fs::metadata(&log).unwrap().len();
+            add_screenshot_at(temp.path(), "warm-a", &stamp);
+            assert!(seen_cache_contains(&log));
+
+            let mut file: Value =
+                serde_json::from_slice(&fs::read(path(temp.path())).unwrap()).unwrap();
+            file["seen_logs"]["screenshots"] = json!(orig_len + 10);
+            let seen = SeenLogs::new(temp.path(), &file);
+            assert!(
+                seen.counted(&file, "screenshots", "never-seen"),
+                "must fail closed when committed > cached_len"
+            );
+            assert!(!seen_cache_contains(&log));
+        }
+
+        // (b) External append reloads newly appended key.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let log = seed_seen_log_dir(temp.path(), 5, &stamp);
+            add_screenshot_at(temp.path(), "warm-b", &stamp);
+            assert!(seen_cache_contains(&log));
+
+            let mut existing = fs::read_to_string(&log).unwrap();
+            existing.push_str("external-key\n");
+            fs::write(&log, existing).unwrap();
+
+            reset_counters();
+            let file: Value =
+                serde_json::from_slice(&fs::read(path(temp.path())).unwrap()).unwrap();
+            let seen = SeenLogs::new(temp.path(), &file);
+            assert!(seen.counted(&file, "screenshots", "external-key"));
+            assert!(!seen.counted(&file, "screenshots", "truly-missing"));
+            assert_eq!(READ_SEEN_LOG_CALLS.with(Cell::get), 1);
+            assert!(seen_cache_contains(&log));
+        }
+
+        // (c) External truncation below committed fails closed and evicts.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let log = seed_seen_log_dir(temp.path(), 5, &stamp);
+            add_screenshot_at(temp.path(), "warm-c", &stamp);
+            assert!(seen_cache_contains(&log));
+
+            fs::write(&log, b"short\n").unwrap();
+            let file: Value =
+                serde_json::from_slice(&fs::read(path(temp.path())).unwrap()).unwrap();
+            let seen = SeenLogs::new(temp.path(), &file);
+            assert!(seen.counted(&file, "screenshots", "never-seen"));
+            assert!(!seen_cache_contains(&log));
+        }
+
+        // (d) Deletion (NotFound): committed > 0 fails closed & evicts; committed == 0 returns empty & evicts.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let log = seed_seen_log_dir(temp.path(), 5, &stamp);
+            add_screenshot_at(temp.path(), "warm-d", &stamp);
+            assert!(seen_cache_contains(&log));
+
+            fs::remove_file(&log).unwrap();
+            let file: Value =
+                serde_json::from_slice(&fs::read(path(temp.path())).unwrap()).unwrap();
+            let seen = SeenLogs::new(temp.path(), &file);
+            assert!(seen.counted(&file, "screenshots", "never-seen"));
+            assert!(!seen_cache_contains(&log));
+
+            // Re-seed & warm, then delete with committed == 0 -> empty with 0 opens & evicted.
+            let _ = seed_seen_log_dir(temp.path(), 5, &stamp);
+            add_screenshot_at(temp.path(), "warm-d2", &stamp);
+            assert!(seen_cache_contains(&log));
+            fs::remove_file(&log).unwrap();
+            let mut file0 = fresh_file(&stamp);
+            file0["seen_logs"] = json!({});
+            reset_counters();
+            let seen0 = SeenLogs::new(temp.path(), &file0);
+            assert!(!seen0.counted(&file0, "screenshots", "never-seen"));
+            assert_eq!(READ_SEEN_LOG_CALLS.with(Cell::get), 0);
+            assert!(!seen_cache_contains(&log));
+        }
+
+        // (e) chmod 0o000 fails closed and evicts (when non-root).
+        if !rustix::process::geteuid().is_root() {
+            let temp = tempfile::tempdir().unwrap();
+            let log = seed_seen_log_dir(temp.path(), 5, &stamp);
+            add_screenshot_at(temp.path(), "warm-e", &stamp);
+            assert!(seen_cache_contains(&log));
+
+            fs::set_permissions(&log, fs::Permissions::from_mode(0o000)).unwrap();
+            let file: Value =
+                serde_json::from_slice(&fs::read(path(temp.path())).unwrap()).unwrap();
+            let seen = SeenLogs::new(temp.path(), &file);
+            assert!(seen.counted(&file, "screenshots", "never-seen"));
+            assert!(!seen_cache_contains(&log));
+            fs::set_permissions(&log, fs::Permissions::from_mode(0o600)).unwrap();
+        }
+
+        // (f) Symlink swap fails closed and evicts.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let log = seed_seen_log_dir(temp.path(), 5, &stamp);
+            add_screenshot_at(temp.path(), "warm-f", &stamp);
+            assert!(seen_cache_contains(&log));
+
+            let target = temp.path().join("other.log");
+            fs::rename(&log, &target).unwrap();
+            std::os::unix::fs::symlink(&target, &log).unwrap();
+
+            let file: Value =
+                serde_json::from_slice(&fs::read(path(temp.path())).unwrap()).unwrap();
+            let seen = SeenLogs::new(temp.path(), &file);
+            assert!(seen.counted(&file, "screenshots", "never-seen"));
+            assert!(!seen_cache_contains(&log));
+        }
+
+        // (g) Simulated append_seen_log error during rotation keeps tail intact and evicts.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let log = seed_seen_log_dir(temp.path(), 5, &stamp);
+            for i in 0..SEEN_TAIL_LIMIT {
+                add_screenshot_at(temp.path(), &format!("fill-{i:02}"), &stamp);
+            }
+            assert!(seen_cache_contains(&log));
+
+            APPEND_SEEN_FAULT_PATH.with(|slot| *slot.borrow_mut() = Some(seen_log_cache_key(&log)));
+            add_screenshot_at(temp.path(), "triggers-rotation", &stamp);
+            APPEND_SEEN_FAULT_PATH.with(|slot| *slot.borrow_mut() = None);
+
+            assert!(!seen_cache_contains(&log));
+            let file: Value =
+                serde_json::from_slice(&fs::read(path(temp.path())).unwrap()).unwrap();
+            assert_eq!(
+                file["screenshots"]["seen"].as_array().unwrap().len(),
+                SEEN_TAIL_LIMIT + 1
+            );
+        }
+
+        // (h) Bounded 64-entry LRU cache on an isolated instance verifies both capacity
+        // capping and touch-refresh LRU eviction (evicting entry 1 after re-touching entry 0)
+        // without overflowing the shared process-wide cache during parallel tests.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let sample = temp.path().join("stamp-sample.log");
+            fs::write(&sample, b"k\n").unwrap();
+            let stamp = FileStamp::from_metadata(&fs::symlink_metadata(&sample).unwrap());
+            let mut cache = SeenLogCache::default();
+            for i in 0..SEEN_CACHE_CAPACITY {
+                cache.insert_entry(
+                    PathBuf::from(format!("/synthetic/log-{i:03}")),
+                    stamp,
+                    Arc::new(HashSet::new()),
+                    2,
+                );
+            }
+            assert_eq!(cache.entries.len(), SEEN_CACHE_CAPACITY);
+            // Re-touch entry 0 so entry 1 becomes least-recently-used.
+            assert!(matches!(
+                cache.lookup(Path::new("/synthetic/log-000"), stamp, 2),
+                SeenCacheLookup::Hit(_, 2)
+            ));
+            cache.insert_entry(
+                PathBuf::from("/synthetic/log-overflow"),
+                stamp,
+                Arc::new(HashSet::new()),
+                2,
+            );
+            assert_eq!(cache.entries.len(), SEEN_CACHE_CAPACITY);
+            assert!(
+                cache.entries.contains_key(Path::new("/synthetic/log-000")),
+                "re-touched entry 0 must stay cached under LRU eviction"
+            );
+            assert!(
+                !cache.entries.contains_key(Path::new("/synthetic/log-001")),
+                "least-recently-used entry 1 must be evicted on overflow"
+            );
+            assert!(
+                cache
+                    .entries
+                    .contains_key(Path::new("/synthetic/log-overflow"))
+            );
+        }
+    }
+
+    #[test]
+    fn move_full_tails_warm_cache_sync_ordering_and_fault_eviction() {
+        let stamp = test_stamp();
+
+        // Helper: create a directory whose seen log ALREADY contains SEEN_TAIL_LIMIT keys AND
+        // whose source-intake.json still holds those same SEEN_TAIL_LIMIT keys in its tail
+        // (simulating a crash between append_seen_log and source-intake.json atomic write).
+        let setup_crash_state = |dir: &Path| -> PathBuf {
+            fs::create_dir_all(dir).unwrap();
+            let log = seen_log_path(dir, "screenshots");
+            let mut lines = String::new();
+            let mut tail = Vec::new();
+            for i in 0..SEEN_TAIL_LIMIT {
+                let key = format!("crash-key-{i:02}");
+                lines.push_str(&key);
+                lines.push('\n');
+                tail.push(json!(key));
+            }
+            fs::write(&log, lines.as_bytes()).unwrap();
+            let mut file = fresh_file(&stamp);
+            file["screenshots"]["screenshots"] = json!(SEEN_TAIL_LIMIT as u64);
+            file["screenshots"]["seen"] = Value::Array(tail);
+            file["seen_logs"] = json!({ "screenshots": lines.len() as u64 });
+            atomic_write_bytes(&path(dir), &serde_json::to_vec_pretty(&file).unwrap()).unwrap();
+            // Warm the cache cleanly without rotating.
+            let _ = load_seen_log_cached(&log, lines.len() as u64).unwrap();
+            assert!(seen_cache_contains(&log));
+            log
+        };
+
+        // (a) Positive twin: warm cache hit still calls sync_seen_log BEFORE clearing
+        // source-intake.json tail, with read_seen_log == 0.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let log = setup_crash_state(temp.path());
+            let file_path = path(temp.path());
+            let sync_calls = Rc::new(Cell::new(0usize));
+            let sync_calls_cb = Rc::clone(&sync_calls);
+            let file_path_cb = file_path.clone();
+
+            SYNC_SEEN_HOOK.with(|slot| {
+                *slot.borrow_mut() = Some((
+                    seen_log_cache_key(&log),
+                    Box::new(move |p: &Path| {
+                        sync_calls_cb.set(sync_calls_cb.get() + 1);
+                        let on_disk: Value =
+                            serde_json::from_slice(&fs::read(&file_path_cb).unwrap()).unwrap();
+                        assert_eq!(
+                            on_disk["screenshots"]["seen"].as_array().unwrap().len(),
+                            SEEN_TAIL_LIMIT,
+                            "sync_seen_log must run while on-disk source-intake.json still holds the full tail"
+                        );
+                        sync_seen_log_raw(p)
+                    }),
+                ));
+            });
+
+            reset_counters();
+            add_screenshot_at(temp.path(), "post-crash-item", &stamp);
+            SYNC_SEEN_HOOK.with(|slot| *slot.borrow_mut() = None);
+
+            assert_eq!(sync_calls.get(), 1);
+            assert_eq!(READ_SEEN_LOG_CALLS.with(Cell::get), 0);
+            let after: Value = serde_json::from_slice(&fs::read(&file_path).unwrap()).unwrap();
+            assert_eq!(after["screenshots"]["seen"], json!(["post-crash-item"]));
+        }
+
+        // (b) Negative twin: sync_seen_log error keeps file[source]["seen"] intact and evicts
+        // cache so the next update() reloads from disk despite unchanged FileStamp.
+        {
+            let temp = tempfile::tempdir().unwrap();
+            let log = setup_crash_state(temp.path());
+            let file_path = path(temp.path());
+            let stamp_before = FileStamp::from_metadata(&fs::symlink_metadata(&log).unwrap());
+
+            SYNC_SEEN_HOOK.with(|slot| {
+                *slot.borrow_mut() = Some((
+                    seen_log_cache_key(&log),
+                    Box::new(|_: &Path| Err(io::Error::other("injected sync fault"))),
+                ));
+            });
+
+            reset_counters();
+            add_screenshot_at(temp.path(), "during-sync-fault", &stamp);
+            SYNC_SEEN_HOOK.with(|slot| *slot.borrow_mut() = None);
+
+            assert!(!seen_cache_contains(&log));
+            let mid: Value = serde_json::from_slice(&fs::read(&file_path).unwrap()).unwrap();
+            assert_eq!(
+                mid["screenshots"]["seen"].as_array().unwrap().len(),
+                SEEN_TAIL_LIMIT + 1,
+                "failed sync_seen_log must keep seen tail intact"
+            );
+
+            // FileStamp on disk is unchanged; next update must still reload from disk (+1 read).
+            let stamp_after = FileStamp::from_metadata(&fs::symlink_metadata(&log).unwrap());
+            assert_eq!(stamp_before, stamp_after);
+
+            reset_counters();
+            add_screenshot_at(temp.path(), "after-fault-cleared", &stamp);
+            assert_eq!(
+                READ_SEEN_LOG_CALLS.with(Cell::get),
+                1,
+                "post-fault update must reload from disk despite unchanged FileStamp"
+            );
+            let final_doc: Value = serde_json::from_slice(&fs::read(&file_path).unwrap()).unwrap();
+            assert_eq!(
+                final_doc["screenshots"]["seen"],
+                json!(["after-fault-cleared"])
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "manual release-mode microbenchmark probe"]
+    fn perf_probe_source_intake_scaling() {
+        let stamp = test_stamp();
+
+        // 1. apply_notes: V = 2_000 existing notes, K = 500 intakes.
+        let mut base_doc = fresh_file(&stamp);
+        base_doc["obsidian"]["baselined"] = json!(true);
+        let existing: Vec<String> = (0..2_000)
+            .map(|i| path_digest(&format!("vault/note-{i:04}.md")))
+            .collect();
+        base_doc["obsidian"]["paths"] = json!(existing);
+        let batch: Vec<solstone_vault::Intake> = (1..=500)
+            .map(|id| {
+                intake(
+                    id,
+                    &format!("vault/new-{id:04}.md"),
+                    None,
+                    &[],
+                    true,
+                    false,
+                    false,
+                )
+            })
+            .collect();
+
+        let mut doc_ref = base_doc.clone();
+        let t_ref = std::time::Instant::now();
+        let changed_ref = ref_apply_notes(&mut doc_ref, None, &batch, &stamp);
+        let d_ref = t_ref.elapsed();
+
+        let mut doc_opt = base_doc;
+        let t_opt = std::time::Instant::now();
+        let changed_opt = apply_notes(&mut doc_opt, None, &batch, &stamp);
+        let d_opt = t_opt.elapsed();
+
+        let bytes_ref = serde_json::to_vec(&doc_ref).unwrap();
+        let bytes_opt = serde_json::to_vec(&doc_opt).unwrap();
+        assert_eq!(changed_ref, changed_opt);
+        assert_eq!(bytes_ref, bytes_opt);
+        let sha_apply = format!("{:x}", Sha256::digest(&bytes_opt));
+        println!(
+            "apply_notes(V=2000,K=500): ref={:?} opt={:?} speedup={:.1}x sha256={sha_apply}",
+            d_ref,
+            d_opt,
+            d_ref.as_secs_f64() / d_opt.as_secs_f64().max(1e-9)
+        );
+
+        // 2. SeenLogs load/lookup phase: 1_000 calls against a 5_000-line seen log.
+        let temp = tempfile::tempdir().unwrap();
+        let log = seed_seen_log_dir(temp.path(), 5_000, &stamp);
+        let file: Value = serde_json::from_slice(&fs::read(path(temp.path())).unwrap()).unwrap();
+        let key = seen_log_cache_key(&log);
+
+        reset_counters();
+        let t_uncached = std::time::Instant::now();
+        for i in 0..1_000 {
+            evict_seen_cache(&key);
+            let seen = SeenLogs::new(temp.path(), &file);
+            assert!(seen.counted(&file, "screenshots", &format!("seed-item-{:04}", i % 5_000)));
+            assert!(!seen.counted(&file, "screenshots", &format!("absent-{i:04}")));
+        }
+        let d_uncached = t_uncached.elapsed();
+        let reads_uncached = READ_SEEN_LOG_CALLS.with(Cell::get);
+
+        evict_seen_cache(&key);
+        reset_counters();
+        let t_cached = std::time::Instant::now();
+        for i in 0..1_000 {
+            let seen = SeenLogs::new(temp.path(), &file);
+            assert!(seen.counted(&file, "screenshots", &format!("seed-item-{:04}", i % 5_000)));
+            assert!(!seen.counted(&file, "screenshots", &format!("absent-{i:04}")));
+        }
+        let d_cached = t_cached.elapsed();
+        let reads_cached = READ_SEEN_LOG_CALLS.with(Cell::get);
+        assert_eq!(reads_uncached, 1_000);
+        assert_eq!(reads_cached, 1);
+        println!(
+            "seen_logs(N=5000,calls=1000): uncached={:?} (reads={}) cached={:?} (reads={}) speedup={:.1}x",
+            d_uncached,
+            reads_uncached,
+            d_cached,
+            reads_cached,
+            d_uncached.as_secs_f64() / d_cached.as_secs_f64().max(1e-9)
+        );
     }
 }
