@@ -8,7 +8,7 @@ linux.bin.solstoneterminal.nothinghere = { $value1 }：这里没有内容
 
 linux.bin.solstoneterminal.stillrunning = { $value1 }：仍在运行
 
-linux.cli.anothercopyofthesolstoneappisalreadyrunning = 这次登录已运行另一个 solstone 应用实例，因此本次启动未能完成。停止另一个实例后重试。
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = 当前登录会话中已有另一个 solstone 应用实例在运行，因此本次启动未能完成。停止另一个实例后重试。
 
 linux.cli.browserendpointisnottrusted = 浏览器端点不受信任
 
@@ -180,7 +180,7 @@ linux.copy.couldntresumeintaketryagain = 无法继续接收。重试。
 
 linux.copy.couldntsaveactivityintaketryagain = 无法保存桌面活动接收设置。重试。
 
-linux.copy.couldntsaveallyoursettingsyoureditsarestill = 无法保存你的全部设置。你的编辑还在。重试。
+linux.copy.couldntsaveallyoursettingsyoureditsarestill = 无法保存你的全部设置。你所做的修改还在。重试。
 
 linux.copy.couldntsavethecopytrysavingtoanotherfolder = 无法保存副本。试着保存到另一个文件夹。
 
@@ -346,7 +346,7 @@ linux.copy.openthenetworkappinyourjournalandgetapairi = 打开你的 journal 里
 
 linux.copy.openyourjournal = 打开你的 journal
 
-linux.copy.otherfilesinstaywheretheyare = 其他文件在 { $folder } 里留在原处。
+linux.copy.otherfilesinstaywheretheyare = { $folder } 里的其他文件会留在原处。
 
 linux.copy.pairadevice = 配对设备
 
@@ -498,7 +498,7 @@ linux.copy.statusunavailable = 状态不可用
 
 linux.copy.syncingjournal = 正在同步到你的 journal…
 
-linux.copy.takestmuxsessionsallit = 收下你的 { $literal1 } 会话，并且所有这些都进入你的 journal。这台电脑上需要有 { $literal1 }，可通过 { $literal2 } 工作，没有桌面也可以。
+linux.copy.takestmuxsessionsallit = 收下你的 { $literal1 } 会话，全部内容都会进入你的 journal。这台电脑上需要有 { $literal1 }，可通过 { $literal2 } 工作，没有桌面也可以。
 
 linux.copy.terminal = 终端
 
@@ -734,7 +734,7 @@ linux.health.noidentitypresented = 未出示身份
 
 linux.health.onconfirmingwithyourjournal = 开，正在与你的 journal 确认
 
-linux.health.onconnected = 已开启，已连接
+linux.health.onconnected = 开，已连接
 
 linux.health.onconnecting = 开，正在连接
 
@@ -930,7 +930,7 @@ linux.panel.gnomewouldnotturntheextensionon = { $literal1 } 未能启用该扩�
 
 linux.panel.installedactivityhelperassetstouserdatadirect = 已将活动辅助程序资源安装到用户数据目录。
 
-linux.panel.logoutandbackinthenrunthisagain = 退出登录后再登录，然后重新运行这个。
+linux.panel.logoutandbackinthenrunthisagain = 退出登录后再登录，然后重新运行此命令。
 
 linux.panel.nochangeyoucanrunthisagainanytime = 没有更改。你可以随时再运行一次。
 
@@ -948,7 +948,7 @@ linux.panel.notnow = 暂不
 
 linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = 已暂停 { $minutes } 分钟。运行 { $literal1 } resume 可提前结束。
 
-linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = 已暂停。想让它回来时，运行 { $literal1 } resume。
+linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = 已暂停。要继续时，运行 { $literal1 } resume。
 
 linux.panel.setitup = 设置
 
@@ -1030,7 +1030,7 @@ linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = 你的 journal �
 
 linux.shared.health.unknown = 未知
 
-linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm 无法在这里询问你的 journal 的标记。在终端中运行它，或用 --mark "word word" 给出标记的两个词。
+linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm 无法在这里询问你的 journal 标记。在终端中运行它，或用 --mark "word word" 给出标记的两个词。
 
 linux.shared.pair.couldntverify = 未能验证。
 
@@ -1040,15 +1040,15 @@ linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = 输入你的 journ
 
 linux.shared.pair.notpaired = 未配对。
 
-linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup 无法在这里询问你的 journal 的标记。在终端中运行它，或用 --mark "word word" 给出标记的两个词。
+linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup 无法在这里询问你的 journal 标记。在终端中运行它，或用 --mark "word word" 给出标记的两个词。
 
 linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = 你的 journal 的网络视图所显示标记的两个词。没有终端可询问你时需要。
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = 输入 { $literal1 } 继续配对，或输入 { $literal2 } 停止：{ $ws3 }
 
-linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = 正在等待你确认你的 journal 的标记。在你确认之前，等待中的内容不会进入你的 journal。
+linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = 正在等待你确认你的 journal 标记。在你确认之前，等待中的内容不会进入你的 journal。
 
-linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = 你的 journal 的标记已确认。无需操作。
+linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = 你的 journal 标记已确认。无需操作。
 
 linux.shared.tray.offline = 离线
 
@@ -1100,7 +1100,7 @@ linux.terminal.control.movingsolstonetmuxphase = { $ws1 }正在迁入 solstone f
 
 linux.terminal.control.newterminalhistoryfromhere = { $ws1 }终端历史从这里重新开始，你的 journal 里已有的会留着（{ $reason }）
 
-linux.terminal.control.nosolstonetmuxmove = 无 solstone for { $literal1 }可迁入。
+linux.terminal.control.nosolstonetmuxmove = 无 solstone for { $literal1 } 可迁入。
 
 linux.terminal.control.oldsegmentsheldback = { $ws1 }{ $value1 } 段旧内容仍暂留
 
@@ -1747,9 +1747,9 @@ linux.terminal.control.moving = 正在迁入 solstone for tmux。
 
 linux.panel.notrunning = solstone 应用未在运行，因此没有可暂停或继续的内容。
 
-linux.health.journalmark = 你的 journal:{ $ws1 }{ $paired }
+linux.health.journalmark = 你的 journal：{ $ws1 }{ $paired }
 
-linux.health.markclaim = { $spoken }{ $ws1 }({ $claim })
+linux.health.markclaim = { $spoken }{ $ws1 }（{ $claim }）
 
 linux.health.sighting = { $header }：{ $ws1 }应答方：{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
 
@@ -1958,7 +1958,7 @@ linux.folders.waiting = { $count } 项等待同步
 
 linux.folders.unpaired = 更改在这台电脑上等待，直到你连接 journal。
 
-linux.folders.journalupdate = 等待 journal 更新。变更在这台电脑上等待。
+linux.folders.journalupdate = 等待 journal 更新。更改在这台电脑上等待。
 
 linux.folders.finishsetup = 完成 { $folder } 的设置。
 
@@ -2279,7 +2279,7 @@ linux.addmore.openfailed = 暂时无法打开你的 journal。再试一次。
 
 linux.home.tile.a11y.hint = 打开这张卡片
 linux.home.tile.a11y.kind = 卡片
-linux.home.tile.a11y.moved = 已移到第 { $position } 个，共 { $count } 个
+linux.home.tile.a11y.moved = 已移到第 { $position } 位，共 { $count } 张
 linux.home.tile.menu.earlier = 往前移
 linux.home.tile.menu.later = 往后移
 linux.home.tile.menu.unpin = 从主页移除
@@ -2459,9 +2459,9 @@ linux.import.discovery.confirmregularkeepablesized = 这个 { $size } 文件会�
 
 linux.import.discovery.confirmregularkeepableunsized = 这个文件会传到你的 journal 进行导入处理。你的 journal 会检查它，除非你的 journal 为此格式开启了保留原始文件，否则导入完成后会自动删除上传的副本。
 
-linux.import.discovery.defermark = 请先确认你的 journal 标记再查找导出。你仍可手动选择文件。
+linux.import.discovery.defermark = 先确认你的 journal 标记再查找导出。你仍可手动选择文件。
 
-linux.import.discovery.deferoffline = 目前无法连接你的 journal，因此此应用无法确认支持哪些导出格式。请手动选择文件，或在连接后重试。
+linux.import.discovery.deferoffline = 目前无法连接你的 journal，因此此应用无法确认支持哪些导出格式。手动选择文件，或在连接后重试。
 
 linux.import.discovery.deferunpaired = 连接 journal 即可在这里查找导出。你的 journal 会告诉此应用支持哪些格式。你仍可手动选择文件。
 
@@ -2485,15 +2485,15 @@ linux.import.discovery.emptypartial = 在 { $folder } 中未找到支持的导�
 
 linux.import.discovery.heading = 查找导出
 
-linux.import.discovery.issueaccess = solstone 应用无法打开此项目。请检查文件夹权限或选择其他文件夹。
+linux.import.discovery.issueaccess = solstone 应用无法打开此项目。检查文件夹权限或选择其他文件夹。
 
-linux.import.discovery.issuechanged = 此项目自上次检查后已发生变化。请查看更新后的详情并重新选择。
+linux.import.discovery.issuechanged = 此项目自上次检查后已发生变化。查看更新后的详细信息并重新选择。
 
-linux.import.discovery.issuefailed = 无法为此项目做好导入准备。请再次检查后再试一次。
+linux.import.discovery.issuefailed = 无法为此项目做好导入准备。再次检查后再试一次。
 
-linux.import.discovery.issuegone = 该项目已不在 { $folder } 中。请再次检查以刷新列表。
+linux.import.discovery.issuegone = 该项目已不在 { $folder } 中。再次检查以刷新列表。
 
-linux.import.discovery.issueunavailable = 无法为此次导入确认你的 journal。请检查 journal 连接后重试。
+linux.import.discovery.issueunavailable = 无法为此次导入确认你的 journal。检查 journal 连接后重试。
 
 linux.import.discovery.kindblogger = 可能的 Blogger 导出
 
@@ -2541,9 +2541,9 @@ linux.import.discovery.confirmwithphotoskeepbloggersized = 整个 { $size } 文�
 linux.import.discovery.confirmwithphotoskeepbloggerunsized = 整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Google Keep 和 Blogger，绝不导入 Google Photos。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
 linux.import.discovery.confirmbtnsendentire = 发送整个文件
 
-linux.import.discovery.onetimeaccess = solstone 应用无法打开 { $folder }。请检查文件夹权限，或选择其他文件夹。
+linux.import.discovery.onetimeaccess = solstone 应用无法打开 { $folder }。检查文件夹权限，或选择其他文件夹。
 
-linux.import.discovery.onetimecloudbody = 请尝试这台电脑上的其他文件夹，或手动选择导出文件。
+linux.import.discovery.onetimecloudbody = 尝试这台电脑上的其他文件夹，或手动选择导出文件。
 
 linux.import.discovery.onetimecloudheadline = solstone 应用无法检查 { $folder }
 
@@ -2557,15 +2557,15 @@ linux.import.discovery.overlaprepeat = { $folder } 也在“文件夹”中同�
 
 linux.import.discovery.oversizechip = 过大
 
-linux.import.discovery.oversizedetailsized = { $size } · 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，请改为申请较小的导出。
+linux.import.discovery.oversizedetailsized = { $size } · 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，就改为申请较小的导出。
 
-linux.import.discovery.oversizedetailunsized = 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，请改为申请较小的导出。
+linux.import.discovery.oversizedetailunsized = 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，就改为申请较小的导出。
 
 linux.import.discovery.pausedaccessbody = 之前的建议已隐藏。恢复访问权限或选择其他文件夹即可继续检查。
 
 linux.import.discovery.pausedaccessheadline = 检查已暂停 · solstone 应用无法访问 { $folder }
 
-linux.import.discovery.pausedcloudbody = 请尝试这台电脑上的其他文件夹，或手动选择 { $folder } 中的导出文件。
+linux.import.discovery.pausedcloudbody = 尝试这台电脑上的其他文件夹，或手动选择 { $folder } 中的导出文件。
 
 linux.import.discovery.pausedcloudheadline = 检查已暂停 · solstone 应用无法检查 { $folder }
 
@@ -2629,7 +2629,7 @@ linux.import.discovery.splitgap = { $count ->
    *[other] 此处缺少第 { $missing } 卷，且总卷数未知。solstone 应用不会自动合并分卷。
 }
 
-linux.import.discovery.splitguidance = 为了顺畅导入，请重新申请只包含所需产品的较小 Google Takeout 导出。
+linux.import.discovery.splitguidance = 为了顺畅导入，重新申请只包含所需产品的较小 Google Takeout 导出。
 
 linux.import.discovery.splitheading = { $count ->
    *[other] 可能的分卷导出 · 找到 { $count } 个分卷
@@ -2649,7 +2649,7 @@ linux.import.discovery.switchheading = 将重复检查切换到 { $newfolder } �
 
 linux.import.discovery.switchkeep = 保留 { $oldfolder }
 
-linux.import.discovery.xdghome = 这台电脑未设置单独的下载文件夹。solstone 应用不会检查你的整个主文件夹；请改为选择特定文件夹。
+linux.import.discovery.xdghome = 这台电脑未设置单独的下载文件夹。solstone 应用不会检查你的整个主文件夹；改为选择特定文件夹。
 
 linux.import.tilediscovery = { $count ->
    *[other] { $count } 个可能的导出
