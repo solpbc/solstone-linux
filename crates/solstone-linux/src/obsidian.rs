@@ -41,14 +41,17 @@ pub struct ObsidianDocument {
     pub status: Status,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refusal: Option<Refusal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_chosen_vault: Option<bool>,
 }
 
 impl ObsidianDocument {
-    fn new(status: Status, refusal: Option<Refusal>) -> Self {
+    fn new(status: Status, refusal: Option<Refusal>, has_chosen_vault: Option<bool>) -> Self {
         Self {
             v: 1,
             status,
             refusal,
+            has_chosen_vault,
         }
     }
 
@@ -361,6 +364,7 @@ pub struct ObsidianHandle {
 struct HandleInner {
     commands: mpsc::Sender<Command>,
     status: Arc<Mutex<Status>>,
+    has_chosen_vault: Arc<Mutex<Option<bool>>>,
     cancel: Arc<AtomicBool>,
     cancel_notify: Arc<tokio::sync::Notify>,
     stop: Arc<AtomicBool>,
@@ -381,14 +385,22 @@ impl ObsidianHandle {
     }
 
     pub fn state_json(&self) -> String {
-        let status = self.inner.as_ref().map_or_else(off_status, |inner| {
-            inner
-                .status
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .clone()
-        });
-        ObsidianDocument::new(status, None).encoded()
+        let (status, has_chosen_vault) = self.inner.as_ref().map_or_else(
+            || (off_status(), None),
+            |inner| {
+                let status = inner
+                    .status
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .clone();
+                let has_chosen_vault = *inner
+                    .has_chosen_vault
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner());
+                (status, has_chosen_vault)
+            },
+        );
+        ObsidianDocument::new(status, None, has_chosen_vault).encoded()
     }
 
     async fn call(
@@ -532,7 +544,9 @@ fn spawnable_with_paths<T: Transport>(
     let initial = engine
         .as_ref()
         .map_or_else(off_status, |engine| engine.status(false, None));
+    let initial_chosen = engine.as_ref().map(Engine::has_chosen_vault);
     let status = Arc::new(Mutex::new(initial));
+    let has_chosen_vault = Arc::new(Mutex::new(initial_chosen));
     let cancel = Arc::new(AtomicBool::new(false));
     let cancel_notify = Arc::new(tokio::sync::Notify::new());
     let stop = Arc::new(AtomicBool::new(false));
@@ -542,6 +556,7 @@ fn spawnable_with_paths<T: Transport>(
         inner: Some(Arc::new(HandleInner {
             commands,
             status: Arc::clone(&status),
+            has_chosen_vault: Arc::clone(&has_chosen_vault),
             cancel: Arc::clone(&cancel),
             cancel_notify: Arc::clone(&cancel_notify),
             stop: Arc::clone(&stop),
@@ -554,6 +569,7 @@ fn spawnable_with_paths<T: Transport>(
         open_paths,
         transport,
         status,
+        has_chosen_vault,
         paused,
         commands: receiver,
         cancel,
@@ -575,6 +591,7 @@ struct Worker<T: Transport> {
     open_paths: Option<(PathBuf, PathBuf)>,
     transport: T,
     status: Arc<Mutex<Status>>,
+    has_chosen_vault: Arc<Mutex<Option<bool>>>,
     paused: watch::Receiver<crate::observer::StateSnapshot>,
     commands: mpsc::Receiver<Command>,
     cancel: Arc<AtomicBool>,
@@ -626,6 +643,7 @@ impl<T: Transport> Worker<T> {
         {
             Ok(Ok(engine)) => {
                 self.engine = Some(engine);
+                self.publish();
                 true
             }
             Ok(Err(error)) => {
@@ -682,6 +700,10 @@ impl<T: Transport> Worker<T> {
             status.state = State::WaitingForJournalUpdate;
         }
         *self.status.lock().unwrap_or_else(|p| p.into_inner()) = status;
+        *self
+            .has_chosen_vault
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = Some(engine.has_chosen_vault());
     }
 
     fn document(&self, refusal: Option<Refusal>) -> ObsidianDocument {
@@ -692,6 +714,10 @@ impl<T: Transport> Worker<T> {
                 .unwrap_or_else(|p| p.into_inner())
                 .clone(),
             refusal,
+            *self
+                .has_chosen_vault
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()),
         )
     }
 
@@ -1838,5 +1864,66 @@ mod tests {
         f.worker.step().await;
         assert!(f.worker.last_scan_ok);
         assert_eq!(f.journal.delivered.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn obsidian_document_reports_has_chosen_vault_and_preserves_legacy_decode() {
+        // When worker.engine is None, has_chosen_vault stays None (never Some(false)).
+        let (_paused_tx, paused_rx) = watch::channel(snapshot(false));
+        let (unopened_handle, unopened_worker) =
+            spawnable(None, Arc::new(FakeJournal::default()), paused_rx);
+        let unopened_doc = decode_document(&unopened_handle.state_json()).unwrap();
+        assert_eq!(unopened_doc.has_chosen_vault, None);
+        assert!(!unopened_handle.state_json().contains("has_chosen_vault"));
+        drop(unopened_worker);
+
+        // Legacy JSON without has_chosen_vault decodes cleanly as None.
+        let legacy = serde_json::json!({
+            "v": 1,
+            "status": off_status(),
+        })
+        .to_string();
+        let legacy_doc = decode_document(&legacy).unwrap();
+        assert_eq!(legacy_doc.has_chosen_vault, None);
+
+        // Open engine tracks false -> turn_on Some(true) -> turn_off Some(true) -> cancel Some(false).
+        let mut f = fixture();
+        assert_eq!(state(&f).has_chosen_vault, Some(false));
+
+        turn_on(&mut f).await;
+        assert_eq!(state(&f).has_chosen_vault, Some(true));
+
+        let (reply, answer) = oneshot::channel();
+        f.worker.handle(Command::TurnOff(reply)).await;
+        let off_doc = answer.await.unwrap();
+        assert_eq!(off_doc.status.state, State::Off);
+        assert_eq!(off_doc.has_chosen_vault, Some(true));
+        assert_eq!(state(&f).has_chosen_vault, Some(true));
+
+        // Fresh vault against a conflicting remote vault enters Confirm; cancel_warning clears vault_root.
+        let mut f2 = fixture();
+        *f2.journal.vaults.lock().unwrap() = Some(VaultList::Listed(vec![ListedVault {
+            vault: "Notes".into(),
+            device: Some("other".into()),
+            last_synced_at: None,
+        }]));
+        let (reply, answer) = oneshot::channel();
+        f2.worker
+            .handle(Command::TurnOn {
+                path: f2.vault.to_str().unwrap().to_owned(),
+                reply,
+            })
+            .await;
+        let _ = answer.await.unwrap();
+        f2.worker.step().await;
+        assert_eq!(state(&f2).status.state, State::Confirm);
+        assert_eq!(state(&f2).has_chosen_vault, Some(true));
+
+        let (reply, answer) = oneshot::channel();
+        f2.worker.handle(Command::Cancel(reply)).await;
+        let cancelled_doc = answer.await.unwrap();
+        assert_eq!(cancelled_doc.status.state, State::Off);
+        assert_eq!(cancelled_doc.has_chosen_vault, Some(false));
+        assert_eq!(state(&f2).has_chosen_vault, Some(false));
     }
 }

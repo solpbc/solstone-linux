@@ -2487,6 +2487,14 @@ impl Engine {
         self.pending.sync()
     }
 
+    /// Whether a vault root is recorded on this engine, even when the source is off.
+    pub fn has_chosen_vault(&self) -> bool {
+        self.source
+            .vault_root
+            .as_deref()
+            .is_some_and(|root| !root.trim().is_empty())
+    }
+
     /// The status the owner sees. `paused` and `capability` are the caller's facts.
     pub fn status(&self, paused: bool, capability: Option<bool>) -> Status {
         let (outbox_lines, _) = self.outbox_counts();
@@ -3250,5 +3258,39 @@ mod tests {
         assert_eq!(engine.status(false, Some(false)).sealed_waiting, 0);
         engine.turn_off().unwrap();
         assert_eq!(engine.status(false, Some(true)).sealed_waiting, 0);
+    }
+
+    #[test]
+    fn has_chosen_vault_tracks_turn_on_turn_off_and_cancel_warning() {
+        let temp = tempfile::tempdir().unwrap();
+        let vault = temp.path().join("Notes");
+        std::fs::create_dir_all(vault.join(".obsidian")).unwrap();
+        let root = temp.path().join("engine");
+        let mut engine = Engine::open(root, Arc::new(crate::SystemClock)).unwrap();
+        assert!(!engine.has_chosen_vault());
+
+        engine.turn_on(&vault).unwrap();
+        assert!(engine.has_chosen_vault());
+
+        // turn_off retains vault_root so discovery stays suppressed.
+        engine.turn_off().unwrap();
+        assert!(engine.has_chosen_vault());
+
+        // Confirm warning + cancel_warning clears vault_root back to false.
+        engine.turn_on(&vault).unwrap();
+        engine
+            .apply_vault_list(&[ListedVault {
+                vault: "Notes".into(),
+                device: Some("other-box".into()),
+                last_synced_at: None,
+            }])
+            .unwrap();
+        assert_eq!(engine.status(false, Some(true)).state, State::Confirm);
+        engine.cancel_warning().unwrap();
+        assert!(!engine.has_chosen_vault());
+
+        // Whitespace-only vault_root counts as not chosen.
+        engine.source.vault_root = Some("   ".into());
+        assert!(!engine.has_chosen_vault());
     }
 }

@@ -406,9 +406,111 @@ struct DeckState {
     welcome_connect: Rc<Cell<bool>>,
     persisted_pairing_present: Rc<Cell<bool>>,
     service_wake: Rc<tokio::sync::Notify>,
+    cached_config: Rc<RefCell<config::Config>>,
+    offline_disk_facts: Rc<RefCell<OfflineDiskFacts>>,
+    presence_probe: Rc<RefCell<PresenceProbeThrottle>>,
     catalog: Rc<RefCell<CatalogState>>,
     runtime: Rc<RefCell<DeckRuntime>>,
     tiles: Rc<RefCell<home_tiles::TilesState>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct OfflineDiskFacts {
+    obsidian_configured: bool,
+    obsidian_has_chosen_vault: bool,
+    screenshots_configured: bool,
+    folders_configured: bool,
+}
+
+fn refresh_offline_disk_facts(
+    facts: &mut OfflineDiskFacts,
+    snap: &ServiceSnap,
+    config: &config::Config,
+) {
+    if snap.obsidian.is_none() {
+        facts.obsidian_configured = solstone_linux::obsidian::configured_on_disk(&config.base_dir);
+    }
+    if snap.obsidian_vault_chosen.is_none() {
+        facts.obsidian_has_chosen_vault =
+            solstone_linux::obsidian::has_chosen_vault_on_disk(&config.base_dir);
+    }
+    if snap.screenshots.is_none() {
+        facts.screenshots_configured =
+            solstone_linux::screenshots::configured_on_disk(&config.state_dir());
+    }
+    if snap.folders.is_none() {
+        facts.folders_configured = solstone_linux::folders::configured_on_disk(&config.state_dir());
+    }
+}
+
+fn resolve_obsidian_configured(snap: &ServiceSnap, offline: &OfflineDiskFacts) -> bool {
+    match snap.obsidian {
+        Some(state) => !matches!(state, solstone_linux::obsidian::State::Off),
+        None => offline.obsidian_configured,
+    }
+}
+
+fn resolve_screenshots_configured(snap: &ServiceSnap, offline: &OfflineDiskFacts) -> bool {
+    match snap.screenshots.as_ref() {
+        Some(doc) => matches!(
+            doc.mode,
+            solstone_linux::screenshots::Mode::On | solstone_linux::screenshots::Mode::Choosing
+        ),
+        None => offline.screenshots_configured,
+    }
+}
+
+fn resolve_folders_configured(snap: &ServiceSnap, offline: &OfflineDiskFacts) -> bool {
+    match snap.folders.as_ref() {
+        Some(doc) => doc
+            .folders
+            .iter()
+            .any(|f| f.mode != solstone_linux::folders::FolderMode::Off),
+        None => offline.folders_configured,
+    }
+}
+
+fn resolve_obsidian_vault_chosen(snap: &ServiceSnap, offline: &OfflineDiskFacts) -> bool {
+    snap.obsidian_vault
+        || snap
+            .obsidian_vault_chosen
+            .unwrap_or(offline.obsidian_has_chosen_vault)
+}
+
+const PRESENCE_PROBE_STARTING_INTERVAL: Duration = Duration::from_secs(2);
+const PRESENCE_PROBE_IDLE_INTERVAL: Duration = Duration::from_secs(10);
+
+#[derive(Default)]
+struct PresenceProbeThrottle {
+    cached: Option<(ServicePresence, Instant)>,
+    generation: u64,
+}
+
+impl PresenceProbeThrottle {
+    fn invalidate(&mut self) {
+        self.cached = None;
+        self.generation = self.generation.wrapping_add(1);
+    }
+
+    fn generation(&self) -> u64 {
+        self.generation
+    }
+
+    fn cached_if_fresh(&self, starting_or_armed: bool, now: Instant) -> Option<ServicePresence> {
+        let (presence, at) = self.cached?;
+        let ttl = if starting_or_armed {
+            PRESENCE_PROBE_STARTING_INTERVAL
+        } else {
+            PRESENCE_PROBE_IDLE_INTERVAL
+        };
+        (now.saturating_duration_since(at) < ttl).then_some(presence)
+    }
+
+    fn record_if_current(&mut self, generation: u64, presence: ServicePresence, now: Instant) {
+        if self.generation == generation {
+            self.cached = Some((presence, now));
+        }
+    }
 }
 
 struct View {
@@ -540,6 +642,7 @@ struct ServiceSnap {
     obsidian: Option<solstone_linux::obsidian::State>,
     obsidian_attention: Option<solstone_linux::obsidian::Attention>,
     obsidian_vault: bool,
+    obsidian_vault_chosen: Option<bool>,
     others: Vec<solstone_linux::shared_sources::OtherVault>,
     screenshots: Option<solstone_linux::screenshots::ScreenshotsDocument>,
     folders: Option<solstone_linux::folders::FoldersDocument>,
@@ -589,6 +692,7 @@ impl ServiceSnap {
             obsidian: None,
             obsidian_attention: None,
             obsidian_vault: false,
+            obsidian_vault_chosen: None,
             others: Vec::new(),
             screenshots: None,
             folders: None,
@@ -1074,6 +1178,10 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         None => !solstone_linux::local_journal::app_pairing_is_absent(),
     };
 
+    let initial_snap = effective_snap(deck_fixture.as_ref());
+    let mut initial_offline_facts = OfflineDiskFacts::default();
+    refresh_offline_disk_facts(&mut initial_offline_facts, &initial_snap, &config_now);
+
     let state = Rc::new(DeckState {
         ui: Rc::clone(&ui),
         view: Rc::clone(&view),
@@ -1087,6 +1195,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         welcome_connect: Rc::new(Cell::new(false)),
         persisted_pairing_present: Rc::new(Cell::new(initial_persisted_pairing)),
         service_wake: Rc::new(tokio::sync::Notify::new()),
+        cached_config: Rc::new(RefCell::new(config_now)),
+        offline_disk_facts: Rc::new(RefCell::new(initial_offline_facts)),
+        presence_probe: Rc::new(RefCell::new(PresenceProbeThrottle::default())),
         catalog: Rc::new(RefCell::new(initial_catalog)),
         runtime: Rc::new(RefCell::new(DeckRuntime {
             last_active_bg: BTreeSet::new(),
@@ -5055,7 +5166,9 @@ fn open_add_more(state: &Rc<DeckState>) {
     state.ui.unpaired_setup_pane.set_visible(false);
     state.ui.page.add_more.clear_open_error();
     let config = config::load_config(config::ConfigPaths::default()).config;
+    *state.cached_config.borrow_mut() = config.clone();
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
+    refresh_offline_disk_facts(&mut state.offline_disk_facts.borrow_mut(), &snap, &config);
     let view = state.view.borrow();
     let input = build_add_more_input(state, &view, &snap, &config);
     state.ui.page.show_add_more(input);
@@ -5389,6 +5502,7 @@ fn current_extra_staged(
 
 fn refresh(state: &Rc<DeckState>) {
     let config = config::load_config(config::ConfigPaths::default()).config;
+    *state.cached_config.borrow_mut() = config.clone();
     let (fixture, held_custody, was_active_browsers) = {
         let rt = state.runtime.borrow();
         (
@@ -5416,6 +5530,7 @@ fn refresh(state: &Rc<DeckState>) {
         )
     };
     let snap = effective_snap(fixture.as_ref());
+    refresh_offline_disk_facts(&mut state.offline_disk_facts.borrow_mut(), &snap, &config);
     reconcile_catalog_lifecycle(state, &next, &snap);
     home_tiles::reconcile(state, &next, &snap);
     #[cfg(feature = "glow")]
@@ -6014,18 +6129,19 @@ fn compute_home_partition(
         .unwrap_or_else(|| {
             browsers_ever_used(view, held_custody) || last_active.contains(&TileId::Browsers)
         });
+    let offline = *state.offline_disk_facts.borrow();
     let obsidian_configured = fixture
         .as_ref()
         .and_then(|fx| fx.obsidian_configured)
-        .unwrap_or_else(|| solstone_linux::obsidian::configured_on_disk(&config.base_dir));
+        .unwrap_or_else(|| resolve_obsidian_configured(snap, &offline));
     let screenshots_configured = fixture
         .as_ref()
         .and_then(|fx| fx.screenshots_configured)
-        .unwrap_or_else(|| solstone_linux::screenshots::configured_on_disk(&config.state_dir()));
+        .unwrap_or_else(|| resolve_screenshots_configured(snap, &offline));
     let folders_configured = fixture
         .as_ref()
         .and_then(|fx| fx.folders_configured)
-        .unwrap_or_else(|| solstone_linux::folders::configured_on_disk(&config.state_dir()));
+        .unwrap_or_else(|| resolve_folders_configured(snap, &offline));
 
     let mut bg = Vec::with_capacity(7);
     if view.terminal_visible || (!service_answering && last_active.contains(&TileId::Terminal)) {
@@ -6270,12 +6386,7 @@ fn build_add_more_input(
     }
 }
 
-fn paint_obsidian_discovery(
-    state: &DeckState,
-    view: &View,
-    snap: &ServiceSnap,
-    config: &config::Config,
-) {
+fn paint_obsidian_discovery(state: &DeckState, view: &View, snap: &ServiceSnap) {
     let (vaults, dismissed, fixture_vault_chosen) = {
         let rt = state.runtime.borrow();
         (
@@ -6301,9 +6412,9 @@ fn paint_obsidian_discovery(
             _ => (false, false),
         }
     };
-    let obsidian_vault_ever_chosen = fixture_vault_chosen.unwrap_or_else(|| {
-        snap.obsidian_vault || solstone_linux::obsidian::has_chosen_vault_on_disk(&config.base_dir)
-    });
+    let offline = *state.offline_disk_facts.borrow();
+    let obsidian_vault_ever_chosen =
+        fixture_vault_chosen.unwrap_or_else(|| resolve_obsidian_vault_chosen(snap, &offline));
     let show = shell_model::should_show_obsidian_discovery(ObsidianDiscoveryInput {
         service_answering: view.service == ServiceReading::Answering,
         obsidian_off: snap.obsidian == Some(solstone_linux::obsidian::State::Off)
@@ -6452,7 +6563,7 @@ fn paint_quiet_fold(
 }
 
 fn apply_layout(state: &Rc<DeckState>) {
-    let config = config::load_config(config::ConfigPaths::default()).config;
+    let config = state.cached_config.borrow().clone();
     apply_layout_with_config(state, &config);
 }
 
@@ -6544,7 +6655,7 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     let partition = compute_home_partition(state, &view, &snap, config);
     let cols = i32::from(shell_model::deck_columns(width));
     place_tiles(state, &partition.visible, cols);
-    paint_obsidian_discovery(state, &view, &snap, config);
+    paint_obsidian_discovery(state, &view, &snap);
     paint_quiet_fold(state, &view, &partition);
     drop(view);
 
@@ -10130,13 +10241,8 @@ fn obsidian_attention_sub(
 
 const KEPT_POLL_INTERVAL: Duration = Duration::from_secs(10);
 
-fn should_emit_visibility_wake(was_shown: bool, shown: bool) -> bool {
-    !was_shown && shown
-}
-
-fn should_poll_now(first_poll: bool, shown: bool) -> bool {
-    first_poll || shown
-}
+#[cfg(test)]
+use crate::poll_park::{should_emit_visibility_wake, should_poll_now};
 
 fn should_measure_kept(
     durable: &str,
@@ -10205,115 +10311,40 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
         });
     }
 
-    let wake = Rc::clone(&state.service_wake);
-    let was_shown = Rc::new(Cell::new(sun_bg::shown(&state.ui.window)));
-    let parked = Rc::new(Cell::new(false));
-    let toplevel_hooked = Rc::new(Cell::new(false));
-    let destroyed = Rc::new(Cell::new(false));
-    let timer_id: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
-
-    let hook_toplevel_visibility = {
-        let toplevel_hooked = Rc::clone(&toplevel_hooked);
-        let was_shown = Rc::clone(&was_shown);
-        let parked = Rc::clone(&parked);
-        let wake = Rc::clone(&wake);
-        move |window: &gtk::ApplicationWindow| {
-            if toplevel_hooked.replace(true) {
-                return;
-            }
-            let Some(surface) = window.surface() else {
-                toplevel_hooked.set(false);
-                return;
-            };
-            let Ok(toplevel) = surface.downcast::<gtk::gdk::Toplevel>() else {
-                toplevel_hooked.set(false);
-                return;
-            };
-            let win_weak = window.downgrade();
-            let was_shown = Rc::clone(&was_shown);
-            let parked = Rc::clone(&parked);
-            let wake = Rc::clone(&wake);
-            toplevel.connect_state_notify(move |_| {
-                let Some(window) = win_weak.upgrade() else {
-                    return;
-                };
-                let now_shown = sun_bg::shown(&window);
-                let prev = was_shown.replace(now_shown);
-                if should_emit_visibility_wake(prev, now_shown) && parked.get() {
-                    wake.notify_one();
-                }
-            });
-        }
-    };
-
-    hook_toplevel_visibility(&state.ui.window);
-    {
-        let was_shown = Rc::clone(&was_shown);
-        let parked = Rc::clone(&parked);
-        let wake = Rc::clone(&wake);
-        state.ui.window.connect_map(move |window| {
-            hook_toplevel_visibility(window);
-            let now_shown = sun_bg::shown(window);
-            let prev = was_shown.replace(now_shown);
-            if should_emit_visibility_wake(prev, now_shown) && parked.get() {
-                wake.notify_one();
-            }
-        });
-    }
-    {
-        let was_shown = Rc::clone(&was_shown);
-        let parked = Rc::clone(&parked);
-        let wake = Rc::clone(&wake);
-        state.ui.window.connect_unmap(move |window| {
-            let now_shown = sun_bg::shown(window);
-            let prev = was_shown.replace(now_shown);
-            if should_emit_visibility_wake(prev, now_shown) && parked.get() {
-                wake.notify_one();
-            }
-        });
-    }
-    {
-        let destroyed = Rc::clone(&destroyed);
-        let wake = Rc::clone(&wake);
-        let timer_id = Rc::clone(&timer_id);
-        let ui_destroy = Rc::clone(&state.ui);
-        state.ui.window.connect_destroy(move |_| {
-            destroyed.set(true);
+    let presence_remap = Rc::clone(&state.presence_probe);
+    let ui_destroy = Rc::clone(&state.ui);
+    let driver = crate::poll_park::PollParkDriver::attach(
+        &state.ui.window,
+        Rc::clone(&state.service_wake),
+        move || {
+            presence_remap.borrow_mut().invalidate();
+        },
+        move || {
             ui_destroy.start.borrow_mut().cancel_timeout();
-            if let Some(id) = timer_id.borrow_mut().take() {
-                id.remove();
-            }
-            wake.notify_one();
-        });
-    }
+        },
+    );
 
     glib::MainContext::default().spawn_local(async move {
         let has_deck_fixture = state.runtime.borrow().deck_fixture.is_some();
         let mut first_poll = true;
         let mut was_answering = false;
         loop {
-            if destroyed.get() {
+            if !driver.wait_until_pollable(first_poll).await {
                 return;
-            }
-            if !should_poll_now(first_poll, sun_bg::shown(&state.ui.window)) {
-                while !sun_bg::shown(&state.ui.window) {
-                    if destroyed.get() {
-                        return;
-                    }
-                    parked.set(true);
-                    wake.notified().await;
-                    parked.set(false);
-                }
-                if destroyed.get() {
-                    return;
-                }
             }
             first_poll = false;
 
             let host = watcher_present().await;
+            if driver.is_destroyed() {
+                return;
+            }
             HOST_UP.with(|cell| cell.set(host));
             match fetch_service().await {
                 Ok(mut next) => {
+                    if driver.is_destroyed() {
+                        return;
+                    }
+                    state.presence_probe.borrow_mut().invalidate();
                     if !has_deck_fixture {
                         state
                             .persisted_pairing_present
@@ -10325,12 +10356,18 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     );
                     if !replay.is_empty() {
                         let failed = replay_pending_switches(&replay).await;
+                        if driver.is_destroyed() {
+                            return;
+                        }
                         state
                             .ui
                             .start
                             .borrow_mut()
                             .reconcile_replay_results(&replay, &failed);
                         if let Ok(refreshed) = fetch_service().await {
+                            if driver.is_destroyed() {
+                                return;
+                            }
                             next = refreshed;
                             if !has_deck_fixture {
                                 state
@@ -10339,9 +10376,15 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                             }
                         }
                     }
+                    if driver.is_destroyed() {
+                        return;
+                    }
                     paint_start(&state.ui, true);
                     let prev = snap.borrow().clone();
                     resolve_kept_for_snap(&mut next, &prev).await;
+                    if driver.is_destroyed() {
+                        return;
+                    }
                     *snap.borrow_mut() = next;
                     refresh(&state);
                     if !was_answering {
@@ -10358,24 +10401,54 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     }
                 }
                 Err(error) => {
+                    if driver.is_destroyed() {
+                        return;
+                    }
                     was_answering = false;
                     // A timeout or a malformed reply can come from a live foreground
                     // app even when the unit is stopped. Only a missing bus owner
                     // lets the unit's inactive state earn a stopped verdict.
                     let (presence, pairing_absent, at_login) =
                         if error == ControlClientError::NoOwner {
-                            gio::spawn_blocking(|| {
-                                (
-                                    Some(solstone_linux::service::classify_user_service(
-                                        &solstone_linux::cli::SystemRunner,
-                                    )),
-                                    solstone_linux::local_journal::app_pairing_is_absent(),
-                                    read_start_at_login(),
+                            let starting_or_armed = {
+                                let start = state.ui.start.borrow();
+                                start.flight == StartFlight::Starting || start.auto_start_armed
+                            };
+                            let cached = state
+                                .presence_probe
+                                .borrow()
+                                .cached_if_fresh(starting_or_armed, Instant::now());
+                            if let Some(cached_presence) = cached {
+                                let absent = gio::spawn_blocking(
+                                    solstone_linux::local_journal::app_pairing_is_absent,
                                 )
-                            })
-                            .await
-                            .unwrap_or((None, false, None))
+                                .await
+                                .unwrap_or(false);
+                                (Some(cached_presence), absent, None)
+                            } else {
+                                let probe_gen = state.presence_probe.borrow().generation();
+                                let probed = gio::spawn_blocking(|| {
+                                    (
+                                        Some(solstone_linux::service::classify_user_service(
+                                            &solstone_linux::cli::SystemRunner,
+                                        )),
+                                        solstone_linux::local_journal::app_pairing_is_absent(),
+                                        read_start_at_login(),
+                                    )
+                                })
+                                .await
+                                .unwrap_or((None, false, None));
+                                if let Some(presence) = probed.0 {
+                                    state.presence_probe.borrow_mut().record_if_current(
+                                        probe_gen,
+                                        presence,
+                                        Instant::now(),
+                                    );
+                                }
+                                probed
+                            }
                         } else {
+                            state.presence_probe.borrow_mut().invalidate();
                             let absent = gio::spawn_blocking(
                                 solstone_linux::local_journal::app_pairing_is_absent,
                             )
@@ -10383,6 +10456,9 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                             .unwrap_or(false);
                             (None, absent, None)
                         };
+                    if driver.is_destroyed() {
+                        return;
+                    }
                     if let Some(at_login) = at_login {
                         state.ui.start.borrow_mut().at_login = at_login;
                     }
@@ -10405,11 +10481,8 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     }
                 }
             }
-            if destroyed.get() {
+            if driver.is_destroyed() {
                 return;
-            }
-            if !sun_bg::shown(&state.ui.window) {
-                continue;
             }
             let poll_wait = {
                 let start = state.ui.start.borrow();
@@ -10419,18 +10492,8 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     Duration::from_secs(2)
                 }
             };
-            let wake_timer = Rc::clone(&wake);
-            let timer_slot = Rc::clone(&timer_id);
-            let id = glib::timeout_add_local_once(poll_wait, move || {
-                timer_slot.borrow_mut().take();
-                wake_timer.notify_one();
-            });
-            *timer_id.borrow_mut() = Some(id);
-            parked.set(true);
-            wake.notified().await;
-            parked.set(false);
-            if let Some(pending) = timer_id.borrow_mut().take() {
-                pending.remove();
+            if !driver.wait_next(poll_wait).await {
+                return;
             }
         }
     });
@@ -10900,6 +10963,7 @@ fn ensure_service_started_for_state(state: &Rc<DeckState>) {
     if let StartTrigger::SpawnStart { generation } = trigger {
         spawn_start_attempt(state, generation);
     } else if reading == ServiceReading::Checking {
+        state.presence_probe.borrow_mut().invalidate();
         state.service_wake.notify_one();
         refresh(state);
         notify_ui_start_or_layout();
@@ -10910,6 +10974,7 @@ fn retry_service_start_for_state(state: &Rc<DeckState>) {
     if state.runtime.borrow().deck_fixture.is_some() {
         return;
     }
+    state.presence_probe.borrow_mut().invalidate();
     let reading = current_snap().reading;
     let trigger = state.ui.start.borrow_mut().request_retry(reading);
     if let StartTrigger::SpawnStart { generation } = trigger {
@@ -10924,10 +10989,14 @@ fn retry_service_start_for_state(state: &Rc<DeckState>) {
 /// Start the app via `start_for_window` with a bounded 35-second startup deadline,
 /// waking `watch_service` immediately on completion and refreshing both Home and Connect.
 fn spawn_start_attempt(state: &Rc<DeckState>, generation: u64) {
+    state.presence_probe.borrow_mut().invalidate();
     {
         let state_timeout = Rc::clone(state);
         let id = glib::timeout_add_local_once(START_TIMEOUT, move || {
             let timed_out = state_timeout.ui.start.borrow_mut().on_timeout(generation);
+            if timed_out {
+                state_timeout.presence_probe.borrow_mut().invalidate();
+            }
             if timed_out && current_snap().reading != ServiceReading::Answering {
                 paint_start(&state_timeout.ui, false);
                 refresh(&state_timeout);
@@ -10962,6 +11031,7 @@ fn spawn_start_attempt(state: &Rc<DeckState>, generation: u64) {
             .start
             .borrow_mut()
             .on_start_command_finished(generation, result, &detail);
+        state.presence_probe.borrow_mut().invalidate();
         let answering = current_snap().reading == ServiceReading::Answering;
         if failed && !answering {
             paint_start(&state.ui, false);
@@ -11021,6 +11091,9 @@ fn apply_document(
         obsidian_vault: decoded
             .as_ref()
             .is_some_and(|document| document.status.vault.is_some()),
+        obsidian_vault_chosen: decoded
+            .as_ref()
+            .and_then(|document| document.has_chosen_vault),
         screenshots: screenshots_text.and_then(solstone_linux::screenshots::decode_document),
         folders: folders_text.and_then(solstone_linux::folders::decode_document),
         kept_bytes: 0,
@@ -12780,5 +12853,291 @@ mod tests {
         assert!(!source_has_intake(TileId::Audio, &folder_intake));
         assert!(intake_has_any_rows(&folder_intake));
         assert!(!intake_has_any_rows(&view.intake));
+    }
+
+    #[test]
+    fn no_owner_presence_probe_throttle_reuses_and_invalidates_across_all_transitions() {
+        let mut throttle = PresenceProbeThrottle::default();
+        let t0 = Instant::now();
+
+        // Entering NoOwner probes immediately.
+        assert_eq!(throttle.cached_if_fresh(true, t0), None);
+        assert_eq!(throttle.cached_if_fresh(false, t0), None);
+
+        // Starting / auto_start_armed caches all 4 ServicePresence variants (including Uncertain) for 2 s.
+        for presence in [
+            ServicePresence::Absent,
+            ServicePresence::Inactive,
+            ServicePresence::Active,
+            ServicePresence::Uncertain,
+        ] {
+            let probe_gen = throttle.generation();
+            throttle.record_if_current(probe_gen, presence, t0);
+            assert_eq!(
+                throttle.cached_if_fresh(true, t0 + Duration::from_millis(250)),
+                Some(presence)
+            );
+            assert_eq!(
+                throttle.cached_if_fresh(true, t0 + Duration::from_millis(1999)),
+                Some(presence)
+            );
+            assert_eq!(
+                throttle.cached_if_fresh(true, t0 + Duration::from_secs(2)),
+                None
+            );
+        }
+
+        // Idle / Failed reuses cached presence across 10 s intervals.
+        let probe_gen = throttle.generation();
+        throttle.record_if_current(probe_gen, ServicePresence::Inactive, t0);
+        assert_eq!(
+            throttle.cached_if_fresh(false, t0 + Duration::from_millis(9999)),
+            Some(ServicePresence::Inactive)
+        );
+        assert_eq!(
+            throttle.cached_if_fresh(false, t0 + Duration::from_secs(10)),
+            None
+        );
+
+        // Invalidation clears cache immediately AND rejects a stale mid-await completion.
+        let mid_await_gen = throttle.generation();
+        throttle.invalidate();
+        assert_eq!(throttle.cached_if_fresh(false, t0), None);
+        throttle.record_if_current(mid_await_gen, ServicePresence::Inactive, t0);
+        assert_eq!(
+            throttle.cached_if_fresh(false, t0),
+            None,
+            "mid-await probe must not overwrite an intervening invalidation (remap/SpawnStart/timeout/non-NoOwner)"
+        );
+
+        // systemd `activating` (ServicePresence::Active -> ServiceReading::Unavailable) during
+        // StartFlight::Starting still preserves pending switches and unpaired gate.
+        let mut ctl = StartUi::new();
+        let _ = ctl.request_auto_start(ServiceReading::Stopped);
+        assert_eq!(ctl.flight, StartFlight::Starting);
+        ctl.record_pending_switch(OwnerSwitch::Screen, true);
+        let activating = ServiceReading::unanswered(Some(ServicePresence::Active));
+        assert_eq!(activating, ServiceReading::Unavailable);
+        let (trigger, replay) = ctl.on_reading(activating, Some(ServicePresence::Active));
+        assert_eq!(trigger, StartTrigger::None);
+        assert!(replay.is_empty());
+        assert_eq!(ctl.flight, StartFlight::Starting);
+        assert_eq!(ctl.pending_switches, vec![(OwnerSwitch::Screen, true)]);
+        let mut snap = ServiceSnap::unread();
+        snap.withdraw(Some(ServicePresence::Active));
+        assert!(is_authoritatively_unpaired(
+            &snap,
+            &ctl.snapshot(snap.reading),
+            false
+        ));
+        assert!(!is_authoritatively_unpaired(
+            &snap,
+            &ctl.snapshot(snap.reading),
+            true
+        ));
+    }
+
+    #[test]
+    fn home_partition_resolvers_match_disk_parity_and_prefer_live_snap_over_disk() {
+        use solstone_linux::folders::{FolderMode, FolderSummary, FoldersDocument};
+        use solstone_linux::obsidian::{ObsidianDocument, State as ObsidianState, Status};
+        use solstone_linux::screenshots::{Mode as ShotMode, ScreenshotsDocument};
+
+        let base = std::env::temp_dir().join(format!(
+            "solstone-home-partition-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        struct RemoveDir(std::path::PathBuf);
+        impl Drop for RemoveDir {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = RemoveDir(base.clone());
+        let config = config::Config {
+            base_dir: base.join("data"),
+            config_dir: base.join("config"),
+            ..config::Config::default()
+        };
+        std::fs::create_dir_all(config.base_dir.join("obsidian")).unwrap();
+        std::fs::create_dir_all(config.state_dir().join("screenshots")).unwrap();
+        std::fs::create_dir_all(config.state_dir().join("folders")).unwrap();
+
+        // Seed disk with EVERY source configured = true AND vault chosen = true.
+        std::fs::write(
+            config.base_dir.join("obsidian").join("source.json"),
+            r#"{"enabled":true,"vault_root":"/tmp/Notes","phase":"active"}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            config.state_dir().join("screenshots").join("ledger.json"),
+            r#"{"mode":"on"}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            config.state_dir().join("folders").join("ledger.json"),
+            r#"{"folders":[{"mode":"on"}]}"#,
+        )
+        .unwrap();
+
+        let mut offline = OfflineDiskFacts::default();
+        refresh_offline_disk_facts(&mut offline, &ServiceSnap::unread(), &config);
+        assert!(offline.obsidian_configured);
+        assert!(offline.obsidian_has_chosen_vault);
+        assert!(offline.screenshots_configured);
+        assert!(offline.folders_configured);
+
+        // When snap.* is None, OfflineDiskFacts wins.
+        let unread = ServiceSnap::unread();
+        assert!(resolve_obsidian_configured(&unread, &offline));
+        assert!(resolve_obsidian_vault_chosen(&unread, &offline));
+        assert!(resolve_screenshots_configured(&unread, &offline));
+        assert!(resolve_folders_configured(&unread, &offline));
+
+        // Negative twin: when snap.* is Some(Off / empty / false) and DISAGREES with disk, snap wins.
+        let mut live_off = ServiceSnap::unread();
+        live_off.obsidian = Some(ObsidianState::Off);
+        live_off.obsidian_vault_chosen = Some(false);
+        live_off.screenshots = Some(ScreenshotsDocument {
+            mode: ShotMode::Off,
+            ..Default::default()
+        });
+        live_off.folders = Some(FoldersDocument {
+            folders: vec![FolderSummary {
+                id: "f1".into(),
+                name: "Docs".into(),
+                path: "/tmp/docs".into(),
+                label: "Docs".into(),
+                mode: FolderMode::Off,
+                returning: false,
+                kinds: Default::default(),
+                facet: None,
+                overlap: None,
+                attention: None,
+                preview: None,
+                progress: None,
+                waiting: 0,
+                items_taken_in: 0,
+                last_taken_in_ms: None,
+                last_checked_ms: None,
+                cant_read: 0,
+                limited_mount: false,
+                read_mount_contents: false,
+                mount_waiting: 0,
+                mount_waiting_bytes: 0,
+                mount_hold: None,
+                fallback_to_details: 0,
+                journal_lists: None,
+                paused_by_computer: false,
+                photo_path_opted_in: false,
+                photo_interpretation: Default::default(),
+                keep_originals: false,
+                photo_history_opted_in: false,
+                has_held_out_photo_history: false,
+                older_photo_history_scanned: false,
+                photo_status: None,
+            }],
+            ..Default::default()
+        });
+        assert!(!resolve_obsidian_configured(&live_off, &offline));
+        assert!(!resolve_obsidian_vault_chosen(&live_off, &offline));
+        assert!(!resolve_screenshots_configured(&live_off, &offline));
+        assert!(!resolve_folders_configured(&live_off, &offline));
+
+        // All non-Off Obsidian states (including NeedsAttention) resolve true; Off resolves false.
+        let empty_offline = OfflineDiskFacts::default();
+        for (state, expected) in [
+            (ObsidianState::Off, false),
+            (ObsidianState::Checking, true),
+            (ObsidianState::Confirm, true),
+            (ObsidianState::On, true),
+            (ObsidianState::Paused, true),
+            (ObsidianState::WaitingForJournalUpdate, true),
+            (ObsidianState::NeedsAttention, true),
+        ] {
+            let mut s = ServiceSnap::unread();
+            s.obsidian = Some(state);
+            assert_eq!(resolve_obsidian_configured(&s, &empty_offline), expected);
+        }
+
+        // All Screenshots Mode variants (including default NotSetUp) match configured_on_disk parity.
+        for (mode, expected) in [
+            (ShotMode::NotSetUp, false),
+            (ShotMode::Off, false),
+            (ShotMode::Choosing, true),
+            (ShotMode::On, true),
+        ] {
+            let mut s = ServiceSnap::unread();
+            s.screenshots = Some(ScreenshotsDocument {
+                mode,
+                ..Default::default()
+            });
+            std::fs::write(
+                config.state_dir().join("screenshots").join("ledger.json"),
+                serde_json::json!({ "mode": mode }).to_string(),
+            )
+            .unwrap();
+            let disk = solstone_linux::screenshots::configured_on_disk(&config.state_dir());
+            assert_eq!(disk, expected);
+            assert_eq!(resolve_screenshots_configured(&s, &empty_offline), disk);
+        }
+
+        // All FolderMode variants match configured_on_disk parity.
+        for (mode, expected) in [
+            (FolderMode::Off, false),
+            (FolderMode::SettingUp, true),
+            (FolderMode::On, true),
+            (FolderMode::Paused, true),
+        ] {
+            let mut s = live_off.clone();
+            s.folders.as_mut().unwrap().folders[0].mode = mode;
+            std::fs::write(
+                config.state_dir().join("folders").join("ledger.json"),
+                serde_json::json!({ "folders": [{ "mode": mode }] }).to_string(),
+            )
+            .unwrap();
+            let disk = solstone_linux::folders::configured_on_disk(&config.state_dir());
+            assert_eq!(disk, expected);
+            assert_eq!(resolve_folders_configured(&s, &empty_offline), disk);
+        }
+
+        // apply_document carries has_chosen_vault from ObsidianDocument without touching disk.
+        let ctrl_json = r#"{"v":1,"durable":"confirmed","owner":"live","health":"connected","capture":"idle","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":true}"#;
+        let obs_doc = ObsidianDocument {
+            v: 1,
+            status: Status {
+                state: ObsidianState::Off,
+                vault: None,
+                warning: None,
+                last_checked_ms: None,
+                waiting: 0,
+                sealed_waiting: 0,
+                first_sync: None,
+                not_on_device: 0,
+                too_large: 0,
+                attention: None,
+            },
+            refusal: None,
+            has_chosen_vault: Some(true),
+        };
+        let obs_json = serde_json::to_string(&obs_doc).unwrap();
+        let snap = apply_document(ctrl_json, Some(&obs_json), None, None).unwrap();
+        assert_eq!(snap.obsidian_vault_chosen, Some(true));
+        assert!(resolve_obsidian_vault_chosen(&snap, &empty_offline));
+
+        // When live snap has all fields populated, refresh_offline_disk_facts skips disk reads
+        // (preserving existing offline facts even if disk was deleted).
+        std::fs::remove_file(config.base_dir.join("obsidian").join("source.json")).unwrap();
+        std::fs::remove_file(config.state_dir().join("screenshots").join("ledger.json")).unwrap();
+        std::fs::remove_file(config.state_dir().join("folders").join("ledger.json")).unwrap();
+        refresh_offline_disk_facts(&mut offline, &live_off, &config);
+        assert!(offline.obsidian_configured);
+        assert!(offline.obsidian_has_chosen_vault);
+        assert!(offline.screenshots_configured);
+        assert!(offline.folders_configured);
     }
 }

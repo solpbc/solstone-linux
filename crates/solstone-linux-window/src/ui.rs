@@ -251,17 +251,31 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
     };
 
     *changed.borrow_mut() = Some(Rc::clone(&update_all));
+    let poll_driver = crate::poll_park::PollParkDriver::attach(
+        window,
+        Rc::new(tokio::sync::Notify::new()),
+        || {},
+        || {},
+    );
     {
         let on_start_or_layout = Rc::clone(&update_all);
         let ctrl_answering = Rc::clone(&controller);
         let upd_answering = Rc::clone(&update_all);
+        let driver_answering = poll_driver.clone();
         crate::deck::register_ui_callbacks(
             on_start_or_layout,
             Rc::new(move || {
+                if driver_answering.is_destroyed() {
+                    return;
+                }
                 let ctrl = Rc::clone(&ctrl_answering);
                 let upd = Rc::clone(&upd_answering);
+                let driver = driver_answering.clone();
                 glib::MainContext::default().spawn_local(async move {
                     refresh_state(&ctrl).await;
+                    if driver.is_destroyed() {
+                        return;
+                    }
                     upd();
                 });
             }),
@@ -272,11 +286,7 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
     show_any_clicked_link();
 
     // Kick off async poll loop
-    spawn_poll_loop(
-        window.clone(),
-        Rc::clone(&controller),
-        Rc::clone(&update_all),
-    );
+    spawn_poll_loop(poll_driver, Rc::clone(&controller), Rc::clone(&update_all));
 }
 
 const SERVICE_PID_ERROR_RETRY: Duration = Duration::from_secs(5);
@@ -534,34 +544,30 @@ async fn refresh_state(controller: &Rc<RefCell<Controller>>) {
     c.refreshing = false;
 }
 
-/// Every 2 s while the window is on screen. Each pass asks systemd and the app, so
-/// a minimized window skips it; the first pass after it returns catches up.
+/// Every 2 s while the window is on screen. Parks with zero timers armed when the
+/// window is unmapped or minimized, waking immediately on remap for catch-up.
 fn spawn_poll_loop(
-    window: gtk::ApplicationWindow,
+    driver: crate::poll_park::PollParkDriver,
     controller: Rc<RefCell<Controller>>,
     update_all: Rc<dyn Fn()>,
 ) {
-    let busy = Rc::new(Cell::new(false));
-    let mut first = true;
-    let mut refresh = move || {
-        if !std::mem::take(&mut first) && !crate::sun_bg::shown(&window) {
-            return glib::ControlFlow::Continue;
+    glib::MainContext::default().spawn_local(async move {
+        let mut first_poll = true;
+        loop {
+            if !driver.wait_until_pollable(first_poll).await {
+                return;
+            }
+            first_poll = false;
+            refresh_state(&controller).await;
+            if driver.is_destroyed() {
+                return;
+            }
+            update_all();
+            if !driver.wait_next(Duration::from_secs(2)).await {
+                return;
+            }
         }
-        if busy.replace(true) {
-            return glib::ControlFlow::Continue;
-        }
-        let ctrl = Rc::clone(&controller);
-        let upd = Rc::clone(&update_all);
-        let busy = Rc::clone(&busy);
-        glib::MainContext::default().spawn_local(async move {
-            refresh_state(&ctrl).await;
-            busy.set(false);
-            upd();
-        });
-        glib::ControlFlow::Continue
-    };
-    refresh();
-    glib::timeout_add_local(Duration::from_secs(2), refresh);
+    });
 }
 
 fn begin_restart(controller: Rc<RefCell<Controller>>, changed: Changed) {

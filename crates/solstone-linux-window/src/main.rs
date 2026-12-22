@@ -14,6 +14,7 @@ mod import_page;
 mod journal_setup;
 mod logs;
 mod mark_card;
+mod poll_park;
 #[cfg(feature = "pseudo-locale")]
 mod pseudo_dump;
 mod screenshots_page;

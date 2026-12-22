@@ -1447,6 +1447,7 @@ mod tests {
                 attention: Some(crate::obsidian::Attention::VaultUnreadable),
             },
             refusal: None,
+            has_chosen_vault: None,
         })
         .unwrap();
         let screenshots_doc = serde_json::to_string(&crate::screenshots::ScreenshotsDocument {
