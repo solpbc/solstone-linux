@@ -586,7 +586,7 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
         }
     }
 
-    fn document(&self) -> ScreenshotsDocument {
+    fn document_with_folder(&self, folder: Option<&Path>) -> ScreenshotsDocument {
         let Some(engine) = &self.engine else {
             return ScreenshotsDocument {
                 v: 1,
@@ -594,24 +594,20 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
             };
         };
         let ledger = engine.ledger();
-        let folder = engine.folder();
+        let folder_gone = engine.folder_gone_for(folder);
+        let folder_unreadable = engine.folder_unreadable_for(folder);
         ScreenshotsDocument {
             v: 1,
             mode: ledger.mode,
             returning: ledger.returning,
-            folder_label: folder
-                .as_deref()
-                .map(|folder| folder_label(folder, engine.home())),
+            folder_label: folder.map(|folder| folder_label(folder, engine.home())),
             folder_name: folder
-                .as_deref()
                 .and_then(Path::file_name)
                 .map(|name| name.to_string_lossy().into_owned()),
-            folder: folder.as_deref().map(|folder| folder.display().to_string()),
+            folder: folder.map(|folder| folder.display().to_string()),
             folder_chosen: ledger.chosen_folder.is_some(),
-            folder_gone: ledger.mode == Mode::On && engine.folder_gone(),
-            folder_unreadable: ledger.mode == Mode::On
-                && !engine.folder_gone()
-                && engine.folder_unreadable(),
+            folder_gone: ledger.mode == Mode::On && folder_gone,
+            folder_unreadable: ledger.mode == Mode::On && !folder_gone && folder_unreadable,
             count: engine
                 .counted()
                 .map(|(span, n)| Count { span, n: n as u64 }),
@@ -628,14 +624,16 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
         }
     }
 
-    fn publish(&self) {
-        let sealed = self
-            .engine
-            .as_ref()
-            .map_or(0, |engine| engine.sealed_waiting(self.capability.listed()));
+    fn publish(&self) -> ScreenshotsDocument {
+        let folder = self.engine.as_ref().and_then(Engine::folder);
+        let sealed = self.engine.as_ref().map_or(0, |engine| {
+            engine.sealed_waiting_with_folder(self.capability.listed(), folder.as_deref())
+        });
         self.sealed_waiting
             .store(sealed, std::sync::atomic::Ordering::Release);
-        *self.status.lock().unwrap_or_else(|p| p.into_inner()) = self.document();
+        let document = self.document_with_folder(folder.as_deref());
+        *self.status.lock().unwrap_or_else(|p| p.into_inner()) = document.clone();
+        document
     }
 
     async fn handle(&mut self, command: Command, reply: oneshot::Sender<ScreenshotsDocument>) {
@@ -662,8 +660,8 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
         if let Some(Err(error)) = result {
             tracing::warn!(%error, "Couldn't save the screenshots source");
         }
-        self.publish();
-        let _ = reply.send(self.document());
+        let document = self.publish();
+        let _ = reply.send(document);
     }
 
     /// One turn. True if there's more to send right away.

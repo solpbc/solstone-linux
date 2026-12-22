@@ -445,3 +445,74 @@ fn configured_on_disk_reads_screenshots_ledger_under_state_dir() {
         assert_eq!(configured_on_disk(&state_dir), expected, "mode={mode}");
     }
 }
+
+#[tokio::test]
+async fn worker_publish_and_handle_resolve_default_folder_once_per_operation() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().join("home");
+    let shots = home.join("Pictures/Screenshots");
+    fs::create_dir_all(&shots).unwrap();
+    fs::create_dir_all(home.join(".config")).unwrap();
+    fs::create_dir_all(home.join(".local/share")).unwrap();
+
+    let places = folder::Places {
+        config: home.join(".config"),
+        data: home.join(".local/share"),
+        home: home.clone(),
+        locale_dirs: Vec::new(),
+        languages: Vec::new(),
+    };
+    let engine = Engine::open(temp.path().join("state"), places, Arc::new(SystemClock));
+    assert!(engine.ledger().chosen_folder.is_none());
+    let (_paused_tx, paused_rx) = watch::channel(snapshot(false));
+    let (_handle, mut worker) = spawnable(
+        engine,
+        Arc::new(FakeJournal::default()),
+        paused_rx,
+        temp.path().join("outbox"),
+        Converter::Fixed(Err(())),
+    );
+
+    // Worker::publish() resolves engine.folder() exactly once.
+    worker.engine.as_ref().unwrap().reset_test_folder_resolves();
+    let _doc = worker.publish();
+    assert_eq!(worker.engine.as_ref().unwrap().test_folder_resolves(), 1);
+
+    // TurnOn: note_folder (1) + publish (1) = 2 (0 extra resolves from handle()).
+    worker.engine.as_ref().unwrap().reset_test_folder_resolves();
+    let (tx, rx) = oneshot::channel();
+    worker.handle(Command::TurnOn, tx).await;
+    let doc = rx.await.unwrap();
+    assert_eq!(doc.mode, Mode::Choosing);
+    assert_eq!(worker.engine.as_ref().unwrap().test_folder_resolves(), 2);
+
+    // Count: look() (1) + publish() (1) = 2 (0 extra resolves from handle()).
+    worker.engine.as_ref().unwrap().reset_test_folder_resolves();
+    let (tx, rx) = oneshot::channel();
+    worker.handle(Command::Count(Span::All), tx).await;
+    let _ = rx.await.unwrap();
+    assert_eq!(worker.engine.as_ref().unwrap().test_folder_resolves(), 2);
+
+    // TurnOff: 0 command resolves + publish() (1) = 1.
+    worker.engine.as_ref().unwrap().reset_test_folder_resolves();
+    let (tx, rx) = oneshot::channel();
+    worker.handle(Command::TurnOff, tx).await;
+    let doc = rx.await.unwrap();
+    assert_eq!(doc.mode, Mode::Off);
+    assert_eq!(worker.engine.as_ref().unwrap().test_folder_resolves(), 1);
+
+    // Publish with folder_unreadable == true still resolves engine.folder() exactly once.
+    worker.engine.as_mut().unwrap().turn_on().unwrap();
+    worker.engine.as_mut().unwrap().confirm(Span::All).unwrap();
+    #[cfg(unix)]
+    if rustix::process::geteuid().as_raw() != 0 {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&shots, fs::Permissions::from_mode(0o000)).unwrap();
+        let _ = worker.engine.as_mut().unwrap().tick_with_options(true);
+        worker.engine.as_ref().unwrap().reset_test_folder_resolves();
+        let doc = worker.publish();
+        fs::set_permissions(&shots, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(doc.folder_unreadable);
+        assert_eq!(worker.engine.as_ref().unwrap().test_folder_resolves(), 1);
+    }
+}

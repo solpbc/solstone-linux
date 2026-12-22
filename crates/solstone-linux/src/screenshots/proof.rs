@@ -12,7 +12,17 @@
 
 use std::collections::HashMap;
 use std::io::Read;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+
+/// Unix identity + modification stamp `(dev, ino, len, exact_mtime_ns)`.
+pub(crate) type FileStamp = (u64, u64, u64, i128);
+
+/// Exact Unix stamp for an already-fetched metadata record.
+pub(crate) fn file_stamp(meta: &std::fs::Metadata) -> FileStamp {
+    let exact_mtime_ns = i128::from(meta.mtime()) * 1_000_000_000 + i128::from(meta.mtime_nsec());
+    (meta.dev(), meta.ino(), meta.len(), exact_mtime_ns)
+}
 
 /// The value GNOME's screenshot code writes under the PNG `Software` key.
 const GNOME_SOFTWARE: &str = "gnome-screenshot";
@@ -143,16 +153,18 @@ pub(crate) fn file_uri_path(uri: &str) -> Option<PathBuf> {
     Some(PathBuf::from(std::ffi::OsString::from_vec(out)))
 }
 
-/// What proves this file is a screenshot, if anything does.
-pub(crate) fn prove(
+/// What proves this file is a screenshot, delegating PNG header probing to the caller
+/// so a per-file-stamp GNOME mark cache can sit independently of `recents`.
+pub(crate) fn prove_with_png_probe(
     path: &Path,
     extension: &str,
     recents: &Recents,
+    probe_png: impl FnOnce() -> std::io::Result<bool>,
 ) -> std::io::Result<Option<Proof>> {
     if let Some(saved_ms) = recents.saved_ms(path) {
         return Ok(Some(Proof::Recent { saved_ms }));
     }
-    if extension == "png" && file_has_gnome_mark(path)? {
+    if extension == "png" && probe_png()? {
         return Ok(Some(Proof::Gnome));
     }
     Ok(None)

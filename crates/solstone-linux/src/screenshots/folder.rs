@@ -54,12 +54,13 @@ impl Places {
 /// The Screenshots folder this computer saves to, or `None` when there is no
 /// Pictures folder to look in.
 pub(crate) fn resolve(places: &Places) -> Option<PathBuf> {
-    if let Some(chosen) = spectacle_location(&places.config) {
+    let rc = spectaclerc(&places.config);
+    if let Some(chosen) = rc.as_deref().and_then(spectacle_location) {
         return Some(chosen);
     }
     let pictures = pictures_dir(places)?;
     let mut names = Vec::new();
-    if let Some(name) = spectacle_translated_name(&places.config) {
+    if let Some(name) = rc.as_deref().and_then(spectacle_translated_name) {
         names.push(name);
     }
     if let Some(name) = translated(places, "gnome-shell", SCREENSHOTS) {
@@ -95,8 +96,44 @@ fn pictures_dir(places: &Places) -> Option<PathBuf> {
     (pictures != places.home && pictures.is_dir()).then_some(pictures)
 }
 
+#[cfg(test)]
+mod rc_counter {
+    use std::collections::HashMap;
+    use std::path::{Path, PathBuf};
+    use std::sync::{Mutex, OnceLock};
+
+    fn map() -> &'static Mutex<HashMap<PathBuf, usize>> {
+        static COUNTS: OnceLock<Mutex<HashMap<PathBuf, usize>>> = OnceLock::new();
+        COUNTS.get_or_init(|| Mutex::new(HashMap::new()))
+    }
+
+    pub(crate) fn record(path: &Path) {
+        let mut counts = map().lock().unwrap_or_else(|p| p.into_inner());
+        *counts.entry(path.to_path_buf()).or_default() += 1;
+    }
+
+    pub(crate) fn count(config: &Path) -> usize {
+        map()
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&config.join("spectaclerc"))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    pub(crate) fn reset(config: &Path) {
+        map()
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(&config.join("spectaclerc"));
+    }
+}
+
 fn spectaclerc(config: &Path) -> Option<String> {
-    std::fs::read_to_string(config.join("spectaclerc")).ok()
+    let path = config.join("spectaclerc");
+    #[cfg(test)]
+    rc_counter::record(&path);
+    std::fs::read_to_string(path).ok()
 }
 
 /// A value from one group of a KDE settings file.
@@ -120,9 +157,8 @@ fn ini_value(text: &str, group: &str, key: &str) -> Option<String> {
 }
 
 /// The save folder the owner set in Spectacle's settings.
-fn spectacle_location(config: &Path) -> Option<PathBuf> {
-    let text = spectaclerc(config)?;
-    let value = ini_value(&text, "ImageSave", "imageSaveLocation")?;
+fn spectacle_location(text: &str) -> Option<PathBuf> {
+    let value = ini_value(text, "ImageSave", "imageSaveLocation")?;
     if value.starts_with('/') {
         return Some(PathBuf::from(value));
     }
@@ -130,9 +166,8 @@ fn spectacle_location(config: &Path) -> Option<PathBuf> {
 }
 
 /// The name Spectacle gave the Screenshots folder in the owner's language.
-fn spectacle_translated_name(config: &Path) -> Option<String> {
-    let text = spectaclerc(config)?;
-    ini_value(&text, "ImageSave", "translatedScreenshotsFolder").filter(|name| !name.contains('/'))
+fn spectacle_translated_name(text: &str) -> Option<String> {
+    ini_value(text, "ImageSave", "translatedScreenshotsFolder").filter(|name| !name.contains('/'))
 }
 
 /// The owner's languages in gettext's order: `LANGUAGE` (unless the locale is C),
@@ -359,5 +394,40 @@ mod tests {
             variants("sr_RS.UTF-8@latin"),
             vec!["sr_RS@latin", "sr_RS", "sr@latin", "sr"]
         );
+    }
+
+    #[test]
+    fn resolve_reads_spectaclerc_once_for_translated_folder_and_image_save_location() {
+        // Case 1: translatedScreenshotsFolder without imageSaveLocation.
+        let temp1 = tempfile::tempdir().unwrap();
+        let places1 = places(temp1.path(), &[]);
+        fs::create_dir_all(places1.home.join("Pictures")).unwrap();
+        fs::write(
+            places1.config.join("spectaclerc"),
+            "[ImageSave]\ntranslatedScreenshotsFolder=Captures\n",
+        )
+        .unwrap();
+        rc_counter::reset(&places1.config);
+        assert_eq!(
+            resolve(&places1),
+            Some(places1.home.join("Pictures/Captures"))
+        );
+        assert_eq!(rc_counter::count(&places1.config), 1);
+
+        // Case 2: imageSaveLocation present.
+        let temp2 = tempfile::tempdir().unwrap();
+        let places2 = places(temp2.path(), &[]);
+        fs::create_dir_all(places2.home.join("Pictures")).unwrap();
+        fs::write(
+            places2.config.join("spectaclerc"),
+            "[ImageSave]\nimageSaveLocation=file:///home/owner/CustomShots\n",
+        )
+        .unwrap();
+        rc_counter::reset(&places2.config);
+        assert_eq!(
+            resolve(&places2),
+            Some(PathBuf::from("/home/owner/CustomShots"))
+        );
+        assert_eq!(rc_counter::count(&places2.config), 1);
     }
 }

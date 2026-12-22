@@ -596,3 +596,451 @@ fn sealed_waiting_excludes_off_unsupported_journal_and_glow_excluded_items() {
     engine.turn_off().unwrap();
     assert_eq!(engine.sealed_waiting(Some(true)), 0);
 }
+
+#[test]
+fn gnome_marks_cache_survives_recents_changes_prunes_on_complete_and_clears_on_choose_or_retry() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let desk = Desk::new();
+    let p1 = desk.photo("photo-1.png", NOW - HOUR);
+    let _p2 = desk.photo("photo-2.png", NOW - HOUR);
+    let _p3 = desk.photo("photo-3.png", NOW - HOUR);
+    let mut engine = desk.engine();
+    engine.turn_on().unwrap();
+    assert!(engine.confirm(Span::All).unwrap());
+
+    // Initial look already happened during confirm -> probed the 3 non-screenshot PNGs once.
+    assert_eq!(engine.test_png_probes(), 3);
+
+    // Second unchanged look hits self.readings -> 0 new probes.
+    let _ = engine.look();
+    assert_eq!(engine.test_png_probes(), 3);
+
+    // Non-Spectacle xbel edit keeps parsed Recents unchanged -> negative self.readings stay intact.
+    let xbel = desk.home.join(".local/share/recently-used.xbel");
+    fs::write(
+        &xbel,
+        r#"<?xml version="1.0"?>
+<xbel version="1.0" xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks">
+  <bookmark href="file:///tmp/other.txt" added="2026-11-13T10:00:00Z"><info><metadata owner="http://freedesktop.org"><bookmark:applications><bookmark:application name="gedit" exec="gedit %u" count="1"/></bookmark:applications></metadata></info></bookmark>
+</xbel>"#,
+    )
+    .unwrap();
+    engine.reload_recents();
+    assert_eq!(
+        engine.readings.len(),
+        3,
+        "unchanged parsed Recents must keep negative readings intact"
+    );
+    let _ = engine.look();
+    assert_eq!(engine.test_png_probes(), 3);
+
+    // Adding a real org.kde.spectacle bookmark for a new Spectacle PNG changes Recents
+    // (evicting negative self.readings), promotes the new PNG to Proof::Recent,
+    // and triggers 0 PNG header probes for the 3 unchanged non-screenshot PNGs.
+    let spec_path = desk.spectacle("spec-new.png", NOW - 30_000);
+    engine.reload_recents();
+    assert!(
+        engine.readings.is_empty(),
+        "changed parsed Recents must evict negative readings"
+    );
+    let look = engine.look();
+    assert!(
+        look.found
+            .iter()
+            .any(|f| f.path == spec_path && f.taken_from == TakenFrom::Platform),
+        "new Spectacle bookmark must prove Recents actually changed"
+    );
+    assert_eq!(engine.test_png_probes(), 3);
+
+    // Removing photo-1.png and completing look() prunes its gnome_marks entry.
+    let removed_stamp = proof::file_stamp(&fs::metadata(&p1).unwrap());
+    assert!(engine.gnome_marks.contains_key(&removed_stamp));
+    fs::remove_file(&p1).unwrap();
+    let _ = engine.look();
+    assert!(!engine.gnome_marks.contains_key(&removed_stamp));
+    assert_eq!(engine.gnome_marks.len(), 2);
+
+    // Incomplete look() (unreadable folder) preserves gnome_marks so recovering readability
+    // performs 0 PNG header probes for the remaining 2 unchanged PNGs.
+    if rustix::process::geteuid().as_raw() != 0 {
+        fs::set_permissions(&desk.shots, fs::Permissions::from_mode(0o000)).unwrap();
+        let bad = engine.look();
+        assert!(bad.incomplete);
+        assert_eq!(engine.gnome_marks.len(), 2);
+        fs::set_permissions(&desk.shots, fs::Permissions::from_mode(0o755)).unwrap();
+        let _ = engine.look();
+        assert_eq!(engine.test_png_probes(), 3);
+    }
+
+    // retry() clears gnome_marks and immediately re-probes remaining 2 non-screenshot PNGs.
+    // (spec-new.png is matched by Recents before PNG probing.)
+    let before_retry = engine.test_png_probes();
+    engine.retry().unwrap();
+    assert_eq!(engine.test_png_probes(), before_retry + 2);
+
+    // choose_folder() clears gnome_marks.
+    assert!(!engine.gnome_marks.is_empty());
+    engine.choose_folder(desk.shots.clone()).unwrap();
+    assert!(engine.gnome_marks.is_empty());
+}
+
+#[test]
+fn gnome_marks_promotion_inode_invalidation_and_unreadable_recovery() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let desk = Desk::new();
+    let p = desk.photo("candidate.png", NOW - HOUR);
+    let mut engine = desk.engine();
+    assert!(engine.look().found.is_empty());
+    assert_eq!(engine.test_png_probes(), 1);
+    let orig_stamp = proof::file_stamp(&fs::metadata(&p).unwrap());
+    assert_eq!(engine.gnome_marks.get(&orig_stamp), Some(&false));
+
+    // Later appearing in recently-used.xbel promotes candidate.png to Proof::Recent
+    // without recording `true` into gnome_marks.
+    let xbel = desk.home.join(".local/share/recently-used.xbel");
+    let href = url::Url::from_file_path(&p).unwrap();
+    fs::write(
+        &xbel,
+        format!(
+            "<?xml version=\"1.0\"?>\n<xbel version=\"1.0\" xmlns:bookmark=\"http://www.freedesktop.org/standards/desktop-bookmarks\">\n  <bookmark href=\"{href}\" added=\"2026-11-13T11:00:00Z\"><info><metadata owner=\"http://freedesktop.org\"><bookmark:applications><bookmark:application name=\"org.kde.spectacle\" exec=\"spectacle %f\" count=\"1\"/></bookmark:applications></metadata></info></bookmark>\n</xbel>\n"
+        ),
+    )
+    .unwrap();
+    let promoted = engine.look();
+    assert_eq!(promoted.found.len(), 1);
+    assert_eq!(promoted.found[0].taken_from, TakenFrom::Platform);
+    assert_ne!(engine.gnome_marks.get(&orig_stamp), Some(&true));
+
+    // Drop xbel so candidate.png is no longer Recent, then atomically replace with a
+    // GNOME-marked PNG of IDENTICAL size and IDENTICAL mtime (different inode).
+    fs::remove_file(&xbel).unwrap();
+    let target = desk.shots.join("swap.png");
+    let gnome_bytes = GNOME.to_vec();
+    let mut non_gnome = gnome_bytes.clone();
+    let pos = non_gnome
+        .windows(16)
+        .position(|w| w == b"gnome-screenshot")
+        .unwrap();
+    non_gnome[pos..pos + 16].copy_from_slice(b"NotGnomeTool1234");
+    assert_eq!(non_gnome.len(), gnome_bytes.len());
+    let ts = SystemTime::UNIX_EPOCH + Duration::from_millis((NOW - HOUR) as u64);
+    fs::write(&target, &non_gnome).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&target)
+        .unwrap()
+        .set_modified(ts)
+        .unwrap();
+    assert!(!engine.look().found.iter().any(|f| f.path == target));
+    // Keep old fd open so the OS assigns a fresh inode on atomic replace.
+    let _pin = fs::File::open(&target).unwrap();
+    let tmp = desk.shots.join(".swap.tmp");
+    fs::write(&tmp, &gnome_bytes).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&tmp)
+        .unwrap()
+        .set_modified(ts)
+        .unwrap();
+    fs::rename(&tmp, &target).unwrap();
+    let after_swap = engine.look();
+    assert!(
+        after_swap
+            .found
+            .iter()
+            .any(|f| f.path == target && f.taken_from == TakenFrom::File),
+        "new inode with identical size+mtime must invalidate both readings and gnome_marks"
+    );
+
+    // Unreadable .png error is never cached and recovers once readable.
+    if rustix::process::geteuid().as_raw() != 0 {
+        let locked = desk.gnome("locked.png", NOW - HOUR);
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        let locked_stamp = proof::file_stamp(&fs::metadata(&locked).unwrap());
+        let l1 = engine.look();
+        assert!(l1.deferred.contains(&locked));
+        assert!(!engine.gnome_marks.contains_key(&locked_stamp));
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o644)).unwrap();
+        let l2 = engine.look();
+        assert!(l2.found.iter().any(|f| f.path == locked));
+    }
+}
+
+#[test]
+fn reload_recents_handles_same_size_mtime_inode_swap_not_found_and_transient_error() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let desk = Desk::new();
+    let p1 = desk.photo("s1.png", NOW - HOUR);
+    let p2 = desk.photo("s2.png", NOW - HOUR);
+    let xbel = desk.home.join(".local/share/recently-used.xbel");
+    let make_doc = |p: &Path| {
+        let href = url::Url::from_file_path(p).unwrap();
+        format!(
+            "<?xml version=\"1.0\"?>\n<xbel version=\"1.0\" xmlns:bookmark=\"http://www.freedesktop.org/standards/desktop-bookmarks\">\n  <bookmark href=\"{href}\" added=\"2026-11-13T11:00:00Z\"><info><metadata owner=\"http://freedesktop.org\"><bookmark:applications><bookmark:application name=\"org.kde.spectacle\" exec=\"spectacle %f\" count=\"1\"/></bookmark:applications></metadata></info></bookmark>\n</xbel>\n"
+        )
+    };
+    let doc1 = make_doc(&p1);
+    let doc2 = make_doc(&p2);
+    assert_eq!(doc1.len(), doc2.len());
+    let ts = SystemTime::UNIX_EPOCH + Duration::from_millis((NOW - HOUR) as u64);
+    fs::write(&xbel, &doc1).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&xbel)
+        .unwrap()
+        .set_modified(ts)
+        .unwrap();
+
+    let mut engine = desk.engine();
+    let l1 = engine.look();
+    assert!(l1.found.iter().any(|f| f.path == p1));
+    assert!(!l1.found.iter().any(|f| f.path == p2));
+
+    // Atomic replacement with identical size + mtime (new inode) must reload.
+    let _pin = fs::File::open(&xbel).unwrap();
+    let tmp = desk.home.join(".local/share/.xbel.tmp");
+    fs::write(&tmp, &doc2).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&tmp)
+        .unwrap()
+        .set_modified(ts)
+        .unwrap();
+    fs::rename(&tmp, &xbel).unwrap();
+    let l2 = engine.look();
+    assert!(l2.found.iter().any(|f| f.path == p2));
+
+    // Transient unreadable error does not pin empty Recents as seen; recovers cleanly
+    // for a previously-unproven file `p3` (not already cached as `found: Some` in readings).
+    if rustix::process::geteuid().as_raw() != 0 {
+        let p3 = desk.photo("s3.png", NOW - HOUR);
+        assert!(!engine.look().found.iter().any(|f| f.path == p3));
+        let doc3 = make_doc(&p3);
+        let _pin2 = fs::File::open(&xbel).unwrap();
+        let tmp2 = desk.home.join(".local/share/.xbel2.tmp");
+        fs::write(&tmp2, &doc3).unwrap();
+        fs::set_permissions(&tmp2, fs::Permissions::from_mode(0o000)).unwrap();
+        fs::rename(&tmp2, &xbel).unwrap();
+        let while_unreadable = engine.look();
+        assert!(!while_unreadable.found.iter().any(|f| f.path == p3));
+        assert!(engine.recents_seen.is_none());
+        fs::set_permissions(&xbel, fs::Permissions::from_mode(0o644)).unwrap();
+        let l3 = engine.look();
+        assert!(engine.recents.saved_ms(&p3).is_some());
+        assert!(l3.found.iter().any(|f| f.path == p3));
+    }
+
+    // NotFound clears recents cleanly.
+    fs::remove_file(&xbel).unwrap();
+    let _ = engine.look();
+    assert_eq!(engine.recents, Recents::default());
+    assert!(engine.recents_seen.is_none());
+}
+
+#[test]
+fn waiting_recent_screenshot_stays_waiting_after_xbel_rotates_out() {
+    let desk = Desk::new();
+    let path = desk.spectacle("spec-keep.png", NOW - HOUR);
+    let mut engine = desk.engine();
+    engine.turn_on().unwrap();
+    assert!(engine.confirm(Span::All).unwrap());
+    assert_eq!(names(&engine, ItemState::Waiting), vec!["spec-keep.png"]);
+
+    // xbel drops the bookmark while the file remains untouched on disk.
+    let xbel = desk.home.join(".local/share/recently-used.xbel");
+    fs::write(
+        &xbel,
+        "<?xml version=\"1.0\"?>\n<xbel version=\"1.0\" xmlns:bookmark=\"http://www.freedesktop.org/standards/desktop-bookmarks\"></xbel>\n",
+    )
+    .unwrap();
+    engine.tick().unwrap();
+    assert!(path.exists());
+    assert_eq!(names(&engine, ItemState::Waiting), vec!["spec-keep.png"]);
+}
+
+#[cfg(feature = "glow")]
+#[test]
+fn glow_visibility_is_loaded_lazily_and_at_most_once_per_look_sealed_waiting_and_next_delivery() {
+    let desk = Desk::new();
+    let root = desk.state.parent().unwrap().join("glow");
+    fs::create_dir_all(&root).unwrap();
+    fs::write(
+        root.join("visibility"),
+        format!("[[{},{}]]", NOW - 2 * HOUR, NOW - HOUR),
+    )
+    .unwrap();
+
+    // 1. Folder of only non-screenshots: Engine::look performs 0 visibility reads.
+    desk.photo("plain-1.png", NOW - 3 * HOUR);
+    desk.photo("plain-2.png", NOW - 3 * HOUR);
+    let mut engine = desk.engine();
+    crate::glow::visibility::reset_test_read_count(&desk.state);
+    assert!(engine.look().found.is_empty());
+    assert_eq!(crate::glow::visibility::test_read_count(&desk.state), 0);
+
+    // 2. Multiple proven screenshots (one excluded, two kept):
+    //    cold look() performs EXACTLY 1 read, and readings-hit look() performs EXACTLY 1 read.
+    desk.gnome("kept-1.png", NOW - 3 * HOUR);
+    desk.gnome("excluded.png", NOW - 2 * HOUR + 5_000);
+    desk.gnome("kept-2.png", NOW - 10_000);
+    crate::glow::visibility::reset_test_read_count(&desk.state);
+    let cold = engine.look();
+    assert_eq!(cold.found.len(), 2);
+    assert!(!cold.found.iter().any(|f| f.path.ends_with("excluded.png")));
+    assert_eq!(crate::glow::visibility::test_read_count(&desk.state), 1);
+
+    crate::glow::visibility::reset_test_read_count(&desk.state);
+    let warm = engine.look();
+    assert_eq!(warm.found.len(), 2);
+    assert_eq!(crate::glow::visibility::test_read_count(&desk.state), 1);
+
+    // 3. sealed_waiting() and next_delivery():
+    //    Start with visibility clear to admit all 3 screenshots as Waiting, then write visibility
+    //    covering excluded.png so sealed_waiting and next_delivery filter one out and keep two.
+    fs::remove_file(root.join("visibility")).unwrap();
+    engine.turn_on().unwrap();
+    assert!(engine.confirm(Span::All).unwrap());
+    assert_eq!(engine.waiting(), 3);
+
+    fs::write(
+        root.join("visibility"),
+        format!("[[{},{}]]", NOW - 2 * HOUR, NOW - HOUR),
+    )
+    .unwrap();
+    crate::glow::visibility::reset_test_read_count(&desk.state);
+    assert_eq!(engine.sealed_waiting(Some(true)), 2);
+    assert_eq!(crate::glow::visibility::test_read_count(&desk.state), 1);
+
+    crate::glow::visibility::reset_test_read_count(&desk.state);
+    let next = engine.next_delivery().unwrap();
+    assert!(next.path.ends_with("kept-2.png"));
+    assert_eq!(crate::glow::visibility::test_read_count(&desk.state), 1);
+
+    // Defer all waiting items -> next_delivery performs 0 reads.
+    let waiting_paths: Vec<PathBuf> = engine
+        .ledger()
+        .items
+        .values()
+        .map(|it| it.path.clone())
+        .collect();
+    engine.deferred = waiting_paths.into_iter().collect();
+    crate::glow::visibility::reset_test_read_count(&desk.state);
+    assert!(engine.next_delivery().is_none());
+    assert_eq!(crate::glow::visibility::test_read_count(&desk.state), 0);
+    engine.deferred.clear();
+
+    // Hold all waiting items into future retry_at_ms -> next_delivery performs 0 reads.
+    let ids: Vec<String> = engine.ledger().items.keys().cloned().collect();
+    for id in &ids {
+        engine.record(id, Outcome::Hold).unwrap();
+    }
+    crate::glow::visibility::reset_test_read_count(&desk.state);
+    assert!(engine.next_delivery().is_none());
+    assert_eq!(crate::glow::visibility::test_read_count(&desk.state), 0);
+
+    // Mark all items Delivered -> sealed_waiting and next_delivery both perform 0 reads.
+    for id in &ids {
+        engine.record(id, Outcome::Delivered).unwrap();
+    }
+    crate::glow::visibility::reset_test_read_count(&desk.state);
+    assert_eq!(engine.sealed_waiting(Some(true)), 0);
+    assert!(engine.next_delivery().is_none());
+    assert_eq!(crate::glow::visibility::test_read_count(&desk.state), 0);
+}
+
+#[test]
+fn ledger_dirty_gate_skips_noop_ticks_and_persists_every_mutation_across_reopen() {
+    use std::os::unix::fs::MetadataExt;
+
+    let desk = Desk::new();
+    let shot_a = desk.gnome("a.png", NOW - HOUR);
+    let shot_b = desk.gnome("b.png", NOW - 30_000);
+    let mut engine = desk.engine();
+    engine.turn_on().unwrap();
+    assert!(engine.confirm(Span::All).unwrap());
+    // Deliver a.png, leave b.png Waiting with retry_at_ms set.
+    let id_a = engine
+        .ledger()
+        .items
+        .iter()
+        .find(|(_, it)| it.path == shot_a)
+        .unwrap()
+        .0
+        .clone();
+    let id_b = engine
+        .ledger()
+        .items
+        .iter()
+        .find(|(_, it)| it.path == shot_b)
+        .unwrap()
+        .0
+        .clone();
+    engine.record(&id_a, Outcome::Delivered).unwrap();
+    engine.record(&id_b, Outcome::Hold).unwrap();
+    drop(engine);
+
+    // Reopen valid v == 1 ledger: no-op tick performs 0 serializations and 0 writes (inode unchanged).
+    let ledger_path = desk.state.join(LEDGER);
+    let _pin = fs::File::open(&ledger_path).unwrap();
+    let ino_before = fs::metadata(&ledger_path).unwrap().ino();
+    let mut engine = desk.engine();
+    engine.tick().unwrap();
+    assert_eq!(engine.test_ledger_serializations(), 0);
+    assert_eq!(fs::metadata(&ledger_path).unwrap().ino(), ino_before);
+
+    // Engine::retry() clears retry_at_ms -> persists across reopen.
+    engine.retry().unwrap();
+    assert!(engine.test_ledger_serializations() >= 1);
+    let reopened = desk.engine();
+    assert_eq!(reopened.ledger().items[&id_b].retry_at_ms, None);
+
+    // Idempotent retry() (no retry_at_ms set) followed by no-op tick() -> 0 serializations.
+    let mut engine = desk.engine();
+    engine.retry().unwrap();
+    assert_eq!(engine.test_ledger_serializations(), 0);
+    engine.tick().unwrap();
+    assert_eq!(engine.test_ledger_serializations(), 0);
+
+    // Renaming a tracked screenshot persists item.path across reopen.
+    let renamed = desk.shots.join("a-renamed.png");
+    fs::rename(&shot_a, &renamed).unwrap();
+    engine.tick().unwrap();
+    let reopened = desk.engine();
+    assert_eq!(reopened.ledger().items[&id_a].path, renamed);
+
+    // Deleting a Waiting screenshot persists ItemState::Gone across reopen.
+    fs::remove_file(&shot_b).unwrap();
+    engine.tick().unwrap();
+    let reopened = desk.engine();
+    assert_eq!(reopened.ledger().items[&id_b].state, ItemState::Gone);
+
+    // Simulated save() failure keeps ledger_dirty == true so the next tick retries and persists.
+    let mut engine = desk.engine();
+    engine.fail_next_save.set(true);
+    assert!(engine.set_paused(true).is_err());
+    assert!(engine.ledger_dirty);
+    engine.tick().unwrap();
+    assert!(!engine.ledger_dirty);
+    let reopened = desk.engine();
+    assert!(reopened.ledger().paused_since_ms.is_some());
+
+    // Flipping folder_seen false -> true persists across reopen.
+    let mut raw: Ledger = serde_json::from_slice(&fs::read(&ledger_path).unwrap()).unwrap();
+    raw.folder_seen = false;
+    fs::write(&ledger_path, serde_json::to_vec(&raw).unwrap()).unwrap();
+    let mut engine = desk.engine();
+    assert!(!engine.ledger().folder_seen);
+    engine.tick().unwrap();
+    let reopened = desk.engine();
+    assert!(reopened.ledger().folder_seen);
+
+    // Idempotent turn_off() when already Off leaves ledger_dirty == false.
+    let mut engine = desk.engine();
+    engine.turn_off().unwrap();
+    let mut engine = desk.engine();
+    engine.turn_off().unwrap();
+    assert_eq!(engine.test_ledger_serializations(), 0);
+}

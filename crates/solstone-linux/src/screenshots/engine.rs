@@ -8,17 +8,18 @@
 //! The record is `state/screenshots/ledger.json`. It names no journal: a new
 //! pairing asks how far back again, and the journal answers what it already holds.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+#[cfg(test)]
+use std::cell::Cell;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
 use solstone_folder_sync::files::{self as folder_sync, ListingError, hash_local_file, settled};
 use solstone_vault::Clock;
 
 use super::folder::{self, Places};
-use super::proof::{self, Proof, Recents};
+use super::proof::{self, FileStamp, Proof, Recents};
 
 /// What the journal keeps as it is.
 pub(crate) const ACCEPTED: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
@@ -187,6 +188,8 @@ pub(crate) struct Look {
     /// The folder is there.
     pub present: bool,
     pub incomplete: bool,
+    /// Whether the resolved folder existed as a directory during this look.
+    folder_dir_present: bool,
     deferred: BTreeSet<PathBuf>,
 }
 
@@ -220,16 +223,10 @@ struct Counted {
     unreadable: usize,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct Seen {
-    size: u64,
-    mtime_ns: i128,
-}
-
 /// A file's last reading. Only a proven one has an id.
 #[derive(Clone, Debug)]
 struct Reading {
-    seen: Seen,
+    seen: FileStamp,
     found: Option<Found>,
 }
 
@@ -241,8 +238,10 @@ pub(crate) struct Engine {
     places: Places,
     clock: Arc<dyn Clock>,
     ledger: Ledger,
+    ledger_dirty: bool,
     readings: HashMap<PathBuf, Reading>,
-    recents_seen: Option<Seen>,
+    gnome_marks: HashMap<FileStamp, bool>,
+    recents_seen: Option<FileStamp>,
     recents: Recents,
     counted: Option<Counted>,
     /// The last look's unreadable screenshots.
@@ -254,26 +253,47 @@ pub(crate) struct Engine {
     on_intake: Option<IntakeHook>,
     /// The record as last written, so an unchanged one isn't written again.
     saved: Option<Vec<u8>>,
+    #[cfg(test)]
+    png_probes: Cell<usize>,
+    #[cfg(test)]
+    ledger_serializations: Cell<usize>,
+    #[cfg(test)]
+    folder_resolves: Cell<usize>,
+    #[cfg(test)]
+    fail_next_save: Cell<bool>,
 }
 
 impl Engine {
     /// Open the record. One that can't be read starts over, set up again from the
     /// chooser: nothing in it names a journal, and the journal answers a resend.
     pub(crate) fn open(dir: PathBuf, places: Places, clock: Arc<dyn Clock>) -> Self {
-        let ledger = std::fs::read(dir.join(LEDGER))
+        let loaded = std::fs::read(dir.join(LEDGER))
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Ledger>(&bytes).ok())
-            .filter(|ledger| ledger.v == 1)
-            .unwrap_or_else(|| Ledger {
-                v: 1,
-                ..Ledger::default()
-            });
+            .filter(|ledger| ledger.v == 1);
+        let (ledger, saved, ledger_dirty) = match loaded {
+            Some(ledger) => {
+                let canonical = serde_json::to_vec(&ledger).ok();
+                let dirty = canonical.is_none();
+                (ledger, canonical, dirty)
+            }
+            None => (
+                Ledger {
+                    v: 1,
+                    ..Ledger::default()
+                },
+                None,
+                true,
+            ),
+        };
         Self {
             dir,
             places,
             clock,
             ledger,
+            ledger_dirty,
             readings: HashMap::new(),
+            gnome_marks: HashMap::new(),
             recents_seen: None,
             recents: Recents::default(),
             counted: None,
@@ -283,8 +303,47 @@ impl Engine {
             unreadable_streak: 0,
             folder_unreadable: false,
             on_intake: None,
-            saved: None,
+            saved,
+            #[cfg(test)]
+            png_probes: Cell::new(0),
+            #[cfg(test)]
+            ledger_serializations: Cell::new(0),
+            #[cfg(test)]
+            folder_resolves: Cell::new(0),
+            #[cfg(test)]
+            fail_next_save: Cell::new(false),
         }
+    }
+
+    /// Structural gate for persisted `Ledger` mutations. Non-persisted fields
+    /// (`last_checked_ms`) bypass this helper so no-op scans never mark dirty.
+    fn ledger_mut(&mut self) -> &mut Ledger {
+        self.ledger_dirty = true;
+        &mut self.ledger
+    }
+
+    fn set_last_checked_ms(&mut self, ms: i64) {
+        self.ledger.last_checked_ms = Some(ms);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_png_probes(&self) -> usize {
+        self.png_probes.get()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_ledger_serializations(&self) -> usize {
+        self.ledger_serializations.get()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_folder_resolves(&self) -> usize {
+        self.folder_resolves.get()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn reset_test_folder_resolves(&self) {
+        self.folder_resolves.set(0);
     }
 
     /// Called once for each screenshot the first time it is taken in.
@@ -307,37 +366,65 @@ impl Engine {
     }
 
     fn save(&mut self) -> std::io::Result<()> {
+        if !self.ledger_dirty {
+            return Ok(());
+        }
+        #[cfg(test)]
+        self.ledger_serializations
+            .set(self.ledger_serializations.get() + 1);
         let bytes = serde_json::to_vec(&self.ledger).map_err(std::io::Error::other)?;
         if self.saved.as_ref() == Some(&bytes) {
+            self.ledger_dirty = false;
             return Ok(());
+        }
+        #[cfg(test)]
+        if self.fail_next_save.replace(false) {
+            return Err(std::io::Error::other("injected save failure"));
         }
         std::fs::create_dir_all(&self.dir)?;
         crate::private_file::atomic_write_bytes(&self.dir.join(LEDGER), &bytes)
             .map_err(|error| std::io::Error::other(error.to_string()))?;
         self.saved = Some(bytes);
+        self.ledger_dirty = false;
         Ok(())
     }
 
     /// The folder screenshots come from: the owner's choice, or the one resolved.
     pub(crate) fn folder(&self) -> Option<PathBuf> {
-        self.ledger
-            .chosen_folder
-            .clone()
-            .or_else(|| folder::resolve(&self.places))
+        if let Some(chosen) = &self.ledger.chosen_folder {
+            return Some(chosen.clone());
+        }
+        #[cfg(test)]
+        self.folder_resolves.set(self.folder_resolves.get() + 1);
+        folder::resolve(&self.places)
     }
 
     pub(crate) fn home(&self) -> &Path {
         &self.places.home
     }
 
-    /// The folder was there and isn't now.
-    pub(crate) fn folder_gone(&self) -> bool {
-        self.ledger.folder_seen && self.folder().is_none_or(|folder| !folder.is_dir())
+    /// The folder was there and isn't now, given an already-resolved folder path.
+    pub(crate) fn folder_gone_for(&self, folder: Option<&Path>) -> bool {
+        self.ledger.folder_seen && folder.is_none_or(|folder| !folder.is_dir())
     }
 
     /// The confirmed folder is still present, but repeated scans failed to read it.
+    pub(crate) fn folder_unreadable_for(&self, folder: Option<&Path>) -> bool {
+        self.folder_unreadable && !self.folder_gone_for(folder)
+    }
+
+    /// The folder was there and isn't now.
+    #[cfg(test)]
+    pub(crate) fn folder_gone(&self) -> bool {
+        let folder = self.folder();
+        self.folder_gone_for(folder.as_deref())
+    }
+
+    /// The confirmed folder is still present, but repeated scans failed to read it.
+    #[cfg(test)]
     pub(crate) fn folder_unreadable(&self) -> bool {
-        self.folder_unreadable && !self.folder_gone()
+        let folder = self.folder();
+        self.folder_unreadable_for(folder.as_deref())
     }
 
     pub(crate) fn is_on(&self) -> bool {
@@ -347,7 +434,7 @@ impl Engine {
     /// Turn on from off or never set up: the chooser comes next.
     pub(crate) fn turn_on(&mut self) -> std::io::Result<()> {
         if matches!(self.ledger.mode, Mode::NotSetUp | Mode::Off) {
-            self.ledger.mode = Mode::Choosing;
+            self.ledger_mut().mode = Mode::Choosing;
             self.counted = None;
             self.note_folder();
             self.save()?;
@@ -359,13 +446,21 @@ impl Engine {
         if self.ledger.mode == Mode::NotSetUp {
             return Ok(());
         }
-        if self.ledger.mode == Mode::On {
-            self.ledger.returning = true;
+        let changed = self.ledger.mode != Mode::Off
+            || !self.ledger.backfill.is_empty()
+            || !self.ledger.pauses.is_empty()
+            || self.ledger.paused_since_ms.is_some();
+        if changed {
+            let was_on = self.ledger.mode == Mode::On;
+            let ledger = self.ledger_mut();
+            if was_on {
+                ledger.returning = true;
+            }
+            ledger.mode = Mode::Off;
+            ledger.backfill.clear();
+            ledger.pauses.clear();
+            ledger.paused_since_ms = None;
         }
-        self.ledger.mode = Mode::Off;
-        self.ledger.backfill.clear();
-        self.ledger.pauses.clear();
-        self.ledger.paused_since_ms = None;
         self.counted = None;
         self.unreadable_streak = 0;
         self.folder_unreadable = false;
@@ -374,15 +469,18 @@ impl Engine {
 
     /// The owner chose a folder. How far back is asked again for it.
     pub(crate) fn choose_folder(&mut self, folder: PathBuf) -> std::io::Result<()> {
-        if self.ledger.mode == Mode::On {
-            self.ledger.returning = true;
+        let was_on = self.ledger.mode == Mode::On;
+        let ledger = self.ledger_mut();
+        if was_on {
+            ledger.returning = true;
         }
-        self.ledger.chosen_folder = Some(folder);
-        self.ledger.mode = Mode::Choosing;
-        self.ledger.backfill.clear();
-        self.ledger.folder_seen = false;
+        ledger.chosen_folder = Some(folder);
+        ledger.mode = Mode::Choosing;
+        ledger.backfill.clear();
+        ledger.folder_seen = false;
         self.counted = None;
         self.readings.clear();
+        self.gnome_marks.clear();
         self.unreadable_streak = 0;
         self.folder_unreadable = false;
         self.note_folder();
@@ -395,11 +493,13 @@ impl Engine {
         if !matches!(self.ledger.mode, Mode::On | Mode::Choosing) {
             return Ok(());
         }
-        if self.ledger.mode == Mode::On {
-            self.ledger.returning = true;
+        let was_on = self.ledger.mode == Mode::On;
+        let ledger = self.ledger_mut();
+        if was_on {
+            ledger.returning = true;
         }
-        self.ledger.mode = Mode::Choosing;
-        self.ledger.backfill.clear();
+        ledger.mode = Mode::Choosing;
+        ledger.backfill.clear();
         self.counted = None;
         self.unreadable_streak = 0;
         self.folder_unreadable = false;
@@ -407,8 +507,8 @@ impl Engine {
     }
 
     fn note_folder(&mut self) {
-        if self.folder().is_some_and(|folder| folder.is_dir()) {
-            self.ledger.folder_seen = true;
+        if !self.ledger.folder_seen && self.folder().is_some_and(|folder| folder.is_dir()) {
+            self.ledger_mut().folder_seen = true;
         }
     }
 
@@ -416,11 +516,13 @@ impl Engine {
     pub(crate) fn set_paused(&mut self, paused: bool) -> std::io::Result<()> {
         let now = self.clock.now_ms();
         match (paused, self.ledger.paused_since_ms) {
-            (true, None) => self.ledger.paused_since_ms = Some(now),
+            (true, None) => self.ledger_mut().paused_since_ms = Some(now),
             (false, Some(since)) => {
-                self.ledger.paused_since_ms = None;
-                if self.ledger.mode == Mode::On {
-                    self.ledger.pauses.push([since, now]);
+                let is_on = self.ledger.mode == Mode::On;
+                let ledger = self.ledger_mut();
+                ledger.paused_since_ms = None;
+                if is_on {
+                    ledger.pauses.push([since, now]);
                 }
             }
             _ => return Ok(()),
@@ -441,16 +543,39 @@ impl Engine {
 
     fn reload_recents(&mut self) {
         let path = self.places.data.join("recently-used.xbel");
-        let seen = std::fs::metadata(&path).ok().map(|meta| seen_of(&meta));
-        if seen == self.recents_seen {
+        let meta = match std::fs::metadata(&path) {
+            Ok(meta) => meta,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                self.recents_seen = None;
+                let empty = Recents::default();
+                if self.recents != empty {
+                    self.recents = empty;
+                    self.readings.retain(|_, reading| reading.found.is_some());
+                }
+                return;
+            }
+            Err(_) => {
+                self.recents_seen = None;
+                self.recents = Recents::default();
+                return;
+            }
+        };
+        let stamp = proof::file_stamp(&meta);
+        if self.recents_seen == Some(stamp) {
             return;
         }
-        self.recents_seen = seen;
-        self.recents = std::fs::read_to_string(&path)
-            .map(|text| Recents::parse(&text))
-            .unwrap_or_default();
-        // What wasn't proven before may be now.
-        self.readings.retain(|_, reading| reading.found.is_some());
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            self.recents_seen = None;
+            self.recents = Recents::default();
+            return;
+        };
+        self.recents_seen = Some(stamp);
+        let parsed = Recents::parse(&text);
+        if parsed != self.recents {
+            self.recents = parsed;
+            // What wasn't proven before may be now.
+            self.readings.retain(|_, reading| reading.found.is_some());
+        }
     }
 
     /// Look at the folder: every image in it the app can tell is a screenshot.
@@ -461,6 +586,9 @@ impl Engine {
         };
         let mut look = Look::default();
         let mut present = BTreeSet::new();
+        let mut seen_png_stamps = HashSet::new();
+        #[cfg(feature = "glow")]
+        let mut visibility: Option<crate::glow::visibility::VisibilitySnapshot> = None;
         self.reload_recents();
         let listing = folder_sync::visit_directory(&folder, |entry| {
             let path = entry.path();
@@ -489,30 +617,43 @@ impl Engine {
             if !meta.is_file() {
                 return Ok(());
             }
-            let seen = seen_of(&meta);
-            if !settled(now, (seen.mtime_ns / 1_000_000) as i64, SETTLE_MS) {
+            let stamp = proof::file_stamp(&meta);
+            let mtime_ms = (stamp.3 / 1_000_000) as i64;
+            if !settled(now, mtime_ms, SETTLE_MS) {
                 look.deferred.insert(path);
                 return Ok(());
             }
             present.insert(path.clone());
+            if extension == "png" {
+                seen_png_stamps.insert(stamp);
+            }
             if let Some(reading) = self.readings.get(&path)
-                && reading.seen == seen
+                && reading.seen == stamp
             {
                 if let Some(found) = &reading.found {
                     #[cfg(feature = "glow")]
-                    if crate::glow::visibility::excluded(&self.dir, found.captured_ms)
-                        || crate::glow::visibility::excluded(
-                            &self.dir,
-                            (seen.mtime_ns / 1_000_000) as i64,
-                        )
                     {
-                        return Ok(());
+                        let vis = visibility.get_or_insert_with(|| {
+                            crate::glow::visibility::VisibilitySnapshot::load(&self.dir)
+                        });
+                        if vis.is_excluded(found.captured_ms) || vis.is_excluded(mtime_ms) {
+                            return Ok(());
+                        }
                     }
                     look.found.push(found.clone());
                 }
                 return Ok(());
             }
-            let proof = match proof::prove(&path, &extension, &self.recents) {
+            let proof = match proof::prove_with_png_probe(&path, &extension, &self.recents, || {
+                if let Some(&marked) = self.gnome_marks.get(&stamp) {
+                    return Ok(marked);
+                }
+                #[cfg(test)]
+                self.png_probes.set(self.png_probes.get() + 1);
+                let marked = proof::file_has_gnome_mark(&path)?;
+                self.gnome_marks.insert(stamp, marked);
+                Ok(marked)
+            }) {
                 Ok(proof) => proof,
                 Err(_) => {
                     look.deferred.insert(path);
@@ -520,18 +661,27 @@ impl Engine {
                 }
             };
             let Some(proof) = proof else {
-                self.readings.insert(path, Reading { seen, found: None });
+                self.readings.insert(
+                    path,
+                    Reading {
+                        seen: stamp,
+                        found: None,
+                    },
+                );
                 return Ok(());
             };
             let (captured_ms, taken_from) = match proof {
                 Proof::Recent { saved_ms } => (saved_ms, TakenFrom::Platform),
-                Proof::Gnome => ((seen.mtime_ns / 1_000_000) as i64, TakenFrom::File),
+                Proof::Gnome => (mtime_ms, TakenFrom::File),
             };
             #[cfg(feature = "glow")]
-            if crate::glow::visibility::excluded(&self.dir, captured_ms)
-                || crate::glow::visibility::excluded(&self.dir, (seen.mtime_ns / 1_000_000) as i64)
             {
-                return Ok(());
+                let vis = visibility.get_or_insert_with(|| {
+                    crate::glow::visibility::VisibilitySnapshot::load(&self.dir)
+                });
+                if vis.is_excluded(captured_ms) || vis.is_excluded(mtime_ms) {
+                    return Ok(());
+                }
             }
             match hash_local_file(&path) {
                 Ok(id) => {
@@ -546,7 +696,7 @@ impl Engine {
                     self.readings.insert(
                         path,
                         Reading {
-                            seen,
+                            seen: stamp,
                             found: Some(found),
                         },
                     );
@@ -558,7 +708,10 @@ impl Engine {
         match listing {
             Ok(()) => {
                 look.present = true;
+                look.folder_dir_present = true;
                 self.readings.retain(|path, _| present.contains(path));
+                self.gnome_marks
+                    .retain(|stamp, _| seen_png_stamps.contains(stamp));
                 look
             }
             Err(ListingError::Missing) => Look::default(),
@@ -566,6 +719,7 @@ impl Engine {
                 tracing::debug!(%error, "Couldn't finish listing screenshots");
                 Look {
                     incomplete: true,
+                    folder_dir_present: folder.is_dir(),
                     ..Look::default()
                 }
             }
@@ -601,7 +755,7 @@ impl Engine {
             ids,
             unreadable,
         });
-        self.ledger.last_checked_ms = Some(now);
+        self.set_last_checked_ms(now);
         self.counted().map(|(_, count)| count)
     }
 
@@ -628,14 +782,16 @@ impl Engine {
             .filter_map(|reading| reading.found.clone())
             .filter(|found| counted.ids.contains(&found.id))
             .collect::<Vec<_>>();
-        self.ledger.mode = Mode::On;
-        self.ledger.span_from_ms = Some(counted.from_ms);
-        self.ledger.pauses.clear();
-        if self.ledger.paused_since_ms.is_some() {
-            self.ledger.paused_since_ms = Some(self.clock.now_ms());
+        let now = self.clock.now_ms();
+        let ledger = self.ledger_mut();
+        ledger.mode = Mode::On;
+        ledger.span_from_ms = Some(counted.from_ms);
+        ledger.pauses.clear();
+        if ledger.paused_since_ms.is_some() {
+            ledger.paused_since_ms = Some(now);
         }
-        self.ledger.backfill = counted.ids.clone();
-        for item in self.ledger.items.values_mut() {
+        ledger.backfill = counted.ids.clone();
+        for item in ledger.items.values_mut() {
             if item.state == ItemState::Waiting && item.captured_ms < counted.from_ms {
                 item.state = ItemState::Left;
             }
@@ -653,7 +809,7 @@ impl Engine {
     fn admit(&mut self, found: Found, reset: bool) {
         let first = !self.ledger.items.contains_key(&found.id);
         let item = self
-            .ledger
+            .ledger_mut()
             .items
             .entry(found.id.clone())
             .or_insert_with(|| Item {
@@ -690,10 +846,12 @@ impl Engine {
         }
         let look = self.look();
         self.listing_incomplete = !look.present;
-        self.ledger.last_checked_ms = Some(self.clock.now_ms());
+        let now = self.clock.now_ms();
+        self.set_last_checked_ms(now);
         self.unreadable = look.unreadable;
         if !look.present {
-            if look.incomplete && !self.folder_gone() {
+            let folder_gone = self.ledger.folder_seen && !look.folder_dir_present;
+            if look.incomplete && !folder_gone {
                 self.unreadable_streak = if interactive {
                     UNREADABLE_THRESHOLD
                 } else {
@@ -708,7 +866,9 @@ impl Engine {
         }
         self.unreadable_streak = 0;
         self.folder_unreadable = false;
-        self.ledger.folder_seen = true;
+        if !self.ledger.folder_seen {
+            self.ledger_mut().folder_seen = true;
+        }
         self.deferred = look.deferred;
         let from = self.ledger.span_from_ms.unwrap_or(i64::MAX);
         let unreadable = self
@@ -719,8 +879,10 @@ impl Engine {
         let mut here = BTreeSet::new();
         for found in look.found {
             here.insert(found.id.clone());
-            if self.ledger.items.contains_key(&found.id) {
-                if let Some(item) = self.ledger.items.get_mut(&found.id) {
+            if let Some(existing) = self.ledger.items.get(&found.id) {
+                if existing.path != found.path
+                    && let Some(item) = self.ledger_mut().items.get_mut(&found.id)
+                {
                     item.path = found.path;
                 }
                 continue;
@@ -730,13 +892,24 @@ impl Engine {
             }
             self.admit(found, false);
         }
-        for (id, item) in &mut self.ledger.items {
-            if item.state == ItemState::Waiting
-                && !here.contains(id)
-                && !unreadable.contains(&item.path)
-                && !self.deferred.contains(&item.path)
-            {
-                item.state = ItemState::Gone;
+        let gone_ids: Vec<String> = self
+            .ledger
+            .items
+            .iter()
+            .filter(|(id, item)| {
+                item.state == ItemState::Waiting
+                    && !here.contains(*id)
+                    && !unreadable.contains(&item.path)
+                    && !self.deferred.contains(&item.path)
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
+        if !gone_ids.is_empty() {
+            let ledger = self.ledger_mut();
+            for id in gone_ids {
+                if let Some(item) = ledger.items.get_mut(&id) {
+                    item.state = ItemState::Gone;
+                }
             }
         }
         self.settle_backfill();
@@ -745,8 +918,8 @@ impl Engine {
 
     fn settle_backfill(&mut self) {
         let (done, total) = self.progress_counts();
-        if total > 0 && done >= total {
-            self.ledger.backfill.clear();
+        if total > 0 && done >= total && !self.ledger.backfill.is_empty() {
+            self.ledger_mut().backfill.clear();
         }
     }
 
@@ -778,25 +951,45 @@ impl Engine {
     /// Sealed waiting screenshots genuinely queued to sync (active mode,
     /// journal capability not false, folder reachable/readable, excluding any
     /// screenshot hidden by Glow visibility).
-    pub(crate) fn sealed_waiting(&self, journal_lists: Option<bool>) -> u64 {
+    pub(crate) fn sealed_waiting_with_folder(
+        &self,
+        journal_lists: Option<bool>,
+        folder: Option<&Path>,
+    ) -> u64 {
         if self.ledger.mode != Mode::On
             || journal_lists == Some(false)
-            || self.folder_gone()
-            || self.folder_unreadable()
+            || self.folder_gone_for(folder)
+            || self.folder_unreadable_for(folder)
         {
             return 0;
         }
+        #[cfg(feature = "glow")]
+        let mut visibility: Option<crate::glow::visibility::VisibilitySnapshot> = None;
         self.ledger
             .items
             .values()
             .filter(|item| {
-                #[cfg(feature = "glow")]
-                if crate::glow::visibility::excluded(&self.dir, item.captured_ms) {
+                if item.state != ItemState::Waiting {
                     return false;
                 }
-                item.state == ItemState::Waiting
+                #[cfg(feature = "glow")]
+                {
+                    let vis = visibility.get_or_insert_with(|| {
+                        crate::glow::visibility::VisibilitySnapshot::load(&self.dir)
+                    });
+                    if vis.is_excluded(item.captured_ms) {
+                        return false;
+                    }
+                }
+                true
             })
             .count() as u64
+    }
+
+    #[cfg(test)]
+    pub(crate) fn sealed_waiting(&self, journal_lists: Option<bool>) -> u64 {
+        let folder = self.folder();
+        self.sealed_waiting_with_folder(journal_lists, folder.as_deref())
     }
 
     pub(crate) fn cant_come_in(&self) -> usize {
@@ -817,17 +1010,28 @@ impl Engine {
             return None;
         }
         let now = self.clock.now_ms();
+        #[cfg(feature = "glow")]
+        let mut visibility: Option<crate::glow::visibility::VisibilitySnapshot> = None;
         self.ledger
             .items
             .iter()
             .filter(|(_, item)| {
-                #[cfg(feature = "glow")]
-                if crate::glow::visibility::excluded(&self.dir, item.captured_ms) {
+                if item.state != ItemState::Waiting
+                    || self.deferred.contains(&item.path)
+                    || !item.retry_at_ms.is_none_or(|at| at <= now)
+                {
                     return false;
                 }
-                item.state == ItemState::Waiting
-                    && !self.deferred.contains(&item.path)
-                    && item.retry_at_ms.is_none_or(|at| at <= now)
+                #[cfg(feature = "glow")]
+                {
+                    let vis = visibility.get_or_insert_with(|| {
+                        crate::glow::visibility::VisibilitySnapshot::load(&self.dir)
+                    });
+                    if vis.is_excluded(item.captured_ms) {
+                        return false;
+                    }
+                }
+                true
             })
             .max_by_key(|(_, item)| item.captured_ms)
             .map(|(id, item)| Delivery {
@@ -841,7 +1045,10 @@ impl Engine {
 
     pub(crate) fn record(&mut self, id: &str, outcome: Outcome) -> std::io::Result<()> {
         let now = self.clock.now_ms();
-        let Some(item) = self.ledger.items.get_mut(id) else {
+        if !self.ledger.items.contains_key(id) {
+            return Ok(());
+        }
+        let Some(item) = self.ledger_mut().items.get_mut(id) else {
             return Ok(());
         };
         match outcome {
@@ -864,12 +1071,20 @@ impl Engine {
     /// `try again` on a screenshot that couldn't be read: look at once, and offer
     /// whatever is held now.
     pub(crate) fn retry(&mut self) -> std::io::Result<()> {
-        for item in self.ledger.items.values_mut() {
-            if item.state == ItemState::Waiting {
-                item.retry_at_ms = None;
+        let has_retry_at = self
+            .ledger
+            .items
+            .values()
+            .any(|item| item.state == ItemState::Waiting && item.retry_at_ms.is_some());
+        if has_retry_at {
+            for item in self.ledger_mut().items.values_mut() {
+                if item.state == ItemState::Waiting {
+                    item.retry_at_ms = None;
+                }
             }
         }
         self.readings.clear();
+        self.gnome_marks.clear();
         self.tick_with_options(true)
     }
 }
@@ -878,18 +1093,6 @@ pub(crate) fn extension_of(path: &Path) -> Option<String> {
     let extension = path.extension()?.to_str()?.to_ascii_lowercase();
     (ACCEPTED.contains(&extension.as_str()) || CONVERTED.contains(&extension.as_str()))
         .then_some(extension)
-}
-
-fn seen_of(meta: &std::fs::Metadata) -> Seen {
-    let mtime_ns = meta
-        .modified()
-        .ok()
-        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |since| since.as_nanos() as i128);
-    Seen {
-        size: meta.len(),
-        mtime_ns,
-    }
 }
 
 #[cfg(test)]

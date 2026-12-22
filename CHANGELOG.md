@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- while checking your screenshots folder, the solstone app no longer re-reads unchanged non-screenshot PNG images when your desktop's recent-files list changes, and does less repeated work when nothing has changed.
+
 ## [2.0.78] - 2026-12-22
 
 ### Changed

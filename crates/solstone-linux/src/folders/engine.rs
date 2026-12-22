@@ -396,7 +396,8 @@ pub struct OverlapContext {
     pub screenshots: Option<(PathBuf, String)>,
 }
 
-pub type PngStamp = (u64, u64, u64, i128);
+/// Unifies the PNG file stamp across folders and screenshots engines.
+pub type PngStamp = proof::FileStamp;
 
 type RecentsStamp = (u64, u64, u64, SystemTime);
 
@@ -1608,13 +1609,17 @@ impl Engine {
     /// Never reads bytes from non-local files (`!file.resident`).
     #[cfg(feature = "glow")]
     fn without_glow(&self, root: &Path, mut walk: WalkOutcome) -> WalkOutcome {
+        if !walk.files.iter().any(|file| file.is_screenshot) {
+            return walk;
+        }
         let recent = self.load_recents();
+        let vis = crate::glow::visibility::VisibilitySnapshot::load(&self.state_dir);
         walk.files.retain(|file| {
             !file.is_screenshot
-                || !(crate::glow::visibility::excluded(&self.state_dir, file.metadata.modified_ms)
+                || !(vis.is_excluded(file.metadata.modified_ms)
                     || recent
                         .saved_ms(&root.join(&file.rel_path))
-                        .is_some_and(|t| crate::glow::visibility::excluded(&self.state_dir, t)))
+                        .is_some_and(|t| vis.is_excluded(t)))
         });
         walk
     }
@@ -5692,12 +5697,11 @@ pub(crate) fn walk_folder_system_with_cache(
                 .ok()
                 .map(|t| i128::from(system_time_ms(t)) * 1_000_000)
                 .unwrap_or(0);
-            let exact_mtime_ns =
-                i128::from(meta.mtime()) * 1_000_000_000 + i128::from(meta.mtime_nsec());
+            let stamp = proof::file_stamp(&meta);
+            let exact_mtime_ns = stamp.3;
             let is_screenshot = if recents.saved_ms(&logical).is_some() {
                 true
             } else if resident && platform_meta.extension.as_deref() == Some("png") {
-                let stamp: PngStamp = (meta.dev(), meta.ino(), meta.len(), exact_mtime_ns);
                 if let Some(&cached) = png_cache.get(&stamp) {
                     out.png_marks_cached.push((stamp, cached));
                     cached
@@ -9190,5 +9194,63 @@ mod tests {
         lease2.wanted_revision = "w2".to_owned();
         engine.record_photo_wanted(&id, col, Some("s2".into()), false, None, vec![lease2]);
         assert_ne!(fs::metadata(&state_file).unwrap().ino(), ino2);
+    }
+
+    #[cfg(feature = "glow")]
+    #[test]
+    fn without_glow_loads_visibility_lazily_and_once_per_walk() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state").join("folders");
+        let glow = dir.path().join("state").join("glow");
+        let root = dir.path().join("home").join("Docs");
+        fs::create_dir_all(&state).unwrap();
+        fs::create_dir_all(&glow).unwrap();
+        fs::create_dir_all(&root).unwrap();
+        fs::write(glow.join("visibility"), "[[1000000,2000000]]").unwrap();
+
+        let engine = Engine::open(
+            state.clone(),
+            dir.path().join("home"),
+            TestClock::new(3_000_000, 0),
+        );
+        let make_file = |rel: &str, ms: i64, is_screenshot: bool| WalkedFile {
+            resident: true,
+            rel_path: rel.to_owned(),
+            inode: Some((1, ms as u64)),
+            size_bytes: 100,
+            mtime_ns: i128::from(ms) * 1_000_000,
+            exact_mtime_ns: i128::from(ms) * 1_000_000,
+            metadata: PlatformMetadata {
+                modified_ms: ms,
+                extension: Some("png".to_owned()),
+                ..PlatformMetadata::default()
+            },
+            is_screenshot,
+        };
+
+        // Walk with zero screenshots performs 0 visibility reads.
+        let no_shots = WalkOutcome {
+            files: vec![make_file("a.png", 1_500_000, false)],
+            ..WalkOutcome::default()
+        };
+        crate::glow::visibility::reset_test_read_count(&state);
+        let filtered = engine.without_glow(&root, no_shots);
+        assert_eq!(filtered.files.len(), 1);
+        assert_eq!(crate::glow::visibility::test_read_count(&state), 0);
+
+        // Walk with multiple screenshots (one excluded, two kept) performs EXACTLY 1 read.
+        let with_shots = WalkOutcome {
+            files: vec![
+                make_file("kept-1.png", 500_000, true),
+                make_file("excluded.png", 1_500_000, true),
+                make_file("kept-2.png", 2_500_000, true),
+            ],
+            ..WalkOutcome::default()
+        };
+        crate::glow::visibility::reset_test_read_count(&state);
+        let filtered = engine.without_glow(&root, with_shots);
+        assert_eq!(filtered.files.len(), 2);
+        assert!(!filtered.files.iter().any(|f| f.rel_path == "excluded.png"));
+        assert_eq!(crate::glow::visibility::test_read_count(&state), 1);
     }
 }
