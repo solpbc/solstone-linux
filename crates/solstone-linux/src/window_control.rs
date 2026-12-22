@@ -1114,7 +1114,7 @@ pub(crate) fn assemble_document(
     snapshot: &StateSnapshot,
     config_paths: &ConfigPaths,
     restart_override: Option<bool>,
-    sampler: Option<&SyncSampler>,
+    sync_facts: Option<&crate::sync_health::SyncFacts>,
     effective: Option<&SettingsDocument>,
     route_status: Option<&RouteStatusDocument>,
     captures_dir: Option<&std::path::Path>,
@@ -1125,7 +1125,7 @@ pub(crate) fn assemble_document(
         snapshot,
         config_paths,
         restart_override,
-        sampler,
+        sync_facts,
         effective,
         route_status,
         captures_dir,
@@ -1147,7 +1147,7 @@ fn build_control_document(
     snapshot: &StateSnapshot,
     config_paths: &ConfigPaths,
     restart_override: Option<bool>,
-    sampler: Option<&SyncSampler>,
+    sync_facts: Option<&crate::sync_health::SyncFacts>,
     effective: Option<&SettingsDocument>,
     route_status: Option<&RouteStatusDocument>,
     captures_dir: Option<&std::path::Path>,
@@ -1247,13 +1247,12 @@ fn build_control_document(
             _ => None,
         };
 
-    let (queue_count, waiting_sources, last_delivery, unknown_journals) = match sampler {
-        Some(s) => {
-            let facts = s.facts();
+    let (queue_count, waiting_sources, last_delivery, unknown_journals) = match sync_facts {
+        Some(facts) => {
             let q = facts
                 .total_confirmed_waiting()
                 .map(|n| i64::try_from(n).unwrap_or(i64::MAX));
-            let ws = facts.waiting_sources;
+            let ws = facts.waiting_sources.clone();
             let l = Some(SampledInstantDocument {
                 at: facts.last_successful_sync,
             });
@@ -1784,15 +1783,19 @@ impl WindowControlSupervisor {
             &self.activity_capability,
             &mut route,
         );
-        let health = self.sampler.as_ref().map_or_else(
-            || {
+        let (health, sync_facts) = match self.sampler.as_ref() {
+            Some(sampler) => {
+                let (health, facts) = sampler.health_and_facts();
+                (health, Some(facts))
+            }
+            None => (
                 self.health
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
-                    .clone()
-            },
-            SyncSampler::health,
-        );
+                    .clone(),
+                None,
+            ),
+        };
         let snapshot = live_snapshot(&self.snapshot, &self.live_settings);
         let eff = self.effective_settings.lock().ok().and_then(|g| g.clone());
         let doc = build_control_document(
@@ -1801,7 +1804,7 @@ impl WindowControlSupervisor {
             &snapshot,
             &self.config_paths,
             restart_override,
-            self.sampler.as_ref(),
+            sync_facts.as_ref(),
             eff.as_ref(),
             route.as_ref(),
             self.captures_dir.as_deref(),
@@ -3398,16 +3401,20 @@ impl WindowControlHandler {
             &self.inner.activity_capability,
             &mut route,
         );
-        let health = self.inner.sampler.as_ref().map_or_else(
-            || {
+        let (health, sync_facts) = match self.inner.sampler.as_ref() {
+            Some(sampler) => {
+                let (health, facts) = sampler.health_and_facts();
+                (health, Some(facts))
+            }
+            None => (
                 self.inner
                     .health
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
-                    .clone()
-            },
-            SyncSampler::health,
-        );
+                    .clone(),
+                None,
+            ),
+        };
         let snapshot = live_snapshot(&self.inner.snapshot, &self.inner.live_settings);
         let eff = self
             .inner
@@ -3421,7 +3428,7 @@ impl WindowControlHandler {
             &snapshot,
             &self.inner.config_paths,
             None,
-            self.inner.sampler.as_ref(),
+            sync_facts.as_ref(),
             eff.as_ref(),
             route.as_ref(),
             self.inner.captures_dir.as_deref(),
@@ -8860,5 +8867,114 @@ mod tests {
 
         shutdown_notify.notify_one();
         let _ = task.await;
+    }
+
+    #[test]
+    fn get_control_state_and_assemble_current_sample_waiting_sources_once() {
+        use crate::observer::Clock;
+        use crate::terminal::takeover_state::{self, Continuity, Phase, RootRecord, TakeoverState};
+
+        let temp_dir = tempfile::tempdir().unwrap();
+        let config_root = temp_dir.path().join("config");
+        let state_dir = temp_dir.path().join("state");
+        fs::create_dir_all(&config_root).unwrap();
+        fs::create_dir_all(&state_dir).unwrap();
+
+        let legacy_root = temp_dir.path().join("legacy");
+        let mut roots = std::collections::BTreeMap::new();
+        roots.insert(
+            legacy_root.clone(),
+            RootRecord {
+                recovered: true,
+                problem: None,
+                held: 0,
+                problem_paths: Vec::new(),
+                waiting: 4,
+            },
+        );
+        takeover_state::save(
+            &state_dir,
+            &TakeoverState {
+                phase: Phase::Done,
+                data_roots: vec![legacy_root],
+                roots,
+                continuity: Some(Continuity::Adopted),
+                ..TakeoverState::default()
+            },
+        )
+        .unwrap();
+
+        let config_paths = ConfigPaths {
+            config_dir: Some(config_root.clone()),
+            base_dir: Some(temp_dir.path().to_path_buf()),
+        };
+        let daemon_lock = PrivateStateLock::acquire(&config_root).unwrap();
+        let supervisor_lock = daemon_lock.try_clone().unwrap();
+        let config = crate::config::resolve_config_paths(&config_paths);
+        let upload = Arc::new(UploadClient::new(
+            &config,
+            None::<PrivateLinkCapability>,
+            Arc::new(SystemClock::new()),
+        ));
+        upload.publish_link_fact(LinkFact::CarrierProven);
+        upload.publish_link_fact(LinkFact::ObserverRegistered);
+        let now_wall = SystemClock::new().wall_seconds();
+        let sync_facts = Arc::new(Mutex::new(SyncFacts {
+            last_successful_contact: Some(now_wall),
+            last_successful_sync: Some(now_wall),
+            pending_confirmed: Some(3),
+            ..SyncFacts::default()
+        }));
+        let sync_reset =
+            SyncResetHandle::new_for_test(Arc::clone(&sync_facts), upload.link_facts(), state_dir)
+                .with_imports_for_test(crate::import::ImportHandle::failed_for_test());
+        let waiting_sources = sync_reset.waiting_sources_for_test().clone();
+        let health = Arc::new(Mutex::new(crate::sync_health::derive_health(
+            &Default::default(),
+            0.0,
+            600.0,
+        )));
+        let snapshot = Arc::new(Mutex::new(test_snapshot(Mode::Idle, false)));
+        let (supervisor, handler) = WindowControlSupervisor::new(
+            supervisor_lock,
+            upload,
+            config_paths,
+            "test-stream".into(),
+            true,
+            OpenJournalAccess::default(),
+            Arc::new(tokio::sync::Notify::new()),
+            None,
+            sync_reset,
+            Arc::new(ManualClock::new()),
+            "test-device".into(),
+            Arc::new(FakeOwnerStarter::default()) as Arc<dyn OwnerStarter>,
+            Arc::new(FakePairer::hanging()) as Arc<dyn Pairer>,
+            Arc::new(NoWriteFault),
+            health,
+            snapshot,
+            Arc::new(Mutex::new(Some(default_settings_doc()))),
+            None,
+            None,
+            Arc::new(Mutex::new(None)),
+            Arc::new(FakeLocalJournal::absent()) as Arc<dyn LocalJournal>,
+        );
+
+        assert_eq!(waiting_sources.test_sample_count(), 0);
+
+        let handler_raw = handler.get_control_state();
+        assert_eq!(waiting_sources.test_sample_count(), 1);
+        let handler_doc = decode_control_str(&handler_raw).unwrap();
+        assert_eq!(handler_doc.waiting_sources, vec!["terminal".to_owned()]);
+        // store_error == true clears facts.pending_confirmed (so queue_count is None)
+        // while health was still derived before clearing.
+        assert_eq!(handler_doc.queue_count, None);
+        assert_eq!(handler_doc.health, "waiting");
+
+        let supervisor_raw = supervisor.assemble_current_with_attempt(None, None);
+        assert_eq!(waiting_sources.test_sample_count(), 2);
+        let supervisor_doc = decode_control_str(&supervisor_raw).unwrap();
+        assert_eq!(supervisor_doc.waiting_sources, vec!["terminal".to_owned()]);
+        assert_eq!(supervisor_doc.queue_count, None);
+        assert_eq!(supervisor_doc.health, "waiting");
     }
 }

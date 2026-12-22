@@ -769,9 +769,20 @@ struct WaitingSourcesInner {
     discovery: Option<Arc<crate::import_discovery::Service>>,
     #[cfg(feature = "glow")]
     glow_enabled: bool,
+    #[cfg(test)]
+    sample_calls: AtomicUsize,
 }
 
 impl WaitingSourcesRegistry {
+    #[cfg(test)]
+    pub(crate) fn test_sample_count(&self) -> usize {
+        self.inner
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .sample_calls
+            .load(Ordering::Acquire)
+    }
+
     pub(crate) fn is_attached(&self) -> bool {
         self.inner
             .read()
@@ -813,6 +824,8 @@ impl WaitingSourcesRegistry {
             .inner
             .read()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        #[cfg(test)]
+        inner.sample_calls.fetch_add(1, Ordering::AcqRel);
         let mut total = 0_u64;
         let mut sources = Vec::new();
         let mut add = |count: u64, slug: &str| {
@@ -1075,6 +1088,43 @@ impl SyncSampler {
 
     pub fn health(&self) -> SyncHealth {
         self.sample().0
+    }
+
+    /// Samples both presented health and the public `SyncFacts` snapshot in one
+    /// pass so `sync_live_fields` and waiting-source probes only run once.
+    pub fn health_and_facts(&self) -> (SyncHealth, SyncFacts) {
+        let wall = self.clock.wall_seconds();
+        let mono = self.clock.monotonic_seconds();
+        let mut presenter = self
+            .presenter
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let woke = presenter.woke(wall, mono);
+        if woke {
+            presenter.hold_for_fresh_check(mono);
+        }
+        let result = self.with_facts(|facts| {
+            if woke {
+                facts.episode_started = Some(wall);
+            }
+            facts.imports = Some(self.imports.document().into());
+            let mut combined = facts.with_import_counts();
+            let state =
+                presenter.present(derive_state(&combined, wall, self.stale_threshold), mono);
+            let mut health = health_for_state(state, &combined, wall);
+            crate::sync_health::apply_import_health(&mut health, facts);
+            if facts.imports.as_ref().is_some_and(|i| i.store_error) {
+                combined.pending_confirmed = None;
+            }
+            // This public snapshot already includes imports in pending_confirmed.
+            combined.imports = None;
+            (health, combined)
+        });
+        drop(presenter);
+        if woke {
+            self.fresh_check.request();
+        }
+        result
     }
 
     pub fn progress(&self) -> String {
@@ -1661,6 +1711,17 @@ impl SyncResetHandle {
             segment_sources: Arc::new(Mutex::new(Vec::new())),
             legacy_refused: Arc::new(Mutex::new(HashSet::new())),
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_imports_for_test(mut self, imports: crate::import::ImportHandle) -> Self {
+        self.imports = imports;
+        self
+    }
+
+    #[cfg(test)]
+    pub(crate) fn waiting_sources_for_test(&self) -> &WaitingSourcesRegistry {
+        &self.waiting_sources
     }
 
     #[cfg(test)]
@@ -11982,5 +12043,92 @@ mod tests {
         assert!(!tmux_refused.exists());
         assert!(!zone_meta.exists());
         assert!(collect_held_segments(&captures_dir, Some("jid"), Some("pair")).is_empty());
+    }
+
+    #[test]
+    fn health_and_facts_runs_waiting_sources_once_and_matches_separate_calls() {
+        use crate::terminal::takeover_state::{self, Continuity, Phase, RootRecord, TakeoverState};
+
+        let temp = tempfile::tempdir().unwrap();
+        let legacy_root = temp.path().join("legacy");
+        let mut roots = std::collections::BTreeMap::new();
+        roots.insert(
+            legacy_root.clone(),
+            RootRecord {
+                recovered: true,
+                problem: None,
+                held: 0,
+                problem_paths: Vec::new(),
+                waiting: 4,
+            },
+        );
+        let takeover = TakeoverState {
+            phase: Phase::Done,
+            data_roots: vec![legacy_root],
+            roots,
+            continuity: Some(Continuity::Adopted),
+            ..TakeoverState::default()
+        };
+        takeover_state::save(temp.path(), &takeover).unwrap();
+
+        let make_sampler = |imports: crate::import::ImportHandle| {
+            let link_facts = crate::private_link::LinkFacts::default();
+            link_facts.publish(crate::private_link::LinkFact::CarrierProven);
+            link_facts.publish(crate::private_link::LinkFact::ObserverRegistered);
+            let facts = Arc::new(Mutex::new(SyncFacts {
+                last_successful_contact: Some(100.0),
+                last_successful_sync: Some(100.0),
+                pending_confirmed: Some(3),
+                ..SyncFacts::default()
+            }));
+            let waiting_sources = WaitingSourcesRegistry::default();
+            waiting_sources.attach_sources(
+                crate::obsidian::ObsidianHandle::default(),
+                crate::screenshots::ScreenshotsHandle::default(),
+                crate::folders::FoldersHandle::default(),
+                None,
+            );
+            SyncSampler {
+                imports,
+                facts,
+                clock: Arc::new(crate::test_support::MutableClock::new(100.0, 100.0)),
+                stale_threshold: 600.0,
+                poison_reports: Arc::new(AtomicUsize::new(0)),
+                link_facts,
+                presenter: Arc::default(),
+                fresh_check: FreshCheck::default(),
+                state_dir: Some(temp.path().to_path_buf()),
+                transfer_activity: None,
+                waiting_sources,
+                segment_sources: Arc::new(Mutex::new(Vec::new())),
+                legacy_refused: Arc::new(Mutex::new(HashSet::new())),
+            }
+        };
+
+        // Case 1: normal imports with populated waiting_sources.
+        let combined_sampler = make_sampler(crate::import::ImportHandle::default());
+        let ref_sampler = make_sampler(crate::import::ImportHandle::default());
+        let (health_one, facts_one) = combined_sampler.health_and_facts();
+        assert_eq!(combined_sampler.waiting_sources.test_sample_count(), 1);
+        let ref_health = ref_sampler.health();
+        let ref_facts = ref_sampler.facts();
+        assert_eq!(ref_sampler.waiting_sources.test_sample_count(), 2);
+        assert_eq!(health_one, ref_health);
+        assert_eq!(facts_one, ref_facts);
+        assert_eq!(facts_one.waiting_sources, vec!["terminal".to_owned()]);
+        assert_eq!(facts_one.total_confirmed_waiting(), Some(7));
+
+        // Case 2: imports.store_error == true clears facts.pending_confirmed AFTER deriving health.
+        let err_combined = make_sampler(crate::import::ImportHandle::failed_for_test());
+        let err_ref = make_sampler(crate::import::ImportHandle::failed_for_test());
+        let (err_health_one, err_facts_one) = err_combined.health_and_facts();
+        assert_eq!(err_combined.waiting_sources.test_sample_count(), 1);
+        let err_ref_health = err_ref.health();
+        let err_ref_facts = err_ref.facts();
+        assert_eq!(err_health_one, err_ref_health);
+        assert_eq!(err_facts_one, err_ref_facts);
+        assert_eq!(err_facts_one.pending_confirmed, None);
+        assert_eq!(err_health_one.waiting_count, Some(7));
+        assert_eq!(err_facts_one.waiting_sources, vec!["terminal".to_owned()]);
     }
 }

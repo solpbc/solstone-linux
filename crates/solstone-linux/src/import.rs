@@ -678,6 +678,20 @@ fn binding(capability: &PrivateLinkCapability) -> String {
 }
 
 impl ImportHandle {
+    #[cfg(test)]
+    pub(crate) fn failed_for_test() -> Self {
+        let handle = Self {
+            root: Some(PathBuf::from("/nonexistent-import-store-test")),
+            ..Self::default()
+        };
+        handle
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .failed = true;
+        handle
+    }
+
     pub(crate) fn with_status_sink(
         mut self,
         sink: Arc<dyn Fn(ImportSummary) + Send + Sync>,

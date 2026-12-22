@@ -556,8 +556,6 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
         shutdown_rx.clone(),
     ));
 
-    let about_host = crate::about::host_facts();
-    let about_config = inputs.config.clone();
     let mut initial_browser_tracker = TrayBrowserTracker::default();
     let mut initial_model = tray_model::build_with_open_journal(
         &initial_snapshot,
@@ -573,11 +571,15 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
         std::time::Instant::now(),
     );
     initial_model.set_attention_sources(initial_attention, &initial_health);
-    initial_model.about =
-        crate::about::AboutBlock::snapshot(&about_config, &about_host, crate::about::now());
+    #[cfg(feature = "glow")]
+    {
+        initial_model.glow_available = crate::glow::available();
+    }
+    let (watcher_tx, watcher_rx) = watch::channel(true);
     let tray = KsniTray {
         model: initial_model.clone(),
         commands: inputs.commands.tray_sender(),
+        watcher: Some(watcher_tx),
     };
     let (render_task, apply_task) = match runtime.block_on(tray.assume_sni_available(true).spawn())
     {
@@ -586,9 +588,11 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
             let render_task = tokio::spawn(run_tray_renderer(
                 component,
                 inputs.tray_receiver,
+                watcher_rx,
+                shutdown_rx.clone(),
                 models,
                 inputs.clock,
-                (tray_health, about_host),
+                tray_health,
                 inputs.open_journal,
                 tray_sources,
                 initial_browser_tracker,
@@ -630,22 +634,32 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
     }
 }
 
+fn publish_tray_model(models: &watch::Sender<TrayModel>, model: TrayModel) -> bool {
+    models.send_if_modified(|current| {
+        let changed =
+            crate::tray::rendered_projection(current) != crate::tray::rendered_projection(&model);
+        if changed {
+            *current = model;
+        }
+        changed
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn run_tray_renderer(
     component: DesktopComponent,
     receiver: watch::Receiver<StateSnapshot>,
+    watcher_online: watch::Receiver<bool>,
+    shutdown: watch::Receiver<bool>,
     models: watch::Sender<TrayModel>,
     clock: SystemClock,
-    health_and_host: (TrayHealth, crate::about::HostFacts),
+    health: TrayHealth,
     open_journal: crate::private_link::OpenJournalAccess,
     sources: TraySources,
     mut browser_tracker: TrayBrowserTracker,
 ) {
-    let (health, about_host) = health_and_host;
-    let about_config = component.config.clone();
-    let mut about = AboutCache::default();
     component
-        .watch_until_lost(receiver, move |snapshot| {
+        .watch_until_lost_while_online(receiver, watcher_online, shutdown, move |snapshot| {
             let health = health
                 .cell
                 .lock()
@@ -666,54 +680,15 @@ async fn run_tray_renderer(
                 now_mono,
             );
             model.set_attention_sources(attention, &health);
-            model.about = about.get(&health, now_mono, || {
-                crate::about::AboutBlock::snapshot(&about_config, &about_host, crate::about::now())
-            });
-            // The tray redraws on each send, so an unchanged model isn't sent.
-            models.send_if_modified(|current| {
-                let changed = *current != model;
-                if changed {
-                    *current = model;
-                }
-                changed
-            });
+            #[cfg(feature = "glow")]
+            {
+                model.glow_available = crate::glow::available();
+            }
+            // The tray redraws on each send, so an unchanged rendered projection isn't sent.
+            publish_tray_model(&models, model);
             Ok(())
         })
         .await;
-}
-
-/// How long the About lines are kept before they are read again. They change with
-/// the connection state, which also rereads them, and otherwise only by the minute.
-const ABOUT_REFRESH: std::time::Duration = std::time::Duration::from_secs(60);
-
-/// The About lines, read from disk only when the connection state changes or a
-/// minute passes.
-#[derive(Default)]
-struct AboutCache {
-    held: Option<(
-        crate::about::AboutBlock,
-        crate::sync_health::HealthState,
-        std::time::Instant,
-    )>,
-}
-
-impl AboutCache {
-    fn get(
-        &mut self,
-        health: &SyncHealth,
-        now: std::time::Instant,
-        read: impl FnOnce() -> crate::about::AboutBlock,
-    ) -> crate::about::AboutBlock {
-        if let Some((about, seen, at)) = &self.held
-            && *seen == health.state
-            && now.duration_since(*at) < ABOUT_REFRESH
-        {
-            return about.clone();
-        }
-        let about = read();
-        self.held = Some((about.clone(), health.state, now));
-        about
-    }
 }
 
 async fn run_tray_applier(
@@ -743,6 +718,20 @@ async fn run_tray_applier(
     handle.shutdown().await;
 }
 
+fn observe_panel_icon_readiness(
+    gate: &mut crate::panel_icon::OfferGate,
+    readiness: crate::panel_icon::PanelIconReadiness,
+    now: f64,
+    read_offer_enabled: impl FnOnce() -> bool,
+) -> bool {
+    let offer_enabled = if readiness.is_fixable() {
+        read_offer_enabled()
+    } else {
+        false
+    };
+    gate.observe(readiness, offer_enabled, now)
+}
+
 async fn run_panel_icon_offer(
     connection: Connection,
     config: Config,
@@ -758,13 +747,14 @@ async fn run_panel_icon_offer(
         tokio::select! {
             _ = cadence.tick() => {
                 let readiness = crate::panel_icon::probe(&connection).await;
-                // Re-read the dismissal from disk each pass rather than caching it, so an
-                // owner who edits config.json by hand is obeyed without a restart. The
-                // config file is the store; this only reads it.
-                let offer_enabled =
-                    crate::config::panel_icon_offer_enabled(&config_paths(&config));
                 let now = started.elapsed().as_secs_f64();
-                if gate.observe(readiness, offer_enabled, now) {
+                // Re-read the dismissal from disk only when the state is fixable, so an
+                // owner who edits config.json by hand is obeyed without a restart while
+                // non-fixable hosts avoid 20 s config reads. Always feed OfferGate so
+                // transient recovery still resets its 90 s settle clock.
+                if observe_panel_icon_readiness(&mut gate, readiness, now, || {
+                    crate::config::panel_icon_offer_enabled(&config_paths(&config))
+                }) {
                     present_panel_icon_offer(&connection, &config).await;
                 }
                 // One offer per run: once it is shown there is nothing left to probe for.
@@ -860,6 +850,9 @@ async fn present_panel_icon_offer(connection: &Connection, config: &Config) {
     }
 }
 
+const ACTIVE_SHELL_STATE_INTERVAL: Duration = Duration::from_secs(1);
+const HEADLESS_SHELL_STATE_INTERVAL: Duration = Duration::from_secs(30);
+
 async fn run_shell_state<S: ComponentSignalSink>(
     mut receiver: watch::Receiver<StateSnapshot>,
     cells: ShellCells,
@@ -868,9 +861,17 @@ async fn run_shell_state<S: ComponentSignalSink>(
     sink: Option<S>,
     mut shutdown: watch::Receiver<bool>,
 ) {
-    let mut cadence = tokio::time::interval(Duration::from_secs(1));
+    let poll_interval = if sink.is_some() {
+        ACTIVE_SHELL_STATE_INTERVAL
+    } else {
+        HEADLESS_SHELL_STATE_INTERVAL
+    };
+    let mut cadence = tokio::time::interval(poll_interval);
     cadence.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut snapshots_open = true;
+    if *shutdown.borrow() {
+        return;
+    }
     loop {
         tokio::select! {
             changed = receiver.changed(), if snapshots_open => match changed {
@@ -1008,31 +1009,6 @@ async fn stop_task(name: &str, task: Option<JoinHandle<()>>, timeout: Duration) 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_about_lines_are_reread_on_a_state_change_or_after_a_minute() {
-        use crate::sync_health::{SyncFacts, derive_health};
-        let mut cache = AboutCache::default();
-        let reads = std::cell::Cell::new(0);
-        let read = || {
-            reads.set(reads.get() + 1);
-            crate::about::AboutBlock::unknown(crate::about::HostFacts::default())
-        };
-        let start = std::time::Instant::now();
-        let health = derive_health(&SyncFacts::default(), 0.0, 600.0);
-        for second in 0..60 {
-            let mut aged = health.clone();
-            aged.last_success_age = Some(second as f64);
-            cache.get(&aged, start + std::time::Duration::from_secs(second), read);
-        }
-        assert_eq!(reads.get(), 1, "a minute of ticks reread the About lines");
-        cache.get(&health, start + ABOUT_REFRESH, read);
-        assert_eq!(reads.get(), 2);
-        let mut changed = health.clone();
-        changed.state = crate::sync_health::HealthState::Connected;
-        cache.get(&changed, start + ABOUT_REFRESH, read);
-        assert_eq!(reads.get(), 3);
-    }
     use crate::{
         dbus_service::{ObserverCommands, clamp_pause},
         observer::{Mode, StateSink, WatchStateSink},
@@ -1752,5 +1728,489 @@ mod tests {
                 vec![TileId::Browsers]
             );
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn tray_watcher_offline_parks_and_online_renders_once_with_latest_state() {
+        use ksni::Tray;
+        use std::sync::atomic::AtomicUsize;
+
+        let initial = snapshot();
+        let (mut states, receiver) = WatchStateSink::channel(initial.clone());
+        let (watcher_tx, watcher_rx) = watch::channel(true);
+        let (shutdown_tx, shutdown_rx) = watch::channel(false);
+        let (cmd_tx, _cmd_rx) = std::sync::mpsc::channel();
+        let health = derive_health(&SyncFacts::default(), 0.0, 600.0);
+        let tray = KsniTray {
+            model: tray_model::build(&initial, 0.0, &health),
+            commands: cmd_tx,
+            watcher: Some(watcher_tx),
+        };
+
+        // Simulates ksni's synchronous watcher_offline callback during spawn().
+        assert!(tray.watcher_offline(ksni::OfflineReason::No));
+        assert!(!*watcher_rx.borrow());
+
+        let renders = Arc::new(AtomicUsize::new(0));
+        let last_seen = Arc::new(Mutex::new(None::<StateSnapshot>));
+        let renders_seen = Arc::clone(&renders);
+        let last_seen_cell = Arc::clone(&last_seen);
+        let component = DesktopComponent::new(Config::default());
+        let task = tokio::spawn(async move {
+            component
+                .watch_until_lost_while_online(receiver, watcher_rx, shutdown_rx, move |snap| {
+                    renders_seen.fetch_add(1, Ordering::AcqRel);
+                    *last_seen_cell.lock().unwrap() = Some(snap.clone());
+                    Ok(())
+                })
+                .await;
+        });
+
+        // While offline, published snapshots and elapsed timer ticks perform zero renders.
+        for captures in [1u64, 2, 3] {
+            let mut next = initial.clone();
+            next.captures_today = captures;
+            next.mode = Mode::Screencast;
+            StateSink::publish(&mut states, next);
+            tokio::time::advance(Duration::from_secs(10)).await;
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(renders.load(Ordering::Acquire), 0);
+
+        // watcher_online wakes and renders exactly once with the latest snapshot (no backlog).
+        tray.watcher_online();
+        tokio::time::advance(Duration::from_millis(100)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(renders.load(Ordering::Acquire), 1);
+        assert_eq!(
+            last_seen.lock().unwrap().as_ref().map(|s| s.captures_today),
+            Some(3)
+        );
+
+        // Next 1 Hz tick resumes cleanly after a full second.
+        tokio::time::advance(Duration::from_secs(1)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(renders.load(Ordering::Acquire), 2);
+
+        // true -> false -> true re-parks cleanly and wakes once with latest snapshot.
+        assert!(tray.watcher_offline(ksni::OfflineReason::No));
+        tokio::task::yield_now().await;
+        let mut later = initial.clone();
+        later.captures_today = 9;
+        StateSink::publish(&mut states, later);
+        tokio::time::advance(Duration::from_secs(20)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(renders.load(Ordering::Acquire), 2);
+
+        tray.watcher_online();
+        tokio::time::advance(Duration::from_millis(100)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(renders.load(Ordering::Acquire), 3);
+        assert_eq!(
+            last_seen.lock().unwrap().as_ref().map(|s| s.captures_today),
+            Some(9)
+        );
+
+        shutdown_tx.send(true).unwrap();
+        task.await.unwrap();
+
+        // Already-true shutdown before parking exits immediately without hanging.
+        let (_s2, rx2) = WatchStateSink::channel(initial.clone());
+        let (_wtx2, wrx2) = watch::channel(false);
+        let (_stx2, srx2) = watch::channel(true);
+        let count2 = Arc::new(AtomicUsize::new(0));
+        let count2_seen = Arc::clone(&count2);
+        DesktopComponent::new(Config::default())
+            .watch_until_lost_while_online(rx2, wrx2, srx2, move |_| {
+                count2_seen.fetch_add(1, Ordering::AcqRel);
+                Ok(())
+            })
+            .await;
+        assert_eq!(count2.load(Ordering::Acquire), 0);
+
+        // Dropping watcher_tx while parked exits promptly without hanging.
+        let (_s3, rx3) = WatchStateSink::channel(initial);
+        let (wtx3, wrx3) = watch::channel(false);
+        let (_stx3, srx3) = watch::channel(false);
+        let task3 = tokio::spawn(async move {
+            DesktopComponent::new(Config::default())
+                .watch_until_lost_while_online(rx3, wrx3, srx3, |_| Ok(()))
+                .await;
+        });
+        tokio::task::yield_now().await;
+        drop(wtx3);
+        task3.await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn run_tray_renderer_publishes_latest_snapshot_and_health_on_watcher_online() {
+        use ksni::Tray;
+
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let initial = snapshot();
+        let (mut states, receiver) = WatchStateSink::channel(initial.clone());
+        let initial_health = derive_health(&SyncFacts::default(), 0.0, 600.0);
+        let health_cell = Arc::new(Mutex::new(initial_health.clone()));
+        let initial_model = tray_model::build(&initial, 0.0, &initial_health);
+        let (models_tx, mut models_rx) = watch::channel(initial_model.clone());
+        let (watcher_tx, watcher_rx) = watch::channel(true);
+        let (shutdown_tx, shutdown_rx) = watch::channel(false);
+        let (cmd_tx, _cmd_rx) = std::sync::mpsc::channel();
+        let tray = KsniTray {
+            model: initial_model,
+            commands: cmd_tx,
+            watcher: Some(watcher_tx),
+        };
+        assert!(tray.watcher_offline(ksni::OfflineReason::No));
+
+        let sources = TraySources {
+            config: config.clone(),
+            window_control: crate::window_control::WindowControlHandler::default(),
+            obsidian: crate::obsidian::ObsidianHandle::default(),
+            screenshots: crate::screenshots::ScreenshotsHandle::default(),
+            folders: crate::folders::FoldersHandle::default(),
+            imports: crate::import::ImportHandle::default(),
+            catalog: crate::sources_catalog::CatalogHandle::default(),
+        };
+        let task = tokio::spawn(run_tray_renderer(
+            DesktopComponent::new(config),
+            receiver,
+            watcher_rx,
+            shutdown_rx,
+            models_tx,
+            SystemClock::new(),
+            TrayHealth {
+                cell: Arc::clone(&health_cell),
+            },
+            crate::private_link::OpenJournalAccess::default(),
+            sources,
+            TrayBrowserTracker::default(),
+        ));
+
+        // Update both StateSnapshot and SyncHealth while parked: nothing publishes.
+        let mut next = initial;
+        next.mode = Mode::Screencast;
+        StateSink::publish(&mut states, next);
+        let connected = derive_health(
+            &SyncFacts {
+                last_successful_contact: Some(0.0),
+                pending_confirmed: Some(0),
+                link: Some(crate::private_link::LinkFactState {
+                    carrier_proven: true,
+                    observer_registered: true,
+                    ..Default::default()
+                }),
+                ..SyncFacts::default()
+            },
+            0.0,
+            600.0,
+        );
+        *health_cell.lock().unwrap() = connected;
+        tokio::time::advance(Duration::from_secs(15)).await;
+        tokio::task::yield_now().await;
+        assert!(!models_rx.has_changed().unwrap());
+
+        // Returning online publishes the latest combined StateSnapshot and SyncHealth.
+        tray.watcher_online();
+        models_rx.changed().await.unwrap();
+        let published = models_rx.borrow_and_update().clone();
+        assert_eq!(published.status, tray_model::TrayStatus::Recording);
+        assert_eq!(
+            published.health_state,
+            crate::sync_health::HealthState::Connected
+        );
+
+        shutdown_tx.send(true).unwrap();
+        task.await.unwrap();
+    }
+
+    #[test]
+    fn publish_tray_model_ignores_unread_fields_and_tracks_rendered_transitions() {
+        let health = derive_health(
+            &SyncFacts {
+                last_successful_contact: Some(0.0),
+                pending_confirmed: Some(0),
+                link: Some(crate::private_link::LinkFactState {
+                    carrier_proven: true,
+                    observer_registered: true,
+                    ..Default::default()
+                }),
+                ..SyncFacts::default()
+            },
+            0.0,
+            600.0,
+        );
+        let mut snap = snapshot();
+        snap.paused = true;
+        snap.pause_until = Some(120.0);
+        let mut base = tray_model::build_with_open_journal(&snap, 0.0, &health, false);
+        let (tx, _rx) = watch::channel(base.clone());
+
+        // Timed pause countdowns within the same displayed minute/sub-minute bucket do not publish.
+        let at_seconds = |secs: i32| {
+            let mut s = snap.clone();
+            s.pause_until = if secs > 0 { Some(secs as f64) } else { None };
+            tray_model::build_with_open_journal(&s, 0.0, &health, false)
+        };
+        assert!(!publish_tray_model(&tx, at_seconds(119)));
+        assert!(!publish_tray_model(&tx, at_seconds(61)));
+        assert!(publish_tray_model(&tx, at_seconds(60)));
+        assert!(publish_tray_model(&tx, at_seconds(59)));
+        assert!(!publish_tray_model(&tx, at_seconds(1)));
+        assert!(publish_tray_model(&tx, at_seconds(0)));
+
+        // Unread cache size changes (total_size_mb) do not publish.
+        let mut bigger_cache = snap.clone();
+        bigger_cache.pause_until = None;
+        bigger_cache.total_size_mb = 512;
+        assert!(!publish_tray_model(
+            &tx,
+            tray_model::build_with_open_journal(&bigger_cache, 0.0, &health, false)
+        ));
+
+        // Unpause into Offline and verify waiting_count transitions publish.
+        base.pause_visible = true;
+        base.resume_visible = false;
+        base.pause_seconds = 0;
+        base.health_state = crate::sync_health::HealthState::Offline;
+        base.waiting_count = None;
+        assert!(publish_tray_model(&tx, base.clone()));
+        base.waiting_count = Some(2);
+        assert!(publish_tray_model(&tx, base.clone()));
+        base.waiting_count = Some(5);
+        assert!(publish_tray_model(&tx, base.clone()));
+
+        // Waiting state waiting_count transitions publish.
+        base.health_state = crate::sync_health::HealthState::Waiting;
+        base.waiting_count = None;
+        assert!(publish_tray_model(&tx, base.clone()));
+        base.waiting_count = Some(2);
+        assert!(publish_tray_model(&tx, base.clone()));
+        base.waiting_count = Some(5);
+        assert!(publish_tray_model(&tx, base.clone()));
+
+        // Connected state import_held and sync line transitions publish.
+        base.health_state = crate::sync_health::HealthState::Connected;
+        base.import_held = false;
+        base.sync = "holding imports".into();
+        assert!(publish_tray_model(&tx, base.clone()));
+        base.import_held = true;
+        assert!(publish_tray_model(&tx, base.clone()));
+        base.sync = "imports paused".into();
+        assert!(publish_tray_model(&tx, base.clone()));
+
+        // open_journal_enabled and attention_sources changes publish.
+        base.open_journal_enabled = true;
+        assert!(publish_tray_model(&tx, base.clone()));
+        base.attention_sources = vec![TileId::Terminal];
+        assert!(publish_tray_model(&tx, base.clone()));
+
+        // glow_available flips publish even when every other TrayModel field is unchanged.
+        #[cfg(feature = "glow")]
+        {
+            base.glow_available = true;
+            assert!(publish_tray_model(&tx, base.clone()));
+            assert!(!publish_tray_model(&tx, base.clone()));
+            base.glow_available = false;
+            assert!(publish_tray_model(&tx, base));
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn run_shell_state_uses_30s_cadence_when_headless_and_1s_when_connected() {
+        // Headless (sink = None): 30 s periodic polling while watch snapshots update immediately.
+        let initial = snapshot();
+        let (mut states, receiver) = WatchStateSink::channel(initial.clone());
+        let mirror = Arc::new(Mutex::new(initial.clone()));
+        let health_val = derive_health(&SyncFacts::default(), 0.0, 600.0);
+        let headless_sampler = sampler(Arc::new(Mutex::new(SyncFacts::default())));
+        let waiting = headless_sampler.waiting_sources.clone();
+        let (shutdown_tx, shutdown_rx) = watch::channel(false);
+        let task = tokio::spawn(run_shell_state::<FakeSink>(
+            receiver,
+            ShellCells {
+                snapshot: Arc::clone(&mirror),
+                health: Arc::new(Mutex::new(health_val.clone())),
+                progress: Arc::new(Mutex::new(String::new())),
+            },
+            headless_sampler,
+            SignalState::new(&initial, &health_val, ""),
+            None,
+            shutdown_rx,
+        ));
+        tokio::task::yield_now().await;
+        assert_eq!(waiting.test_sample_count(), 1);
+
+        tokio::time::advance(Duration::from_secs(5)).await;
+        let mut recording = initial.clone();
+        recording.mode = Mode::Screencast;
+        StateSink::publish(&mut states, recording.clone());
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert_eq!(*mirror.lock().unwrap(), recording);
+        assert_eq!(waiting.test_sample_count(), 1);
+
+        tokio::time::advance(Duration::from_secs(24)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(waiting.test_sample_count(), 1);
+
+        tokio::time::advance(Duration::from_secs(1)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(waiting.test_sample_count(), 2);
+
+        shutdown_tx.send(true).unwrap();
+        task.await.unwrap();
+
+        // Connected (sink = Some): retains 1 s periodic polling.
+        let (_s2, rx2) = WatchStateSink::channel(initial.clone());
+        let active_sampler = sampler(Arc::new(Mutex::new(SyncFacts::default())));
+        let active_waiting = active_sampler.waiting_sources.clone();
+        let (shutdown2, shutdown_rx2) = watch::channel(false);
+        let task2 = tokio::spawn(run_shell_state(
+            rx2,
+            ShellCells {
+                snapshot: Arc::new(Mutex::new(initial.clone())),
+                health: Arc::new(Mutex::new(health_val.clone())),
+                progress: Arc::new(Mutex::new(String::new())),
+            },
+            active_sampler,
+            SignalState::new(&initial, &health_val, ""),
+            Some(FakeSink(Arc::new(Mutex::new(Vec::new())))),
+            shutdown_rx2,
+        ));
+        tokio::task::yield_now().await;
+        assert_eq!(active_waiting.test_sample_count(), 1);
+        for expected in 2..=4 {
+            tokio::time::advance(Duration::from_secs(1)).await;
+            tokio::task::yield_now().await;
+            assert_eq!(active_waiting.test_sample_count(), expected);
+        }
+        shutdown2.send(true).unwrap();
+        task2.await.unwrap();
+    }
+
+    #[test]
+    fn panel_icon_offer_skips_config_reads_unless_fixable_and_resets_settle_clock() {
+        use crate::panel_icon::{OfferGate, PanelIconReadiness};
+
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let paths = config_paths(&config);
+        let mut gate = OfferGate::default();
+        let mut config_reads = 0usize;
+
+        // Non-fixable states perform zero config reads.
+        for readiness in [
+            PanelIconReadiness::Available,
+            PanelIconReadiness::NotApplicable,
+            PanelIconReadiness::Unknown,
+            PanelIconReadiness::ExtensionActiveNoHost,
+            PanelIconReadiness::ExtensionNeedsRelogin,
+        ] {
+            assert!(!observe_panel_icon_readiness(
+                &mut gate,
+                readiness,
+                0.0,
+                || {
+                    config_reads += 1;
+                    crate::config::panel_icon_offer_enabled(&paths)
+                }
+            ));
+        }
+        assert_eq!(config_reads, 0);
+
+        // Fixable state reads config.json; transient recovery reads zero times AND resets the 90 s clock.
+        assert!(!observe_panel_icon_readiness(
+            &mut gate,
+            PanelIconReadiness::ExtensionMissing,
+            0.0,
+            || {
+                config_reads += 1;
+                crate::config::panel_icon_offer_enabled(&paths)
+            }
+        ));
+        assert!(!observe_panel_icon_readiness(
+            &mut gate,
+            PanelIconReadiness::ExtensionMissing,
+            60.0,
+            || {
+                config_reads += 1;
+                crate::config::panel_icon_offer_enabled(&paths)
+            }
+        ));
+        assert_eq!(config_reads, 2);
+
+        assert!(!observe_panel_icon_readiness(
+            &mut gate,
+            PanelIconReadiness::Available,
+            70.0,
+            || {
+                config_reads += 1;
+                crate::config::panel_icon_offer_enabled(&paths)
+            }
+        ));
+        assert_eq!(config_reads, 2);
+
+        // Without the reset at t=70, t=100 would have exceeded 90 s and offered immediately.
+        assert!(!observe_panel_icon_readiness(
+            &mut gate,
+            PanelIconReadiness::ExtensionMissing,
+            100.0,
+            || {
+                config_reads += 1;
+                crate::config::panel_icon_offer_enabled(&paths)
+            }
+        ));
+        assert_eq!(config_reads, 3);
+        assert!(observe_panel_icon_readiness(
+            &mut gate,
+            PanelIconReadiness::ExtensionMissing,
+            190.0,
+            || {
+                config_reads += 1;
+                crate::config::panel_icon_offer_enabled(&paths)
+            }
+        ));
+        assert_eq!(config_reads, 4);
+        assert!(gate.offered());
+
+        // Fixable state honors panel_icon_offer: false from config.json.
+        std::fs::create_dir_all(&config.config_dir).unwrap();
+        std::fs::write(
+            config.config_path(),
+            r#"{"config_version":1,"panel_icon_offer":false}"#,
+        )
+        .unwrap();
+        let mut dismissed_gate = OfferGate::default();
+        let mut dismissed_reads = 0usize;
+        assert!(!observe_panel_icon_readiness(
+            &mut dismissed_gate,
+            PanelIconReadiness::ExtensionOff,
+            0.0,
+            || {
+                dismissed_reads += 1;
+                crate::config::panel_icon_offer_enabled(&paths)
+            }
+        ));
+        assert!(!observe_panel_icon_readiness(
+            &mut dismissed_gate,
+            PanelIconReadiness::ExtensionOff,
+            100.0,
+            || {
+                dismissed_reads += 1;
+                crate::config::panel_icon_offer_enabled(&paths)
+            }
+        ));
+        assert_eq!(dismissed_reads, 2);
+        assert!(!dismissed_gate.offered());
     }
 }

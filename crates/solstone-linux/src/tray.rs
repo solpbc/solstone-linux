@@ -36,6 +36,55 @@ pub enum TrayCommand {
 pub struct KsniTray {
     pub model: TrayModel,
     pub commands: Sender<TrayCommand>,
+    pub watcher: Option<tokio::sync::watch::Sender<bool>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RenderedJournalRow {
+    Hidden,
+    ConfirmMark,
+    Open { enabled: bool },
+}
+
+/// Projection of `TrayModel` containing every field `KsniTray` actually renders.
+/// Comparing projections avoids waking `handle.update()` on unread fields such as
+/// raw per-second pause countdowns or cache size.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct RenderedTray {
+    needs_attention: bool,
+    icon: String,
+    tooltip: String,
+    attention_sources: Vec<crate::shell_model::TileId>,
+    status_line: String,
+    #[cfg(feature = "glow")]
+    glow_available: bool,
+    pause_visible: bool,
+    resume_visible: bool,
+    journal_row: RenderedJournalRow,
+}
+
+pub(crate) fn rendered_projection(model: &TrayModel) -> RenderedTray {
+    let journal_row = if model.health_state == HealthState::JournalMarkHeld {
+        RenderedJournalRow::ConfirmMark
+    } else if journal_paired(model.health_state) {
+        RenderedJournalRow::Open {
+            enabled: model.open_journal_enabled,
+        }
+    } else {
+        RenderedJournalRow::Hidden
+    };
+    RenderedTray {
+        needs_attention: model.sni_status == "NeedsAttention",
+        icon: model.icon.clone(),
+        tooltip: model.tooltip.clone(),
+        attention_sources: model.attention_sources.clone(),
+        status_line: menu_status_line(model),
+        #[cfg(feature = "glow")]
+        glow_available: model.glow_available,
+        pause_visible: model.pause_visible,
+        resume_visible: model.resume_visible,
+        journal_row,
+    }
 }
 fn item<T: Tray>(label: impl Into<String>, enabled: bool) -> MenuItem<T> {
     StandardItem {
@@ -54,7 +103,7 @@ fn journal_paired(state: HealthState) -> bool {
 
 /// The disabled status row. A timed pause uses the time-left line. Offline is never
 /// blank: the word alone, or the count when one is known.
-fn menu_status_line(model: &TrayModel) -> String {
+pub(crate) fn menu_status_line(model: &TrayModel) -> String {
     if model.resume_visible {
         return if model.pause_seconds > 0 {
             shell_model::pause_line(PauseLeft::Seconds(model.pause_seconds as u32))
@@ -264,6 +313,13 @@ impl Tray for KsniTray {
         rows
     }
     fn watcher_offline(&self, reason: ksni::OfflineReason) -> bool {
+        if let Some(watcher) = &self.watcher {
+            watcher.send_if_modified(|online| {
+                let was_online = *online;
+                *online = false;
+                was_online
+            });
+        }
         tracing::warn!(
             ?reason,
             "StatusNotifierWatcher offline; waiting for automatic re-registration"
@@ -271,6 +327,13 @@ impl Tray for KsniTray {
         true
     }
     fn watcher_online(&self) {
+        if let Some(watcher) = &self.watcher {
+            watcher.send_if_modified(|online| {
+                let was_offline = !*online;
+                *online = true;
+                was_offline
+            });
+        }
         tracing::info!("StatusNotifierWatcher online");
     }
 }
@@ -315,6 +378,7 @@ mod tests {
         KsniTray {
             model: tray_model::build(&snapshot, 0.0, &health),
             commands,
+            watcher: None,
         }
     }
     #[test]
@@ -408,26 +472,11 @@ mod tests {
     }
 
     #[test]
-    fn about_row_does_not_carry_the_journal_snapshot() {
-        let mut tray = tray();
-        let saved = crate::sync_health::PairedJournalVersion {
-            identity_key: "PRIVATE_identity".into(),
-            version: "2.0.29".into(),
-            name: Some("PRIVATE_device".into()),
-            observed_at: 0.0,
-            about: None,
-            about_observed_at: None,
-        };
-        tray.model.about = crate::about::AboutBlock::from_version(
-            crate::about::HostFacts::default(),
-            Some(&saved),
-            false,
-            172800,
-        );
+    fn about_row_opens_window_without_rendering_journal_snapshot() {
+        let tray = tray();
         let menu = tray.menu();
         let joined = labels(&menu).join("\n");
         assert!(joined.contains("about solstone"));
-        assert!(!joined.contains("PRIVATE"));
     }
 
     #[test]

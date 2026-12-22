@@ -320,6 +320,7 @@ fn main() {
         let tray = KsniTray {
             model,
             commands: tx,
+            watcher: None,
         };
         tray_strings.push(tray.title());
         let tip = tray.tool_tip();

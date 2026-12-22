@@ -12,12 +12,15 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::private_file::{DurableWriteFault, NoWriteFault, atomic_write_bytes_with_fault};
+use crate::private_file::{
+    CachedRead, DurableWriteFault, NoWriteFault, StampCache, atomic_write_bytes_with_fault,
+    invalidate_cached_regular, load_cached_regular,
+};
 
 pub const STATE_FILENAME: &str = "terminal-takeover.json";
 
@@ -187,16 +190,18 @@ pub fn state_path(state_dir: &Path) -> PathBuf {
     state_dir.join(STATE_FILENAME)
 }
 
+static LOAD_CACHE: Mutex<StampCache<Arc<TakeoverState>>> = Mutex::new(StampCache::new());
+
 pub fn load(state_dir: &Path) -> Stored {
     let path = state_path(state_dir);
-    let bytes = match fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Stored::Absent,
-        Err(_) => return Stored::Unusable(path),
-    };
-    match serde_json::from_slice(&bytes) {
-        Ok(state) => Stored::Present(Box::new(state)),
-        Err(_) => Stored::Unusable(path),
+    match load_cached_regular(&LOAD_CACHE, &path, None, |bytes| {
+        serde_json::from_slice::<TakeoverState>(bytes)
+            .ok()
+            .map(Arc::new)
+    }) {
+        CachedRead::Absent => Stored::Absent,
+        CachedRead::Present(state) => Stored::Present(Box::new((*state).clone())),
+        CachedRead::Unusable => Stored::Unusable(path),
     }
 }
 
@@ -249,8 +254,12 @@ pub(crate) fn save_with_fault(
     fs::create_dir_all(state_dir)?;
     let mut bytes = serde_json::to_vec_pretty(state).map_err(io::Error::other)?;
     bytes.push(b'\n');
-    atomic_write_bytes_with_fault(&state_path(state_dir), &bytes, fault)
-        .map_err(|_| io::Error::other("could not save the move's record"))
+    let path = state_path(state_dir);
+    invalidate_cached_regular(&LOAD_CACHE, &path);
+    let result = atomic_write_bytes_with_fault(&path, &bytes, fault)
+        .map_err(|_| io::Error::other("could not save the move's record"));
+    invalidate_cached_regular(&LOAD_CACHE, &path);
+    result
 }
 
 #[cfg(test)]
@@ -390,5 +399,91 @@ mod tests {
             Some("changed")
         );
         drop(pinned);
+    }
+
+    #[test]
+    fn load_stamp_cache_avoids_rereads_and_invalidates_fail_closed() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+
+        let temp = tempfile::tempdir().unwrap();
+        let path = state_path(temp.path());
+
+        // Absent file short-circuits with zero openat calls.
+        assert_eq!(load(temp.path()), Stored::Absent);
+        assert_eq!(
+            crate::private_file::test_cached_open_count(&LOAD_CACHE, &path),
+            0
+        );
+
+        let first = TakeoverState {
+            phase: Phase::Stopped,
+            last_answer: Some("one".into()),
+            ..TakeoverState::default()
+        };
+        save(temp.path(), &first).unwrap();
+        assert_eq!(load(temp.path()).present(), Some(&first));
+        let opens_after_first = crate::private_file::test_cached_open_count(&LOAD_CACHE, &path);
+        assert_eq!(opens_after_first, 1);
+
+        // Unchanged file hits the cache with zero additional opens.
+        assert_eq!(load(temp.path()).present(), Some(&first));
+        assert_eq!(
+            crate::private_file::test_cached_open_count(&LOAD_CACHE, &path),
+            opens_after_first
+        );
+
+        // Atomic rename / length-changing write invalidates immediately.
+        let second = TakeoverState {
+            phase: Phase::Recovered,
+            last_answer: Some("two-longer".into()),
+            ..TakeoverState::default()
+        };
+        save(temp.path(), &second).unwrap();
+        assert_eq!(load(temp.path()).present(), Some(&second));
+        let opens_after_second = crate::private_file::test_cached_open_count(&LOAD_CACHE, &path);
+        assert_eq!(opens_after_second, opens_after_first + 1);
+
+        // DirSync fault occurs after rename: cache must invalidate so the new file is read.
+        let third = TakeoverState {
+            phase: Phase::Done,
+            last_answer: Some("post-dirsync-fault".into()),
+            ..TakeoverState::default()
+        };
+        assert!(save_with_fault(temp.path(), &third, &FailAt(DurableWriteStage::DirSync)).is_err());
+        assert_eq!(load(temp.path()).present(), Some(&third));
+        let opens_after_dirsync = crate::private_file::test_cached_open_count(&LOAD_CACHE, &path);
+        assert_eq!(opens_after_dirsync, opens_after_second + 1);
+
+        // chmod 000 changes mode/ctime, fails closed, and never returns stale cached state.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+        assert_eq!(load(temp.path()), Stored::Unusable(path.clone()));
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(load(temp.path()).present(), Some(&third));
+
+        // Deletion short-circuits to Absent with zero extra opens and evicts the cache.
+        let opens_before_delete = crate::private_file::test_cached_open_count(&LOAD_CACHE, &path);
+        fs::remove_file(&path).unwrap();
+        assert_eq!(load(temp.path()), Stored::Absent);
+        assert_eq!(
+            crate::private_file::test_cached_open_count(&LOAD_CACHE, &path),
+            opens_before_delete
+        );
+
+        // Symlink swap fails closed without following the link or opening the target.
+        let target = temp.path().join("other.json");
+        fs::write(&target, serde_json::to_vec(&third).unwrap()).unwrap();
+        symlink(&target, &path).unwrap();
+        assert_eq!(load(temp.path()), Stored::Unusable(path.clone()));
+        assert_eq!(
+            crate::private_file::test_cached_open_count(&LOAD_CACHE, &path),
+            opens_before_delete
+        );
+        fs::remove_file(&path).unwrap();
+
+        // Corrupt bytes fail closed and are never cached.
+        fs::write(&path, b"{\"phase\":").unwrap();
+        assert_eq!(load(temp.path()), Stored::Unusable(path.clone()));
+        save(temp.path(), &first).unwrap();
+        assert_eq!(load(temp.path()).present(), Some(&first));
     }
 }

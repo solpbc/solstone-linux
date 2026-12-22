@@ -134,6 +134,94 @@ impl DesktopComponent {
             }
         }
     }
+
+    /// Watches observer snapshots at 1 Hz only while a StatusNotifierWatcher is online.
+    ///
+    /// While `watcher_online` is `false`, this task parks on `shutdown` and
+    /// `watcher_online` alone with zero periodic timers and zero snapshot renders. On
+    /// returning online, it resets the 1 Hz interval and renders once immediately with
+    /// the latest snapshot.
+    pub(crate) async fn watch_until_lost_while_online(
+        &self,
+        mut receiver: tokio::sync::watch::Receiver<StateSnapshot>,
+        mut watcher_online: tokio::sync::watch::Receiver<bool>,
+        mut shutdown: tokio::sync::watch::Receiver<bool>,
+        mut render: impl FnMut(&StateSnapshot) -> Result<(), String>,
+    ) {
+        if *shutdown.borrow() {
+            return;
+        }
+        let mut cadence = tokio::time::interval(std::time::Duration::from_secs(1));
+        cadence.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let mut dirty = true;
+        loop {
+            if !*watcher_online.borrow() {
+                let online = tokio::select! {
+                    biased;
+                    _ = shutdown.wait_for(|&stopped| stopped) => return,
+                    res = watcher_online.wait_for(|&online| online) => res.is_ok(),
+                };
+                if !online || *shutdown.borrow() {
+                    return;
+                }
+                let snapshot = receiver.borrow_and_update().clone();
+                if let Err(error) = render(&snapshot) {
+                    tracing::warn!(
+                        %error,
+                        "tray model recompute failed; retaining last known layout"
+                    );
+                }
+                cadence.reset();
+                dirty = false;
+                if receiver.has_changed().is_err() {
+                    tracing::warn!("observer snapshot subscription lost; disabling tray");
+                    self.disabled.store(true, Ordering::Release);
+                    return;
+                }
+                continue;
+            }
+            tokio::select! {
+                biased;
+                _ = shutdown.wait_for(|&stopped| stopped) => return,
+                res = watcher_online.wait_for(|&online| !online) => {
+                    if res.is_err() {
+                        return;
+                    }
+                }
+                changed = receiver.changed() => match changed {
+                    Ok(()) => {
+                        receiver.borrow_and_update();
+                        dirty = true;
+                    }
+                    Err(_) => {
+                        tracing::warn!("observer snapshot subscription lost; disabling tray");
+                        self.disabled.store(true, Ordering::Release);
+                        return;
+                    }
+                },
+                _ = cadence.tick() => {
+                    if dirty || receiver.has_changed().unwrap_or(false) {
+                        let snapshot = receiver.borrow_and_update().clone();
+                        if let Err(error) = render(&snapshot) {
+                            tracing::warn!(
+                                %error,
+                                "tray model recompute failed; retaining last known layout"
+                            );
+                        }
+                        dirty = false;
+                    } else {
+                        let snapshot = receiver.borrow().clone();
+                        if let Err(error) = render(&snapshot) {
+                            tracing::warn!(
+                                %error,
+                                "tray countdown recompute failed; retaining last known layout"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
     pub fn command_url<'a>(&'a self, command: &'a crate::tray::TrayCommand) -> Option<&'a str> {
         match command {
             crate::tray::TrayCommand::OpenUrl(url) => Some(url),

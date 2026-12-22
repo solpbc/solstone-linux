@@ -3,11 +3,14 @@
 
 use std::{
     fmt,
-    fs::File,
-    io::{self, Write},
-    os::fd::AsFd,
-    path::{Component, Path},
-    sync::atomic::{AtomicU64, Ordering},
+    fs::{self, File, Metadata},
+    io::{self, Read, Write},
+    os::{fd::AsFd, unix::fs::MetadataExt},
+    path::{Component, Path, PathBuf},
+    sync::{
+        Mutex, MutexGuard,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -340,6 +343,263 @@ fn write_temporary(
     result
 }
 
+const STAMP_CACHE_CAPACITY: usize = 64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct FileStamp {
+    dev: u64,
+    ino: u64,
+    len: u64,
+    mtime: i64,
+    mtime_nsec: i64,
+    ctime: i64,
+    ctime_nsec: i64,
+    mode: u32,
+    uid: u32,
+    gid: u32,
+}
+
+impl FileStamp {
+    pub(crate) fn from_metadata(meta: &Metadata) -> Self {
+        Self {
+            dev: meta.dev(),
+            ino: meta.ino(),
+            len: meta.len(),
+            mtime: meta.mtime(),
+            mtime_nsec: meta.mtime_nsec(),
+            ctime: meta.ctime(),
+            ctime_nsec: meta.ctime_nsec(),
+            mode: meta.mode(),
+            uid: meta.uid(),
+            gid: meta.gid(),
+        }
+    }
+}
+
+pub(crate) enum CachedRead<V> {
+    Absent,
+    Present(V),
+    Unusable,
+}
+
+pub(crate) struct StampCache<V> {
+    entries: Vec<(PathBuf, FileStamp, V)>,
+    next_in_flight: u64,
+    in_flight: Vec<(u64, PathBuf, bool)>,
+    #[cfg(test)]
+    test_opens: std::collections::BTreeMap<PathBuf, usize>,
+}
+
+impl<V> StampCache<V> {
+    pub(crate) const fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+            next_in_flight: 0,
+            in_flight: Vec::new(),
+            #[cfg(test)]
+            test_opens: std::collections::BTreeMap::new(),
+        }
+    }
+
+    fn invalidate(&mut self, path: &Path) {
+        self.entries.retain(|(entry_path, _, _)| entry_path != path);
+        for (_, active_path, invalidated) in &mut self.in_flight {
+            if active_path == path {
+                *invalidated = true;
+            }
+        }
+    }
+
+    fn begin_read(&mut self, path: &Path) -> u64 {
+        let token = self.next_in_flight;
+        self.next_in_flight = self.next_in_flight.wrapping_add(1);
+        self.in_flight.push((token, path.to_path_buf(), false));
+        token
+    }
+
+    fn finish_read(&mut self, token: u64) -> bool {
+        if let Some(index) = self.in_flight.iter().position(|(id, _, _)| *id == token) {
+            let (_, _, invalidated) = self.in_flight.remove(index);
+            !invalidated
+        } else {
+            false
+        }
+    }
+
+    fn insert(&mut self, path: PathBuf, stamp: FileStamp, value: V) {
+        self.entries
+            .retain(|(entry_path, _, _)| entry_path != &path);
+        if self.entries.len() >= STAMP_CACHE_CAPACITY {
+            self.entries.remove(0);
+        }
+        self.entries.push((path, stamp, value));
+    }
+
+    #[cfg(test)]
+    fn record_open(&mut self, path: &Path) {
+        *self.test_opens.entry(path.to_path_buf()).or_insert(0) += 1;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_open_count(&self, path: &Path) -> usize {
+        self.test_opens.get(path).copied().unwrap_or(0)
+    }
+}
+
+struct InFlightGuard<'a, V> {
+    cache: &'a Mutex<StampCache<V>>,
+    token: Option<u64>,
+}
+
+impl<'a, V> InFlightGuard<'a, V> {
+    fn finish_and_insert(mut self, path: PathBuf, stamp: FileStamp, value: V) {
+        if let Some(token) = self.token.take() {
+            let mut guard = lock_stamp_cache(self.cache);
+            if guard.finish_read(token) {
+                guard.insert(path, stamp, value);
+            }
+        }
+    }
+}
+
+impl<V> Drop for InFlightGuard<'_, V> {
+    fn drop(&mut self) {
+        if let Some(token) = self.token.take() {
+            let _ = lock_stamp_cache(self.cache).finish_read(token);
+        }
+    }
+}
+
+impl<V: Clone> StampCache<V> {
+    fn get(&mut self, path: &Path, stamp: FileStamp) -> Option<V> {
+        let index = self
+            .entries
+            .iter()
+            .position(|(entry_path, _, _)| entry_path == path)?;
+        if self.entries[index].1 == stamp {
+            let entry = self.entries.remove(index);
+            let value = entry.2.clone();
+            self.entries.push(entry);
+            Some(value)
+        } else {
+            self.entries.remove(index);
+            None
+        }
+    }
+}
+
+fn lock_stamp_cache<V>(cache: &Mutex<StampCache<V>>) -> MutexGuard<'_, StampCache<V>> {
+    cache
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+pub(crate) fn invalidate_cached_regular<V>(cache: &Mutex<StampCache<V>>, path: &Path) {
+    lock_stamp_cache(cache).invalidate(path);
+}
+
+#[cfg(test)]
+pub(crate) fn test_cached_open_count<V>(cache: &Mutex<StampCache<V>>, path: &Path) -> usize {
+    lock_stamp_cache(cache).test_open_count(path)
+}
+
+fn read_regular_with_stamp(
+    path: &Path,
+    limit: Option<usize>,
+) -> Result<(FileStamp, Vec<u8>), PrivateFileError> {
+    let mut file = open_regular_readonly(path)?;
+    let meta = file
+        .metadata()
+        .map_err(|error| PrivateFileError::io("file", "inspect", error))?;
+    if !meta.is_file() {
+        return Err(PrivateFileError::InvalidTarget("file"));
+    }
+    let stamp = FileStamp::from_metadata(&meta);
+    let mut buf = Vec::new();
+    match limit {
+        Some(limit) => {
+            (&mut file)
+                .take(limit as u64 + 1)
+                .read_to_end(&mut buf)
+                .map_err(|error| PrivateFileError::io("file", "read", error))?;
+            if buf.len() > limit {
+                return Err(PrivateFileError::InvalidTarget("file"));
+            }
+        }
+        None => {
+            file.read_to_end(&mut buf)
+                .map_err(|error| PrivateFileError::io("file", "read", error))?;
+        }
+    }
+    Ok((stamp, buf))
+}
+
+/// Fail-closed cached reader for private regular files.
+///
+/// Short-circuits `NotFound` and non-regular files (including symlinks) at
+/// `symlink_metadata` with zero `openat()` calls, verifies hits against full Unix
+/// metadata, and on misses binds stamp and bytes to the same `O_NOFOLLOW` descriptor.
+pub(crate) fn load_cached_regular<V: Clone>(
+    cache: &Mutex<StampCache<V>>,
+    path: &Path,
+    limit: Option<usize>,
+    parse: impl FnOnce(&[u8]) -> Option<V>,
+) -> CachedRead<V> {
+    let probe_stamp = match fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_file() => FileStamp::from_metadata(&meta),
+        Ok(_) => {
+            lock_stamp_cache(cache).invalidate(path);
+            return CachedRead::Unusable;
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            lock_stamp_cache(cache).invalidate(path);
+            return CachedRead::Absent;
+        }
+        Err(_) => {
+            lock_stamp_cache(cache).invalidate(path);
+            return CachedRead::Unusable;
+        }
+    };
+
+    let in_flight = {
+        let mut guard = lock_stamp_cache(cache);
+        if let Some(hit) = guard.get(path, probe_stamp) {
+            return CachedRead::Present(hit);
+        }
+        let token = guard.begin_read(path);
+        InFlightGuard {
+            cache,
+            token: Some(token),
+        }
+    };
+
+    #[cfg(test)]
+    lock_stamp_cache(cache).record_open(path);
+
+    let (fd_stamp, bytes) = match read_regular_with_stamp(path, limit) {
+        Ok(result) => result,
+        Err(PrivateFileError::Io {
+            kind: io::ErrorKind::NotFound,
+            ..
+        }) => {
+            lock_stamp_cache(cache).invalidate(path);
+            return CachedRead::Absent;
+        }
+        Err(_) => {
+            lock_stamp_cache(cache).invalidate(path);
+            return CachedRead::Unusable;
+        }
+    };
+
+    let Some(value) = parse(&bytes) else {
+        lock_stamp_cache(cache).invalidate(path);
+        return CachedRead::Unusable;
+    };
+
+    in_flight.finish_and_insert(path.to_path_buf(), fd_stamp, value.clone());
+    CachedRead::Present(value)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -528,5 +788,39 @@ mod tests {
         let error = open_regular_readonly(Path::new(secret)).unwrap_err();
         assert!(!format!("{error}").contains(secret));
         assert!(!format!("{error:?}").contains(secret));
+    }
+
+    #[test]
+    fn stamp_cache_in_flight_invalidation_prevents_stale_insert_without_blocking_other_paths() {
+        let temp = tempfile::tempdir().unwrap();
+        let path_a = temp.path().join("a.json");
+        let path_b = temp.path().join("b.json");
+        fs::write(&path_a, b"1").unwrap();
+        fs::write(&path_b, b"2").unwrap();
+        let stamp_a = FileStamp::from_metadata(&fs::symlink_metadata(&path_a).unwrap());
+        let stamp_b = FileStamp::from_metadata(&fs::symlink_metadata(&path_b).unwrap());
+
+        let cache: Mutex<StampCache<u32>> = Mutex::new(StampCache::new());
+
+        // Invalidating the same path while a read is in flight discards its stale insert.
+        let token_a = lock_stamp_cache(&cache).begin_read(&path_a);
+        let guard_a = InFlightGuard {
+            cache: &cache,
+            token: Some(token_a),
+        };
+        invalidate_cached_regular(&cache, &path_a);
+        guard_a.finish_and_insert(path_a.clone(), stamp_a, 10);
+        assert_eq!(lock_stamp_cache(&cache).get(&path_a, stamp_a), None);
+
+        // Invalidating a different path does not suppress caching path_a.
+        let token_a2 = lock_stamp_cache(&cache).begin_read(&path_a);
+        let guard_a2 = InFlightGuard {
+            cache: &cache,
+            token: Some(token_a2),
+        };
+        invalidate_cached_regular(&cache, &path_b);
+        guard_a2.finish_and_insert(path_a.clone(), stamp_a, 20);
+        assert_eq!(lock_stamp_cache(&cache).get(&path_a, stamp_a), Some(20));
+        assert_eq!(lock_stamp_cache(&cache).get(&path_b, stamp_b), None);
     }
 }

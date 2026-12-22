@@ -6,6 +6,7 @@ use super::{
     scene::{Bundle, Scene},
     store,
 };
+use crate::private_file::{CachedRead, StampCache, invalidate_cached_regular, load_cached_regular};
 use crate::upload::{CapturedAssociation, UploadClient};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -13,16 +14,82 @@ use sha2::{Digest, Sha256};
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, SystemTime},
 };
 
-#[derive(Default, Deserialize, Serialize)]
+const CACHE_LIMIT: usize = 600 * 1024;
+const CONFLICTS_LIMIT: usize = 512 * 1024;
+
+type PairConflicts = (String, Vec<String>);
+
+static CACHE_FILES: Mutex<StampCache<Arc<CachedGlow>>> = Mutex::new(StampCache::new());
+static CONFLICTS_FILES: Mutex<StampCache<Arc<PairConflicts>>> = Mutex::new(StampCache::new());
+
+pub(super) fn invalidate_path(path: &Path) {
+    invalidate_cached_regular(&CACHE_FILES, path);
+    invalidate_cached_regular(&CONFLICTS_FILES, path);
+}
+
+#[cfg(test)]
+pub(super) fn test_cache_open_count(path: &Path) -> usize {
+    crate::private_file::test_cached_open_count(&CACHE_FILES, path)
+}
+
+#[cfg(test)]
+pub(super) fn test_conflicts_open_count(path: &Path) -> usize {
+    crate::private_file::test_cached_open_count(&CONFLICTS_FILES, path)
+}
+
+#[derive(Clone, Default, Deserialize, Serialize)]
 struct Cache {
     pair: String,
     active: bool,
     success: Option<u64>,
     bundle: Option<Bundle>,
+}
+
+pub(super) struct CachedGlow {
+    cache: Cache,
+    ready_stars: bool,
+    ready_garden: bool,
+}
+
+impl CachedGlow {
+    fn from_cache(cache: Cache) -> Self {
+        let (ready_stars, ready_garden) = if cache.active {
+            match cache.bundle.as_ref() {
+                Some(bundle) => (bundle.scene(false).is_some(), bundle.scene(true).is_some()),
+                None => (false, false),
+            }
+        } else {
+            (false, false)
+        };
+        Self {
+            cache,
+            ready_stars,
+            ready_garden,
+        }
+    }
+
+    pub(super) fn is_active(&self) -> bool {
+        self.cache.active
+    }
+
+    pub(super) fn is_ready(&self, garden: bool) -> bool {
+        if garden {
+            self.ready_garden
+        } else {
+            self.ready_stars
+        }
+    }
+
+    pub(super) fn scene(&self, garden: bool) -> Option<Scene> {
+        if !self.cache.active {
+            return None;
+        }
+        self.cache.bundle.as_ref()?.scene(garden)
+    }
 }
 
 pub(super) struct Peer {
@@ -31,15 +98,37 @@ pub(super) struct Peer {
     pub pair: String,
     root: PathBuf,
 }
+
+pub(super) fn cache_for_pair(path: &Path, pair: &str) -> Option<Arc<CachedGlow>> {
+    match load_cached_regular(&CACHE_FILES, path, Some(CACHE_LIMIT), |bytes| {
+        serde_json::from_slice::<Cache>(bytes)
+            .ok()
+            .map(|c| Arc::new(CachedGlow::from_cache(c)))
+    }) {
+        CachedRead::Present(cached) if cached.cache.pair == pair => Some(cached),
+        _ => None,
+    }
+}
+
 fn cache(path: &Path, pair: &str) -> Cache {
-    bounded(path, 600 * 1024)
-        .ok()
-        .and_then(|b| serde_json::from_slice::<Cache>(&b).ok())
-        .filter(|c| c.pair == pair)
+    cache_for_pair(path, pair)
+        .map(|cached| cached.cache.clone())
         .unwrap_or_else(|| Cache {
             pair: pair.into(),
             ..Cache::default()
         })
+}
+
+pub(super) fn conflicts_for_pair(root: &Path, pair: &str) -> Option<Arc<(String, Vec<String>)>> {
+    let path = root.join("conflicts");
+    match load_cached_regular(&CONFLICTS_FILES, &path, Some(CONFLICTS_LIMIT), |bytes| {
+        serde_json::from_slice::<(String, Vec<String>)>(bytes)
+            .ok()
+            .map(Arc::new)
+    }) {
+        CachedRead::Present(cached) if cached.0 == pair => Some(cached),
+        _ => None,
+    }
 }
 fn supported(body: &[u8]) -> Option<bool> {
     #[derive(Deserialize)]
@@ -106,15 +195,18 @@ impl Peer {
             f.carrier_proven && !f.transport_unavailable
         })
     }
-    pub fn active(&self) -> bool {
-        self.valid() && cache(&self.root.join("cache"), &self.pair).active
-    }
-    pub fn scene(&self, garden: bool) -> Option<Scene> {
-        let c = cache(&self.root.join("cache"), &self.pair);
-        if !c.active || !self.valid() {
+    pub(super) fn cached(&self) -> Option<Arc<CachedGlow>> {
+        if !self.valid() {
             return None;
         }
-        c.bundle?.scene(garden)
+        cache_for_pair(&self.root.join("cache"), &self.pair)
+    }
+
+    pub fn active(&self) -> bool {
+        self.cached().is_some_and(|c| c.is_active())
+    }
+    pub fn scene(&self, garden: bool) -> Option<Scene> {
+        self.cached()?.scene(garden)
     }
     async fn request(
         &self,
@@ -176,11 +268,8 @@ impl Peer {
     }
 
     pub(super) fn conflicts(&self) -> Vec<String> {
-        bounded(&self.root.join("conflicts"), 512 * 1024)
-            .ok()
-            .and_then(|data| serde_json::from_slice::<(String, Vec<String>)>(&data).ok())
-            .filter(|(pair, _)| pair == &self.pair)
-            .map(|(_, ids)| ids)
+        conflicts_for_pair(&self.root, &self.pair)
+            .map(|entry| entry.1.clone())
             .unwrap_or_default()
     }
 

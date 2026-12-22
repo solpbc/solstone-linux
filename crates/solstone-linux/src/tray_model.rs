@@ -47,7 +47,6 @@ impl TrayStatus {
 pub struct TrayModel {
     pub import_held: bool,
     pub status: TrayStatus,
-    pub about: crate::about::AboutBlock,
     pub header: String,
     pub sync: String,
     pub tooltip: String,
@@ -65,6 +64,9 @@ pub struct TrayModel {
     pub waiting_count: Option<u64>,
     /// Live sources currently needing owner attention, in deck order (plus Import).
     pub attention_sources: Vec<crate::shell_model::TileId>,
+    /// Whether the optional private-input menu row should appear in the tray.
+    #[cfg(feature = "glow")]
+    pub glow_available: bool,
 }
 
 impl TrayModel {
@@ -282,7 +284,6 @@ pub fn build_with_open_journal(
     TrayModel {
         import_held: health.import_held,
         status,
-        about: crate::about::AboutBlock::unknown(crate::about::HostFacts::default()),
         header: header_label(status, health, pause),
         sync: health.sync_line.clone(),
         tooltip: tooltip(status, health),
@@ -301,6 +302,8 @@ pub fn build_with_open_journal(
         pause_seconds: pause,
         waiting_count: health.waiting_count,
         attention_sources,
+        #[cfg(feature = "glow")]
+        glow_available: false,
     }
 }
 

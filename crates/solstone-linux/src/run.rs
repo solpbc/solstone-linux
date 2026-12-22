@@ -2536,6 +2536,7 @@ mod tests {
                 true,
             ),
             commands: commands.tray_sender(),
+            watcher: None,
         };
 
         let (states, receiver) = WatchStateSink::channel(initial_snapshot);
