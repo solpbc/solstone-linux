@@ -658,7 +658,7 @@ m6c696e75782e636f70792e6f6d69747465646279746573 = { $i18nCategory ->
 
 m6c696e75782e636f70792e6f6e = activado
 
-m6c696e75782e636f70792e6f70656e7468656e6574776f726b617070696e796f75726a6f75726e616c616e64676574617061697269 = open the network view in your journal and get a pairing link.
+m6c696e75782e636f70792e6f70656e7468656e6574776f726b617070696e796f75726a6f75726e616c616e64676574617061697269 = abre la vista de red en tu diario y obtén un enlace de vinculación.
 
 m6c696e75782e636f70792e6f70656e796f75726a6f75726e616c = abrir tu diario
 
@@ -922,7 +922,7 @@ m6c696e75782e636f70792e796f757273657474696e67736368616e6765646f75747369646574686
 
 m6c696e75782e636f70792e796f7573616964746869736d61726b646f65736e746d617463687468656f6e65796f75726a6f75726e6132 = dijiste que esta marca no coincide con la que muestra tu diario. tu vinculación actual se queda en uso. obtén un enlace de vinculación nuevo de tu diario, o envía un correo a { "support@solstone.app" } y te ayudamos.
 
-m6c696e75782e6465736b746f702e616e6f74686572636f70796973616c726561647972756e6e696e67 = another copy of the solstone app is already running (it holds { "org.solpbc.solstone.Observer1" }), so this one did not start. to check on it, run: { "systemctl --user status solstone-linux" }
+m6c696e75782e6465736b746f702e616e6f74686572636f70796973616c726561647972756e6e696e67 = ya se está ejecutando otra copia de la app de solstone (mantiene { "org.solpbc.solstone.Observer1" }), así que esta no se inició. para revisarla, ejecuta: { "systemctl --user status solstone-linux" }
 
 m6c696e75782e6465736b746f702e636c6970626f617264636f6d6d616e64657869746564756e7375636365737366756c6c79 = el comando del portapapeles terminó sin éxito
 
@@ -1040,7 +1040,7 @@ m6c696e75782e646f63746f722e7761726e6368726f6d69756d736e617063616e747265616368746
 
 m6c696e75782e646f63746f722e7761726e66697265666f78736e617061736b73796f756f6e6365746f6c657469747374617274746865 = aviso{ "  " }Firefox (snap){ "                " }te pide una vez que le permitas iniciar la app de solstone; doctor no pudo leer lo que respondiste
 
-m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e = warn{ "  " }firefox (snap){ "                " }you told your desktop not to let firefox start the solstone app, so nothing is taken in from it. to be asked again, run:{ "\u000a      " }{ "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox" }
+m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e = aviso{ "  " }Firefox (snap){ "                " }le indicaste a tu escritorio que no permita que Firefox inicie la app de solstone, así que no se recibe nada de ahí. para que vuelva a preguntarte, ejecuta:{ "\u000a      " }{ "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox" }
 
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = aviso{ "  " }{ $id }{ "  " }no se puede conectar con la app de solstone desde dentro de un flatpak; usa Chrome, Edge o Firefox instalados fuera de flatpak
 
@@ -2300,7 +2300,7 @@ m6c696e75782e706169722e636865636b696e67 = revisando la conexión…
 
 m6c696e75782e706169722e636c6561726564 = se borró de esta computadora la vinculación sin terminar. obtén un nuevo enlace de vinculación en tu diario.
 
-m6c696e75782e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
+m6c696e75782e706169722e636f6d70617265 = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la vista de red de tu diario.
 
 m6c696e75782e706169722e636f6e6e6563746564 = conectado a tu diario
 
@@ -2342,7 +2342,7 @@ m6c696e75782e706169722e6c696e6b = usar un nuevo enlace
 
 m6c696e75782e706169722e6c6f63616c = ¿vincular con el diario de esta computadora?
 
-m6c696e75782e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
+m6c696e75782e706169722e6c6f63616c636865636b = revisa la marca en la vista de red de tu diario antes de vincular.
 
 m6c696e75782e706169722e6c6f63616c6661696c = no se pudo verificar el diario de esta computadora. abre tu diario con el mismo usuario de la computadora y vuelve a intentarlo.
 
@@ -2352,7 +2352,7 @@ m6c696e75782e706169722e6d69736d61746368 = las marcas no coinciden. obtén un nue
 
 m6c696e75782e706169722e6e6f7468696e67746f636c656172 = no hay ninguna vinculación sin terminar para borrar.
 
-m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = one more step: check your journal's mark.{ "\u000a" }{ "\u000a  " }your journal's mark: { $spoken }{ "\u000a" }{ "\u000a" }your journal shows this same mark in its network view. it should match, exactly.{ "\u000a" }does this match your journal? type { "yes" } or { "no" }:{ "\u000a" }
+m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = un paso más: revisa la marca de tu diario.{ "\u000a" }{ "\u000a  " }la marca de tu diario: { $spoken }{ "\u000a" }{ "\u000a" }tu diario muestra esta misma marca en su vista de red. debe coincidir exactamente.{ "\u000a" }¿coincide con tu diario? escribe { "yes" } o { "no" }:{ "\u000a" }
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c32 = un paso más: revisa la marca de tu diario.{ "\u000a" }{ "\u000a  " }la marca de tu diario: no disponible en este momento{ "\u000a" }{ "\u000a" }no se pudo verificar.{ "\u000a" }en esta computadora no se pudo determinar la marca de tu diario, así que no hay nada que comparar. { "continue" } solo si tienes la certeza de que el enlace vino de tu diario.{ "\u000a" }escribe { "continue" } para vincular de todos modos, o { "cancel" } para detener:{ "\u000a" }
 
@@ -2368,7 +2368,7 @@ m6c696e75782e706169722e73746f70617070 = detén la app de solstone antes de ejecu
 
 m6c696e75782e706169722e73746f72616765 = no se pudieron leer ni guardar los detalles de la vinculación en esta computadora.
 
-m6c696e75782e706169722e7465726d696e616c = enter the full mark from your journal's network view. you can type just the words and numbers in order, with spaces between them.
+m6c696e75782e706169722e7465726d696e616c = ingresa la marca completa de la vista de red de tu diario. puedes escribir solo las palabras y los números en orden, separados por espacios.
 
 m6c696e75782e706169722e7468656d61726b776f726473796f7567617665646f6e746d617463687468656a6f75726e616c736d61 = las palabras de la marca que diste no coinciden con la marca del diario, así que esta computadora no está vinculada, y nada de lo que ha guardado llegó a ese diario por este enlace. revisa las palabras, obtén un nuevo enlace de vinculación de tu diario y vuelve a iniciar la configuración inicial.
 
@@ -2558,7 +2558,7 @@ m6c696e75782e7368617265642e636f70792e636f6e6e6563746564 = conectado
 
 m6c696e75782e7368617265642e636f70792e737461747573 = estado
 
-m6c696e75782e7368617265642e636f70792e796f75726a6f75726e616c73686f77737468697373616d656d61726b696e6974736e6574776f726b617070 = your journal shows this same mark in its network view. it should match, exactly.
+m6c696e75782e7368617265642e636f70792e796f75726a6f75726e616c73686f77737468697373616d656d61726b696e6974736e6574776f726b617070 = tu diario muestra esta misma marca en su vista de red. debe coincidir exactamente.
 
 m6c696e75782e7368617265642e6865616c74682e756e6b6e6f776e = desconocido
 
@@ -2574,7 +2574,7 @@ m6c696e75782e7368617265642e706169722e6e6f74706169726564 = sin vincular.
 
 m6c696e75782e7368617265642e706169722e736574757063616e7461736b796f7561626f7574796f75726a6f75726e616c736d61726b6865726572 = setup no puede preguntarte aquí por la marca de tu diario. ejecútalo en una terminal o indica las dos palabras de la marca con --mark "word word".
 
-m6c696e75782e7368617265642e706169722e74686574776f776f7264736f667468656d61726b796f75726a6f75726e616c736e6574776f726b617070 = the two words of the mark your journal's network view shows. needed when there's no terminal to ask you on.
+m6c696e75782e7368617265642e706169722e74686574776f776f7264736f667468656d61726b796f75726a6f75726e616c736e6574776f726b617070 = las dos palabras de la marca que muestra la vista de red de tu diario. se necesitan cuando no hay una terminal en la que preguntarte.
 
 m6c696e75782e7368617265642e706169722e74797065636f6e74696e7565746f70616972616e797761796f7263616e63656c746f73746f70 = escribe { "continue" } para vincular de todos modos, o { "cancel" } para detener:{ "\u000a" }
 
@@ -3168,7 +3168,7 @@ m6c696e75782e77696e646f772e736f6d657468696e67796f7577657265616464696e676469646e7
 
 m6c696e75782e77696e646f772e736f7572636573 = fuentes
 
-m6c696e75782e77696e646f772e73746172747361746c6f67696e = the solstone app starts when you log in to this computer.
+m6c696e75782e77696e646f772e73746172747361746c6f67696e = la app de solstone se inicia cuando inicias sesión en esta computadora.
 
 m6c696e75782e77696e646f772e737461747573 = estado
 
