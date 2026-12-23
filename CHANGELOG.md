@@ -20,6 +20,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - when you move solstone for tmux in, `solstone-linux terminal status`, `status` and `doctor` now say in words why a new terminal history started and what the app is waiting for, instead of showing codes.
 - in languages other than English, the note that a folder overlaps with another folder, your Obsidian vault or your screenshots folder now reads right.
 - in German, Spanish, Hindi, Italian, Telugu and Simplified Chinese, `solstone-linux --help` now shows on, off and status exactly as you type them.
+- when you log out, the solstone app now stops right away. before, it could take up to about five seconds, and sometimes your session was then forced closed.
 
 ## [2.0.79] - 2026-12-23
 

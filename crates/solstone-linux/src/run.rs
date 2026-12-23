@@ -307,10 +307,12 @@ fn run_capture(
     let activity_prefs = Arc::new(crate::activity_prefs::ActivityPrefs::new(&config));
     let portal_startup_cancellation = CancellationToken::new();
     let notice_stop = portal_startup_cancellation.child_token();
+    let (observer_commands, command_receiver) = std::sync::mpsc::channel();
     let stop = || StopRequest {
         stopped: Arc::clone(&stopped),
         portal_startup_cancellation: portal_startup_cancellation.clone(),
         activity_prefs: Arc::clone(&activity_prefs),
+        wake: observer_commands.clone(),
     };
     spawn_signal_task(stop(), Arc::clone(&run_end)).map_err(ObserverError::Io)?;
     if let Some(connection) = connection.clone() {
@@ -566,7 +568,6 @@ fn run_capture(
         });
     }
     let (incoming_commands, router_receiver) = std::sync::mpsc::channel();
-    let (observer_commands, command_receiver) = std::sync::mpsc::channel();
     let commands = CommandSender::new(incoming_commands.clone());
     let legacy_probe = crate::terminal::control::production_legacy_probe(config.state_dir());
     let terminal = {
@@ -1532,6 +1533,9 @@ struct StopRequest {
     stopped: Arc<AtomicBool>,
     portal_startup_cancellation: CancellationToken,
     activity_prefs: Arc<crate::activity_prefs::ActivityPrefs>,
+    /// The run loop's own queue. The loop sleeps on it until its next tick, so a stop has
+    /// to arrive there too: at logout the desktop allows only a few seconds to exit.
+    wake: std::sync::mpsc::Sender<TrayCommand>,
 }
 
 impl StopRequest {
@@ -1544,6 +1548,8 @@ impl StopRequest {
             .stop_intake_at(crate::activity_helpers::current_unix_ms());
         let first = !self.stopped.swap(true, Ordering::AcqRel);
         self.portal_startup_cancellation.cancel();
+        // The loop reads `stopped` as soon as it wakes, before it looks at the command.
+        let _ = self.wake.send(TrayCommand::Quit);
         first
     }
 }
@@ -4336,11 +4342,32 @@ mod tests {
             stopped: Arc::new(AtomicBool::new(false)),
             portal_startup_cancellation: CancellationToken::new(),
             activity_prefs: Arc::new(crate::activity_prefs::ActivityPrefs::new(&config)),
+            wake: std::sync::mpsc::channel().0,
         };
         assert!(stop.begin());
         assert!(stop.stopped.load(Ordering::Acquire));
         assert!(stop.portal_startup_cancellation.is_cancelled());
         assert!(!stop.begin());
+    }
+
+    // The run loop sleeps on its queue until the next tick. A stop must not wait that out.
+    #[test]
+    fn a_stop_request_wakes_the_run_loop_before_its_next_tick() {
+        let config = Config::default();
+        let (wake, queue) = std::sync::mpsc::channel();
+        let stopped = Arc::new(AtomicBool::new(false));
+        let stop = StopRequest {
+            stopped: Arc::clone(&stopped),
+            portal_startup_cancellation: CancellationToken::new(),
+            activity_prefs: Arc::new(crate::activity_prefs::ActivityPrefs::new(&config)),
+            wake,
+        };
+        let waiting = thread::spawn(move || {
+            let woken = queue.recv_timeout(TICK_INTERVAL).is_ok();
+            (woken, stopped.load(Ordering::Acquire))
+        });
+        assert!(stop.begin());
+        assert_eq!(waiting.join().unwrap(), (true, true));
     }
 
     // The watch resolves when the other end of the bus connection goes away, and not before.
@@ -4369,6 +4396,7 @@ mod tests {
                 stopped: Arc::clone(&stopped),
                 portal_startup_cancellation: CancellationToken::new(),
                 activity_prefs: Arc::new(crate::activity_prefs::ActivityPrefs::new(&config)),
+                wake: std::sync::mpsc::channel().0,
             },
             Arc::clone(&end),
         );
