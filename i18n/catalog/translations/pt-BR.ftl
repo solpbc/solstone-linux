@@ -2928,7 +2928,7 @@ linux.welcome.demopair = parear um dispositivo
 
 linux.welcome.existing = eu já tenho um diário
 
-linux.welcome.find = abra o painel do seu diário no computador em que ele está em execução ou em qualquer dispositivo já pareado com ele. em um celular, comece pela opção mais. na página de rede, role até dispositivos e escolha parear um dispositivo.
+linux.welcome.find = abra o painel do seu diário no computador em que ele está em execução ou em qualquer dispositivo já pareado com ele. em um celular, comece por "mais". na página de rede, role até dispositivos e escolha parear um dispositivo.
 
 linux.welcome.here = neste dispositivo
 
@@ -3713,3 +3713,251 @@ linux.window.wontstartatlogin = o app solstone não inicia quando você entra na
 linux.window.yourjournal = seu diário
 
 linux.window.yourjournal.vc43fd4d5 = seu · diário
+
+linux.cli.cachedays = { $count ->
+    [one] ao longo de { $count } dia
+    [many] ao longo de { $count } de dias
+   *[other] ao longo de { $count } dias
+    }
+
+linux.cli.cachesegments = { $count ->
+    [one] { $count } segmento
+    [many] { $count } de segmentos
+   *[other] { $count } segmentos
+    }
+
+linux.cli.cachesummary = { $ws1 }{ $segments } { $days }, { $size } MB
+
+linux.cli.incompletesegments = { $count ->
+    [one] { $ws1 }{ $count } segmento incompleto
+    [many] { $ws1 }{ $count } de segmentos incompletos
+   *[other] { $ws1 }{ $count } segmentos incompletos
+    }
+
+linux.copy.notesprogress = { $count ->
+    [one] { $sent } de { $found } nota no seu diário
+    [many] { $sent } de { $found } de notas no seu diário
+   *[other] { $sent } de { $found } notas no seu diário
+    }
+
+linux.copy.screenshotsprogress = { $count ->
+    [one] { $done } de { $total } captura de tela no seu diário
+    [many] { $done } de { $total } de capturas de tela no seu diário
+   *[other] { $done } de { $total } capturas de tela no seu diário
+    }
+
+linux.doctor.failedcount = { $count ->
+    [one] { $count } falhou
+    [many] { $count } falharam
+   *[other] { $count } falharam
+    }
+
+linux.doctor.gstreamerelements = { $count ->
+    [one] elemento de { $literal1 } { $elements } ausente; instale os pacotes de plugins { $literal2 } e good/base
+    [many] elementos de { $literal1 } { $elements } ausentes; instale os pacotes de plugins { $literal2 } e good/base
+   *[other] elementos de { $literal1 } { $elements } ausentes; instale os pacotes de plugins { $literal2 } e good/base
+    }
+
+linux.doctor.summary = { $ws1 }doctor: 9 verificações, { $failed }, { $warnings }
+
+linux.doctor.warningcount = { $count ->
+    [one] { $count } aviso
+    [many] { $count } de avisos
+   *[other] { $count } avisos
+    }
+
+linux.folders.estdays = { $count ->
+    [one] { $display } dia
+    [many] { $display } de dias
+   *[other] { $display } dias
+    }
+
+linux.folders.estsegments = { $count ->
+    [one] ~{ $display } segmento
+    [many] ~{ $display } de segmentos
+   *[other] ~{ $display } segmentos
+    }
+
+linux.folders.estthoughts = { $count ->
+    [one] ~{ $display } pensamento
+    [many] ~{ $display } de pensamentos
+   *[other] ~{ $display } pensamentos
+    }
+
+linux.folders.oncount = { $count ->
+    [one] { $count } ativada
+    [many] { $count } ativadas
+   *[other] { $count } ativadas
+    }
+
+linux.folders.pageprogresscount = { $count ->
+    [one] { $done } de { $total } item no seu diário
+    [many] { $done } de { $total } de itens no seu diário
+   *[other] { $done } de { $total } itens no seu diário
+    }
+
+linux.folders.pausedcount = { $count ->
+    [one] { $count } em pausa
+    [many] { $count } em pausa
+   *[other] { $count } em pausa
+    }
+
+linux.folders.previewcontentcount = { $count ->
+    [one] { $display } arquivo com conteúdo ({ $size })
+    [many] { $display } de arquivos com conteúdo ({ $size })
+   *[other] { $display } arquivos com conteúdo ({ $size })
+    }
+
+linux.folders.previewmetacount = { $count ->
+    [one] { $display } outro arquivo (só detalhes)
+    [many] { $display } de outros arquivos (só detalhes)
+   *[other] { $display } outros arquivos (só detalhes)
+    }
+
+linux.folders.previewspancount = { $count ->
+    [one] { $display } item · { $start } a { $end }
+    [many] { $display } de itens · { $start } a { $end }
+   *[other] { $display } itens · { $start } a { $end }
+    }
+
+linux.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $display } de { $total } no seu diário
+    [many] { $folder } · { $display } de { $total } no seu diário
+   *[other] { $folder } · { $display } de { $total } no seu diário
+    }
+
+linux.home.allpausedcount = { $count ->
+    [one] em pausa ({ $display })
+    [many] em pausa ({ $display })
+   *[other] em pausa ({ $display })
+    }
+
+linux.home.allrunningcount = { $count ->
+    [one] em execução silenciosa ({ $display })
+    [many] em execução silenciosa ({ $display })
+   *[other] em execução silenciosa ({ $display })
+    }
+
+linux.home.pausedcount = { $count ->
+    [one] { $display } em pausa
+    [many] { $display } em pausa
+   *[other] { $display } em pausa
+    }
+
+linux.home.runningcount = { $count ->
+    [one] { $display } em execução silenciosa
+    [many] { $display } em execução silenciosa
+   *[other] { $display } em execução silenciosa
+    }
+
+linux.home.runningpausedpair = { $running }, { $paused }
+
+linux.import.filecount = { $count ->
+    [one] { $count } arquivo
+    [many] { $count } de arquivos
+   *[other] { $count } arquivos
+    }
+
+linux.import.progressqueued = { $count ->
+    [one] { $sent } de { $total } · mais { $count } aguardando
+    [many] { $sent } de { $total } · mais { $count } aguardando
+   *[other] { $sent } de { $total } · mais { $count } aguardando
+    }
+
+linux.import.readyinjournalcount = { $count ->
+    [one] { $count } pronta no seu diário
+    [many] { $count } prontas no seu diário
+   *[other] { $count } prontas no seu diário
+    }
+
+linux.import.reviewcount = { $count ->
+    [one] { $count } pronta para revisar
+    [many] { $count } prontas para revisar
+   *[other] { $count } prontas para revisar
+    }
+
+linux.import.waitingcount = { $count ->
+    [one] { $count } aguardando
+    [many] { $count } aguardando
+   *[other] { $count } aguardando
+    }
+
+linux.panel.pausedforminutes = { $count ->
+    [one] em pausa por { $count } minuto. execute { $literal1 } resume para encerrar antes.
+    [many] em pausa por { $count } de minutos. execute { $literal1 } resume para encerrar antes.
+   *[other] em pausa por { $count } minutos. execute { $literal1 } resume para encerrar antes.
+    }
+
+linux.pill.syncingcount = { $count ->
+    [one] { $count } sincronizando
+    [many] { $count } sincronizando
+   *[other] { $count } sincronizando
+    }
+
+linux.pill.waitingcount = { $count ->
+    [one] { $count } aguardando
+    [many] { $count } aguardando
+   *[other] { $count } aguardando
+    }
+
+linux.shell.pauseminutesleft = { $count ->
+    [one] em pausa, { $count } min restante
+    [many] em pausa, { $count } min restantes
+   *[other] em pausa, { $count } min restantes
+    }
+
+linux.status.heldoldestdays = { $count ->
+    [one] mais antigo: { $count } d
+    [many] mais antigo: { $count } d
+   *[other] mais antigo: { $count } d
+    }
+
+linux.status.heldsegments = { $count ->
+    [one] Retido: { $count } segmento não enviado
+    [many] Retidos: { $count } de segmentos não enviados
+   *[other] Retidos: { $count } segmentos não enviados
+    }
+
+linux.status.heldsummary = { $held }, { $oldest }
+
+linux.terminal.control.oldsegmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } segmento antigo retido
+    [many] { $ws1 }{ $count } de segmentos antigos retidos
+   *[other] { $ws1 }{ $count } segmentos antigos retidos
+    }
+
+linux.terminal.control.segmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } segmento retido
+    [many] { $ws1 }{ $count } de segmentos retidos
+   *[other] { $ws1 }{ $count } segmentos retidos
+    }
+
+linux.terminal.control.segmentsunfinishedcount = { $count ->
+    [one] { $ws1 }{ $count } segmento não concluído aguardando o terminal executar de novo
+    [many] { $ws1 }{ $count } de segmentos não concluídos aguardando o terminal executar de novo
+   *[other] { $ws1 }{ $count } segmentos não concluídos aguardando o terminal executar de novo
+    }
+
+linux.terminal.control.segmentswaitingcount = { $count ->
+    [one] { $ws1 }{ $count } segmento aguardando envio
+    [many] { $ws1 }{ $count } de segmentos aguardando envio
+   *[other] { $ws1 }{ $count } segmentos aguardando envio
+    }
+
+linux.terminal.control.tmuxsegmentscount = { $count ->
+    [one] { $ws1 }{ $count } segmento do solstone for { $literal2 } aguardando envio
+    [many] { $ws1 }{ $count } de segmentos do solstone for { $literal2 } aguardando envio
+   *[other] { $ws1 }{ $count } segmentos do solstone for { $literal2 } aguardando envio
+    }
+
+linux.tray.connectedwaitingcount = { $count ->
+    [one] conectado · { $count } aguardando
+    [many] conectado · { $count } aguardando
+   *[other] conectado · { $count } aguardando
+    }
+
+linux.tray.offlinewaitingcount = { $count ->
+    [one] offline · { $count } aguardando
+    [many] offline · { $count } aguardando
+   *[other] offline · { $count } aguardando
+    }

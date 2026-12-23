@@ -3317,3 +3317,263 @@ linux.welcome.startingdetail = démarrage de l’app solstone pour que tu puisse
 linux.desktop.anothercopyisalreadyrunning = une autre instance de l’app solstone est déjà en cours d’exécution (elle détient { $busname }). celle-ci n’a donc pas démarré. pour vérifier son état, exécute : { $statuscommand }
 linux.doctor.warnfirefoxsnaprefusedaskagain = av. { $ws1 }firefox (snap){ $ws2 }tu as demandé à ton bureau de ne pas laisser firefox démarrer l’app solstone, donc rien n’est reçu depuis ce navigateur. pour qu’il te le redemande, exécute :{ $ws3 }{ $command }
 linux.window.startsatlogin = l’app solstone démarre quand tu ouvres une session sur cet ordinateur.
+
+linux.cli.cachedays = { $count ->
+    [one] sur { $count } jour
+    [many] sur { $count } de jours
+   *[other] sur { $count } jours
+    }
+
+linux.cli.cachesegments = { $count ->
+    [one] { $count } segment
+    [many] { $count } de segments
+   *[other] { $count } segments
+    }
+
+linux.cli.cachesummary = { $ws1 }{ $segments } { $days }, { $size } Mo
+
+linux.cli.incompletesegments = { $count ->
+    [one] { $ws1 }{ $count } segment incomplet
+    [many] { $ws1 }{ $count } de segments incomplets
+   *[other] { $ws1 }{ $count } segments incomplets
+    }
+
+linux.cli.startatlogin = démarrer l’app solstone à l’ouverture de session : on ou off
+
+linux.cli.startatloginnotinstalled = l’app solstone n’est pas encore configurée pour s’exécuter sur cet ordinateur. { $literal1 } la démarre maintenant et à l’ouverture de session.
+
+linux.copy.notesprogress = { $count ->
+    [one] { $sent } sur { $found } note dans ton journal
+    [many] { $sent } sur { $found } de notes dans ton journal
+   *[other] { $sent } sur { $found } notes dans ton journal
+    }
+
+linux.copy.screenshotsprogress = { $count ->
+    [one] { $done } sur { $total } capture d’écran dans ton journal
+    [many] { $done } sur { $total } de captures d’écran dans ton journal
+   *[other] { $done } sur { $total } captures d’écran dans ton journal
+    }
+
+linux.copy.thisstartsthesolstoneappnow = cela démarre l’app solstone maintenant. ouvrir cette fenêtre seule ne lance pas la réception.
+
+linux.doctor.failedcount = { $count ->
+    [one] { $count } en échec
+    [many] { $count } en échec
+   *[other] { $count } en échec
+    }
+
+linux.doctor.gstreamerelements = { $count ->
+    [one] élément { $literal1 } { $elements } manquant ; installe les paquets de plugins { $literal2 } et good/base
+    [many] éléments { $literal1 } { $elements } manquants ; installe les paquets de plugins { $literal2 } et good/base
+   *[other] éléments { $literal1 } { $elements } manquants ; installe les paquets de plugins { $literal2 } et good/base
+    }
+
+linux.doctor.summary = { $ws1 }doctor : 9 vérifications, { $failed }, { $warnings }
+
+linux.doctor.warningcount = { $count ->
+    [one] { $count } avertissement
+    [many] { $count } d’avertissements
+   *[other] { $count } avertissements
+    }
+
+linux.folders.estdays = { $count ->
+    [one] { $display } jour
+    [many] { $display } de jours
+   *[other] { $display } jours
+    }
+
+linux.folders.estsegments = { $count ->
+    [one] ~{ $display } segment
+    [many] ~{ $display } de segments
+   *[other] ~{ $display } segments
+    }
+
+linux.folders.estthoughts = { $count ->
+    [one] ~{ $display } réflexion
+    [many] ~{ $display } de réflexions
+   *[other] ~{ $display } réflexions
+    }
+
+linux.folders.oncount = { $count ->
+    [one] { $count } actif
+    [many] { $count } actifs
+   *[other] { $count } actifs
+    }
+
+linux.folders.pageprogresscount = { $count ->
+    [one] { $done } sur { $total } élément dans ton journal
+    [many] { $done } sur { $total } d’éléments dans ton journal
+   *[other] { $done } sur { $total } éléments dans ton journal
+    }
+
+linux.folders.pausedcount = { $count ->
+    [one] { $count } en pause
+    [many] { $count } en pause
+   *[other] { $count } en pause
+    }
+
+linux.folders.previewcontentcount = { $count ->
+    [one] { $display } fichier avec contenu ({ $size })
+    [many] { $display } de fichiers avec contenu ({ $size })
+   *[other] { $display } fichiers avec contenu ({ $size })
+    }
+
+linux.folders.previewmetacount = { $count ->
+    [one] { $display } autre fichier (détails seuls)
+    [many] { $display } d’autres fichiers (détails seuls)
+   *[other] { $display } autres fichiers (détails seuls)
+    }
+
+linux.folders.previewspancount = { $count ->
+    [one] { $display } élément · du { $start } au { $end }
+    [many] { $display } d’éléments · du { $start } au { $end }
+   *[other] { $display } éléments · du { $start } au { $end }
+    }
+
+linux.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $display } sur { $total } dans ton journal
+    [many] { $folder } · { $display } sur { $total } dans ton journal
+   *[other] { $folder } · { $display } sur { $total } dans ton journal
+    }
+
+linux.home.allpausedcount = { $count ->
+    [one] en pause ({ $display })
+    [many] en pause ({ $display })
+   *[other] en pause ({ $display })
+    }
+
+linux.home.allrunningcount = { $count ->
+    [one] en cours discrètement ({ $display })
+    [many] en cours discrètement ({ $display })
+   *[other] en cours discrètement ({ $display })
+    }
+
+linux.home.pausedcount = { $count ->
+    [one] { $display } en pause
+    [many] { $display } en pause
+   *[other] { $display } en pause
+    }
+
+linux.home.runningcount = { $count ->
+    [one] { $display } en cours discrètement
+    [many] { $display } en cours discrètement
+   *[other] { $display } en cours discrètement
+    }
+
+linux.home.runningpausedpair = { $running }, { $paused }
+
+linux.import.filecount = { $count ->
+    [one] { $count } fichier
+    [many] { $count } de fichiers
+   *[other] { $count } fichiers
+    }
+
+linux.import.progressqueued = { $count ->
+    [one] { $sent } sur { $total } · encore { $count } en attente
+    [many] { $sent } sur { $total } · encore { $count } en attente
+   *[other] { $sent } sur { $total } · encore { $count } en attente
+    }
+
+linux.import.readyinjournalcount = { $count ->
+    [one] { $count } prête dans ton journal
+    [many] { $count } prêtes dans ton journal
+   *[other] { $count } prêtes dans ton journal
+    }
+
+linux.import.reviewcount = { $count ->
+    [one] { $count } prête à examiner
+    [many] { $count } prêtes à examiner
+   *[other] { $count } prêtes à examiner
+    }
+
+linux.import.waitingcount = { $count ->
+    [one] { $count } en attente
+    [many] { $count } en attente
+   *[other] { $count } en attente
+    }
+
+linux.panel.pausedforminutes = { $count ->
+    [one] en pause pour { $count } minute. exécute { $literal1 } resume pour l’écourter.
+    [many] en pause pour { $count } de minutes. exécute { $literal1 } resume pour l’écourter.
+   *[other] en pause pour { $count } minutes. exécute { $literal1 } resume pour l’écourter.
+    }
+
+linux.pill.syncingcount = { $count ->
+    [one] { $count } en cours de synchronisation
+    [many] { $count } en cours de synchronisation
+   *[other] { $count } en cours de synchronisation
+    }
+
+linux.pill.waitingcount = { $count ->
+    [one] { $count } en attente
+    [many] { $count } en attente
+   *[other] { $count } en attente
+    }
+
+linux.service.loginstartunchanged = impossible de modifier le démarrage à l’ouverture de session. réessaie.
+
+linux.shell.pauseminutesleft = { $count ->
+    [one] en pause, encore { $count } min
+    [many] en pause, encore { $count } min
+   *[other] en pause, encore { $count } min
+    }
+
+linux.status.heldoldestdays = { $count ->
+    [one] le plus ancien : { $count } j
+    [many] le plus ancien : { $count } j
+   *[other] le plus ancien : { $count } j
+    }
+
+linux.status.heldsegments = { $count ->
+    [one] Retenu : { $count } segment non envoyé
+    [many] Retenus : { $count } de segments non envoyés
+   *[other] Retenus : { $count } segments non envoyés
+    }
+
+linux.status.heldsummary = { $held }, { $oldest }
+
+linux.terminal.control.oldsegmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } ancien segment retenu
+    [many] { $ws1 }{ $count } d’anciens segments retenus
+   *[other] { $ws1 }{ $count } anciens segments retenus
+    }
+
+linux.terminal.control.segmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } segment retenu
+    [many] { $ws1 }{ $count } de segments retenus
+   *[other] { $ws1 }{ $count } segments retenus
+    }
+
+linux.terminal.control.segmentsunfinishedcount = { $count ->
+    [one] { $ws1 }{ $count } segment inachevé en attente que le terminal tourne à nouveau
+    [many] { $ws1 }{ $count } de segments inachevés en attente que le terminal tourne à nouveau
+   *[other] { $ws1 }{ $count } segments inachevés en attente que le terminal tourne à nouveau
+    }
+
+linux.terminal.control.segmentswaitingcount = { $count ->
+    [one] { $ws1 }{ $count } segment en attente d’envoi
+    [many] { $ws1 }{ $count } de segments en attente d’envoi
+   *[other] { $ws1 }{ $count } segments en attente d’envoi
+    }
+
+linux.terminal.control.tmuxsegmentscount = { $count ->
+    [one] { $ws1 }{ $count } segment de solstone pour { $literal2 } en attente d’envoi
+    [many] { $ws1 }{ $count } de segments de solstone pour { $literal2 } en attente d’envoi
+   *[other] { $ws1 }{ $count } segments de solstone pour { $literal2 } en attente d’envoi
+    }
+
+linux.tray.connectedwaitingcount = { $count ->
+    [one] connecté · { $count } en attente
+    [many] connecté · { $count } en attente
+   *[other] connecté · { $count } en attente
+    }
+
+linux.tray.offlinewaitingcount = { $count ->
+    [one] hors ligne · { $count } en attente
+    [many] hors ligne · { $count } en attente
+   *[other] hors ligne · { $count } en attente
+    }
+
+linux.window.startatlogin = démarrer à l’ouverture de session
+
+linux.window.wontstartatlogin = l’app solstone ne démarrera pas quand tu ouvriras une session sur cet ordinateur. tant qu’elle ne tourne pas, elle ne reçoit rien, terminal compris.

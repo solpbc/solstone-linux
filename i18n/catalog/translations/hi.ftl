@@ -3209,3 +3209,223 @@ linux.welcome.startingdetail = solstone ऐप शुरू हो रहा ह
 linux.desktop.anothercopyisalreadyrunning = solstone ऐप की एक और कॉपी पहले से चल रही है (उसके पास { $busname } है), इसलिए यह कॉपी शुरू नहीं हुई। इसकी जाँच के लिए चलाएँ: { $statuscommand }
 linux.doctor.warnfirefoxsnaprefusedaskagain = चेतावनी{ $ws1 }firefox (snap){ $ws2 }आपने डेस्कटॉप को firefox से solstone ऐप शुरू करने की अनुमति न देने के लिए कहा है, इसलिए इससे कुछ नहीं लिया जाता। फिर से पूछने के लिए चलाएँ:{ $ws3 }{ $command }
 linux.window.startsatlogin = इस कंप्यूटर पर लॉग इन करने पर solstone ऐप शुरू होता है।
+
+linux.cli.cachedays = { $count ->
+    [one] { $count } दिन में
+   *[other] { $count } दिनों में
+    }
+
+linux.cli.cachesegments = { $count ->
+    [one] { $count } खंड
+   *[other] { $count } खंड
+    }
+
+linux.cli.cachesummary = { $ws1 }{ $segments } { $days }, { $size } MB
+
+linux.cli.incompletesegments = { $count ->
+    [one] { $ws1 }{ $count } अधूरा खंड
+   *[other] { $ws1 }{ $count } अधूरे खंड
+    }
+
+linux.cli.startatlogin = लॉगिन पर solstone ऐप शुरू करें: चालू या बंद
+
+linux.cli.startatloginnotinstalled = solstone ऐप अभी इस कंप्यूटर पर चलने के लिए सेट अप नहीं है। { $literal1 } इसे अभी और लॉग इन करने पर शुरू करता है।
+
+linux.copy.notesprogress = { $count ->
+    [one] { $found } में से { $sent } नोट आपके जर्नल में
+   *[other] { $found } में से { $sent } नोट आपके जर्नल में
+    }
+
+linux.copy.screenshotsprogress = { $count ->
+    [one] { $total } में से { $done } स्क्रीनशॉट आपके जर्नल में
+   *[other] { $total } में से { $done } स्क्रीनशॉट आपके जर्नल में
+    }
+
+linux.copy.thisstartsthesolstoneappnow = यह अभी solstone ऐप शुरू करता है। सिर्फ़ यह विंडो खोलने से डेटा लेना शुरू नहीं होता।
+
+linux.doctor.failedcount = { $count ->
+    [one] { $count } विफल
+   *[other] { $count } विफल
+    }
+
+linux.doctor.gstreamerelements = { $count ->
+    [one] { $literal1 } एलिमेंट { $elements } नहीं मिला; { $literal2 } और good/base प्लगइन पैकेज इंस्टॉल करें
+   *[other] { $literal1 } एलिमेंट { $elements } नहीं मिले; { $literal2 } और good/base प्लगइन पैकेज इंस्टॉल करें
+    }
+
+linux.doctor.summary = { $ws1 }doctor: 9 जाँच, { $failed }, { $warnings }
+
+linux.doctor.warningcount = { $count ->
+    [one] { $count } चेतावनी
+   *[other] { $count } चेतावनियाँ
+    }
+
+linux.folders.estdays = { $count ->
+    [one] { $display } दिन
+   *[other] { $display } दिन
+    }
+
+linux.folders.estsegments = { $count ->
+    [one] ~{ $display } खंड
+   *[other] ~{ $display } खंड
+    }
+
+linux.folders.estthoughts = { $count ->
+    [one] ~{ $display } विश्लेषण चरण
+   *[other] ~{ $display } विश्लेषण चरण
+    }
+
+linux.folders.oncount = { $count ->
+    [one] { $count } चालू
+   *[other] { $count } चालू
+    }
+
+linux.folders.pageprogresscount = { $count ->
+    [one] { $total } में से { $done } आइटम आपके जर्नल में
+   *[other] { $total } में से { $done } आइटम आपके जर्नल में
+    }
+
+linux.folders.pausedcount = { $count ->
+    [one] { $count } रुका है
+   *[other] { $count } रुके हैं
+    }
+
+linux.folders.previewcontentcount = { $count ->
+    [one] सामग्री वाली { $display } फ़ाइल ({ $size })
+   *[other] सामग्री वाली { $display } फ़ाइलें ({ $size })
+    }
+
+linux.folders.previewmetacount = { $count ->
+    [one] { $display } अन्य फ़ाइल (सिर्फ़ विवरण)
+   *[other] { $display } अन्य फ़ाइलें (सिर्फ़ विवरण)
+    }
+
+linux.folders.previewspancount = { $count ->
+    [one] { $display } आइटम · { $start } से { $end }
+   *[other] { $display } आइटम · { $start } से { $end }
+    }
+
+linux.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $total } में से { $display } आपके जर्नल में
+   *[other] { $folder } · { $total } में से { $display } आपके जर्नल में
+    }
+
+linux.home.allpausedcount = { $count ->
+    [one] रुका ({ $display })
+   *[other] रुके ({ $display })
+    }
+
+linux.home.allrunningcount = { $count ->
+    [one] चुपचाप सक्रिय ({ $display })
+   *[other] चुपचाप सक्रिय ({ $display })
+    }
+
+linux.home.pausedcount = { $count ->
+    [one] { $display } रुका
+   *[other] { $display } रुके
+    }
+
+linux.home.runningcount = { $count ->
+    [one] { $display } चुपचाप सक्रिय
+   *[other] { $display } चुपचाप सक्रिय
+    }
+
+linux.home.runningpausedpair = { $running }, { $paused }
+
+linux.import.filecount = { $count ->
+    [one] { $count } फ़ाइल
+   *[other] { $count } फ़ाइलें
+    }
+
+linux.import.progressqueued = { $count ->
+    [one] { $total } में से { $sent } · { $count } और प्रतीक्षा में
+   *[other] { $total } में से { $sent } · { $count } और प्रतीक्षा में
+    }
+
+linux.import.readyinjournalcount = { $count ->
+    [one] { $count } आपके जर्नल में तैयार
+   *[other] { $count } आपके जर्नल में तैयार
+    }
+
+linux.import.reviewcount = { $count ->
+    [one] { $count } समीक्षा के लिए तैयार
+   *[other] { $count } समीक्षा के लिए तैयार
+    }
+
+linux.import.waitingcount = { $count ->
+    [one] { $count } प्रतीक्षा में
+   *[other] { $count } प्रतीक्षा में
+    }
+
+linux.panel.pausedforminutes = { $count ->
+    [one] { $count } मिनट के लिए रुका है। जल्दी खत्म करने के लिए { $literal1 } resume चलाएँ।
+   *[other] { $count } मिनट के लिए रुका है। जल्दी खत्म करने के लिए { $literal1 } resume चलाएँ।
+    }
+
+linux.pill.syncingcount = { $count ->
+    [one] { $count } सिंक हो रहा है
+   *[other] { $count } सिंक हो रहे हैं
+    }
+
+linux.pill.waitingcount = { $count ->
+    [one] { $count } प्रतीक्षा में
+   *[other] { $count } प्रतीक्षा में
+    }
+
+linux.service.loginstartunchanged = लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी। फिर कोशिश करें।
+
+linux.shell.pauseminutesleft = { $count ->
+    [one] रुका है, { $count } मिनट बाकी
+   *[other] रुका है, { $count } मिनट बाकी
+    }
+
+linux.status.heldoldestdays = { $count ->
+    [one] सबसे पुराना { $count } दिन पहले का
+   *[other] सबसे पुराना { $count } दिन पहले का
+    }
+
+linux.status.heldsegments = { $count ->
+    [one] सहेजे गए: { $count } खंड भेजा नहीं गया
+   *[other] सहेजे गए: { $count } खंड भेजे नहीं गए
+    }
+
+linux.status.heldsummary = { $held }, { $oldest }
+
+linux.terminal.control.oldsegmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } पुराना खंड रोककर रखा गया
+   *[other] { $ws1 }{ $count } पुराने खंड रोककर रखे गए
+    }
+
+linux.terminal.control.segmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } खंड रखा गया
+   *[other] { $ws1 }{ $count } खंड रखे गए
+    }
+
+linux.terminal.control.segmentsunfinishedcount = { $count ->
+    [one] { $ws1 }{ $count } अधूरा खंड टर्मिनल के फिर चलने की प्रतीक्षा में
+   *[other] { $ws1 }{ $count } अधूरे खंड टर्मिनल के फिर चलने की प्रतीक्षा में
+    }
+
+linux.terminal.control.segmentswaitingcount = { $count ->
+    [one] { $ws1 }{ $count } खंड अपलोड की प्रतीक्षा में
+   *[other] { $ws1 }{ $count } खंड अपलोड की प्रतीक्षा में
+    }
+
+linux.terminal.control.tmuxsegmentscount = { $count ->
+    [one] { $ws1 }{ $literal2 } के लिए solstone का { $count } खंड अपलोड की प्रतीक्षा में
+   *[other] { $ws1 }{ $literal2 } के लिए solstone के { $count } खंड अपलोड की प्रतीक्षा में
+    }
+
+linux.tray.connectedwaitingcount = { $count ->
+    [one] कनेक्शन है · { $count } प्रतीक्षा में
+   *[other] कनेक्शन है · { $count } प्रतीक्षा में
+    }
+
+linux.tray.offlinewaitingcount = { $count ->
+    [one] ऑफ़लाइन · { $count } प्रतीक्षा में
+   *[other] ऑफ़लाइन · { $count } प्रतीक्षा में
+    }
+
+linux.window.startatlogin = लॉगिन पर शुरू करें
+
+linux.window.wontstartatlogin = जब आप इस कंप्यूटर पर लॉग इन करेंगे तो solstone ऐप शुरू नहीं होगा। जब यह नहीं चल रहा होता, तो यह कुछ नहीं लेता, टर्मिनल भी नहीं।

@@ -3142,3 +3142,183 @@ linux.welcome.startingdetail = 正在启动 solstone 应用，以便你粘贴配
 linux.desktop.anothercopyisalreadyrunning = solstone 应用的另一个实例已在运行（占用 { $busname }），因此此次未启动。如需查看状态，运行：{ $statuscommand }
 linux.doctor.warnfirefoxsnaprefusedaskagain = 警告{ $ws1 }firefox (snap){ $ws2 }你已设置桌面不允许 firefox 启动 solstone 应用，因此不会从中接收任何内容。如需再次询问，运行：{ $ws3 }{ $command }
 linux.window.startsatlogin = 登录这台电脑时，solstone 应用会启动。
+
+linux.cli.cachedays = { $count ->
+   *[other] 跨 { $count } 天
+    }
+
+linux.cli.cachesegments = { $count ->
+   *[other] { $count } 段
+    }
+
+linux.cli.cachesummary = { $ws1 }{ $segments }（{ $days }），{ $size } MB
+
+linux.cli.incompletesegments = { $count ->
+   *[other] { $ws1 }{ $count } 段未完成
+    }
+
+linux.cli.startatlogin = 登录时启动 solstone 应用：开或关
+
+linux.cli.startatloginnotinstalled = solstone 应用还没有设置为在这台电脑上运行。运行 { $literal1 } 会立即启动它，并在你登录时自动启动。
+
+linux.copy.notesprogress = { $count ->
+   *[other] 你的 journal 中已有 { $sent }/{ $found } 条笔记
+    }
+
+linux.copy.screenshotsprogress = { $count ->
+   *[other] 你的 journal 中已有 { $done }/{ $total } 张截图
+    }
+
+linux.copy.thisstartsthesolstoneappnow = 这会立即启动 solstone 应用。仅打开此窗口不会开始接收。
+
+linux.doctor.failedcount = { $count ->
+   *[other] { $count } 项失败
+    }
+
+linux.doctor.gstreamerelements = { $count ->
+   *[other] 缺少 { $literal1 } 元素 { $elements }；安装 { $literal2 } 和 good/base 插件包
+    }
+
+linux.doctor.summary = { $ws1 }doctor：9 项检查，{ $failed }，{ $warnings }
+
+linux.doctor.warningcount = { $count ->
+   *[other] { $count } 项警告
+    }
+
+linux.folders.estdays = { $count ->
+   *[other] { $display } 天
+    }
+
+linux.folders.estsegments = { $count ->
+   *[other] 约 { $display } 段
+    }
+
+linux.folders.estthoughts = { $count ->
+   *[other] 约 { $display } 次思考
+    }
+
+linux.folders.oncount = { $count ->
+   *[other] { $count } 个已开启
+    }
+
+linux.folders.pageprogresscount = { $count ->
+   *[other] 你的 journal 中已有 { $done }/{ $total } 项
+    }
+
+linux.folders.pausedcount = { $count ->
+   *[other] { $count } 个已暂停
+    }
+
+linux.folders.previewcontentcount = { $count ->
+   *[other] { $display } 个包含内容的文件（{ $size }）
+    }
+
+linux.folders.previewmetacount = { $count ->
+   *[other] { $display } 个其他文件（仅详细信息）
+    }
+
+linux.folders.previewspancount = { $count ->
+   *[other] { $display } 项 · { $start } 至 { $end }
+    }
+
+linux.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · 你的 journal 中已有 { $display }/{ $total }
+    }
+
+linux.home.allpausedcount = { $count ->
+   *[other] 已暂停（{ $display }）
+    }
+
+linux.home.allrunningcount = { $count ->
+   *[other] 安静运行（{ $display }）
+    }
+
+linux.home.pausedcount = { $count ->
+   *[other] { $display } 项已暂停
+    }
+
+linux.home.runningcount = { $count ->
+   *[other] { $display } 项安静运行
+    }
+
+linux.home.runningpausedpair = { $running }，{ $paused }
+
+linux.import.filecount = { $count ->
+   *[other] { $count } 个文件
+    }
+
+linux.import.progressqueued = { $count ->
+   *[other] { $sent }/{ $total } · 另有 { $count } 项等待
+    }
+
+linux.import.readyinjournalcount = { $count ->
+   *[other] { $count } 项已在你的 journal 中就绪
+    }
+
+linux.import.reviewcount = { $count ->
+   *[other] { $count } 项可以检查了
+    }
+
+linux.import.waitingcount = { $count ->
+   *[other] { $count } 项等待
+    }
+
+linux.panel.pausedforminutes = { $count ->
+   *[other] 已暂停 { $count } 分钟。运行 { $literal1 } resume 可提前结束。
+    }
+
+linux.pill.syncingcount = { $count ->
+   *[other] { $count } 项正在同步
+    }
+
+linux.pill.waitingcount = { $count ->
+   *[other] { $count } 项等待
+    }
+
+linux.service.loginstartunchanged = 无法更改登录时启动设置。重试。
+
+linux.shell.pauseminutesleft = { $count ->
+   *[other] 已暂停，剩余 { $count } 分钟
+    }
+
+linux.status.heldoldestdays = { $count ->
+   *[other] 最早 { $count } 天
+    }
+
+linux.status.heldsegments = { $count ->
+   *[other] 暂留：{ $count } 段未发送
+    }
+
+linux.status.heldsummary = { $held }，{ $oldest }
+
+linux.terminal.control.oldsegmentsheldcount = { $count ->
+   *[other] { $ws1 }{ $count } 段旧内容仍暂留
+    }
+
+linux.terminal.control.segmentsheldcount = { $count ->
+   *[other] { $ws1 }{ $count } 段暂留
+    }
+
+linux.terminal.control.segmentsunfinishedcount = { $count ->
+   *[other] { $ws1 }{ $count } 段未完成，等待终端再次运行
+    }
+
+linux.terminal.control.segmentswaitingcount = { $count ->
+   *[other] { $ws1 }{ $count } 段等待上传
+    }
+
+linux.terminal.control.tmuxsegmentscount = { $count ->
+   *[other] { $ws1 }来自 solstone for { $literal2 } 的 { $count } 段内容等待上传
+    }
+
+linux.tray.connectedwaitingcount = { $count ->
+   *[other] 已连接 · { $count } 项等待
+    }
+
+linux.tray.offlinewaitingcount = { $count ->
+   *[other] 离线 · { $count } 项等待
+    }
+
+linux.window.startatlogin = 登录时启动
+
+linux.window.wontstartatlogin = 你登录这台电脑时，solstone 应用不会启动。它未运行时，不会收下任何内容，包括终端。

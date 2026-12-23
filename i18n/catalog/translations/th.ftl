@@ -3111,3 +3111,183 @@ linux.welcome.startingdetail = กำลังเริ่มแอป solstone 
 linux.desktop.anothercopyisalreadyrunning = แอป solstone อีกตัวกำลังทำงานอยู่ (ถือครอง { $busname }) จึงไม่ได้เริ่มตัวนี้ หากต้องการตรวจสอบ ให้รันคำสั่ง: { $statuscommand }
 linux.doctor.warnfirefoxsnaprefusedaskagain = เตือน{ $ws1 }firefox (snap){ $ws2 }คุณตั้งค่าเดสก์ท็อปไม่ให้ firefox เปิดแอป solstone จึงไม่ได้รับข้อมูลจาก firefox หากต้องการให้ถามอีกครั้ง ให้รัน:{ $ws3 }{ $command }
 linux.window.startsatlogin = แอป solstone จะเริ่มทำงานเมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้
+
+linux.cli.cachedays = { $count ->
+   *[other] ในช่วง { $count } วัน
+    }
+
+linux.cli.cachesegments = { $count ->
+   *[other] { $count } ช่วง
+    }
+
+linux.cli.cachesummary = { $ws1 }{ $segments } { $days } { $size } MB
+
+linux.cli.incompletesegments = { $count ->
+   *[other] { $ws1 }ช่วงที่ยังไม่เสร็จ { $count } ช่วง
+    }
+
+linux.cli.startatlogin = เริ่มแอป solstone เมื่อลงชื่อเข้าใช้: on หรือ off
+
+linux.cli.startatloginnotinstalled = แอป solstone ยังไม่ได้ตั้งค่าให้ทำงานบนคอมพิวเตอร์เครื่องนี้ { $literal1 } จะเริ่มแอปตอนนี้และเมื่อคุณลงชื่อเข้าใช้
+
+linux.copy.notesprogress = { $count ->
+   *[other] โน้ต { $sent } จาก { $found } รายการอยู่ใน journal ของคุณ
+    }
+
+linux.copy.screenshotsprogress = { $count ->
+   *[other] ภาพหน้าจอ { $done } จาก { $total } ภาพอยู่ใน journal ของคุณ
+    }
+
+linux.copy.thisstartsthesolstoneappnow = คำสั่งนี้จะเริ่มแอป solstone ทันที การเปิดหน้าต่างนี้เพียงอย่างเดียวจะไม่เริ่มการรับข้อมูล
+
+linux.doctor.failedcount = { $count ->
+   *[other] ไม่ผ่าน { $count } รายการ
+    }
+
+linux.doctor.gstreamerelements = { $count ->
+   *[other] ไม่พบองค์ประกอบ { $literal1 } ชื่อ { $elements } ติดตั้งแพ็กเกจปลั๊กอิน { $literal2 } และ good/base
+    }
+
+linux.doctor.summary = { $ws1 }doctor: ตรวจ 9 รายการ { $failed } { $warnings }
+
+linux.doctor.warningcount = { $count ->
+   *[other] คำเตือน { $count } รายการ
+    }
+
+linux.folders.estdays = { $count ->
+   *[other] { $display } วัน
+    }
+
+linux.folders.estsegments = { $count ->
+   *[other] ~{ $display } ช่วง
+    }
+
+linux.folders.estthoughts = { $count ->
+   *[other] ~{ $display } งานคิด
+    }
+
+linux.folders.oncount = { $count ->
+   *[other] เปิดอยู่ { $count } โฟลเดอร์
+    }
+
+linux.folders.pageprogresscount = { $count ->
+   *[other] { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
+    }
+
+linux.folders.pausedcount = { $count ->
+   *[other] พักอยู่ { $count } โฟลเดอร์
+    }
+
+linux.folders.previewcontentcount = { $count ->
+   *[other] ไฟล์ที่มีเนื้อหา { $display } ไฟล์ ({ $size })
+    }
+
+linux.folders.previewmetacount = { $count ->
+   *[other] ไฟล์อื่น { $display } ไฟล์ (เฉพาะรายละเอียด)
+    }
+
+linux.folders.previewspancount = { $count ->
+   *[other] { $display } รายการ · { $start } ถึง { $end }
+    }
+
+linux.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · { $display } จาก { $total } รายการอยู่ใน journal ของคุณ
+    }
+
+linux.home.allpausedcount = { $count ->
+   *[other] พักอยู่ ({ $display })
+    }
+
+linux.home.allrunningcount = { $count ->
+   *[other] ทำงานเงียบ ๆ ({ $display })
+    }
+
+linux.home.pausedcount = { $count ->
+   *[other] { $display } พักอยู่
+    }
+
+linux.home.runningcount = { $count ->
+   *[other] { $display } ทำงานเงียบ ๆ
+    }
+
+linux.home.runningpausedpair = { $running } · { $paused }
+
+linux.import.filecount = { $count ->
+   *[other] { $count } ไฟล์
+    }
+
+linux.import.progressqueued = { $count ->
+   *[other] { $sent } จาก { $total } · รออีก { $count } ไฟล์
+    }
+
+linux.import.readyinjournalcount = { $count ->
+   *[other] พร้อมใน journal ของคุณ { $count } รายการ
+    }
+
+linux.import.reviewcount = { $count ->
+   *[other] พร้อมให้ตรวจทาน { $count } รายการ
+    }
+
+linux.import.waitingcount = { $count ->
+   *[other] รอส่ง { $count } ไฟล์
+    }
+
+linux.panel.pausedforminutes = { $count ->
+   *[other] พักเป็นเวลา { $count } นาที รัน { $literal1 } resume เพื่อจบการพักก่อนกำหนด
+    }
+
+linux.pill.syncingcount = { $count ->
+   *[other] กำลังซิงก์ { $count } รายการ
+    }
+
+linux.pill.waitingcount = { $count ->
+   *[other] รออยู่ { $count } รายการ
+    }
+
+linux.service.loginstartunchanged = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้ ลองอีกครั้ง
+
+linux.shell.pauseminutesleft = { $count ->
+   *[other] พักอยู่ เหลือ { $count } นาที
+    }
+
+linux.status.heldoldestdays = { $count ->
+   *[other] เก่าสุด { $count } วัน
+    }
+
+linux.status.heldsegments = { $count ->
+   *[other] เก็บไว้: ยังไม่ได้ส่ง { $count } ช่วง
+    }
+
+linux.status.heldsummary = { $held } { $oldest }
+
+linux.terminal.control.oldsegmentsheldcount = { $count ->
+   *[other] { $ws1 }ช่วงเก่าที่เก็บไว้ { $count } ช่วง
+    }
+
+linux.terminal.control.segmentsheldcount = { $count ->
+   *[other] { $ws1 }เก็บไว้ { $count } ช่วง
+    }
+
+linux.terminal.control.segmentsunfinishedcount = { $count ->
+   *[other] { $ws1 }ช่วงที่ยังไม่เสร็จ { $count } ช่วง รอเทอร์มินัลทำงานอีกครั้ง
+    }
+
+linux.terminal.control.segmentswaitingcount = { $count ->
+   *[other] { $ws1 }รออัปโหลด { $count } ช่วง
+    }
+
+linux.terminal.control.tmuxsegmentscount = { $count ->
+   *[other] { $ws1 }ช่วงจาก solstone สำหรับ { $literal2 } รออัปโหลด { $count } ช่วง
+    }
+
+linux.tray.connectedwaitingcount = { $count ->
+   *[other] เชื่อมต่อแล้ว · รออยู่ { $count } รายการ
+    }
+
+linux.tray.offlinewaitingcount = { $count ->
+   *[other] ออฟไลน์ · รออยู่ { $count } รายการ
+    }
+
+linux.window.startatlogin = เริ่มเมื่อลงชื่อเข้าใช้
+
+linux.window.wontstartatlogin = แอป solstone จะไม่เริ่มเมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้ ขณะที่แอปไม่ได้ทำงานอยู่ แอปจะไม่รับข้อมูลใด ๆ รวมถึงเทอร์มินัล

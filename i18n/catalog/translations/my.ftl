@@ -3152,3 +3152,183 @@ linux.welcome.startingdetail = တွဲချိတ်လင့်ခ် ကူ
 linux.desktop.anothercopyisalreadyrunning = solstone အက်ပ်၏ အခြားတစ်ခု လည်ပတ်နေပြီးသား ဖြစ်သဖြင့် (ယင်းက { $busname } ကို ကိုင်ထားသည်) ဤအက်ပ် မစတင်ခဲ့ပါ။ စစ်ဆေးရန် လုပ်ဆောင်ပါ: { $statuscommand }
 linux.doctor.warnfirefoxsnaprefusedaskagain = သတိပေး{ $ws1 }firefox (snap){ $ws2 }firefox မှ solstone အက်ပ်ကို စတင်ခွင့်မပြုရန် ဒက်စတော့တွင် သတ်မှတ်ထားသဖြင့် ၎င်းမှ မည်သည့်အရာမျှ လက်မခံပါ။ ပြန်မေးရန် လုပ်ဆောင်ပါ:{ $ws3 }{ $command }
 linux.window.startsatlogin = ဤကွန်ပျူတာ စနစ်ထဲဝင်သည့်အခါ solstone အက်ပ် စတင်လည်ပတ်မည်။
+
+linux.cli.cachedays = { $count ->
+   *[other] { $count } ရက်အတွင်း
+    }
+
+linux.cli.cachesegments = { $count ->
+   *[other] အပိုင်း { $count } ပိုင်း
+    }
+
+linux.cli.cachesummary = { $ws1 }{ $segments } ({ $days })၊ { $size } MB
+
+linux.cli.incompletesegments = { $count ->
+   *[other] { $ws1 }မပြီးသေးသည့် အပိုင်း { $count } ပိုင်း
+    }
+
+linux.cli.startatlogin = စနစ်ထဲဝင်ချိန်တွင် solstone အက်ပ်ကို စတင်ရန်: on သို့မဟုတ် off
+
+linux.cli.startatloginnotinstalled = solstone အက်ပ်ကို ဤကွန်ပျူတာတွင် လည်ပတ်ရန် မစီစဉ်သတ်မှတ်ရသေးပါ။ { $literal1 } ဖြင့် ယခုနှင့် စနစ်ထဲဝင်ချိန်တွင် စတင်နိုင်သည်။
+
+linux.copy.notesprogress = { $count ->
+   *[other] မှတ်စု { $found } ခုအနက် { $sent } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+linux.copy.screenshotsprogress = { $count ->
+   *[other] မျက်နှာပြင်ပုံ { $total } ပုံအနက် { $done } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+linux.copy.thisstartsthesolstoneappnow = ဤခလုတ်သည် solstone အက်ပ်ကို ယခု စတင်မည်။ ဤဝင်းဒိုးကို ဖွင့်ရုံဖြင့် လက်ခံရရှိမှု မစတင်ပါ။
+
+linux.doctor.failedcount = { $count ->
+   *[other] { $count } ခု မအောင်မြင်ပါ
+    }
+
+linux.doctor.gstreamerelements = { $count ->
+   *[other] { $literal1 } အစိတ်အပိုင်း { $elements } မရှိပါ; { $literal2 } နှင့် good/base ပလပ်အင် ပက်ကေ့ချ်များကို ထည့်သွင်းပါ
+    }
+
+linux.doctor.summary = { $ws1 }doctor: စစ်ဆေးချက် 9 ခု၊ { $failed }၊ { $warnings }
+
+linux.doctor.warningcount = { $count ->
+   *[other] သတိပေးချက် { $count } ခု
+    }
+
+linux.folders.estdays = { $count ->
+   *[other] { $display } ရက်
+    }
+
+linux.folders.estsegments = { $count ->
+   *[other] ~အပိုင်း { $display } ပိုင်း
+    }
+
+linux.folders.estthoughts = { $count ->
+   *[other] ~စဉ်းစားချက် { $display } ခု
+    }
+
+linux.folders.oncount = { $count ->
+   *[other] { $count } ခု ဖွင့်ထားသည်
+    }
+
+linux.folders.pageprogresscount = { $count ->
+   *[other] { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+linux.folders.pausedcount = { $count ->
+   *[other] { $count } ခု ခဏရပ်ထားသည်
+    }
+
+linux.folders.previewcontentcount = { $count ->
+   *[other] အကြောင်းအရာပါသည့် ဖိုင် { $display } ဖိုင် ({ $size })
+    }
+
+linux.folders.previewmetacount = { $count ->
+   *[other] အခြားဖိုင် { $display } ဖိုင် (အသေးစိတ်သာ)
+    }
+
+linux.folders.previewspancount = { $count ->
+   *[other] အရာ { $display } ခု · { $start } မှ { $end }
+    }
+
+linux.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · { $total } ခုအနက် { $display } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+linux.home.allpausedcount = { $count ->
+   *[other] ခဏရပ်ထားသည် ({ $display })
+    }
+
+linux.home.allrunningcount = { $count ->
+   *[other] တိတ်တဆိတ် လည်ပတ်နေသည် ({ $display })
+    }
+
+linux.home.pausedcount = { $count ->
+   *[other] { $display } ခု ခဏရပ်ထား
+    }
+
+linux.home.runningcount = { $count ->
+   *[other] { $display } ခု တိတ်တဆိတ် လည်ပတ်နေသည်
+    }
+
+linux.home.runningpausedpair = { $running }၊ { $paused }
+
+linux.import.filecount = { $count ->
+   *[other] ဖိုင် { $count } ဖိုင်
+    }
+
+linux.import.progressqueued = { $count ->
+   *[other] { $total } အနက် { $sent } · နောက်ထပ် { $count } ခု စောင့်နေသည်
+    }
+
+linux.import.readyinjournalcount = { $count ->
+   *[other] { $count } ခု သင့်ဂျာနယ်ထဲတွင် အဆင်သင့် ရှိသည်
+    }
+
+linux.import.reviewcount = { $count ->
+   *[other] { $count } ခု ပြန်စစ်နိုင်ပြီ
+    }
+
+linux.import.waitingcount = { $count ->
+   *[other] { $count } ခု စောင့်နေသည်
+    }
+
+linux.panel.pausedforminutes = { $count ->
+   *[other] { $count } မိနစ် ခဏရပ်ထားသည်။ စောစော ပြီးဆုံးစေရန် { $literal1 } resume ကို လုပ်ဆောင်ပါ။
+    }
+
+linux.pill.syncingcount = { $count ->
+   *[other] { $count } ခု ဂျာနယ်ထဲ ပို့နေသည်
+    }
+
+linux.pill.waitingcount = { $count ->
+   *[other] { $count } ခု စောင့်နေသည်
+    }
+
+linux.service.loginstartunchanged = စနစ်ထဲဝင်ချိန် စတင်ခြင်းကို ပြောင်းမရပါ။ ထပ်စမ်းပါ။
+
+linux.shell.pauseminutesleft = { $count ->
+   *[other] ခဏရပ်ထားသည်၊ { $count } မိနစ် ကျန်သည်
+    }
+
+linux.status.heldoldestdays = { $count ->
+   *[other] အဟောင်းဆုံး { $count } ရက်
+    }
+
+linux.status.heldsegments = { $count ->
+   *[other] ဆိုင်းထားသည်: အပိုင်း { $count } ပိုင်း မပို့ပါ
+    }
+
+linux.status.heldsummary = { $held }၊ { $oldest }
+
+linux.terminal.control.oldsegmentsheldcount = { $count ->
+   *[other] { $ws1 }အပိုင်းဟောင်း { $count } ပိုင်း ဆိုင်းထားသည်
+    }
+
+linux.terminal.control.segmentsheldcount = { $count ->
+   *[other] { $ws1 }အပိုင်း { $count } ပိုင်း ဆိုင်းထားသည်
+    }
+
+linux.terminal.control.segmentsunfinishedcount = { $count ->
+   *[other] { $ws1 }တာမီနယ် ပြန်လည်ပတ်ရန် စောင့်နေသည့် မပြီးသေးသော အပိုင်း { $count } ပိုင်း
+    }
+
+linux.terminal.control.segmentswaitingcount = { $count ->
+   *[other] { $ws1 }အပ်လုဒ်လုပ်ရန် စောင့်နေသည့် အပိုင်း { $count } ပိုင်း
+    }
+
+linux.terminal.control.tmuxsegmentscount = { $count ->
+   *[other] { $ws1 }{ $literal2 } အတွက် solstone မှ အပိုင်း { $count } ပိုင်း အပ်လုဒ်လုပ်ရန် စောင့်နေသည်
+    }
+
+linux.tray.connectedwaitingcount = { $count ->
+   *[other] ချိတ်ဆက်ထားသည် · { $count } ခု စောင့်နေသည်
+    }
+
+linux.tray.offlinewaitingcount = { $count ->
+   *[other] အော့ဖ်လိုင်း · { $count } ခု စောင့်နေသည်
+    }
+
+linux.window.startatlogin = စနစ်ထဲဝင်ချိန်တွင် စတင်
+
+linux.window.wontstartatlogin = ဤကွန်ပျူတာသို့ စနစ်ထဲဝင်ချိန်တွင် solstone အက်ပ် စတင်မည် မဟုတ်ပါ။ မလည်ပတ်နေစဉ် တာမီနယ် အပါအဝင် မည်သည့်အရာကိုမျှ လက်ခံမည် မဟုတ်ပါ။

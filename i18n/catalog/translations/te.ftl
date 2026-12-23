@@ -3228,3 +3228,223 @@ linux.welcome.startingdetail = మీరు పెయిరింగ్ లి�
 linux.desktop.anothercopyisalreadyrunning = solstone యాప్ మరో కాపీ ఇప్పటికే నడుస్తోంది (అది { $busname } నామాన్ని కలిగి ఉంది), కాబట్టి ఇది స్టార్ట్ కాలేదు. దాని స్థితిని తనిఖీ చేయడానికి ఇది రన్ చేయండి: { $statuscommand }
 linux.doctor.warnfirefoxsnaprefusedaskagain = హెచ్చరిక{ $ws1 }firefox (snap){ $ws2 }firefox ద్వారా solstone యాప్ స్టార్ట్ అవ్వకూడదని మీరు డెస్క్‌టాప్‌లో పెట్టారు, కాబట్టి దాని నుండి ఏదీ స్వీకరించడం లేదు. మళ్ళీ అడగడానికి ఇది రన్ చేయండి:{ $ws3 }{ $command }
 linux.window.startsatlogin = మీరు ఈ కంప్యూటర్‌లో లాగిన్ అయినప్పుడు solstone యాప్ స్టార్ట్ అవుతుంది.
+
+linux.cli.cachedays = { $count ->
+    [one] { $count } రోజులో
+   *[other] { $count } రోజుల్లో
+    }
+
+linux.cli.cachesegments = { $count ->
+    [one] { $count } సెగ్మెంట్
+   *[other] { $count } సెగ్మెంట్‌లు
+    }
+
+linux.cli.cachesummary = { $ws1 }{ $segments } ({ $days }), { $size } MB
+
+linux.cli.incompletesegments = { $count ->
+    [one] { $ws1 }{ $count } అసంపూర్ణ సెగ్మెంట్
+   *[other] { $ws1 }{ $count } అసంపూర్ణ సెగ్మెంట్‌లు
+    }
+
+linux.cli.startatlogin = లాగిన్ అయినప్పుడు solstone యాప్‌ను స్టార్ట్ చేయండి: on లేదా off
+
+linux.cli.startatloginnotinstalled = solstone యాప్ ఇంకా ఈ కంప్యూటర్‌లో నడిచేలా సెటప్ కాలేదు. { $literal1 } దాన్ని ఇప్పుడు, మీరు లాగిన్ అయినప్పుడు స్టార్ట్ చేస్తుంది.
+
+linux.copy.notesprogress = { $count ->
+    [one] { $found } నోట్‌లో { $sent } మీ జర్నల్‌లో
+   *[other] { $found } నోట్‌లలో { $sent } మీ జర్నల్‌లో
+    }
+
+linux.copy.screenshotsprogress = { $count ->
+    [one] { $total } స్క్రీన్‌షాట్‌లో { $done } మీ జర్నల్‌లో
+   *[other] { $total } స్క్రీన్‌షాట్‌లలో { $done } మీ జర్నల్‌లో
+    }
+
+linux.copy.thisstartsthesolstoneappnow = ఇది solstone యాప్‌ను ఇప్పుడే స్టార్ట్ చేస్తుంది. ఈ విండో తెరవడం మాత్రమే స్వీకరణను స్టార్ట్ చేయదు.
+
+linux.doctor.failedcount = { $count ->
+    [one] { $count } విఫలమైంది
+   *[other] { $count } విఫలమయ్యాయి
+    }
+
+linux.doctor.gstreamerelements = { $count ->
+    [one] { $literal1 } ఎలిమెంట్ { $elements } లేదు; { $literal2 }, good/base ప్లగిన్ ప్యాకేజీలను ఇన్‌స్టాల్ చేయండి
+   *[other] { $literal1 } ఎలిమెంట్‌లు { $elements } లేవు; { $literal2 }, good/base ప్లగిన్ ప్యాకేజీలను ఇన్‌స్టాల్ చేయండి
+    }
+
+linux.doctor.summary = { $ws1 }doctor: 9 తనిఖీలు, { $failed }, { $warnings }
+
+linux.doctor.warningcount = { $count ->
+    [one] { $count } హెచ్చరిక
+   *[other] { $count } హెచ్చరికలు
+    }
+
+linux.folders.estdays = { $count ->
+    [one] { $display } రోజు
+   *[other] { $display } రోజులు
+    }
+
+linux.folders.estsegments = { $count ->
+    [one] ~{ $display } సెగ్మెంట్
+   *[other] ~{ $display } సెగ్మెంట్‌లు
+    }
+
+linux.folders.estthoughts = { $count ->
+    [one] ~{ $display } ఆలోచన
+   *[other] ~{ $display } ఆలోచనలు
+    }
+
+linux.folders.oncount = { $count ->
+    [one] { $count } ఆన్‌లో
+   *[other] { $count } ఆన్‌లో
+    }
+
+linux.folders.pageprogresscount = { $count ->
+    [one] { $total } అంశంలో { $done } మీ జర్నల్‌లో
+   *[other] { $total } అంశాలలో { $done } మీ జర్నల్‌లో
+    }
+
+linux.folders.pausedcount = { $count ->
+    [one] { $count } పాజ్‌లో
+   *[other] { $count } పాజ్‌లో
+    }
+
+linux.folders.previewcontentcount = { $count ->
+    [one] కంటెంట్ ఉన్న { $display } ఫైల్ ({ $size })
+   *[other] కంటెంట్ ఉన్న { $display } ఫైల్‌లు ({ $size })
+    }
+
+linux.folders.previewmetacount = { $count ->
+    [one] మరో { $display } ఫైల్ (వివరాలు మాత్రమే)
+   *[other] మరో { $display } ఫైల్‌లు (వివరాలు మాత్రమే)
+    }
+
+linux.folders.previewspancount = { $count ->
+    [one] { $display } అంశం · { $start } నుండి { $end } వరకు
+   *[other] { $display } అంశాలు · { $start } నుండి { $end } వరకు
+    }
+
+linux.folders.tileprogresscount = { $count ->
+    [one] { $folder } · మొత్తం { $total } లో { $display } మీ జర్నల్‌లో ఉంది
+   *[other] { $folder } · మొత్తం { $total } లో { $display } మీ జర్నల్‌లో ఉన్నాయి
+    }
+
+linux.home.allpausedcount = { $count ->
+    [one] పాజ్ అయింది ({ $display })
+   *[other] పాజ్ అయ్యాయి ({ $display })
+    }
+
+linux.home.allrunningcount = { $count ->
+    [one] నిశ్శబ్దంగా నడుస్తోంది ({ $display })
+   *[other] నిశ్శబ్దంగా నడుస్తున్నాయి ({ $display })
+    }
+
+linux.home.pausedcount = { $count ->
+    [one] { $display } పాజ్ అయింది
+   *[other] { $display } పాజ్ అయ్యాయి
+    }
+
+linux.home.runningcount = { $count ->
+    [one] { $display } నిశ్శబ్దంగా నడుస్తోంది
+   *[other] { $display } నిశ్శబ్దంగా నడుస్తున్నాయి
+    }
+
+linux.home.runningpausedpair = { $running }, { $paused }
+
+linux.import.filecount = { $count ->
+    [one] { $count } ఫైల్
+   *[other] { $count } ఫైల్‌లు
+    }
+
+linux.import.progressqueued = { $count ->
+    [one] మొత్తం { $total } లో { $sent } · మరో { $count } వేచి ఉంది
+   *[other] మొత్తం { $total } లో { $sent } · మరో { $count } వేచి ఉన్నాయి
+    }
+
+linux.import.readyinjournalcount = { $count ->
+    [one] { $count } మీ జర్నల్‌లో సిద్ధంగా ఉంది
+   *[other] { $count } మీ జర్నల్‌లో సిద్ధంగా ఉన్నాయి
+    }
+
+linux.import.reviewcount = { $count ->
+    [one] { $count } సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { $count } సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
+    }
+
+linux.import.waitingcount = { $count ->
+    [one] { $count } వేచి ఉంది
+   *[other] { $count } వేచి ఉన్నాయి
+    }
+
+linux.panel.pausedforminutes = { $count ->
+    [one] { $count } నిమిషం పాజ్ అయింది. ముందుగానే ముగించడానికి { $literal1 } resume నడపండి.
+   *[other] { $count } నిమిషాలు పాజ్ అయింది. ముందుగానే ముగించడానికి { $literal1 } resume నడపండి.
+    }
+
+linux.pill.syncingcount = { $count ->
+    [one] { $count } సింక్ అవుతోంది
+   *[other] { $count } సింక్ అవుతున్నాయి
+    }
+
+linux.pill.waitingcount = { $count ->
+    [one] { $count } వేచి ఉంది
+   *[other] { $count } వేచి ఉన్నాయి
+    }
+
+linux.service.loginstartunchanged = లాగిన్ వద్ద స్టార్ట్ చేయడం మార్చడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
+
+linux.shell.pauseminutesleft = { $count ->
+    [one] పాజ్ అయి ఉంది, { $count } ని మిగిలి ఉంది
+   *[other] పాజ్ అయి ఉంది, { $count } ని మిగిలి ఉంది
+    }
+
+linux.status.heldoldestdays = { $count ->
+    [one] పాతది { $count } రోజు
+   *[other] పాతది { $count } రోజులు
+    }
+
+linux.status.heldsegments = { $count ->
+    [one] నిలిచి ఉన్నవి: { $count } సెగ్మెంట్ పంపలేదు
+   *[other] నిలిచి ఉన్నవి: { $count } సెగ్మెంట్‌లు పంపలేదు
+    }
+
+linux.status.heldsummary = { $held }, { $oldest }
+
+linux.terminal.control.oldsegmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } పాత సెగ్మెంట్ నిలిచి ఉంది
+   *[other] { $ws1 }{ $count } పాత సెగ్మెంట్‌లు నిలిచి ఉన్నాయి
+    }
+
+linux.terminal.control.segmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } సెగ్మెంట్ నిలిచి ఉంది
+   *[other] { $ws1 }{ $count } సెగ్మెంట్‌లు నిలిచి ఉన్నాయి
+    }
+
+linux.terminal.control.segmentsunfinishedcount = { $count ->
+    [one] { $ws1 }టర్మినల్ మళ్ళీ నడిచే వరకు { $count } అసంపూర్ణ సెగ్మెంట్ వేచి ఉంది
+   *[other] { $ws1 }టర్మినల్ మళ్ళీ నడిచే వరకు { $count } అసంపూర్ణ సెగ్మెంట్‌లు వేచి ఉన్నాయి
+    }
+
+linux.terminal.control.segmentswaitingcount = { $count ->
+    [one] { $ws1 }{ $count } సెగ్మెంట్ అప్‌లోడ్ కోసం వేచి ఉంది
+   *[other] { $ws1 }{ $count } సెగ్మెంట్‌లు అప్‌లోడ్ కోసం వేచి ఉన్నాయి
+    }
+
+linux.terminal.control.tmuxsegmentscount = { $count ->
+    [one] { $ws1 }{ $literal2 } కోసం solstone నుండి { $count } సెగ్మెంట్ అప్‌లోడ్ కోసం వేచి ఉంది
+   *[other] { $ws1 }{ $literal2 } కోసం solstone నుండి { $count } సెగ్మెంట్‌లు అప్‌లోడ్ కోసం వేచి ఉన్నాయి
+    }
+
+linux.tray.connectedwaitingcount = { $count ->
+    [one] కనెక్ట్ అయి ఉంది · { $count } వేచి ఉంది
+   *[other] కనెక్ట్ అయి ఉంది · { $count } వేచి ఉన్నాయి
+    }
+
+linux.tray.offlinewaitingcount = { $count ->
+    [one] ఆఫ్‌లైన్ · { $count } వేచి ఉంది
+   *[other] ఆఫ్‌లైన్ · { $count } వేచి ఉన్నాయి
+    }
+
+linux.window.startatlogin = లాగిన్ అయినప్పుడు స్టార్ట్ చేయండి
+
+linux.window.wontstartatlogin = మీరు ఈ కంప్యూటర్‌లోకి లాగిన్ అయినప్పుడు solstone యాప్ స్టార్ట్ కాదు. అది నడవకపోతే, టర్మినల్‌తో సహా ఏదీ స్వీకరించదు.
