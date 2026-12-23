@@ -3421,9 +3421,9 @@ linux.home.allpausedcount = { $count ->
     }
 
 linux.home.allrunningcount = { $count ->
-    [one] en curso discretamente ({ $display })
-    [many] en curso discretamente ({ $display })
-   *[other] en curso discretamente ({ $display })
+    [one] funcionando en segundo plano ({ $display })
+    [many] funcionando en segundo plano ({ $display })
+   *[other] funcionando en segundo plano ({ $display })
     }
 
 linux.home.pausedcount = { $count ->
@@ -3433,9 +3433,9 @@ linux.home.pausedcount = { $count ->
     }
 
 linux.home.runningcount = { $count ->
-    [one] { $display } en curso discretamente
-    [many] { $display } en curso discretamente
-   *[other] { $display } en curso discretamente
+    [one] { $display } funcionando en segundo plano
+    [many] { $display } funcionando en segundo plano
+   *[other] { $display } funcionando en segundo plano
     }
 
 linux.home.runningpausedpair = { $running }, { $paused }

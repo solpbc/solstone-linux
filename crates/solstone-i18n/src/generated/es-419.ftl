@@ -1755,9 +1755,9 @@ m6c696e75782e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
 }
 
 m6c696e75782e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] en curso discretamente ({ $display })
-    [many] en curso discretamente ({ $display })
-   *[other] en curso discretamente ({ $display })
+    [one] funcionando en segundo plano ({ $display })
+    [many] funcionando en segundo plano ({ $display })
+   *[other] funcionando en segundo plano ({ $display })
 }
 
 m6c696e75782e686f6d652e646973636f766572796e6f746e6f77 = ahora no
@@ -1781,9 +1781,9 @@ m6c696e75782e686f6d652e706175736564636f756e74 = { $i18nCategory ->
 }
 
 m6c696e75782e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } en curso discretamente
-    [many] { $display } en curso discretamente
-   *[other] { $display } en curso discretamente
+    [one] { $display } funcionando en segundo plano
+    [many] { $display } funcionando en segundo plano
+   *[other] { $display } funcionando en segundo plano
 }
 
 m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }

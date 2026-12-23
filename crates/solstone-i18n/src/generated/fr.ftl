@@ -2134,9 +2134,9 @@ m6c696e75782e696d706f72742e646973636f766572792e786467686f6d65 = aucun dossier T�
 
 m6c696e75782e696d706f72742e65787069726564 = expiré
 
-m6c696e75782e696d706f72742e6578706c616e6174696f6e = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
+m6c696e75782e696d706f72742e6578706c616e6174696f6e = l’app ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
 
-m6c696e75782e696d706f72742e6578706c616e6174696f6e6e6f64726f70 = ajoute les fichiers choisis ici. ton journal détermine leur type.
+m6c696e75782e696d706f72742e6578706c616e6174696f6e6e6f64726f70 = l’app ajoute les fichiers choisis ici. ton journal détermine leur type.
 
 m6c696e75782e696d706f72742e66696c65636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } fichier

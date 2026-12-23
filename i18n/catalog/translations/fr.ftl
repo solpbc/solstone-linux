@@ -1654,7 +1654,7 @@ linux.shell.month.november = novembre
 
 linux.shell.month.december = décembre
 
-linux.import.explanation = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
+linux.import.explanation = l’app ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
 
 linux.import.storeerror = impossible de lire les importations sur cet ordinateur. rien n’a été retiré.
 
@@ -1808,7 +1808,7 @@ linux.sharedsources.cli = Obsidian : { $state }
 
 linux.import.moreimports = autres importations
 
-linux.import.explanationnodrop = ajoute les fichiers choisis ici. ton journal détermine leur type.
+linux.import.explanationnodrop = l’app ajoute les fichiers choisis ici. ton journal détermine leur type.
 
 linux.import.moreimportssub = guides, options et historique des importations dans ton journal
 

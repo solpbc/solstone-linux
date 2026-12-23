@@ -130,7 +130,7 @@ m6c696e75782e6167656e74732e636865636b696e67 = controllo delle sessioni in corso�
 
 m6c696e75782e6167656e74732e636865636b696e6764657461696c = controllo delle tue sessioni di { $agent } in corso…
 
-m6c696e75782e6167656e74732e63686f69636568656c706572 = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattiva.
+m6c696e75782e6167656e74732e63686f69636568656c706572 = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattivata.
 
 m6c696e75782e6167656e74732e636c61756465636f6465627265617468 = l'app di solstone prende ciò che hai scritto in Claude Code insieme alla risposta precedente e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori. i prompt più vecchi delle trascrizioni conservate da Claude Code arrivano senza risposte.
 
@@ -150,13 +150,13 @@ m6c696e75782e6167656e74732e636c692e6f6e61626f7574 = attiva una fonte di agente d
 
 m6c696e75782e6167656e74732e636c692e6f6e636561626f7574 = importa la cronologia esistente una sola volta senza attivare la fonte
 
-m6c696e75782e6167656e74732e636c692e6f6e636573746172746564 = importazione unica della tua cronologia di { $agent } in corso. { $agent } resta disattivo al termine.
+m6c696e75782e6167656e74732e636c692e6f6e636573746172746564 = importazione unica della tua cronologia di { $agent } in corso. { $agent } resta disattivato al termine.
 
 m6c696e75782e6167656e74732e636c692e73746174757361626f7574 = mostra le fonti di agenti di programmazione rilevate e il loro stato
 
 m6c696e75782e6167656e74732e636c692e7374617475736c696e65 = { $agent }: { $state }
 
-m6c696e75782e6167656e74732e636c692e7475726e65646f6666 = { $agent } è disattivo. ciò che è già nel tuo diario resta.
+m6c696e75782e6167656e74732e636c692e7475726e65646f6666 = { $agent } è disattivato. ciò che è già nel tuo diario resta.
 
 m6c696e75782e6167656e74732e636c692e7475726e65646f6e = { $agent } è attivo, inclusa la tua cronologia esistente.
 
@@ -368,7 +368,7 @@ m6c696e75782e636c6970626f6172642e6167656e74696e737472756374696f6e73 = l'app di s
 
 m6c696e75782e636f6e74726f6c2e73637265656e616e64617564696f6e656564796f75726465736b746f7073657373696f6e = schermo e audio: serve la tua sessione desktop, e nessuna è in esecuzione
 
-m6c696e75782e636f6e74726f6c2e736f6c73746f6e65666f72746d75786861646265656e73746f70706564736f = { "  " }solstone per { "tmux" } era stato fermato, quindi il terminale resta disattivo
+m6c696e75782e636f6e74726f6c2e736f6c73746f6e65666f72746d75786861646265656e73746f70706564736f = { "  " }solstone per { "tmux" } era stato fermato, quindi il terminale resta disattivato
 
 m6c696e75782e636f6e74726f6c2e7465726d696e616c686973746f7279636f6e74696e756564 = { "  " }cronologia del terminale: continuata
 
@@ -624,7 +624,7 @@ m6c696e75782e636f70792e6e6f7468696e6777616974696e67676f6573696e746f796f75726a6f7
 
 m6c696e75782e636f70792e6e6f74696365616c65727473 = notifiche su questo computer
 
-m6c696e75782e636f70792e6e6f74696365616c657274736f6666 = disattivo. attivalo per ricevere banner del desktop tramite la tua sessione desktop.
+m6c696e75782e636f70792e6e6f74696365616c657274736f6666 = disattivato. attivalo per ricevere banner del desktop tramite la tua sessione desktop.
 
 m6c696e75782e636f70792e6e6f74696365616c657274736f6e = attivo. le nuove notifiche compaiono come banner del desktop.
 
@@ -668,9 +668,9 @@ m6c696e75782e636f70792e6f6273696469616e7761726e696e67646576696365 = il tuo diari
 
 m6c696e75782e636f70792e6f6273696469616e7761726e696e6764657669636564617465 = il tuo diario ha già un vault chiamato { $vault } da { $device }, aggiornato l'ultima volta { $date }. se continui, le modifiche di entrambi i dispositivi vanno nel tuo diario.
 
-m6c696e75782e636f70792e6f6666 = disattivo
+m6c696e75782e636f70792e6f6666 = disattivato
 
-m6c696e75782e636f70792e6f66666d65616e736e6f6e657468726565676f6573 = disattivo significa che nessuno dei tre va nel tuo diario, qualunque cosa stia facendo il tuo desktop.
+m6c696e75782e636f70792e6f66666d65616e736e6f6e657468726565676f6573 = disattivato significa che nessuno dei tre va nel tuo diario, qualunque cosa stia facendo il tuo desktop.
 
 m6c696e75782e636f70792e6f66696e796f75726a6f75726e616c = { $done } di { $total } nel tuo diario
 
@@ -812,7 +812,7 @@ m6c696e75782e636f70792e7365676d656e74696e74657276616c = intervallo del segmento
 
 m6c696e75782e636f70792e73657474696e6773 = impostazioni
 
-m6c696e75782e636f70792e73657474696e677361637469766974796f6e6c7968656c70 = solo l'attività sul desktop, con lo schermo e il suono disattivi.
+m6c696e75782e636f70792e73657474696e677361637469766974796f6e6c7968656c70 = solo l'attività sul desktop, con lo schermo e il suono disattivati.
 
 m6c696e75782e636f70792e73657474696e67737361766564 = impostazioni salvate.
 
@@ -1050,7 +1050,7 @@ m6c696e75782e646f63746f722e70756c7365617564696f636f6d70617469626c657365727665727
 
 m6c696e75782e646f63746f722e70756c7365617564696f636f6d70617469626c65736572766572756e726561636861626c65787374617274706970 = server compatibile con { "PulseAudio" } non raggiungibile: { $error }; avvia { "PipeWire" } Pulse o { "PulseAudio" }
 
-m6c696e75782e646f63746f722e73637265656e617564696f616e646465736b746f7061637469766974796172656f6666 = schermo, audio e attività sul desktop sono disattivi
+m6c696e75782e646f63746f722e73637265656e617564696f616e646465736b746f7061637469766974796172656f6666 = schermo, audio e attività sul desktop sono disattivati
 
 m6c696e75782e646f63746f722e73657373696f6e62757370726f62656661696c65647873746172746167726170686963616c73657373696f6e = il controllo del bus di sessione non è riuscito: { $error }. avvia una sessione grafica e assicurati che { "xdg-desktop-portal" } sia installato
 
@@ -1062,7 +1062,7 @@ m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c65727
 
 m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c657872756e696e736964656173797374656d64 = { "systemctl --user" } non raggiungibile: { $error }; esegui dentro una sessione utente di systemd
 
-m6c696e75782e646f63746f722e746865676e6f6d65657874656e73696f6e6973696e7374616c6c65646275746f666672756e736f6c73746f6e = l'estensione di { "GNOME" } è installata ma disattiva; esegui { "solstone-linux panel-icon" }
+m6c696e75782e646f63746f722e746865676e6f6d65657874656e73696f6e6973696e7374616c6c65646275746f666672756e736f6c73746f6e = l'estensione di { "GNOME" } è installata ma disattivata; esegui { "solstone-linux panel-icon" }
 
 m6c696e75782e646f63746f722e746865676e6f6d65657874656e73696f6e69736f6e6275746e6f70616e656c69636f6e7965746c6f67 = l'estensione di { "GNOME" } è attiva, ma l'icona del pannello non compare ancora. se non compare, termina la sessione e accedi di nuovo
 
@@ -1261,9 +1261,9 @@ m6c696e75782e666f6c646572732e6d6f756e742e6f66666e6f7465 = leggere un file da un'
 m6c696e75782e666f6c646572732e6d6f756e742e6f6e6e6f7465 = vengono letti pochi file alla volta, solo se possono rientrare nei tipi e nell'intervallo scelti. le copie nella cache dell'unità restano finché l'unità non le elimina.
 
 m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6666 = { $i18nCategory ->
-    [one] { $formatted } file ({ $size }) non può ancora arrivare perché la lettura da questa unità montata è disattiva.
-    [many] { $formatted } di file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattiva.
-   *[other] { $formatted } file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattiva.
+    [one] { $formatted } file ({ $size }) non può ancora arrivare perché la lettura da questa unità montata è disattivata.
+    [many] { $formatted } di file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattivata.
+   *[other] { $formatted } file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattivata.
 }
 
 m6c696e75782e666f6c646572732e6d6f756e742e707265766965776f6e = { $i18nCategory ->
@@ -1281,9 +1281,9 @@ m6c696e75782e666f6c646572732e6d6f756e742e72656164696e67 = { $i18nCategory ->
 m6c696e75782e666f6c646572732e6d6f756e742e746f67676c65 = leggi i file da questa unità montata
 
 m6c696e75782e666f6c646572732e6d6f756e742e77616974696e676f6666 = { $i18nCategory ->
-    [one] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
-    [many] { $formatted } di file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
-   *[other] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
+    [one] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattivata.
+    [many] { $formatted } di file ({ $size }) in attesa perché la lettura da questa unità montata è disattivata.
+   *[other] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattivata.
 }
 
 m6c696e75782e666f6c646572732e6e656564617474656e74696f6e6d616e79 = { $count } cartelle richiedono attenzione
@@ -1292,7 +1292,7 @@ m6c696e75782e666f6c646572732e6e6f726570656174 = gli elementi già nel tuo diario
 
 m6c696e75782e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = da questa cartella non arriva niente finché non confermi.
 
-m6c696e75782e666f6c646572732e6f6666 = questa cartella è disattiva. quello che è già nel tuo diario resta.
+m6c696e75782e666f6c646572732e6f6666 = questa cartella è disattivata. quello che è già nel tuo diario resta.
 
 m6c696e75782e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } attiva
@@ -2028,7 +2028,7 @@ m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6564657461696c73697
 
 m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6564657461696c756e73697a6564 = questo file supera il limite di importazione di { $limit }. se il servizio offre esportazioni più piccole, richiedine una più piccola.
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere il controllo.
+m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere i controlli.
 
 m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = controllo in pausa · l'app di solstone non può accedere a { $folder }
 
@@ -2588,7 +2588,7 @@ m6c696e75782e70616e656c2e746865657874656e73696f6e636f756c646e6f746265646f776e6c6
 
 m6c696e75782e70616e656c2e746865676e6f6d65657874656e73696f6e6973616c72656164796f6e696674686570616e656c69636f6e = l'estensione di { "GNOME" } è già attiva. se l'icona del pannello manca ancora, termina la sessione e accedi di nuovo.
 
-m6c696e75782e70616e656c2e746865676e6f6d65657874656e73696f6e6973696e7374616c6c65646275747475726e65646f66667475726e = l'estensione di { "GNOME" } è installata ma disattiva. attivazione in corso.
+m6c696e75782e70616e656c2e746865676e6f6d65657874656e73696f6e6973696e7374616c6c65646275747475726e65646f66667475726e = l'estensione di { "GNOME" } è installata ma disattivata. attivazione in corso.
 
 m6c696e75782e70616e656c2e74686570616e656c69636f6e657874656e73696f6e6973696e7374616c6c6564627574676e6f6d65686173 = l'estensione dell'icona del pannello è installata, ma { "GNOME" } non l'ha ancora rilevata.
 
@@ -2874,7 +2874,7 @@ m6c696e75782e7368656c6c2e796573746572646179 = ieri
 
 m6c696e75782e73746174652e73746f707065646279616e6572726f7272657374617274696e67 = arresto per un errore, riavvio in corso
 
-m6c696e75782e73746174652e7465726d696e616c69736f6666 = il terminale è disattivo
+m6c696e75782e73746174652e7465726d696e616c69736f6666 = il terminale è disattivato
 
 m6c696e75782e73746174652e7465726d696e616c72756e6e696e67 = running
 
@@ -2956,7 +2956,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e66696e697368696e67 = finishing
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69676e6f72656473657474696e676b6579 = { "  " }impostazione ignorata: { $key }
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69736f6666 = il terminale è disattivo.
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69736f6666 = il terminale è disattivato.
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69736f6e = il terminale è attivo.
 
@@ -2986,11 +2986,11 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7265636f72646d6f76696e67736f6c737
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e617564696f726573746172746170706166746572 = schermo e audio: riavvia l'app dopo aver effettuato l'accesso al desktop su questo computer
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6666 = schermo, audio e attività sul desktop sono disattivi.
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6666 = schermo, audio e attività sul desktop sono disattivati.
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6e = schermo, audio e attività sul desktop sono attivi.
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e6f6666737461747573 = schermo, audio e attività sul desktop: disattivi
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e6f6666737461747573 = schermo, audio e attività sul desktop: disattivati
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64636f756e74 = { $i18nCategory ->
     [one] { "  " }{ NUMBER($count, useGrouping: 0) } segmento trattenuto
@@ -3026,7 +3026,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e65746d75786861736d6
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e65746d75786861736d6f766564736f6c73746f6e65 = solstone per { "tmux" } è stato trasferito. l'app di solstone completerà il resto all'avvio.
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e65746d757869737374696c6c696e7374616c6c6564 = solstone per { "tmux" } è ancora installato su questo computer, quindi il terminale resta disattivo per ora
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e65746d757869737374696c6c696e7374616c6c6564 = solstone per { "tmux" } è ancora installato su questo computer, quindi il terminale resta disattivato per ora
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73746f706f6c64 = arresto della vecchia app in corso
 

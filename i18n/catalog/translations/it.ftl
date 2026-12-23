@@ -214,7 +214,7 @@ linux.clipboard.agentinstructions = l'app di solstone per linux (repository: { $
 
 linux.control.screenandaudioneedyourdesktopsession = schermo e audio: serve la tua sessione desktop, e nessuna è in esecuzione
 
-linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone per { $literal2 } era stato fermato, quindi il terminale resta disattivo
+linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone per { $literal2 } era stato fermato, quindi il terminale resta disattivato
 
 linux.control.terminalhistorycontinued = { $ws1 }cronologia del terminale: continuata
 
@@ -462,9 +462,9 @@ linux.copy.obsidianwarningdevice = il tuo diario ha già un vault chiamato { $va
 
 linux.copy.obsidianwarningdevicedate = il tuo diario ha già un vault chiamato { $vault } da { $device }, aggiornato l'ultima volta { $date }. se continui, le modifiche di entrambi i dispositivi vanno nel tuo diario.
 
-linux.copy.off = disattivo
+linux.copy.off = disattivato
 
-linux.copy.offmeansnonethreegoes = disattivo significa che nessuno dei tre va nel tuo diario, qualunque cosa stia facendo il tuo desktop.
+linux.copy.offmeansnonethreegoes = disattivato significa che nessuno dei tre va nel tuo diario, qualunque cosa stia facendo il tuo desktop.
 
 linux.copy.ofinyourjournal = { $done } di { $total } nel tuo diario
 
@@ -600,7 +600,7 @@ linux.copy.segmentinterval = intervallo del segmento
 
 linux.copy.settings = impostazioni
 
-linux.copy.settingsactivityonlyhelp = solo l'attività sul desktop, con lo schermo e il suono disattivi.
+linux.copy.settingsactivityonlyhelp = solo l'attività sul desktop, con lo schermo e il suono disattivati.
 
 linux.copy.settingssaved = impostazioni salvate.
 
@@ -822,7 +822,7 @@ linux.doctor.pulseaudiocompatibleserverreachable = server compatibile con { $lit
 
 linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = server compatibile con { $literal1 } non raggiungibile: { $error }; avvia { $literal2 } Pulse o { $literal1 }
 
-linux.doctor.screenaudioanddesktopactivityareoff = schermo, audio e attività sul desktop sono disattivi
+linux.doctor.screenaudioanddesktopactivityareoff = schermo, audio e attività sul desktop sono disattivati
 
 linux.doctor.sessionbusprobefailedxstartagraphicalsession = il controllo del bus di sessione non è riuscito: { $error }. avvia una sessione grafica e assicurati che { $literal1 } sia installato
 
@@ -832,7 +832,7 @@ linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } non ra
 
 linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 } non raggiungibile: { $error }; esegui dentro una sessione utente di systemd
 
-linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = l'estensione di { $literal1 } è installata ma disattiva; esegui { $literal2 }
+linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = l'estensione di { $literal1 } è installata ma disattivata; esegui { $literal2 }
 
 linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = l'estensione di { $literal1 } è attiva, ma l'icona del pannello non compare ancora. se non compare, termina la sessione e accedi di nuovo
 
@@ -1286,7 +1286,7 @@ linux.panel.theextensioncouldnotbedownloadedcheckthenetw = non è stato possibil
 
 linux.panel.thegnomeextensionisalreadyonifthepanelicon = l'estensione di { $literal1 } è già attiva. se l'icona del pannello manca ancora, termina la sessione e accedi di nuovo.
 
-linux.panel.thegnomeextensionisinstalledbutturnedoffturn = l'estensione di { $literal1 } è installata ma disattiva. attivazione in corso.
+linux.panel.thegnomeextensionisinstalledbutturnedoffturn = l'estensione di { $literal1 } è installata ma disattivata. attivazione in corso.
 
 linux.panel.thepaneliconextensionisinstalledbutgnomehas = l'estensione dell'icona del pannello è installata, ma { $literal1 } non l'ha ancora rilevata.
 
@@ -1530,7 +1530,7 @@ linux.shell.yesterday = ieri
 
 linux.state.stoppedbyanerrorrestarting = arresto per un errore, riavvio in corso
 
-linux.state.terminalisoff = il terminale è disattivo
+linux.state.terminalisoff = il terminale è disattivato
 
 linux.state.tmuxnotfound = { $literal1 } non si trova
 
@@ -1584,7 +1584,7 @@ linux.terminal.control.couldnotsavethaterror = non è stato possibile salvare qu
 
 linux.terminal.control.ignoredsettingkey = { $ws1 }impostazione ignorata: { $key }
 
-linux.terminal.control.isoff = il terminale è disattivo.
+linux.terminal.control.isoff = il terminale è disattivato.
 
 linux.terminal.control.ison = il terminale è attivo.
 
@@ -1606,11 +1606,11 @@ linux.terminal.control.recordmovingsolstonetmuxcan = il registro dello spostamen
 
 linux.terminal.control.screenaudiorestartappafter = schermo e audio: riavvia l'app dopo aver effettuato l'accesso al desktop su questo computer
 
-linux.terminal.control.screenisoff = schermo, audio e attività sul desktop sono disattivi.
+linux.terminal.control.screenisoff = schermo, audio e attività sul desktop sono disattivati.
 
 linux.terminal.control.screenison = schermo, audio e attività sul desktop sono attivi.
 
-linux.terminal.control.screenoffstatus = schermo, audio e attività sul desktop: disattivi
+linux.terminal.control.screenoffstatus = schermo, audio e attività sul desktop: disattivati
 
 linux.terminal.control.solstoneappdidnotanswer = l'app di solstone non ha risposto in tempo; riprova tra un momento
 
@@ -1628,7 +1628,7 @@ linux.terminal.control.solstonetmuxhasmoved = solstone per { $literal1 } è stat
 
 linux.terminal.control.solstonetmuxhasmovedsolstone = solstone per { $literal1 } è stato trasferito. l'app di solstone completerà il resto all'avvio.
 
-linux.terminal.control.solstonetmuxisstillinstalled = solstone per { $literal1 } è ancora installato su questo computer, quindi il terminale resta disattivo per ora
+linux.terminal.control.solstonetmuxisstillinstalled = solstone per { $literal1 } è ancora installato su questo computer, quindi il terminale resta disattivato per ora
 
 linux.terminal.control.stopold = arresto della vecchia app in corso
 
@@ -1918,7 +1918,7 @@ linux.folders.pausedfolder = hai messo in pausa la sincronizzazione di questa ca
 
 linux.folders.pausedcomputer = le modifiche restano in attesa su questo computer.
 
-linux.folders.off = questa cartella è disattiva. quello che è già nel tuo diario resta.
+linux.folders.off = questa cartella è disattivata. quello che è già nel tuo diario resta.
 
 linux.folders.stays = quello che è già nel tuo diario resta se elimini un file dalla cartella, metti in pausa o disattivi questa fonte.
 
@@ -2049,9 +2049,9 @@ linux.folders.mount.offnote = leggere un file da un'unità montata può scaricar
 linux.folders.mount.onnote = vengono letti pochi file alla volta, solo se possono rientrare nei tipi e nell'intervallo scelti. le copie nella cache dell'unità restano finché l'unità non le elimina.
 
 linux.folders.mount.waitingoff = { $count ->
-    [one] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
-    [many] { $formatted } di file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
-   *[other] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattiva.
+    [one] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattivata.
+    [many] { $formatted } di file ({ $size }) in attesa perché la lettura da questa unità montata è disattivata.
+   *[other] { $formatted } file ({ $size }) in attesa perché la lettura da questa unità montata è disattivata.
     }
 
 linux.folders.mount.reading = { $count ->
@@ -2085,9 +2085,9 @@ linux.folders.mount.holdbackoff = { $count ->
     }
 
 linux.folders.mount.previewoff = { $count ->
-    [one] { $formatted } file ({ $size }) non può ancora arrivare perché la lettura da questa unità montata è disattiva.
-    [many] { $formatted } di file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattiva.
-   *[other] { $formatted } file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattiva.
+    [one] { $formatted } file ({ $size }) non può ancora arrivare perché la lettura da questa unità montata è disattivata.
+    [many] { $formatted } di file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattivata.
+   *[other] { $formatted } file ({ $size }) non possono ancora arrivare perché la lettura da questa unità montata è disattivata.
     }
 
 linux.folders.mount.previewon = { $count ->
@@ -2552,7 +2552,7 @@ linux.import.discovery.oversizedetailsized = { $size } · questo file supera il 
 
 linux.import.discovery.oversizedetailunsized = questo file supera il limite di importazione di { $limit }. se il servizio offre esportazioni più piccole, richiedine una più piccola.
 
-linux.import.discovery.pausedaccessbody = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere il controllo.
+linux.import.discovery.pausedaccessbody = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere i controlli.
 
 linux.import.discovery.pausedaccessheadline = controllo in pausa · l'app di solstone non può accedere a { $folder }
 
@@ -3126,7 +3126,7 @@ linux.addmore.localcodexdesc = ciò che hai scritto in Codex, la risposta preced
 linux.agents.automationwarning = usalo solo per le sessioni in cui scrivi di persona. evitalo se qui un altro strumento controlla o incapsula { $agent }, perché l'input automatizzato sembra uguale al tuo.
 linux.agents.checking = controllo delle sessioni in corso…
 linux.agents.checkingdetail = controllo delle tue sessioni di { $agent } in corso…
-linux.agents.choicehelper = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattiva.
+linux.agents.choicehelper = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattivata.
 linux.agents.claudecodebreath = l'app di solstone prende ciò che hai scritto in Claude Code insieme alla risposta precedente e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori. i prompt più vecchi delle trascrizioni conservate da Claude Code arrivano senza risposte.
 linux.agents.cli.about = gestisci le fonti di sessione Claude Code e Codex
 linux.agents.cli.busyline = elaborazione delle sessioni di { $agent } in corso…
@@ -3136,10 +3136,10 @@ linux.agents.cli.notdetected = nessun registro di sessione di { $agent } trovato
 linux.agents.cli.offabout = disattiva una fonte di agente di programmazione
 linux.agents.cli.onabout = attiva una fonte di agente di programmazione (include la cronologia esistente)
 linux.agents.cli.onceabout = importa la cronologia esistente una sola volta senza attivare la fonte
-linux.agents.cli.oncestarted = importazione unica della tua cronologia di { $agent } in corso. { $agent } resta disattivo al termine.
+linux.agents.cli.oncestarted = importazione unica della tua cronologia di { $agent } in corso. { $agent } resta disattivato al termine.
 linux.agents.cli.statusabout = mostra le fonti di agenti di programmazione rilevate e il loro stato
 linux.agents.cli.statusline = { $agent }: { $state }
-linux.agents.cli.turnedoff = { $agent } è disattivo. ciò che è già nel tuo diario resta.
+linux.agents.cli.turnedoff = { $agent } è disattivato. ciò che è già nel tuo diario resta.
 linux.agents.cli.turnedon = { $agent } è attivo, inclusa la tua cronologia esistente.
 linux.agents.cli.warning = nota: usalo solo per le sessioni in cui scrivi di persona. evitalo se qui un altro strumento controlla o incapsula { $agent }, perché l'input automatizzato sembra uguale al tuo.
 linux.agents.codexbreath = l'app di solstone prende ciò che hai scritto in Codex insieme alla risposta precedente e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori.
@@ -3158,7 +3158,7 @@ linux.agents.waiting = { $count ->
    *[other] { $display } in attesa di sincronizzazione
 }
 linux.copy.noticealerts = notifiche su questo computer
-linux.copy.noticealertsoff = disattivo. attivalo per ricevere banner del desktop tramite la tua sessione desktop.
+linux.copy.noticealertsoff = disattivato. attivalo per ricevere banner del desktop tramite la tua sessione desktop.
 linux.copy.noticealertson = attivo. le nuove notifiche compaiono come banner del desktop.
 linux.copy.noticeapionly = la cronologia delle notifiche non è ancora pronta nel tuo diario. aggiorna il tuo diario per aprirla qui.
 linux.copy.noticedenied = questo computer non può aprire la cronologia delle notifiche.
