@@ -222,7 +222,7 @@ linux.cli.cachexnotcreatedyet = cache:{ $ws1 }{ $value1 } (ainda não criado)
 
 linux.cli.commandoutputexceededitsbound = a saída do comando passou do limite
 
-linux.cli.commandtimedout = tempo esgotado do comando
+linux.cli.commandtimedout = tempo limite do comando esgotado
 
 linux.cli.configupdateerrorx = erro ao atualizar a configuração: { $error }
 
@@ -258,7 +258,7 @@ linux.cli.errorx = Erro: { $error }
 
 linux.cli.howmanyminutestopausefordefaultuntilyouresu = Por quantos minutos pausar (padrão: até você retomar)
 
-linux.cli.installgnomeandkwinactivityhelperassets = instalar os recursos auxiliares de atividade de { $command1 } e { $command2 }
+linux.cli.installgnomeandkwinactivityhelperassets = instalar os recursos do auxiliar de atividade de { $command1 } e { $command2 }
 
 linux.cli.installsystemduserservice = Instalar o serviço de usuário do systemd
 
@@ -288,7 +288,7 @@ linux.cli.screenaudiodesktopactivityoff = tela, áudio e atividade da área de t
 
 linux.cli.segmentdurationinsecondsdefault300 = Duração do segmento em segundos (padrão: 300)
 
-linux.cli.segmentintervalseconds = Segundos de intervalo do segmento
+linux.cli.segmentintervalseconds = Intervalo do segmento em segundos
 
 linux.cli.servicex = { $ws1 }serviço: { $value1 }
 
@@ -298,13 +298,13 @@ linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
 
 linux.cli.settingssavedtox = { $ws1 }Configurações salvas em { $value1 }
 
-linux.cli.setupappalreadyrunning = a configuração não pôde começar porque o app solstone está em execução. pare o app solstone primeiro e tente novamente. nenhuma entrada foi consumida; o estado do app, a configuração e o estado privado não mudaram.
+linux.cli.setupappalreadyrunning = a configuração inicial não pôde começar porque o app solstone está em execução. pare o app solstone primeiro e tente novamente. nenhuma entrada foi consumida; o estado do app, a configuração e o estado privado não mudaram.
 
-linux.cli.setupconfigfailed = a configuração falhou antes do pareamento porque o app solstone não pôde atualizar a própria configuração com segurança.
+linux.cli.setupconfigfailed = a configuração inicial falhou antes do pareamento porque o app solstone não pôde atualizar a própria configuração com segurança.
 
-linux.cli.setupconnectionfailed = a configuração falhou: o app solstone não pôde conectar ao seu diário.
+linux.cli.setupconnectionfailed = a configuração inicial falhou: o app solstone não pôde conectar ao seu diário.
 
-linux.cli.setupfailedx = a configuração falhou: { $error }
+linux.cli.setupfailedx = a configuração inicial falhou: { $error }
 
 linux.cli.setupthegnomepaneliconwherepauseandresumel = configurar o ícone de painel do { $command1 }, onde ficam pausar e retomar
 
@@ -316,7 +316,7 @@ linux.cli.showyourappandjournalversions = mostrar as versões do app e do diári
 
 linux.cli.startatlogin = iniciar o app solstone ao entrar: on ou off
 
-linux.cli.startatloginnotinstalled = o app solstone ainda não está configurado para executar neste computador. { $literal1 } inicia agora e quando você entra.
+linux.cli.startatloginnotinstalled = o app solstone ainda não está configurado para executar neste computador. { $literal1 } inicia o app agora e quando você entrar.
 
 linux.cli.startpaused = Iniciar em pausa
 
@@ -434,7 +434,7 @@ linux.copy.couldntcheckwhetherallyoursettingsweresaved = não foi possível veri
 
 linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = não foi possível verificar se a recepção pausou. verifique o estado antes de tentar novamente.
 
-linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = não foi possível verificar se a recepção retomou. verifique o estado antes de tentar novamente.
+linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = não foi possível verificar se a recepção foi retomada. verifique o estado antes de tentar novamente.
 
 linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = não foi possível verificar se o pareamento terminou. verifique o estado antes de tentar novamente.
 
@@ -494,7 +494,7 @@ linux.copy.d8pickertitle = escolher a pasta em que as suas capturas de tela são
 
 linux.copy.desktopactivity = atividade da área de trabalho
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = a atividade da área de trabalho fica ativada sempre que o app solstone recebe a sua tela, e pausar pausa as duas. o app solstone recebe o app, o título da janela, os endereços web e o tempo ativo ou ocioso que você compartilha com ele, e tudo vai para o seu diário.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = a atividade da área de trabalho fica ativada sempre que o app solstone recebe a sua tela, e pausar pausa as duas. o app solstone recebe o app, o título da janela, os endereços web e o tempo ativo ou inativo que você compartilha com ele, e tudo vai para o seu diário.
 
 linux.copy.doesthismatchyourjournal = este é o seu diário?
 
@@ -558,17 +558,17 @@ linux.copy.journalsetupaction = configurar um diário neste computador
 
 linux.copy.journalsetupfailed = não foi possível preparar o seu diário. execute { $literal1 } em um terminal para ver o que precisa de atenção.
 
-linux.copy.journalsetupinbrowser = termine a configuração no seu navegador.
+linux.copy.journalsetupinbrowser = termine a configuração inicial no seu navegador.
 
 linux.copy.journalsetupinstall = instalar o diário
 
 linux.copy.journalsetupnotinstalled = o diário ainda não está instalado neste computador.
 
-linux.copy.journalsetupopenfailed = o seu diário está preparado, mas o navegador não abriu. execute { $literal1 } em um terminal para terminar a configuração.
+linux.copy.journalsetupopenfailed = o seu diário está preparado, mas o navegador não abriu. execute { $literal1 } em um terminal para terminar a configuração inicial.
 
 linux.copy.journalsetuppreparing = preparando o seu diário…
 
-linux.copy.keepdesktopactivityonwhilepaused = manter a atividade da área de trabalho ativada enquanto em pausa
+linux.copy.keepdesktopactivityonwhilepaused = manter a atividade da área de trabalho ativada durante a pausa
 
 linux.copy.lastchecked = última verificação
 
@@ -602,21 +602,21 @@ linux.copy.norecentlogsareavailableyettryagainafterusi = ainda não há registro
 
 linux.copy.not = não
 
-linux.copy.nothingthiscomputerhaskept = nada do que este computador guardou foi para esse diário por este link. você pode ter colado o link errado, ou algo não está certo. obtenha um novo link de pareamento do seu diário e tente novamente, ou envie um e-mail para { $literal1 } e ajudamos.
+linux.copy.nothingthiscomputerhaskept = nada do que este computador guardou foi para esse diário por este link. você pode ter colado o link errado, ou algo não está certo. obtenha um novo link de pareamento do seu diário e tente novamente, ou envie um e-mail para { $literal1 } e vamos ajudar.
 
 linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = nada do que aguarda vai para o seu diário até você fazer isso.
 
 linux.copy.noticealerts = notificações neste computador
 
-linux.copy.noticealertsoff = desativado. ative isto para receber banners da área de trabalho pela sua sessão de área de trabalho.
+linux.copy.noticealertsoff = desativadas. ative isto para receber banners da área de trabalho pela sua sessão de área de trabalho.
 
-linux.copy.noticealertson = ativado. notificações novas aparecem como banners da área de trabalho.
+linux.copy.noticealertson = ativadas. notificações novas aparecem como banners da área de trabalho.
 
 linux.copy.noticeapionly = o histórico de notificações ainda não está pronto no seu diário. atualize o seu diário para abri-lo aqui.
 
 linux.copy.noticedenied = este computador não pode abrir o histórico de notificações.
 
-linux.copy.noticeheadless = instalações pela linha de comando, sem área de trabalho, não mostram banners. abra o histórico de notificações no seu diário.
+linux.copy.noticeheadless = instalações pela linha de comando, sem área de trabalho, não mostram banners. em vez disso, abra o histórico de notificações no seu diário.
 
 linux.copy.noticehistory = histórico de notificações
 
@@ -638,7 +638,7 @@ linux.copy.notpaired = não pareado
 
 linux.copy.notreachingyourjournalrightnow = o seu diário não está acessível agora
 
-linux.copy.notthisdevice = não neste dispositivo
+linux.copy.notthisdevice = não está neste dispositivo
 
 linux.copy.notyet = ainda não
 
@@ -712,7 +712,7 @@ linux.copy.readsettingsagain = ler as configurações de novo
 
 linux.copy.readthelogsbelowthenchoosewhethertosaveaco = leia os registros abaixo e escolha se quer salvar uma cópia.
 
-linux.copy.readthesolstoneappsrecentlogsbeforesavinga = leia os registros recentes do app solstone antes de salvar uma cópia para um relatório de suporte. nada é enviado daqui.
+linux.copy.readthesolstoneappsrecentlogsbeforesavinga = leia os registros recentes do app solstone antes de salvar uma cópia para um relato de suporte. nada é enviado daqui.
 
 linux.copy.recentlogs = registros recentes
 
@@ -732,11 +732,11 @@ linux.copy.s10counting = verificando…
 
 linux.copy.s10today = começar a partir de hoje
 
-linux.copy.s11 = escolha de quanto tempo atrás começar e depois importe.
+linux.copy.s11 = escolha até onde voltar para começar e depois importe-as.
 
 linux.copy.s12 = não foi possível contar as suas capturas de tela.
 
-linux.copy.s14 = uma captura de tela que já está no seu diário permanece lá se você a apagar da pasta.
+linux.copy.s14 = uma captura de tela que já está no seu diário permanece lá se você a excluir da pasta.
 
 linux.copy.s15 = o que já está no seu diário permanece quando você pausa ou desativa isto.
 
@@ -770,7 +770,7 @@ linux.copy.screen = tela
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = a tela e o áudio ficam em pausa até você retomar. a atividade da área de trabalho continua.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = a tela e o áudio continuam em pausa. a atividade da área de trabalho continua.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = a tela e o áudio ainda entram em pausa. a atividade da área de trabalho continua.
 
 linux.copy.screenaudiodesktopactivity = tela, áudio e atividade da área de trabalho
 
@@ -800,13 +800,13 @@ linux.copy.settingssaved = configurações salvas.
 
 linux.copy.solstoneappcantread = o app solstone não consegue ler este cofre. verifique se a pasta dele está lá e se o disco em que ele fica está conectado. nada muda no seu diário enquanto ele está fora de alcance.
 
-linux.copy.solstoneappcouldntsave = o app solstone não conseguiu salvar a posição neste cofre. verifique se este computador tem espaço livre.
+linux.copy.solstoneappcouldntsave = o app solstone não conseguiu salvar o ponto em que parou neste cofre. verifique se este computador tem espaço livre.
 
 linux.copy.solstoneappdidntfind = o app solstone não encontrou um cofre neste computador. escolha a pasta dele.
 
 linux.copy.solstoneapptakesnotesone = o app solstone recebe as notas de um cofre neste computador. todas vão para o seu diário, e depois cada uma conforme muda. o seu cofre permanece como está.
 
-linux.copy.somenotescouldntgo = algumas notas não puderam ir para o seu diário. o app solstone tenta de novo na próxima vez que inicia.
+linux.copy.somenotescouldntgo = algumas notas não puderam ir para o seu diário. o app solstone tenta de novo na próxima vez que iniciar.
 
 linux.copy.somethingansweredinsteadjournal = algo respondeu no lugar do seu diário
 
@@ -860,7 +860,7 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = a janela precisa do { $lit
 
 linux.copy.thisisjournal = este é o seu diário
 
-linux.copy.thismovessolstonetmuxinto = isto move o solstone para { $literal1 } para este app, e ele para de vez. o que ainda aguarda vai para o seu diário por este app, e o que não pode ir permanece neste computador. se este app ainda não está pareado, ele pareia com o diário que o solstone para { $literal1 } usa.
+linux.copy.thismovessolstonetmuxinto = isto transfere para este app o solstone para { $literal1 }, e ele para de vez. o que ainda aguarda vai para o seu diário por este app, e o que não pode ir permanece neste computador. se este app ainda não está pareado, ele pareia com o diário que o solstone para { $literal1 } usa.
 
 linux.copy.thisstartsthesolstoneappnow = isto inicia o app solstone agora. abrir só esta janela não inicia a recepção.
 
@@ -932,7 +932,7 @@ linux.copy.yoursettingsaresavedrestartthesolstoneappto = as suas configurações
 
 linux.copy.yoursettingschangedoutsidethiswindowreadthem = as suas configurações mudaram fora desta janela. leia-as de novo antes de salvar.
 
-linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = você disse que esta marca não é a mesma que o seu diário mostra. o pareamento atual continua em uso. obtenha um novo link de pareamento do seu diário, ou envie um e-mail para { $literal1 } e ajudamos.
+linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = você disse que esta marca não é a mesma que o seu diário mostra. o pareamento atual continua em uso. obtenha um novo link de pareamento do seu diário, ou envie um e-mail para { $literal1 } e vamos ajudar.
 
 linux.desktop.anothercopyisalreadyrunning = já há uma cópia do app solstone em execução (ela detém { $busname }), então esta não iniciou. para verificá-la, execute: { $statuscommand }
 
@@ -956,7 +956,7 @@ linux.doctor.couldnotstarttheprobex = não foi possível iniciar a sonda: { $err
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } não definido; inicie { $literal2 } a partir da sessão gráfica { $literal3 }
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: 9 verificações, { $failures } falharam, { $warnings } avisos
+linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: 9 verificações, falhas: { $failures }, avisos: { $warnings }
 
 linux.doctor.followingsessionxwayland = seguindo a sessão { $session } (wayland)
 
@@ -964,7 +964,7 @@ linux.doctor.followingsessionxx11onx = seguindo a sessão { $session } (x11 em {
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } precisa de uma extensão; execute { $literal2 }
 
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 } elemento(s) { $value1 } ausente(s); instale os pacotes de plugins { $literal2 } e good/base
+linux.doctor.gstreamerelementsxmissinginstallthepipewirea = elemento(s) de { $literal1 } { $value1 } ausente(s); instale os pacotes de plugins { $literal2 } e good/base
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = a inicialização de { $literal1 } falhou: { $error }; instale { $literal1 } 1.x
 
@@ -974,7 +974,7 @@ linux.doctor.label.fail = falha
 
 linux.doctor.label.gstreamer = gstreamer
 
-linux.doctor.label.na = n/d
+linux.doctor.label.na = n/a
 
 linux.doctor.label.ok = ok
 
@@ -998,7 +998,7 @@ linux.doctor.nodesktopsessionofyoursonthis = não há uma sessão de área de tr
 
 linux.doctor.nodesktopsessionofyoursonthiscomputernothing = não há uma sessão de área de trabalho sua neste computador; a tela e o áudio aguardam até você entrar aqui (uma sessão em que você entra remotamente não conta)
 
-linux.doctor.notapplicablenognomeshellonthesessionbus = não se aplica (nenhum Shell { $literal1 } no barramento de sessão)
+linux.doctor.notapplicablenognomeshellonthesessionbus = não se aplica (nenhum { $literal1 } Shell no barramento de sessão)
 
 linux.doctor.notapplicablenox11display = não se aplica (nenhum display { $literal1 })
 
@@ -1010,7 +1010,7 @@ linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ok{ $ws1 }registro 
 
 linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = ok{ $ws1 }firefox (snap){ $ws2 }com permissão para iniciar o app solstone
 
-linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }firefox (snap){ $ws2 }pede uma vez para deixar que ele inicie o app solstone
+linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }firefox (snap){ $ws2 }pede a sua permissão uma vez para que ele inicie o app solstone
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } não registrado no barramento de sessão; instale ou inicie { $literal2 }
 
@@ -1022,7 +1022,7 @@ linux.doctor.probepanickedinspectservicelogsandretry = a sonda entrou em pânico
 
 linux.doctor.pulseaudiocompatibleserverreachable = servidor compatível com { $literal1 } acessível
 
-linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = servidor compatível com { $literal1 } inacessível: { $error }; inicie o Pulse de { $literal2 } ou { $literal1 }
+linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = servidor compatível com { $literal1 } inacessível: { $error }; inicie o { $literal2 } Pulse ou o { $literal1 }
 
 linux.doctor.screenaudioanddesktopactivityareoff = a tela, o áudio e a atividade da área de trabalho estão desativados
 
@@ -1042,17 +1042,17 @@ linux.doctor.thepaneliconextensionisinstalledlogoutandba = a extensão do ícone
 
 linux.doctor.thisdesktopcanshowthepanelicon = esta área de trabalho pode mostrar o ícone do painel
 
-linux.doctor.timedoutafter2schecktheuserdbussessionand = expirou depois de 2s; verifique a sessão D-Bus de usuário e { $literal1 }
+linux.doctor.timedoutafter2schecktheuserdbussessionand = tempo esgotado após 2s; verifique a sessão D-Bus de usuário e { $literal1 }
 
 linux.doctor.unrecognizedsessiontypexwaylandorx11required = tipo de sessão não reconhecido '{ $value }'; { $literal1 } ou { $literal2 } necessário
 
-linux.doctor.warnbrowserregistrationmissingoroutofdatefor = aviso{ $ws1 }registro do navegador{ $ws2 }ausente ou desatualizado para { $value1 }; inicie o app solstone para gravá-los de novo
+linux.doctor.warnbrowserregistrationmissingoroutofdatefor = aviso{ $ws1 }registro do navegador{ $ws2 }ausente ou desatualizado para { $value1 }; inicie o app solstone para gravá-lo de novo
 
 linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = aviso{ $ws1 }chromium (snap){ $ws2 }não alcança o app solstone; um snap do chromium não tem como iniciá-lo. use chrome, edge ou firefox
 
-linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = aviso{ $ws1 }firefox (snap){ $ws2 }pede uma vez para deixar que ele inicie o app solstone; o doctor não conseguiu ler o que você respondeu
+linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = aviso{ $ws1 }firefox (snap){ $ws2 }pede a sua permissão uma vez para que ele inicie o app solstone; o doctor não conseguiu ler o que você respondeu
 
-linux.doctor.warnfirefoxsnaprefusedaskagain = aviso{ $ws1 }firefox (snap){ $ws2 }você disse à sua área de trabalho para não deixar o firefox iniciar o app solstone, então nada é recebido dele. para que pergunte de novo, execute:{ $ws3 }{ $command }
+linux.doctor.warnfirefoxsnaprefusedaskagain = aviso{ $ws1 }firefox (snap){ $ws2 }você disse à sua área de trabalho para não deixar o firefox iniciar o app solstone, então nada é recebido dele. para receber a pergunta de novo, execute:{ $ws3 }{ $command }
 
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = aviso{ $ws1 }{ $id }{ $ws1 }não alcança o app solstone de dentro de um flatpak; use chrome, edge ou firefox instalado fora do flatpak
 
@@ -1102,7 +1102,7 @@ linux.folders.choosefolder = escolher uma pasta
 
 linux.folders.cli = pastas: { $state }
 
-linux.folders.estgloss = arquivos alterados dentro de 5 minutos compartilham um segmento. arquivos só de detalhes não geram pensamentos.
+linux.folders.estgloss = arquivos alterados dentro de 5 minutos compartilham um segmento. arquivos só de detalhes não consomem pensamentos.
 
 linux.folders.estheading = trabalho estimado no seu diário
 
@@ -1168,14 +1168,14 @@ linux.folders.many = { $count } pastas
 
 linux.folders.missing = { $folder } não está mais neste computador.
 
-linux.folders.mount.confirmaction = ler desta montagem
+linux.folders.mount.confirmaction = ler desta unidade montada
 
-linux.folders.mount.confirmempty = isto permite que o app solstone leia os arquivos desta pasta que possam corresponder às suas escolhas, nesta unidade montada, o que pode baixá-los pela rede, e adicione ao seu diário os que corresponderem. só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. o app solstone remove cada cópia temporária assim que o arquivo está no seu diário, enquanto qualquer cópia que a própria montagem guarda em cache permanece até a montagem limpá-la.
+linux.folders.mount.confirmempty = isto permite que o app solstone leia os arquivos desta pasta que possam corresponder às suas escolhas, nesta unidade montada, o que pode baixá-los pela rede, e adicione ao seu diário os que corresponderem. só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. o app solstone remove cada cópia temporária assim que o arquivo está no seu diário, enquanto qualquer cópia que a própria unidade montada guarda em cache permanece até a unidade montada limpá-la.
 
 linux.folders.mount.confirmsize = { $count ->
-    [one] isto permite que o app solstone leia { $formatted } arquivo (cerca de { $size }) desta unidade montada, o que pode baixá-lo pela rede, e o adicione ao seu diário se corresponder. só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. o app solstone remove a cópia temporária dele assim que o arquivo está no seu diário, enquanto qualquer cópia que a própria montagem guarda em cache permanece até a montagem limpá-la.
-    [many] isto permite que o app solstone leia { $formatted } de arquivos (cerca de { $size }) desta unidade montada, o que pode baixá-los pela rede, e adicione ao seu diário os que corresponderem. só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. o app solstone remove cada cópia temporária assim que o arquivo está no seu diário, enquanto qualquer cópia que a própria montagem guarda em cache permanece até a montagem limpá-la.
-   *[other] isto permite que o app solstone leia { $formatted } arquivos (cerca de { $size }) desta unidade montada, o que pode baixá-los pela rede, e adicione ao seu diário os que corresponderem. só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. o app solstone remove cada cópia temporária assim que o arquivo está no seu diário, enquanto qualquer cópia que a própria montagem guarda em cache permanece até a montagem limpá-la.
+    [one] isto permite que o app solstone leia { $formatted } arquivo (cerca de { $size }) desta unidade montada, o que pode baixá-lo pela rede, e o adicione ao seu diário se corresponder. só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. o app solstone remove a cópia temporária dele assim que o arquivo está no seu diário, enquanto qualquer cópia que a própria unidade montada guarda em cache permanece até a unidade montada limpá-la.
+    [many] isto permite que o app solstone leia { $formatted } de arquivos (cerca de { $size }) desta unidade montada, o que pode baixá-los pela rede, e adicione ao seu diário os que corresponderem. só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. o app solstone remove cada cópia temporária assim que o arquivo está no seu diário, enquanto qualquer cópia que a própria unidade montada guarda em cache permanece até a unidade montada limpá-la.
+   *[other] isto permite que o app solstone leia { $formatted } arquivos (cerca de { $size }) desta unidade montada, o que pode baixá-los pela rede, e adicione ao seu diário os que corresponderem. só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. o app solstone remove cada cópia temporária assim que o arquivo está no seu diário, enquanto qualquer cópia que a própria unidade montada guarda em cache permanece até a unidade montada limpá-la.
 }
 
 linux.folders.mount.confirmtitle = ler arquivos desta unidade montada?
@@ -1183,15 +1183,15 @@ linux.folders.mount.confirmtitle = ler arquivos desta unidade montada?
 linux.folders.mount.heading = arquivos nesta unidade montada
 
 linux.folders.mount.holdbackoff = { $count ->
-    [one] { $formatted } arquivo ({ $size }) aguardando tentar de novo depois de um erro de leitura.
-    [many] { $formatted } de arquivos ({ $size }) aguardando tentar de novo depois de um erro de leitura.
-   *[other] { $formatted } arquivos ({ $size }) aguardando tentar de novo depois de um erro de leitura.
+    [one] { $formatted } arquivo ({ $size }) aguardando uma nova tentativa depois de um erro de leitura.
+    [many] { $formatted } de arquivos ({ $size }) aguardando uma nova tentativa depois de um erro de leitura.
+   *[other] { $formatted } arquivos ({ $size }) aguardando uma nova tentativa depois de um erro de leitura.
 }
 
 linux.folders.mount.holdmetered = { $count ->
-    [one] { $formatted } arquivo ({ $size }) aguardando uma conexão não medida.
-    [many] { $formatted } de arquivos ({ $size }) aguardando uma conexão não medida.
-   *[other] { $formatted } arquivos ({ $size }) aguardando uma conexão não medida.
+    [one] { $formatted } arquivo ({ $size }) aguardando uma conexão não limitada.
+    [many] { $formatted } de arquivos ({ $size }) aguardando uma conexão não limitada.
+   *[other] { $formatted } arquivos ({ $size }) aguardando uma conexão não limitada.
 }
 
 linux.folders.mount.holdpowersaver = { $count ->
@@ -1206,9 +1206,9 @@ linux.folders.mount.holdsleeping = { $count ->
    *[other] { $formatted } arquivos ({ $size }) aguardando este computador acordar.
 }
 
-linux.folders.mount.offnote = ler um arquivo numa unidade montada pode baixá-lo pela rede, então o app solstone espera para ler arquivos da montagem até você ativar isto.
+linux.folders.mount.offnote = ler um arquivo numa unidade montada pode baixá-lo pela rede, então o app solstone não lê arquivos da unidade montada até você ativar isto.
 
-linux.folders.mount.onnote = só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. qualquer cópia que a própria montagem guarda em cache permanece até a montagem limpá-la.
+linux.folders.mount.onnote = só são lidos os arquivos que possam corresponder aos tipos e ao intervalo que você escolheu, alguns de cada vez. qualquer cópia que a própria unidade montada guarda em cache permanece até a unidade montada limpá-la.
 
 linux.folders.mount.previewoff = { $count ->
     [one] { $formatted } arquivo ({ $size }) nesta unidade montada ainda não pode entrar porque a leitura dela está desativada.
@@ -1256,7 +1256,7 @@ linux.folders.overlapbody = arquivos nos dois lugares podem entrar no seu diári
 
 linux.folders.overlapchoose = escolher outra pasta
 
-linux.folders.overlapfact = sobrepõe { $other }.
+linux.folders.overlapfact = se sobrepõe a { $other }.
 
 linux.folders.overlapfolder = a sua pasta { $name }
 
@@ -1302,7 +1302,7 @@ linux.folders.photos.personal = coleção pessoal de fotos
 
 linux.folders.photos.scanolder = analisar fotos mais antigas
 
-linux.folders.photos.setupintro = o app solstone analisa primeiro os detalhes das fotos para o seu diário contar o que há aqui. fotos novas que correspondem chegam daqui para a frente, e as fotos mais antigas continuam como estão até você escolher até onde voltar no seu diário.
+linux.folders.photos.setupintro = o app solstone analisa primeiro os detalhes das fotos para o seu diário contar o que há aqui. fotos novas correspondentes chegam daqui para a frente, e as fotos mais antigas continuam como estão até você escolher até onde voltar no seu diário.
 
 linux.folders.photos.spanactivityonly = este intervalo cobre todo o resto desta pasta. as fotos mais antigas permanecem como estão.
 
@@ -1390,11 +1390,11 @@ linux.folders.removeheading = remover { $folder } do app solstone?
 
 linux.folders.scopenote = inclui subpastas. downloads não terminados aguardam até terminarem; arquivos ocultos são ignorados.
 
-linux.folders.split = { $on } ativadas · { $paused } em pausa
+linux.folders.split = ativadas: { $on } · em pausa: { $paused }
 
 linux.folders.startfromtoday = começar a partir de hoje
 
-linux.folders.stays = o que já está no seu diário permanece se você apagar um arquivo da pasta, pausar ou desativar isto.
+linux.folders.stays = o que já está no seu diário permanece se você excluir um arquivo da pasta, pausar ou desativar isto.
 
 linux.folders.tileprogress = { $folder } · { $done } de { $total } no seu diário
 
@@ -1596,7 +1596,7 @@ linux.health.synchealthofflineheldonthisdevicewillretry = estado da sincronizaç
 
 linux.health.synchealthpairingnotsavedfixthisdevicespair = estado da sincronização: pareamento não salvo; corrija as permissões de pareamento deste dispositivo e reinicie o app solstone
 
-linux.health.synchealthpairingunsaferepairthisdevicespair = estado da sincronização: pareamento inseguro; refaça o pareamento deste dispositivo e reinicie o app solstone
+linux.health.synchealthpairingunsaferepairthisdevicespair = estado da sincronização: pareamento inseguro; repare o pareamento deste dispositivo e reinicie o app solstone
 
 linux.health.synchealthpairthisdevicewithyourjournal = estado da sincronização: pareie este dispositivo com o seu diário
 
@@ -1636,7 +1636,7 @@ linux.health.syncpairingrequiredpairthisdevicewithyourjou = sincronização: par
 
 linux.health.syncpairingunsafe = sincronização: pareamento inseguro
 
-linux.health.syncpairingunsaferepairthisdevicespairingand = sincronização: pareamento inseguro; refaça o pareamento deste dispositivo e reinicie o app solstone
+linux.health.syncpairingunsaferepairthisdevicespairingand = sincronização: pareamento inseguro; repare o pareamento deste dispositivo e reinicie o app solstone
 
 linux.health.syncpairthisdevicewithyourjournal = sincronização: pareie este dispositivo com o seu diário
 
@@ -1686,15 +1686,15 @@ linux.home.discoveryturnon = configurar
 
 linux.home.pausedquietly = em pausa ({ $display })
 
-linux.home.runningandpaused = { $runningDisplay } em execução em silêncio, { $pausedDisplay } em pausa
+linux.home.runningandpaused = { $runningDisplay } em execução silenciosa, { $pausedDisplay } em pausa
 
-linux.home.runningquietly = em execução em silêncio ({ $display })
+linux.home.runningquietly = em execução silenciosa ({ $display })
 
 linux.home.tile.a11y.hint = abre este tile
 
 linux.home.tile.a11y.kind = tile
 
-linux.home.tile.a11y.moved = movido para { $position } de { $count }
+linux.home.tile.a11y.moved = movido para a posição { $position } de { $count }
 
 linux.home.tile.menu.earlier = mover para antes
 
@@ -1782,7 +1782,7 @@ linux.import.discovery.alldismissed = todas as sugestões desta verificação fo
 
 linux.import.discovery.cancelled = verificação cancelada.
 
-linux.import.discovery.checkedheader = { $folder } verificada · { $when }
+linux.import.discovery.checkedheader = pasta { $folder } verificada · { $when }
 
 linux.import.discovery.checkingdetail = lendo nomes de arquivo e listas de arquivos ZIP locais.
 
@@ -1838,11 +1838,11 @@ linux.import.discovery.confirmwithphotoskeepsized = o arquivo inteiro de { $size
 
 linux.import.discovery.confirmwithphotoskeepunsized = o arquivo inteiro vai para o seu diário para processamento de importação, incluindo o Google Fotos. esta importação só importa o Google Keep, nunca o Google Fotos. o seu diário verifica o arquivo e remove a cópia enviada automaticamente quando a importação termina.
 
-linux.import.discovery.defermark = confirme a marca do seu diário antes de verificar exportações. você ainda pode escolher arquivos manualmente.
+linux.import.discovery.defermark = confirme a marca do seu diário antes de procurar exportações. você ainda pode escolher arquivos manualmente.
 
-linux.import.discovery.deferoffline = não foi possível conectar ao seu diário agora, então este app não consegue confirmar quais formatos de exportação ele suporta. escolha arquivos manualmente ou tente novamente quando estiver conectado.
+linux.import.discovery.deferoffline = não foi possível conectar ao seu diário agora, então este app não consegue confirmar quais formatos de exportação ele aceita. escolha arquivos manualmente ou tente novamente quando estiver conectado.
 
-linux.import.discovery.deferunpaired = conecte um diário para encontrar exportações aqui. o seu diário informa a este app quais formatos ele suporta. você ainda pode escolher arquivos manualmente.
+linux.import.discovery.deferunpaired = conecte um diário para encontrar exportações aqui. o seu diário informa a este app quais formatos ele aceita. você ainda pode escolher arquivos manualmente.
 
 linux.import.discovery.deferunsupported = atualize o seu diário para encontrar aqui as exportações compatíveis. você ainda pode escolher arquivos manualmente.
 
@@ -1912,7 +1912,7 @@ linux.import.discovery.mixedcaveattakeout = ZIP misto · escolher isto leva o ar
 
 linux.import.discovery.onetimeaccess = o app solstone não conseguiu abrir { $folder }. verifique as permissões da pasta ou escolha outra pasta.
 
-linux.import.discovery.onetimecloudbody = tente outra pasta neste computador ou escolha o arquivo de exportação você mesmo.
+linux.import.discovery.onetimecloudbody = tente outra pasta neste computador ou escolha por conta própria o arquivo de exportação.
 
 linux.import.discovery.onetimecloudheadline = o app solstone não consegue verificar { $folder }
 
@@ -1920,9 +1920,9 @@ linux.import.discovery.otherheader = verificação única · { $folder }
 
 linux.import.discovery.othersubnote = as verificações repetidas continuam em { $repeatfolder }.
 
-linux.import.discovery.overlaponetime = { $folder } também está sincronizando em pastas. verificar exportações aqui é separado e deixa a sincronização em pastas sem alteração.
+linux.import.discovery.overlaponetime = { $folder } também está sincronizando em pastas. procurar exportações aqui é separado e deixa a sincronização em pastas sem alteração.
 
-linux.import.discovery.overlaprepeat = { $folder } também está sincronizando em pastas. verificar exportações aqui é separado; desativar isto deixa essa pasta sincronizando em pastas.
+linux.import.discovery.overlaprepeat = { $folder } também está sincronizando em pastas. procurar exportações aqui é separado; desativar isto deixa essa pasta sincronizando em pastas.
 
 linux.import.discovery.oversizechip = grande demais
 
@@ -1934,7 +1934,7 @@ linux.import.discovery.pausedaccessbody = as sugestões anteriores ficaram ocult
 
 linux.import.discovery.pausedaccessheadline = verificação em pausa · o app solstone não consegue acessar { $folder }
 
-linux.import.discovery.pausedcloudbody = tente outra pasta neste computador ou escolha você mesmo o arquivo de exportação em { $folder }.
+linux.import.discovery.pausedcloudbody = tente outra pasta neste computador ou escolha por conta própria o arquivo de exportação em { $folder }.
 
 linux.import.discovery.pausedcloudheadline = verificação em pausa · o app solstone não consegue verificar { $folder }
 
@@ -1988,7 +1988,7 @@ linux.import.discovery.repeatoptinnotnow = agora não
 
 linux.import.discovery.scopedefault = verifique { $folder } em busca de exportações que o seu diário pode importar. a verificação lê nomes de arquivo e as listas de arquivos dentro dos arquivos ZIP locais ali, inclusive arquivos ZIP sem relação; o conteúdo das entradas permanece fechado, e nada vai para o seu diário até você escolher um item.
 
-linux.import.discovery.scopemanual = escolha uma pasta local para verificar exportações que o seu diário pode importar. a verificação lê nomes de arquivo e as listas de arquivos dentro dos arquivos ZIP locais ali, inclusive arquivos ZIP sem relação; o conteúdo das entradas permanece fechado, e nada vai para o seu diário até você escolher um item.
+linux.import.discovery.scopemanual = escolha uma pasta local para procurar exportações que o seu diário pode importar. a verificação lê nomes de arquivo e as listas de arquivos dentro dos arquivos ZIP locais ali, inclusive arquivos ZIP sem relação; o conteúdo das entradas permanece fechado, e nada vai para o seu diário até você escolher um item.
 
 linux.import.discovery.skippedbody = o app solstone ignora espaços reservados da nuvem para que nada baixe por conta própria, junto com downloads ativos, links, itens ocultos, arquivos ZIP criptografados ou ilegíveis, arquivos compactados acima do limite de listagem e os itens restantes se uma pasta muito grande atingir o limite da verificação.
 
@@ -2260,11 +2260,11 @@ linux.journalmark.notpairedgetfreshpairing = não pareado. pegue um link de pare
 
 linux.journalmark.pairingcancelledcurrentpairingstays = pareamento cancelado. o seu pareamento atual continua em uso.
 
-linux.journalmark.pairingcancelledgetfreshpairing = pareamento cancelado. pegue um link de pareamento novo no seu diário e pareie de novo quando você estiver pronto.
+linux.journalmark.pairingcancelledgetfreshpairing = pareamento cancelado. pegue um link de pareamento novo no seu diário e pareie de novo quando quiser.
 
 linux.journalmark.pastepairinglinkfromjournal = cole o link de pareamento do seu diário e pressione enter:{ $ws1 }
 
-linux.journalmark.setupfailedpairinglinkwas = a configuração falhou: o link de pareamento não era válido.
+linux.journalmark.setupfailedpairinglinkwas = a configuração inicial falhou: o link de pareamento não era válido.
 
 linux.journalmark.yousaidthismarkdoesn = você disse que esta marca não corresponde à que o seu diário mostra, então este computador não está pareado. você pode ter colado o link errado, ou algo não está certo. pegue um link de pareamento novo no seu diário e pareie de novo, ou envie um e-mail para { $literal1 } e vamos ajudar.
 
@@ -2296,9 +2296,9 @@ linux.metadata.service = app solstone para linux
 
 linux.notification.copied = copiado
 
-linux.notification.screenelementsmissing = o recebimento da tela não pode iniciar: falta { $elements } em { $literal1 }. instale os plugins { $literal2 }, good e base de { $literal1 } com o gerenciador de pacotes e depois escolha tentar novamente na página da tela.
+linux.notification.screenelementsmissing = a recepção da tela não pode iniciar: falta { $elements } em { $literal1 }. instale os plugins { $literal2 }, good e base de { $literal1 } com o gerenciador de pacotes e depois escolha tentar novamente na página da tela.
 
-linux.notification.screenelementsmissingx11 = o recebimento da tela não pode iniciar: falta { $elements } em { $literal1 }. instale os plugins good e base de { $literal1 } com o gerenciador de pacotes e depois escolha tentar novamente na página da tela.
+linux.notification.screenelementsmissingx11 = a recepção da tela não pode iniciar: falta { $elements } em { $literal1 }. instale os plugins good e base de { $literal1 } com o gerenciador de pacotes e depois escolha tentar novamente na página da tela.
 
 linux.pair.abandon = recomeçar o pareamento?
 
@@ -2368,7 +2368,7 @@ linux.pair.onemorestepcheckyourjournalsmarkyourjournal = mais um passo: verifiqu
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = mais um passo: verifique a marca do seu diário.{ $ws1 }{ $ws2 }marca do seu diário: indisponível agora{ $ws1 }{ $ws1 }não foi possível verificar.{ $ws1 }este computador não conseguiu descobrir a marca do seu diário, então não há o que comparar. { $literal3 } só se você tiver certeza de que o link veio do seu diário.{ $ws1 }digite { $literal3 } para parear mesmo assim, ou { $literal4 } para parar:{ $ws1 }
 
-linux.pair.pairingcancellednothingthiscomputerhaskeptwen = pareamento cancelado. nada do que este computador guardou foi para aquele diário por este link. pegue um link de pareamento novo no seu diário e execute a configuração de novo quando você estiver pronto.
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = pareamento cancelado. nada do que este computador guardou foi para aquele diário por este link. pegue um link de pareamento novo no seu diário e execute a configuração inicial de novo quando quiser.
 
 linux.pair.pending = o seu progresso está neste dispositivo. tente novamente para terminar o pareamento.
 
@@ -2382,11 +2382,11 @@ linux.pair.storage = não foi possível ler ou salvar os detalhes do pareamento 
 
 linux.pair.terminal = digite a marca completa da página de rede do seu diário. você pode digitar só as palavras e os números em ordem, com espaços entre eles.
 
-linux.pair.themarkwordsyougavedontmatchthejournalsma = as palavras da marca que você informou não correspondem à marca do diário, então este computador não está pareado, e nada do que ele guardou foi para aquele diário por este link. verifique as palavras, pegue um link de pareamento novo no seu diário e execute a configuração de novo.
+linux.pair.themarkwordsyougavedontmatchthejournalsma = as palavras da marca que você informou não correspondem à marca do diário, então este computador não está pareado, e nada do que ele guardou foi para aquele diário por este link. verifique as palavras, pegue um link de pareamento novo no seu diário e execute a configuração inicial de novo.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks = este computador não conseguiu descobrir a marca do diário, então as palavras que você informou não podem ser comparadas. este computador não está pareado, e nada do que ele guardou foi para aquele diário por este link. pegue um link de pareamento novo no seu diário e execute a configuração em um terminal para decidir você mesmo.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks = este computador não conseguiu descobrir a marca do diário, então as palavras que você informou não podem ser comparadas. este computador não está pareado, e nada do que ele guardou foi para aquele diário por este link. pegue um link de pareamento novo no seu diário e execute a configuração inicial em um terminal para decidir por conta própria.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = este computador não conseguiu descobrir a marca do diário, então as palavras que você informou não podem ser comparadas. aguardando você confirmar a marca do seu diário. nada do que aguarda vai para o seu diário até você fazer isso. execute { $literal1 } em um terminal para decidir você mesmo.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = este computador não conseguiu descobrir a marca do diário, então as palavras que você informou não podem ser comparadas. aguardando você confirmar a marca do seu diário. nada do que aguarda vai para o seu diário até você fazer isso. execute { $literal1 } em um terminal para decidir por conta própria.
 
 linux.pair.unfinished = pareamento não confirmado
 
@@ -2394,9 +2394,9 @@ linux.pair.unknown = não foi possível verificar a conexão
 
 linux.pair.unreadable = não foi possível mostrar a marca do seu diário. tente novamente antes de parear.
 
-linux.pair.whenyourereadyrunsolstonelinuxconfirm = quando você estiver pronto, execute: { $literal1 }
+linux.pair.whenyourereadyrunsolstonelinuxconfirm = quando quiser, execute: { $literal1 }
 
-linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = você disse que esta marca não corresponde à que o seu diário mostra, então este computador não está pareado, e nada do que ele guardou foi para aquele diário por este link. você pode ter colado o link errado, ou algo não está certo. pegue um link de pareamento novo no seu diário e execute a configuração de novo, ou envie um e-mail para { $literal1 } e vamos ajudar.
+linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = você disse que esta marca não corresponde à que o seu diário mostra, então este computador não está pareado, e nada do que ele guardou foi para aquele diário por este link. você pode ter colado o link errado, ou algo não está certo. pegue um link de pareamento novo no seu diário e execute a configuração inicial de novo, ou envie um e-mail para { $literal1 } e vamos ajudar.
 
 linux.panel.couldnotreachthedesktoptocheckwhatitneeds = não foi possível alcançar a área de trabalho para verificar o que ela precisa
 
@@ -2714,11 +2714,11 @@ linux.shell.screenshotcount = { $count ->
    *[other] { $display } capturas de tela
 }
 
-linux.shell.screenstartfailed = o recebimento da tela não pôde iniciar.
+linux.shell.screenstartfailed = a recepção da tela não pôde iniciar.
 
 linux.shell.settingup = configurando
 
-linux.shell.terminalrestarting = o recebimento do terminal não conseguiu continuar em execução.
+linux.shell.terminalrestarting = a recepção do terminal não conseguiu continuar em execução.
 
 linux.shell.terminaltmuxmissing = { $literal1 } não foi encontrado.
 
@@ -2954,9 +2954,9 @@ linux.tray.resumexmremaining = { $count ->
    *[other] retomar ({ $count } minutos restantes)
 }
 
-linux.tray.screenintakecantstart = o recebimento da tela não pode iniciar
+linux.tray.screenintakecantstart = a recepção da tela não pode iniciar
 
-linux.tray.screenintakecouldntstart = o recebimento da tela não pôde iniciar
+linux.tray.screenintakecouldntstart = a recepção da tela não pôde iniciar
 
 linux.tray.screenneedsattention = a tela precisa de atenção
 
@@ -2968,7 +2968,7 @@ linux.tray.tooltip = { $status }{ $break }{ $health }
 
 linux.tray.untiliresume = até eu retomar
 
-linux.tray.waitingforscreenintake = aguardando o recebimento da tela
+linux.tray.waitingforscreenintake = aguardando a recepção da tela
 
 linux.tray.waitingforyourdesktop = aguardando a sua área de trabalho
 
@@ -3114,7 +3114,7 @@ linux.window.kilobytes = { $size } KB
 
 linux.window.lastreached = última chegada
 
-linux.window.lasttakenin = último recebimento
+linux.window.lasttakenin = última recepção
 
 linux.window.leftout = deixado de fora
 
@@ -3156,17 +3156,17 @@ linux.window.screenloginunavailable = não é possível verificar qual sessão e
 
 linux.window.screenloginunavailabledetail = não é possível verificar qual sessão está em primeiro plano. verifique se { $literal1 } está em execução e depois escolha tentar novamente.
 
-linux.window.screenmissingelements = o recebimento da tela não pode iniciar: falta { $elements } em { $literal1 }. instale os plugins { $literal2 }, good e base de { $literal1 } com o gerenciador de pacotes e depois escolha tentar novamente.
+linux.window.screenmissingelements = a recepção da tela não pode iniciar: falta { $elements } em { $literal1 }. instale os plugins { $literal2 }, good e base de { $literal1 } com o gerenciador de pacotes e depois escolha tentar novamente.
 
-linux.window.screenmissingelementsx11 = o recebimento da tela não pode iniciar: falta { $elements } em { $literal1 }. instale os plugins good e base de { $literal1 } com o gerenciador de pacotes e depois escolha tentar novamente.
+linux.window.screenmissingelementsx11 = a recepção da tela não pode iniciar: falta { $elements } em { $literal1 }. instale os plugins good e base de { $literal1 } com o gerenciador de pacotes e depois escolha tentar novamente.
 
-linux.window.screenretrying = o recebimento da tela não iniciou na primeira tentativa. tentando de novo daqui a pouco.
+linux.window.screenretrying = a recepção da tela não iniciou na primeira tentativa. tentando de novo daqui a pouco.
 
 linux.window.screensharingnotallowed = o compartilhamento de tela não foi permitido. escolha tentar novamente para compartilhar a sua tela, ou desative a tela para interromper a atividade da área de trabalho.
 
 linux.window.screensound = o som cobre o seu microfone e o que este computador reproduz. se um não estiver disponível, o outro continua entrando.
 
-linux.window.screenstartfailed = o recebimento da tela não pôde iniciar.
+linux.window.screenstartfailed = a recepção da tela não pôde iniciar.
 
 linux.window.screenunreachable = não é possível alcançar a sua área de trabalho.
 
@@ -3259,9 +3259,9 @@ linux.window.takeoutphotos.cancelconfirm.matched = { $count ->
 }
 
 linux.window.takeoutphotos.cancelconfirm.received = { $count ->
-    [one] { $display } foto já chegou ao seu diário e permanece lá; você pode revisar esta importação ou apagar fotos individuais no seu diário.
-    [many] { $display } de fotos já chegaram ao seu diário e permanecem lá; você pode revisar esta importação ou apagar fotos individuais no seu diário.
-   *[other] { $display } fotos já chegaram ao seu diário e permanecem lá; você pode revisar esta importação ou apagar fotos individuais no seu diário.
+    [one] { $display } foto já chegou ao seu diário e permanece lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
+    [many] { $display } de fotos já chegaram ao seu diário e permanecem lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
+   *[other] { $display } fotos já chegaram ao seu diário e permanecem lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
 }
 
 linux.window.takeoutphotos.cancelconfirm.remaining = { $count ->
@@ -3302,7 +3302,7 @@ linux.window.takeoutphotos.completed.localdups = { $count ->
 
 linux.window.takeoutphotos.completed.maincopyplain = a sua exportação permanece onde está, como a sua cópia principal.
 
-linux.window.takeoutphotos.completed.maincopyreceived = a sua exportação permanece onde está, como a sua cópia principal. você pode revisar esta importação ou apagar fotos individuais no seu diário.
+linux.window.takeoutphotos.completed.maincopyreceived = a sua exportação permanece onde está, como a sua cópia principal. você pode revisar esta importação ou excluir fotos individuais no seu diário.
 
 linux.window.takeoutphotos.completed.matched.allbody = { $count ->
     [one] a { $display } foto escolhida correspondeu a uma foto que já está no seu diário e foi vinculada sem adicionar outra cópia.
@@ -3407,9 +3407,9 @@ linux.window.takeoutphotos.details.unreadable = { $count ->
 }
 
 linux.window.takeoutphotos.details.unsupported = { $count ->
-    [one] { $display } foto em um formato não suportado ignorada
-    [many] { $display } de fotos em formatos não suportados ignoradas
-   *[other] { $display } fotos em formatos não suportados ignoradas
+    [one] { $display } foto em um formato não compatível ignorada
+    [many] { $display } de fotos em formatos não compatíveis ignoradas
+   *[other] { $display } fotos em formatos não compatíveis ignoradas
 }
 
 linux.window.takeoutphotos.discovery.a11y.scanphotos = revisar e analisar fotos de { $name }
@@ -3584,7 +3584,7 @@ linux.window.takeoutphotos.issue.gap.headingsingular = falta a parte { $missing 
 
 linux.window.takeoutphotos.issue.location.body = escolha arquivos ou uma pasta em uma unidade local, não um atalho, alias ou pasta de rede. nada foi copiado.
 
-linux.window.takeoutphotos.issue.location.heading = local de exportação não suportado
+linux.window.takeoutphotos.issue.location.heading = local de exportação não compatível
 
 linux.window.takeoutphotos.issue.mixed.body = escolha partes ZIP ou TGZ distintas e numeradas de uma única exportação do Google Takeout.
 
@@ -3687,9 +3687,9 @@ linux.window.takeoutphotos.scan.unreadableskipped = { $count ->
 }
 
 linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
-    [one] { $display } foto em um formato não suportado ignorada
-    [many] { $display } de fotos em formatos não suportados ignoradas
-   *[other] { $display } fotos em formatos não suportados ignoradas
+    [one] { $display } foto em um formato não compatível ignorada
+    [many] { $display } de fotos em formatos não compatíveis ignoradas
+   *[other] { $display } fotos em formatos não compatíveis ignoradas
 }
 
 linux.window.takeoutphotos.tile.attention = fotos do Google Takeout · abra a importação para ver o motivo
@@ -3760,7 +3760,7 @@ linux.window.terminal = terminal
 
 linux.window.terminalbreath = o app solstone recebe as suas sessões de { $literal1 }, e tudo vai para o seu diário. precisa de { $literal1 } neste computador, e funciona em qualquer sessão de terminal, inclusive quando você entra neste computador via { $literal2 }.
 
-linux.window.terminalrestarting = o recebimento do terminal não conseguiu continuar em execução. escolha tentar novamente.
+linux.window.terminalrestarting = a recepção do terminal não conseguiu continuar em execução. escolha tentar novamente.
 
 linux.window.terminaltmuxmissing = não foi possível encontrar { $literal1 } neste computador. instale { $literal1 } e depois escolha tentar novamente.
 
