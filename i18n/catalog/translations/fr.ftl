@@ -1334,7 +1334,7 @@ linux.about.lastseen = { $journal } · vu pour la dernière fois { $age }
 
 linux.about.now = à l’instant
 
-linux.about.unknown = journal inconnu
+linux.about.unknown = version du journal inconnue
 
 linux.about.version = { $name } { $version }
 

@@ -26,7 +26,7 @@ linux.about.lastseen = { $journal } · visto pela última vez { $age }
 
 linux.about.now = agora há pouco
 
-linux.about.unknown = diário desconhecido
+linux.about.unknown = versão do diário desconhecida
 
 linux.about.version = { $name } { $version }
 

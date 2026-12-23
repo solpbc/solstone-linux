@@ -20,7 +20,7 @@ linux.about.lastseen = { $journal } · พบล่าสุด { $age }
 
 linux.about.now = เมื่อสักครู่
 
-linux.about.unknown = ไม่ทราบว่าเป็น journal ใด
+linux.about.unknown = ไม่ทราบเวอร์ชันของ journal
 
 linux.about.version = { $name } { $version }
 

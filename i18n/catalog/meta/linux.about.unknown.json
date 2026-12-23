@@ -1,6 +1,6 @@
 {
-  "description": "Displayed on the app and journal version card.",
-  "context": "Displayed on the app and journal version card.",
+  "description": "Displayed on the app and journal version card when the journal's version isn't known yet.",
+  "context": "Displayed on the app and journal version card. It means the version of the owner's journal isn't known yet, not that the journal itself is unknown, so translate it as \"journal version unknown\".",
   "surfaces": [
     "linux"
   ],

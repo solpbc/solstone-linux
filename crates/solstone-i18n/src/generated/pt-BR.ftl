@@ -26,7 +26,7 @@ m6c696e75782e61626f75742e6c6173747365656e = { $journal } · visto pela última v
 
 m6c696e75782e61626f75742e6e6f77 = agora há pouco
 
-m6c696e75782e61626f75742e756e6b6e6f776e = diário desconhecido
+m6c696e75782e61626f75742e756e6b6e6f776e = versão do diário desconhecida
 
 m6c696e75782e61626f75742e76657273696f6e = { $name } { $version }
 

@@ -1331,7 +1331,7 @@ linux.about.lastseen = { $journal } · နောက်ဆုံး တွေ့�
 
 linux.about.now = ခုနက
 
-linux.about.unknown = ဂျာနယ်ကို မသိရသေးပါ
+linux.about.unknown = ဂျာနယ် ဗားရှင်း မသိရသေးပါ
 
 linux.about.version = { $name } { $version }
 

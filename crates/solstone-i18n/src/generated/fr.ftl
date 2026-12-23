@@ -26,7 +26,7 @@ m6c696e75782e61626f75742e6c6173747365656e = { $journal } · vu pour la dernière
 
 m6c696e75782e61626f75742e6e6f77 = à l’instant
 
-m6c696e75782e61626f75742e756e6b6e6f776e = journal inconnu
+m6c696e75782e61626f75742e756e6b6e6f776e = version du journal inconnue
 
 m6c696e75782e61626f75742e76657273696f6e = { $name } { $version }
 

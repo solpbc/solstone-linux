@@ -1331,7 +1331,7 @@ linux.about.lastseen = { $journal } · आखिरी बार { $age } दि
 
 linux.about.now = अभी-अभी
 
-linux.about.unknown = जर्नल की जानकारी नहीं है
+linux.about.unknown = जर्नल का वर्शन मालूम नहीं
 
 linux.about.version = { $name } { $version }
 

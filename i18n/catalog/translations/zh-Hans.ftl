@@ -1331,7 +1331,7 @@ linux.about.lastseen = { $journal } · { $age }看到此版本
 
 linux.about.now = 刚刚
 
-linux.about.unknown = journal 未知
+linux.about.unknown = journal 版本未知
 
 linux.about.version = { $name } { $version }
 
