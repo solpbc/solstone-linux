@@ -210,7 +210,7 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = zustimmen, o
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = In dieser Anmeldesitzung läuft bereits eine andere Instanz der solstone-App, daher wurde diese hier nicht gestartet. Beende die andere Instanz und versuch es erneut.
 
-m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = Browser-endpoint ist nicht vertrauenswürdig
+m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = Browser-Endpoint ist nicht vertrauenswürdig
 
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
     [one] über { NUMBER($count, useGrouping: 0) } Tag
@@ -2407,7 +2407,7 @@ m6c696e75782e706169722e6c6f63616c = mit dem Journal auf diesem Computer koppeln?
 
 m6c696e75782e706169722e6c6f63616c636865636b = prüfe die mark in der Ansicht Netzwerk deines Journals, bevor du koppelst.
 
-m6c696e75782e706169722e6c6f63616c6661696c = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
+m6c696e75782e706169722e6c6f63616c6661696c = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter demselben Benutzerkonto und versuch es noch einmal.
 
 m6c696e75782e706169722e6c6f63616c6d69736d61746368 = das Journal auf diesem Computer stimmt nicht mit dem Kopplungslink überein. beginne in deinem Journal erneut.
 
@@ -3284,7 +3284,7 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e63686f6f736
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e636c6f7365 = schließen
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6469736d697373 = verwerfen
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e6469736d697373 = schließen
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e616374696f6e2e646f6e65 = fertig
 

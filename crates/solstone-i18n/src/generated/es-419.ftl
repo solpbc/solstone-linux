@@ -860,7 +860,7 @@ m6c696e75782e636f70792e7468656c6f67707265766965777761736c696d697465646d6f72656c6
 
 m6c696e75782e636f70792e74686570616972696e676368616e6765647768696c65796f7577657265636865636b696e676974736d61726b = la vinculación cambió mientras revisabas su marca. revisa la marca actual antes de confirmar.
 
-m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = la ventana de vinculación se cerró. obtén un enlace de vinculación nuevo de tu diario y luego vuelve a intentarlo.
+m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = se acabó el tiempo para vincular. obtén un enlace de vinculación nuevo de tu diario y luego vuelve a intentarlo.
 
 m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = los cambios se aplican al volver a iniciar la app de solstone.
 
@@ -1922,17 +1922,17 @@ m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b656
 
 m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564 = este archivo va a tu diario para procesarlo al importar. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación, salvo que conservar originales esté activado para este formato en tu diario.
 
-m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f6767657273697a6564 = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Blogger, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f6767657273697a6564 = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
 
-m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f67676572756e73697a6564 = todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Blogger, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f67676572756e73697a6564 = todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
 
-m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f6767657273697a6564 = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep y Blogger, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f6767657273697a6564 = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep y Blogger, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
 
-m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f67676572756e73697a6564 = todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep y Blogger, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f67676572756e73697a6564 = todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep y Blogger, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
 
-m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b65657073697a6564 = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b65657073697a6564 = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
 
-m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570756e73697a6564 = todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570756e73697a6564 = todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
 
 m6c696e75782e696d706f72742e646973636f766572792e64656665726d61726b = confirma la marca de tu diario antes de buscar exportaciones. todavía puedes elegir archivos manualmente.
 
@@ -1980,7 +1980,7 @@ m6c696e75782e696d706f72742e646973636f766572792e6b696e6467656d696e69 = posible ex
 
 m6c696e75782e696d706f72742e646973636f766572792e6b696e646865616c7468 = posible exportación de Apple Health
 
-m6c696e75782e696d706f72742e646973636f766572792e6b696e646a6f75726e616c = posible exportación de Apple Journal
+m6c696e75782e696d706f72742e646973636f766572792e6b696e646a6f75726e616c = posible exportación de la app Diario de Apple
 
 m6c696e75782e696d706f72742e646973636f766572792e6b696e646b656570 = posible exportación de Google Keep
 
@@ -1992,17 +1992,17 @@ m6c696e75782e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $folde
 
 m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP mixto · elegir esto lleva todo el archivo a tu diario para procesarlo al importar; tu diario elimina la copia subida al terminar, salvo que conservar originales esté activado para Gemini.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos, y solo entra Blogger.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Blogger.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos, y solo entra Google Keep.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Google Keep.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos, y solo entran Google Keep y Blogger.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entran Google Keep y Blogger.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572 = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Blogger, nunca Google Photos, y tu diario elimina la copia subida al terminar.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572 = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570 = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep, nunca Google Photos, y tu diario elimina la copia subida al terminar.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570 = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572 = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep y Blogger, nunca Google Photos, y tu diario elimina la copia subida al terminar.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572 = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep y Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
 
 m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = ZIP mixto · elegir esto lleva todo el archivo a tu diario para procesarlo al importar; tu diario elimina la copia subida al terminar.
 
@@ -2044,9 +2044,9 @@ m6c696e75782e696d706f72742e646973636f766572792e726561736f6e67656d696e69 = la lis
 
 m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6865616c7468 = la lista del ZIP coincide con una exportación de Apple Health.
 
-m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c666f6c646572 = la carpeta coincide con la estructura de una exportación de Apple Journal.
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c666f6c646572 = la carpeta coincide con la estructura de una exportación de la app Diario de Apple.
 
-m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c7a6970 = la lista del ZIP coincide con una exportación de Apple Journal.
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c7a6970 = la lista del ZIP coincide con una exportación de la app Diario de Apple.
 
 m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6b656570 = la lista del ZIP coincide con una exportación de Google Keep.
 
@@ -2060,11 +2060,11 @@ m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570 = 
 
 m6c696e75782e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572 = la lista del ZIP coincide con Google Keep y Blogger junto con otros archivos.
 
-m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f73626c6f67676572 = la lista del ZIP coincide con Google Photos y Blogger.
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f73626c6f67676572 = la lista del ZIP coincide con Google Fotos y Blogger.
 
-m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570 = la lista del ZIP coincide con Google Photos y Google Keep.
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570 = la lista del ZIP coincide con Google Fotos y Google Keep.
 
-m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570626c6f67676572 = la lista del ZIP coincide con Google Photos, Google Keep y Blogger.
+m6c696e75782e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570626c6f67676572 = la lista del ZIP coincide con Google Fotos, Google Keep y Blogger.
 
 m6c696e75782e696d706f72742e646973636f766572792e72657065617461637469766569646c65 = revisando { $folder } automáticamente
 
@@ -3586,20 +3586,20 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e61637
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = se examina donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = posible exportación de Google Photos
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = posible exportación de Google Fotos
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = posible exportación de Google Photos · exportación mixta
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = posible exportación de Google Fotos · exportación mixta
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = posible exportación de Google Photos · ZIP mixto
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = posible exportación de Google Fotos · ZIP mixto
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = otros productos de Google Takeout en esta exportación no se importan aquí. para importar otro producto compatible de Google Takeout, solicita una exportación por separado sin Google Photos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = otros productos de Google Takeout en esta exportación no se importan aquí. para importar otro producto compatible de Google Takeout, solicita una exportación por separado sin Google Fotos.
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73 = la lista del ZIP coincide con Google Photos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73 = la lista del ZIP coincide con Google Fotos.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f7367726f7570 = { $i18nCategory ->
-    [one] la lista del ZIP coincide con Google Photos en 1 parte.
-    [many] las listas de los ZIP coinciden con Google Photos en { $display } de partes.
-   *[other] las listas de los ZIP coinciden con Google Photos en { $display } partes.
+    [one] la lista del ZIP coincide con Google Fotos en 1 parte.
+    [many] las listas de los ZIP coinciden con Google Fotos en { $display } de partes.
+   *[other] las listas de los ZIP coinciden con Google Fotos en { $display } partes.
 }
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e626f6479 = la app de solstone no encontró fotos JPEG o PNG elegibles para revisar en esta exportación. tu exportación queda intacta.
@@ -3628,9 +3628,9 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e656e6372797
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e656e637279707465642e68656164696e67 = no se pudo leer el archivo comprimido cifrado
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f6479 = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin atajos, alias ni marcadores de posición de archivos que solo estén en la nube, y vuelve a intentarlo. no se copió nada.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f6479 = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin accesos directos, alias ni marcadores de posición de archivos que solo estén en la nube, y vuelve a intentarlo. no se copió nada.
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f64797061727469616c = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin atajos, alias ni marcadores de posición de archivos que solo estén en la nube, y luego vuelve a escanear para traer las fotos restantes. tu exportación se queda donde está.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f64797061727469616c = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin accesos directos, alias ni marcadores de posición de archivos que solo estén en la nube, y luego vuelve a escanear para traer las fotos restantes. tu exportación se queda donde está.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e6661696c65642e666f6c6465722e68656164696e67 = no se pudo leer esta carpeta de exportación
 
@@ -3750,7 +3750,7 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e68656
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6761702e68656164696e6773696e67756c6172 = falta la parte { $missing }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e626f6479 = elige archivos o una carpeta en una unidad local, no un atajo, un alias ni una carpeta de red. no se copió nada.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e626f6479 = elige archivos o una carpeta en una unidad local, no un acceso directo, un alias ni una carpeta de red. no se copió nada.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e68656164696e67 = ubicación de exportación no compatible
 
@@ -3758,11 +3758,11 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6d697865642e6
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6d697865642e68656164696e67 = estas partes no se pueden escanear juntas
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479 = la app de solstone no encontró una exportación de Google Photos en lo que elegiste. tus archivos quedan intactos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479 = la app de solstone no encontró una exportación de Google Fotos en lo que elegiste. tus archivos quedan intactos.
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479737567676573746564 = esto parece { $kind } y no Google Photos. elígelo con "elegir archivos…" en su lugar.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479737567676573746564 = esto parece { $kind } y no Google Fotos. elígelo con "elegir archivos…" en su lugar.
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67 = no se encontró Google Photos aquí
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67 = no se encontró Google Fotos aquí
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e626f6479 = puedes elegir hasta 128 partes del archivo comprimido a la vez, por lo que se anuló esta selección, incluidas las partes elegidas antes. vuelve a elegir todas las partes en lotes de hasta 128, usando "agregar más partes…" antes de iniciar un solo escaneo. este límite no significa que necesites una exportación nueva, y las importaciones anteriores y cualquier importación en pausa permanecen intactas.
 

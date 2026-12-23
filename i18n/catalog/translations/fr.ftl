@@ -1050,7 +1050,7 @@ linux.sync.checkingjournal = vérification du journal en cours...
 
 linux.sync.checkingx = vérification de { $day } en cours...
 
-linux.sync.probingjournal = sonde du journal en cours...
+linux.sync.probingjournal = test de connexion au journal en cours...
 
 linux.sync.syncing = synchronisation en cours...
 
@@ -1453,15 +1453,15 @@ linux.screenshots.unreadablecount = { $count ->
 }
 
 linux.sync.probefailednextinxs = { $count ->
-    [one] échec de la sonde, prochaine dans { $count } seconde
-    [many] échec de la sonde, prochaine dans { $count } de secondes
-    *[other] échec de la sonde, prochaine dans { $count } secondes
+    [one] échec du test de connexion, prochain test dans { $count } seconde
+    [many] échec du test de connexion, prochain test dans { $count } de secondes
+    *[other] échec du test de connexion, prochain test dans { $count } secondes
 }
 
 linux.sync.xsuntilprobe = { $count ->
-    [one] { $count } seconde avant la sonde
-    [many] { $count } de secondes avant la sonde
-    *[other] { $count } secondes avant la sonde
+    [one] test de connexion dans { $count } seconde
+    [many] test de connexion dans { $count } de secondes
+    *[other] test de connexion dans { $count } secondes
 }
 
 linux.tray.pausedxmremaining = { $count ->
@@ -2310,7 +2310,7 @@ linux.folders.photos.scanolder = analyser les photos plus anciennes
 
 linux.folders.photos.setupintro = l’app solstone analyse d’abord les détails des photos pour que ton journal compte ce qui se trouve ici. les nouvelles photos correspondantes arrivent à partir de maintenant, et les plus anciennes restent telles quelles jusqu’à ce que tu choisisses dans ton journal jusqu’où remonter.
 
-linux.folders.photos.spanactivityonly = cette plage couvre tout le reste dans ce dossier. les photos plus anciennes restent telles quelles.
+linux.folders.photos.spanactivityonly = cette période couvre tout le reste dans ce dossier. les photos plus anciennes restent telles quelles.
 
 linux.folders.photos.status =
     { $count ->
@@ -3033,17 +3033,17 @@ linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->
 }
 linux.window.takeoutphotos.unsupported.body = ton journal a besoin d’une mise à jour pour choisir des photos à partir d’une analyse Google Takeout sur place. ton exportation reste à sa place et n’est pas copiée.
 linux.window.takeoutphotos.unsupported.heading = mets ton journal à jour pour importer les photos Google Takeout
-linux.window.takeoutphotos.discovery.kindphotos = exportation Google Photos possible
-linux.window.takeoutphotos.discovery.kindphotosmixedzip = exportation Google Photos possible · ZIP mixte
-linux.window.takeoutphotos.discovery.kindphotosmixedexport = exportation Google Photos possible · exportation mixte
+linux.window.takeoutphotos.discovery.kindphotos = export Google Photos possible
+linux.window.takeoutphotos.discovery.kindphotosmixedzip = export Google Photos possible · ZIP mixte
+linux.window.takeoutphotos.discovery.kindphotosmixedexport = export Google Photos possible · export mixte
 linux.window.takeoutphotos.discovery.reasonphotos = la liste du ZIP correspond à Google Photos.
 linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
     [one] la liste du ZIP correspond à Google Photos dans { $display } partie.
     [many] les listes des ZIP correspondent à Google Photos sur { $display } de parties.
    *[other] les listes des ZIP correspondent à Google Photos sur { $display } parties.
 }
-linux.window.takeoutphotos.discovery.guarantee = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton exportation reste la copie principale.
-linux.window.takeoutphotos.discovery.mixedcaveat = les autres produits Google Takeout de cette exportation ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande une exportation séparée sans Google Photos.
+linux.window.takeoutphotos.discovery.guarantee = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton export reste la copie principale.
+linux.window.takeoutphotos.discovery.mixedcaveat = les autres produits Google Takeout de cet export ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande un export séparé sans Google Photos.
 linux.window.takeoutphotos.discovery.action.scanphotos = analyser les photos…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = vérifier et analyser les photos depuis { $name }
 linux.import.recent.arrived.plain.a11y = { $name }, arrivé dans ton journal, { $when }.

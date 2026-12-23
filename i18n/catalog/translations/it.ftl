@@ -1416,7 +1416,7 @@ linux.shell.activitystillon = l'attività è ancora attiva.
 
 linux.shell.afternoon = buon pomeriggio
 
-linux.shell.amountsince = { $total }, dal { $date }
+linux.shell.amountsince = { $total }, dal giorno { $date }
 
 linux.shell.attention = richiede attenzione
 
@@ -1500,7 +1500,7 @@ linux.shell.pagecount = { $count ->
    *[other] { $display } pagine
     }
 
-linux.shell.readytosetup = pronto per configurare
+linux.shell.readytosetup = pronta da configurare
 
 linux.shell.screenmissingplugin = manca un plugin di { $literal1 }.
 
@@ -2030,7 +2030,7 @@ linux.folders.previewfailed = non è stato possibile leggere questa cartella per
 
 linux.folders.bringinolder = importa i file meno recenti
 
-linux.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nella pagina di stato del tuo diario.
+linux.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nella pagina stato del tuo diario.
 
 linux.folders.missing = { $folder } non è più su questo computer.
 
@@ -2472,7 +2472,7 @@ linux.import.discovery.deferunsupported = aggiorna il tuo diario per trovare esp
 
 linux.import.discovery.detailsb1 = guarda solo i file direttamente nella cartella scelta e gli elenchi di file nei file ZIP locali presenti.
 
-linux.import.discovery.detailsb2 = non legge mai il contenuto delle voci, non estrae archivi e non invia nomi di file, percorsi o corrispondenze fuori da questo computer.
+linux.import.discovery.detailsb2 = non legge mai il contenuto degli elementi, non estrae archivi e non invia nomi di file, percorsi o corrispondenze fuori da questo computer.
 
 linux.import.discovery.detailsb3 = salta i segnaposto solo cloud, i download attivi, i file nascosti, i collegamenti e gli archivi crittografati o illeggibili.
 
@@ -2527,21 +2527,21 @@ linux.import.discovery.actionimportkeepblogger = importa Google Keep e Blogger�
 linux.import.discovery.a11yimportkeep = importa Google Keep da { $name }
 linux.import.discovery.a11yimportblogger = importa Blogger da { $name }
 linux.import.discovery.a11yimportkeepblogger = importa Google Keep e Blogger da { $name }
-linux.import.discovery.reasonphotoskeep = l'elenco ZIP corrisponde a Google Photos e Google Keep.
-linux.import.discovery.reasonphotosblogger = l'elenco ZIP corrisponde a Google Photos e Blogger.
-linux.import.discovery.reasonphotoskeepblogger = l'elenco ZIP corrisponde a Google Photos, Google Keep e Blogger.
-linux.import.discovery.mixedcaveatphotosdualkeep = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Google Keep, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso, e arriva solo Google Keep.
-linux.import.discovery.mixedcaveatphotosdualblogger = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Blogger, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso, e arriva solo Blogger.
-linux.import.discovery.mixedcaveatphotosdualkeepblogger = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Google Keep e Blogger, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso, e arrivano solo Google Keep e Blogger.
-linux.import.discovery.mixedcaveatphotosnoteskeep = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep, mai Google Photos, e il tuo diario rimuove la copia caricata al termine.
-linux.import.discovery.mixedcaveatphotosnotesblogger = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Blogger, mai Google Photos, e il tuo diario rimuove la copia caricata al termine.
-linux.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep e Blogger, mai Google Photos, e il tuo diario rimuove la copia caricata al termine.
-linux.import.discovery.confirmwithphotoskeepsized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
-linux.import.discovery.confirmwithphotoskeepunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
-linux.import.discovery.confirmwithphotosbloggersized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Blogger, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
-linux.import.discovery.confirmwithphotosbloggerunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Blogger, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
-linux.import.discovery.confirmwithphotoskeepbloggersized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep e Blogger, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
-linux.import.discovery.confirmwithphotoskeepbloggerunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep e Blogger, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+linux.import.discovery.reasonphotoskeep = l'elenco ZIP corrisponde a Google Foto e Google Keep.
+linux.import.discovery.reasonphotosblogger = l'elenco ZIP corrisponde a Google Foto e Blogger.
+linux.import.discovery.reasonphotoskeepblogger = l'elenco ZIP corrisponde a Google Foto, Google Keep e Blogger.
+linux.import.discovery.mixedcaveatphotosdualkeep = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Google Keep, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso, e arriva solo Google Keep.
+linux.import.discovery.mixedcaveatphotosdualblogger = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Blogger, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso, e arriva solo Blogger.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Google Keep e Blogger, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso, e arrivano solo Google Keep e Blogger.
+linux.import.discovery.mixedcaveatphotosnoteskeep = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Google Keep, mai Google Foto, e il tuo diario rimuove la copia caricata al termine.
+linux.import.discovery.mixedcaveatphotosnotesblogger = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Blogger, mai Google Foto, e il tuo diario rimuove la copia caricata al termine.
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Google Keep e Blogger, mai Google Foto, e il tuo diario rimuove la copia caricata al termine.
+linux.import.discovery.confirmwithphotoskeepsized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Google Keep, mai Google Foto. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+linux.import.discovery.confirmwithphotoskeepunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Google Keep, mai Google Foto. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+linux.import.discovery.confirmwithphotosbloggersized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Blogger, mai Google Foto. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+linux.import.discovery.confirmwithphotosbloggerunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Blogger, mai Google Foto. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+linux.import.discovery.confirmwithphotoskeepbloggersized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Google Keep e Blogger, mai Google Foto. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Foto incluso. questa importazione prende solo Google Keep e Blogger, mai Google Foto. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
 linux.import.discovery.confirmbtnsendentire = invia intero file
 
 linux.import.discovery.onetimeaccess = l'app di solstone non è riuscita ad aprire { $folder }. controlla i permessi della cartella o scegli un'altra cartella.
@@ -2780,7 +2780,7 @@ linux.window.takeoutphotos.completed.received.single = { $count ->
     [many] { $display } di foto sono arrivate nel tuo diario ({ $date }).
    *[other] { $display } foto sono arrivate nel tuo diario ({ $date }).
 }
-linux.window.takeoutphotos.completed.received.span = { $display } foto sono arrivate nel tuo diario (da { $earliest } a { $latest }).
+linux.window.takeoutphotos.completed.received.span = { $display } foto sono arrivate nel tuo diario ({ $earliest } – { $latest }).
 linux.window.takeoutphotos.completed.stayedout.allleftout = { $count ->
     [one] l'unica foto scelta era già stata esclusa nel tuo diario ed è rimasta esclusa.
     [many] tutte le { $display } foto scelte erano già state escluse nel tuo diario e sono rimaste escluse.
@@ -2844,8 +2844,8 @@ linux.window.takeoutphotos.failed.archive.bodypartial = una o più parti dell'ar
 linux.window.takeoutphotos.failed.archive.heading = non è stato possibile leggere questo archivio compresso
 linux.window.takeoutphotos.failed.encrypted.body = l'app di solstone non può scansionare un archivio compresso protetto da password. decomprimilo prima e scegli invece la cartella. non è stato copiato nulla.
 linux.window.takeoutphotos.failed.encrypted.heading = non è stato possibile leggere l'archivio compresso cifrato
-linux.window.takeoutphotos.failed.folder.body = l'app di solstone non ha potuto finire di leggere questa cartella. controlla che contenga file locali leggibili e che non ci siano scorciatoie, alias o segnaposto di file disponibili solo nel cloud, poi riprova. non è stato copiato nulla.
-linux.window.takeoutphotos.failed.folder.bodypartial = l'app di solstone non ha potuto finire di leggere questa cartella. controlla che contenga file locali leggibili e che non ci siano scorciatoie, alias o segnaposto di file disponibili solo nel cloud, poi riesegui la scansione per importare le foto rimanenti. la tua esportazione resta dov'è.
+linux.window.takeoutphotos.failed.folder.body = l'app di solstone non ha potuto finire di leggere questa cartella. controlla che contenga file locali leggibili e che non ci siano collegamenti, alias o segnaposto di file disponibili solo nel cloud, poi riprova. non è stato copiato nulla.
+linux.window.takeoutphotos.failed.folder.bodypartial = l'app di solstone non ha potuto finire di leggere questa cartella. controlla che contenga file locali leggibili e che non ci siano collegamenti, alias o segnaposto di file disponibili solo nel cloud, poi riesegui la scansione per importare le foto rimanenti. la tua esportazione resta dov'è.
 linux.window.takeoutphotos.failed.folder.heading = non è stato possibile leggere questa cartella di esportazione
 linux.window.takeoutphotos.failed.generic.body = qualcosa è andato storto prima che l'importazione finisse. la tua esportazione resta dov'è e non viene copiata.
 linux.window.takeoutphotos.failed.generic.bodymsg = { $errorMessage } la tua esportazione resta dov'è e non viene copiata.
@@ -2913,13 +2913,13 @@ linux.window.takeoutphotos.issue.gap.bodyplural = Google Takeout può mettere un
 linux.window.takeoutphotos.issue.gap.bodysingular = Google Takeout può mettere una foto in una parte e il file che ne indica la data in un'altra. aggiungi la parte { $missing } prima della scansione, così si possono associare le foto ai file con le rispettive date anche se si trovano in parti diverse.
 linux.window.takeoutphotos.issue.gap.headingplural = mancano le parti { $missing }
 linux.window.takeoutphotos.issue.gap.headingsingular = manca la parte { $missing }
-linux.window.takeoutphotos.issue.location.body = scegli file o una cartella su un'unità locale, non una scorciatoia, un alias o una cartella di rete. non è stato copiato nulla.
+linux.window.takeoutphotos.issue.location.body = scegli file o una cartella su un'unità locale, non un collegamento, un alias o una cartella di rete. non è stato copiato nulla.
 linux.window.takeoutphotos.issue.location.heading = posizione dell'esportazione non supportata
 linux.window.takeoutphotos.issue.mixed.body = scegli parti ZIP o TGZ distinte e numerate da una singola esportazione di Google Takeout.
 linux.window.takeoutphotos.issue.mixed.heading = queste parti non possono essere scansionate insieme
-linux.window.takeoutphotos.issue.notphotos.body = l'app di solstone non ha trovato un'esportazione di Google Photos in ciò che hai scelto. i tuoi file restano intatti.
-linux.window.takeoutphotos.issue.notphotos.bodysuggested = sembra che si tratti di { $kind } e non di Google Photos. usa invece "scegli i file…".
-linux.window.takeoutphotos.issue.notphotos.heading = nessuna esportazione di Google Photos trovata qui
+linux.window.takeoutphotos.issue.notphotos.body = l'app di solstone non ha trovato un'esportazione di Google Foto in ciò che hai scelto. i tuoi file restano intatti.
+linux.window.takeoutphotos.issue.notphotos.bodysuggested = sembra che si tratti di { $kind } e non di Google Foto. usa invece "scegli i file…".
+linux.window.takeoutphotos.issue.notphotos.heading = nessuna esportazione di Google Foto trovata qui
 linux.window.takeoutphotos.issue.pickerlimit.body = puoi scegliere fino a 128 parti dell'archivio compresso alla volta, quindi questa selezione è stata svuotata, incluse eventuali parti scelte prima. scegli di nuovo tutte le parti in gruppi di massimo 128, usando "aggiungi altre parti…" prima di avviare un'unica scansione. questo limite non significa che ti serva una nuova esportazione, e le importazioni precedenti e qualsiasi importazione in pausa restano intatte.
 linux.window.takeoutphotos.issue.pickerlimit.heading = troppe parti dell'archivio compresso scelte in una volta
 linux.window.takeoutphotos.issue.unreadable.body = l'app di solstone non ha potuto aprire questa esportazione locale. controlla che i file siano leggibili su un'unità locale e riprova. non è stato copiato nulla.
@@ -3033,17 +3033,17 @@ linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->
 }
 linux.window.takeoutphotos.unsupported.body = il tuo diario ha bisogno di un aggiornamento per scegliere le foto in base a una scansione dell'esportazione di Google Takeout nella sua posizione attuale. la tua esportazione resta dov'è e non viene copiata.
 linux.window.takeoutphotos.unsupported.heading = aggiorna il tuo diario per importare le foto di Google Takeout
-linux.window.takeoutphotos.discovery.kindphotos = possibile esportazione Google Photos
-linux.window.takeoutphotos.discovery.kindphotosmixedzip = possibile esportazione Google Photos · ZIP misto
-linux.window.takeoutphotos.discovery.kindphotosmixedexport = possibile esportazione Google Photos · esportazione mista
-linux.window.takeoutphotos.discovery.reasonphotos = l'elenco ZIP corrisponde a Google Photos.
+linux.window.takeoutphotos.discovery.kindphotos = possibile esportazione Google Foto
+linux.window.takeoutphotos.discovery.kindphotosmixedzip = possibile esportazione Google Foto · ZIP misto
+linux.window.takeoutphotos.discovery.kindphotosmixedexport = possibile esportazione Google Foto · esportazione mista
+linux.window.takeoutphotos.discovery.reasonphotos = l'elenco ZIP corrisponde a Google Foto.
 linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
-    [one] l'elenco ZIP corrisponde a Google Photos in 1 parte.
-    [many] gli elenchi ZIP corrispondono a Google Photos in { $display } di parti.
-   *[other] gli elenchi ZIP corrispondono a Google Photos in { $display } parti.
+    [one] l'elenco ZIP corrisponde a Google Foto in 1 parte.
+    [many] gli elenchi ZIP corrispondono a Google Foto in { $display } di parti.
+   *[other] gli elenchi ZIP corrispondono a Google Foto in { $display } parti.
 }
 linux.window.takeoutphotos.discovery.guarantee = la scansione avviene dove si trova l'archivio compresso. non viene copiato per intero, arrivano solo le foto memorabili e la tua esportazione resta la copia principale.
-linux.window.takeoutphotos.discovery.mixedcaveat = gli altri prodotti Google Takeout in questa esportazione non vengono importati qui. per importare un altro prodotto Google Takeout supportato, richiedi un'esportazione separata senza Google Photos.
+linux.window.takeoutphotos.discovery.mixedcaveat = gli altri prodotti Google Takeout in questa esportazione non vengono importati qui. per importare un altro prodotto Google Takeout supportato, richiedi un'esportazione separata senza Google Foto.
 linux.window.takeoutphotos.discovery.action.scanphotos = scansiona foto…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = rivedi e scansiona le foto da { $name }
 linux.import.recent.arrived.plain.a11y = { $name }, arrivato nel tuo diario, { $when }.
@@ -3138,7 +3138,7 @@ linux.addmore.localcodexdesc = ciò che hai scritto in Codex, la risposta preced
 linux.agents.automationwarning = usalo solo per le sessioni in cui scrivi di persona. evitalo se qui un altro strumento controlla o incapsula { $agent }, perché l'input automatizzato sembra uguale al tuo.
 linux.agents.checking = controllo delle sessioni in corso…
 linux.agents.checkingdetail = controllo delle tue sessioni di { $agent } in corso…
-linux.agents.choicehelper = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", porti dentro la cronologia esistente una sola volta e la fonte resta disattiva.
+linux.agents.choicehelper = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattiva.
 linux.agents.claudecodebreath = l'app di solstone prende ciò che hai scritto in Claude Code insieme alla risposta precedente e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori. i prompt più vecchi delle trascrizioni conservate da Claude Code arrivano senza risposte.
 linux.agents.cli.about = gestisci le fonti di sessione Claude Code e Codex
 linux.agents.cli.busyline = elaborazione delle sessioni di { $agent } in corso…
@@ -3389,9 +3389,9 @@ linux.folders.estsegments = { $count ->
     }
 
 linux.folders.estthoughts = { $count ->
-    [one] ~{ $display } passaggio di ragionamento
-    [many] ~{ $display } di passaggi di ragionamento
-   *[other] ~{ $display } passaggi di ragionamento
+    [one] ~{ $display } ragionamento
+    [many] ~{ $display } di ragionamenti
+   *[other] ~{ $display } ragionamenti
     }
 
 linux.folders.oncount = { $count ->
@@ -3425,9 +3425,9 @@ linux.folders.previewmetacount = { $count ->
     }
 
 linux.folders.previewspancount = { $count ->
-    [one] { $display } elemento · da { $start } a { $end }
-    [many] { $display } di elementi · da { $start } a { $end }
-   *[other] { $display } elementi · da { $start } a { $end }
+    [one] { $display } elemento · { $start } – { $end }
+    [many] { $display } di elementi · { $start } – { $end }
+   *[other] { $display } elementi · { $start } – { $end }
     }
 
 linux.folders.tileprogresscount = { $count ->

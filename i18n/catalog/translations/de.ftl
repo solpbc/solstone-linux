@@ -141,7 +141,7 @@ linux.cli.agreewithoutbeingasked = zustimmen, ohne gefragt zu werden
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = In dieser Anmeldesitzung läuft bereits eine andere Instanz der solstone-App, daher wurde diese hier nicht gestartet. Beende die andere Instanz und versuch es erneut.
 
-linux.cli.browserendpointisnottrusted = Browser-endpoint ist nicht vertrauenswürdig
+linux.cli.browserendpointisnottrusted = Browser-Endpoint ist nicht vertrauenswürdig
 
 linux.cli.cachex = Zwischenspeicher:{ $ws1 }{ $value1 }
 
@@ -2627,7 +2627,7 @@ linux.window.takeoutphotos.action.choosearchives = Archivteile wählen…
 linux.window.takeoutphotos.action.chooseexporttoresume = Export zum Fortsetzen wählen…
 linux.window.takeoutphotos.action.choosefolder = entpackten Ordner wählen…
 linux.window.takeoutphotos.action.close = schließen
-linux.window.takeoutphotos.action.dismiss = verwerfen
+linux.window.takeoutphotos.action.dismiss = schließen
 linux.window.takeoutphotos.action.done = fertig
 linux.window.takeoutphotos.action.locateexport = Export suchen…
 linux.window.takeoutphotos.action.openreview = in deinem Journal prüfen
@@ -3006,7 +3006,7 @@ linux.pair.local = mit dem Journal auf diesem Computer koppeln?
 
 linux.pair.localcheck = prüfe die mark in der Ansicht Netzwerk deines Journals, bevor du koppelst.
 
-linux.pair.localfail = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
+linux.pair.localfail = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter demselben Benutzerkonto und versuch es noch einmal.
 
 linux.pair.localmismatch = das Journal auf diesem Computer stimmt nicht mit dem Kopplungslink überein. beginne in deinem Journal erneut.
 

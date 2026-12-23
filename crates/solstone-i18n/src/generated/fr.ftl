@@ -1370,7 +1370,7 @@ m6c696e75782e666f6c646572732e70686f746f732e7363616e6f6c646572 = analyser les pho
 
 m6c696e75782e666f6c646572732e70686f746f732e7365747570696e74726f = l’app solstone analyse d’abord les détails des photos pour que ton journal compte ce qui se trouve ici. les nouvelles photos correspondantes arrivent à partir de maintenant, et les plus anciennes restent telles quelles jusqu’à ce que tu choisisses dans ton journal jusqu’où remonter.
 
-m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = cette plage couvre tout le reste dans ce dossier. les photos plus anciennes restent telles quelles.
+m6c696e75782e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = cette période couvre tout le reste dans ce dossier. les photos plus anciennes restent telles quelles.
 
 m6c696e75782e666f6c646572732e70686f746f732e737461747573 = { $i18nCategory ->
     [one] { $inJournal } sur { $selected } photo choisie dans ton journal
@@ -2905,21 +2905,21 @@ m6c696e75782e73796e632e636865636b696e676a6f75726e616c = vérification du journal
 m6c696e75782e73796e632e636865636b696e6778 = vérification de { $day } en cours...
 
 m6c696e75782e73796e632e70726f62656661696c65646e657874696e7873 = { $i18nCategory ->
-    [one] échec de la sonde, prochaine dans { NUMBER($count, useGrouping: 0) } seconde
-    [many] échec de la sonde, prochaine dans { NUMBER($count, useGrouping: 0) } de secondes
-   *[other] échec de la sonde, prochaine dans { NUMBER($count, useGrouping: 0) } secondes
+    [one] échec du test de connexion, prochain test dans { NUMBER($count, useGrouping: 0) } seconde
+    [many] échec du test de connexion, prochain test dans { NUMBER($count, useGrouping: 0) } de secondes
+   *[other] échec du test de connexion, prochain test dans { NUMBER($count, useGrouping: 0) } secondes
 }
 
-m6c696e75782e73796e632e70726f62696e676a6f75726e616c = sonde du journal en cours...
+m6c696e75782e73796e632e70726f62696e676a6f75726e616c = test de connexion au journal en cours...
 
 m6c696e75782e73796e632e73796e63696e67 = synchronisation en cours...
 
 m6c696e75782e73796e632e75706c6f6164696e6778 = envoi de { $segment-key }
 
 m6c696e75782e73796e632e7873756e74696c70726f6265 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } seconde avant la sonde
-    [many] { NUMBER($count, useGrouping: 0) } de secondes avant la sonde
-   *[other] { NUMBER($count, useGrouping: 0) } secondes avant la sonde
+    [one] test de connexion dans { NUMBER($count, useGrouping: 0) } seconde
+    [many] test de connexion dans { NUMBER($count, useGrouping: 0) } de secondes
+   *[other] test de connexion dans { NUMBER($count, useGrouping: 0) } secondes
 }
 
 m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726e616c = si tu as récemment réinitialisé ton journal, associe à nouveau cet appareil.
@@ -3584,15 +3584,15 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e61313
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73 = analyser les photos…
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton exportation reste la copie principale.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton export reste la copie principale.
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = exportation Google Photos possible
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = export Google Photos possible
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = exportation Google Photos possible · exportation mixte
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = export Google Photos possible · export mixte
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = exportation Google Photos possible · ZIP mixte
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = export Google Photos possible · ZIP mixte
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = les autres produits Google Takeout de cette exportation ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande une exportation séparée sans Google Photos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = les autres produits Google Takeout de cet export ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande un export séparé sans Google Photos.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73 = la liste du ZIP correspond à Google Photos.
 

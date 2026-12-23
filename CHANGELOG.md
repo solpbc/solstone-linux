@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- if your system language is Spanish, French, German or Italian, wording across the solstone app and in its terminal commands is corrected and reads more naturally. a few lines in Simplified Chinese are corrected too, mostly on the import page.
+
 ### Fixed
 
 - where there is just one, the solstone app now says "1 item", "1 file" or "1 day" instead of "1 items", "1 files" or "1 days", and commands such as `solstone-linux status` say "1 segment" instead of "1 segment(s)".
