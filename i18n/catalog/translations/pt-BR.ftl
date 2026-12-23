@@ -124,7 +124,7 @@ linux.addmore.unsupportednote = atualize seu diário para ver aqui as fontes e o
 
 linux.addmore.usedon = usada em { $devices }
 
-linux.agents.automationwarning = use isto só para sessões em que quem digita é você. evite se outra ferramenta conduz ou encapsula { $agent } aqui, porque a entrada automatizada parece igual à sua.
+linux.agents.automationwarning = use isto só para sessões em que quem digita é você. evite se outra ferramenta conduz ou encapsula { $agent } aqui, porque uma entrada automática parece igual à sua.
 
 linux.agents.checking = verificando sessões…
 
@@ -176,7 +176,7 @@ linux.agents.paused = em pausa enquanto o app solstone está em pausa.
 
 linux.agents.staysinjournal = o que já está no seu diário permanece se você desativar isto.
 
-linux.agents.trouble = problema com suas sessões de { $agent }. verifique se os registros de sessão de { $agent } podem ser lidos e se o seu diário está acessível e atualizado e, então, tente novamente.
+linux.agents.trouble = problema com as sessões do { $agent }. verifique se os registros de sessão do { $agent } podem ser lidos e se o seu diário está acessível e atualizado, e tente novamente.
 
 linux.agents.troublesub = não foi possível concluir
 
@@ -544,7 +544,7 @@ linux.copy.intakeisrunning = a recepção está em execução.
 
 linux.copy.journal = diário
 
-linux.copy.journal3 = o seu diário
+linux.copy.journal3 = seu diário
 
 linux.copy.journaldetails = detalhes do diário
 
@@ -690,7 +690,7 @@ linux.copy.partthisvaultcant = parte deste cofre não pode ser lida. verifique a
 
 linux.copy.pasteapairinglinkfromyourjournal = cole um link de pareamento do seu diário.
 
-linux.copy.pastepairinglink = colar o link de pareamento
+linux.copy.pastepairinglink = cole o link de pareamento
 
 linux.copy.pause = pausar
 
@@ -732,7 +732,7 @@ linux.copy.s10counting = verificando…
 
 linux.copy.s10today = começar a partir de hoje
 
-linux.copy.s11 = escolha até onde voltar para começar e depois importe-as.
+linux.copy.s11 = escolha até onde voltar e depois importe-as.
 
 linux.copy.s12 = não foi possível contar as suas capturas de tela.
 
@@ -740,7 +740,7 @@ linux.copy.s14 = uma captura de tela que já está no seu diário permanece lá 
 
 linux.copy.s15 = o que já está no seu diário permanece quando você pausa ou desativa isto.
 
-linux.copy.s16computer = as capturas de tela que você tira enquanto isto está em pausa não entram.
+linux.copy.s16computer = capturas de tela que você tira enquanto isto está em pausa não entram.
 
 linux.copy.s17 = as capturas de tela que já estão no seu diário não são importadas de novo.
 
@@ -842,7 +842,7 @@ linux.copy.thelogpreviewwaslimitedmorelogtextmaybeava = { $ws1 }[a prévia do re
 
 linux.copy.thepairingchangedwhileyouwerecheckingitsmark = o pareamento mudou enquanto você verificava a marca dele. verifique a marca atual antes de confirmar.
 
-linux.copy.thepairingwindowclosedgetanewpairinglinkfro = a janela de pareamento fechou. obtenha um novo link de pareamento do seu diário e tente novamente.
+linux.copy.thepairingwindowclosedgetanewpairinglinkfro = o tempo para parear acabou. pegue um link de pareamento novo no seu diário e tente novamente.
 
 linux.copy.thesetakeeffectthenexttimethesolstoneappsta = estas passam a valer na próxima vez que o app solstone iniciar.
 
@@ -870,7 +870,7 @@ linux.copy.toolargebring = grande demais para importar
 
 linux.copy.tryagain = tentar novamente
 
-linux.copy.turningthisoffstopsbringing = desativar isto interrompe a importação de alterações. o que já está no seu diário permanece lá, e o que aguarda permanece neste computador até você ativar de novo.
+linux.copy.turningthisoffstopsbringing = desativar isto interrompe a importação de alterações. o que já está no seu diário continua lá, e o que aguarda continua neste computador até você ativar de novo.
 
 linux.copy.turnoff = desativar
 
@@ -1082,7 +1082,7 @@ linux.folders.allfolders = todas as pastas
 
 linux.folders.alreadyadded = { $folder } já foi adicionada.
 
-linux.folders.backfillstatus = os dias mais antigos são processados depois dos recentes. acompanhe o andamento no estado, no seu diário.
+linux.folders.backfillstatus = os dias mais antigos são processados depois dos recentes. acompanhe o progresso no estado, no seu diário.
 
 linux.folders.bringinmany = importar { $count } itens
 
@@ -1102,7 +1102,7 @@ linux.folders.choosefolder = escolher uma pasta
 
 linux.folders.cli = pastas: { $state }
 
-linux.folders.estgloss = arquivos alterados dentro de 5 minutos compartilham um segmento. arquivos só de detalhes não consomem pensamentos.
+linux.folders.estgloss = arquivos alterados em até 5 minutos compartilham um segmento. arquivos só de detalhes não consomem pensamentos.
 
 linux.folders.estheading = trabalho estimado no seu diário
 
@@ -1189,9 +1189,9 @@ linux.folders.mount.holdbackoff = { $count ->
 }
 
 linux.folders.mount.holdmetered = { $count ->
-    [one] { $formatted } arquivo ({ $size }) aguardando uma conexão não limitada.
-    [many] { $formatted } de arquivos ({ $size }) aguardando uma conexão não limitada.
-   *[other] { $formatted } arquivos ({ $size }) aguardando uma conexão não limitada.
+    [one] { $formatted } arquivo ({ $size }) aguardando uma conexão sem limite de dados.
+    [many] { $formatted } de arquivos ({ $size }) aguardando uma conexão sem limite de dados.
+   *[other] { $formatted } arquivos ({ $size }) aguardando uma conexão sem limite de dados.
 }
 
 linux.folders.mount.holdpowersaver = { $count ->
@@ -1256,7 +1256,7 @@ linux.folders.overlapbody = arquivos nos dois lugares podem entrar no seu diári
 
 linux.folders.overlapchoose = escolher outra pasta
 
-linux.folders.overlapfact = se sobrepõe a { $other }.
+linux.folders.overlapfact = sobrepõe-se a { $other }.
 
 linux.folders.overlapfolder = a sua pasta { $name }
 
@@ -1292,7 +1292,7 @@ linux.folders.photos.interpretationnote = coleções pessoais de fotos deixam o 
 
 linux.folders.photos.keeporiginals = manter os arquivos originais das fotos
 
-linux.folders.photos.keeporiginalsnote = cópias pequenas das fotos escolhidas entram por padrão. ativar isto mantém os arquivos originais (até 64 MB nos formatos compatíveis) daqui para a frente, para fotos escolhidas a partir de agora. as fotos que já estão no seu diário permanecem como estão.
+linux.folders.photos.keeporiginalsnote = cópias pequenas das fotos escolhidas entram por padrão. ativar isto mantém os arquivos originais (até 64 MB, em formatos aceitos) daqui para a frente, para fotos escolhidas a partir de agora. as fotos que já estão no seu diário continuam como estão.
 
 linux.folders.photos.mixed = pasta mista
 
@@ -1312,7 +1312,7 @@ linux.folders.photos.status = { $count ->
    *[other] { $inJournal } de { $selected } fotos escolhidas no seu diário
 }
 
-linux.folders.photos.statuschoose = análise concluída. abra o seu diário para ver as contagens e escolher o que chega.
+linux.folders.photos.statuschoose = análise concluída. abra o seu diário para ver as contagens e escolher o que entra.
 
 linux.folders.photos.statusinjournal = { $count ->
     [one] { $display } foto no seu diário
@@ -1384,7 +1384,7 @@ linux.folders.refused = o app solstone não consegue abrir esta pasta. escolha o
 
 linux.folders.remove = remover a pasta
 
-linux.folders.removebody = nada mais desta pasta vai para o seu diário. o que já está no seu diário permanece, e nada em { $folder } muda.
+linux.folders.removebody = nada mais desta pasta vai entrar no seu diário. o que já está no seu diário continua lá, e nada em { $folder } muda.
 
 linux.folders.removeheading = remover { $folder } do app solstone?
 
@@ -1414,13 +1414,13 @@ linux.glow.close.a11y = fechar o glow
 
 linux.glow.editor.placeholder.a11y = pensamento digitado
 
-linux.glow.guide.desktop.body = no modo de voz, o seu microfone está ativado, e o que você compartilha vai direto para o seu diário. os glows também ensinam o diário a reconhecer a sua própria voz.
+linux.glow.guide.desktop.body = no modo de voz, o seu microfone está ativado, e o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer a sua própria voz.
 
 linux.glow.guide.desktop.cta = entendi
 
 linux.glow.guide.desktop.title = como o glow funciona
 
-linux.glow.guide.footer.desktop = digitar silencia o microfone. trocar de app, minimizar ou bloquear a tela também encerra o glow.
+linux.glow.guide.footer.desktop = digitar silencia o microfone. trocar de janela, minimizar ou bloquear a tela também encerra o glow.
 
 linux.glow.guide.motion.pause.a11y = pausar animações
 
@@ -1474,7 +1474,7 @@ linux.glow.settings.scene.heading = cena
 
 linux.glow.settings.scene.stars = estrelas
 
-linux.glow.settings.sensitivity.heading = sensibilidade da voz
+linux.glow.settings.sensitivity.heading = sensibilidade à voz
 
 linux.glow.settings.sensitivity.help = o quanto a cena responde a uma voz baixa.
 
@@ -1662,7 +1662,7 @@ linux.health.thesolstoneappisnotrunningorhasnostatusyet = o app solstone não es
 
 linux.health.unknownjournalseenatx = diário desconhecido visto em { $address }
 
-linux.health.unknownjournalseenthroughtherelay = diário desconhecido visto pela retransmissão
+linux.health.unknownjournalseenthroughtherelay = diário desconhecido visto por meio do retransmissor
 
 linux.health.uptodateat = estado da sincronização: em dia em { $timestamp }
 
@@ -1702,7 +1702,7 @@ linux.home.tile.menu.later = mover para depois
 
 linux.home.tile.menu.unpin = remover do início
 
-linux.home.tile.offline = abre quando conectado
+linux.home.tile.offline = abre quando houver conexão
 
 linux.home.tile.origin.agent = feito por { $agent }
 
@@ -1784,7 +1784,7 @@ linux.import.discovery.cancelled = verificação cancelada.
 
 linux.import.discovery.checkedheader = pasta { $folder } verificada · { $when }
 
-linux.import.discovery.checkingdetail = lendo nomes de arquivo e listas de arquivos ZIP locais.
+linux.import.discovery.checkingdetail = lendo nomes de arquivo e listas de arquivos dentro de ZIP locais.
 
 linux.import.discovery.checkingfolder = verificando { $folder }…
 
@@ -1840,7 +1840,7 @@ linux.import.discovery.confirmwithphotoskeepunsized = o arquivo inteiro vai para
 
 linux.import.discovery.defermark = confirme a marca do seu diário antes de procurar exportações. você ainda pode escolher arquivos manualmente.
 
-linux.import.discovery.deferoffline = não foi possível conectar ao seu diário agora, então este app não consegue confirmar quais formatos de exportação ele aceita. escolha arquivos manualmente ou tente novamente quando houver conexão.
+linux.import.discovery.deferoffline = seu diário não está acessível agora, então este app não consegue confirmar quais formatos de exportação ele aceita. escolha arquivos manualmente ou tente novamente quando houver conexão.
 
 linux.import.discovery.deferunpaired = conecte um diário para encontrar exportações aqui. o seu diário informa a este app quais formatos ele aceita. você ainda pode escolher arquivos manualmente.
 
@@ -1884,7 +1884,7 @@ linux.import.discovery.kindgemini = possível exportação de atividade do Gemin
 
 linux.import.discovery.kindhealth = possível exportação do app Saúde
 
-linux.import.discovery.kindjournal = possível exportação do Apple Journal
+linux.import.discovery.kindjournal = possível exportação do Diário da Apple
 
 linux.import.discovery.kindkeep = possível exportação do Google Keep
 
@@ -1912,7 +1912,7 @@ linux.import.discovery.mixedcaveattakeout = ZIP misto · escolher isto leva o ar
 
 linux.import.discovery.onetimeaccess = o app solstone não conseguiu abrir { $folder }. verifique as permissões da pasta ou escolha outra pasta.
 
-linux.import.discovery.onetimecloudbody = tente outra pasta neste computador ou escolha por conta própria o arquivo de exportação.
+linux.import.discovery.onetimecloudbody = tente outra pasta neste computador ou escolha manualmente o arquivo de exportação.
 
 linux.import.discovery.onetimecloudheadline = o app solstone não consegue verificar { $folder }
 
@@ -1920,9 +1920,9 @@ linux.import.discovery.otherheader = verificação única · { $folder }
 
 linux.import.discovery.othersubnote = as verificações repetidas continuam em { $repeatfolder }.
 
-linux.import.discovery.overlaponetime = { $folder } também está sincronizando em pastas. procurar exportações aqui é separado e deixa a sincronização em pastas sem alteração.
+linux.import.discovery.overlaponetime = { $folder } também está sincronizando em pastas. procurar exportações aqui é separado e não altera a sincronização em pastas.
 
-linux.import.discovery.overlaprepeat = { $folder } também está sincronizando em pastas. procurar exportações aqui é separado; desativar isto deixa essa pasta sincronizando em pastas.
+linux.import.discovery.overlaprepeat = { $folder } também está sincronizando em pastas. procurar exportações aqui é separado. desativar isto deixa a sincronização em pastas como está.
 
 linux.import.discovery.oversizechip = grande demais
 
@@ -1934,7 +1934,7 @@ linux.import.discovery.pausedaccessbody = as sugestões anteriores ficaram ocult
 
 linux.import.discovery.pausedaccessheadline = verificação em pausa · o app solstone não consegue acessar { $folder }
 
-linux.import.discovery.pausedcloudbody = tente outra pasta neste computador ou escolha por conta própria o arquivo de exportação em { $folder }.
+linux.import.discovery.pausedcloudbody = tente outra pasta neste computador ou escolha manualmente o arquivo de exportação de { $folder }.
 
 linux.import.discovery.pausedcloudheadline = verificação em pausa · o app solstone não consegue verificar { $folder }
 
@@ -1948,9 +1948,9 @@ linux.import.discovery.reasongemini = a lista do ZIP corresponde a uma exportaç
 
 linux.import.discovery.reasonhealth = a lista do ZIP corresponde a uma exportação do app Saúde.
 
-linux.import.discovery.reasonjournalfolder = a pasta corresponde à estrutura de uma exportação do Apple Journal.
+linux.import.discovery.reasonjournalfolder = a pasta corresponde à estrutura de uma exportação do Diário da Apple.
 
-linux.import.discovery.reasonjournalzip = a lista do ZIP corresponde a uma exportação do Apple Journal.
+linux.import.discovery.reasonjournalzip = a lista do ZIP corresponde a uma exportação do Diário da Apple.
 
 linux.import.discovery.reasonkeep = a lista do ZIP corresponde a uma exportação do Google Keep.
 
@@ -1990,7 +1990,7 @@ linux.import.discovery.scopedefault = verifique { $folder } em busca de exporta�
 
 linux.import.discovery.scopemanual = escolha uma pasta local para procurar exportações que o seu diário pode importar. a verificação lê nomes de arquivo e as listas de arquivos dentro dos arquivos ZIP locais ali, inclusive arquivos ZIP sem relação; o conteúdo das entradas permanece fechado, e nada vai para o seu diário até você escolher um item.
 
-linux.import.discovery.skippedbody = o app solstone ignora espaços reservados da nuvem para que nada baixe por conta própria. ignora também downloads ativos, links, itens ocultos, arquivos ZIP criptografados ou ilegíveis, arquivos compactados acima do limite de listagem e os itens restantes se uma pasta muito grande atingir o limite da verificação.
+linux.import.discovery.skippedbody = o app solstone ignora espaços reservados na nuvem para que nada seja baixado por conta própria, além de downloads em andamento, links, itens ocultos, arquivos ZIP criptografados ou ilegíveis, arquivos compactados além do limite de listagem, e os itens restantes se uma pasta muito grande atingir o limite da verificação.
 
 linux.import.discovery.skippedcounted = { $count ->
     [one] { $count } item em { $folder } não pôde ser verificado e foi ignorado.
@@ -2003,9 +2003,9 @@ linux.import.discovery.skippedlimit = alguns itens em { $folder } não puderam s
 linux.import.discovery.skippedtoggle = por que alguns itens foram ignorados
 
 linux.import.discovery.splitgap = { $count ->
-    [one] a parte { $missing } não está aqui, e o total de partes não é conhecido. o app solstone não combina as partes automaticamente.
-    [many] as partes { $missing } não estão aqui, e o total de partes não é conhecido. o app solstone não combina as partes automaticamente.
-   *[other] as partes { $missing } não estão aqui, e o total de partes não é conhecido. o app solstone não combina as partes automaticamente.
+    [one] a parte { $missing } não está aqui, e o número total de partes não é conhecido. o app solstone não junta as partes automaticamente.
+    [many] as partes { $missing } não estão aqui, e o número total de partes não é conhecido. o app solstone não junta as partes automaticamente.
+   *[other] as partes { $missing } não estão aqui, e o número total de partes não é conhecido. o app solstone não junta as partes automaticamente.
 }
 
 linux.import.discovery.splitguidance = para importar sem problemas, peça uma exportação menor do Google Takeout só com o produto que você quer.
@@ -2017,9 +2017,9 @@ linux.import.discovery.splitheading = { $count ->
 }
 
 linux.import.discovery.splitunknown = { $count ->
-    [one] só a parte { $parts } está aqui, e o total de partes não é conhecido. o app solstone não combina as partes automaticamente.
-    [many] só as partes { $parts } estão aqui, e o total de partes não é conhecido. o app solstone não combina as partes automaticamente.
-   *[other] só as partes { $parts } estão aqui, e o total de partes não é conhecido. o app solstone não combina as partes automaticamente.
+    [one] só a parte { $parts } está aqui, e o número total de partes não é conhecido. o app solstone não junta as partes automaticamente.
+    [many] só as partes { $parts } estão aqui, e o número total de partes não é conhecido. o app solstone não junta as partes automaticamente.
+   *[other] só as partes { $parts } estão aqui, e o número total de partes não é conhecido. o app solstone não junta as partes automaticamente.
 }
 
 linux.import.discovery.stopped = parou de verificar { $folder } e limpou as sugestões e dispensas salvas. as importações que você já escolheu não são afetadas.
@@ -2042,7 +2042,7 @@ linux.import.explanationnodrop = adiciona qualquer arquivo que você escolha aqu
 
 linux.import.filekind = o seu diário não pode receber este tipo de arquivo
 
-linux.import.filemissing = a cópia neste dispositivo está ausente
+linux.import.filemissing = a cópia neste dispositivo não foi encontrada
 
 linux.import.filenotread = não foi possível ler isto. adicione de novo
 
@@ -2056,7 +2056,7 @@ linux.import.integritymismatch = o arquivo não chegou intacto. tente enviar de 
 
 linux.import.inyourjournalrel = chegou ao seu diário · { $when }
 
-linux.import.journalrefusal = o seu diário não pôde aceitar isto.
+linux.import.journalrefusal = o seu diário não conseguiu aceitar isto.
 
 linux.import.moreimports = mais importações
 
@@ -2120,11 +2120,11 @@ linux.import.removeerror = não foi possível remover isto. tente novamente.
 
 linux.import.removereadytoreview = isto remove a cópia neste dispositivo. a cópia que aguarda no seu diário continua lá até você descartá-la ou ela expirar.
 
-linux.import.resumingfrom = retomando de { $sent } de { $total }
+linux.import.resumingfrom = retomando a partir de { $sent } de { $total }
 
 linux.import.reviewdetail = salvo no seu diário. veja a prévia e confirme para começar.
 
-linux.import.reviewdetailhour = salvo no seu diário. revise em até uma hora, antes de o seu diário remover a cópia que aguarda.
+linux.import.reviewdetailhour = salvo no seu diário. revise em até uma hora, antes que o seu diário remova a cópia que aguarda.
 
 linux.import.reviewexpireddetail = a cópia que aguardava no seu diário expirou. este dispositivo ainda tem o arquivo.
 
@@ -2234,11 +2234,11 @@ linux.import.waiting = aguardando
 
 linux.import.waitingdetail = aguardando ir para o seu diário
 
-linux.import.waitingforjournal = aguardando para ir ao seu diário.
+linux.import.waitingforjournal = aguardando envio ao seu diário.
 
 linux.import.waitingforjournalshort = aguardando o seu diário
 
-linux.import.waitingforyourreview = aguardando a sua revisão
+linux.import.waitingforyourreview = aguardando sua revisão
 
 linux.import.waitingreconnect = aguardando o seu diário reconectar.
 
@@ -2338,7 +2338,7 @@ linux.pair.incompatible = este computador já tem um pareamento salvo que não p
 
 linux.pair.incomplete = a marca precisa das duas cores, das imagens e dos ângulos, e depois das duas palavras.
 
-linux.pair.insecurerelay = este link usa um endereço de retransmissão sem HTTPS. pegue um link de pareamento novo no seu diário.
+linux.pair.insecurerelay = este link usa um endereço de retransmissor sem HTTPS. obtenha um novo link de pareamento no seu diário.
 
 linux.pair.intact = o seu pareamento atual não mudou.
 
@@ -2608,7 +2608,7 @@ linux.sharedsources.one = de outro dispositivo
 
 linux.sharedsources.pair = { $first } · { $second }
 
-linux.shell.activitystillon = a atividade ainda está ativada.
+linux.shell.activitystillon = a atividade na tela continua ativada.
 
 linux.shell.afternoon = boa tarde
 
@@ -2814,7 +2814,7 @@ linux.terminal.control.ison = o terminal está ativado.
 
 linux.terminal.control.morethanoneoldpairing = { $ws1 }mais de um pareamento antigo: { $value1 }
 
-linux.terminal.control.moving = movendo para este app o solstone para tmux.
+linux.terminal.control.moving = movendo para este app o solstone for tmux.
 
 linux.terminal.control.movingsolstonetmuxneedsok = a transferência do solstone para { $literal1 } precisa da sua confirmação. execute isto em um terminal, ou acrescente --yes a `terminal adopt-{ $literal1 }`.
 
@@ -2890,13 +2890,13 @@ linux.tile.manage = gerenciar nos tiles
 
 linux.tile.moreoptions = mais opções
 
-linux.tile.notice.busy = há tiles demais abertos no seu diário. feche um que você não esteja usando ou tente novamente mais tarde.
+linux.tile.notice.busy = há tiles demais abertos no seu diário. feche um que você não esteja usando, ou tente novamente mais tarde.
 
 linux.tile.notice.cantopenhere = os tiles não abrem neste computador.
 
-linux.tile.notice.closed = este tile fechou. abra de novo pela tela de início, se ele ainda estiver lá.
+linux.tile.notice.closed = este tile fechou. abra de novo no início, se ainda estiver lá.
 
-linux.tile.notice.offline = não foi possível conectar ao seu diário agora. reconecte para abrir este tile.
+linux.tile.notice.offline = seu diário não está acessível agora. reconecte para abrir este tile.
 
 linux.tile.reload = recarregar
 
@@ -3072,7 +3072,7 @@ linux.window.browserroomfull = o espaço para páginas do navegador neste comput
 
 linux.window.browsers = navegadores
 
-linux.window.browsersbreath = nos sites que você permite, a extensão solstone recebe o texto da página e o layout aproximado, e tudo vai para o seu diário.
+linux.window.browsersbreath = nos sites que você permite, a extensão solstone recebe o texto da página e o layout aproximado, e tudo entra no seu diário.
 
 linux.window.browsersgap = as páginas entram pela extensão solstone. não há um interruptor para ela aqui.
 
@@ -3116,7 +3116,7 @@ linux.window.lastreached = último contato
 
 linux.window.lasttakenin = última recepção
 
-linux.window.leftout = deixado de fora
+linux.window.leftout = de fora
 
 linux.window.megabytes = { $size } MB
 
@@ -3242,7 +3242,7 @@ linux.window.takeoutphotos.availability.featuredisabled = a análise de fotos do
 
 linux.window.takeoutphotos.availability.markunconfirmed = confirme a marca do seu diário antes de analisar uma exportação do Google Takeout. nada vai para o seu diário até você confirmar.
 
-linux.window.takeoutphotos.availability.offline = não foi possível conectar ao seu diário agora. o app solstone precisa do seu diário para escolher quais fotos memoráveis importar. tente novamente quando houver conexão.
+linux.window.takeoutphotos.availability.offline = seu diário não está acessível agora. o app solstone precisa do seu diário para escolher quais fotos memoráveis importar. tente novamente quando houver conexão.
 
 linux.window.takeoutphotos.availability.serviceunavailable = a análise de fotos do Google Takeout não está disponível agora. a sua exportação continua onde está e não é copiada.
 
@@ -3274,11 +3274,11 @@ linux.window.takeoutphotos.cancelconfirm.stop = parar de importar fotos
 
 linux.window.takeoutphotos.cancelconfirm.untouched = a sua exportação permanece intacta.
 
-linux.window.takeoutphotos.cancelled.bodynone = nada foi adicionado ao seu diário. a sua exportação permanece onde está.
+linux.window.takeoutphotos.cancelled.bodynone = nada foi adicionado ao seu diário. a sua exportação continua onde está.
 
 linux.window.takeoutphotos.cancelled.heading = importação cancelada
 
-linux.window.takeoutphotos.cancelled.nomore = não entram mais fotos. a sua exportação permanece onde está.
+linux.window.takeoutphotos.cancelled.nomore = não vão entrar mais fotos. a sua exportação continua onde está.
 
 linux.window.takeoutphotos.cancelled.received = { $count ->
     [one] { $display } foto que já chegou permanece no seu diário.
@@ -3290,19 +3290,19 @@ linux.window.takeoutphotos.cancelled.stoppedheading = importação interrompida
 
 linux.window.takeoutphotos.completed.availability = { $count ->
     [one] se o seu diário a guardar, ela aparece no dia dela depois que o seu diário a descrever.
-    [many] as fotos que o seu diário guarda aparecem nos dias delas quando o seu diário as descreve.
-   *[other] as fotos que o seu diário guarda aparecem nos dias delas quando o seu diário as descreve.
+    [many] as fotos que o seu diário guardar aparecem nos dias delas depois que o seu diário as descrever.
+   *[other] as fotos que o seu diário guardar aparecem nos dias delas depois que o seu diário as descrever.
 }
 
 linux.window.takeoutphotos.completed.localdups = { $count ->
-    [one] { $display } cópia duplicada dentro desta exportação foi unificada localmente.
-    [many] { $display } de cópias duplicadas dentro desta exportação foram unificadas localmente.
-   *[other] { $display } cópias duplicadas dentro desta exportação foram unificadas localmente.
+    [one] { $display } cópia duplicada dentro desta exportação foi consolidada neste computador.
+    [many] { $display } de cópias duplicadas dentro desta exportação foram consolidadas neste computador.
+   *[other] { $display } cópias duplicadas dentro desta exportação foram consolidadas neste computador.
 }
 
 linux.window.takeoutphotos.completed.maincopyplain = a sua exportação permanece onde está, como a sua cópia principal.
 
-linux.window.takeoutphotos.completed.maincopyreceived = a sua exportação permanece onde está, como a sua cópia principal. você pode revisar esta importação ou excluir fotos individuais no seu diário.
+linux.window.takeoutphotos.completed.maincopyreceived = a sua exportação continua onde está, como a sua cópia principal. você pode revisar esta importação ou excluir fotos individuais no seu diário.
 
 linux.window.takeoutphotos.completed.matched.allbody = { $count ->
     [one] a { $display } foto escolhida correspondeu a uma foto que já está no seu diário e foi vinculada sem adicionar outra cópia.
@@ -3331,9 +3331,9 @@ linux.window.takeoutphotos.completed.othermatched = { $count ->
 }
 
 linux.window.takeoutphotos.completed.othersuppressed = { $count ->
-    [one] { $display } outra foto escolhida já tinha sido removida do seu diário e permaneceu de fora.
-    [many] { $display } de outras fotos escolhidas já tinham sido removidas do seu diário e permaneceram de fora.
-   *[other] { $display } outras fotos escolhidas já tinham sido removidas do seu diário e permaneceram de fora.
+    [one] { $display } outra foto escolhida já tinha sido removida do seu diário e continuou de fora.
+    [many] { $display } de outras fotos escolhidas já tinham sido removidas do seu diário e continuaram de fora.
+   *[other] { $display } outras fotos escolhidas já tinham sido removidas do seu diário e continuaram de fora.
 }
 
 linux.window.takeoutphotos.completed.received.heading = fotos do Google Takeout recebidas
@@ -3359,9 +3359,9 @@ linux.window.takeoutphotos.completed.stayedout.allleftout = { $count ->
 }
 
 linux.window.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
-    [one] a { $display } foto escolhida já tinha sido removida do seu diário e permaneceu de fora.
-    [many] todas as { $display } de fotos escolhidas já tinham sido removidas do seu diário e permaneceram de fora.
-   *[other] todas as { $display } fotos escolhidas já tinham sido removidas do seu diário e permaneceram de fora.
+    [one] a { $display } foto escolhida já tinha sido removida do seu diário e continuou de fora.
+    [many] todas as { $display } de fotos escolhidas já tinham sido removidas do seu diário e continuaram de fora.
+   *[other] todas as { $display } fotos escolhidas já tinham sido removidas do seu diário e continuaram de fora.
 }
 
 linux.window.takeoutphotos.completed.stayedout.heading = nenhuma foto nova adicionada
@@ -3375,15 +3375,15 @@ linux.window.takeoutphotos.details.leftoutreceipt = { $count ->
 }
 
 linux.window.takeoutphotos.details.linked = { $count ->
-    [one] { $display } foto correspondente que já está no seu diário (vinculada)
-    [many] { $display } de fotos correspondentes que já estão no seu diário (vinculadas)
-   *[other] { $display } fotos correspondentes que já estão no seu diário (vinculadas)
+    [one] { $display } já tinha correspondência no seu diário (ligada)
+    [many] { $display } já tinham correspondência no seu diário (ligadas)
+   *[other] { $display } já tinham correspondência no seu diário (ligadas)
 }
 
 linux.window.takeoutphotos.details.localdups = { $count ->
-    [one] { $display } cópia duplicada unificada na exportação
-    [many] { $display } de cópias duplicadas unificadas na exportação
-   *[other] { $display } cópias duplicadas unificadas na exportação
+    [one] { $display } cópia duplicada consolidada na exportação
+    [many] { $display } de cópias duplicadas consolidadas na exportação
+   *[other] { $display } cópias duplicadas consolidadas na exportação
 }
 
 linux.window.takeoutphotos.details.otherleftout = { $count ->
@@ -3395,9 +3395,9 @@ linux.window.takeoutphotos.details.otherleftout = { $count ->
 linux.window.takeoutphotos.details.summary = detalhes da importação
 
 linux.window.takeoutphotos.details.suppressed = { $count ->
-    [one] { $display } foto já removida do seu diário (permaneceu de fora)
-    [many] { $display } de fotos já removidas do seu diário (permaneceram de fora)
-   *[other] { $display } fotos já removidas do seu diário (permaneceram de fora)
+    [one] { $display } já tinha sido removida do seu diário (continuou de fora)
+    [many] { $display } já tinham sido removidas do seu diário (continuaram de fora)
+   *[other] { $display } já tinham sido removidas do seu diário (continuaram de fora)
 }
 
 linux.window.takeoutphotos.details.unreadable = { $count ->
@@ -3407,7 +3407,7 @@ linux.window.takeoutphotos.details.unreadable = { $count ->
 }
 
 linux.window.takeoutphotos.details.unsupported = { $count ->
-    [one] { $display } foto em um formato não aceito ignorada
+    [one] { $display } foto em formato não aceito ignorada
     [many] { $display } de fotos em formatos não aceitos ignoradas
    *[other] { $display } fotos em formatos não aceitos ignoradas
 }
@@ -3416,7 +3416,7 @@ linux.window.takeoutphotos.discovery.a11y.scanphotos = revisar e analisar fotos 
 
 linux.window.takeoutphotos.discovery.action.scanphotos = analisar fotos…
 
-linux.window.takeoutphotos.discovery.guarantee = a análise é no próprio lugar. o arquivo compactado inteiro não é copiado, só entram as fotos memoráveis, e a sua exportação continua como a cópia principal.
+linux.window.takeoutphotos.discovery.guarantee = a análise é feita no próprio lugar. o arquivo compactado inteiro não é copiado, só entram as fotos memoráveis, e a sua exportação continua sendo a cópia principal.
 
 linux.window.takeoutphotos.discovery.kindphotos = possível exportação do Google Fotos
 
@@ -3452,7 +3452,7 @@ linux.window.takeoutphotos.empty.nophotos.heading = nenhuma foto encontrada para
 
 linux.window.takeoutphotos.failed.archive.body = uma ou mais partes do arquivo compactado parecem danificadas ou incompletas. baixe de novo a parte afetada ou peça uma exportação nova no Google Takeout e depois tente novamente. nada foi copiado.
 
-linux.window.takeoutphotos.failed.archive.bodypartial = uma ou mais partes do arquivo compactado parecem danificadas ou incompletas. baixe de novo a parte afetada ou peça uma exportação nova no Google Takeout e depois analise de novo para importar as fotos restantes. a sua exportação permanece onde está.
+linux.window.takeoutphotos.failed.archive.bodypartial = uma ou mais partes do arquivo compactado parecem danificadas ou incompletas. baixe de novo a parte afetada ou peça ao Google Takeout uma exportação nova e analise de novo para importar as fotos restantes. a sua exportação continua onde está.
 
 linux.window.takeoutphotos.failed.archive.heading = não foi possível ler este arquivo compactado
 
@@ -3462,7 +3462,7 @@ linux.window.takeoutphotos.failed.encrypted.heading = não foi possível ler o a
 
 linux.window.takeoutphotos.failed.folder.body = o app solstone não conseguiu terminar de ler esta pasta. verifique se ela contém arquivos locais legíveis, sem atalhos, aliases ou espaços reservados só na nuvem, e depois tente novamente. nada foi copiado.
 
-linux.window.takeoutphotos.failed.folder.bodypartial = o app solstone não conseguiu terminar de ler esta pasta. verifique se ela contém arquivos locais legíveis, sem atalhos, aliases ou espaços reservados só na nuvem, e depois analise de novo para importar as fotos restantes. a sua exportação permanece onde está.
+linux.window.takeoutphotos.failed.folder.bodypartial = o app solstone não conseguiu terminar de ler esta pasta. verifique se ela contém arquivos locais legíveis, sem atalhos, aliases ou espaços reservados somente na nuvem, e analise de novo para importar as fotos restantes. a sua exportação continua onde está.
 
 linux.window.takeoutphotos.failed.folder.heading = não foi possível ler esta pasta de exportação
 
@@ -3476,27 +3476,27 @@ linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } a s
 
 linux.window.takeoutphotos.failed.generic.heading = não foi possível concluir a importação de fotos do Google Takeout
 
-linux.window.takeoutphotos.failed.limit.body = esta exportação tem mais arquivos ou dados do que uma única importação no próprio lugar consegue guardar. peça uma exportação completa mais específica no Google Takeout, em vez de deixar de fora as partes numeradas. nada foi copiado.
+linux.window.takeoutphotos.failed.limit.body = esta exportação tem mais arquivos ou dados do que uma única importação no próprio lugar consegue conter. peça ao Google Takeout uma exportação completa mais específica, em vez de deixar de fora as partes numeradas. nada foi copiado.
 
-linux.window.takeoutphotos.failed.limit.bodypartial = esta exportação passou do limite de uma única importação no próprio lugar. peça uma exportação completa mais específica no Google Takeout, em vez de deixar de fora as partes numeradas. a sua exportação permanece onde está.
+linux.window.takeoutphotos.failed.limit.bodypartial = esta exportação passou do limite de uma única importação no próprio lugar. peça ao Google Takeout uma exportação completa mais específica, em vez de deixar de fora as partes numeradas. a sua exportação continua onde está.
 
 linux.window.takeoutphotos.failed.limit.heading = a exportação é grande demais para importar de uma vez
 
-linux.window.takeoutphotos.failed.limittgz.body = esta exportação TGZ passou do limite de uma importação de TGZ. descompacte-a primeiro e escolha a pasta, ou peça um ZIP ou uma exportação completa mais específica no Google Takeout. nada foi copiado.
+linux.window.takeoutphotos.failed.limittgz.body = esta exportação TGZ passou do limite de uma importação de TGZ. descompacte-a primeiro e escolha a pasta, ou peça ao Google Takeout um ZIP ou uma exportação completa mais específica. nada foi copiado.
 
-linux.window.takeoutphotos.failed.limittgz.bodypartial = esta exportação TGZ passou do limite de uma importação de TGZ. descompacte-a primeiro e escolha a pasta, ou peça um ZIP ou uma exportação completa mais específica no Google Takeout para importar as fotos restantes. a sua exportação permanece onde está.
+linux.window.takeoutphotos.failed.limittgz.bodypartial = esta exportação TGZ passou do limite de uma importação de TGZ. descompacte-a primeiro e escolha a pasta, ou peça ao Google Takeout um ZIP ou uma exportação completa mais específica para importar as fotos restantes. a sua exportação continua onde está.
 
 linux.window.takeoutphotos.failed.limittgz.heading = a exportação é grande demais para uma importação de TGZ
 
 linux.window.takeoutphotos.failed.space.body = libere espaço onde o seu diário fica e depois comece de novo. a sua exportação permanece onde está.
 
-linux.window.takeoutphotos.failed.space.bodypartial = libere espaço onde o seu diário fica e depois analise de novo a sua exportação inalterada para importar o restante. a sua exportação permanece onde está.
+linux.window.takeoutphotos.failed.space.bodypartial = libere espaço onde o seu diário fica e analise de novo a sua exportação sem alterações para importar o restante. a sua exportação continua onde está.
 
 linux.window.takeoutphotos.failed.space.heading = não há espaço suficiente para o seu diário
 
 linux.window.takeoutphotos.heading = fotos do Google Takeout
 
-linux.window.takeoutphotos.how.b1 = o app solstone lê localmente as datas das fotos, os locais e as favoritas, e se um item é uma captura de tela, é compartilhado ou está na lixeira, a partir das suas partes ZIP ou TGZ ou de uma pasta de exportação descompactada.
+linux.window.takeoutphotos.how.b1 = o app solstone lê localmente as datas das fotos, os lugares, os favoritos e se um item é uma captura de tela, é compartilhado ou está na lixeira, a partir das suas partes ZIP ou TGZ ou de uma pasta de exportação descompactada.
 
 linux.window.takeoutphotos.how.b2 = o seu diário escolhe quais fotos memoráveis pertencem aos seus dias só a partir desses detalhes; caminhos de arquivo, nomes de arquivo, nomes de álbum e listas de pessoas permanecem neste computador.
 
@@ -3508,7 +3508,7 @@ linux.window.takeoutphotos.how.b5 = esta versão lê fotos JPEG e PNG; os vídeo
 
 linux.window.takeoutphotos.how.b6 = arquivos compactados TGZ precisam de uma segunda leitura local das fotos escolhidas depois que você confirma.
 
-linux.window.takeoutphotos.how.b7 = espaços reservados só na nuvem não são baixados, e isto nunca entra numa conta do Google e nunca continua verificando a sua exportação por conta própria.
+linux.window.takeoutphotos.how.b7 = espaços reservados somente na nuvem não são baixados, e isto nunca entra numa conta do Google nem continua verificando a sua exportação por conta própria.
 
 linux.window.takeoutphotos.how.trigger = como a análise funciona
 
@@ -3516,43 +3516,43 @@ linux.window.takeoutphotos.interrupted.changedheading = em pausa · a exportaç�
 
 linux.window.takeoutphotos.interrupted.changedscanbody = como a exportação mudou durante a análise, comece uma análise nova. nada foi para o seu diário.
 
-linux.window.takeoutphotos.interrupted.changedtransferbody = como a exportação mudou desde a análise, comece uma análise nova para importar as fotos que restam.
+linux.window.takeoutphotos.interrupted.changedtransferbody = como a exportação mudou desde a análise, comece uma análise nova para importar as fotos restantes.
 
-linux.window.takeoutphotos.interrupted.errorbodyinplace = algo interrompeu esta importação antes de ela terminar. analise de novo a sua exportação inalterada e confirme de novo para importar as fotos restantes.
+linux.window.takeoutphotos.interrupted.errorbodyinplace = algo interrompeu esta importação antes de ela terminar. analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.
 
-linux.window.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } analise de novo a sua exportação inalterada e confirme de novo para importar as fotos restantes.
+linux.window.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.
 
-linux.window.takeoutphotos.interrupted.errorbodyrechoose = algo interrompeu esta importação antes de ela terminar. escolha de novo a sua exportação inalterada para analisar de novo e confirmar a importação das fotos restantes.
+linux.window.takeoutphotos.interrupted.errorbodyrechoose = algo interrompeu esta importação antes de ela terminar. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
-linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } escolha de novo a sua exportação inalterada para analisar de novo e confirmar a importação das fotos restantes.
+linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
-linux.window.takeoutphotos.interrupted.missingbody = reconecte a unidade ou localize a exportação inalterada para analisar de novo e terminar de importar o restante.
+linux.window.takeoutphotos.interrupted.missingbody = reconecte a unidade ou localize a exportação sem alterações para analisar de novo e terminar de importar o restante.
 
 linux.window.takeoutphotos.interrupted.missingheading = não foi possível retomar · exportação não encontrada
 
-linux.window.takeoutphotos.interrupted.offlineautobody = retoma por conta própria se o seu diário reconectar antes de esta execução expirar; caso contrário, você pode analisar de novo a sua exportação inalterada para terminar.
+linux.window.takeoutphotos.interrupted.offlineautobody = retoma automaticamente se o seu diário reconectar antes de esta execução expirar; caso contrário, você pode analisar de novo a sua exportação sem alterações para terminar.
 
 linux.window.takeoutphotos.interrupted.offlineautoheading = em pausa · aguardando o seu diário
 
-linux.window.takeoutphotos.interrupted.offlinemanualheading = em pausa · não foi possível conectar ao diário
+linux.window.takeoutphotos.interrupted.offlinemanualheading = em pausa · diário inacessível
 
-linux.window.takeoutphotos.interrupted.offlinemanualinplacebody = não foi possível conectar ao seu diário. quando ele reconectar, analise de novo a sua exportação inalterada e confirme de novo para importar as fotos restantes.
+linux.window.takeoutphotos.interrupted.offlinemanualinplacebody = não foi possível conectar ao seu diário. quando ele reconectar, analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.
 
-linux.window.takeoutphotos.interrupted.offlinemanualrechoosebody = não foi possível conectar ao seu diário. quando ele reconectar, escolha de novo a sua exportação inalterada para analisar de novo e confirmar a importação das fotos restantes.
+linux.window.takeoutphotos.interrupted.offlinemanualrechoosebody = não foi possível conectar ao seu diário. quando ele reconectar, escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
 linux.window.takeoutphotos.interrupted.restartbodyinplace = { $count ->
-    [one] ainda falta importar { $display } foto. analise de novo a sua exportação inalterada e confirme de novo para importá-la.
-    [many] ainda falta importar { $display } de fotos. analise de novo a sua exportação inalterada e confirme de novo para importar o restante.
-   *[other] ainda falta importar { $display } fotos. analise de novo a sua exportação inalterada e confirme de novo para importar o restante.
+    [one] ainda falta importar { $display } foto. analise de novo a sua exportação sem alterações e confirme de novo para importá-la.
+    [many] ainda falta importar { $display } de fotos. analise de novo a sua exportação sem alterações e confirme de novo para importar o restante.
+   *[other] ainda falta importar { $display } fotos. analise de novo a sua exportação sem alterações e confirme de novo para importar o restante.
 }
 
 linux.window.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
-    [one] ainda falta importar { $display } foto. escolha de novo a sua exportação inalterada para analisar de novo e confirmar a importação dela.
-    [many] ainda falta importar { $display } de fotos. escolha de novo a sua exportação inalterada para analisar de novo e confirmar a importação do restante.
-   *[other] ainda falta importar { $display } fotos. escolha de novo a sua exportação inalterada para analisar de novo e confirmar a importação do restante.
+    [one] ainda falta importar { $display } foto. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação dela.
+    [many] ainda falta importar { $display } de fotos. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação do restante.
+   *[other] ainda falta importar { $display } fotos. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação do restante.
 }
 
-linux.window.takeoutphotos.interrupted.restartbodyunknown = a sua importação anterior não terminou. escolha de novo a sua exportação inalterada para analisar de novo e confirmar a importação das fotos restantes.
+linux.window.takeoutphotos.interrupted.restartbodyunknown = a sua importação anterior não terminou. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
 linux.window.takeoutphotos.interrupted.restartheadingcounts = { $count ->
     [one] importação em pausa em { $doneDisplay } de { $totalDisplay } foto escolhida
@@ -3617,12 +3617,12 @@ linux.window.takeoutphotos.preparing.folder = pasta de exportação descompactad
 linux.window.takeoutphotos.preparing.tgznote = as partes TGZ são lidas de uma vez, então a análise e a importação das fotos escolhidas leem o arquivo compactado uma vez cada, localmente.
 
 linux.window.takeoutphotos.preparing.unknowntotal = { $count ->
-    [one] a parte { $parts } está selecionada. o Google Takeout não informa quantas partes há em uma exportação, então adicione as partes restantes antes de analisar.
-    [many] as partes { $parts } estão selecionadas. o Google Takeout não informa quantas partes há em uma exportação, então adicione as partes restantes antes de analisar.
-   *[other] as partes { $parts } estão selecionadas. o Google Takeout não informa quantas partes há em uma exportação, então adicione as partes restantes antes de analisar.
+    [one] a parte { $parts } está selecionada. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes restantes antes de analisar.
+    [many] as partes { $parts } estão selecionadas. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes restantes antes de analisar.
+   *[other] as partes { $parts } estão selecionadas. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes restantes antes de analisar.
 }
 
-linux.window.takeoutphotos.prescan.disclosure = a sua exportação permanece exatamente onde está e continua sendo a sua cópia principal. o app solstone nunca copia o arquivo compactado inteiro, e só fotos memoráveis entram como cópias pequenas. uma exportação grande pode demorar para ser lida localmente.
+linux.window.takeoutphotos.prescan.disclosure = a sua exportação continua exatamente onde está e segue como a sua cópia principal. o app solstone nunca copia o arquivo compactado inteiro, e só as fotos memoráveis entram, como cópias pequenas. uma exportação grande pode demorar para ser lida localmente.
 
 linux.window.takeoutphotos.recap.leftout = { $count ->
     [one] { $display } foto escolhida foi deixada de fora antes no seu diário e permaneceu de fora.
@@ -3645,14 +3645,14 @@ linux.window.takeoutphotos.recap.received = { $count ->
 }
 
 linux.window.takeoutphotos.recap.suppressed = { $count ->
-    [one] { $display } foto escolhida já tinha sido removida do seu diário e permaneceu de fora.
-    [many] { $display } de fotos escolhidas já tinham sido removidas do seu diário e permaneceram de fora.
-   *[other] { $display } fotos escolhidas já tinham sido removidas do seu diário e permaneceram de fora.
+    [one] { $display } foto escolhida já tinha sido removida do seu diário e continuou de fora.
+    [many] { $display } de fotos escolhidas já tinham sido removidas do seu diário e continuaram de fora.
+   *[other] { $display } fotos escolhidas já tinham sido removidas do seu diário e continuaram de fora.
 }
 
 linux.window.takeoutphotos.review.body = a análise terminou. revise as fotos escolhidas, o intervalo de datas e os detalhes no seu diário antes de qualquer coisa entrar. a sua exportação continua onde está.
 
-linux.window.takeoutphotos.review.bodyresuming = a nova análise da sua exportação inalterada terminou. confirme no seu diário para importar as fotos restantes. a sua exportação permanece onde está.
+linux.window.takeoutphotos.review.bodyresuming = a nova análise da sua exportação sem alterações terminou. confirme no seu diário para importar as fotos restantes. a sua exportação continua onde está.
 
 linux.window.takeoutphotos.review.heading = pronto para revisar no seu diário
 
@@ -3687,7 +3687,7 @@ linux.window.takeoutphotos.scan.unreadableskipped = { $count ->
 }
 
 linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
-    [one] { $display } foto em um formato não aceito ignorada
+    [one] { $display } foto em formato não aceito ignorada
     [many] { $display } de fotos em formatos não aceitos ignoradas
    *[other] { $display } fotos em formatos não aceitos ignoradas
 }
@@ -3714,7 +3714,7 @@ linux.window.takeoutphotos.transfer.arrived = { $count ->
    *[other] { $display } fotos chegaram ao seu diário.
 }
 
-linux.window.takeoutphotos.transfer.availability = as fotos que o seu diário guarda aparecem nos dias delas quando o seu diário as descreve.
+linux.window.takeoutphotos.transfer.availability = as fotos que o seu diário guardar aparecem nos dias delas depois que o seu diário as descrever.
 
 linux.window.takeoutphotos.transfer.heading = importando as fotos escolhidas…
 
@@ -3766,7 +3766,7 @@ linux.window.terminaltmuxmissing = não foi possível encontrar { $literal1 } ne
 
 linux.window.terminalwaitinglegacy = o solstone para { $literal1 } ainda está instalado. execute { $literal2 } terminal on em um terminal para transferi-lo para este app.
 
-linux.window.thecopyisalreadygonesothis = a cópia já se foi, então isto só a tira daqui.
+linux.window.thecopyisalreadygonesothis = a cópia já não está aqui, então isto só a tira daqui.
 
 linux.window.thiscomputer = este computador
 
@@ -3784,6 +3784,6 @@ linux.window.whatiswaiting = o que aguarda
 
 linux.window.wontstartatlogin = o app solstone não inicia quando você entra na sessão deste computador. enquanto não está em execução, não recebe nada, nem o terminal.
 
-linux.window.yourjournal = o seu diário
+linux.window.yourjournal = seu diário
 
 linux.window.yourjournal.vc43fd4d5 = seu · diário
