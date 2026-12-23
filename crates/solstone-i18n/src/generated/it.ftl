@@ -2996,7 +2996,7 @@ m6c696e75782e77656c636f6d652e64656d6f70616972 = abbina un dispositivo
 
 m6c696e75782e77656c636f6d652e6578697374696e67 = ho già un diario
 
-m6c696e75782e77656c636f6d652e66696e64 = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato. su un telefono, inizia da altro. nella vista rete, scorri fino a dispositivi e scegli abbina un dispositivo.
+m6c696e75782e77656c636f6d652e66696e64 = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato. su un telefono, inizia da "altro". nella vista rete, scorri fino a dispositivi e scegli abbina un dispositivo.
 
 m6c696e75782e77656c636f6d652e68657265 = su questo dispositivo
 

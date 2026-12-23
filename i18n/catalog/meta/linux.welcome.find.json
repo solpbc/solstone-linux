@@ -1,6 +1,6 @@
 {
-  "description": "First use and journal setup in the desktop app. find.",
-  "context": "First use and journal setup in the desktop app. find.",
+  "description": "Help for finding where to pair a device in the journal's own screens: open the dashboard, on a phone start with the journal's navigation button named \"more\", then open the network view.",
+  "context": "First use and journal setup in the desktop app. \"more\" is the name of a button in the journal's own navigation, not a word to translate by meaning: use exactly the word the journal shows for that button in your language (journal.window.shared.shell.boot.visible.text.more) and set it off in quotation marks, as the pairing help quotes the journal's other labels.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 388,
-  "source_revision": "ce27a935fd81d9843685677097576e29412b2650e319badbdb3c59439727b486",
+  "source_revision": "08f08540c3e4b3d5ee6116079f607c7926bed2026c6a8a7dc03a9469fbb38171",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

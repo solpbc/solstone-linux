@@ -2996,7 +2996,7 @@ m6c696e75782e77656c636f6d652e64656d6f70616972 = vincular un dispositivo
 
 m6c696e75782e77656c636f6d652e6578697374696e67 = ya tengo un diario
 
-m6c696e75782e77656c636f6d652e66696e64 = abre el panel de tu diario en la computadora donde funciona o en cualquier dispositivo ya vinculado con tu diario. en un teléfono, empieza con más. en la vista de red, desplázate hasta dispositivos y elige vincular un dispositivo.
+m6c696e75782e77656c636f6d652e66696e64 = abre el panel de tu diario en la computadora donde funciona o en cualquier dispositivo ya vinculado con tu diario. en un teléfono, empieza con "más". en la vista de red, desplázate hasta dispositivos y elige vincular un dispositivo.
 
 m6c696e75782e77656c636f6d652e68657265 = en este dispositivo
 

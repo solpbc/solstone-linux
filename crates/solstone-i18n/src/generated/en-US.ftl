@@ -2943,7 +2943,7 @@ m6c696e75782e77656c636f6d652e64656d6f70616972 = pair a device
 
 m6c696e75782e77656c636f6d652e6578697374696e67 = i already have a journal
 
-m6c696e75782e77656c636f6d652e66696e64 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a phone, start with more. in the network view, scroll to devices and choose pair a device.
+m6c696e75782e77656c636f6d652e66696e64 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a phone, start with "more". in the network view, scroll to devices and choose pair a device.
 
 m6c696e75782e77656c636f6d652e68657265 = on this device
 
