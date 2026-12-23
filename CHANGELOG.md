@@ -18,7 +18,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - when Claude Code and Codex are off, not importing, and have nothing waiting to sync, the solstone app pauses its background check for them after pairing instead of re-checking every five seconds. that check resumes when you turn one on or start a one-time import.
 - when Obsidian is off, the solstone app no longer wakes up every two seconds to check it. when Obsidian is on and no note changes are waiting to finish, the app no longer re-checks its local Obsidian files every two seconds.
 - where there is just one, the solstone app now says "1 item", "1 file" or "1 day" instead of "1 items", "1 files" or "1 days", and commands such as `solstone-linux status` say "1 segment" instead of "1 segment(s)".
-- dates in folders and on the import page now follow the app's language, with the month written out: "december 22, 2026" in english.
+- dates in folders and on the import page now follow the app's language, with the month written out: "december 22, 2026" in English.
 
 ## [2.0.78] - 2026-12-22
 
