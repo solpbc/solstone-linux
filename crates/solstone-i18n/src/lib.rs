@@ -495,9 +495,40 @@ mod tests {
     }
 
     #[test]
+    fn any_portuguese_system_language_reads_brazilian() {
+        for lang in [
+            "pt_BR.UTF-8",
+            "pt_PT.UTF-8",
+            "pt_PT@euro",
+            "pt_AO.UTF-8",
+            "pt_MZ.UTF-8",
+            "pt.UTF-8",
+        ] {
+            let preferences = preferred_languages(None, None, None, Some(lang));
+            assert_eq!(
+                negotiate(&preferences, SUPPORTED_LOCALES),
+                "pt-BR",
+                "{lang}"
+            );
+        }
+        for (language_list, lang, expected) in [
+            ("pt_PT:pt:en", "pt_PT.UTF-8", "pt-BR"),
+            ("pt_PT:en", "pt_PT.UTF-8", "pt-BR"),
+            ("de:pt_PT", "pt_PT.UTF-8", "de"),
+        ] {
+            let preferences = preferred_languages(Some(language_list), None, None, Some(lang));
+            assert_eq!(
+                negotiate(&preferences, SUPPORTED_LOCALES),
+                expected,
+                "{language_list}"
+            );
+        }
+    }
+
+    #[test]
     fn omits_bidi_isolation_marks_for_ltr_locales_and_keeps_them_for_rtl() {
         for ltr in [
-            "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr",
+            "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr", "pt-BR",
         ] {
             assert!(!is_rtl_locale(ltr), "expected LTR for {ltr}");
         }

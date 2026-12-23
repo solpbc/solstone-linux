@@ -3605,6 +3605,14 @@ pub fn render_with_options(locale: &str, id: MessageId, args: &[(&str, Value)], 
             static BUNDLE: OnceLock<Result<FluentBundle<FluentResource>, RenderError>> = OnceLock::new();
             (BUNDLE.get_or_init(|| load_bundle(include_str!("fr.ftl"), true)), Some("one-zero-many"))
         }
+        ("pt-BR", false) => {
+            static BUNDLE: OnceLock<Result<FluentBundle<FluentResource>, RenderError>> = OnceLock::new();
+            (BUNDLE.get_or_init(|| load_bundle(include_str!("pt-BR.ftl"), false)), Some("one-zero-many"))
+        }
+        ("pt-BR", true) => {
+            static BUNDLE: OnceLock<Result<FluentBundle<FluentResource>, RenderError>> = OnceLock::new();
+            (BUNDLE.get_or_init(|| load_bundle(include_str!("pt-BR.ftl"), true)), Some("one-zero-many"))
+        }
         _ => return Err(RenderError::UnknownLocale),
     };
 

@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- if your system language is Portuguese, the solstone app and its terminal commands now show in Brazilian Portuguese.
+
 ### Changed
 
 - if your system language is Spanish, French, German or Italian, wording across the solstone app and in its terminal commands is corrected and reads more naturally. a few lines in Simplified Chinese are corrected too, mostly on the import page.

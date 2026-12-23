@@ -3,7 +3,7 @@
 The desktop window, panel menu, command-line app and terminal helper share
 the catalog in `catalog/`. The compiler emits Rust resources for the app
 and supplies the strings used to generate desktop and package metadata.
-Production includes `en-US`, `de`, `es-419`, `fr`, `hi`, `it`, `my`, `te`, `th` and `zh-Hans`.
+Production includes `en-US`, `de`, `es-419`, `fr`, `hi`, `it`, `my`, `pt-BR`, `te`, `th` and `zh-Hans`.
 
 Each process resolves its message locale once. The window resolves it at startup.
 `LC_ALL`, `LC_MESSAGES` and `LANG` determine the base locale, in that order.
@@ -50,4 +50,4 @@ registry membership, an updated compiler pin and regenerated resources.
 
 ## Draft locales
 
-Any future draft locale registered in the pinned locale registry (`tier: "draft"`; `development` released, `production` withheld) keeps its draft translations in `catalog/translations/<locale>.ftl` (or sharded files under `catalog/translations/<locale>/`), and production builds exclude it. The nine translated locales (`de`, `es-419`, `fr`, `hi`, `it`, `my`, `te`, `th` and `zh-Hans`) are released in production alongside `en-US`. Unapproved legal and statutory messages stay absent from translation files for draft and ordinary release locales and fall back to English in development and production builds. When editing English prose, run `i18n-catalog lock i18n/catalog` to refresh `source-lock.json`, copy each changed `source` hash into its sidecar `source_revision`, and do not pass `--acknowledge <locale>` for any locale whose translation you have not updated: leaving prior acknowledgments untouched marks edited entries stale until a translator updates them.
+Any future draft locale registered in the pinned locale registry (`tier: "draft"`; `development` released, `production` withheld) keeps its draft translations in `catalog/translations/<locale>.ftl` (or sharded files under `catalog/translations/<locale>/`), and production builds exclude it. The ten translated locales (`de`, `es-419`, `fr`, `hi`, `it`, `my`, `pt-BR`, `te`, `th` and `zh-Hans`) are released in production alongside `en-US`. Unapproved legal and statutory messages stay absent from translation files for draft and ordinary release locales and fall back to English in development and production builds. When editing English prose, run `i18n-catalog lock i18n/catalog` to refresh `source-lock.json`, copy each changed `source` hash into its sidecar `source_revision`, and do not pass `--acknowledge <locale>` for any locale whose translation you have not updated: leaving prior acknowledgments untouched marks edited entries stale until a translator updates them.
