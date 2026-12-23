@@ -1816,7 +1816,7 @@ linux.sharedsources.one = အခြားစက်တစ်လုံးမှ
 
 linux.sharedsources.many = အခြားစက် { $count } လုံးမှ
 
-linux.sharedsources.also = ဖွင့်ထားသည့် အခြားစက်များ
+linux.sharedsources.also = အခြားစက်များတွင်လည်း
 
 linux.sharedsources.pair = { $first } · { $second }
 
