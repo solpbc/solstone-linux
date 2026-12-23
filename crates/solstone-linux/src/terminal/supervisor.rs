@@ -31,7 +31,7 @@ use tokio::time::Instant;
 
 use super::legacy_find::LegacyFindings;
 use super::settings::TerminalSettings;
-use super::state::{EngineState, TerminalState};
+use super::state::{EngineState, STOPPED_BY_ITSELF, TerminalState};
 
 /// How often the legacy find and a missing tmux are checked again.
 pub const RECHECK_INTERVAL: Duration = Duration::from_secs(30);
@@ -271,7 +271,7 @@ impl Supervisor {
                     }
                     let tmux_path = finished.map(|running| running.tmux_path);
                     let detail = match ended {
-                        Ok(()) => "the engine stopped by itself".to_owned(),
+                        Ok(()) => STOPPED_BY_ITSELF.to_owned(),
                         Err(error) => error.to_string(),
                     };
                     tracing::warn!(error = %detail, tmux = ?tmux_path, "Terminal stopped; restarting");

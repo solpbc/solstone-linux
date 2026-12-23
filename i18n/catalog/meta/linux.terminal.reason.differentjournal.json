@@ -1,12 +1,12 @@
 {
   "description": "Why a new terminal history started after the old app, solstone for tmux, was moved into this one: the old app was paired with another journal than this app is.",
-  "context": "Output of the `terminal status`, `status` and `doctor` commands, in the parentheses at the end of \"new terminal history from here, and what's already in your journal stays (…)\". A short reason, not a whole sentence. \"journal\" is the owner's own journal.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, in the parentheses at the end of \"new terminal history from here, and what's already in your journal stays (…)\". A short reason, with no capital and no full stop. \"different\" means not the journal this app is paired with.",
   "bundles": [
     "linux"
   ],
   "arguments": [],
   "format_intent": "text",
-  "source_revision": "0860efcb2ff5c61533dd13e6657f67d0a3798800d815deee18c75af0509d3af2",
+  "source_revision": "888ebdde7a693c3fcef6ca4031bfa2e48920ae591241eb7dceffffe592999589",
   "max_length": 80,
   "risk": "routine",
   "auto_merge": true,

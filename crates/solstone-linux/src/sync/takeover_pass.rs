@@ -111,6 +111,9 @@ impl SyncWorker {
                 self.migration_backoff = (delay * 2.0).min(MIGRATION_BACKOFF_MAX);
                 self.migration_next_at = self.clock.monotonic_seconds() + delay;
                 let _ = takeover_state::update(&state_dir, |state| {
+                    if state.last_answer.as_ref() != Some(&text) {
+                        tracing::warn!(%text, "the move from solstone for tmux is waiting");
+                    }
                     state.last_answer = Some(text);
                 });
             }
@@ -559,6 +562,44 @@ mod tests {
             takeover_state::load(&worker.config.state_dir()).uploads_gated(),
             "the app's own terminal segments wait too"
         );
+    }
+
+    #[test]
+    fn an_answer_is_logged_when_it_changes_and_not_on_every_retry() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let (_, lines) = crate::test_support::capture_logs(|| {
+            runtime.block_on(async {
+                let fixture = Fixture::new();
+                let unavailable = json!({"reason_code": "migration_state_unavailable"});
+                let (server, mut worker) = test_worker(
+                    &fixture.temp,
+                    vec![
+                        (503, unavailable.clone()),
+                        (503, unavailable),
+                        (500, json!({})),
+                    ],
+                )
+                .await;
+                pair_app(&worker, &server.credential());
+                fixture.write_legacy_credential(&server.credential());
+                fixture.write_state(&worker);
+                for _ in 0..3 {
+                    worker.migration_next_at = f64::NEG_INFINITY;
+                    run_takeover(&mut worker).await;
+                }
+                assert_eq!(stored(&worker).last_answer.as_deref(), Some("status 500"));
+            });
+        });
+        for answer in ["migration_state_unavailable", "status 500"] {
+            assert_eq!(
+                lines.iter().filter(|line| line.contains(answer)).count(),
+                1,
+                "{answer}: {lines:?}"
+            );
+        }
     }
 
     #[tokio::test]

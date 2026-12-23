@@ -1,0 +1,16 @@
+{
+  "description": "Why terminal stopped: the part of the app that takes in the owner's tmux terminal ended and gave no error.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, at the end of \"stopped by an error, restarting: …\". \"the engine\" is the part of the app that takes in the owner's tmux terminal.",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "source_revision": "9a09c489b1bd6ef076513552626972d81ab208ca62b01d5770d494d449cce5ba",
+  "max_length": 100,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

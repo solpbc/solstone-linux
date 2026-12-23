@@ -687,6 +687,45 @@ where
     result.map_err(|_| format!("{progress_point} not reached within {bound:?} of real time"))
 }
 
+#[derive(Clone)]
+struct LogBuffer(Arc<Mutex<Vec<u8>>>);
+impl io::Write for LogBuffer {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Runs `f` and returns what it logged on this thread, one entry per line.
+pub(crate) fn capture_logs<F, R>(f: F) -> (R, Vec<String>)
+where
+    F: FnOnce() -> R,
+{
+    // With one subscriber, tracing asks only the thread that first reaches a log
+    // call whether anyone listens, and keeps the answer. Another test could get
+    // there first and hide the line. With two, it asks them all.
+    let _second = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
+    let buffer = Arc::new(Mutex::new(Vec::new()));
+    let writer = LogBuffer(Arc::clone(&buffer));
+    let subscriber = tracing_subscriber::fmt()
+        .without_time()
+        .with_ansi(false)
+        .with_writer(move || writer.clone())
+        .finish();
+    let result = tracing::subscriber::with_default(subscriber, f);
+    let raw = buffer.lock().unwrap().clone();
+    let text = String::from_utf8_lossy(&raw).to_string();
+    let lines: Vec<String> = text
+        .lines()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    (result, lines)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

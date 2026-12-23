@@ -23191,6 +23191,18 @@
       "selector": null
     },
     {
+      "id": "linux.terminal.state.stoppedbyitself",
+      "resource": "m6c696e75782e7465726d696e616c2e73746174652e73746f707065646279697473656c66",
+      "namespace": "linux.terminal.state",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.terminal.takeover.couldnotremoveerror",
       "resource": "m6c696e75782e7465726d696e616c2e74616b656f7665722e636f756c646e6f7472656d6f76656572726f72",
       "namespace": "linux.terminal.takeover",

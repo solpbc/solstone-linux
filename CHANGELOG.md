@@ -13,8 +13,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - where there is just one, the solstone app now says "1 item", "1 file" or "1 day" instead of "1 items", "1 files" or "1 days", and commands such as `solstone-linux status` say "1 segment" instead of "1 segment(s)".
 - dates in folders and on the import page now follow the app's language, with the month written out: "december 22, 2026" in English.
-- after moving solstone for tmux in, `solstone-linux terminal status`, `status` and `doctor` now say in words why a new terminal history started and what the app is waiting for, instead of showing internal codes.
-- the note that a folder overlaps with another folder, your Obsidian vault or your screenshots folder is now one whole sentence, so it can read right in every language. it's in English for now.
+- when you move solstone for tmux in, `solstone-linux terminal status`, `status` and `doctor` now say in words why a new terminal history started and what the app is waiting for, instead of showing codes.
+- in languages other than English, the note that a folder overlaps with another folder, your Obsidian vault or your screenshots folder now reads right.
 
 ## [2.0.79] - 2026-12-23
 

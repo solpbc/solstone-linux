@@ -401,11 +401,11 @@ fn adopt_with_no_daemon(
     let step = |result: Result<(), StepError>, errors: &mut dyn Write| match result {
         Ok(()) => None,
         Err(StepError::Temporary(text)) => {
-            let _ = writeln!(errors, "{text}");
+            let _ = writeln!(errors, "{}", waiting_for(&text));
             Some(TEMPORARY)
         }
         Err(StepError::Refused(text)) => {
-            let _ = writeln!(errors, "{text}");
+            let _ = writeln!(errors, "{}", waiting_for(&text));
             Some(1)
         }
     };
@@ -588,8 +588,8 @@ fn new_history_reason(code: &str) -> Option<&'static str> {
     })
 }
 
-/// The words for the stored last answer: a code, a fixed English sentence, or a
-/// sentence that was already in the owner's language when it was stored.
+/// The words for the stored last answer, or for why a step stopped: a code, a
+/// fixed English sentence, or a sentence already in the owner's language.
 fn waiting_for(answer: &str) -> &str {
     match answer {
         takeover_continuity::JOURNAL_UNREACHABLE => {

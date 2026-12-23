@@ -1,6 +1,6 @@
 {
   "description": "Why a new terminal history started after the old app, solstone for tmux, was moved into this one: there were two or more old pairings on this computer, so the app used none of them.",
-  "context": "Output of the `terminal status`, `status` and `doctor` commands, in the parentheses at the end of \"new terminal history from here, and what's already in your journal stays (…)\". A short reason, not a whole sentence. The lines after it name the files. \"pairing\" is the link between an app and the owner's journal.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, in the parentheses at the end of \"new terminal history from here, and what's already in your journal stays (…)\". A short reason, with no capital and no full stop. The lines after it name the files. \"pairing\" is the link between an app and the owner's journal.",
   "bundles": [
     "linux"
   ],

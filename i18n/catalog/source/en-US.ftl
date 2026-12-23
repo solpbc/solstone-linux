@@ -646,22 +646,24 @@ linux.terminal.control.segmentsunfinishedcount = { $count ->
 linux.terminal.control.waitinganswer = { $ws1 }waiting: { $answer }
 
 linux.terminal.reason.paireddevicenotfound = the old pairing wasn't found
-linux.terminal.reason.targetconflict = already replaced
+linux.terminal.reason.targetconflict = the old pairing was already replaced
 linux.terminal.reason.protocolunsupported = journal needs an update
 linux.terminal.reason.forbidden = journal didn't allow it
 linux.terminal.reason.requestinvalid = request wasn't accepted
-linux.terminal.reason.replayforbidden = already used
-linux.terminal.reason.selfreplacement = same pairing
-linux.terminal.reason.operationconflict = conflict to check
-linux.terminal.reason.journaltooold = journal is too old
+linux.terminal.reason.replayforbidden = that request was already used
+linux.terminal.reason.selfreplacement = the old app has the same pairing
+linux.terminal.reason.operationconflict = two requests conflict
+linux.terminal.reason.journaltooold = journal version is too old
 linux.terminal.reason.nooldpairing = no old pairing found
 linux.terminal.reason.twooldpairings = more than one old pairing found
-linux.terminal.reason.differentjournal = different journal
+linux.terminal.reason.differentjournal = the old app used a different journal
 linux.terminal.reason.journalunreachable = journal unreachable
 linux.terminal.reason.httpstatus = journal returned an error
 linux.terminal.reason.other = will try again
 linux.terminal.malformedcommand = malformed command
 linux.terminal.state.stoppedbyerrorrestartingerror = stopped by an error, restarting: { $error }
+
+linux.terminal.state.stoppedbyitself = the engine stopped by itself
 linux.terminal.takeover.couldnotremoveerror = could not remove { $value1 }: { $error }
 linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } is not the solstone for { $literal1 } service, so nothing was changed.
 

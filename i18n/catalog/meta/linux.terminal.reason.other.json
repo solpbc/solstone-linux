@@ -1,6 +1,6 @@
 {
   "description": "Shown when moving the old app, solstone for tmux, is waiting and the app has no words for the reason.",
-  "context": "Output of the `terminal status`, `status` and `doctor` commands, after \"waiting:\". A short reason, not a whole sentence. What will try again is the app, by itself.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, after \"waiting:\". A short reason, with no capital and no full stop. What will try again is the app, by itself.",
   "bundles": [
     "linux"
   ],

@@ -308,7 +308,11 @@ pub fn recover_roots(state: &mut TakeoverState) -> Result<(), StepError> {
                 return Err(StepError::Temporary(STILL_RUNNING.to_owned()));
             }
             Err(error) => {
-                record.problem = Some(error.to_string());
+                let problem = error.to_string();
+                if record.problem.as_ref() != Some(&problem) {
+                    tracing::warn!(%problem, "an old terminal folder could not be used");
+                }
+                record.problem = Some(problem);
             }
         }
     }
@@ -568,6 +572,27 @@ mod tests {
         assert!(!state.roots[&bad].recovered);
         assert!(state.roots[&bad].problem.is_some());
         assert_eq!(state.phase, Phase::Recovered);
+    }
+
+    #[test]
+    fn why_a_root_could_not_be_used_is_logged_once() {
+        let temp = tempfile::tempdir().unwrap();
+        let captures = temp.path().join("captures");
+        fs::write(&captures, "not a directory").unwrap();
+        let mut state = TakeoverState {
+            data_roots: vec![temp.path().to_owned()],
+            ..TakeoverState::default()
+        };
+        let (_, lines) = crate::test_support::capture_logs(|| {
+            recover_roots(&mut state).unwrap();
+            recover_roots(&mut state).unwrap();
+        });
+        let problem = state.roots[temp.path()].problem.clone().unwrap();
+        assert_eq!(
+            lines.iter().filter(|line| line.contains(&problem)).count(),
+            1,
+            "{lines:?}"
+        );
     }
 
     #[test]

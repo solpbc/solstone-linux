@@ -13,6 +13,9 @@ use serde::{Deserialize, Serialize};
 
 pub const STATE_FILENAME: &str = "terminal.json";
 
+/// Stored as the error when the engine ends without one.
+pub const STOPPED_BY_ITSELF: &str = "the engine stopped by itself";
+
 /// Consecutive terminal engine start/exit failures before the source escalates
 /// from `checking…` to `needs attention`.
 pub const TERMINAL_ATTENTION_FAILURES: u32 = 3;
@@ -88,7 +91,7 @@ impl TerminalState {
             }
             EngineState::Restarting => match &self.error {
                 Some(error) => {
-                    message!("linux.terminal.state.stoppedbyerrorrestartingerror", "error" => error)
+                    message!("linux.terminal.state.stoppedbyerrorrestartingerror", "error" => stop_reason(error))
                 }
                 None => text!("linux.state.stoppedbyanerrorrestarting").to_owned(),
             },
@@ -96,9 +99,45 @@ impl TerminalState {
     }
 }
 
+/// The words for a stored error. Only this app's own phrase has a message; the
+/// rest comes from the system.
+fn stop_reason(error: &str) -> &str {
+    match error {
+        STOPPED_BY_ITSELF => text!("linux.terminal.state.stoppedbyitself"),
+        _ => error,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_engine_that_stopped_by_itself_is_said_in_words() {
+        let line = |error: &str| {
+            TerminalState {
+                terminal: true,
+                state: EngineState::Restarting,
+                tmux_path: None,
+                error: Some(error.to_owned()),
+                ignored_settings: Vec::new(),
+                failures: 1,
+            }
+            .engine_line()
+        };
+        let stored = "the engine stopped by itself";
+        // It reads the same in English, so check it isn't the stored text itself.
+        assert!(!std::ptr::eq(stop_reason(stored), stored));
+        for (error, words) in [
+            (stored, text!("linux.terminal.state.stoppedbyitself")),
+            ("boom", "boom"),
+        ] {
+            assert_eq!(
+                line(error),
+                message!("linux.terminal.state.stoppedbyerrorrestartingerror", "error" => words)
+            );
+        }
+    }
 
     #[test]
     fn round_trips_and_tolerates_absence_and_garbage() {

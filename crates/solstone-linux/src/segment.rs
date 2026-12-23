@@ -492,41 +492,7 @@ pub(crate) fn civil_time_in_zoneinfo(zone: &str, unix_seconds: i64) -> Option<Ci
 mod tests {
     use super::*;
     use crate::recovery::{read_segment_start, write_segment_metadata};
-    use std::sync::{Arc, Mutex};
-
-    #[derive(Clone)]
-    struct LogBuffer(Arc<Mutex<Vec<u8>>>);
-    impl io::Write for LogBuffer {
-        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-            self.0.lock().unwrap().extend_from_slice(buf);
-            Ok(buf.len())
-        }
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-
-    fn capture_logs<F, R>(f: F) -> (R, Vec<String>)
-    where
-        F: FnOnce() -> R,
-    {
-        let buffer = Arc::new(Mutex::new(Vec::new()));
-        let writer = LogBuffer(Arc::clone(&buffer));
-        let subscriber = tracing_subscriber::fmt()
-            .without_time()
-            .with_ansi(false)
-            .with_writer(move || writer.clone())
-            .finish();
-        let result = tracing::subscriber::with_default(subscriber, f);
-        let raw = buffer.lock().unwrap().clone();
-        let text = String::from_utf8_lossy(&raw).to_string();
-        let lines: Vec<String> = text
-            .lines()
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect();
-        (result, lines)
-    }
+    use crate::test_support::capture_logs;
 
     // observer.py::_get_timestamp_parts shape contract.
     #[test]
