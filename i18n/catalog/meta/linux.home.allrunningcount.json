@@ -1,0 +1,31 @@
+{
+  "description": "Home header above a folded list when every source in it is on. The count is how many sources are in the list. The words agree with 'sources'. $display is the count as shown.",
+  "context": "Home header above a folded list when every source in it is on. The count is how many sources are in the list. The words agree with 'sources'. $display is the count as shown.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 80,
+  "source_revision": "fc22181b236c5f64d1901b19ee8a80a8d40041e8aeae3fe4aba17c4624cdf6cc",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

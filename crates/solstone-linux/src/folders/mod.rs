@@ -223,16 +223,13 @@ pub fn tile_line(doc: &FoldersDocument) -> Option<String> {
     if let Some(bf) = active.iter().find(|f| f.progress.is_some())
         && let Some([done, total]) = bf.progress
     {
-        return Some(copy::f9(&bf.name, &group(done), &group(total)));
+        return Some(copy::f9(&bf.name, done, total));
     }
     if !active.is_empty() && !doc.paired {
         return Some(copy::f12().to_owned());
     }
     if !active.is_empty() && !paused.is_empty() {
-        return Some(copy::f8(
-            &group(active.len() as u64),
-            &group(paused.len() as u64),
-        ));
+        return Some(copy::f8(active.len(), paused.len()));
     }
     match active.len() {
         1 => Some(active[0].name.clone()),

@@ -76,10 +76,6 @@ linux.cli.thesetakeeffectthenexttimethesolstoneappsta = ఇవి solstone య�
 
 linux.cli.windowscopeexitedx = విండో స్కోప్ ముగిసింది: { $status }
 
-linux.cli.xincompletesegments = { $ws1 }{ $value1 } పూర్తి కాని సెగ్మెంట్(లు)
-
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } సెగ్మెంట్‌లు, { $value2 } రోజు(లు)లో, { $value3 } MB
-
 linux.control.screenandaudioneedyourdesktopsession = స్క్రీన్ మరియు ఆడియో: మీ డెస్క్‌టాప్ సెషన్ కావాలి, ఏదీ నడవడం లేదు
 
 linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }{ $literal2 } కోసం solstone ఆపి ఉంది. అందుకే టర్మినల్ ఆఫ్‌లోనే ఉంటుంది
@@ -320,8 +316,6 @@ linux.copy.offmeansnonethreegoes = ఆఫ్ అంటే మూడూ మీ �
 
 linux.copy.ofinyourjournal = మీ జర్నల్‌లో { $done } / { $total }
 
-linux.copy.ofscreenshotsinyourjournal = మీ జర్నల్‌లో { $done } / { $total } స్క్రీన్‌షాట్‌లు
-
 linux.copy.on = ఆన్
 
 linux.copy.openthenetworkappinyourjournalandgetapairi = జర్నల్ నెట్‌వర్క్ వీక్షణ తెరిచి, పెయిరింగ్ లింక్ తీసుకోండి.
@@ -445,8 +439,6 @@ linux.copy.screenshotslookback80 = ఈ రోజుకు ముందువి 
 linux.copy.seconds = సెకన్లు
 
 linux.copy.segmentinterval = సెగ్మెంట్ విరామం
-
-linux.copy.sentfoundnotesjournal = { $sent } / { $found } నోట్‌లు మీ జర్నల్‌లో
 
 linux.copy.settings = సెట్టింగ్‌లు
 
@@ -604,15 +596,11 @@ linux.doctor.couldnotstarttheprobex = ప్రోబ్‌ను స్టా�
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } పెట్టలేదు. { $literal3 } గ్రాఫికల్ సెషన్ నుండి { $literal2 } స్టార్ట్ చేయండి.
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: 9 తనిఖీలు, { $failures } విఫలం, { $warnings } హెచ్చరికలు
-
 linux.doctor.followingsessionxwayland = అనుసరిస్తున్న సెషన్ { $session } (wayland)
 
 linux.doctor.followingsessionxx11onx = అనుసరిస్తున్న సెషన్ { $session } (x11, { $display } పై)
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } కోసం ఎక్స్‌టెన్షన్ కావాలి. { $literal2 } రన్ చేయండి.
-
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 } ఎలిమెంట్(లు) { $value1 } లేవు. { $literal2 } మరియు good/base ప్లగిన్ ప్యాకేజీలను ఇన్‌స్టాల్ చేయండి.
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 } ప్రారంభం విఫలమైంది: { $error }. { $literal1 } 1.x ఇన్‌స్టాల్ చేయండి.
 
@@ -928,8 +916,6 @@ linux.panel.nothingtosetuphere = ఇక్కడ సెటప్ చేయాల
 
 linux.panel.notnow = ఇప్పుడు కాదు
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = { $minutes } ని పాటు పాజ్ అయి ఉంది. ముందే కొనసాగించడానికి { $literal1 } resume రన్ చేయండి.
-
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = పాజ్ అయి ఉంది. మళ్ళీ కొనసాగించాలనుకున్నప్పుడు { $literal1 } resume రన్ చేయండి.
 
 linux.panel.setitup = దీన్ని సెటప్ చేయండి
@@ -1042,10 +1028,6 @@ linux.state.tmuxnotfound = { $literal1 } దొరకలేదు
 
 linux.state.waitingsolstonefortmuxisstillinstalled = వేచి ఉంది: { $literal1 } కోసం solstone ఇంకా ఇన్‌స్టాల్ అయి ఉంది. దాన్ని ఈ యాప్‌కు తరలించడానికి టర్మినల్‌ను ఆన్ చేయండి లేదా `{ $literal2 } terminal on` రన్ చేయండి
 
-linux.status.heldxsegmentsnotsent = నిలిచి ఉన్న సెగ్మెంట్‌లు పంపలేదు: { $value1 }
-
-linux.status.heldxsegmentsnotsentoldestxd = నిలిచి ఉన్న సెగ్మెంట్‌లు పంపలేదు: { $value1 }. పాతదాని వయసు: { $value2 } రోజులు
-
 linux.sync.checkingjournal = జర్నల్‌ను తనిఖీ చేస్తోంది...
 
 linux.sync.checkingx = { $day }ను తనిఖీ చేస్తోంది...
@@ -1084,19 +1066,11 @@ linux.terminal.control.newterminalhistoryfromhere = { $ws1 }ఇక్కడి �
 
 linux.terminal.control.nosolstonetmuxmove = ఈ యాప్‌కు తరలించడానికి { $literal1 } కోసం solstone లేదు.
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }నిలిచి ఉన్న పాత సెగ్మెంట్‌లు: { $value1 }
-
 linux.terminal.control.problem = { $ws1 }సమస్య: { $value1 }
 
 linux.terminal.control.recordmovingsolstonetmuxcan = { $literal1 } కోసం solstone తరలింపు నమోదును చదవలేకపోయింది: { $value1 }. దయచేసి సపోర్ట్‌ను సంప్రదించండి. దాన్ని తొలగించకండి.
 
 linux.terminal.control.screenaudiorestartappafter = స్క్రీన్ మరియు ఆడియో: ఇక్కడ మీ డెస్క్‌టాప్‌లో లాగిన్ చేసిన తర్వాత యాప్‌ను రీస్టార్ట్ చేయండి
-
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $literal2 } కోసం solstone నుంచి అప్‌లోడ్‌కు వేచి ఉన్న సెగ్మెంట్‌లు: { $value1 }
-
-linux.terminal.control.segmentsheld = { $ws1 }నిలిచి ఉన్న సెగ్మెంట్‌లు: { $value1 }
-
-linux.terminal.control.segmentswaitingupload = { $ws1 }అప్‌లోడ్ కోసం వేచి ఉన్న సెగ్మెంట్‌లు: { $value1 }
 
 linux.terminal.control.solstoneappdidnotanswer = solstone యాప్ సమయానికి సమాధానం ఇవ్వలేదు; ఒక క్షణం తర్వాత మళ్ళీ ప్రయత్నించండి
 
@@ -1119,8 +1093,6 @@ linux.terminal.control.solstonetmuxisstillinstalled = { $literal1 } కోసం
 linux.terminal.control.thismovessolstonetmuxinto = ఇది { $literal1 } కోసం solstoneను ఈ యాప్‌కు తరలిస్తుంది. పాత యాప్ శాశ్వతంగా ఆగిపోతుంది. అందులో వేచి ఉన్నది ఈ యాప్ ద్వారా మీ జర్నల్‌కు చేరుతుంది. చేరలేనిది ఈ కంప్యూటర్‌లోనే ఉంటుంది. ఈ యాప్ ఇంకా పెయిర్ కాకపోతే, { $literal1 } కోసం solstone వాడే జర్నల్‌తో పెయిర్ అవుతుంది. ఇప్పుడు తరలించాలా? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
-
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }టర్మినల్ మళ్ళీ నడిచే వరకు వేచి ఉన్న అసంపూర్ణ సెగ్మెంట్‌లు: { $value1 }
 
 linux.terminal.control.waitinganswer = { $ws1 }వేచి ఉంది: { $answer }
 
@@ -1157,8 +1129,6 @@ linux.tray.n30minutes = 30 నిమిషాలు
 linux.tray.notpaired = పెయిర్ కాలేదు
 
 linux.tray.notrunning = నడవడం లేదు
-
-linux.tray.offlinewaiting = ఆఫ్‌లైన్ · { $count } వేచి ఉంది
 
 linux.tray.openjournal = జర్నల్ తెరవండి
 
@@ -1587,8 +1557,6 @@ linux.shell.intakeunreadable = ఎంత స్వీకరించారో �
 
 linux.shell.tileneedsattention = { $source } కు శ్రద్ధ కావాలి
 
-linux.shell.pauseleft = పాజ్ అయి ఉంది, { $minutes } ని మిగిలి ఉంది
-
 linux.shell.amountsince = { $date } నుండి { $total }
 
 linux.shell.monthday = { $day } { $month }
@@ -1849,8 +1817,6 @@ linux.import.recentrow.a11y = { $name }, జర్నల్‌కు చేర�
 
 linux.import.allhistory = మీ జర్నల్‌లో దిగుమతి చరిత్ర అంతా
 
-linux.import.readytoreviewcount = { $count } సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
-
 linux.import.statusreadytoreview = { $count ->
     [one] { $display } దిగుమతి సమీక్షించడానికి సిద్ధంగా ఉంది
    *[other] { $display } దిగుమతులు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
@@ -1861,12 +1827,6 @@ linux.import.statusreadytoreviewsub = సమీక్షించి ప్ర�
 linux.import.statusneedsyou = దిగుమతులకు మీ శ్రద్ధ కావాలి
 
 linux.import.statusneedsyousub = ఎందుకో చూడటానికి దిగుమతి తెరవండి.
-
-linux.import.nwaiting = { $count } వేచి ఉన్నాయి
-
-linux.import.nfiles = { $count } ఫైల్‌లు
-
-linux.import.nreadyinjournal = మీ జర్నల్‌లో { $count } సిద్ధంగా ఉన్నాయి
 
 linux.import.tile.a11y = దిగుమతి, { $state }. { $detail }.
 
@@ -1885,8 +1845,6 @@ linux.import.paused = పాజ్ అయి ఉంది
 linux.import.checkingfile = ఫైల్‌ను తనిఖీ చేస్తోంది
 
 linux.import.progressof = మొత్తం { $total }లో { $sent }
-
-linux.import.progressofmore = మొత్తం { $total }లో { $sent } · ఇంకా { $queued } వేచి ఉన్నాయి
 
 linux.import.progresspercent = మొత్తం { $total }లో { $sent } ({ $percent }%)
 
@@ -1928,12 +1886,6 @@ linux.folders.oneintro = ఇది ఆన్‌లో ఉన్నప్పు�
 linux.folders.two = { $first }, { $second }
 
 linux.folders.many = { $count } ఫోల్డర్‌లు
-
-linux.folders.split = { $on } ఆన్‌లో · { $paused } పాజ్‌లో
-
-linux.folders.tileprogress = { $folder } · మొత్తం { $total }లో { $done } మీ జర్నల్‌లో ఉన్నాయి
-
-linux.folders.pageprogress = మొత్తం { $total }లో { $done } అంశాలు మీ జర్నల్‌లో ఉన్నాయి
 
 linux.folders.waiting = { $count } సింక్ కోసం వేచి ఉన్నాయి
 
@@ -2033,21 +1985,9 @@ linux.folders.preview = ప్రివ్యూ
 
 linux.folders.checkingfolder = ఈ ఫోల్డర్‌ను తనిఖీ చేస్తోంది…
 
-linux.folders.previewspan = { $count } అంశాలు · { $start } నుండి { $end } వరకు
-
-linux.folders.previewcount = { $count } అంశాలు
-
 linux.folders.previewzero = ఇప్పటికే ఉన్న అంశాల్లో 0 ఎంచుకున్నారు
 
-linux.folders.previewboth = కంటెంట్ ఉన్న { $content } ఫైళ్లు ({ $size }) · మరో { $meta } ఫైళ్లు (వివరాలు మాత్రమే)
-
-linux.folders.previewcontentonly = కంటెంట్ ఉన్న { $content } ఫైళ్లు ({ $size })
-
-linux.folders.previewmetaonly = మరో { $meta } ఫైళ్లు (వివరాలు మాత్రమే)
-
 linux.folders.estheading = మీ జర్నల్‌లో అంచనా పని
-
-linux.folders.estvalues = ~{ $segments } సెగ్మెంట్‌లు · { $days } రోజులు · ~{ $thoughts } ఆలోచనలు
 
 linux.folders.estgloss = 5 నిమిషాల్లో మారిన ఫైళ్లు ఒకే సెగ్మెంట్‌లోకి వస్తాయి. వివరాలు మాత్రమే ఉన్న ఫైళ్లకు ఆలోచనలు అవసరం లేదు.
 
@@ -2258,12 +2198,6 @@ linux.home.discoveryobsidianmany = {
 linux.home.discoveryobsidianone = { $vault } నుండి మీ జర్నల్‌లోకి నోట్‌లను తీసుకురావడానికి Obsidian సెటప్ చేయండి.
 
 linux.home.discoveryturnon = సెటప్ చేయండి
-
-linux.home.pausedquietly = పాజ్ అయ్యాయి ({ $display })
-
-linux.home.runningandpaused = { $runningDisplay } నిశ్శబ్దంగా నడుస్తున్నాయి, { $pausedDisplay } పాజ్ అయ్యాయి
-
-linux.home.runningquietly = నిశ్శబ్దంగా నడుస్తున్నాయి ({ $display })
 
 linux.import.stageddays = {
     $count ->
@@ -3208,9 +3142,7 @@ linux.glow.state.savefailed.storagefull = నిల్వ నిండినం�
 linux.glow.state.sendconflict = గ్లోను మీ జర్నల్‌కు చేర్చడం సాధ్యం కాలేదు, అది ఈ పరికరంలోనే ఉంది.
 linux.health.synchealthwaiting = సింక్ స్థితి: కనెక్ట్ అయి ఉంది; సింక్ కోసం వేచి ఉంది
 linux.health.syncwaiting = సింక్: కనెక్ట్ అయి ఉంది; సింక్ కోసం వేచి ఉంది
-linux.pill.syncing = { $count } సింక్ అవుతున్నాయి
 linux.pill.syncinglinger = సింక్ అవుతోంది
-linux.pill.waiting = { $count } వేచి ఉన్నాయి
 linux.pill.waitingunconfirmed = సింక్ కోసం వేచి ఉంది
 linux.screenshots.unreadable = { $folder } ఫోల్డర్‌ను చదవడం సాధ్యం కాలేదు.
 linux.shell.browserroomfull = ప్రస్తుతం మరిన్ని బ్రౌజర్ పేజీలకు చోటు లేదు.
@@ -3232,10 +3164,8 @@ linux.tile.notice.offline = మీ జర్నల్‌తో ప్రస్�
 linux.tile.reload = మళ్ళీ లోడ్ చేయండి
 linux.tile.reloadtile = టైల్ మళ్ళీ లోడ్ చేయండి
 linux.tile.unpin = హోమ్ నుండి తీసివేయండి
-linux.tray.connectedwaiting = కనెక్ట్ అయి ఉంది · { $count } వేచి ఉన్నాయి
 linux.tray.connectedwaitingunconfirmed = కనెక్ట్ అయి ఉంది · సింక్ కోసం వేచి ఉంది
 linux.tray.connecting = కనెక్ట్ అవుతోంది…
-linux.tray.syncing = { $count } సింక్ అవుతున్నాయి
 linux.welcome.alert = మీ జర్నల్ నుండి అలర్ట్‌లు పొందడానికి దాన్ని కనెక్ట్ చేయండి.
 linux.welcome.another = మరో కంప్యూటర్ వాడండి
 linux.welcome.begin = గుర్తుంచుకోవడం మొదలుపెడదాం

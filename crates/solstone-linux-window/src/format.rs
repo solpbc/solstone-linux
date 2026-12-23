@@ -26,11 +26,24 @@ pub fn format_timestamp(epoch_secs: f64) -> String {
     format_integer(epoch_secs as i64)
 }
 
-/// An RFC 3339 time as a date alone in local time, such as `Oct 20, 2026`.
+/// An RFC 3339 time as a date alone in local time, such as `october 20, 2026`.
 pub fn format_date(rfc3339: &str) -> Option<String> {
     let moment = glib::DateTime::from_iso8601(rfc3339, None).ok()?;
-    let local = moment.to_local().ok()?;
-    local.format("%b %-d, %Y").ok().map(|date| date.to_string())
+    Some(date_text(&moment.to_local().ok()?))
+}
+
+/// A Unix time as a date alone in local time.
+pub fn format_unix_date(epoch_secs: i64) -> Option<String> {
+    let local = glib::DateTime::from_unix_local(epoch_secs).ok()?;
+    Some(date_text(&local))
+}
+
+fn date_text(at: &glib::DateTime) -> String {
+    solstone_linux::shell_model::full_date(
+        at.year(),
+        at.month().unsigned_abs(),
+        at.day_of_month().unsigned_abs(),
+    )
 }
 
 pub fn parse_integer(text: &str) -> Option<i64> {
@@ -64,6 +77,7 @@ mod tests {
     #[test]
     fn a_date_is_only_a_date() {
         let date = format_date("2026-10-20T12:00:00-07:00").unwrap();
+        assert!(date.starts_with("october "), "{date}");
         assert!(date.ends_with(", 2026"), "{date}");
         assert!(!date.contains(':'), "{date}");
         assert_eq!(format_date("not a time"), None);

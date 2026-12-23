@@ -1,0 +1,27 @@
+{
+  "description": "Output of the status and doctor commands, straight after the number of held segments: the age of the oldest one in days. 'oldest' describes a segment. 'd' is short for days.",
+  "context": "Output of the status and doctor commands, straight after the number of held segments: the age of the oldest one in days. 'oldest' describes a segment. 'd' is short for days.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 56,
+  "source_revision": "2424496cb9338835df04ecc68660321318d02910aa9e134ab35a06d732b49d67",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

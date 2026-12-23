@@ -116,14 +116,12 @@ pub(crate) fn menu_status_line(model: &TrayModel) -> String {
             text!("linux.tray.notpaired").to_string()
         }
         HealthState::Syncing => match model.waiting_count {
-            Some(count) if count > 0 => {
-                solstone_i18n::message!("linux.tray.syncing", "count" => count)
-            }
+            Some(count) if count > 0 => shell_model::count_line("linux.pill.syncingcount", count),
             _ => text!("linux.copy.syncingjournal").to_string(),
         },
         HealthState::Waiting => match model.waiting_count {
             Some(count) if count > 0 => {
-                solstone_i18n::message!("linux.tray.connectedwaiting", "count" => count)
+                shell_model::count_line("linux.tray.connectedwaitingcount", count)
             }
             _ => text!("linux.tray.connectedwaitingunconfirmed").to_string(),
         },

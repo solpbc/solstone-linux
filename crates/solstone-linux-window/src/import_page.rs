@@ -1736,12 +1736,9 @@ impl ImportPage {
         }
         rbox.append(&head);
 
-        let date_str = row.modified.and_then(|ts| {
-            glib::DateTime::from_unix_local(ts as i64)
-                .ok()
-                .and_then(|dt| dt.format("%b %-d, %Y").ok())
-                .map(|s| s.to_string())
-        });
+        let date_str = row
+            .modified
+            .and_then(|ts| crate::format::format_unix_date(ts as i64));
         let meta_text = match (row.size, date_str.as_deref()) {
             (Some(sz), Some(dt)) => message!(
                 "linux.import.discovery.metasized",

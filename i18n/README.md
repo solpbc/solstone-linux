@@ -17,8 +17,9 @@ variables when it starts the service.
 
 GTK reads the session locale for its own widgets and dialogs. The window
 sets its layout direction from the app's selected language before building
-its widgets. The window's date and number formatters use the session's regional
-settings. The source summary keeps its existing English number grouping.
+its widgets. The window's number formatter uses the session's regional
+settings. Dates come from the catalog, so their order and month names follow the
+app's language. The source summary keeps its existing English number grouping.
 
 Desktop launchers and KWin metadata gain locale-qualified keys when
 additional locales are enabled.

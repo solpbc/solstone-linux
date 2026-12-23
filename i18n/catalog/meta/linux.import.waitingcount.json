@@ -1,0 +1,27 @@
+{
+  "description": "Import tile: how many files are waiting to be sent to the journal. The word agrees with 'files'.",
+  "context": "Import tile: how many files are waiting to be sent to the journal. The word agrees with 'files'.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 56,
+  "source_revision": "7947ca7c7e30549a4102b6c387dc776d7d189f16639aa4833746714ecb6912cf",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

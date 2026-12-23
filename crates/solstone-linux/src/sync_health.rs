@@ -552,10 +552,7 @@ pub(crate) fn apply_import_health(health: &mut SyncHealth, facts: &SyncFacts) {
         let review_only =
             !has_fault && imports.ready_to_review > 0 && imports.waiting == 0 && !imports.sending;
         let text = if review_only && imports.recent.is_empty() {
-            message!(
-                "linux.import.readytoreviewcount",
-                "count" => imports.ready_to_review
-            )
+            crate::shell_model::count_line("linux.import.reviewcount", imports.ready_to_review)
         } else {
             imports.recent.clone()
         };

@@ -17,13 +17,14 @@ use solstone_linux::copy::folders as copy;
 use solstone_linux::copy::screenshots as shots_copy;
 use solstone_linux::folders::{
     FacetOption, FacetsAvailability, FolderActionRequest, FolderAttention, FolderInterpretation,
-    FolderKinds, FolderMode, FolderSummary, FoldersDocument, PathCheckResult,
+    FolderKinds, FolderMode, FolderSummary, FoldersDocument, PathCheckResult, PreviewSummary,
 };
 use solstone_linux::screenshots::{Span, group};
 use solstone_linux::shell_model;
 use solstone_linux::source_intake::IntakeFile;
 
 use crate::deck::{fact_row, mark_widget, note_label, paint_mark, paint_word, section_label};
+use crate::format::format_unix_date;
 
 const SPANS: [Span; 5] = [
     Span::Last30Days,
@@ -323,13 +324,20 @@ fn format_bytes(bytes: u64) -> String {
     }
 }
 
-fn format_local_date(ms: i64) -> String {
-    if let Ok(dt) = glib::DateTime::from_unix_local(ms / 1000)
-        && let Ok(text) = dt.format("%b %-d, %Y")
-    {
-        return text.to_string();
+/// The preview's first line: how many items would come in, and from when to when.
+fn preview_status_line(preview: &PreviewSummary) -> String {
+    let count = preview.total_items;
+    let date = |ms: Option<i64>| ms.and_then(|ms| format_unix_date(ms / 1000));
+    match (
+        preview.from_ms.or(preview.oldest_ms),
+        preview.to_ms.or(preview.newest_ms),
+    ) {
+        (None, _) | (_, None) if count == 0 => copy::preview_zero().to_owned(),
+        (from, to) => match (date(from), date(to)) {
+            (Some(start), Some(end)) => copy::preview_span(count, &start, &end),
+            _ => copy::preview_count(count),
+        },
     }
-    String::new()
 }
 
 pub struct FoldersSection {
@@ -1945,7 +1953,7 @@ impl FoldersSection {
         sub_row.append(&state);
 
         if let Some([done, total]) = folder.progress {
-            let p = gtk::Label::new(Some(&copy::f10(&group(done), &group(total))));
+            let p = gtk::Label::new(Some(&copy::f10(done, total)));
             p.add_css_class("sol-faint");
             p.add_css_class("sol-quiet");
             p.set_wrap(true);
@@ -2035,8 +2043,7 @@ impl FoldersSection {
         if let Some([done, total]) = folder.progress
             && folder.mode == FolderMode::On
         {
-            self.progress_label
-                .set_text(&copy::f10(&group(done), &group(total)));
+            self.progress_label.set_text(&copy::f10(done, total));
             self.progress_label.set_visible(true);
         } else {
             self.progress_label.set_visible(false);
@@ -2357,20 +2364,7 @@ impl FoldersSection {
                 }
                 Some(p) => {
                     self.preview_retry.set_visible(false);
-                    let status_line = match (p.from_ms.or(p.oldest_ms), p.to_ms.or(p.newest_ms)) {
-                        (Some(old), Some(new)) => {
-                            let start = format_local_date(old);
-                            let end = format_local_date(new);
-                            if !start.is_empty() && !end.is_empty() {
-                                copy::preview_span(&group(p.total_items), &start, &end)
-                            } else {
-                                copy::preview_count(&group(p.total_items))
-                            }
-                        }
-                        _ if p.total_items == 0 => copy::preview_zero().to_owned(),
-                        _ => copy::preview_count(&group(p.total_items)),
-                    };
-                    self.preview_status.set_text(&status_line);
+                    self.preview_status.set_text(&preview_status_line(p));
 
                     if p.mount_content_items > 0 {
                         let size = format_bytes(p.mount_content_bytes);
@@ -2393,17 +2387,15 @@ impl FoldersSection {
                     } else {
                         let split = match (p.content_items > 0, p.metadata_only_items > 0) {
                             (true, true) => Some(copy::preview_both(
-                                &group(p.content_items),
+                                p.content_items,
                                 &format_bytes(p.content_bytes),
-                                &group(p.metadata_only_items),
+                                p.metadata_only_items,
                             )),
                             (true, false) => Some(copy::preview_content_only(
-                                &group(p.content_items),
+                                p.content_items,
                                 &format_bytes(p.content_bytes),
                             )),
-                            (false, true) => {
-                                Some(copy::preview_meta_only(&group(p.metadata_only_items)))
-                            }
+                            (false, true) => Some(copy::preview_meta_only(p.metadata_only_items)),
                             (false, false) => None,
                         };
                         if let Some(s) = split {
@@ -2421,9 +2413,9 @@ impl FoldersSection {
                         } else if let Some(est) = &p.estimate {
                             self.preview_est_heading.set_visible(true);
                             self.preview_est_values.set_text(&copy::est_values(
-                                &group(est.segments),
-                                &group(est.days),
-                                &group(est.thoughts),
+                                est.segments,
+                                est.days,
+                                est.thoughts,
                             ));
                             self.preview_est_values.set_visible(true);
                             self.preview_est_gloss.set_visible(true);
@@ -2510,6 +2502,24 @@ async fn send_action_dbus(req: &FolderActionRequest) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_preview_counts_one_item_and_many() {
+        for (total_items, words) in [(1, "1 item"), (2, "2 items")] {
+            let undated = PreviewSummary {
+                total_items,
+                ..Default::default()
+            };
+            assert_eq!(preview_status_line(&undated), words);
+            let dated = PreviewSummary {
+                oldest_ms: Some(1_790_000_000_000),
+                newest_ms: Some(1_795_000_000_000),
+                ..undated
+            };
+            let line = preview_status_line(&dated);
+            assert!(line.starts_with(&format!("{words} ")), "{line}");
+        }
+    }
 
     #[test]
     fn a_new_destination_is_required_for_setup_and_backfill_only() {

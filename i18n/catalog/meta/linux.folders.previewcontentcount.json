@@ -1,0 +1,35 @@
+{
+  "description": "Folder preview: how many files would come in with their contents, and their total size. 'file' agrees with the count. $display is the count as shown. May be followed by the number of other files on the same line.",
+  "context": "Folder preview: how many files would come in with their contents, and their total size. 'file' agrees with the count. $display is the count as shown. May be followed by the number of other files on the same line.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    },
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 106,
+  "source_revision": "b090daaaaa4b6265cac7bed39586cf9f2b4b1e0a6be862a09a9d3299642773d8",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

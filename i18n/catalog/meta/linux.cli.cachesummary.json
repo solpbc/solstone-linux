@@ -1,0 +1,36 @@
+{
+  "description": "Output of the status command: what is saved on this computer. $segments reads like '5 segments', $days like 'across 2 days', and $size is a number of megabytes.",
+  "context": "Output of the status command: what is saved on this computer. $segments reads like '5 segments', $days like 'across 2 days', and $size is a number of megabytes.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "segments",
+      "type": "string"
+    },
+    {
+      "name": "days",
+      "type": "string"
+    },
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 110,
+  "source_revision": "aae009f4c8de37690111adf42b40ef58328d80124acde2ba81cfc5c6b63d7473",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "        "
+    }
+  ]
+}

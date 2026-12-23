@@ -3191,6 +3191,7 @@ fn create_obsidian_section(
                     progress_label.set_text(&solstone_linux::copy::obsidian_progress(
                         &format_note_count(sync.sent),
                         &format_note_count(sync.found),
+                        sync.found,
                     ));
                     progress_label.set_visible(true);
                 }

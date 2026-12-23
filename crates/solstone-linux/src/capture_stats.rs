@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+use crate::shell_model::count_line;
 use solstone_i18n::message;
 use std::{ffi::OsStr, fs, path::Path};
 
@@ -217,12 +218,15 @@ pub fn format_quarantine_line(stats: &QuarantineStats) -> Option<String> {
     if stats.count == 0 {
         return None;
     }
-    match stats.oldest_age_seconds {
-        None => Some(message!("linux.status.heldxsegmentsnotsent", "value1" => stats.count)),
-        Some(age) => Some(
-            message!("linux.status.heldxsegmentsnotsentoldestxd", "value1" => stats.count, "value2" => (age / 86_400.0) as u64),
+    let held = count_line("linux.status.heldsegments", stats.count);
+    Some(match stats.oldest_age_seconds {
+        None => held,
+        Some(age) => message!(
+            "linux.status.heldsummary",
+            "held" => held,
+            "oldest" => count_line("linux.status.heldoldestdays", (age / 86_400.0) as u64),
         ),
-    }
+    })
 }
 
 #[cfg(test)]
@@ -331,7 +335,7 @@ mod tests {
                 oldest_age_seconds: None
             })
             .as_deref(),
-            Some("Held: 2 segment(s) not sent")
+            Some("Held: 2 segments not sent")
         );
     }
     #[test]
@@ -342,7 +346,7 @@ mod tests {
                 oldest_age_seconds: Some(5.9 * 86_400.0)
             })
             .as_deref(),
-            Some("Held: 2 segment(s) not sent, oldest 5d")
+            Some("Held: 2 segments not sent, oldest 5d")
         );
     }
     // injected now clamps future mtimes to zero age.

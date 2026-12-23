@@ -14,6 +14,7 @@ use crate::{
     panel_icon::PanelIconReadiness,
     private_link::{PrivateStateLock, PrivateStateLockLiveness},
     session_env::Runner,
+    shell_model::count_line,
     sync_health::{SyncHealth, derive_health, load_facts_with_liveness},
     video::{
         gstreamer::ensure_initialized,
@@ -208,7 +209,11 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
     let _ = writeln!(
         output,
         "{}",
-        message!("linux.doctor.doctor9checksxfailedxwarnings", "failures" => failures, "warnings" => warnings)
+        message!(
+            "linux.doctor.summary",
+            "failed" => count_line("linux.doctor.failedcount", failures),
+            "warnings" => count_line("linux.doctor.warningcount", warnings),
+        )
     );
     if failures == 0 { 0 } else { 1 }
 }
@@ -400,7 +405,14 @@ fn gstreamer_result(missing: Result<Vec<String>, String>) -> CheckResult {
         ),
         Ok(missing) => CheckResult::fail(
             "gstreamer",
-            message!("linux.doctor.gstreamerelementsxmissinginstallthepipewirea", "value1" => missing.join(", ")),
+            solstone_i18n::cardinal(
+                "linux.doctor.gstreamerelements",
+                missing.len() as i64,
+                &[(
+                    "elements",
+                    solstone_i18n::Value::String(&missing.join(", ")),
+                )],
+            ),
         ),
         Err(error) => CheckResult::fail(
             "gstreamer",
@@ -838,7 +850,7 @@ mod tests {
     // tests/test_doctor.py::test_run_doctor_omits_empty_quarantine_line
     #[test]
     fn quarantine_optional() {
-        for value in [Some("Held: 1 segment(s) not sent".to_owned()), None] {
+        for value in [Some("Held: 1 segment not sent".to_owned()), None] {
             let mut checks = FakeChecks::all(Severity::Ok);
             checks.quarantine = value.clone();
             let mut out = Vec::new();
@@ -849,7 +861,7 @@ mod tests {
             // line it was meant to be checking when that line's wording changed.
             match &value {
                 Some(line) => assert!(rendered.contains(line.as_str())),
-                None => assert!(!rendered.contains("segment(s) not sent")),
+                None => assert!(!rendered.contains("Held:")),
             }
         }
     }
@@ -946,13 +958,13 @@ mod tests {
 
         let one = gstreamer_result(Ok(vec!["vp8enc".into()]));
         assert_eq!(one.severity, Severity::Fail);
-        assert!(one.detail.contains("element(s) vp8enc missing"));
+        assert!(one.detail.contains("element vp8enc missing"));
 
         let many = gstreamer_result(Ok(vec!["pipewiresrc".into(), "webmmux".into()]));
         assert_eq!(many.severity, Severity::Fail);
         assert!(
             many.detail
-                .contains("element(s) pipewiresrc, webmmux missing")
+                .contains("elements pipewiresrc, webmmux missing")
         );
 
         let init = gstreamer_result(Err("registry unavailable".into()));

@@ -1,0 +1,35 @@
+{
+  "description": "Obsidian page during the first sync: $sent of the $found notes in the vault are in the journal. The count is the total, the same number as $found. 'note' agrees with that total.",
+  "context": "Obsidian page during the first sync: $sent of the $found notes in the vault are in the journal. The count is the total, the same number as $found. 'note' agrees with that total.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "sent",
+      "type": "string"
+    },
+    {
+      "name": "found",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 110,
+  "source_revision": "a1c095ab12a34f0b6cd95ba4ac7868d104116b3300cccd380d85d478f363d931",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

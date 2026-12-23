@@ -1,0 +1,33 @@
+{
+  "description": "Output of the terminal status command: how many terminal segments are being kept on this computer and won't be tried again. 'segment held' agrees with the count.",
+  "context": "Output of the terminal status command: how many terminal segments are being kept on this computer and won't be tried again. 'segment held' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 84,
+  "source_revision": "ef515e9d9c4040fc6cd5ebf1250acce0ed2bcf6ed2cd954d492c9bc0cb8bb979",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "  "
+    }
+  ],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

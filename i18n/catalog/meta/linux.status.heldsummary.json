@@ -1,0 +1,26 @@
+{
+  "description": "Joins two parts of one line in the status and doctor commands. $held reads like 'Held: 2 segments not sent' and $oldest like 'oldest 5d'. Only the punctuation between them is translated.",
+  "context": "Joins two parts of one line in the status and doctor commands. $held reads like 'Held: 2 segments not sent' and $oldest like 'oldest 5d'. Only the punctuation between them is translated.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "held",
+      "type": "string"
+    },
+    {
+      "name": "oldest",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "bb8fbe7f016513641a67057f87e90646fb790a2e3ca95c837c7b3899504e921a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

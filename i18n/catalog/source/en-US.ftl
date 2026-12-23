@@ -37,8 +37,19 @@ linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = Startup could not cont
 linux.cli.streamx = stream: { $stream }
 linux.cli.thesetakeeffectthenexttimethesolstoneappsta = These take effect the next time the solstone app starts.
 linux.cli.windowscopeexitedx = window scope exited: { $status }
-linux.cli.xincompletesegments = { $ws1 }{ $value1 } incomplete segment(s)
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } segments across { $value2 } day(s), { $value3 } MB
+linux.cli.incompletesegments = { $count ->
+    [one] { $ws1 }{ $count } incomplete segment
+   *[other] { $ws1 }{ $count } incomplete segments
+    }
+linux.cli.cachesegments = { $count ->
+    [one] { $count } segment
+   *[other] { $count } segments
+    }
+linux.cli.cachedays = { $count ->
+    [one] across { $count } day
+   *[other] across { $count } days
+    }
+linux.cli.cachesummary = { $ws1 }{ $segments } { $days }, { $size } MB
 linux.control.screenandaudioneedyourdesktopsession = screen and audio: need your desktop session, and none is running
 linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone for { $literal2 } had been stopped, so terminal stays off
 linux.control.terminalhistorycontinued = { $ws1 }terminal history: continued
@@ -182,7 +193,10 @@ linux.copy.obsidian = { $literal1 }
 linux.copy.off = off
 linux.copy.offmeansnonethreegoes = off means none of the three goes into your journal, whatever your desktop is doing.
 linux.copy.ofinyourjournal = { $done } of { $total } in your journal
-linux.copy.ofscreenshotsinyourjournal = { $done } of { $total } screenshots in your journal
+linux.copy.screenshotsprogress = { $count ->
+    [one] { $done } of { $total } screenshot in your journal
+   *[other] { $done } of { $total } screenshots in your journal
+    }
 linux.copy.on = on
 linux.copy.openthenetworkappinyourjournalandgetapairi = open the network view in your journal and get a pairing link.
 linux.copy.openyourjournal = open your journal
@@ -245,7 +259,10 @@ linux.copy.screenshotslookback79 = all of it
 linux.copy.screenshotslookback80 = nothing from before today
 linux.copy.seconds = seconds
 linux.copy.segmentinterval = segment interval
-linux.copy.sentfoundnotesjournal = { $sent } of { $found } notes in your journal
+linux.copy.notesprogress = { $count ->
+    [one] { $sent } of { $found } note in your journal
+   *[other] { $sent } of { $found } notes in your journal
+    }
 linux.copy.settings = settings
 linux.copy.settingsactivityonlyhelp = desktop activity only, with screen and sound off.
 linux.copy.settingssaved = settings saved.
@@ -326,11 +343,22 @@ linux.doctor.couldnotreachthesessionbustocheckthepaneli = could not reach the se
 linux.doctor.couldnotreadloginsessionsx = could not read login sessions: { $error }
 linux.doctor.couldnotstarttheprobex = could not start the probe: { $error }
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } not set; start { $literal2 } from the { $literal3 } graphical session
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: 9 checks, { $failures } failed, { $warnings } warnings
+linux.doctor.failedcount = { $count ->
+    [one] { $count } failed
+   *[other] { $count } failed
+    }
+linux.doctor.warningcount = { $count ->
+    [one] { $count } warning
+   *[other] { $count } warnings
+    }
+linux.doctor.summary = { $ws1 }doctor: 9 checks, { $failed }, { $warnings }
 linux.doctor.followingsessionxwayland = following session { $session } (wayland)
 linux.doctor.followingsessionxx11onx = following session { $session } (x11 on { $display })
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } needs an extension; run { $literal2 }
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 } element(s) { $value1 } missing; install the { $literal2 } and good/base plugin packages
+linux.doctor.gstreamerelements = { $count ->
+    [one] { $literal1 } element { $elements } missing; install the { $literal2 } and good/base plugin packages
+   *[other] { $literal1 } elements { $elements } missing; install the { $literal2 } and good/base plugin packages
+    }
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 } initialization failed: { $error }; install { $literal1 } 1.x
 linux.doctor.nodesktopsessionofyoursonthis = no desktop session of yours on this computer; screen and audio need one
 linux.doctor.nodesktopsessionofyoursonthiscomputernothing = no desktop session of yours on this computer; screen and audio wait until you log in here (a session you log in to remotely doesn't count)
@@ -488,7 +516,10 @@ linux.panel.nothingherecansetupapanelicononthisdesktop = nothing here can set up
 linux.panel.nothingtodo = nothing to do.
 linux.panel.nothingtosetuphere = nothing to set up here.
 linux.panel.notnow = not now
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = paused for { $minutes } minute(s). run { $literal1 } resume to end it sooner.
+linux.panel.pausedforminutes = { $count ->
+    [one] paused for { $count } minute. run { $literal1 } resume to end it sooner.
+   *[other] paused for { $count } minutes. run { $literal1 } resume to end it sooner.
+    }
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = paused. run { $literal1 } resume when you want it back.
 linux.panel.setitup = set it up
 linux.panel.solstoneapp = solstone app
@@ -546,8 +577,15 @@ linux.state.stoppedbyanerrorrestarting = stopped by an error, restarting
 linux.state.terminalisoff = terminal is off
 linux.state.tmuxnotfound = { $literal1 } not found
 linux.state.waitingsolstonefortmuxisstillinstalled = waiting: solstone for { $literal1 } is still installed. turn terminal on in the app, or run `{ $literal2 } terminal on`, to move it over
-linux.status.heldxsegmentsnotsent = Held: { $value1 } segment(s) not sent
-linux.status.heldxsegmentsnotsentoldestxd = Held: { $value1 } segment(s) not sent, oldest { $value2 }d
+linux.status.heldsegments = { $count ->
+    [one] Held: { $count } segment not sent
+   *[other] Held: { $count } segments not sent
+    }
+linux.status.heldoldestdays = { $count ->
+    [one] oldest { $count }d
+   *[other] oldest { $count }d
+    }
+linux.status.heldsummary = { $held }, { $oldest }
 linux.sync.checkingjournal = checking journal...
 linux.sync.checkingx = checking { $day }...
 linux.sync.probingjournal = probing journal...
@@ -567,13 +605,25 @@ linux.terminal.control.movingsolstonetmuxneedsok = moving solstone for { $litera
 linux.terminal.control.movingsolstonetmuxphase = { $ws1 }moving solstone for { $literal2 } in: { $phase }
 linux.terminal.control.newterminalhistoryfromhere = { $ws1 }new terminal history from here, and what's already in your journal stays ({ $reason })
 linux.terminal.control.nosolstonetmuxmove = no solstone for { $literal1 } to move in.
-linux.terminal.control.oldsegmentsheldback = { $ws1 }{ $value1 } old segment(s) held back
+linux.terminal.control.oldsegmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } old segment held back
+   *[other] { $ws1 }{ $count } old segments held back
+    }
 linux.terminal.control.problem = { $ws1 }problem: { $value1 }
 linux.terminal.control.recordmovingsolstonetmuxcan = the record of moving solstone for { $literal1 } can't be read: { $value1 }. please contact support, and don't delete it.
 linux.terminal.control.screenaudiorestartappafter = screen and audio: restart the app after you log in to your desktop here
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $value1 } segment(s) from solstone for { $literal2 } waiting to upload
-linux.terminal.control.segmentsheld = { $ws1 }{ $value1 } segment(s) held
-linux.terminal.control.segmentswaitingupload = { $ws1 }{ $value1 } segment(s) waiting to upload
+linux.terminal.control.tmuxsegmentscount = { $count ->
+    [one] { $ws1 }{ $count } segment from solstone for { $literal2 } waiting to upload
+   *[other] { $ws1 }{ $count } segments from solstone for { $literal2 } waiting to upload
+    }
+linux.terminal.control.segmentsheldcount = { $count ->
+    [one] { $ws1 }{ $count } segment held
+   *[other] { $ws1 }{ $count } segments held
+    }
+linux.terminal.control.segmentswaitingcount = { $count ->
+    [one] { $ws1 }{ $count } segment waiting to upload
+   *[other] { $ws1 }{ $count } segments waiting to upload
+    }
 linux.terminal.control.solstoneappdidnotanswer = the solstone app did not answer in time; try again in a moment
 linux.terminal.control.solstoneappdidnotanswer2 = the solstone app did not answer, so nothing changed; try again in a moment.
 linux.terminal.control.solstoneappisstartingtry = the solstone app is starting; try again in a moment.
@@ -585,7 +635,10 @@ linux.terminal.control.solstonetmuxhasmovedsolstone = solstone for { $literal1 }
 linux.terminal.control.solstonetmuxisstillinstalled = solstone for { $literal1 } is still installed on this computer, so terminal stays off for now
 linux.terminal.control.thismovessolstonetmuxinto = this moves solstone for { $literal1 } into this app, and it stops for good. what it still has waiting goes into your journal through this app, and anything that can't go stays on this computer. if this app isn't paired yet, it pairs with the journal solstone for { $literal1 } uses. move it now? [y/N]
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }{ $value1 } unfinished segment(s) waiting for terminal to run again
+linux.terminal.control.segmentsunfinishedcount = { $count ->
+    [one] { $ws1 }{ $count } unfinished segment waiting for terminal to run again
+   *[other] { $ws1 }{ $count } unfinished segments waiting for terminal to run again
+    }
 linux.terminal.control.waitinganswer = { $ws1 }waiting: { $answer }
 linux.terminal.malformedcommand = malformed command
 linux.terminal.state.stoppedbyerrorrestartingerror = stopped by an error, restarting: { $error }
@@ -604,7 +657,10 @@ linux.tray.n1hour = 1 hour
 linux.tray.n30minutes = 30 minutes
 linux.tray.notpaired = not paired
 linux.tray.notrunning = not running
-linux.tray.offlinewaiting = offline · { $count } waiting
+linux.tray.offlinewaitingcount = { $count ->
+    [one] offline · { $count } waiting
+   *[other] offline · { $count } waiting
+    }
 linux.tray.openjournal = open journal
 linux.tray.opensettings = open settings
 linux.tray.quitsolstone = quit solstone
@@ -843,7 +899,10 @@ linux.shell.lessthanminute = less than a minute
 linux.shell.yesterday = yesterday
 linux.shell.intakeunreadable = the record of how much has been taken in could not be read.
 linux.shell.tileneedsattention = { $source } needs attention
-linux.shell.pauseleft = paused, { $minutes } min left
+linux.shell.pauseminutesleft = { $count ->
+    [one] paused, { $count } min left
+   *[other] paused, { $count } min left
+    }
 linux.shell.amountsince = { $total }, since { $date }
 linux.shell.monthday = { $month } { $day }
 linux.shell.monthdayyear = { $month } { $day }, { $year }
@@ -996,7 +1055,10 @@ linux.import.recent.failed.rel = import failed · { $when }
 linux.import.recent.failed.a11y = { $name }, import failed, { $when }. open in your journal.
 linux.import.recent.failed.plain.a11y = { $name }, import failed, { $when }.
 linux.import.allhistory = all import history in your journal
-linux.import.readytoreviewcount = { $count } ready to review
+linux.import.reviewcount = { $count ->
+    [one] { $count } ready to review
+   *[other] { $count } ready to review
+    }
 linux.import.statusreadytoreview = { $count ->
     [one] { $display } import ready to review
    *[other] { $display } imports ready to review
@@ -1004,9 +1066,18 @@ linux.import.statusreadytoreview = { $count ->
 linux.import.statusreadytoreviewsub = open import to review and start.
 linux.import.statusneedsyou = imports need you
 linux.import.statusneedsyousub = open import to see why.
-linux.import.nwaiting = { $count } waiting
-linux.import.nfiles = { $count } files
-linux.import.nreadyinjournal = { $count } ready in your journal
+linux.import.waitingcount = { $count ->
+    [one] { $count } waiting
+   *[other] { $count } waiting
+    }
+linux.import.filecount = { $count ->
+    [one] { $count } file
+   *[other] { $count } files
+    }
+linux.import.readyinjournalcount = { $count ->
+    [one] { $count } ready in your journal
+   *[other] { $count } ready in your journal
+    }
 linux.import.tile.a11y = import, { $state }. { $detail }.
 linux.import.statusrow.a11y = import, { $detail }.
 linux.import.sizebytes = { $size } B
@@ -1016,7 +1087,10 @@ linux.import.sizegb = { $size } GB
 linux.import.paused = paused
 linux.import.checkingfile = checking file
 linux.import.progressof = { $sent } of { $total }
-linux.import.progressofmore = { $sent } of { $total } · { $queued } more waiting
+linux.import.progressqueued = { $count ->
+    [one] { $sent } of { $total } · { $count } more waiting
+   *[other] { $sent } of { $total } · { $count } more waiting
+    }
 linux.import.progresspercent = { $sent } of { $total } ({ $percent }%)
 linux.import.checkingdetail = checking the complete file
 linux.import.pauseddetail = paused at { $sent } of { $total }. picks up from here when your journal is ready.
@@ -1039,9 +1113,22 @@ linux.folders.intro = while this is on, the solstone app takes in changes from t
 linux.folders.oneintro = while this is on, the solstone app takes in changes from { $folder } and adds them to your journal in five-minute segments.
 linux.folders.two = { $first }, { $second }
 linux.folders.many = { $count } folders
-linux.folders.split = { $on } on · { $paused } paused
-linux.folders.tileprogress = { $folder } · { $done } of { $total } in your journal
-linux.folders.pageprogress = { $done } of { $total } items in your journal
+linux.folders.oncount = { $count ->
+    [one] { $count } on
+   *[other] { $count } on
+    }
+linux.folders.pausedcount = { $count ->
+    [one] { $count } paused
+   *[other] { $count } paused
+    }
+linux.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $display } of { $total } in your journal
+   *[other] { $folder } · { $display } of { $total } in your journal
+    }
+linux.folders.pageprogresscount = { $count ->
+    [one] { $done } of { $total } item in your journal
+   *[other] { $done } of { $total } items in your journal
+    }
 linux.folders.waiting = { $count } waiting to sync
 linux.folders.unpaired = changes wait on this computer until you connect a journal.
 linux.folders.journalupdate = waiting for a journal update. changes wait on this computer.
@@ -1091,14 +1178,32 @@ linux.folders.facetjournalupdate = update your journal to choose a facet.
 linux.folders.facetoffline = facets unavailable while your journal is offline.
 linux.folders.preview = preview
 linux.folders.checkingfolder = checking this folder…
-linux.folders.previewspan = { $count } items · { $start } to { $end }
-linux.folders.previewcount = { $count } items
+linux.folders.previewspancount = { $count ->
+    [one] { $display } item · { $start } to { $end }
+   *[other] { $display } items · { $start } to { $end }
+    }
 linux.folders.previewzero = 0 existing items selected
-linux.folders.previewboth = { $content } files with content ({ $size }) · { $meta } other files (details only)
-linux.folders.previewcontentonly = { $content } files with content ({ $size })
-linux.folders.previewmetaonly = { $meta } other files (details only)
+linux.folders.previewcontentcount = { $count ->
+    [one] { $display } file with content ({ $size })
+   *[other] { $display } files with content ({ $size })
+    }
+linux.folders.previewmetacount = { $count ->
+    [one] { $display } other file (details only)
+   *[other] { $display } other files (details only)
+    }
 linux.folders.estheading = estimated work in your journal
-linux.folders.estvalues = ~{ $segments } segments · { $days } days · ~{ $thoughts } thoughts
+linux.folders.estsegments = { $count ->
+    [one] ~{ $display } segment
+   *[other] ~{ $display } segments
+    }
+linux.folders.estdays = { $count ->
+    [one] { $display } day
+   *[other] { $display } days
+    }
+linux.folders.estthoughts = { $count ->
+    [one] ~{ $display } thought
+   *[other] ~{ $display } thoughts
+    }
 linux.folders.estgloss = files touched within 5 minutes share one segment. details-only files take no thoughts.
 linux.folders.estoffline = journal estimate unavailable while your journal is offline. you can still confirm and files will wait on this computer.
 linux.folders.scopenote = includes subfolders. unfinished downloads wait until they finish; hidden files are skipped.
@@ -1215,9 +1320,23 @@ linux.folders.photos.chooseinjournal = choose what comes in
 linux.folders.photos.chooseolderinjournal = choose older photos in your journal
 linux.folders.photos.openjournal = open in your journal
 linux.home.addmoresub = this computer, your journal, imports
-linux.home.runningquietly = running quietly ({ $display })
-linux.home.pausedquietly = paused ({ $display })
-linux.home.runningandpaused = { $runningDisplay } running quietly, { $pausedDisplay } paused
+linux.home.allrunningcount = { $count ->
+    [one] running quietly ({ $display })
+   *[other] running quietly ({ $display })
+    }
+linux.home.allpausedcount = { $count ->
+    [one] paused ({ $display })
+   *[other] paused ({ $display })
+    }
+linux.home.runningcount = { $count ->
+    [one] { $display } running quietly
+   *[other] { $display } running quietly
+    }
+linux.home.pausedcount = { $count ->
+    [one] { $display } paused
+   *[other] { $display } paused
+    }
+linux.home.runningpausedpair = { $running }, { $paused }
 linux.home.discoveryobsidianheading = found on this computer: Obsidian
 linux.home.discoveryobsidianone = set up Obsidian to bring notes from { $vault } into your journal.
 linux.home.discoveryobsidianmany =
@@ -1991,13 +2110,21 @@ linux.window.browserdiscarded = discarded
 linux.window.browserdiscardfailed = couldn't finish discarding. what's left is still on this computer.
 linux.health.syncwaiting = sync: connected; waiting to sync
 linux.health.synchealthwaiting = sync status: connected; waiting to sync
-linux.pill.syncing = { $count } syncing
+linux.pill.syncingcount = { $count ->
+    [one] { $count } syncing
+   *[other] { $count } syncing
+    }
 linux.pill.syncinglinger = syncing
-linux.pill.waiting = { $count } waiting
+linux.pill.waitingcount = { $count ->
+    [one] { $count } waiting
+   *[other] { $count } waiting
+    }
 linux.pill.waitingunconfirmed = waiting to sync
-linux.tray.connectedwaiting = connected · { $count } waiting
+linux.tray.connectedwaitingcount = { $count ->
+    [one] connected · { $count } waiting
+   *[other] connected · { $count } waiting
+    }
 linux.tray.connectedwaitingunconfirmed = connected · waiting to sync
-linux.tray.syncing = { $count } syncing
 linux.tray.connecting = connecting…
 linux.window.whatiswaiting = what is waiting
 linux.technical.heldnote = items held on this computer couldn't be delivered or finished. the app retries refused items on its own. remove one here only if you don't want to keep it.

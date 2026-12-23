@@ -1,0 +1,33 @@
+{
+  "description": "Answer to the pause command: how many minutes the app is paused for. 'minute' agrees with the count.",
+  "context": "Answer to the pause command: how many minutes the app is paused for. 'minute' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 166,
+  "source_revision": "23aa8098ba72667728106d0a07fceffa77242925209236bf236044ea6d6f9b1d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "solstone-linux"
+    }
+  ],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "description": "Output of the status command: how many saved segments were never finished. 'incomplete segment' agrees with the count.",
+  "context": "Output of the status command: how many saved segments were never finished. 'incomplete segment' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 96,
+  "source_revision": "699dd95d0359aa1753c9d1f751c8a7ea6759127eb2a9f853f6eb7c683ad53424",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "        "
+    }
+  ],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

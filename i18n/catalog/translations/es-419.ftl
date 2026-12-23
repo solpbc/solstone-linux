@@ -76,10 +76,6 @@ linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Los cambios se aplican a
 
 linux.cli.windowscopeexitedx = el ámbito de la ventana terminó: { $status }
 
-linux.cli.xincompletesegments = { $ws1 }{ $value1 } segmento(s) incompleto(s)
-
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } segmentos en { $value2 } día(s), { $value3 } MB
-
 linux.control.screenandaudioneedyourdesktopsession = pantalla y audio: necesitan tu sesión de escritorio, y no hay ninguna en ejecución
 
 linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone para { $literal2 } se había detenido, así que la terminal sigue desactivada
@@ -338,8 +334,6 @@ linux.copy.offmeansnonethreegoes = desactivado significa que ninguno de los tres
 
 linux.copy.ofinyourjournal = { $done } de { $total } en tu diario
 
-linux.copy.ofscreenshotsinyourjournal = { $done } de { $total } capturas de pantalla en tu diario
-
 linux.copy.on = activado
 
 linux.copy.openthenetworkappinyourjournalandgetapairi = abre la vista de red en tu diario y obtén un enlace de vinculación.
@@ -463,8 +457,6 @@ linux.copy.screenshotslookback80 = nada de antes de hoy
 linux.copy.seconds = segundos
 
 linux.copy.segmentinterval = intervalo del segmento
-
-linux.copy.sentfoundnotesjournal = { $sent } de { $found } notas en tu diario
 
 linux.copy.settings = configuración
 
@@ -622,15 +614,11 @@ linux.doctor.couldnotstarttheprobex = no se pudo iniciar el sondeo: { $error }
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } sin definir; inicia { $literal2 } desde la sesión gráfica de { $literal3 }
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: 9 revisiones, { $failures } con fallo, { $warnings } avisos
-
 linux.doctor.followingsessionxwayland = siguiendo la sesión { $session } (wayland)
 
 linux.doctor.followingsessionxx11onx = siguiendo la sesión { $session } (x11 en { $display })
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } necesita una extensión; ejecuta { $literal2 }
-
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = de { $literal1 } faltan elemento(s) { $value1 }; instala los paquetes de plugins de { $literal2 } y good/base
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = falló la inicialización de { $literal1 }: { $error }; instala { $literal1 } 1.x
 
@@ -946,8 +934,6 @@ linux.panel.nothingtosetuphere = nada que configurar aquí.
 
 linux.panel.notnow = ahora no
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = en pausa por { $minutes } min. ejecuta { $literal1 } resume para reanudar antes.
-
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = en pausa. ejecuta { $literal1 } resume cuando quieras reanudar.
 
 linux.panel.setitup = configurarlo
@@ -1060,10 +1046,6 @@ linux.state.tmuxnotfound = no se encontró { $literal1 }
 
 linux.state.waitingsolstonefortmuxisstillinstalled = en espera: solstone para { $literal1 } sigue instalado. activa la terminal en la app, o ejecuta `{ $literal2 } terminal on`, para incorporarlo
 
-linux.status.heldxsegmentsnotsent = Segmentos retenidos sin enviar: { $value1 }
-
-linux.status.heldxsegmentsnotsentoldestxd = Segmentos retenidos sin enviar: { $value1 }. el más antiguo: { $value2 } d
-
 linux.sync.checkingjournal = revisando el diario...
 
 linux.sync.checkingx = revisando { $day }...
@@ -1102,19 +1084,11 @@ linux.terminal.control.newterminalhistoryfromhere = { $ws1 }nuevo historial de t
 
 linux.terminal.control.nosolstonetmuxmove = no hay solstone para { $literal1 } que incorporar.
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }segmentos anteriores retenidos: { $value1 }
-
 linux.terminal.control.problem = { $ws1 }problema: { $value1 }
 
 linux.terminal.control.recordmovingsolstonetmuxcan = no se puede leer el registro de la incorporación de solstone para { $literal1 }: { $value1 }. contacta a soporte, por favor, y no lo elimines.
 
 linux.terminal.control.screenaudiorestartappafter = pantalla y audio: reinicia la app después de iniciar sesión en tu escritorio aquí
-
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }segmentos de solstone para { $literal2 } pendientes de subir: { $value1 }
-
-linux.terminal.control.segmentsheld = { $ws1 }segmentos retenidos: { $value1 }
-
-linux.terminal.control.segmentswaitingupload = { $ws1 }segmentos pendientes de subir: { $value1 }
 
 linux.terminal.control.solstoneappdidnotanswer = la app de solstone no respondió a tiempo; vuelve a intentarlo en un momento
 
@@ -1137,8 +1111,6 @@ linux.terminal.control.solstonetmuxisstillinstalled = solstone para { $literal1 
 linux.terminal.control.thismovessolstonetmuxinto = esto incorpora solstone para { $literal1 } en esta app, y ese solstone se detiene de forma definitiva. lo que todavía tiene en espera pasa a tu diario a través de esta app, y lo que no pueda pasar se queda en esta computadora. si esta app todavía no está vinculada, se vincula con el diario que usa solstone para { $literal1 }. ¿lo incorporas ahora? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
-
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }segmentos sin terminar que esperan a que vuelva a funcionar la terminal: { $value1 }
 
 linux.terminal.control.waitinganswer = { $ws1 }en espera: { $answer }
 
@@ -1175,8 +1147,6 @@ linux.tray.n30minutes = 30 minutos
 linux.tray.notpaired = sin vincular
 
 linux.tray.notrunning = no está en ejecución
-
-linux.tray.offlinewaiting = sin conexión · { $count } en espera
 
 linux.tray.openjournal = abrir el diario
 
@@ -1618,8 +1588,6 @@ linux.shell.intakeunreadable = no se pudo leer el registro de cuánto se ha reci
 
 linux.shell.tileneedsattention = { $source } necesita atención
 
-linux.shell.pauseleft = en pausa, quedan { $minutes } min
-
 linux.shell.amountsince = { $total }, desde { $date }
 
 linux.shell.monthday = { $day } de { $month }
@@ -1886,8 +1854,6 @@ linux.import.recentrow.a11y = { $name }, llegó a tu diario, { $when }. abrir en
 
 linux.import.allhistory = todo el historial de importación en tu diario
 
-linux.import.readytoreviewcount = por revisar: { $count }
-
 linux.import.statusreadytoreview = { $count ->
     [one] { $display } importación lista para revisar
     [many] { $display } importaciones listas para revisar
@@ -1899,12 +1865,6 @@ linux.import.statusreadytoreviewsub = abre la importación para revisar y empeza
 linux.import.statusneedsyou = hay importaciones que requieren tu atención
 
 linux.import.statusneedsyousub = abre la importación para ver por qué.
-
-linux.import.nwaiting = { $count } en espera
-
-linux.import.nfiles = { $count } archivos
-
-linux.import.nreadyinjournal = listos en tu diario: { $count }
 
 linux.import.tile.a11y = importación, { $state }. { $detail }.
 
@@ -1923,8 +1883,6 @@ linux.import.paused = en pausa
 linux.import.checkingfile = revisando el archivo
 
 linux.import.progressof = { $sent } de { $total }
-
-linux.import.progressofmore = { $sent } de { $total } · { $queued } más en espera
 
 linux.import.progresspercent = { $sent } de { $total } ({ $percent } %)
 
@@ -1967,12 +1925,6 @@ linux.folders.oneintro = mientras esta fuente está activada, la app de solstone
 linux.folders.two = { $first }, { $second }
 
 linux.folders.many = { $count } carpetas
-
-linux.folders.split = { $on } activadas · { $paused } en pausa
-
-linux.folders.tileprogress = { $folder } · { $done } de { $total } en tu diario
-
-linux.folders.pageprogress = { $done } de { $total } elementos en tu diario
 
 linux.folders.waiting = { $count } en espera de sincronizarse
 
@@ -2072,21 +2024,9 @@ linux.folders.preview = vista previa
 
 linux.folders.checkingfolder = revisando esta carpeta…
 
-linux.folders.previewspan = { $count } elementos · del { $start } al { $end }
-
-linux.folders.previewcount = { $count } elementos
-
 linux.folders.previewzero = 0 elementos existentes seleccionados
 
-linux.folders.previewboth = { $content } archivos con contenido ({ $size }) · { $meta } archivos más (solo detalles)
-
-linux.folders.previewcontentonly = { $content } archivos con contenido ({ $size })
-
-linux.folders.previewmetaonly = { $meta } archivos más (solo detalles)
-
 linux.folders.estheading = trabajo estimado en tu diario
-
-linux.folders.estvalues = ~{ $segments } segmentos · { $days } días · ~{ $thoughts } pensamientos
 
 linux.folders.estgloss = los archivos que se modifican en un intervalo de 5 minutos comparten un segmento. los archivos de los que solo se guardan detalles no requieren pensamientos.
 
@@ -2199,12 +2139,6 @@ linux.folders.mount.confirmempty = esto permite que la app de solstone lea archi
 linux.folders.mount.confirmaction = leer de esta unidad montada
 
 linux.home.addmoresub = esta computadora, tu diario, importaciones
-
-linux.home.runningquietly = en curso discretamente ({ $display })
-
-linux.home.pausedquietly = en pausa ({ $display })
-
-linux.home.runningandpaused = { $runningDisplay } en curso discretamente, { $pausedDisplay } en pausa
 
 linux.home.discoveryobsidianheading = encontrado en esta computadora: Obsidian
 
@@ -3286,9 +3220,7 @@ linux.glow.state.savefailed.storagefull = no se pudo guardar un glow porque el a
 linux.glow.state.sendconflict = no se pudo agregar un glow a tu diario y se quedó en este dispositivo.
 linux.health.synchealthwaiting = estado de sincronización: conectado; en espera de sincronización
 linux.health.syncwaiting = sincronización: conectado; en espera de sincronización
-linux.pill.syncing = { $count } sincronizando
 linux.pill.syncinglinger = sincronizando
-linux.pill.waiting = { $count } en espera
 linux.pill.waitingunconfirmed = en espera de sincronización
 linux.screenshots.unreadable = no se puede leer { $folder }.
 linux.shell.browserroomfull = no hay espacio para más páginas del navegador ahora mismo.
@@ -3310,10 +3242,8 @@ linux.tile.notice.offline = no se puede conectar con tu diario ahora mismo. vuel
 linux.tile.reload = recargar
 linux.tile.reloadtile = recargar mosaico
 linux.tile.unpin = quitar de inicio
-linux.tray.connectedwaiting = conectado · { $count } en espera
 linux.tray.connectedwaitingunconfirmed = conectado · en espera de sincronización
 linux.tray.connecting = conectando…
-linux.tray.syncing = { $count } sincronizando
 linux.welcome.alert = conecta tu diario para recibir alertas de él.
 linux.welcome.another = usar otra computadora
 linux.welcome.begin = empecemos a recordar

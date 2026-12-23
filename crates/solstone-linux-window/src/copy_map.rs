@@ -919,7 +919,7 @@ mod obsidian_copy_tests {
             "turning this off stops bringing in changes. what's already in your journal stays there, and what's waiting stays on this computer until you turn it on again.",
             &obsidian_warning_detail("Notes", Some("studio"), Some("today")),
             &obsidian_warning_detail("Notes", None, None),
-            &obsidian_progress("3", "9"),
+            &obsidian_progress("3", "9", 9),
             &obsidian_waiting("3"),
         ] {
             for word in [

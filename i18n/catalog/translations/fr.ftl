@@ -76,10 +76,6 @@ linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Ces changements prennent
 
 linux.cli.windowscopeexitedx = le groupe de processus de la fenêtre s’est arrêté : { $status }
 
-linux.cli.xincompletesegments = { $ws1 }segments incomplets : { $value1 }
-
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }segments : { $value1 } · jours : { $value2 } · { $value3 } Mo
-
 linux.control.screenandaudioneedyourdesktopsession = écran et audio : ta session graphique est nécessaire, mais aucune n’est ouverte
 
 linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }solstone pour { $literal2 } avait été arrêté, donc le terminal reste désactivé
@@ -338,8 +334,6 @@ linux.copy.offmeansnonethreegoes = si le réglage est désactivé, aucun des tro
 
 linux.copy.ofinyourjournal = { $done } sur { $total } dans ton journal
 
-linux.copy.ofscreenshotsinyourjournal = captures d’écran dans ton journal : { $done } sur { $total }
-
 linux.copy.on = activé
 
 linux.copy.openthenetworkappinyourjournalandgetapairi = ouvre la vue réseau dans ton journal et obtiens un lien d’association.
@@ -463,8 +457,6 @@ linux.copy.screenshotslookback80 = rien d’avant aujourd’hui
 linux.copy.seconds = secondes
 
 linux.copy.segmentinterval = intervalle des segments
-
-linux.copy.sentfoundnotesjournal = notes dans ton journal : { $sent } sur { $found }
 
 linux.copy.settings = paramètres
 
@@ -622,15 +614,11 @@ linux.doctor.couldnotstarttheprobex = impossible de démarrer la sonde : { $err
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } non défini. démarre { $literal2 } dans la session graphique { $literal3 }
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor : 9 vérifications, échecs : { $failures }, avertissements : { $warnings }
-
 linux.doctor.followingsessionxwayland = suivi de la session { $session } (wayland)
 
 linux.doctor.followingsessionxx11onx = suivi de la session { $session } (x11 sur { $display })
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } nécessite une extension. exécute { $literal2 }
-
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = éléments { $literal1 } manquants : { $value1 }. installe les paquets de plugins { $literal2 } et good/base
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = échec de l’initialisation de { $literal1 } : { $error }. installe { $literal1 } 1.x
 
@@ -946,8 +934,6 @@ linux.panel.nothingtosetuphere = rien à configurer ici.
 
 linux.panel.notnow = pas maintenant
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = durée de pause : { $minutes } min. exécute { $literal1 } resume pour l’écourter.
-
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = en pause. exécute { $literal1 } resume quand tu veux reprendre.
 
 linux.panel.setitup = configurer
@@ -1060,10 +1046,6 @@ linux.state.tmuxnotfound = { $literal1 } introuvable
 
 linux.state.waitingsolstonefortmuxisstillinstalled = en attente : solstone pour { $literal1 } est encore installé. active le terminal dans l’app ou exécute `{ $literal2 } terminal on` pour le transférer
 
-linux.status.heldxsegmentsnotsent = Segments retenus et non envoyés : { $value1 }
-
-linux.status.heldxsegmentsnotsentoldestxd = Segments retenus et non envoyés : { $value1 }. Le plus ancien date de { $value2 } j
-
 linux.sync.checkingjournal = vérification du journal en cours...
 
 linux.sync.checkingx = vérification de { $day } en cours...
@@ -1102,19 +1084,11 @@ linux.terminal.control.newterminalhistoryfromhere = { $ws1 }nouvel historique du
 
 linux.terminal.control.nosolstonetmuxmove = aucune installation de solstone pour { $literal1 } à déplacer vers l’app.
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }anciens segments retenus : { $value1 }
-
 linux.terminal.control.problem = { $ws1 }problème : { $value1 }
 
 linux.terminal.control.recordmovingsolstonetmuxcan = impossible de lire le relevé du déplacement de solstone pour { $literal1 } : { $value1 }. contacte l’assistance et ne le supprime pas.
 
 linux.terminal.control.screenaudiorestartappafter = écran et audio : redémarre l’app après avoir ouvert ta session graphique ici
-
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }segments de solstone pour { $literal2 } en attente d’envoi : { $value1 }
-
-linux.terminal.control.segmentsheld = { $ws1 }segments retenus : { $value1 }
-
-linux.terminal.control.segmentswaitingupload = { $ws1 }segments en attente d’envoi : { $value1 }
 
 linux.terminal.control.solstoneappdidnotanswer = l’app solstone n’a pas répondu à temps. réessaie dans un instant
 
@@ -1137,8 +1111,6 @@ linux.terminal.control.solstonetmuxisstillinstalled = solstone pour { $literal1 
 linux.terminal.control.thismovessolstonetmuxinto = cette action déplace solstone pour { $literal1 } vers cette app et l’arrête définitivement. ce qui est encore en attente va dans ton journal via cette app. ce qui ne peut pas y aller reste sur cet ordinateur. si cette app n’est pas encore associée, elle s’associe au journal utilisé par solstone pour { $literal1 }. déplacer maintenant ? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 } : { $value1 }
-
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }segments inachevés en attente que le terminal tourne à nouveau : { $value1 }
 
 linux.terminal.control.waitinganswer = { $ws1 }en attente : { $answer }
 
@@ -1175,8 +1147,6 @@ linux.tray.n30minutes = 30 minutes
 linux.tray.notpaired = non associé
 
 linux.tray.notrunning = à l’arrêt
-
-linux.tray.offlinewaiting = hors ligne · { $count } en attente
 
 linux.tray.openjournal = ouvrir le journal
 
@@ -1618,8 +1588,6 @@ linux.shell.intakeunreadable = impossible de lire le relevé de la quantité re�
 
 linux.shell.tileneedsattention = { $source } à vérifier
 
-linux.shell.pauseleft = en pause, encore { $minutes } min
-
 linux.shell.amountsince = { $total }, depuis le { $date }
 
 linux.shell.monthday = { $day } { $month }
@@ -1886,8 +1854,6 @@ linux.import.recentrow.a11y = { $name }, arrivé dans ton journal, { $when }. ou
 
 linux.import.allhistory = historique complet des importations dans ton journal
 
-linux.import.readytoreviewcount = { $count } à examiner
-
 linux.import.statusreadytoreview = { $count ->
     [one] { $display } importation prête à examiner
     [many] { $display } d’importations prêtes à examiner
@@ -1899,12 +1865,6 @@ linux.import.statusreadytoreviewsub = ouvre "importation" pour vérifier et comm
 linux.import.statusneedsyou = importations à vérifier
 
 linux.import.statusneedsyousub = ouvre "importation" pour voir pourquoi.
-
-linux.import.nwaiting = { $count } en attente
-
-linux.import.nfiles = fichiers : { $count }
-
-linux.import.nreadyinjournal = { $count } à vérifier dans ton journal
 
 linux.import.tile.a11y = importation, { $state }. { $detail }.
 
@@ -1923,8 +1883,6 @@ linux.import.paused = en pause
 linux.import.checkingfile = vérification du fichier en cours
 
 linux.import.progressof = { $sent } sur { $total }
-
-linux.import.progressofmore = { $sent } sur { $total } · { $queued } de plus en attente
 
 linux.import.progresspercent = { $sent } sur { $total } ({ $percent } %)
 
@@ -1967,12 +1925,6 @@ linux.folders.oneintro = tant que cette source est activée, l’app solstone re
 linux.folders.two = { $first }, { $second }
 
 linux.folders.many = { $count } dossiers
-
-linux.folders.split = actifs : { $on } · en pause : { $paused }
-
-linux.folders.tileprogress = { $folder } · { $done } sur { $total } dans ton journal
-
-linux.folders.pageprogress = éléments dans ton journal : { $done } sur { $total }
 
 linux.folders.waiting = { $count } en attente de synchronisation
 
@@ -2072,21 +2024,9 @@ linux.folders.preview = aperçu
 
 linux.folders.checkingfolder = vérification de ce dossier en cours…
 
-linux.folders.previewspan = éléments : { $count } · du { $start } au { $end }
-
-linux.folders.previewcount = éléments : { $count }
-
 linux.folders.previewzero = 0 élément existant sélectionné
 
-linux.folders.previewboth = fichiers avec contenu : { $content } ({ $size }) · autres fichiers (détails seuls) : { $meta }
-
-linux.folders.previewcontentonly = fichiers avec contenu : { $content } ({ $size })
-
-linux.folders.previewmetaonly = autres fichiers (détails seuls) : { $meta }
-
 linux.folders.estheading = travail estimé dans ton journal
-
-linux.folders.estvalues = segments : ~{ $segments } · jours : { $days } · réflexions : ~{ $thoughts }
 
 linux.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune réflexion.
 
@@ -2199,12 +2139,6 @@ linux.folders.mount.confirmempty = l’app solstone pourra lire les fichiers de 
 linux.folders.mount.confirmaction = lire depuis ce lecteur monté
 
 linux.home.addmoresub = cet ordinateur, ton journal, importations
-
-linux.home.runningquietly = en cours discrètement ({ $display })
-
-linux.home.pausedquietly = en pause ({ $display })
-
-linux.home.runningandpaused = { $runningDisplay } en cours discrètement, { $pausedDisplay } en pause
 
 linux.home.discoveryobsidianheading = trouvé sur cet ordinateur : Obsidian
 
@@ -3296,9 +3230,7 @@ linux.glow.state.savefailed.storagefull = impossible d’enregistrer une lueur, 
 linux.glow.state.sendconflict = une lueur n’a pas pu être ajoutée à ton journal et est restée sur cet appareil.
 linux.health.synchealthwaiting = état de synchronisation : connecté ; en attente de synchronisation
 linux.health.syncwaiting = synchronisation : connecté ; en attente de synchronisation
-linux.pill.syncing = { $count } en synchronisation
 linux.pill.syncinglinger = synchronisation en cours
-linux.pill.waiting = { $count } en attente
 linux.pill.waitingunconfirmed = en attente de synchronisation
 linux.screenshots.unreadable = impossible de lire { $folder }.
 linux.shell.browserroomfull = plus de place pour d’autres pages de navigateur pour le moment.
@@ -3320,10 +3252,8 @@ linux.tile.notice.offline = ton journal n’est pas joignable pour le moment. re
 linux.tile.reload = recharger
 linux.tile.reloadtile = recharger la tuile
 linux.tile.unpin = retirer de l’accueil
-linux.tray.connectedwaiting = connecté · { $count } en attente
 linux.tray.connectedwaitingunconfirmed = connecté · en attente de synchronisation
 linux.tray.connecting = connexion en cours…
-linux.tray.syncing = { $count } en synchronisation
 linux.welcome.alert = connecte ton journal pour recevoir ses alertes.
 linux.welcome.another = utiliser un autre ordinateur
 linux.welcome.begin = commençons à nous souvenir

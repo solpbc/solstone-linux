@@ -1,0 +1,42 @@
+{
+  "description": "Doctor command: the named GStreamer elements are missing. $elements is a list of one or more technical names, and the count is how many names are in it. 'element' agrees with the count.",
+  "context": "Doctor command: the named GStreamer elements are missing. $elements is a list of one or more technical names, and the count is how many names are in it. 'element' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "elements",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 222,
+  "source_revision": "70c12b3288797c914917085e6db534707818ab1ff2d73bdd223c78beb8f21ea3",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "GStreamer"
+    },
+    {
+      "name": "literal2",
+      "kind": "command",
+      "value": "PipeWire"
+    }
+  ],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

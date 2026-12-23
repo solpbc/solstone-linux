@@ -1,0 +1,33 @@
+{
+  "description": "Output of the terminal status command: how many terminal segments were left unfinished and will be finished when the terminal source runs again. 'unfinished segment waiting' agrees with the count.",
+  "context": "Output of the terminal status command: how many terminal segments were left unfinished and will be finished when the terminal source runs again. 'unfinished segment waiting' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 164,
+  "source_revision": "bf48efa1923f4e471bd87818a94f1a3580364ec66badae6ee330012f1243a34c",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "  "
+    }
+  ],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

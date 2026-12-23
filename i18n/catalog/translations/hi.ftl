@@ -76,10 +76,6 @@ linux.cli.thesetakeeffectthenexttimethesolstoneappsta = ये सेटिं�
 
 linux.cli.windowscopeexitedx = विंडो स्कोप बंद हुआ: { $status }
 
-linux.cli.xincompletesegments = { $ws1 }{ $value1 } अधूरे खंड
-
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value2 } दिन में { $value1 } खंड, { $value3 } MB
-
 linux.control.screenandaudioneedyourdesktopsession = स्क्रीन और ऑडियो के लिए आपका डेस्कटॉप सत्र चाहिए। अभी कोई सत्र नहीं चल रहा।
 
 linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }{ $literal2 } के लिए solstone पहले रोका गया था, इसलिए टर्मिनल बंद रहेगा
@@ -338,8 +334,6 @@ linux.copy.offmeansnonethreegoes = बंद होने पर तीनों
 
 linux.copy.ofinyourjournal = { $total } में से { $done } आपके जर्नल में
 
-linux.copy.ofscreenshotsinyourjournal = { $total } में से { $done } स्क्रीनशॉट आपके जर्नल में
-
 linux.copy.on = चालू
 
 linux.copy.openthenetworkappinyourjournalandgetapairi = अपने जर्नल में नेटवर्क व्यू खोलें और जोड़ी बनाने का लिंक लें।
@@ -463,8 +457,6 @@ linux.copy.screenshotslookback80 = आज से पहले का कुछ �
 linux.copy.seconds = सेकंड
 
 linux.copy.segmentinterval = खंड का अंतराल
-
-linux.copy.sentfoundnotesjournal = { $found } में से { $sent } नोट आपके जर्नल में
 
 linux.copy.settings = सेटिंग्स
 
@@ -622,15 +614,11 @@ linux.doctor.couldnotstarttheprobex = जाँच शुरू नहीं ह
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } सेट नहीं है। { $literal3 } ग्राफ़िकल सत्र से { $literal2 } शुरू करें
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }निदान: 9 जाँचें, { $failures } विफल, { $warnings } चेतावनियाँ
-
 linux.doctor.followingsessionxwayland = सत्र { $session } को फ़ॉलो किया जा रहा है (wayland)
 
 linux.doctor.followingsessionxx11onx = सत्र { $session } को फ़ॉलो किया जा रहा है ({ $display } पर x11)
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } को एक्सटेंशन चाहिए। { $literal2 } चलाएँ
-
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 } एलिमेंट { $value1 } नहीं मिले। { $literal2 } और good/base प्लगइन पैकेज इंस्टॉल करें
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 } शुरू नहीं हो सका: { $error }। { $literal1 } 1.x इंस्टॉल करें
 
@@ -946,8 +934,6 @@ linux.panel.nothingtosetuphere = यहाँ सेट अप करने क�
 
 linux.panel.notnow = अभी नहीं
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = { $minutes } मिनट के लिए रुका है। जल्दी फिर शुरू करने के लिए { $literal1 } resume चलाएँ।
-
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = रुका है। फिर शुरू करने के लिए { $literal1 } resume चलाएँ।
 
 linux.panel.setitup = सेट अप करें
@@ -1060,10 +1046,6 @@ linux.state.tmuxnotfound = { $literal1 } नहीं मिला
 
 linux.state.waitingsolstonefortmuxisstillinstalled = इंतज़ार में: { $literal1 } के लिए solstone अभी इंस्टॉल है। उसे यहाँ लाने के लिए ऐप में टर्मिनल चालू करें, या `{ $literal2 } terminal on` चलाएँ
 
-linux.status.heldxsegmentsnotsent = सहेजे गए: { $value1 } खंड भेजे नहीं गए
-
-linux.status.heldxsegmentsnotsentoldestxd = सहेजे गए: { $value1 } खंड भेजे नहीं गए, सबसे पुराना { $value2 } दिन पहले का
-
 linux.sync.checkingjournal = जर्नल की जाँच जारी है…
 
 linux.sync.checkingx = { $day } की जाँच जारी है…
@@ -1102,19 +1084,11 @@ linux.terminal.control.newterminalhistoryfromhere = { $ws1 }टर्मिन�
 
 linux.terminal.control.nosolstonetmuxmove = यहाँ लाने के लिए { $literal1 } के लिए solstone नहीं मिला।
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }{ $value1 } पुराने खंड रोककर रखे गए
-
 linux.terminal.control.problem = { $ws1 }समस्या: { $value1 }
 
 linux.terminal.control.recordmovingsolstonetmuxcan = { $literal1 } के लिए solstone को यहाँ लाने की प्रविष्टि पढ़ी नहीं जा सकी: { $value1 }। मदद के लिए संपर्क करें और इसे मिटाएँ नहीं।
 
 linux.terminal.control.screenaudiorestartappafter = स्क्रीन और ऑडियो: यहाँ अपने डेस्कटॉप में लॉग इन करने के बाद ऐप रीस्टार्ट करें
-
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $literal2 } के लिए solstone के { $value1 } खंड अपलोड की प्रतीक्षा में
-
-linux.terminal.control.segmentsheld = { $ws1 }{ $value1 } खंड रखे गए
-
-linux.terminal.control.segmentswaitingupload = { $ws1 }{ $value1 } खंड अपलोड की प्रतीक्षा में
 
 linux.terminal.control.solstoneappdidnotanswer = solstone ऐप ने समय पर जवाब नहीं दिया। थोड़ी देर बाद फिर कोशिश करें।
 
@@ -1137,8 +1111,6 @@ linux.terminal.control.solstonetmuxisstillinstalled = इस कंप्यू�
 linux.terminal.control.thismovessolstonetmuxinto = इससे { $literal1 } के लिए solstone इस ऐप में आ जाता है और वहाँ हमेशा के लिए बंद हो जाता है। वहाँ जो डेटा इंतज़ार में है, वह इस ऐप से आपके जर्नल में जाता है। जो जा नहीं पाता, वह इसी कंप्यूटर पर रहता है। अगर इस ऐप की अभी जोड़ी नहीं बनी है, तो यह उस जर्नल से जोड़ी बनाता है जिसे { $literal1 } के लिए solstone इस्तेमाल करता है। इसे अभी यहाँ लाएँ? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
-
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }{ $value1 } अधूरे खंड टर्मिनल के फिर चलने का इंतज़ार कर रहे हैं
 
 linux.terminal.control.waitinganswer = { $ws1 }इंतज़ार में: { $answer }
 
@@ -1175,8 +1147,6 @@ linux.tray.n30minutes = 30 मिनट
 linux.tray.notpaired = जोड़ी नहीं बनी
 
 linux.tray.notrunning = चल नहीं रहा है
-
-linux.tray.offlinewaiting = ऑफ़लाइन · { $count } इंतज़ार में
 
 linux.tray.openjournal = जर्नल खोलें
 
@@ -1605,8 +1575,6 @@ linux.shell.intakeunreadable = कितना डेटा लिया गय�
 
 linux.shell.tileneedsattention = { $source } पर ध्यान देने की ज़रूरत
 
-linux.shell.pauseleft = रुका है, { $minutes } मिनट बाकी
-
 linux.shell.amountsince = { $total }, { $date } से
 
 linux.shell.monthday = { $day } { $month }
@@ -1867,8 +1835,6 @@ linux.import.recentrow.a11y = { $name }, आपके जर्नल तक प
 
 linux.import.allhistory = आपके जर्नल में इंपोर्ट का पूरा इतिहास
 
-linux.import.readytoreviewcount = { $count } समीक्षा के लिए तैयार
-
 linux.import.statusreadytoreview = { $count ->
     [one] { $display } इंपोर्ट समीक्षा के लिए तैयार
    *[other] { $display } इंपोर्ट समीक्षा के लिए तैयार
@@ -1879,12 +1845,6 @@ linux.import.statusreadytoreviewsub = समीक्षा करके शु�
 linux.import.statusneedsyou = इंपोर्ट पर ध्यान देने की ज़रूरत
 
 linux.import.statusneedsyousub = वजह देखने के लिए "इंपोर्ट" खोलें।
-
-linux.import.nwaiting = { $count } इंतज़ार में
-
-linux.import.nfiles = { $count } फ़ाइलें
-
-linux.import.nreadyinjournal = आपके जर्नल में { $count } तैयार
 
 linux.import.tile.a11y = इंपोर्ट, { $state }। { $detail }।
 
@@ -1903,8 +1863,6 @@ linux.import.paused = रुका है
 linux.import.checkingfile = फ़ाइल की जाँच जारी है
 
 linux.import.progressof = { $total } में से { $sent }
-
-linux.import.progressofmore = { $total } में से { $sent } · { $queued } और इंतज़ार में
 
 linux.import.progresspercent = { $total } में से { $sent } ({ $percent }%)
 
@@ -1946,12 +1904,6 @@ linux.folders.oneintro = इसके चालू रहने पर solstone 
 linux.folders.two = { $first }, { $second }
 
 linux.folders.many = { $count } फ़ोल्डर
-
-linux.folders.split = { $on } चालू · { $paused } रुके
-
-linux.folders.tileprogress = { $folder } · { $total } में से { $done } आपके जर्नल में
-
-linux.folders.pageprogress = { $total } में से { $done } आइटम आपके जर्नल में
 
 linux.folders.waiting = { $count } सिंक की प्रतीक्षा में
 
@@ -2051,21 +2003,9 @@ linux.folders.preview = प्रीव्यू
 
 linux.folders.checkingfolder = इस फ़ोल्डर की जाँच जारी है…
 
-linux.folders.previewspan = { $count } आइटम · { $start } से { $end } तक
-
-linux.folders.previewcount = { $count } आइटम
-
 linux.folders.previewzero = मौजूदा आइटम में से 0 चुने गए
 
-linux.folders.previewboth = सामग्री के साथ { $content } फ़ाइलें ({ $size }) · { $meta } दूसरी फ़ाइलें (सिर्फ़ विवरण)
-
-linux.folders.previewcontentonly = सामग्री के साथ { $content } फ़ाइलें ({ $size })
-
-linux.folders.previewmetaonly = { $meta } दूसरी फ़ाइलें (सिर्फ़ विवरण)
-
 linux.folders.estheading = आपके जर्नल में काम का अनुमान
-
-linux.folders.estvalues = ~{ $segments } खंड · { $days } दिन · ~{ $thoughts } विश्लेषण चरण
 
 linux.folders.estgloss = जिन फ़ाइलों के बदलाव का समय एक ही 5 मिनट की अवधि में है, वे उसी खंड में जाती हैं। सिर्फ़ विवरण वाली फ़ाइलों को विश्लेषण की ज़रूरत नहीं होती।
 
@@ -2170,12 +2110,6 @@ linux.folders.mount.confirmempty = इससे solstone ऐप इस माउ
 linux.folders.mount.confirmaction = इस ड्राइव से पढ़ें
 
 linux.home.addmoresub = यह कंप्यूटर, आपका जर्नल, इंपोर्ट
-
-linux.home.runningquietly = चुपचाप सक्रिय ({ $display })
-
-linux.home.pausedquietly = रुके ({ $display })
-
-linux.home.runningandpaused = { $runningDisplay } चुपचाप सक्रिय, { $pausedDisplay } रुके
 
 linux.home.discoveryobsidianheading = इस कंप्यूटर पर मिला: Obsidian
 
@@ -3189,9 +3123,7 @@ linux.glow.state.savefailed.storagefull = स्टोरेज भर जान
 linux.glow.state.sendconflict = ग्लो आपके जर्नल में जोड़ा नहीं जा सका और इस डिवाइस पर बना रहा।
 linux.health.synchealthwaiting = सिंक स्थिति: कनेक्शन है; सिंक होने की प्रतीक्षा
 linux.health.syncwaiting = सिंक: कनेक्शन है; सिंक होने की प्रतीक्षा
-linux.pill.syncing = { $count } सिंक हो रहे हैं
 linux.pill.syncinglinger = सिंक हो रहा है
-linux.pill.waiting = { $count } प्रतीक्षा में
 linux.pill.waitingunconfirmed = सिंक होने की प्रतीक्षा
 linux.screenshots.unreadable = { $folder } पढ़ा नहीं जा सका।
 linux.shell.browserroomfull = अभी और ब्राउज़र पेजों के लिए जगह नहीं है।
@@ -3213,10 +3145,8 @@ linux.tile.notice.offline = अभी आपके जर्नल से कन
 linux.tile.reload = फिर लोड करें
 linux.tile.reloadtile = टाइल फिर लोड करें
 linux.tile.unpin = होम से हटाएँ
-linux.tray.connectedwaiting = कनेक्शन है · { $count } प्रतीक्षा में
 linux.tray.connectedwaitingunconfirmed = कनेक्शन है · सिंक होने की प्रतीक्षा
 linux.tray.connecting = कनेक्शन बन रहा है…
-linux.tray.syncing = { $count } सिंक हो रहे हैं
 linux.welcome.alert = उससे अलर्ट पाने के लिए अपना जर्नल कनेक्ट करें।
 linux.welcome.another = दूसरा कंप्यूटर इस्तेमाल करें
 linux.welcome.begin = आइए, याद रखना शुरू करें

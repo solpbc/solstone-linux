@@ -1,0 +1,31 @@
+{
+  "description": "First part of the Home header above a folded list of sources, when some are on and some are paused: how many are on. The words agree with 'sources'. $display is the count as shown.",
+  "context": "First part of the Home header above a folded list of sources, when some are on and some are paused: how many are on. The words agree with 'sources'. $display is the count as shown.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 76,
+  "source_revision": "c5446657820a1810112ac07ac31f7c26eb948d4e8a079455250802bf0b9cc059",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

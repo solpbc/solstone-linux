@@ -1,0 +1,27 @@
+{
+  "description": "Status pill and panel menu while the journal can't be reached: how many items are waiting to go in. 'waiting' agrees with 'items'. The count covers everything not yet in the journal, of any kind.",
+  "context": "Status pill and panel menu while the journal can't be reached: how many items are waiting to go in. 'waiting' agrees with 'items'. The count covers everything not yet in the journal, of any kind.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 76,
+  "source_revision": "53c7d19884bb7c21d5f0452e584f4e3584f2f25240338a580ccfb07f7bd176aa",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

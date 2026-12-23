@@ -1,0 +1,39 @@
+{
+  "description": "Folder preview before the owner confirms: how many items would come in, then the oldest and newest dates among them. 'item' agrees with the count. $display is the count as shown.",
+  "context": "Folder preview before the owner confirms: how many items would come in, then the oldest and newest dates among them. 'item' agrees with the count. $display is the count as shown.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    },
+    {
+      "name": "start",
+      "type": "string"
+    },
+    {
+      "name": "end",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 106,
+  "source_revision": "db1e313b4306f28dd0b799cc726e04aaaa37ffc0c8d9e587dd0a35fd648125d2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

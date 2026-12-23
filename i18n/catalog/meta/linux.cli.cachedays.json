@@ -1,0 +1,27 @@
+{
+  "description": "Output of the status command, second part of the line about what is saved on this computer, straight after the number of segments: how many days they cover. 'day' agrees with the count.",
+  "context": "Output of the status command, second part of the line about what is saved on this computer, straight after the number of segments: how many days they cover. 'day' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 64,
+  "source_revision": "d4daaf5d1f202251384b4656bd7d7bb50d50f99a5c31b8ce06d6d7a61fc734a2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

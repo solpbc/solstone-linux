@@ -1,0 +1,27 @@
+{
+  "description": "Import tile: how many imports are in the journal, ready for the owner to review. The words agree with 'imports'.",
+  "context": "Import tile: how many imports are in the journal, ready for the owner to review. The words agree with 'imports'.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 84,
+  "source_revision": "9619ae4c778a16bf594752fe8714da0df28e489b45d6b3ed18431b66dbc74471",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

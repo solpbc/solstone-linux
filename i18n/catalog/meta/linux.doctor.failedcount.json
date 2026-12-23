@@ -1,0 +1,27 @@
+{
+  "description": "Last line of the doctor command, first count: how many checks failed. The word agrees with 'checks'.",
+  "context": "Last line of the doctor command, first count: how many checks failed. The word agrees with 'checks'.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 54,
+  "source_revision": "dce17defa34882254110bcf5216b3bd7b388c4cab02e82fdf624aff5f4d4715d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

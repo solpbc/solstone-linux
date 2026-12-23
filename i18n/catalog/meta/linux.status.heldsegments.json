@@ -1,0 +1,27 @@
+{
+  "description": "Output of the status and doctor commands: how many saved segments are being kept on this computer and won't be tried again. 'segment' agrees with the count. May be followed by the age of the oldest one.",
+  "context": "Output of the status and doctor commands: how many saved segments are being kept on this computer and won't be tried again. 'segment' agrees with the count. May be followed by the age of the oldest one.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 88,
+  "source_revision": "11ba6ad05c72569b1d62ffc2aff483418fe65ad351b884dc4c077027ccfd5979",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

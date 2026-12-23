@@ -788,7 +788,7 @@ pub enum PauseLeft {
 #[must_use]
 pub fn offline_line(waiting: Option<u64>) -> String {
     match waiting {
-        Some(count) if count > 0 => message!("linux.tray.offlinewaiting", "count" => count),
+        Some(count) if count > 0 => count_line("linux.tray.offlinewaitingcount", count),
         _ => text!("linux.shared.tray.offline").to_string(),
     }
 }
@@ -803,7 +803,7 @@ pub fn pause_line(left: PauseLeft) -> String {
         }
         PauseLeft::Seconds(seconds) => {
             let minutes = seconds.div_ceil(60);
-            message!("linux.shell.pauseleft", "minutes" => minutes)
+            count_line("linux.shell.pauseminutesleft", u64::from(minutes))
         }
     }
 }
@@ -1037,30 +1037,52 @@ pub fn format_started(started: &str, today: Date) -> Option<String> {
 }
 
 fn format_date(date: Date, today: Date) -> String {
-    let month = month_name(u32::from(date.month().unsigned_abs()));
+    let month = u32::from(date.month().unsigned_abs());
     let day = u32::from(date.day().unsigned_abs());
     if date.year() == today.year() {
-        message!("linux.shell.monthday", "month" => month, "day" => day)
+        message!("linux.shell.monthday", "month" => month_name(solstone_i18n::locale(), month), "day" => day)
     } else {
-        message!("linux.shell.monthdayyear", "month" => month, "day" => day, "year" => i32::from(date.year()))
+        full_date(i32::from(date.year()), month, day)
     }
 }
 
-fn month_name(month: u32) -> &'static str {
-    match month {
-        1 => text!("linux.shell.month.january"),
-        2 => text!("linux.shell.month.february"),
-        3 => text!("linux.shell.month.march"),
-        4 => text!("linux.shell.month.april"),
-        5 => text!("linux.shell.month.may"),
-        6 => text!("linux.shell.month.june"),
-        7 => text!("linux.shell.month.july"),
-        8 => text!("linux.shell.month.august"),
-        9 => text!("linux.shell.month.september"),
-        10 => text!("linux.shell.month.october"),
-        11 => text!("linux.shell.month.november"),
-        _ => text!("linux.shell.month.december"),
-    }
+/// A date with its year, in the order the app's language uses.
+#[must_use]
+pub fn full_date(year: i32, month: u32, day: u32) -> String {
+    full_date_in(solstone_i18n::locale(), year, month, day)
+}
+
+fn full_date_in(locale: &str, year: i32, month: u32, day: u32) -> String {
+    solstone_i18n::render(
+        locale,
+        "linux.shell.monthdayyear",
+        &[
+            (
+                "month",
+                solstone_i18n::Value::String(&month_name(locale, month)),
+            ),
+            ("day", solstone_i18n::Value::String(&day.to_string())),
+            ("year", solstone_i18n::Value::String(&year.to_string())),
+        ],
+    )
+}
+
+fn month_name(locale: &str, month: u32) -> String {
+    let id = match month {
+        1 => "linux.shell.month.january",
+        2 => "linux.shell.month.february",
+        3 => "linux.shell.month.march",
+        4 => "linux.shell.month.april",
+        5 => "linux.shell.month.may",
+        6 => "linux.shell.month.june",
+        7 => "linux.shell.month.july",
+        8 => "linux.shell.month.august",
+        9 => "linux.shell.month.september",
+        10 => "linux.shell.month.october",
+        11 => "linux.shell.month.november",
+        _ => "linux.shell.month.december",
+    };
+    solstone_i18n::render(locale, id, &[])
 }
 
 /// `format_relative` for a Unix time in milliseconds, against now.
@@ -1270,6 +1292,24 @@ pub fn staged_review_detail(review: &crate::sources_catalog::CatalogStagedReview
     }
 }
 
+/// A message about one count, shown as plain digits.
+#[must_use]
+pub fn count_line(id: &str, count: u64) -> String {
+    solstone_i18n::cardinal(id, count.min(i64::MAX as u64) as i64, &[])
+}
+
+/// One file's bytes sent so far, and how many files wait behind it.
+fn progress_queued(sent: &str, total: &str, queued: u64) -> String {
+    solstone_i18n::cardinal(
+        "linux.import.progressqueued",
+        clamp_cardinal(queued),
+        &[
+            ("sent", solstone_i18n::Value::String(sent)),
+            ("total", solstone_i18n::Value::String(total)),
+        ],
+    )
+}
+
 fn clamp_cardinal(count: u64) -> i64 {
     if count > i32::MAX as u64 {
         1_000_000 + (count % 1_000_000) as i64
@@ -1431,10 +1471,10 @@ pub fn import_tile_model_with_photos(
             } else if let Some(first) = extra_staged.first() {
                 staged_review_title(first).to_owned()
             } else {
-                message!("linux.import.nreadyinjournal", "count" => total_review_count)
+                count_line("linux.import.readyinjournalcount", total_review_count)
             }
         } else {
-            message!("linux.import.nreadyinjournal", "count" => total_review_count)
+            count_line("linux.import.readyinjournalcount", total_review_count)
         };
         let state_label = text!("linux.import.readytoreview");
         return ImportTileModel {
@@ -1489,7 +1529,7 @@ pub fn import_tile_model_with_photos(
                 let sub_line = if total <= 1 {
                     resumable_row.name.clone()
                 } else {
-                    message!("linux.import.nfiles", "count" => total.max(1))
+                    count_line("linux.import.filecount", total.max(1))
                 };
                 return ImportTileModel {
                     state: ImportTileState::Sending,
@@ -1507,12 +1547,7 @@ pub fn import_tile_model_with_photos(
             let total_size = format_transfer_bytes(resumable_row.bytes_total);
             let queued = total.saturating_sub(1);
             let sub_line = if queued > 0 {
-                message!(
-                    "linux.import.progressofmore",
-                    "sent" => sent,
-                    "total" => total_size,
-                    "queued" => queued
-                )
+                progress_queued(&sent, &total_size, queued)
             } else {
                 message!(
                     "linux.import.progressof",
@@ -1537,7 +1572,7 @@ pub fn import_tile_model_with_photos(
         {
             first.name.clone()
         } else {
-            message!("linux.import.nfiles", "count" => total.max(1))
+            count_line("linux.import.filecount", total.max(1))
         };
         let state_label = text!("linux.import.sending");
         return ImportTileModel {
@@ -1597,12 +1632,7 @@ pub fn import_tile_model_with_photos(
         let total_size = format_transfer_bytes(paused_row.bytes_total);
         let queued = (active_rows.len() as u64).saturating_sub(1);
         let sub_line = if queued > 0 {
-            message!(
-                "linux.import.progressofmore",
-                "sent" => sent,
-                "total" => total_size,
-                "queued" => queued
-            )
+            progress_queued(&sent, &total_size, queued)
         } else {
             message!(
                 "linux.import.progressof",
@@ -1646,7 +1676,7 @@ pub fn import_tile_model_with_photos(
         let sub_line = if offline || !doc.paired_confirmed {
             text!("linux.import.waitingforjournalshort").to_owned()
         } else {
-            message!("linux.import.nwaiting", "count" => count)
+            count_line("linux.import.waitingcount", count)
         };
         let state_label = text!("linux.import.waiting");
         return ImportTileModel {
@@ -2603,7 +2633,7 @@ pub fn import_status_surface_with_staged(
         .max(doc.rows.iter().filter(|r| is_local_review_row(r)).count() as u64);
     let review_count = local_review_count.saturating_add(extra_staged.len() as u64);
     if review_count > 0 && doc.waiting == 0 && !doc.sending {
-        let pill_label = message!("linux.import.readytoreviewcount", "count" => review_count);
+        let pill_label = count_line("linux.import.reviewcount", review_count);
         let lead = solstone_i18n::cardinal(
             "linux.import.statusreadytoreview",
             review_count.min(i64::MAX as u64) as i64,
@@ -2749,15 +2779,15 @@ pub enum QuietFoldHeader {
 pub fn quiet_fold_label(header: QuietFoldHeader) -> String {
     match header {
         QuietFoldHeader::AllRunning(count) => {
-            message!("linux.home.runningquietly", "display" => grouped(count as u64))
+            format_count(count as u64, "linux.home.allrunningcount")
         }
         QuietFoldHeader::AllPaused(count) => {
-            message!("linux.home.pausedquietly", "display" => grouped(count as u64))
+            format_count(count as u64, "linux.home.allpausedcount")
         }
         QuietFoldHeader::Mixed { running, paused } => message!(
-            "linux.home.runningandpaused",
-            "runningDisplay" => grouped(running as u64),
-            "pausedDisplay" => grouped(paused as u64),
+            "linux.home.runningpausedpair",
+            "running" => format_count(running as u64, "linux.home.runningcount"),
+            "paused" => format_count(paused as u64, "linux.home.pausedcount"),
         ),
     }
 }
@@ -2968,7 +2998,7 @@ mod tests {
         assert_eq!(offline_line(Some(0)), plain);
         assert_eq!(
             offline_line(Some(3)),
-            solstone_i18n::message!("linux.tray.offlinewaiting", "count" => 3)
+            count_line("linux.tray.offlinewaitingcount", 3)
         );
         assert!(!offline_line(None).is_empty());
     }
@@ -3312,7 +3342,7 @@ mod tests {
         // Status stays about reaching the journal (never duplicating source faults),
         // so ready_to_review shows on Status while fault-only stays calm connected.
         let attn_status = import_status_surface(Some(&attn_doc));
-        let expected_pill = message!("linux.import.readytoreviewcount", "count" => 1u64);
+        let expected_pill = count_line("linux.import.reviewcount", 1);
         assert_eq!(attn_status.pill_mark, ImportPillMark::Review);
         assert_eq!(attn_status.pill_label, expected_pill);
         assert_eq!(
@@ -3985,6 +4015,20 @@ mod tests {
         assert!(header_shows_pause(false, false));
         assert!(header_shows_pause(true, true));
         assert!(!header_shows_pause(true, false));
+    }
+
+    #[test]
+    fn a_full_date_reads_in_the_order_of_its_language() {
+        assert_eq!(full_date_in("en-US", 2026, 12, 22), "december 22, 2026");
+        for month in 1..=12 {
+            let date = full_date_in("de", 2026, month, 22);
+            let name = month_name("de", month);
+            assert!(
+                date.find("22").unwrap() < date.find(&name).unwrap(),
+                "{date}"
+            );
+            assert!(date.ends_with("2026"), "{date}");
+        }
     }
 
     #[test]

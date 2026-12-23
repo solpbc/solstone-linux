@@ -1861,10 +1861,7 @@ impl ImportHandle {
         } else if document.needs_attention > 0 {
             text!("linux.import.held").to_owned()
         } else if document.ready_to_review > 0 {
-            message!(
-                "linux.import.readytoreviewcount",
-                "count" => document.ready_to_review
-            )
+            crate::shell_model::count_line("linux.import.reviewcount", document.ready_to_review)
         } else if !document.rows.is_empty() {
             text!("linux.import.held").to_owned()
         } else if !document.recent_receipts.is_empty()

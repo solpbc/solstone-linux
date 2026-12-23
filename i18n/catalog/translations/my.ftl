@@ -76,10 +76,6 @@ linux.cli.thesetakeeffectthenexttimethesolstoneappsta = နောက်တစ်
 
 linux.cli.windowscopeexitedx = ဝင်းဒိုး အကျုံးဝင်နယ်ပယ်မှ ထွက်သွားသည်: { $status }
 
-linux.cli.xincompletesegments = { $ws1 }မပြီးသေးသည့် အပိုင်း { $value1 } ပိုင်း
-
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value2 } ရက်အတွင်း အပိုင်း { $value1 } ပိုင်း၊ { $value3 } MB
-
 linux.control.screenandaudioneedyourdesktopsession = မျက်နှာပြင်နှင့် အသံအတွက် ဒက်စတော့ ဆက်ရှင်လိုသည်။ တစ်ခုမှ အလုပ်မလုပ်နေပါ။
 
 linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }{ $literal2 } အတွက် solstone ကို ရပ်ထားခဲ့သဖြင့် တာမီနယ် ပိတ်ထားဆဲဖြစ်သည်
@@ -338,8 +334,6 @@ linux.copy.offmeansnonethreegoes = ပိတ်ထားလျှင် ဒက�
 
 linux.copy.ofinyourjournal = { $total } အနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 
-linux.copy.ofscreenshotsinyourjournal = မျက်နှာပြင်ပုံ { $total } ပုံအနက် { $done } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
 linux.copy.on = ဖွင့်
 
 linux.copy.openthenetworkappinyourjournalandgetapairi = ဂျာနယ်ရှိ ကွန်ရက် မြင်ကွင်းဖွင့်ပြီး တွဲချိတ်လင့်ခ် ရယူပါ။
@@ -463,8 +457,6 @@ linux.copy.screenshotslookback80 = ယနေ့ မတိုင်မီက မ�
 linux.copy.seconds = စက္ကန့်
 
 linux.copy.segmentinterval = အပိုင်းကြားချိန်
-
-linux.copy.sentfoundnotesjournal = မှတ်စု { $found } ခုအနက် { $sent } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 
 linux.copy.settings = ဆက်တင်များ
 
@@ -622,15 +614,11 @@ linux.doctor.couldnotstarttheprobex = စမ်းသပ်စစ်ဆေးမ
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } မသတ်မှတ်ထားပါ။ { $literal3 } ရုပ်ပုံပြ ဆက်ရှင်မှ { $literal2 } ကို စတင်ပါ။
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }စနစ်စစ်ဆေးမှု: 9 ခု စစ်ပြီး၊ { $failures } ခု မအောင်မြင်၊ သတိပေးချက် { $warnings } ခု
-
 linux.doctor.followingsessionxwayland = ဆက်ရှင် { $session } ကို လိုက်နေသည် (wayland)
 
 linux.doctor.followingsessionxx11onx = ဆက်ရှင် { $session } ကို လိုက်နေသည် ({ $display } ပေါ်ရှိ x11)
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } တွင် အက်ပ်တိုးချဲ့ချက် လိုသည်။ { $literal2 } ကို လုပ်ဆောင်ပါ။
-
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = { $literal1 } အစိတ်အပိုင်း { $value1 } မရှိပါ။ { $literal2 } နှင့် good/base ပလပ်အင်ပက်ကေ့ချ်များကို ထည့်သွင်းပါ။
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 } အစပြုမှု မအောင်မြင်ပါ: { $error }။ { $literal1 } 1.x ထည့်သွင်းပါ။
 
@@ -946,8 +934,6 @@ linux.panel.nothingtosetuphere = ဤနေရာတွင် စီစဉ်သ�
 
 linux.panel.notnow = ယခု မလုပ်သေးပါ
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = { $minutes } မိနစ် ခဏရပ်ထားသည်။ စောစော ပြန်စရန် { $literal1 } resume ကို လုပ်ဆောင်ပါ။
-
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = ခဏရပ်ထားသည်။ ပြန်စလိုသည့်အခါ { $literal1 } resume ကို လုပ်ဆောင်ပါ။
 
 linux.panel.setitup = စီစဉ်သတ်မှတ်
@@ -1060,10 +1046,6 @@ linux.state.tmuxnotfound = { $literal1 } မတွေ့ပါ
 
 linux.state.waitingsolstonefortmuxisstillinstalled = စောင့်နေသည်: { $literal1 } အတွက် solstone ထည့်သွင်းထားဆဲ ဖြစ်သည်။ ရွှေ့ယူရန် အက်ပ်ထဲတွင် တာမီနယ်ကို ဖွင့်ပါ၊ သို့မဟုတ် `{ $literal2 } terminal on` ကို လုပ်ဆောင်ပါ။
 
-linux.status.heldxsegmentsnotsent = ဆိုင်းထားသည်: အပိုင်း { $value1 } ပိုင်း မပို့ပါ
-
-linux.status.heldxsegmentsnotsentoldestxd = ဆိုင်းထားသည်: အပိုင်း { $value1 } ပိုင်း မပို့ပါ၊ အဟောင်းဆုံးမှာ { $value2 } ရက်က ဖြစ်သည်
-
 linux.sync.checkingjournal = ဂျာနယ် စစ်ဆေးနေသည်…
 
 linux.sync.checkingx = { $day } ကို စစ်ဆေးနေသည်…
@@ -1102,19 +1084,11 @@ linux.terminal.control.newterminalhistoryfromhere = { $ws1 }ဤနေရာမ�
 
 linux.terminal.control.nosolstonetmuxmove = ရွှေ့ထည့်ရန် { $literal1 } အတွက် solstone မရှိပါ။
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }အပိုင်းဟောင်း { $value1 } ပိုင်း ဆိုင်းထားသည်
-
 linux.terminal.control.problem = { $ws1 }ပြဿနာ: { $value1 }
 
 linux.terminal.control.recordmovingsolstonetmuxcan = { $literal1 } အတွက် solstone ရွှေ့ထားသည့် မှတ်တမ်းကို ဖတ်မရပါ: { $value1 }။ ပံ့ပိုးကူညီမှုအဖွဲ့ကို ဆက်သွယ်ပါ။ ထိုမှတ်တမ်းကို မဖျက်ပါနှင့်။
 
 linux.terminal.control.screenaudiorestartappafter = မျက်နှာပြင်နှင့် အသံ: ဤနေရာတွင် ဒက်စတော့ထဲ ဝင်ပြီးမှ အက်ပ်ကို ပြန်စတင်ပါ
-
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $literal2 } အတွက် solstone မှ အပိုင်း { $value1 } ပိုင်း အပ်လုဒ်လုပ်ရန် စောင့်နေသည်
-
-linux.terminal.control.segmentsheld = { $ws1 }အပိုင်း { $value1 } ပိုင်း ဆိုင်းထားသည်
-
-linux.terminal.control.segmentswaitingupload = { $ws1 }အပိုင်း { $value1 } ပိုင်း အပ်လုဒ်လုပ်ရန် စောင့်နေသည်
 
 linux.terminal.control.solstoneappdidnotanswer = solstone အက်ပ် အချိန်မီ မတုံ့ပြန်ပါ။ ခဏကြာလျှင် ထပ်စမ်းပါ။
 
@@ -1137,8 +1111,6 @@ linux.terminal.control.solstonetmuxisstillinstalled = ဤကွန်ပျူ�
 linux.terminal.control.thismovessolstonetmuxinto = ယင်းသည် { $literal1 } အတွက် solstone ကို ဤအက်ပ်ထဲ ရွှေ့ထည့်မည်။ ထိုပရိုဂရမ် အပြီးရပ်မည်။ ထိုနေရာတွင် စောင့်နေသမျှ ဤအက်ပ်မှတစ်ဆင့် ဂျာနယ်ထဲ ရောက်မည်။ မရောက်နိုင်သည့်အရာများ ဤကွန်ပျူတာတွင် ဆက်ရှိမည်။ ဤအက်ပ် မတွဲချိတ်ရသေးလျှင် { $literal1 } အတွက် solstone သုံးသည့် ဂျာနယ်နှင့် တွဲချိတ်မည်။ ယခု ရွှေ့မည်လား။ [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
-
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }မပြီးသေးသည့် အပိုင်း { $value1 } ပိုင်း တာမီနယ် ပြန်အလုပ်လုပ်ရန် စောင့်နေသည်
 
 linux.terminal.control.waitinganswer = { $ws1 }စောင့်နေသည်: { $answer }
 
@@ -1175,8 +1147,6 @@ linux.tray.n30minutes = 30 မိနစ်
 linux.tray.notpaired = မတွဲချိတ်ထားပါ
 
 linux.tray.notrunning = မလည်ပတ်ပါ
-
-linux.tray.offlinewaiting = အော့ဖ်လိုင်း · { $count } ခု စောင့်နေသည်
 
 linux.tray.openjournal = ဂျာနယ် ဖွင့်
 
@@ -1605,8 +1575,6 @@ linux.shell.intakeunreadable = မည်မျှ လက်ခံခဲ့ကြ
 
 linux.shell.tileneedsattention = { $source } စစ်ဆေးရန်လိုသည်
 
-linux.shell.pauseleft = ခဏရပ်ထားသည်၊ { $minutes } မိနစ် ကျန်သည်
-
 linux.shell.amountsince = { $date } ကတည်းက { $total }
 
 linux.shell.monthday = { $month } { $day } ရက်
@@ -1868,8 +1836,6 @@ linux.import.recentrow.a11y = { $name }၊ သင့်ဂျာနယ်သိ�
 
 linux.import.allhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
 
-linux.import.readytoreviewcount = { $count } ခု ပြန်စစ်နိုင်ပြီ
-
 linux.import.statusreadytoreview =
     { $count ->
         *[other] ထည့်သွင်းမှု { $display } ခု ပြန်စစ်နိုင်ပြီ
@@ -1880,12 +1846,6 @@ linux.import.statusreadytoreviewsub = ပြန်စစ်ပြီး စတ�
 linux.import.statusneedsyou = ထည့်သွင်းမှုများကို စစ်ဆေးရန်လိုသည်
 
 linux.import.statusneedsyousub = အကြောင်းရင်းကို ကြည့်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
-
-linux.import.nwaiting = { $count } ခု စောင့်နေသည်
-
-linux.import.nfiles = ဖိုင် { $count } ဖိုင်
-
-linux.import.nreadyinjournal = ဂျာနယ်ထဲတွင် { $count } ခု အသင့်ရှိသည်
 
 linux.import.tile.a11y = ထည့်သွင်းမှု၊ { $state }။ { $detail }။
 
@@ -1904,8 +1864,6 @@ linux.import.paused = ခဏရပ်ထားသည်
 linux.import.checkingfile = ဖိုင်ကို စစ်ဆေးနေသည်
 
 linux.import.progressof = { $total } အနက် { $sent }
-
-linux.import.progressofmore = { $total } အနက် { $sent } · နောက်ထပ် { $queued } ခု စောင့်နေသည်
 
 linux.import.progresspercent = { $total } အနက် { $sent } ({ $percent }%)
 
@@ -1947,12 +1905,6 @@ linux.folders.oneintro = ယင်းကို ဖွင့်ထားချိ
 linux.folders.two = { $first }၊ { $second }
 
 linux.folders.many = ဖိုင်တွဲ { $count } ခု
-
-linux.folders.split = { $on } ခု ဖွင့်ထား · { $paused } ခု ခဏရပ်ထား
-
-linux.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-linux.folders.pageprogress = { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 
 linux.folders.waiting = { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
 
@@ -2052,21 +2004,9 @@ linux.folders.preview = အစမ်းကြည့်
 
 linux.folders.checkingfolder = ဤဖိုင်တွဲကို စစ်ဆေးနေသည်…
 
-linux.folders.previewspan = { $count } ခု · { $start } မှ { $end } အထိ
-
-linux.folders.previewcount = { $count } ခု
-
 linux.folders.previewzero = ရှိပြီးသား အရာများထဲမှ 0 ခု ရွေးထားသည်
 
-linux.folders.previewboth = အကြောင်းအရာပါ ဖိုင် { $content } ဖိုင် ({ $size }) · အခြားဖိုင် { $meta } ဖိုင် (အသေးစိတ်သာ)
-
-linux.folders.previewcontentonly = အကြောင်းအရာပါသည့် ဖိုင် { $content } ဖိုင် ({ $size })
-
-linux.folders.previewmetaonly = အခြားဖိုင် { $meta } ဖိုင် (အသေးစိတ်အချက်အလက်သာ)
-
 linux.folders.estheading = ဂျာနယ်ထဲတွင် လုပ်ဆောင်ရမည့် အလုပ်ပမာဏ ခန့်မှန်းချက်
-
-linux.folders.estvalues = အပိုင်း { $segments } ပိုင်းခန့် · { $days } ရက် · စဉ်းစားချက် { $thoughts } ခုခန့်
 
 linux.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များသည် အပိုင်းတစ်ခုတည်းတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားချက် မလိုပါ။
 
@@ -2170,12 +2110,6 @@ linux.folders.mount.confirmempty = ယင်းကို ခွင့်ပြ�
 linux.folders.mount.confirmaction = ဤချိတ်တင်ထားသည့် ဒရိုက်ဗ်မှ ဖတ်
 
 linux.home.addmoresub = ဤကွန်ပျူတာ၊ ဂျာနယ်၊ ထည့်သွင်းမှုများ
-
-linux.home.runningquietly = တိတ်တဆိတ် လည်ပတ်နေသည် ({ $display })
-
-linux.home.pausedquietly = ခဏရပ်ထားသည် ({ $display })
-
-linux.home.runningandpaused = { $runningDisplay } ခု တိတ်တဆိတ် လည်ပတ်နေသည်၊ { $pausedDisplay } ခု ခဏရပ်ထား
 
 linux.home.discoveryobsidianheading = ဤကွန်ပျူတာတွင် တွေ့ရှိ: Obsidian
 
@@ -3133,9 +3067,7 @@ linux.glow.state.savefailed.storagefull = သိုလှောင်မှု �
 linux.glow.state.sendconflict = glow ကို သင့်ဂျာနယ်ထဲ ထည့်မရသဖြင့် ဤစက်တွင် ကျန်ရှိနေသည်။
 linux.health.synchealthwaiting = ထပ်တူညှိမှု အခြေအနေ: ချိတ်ဆက်ထားသည်၊ ထပ်တူညှိရန် စောင့်နေသည်
 linux.health.syncwaiting = ထပ်တူညှိမှု: ချိတ်ဆက်ထားသည်၊ ထပ်တူညှိရန် စောင့်နေသည်
-linux.pill.syncing = { $count } ခု ထပ်တူညှိနေသည်
 linux.pill.syncinglinger = ထပ်တူညှိနေသည်
-linux.pill.waiting = { $count } ခု စောင့်နေသည်
 linux.pill.waitingunconfirmed = ထပ်တူညှိရန် စောင့်နေသည်
 linux.screenshots.unreadable = { $folder } ကို ဖတ်မရပါ။
 linux.shell.browserroomfull = ဘရောက်ဇာစာမျက်နှာများ ထပ်ထည့်ရန် နေရာလွတ် ယခု မရှိပါ။
@@ -3157,10 +3089,8 @@ linux.tile.notice.offline = သင့်ဂျာနယ်သို့ ယခု
 linux.tile.reload = ပြန်ဖွင့်
 linux.tile.reloadtile = tile ပြန်ဖွင့်
 linux.tile.unpin = ပင်မမှ ဖယ်ရှား
-linux.tray.connectedwaiting = ချိတ်ဆက်ထားသည် · { $count } ခု စောင့်နေသည်
 linux.tray.connectedwaitingunconfirmed = ချိတ်ဆက်ထားသည် · ထပ်တူညှိရန် စောင့်နေသည်
 linux.tray.connecting = ချိတ်ဆက်နေသည်…
-linux.tray.syncing = { $count } ခု ထပ်တူညှိနေသည်
 linux.welcome.alert = သင့်ဂျာနယ်မှ အချက်ပေးချက်များ ရယူရန် ချိတ်ဆက်ပါ။
 linux.welcome.another = အခြားကွန်ပျူတာ သုံး
 linux.welcome.begin = စတင်မှတ်ထား

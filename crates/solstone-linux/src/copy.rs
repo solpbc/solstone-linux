@@ -110,9 +110,16 @@ pub fn obsidian_waiting(count: &str) -> String {
     message!("linux.copy.countwaitingsync", "count" => count)
 }
 
-/// First-sync progress.
-pub fn obsidian_progress(sent: &str, found: &str) -> String {
-    message!("linux.copy.sentfoundnotesjournal", "sent" => sent, "found" => found)
+/// First-sync progress. The words agree with `total`, the count behind `found`.
+pub fn obsidian_progress(sent: &str, found: &str, total: u64) -> String {
+    solstone_i18n::cardinal(
+        "linux.copy.notesprogress",
+        total.min(i64::MAX as u64) as i64,
+        &[
+            ("sent", solstone_i18n::Value::String(sent)),
+            ("found", solstone_i18n::Value::String(found)),
+        ],
+    )
 }
 
 /// The screenshots source's owner strings, each named for its id in the locked
@@ -133,8 +140,21 @@ pub mod screenshots {
         message!("linux.copy.ofinyourjournal", "done" => done, "total" => total)
     }
     /// S6: the page, same moment.
-    pub fn s6(done: &str, total: &str) -> String {
-        message!("linux.copy.ofscreenshotsinyourjournal", "done" => done, "total" => total)
+    pub fn s6(done: u64, total: u64) -> String {
+        solstone_i18n::cardinal(
+            "linux.copy.screenshotsprogress",
+            total.min(i64::MAX as u64) as i64,
+            &[
+                (
+                    "done",
+                    solstone_i18n::Value::String(&crate::screenshots::group(done)),
+                ),
+                (
+                    "total",
+                    solstone_i18n::Value::String(&crate::screenshots::group(total)),
+                ),
+            ],
+        )
     }
     /// S7: the how-far-back heading.
     pub fn s7() -> &'static str {
@@ -1465,7 +1485,18 @@ pub fn journal_setup_open_failed() -> &'static str {
 
 /// Owner strings for the folder source, keyed to the catalog.
 pub mod folders {
-    use solstone_i18n::{message, text};
+    use crate::screenshots::group;
+    use crate::shared_sources::pair;
+    use solstone_i18n::{Value, cardinal, message, text};
+
+    /// A message about one count, shown grouped.
+    fn counted(id: &str, count: u64) -> String {
+        cardinal(
+            id,
+            count.min(i64::MAX as u64) as i64,
+            &[("display", Value::String(&group(count)))],
+        )
+    }
 
     pub fn label() -> &'static str {
         text!("linux.folders.label")
@@ -1491,14 +1522,32 @@ pub mod folders {
     pub fn f7_many(count: &str) -> String {
         message!("linux.folders.many", "count" => count)
     }
-    pub fn f8(on: &str, paused: &str) -> String {
-        message!("linux.folders.split", "on" => on, "paused" => paused)
+    pub fn f8(on: usize, paused: usize) -> String {
+        pair(
+            &cardinal("linux.folders.oncount", on as i64, &[]),
+            &cardinal("linux.folders.pausedcount", paused as i64, &[]),
+        )
     }
-    pub fn f9(folder: &str, done: &str, total: &str) -> String {
-        message!("linux.folders.tileprogress", "folder" => folder, "done" => done, "total" => total)
+    pub fn f9(folder: &str, done: u64, total: u64) -> String {
+        cardinal(
+            "linux.folders.tileprogresscount",
+            done.min(i64::MAX as u64) as i64,
+            &[
+                ("folder", Value::String(folder)),
+                ("display", Value::String(&group(done))),
+                ("total", Value::String(&group(total))),
+            ],
+        )
     }
-    pub fn f10(done: &str, total: &str) -> String {
-        message!("linux.folders.pageprogress", "done" => done, "total" => total)
+    pub fn f10(done: u64, total: u64) -> String {
+        cardinal(
+            "linux.folders.pageprogresscount",
+            total.min(i64::MAX as u64) as i64,
+            &[
+                ("done", Value::String(&group(done))),
+                ("total", Value::String(&group(total))),
+            ],
+        )
     }
     pub fn f11(count: &str) -> String {
         message!("linux.folders.waiting", "count" => count)
@@ -1651,29 +1700,53 @@ pub mod folders {
     pub fn checking_folder() -> &'static str {
         text!("linux.folders.checkingfolder")
     }
-    pub fn preview_span(count: &str, start: &str, end: &str) -> String {
-        message!("linux.folders.previewspan", "count" => count, "start" => start, "end" => end)
+    pub fn preview_span(count: u64, start: &str, end: &str) -> String {
+        cardinal(
+            "linux.folders.previewspancount",
+            count.min(i64::MAX as u64) as i64,
+            &[
+                ("display", Value::String(&group(count))),
+                ("start", Value::String(start)),
+                ("end", Value::String(end)),
+            ],
+        )
     }
-    pub fn preview_count(count: &str) -> String {
-        message!("linux.folders.previewcount", "count" => count)
+    pub fn preview_count(count: u64) -> String {
+        counted("linux.shell.itemcount", count)
     }
     pub fn preview_zero() -> &'static str {
         text!("linux.folders.previewzero")
     }
-    pub fn preview_both(content: &str, size: &str, meta: &str) -> String {
-        message!("linux.folders.previewboth", "content" => content, "size" => size, "meta" => meta)
+    pub fn preview_both(content: u64, size: &str, meta: u64) -> String {
+        pair(
+            &preview_content_only(content, size),
+            &preview_meta_only(meta),
+        )
     }
-    pub fn preview_content_only(content: &str, size: &str) -> String {
-        message!("linux.folders.previewcontentonly", "content" => content, "size" => size)
+    pub fn preview_content_only(content: u64, size: &str) -> String {
+        cardinal(
+            "linux.folders.previewcontentcount",
+            content.min(i64::MAX as u64) as i64,
+            &[
+                ("display", Value::String(&group(content))),
+                ("size", Value::String(size)),
+            ],
+        )
     }
-    pub fn preview_meta_only(meta: &str) -> String {
-        message!("linux.folders.previewmetaonly", "meta" => meta)
+    pub fn preview_meta_only(meta: u64) -> String {
+        counted("linux.folders.previewmetacount", meta)
     }
     pub fn est_heading() -> &'static str {
         text!("linux.folders.estheading")
     }
-    pub fn est_values(segments: &str, days: &str, thoughts: &str) -> String {
-        message!("linux.folders.estvalues", "segments" => segments, "days" => days, "thoughts" => thoughts)
+    pub fn est_values(segments: u64, days: u64, thoughts: u64) -> String {
+        pair(
+            &pair(
+                &counted("linux.folders.estsegments", segments),
+                &counted("linux.folders.estdays", days),
+            ),
+            &counted("linux.folders.estthoughts", thoughts),
+        )
     }
     pub fn est_gloss() -> &'static str {
         text!("linux.folders.estgloss")

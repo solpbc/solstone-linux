@@ -212,6 +212,18 @@ m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e6561707069736
 
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = Browser-endpoint ist nicht vertrauenswürdig
 
+m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
+    [one] across { NUMBER($count, useGrouping: 0) } day
+   *[other] across { NUMBER($count, useGrouping: 0) } days
+}
+
+m6c696e75782e636c692e63616368657365676d656e7473 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } segment
+   *[other] { NUMBER($count, useGrouping: 0) } segments
+}
+
+m6c696e75782e636c692e636163686573756d6d617279 = { "        " }{ $segments } { $days }, { $size } MB
+
 m6c696e75782e636c692e636163686578 = Zwischenspeicher:{ "  " }{ $value1 }
 
 m6c696e75782e636c692e6361636865786e6f7463726561746564796574 = Zwischenspeicher:{ "  " }{ $value1 } (noch nicht angelegt)
@@ -253,6 +265,11 @@ m6c696e75782e636c692e6572726f7265646974696e6773657474696e677378 = Fehler beim Be
 m6c696e75782e636c692e6572726f7278 = Fehler: { $error }
 
 m6c696e75782e636c692e686f776d616e796d696e75746573746f7061757365666f7264656661756c74756e74696c796f7572657375 = Wie viele Minuten pausieren? (Standard: bis du fortsetzt)
+
+m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
+    [one] { "        " }{ NUMBER($count, useGrouping: 0) } incomplete segment
+   *[other] { "        " }{ NUMBER($count, useGrouping: 0) } incomplete segments
+}
 
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = { "GNOME" }- und { "KWin" }-Helfer für Aktivität installieren
 
@@ -339,10 +356,6 @@ m6c696e75782e636c692e756e696e7374616c6c73797374656d647573657273657276696365 = sy
 m6c696e75782e636c692e766572696679696e7374616c6c70726572657175697369746573 = Installationsvoraussetzungen überprüfen
 
 m6c696e75782e636c692e77696e646f7773636f706565786974656478 = Fenster-Scope beendet: { $status }
-
-m6c696e75782e636c692e78696e636f6d706c6574657365676d656e7473 = { "        " }{ $value1 } unvollständige(s) Segment(e)
-
-m6c696e75782e636c692e787365676d656e74736163726f73737864617973786d62 = { "        " }{ $value1 } Segmente in { $value2 } Tag(en), { $value3 } MB
 
 m6c696e75782e636c6970626f6172642e6167656e74696e737472756374696f6e73 = solstone-App für Linux (Repository: { "solstone-linux" }){ "\u000a" }Quelle: { "https://github.com/solpbc/solstone-linux" }{ "\u000a" }Lies INSTALL.md unter { "https://github.com/solpbc/solstone-linux/blob/main/INSTALL.md" } für Einrichtung und Aufbau.{ "\u000a" }Konfiguration: { $config_path }{ "\u000a" }Segmente: { $captures_dir }{ "\u000a" }Protokolle: { "journalctl --user -u solstone-linux -f" }{ "\u000a" }Dienst: { "systemctl --user status solstone-linux" }
 
@@ -591,6 +604,11 @@ m6c696e75782e636f70792e6e6f726563656e746c6f6773617265617661696c61626c65796574747
 
 m6c696e75782e636f70792e6e6f74 = nicht
 
+m6c696e75782e636f70792e6e6f74657370726f6772657373 = { $i18nCategory ->
+    [one] { $sent } of { $found } note in your journal
+   *[other] { $sent } of { $found } notes in your journal
+}
+
 m6c696e75782e636f70792e6e6f7468696e6774686973636f6d70757465726861736b657074 = nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. du hast vielleicht den falschen Link eingefügt, oder etwas stimmt nicht. hol einen neuen Kopplungslink aus deinem Journal und versuch es noch einmal, oder schreib an { "support@solstone.app" }, und wir helfen.
 
 m6c696e75782e636f70792e6e6f7468696e6777616974696e67676f6573696e746f796f75726a6f75726e616c756e74696c796f75646f = ohne Bestätigung geht nichts Wartendes ins Journal.
@@ -646,8 +664,6 @@ m6c696e75782e636f70792e6f6666 = aus
 m6c696e75782e636f70792e6f66666d65616e736e6f6e657468726565676f6573 = aus heißt, dass nichts davon in dein Journal geht, egal was auf deinem Desktop passiert.
 
 m6c696e75782e636f70792e6f66696e796f75726a6f75726e616c = { $done } von { $total } in deinem Journal
-
-m6c696e75782e636f70792e6f6673637265656e73686f7473696e796f75726a6f75726e616c = { $done } von { $total } Bildschirmfotos in deinem Journal
 
 m6c696e75782e636f70792e6f6d69747465646279746573 = { $i18nCategory ->
     [one] { "\u000a" }[ausgelassen { $formatted } Byte]{ "\u000a" }
@@ -774,11 +790,14 @@ m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3739 = alles
 
 m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3830 = nichts von vor heute
 
+m6c696e75782e636f70792e73637265656e73686f747370726f6772657373 = { $i18nCategory ->
+    [one] { $done } of { $total } screenshot in your journal
+   *[other] { $done } of { $total } screenshots in your journal
+}
+
 m6c696e75782e636f70792e7365636f6e6473 = Sekunden
 
 m6c696e75782e636f70792e7365676d656e74696e74657276616c = Segmentintervall
-
-m6c696e75782e636f70792e73656e74666f756e646e6f7465736a6f75726e616c = { $sent } von { $found } Notizen in deinem Journal
 
 m6c696e75782e636f70792e73657474696e6773 = Einstellungen
 
@@ -944,7 +963,10 @@ m6c696e75782e646f63746f722e636f756c646e6f74737461727474686570726f626578 = die Pr
 
 m6c696e75782e646f63746f722e646973706c61796e6f747365747374617274736f6c73746f6e656c696e757866726f6d7468657831316772 = { "DISPLAY" } nicht gesetzt. starte { "solstone-linux" } aus der grafischen { "X11" }-Sitzung
 
-m6c696e75782e646f63746f722e646f63746f7239636865636b73786661696c6564787761726e696e6773 = { "\u000a" }doctor: 9 Prüfungen, { $failures } fehlgeschlagen, { $warnings } Warnungen
+m6c696e75782e646f63746f722e6661696c6564636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } failed
+   *[other] { NUMBER($count, useGrouping: 0) } failed
+}
 
 m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787761796c616e64 = folgt der Sitzung { $session } (wayland)
 
@@ -952,7 +974,10 @@ m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787831316f6e78 = folg
 
 m6c696e75782e646f63746f722e676e6f6d656e65656473616e657874656e73696f6e72756e736f6c73746f6e656c696e757870616e656c6963 = { "GNOME" } braucht eine Erweiterung. führe { "solstone-linux panel-icon" } aus
 
-m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473786d697373696e67696e7374616c6c746865706970657769726561 = fehlende { "GStreamer" }-Elemente: { $value1 }. installiere die Plugin-Pakete { "PipeWire" } und good/base
+m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473 = { $i18nCategory ->
+    [one] { "GStreamer" } element { $elements } missing; install the { "PipeWire" } and good/base plugin packages
+   *[other] { "GStreamer" } elements { $elements } missing; install the { "PipeWire" } and good/base plugin packages
+}
 
 m6c696e75782e646f63746f722e6773747265616d6572696e697469616c697a6174696f6e6661696c656478696e7374616c6c6773747265616d6572 = { "GStreamer" }-Initialisierung fehlgeschlagen: { $error }. installiere { "GStreamer" } 1.x
 
@@ -1018,6 +1043,8 @@ m6c696e75782e646f63746f722e73657373696f6e62757370726f62656661696c656478737461727
 
 m6c696e75782e646f63746f722e73657373696f6e627573756e726561636861626c657873746172746167726170686963616c73657373696f6e = Session-Bus nicht erreichbar: { $error }. starte eine grafische Sitzung und sieh nach, dass { "xdg-desktop-portal" } installiert ist
 
+m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: 9 checks, { $failed }, { $warnings }
+
 m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c6572756e696e736964656173797374656d647573 = { "systemctl --user" } nicht erreichbar. führe es in einer systemd-Benutzersitzung aus
 
 m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c657872756e696e736964656173797374656d64 = { "systemctl --user" } nicht erreichbar: { $error }. führe es in einer systemd-Benutzersitzung aus
@@ -1041,6 +1068,11 @@ m6c696e75782e646f63746f722e7761726e6368726f6d69756d736e617063616e747265616368746
 m6c696e75782e646f63746f722e7761726e66697265666f78736e617061736b73796f756f6e6365746f6c657469747374617274746865 = warn{ "  " }Firefox (snap){ "                " }fragt dich einmal, ob es die solstone-App starten darf. doctor konnte nicht lesen, was du geantwortet hast
 
 m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e = warn{ "  " }Firefox (snap){ "                " }du hast deinem Desktop untersagt, Firefox die solstone-App starten zu lassen, daher wird nichts von dort entgegengenommen. um erneut gefragt zu werden, führe aus:{ "\u000a      " }{ "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox" }
+
+m6c696e75782e646f63746f722e7761726e696e67636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } warning
+   *[other] { NUMBER($count, useGrouping: 0) } warnings
+}
 
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = warn{ "  " }{ $id }{ "  " }erreicht die solstone-App aus einem flatpak nicht. nimm Chrome, Edge oder Firefox, außerhalb von flatpak installiert
 
@@ -1090,13 +1122,26 @@ m6c696e75782e666f6c646572732e63686f6f7365666f6c646572 = Ordner wählen
 
 m6c696e75782e666f6c646572732e636c69 = Ordner: { $state }
 
+m6c696e75782e666f6c646572732e65737464617973 = { $i18nCategory ->
+    [one] { $display } day
+   *[other] { $display } days
+}
+
 m6c696e75782e666f6c646572732e657374676c6f7373 = Dateien, die innerhalb von 5 Minuten bearbeitet wurden, teilen sich ein Segment. Dateien, von denen nur Details übernommen werden, brauchen keine Gedanken.
 
 m6c696e75782e666f6c646572732e65737468656164696e67 = geschätzter Aufwand in deinem Journal
 
 m6c696e75782e666f6c646572732e6573746f66666c696e65 = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
 
-m6c696e75782e666f6c646572732e65737476616c756573 = ~{ $segments } Segmente · { $days } Tage · ~{ $thoughts } Gedanken
+m6c696e75782e666f6c646572732e6573747365676d656e7473 = { $i18nCategory ->
+    [one] ~{ $display } segment
+   *[other] ~{ $display } segments
+}
+
+m6c696e75782e666f6c646572732e65737474686f7567687473 = { $i18nCategory ->
+    [one] ~{ $display } thought
+   *[other] ~{ $display } thoughts
+}
 
 m6c696e75782e666f6c646572732e666163657468656164696e67 = Facette (optional)
 
@@ -1223,6 +1268,11 @@ m6c696e75782e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = aus diesem
 
 m6c696e75782e666f6c646572732e6f6666 = dieser Ordner ist ausgeschaltet. Was schon in deinem Journal ist, bleibt dort.
 
+m6c696e75782e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } on
+   *[other] { NUMBER($count, useGrouping: 0) } on
+}
+
 m6c696e75782e666f6c646572732e6f6e65696e74726f = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus { $folder } entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
 
 m6c696e75782e666f6c646572732e6f70656e666f6c646572 = { $folder } öffnen
@@ -1247,9 +1297,17 @@ m6c696e75782e666f6c646572732e6f7665726c61706f76657272696465 = diesen Ordner trot
 
 m6c696e75782e666f6c646572732e6f7665726c617073637265656e73686f7473 = deinem Ordner für Bildschirmfotos ({ $name })
 
-m6c696e75782e666f6c646572732e7061676570726f6772657373 = { $done } von { $total } Elementen in deinem Journal
+m6c696e75782e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
+    [one] { $done } of { $total } item in your journal
+   *[other] { $done } of { $total } items in your journal
+}
 
 m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = Änderungen warten auf diesem Computer.
+
+m6c696e75782e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } paused
+   *[other] { NUMBER($count, useGrouping: 0) } paused
+}
 
 m6c696e75782e666f6c646572732e706175736564666f6c646572 = du hast den Abgleich für diesen Ordner pausiert. Änderungen warten auf diesem Computer, bis du den Abgleich fortsetzt.
 
@@ -1339,17 +1397,22 @@ m6c696e75782e666f6c646572732e70686f746f732e77616974696e67646576696365 = { $i18nC
 
 m6c696e75782e666f6c646572732e70726576696577 = Vorschau
 
-m6c696e75782e666f6c646572732e70726576696577626f7468 = { $content } Dateien mit Inhalt ({ $size }) · { $meta } andere Dateien (nur Details)
-
-m6c696e75782e666f6c646572732e70726576696577636f6e74656e746f6e6c79 = { $content } Dateien mit Inhalt ({ $size })
-
-m6c696e75782e666f6c646572732e70726576696577636f756e74 = { $count } Elemente
+m6c696e75782e666f6c646572732e70726576696577636f6e74656e74636f756e74 = { $i18nCategory ->
+    [one] { $display } file with content ({ $size })
+   *[other] { $display } files with content ({ $size })
+}
 
 m6c696e75782e666f6c646572732e707265766965776661696c6564 = dieser Ordner konnte nicht gelesen werden, um seinen Inhalt zu zählen.
 
-m6c696e75782e666f6c646572732e707265766965776d6574616f6e6c79 = { $meta } andere Dateien (nur Details)
+m6c696e75782e666f6c646572732e707265766965776d657461636f756e74 = { $i18nCategory ->
+    [one] { $display } other file (details only)
+   *[other] { $display } other files (details only)
+}
 
-m6c696e75782e666f6c646572732e707265766965777370616e = { $count } Elemente · { $start } bis { $end }
+m6c696e75782e666f6c646572732e707265766965777370616e636f756e74 = { $i18nCategory ->
+    [one] { $display } item · { $start } to { $end }
+   *[other] { $display } items · { $start } to { $end }
+}
 
 m6c696e75782e666f6c646572732e707265766965777a65726f = 0 vorhandene Elemente ausgewählt
 
@@ -1363,13 +1426,14 @@ m6c696e75782e666f6c646572732e72656d6f766568656164696e67 = { $folder } aus der so
 
 m6c696e75782e666f6c646572732e73636f70656e6f7465 = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen.
 
-m6c696e75782e666f6c646572732e73706c6974 = { $on } an · { $paused } pausiert
-
 m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = ab heute beginnen
 
 m6c696e75782e666f6c646572732e7374617973 = was schon in deinem Journal ist, bleibt dort, wenn du eine Datei aus dem Ordner löschst, pausierst oder die Quelle ausschaltest.
 
-m6c696e75782e666f6c646572732e74696c6570726f6772657373 = { $folder } · { $done } von { $total } in deinem Journal
+m6c696e75782e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
+    [one] { $folder } · { $display } of { $total } in your journal
+   *[other] { $folder } · { $display } of { $total } in your journal
+}
 
 m6c696e75782e666f6c646572732e74776f = { $first }, { $second }
 
@@ -1643,6 +1707,16 @@ m6c696e75782e6865616c74682e77616974696e67666f72796f75746f636f6e6669726d796f75726
 
 m6c696e75782e686f6d652e6164646d6f7265737562 = dieser Computer, dein Journal, Importe
 
+m6c696e75782e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
+    [one] paused ({ $display })
+   *[other] paused ({ $display })
+}
+
+m6c696e75782e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
+    [one] running quietly ({ $display })
+   *[other] running quietly ({ $display })
+}
+
 m6c696e75782e686f6d652e646973636f766572796e6f746e6f77 = nicht jetzt
 
 m6c696e75782e686f6d652e646973636f766572796f6273696469616e68656164696e67 = auf diesem Computer gefunden: Obsidian
@@ -1656,11 +1730,17 @@ m6c696e75782e686f6d652e646973636f766572796f6273696469616e6f6e65 = richte Obsidia
 
 m6c696e75782e686f6d652e646973636f766572797475726e6f6e = einrichten
 
-m6c696e75782e686f6d652e70617573656471756965746c79 = pausiert ({ $display })
+m6c696e75782e686f6d652e706175736564636f756e74 = { $i18nCategory ->
+    [one] { $display } paused
+   *[other] { $display } paused
+}
 
-m6c696e75782e686f6d652e72756e6e696e67616e64706175736564 = { $runningDisplay } ruhig laufend, { $pausedDisplay } pausiert
+m6c696e75782e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
+    [one] { $display } running quietly
+   *[other] { $display } running quietly
+}
 
-m6c696e75782e686f6d652e72756e6e696e6771756965746c79 = ruhig laufend ({ $display })
+m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
 
 m6c696e75782e686f6d652e74696c652e613131792e68696e74 = öffnet diese Kachel
 
@@ -2008,6 +2088,11 @@ m6c696e75782e696d706f72742e6578706c616e6174696f6e = fügt jede Datei hinzu, die 
 
 m6c696e75782e696d706f72742e6578706c616e6174696f6e6e6f64726f70 = fügt jede Datei hinzu, die du hier wählst. dein Journal erkennt, was es ist.
 
+m6c696e75782e696d706f72742e66696c65636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } file
+   *[other] { NUMBER($count, useGrouping: 0) } files
+}
+
 m6c696e75782e696d706f72742e66696c656b696e64 = dein Journal kann diese Art von Datei nicht entgegennehmen
 
 m6c696e75782e696d706f72742e66696c656d697373696e67 = die Kopie auf diesem Gerät fehlt
@@ -2032,8 +2117,6 @@ m6c696e75782e696d706f72742e6d6f7265696d706f727473737562 = Anleitungen, Optionen 
 
 m6c696e75782e696d706f72742e6e616d65647265667573616c = { $name }: { $reason }
 
-m6c696e75782e696d706f72742e6e66696c6573 = Dateien: { $count }
-
 m6c696e75782e696d706f72742e6e6f726f6f6d = auf diesem Gerät ist nicht genug Platz
 
 m6c696e75782e696d706f72742e6e6f73706163656a6f75726e616c = für diese Datei mit { $total } reicht der Platz gerade nicht aus. Gib am Speicherort deines Journals Platz frei oder brich unvollständige Importe ab. Versuchs dann erneut.
@@ -2041,10 +2124,6 @@ m6c696e75782e696d706f72742e6e6f73706163656a6f75726e616c = für diese Datei mit {
 m6c696e75782e696d706f72742e6e6f7468696e677761737361766564 = nichts wurde auf diesem Gerät gespeichert.
 
 m6c696e75782e696d706f72742e6e6f7468696e67796574 = noch nichts.
-
-m6c696e75782e696d706f72742e6e7265616479696e6a6f75726e616c = in deinem Journal bereit: { $count }
-
-m6c696e75782e696d706f72742e6e77616974696e67 = wartend: { $count }
 
 m6c696e75782e696d706f72742e70616972616761696e = dein Journal akzeptiert das Gerät nicht mehr. Importe warten hier bis zur neuen Kopplung.
 
@@ -2054,13 +2133,19 @@ m6c696e75782e696d706f72742e70617573656464657461696c = bei { $sent } von { $total
 
 m6c696e75782e696d706f72742e70726f67726573736f66 = { $sent } von { $total }
 
-m6c696e75782e696d706f72742e70726f67726573736f666d6f7265 = { $sent } von { $total } · { $queued } weitere ausstehend
-
 m6c696e75782e696d706f72742e70726f677265737370657263656e74 = { $sent } von { $total } ({ $percent } %)
 
-m6c696e75782e696d706f72742e7265616479746f726576696577 = bereit zum Prüfen
+m6c696e75782e696d706f72742e70726f6772657373717565756564 = { $i18nCategory ->
+    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+}
 
-m6c696e75782e696d706f72742e7265616479746f726576696577636f756e74 = bereit zum Prüfen: { $count }
+m6c696e75782e696d706f72742e7265616479696e6a6f75726e616c636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } ready in your journal
+   *[other] { NUMBER($count, useGrouping: 0) } ready in your journal
+}
+
+m6c696e75782e696d706f72742e7265616479746f726576696577 = bereit zum Prüfen
 
 m6c696e75782e696d706f72742e726563656e742e617272697665642e706c61696e2e61313179 = { $name }, hat dein Journal erreicht, { $when }.
 
@@ -2089,6 +2174,11 @@ m6c696e75782e696d706f72742e72656d6f76656572726f72 = dies konnte nicht entfernt w
 m6c696e75782e696d706f72742e72656d6f76657265616479746f726576696577 = das entfernt die Kopie auf diesem Gerät. die wartende Kopie in deinem Journal bleibt dort, bis du sie verwirfst oder sie abläuft.
 
 m6c696e75782e696d706f72742e726573756d696e6766726f6d = weiter ab { $sent } von { $total }
+
+m6c696e75782e696d706f72742e726576696577636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } ready to review
+   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+}
 
 m6c696e75782e696d706f72742e72657669657764657461696c = in deinem Journal gespeichert. Vorschau anzeigen und bestätigen, um zu starten.
 
@@ -2187,6 +2277,11 @@ m6c696e75782e696d706f72742e77616974666f726d61726b = Importe warten, bis du die m
 m6c696e75782e696d706f72742e77616974666f72757064617465 = Importe warten, bis dein Journal aktualisiert ist.
 
 m6c696e75782e696d706f72742e77616974696e67 = wartet
+
+m6c696e75782e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] { NUMBER($count, useGrouping: 0) } waiting
+}
 
 m6c696e75782e696d706f72742e77616974696e6764657461696c = wartet auf dein Journal
 
@@ -2408,7 +2503,10 @@ m6c696e75782e70616e656c2e6e6f746e6f77 = nicht jetzt
 
 m6c696e75782e70616e656c2e6e6f7472756e6e696e67 = die solstone-App läuft nicht, deshalb gibt es nichts zu pausieren oder fortzusetzen.
 
-m6c696e75782e70616e656c2e706175736564666f72786d696e7574657372756e736f6c73746f6e656c696e7578726573756d65746f65 = pausiert für { $minutes } min. mit { "solstone-linux" } resume kannst du früher fortsetzen.
+m6c696e75782e70616e656c2e706175736564666f726d696e75746573 = { $i18nCategory ->
+    [one] paused for { NUMBER($count, useGrouping: 0) } minute. run { "solstone-linux" } resume to end it sooner.
+   *[other] paused for { NUMBER($count, useGrouping: 0) } minutes. run { "solstone-linux" } resume to end it sooner.
+}
 
 m6c696e75782e70616e656c2e70617573656472756e736f6c73746f6e656c696e7578726573756d657768656e796f7577616e7469746261 = pausiert. führe { "solstone-linux" } resume aus, wenn du fortsetzen willst.
 
@@ -2440,11 +2538,17 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = fortgesetzt.
 
-m6c696e75782e70696c6c2e73796e63696e67 = wird abgeglichen: { $count }
+m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } syncing
+   *[other] { NUMBER($count, useGrouping: 0) } syncing
+}
 
 m6c696e75782e70696c6c2e73796e63696e676c696e676572 = wird abgeglichen
 
-m6c696e75782e70696c6c2e77616974696e67 = wartend: { $count }
+m6c696e75782e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] { NUMBER($count, useGrouping: 0) } waiting
+}
 
 m6c696e75782e70696c6c2e77616974696e67756e636f6e6669726d6564 = wartet auf den Abgleich
 
@@ -2644,7 +2748,10 @@ m6c696e75782e7368656c6c2e70616765636f756e74 = { $i18nCategory ->
    *[other] { $display } Seiten
 }
 
-m6c696e75782e7368656c6c2e70617573656c656674 = pausiert, noch { $minutes } min
+m6c696e75782e7368656c6c2e70617573656d696e757465736c656674 = { $i18nCategory ->
+    [one] paused, { NUMBER($count, useGrouping: 0) } min left
+   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+}
 
 m6c696e75782e7368656c6c2e7265616479746f7365747570 = bereit zum Einrichten
 
@@ -2695,9 +2802,17 @@ m6c696e75782e7374617475732e62726f777365726e6f62726f77736572636f6e6e6563746564 = 
 
 m6c696e75782e7374617475732e62726f77736572746865736f6c73746f6e6561707069736e6f7472756e6e696e67 = Browser: die solstone-App läuft nicht
 
-m6c696e75782e7374617475732e68656c64787365676d656e74736e6f7473656e74 = Zurückgehaltene Segmente, nicht gesendet: { $value1 }
+m6c696e75782e7374617475732e68656c646f6c6465737464617973 = { $i18nCategory ->
+    [one] oldest { NUMBER($count, useGrouping: 0) }d
+   *[other] oldest { NUMBER($count, useGrouping: 0) }d
+}
 
-m6c696e75782e7374617475732e68656c64787365676d656e74736e6f7473656e746f6c646573747864 = Zurückgehaltene Segmente, nicht gesendet: { $value1 }. ältestes: { $value2 } d
+m6c696e75782e7374617475732e68656c647365676d656e7473 = { $i18nCategory ->
+    [one] Held: { NUMBER($count, useGrouping: 0) } segment not sent
+   *[other] Held: { NUMBER($count, useGrouping: 0) } segments not sent
+}
+
+m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }pausiert, deshalb werden keine neuen Seiten entgegengenommen
 
@@ -2767,7 +2882,10 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e65777465726d696e616c686973746f7
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e6f736f6c73746f6e65746d75786d6f7665 = kein solstone für { "tmux" } zum Hereinholen.
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6f6c647365676d656e747368656c646261636b = { "  " }zurückgehaltene alte Segmente: { $value1 }
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6f6c647365676d656e747368656c64636f756e74 = { $i18nCategory ->
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } old segment held back
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } old segments held back
+}
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e70726f626c656d = { "  " }Problem: { $value1 }
 
@@ -2781,11 +2899,20 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6e = Bildschirm
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e6f6666737461747573 = Bildschirm, Audio und Desktop-Aktivität: aus
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747366726f6d736f6c73746f6e65746d7578 = { "  " }Segmente von solstone für { "tmux" }, die auf den Upload warten: { $value1 }
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64636f756e74 = { $i18nCategory ->
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment held
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments held
+}
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64 = { "  " }zurückgehaltene Segmente: { $value1 }
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e7473756e66696e6973686564636f756e74 = { $i18nCategory ->
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } unfinished segment waiting for terminal to run again
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } unfinished segments waiting for terminal to run again
+}
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e6775706c6f6164 = { "  " }Segmente, die auf den Upload warten: { $value1 }
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e67636f756e74 = { $i18nCategory ->
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment waiting to upload
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments waiting to upload
+}
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e656170706469646e6f74616e73776572 = die solstone-App hat nicht rechtzeitig geantwortet; versuch es gleich noch einmal
 
@@ -2811,7 +2938,10 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746869736d6f766573736f6c73746f6e6
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d7578 = { "  " }{ "tmux" }: { $value1 }
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e756e66696e69736865647365676d656e747377616974696e677465726d696e616c = { "  " }unfertige Segmente, die warten, bis das Terminal wieder läuft: { $value1 }
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d75787365676d656e7473636f756e74 = { $i18nCategory ->
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment from solstone for { "tmux" } waiting to upload
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments from solstone for { "tmux" } waiting to upload
+}
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e77616974696e67616e73776572 = { "  " }wartet: { $answer }
 
@@ -2857,7 +2987,10 @@ m6c696e75782e747261792e63616e747265616368796f75726465736b746f70 = Desktop nicht 
 
 m6c696e75782e747261792e636f6e6e6563746564616c6c6361756768747570 = verbunden · alles auf dem neuesten Stand
 
-m6c696e75782e747261792e636f6e6e656374656477616974696e67 = verbunden · wartend: { $count }
+m6c696e75782e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
+    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+}
 
 m6c696e75782e747261792e636f6e6e656374656477616974696e67756e636f6e6669726d6564 = verbunden · wartet auf den Abgleich
 
@@ -2875,7 +3008,10 @@ m6c696e75782e747261792e6e6f74706169726564 = nicht gekoppelt
 
 m6c696e75782e747261792e6e6f7472756e6e696e67 = läuft nicht
 
-m6c696e75782e747261792e6f66666c696e6577616974696e67 = offline · ausstehend: { $count }
+m6c696e75782e747261792e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
+    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+}
 
 m6c696e75782e747261792e6f70656e6a6f75726e616c = Journal öffnen
 
@@ -2902,8 +3038,6 @@ m6c696e75782e747261792e73637265656e696e74616b65636f756c646e747374617274 = Bildsc
 m6c696e75782e747261792e73637265656e6e65656473617474656e74696f6e = Bildschirm braucht Aufmerksamkeit
 
 m6c696e75782e747261792e73637265656e73686172696e676e6f74616c6c6f776564 = Bildschirmfreigabe war nicht erlaubt
-
-m6c696e75782e747261792e73796e63696e67 = wird abgeglichen: { $count }
 
 m6c696e75782e747261792e746f6f6c746970 = { $status }{ "\u000a" }{ $health }
 

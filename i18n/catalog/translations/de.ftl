@@ -267,10 +267,6 @@ linux.cli.verifyinstallprerequisites = Installationsvoraussetzungen überprüfen
 
 linux.cli.windowscopeexitedx = Fenster-Scope beendet: { $status }
 
-linux.cli.xincompletesegments = { $ws1 }{ $value1 } unvollständige(s) Segment(e)
-
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } Segmente in { $value2 } Tag(en), { $value3 } MB
-
 linux.clipboard.agentinstructions = solstone-App für Linux (Repository: { $repo })
     Quelle: { $repository }
     Lies INSTALL.md unter { $install } für Einrichtung und Aufbau.
@@ -552,8 +548,6 @@ linux.copy.offmeansnonethreegoes = aus heißt, dass nichts davon in dein Journal
 
 linux.copy.ofinyourjournal = { $done } von { $total } in deinem Journal
 
-linux.copy.ofscreenshotsinyourjournal = { $done } von { $total } Bildschirmfotos in deinem Journal
-
 linux.copy.omittedbytes = { $count ->
     [one] { $break }[ausgelassen { $formatted } Byte]{ $break }
    *[other] { $break }[ausgelassen { $formatted } Bytes]{ $break }
@@ -682,8 +676,6 @@ linux.copy.screenshotslookback80 = nichts von vor heute
 linux.copy.seconds = Sekunden
 
 linux.copy.segmentinterval = Segmentintervall
-
-linux.copy.sentfoundnotesjournal = { $sent } von { $found } Notizen in deinem Journal
 
 linux.copy.settings = Einstellungen
 
@@ -845,15 +837,11 @@ linux.doctor.couldnotstarttheprobex = die Probe konnte nicht starten: { $error }
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } nicht gesetzt. starte { $literal2 } aus der grafischen { $literal3 }-Sitzung
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: 9 Prüfungen, { $failures } fehlgeschlagen, { $warnings } Warnungen
-
 linux.doctor.followingsessionxwayland = folgt der Sitzung { $session } (wayland)
 
 linux.doctor.followingsessionxx11onx = folgt der Sitzung { $session } (x11 auf { $display })
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } braucht eine Erweiterung. führe { $literal2 } aus
-
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = fehlende { $literal1 }-Elemente: { $value1 }. installiere die Plugin-Pakete { $literal2 } und good/base
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = { $literal1 }-Initialisierung fehlgeschlagen: { $error }. installiere { $literal1 } 1.x
 
@@ -994,8 +982,6 @@ linux.folders.estgloss = Dateien, die innerhalb von 5 Minuten bearbeitet wurden,
 linux.folders.estheading = geschätzter Aufwand in deinem Journal
 
 linux.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
-
-linux.folders.estvalues = ~{ $segments } Segmente · { $days } Tage · ~{ $thoughts } Gedanken
 
 linux.folders.facetheading = Facette (optional)
 
@@ -1155,25 +1141,13 @@ linux.folders.overlapoverride = diesen Ordner trotzdem verwenden
 
 linux.folders.overlapscreenshots = deinem Ordner für Bildschirmfotos ({ $name })
 
-linux.folders.pageprogress = { $done } von { $total } Elementen in deinem Journal
-
 linux.folders.pausedcomputer = Änderungen warten auf diesem Computer.
 
 linux.folders.pausedfolder = du hast den Abgleich für diesen Ordner pausiert. Änderungen warten auf diesem Computer, bis du den Abgleich fortsetzt.
 
 linux.folders.preview = Vorschau
 
-linux.folders.previewboth = { $content } Dateien mit Inhalt ({ $size }) · { $meta } andere Dateien (nur Details)
-
-linux.folders.previewcontentonly = { $content } Dateien mit Inhalt ({ $size })
-
-linux.folders.previewcount = { $count } Elemente
-
 linux.folders.previewfailed = dieser Ordner konnte nicht gelesen werden, um seinen Inhalt zu zählen.
-
-linux.folders.previewmetaonly = { $meta } andere Dateien (nur Details)
-
-linux.folders.previewspan = { $count } Elemente · { $start } bis { $end }
 
 linux.folders.previewzero = 0 vorhandene Elemente ausgewählt
 
@@ -1187,13 +1161,9 @@ linux.folders.removeheading = { $folder } aus der solstone-App entfernen?
 
 linux.folders.scopenote = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen.
 
-linux.folders.split = { $on } an · { $paused } pausiert
-
 linux.folders.startfromtoday = ab heute beginnen
 
 linux.folders.stays = was schon in deinem Journal ist, bleibt dort, wenn du eine Datei aus dem Ordner löschst, pausierst oder die Quelle ausschaltest.
-
-linux.folders.tileprogress = { $folder } · { $done } von { $total } in deinem Journal
 
 linux.folders.two = { $first }, { $second }
 
@@ -1386,12 +1356,6 @@ linux.home.discoveryobsidianone = richte Obsidian ein, um Notizen aus { $vault }
 
 linux.home.discoveryturnon = einrichten
 
-linux.home.pausedquietly = pausiert ({ $display })
-
-linux.home.runningandpaused = { $runningDisplay } ruhig laufend, { $pausedDisplay } pausiert
-
-linux.home.runningquietly = ruhig laufend ({ $display })
-
 linux.import.allhistory = der gesamte Importverlauf in deinem Journal
 
 linux.import.attention = braucht Aufmerksamkeit
@@ -1436,8 +1400,6 @@ linux.import.moreimportssub = Anleitungen, Optionen und der Importverlauf in dei
 
 linux.import.namedrefusal = { $name }: { $reason }
 
-linux.import.nfiles = Dateien: { $count }
-
 linux.import.noroom = auf diesem Gerät ist nicht genug Platz
 
 linux.import.nospacejournal = für diese Datei mit { $total } reicht der Platz gerade nicht aus. Gib am Speicherort deines Journals Platz frei oder brich unvollständige Importe ab. Versuchs dann erneut.
@@ -1445,10 +1407,6 @@ linux.import.nospacejournal = für diese Datei mit { $total } reicht der Platz g
 linux.import.nothingwassaved = nichts wurde auf diesem Gerät gespeichert.
 
 linux.import.nothingyet = noch nichts.
-
-linux.import.nreadyinjournal = in deinem Journal bereit: { $count }
-
-linux.import.nwaiting = wartend: { $count }
 
 linux.import.pairagain = dein Journal akzeptiert das Gerät nicht mehr. Importe warten hier bis zur neuen Kopplung.
 
@@ -1458,13 +1416,9 @@ linux.import.pauseddetail = bei { $sent } von { $total } pausiert. Sobald dein J
 
 linux.import.progressof = { $sent } von { $total }
 
-linux.import.progressofmore = { $sent } von { $total } · { $queued } weitere ausstehend
-
 linux.import.progresspercent = { $sent } von { $total } ({ $percent } %)
 
 linux.import.readytoreview = bereit zum Prüfen
-
-linux.import.readytoreviewcount = bereit zum Prüfen: { $count }
 
 linux.import.recentrow.a11y = { $name }, hat dein Journal erreicht, { $when }. in deinem Journal öffnen.
 
@@ -1700,8 +1654,6 @@ linux.panel.notnow = nicht jetzt
 
 linux.panel.notrunning = die solstone-App läuft nicht, deshalb gibt es nichts zu pausieren oder fortzusetzen.
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = pausiert für { $minutes } min. mit { $literal1 } resume kannst du früher fortsetzen.
-
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = pausiert. führe { $literal1 } resume aus, wenn du fortsetzen willst.
 
 linux.panel.setitup = einrichten
@@ -1918,8 +1870,6 @@ linux.shell.pagecount = { $count ->
    *[other] { $display } Seiten
 }
 
-linux.shell.pauseleft = pausiert, noch { $minutes } min
-
 linux.shell.readytosetup = bereit zum Einrichten
 
 linux.shell.screenmissingplugin = ein { $literal1 }-Plugin fehlt.
@@ -1958,10 +1908,6 @@ linux.state.waitingsolstonefortmuxisstillinstalled = wartet: solstone für { $li
 linux.status.browsernobrowserconnected = Browser: kein Browser verbunden
 
 linux.status.browserthesolstoneappisnotrunning = Browser: die solstone-App läuft nicht
-
-linux.status.heldxsegmentsnotsent = Zurückgehaltene Segmente, nicht gesendet: { $value1 }
-
-linux.status.heldxsegmentsnotsentoldestxd = Zurückgehaltene Segmente, nicht gesendet: { $value1 }. ältestes: { $value2 } d
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }pausiert, deshalb werden keine neuen Seiten entgegengenommen
 
@@ -2023,8 +1969,6 @@ linux.terminal.control.newterminalhistoryfromhere = { $ws1 }neue Terminal-Histor
 
 linux.terminal.control.nosolstonetmuxmove = kein solstone für { $literal1 } zum Hereinholen.
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }zurückgehaltene alte Segmente: { $value1 }
-
 linux.terminal.control.problem = { $ws1 }Problem: { $value1 }
 
 linux.terminal.control.recordmovingsolstonetmuxcan = die Aufzeichnung des Verschiebens von solstone für { $literal1 } kann nicht gelesen werden: { $value1 }. bitte wende dich an den Support, und lösche sie nicht.
@@ -2036,12 +1980,6 @@ linux.terminal.control.screenisoff = Bildschirm, Audio und Desktop-Aktivität si
 linux.terminal.control.screenison = Bildschirm, Audio und Desktop-Aktivität sind an.
 
 linux.terminal.control.screenoffstatus = Bildschirm, Audio und Desktop-Aktivität: aus
-
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }Segmente von solstone für { $literal2 }, die auf den Upload warten: { $value1 }
-
-linux.terminal.control.segmentsheld = { $ws1 }zurückgehaltene Segmente: { $value1 }
-
-linux.terminal.control.segmentswaitingupload = { $ws1 }Segmente, die auf den Upload warten: { $value1 }
 
 linux.terminal.control.solstoneappdidnotanswer = die solstone-App hat nicht rechtzeitig geantwortet; versuch es gleich noch einmal
 
@@ -2066,8 +2004,6 @@ linux.terminal.control.stopold = alte App wird beendet
 linux.terminal.control.thismovessolstonetmuxinto = das übernimmt solstone für { $literal1 } in diese App. die bisherige App wird dauerhaft beendet. was dort noch wartet, geht über diese App in dein Journal. was nicht übertragen werden kann, bleibt auf diesem Computer. falls diese App noch nicht gekoppelt ist, koppelt sie sich mit dem Journal, das solstone für { $literal1 } nutzt. jetzt übernehmen? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
-
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }unfertige Segmente, die warten, bis das Terminal wieder läuft: { $value1 }
 
 linux.terminal.control.waitinganswer = { $ws1 }wartet: { $answer }
 
@@ -2106,8 +2042,6 @@ linux.tray.n30minutes = 30 Minuten
 linux.tray.notpaired = nicht gekoppelt
 
 linux.tray.notrunning = läuft nicht
-
-linux.tray.offlinewaiting = offline · ausstehend: { $count }
 
 linux.tray.openjournal = Journal öffnen
 
@@ -3193,9 +3127,7 @@ linux.glow.state.savefailed.storagefull = ein Glow konnte nicht gespeichert werd
 linux.glow.state.sendconflict = ein Glow konnte nicht zu deinem Journal hinzugefügt werden und blieb auf diesem Gerät.
 linux.health.synchealthwaiting = Zustand des Abgleichs: verbunden; wartet auf den Abgleich
 linux.health.syncwaiting = Abgleich: verbunden; wartet auf den Abgleich
-linux.pill.syncing = wird abgeglichen: { $count }
 linux.pill.syncinglinger = wird abgeglichen
-linux.pill.waiting = wartend: { $count }
 linux.pill.waitingunconfirmed = wartet auf den Abgleich
 linux.screenshots.unreadable = { $folder } kann nicht gelesen werden.
 linux.shell.browserroomfull = gerade kein Platz für weitere Browserseiten.
@@ -3217,10 +3149,8 @@ linux.tile.notice.offline = dein Journal ist gerade nicht erreichbar. verbinde d
 linux.tile.reload = neu laden
 linux.tile.reloadtile = Kachel neu laden
 linux.tile.unpin = von Start entfernen
-linux.tray.connectedwaiting = verbunden · wartend: { $count }
 linux.tray.connectedwaitingunconfirmed = verbunden · wartet auf den Abgleich
 linux.tray.connecting = wird verbunden…
-linux.tray.syncing = wird abgeglichen: { $count }
 linux.welcome.alert = verbinde dein Journal, um Hinweise von ihm zu erhalten.
 linux.welcome.another = anderen Computer verwenden
 linux.welcome.begin = lass uns mit dem Erinnern beginnen

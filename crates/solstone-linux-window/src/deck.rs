@@ -342,7 +342,7 @@ fn connected_status_presentation(
     if health == "syncing" {
         return match connected_waiting {
             Some(count) if count > 0 => ConnectedStatusPresentation {
-                pill_label: message!("linux.pill.syncing", "count" => count),
+                pill_label: shell_model::count_line("linux.pill.syncingcount", count),
                 pill_mark: MarkKind::Syncing,
                 lead_count: Some(shell_model::grouped(count)),
                 lead_text: text!("linux.copy.syncingjournal").to_owned(),
@@ -362,7 +362,7 @@ fn connected_status_presentation(
     if health == "waiting" {
         return match connected_waiting {
             Some(count) if count > 0 => ConnectedStatusPresentation {
-                pill_label: message!("linux.pill.waiting", "count" => count),
+                pill_label: shell_model::count_line("linux.pill.waitingcount", count),
                 pill_mark: MarkKind::Ring,
                 lead_count: Some(shell_model::grouped(count)),
                 lead_text: text!("linux.copy.waitingtosync").to_owned(),

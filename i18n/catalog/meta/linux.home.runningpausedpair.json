@@ -1,0 +1,26 @@
+{
+  "description": "Joins the two parts of the Home header above a folded list of sources: how many are on, then how many are paused. Only the punctuation between them is translated.",
+  "context": "Joins the two parts of the Home header above a folded list of sources: how many are on, then how many are paused. Only the punctuation between them is translated.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "running",
+      "type": "string"
+    },
+    {
+      "name": "paused",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 70,
+  "source_revision": "b092accbab4f6153b53fd1c49b256d1acd75acdab01a8c0029334589467ba770",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

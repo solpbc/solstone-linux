@@ -1,0 +1,31 @@
+{
+  "description": "Folder preview estimate: about how many five-minute journal segments the older items would make. 'segment' agrees with the count. $display is the count as shown. First of three parts on one line, followed by days and thoughts.",
+  "context": "Folder preview estimate: about how many five-minute journal segments the older items would make. 'segment' agrees with the count. $display is the count as shown. First of three parts on one line, followed by days and thoughts.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 64,
+  "source_revision": "d47ba172ea8fd3306f24f59646fb414621ed3d83653eb9e7ecbd3ee4c4ee8136",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

@@ -20,6 +20,7 @@ use crate::config::{Config, ConfigPaths, load_config, resolve_config_paths, set_
 use crate::control_request::{self, Applier, Command, Outcome, WaitResult};
 use crate::private_link::{CaptureRootLock, PrivateStateLock};
 use crate::session_env::Runner;
+use crate::shell_model::count_line;
 use crate::tray::TrayCommand;
 
 use super::legacy_find::{self, LegacyFindings, LegacyRootSources};
@@ -621,12 +622,16 @@ fn takeover_lines(config: &Config, include_held: bool) -> Vec<String> {
             lines.push(message!("linux.terminal.control.couldntuseproblem", "value1" => root.display(), "problem" => problem));
         }
         if record.waiting != 0 {
-            lines.push(message!("linux.terminal.control.segmentsfromsolstonetmux", "value1" => record.waiting));
+            lines.push(count_line(
+                "linux.terminal.control.tmuxsegmentscount",
+                record.waiting as u64,
+            ));
         }
         if include_held && record.held != 0 {
-            lines.push(
-                message!("linux.terminal.control.oldsegmentsheldback", "value1" => record.held),
-            );
+            lines.push(count_line(
+                "linux.terminal.control.oldsegmentsheldcount",
+                record.held as u64,
+            ));
         }
         for path in &record.problem_paths {
             lines.push(message!("linux.terminal.control.problem", "value1" => path.display()));
@@ -699,15 +704,22 @@ pub fn status_lines_with_options(
         (true, None) => {}
     }
     if counts.waiting != 0 {
-        lines.push(
-            message!("linux.terminal.control.segmentswaitingupload", "value1" => counts.waiting),
-        );
+        lines.push(count_line(
+            "linux.terminal.control.segmentswaitingcount",
+            counts.waiting,
+        ));
     }
     if counts.awaiting_recovery != 0 {
-        lines.push(message!("linux.terminal.control.unfinishedsegmentswaitingterminal", "value1" => counts.awaiting_recovery));
+        lines.push(count_line(
+            "linux.terminal.control.segmentsunfinishedcount",
+            counts.awaiting_recovery,
+        ));
     }
     if include_held && counts.held != 0 {
-        lines.push(message!("linux.terminal.control.segmentsheld", "value1" => counts.held));
+        lines.push(count_line(
+            "linux.terminal.control.segmentsheldcount",
+            counts.held,
+        ));
     }
     lines
 }
@@ -1498,7 +1510,7 @@ mod tests {
         let stream = config.captures_dir().join("20261108/_tmux");
         fs::create_dir_all(stream.join("101500.incomplete")).unwrap();
         let lines = status_lines(&config, true).join("\n");
-        assert!(lines.contains("1 segment(s) held"), "{lines}");
+        assert!(lines.contains("1 segment held"), "{lines}");
         assert!(!lines.contains("waiting for terminal"), "{lines}");
     }
 

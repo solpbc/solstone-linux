@@ -1,0 +1,31 @@
+{
+  "description": "Folder preview: how many files would come in as details only, such as name and date, without their contents. 'other file' agrees with the count. $display is the count as shown. May follow the number of files with content on the same line.",
+  "context": "Folder preview: how many files would come in as details only, such as name and date, without their contents. 'other file' agrees with the count. $display is the count as shown. May follow the number of files with content on the same line.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 98,
+  "source_revision": "c584abddebe2d12a1099076ef1085569fbd498579321b3f1f0eb345f7c2edf79",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

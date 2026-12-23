@@ -1,0 +1,33 @@
+{
+  "description": "Output of the terminal status command: how many segments from an older version are being kept on this computer and not sent. 'old segment held back' agrees with the count.",
+  "context": "Output of the terminal status command: how many segments from an older version are being kept on this computer and not sent. 'old segment held back' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 102,
+  "source_revision": "9ddb72a64df65a8cbaf344eba06c96555212051917d513874e1e1cc27fe2f8d9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "  "
+    }
+  ],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

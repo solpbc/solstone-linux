@@ -1,0 +1,27 @@
+{
+  "description": "How many imports are ready to review in the journal. The words agree with 'imports'. Shown in the status pill, the panel menu and on the import page.",
+  "context": "How many imports are ready to review in the journal. The words agree with 'imports'. Shown in the status pill, the panel menu and on the import page.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 72,
+  "source_revision": "8193d74b5b9160b4fb2646fddebd65d74225a96046c2dbe7934938d470292b2b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

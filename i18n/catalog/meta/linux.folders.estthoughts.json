@@ -1,0 +1,31 @@
+{
+  "description": "Folder preview estimate: about how many thinking steps the journal would take to work through the older items. 'thought' agrees with the count. $display is the count as shown. Last of three parts on one line, after segments and days.",
+  "context": "Folder preview estimate: about how many thinking steps the journal would take to work through the older items. 'thought' agrees with the count. $display is the count as shown. Last of three parts on one line, after segments and days.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 64,
+  "source_revision": "f775867becda2c426bf6cfd086ca750d9beaf4089ee4bc051a7dffe813ea038b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

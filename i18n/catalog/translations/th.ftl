@@ -264,10 +264,6 @@ linux.cli.verifyinstallprerequisites = ตรวจข้อกำหนดก�
 
 linux.cli.windowscopeexitedx = สโคปของหน้าต่างสิ้นสุดแล้ว: { $status }
 
-linux.cli.xincompletesegments = { $ws1 }ช่วงที่ไม่สมบูรณ์ { $value1 } ช่วง
-
-linux.cli.xsegmentsacrossxdaysxmb = { $ws1 }{ $value1 } ช่วงใน { $value2 } วัน · { $value3 } MB
-
 linux.clipboard.agentinstructions = แอป solstone สำหรับ linux (ที่เก็บโค้ด: { $repo })
     ซอร์ส: { $repository }
     อ่าน INSTALL.md ที่ { $install } สำหรับการตั้งค่าและสถาปัตยกรรม
@@ -548,8 +544,6 @@ linux.copy.offmeansnonethreegoes = เมื่อปิด ทั้ง 3 อ�
 
 linux.copy.ofinyourjournal = { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
-linux.copy.ofscreenshotsinyourjournal = ภาพหน้าจอ { $done } จาก { $total } รูปอยู่ใน journal ของคุณ
-
 linux.copy.omittedbytes = { $count ->
        *[other] { $break }[ละไว้ { $formatted } ไบต์]{ $break }
     }
@@ -677,8 +671,6 @@ linux.copy.screenshotslookback80 = ไม่รวมข้อมูลก่อ
 linux.copy.seconds = วินาที
 
 linux.copy.segmentinterval = ระยะเวลาต่อช่วง
-
-linux.copy.sentfoundnotesjournal = โน้ต { $sent } จาก { $found } รายการอยู่ใน journal ของคุณ
 
 linux.copy.settings = การตั้งค่า
 
@@ -840,15 +832,11 @@ linux.doctor.couldnotstarttheprobex = เริ่มการตรวจไม
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = ยังไม่ได้ตั้งค่า { $literal1 } เริ่ม { $literal2 } จากเซสชันกราฟิก { $literal3 }
 
-linux.doctor.doctor9checksxfailedxwarnings = { $ws1 }doctor: ตรวจ 9 รายการ ไม่ผ่าน { $failures } รายการ คำเตือน { $warnings } รายการ
-
 linux.doctor.followingsessionxwayland = กำลังใช้เซสชัน { $session } (wayland)
 
 linux.doctor.followingsessionxx11onx = กำลังใช้เซสชัน { $session } (x11 บน { $display })
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } ต้องใช้ส่วนขยาย เรียกใช้ { $literal2 }
-
-linux.doctor.gstreamerelementsxmissinginstallthepipewirea = ไม่พบองค์ประกอบ { $literal1 } ชื่อ { $value1 } ติดตั้ง { $literal2 } และแพ็กเกจปลั๊กอิน good/base
 
 linux.doctor.gstreamerinitializationfailedxinstallgstreamer = เริ่มต้น { $literal1 } ไม่สำเร็จ: { $error } ติดตั้ง { $literal1 } 1.x
 
@@ -990,8 +978,6 @@ linux.folders.estheading = ปริมาณงานโดยประมา�
 
 linux.folders.estoffline = ดูค่าประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
 
-linux.folders.estvalues = ~{ $segments } ช่วง · { $days } วัน · ~{ $thoughts } งานคิด
-
 linux.folders.facetheading = facet (ไม่บังคับ)
 
 linux.folders.facethelpactive = ช่วงใหม่จากโฟลเดอร์นี้จะเข้า { $facet }
@@ -1132,25 +1118,13 @@ linux.folders.overlapoverride = ใช้โฟลเดอร์นี้ต่
 
 linux.folders.overlapscreenshots = โฟลเดอร์ภาพหน้าจอของคุณ ({ $name })
 
-linux.folders.pageprogress = { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
-
 linux.folders.pausedcomputer = การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้
 
 linux.folders.pausedfolder = คุณพักการซิงก์โฟลเดอร์นี้ไว้ การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้จนกว่าคุณจะให้ซิงก์ต่อ
 
 linux.folders.preview = ตัวอย่าง
 
-linux.folders.previewboth = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size }) · ไฟล์อื่น { $meta } ไฟล์ (เฉพาะรายละเอียด)
-
-linux.folders.previewcontentonly = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size })
-
-linux.folders.previewcount = { $count } รายการ
-
 linux.folders.previewfailed = อ่านโฟลเดอร์นี้เพื่อนับรายการข้างในไม่ได้
-
-linux.folders.previewmetaonly = ไฟล์อื่น { $meta } ไฟล์ (เฉพาะรายละเอียด)
-
-linux.folders.previewspan = { $count } รายการ · { $start } ถึง { $end }
 
 linux.folders.previewzero = เลือกรายการที่มีอยู่ 0 รายการ
 
@@ -1164,13 +1138,9 @@ linux.folders.removeheading = นำ { $folder } ออกจากแอป sol
 
 linux.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่ยังดาวน์โหลดไม่เสร็จจะรอจนกว่าจะดาวน์โหลดเสร็จ ระบบจะข้ามไฟล์ที่ซ่อนอยู่
 
-linux.folders.split = เปิด { $on } · พักอยู่ { $paused }
-
 linux.folders.startfromtoday = เริ่มตั้งแต่วันนี้
 
 linux.folders.stays = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
-
-linux.folders.tileprogress = { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
 linux.folders.two = { $first }, { $second }
 
@@ -1363,12 +1333,6 @@ linux.home.discoveryobsidianone = ตั้งค่า Obsidian เพื่อ
 
 linux.home.discoveryturnon = ตั้งค่า
 
-linux.home.pausedquietly = พักอยู่ ({ $display })
-
-linux.home.runningandpaused = { $runningDisplay } ทำงานเงียบ ๆ · { $pausedDisplay } พักอยู่
-
-linux.home.runningquietly = ทำงานเงียบ ๆ ({ $display })
-
 linux.import.allhistory = ประวัติการนำเข้าทั้งหมดใน journal ของคุณ
 
 linux.import.attention = ต้องตรวจสอบ
@@ -1413,8 +1377,6 @@ linux.import.moreimportssub = คู่มือ ตัวเลือก แล
 
 linux.import.namedrefusal = { $name }: { $reason }
 
-linux.import.nfiles = ไฟล์ { $count } ไฟล์
-
 linux.import.noroom = พื้นที่บนอุปกรณ์นี้ไม่พอ
 
 linux.import.nospacejournal = ตอนนี้พื้นที่ไม่พอสำหรับไฟล์ขนาด { $total } เพิ่มพื้นที่ว่างในที่จัดเก็บ journal ของคุณหรือยกเลิกรายการนำเข้าที่ยังไม่เสร็จ แล้วลองอีกครั้ง
@@ -1422,10 +1384,6 @@ linux.import.nospacejournal = ตอนนี้พื้นที่ไม่�
 linux.import.nothingwassaved = ไม่ได้บันทึกอะไรบนอุปกรณ์นี้
 
 linux.import.nothingyet = ยังไม่มีรายการ
-
-linux.import.nreadyinjournal = พร้อมใน journal ของคุณ { $count } รายการ
-
-linux.import.nwaiting = รออยู่ { $count } รายการ
 
 linux.import.pairagain = journal ของคุณหยุดรับข้อมูลจากอุปกรณ์นี้ รายการนำเข้าจะรอที่นี่จนกว่าจะจับคู่อีกครั้ง
 
@@ -1435,13 +1393,9 @@ linux.import.pauseddetail = พักที่ { $sent } จาก { $total } �
 
 linux.import.progressof = { $sent } จาก { $total }
 
-linux.import.progressofmore = { $sent } จาก { $total } · รออีก { $queued } รายการ
-
 linux.import.progresspercent = { $sent } จาก { $total } ({ $percent }%)
 
 linux.import.readytoreview = พร้อมให้ตรวจทาน
-
-linux.import.readytoreviewcount = พร้อมให้ตรวจทาน { $count } รายการ
 
 linux.import.recentrow.a11y = { $name } ส่งถึง journal ของคุณแล้ว { $when } เปิดใน journal ของคุณ
 
@@ -1672,8 +1626,6 @@ linux.panel.notnow = ไว้ทีหลัง
 
 linux.panel.notrunning = แอป solstone ไม่ได้ทำงานอยู่ จึงไม่มีงานให้พักหรือทำต่อ
 
-linux.panel.pausedforxminutesrunsolstonelinuxresumetoe = พักเป็นเวลา { $minutes } นาที เรียกใช้ { $literal1 } resume เพื่อจบการพักก่อนกำหนด
-
 linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = พักอยู่ เรียกใช้ { $literal1 } resume เมื่อต้องการทำต่อ
 
 linux.panel.setitup = ตั้งค่า
@@ -1880,8 +1832,6 @@ linux.shell.pagecount = { $count ->
        *[other] หน้าเว็บ { $display } หน้า
     }
 
-linux.shell.pauseleft = พักอยู่ เหลือ { $minutes } นาที
-
 linux.shell.readytosetup = พร้อมตั้งค่า
 
 linux.shell.screenmissingplugin = ขาดปลั๊กอิน { $literal1 }
@@ -1919,10 +1869,6 @@ linux.state.waitingsolstonefortmuxisstillinstalled = กำลังรอ: ย�
 linux.status.browsernobrowserconnected = เบราว์เซอร์: ยังไม่มีเบราว์เซอร์เชื่อมต่อ
 
 linux.status.browserthesolstoneappisnotrunning = เบราว์เซอร์: แอป solstone ไม่ได้ทำงานอยู่
-
-linux.status.heldxsegmentsnotsent = เก็บไว้: ยังไม่ได้ส่ง { $value1 } ช่วง
-
-linux.status.heldxsegmentsnotsentoldestxd = เก็บไว้: ยังไม่ได้ส่ง { $value1 } ช่วง เก่าสุด { $value2 } วัน
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }พักอยู่ จึงไม่รับหน้าเว็บใหม่
 
@@ -1982,8 +1928,6 @@ linux.terminal.control.newterminalhistoryfromhere = { $ws1 }จะรับป�
 
 linux.terminal.control.nosolstonetmuxmove = ไม่มี solstone สำหรับ { $literal1 } ให้ย้ายเข้ามา
 
-linux.terminal.control.oldsegmentsheldback = { $ws1 }ช่วงเก่าที่เก็บไว้ { $value1 } ช่วง
-
 linux.terminal.control.problem = { $ws1 }ปัญหา: { $value1 }
 
 linux.terminal.control.recordmovingsolstonetmuxcan = อ่านบันทึกการย้าย solstone สำหรับ { $literal1 } ไม่ได้: { $value1 } ติดต่อฝ่ายช่วยเหลือและอย่าลบบันทึกนี้
@@ -1995,12 +1939,6 @@ linux.terminal.control.screenisoff = การรับหน้าจอ เส
 linux.terminal.control.screenison = การรับหน้าจอ เสียง และกิจกรรมบนเดสก์ท็อปเปิดอยู่
 
 linux.terminal.control.screenoffstatus = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป: ปิด
-
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }ช่วงจาก solstone สำหรับ { $literal2 } รออัปโหลด { $value1 } ช่วง
-
-linux.terminal.control.segmentsheld = { $ws1 }เก็บไว้ { $value1 } ช่วง
-
-linux.terminal.control.segmentswaitingupload = { $ws1 }รออัปโหลด { $value1 } ช่วง
 
 linux.terminal.control.solstoneappdidnotanswer = แอป solstone ตอบไม่ทันเวลา รอสักครู่แล้วลองอีกครั้ง
 
@@ -2025,8 +1963,6 @@ linux.terminal.control.stopold = กำลังหยุดแอปเดิ�
 linux.terminal.control.thismovessolstonetmuxinto = การดำเนินการนี้จะย้าย solstone สำหรับ { $literal1 } เข้ามาในแอปนี้และหยุดแอปเดิมถาวร สิ่งที่ยังรอจะเข้า journal ของคุณผ่านแอปนี้ สิ่งที่ส่งไม่ได้จะอยู่บนคอมพิวเตอร์นี้ หากแอปนี้ยังไม่ได้จับคู่ แอปจะจับคู่กับ journal ที่ solstone สำหรับ { $literal1 } ใช้อยู่ ย้ายตอนนี้ไหม? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
-
-linux.terminal.control.unfinishedsegmentswaitingterminal = { $ws1 }ช่วงที่ยังไม่เสร็จ { $value1 } ช่วง กำลังรอให้เทอร์มินัลทำงานอีกครั้ง
 
 linux.terminal.control.waitinganswer = { $ws1 }กำลังรอ: { $answer }
 
@@ -2065,8 +2001,6 @@ linux.tray.n30minutes = 30 นาที
 linux.tray.notpaired = ยังไม่ได้จับคู่
 
 linux.tray.notrunning = ไม่ได้ทำงาน
-
-linux.tray.offlinewaiting = ออฟไลน์ · รออยู่ { $count } รายการ
 
 linux.tray.openjournal = เปิด journal
 
@@ -3092,9 +3026,7 @@ linux.glow.state.savefailed.storagefull = บันทึก glow ไม่ไ�
 linux.glow.state.sendconflict = เพิ่ม glow ลงใน journal ของคุณไม่ได้ และ glow ยังอยู่บนอุปกรณ์นี้
 linux.health.synchealthwaiting = สถานะการซิงก์: เชื่อมต่อแล้ว รอซิงก์
 linux.health.syncwaiting = การซิงก์: เชื่อมต่อแล้ว รอซิงก์
-linux.pill.syncing = กำลังซิงก์ { $count }
 linux.pill.syncinglinger = กำลังซิงก์
-linux.pill.waiting = รออยู่ { $count }
 linux.pill.waitingunconfirmed = รอซิงก์
 linux.screenshots.unreadable = อ่าน { $folder } ไม่ได้
 linux.shell.browserroomfull = ตอนนี้ไม่มีพื้นที่ว่างสำหรับหน้าเบราว์เซอร์เพิ่มเติม
@@ -3116,10 +3048,8 @@ linux.tile.notice.offline = ตอนนี้เชื่อมต่อกั�
 linux.tile.reload = โหลดใหม่
 linux.tile.reloadtile = โหลดไทล์ใหม่
 linux.tile.unpin = นำออกจากหน้าหลัก
-linux.tray.connectedwaiting = เชื่อมต่อแล้ว · รออยู่ { $count }
 linux.tray.connectedwaitingunconfirmed = เชื่อมต่อแล้ว · รอซิงก์
 linux.tray.connecting = กำลังเชื่อมต่อ…
-linux.tray.syncing = กำลังซิงก์ { $count }
 linux.welcome.alert = เชื่อมต่อกับ journal ของคุณเพื่อรับการแจ้งเตือน
 linux.welcome.another = ใช้คอมพิวเตอร์เครื่องอื่น
 linux.welcome.begin = มาเริ่มจดจำกัน

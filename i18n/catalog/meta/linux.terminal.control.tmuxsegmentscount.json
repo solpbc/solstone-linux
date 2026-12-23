@@ -1,0 +1,38 @@
+{
+  "description": "Output of the terminal status command: how many segments made by the older app 'solstone for tmux' are waiting to go into the journal. 'segment waiting' agrees with the count.",
+  "context": "Output of the terminal status command: how many segments made by the older app 'solstone for tmux' are waiting to go into the journal. 'segment waiting' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 174,
+  "source_revision": "82e50dccadce80bc25b39298327c08f7f25e084a7fdcca138dd3efba6e02934e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "  "
+    },
+    {
+      "name": "literal2",
+      "kind": "command",
+      "value": "tmux"
+    }
+  ],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

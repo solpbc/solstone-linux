@@ -497,8 +497,7 @@ impl ScreenshotsSection {
 
         match doc.progress {
             Some([done, total]) if doc.mode == Mode::On => {
-                self.progress
-                    .set_text(&copy::s6(&group(done), &group(total)));
+                self.progress.set_text(&copy::s6(done, total));
                 self.progress.set_visible(true);
             }
             _ => self.progress.set_visible(false),

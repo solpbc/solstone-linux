@@ -1,0 +1,35 @@
+{
+  "description": "Screenshots page while older screenshots go in: $done of $total are in the journal. The count is the total, the same number as $total. 'screenshot' agrees with that total.",
+  "context": "Screenshots page while older screenshots go in: $done of $total are in the journal. The count is the total, the same number as $total. 'screenshot' agrees with that total.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "done",
+      "type": "string"
+    },
+    {
+      "name": "total",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 122,
+  "source_revision": "d430dfa510a35cc16e223408e07cac3f76d839375f0507a5c477a3ad89d3438a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

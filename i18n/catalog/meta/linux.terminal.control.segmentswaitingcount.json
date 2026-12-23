@@ -1,0 +1,33 @@
+{
+  "description": "Output of the terminal status command: how many terminal segments are waiting to go into the journal. 'segment waiting' agrees with the count.",
+  "context": "Output of the terminal status command: how many terminal segments are waiting to go into the journal. 'segment waiting' agrees with the count.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 110,
+  "source_revision": "ceed898d3948197cae7380b974597a2ce07351a612e91c8a00aef3178fcc9385",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "  "
+    }
+  ],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

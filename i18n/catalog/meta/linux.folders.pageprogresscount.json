@@ -1,0 +1,35 @@
+{
+  "description": "Folders page while a folder's older items go in: $done of its $total items are in the journal. The count is the total, the same number as $total. 'item' agrees with that total.",
+  "context": "Folders page while a folder's older items go in: $done of its $total items are in the journal. The count is the total, the same number as $total. 'item' agrees with that total.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "done",
+      "type": "string"
+    },
+    {
+      "name": "total",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 110,
+  "source_revision": "45b6304ec7926ae1960c0a23812469afdbd7180fb7746bf843db3029e24a84ec",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

@@ -12,6 +12,7 @@ use crate::{
         load_credential, setup_with_stream,
     },
     session_env::{self, Output, Runner},
+    shell_model::count_line,
     streams::stream_name,
     sync_health::{ProcessEpoch, SyncFacts, derive_health, load_facts_with_liveness, save_facts},
 };
@@ -1768,12 +1769,17 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
             )?;
             write_line(
                 output,
-                message!("linux.cli.xsegmentsacrossxdaysxmb", "value1" => stats.segment_count, "value2" => stats.day_count, "value3" => format!("{:.1}", stats.size_mb)),
+                message!(
+                    "linux.cli.cachesummary",
+                    "segments" => count_line("linux.cli.cachesegments", stats.segment_count),
+                    "days" => count_line("linux.cli.cachedays", stats.day_count),
+                    "size" => format!("{:.1}", stats.size_mb),
+                ),
             )?;
             if stats.incomplete_count != 0 {
                 write_line(
                     output,
-                    message!("linux.cli.xincompletesegments", "value1" => stats.incomplete_count),
+                    count_line("linux.cli.incompletesegments", stats.incomplete_count),
                 )?;
             }
         } else {
@@ -3155,7 +3161,7 @@ mod tests {
         let journal_row = crate::journal_mark::journal_status_row(&config.config_dir);
         let desktop_off = text!("linux.terminal.control.screenoffstatus");
         let expected = format!(
-            "config: {}\n{journal_row}\njournal version: unknown\nstream: test-stream\n\ncache:  {}\n        0 segments across 0 day(s), 0.0 MB\nsync: offline; held on this device; will retry\n{browser}terminal: off\n{desktop_off}\n\nservice: active\n",
+            "config: {}\n{journal_row}\njournal version: unknown\nstream: test-stream\n\ncache:  {}\n        0 segments across 0 days, 0.0 MB\nsync: offline; held on this device; will retry\n{browser}terminal: off\n{desktop_off}\n\nservice: active\n",
             config.config_path().display(),
             config.captures_dir().display()
         );
@@ -3228,7 +3234,7 @@ mod tests {
         assert_eq!(runner.show_env_calls.load(Ordering::SeqCst), 0);
 
         let rendered = String::from_utf8(out).unwrap();
-        let held = message!("linux.terminal.control.segmentsheld", "value1" => 1);
+        let held = count_line("linux.terminal.control.segmentsheldcount", 1);
         let desktop_off = text!("linux.terminal.control.screenoffstatus");
         let service_active = message!("linux.cli.servicex", "value1" => "active");
         let expected_tail = format!("terminal: on\n{desktop_off}\n{service_active}\n");

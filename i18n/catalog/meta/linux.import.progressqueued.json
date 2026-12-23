@@ -1,0 +1,35 @@
+{
+  "description": "Import tile while one file is being sent: $sent and $total are sizes such as 1.2 GB. The count is how many other files are waiting behind it, and the words after it agree with 'files'.",
+  "context": "Import tile while one file is being sent: $sent and $total are sizes such as 1.2 GB. The count is how many other files are waiting behind it, and the words after it agree with 'files'.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "sent",
+      "type": "string"
+    },
+    {
+      "name": "total",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 118,
+  "source_revision": "b034ae8718e4bfaff4e8851addfc4a12d489c14e191dfb66076901ad6aa7b013",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

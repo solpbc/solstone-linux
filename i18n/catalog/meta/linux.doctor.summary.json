@@ -1,0 +1,32 @@
+{
+  "description": "Last line of the doctor command. 'doctor' is the command's name. $failed reads like '1 failed' and $warnings like '2 warnings'.",
+  "context": "Last line of the doctor command. 'doctor' is the command's name. $failed reads like '1 failed' and $warnings like '2 warnings'.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "failed",
+      "type": "string"
+    },
+    {
+      "name": "warnings",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 124,
+  "source_revision": "4c72dc12d2e2275363c031717a26445fb448b8e948f0fd3a6a09de33cf4f666b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "\n"
+    }
+  ]
+}

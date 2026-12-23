@@ -1,0 +1,31 @@
+{
+  "description": "Folder preview estimate: how many days the older items cover. 'day' agrees with the count. $display is the count as shown. Second of three parts on one line, between segments and thoughts.",
+  "context": "Folder preview estimate: how many days the older items cover. 'day' agrees with the count. $display is the count as shown. Second of three parts on one line, between segments and thoughts.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 54,
+  "source_revision": "26938c9a4c04ede70e045144ca0d6a9230467fd127b70e2cd0b2fdf46aaba7ee",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

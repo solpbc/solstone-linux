@@ -1920,6 +1920,96 @@
       "selector": null
     },
     {
+      "id": "linux.cli.cachedays",
+      "resource": "m6c696e75782e636c692e636163686564617973",
+      "namespace": "linux.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.cli.cachesegments",
+      "resource": "m6c696e75782e636c692e63616368657365676d656e7473",
+      "namespace": "linux.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.cli.cachesummary",
+      "resource": "m6c696e75782e636c692e636163686573756d6d617279",
+      "namespace": "linux.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "segments",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "days",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "        "
+        }
+      ],
+      "selector": null
+    },
+    {
       "id": "linux.cli.cachex",
       "resource": "m6c696e75782e636c692e636163686578",
       "namespace": "linux.cli",
@@ -2311,6 +2401,37 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.cli.incompletesegments",
+      "resource": "m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473",
+      "namespace": "linux.cli",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "        "
+        }
+      ],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.cli.installgnomeandkwinactivityhelperassets",
@@ -3024,8 +3145,8 @@
       "resource": "m6c696e75782e636c692e78696e636f6d706c6574657365676d656e7473",
       "namespace": "linux.cli",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.cli.incompletesegments",
       "format_intent": "text",
       "arguments": [
         {
@@ -3050,8 +3171,8 @@
       "resource": "m6c696e75782e636c692e787365676d656e74736163726f73737864617973786d62",
       "namespace": "linux.cli",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.cli.cachesegments",
       "format_intent": "text",
       "arguments": [
         {
@@ -4725,6 +4846,45 @@
       "selector": null
     },
     {
+      "id": "linux.copy.notesprogress",
+      "resource": "m6c696e75782e636f70792e6e6f74657370726f6772657373",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "sent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "found",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.copy.nothingthiscomputerhaskept",
       "resource": "m6c696e75782e636f70792e6e6f7468696e6774686973636f6d70757465726861736b657074",
       "namespace": "linux.copy",
@@ -5152,8 +5312,8 @@
       "resource": "m6c696e75782e636f70792e6f6673637265656e73686f7473696e796f75726a6f75726e616c",
       "namespace": "linux.copy",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.copy.screenshotsprogress",
       "format_intent": "text",
       "arguments": [
         {
@@ -5941,6 +6101,45 @@
       "selector": null
     },
     {
+      "id": "linux.copy.screenshotsprogress",
+      "resource": "m6c696e75782e636f70792e73637265656e73686f747370726f6772657373",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.copy.seconds",
       "resource": "m6c696e75782e636f70792e7365636f6e6473",
       "namespace": "linux.copy",
@@ -5969,8 +6168,8 @@
       "resource": "m6c696e75782e636f70792e73656e74666f756e646e6f7465736a6f75726e616c",
       "namespace": "linux.copy",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.copy.notesprogress",
       "format_intent": "text",
       "arguments": [
         {
@@ -7140,8 +7339,8 @@
       "resource": "m6c696e75782e646f63746f722e646f63746f7239636865636b73786661696c6564787761726e696e6773",
       "namespace": "linux.doctor",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.doctor.failedcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -7167,6 +7366,31 @@
         }
       ],
       "selector": null
+    },
+    {
+      "id": "linux.doctor.failedcount",
+      "resource": "m6c696e75782e646f63746f722e6661696c6564636f756e74",
+      "namespace": "linux.doctor",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.doctor.followingsessionxwayland",
@@ -7239,12 +7463,55 @@
       "selector": null
     },
     {
-      "id": "linux.doctor.gstreamerelementsxmissinginstallthepipewirea",
-      "resource": "m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473786d697373696e67696e7374616c6c746865706970657769726561",
+      "id": "linux.doctor.gstreamerelements",
+      "resource": "m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473",
       "namespace": "linux.doctor",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "elements",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "GStreamer"
+        },
+        {
+          "name": "literal2",
+          "kind": "command",
+          "value": "PipeWire"
+        }
+      ],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.doctor.gstreamerelementsxmissinginstallthepipewirea",
+      "resource": "m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473786d697373696e67696e7374616c6c746865706970657769726561",
+      "namespace": "linux.doctor",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.doctor.gstreamerelements",
       "format_intent": "text",
       "arguments": [
         {
@@ -7794,6 +8061,39 @@
       "selector": null
     },
     {
+      "id": "linux.doctor.summary",
+      "resource": "m6c696e75782e646f63746f722e73756d6d617279",
+      "namespace": "linux.doctor",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "failed",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "warnings",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "\n"
+        }
+      ],
+      "selector": null
+    },
+    {
       "id": "linux.doctor.systemctlusernotreachableruninsideasystemdus",
       "resource": "m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c6572756e696e736964656173797374656d647573",
       "namespace": "linux.doctor",
@@ -8122,6 +8422,31 @@
         }
       ],
       "selector": null
+    },
+    {
+      "id": "linux.doctor.warningcount",
+      "resource": "m6c696e75782e646f63746f722e7761726e696e67636f756e74",
+      "namespace": "linux.doctor",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.doctor.warnxcantreachthesolstoneappfrominsideafl",
@@ -8535,6 +8860,38 @@
       "selector": null
     },
     {
+      "id": "linux.folders.estdays",
+      "resource": "m6c696e75782e666f6c646572732e65737464617973",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.folders.estgloss",
       "resource": "m6c696e75782e666f6c646572732e657374676c6f7373",
       "namespace": "linux.folders",
@@ -8571,6 +8928,70 @@
       "selector": null
     },
     {
+      "id": "linux.folders.estsegments",
+      "resource": "m6c696e75782e666f6c646572732e6573747365676d656e7473",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.folders.estthoughts",
+      "resource": "m6c696e75782e666f6c646572732e65737474686f7567687473",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.folders.estunpaired",
       "resource": "m6c696e75782e666f6c646572732e657374756e706169726564",
       "namespace": "linux.folders",
@@ -8587,8 +9008,8 @@
       "resource": "m6c696e75782e666f6c646572732e65737476616c756573",
       "namespace": "linux.folders",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.folders.estsegments",
       "format_intent": "text",
       "arguments": [
         {
@@ -9516,6 +9937,31 @@
       "selector": null
     },
     {
+      "id": "linux.folders.oncount",
+      "resource": "m6c696e75782e666f6c646572732e6f6e636f756e74",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.folders.oneintro",
       "resource": "m6c696e75782e666f6c646572732e6f6e65696e74726f",
       "namespace": "linux.folders",
@@ -9720,8 +10166,8 @@
       "resource": "m6c696e75782e666f6c646572732e7061676570726f6772657373",
       "namespace": "linux.folders",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.folders.pageprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -9743,6 +10189,45 @@
       "selector": null
     },
     {
+      "id": "linux.folders.pageprogresscount",
+      "resource": "m6c696e75782e666f6c646572732e7061676570726f6772657373636f756e74",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.folders.pausedcomputer",
       "resource": "m6c696e75782e666f6c646572732e706175736564636f6d7075746572",
       "namespace": "linux.folders",
@@ -9753,6 +10238,31 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.folders.pausedcount",
+      "resource": "m6c696e75782e666f6c646572732e706175736564636f756e74",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.folders.pausedfolder",
@@ -10372,8 +10882,8 @@
       "resource": "m6c696e75782e666f6c646572732e70726576696577626f7468",
       "namespace": "linux.folders",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.folders.previewcontentcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -10402,12 +10912,51 @@
       "selector": null
     },
     {
-      "id": "linux.folders.previewcontentonly",
-      "resource": "m6c696e75782e666f6c646572732e70726576696577636f6e74656e746f6e6c79",
+      "id": "linux.folders.previewcontentcount",
+      "resource": "m6c696e75782e666f6c646572732e70726576696577636f6e74656e74636f756e74",
       "namespace": "linux.folders",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.folders.previewcontentonly",
+      "resource": "m6c696e75782e666f6c646572732e70726576696577636f6e74656e746f6e6c79",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.folders.previewcontentcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -10433,8 +10982,8 @@
       "resource": "m6c696e75782e666f6c646572732e70726576696577636f756e74",
       "namespace": "linux.folders",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.shell.itemcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -10461,12 +11010,44 @@
       "selector": null
     },
     {
-      "id": "linux.folders.previewmetaonly",
-      "resource": "m6c696e75782e666f6c646572732e707265766965776d6574616f6e6c79",
+      "id": "linux.folders.previewmetacount",
+      "resource": "m6c696e75782e666f6c646572732e707265766965776d657461636f756e74",
       "namespace": "linux.folders",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.folders.previewmetaonly",
+      "resource": "m6c696e75782e666f6c646572732e707265766965776d6574616f6e6c79",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.folders.previewmetacount",
       "format_intent": "text",
       "arguments": [
         {
@@ -10485,8 +11066,8 @@
       "resource": "m6c696e75782e666f6c646572732e707265766965777370616e",
       "namespace": "linux.folders",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.folders.previewspancount",
       "format_intent": "text",
       "arguments": [
         {
@@ -10513,6 +11094,52 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.folders.previewspancount",
+      "resource": "m6c696e75782e666f6c646572732e707265766965777370616e636f756e74",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "start",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "end",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.folders.previewzero",
@@ -10607,8 +11234,8 @@
       "resource": "m6c696e75782e666f6c646572732e73706c6974",
       "namespace": "linux.folders",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.folders.oncount",
       "format_intent": "text",
       "arguments": [
         {
@@ -10658,8 +11285,8 @@
       "resource": "m6c696e75782e666f6c646572732e74696c6570726f6772657373",
       "namespace": "linux.folders",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.folders.tileprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -10686,6 +11313,52 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.folders.tileprogresscount",
+      "resource": "m6c696e75782e666f6c646572732e74696c6570726f6772657373636f756e74",
+      "namespace": "linux.folders",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.folders.two",
@@ -12506,6 +13179,70 @@
       "selector": null
     },
     {
+      "id": "linux.home.allpausedcount",
+      "resource": "m6c696e75782e686f6d652e616c6c706175736564636f756e74",
+      "namespace": "linux.home",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.home.allrunningcount",
+      "resource": "m6c696e75782e686f6d652e616c6c72756e6e696e67636f756e74",
+      "namespace": "linux.home",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.home.discoverynotnow",
       "resource": "m6c696e75782e686f6d652e646973636f766572796e6f746e6f77",
       "namespace": "linux.home",
@@ -12594,12 +13331,44 @@
       "selector": null
     },
     {
-      "id": "linux.home.pausedquietly",
-      "resource": "m6c696e75782e686f6d652e70617573656471756965746c79",
+      "id": "linux.home.pausedcount",
+      "resource": "m6c696e75782e686f6d652e706175736564636f756e74",
       "namespace": "linux.home",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.home.pausedquietly",
+      "resource": "m6c696e75782e686f6d652e70617573656471756965746c79",
+      "namespace": "linux.home",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.home.allpausedcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -12618,8 +13387,8 @@
       "resource": "m6c696e75782e686f6d652e72756e6e696e67616e64706175736564",
       "namespace": "linux.home",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.home.runningcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -12641,12 +13410,71 @@
       "selector": null
     },
     {
-      "id": "linux.home.runningquietly",
-      "resource": "m6c696e75782e686f6d652e72756e6e696e6771756965746c79",
+      "id": "linux.home.runningcount",
+      "resource": "m6c696e75782e686f6d652e72756e6e696e67636f756e74",
       "namespace": "linux.home",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.home.runningpausedpair",
+      "resource": "m6c696e75782e686f6d652e72756e6e696e6770617573656470616972",
+      "namespace": "linux.home",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "running",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "paused",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.home.runningquietly",
+      "resource": "m6c696e75782e686f6d652e72756e6e696e6771756965746c79",
+      "namespace": "linux.home",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.home.allrunningcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15220,6 +16048,31 @@
       "selector": null
     },
     {
+      "id": "linux.import.filecount",
+      "resource": "m6c696e75782e696d706f72742e66696c65636f756e74",
+      "namespace": "linux.import",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.import.filekind",
       "resource": "m6c696e75782e696d706f72742e66696c656b696e64",
       "namespace": "linux.import",
@@ -15391,8 +16244,8 @@
       "resource": "m6c696e75782e696d706f72742e6e66696c6573",
       "namespace": "linux.import",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.import.filecount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15467,8 +16320,8 @@
       "resource": "m6c696e75782e696d706f72742e6e7265616479696e6a6f75726e616c",
       "namespace": "linux.import",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.import.readyinjournalcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15487,8 +16340,8 @@
       "resource": "m6c696e75782e696d706f72742e6e77616974696e67",
       "namespace": "linux.import",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.import.waitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15585,8 +16438,8 @@
       "resource": "m6c696e75782e696d706f72742e70726f67726573736f666d6f7265",
       "namespace": "linux.import",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.import.progressqueued",
       "format_intent": "text",
       "arguments": [
         {
@@ -15649,6 +16502,70 @@
       "selector": null
     },
     {
+      "id": "linux.import.progressqueued",
+      "resource": "m6c696e75782e696d706f72742e70726f6772657373717565756564",
+      "namespace": "linux.import",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "sent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.import.readyinjournalcount",
+      "resource": "m6c696e75782e696d706f72742e7265616479696e6a6f75726e616c636f756e74",
+      "namespace": "linux.import",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.import.readytoreview",
       "resource": "m6c696e75782e696d706f72742e7265616479746f726576696577",
       "namespace": "linux.import",
@@ -15665,8 +16582,8 @@
       "resource": "m6c696e75782e696d706f72742e7265616479746f726576696577636f756e74",
       "namespace": "linux.import",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.import.reviewcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15976,6 +16893,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.import.reviewcount",
+      "resource": "m6c696e75782e696d706f72742e726576696577636f756e74",
+      "namespace": "linux.import",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.import.reviewdetail",
@@ -16650,6 +17592,31 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.import.waitingcount",
+      "resource": "m6c696e75782e696d706f72742e77616974696e67636f756e74",
+      "namespace": "linux.import",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.import.waitingdetail",
@@ -18222,12 +19189,43 @@
       "selector": null
     },
     {
-      "id": "linux.panel.pausedforxminutesrunsolstonelinuxresumetoe",
-      "resource": "m6c696e75782e70616e656c2e706175736564666f72786d696e7574657372756e736f6c73746f6e656c696e7578726573756d65746f65",
+      "id": "linux.panel.pausedforminutes",
+      "resource": "m6c696e75782e70616e656c2e706175736564666f726d696e75746573",
       "namespace": "linux.panel",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "solstone-linux"
+        }
+      ],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.panel.pausedforxminutesrunsolstonelinuxresumetoe",
+      "resource": "m6c696e75782e70616e656c2e706175736564666f72786d696e7574657372756e736f6c73746f6e656c696e7578726573756d65746f65",
+      "namespace": "linux.panel",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.panel.pausedforminutes",
       "format_intent": "text",
       "arguments": [
         {
@@ -18470,8 +19468,8 @@
       "resource": "m6c696e75782e70696c6c2e73796e63696e67",
       "namespace": "linux.pill",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.pill.syncingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -18484,6 +19482,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.pill.syncingcount",
+      "resource": "m6c696e75782e70696c6c2e73796e63696e67636f756e74",
+      "namespace": "linux.pill",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.pill.syncinglinger",
@@ -18502,8 +19525,8 @@
       "resource": "m6c696e75782e70696c6c2e77616974696e67",
       "namespace": "linux.pill",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.pill.waitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -18516,6 +19539,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.pill.waitingcount",
+      "resource": "m6c696e75782e70696c6c2e77616974696e67636f756e74",
+      "namespace": "linux.pill",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.pill.waitingunconfirmed",
@@ -20047,8 +21095,8 @@
       "resource": "m6c696e75782e7368656c6c2e70617573656c656674",
       "namespace": "linux.shell",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.shell.pauseminutesleft",
       "format_intent": "text",
       "arguments": [
         {
@@ -20061,6 +21109,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.shell.pauseminutesleft",
+      "resource": "m6c696e75782e7368656c6c2e70617573656d696e757465736c656674",
+      "namespace": "linux.shell",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.shell.readytosetup",
@@ -20402,12 +21475,89 @@
       "selector": null
     },
     {
-      "id": "linux.status.heldxsegmentsnotsent",
-      "resource": "m6c696e75782e7374617475732e68656c64787365676d656e74736e6f7473656e74",
+      "id": "linux.status.heldoldestdays",
+      "resource": "m6c696e75782e7374617475732e68656c646f6c6465737464617973",
       "namespace": "linux.status",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.status.heldsegments",
+      "resource": "m6c696e75782e7374617475732e68656c647365676d656e7473",
+      "namespace": "linux.status",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.status.heldsummary",
+      "resource": "m6c696e75782e7374617475732e68656c6473756d6d617279",
+      "namespace": "linux.status",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "held",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "oldest",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.status.heldxsegmentsnotsent",
+      "resource": "m6c696e75782e7374617475732e68656c64787365676d656e74736e6f7473656e74",
+      "namespace": "linux.status",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.status.heldsegments",
       "format_intent": "text",
       "arguments": [
         {
@@ -20426,8 +21576,8 @@
       "resource": "m6c696e75782e7374617475732e68656c64787365676d656e74736e6f7473656e746f6c646573747864",
       "namespace": "linux.status",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.status.heldsegments",
       "format_intent": "text",
       "arguments": [
         {
@@ -21019,8 +22169,8 @@
       "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6f6c647365676d656e747368656c646261636b",
       "namespace": "linux.terminal.control",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.terminal.control.oldsegmentsheldcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -21039,6 +22189,37 @@
         }
       ],
       "selector": null
+    },
+    {
+      "id": "linux.terminal.control.oldsegmentsheldcount",
+      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6f6c647365676d656e747368656c64636f756e74",
+      "namespace": "linux.terminal.control",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "  "
+        }
+      ],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.terminal.control.problem",
@@ -21145,8 +22326,8 @@
       "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747366726f6d736f6c73746f6e65746d7578",
       "namespace": "linux.terminal.control",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.terminal.control.tmuxsegmentscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -21176,8 +22357,8 @@
       "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64",
       "namespace": "linux.terminal.control",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.terminal.control.segmentsheldcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -21198,12 +22379,105 @@
       "selector": null
     },
     {
-      "id": "linux.terminal.control.segmentswaitingupload",
-      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e6775706c6f6164",
+      "id": "linux.terminal.control.segmentsheldcount",
+      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64636f756e74",
       "namespace": "linux.terminal.control",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "  "
+        }
+      ],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.terminal.control.segmentsunfinishedcount",
+      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e7473756e66696e6973686564636f756e74",
+      "namespace": "linux.terminal.control",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "  "
+        }
+      ],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.terminal.control.segmentswaitingcount",
+      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e67636f756e74",
+      "namespace": "linux.terminal.control",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "  "
+        }
+      ],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.terminal.control.segmentswaitingupload",
+      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e6775706c6f6164",
+      "namespace": "linux.terminal.control",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.terminal.control.segmentswaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -21429,12 +22703,48 @@
       "selector": null
     },
     {
-      "id": "linux.terminal.control.unfinishedsegmentswaitingterminal",
-      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e756e66696e69736865647365676d656e747377616974696e677465726d696e616c",
+      "id": "linux.terminal.control.tmuxsegmentscount",
+      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d75787365676d656e7473636f756e74",
       "namespace": "linux.terminal.control",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "  "
+        },
+        {
+          "name": "literal2",
+          "kind": "command",
+          "value": "tmux"
+        }
+      ],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.terminal.control.unfinishedsegmentswaitingterminal",
+      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e756e66696e69736865647365676d656e747377616974696e677465726d696e616c",
+      "namespace": "linux.terminal.control",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": "linux.terminal.control.segmentsunfinishedcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -21806,8 +23116,8 @@
       "resource": "m6c696e75782e747261792e636f6e6e656374656477616974696e67",
       "namespace": "linux.tray",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.tray.connectedwaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -21820,6 +23130,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.tray.connectedwaitingcount",
+      "resource": "m6c696e75782e747261792e636f6e6e656374656477616974696e67636f756e74",
+      "namespace": "linux.tray",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.tray.connectedwaitingunconfirmed",
@@ -21922,8 +23257,8 @@
       "resource": "m6c696e75782e747261792e6f66666c696e6577616974696e67",
       "namespace": "linux.tray",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.tray.offlinewaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -21936,6 +23271,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "linux.tray.offlinewaitingcount",
+      "resource": "m6c696e75782e747261792e6f66666c696e6577616974696e67636f756e74",
+      "namespace": "linux.tray",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "linux.tray.openjournal",
@@ -22088,8 +23448,8 @@
       "resource": "m6c696e75782e747261792e73796e63696e67",
       "namespace": "linux.tray",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.pill.syncingcount",
       "format_intent": "text",
       "arguments": [
         {

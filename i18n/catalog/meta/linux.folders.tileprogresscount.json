@@ -1,0 +1,39 @@
+{
+  "description": "Folder tile while a folder's older items go in: $display of its $total items are in the journal. $folder is the folder's name. The count is how many are in the journal, the same number as $display, and a verb agrees with it.",
+  "context": "Folder tile while a folder's older items go in: $display of its $total items are in the journal. $folder is the folder's name. The count is how many are in the journal, the same number as $display, and a verb agrees with it.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "folder",
+      "type": "string"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    },
+    {
+      "name": "total",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 132,
+  "source_revision": "957842eab2bbff2414de7f34cad9dcf0c6439720c73221f9a80cd007b0407767",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

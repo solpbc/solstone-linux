@@ -1,0 +1,27 @@
+{
+  "description": "Status pill and panel menu: how many items are going into the journal now. The word agrees with 'items'. The count covers everything not yet in the journal, of any kind.",
+  "context": "Status pill and panel menu: how many items are going into the journal now. The word agrees with 'items'. The count covers everything not yet in the journal, of any kind.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 56,
+  "source_revision": "1204fa29574d7e1cc900b3f5324a2309a23d0e6c099dcfc4d878126699a85da2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

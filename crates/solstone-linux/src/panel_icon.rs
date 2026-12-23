@@ -13,6 +13,7 @@
 //! extension, so it cannot distinguish "wait" from "offer to fix". The settle window in
 //! [`OfferGate`] is what separates them.
 
+use crate::shell_model::count_line;
 use solstone_i18n::{message, text};
 use std::{collections::HashMap, path::PathBuf, time::Duration};
 
@@ -411,13 +412,9 @@ pub fn control_result(outcome: &ControlOutcome) -> (String, i32) {
             text!("linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba").into(),
             0,
         ),
-        // ⚠ `minute(s)` rather than a bare plural: `--minutes 1` is a valid input and
-        // "1 minutes" is the kind of thing an owner notices. Matches the crate's own
-        // idiom ("{} incomplete segment(s)").
-        ControlOutcome::Paused(Some(minutes)) => (
-            message!("linux.panel.pausedforxminutesrunsolstonelinuxresumetoe", "minutes" => minutes),
-            0,
-        ),
+        ControlOutcome::Paused(Some(minutes)) => {
+            (count_line("linux.panel.pausedforminutes", *minutes), 0)
+        }
         ControlOutcome::Resumed => (text!("linux.panelicon.resumed").into(), 0),
         // ⛔ No "check it with: solstone-linux status" — that command only reports
         // running state when systemctl is on PATH, so the pointer would promise an
@@ -1042,16 +1039,8 @@ mod tests {
         assert!(
             control_result(&ControlOutcome::Paused(Some(1)))
                 .0
-                .contains("1 minute(s)")
+                .contains("1 minute.")
         );
-        for minutes in [1_u64, 2, 30] {
-            assert!(
-                !control_result(&ControlOutcome::Paused(Some(minutes)))
-                    .0
-                    .contains(&format!("{minutes} minutes")),
-                "{minutes}"
-            );
-        }
         // the underlying reason is carried, never swallowed
         assert!(
             control_result(&ControlOutcome::Failed("bus went away".into()))
