@@ -38,7 +38,7 @@ linux.cli.credentialabsent = kredensial tidak ada
 
 linux.cli.discardfailed = gagal membuang
 
-linux.cli.discardreplytoolarge = balasan buang terlalu besar
+linux.cli.discardreplytoolarge = balasan pembuangan terlalu besar
 
 linux.cli.discardwaitingbrowserpages = buang halaman browser yang menunggu
 
@@ -64,7 +64,7 @@ linux.cli.installgnomeandkwinactivityhelperassets = instal aset pembantu aktivit
 
 linux.cli.installsystemduserservice = Instal layanan tingkat pengguna systemd
 
-linux.cli.invaliddiscardreply = balasan buang tidak valid
+linux.cli.invaliddiscardreply = balasan pembuangan tidak valid
 
 linux.cli.journalversionx = versi jurnal: { $version-str }
 
@@ -122,9 +122,9 @@ linux.cli.startatloginnotinstalled = aplikasi solstone belum disiapkan untuk ber
 
 linux.cli.startpaused = Mulai dalam keadaan dijeda
 
-linux.cli.startupcouldnotcontinuebecausethesolstoneapp = Tidak dapat melanjutkan proses mulai karena aplikasi solstone tidak dapat membersihkan status sinkronisasi dari proses sebelumnya. Pastikan aplikasi solstone dapat menulis data lokalnya, lalu coba lagi.
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp = Proses memulai tidak dapat dilanjutkan karena aplikasi solstone tidak dapat membersihkan status sinkronisasi dari proses sebelumnya. Pastikan aplikasi solstone dapat menulis data lokalnya, lalu coba lagi.
 
-linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = Tidak dapat melanjutkan proses mulai karena aplikasi solstone tidak dapat menyiapkan data lokalnya dengan aman. Pastikan aplikasi solstone dapat menulis data lokalnya, lalu coba lagi.
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = Proses memulai tidak dapat dilanjutkan karena aplikasi solstone tidak dapat menyiapkan data lokalnya dengan aman. Pastikan aplikasi solstone dapat menulis data lokalnya, lalu coba lagi.
 
 linux.cli.streamnamedefaultstohostnamederived = Nama stream (default: diturunkan dari nama host)
 
@@ -132,9 +132,9 @@ linux.cli.streamx = stream: { $stream }
 
 linux.cli.terminaloffstatus = terminal: { $command3 } atau status
 
-linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Perubahan ini berlaku saat aplikasi solstone dimulai berikutnya.
+linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Perubahan ini berlaku saat aplikasi solstone dimulai lagi.
 
-linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = aplikasi solstone untuk linux menerima apa yang Anda bagikan, dan semuanya masuk ke jurnal Anda. bagian dari solstone.
+linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = aplikasi solstone untuk linux menerima apa yang Anda bagikan dengannya, dan semuanya masuk ke jurnal Anda. bagian dari solstone.
 
 linux.cli.turnterminal = aktifkan terminal
 
@@ -226,7 +226,7 @@ linux.health.syncconnecteduptodate = sinkronisasi: terhubung; terkini
 
 linux.health.syncconnecting = sinkronisasi: menghubungkan
 
-linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = sinkronisasi: menghubungkan; tunggu selama perangkat ini terhubung ke jurnal Anda
+linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = sinkronisasi: menghubungkan; tunggu sementara perangkat ini menghubungkan diri ke jurnal Anda
 
 linux.health.syncconnectionunavailableheldonthisdevice = sinkronisasi: koneksi tidak tersedia; disimpan di perangkat ini
 
@@ -234,7 +234,7 @@ linux.health.syncconnectionunavailableheldonthisdevicerest = sinkronisasi: konek
 
 linux.health.syncconnectionunavailablerestartthesolstoneapp = sinkronisasi: koneksi tidak tersedia; mulai ulang aplikasi solstone; jika berlanjut, pasangkan perangkat ini lagi
 
-linux.health.synchealthconnectingwaitwhilethisdeviceconnec = status sinkronisasi: menghubungkan; tunggu selama perangkat ini terhubung ke jurnal Anda
+linux.health.synchealthconnectingwaitwhilethisdeviceconnec = status sinkronisasi: menghubungkan; tunggu sementara perangkat ini menghubungkan diri ke jurnal Anda
 
 linux.health.synchealthconnectionunavailablerestartthesolst = status sinkronisasi: koneksi tidak tersedia; mulai ulang aplikasi solstone; jika berlanjut, pasangkan perangkat ini lagi
 
@@ -302,7 +302,7 @@ linux.health.syncwaiting = sinkronisasi: terhubung; menunggu sinkronisasi
 
 linux.health.syncwaitwhilethisdeviceconfirmswithyourjourn = sinkronisasi: tunggu selama perangkat ini mengonfirmasi dengan jurnal Anda
 
-linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = sinkronisasi: tunggu selama perangkat ini terhubung ke jurnal Anda
+linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = sinkronisasi: tunggu sementara perangkat ini menghubungkan diri ke jurnal Anda
 
 linux.health.thesolstoneappisnotrunningorhasnostatusyet = aplikasi solstone tidak berjalan, atau belum memiliki status
 
@@ -312,7 +312,7 @@ linux.health.unknownjournalseenthroughtherelay = jurnal tidak dikenal terlihat m
 
 linux.health.uptodateat = status sinkronisasi: terkini pada { $timestamp }
 
-linux.health.waitingforyoutoconfirmyourjournalsmarknothi = menunggu Anda mengonfirmasi tanda jurnal Anda. tidak ada yang menunggu masuk ke jurnal Anda sebelum Anda mengonfirmasinya.{ $ws1 }jika sudah siap, jalankan: { $literal2 }
+linux.health.waitingforyoutoconfirmyourjournalsmarknothi = menunggu Anda mengonfirmasi tanda jurnal Anda. apa pun yang sedang menunggu tidak akan masuk ke jurnal Anda sebelum Anda mengonfirmasinya.{ $ws1 }jika sudah siap, jalankan: { $literal2 }
 
 linux.tray.aboutsolstone = tentang solstone
 
