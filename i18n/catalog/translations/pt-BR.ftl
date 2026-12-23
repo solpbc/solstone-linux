@@ -140,9 +140,9 @@ linux.agents.cli.busyline = trabalhando nas sessões de { $agent }…
 
 linux.agents.cli.helpwarning = use isto só para sessões em que quem digita é você. evite se outra ferramenta conduz ou encapsula o Claude Code ou o Codex aqui, porque a entrada automatizada parece igual à sua.
 
-linux.agents.cli.nonefound = nenhum registro de sessão do Claude Code ou do Codex nos lugares de sempre.
+linux.agents.cli.nonefound = nenhum registro de sessão do Claude Code ou do Codex encontrado nos lugares de sempre.
 
-linux.agents.cli.notdetected = nenhum registro de sessão de { $agent } no lugar de sempre.
+linux.agents.cli.notdetected = nenhum registro de sessão de { $agent } encontrado no lugar de sempre.
 
 linux.agents.cli.offabout = desativar uma fonte de agente de programação
 
@@ -204,7 +204,7 @@ linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }{ $value1 } de p�
 
 linux.browser.status.chromeedge = Chrome ou Edge
 
-linux.browser.status.ifyouhaventyet = { $ws1 }se ainda não adicionou, adicione a extensão solstone a { $served }: { $url }
+linux.browser.status.ifyouhaventyet = { $ws1 }se ainda não adicionou, adicione a extensão solstone ao { $served }: { $url }
 
 linux.browser.status.n0kb = { $value1 } KB
 
@@ -270,7 +270,7 @@ linux.cli.linkedprivatestateisalreadyinuse = O estado privado vinculado já est�
 
 linux.cli.missingexecutabledirectory = diretório do executável ausente
 
-linux.cli.moveexistingsolstonetmuxinto = transferir para este app um solstone para { $command0 } que já existe
+linux.cli.moveexistingsolstonetmuxinto = transferir para este app um solstone for { $command0 } que já existe
 
 linux.cli.nosessionbussothereisnodesktoptosetupx = sem barramento de sessão, então não há área de trabalho para configurar: { $error }
 
@@ -358,7 +358,7 @@ linux.clipboard.agentinstructions = app solstone para linux (repositório: { $re
 
 linux.control.screenandaudioneedyourdesktopsession = tela e áudio: precisam da sua sessão de área de trabalho, e nenhuma está em execução
 
-linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }o solstone para { $literal2 } tinha sido parado, então o terminal permanece desativado
+linux.control.solstonefortmuxhadbeenstoppedso = { $ws1 }o solstone for { $literal2 } tinha sido parado, então o terminal permanece desativado
 
 linux.control.terminalhistorycontinued = { $ws1 }histórico do terminal: continuado
 
@@ -584,7 +584,7 @@ linux.copy.markunavailable = marca indisponível
 
 linux.copy.moveit = mover
 
-linux.copy.movesolstonetmux = transferir para cá o solstone para { $literal1 }?
+linux.copy.movesolstonetmux = transferir para cá o solstone for { $literal1 }?
 
 linux.copy.needahandreachahumanwerehappytohelp = precisa de ajuda? fale com a gente. ajudamos com prazer.
 
@@ -822,7 +822,7 @@ linux.copy.startthesolstoneapp = iniciar o app solstone
 
 linux.copy.statusunavailable = estado indisponível
 
-linux.copy.syncingjournal = sincronizando para o seu diário…
+linux.copy.syncingjournal = sincronizando com o seu diário…
 
 linux.copy.takestmuxsessionsallit = recebe as suas sessões de { $literal1 }, e tudo vai para o seu diário. precisa de { $literal1 } neste computador, e funciona via { $literal2 } e sem área de trabalho.
 
@@ -860,7 +860,7 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = a janela precisa do { $lit
 
 linux.copy.thisisjournal = este é o seu diário
 
-linux.copy.thismovessolstonetmuxinto = isto move para este app o solstone para { $literal1 }, e ele para de vez. o que ainda aguarda vai para o seu diário por este app, e o que não pode ir permanece neste computador. se este app ainda não está pareado, ele pareia com o diário que o solstone para { $literal1 } usa.
+linux.copy.thismovessolstonetmuxinto = isto move para este app o solstone for { $literal1 }, e ele para de vez. o que ainda aguarda vai para o seu diário por este app, e o que não pode ir permanece neste computador. se este app ainda não está pareado, ele pareia com o diário que o solstone for { $literal1 } usa.
 
 linux.copy.thisstartsthesolstoneappnow = isto inicia o app solstone agora. abrir só esta janela não inicia a recepção.
 
@@ -946,13 +946,13 @@ linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = não foi possível co
 
 linux.desktop.observercommandmustberoutedbytherunloopowne = o comando do observador precisa ser encaminhado pelo dono do run-loop
 
-linux.doctor.cantreachyourdesktopxlogoutandbackintore = não alcança a sua área de trabalho ({ $value1 }); saia e entre de novo para restaurá-la
+linux.doctor.cantreachyourdesktopxlogoutandbackintore = não alcança a sua área de trabalho ({ $value1 }); saia da sessão e entre de novo para restaurá-la
 
 linux.doctor.couldnotreachthesessionbustocheckthepaneli = não foi possível alcançar o barramento de sessão para verificar o ícone do painel
 
 linux.doctor.couldnotreadloginsessionsx = não foi possível ler as sessões de login: { $error }
 
-linux.doctor.couldnotstarttheprobex = não foi possível iniciar a sonda: { $error }
+linux.doctor.couldnotstarttheprobex = não foi possível iniciar a sondagem: { $error }
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } não definido; inicie { $literal2 } a partir da sessão gráfica { $literal3 }
 
@@ -1018,7 +1018,7 @@ linux.doctor.orgfreedesktopportaldesktopregisteredonsession = { $literal1 } regi
 
 linux.doctor.pipewiresrcvp8encandwebmmuxavailable = pipewiresrc, vp8enc e webmmux disponíveis
 
-linux.doctor.probepanickedinspectservicelogsandretry = a sonda entrou em pânico; inspecione os registros do serviço e tente novamente
+linux.doctor.probepanickedinspectservicelogsandretry = a sonda teve uma falha interna; inspecione os registros do serviço e tente novamente
 
 linux.doctor.pulseaudiocompatibleserverreachable = servidor compatível com { $literal1 } acessível
 
@@ -1026,19 +1026,19 @@ linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = servidor compatív
 
 linux.doctor.screenaudioanddesktopactivityareoff = a tela, o áudio e a atividade da área de trabalho estão desativados
 
-linux.doctor.sessionbusprobefailedxstartagraphicalsession = a sonda do barramento de sessão falhou: { $error }; inicie uma sessão gráfica e verifique se { $literal1 } está instalado
+linux.doctor.sessionbusprobefailedxstartagraphicalsession = a sondagem do barramento de sessão falhou: { $error }; inicie uma sessão gráfica e verifique se { $literal1 } está instalado
 
 linux.doctor.sessionbusunreachablexstartagraphicalsession = barramento de sessão inacessível: { $error }; inicie uma sessão gráfica e verifique se { $literal1 } está instalado
 
-linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } inacessível; execute dentro de uma sessão de usuário do systemd
+linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } inacessível; execute dentro de uma sessão do systemd da sua conta
 
-linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 } inacessível: { $error }; execute dentro de uma sessão de usuário do systemd
+linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 } inacessível: { $error }; execute dentro de uma sessão do systemd da sua conta
 
 linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = a extensão { $literal1 } está instalada, mas desativada; execute { $literal2 }
 
-linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = a extensão { $literal1 } está ativada, mas ainda sem ícone no painel; saia e entre de novo se continuar assim
+linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = a extensão { $literal1 } está ativada, mas ainda sem ícone no painel; saia da sessão e entre de novo se continuar assim
 
-linux.doctor.thepaneliconextensionisinstalledlogoutandba = a extensão do ícone do painel está instalada; saia e entre de novo para terminar
+linux.doctor.thepaneliconextensionisinstalledlogoutandba = a extensão do ícone do painel está instalada; saia da sessão e entre de novo para terminar
 
 linux.doctor.thisdesktopcanshowthepanelicon = esta área de trabalho pode mostrar o ícone do painel
 
@@ -1876,7 +1876,7 @@ linux.import.discovery.issueunavailable = não foi possível confirmar o seu di�
 
 linux.import.discovery.kindblogger = possível exportação do Blogger
 
-linux.import.discovery.kindchat = possível exportação de conversa
+linux.import.discovery.kindchat = possível exportação de chat
 
 linux.import.discovery.kindenex = possível exportação do Evernote
 
@@ -2724,7 +2724,7 @@ linux.shell.terminaltmuxmissing = { $literal1 } não foi encontrado.
 
 linux.shell.terminalunavailable = as sessões de terminal não podem iniciar agora.
 
-linux.shell.terminalwaitinglegacy = o solstone para { $literal1 } ainda está instalado.
+linux.shell.terminalwaitinglegacy = o solstone for { $literal1 } ainda está instalado.
 
 linux.shell.tileneedsattention = { $source } precisa de atenção
 
@@ -2744,7 +2744,7 @@ linux.state.terminalisoff = terminal desativado
 
 linux.state.tmuxnotfound = { $literal1 } não encontrado
 
-linux.state.waitingsolstonefortmuxisstillinstalled = aguardando: o solstone para { $literal1 } ainda está instalado. ative o terminal no app, ou execute `{ $literal2 } terminal on`, para transferi-lo
+linux.state.waitingsolstonefortmuxisstillinstalled = aguardando: o solstone for { $literal1 } ainda está instalado. ative o terminal no app, ou execute `{ $literal2 } terminal on`, para transferi-lo
 
 linux.status.browsernobrowserconnected = navegador: nenhum navegador conectado
 
@@ -2763,9 +2763,9 @@ linux.sync.checkingjournal = verificando o diário...
 linux.sync.checkingx = verificando { $day }...
 
 linux.sync.probefailednextinxs = { $count ->
-    [one] a sonda falhou, a próxima em { $count } segundo
-    [many] a sonda falhou, a próxima em { $count } de segundos
-   *[other] a sonda falhou, a próxima em { $count } segundos
+    [one] a sondagem falhou, a próxima em { $count } segundo
+    [many] a sondagem falhou, a próxima em { $count } de segundos
+   *[other] a sondagem falhou, a próxima em { $count } segundos
 }
 
 linux.sync.probingjournal = sondando o diário...
@@ -2775,9 +2775,9 @@ linux.sync.syncing = sincronizando...
 linux.sync.uploadingx = enviando { $segment-key }
 
 linux.sync.xsuntilprobe = { $count ->
-    [one] { $count } segundo até a sonda
-    [many] { $count } de segundos até a sonda
-   *[other] { $count } segundos até a sonda
+    [one] { $count } segundo até a sondagem
+    [many] { $count } de segundos até a sondagem
+   *[other] { $count } segundos até a sondagem
 }
 
 linux.synchealth.ifyourecentlyresetjournal = se você redefiniu o seu diário há pouco, pareie este dispositivo de novo.
@@ -2796,7 +2796,7 @@ linux.terminal.control.bringold = transferindo o que aguarda
 
 linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } o app solstone não está em execução; isto passa a valer quando ele iniciar.
 
-linux.terminal.control.couldnotmovesolstonetmux = não foi possível mover para este app o solstone para { $literal1 }: { $error }
+linux.terminal.control.couldnotmovesolstonetmux = não foi possível mover para este app o solstone for { $literal1 }: { $error }
 
 linux.terminal.control.couldnotreachsolstoneapp = não foi possível alcançar o app solstone: { $error }
 
@@ -2816,19 +2816,19 @@ linux.terminal.control.morethanoneoldpairing = { $ws1 }mais de um pareamento ant
 
 linux.terminal.control.moving = movendo para este app o solstone for tmux.
 
-linux.terminal.control.movingsolstonetmuxneedsok = a transferência do solstone para { $literal1 } precisa da sua confirmação. execute isto em um terminal, ou acrescente --yes a `terminal adopt-{ $literal1 }`.
+linux.terminal.control.movingsolstonetmuxneedsok = a transferência do solstone for { $literal1 } precisa da sua confirmação. execute isto em um terminal, ou acrescente --yes a `terminal adopt-{ $literal1 }`.
 
-linux.terminal.control.movingsolstonetmuxphase = { $ws1 }movendo para este app o solstone para { $literal2 }: { $phase }
+linux.terminal.control.movingsolstonetmuxphase = { $ws1 }movendo para este app o solstone for { $literal2 }: { $phase }
 
 linux.terminal.control.newterminalhistoryfromhere = { $ws1 }histórico de terminal novo a partir daqui, e o que já está no seu diário permanece ({ $reason })
 
-linux.terminal.control.nosolstonetmuxmove = não há solstone para { $literal1 } a mover para este app.
+linux.terminal.control.nosolstonetmuxmove = não há solstone for { $literal1 } a mover para este app.
 
 linux.terminal.control.oldsegmentsheldback = { $ws1 }{ $value1 } segmento(s) antigo(s) retido(s)
 
 linux.terminal.control.problem = { $ws1 }problema: { $value1 }
 
-linux.terminal.control.recordmovingsolstonetmuxcan = o registro da transferência do solstone para { $literal1 } não pode ser lido: { $value1 }. fale com o suporte e não o exclua.
+linux.terminal.control.recordmovingsolstonetmuxcan = o registro da transferência do solstone for { $literal1 } não pode ser lido: { $value1 }. fale com o suporte e não o exclua.
 
 linux.terminal.control.screenaudiorestartappafter = tela e áudio: reinicie o app depois de entrar na sessão da área de trabalho aqui
 
@@ -2838,7 +2838,7 @@ linux.terminal.control.screenison = tela, áudio e atividade da área de trabalh
 
 linux.terminal.control.screenoffstatus = tela, áudio e atividade da área de trabalho: desativados
 
-linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $value1 } segmento(s) do solstone para { $literal2 } aguardando envio
+linux.terminal.control.segmentsfromsolstonetmux = { $ws1 }{ $value1 } segmento(s) do solstone for { $literal2 } aguardando envio
 
 linux.terminal.control.segmentsheld = { $ws1 }{ $value1 } segmento(s) retido(s)
 
@@ -2850,21 +2850,21 @@ linux.terminal.control.solstoneappdidnotanswer2 = o app solstone não respondeu,
 
 linux.terminal.control.solstoneappisstartingtry = o app solstone está iniciando; tente novamente em um instante.
 
-linux.terminal.control.solstoneappisstillmoving = o app solstone ainda está movendo para este app o solstone para { $literal1 }; ele termina por conta própria.
+linux.terminal.control.solstoneappisstillmoving = o app solstone ainda está movendo para este app o solstone for { $literal1 }; ele termina por conta própria.
 
-linux.terminal.control.solstoneappneedsrestartingbefore = o app solstone precisa reiniciar antes de poder mover para este app o solstone para { $literal1 }.
+linux.terminal.control.solstoneappneedsrestartingbefore = o app solstone precisa reiniciar antes de poder mover para este app o solstone for { $literal1 }.
 
-linux.terminal.control.solstonetmuxhasalreadymoved = o solstone para { $literal1 } já foi movido para este app.
+linux.terminal.control.solstonetmuxhasalreadymoved = o solstone for { $literal1 } já foi movido para este app.
 
-linux.terminal.control.solstonetmuxhasmoved = o solstone para { $literal1 } foi movido para este app.
+linux.terminal.control.solstonetmuxhasmoved = o solstone for { $literal1 } foi movido para este app.
 
-linux.terminal.control.solstonetmuxhasmovedsolstone = o solstone para { $literal1 } foi movido para este app. o app solstone termina o resto quando inicia.
+linux.terminal.control.solstonetmuxhasmovedsolstone = o solstone for { $literal1 } foi movido para este app. o app solstone termina o resto quando inicia.
 
-linux.terminal.control.solstonetmuxisstillinstalled = o solstone para { $literal1 } ainda está instalado neste computador, então o terminal fica desativado por enquanto
+linux.terminal.control.solstonetmuxisstillinstalled = o solstone for { $literal1 } ainda está instalado neste computador, então o terminal fica desativado por enquanto
 
 linux.terminal.control.stopold = parando o app antigo
 
-linux.terminal.control.thismovessolstonetmuxinto = isto move para este app o solstone para { $literal1 }, e ele para de vez. o que ele ainda tem aguardando vai para o seu diário por este app, e o que não pode ir permanece neste computador. se este app ainda não está pareado, ele pareia com o diário que o solstone para { $literal1 } usa. mover agora? [y/N]
+linux.terminal.control.thismovessolstonetmuxinto = isto move para este app o solstone for { $literal1 }, e ele para de vez. o que ele ainda tem aguardando vai para o seu diário por este app, e o que não pode ir permanece neste computador. se este app ainda não está pareado, ele pareia com o diário que o solstone for { $literal1 } usa. mover agora? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
 
@@ -2878,7 +2878,7 @@ linux.terminal.state.stoppedbyerrorrestartingerror = parado por um erro, reinici
 
 linux.terminal.takeover.couldnotremoveerror = não foi possível remover { $value1 }: { $error }
 
-linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } não é o serviço do solstone para { $literal1 }, então nada foi alterado.
+linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } não é o serviço do solstone for { $literal1 }, então nada foi alterado.
 
 linux.terminal.takeoverrunner.couldnotsaveterminalsettings = não foi possível salvar as configurações do terminal: { $error }
 
@@ -3253,9 +3253,9 @@ linux.window.takeoutphotos.cancelconfirm.heading = parar de importar fotos?
 linux.window.takeoutphotos.cancelconfirm.keepgoing = continuar
 
 linux.window.takeoutphotos.cancelconfirm.matched = { $count ->
-    [one] { $display } foto já correspondeu a uma foto no seu diário e permanece vinculada.
-    [many] { $display } de fotos já corresponderam a fotos no seu diário e permanecem vinculadas.
-   *[other] { $display } fotos já corresponderam a fotos no seu diário e permanecem vinculadas.
+    [one] { $display } foto já correspondeu a uma foto no seu diário e permanece ligada.
+    [many] { $display } de fotos já corresponderam a fotos no seu diário e permanecem ligadas.
+   *[other] { $display } fotos já corresponderam a fotos no seu diário e permanecem ligadas.
 }
 
 linux.window.takeoutphotos.cancelconfirm.received = { $count ->
@@ -3305,17 +3305,17 @@ linux.window.takeoutphotos.completed.maincopyplain = a sua exportação permanec
 linux.window.takeoutphotos.completed.maincopyreceived = a sua exportação continua onde está, como a sua cópia principal. você pode revisar esta importação ou excluir fotos individuais no seu diário.
 
 linux.window.takeoutphotos.completed.matched.allbody = { $count ->
-    [one] a { $display } foto escolhida correspondeu a uma foto que já está no seu diário e foi vinculada sem adicionar outra cópia.
-    [many] todas as { $display } de fotos escolhidas corresponderam a fotos que já estão no seu diário e foram vinculadas sem adicionar outra cópia.
-   *[other] todas as { $display } fotos escolhidas corresponderam a fotos que já estão no seu diário e foram vinculadas sem adicionar outra cópia.
+    [one] a { $display } foto escolhida correspondeu a uma foto que já está no seu diário e foi ligada sem adicionar outra cópia.
+    [many] todas as { $display } de fotos escolhidas corresponderam a fotos que já estão no seu diário e foram ligadas sem adicionar outra cópia.
+   *[other] todas as { $display } fotos escolhidas corresponderam a fotos que já estão no seu diário e foram ligadas sem adicionar outra cópia.
 }
 
 linux.window.takeoutphotos.completed.matched.heading = fotos do Google Takeout correspondentes
 
 linux.window.takeoutphotos.completed.matched.partialbody = { $count ->
-    [one] { $display } foto escolhida correspondeu a uma foto que já está no seu diário e foi vinculada sem adicionar outra cópia.
-    [many] { $display } de fotos escolhidas corresponderam a fotos que já estão no seu diário e foram vinculadas sem adicionar outra cópia.
-   *[other] { $display } fotos escolhidas corresponderam a fotos que já estão no seu diário e foram vinculadas sem adicionar outra cópia.
+    [one] { $display } foto escolhida correspondeu a uma foto que já está no seu diário e foi ligada sem adicionar outra cópia.
+    [many] { $display } de fotos escolhidas corresponderam a fotos que já estão no seu diário e foram ligadas sem adicionar outra cópia.
+   *[other] { $display } fotos escolhidas corresponderam a fotos que já estão no seu diário e foram ligadas sem adicionar outra cópia.
 }
 
 linux.window.takeoutphotos.completed.otherleftout = { $count ->
@@ -3325,9 +3325,9 @@ linux.window.takeoutphotos.completed.otherleftout = { $count ->
 }
 
 linux.window.takeoutphotos.completed.othermatched = { $count ->
-    [one] { $display } outra foto escolhida correspondeu a uma foto que já está no seu diário e foi vinculada sem adicionar outra cópia.
-    [many] { $display } de outras fotos escolhidas corresponderam a fotos que já estão no seu diário e foram vinculadas sem adicionar outra cópia.
-   *[other] { $display } outras fotos escolhidas corresponderam a fotos que já estão no seu diário e foram vinculadas sem adicionar outra cópia.
+    [one] { $display } outra foto escolhida correspondeu a uma foto que já está no seu diário e foi ligada sem adicionar outra cópia.
+    [many] { $display } de outras fotos escolhidas corresponderam a fotos que já estão no seu diário e foram ligadas sem adicionar outra cópia.
+   *[other] { $display } outras fotos escolhidas corresponderam a fotos que já estão no seu diário e foram ligadas sem adicionar outra cópia.
 }
 
 linux.window.takeoutphotos.completed.othersuppressed = { $count ->
@@ -3631,9 +3631,9 @@ linux.window.takeoutphotos.recap.leftout = { $count ->
 }
 
 linux.window.takeoutphotos.recap.matched = { $count ->
-    [one] { $display } foto escolhida correspondeu a uma foto que já está no seu diário e permanece vinculada.
-    [many] { $display } de fotos escolhidas corresponderam a fotos que já estão no seu diário e permanecem vinculadas.
-   *[other] { $display } fotos escolhidas corresponderam a fotos que já estão no seu diário e permanecem vinculadas.
+    [one] { $display } foto escolhida correspondeu a uma foto que já está no seu diário e permanece ligada.
+    [many] { $display } de fotos escolhidas corresponderam a fotos que já estão no seu diário e permanecem ligadas.
+   *[other] { $display } fotos escolhidas corresponderam a fotos que já estão no seu diário e permanecem ligadas.
 }
 
 linux.window.takeoutphotos.recap.none = nenhuma foto nova chegou ainda.
@@ -3719,9 +3719,9 @@ linux.window.takeoutphotos.transfer.availability = as fotos que o seu diário gu
 linux.window.takeoutphotos.transfer.heading = importando as fotos escolhidas…
 
 linux.window.takeoutphotos.transfer.linked = { $count ->
-    [one] { $display } foto correspondeu a uma foto que já está no seu diário e foi vinculada sem adicionar outra cópia.
-    [many] { $display } de fotos corresponderam a fotos que já estão no seu diário e foram vinculadas sem adicionar outra cópia.
-   *[other] { $display } fotos corresponderam a fotos que já estão no seu diário e foram vinculadas sem adicionar outra cópia.
+    [one] { $display } foto correspondeu a uma foto que já está no seu diário e foi ligada sem adicionar outra cópia.
+    [many] { $display } de fotos corresponderam a fotos que já estão no seu diário e foram ligadas sem adicionar outra cópia.
+   *[other] { $display } fotos corresponderam a fotos que já estão no seu diário e foram ligadas sem adicionar outra cópia.
 }
 
 linux.window.takeoutphotos.transfer.progressarrived = { $count ->
@@ -3764,7 +3764,7 @@ linux.window.terminalrestarting = a recepção do terminal não conseguiu contin
 
 linux.window.terminaltmuxmissing = não foi possível encontrar { $literal1 } neste computador. instale { $literal1 } e depois escolha tentar novamente.
 
-linux.window.terminalwaitinglegacy = o solstone para { $literal1 } ainda está instalado. execute { $literal2 } terminal on em um terminal para transferi-lo para este app.
+linux.window.terminalwaitinglegacy = o solstone for { $literal1 } ainda está instalado. execute { $literal2 } terminal on em um terminal para transferi-lo para este app.
 
 linux.window.thecopyisalreadygonesothis = a cópia já não está aqui, então isto só a tira daqui.
 

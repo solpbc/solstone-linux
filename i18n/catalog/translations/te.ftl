@@ -122,9 +122,9 @@ linux.copy.availablelogsareshownbelowcheckthenotesforg = అందుబాట�
 
 linux.copy.cancelpairing = పెయిరింగ్ రద్దు చేయండి
 
-linux.copy.checkingstatus = స్థితిని సరిచూస్తోంది…
+linux.copy.checkingstatus = స్థితిని తనిఖీ చేస్తోంది…
 
-linux.copy.checkstatus = స్థితిని సరిచూడండి
+linux.copy.checkstatus = స్థితిని తనిఖీ చేయండి
 
 linux.copy.choose = ఎంచుకోండి
 
@@ -148,13 +148,13 @@ linux.copy.connectjournal = మీ జర్నల్‌తో కనెక్�
 
 linux.copy.copysaved = కాపీ సేవ్ అయింది.
 
-linux.copy.couldntcheckwhetherallyoursettingsweresaved = మీ సెట్టింగ్‌లన్నీ సేవ్ అయ్యాయో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు వాటిని మళ్ళీ చదవండి.
+linux.copy.couldntcheckwhetherallyoursettingsweresaved = మీ సెట్టింగ్‌లన్నీ సేవ్ అయ్యాయో తనిఖీ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు వాటిని మళ్ళీ చదవండి.
 
-linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = స్వీకరణ పాజ్ అయిందో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని సరిచూడండి.
+linux.copy.couldntcheckwhetherintakepausedcheckstatusbe = స్వీకరణ పాజ్ అయిందో తనిఖీ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని తనిఖీ చేయండి.
 
-linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = స్వీకరణ కొనసాగిందో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని సరిచూడండి.
+linux.copy.couldntcheckwhetherintakeresumedcheckstatusb = స్వీకరణ కొనసాగిందో తనిఖీ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని తనిఖీ చేయండి.
 
-linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = పెయిరింగ్ పూర్తయిందో సరిచూడలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని సరిచూడండి.
+linux.copy.couldntcheckwhetherpairingfinishedcheckstatus = పెయిరింగ్ పూర్తయిందో తనిఖీ చేయలేకపోయింది. మళ్ళీ ప్రయత్నించే ముందు స్థితిని తనిఖీ చేయండి.
 
 linux.copy.couldntopenthatlinkvisitsupportsolstoneappo = ఆ లింక్‌ను తెరవలేకపోయింది. { $literal1 } చూడండి, లేదా ఇమెయిల్ పంపండి: { $literal2 }.
 
@@ -270,7 +270,7 @@ linux.copy.journalsetuppreparing = మీ జర్నల్ సిద్ధమ�
 
 linux.copy.keepdesktopactivityonwhilepaused = పాజ్ అయి ఉన్నప్పుడు డెస్క్‌టాప్ కార్యకలాపం ఆన్‌లో ఉంచండి
 
-linux.copy.lastchecked = చివరిసారి సరిచూసింది
+linux.copy.lastchecked = చివరిసారి తనిఖీ చేసింది
 
 linux.copy.lastdelivery = చివరి చేరవేత
 
@@ -384,7 +384,7 @@ linux.copy.resuming = కొనసాగుతోంది…
 
 linux.copy.s1 = స్క్రీన్‌షాట్‌లు
 
-linux.copy.s10counting = సరిచూస్తోంది…
+linux.copy.s10counting = తనిఖీ చేస్తోంది…
 
 linux.copy.s10today = ఈ రోజు నుండి ప్రారంభించండి
 
@@ -504,7 +504,7 @@ linux.copy.thesetakeeffectthenexttimethesolstoneappsta = ఇవి solstone య�
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = solstone యాప్ ఇప్పుడు మీ జర్నల్‌కు కనెక్ట్ కాగలదు.
 
-linux.copy.thesolstoneapphasntansweredyetcheckforades = solstone యాప్ ఇంకా సమాధానం ఇవ్వలేదు. డెస్క్‌టాప్ పంచుకునే డైలాగ్ ఉందో చూడండి, తర్వాత స్థితిని సరిచూడండి.
+linux.copy.thesolstoneapphasntansweredyetcheckforades = solstone యాప్ ఇంకా సమాధానం ఇవ్వలేదు. డెస్క్‌టాప్ పంచుకునే డైలాగ్ ఉందో చూడండి, తర్వాత స్థితిని తనిఖీ చేయండి.
 
 linux.copy.thesolstoneapprestartedwithyoursavedsettings = మీరు సేవ్ చేసిన సెట్టింగ్‌లతో solstone యాప్ రీస్టార్ట్ అయింది.
 
@@ -596,7 +596,7 @@ linux.desktop.observercommandmustberoutedbytherunloopowne = observer కమా�
 
 linux.doctor.cantreachyourdesktopxlogoutandbackintore = మీ డెస్క్‌టాప్‌ను చేరలేకపోయింది ({ $value1 }). దాన్ని రీస్టోర్ చేయడానికి లాగ్ అవుట్ చేసి మళ్ళీ లాగిన్ చేయండి.
 
-linux.doctor.couldnotreachthesessionbustocheckthepaneli = ప్యానెల్ ఐకాన్‌ను సరిచూడటానికి సెషన్ బస్‌ను చేరలేకపోయింది
+linux.doctor.couldnotreachthesessionbustocheckthepaneli = ప్యానెల్ ఐకాన్‌ను తనిఖీ చేయడానికి సెషన్ బస్‌ను చేరలేకపోయింది
 
 linux.doctor.couldnotreadloginsessionsx = లాగిన్ సెషన్‌లను చదవలేకపోయింది: { $error }
 
@@ -876,7 +876,7 @@ linux.pair.whenyourereadyrunsolstonelinuxconfirm = మీరు సిద్ధ�
 
 linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = ఈ మార్క్ మీ జర్నల్ చూపించే మార్క్‌తో సరిపోలడం లేదని మీరు చెప్పారు. అందుకే ఈ కంప్యూటర్ పెయిర్ కాలేదు. ఇది ఉంచినది ఏదీ ఈ లింక్ ద్వారా ఆ జర్నల్‌కు చేరలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుంచి కొత్త పెయిరింగ్ లింక్ తీసుకొని సెటప్ మళ్ళీ రన్ చేయండి. లేదా { $literal1 }కు ఈమెయిల్ పంపండి, మేము సహాయం చేస్తాం.
 
-linux.panel.couldnotreachthedesktoptocheckwhatitneeds = దానికి ఏమి కావాలో సరిచూడటానికి డెస్క్‌టాప్‌ను చేరలేకపోయింది
+linux.panel.couldnotreachthedesktoptocheckwhatitneeds = దానికి ఏమి కావాలో తనిఖీ చేయడానికి డెస్క్‌టాప్‌ను చేరలేకపోయింది
 
 linux.panel.couldnotreachthesolstoneappx = solstone యాప్‌ను చేరలేకపోయింది: { $reason }
 
@@ -1046,9 +1046,9 @@ linux.status.heldxsegmentsnotsent = నిలిచి ఉన్న సెగ్
 
 linux.status.heldxsegmentsnotsentoldestxd = నిలిచి ఉన్న సెగ్మెంట్‌లు పంపలేదు: { $value1 }. పాతదాని వయసు: { $value2 } రోజులు
 
-linux.sync.checkingjournal = జర్నల్‌ను సరిచూస్తోంది...
+linux.sync.checkingjournal = జర్నల్‌ను తనిఖీ చేస్తోంది...
 
-linux.sync.checkingx = { $day } సరిచూస్తోంది...
+linux.sync.checkingx = { $day }ను తనిఖీ చేస్తోంది...
 
 linux.sync.probingjournal = జర్నల్‌ను ప్రోబ్ చేస్తోంది...
 
@@ -1140,7 +1140,7 @@ linux.tray.aboutsolstone = solstone గురించి
 
 linux.tray.cachexmb = కాష్: { $value1 } MB
 
-linux.tray.cantcheckwhichsessionisinfront = స్క్రీన్‌పై ఏ సెషన్ ఉందో సరిచూడలేకపోయింది
+linux.tray.cantcheckwhichsessionisinfront = స్క్రీన్‌పై ఏ సెషన్ ఉందో తనిఖీ చేయలేకపోయింది
 
 linux.tray.cantreachyourdesktop = మీ డెస్క్‌టాప్‌ను చేరలేకపోయింది
 
@@ -1202,7 +1202,7 @@ linux.window.browsersgap = పేజీలు solstone ఎక్స్‌టె�
 
 linux.window.cancel = రద్దు చేయండి
 
-linux.window.checkingyourjournal = మీ జర్నల్‌ను సరిచూస్తోంది.
+linux.window.checkingyourjournal = మీ జర్నల్‌ను తనిఖీ చేస్తోంది.
 
 linux.window.choosefiles = ఫైల్‌లు ఎంచుకోండి…
 
@@ -1266,7 +1266,7 @@ linux.window.screenaudiostillon = ఆడియో ఇంకా ఆన్‌ల�
 
 linux.window.screenbreath = మీ జర్నల్ కోసం మీ స్క్రీన్‌పై ఉన్నదాన్ని solstone యాప్ స్వీకరిస్తుంది. మీరు కింద ఆఫ్ చేస్తేనే తప్ప, డెస్క్‌టాప్ కార్యకలాపం స్క్రీన్‌తోనే స్టార్ట్ అవుతుంది.
 
-linux.window.screenloginunavailable = స్క్రీన్‌పై ఏ సెషన్ ఉందో సరిచూడలేకపోయింది.
+linux.window.screenloginunavailable = స్క్రీన్‌పై ఏ సెషన్ ఉందో తనిఖీ చేయలేకపోయింది.
 
 linux.window.screenmissingelements = స్క్రీన్ స్వీకరణ స్టార్ట్ కాలేదు: { $literal1 } లో { $elements } లేవు. ప్యాకేజీ మేనేజర్‌తో { $literal1 } { $literal2 }, good మరియు base ప్లగిన్‌లు ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 
@@ -1561,7 +1561,7 @@ linux.shell.settingup = సెటప్ చేస్తోంది
 
 linux.shell.readytosetup = సెటప్ చేయడానికి సిద్ధంగా ఉంది
 
-linux.shell.checking = సరిచూస్తోంది…
+linux.shell.checking = తనిఖీ చేస్తోంది…
 
 linux.shell.withaudioactivity = ఆడియో, స్క్రీన్ కార్యకలాపంతో
 
@@ -1882,7 +1882,7 @@ linux.import.sizegb = { $size } GB
 
 linux.import.paused = పాజ్ అయి ఉంది
 
-linux.import.checkingfile = ఫైల్‌ను సరిచూస్తోంది
+linux.import.checkingfile = ఫైల్‌ను తనిఖీ చేస్తోంది
 
 linux.import.progressof = మొత్తం { $total }లో { $sent }
 
@@ -1890,7 +1890,7 @@ linux.import.progressofmore = మొత్తం { $total }లో { $sent } · �
 
 linux.import.progresspercent = మొత్తం { $total }లో { $sent } ({ $percent }%)
 
-linux.import.checkingdetail = పూర్తి ఫైల్‌ను సరిచూస్తోంది
+linux.import.checkingdetail = పూర్తి ఫైల్‌ను తనిఖీ చేస్తోంది
 
 linux.import.pauseddetail = మొత్తం { $total }లో { $sent } వద్ద పాజ్ అయింది. మీ జర్నల్ సిద్ధంగా ఉన్నప్పుడు ఇక్కడి నుండే కొనసాగుతుంది.
 
@@ -2031,7 +2031,7 @@ linux.folders.facetoffline = మీ జర్నల్ ఆఫ్‌లైన్�
 
 linux.folders.preview = ప్రివ్యూ
 
-linux.folders.checkingfolder = ఈ ఫోల్డర్‌ను సరిచూస్తోంది…
+linux.folders.checkingfolder = ఈ ఫోల్డర్‌ను తనిఖీ చేస్తోంది…
 
 linux.folders.previewspan = { $count } అంశాలు · { $start } నుండి { $end } వరకు
 
@@ -2163,7 +2163,7 @@ linux.addmore.browseall = మీ జర్నల్‌లో అన్ని ద
 
 linux.addmore.browsealldesc = జర్నల్‌లు, బ్లాగ్‌లు, AI చాట్‌లు, నోట్‌లు, శరీరం
 
-linux.addmore.checkingstatusnote = స్థితిని సరిచూస్తోంది…
+linux.addmore.checkingstatusnote = స్థితిని తనిఖీ చేస్తోంది…
 
 linux.addmore.choosefiles = ఈ కంప్యూటర్‌లో ఫైళ్లను ఎంచుకోండి
 
@@ -2177,7 +2177,7 @@ linux.addmore.guide = గైడ్
 
 linux.addmore.includesfamily = ఇందులో { $member } ఉంది
 
-linux.addmore.loadingnote = మీ జర్నల్‌ను సరిచూస్తోంది…
+linux.addmore.loadingnote = మీ జర్నల్‌ను తనిఖీ చేస్తోంది…
 
 linux.addmore.localbrowsersdesc = మీ బ్రౌజర్‌లలో మీరు అనుమతించిన సైట్‌ల పేజీలు
 
@@ -2225,7 +2225,7 @@ linux.addmore.unsupportednote = జర్నల్ మూలాలు, దిగ
 
 linux.addmore.usedon = { $devices } లో వాడుకలో ఉంది
 
-linux.copy.heldinvitechecking = సరిచూస్తోంది…
+linux.copy.heldinvitechecking = తనిఖీ చేస్తోంది…
 
 linux.copy.heldinvitediscard = ఆహ్వానం వదలండి
 
@@ -2237,11 +2237,11 @@ linux.copy.heldinvitenotreadybody = మీ జర్నల్ ఇంకా స�
 
 linux.copy.heldinvitenotreadytitle = మీ జర్నల్ ఇంకా సిద్ధంగా లేదు
 
-linux.copy.heldinvitestillneedsupdate = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
+linux.copy.heldinvitestillneedsupdate = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
 
-linux.copy.heldinvitestillnotready = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
+linux.copy.heldinvitestillnotready = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
 
-linux.copy.heldinviteunreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+linux.copy.heldinviteunreachable = ఇప్పుడు మీ జర్నల్‌ను తనిఖీ చేయలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
 linux.home.addmoresub = ఈ కంప్యూటర్, మీ జర్నల్, దిగుమతులు
 
@@ -2418,11 +2418,11 @@ linux.import.discovery.actioncancel = రద్దు చేయండి
 
 linux.import.discovery.actioncheckagain = మళ్ళీ తనిఖీ చేయండి
 
-linux.import.discovery.actioncheckanother = మరో ఫోల్డర్ తనిఖీ చేయండి…
+linux.import.discovery.actioncheckanother = మరో ఫోల్డర్‌ను తనిఖీ చేయండి…
 
 linux.import.discovery.actioncheckdefault = { $folder } ఫోల్డర్‌ను తనిఖీ చేయండి
 
-linux.import.discovery.actionchecknow = ఇప్పుడే తనిఖీ చేయండి
+linux.import.discovery.actionchecknow = ఇప్పుడు తనిఖీ చేయండి
 
 linux.import.discovery.actionchooseanother = మరో ఫోల్డర్ ఎంచుకోండి…
 
@@ -2518,7 +2518,7 @@ linux.import.discovery.emptypartial = { $folder }లో మద్దతు ఉ�
 
 linux.import.discovery.heading = ఎగుమతులను కనుగొనండి
 
-linux.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన్ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+linux.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన్ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను సరిచూడండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
 linux.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను సమీక్షించి మళ్ళీ ఎంచుకోండి.
 
@@ -2526,7 +2526,7 @@ linux.import.discovery.issuefailed = ఈ అంశాన్ని దిగు�
 
 linux.import.discovery.issuegone = ఆ అంశం ఇక { $folder }లో లేదు. జాబితాను రిఫ్రెష్ చేయడానికి మళ్ళీ తనిఖీ చేయండి.
 
-linux.import.discovery.issueunavailable = ఈ దిగుమతి కోసం మీ జర్నల్‌ను నిర్ధారించడం సాధ్యం కాలేదు. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
+linux.import.discovery.issueunavailable = ఈ దిగుమతి కోసం మీ జర్నల్‌ను నిర్ధారించడం సాధ్యం కాలేదు. మీ జర్నల్ కనెక్షన్‌ను సరిచూసి మళ్ళీ ప్రయత్నించండి.
 
 linux.import.discovery.kindblogger = సంభావ్య Blogger ఎగుమతి
 
@@ -2566,15 +2566,15 @@ linux.import.discovery.mixedcaveatphotosdualkeepblogger = మొత్తం ఫ
 linux.import.discovery.mixedcaveatphotosnoteskeep = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 linux.import.discovery.mixedcaveatphotosnotesblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 linux.import.discovery.mixedcaveatphotosnoteskeepblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 linux.import.discovery.confirmbtnsendentire = మొత్తం ఫైల్ పంపండి
 
-linux.import.discovery.onetimeaccess = solstone యాప్ { $folder } ఫోల్డర్‌ను తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+linux.import.discovery.onetimeaccess = solstone యాప్ { $folder } ఫోల్డర్‌ను తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను సరిచూడండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
 linux.import.discovery.onetimecloudbody = ఈ కంప్యూటర్‌లోని మరో ఫోల్డర్‌ను ప్రయత్నించండి లేదా ఎగుమతి ఫైల్‌ను మీరే ఎంచుకోండి.
 
@@ -2831,15 +2831,15 @@ linux.window.takeoutphotos.details.unsupported = { $count ->
     [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
    *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
 }
-linux.window.takeoutphotos.empty.noeligible.body = ఈ ఎగుమతిలో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-linux.window.takeoutphotos.empty.noeligible.heading = సరిచూడటానికి అర్హమైన ఫోటోలు లేవు
+linux.window.takeoutphotos.empty.noeligible.body = ఈ ఎగుమతిలో తనిఖీ చేయడానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.empty.noeligible.heading = తనిఖీ చేయడానికి అర్హమైన ఫోటోలు లేవు
 linux.window.takeoutphotos.empty.nomemorable.body = { $count ->
-    [one] సరిచూసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-   *[other] సరిచూసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+    [one] తనిఖీ చేసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+   *[other] తనిఖీ చేసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 }
 linux.window.takeoutphotos.empty.nomemorable.heading = తీసుకురావడానికి గుర్తుండిపోయే ఫోటోలు లేవు
-linux.window.takeoutphotos.empty.nophotos.body = ఈ ఎగుమతిలో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-linux.window.takeoutphotos.empty.nophotos.heading = సరిచూడటానికి ఫోటోలు కనబడలేదు
+linux.window.takeoutphotos.empty.nophotos.body = ఈ ఎగుమతిలో తనిఖీ చేయడానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+linux.window.takeoutphotos.empty.nophotos.heading = తనిఖీ చేయడానికి ఫోటోలు కనబడలేదు
 linux.window.takeoutphotos.failed.archive.body = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
 linux.window.takeoutphotos.failed.archive.bodypartial = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 linux.window.takeoutphotos.failed.archive.heading = ఈ ఆర్కైవ్‌ను చదవలేకపోయింది
@@ -2869,7 +2869,7 @@ linux.window.takeoutphotos.how.b3 = మీరు నిర్ధారించ�
 linux.window.takeoutphotos.how.b4 = పంచుకున్న ఫోటోలలో మీరు ఫేవరెట్‌లుగా గుర్తించనివి చేరవు.
 linux.window.takeoutphotos.how.b5 = ఈ వెర్షన్ JPEG, PNG ఫోటోలను చదువుతుంది; వీడియోలను దాటవేస్తుంది, HEIC లాంటి ఇతర ఫోటో ఫార్మాట్‌లను దాటవేసి లెక్కిస్తుంది.
 linux.window.takeoutphotos.how.b6 = మీరు నిర్ధారించాక ఎంచుకున్న ఫోటోల కోసం TGZ ఆర్కైవ్‌లను లోకల్‌గా రెండోసారి చదవాల్సి ఉంటుంది.
-linux.window.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎగుమతిని సరిచూస్తూ ఉండదు.
+linux.window.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎగుమతిని తనిఖీ చేస్తూ ఉండదు.
 linux.window.takeoutphotos.how.trigger = స్కాన్ ఎలా పని చేస్తుంది
 linux.window.takeoutphotos.interrupted.changedheading = పాజ్ అయి ఉంది · ఎగుమతి మారింది
 linux.window.takeoutphotos.interrupted.changedscanbody = స్కాన్ జరుగుతున్నప్పుడు ఎగుమతి మారింది, కాబట్టి కొత్త స్కాన్ మొదలుపెట్టండి. మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు.
@@ -2958,8 +2958,8 @@ linux.window.takeoutphotos.scan.localdetail = ఫోటో వివరాలన
 linux.window.takeoutphotos.scan.localheading = మీ ఎగుమతిని ఉన్న చోటే స్కాన్ చేస్తోంది…
 linux.window.takeoutphotos.scan.partcounter = మొత్తం { $total } భాగాల్లో భాగం { $done }
 linux.window.takeoutphotos.scan.photoschecked = { $count ->
-    [one] 1 ఫోటో సరిచూసింది
-   *[other] { $display } ఫోటోలు సరిచూసింది
+    [one] 1 ఫోటో తనిఖీ అయింది
+   *[other] { $display } ఫోటోలు తనిఖీ అయ్యాయి
 }
 linux.window.takeoutphotos.scan.photosfound = { $count ->
     [one] 1 ఫోటో దొరికింది
@@ -3043,7 +3043,7 @@ linux.pair.abandonbody = మళ్ళీ మొదలుపెడితే ఈ �
 
 linux.pair.alreadypaired = ఈ కంప్యూటర్ ఇప్పటికే పెయిర్ అయి ఉంది. మీ ప్రస్తుత పెయిరింగ్ మారలేదు.
 
-linux.pair.checking = కనెక్షన్‌ను సరిచూస్తోంది…
+linux.pair.checking = కనెక్షన్‌ను తనిఖీ చేస్తోంది…
 
 linux.pair.cleared = ఈ కంప్యూటర్‌లోని పూర్తి కాని పెయిరింగ్ తీసివేయబడింది. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ పొందండి.
 
@@ -3115,8 +3115,8 @@ linux.pair.unreadable = మీ జర్నల్ మార్క్‌ను �
 linux.addmore.localclaudecodedesc = Claude Code లో మీరు టైప్ చేసినది, దానికి ముందరి జవాబు, ప్రతి సెషన్ చివరి జవాబు
 linux.addmore.localcodexdesc = Codex లో మీరు టైప్ చేసినది, దానికి ముందరి జవాబు, ప్రతి సెషన్ చివరి జవాబు
 linux.agents.automationwarning = మీరు స్వయంగా టైప్ చేసే సెషన్‌లకు మాత్రమే దీన్ని వాడండి. ఇక్కడ వేరే టూల్ { $agent } ఏజెంట్‌ను నడుపుతుంటే లేదా దాన్ని ర్యాప్ చేస్తుంటే దీన్ని వాడకండి, ఎందుకంటే ఆటోమేటెడ్ ఇన్‌పుట్ మీ ఇన్‌పుట్ లాగే కనిపిస్తుంది.
-linux.agents.checking = సెషన్‌లు సరిచూస్తోంది…
-linux.agents.checkingdetail = మీ { $agent } సెషన్‌లను సరిచూస్తోంది…
+linux.agents.checking = సెషన్‌లను తనిఖీ చేస్తోంది…
+linux.agents.checkingdetail = మీ { $agent } సెషన్‌లను తనిఖీ చేస్తోంది…
 linux.agents.choicehelper = "ఆన్‌లోనే ఉంచండి" ఎంచుకుంటే, మీ ప్రస్తుత చరిత్ర మీ జర్నల్‌లోకి వెళ్తుంది, కొత్త సెషన్‌ల కోసం ఆ మూలం ఆన్‌లోనే ఉంటుంది. "ఒక్కసారి దిగుమతి చేయండి" ఎంచుకుంటే, మీ ప్రస్తుత చరిత్రను ఒక్కసారి తీసుకువస్తారు, ఆ మూలం ఆఫ్‌లోనే ఉంటుంది.
 linux.agents.claudecodebreath = Claude Code లో మీరు టైప్ చేసినదాన్నీ, దానికి ముందరి జవాబునూ, సెషన్ 30 నిమిషాలు పని లేకుండా ఉన్న తర్వాత ప్రతి సెషన్ చివరి జవాబునూ solstone యాప్ స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది. టూల్ అవుట్‌పుట్, నాన్-ఇంటరాక్టివ్ లేదా SDK సెషన్‌లు మినహాయించబడతాయి. Claude Code ఉంచిన ట్రాన్స్క్రిప్ట్‌ల కంటే పాత ప్రాంప్ట్‌లు జవాబులు లేకుండా వస్తాయి.
 linux.agents.cli.about = Claude Code, Codex సెషన్ మూలాలను నిర్వహించండి
@@ -3278,7 +3278,7 @@ linux.window.browserdiscarded = వదలడం పూర్తయింది
 linux.window.browserdiscardfailed = వదలడం పూర్తి చేయడం సాధ్యం కాలేదు. మిగిలినవి ఇంకా ఈ కంప్యూటర్‌లోనే ఉన్నాయి.
 linux.window.browserroomfull = ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీల కోసం ఉన్న చోటు నిండింది. వేచి ఉన్న పేజీలు మీ జర్నల్‌లోకి వెళ్ళే వరకు లేదా మీరు వాటిని వదిలే వరకు కొత్త పేజీలు రావు.
 linux.window.screenactivityfailed = ఈ కంప్యూటర్‌లో డెస్క్‌టాప్ కార్యకలాపాన్ని సేవ్ చేయడం సాధ్యం కాలేదు. ఖాళీ చోటు సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
-linux.window.screenloginunavailabledetail = ఏ సెషన్ ముందు ఉందో సరిచూడడం సాధ్యం కాలేదు. { $literal1 } నడుస్తోందో సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
+linux.window.screenloginunavailabledetail = ఏ సెషన్ ముందు ఉందో తనిఖీ చేయడం సాధ్యం కాలేదు. { $literal1 } నడుస్తోందో సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 linux.window.screenunreachabledetail = మీ డెస్క్‌టాప్ సెషన్‌తో కనెక్ట్ అవ్వడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి ఎంచుకోండి, లేదా లాగ్ అవుట్ చేసి మళ్ళీ లాగిన్ చేయండి.
 linux.window.terminalrestarting = టర్మినల్ స్వీకరణ నడుస్తూ ఉండలేకపోయింది. మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 linux.window.terminaltmuxmissing = ఈ కంప్యూటర్‌లో { $literal1 } కనిపించలేదు. { $literal1 } ఇన్‌స్టాల్ చేసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
@@ -3295,6 +3295,6 @@ linux.welcome.back = ‹ వెనుకకు
 linux.welcome.connectsubmit = కనెక్ట్ చేయండి
 linux.welcome.startingdetail = మీరు పెయిరింగ్ లింక్‌ను పేస్ట్ చేయగలిగేలా solstone యాప్ స్టార్ట్ అవుతోంది.
 
-linux.desktop.anothercopyisalreadyrunning = solstone యాప్ మరో కాపీ ఇప్పటికే నడుస్తోంది (అది { $busname } నామాన్ని కలిగి ఉంది), కాబట్టి ఇది స్టార్ట్ కాలేదు. దాన్ని సరిచూడటానికి ఇది రన్ చేయండి: { $statuscommand }
+linux.desktop.anothercopyisalreadyrunning = solstone యాప్ మరో కాపీ ఇప్పటికే నడుస్తోంది (అది { $busname } నామాన్ని కలిగి ఉంది), కాబట్టి ఇది స్టార్ట్ కాలేదు. దాని స్థితిని తనిఖీ చేయడానికి ఇది రన్ చేయండి: { $statuscommand }
 linux.doctor.warnfirefoxsnaprefusedaskagain = హెచ్చరిక{ $ws1 }firefox (snap){ $ws2 }firefox ద్వారా solstone యాప్ స్టార్ట్ అవ్వకూడదని మీరు డెస్క్‌టాప్‌లో పెట్టారు, కాబట్టి దాని నుండి ఏదీ స్వీకరించడం లేదు. మళ్ళీ అడగడానికి ఇది రన్ చేయండి:{ $ws3 }{ $command }
 linux.window.startsatlogin = మీరు ఈ కంప్యూటర్‌లో లాగిన్ అయినప్పుడు solstone యాప్ స్టార్ట్ అవుతుంది.
