@@ -496,7 +496,7 @@ m6c696e75782e636f70792e6431 = quando è attivo, l'app di solstone prende gli scr
 
 m6c696e75782e636f70792e643130 = alcuni strumenti per gli screenshot salvano solo quando glielo chiedi, e uno screenshot che non è salvato non entra.
 
-m6c696e75782e636f70792e643135 = altro su questo
+m6c696e75782e636f70792e643135 = altre informazioni
 
 m6c696e75782e636f70792e6438 = non è stato possibile trovare una cartella Screenshots su questo computer. scegli la cartella in cui si salvano i tuoi screenshot.
 
@@ -2604,7 +2604,7 @@ m6c696e75782e70616e656c2e746865736f6c73746f6e6561707069736e6f7472756e6e696e67736
 
 m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656e73696f6e73746f6265696e7374616c6c = questo desktop non consente di installare le estensioni
 
-m6c696e75782e70616e656c69636f6e2e726573756d6564 = ripresa.
+m6c696e75782e70616e656c69636f6e2e726573756d6564 = ricezione ripresa.
 
 m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } in sincronizzazione

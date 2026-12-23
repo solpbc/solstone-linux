@@ -868,7 +868,7 @@ linux.pair.continue = continuar
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal = un paso más: revisa la marca de tu diario.{ $ws1 }{ $ws2 }la marca de tu diario: { $spoken }{ $ws1 }{ $ws1 }tu diario muestra esta misma marca en su vista de red. debe coincidir exactamente.{ $ws1 }¿coincide con tu diario? escribe { $literal3 } o { $literal4 }:{ $ws1 }
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = un paso más: revisa la marca de tu diario.{ $ws1 }{ $ws2 }la marca de tu diario: no disponible en este momento{ $ws1 }{ $ws1 }no se pudo verificar.{ $ws1 }en esta computadora no se pudo determinar la marca de tu diario, así que no hay nada que comparar. { $literal3 } solo si tienes la certeza de que el enlace vino de tu diario.{ $ws1 }escribe { $literal3 } para vincular de todos modos, o { $literal4 } para detener:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = un paso más: revisa la marca de tu diario.{ $ws1 }{ $ws2 }la marca de tu diario: no disponible en este momento{ $ws1 }{ $ws1 }no se pudo verificar.{ $ws1 }en esta computadora no se pudo determinar la marca de tu diario, así que no hay nada que comparar. escribe { $literal3 } solo si tienes la certeza de que el enlace vino de tu diario.{ $ws1 }escribe { $literal3 } para vincular de todos modos, o { $literal4 } para cancelar:{ $ws1 }
 
 linux.pair.pairingcancellednothingthiscomputerhaskeptwen = vinculación cancelada. nada de lo que esta computadora ha guardado llegó a ese diario por este enlace. obtén un nuevo enlace de vinculación de tu diario y vuelve a iniciar la configuración inicial cuando quieras.
 
@@ -1030,7 +1030,7 @@ linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup no puede pre
 
 linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = las dos palabras de la marca que muestra la vista de red de tu diario. se necesitan cuando no hay una terminal en la que preguntarte.
 
-linux.shared.pair.typecontinuetopairanywayorcanceltostop = escribe { $literal1 } para vincular de todos modos, o { $literal2 } para detener:{ $ws3 }
+linux.shared.pair.typecontinuetopairanywayorcanceltostop = escribe { $literal1 } para vincular de todos modos, o { $literal2 } para cancelar:{ $ws3 }
 
 linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = en espera de que confirmes la marca de tu diario. nada de lo que está en espera llega a tu diario hasta que la confirmes.
 
@@ -2508,9 +2508,9 @@ linux.import.discovery.a11yimportkeepblogger = importar Google Keep y Blogger de
 linux.import.discovery.reasonphotoskeep = la lista del ZIP coincide con Google Fotos y Google Keep.
 linux.import.discovery.reasonphotosblogger = la lista del ZIP coincide con Google Fotos y Blogger.
 linux.import.discovery.reasonphotoskeepblogger = la lista del ZIP coincide con Google Fotos, Google Keep y Blogger.
-linux.import.discovery.mixedcaveatphotosdualkeep = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Google Keep.
-linux.import.discovery.mixedcaveatphotosdualblogger = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Blogger.
-linux.import.discovery.mixedcaveatphotosdualkeepblogger = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entran Google Keep y Blogger.
+linux.import.discovery.mixedcaveatphotosdualkeep = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Google Keep.
+linux.import.discovery.mixedcaveatphotosdualblogger = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Blogger.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entran Google Keep y Blogger.
 linux.import.discovery.mixedcaveatphotosnoteskeep = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
 linux.import.discovery.mixedcaveatphotosnotesblogger = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
 linux.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep y Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
@@ -2582,13 +2582,13 @@ linux.import.discovery.repeatmeta = última revisión { $when }
 
 linux.import.discovery.repeatmetapartial = última revisión { $when } · se omitieron algunos elementos
 
-linux.import.discovery.repeatoptinempty = si pediste una exportación que todavía no llega, la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
+linux.import.discovery.repeatoptinempty = si pediste una exportación que todavía no llega, la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app se está ejecutando. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
 
 linux.import.discovery.repeatoptinenable = seguir revisando { $folder }
 
 linux.import.discovery.repeatoptinheading = ¿seguir revisando { $folder }?
 
-linux.import.discovery.repeatoptinmatches = la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
+linux.import.discovery.repeatoptinmatches = la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app se está ejecutando. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
 
 linux.import.discovery.repeatoptinnotnow = ahora no
 
@@ -3020,10 +3020,10 @@ linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
     [many] las listas de los ZIP coinciden con Google Fotos en { $display } de partes.
    *[other] las listas de los ZIP coinciden con Google Fotos en { $display } partes.
 }
-linux.window.takeoutphotos.discovery.guarantee = se examina donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
+linux.window.takeoutphotos.discovery.guarantee = se escanea donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
 linux.window.takeoutphotos.discovery.mixedcaveat = otros productos de Google Takeout en esta exportación no se importan aquí. para importar otro producto compatible de Google Takeout, solicita una exportación por separado sin Google Fotos.
-linux.window.takeoutphotos.discovery.action.scanphotos = examinar fotos…
-linux.window.takeoutphotos.discovery.a11y.scanphotos = revisar y examinar fotos de { $name }
+linux.window.takeoutphotos.discovery.action.scanphotos = escanear fotos…
+linux.window.takeoutphotos.discovery.a11y.scanphotos = revisar y escanear fotos de { $name }
 linux.import.recent.arrived.plain.a11y = { $name }, llegó a tu diario, { $when }.
 linux.import.recent.complete = importación completa
 linux.import.recent.complete.rel = importación completa · { $when }

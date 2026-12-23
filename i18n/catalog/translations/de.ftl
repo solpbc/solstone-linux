@@ -183,7 +183,7 @@ linux.cli.erroreditingsettingsx = Fehler beim Bearbeiten der Einstellungen: { $e
 
 linux.cli.errorx = Fehler: { $error }
 
-linux.cli.howmanyminutestopausefordefaultuntilyouresu = Wie viele Minuten pausieren? (Standard: bis du fortsetzt)
+linux.cli.howmanyminutestopausefordefaultuntilyouresu = Wie viele Minuten pausieren? (Standard: bis zum Fortsetzen)
 
 linux.cli.installgnomeandkwinactivityhelperassets = { $command1 }- und { $command2 }-Helfer für Aktivität installieren
 
@@ -1424,7 +1424,7 @@ linux.import.reviewdetail = in deinem Journal gespeichert. Vorschau anzeigen und
 
 linux.import.reviewdetailhour = in deinem Journal gespeichert. prüfe innerhalb einer Stunde, bevor dein Journal die wartende Kopie entfernt.
 
-linux.import.reviewexpireddetail = die wartende Kopie in deinem Journal ist abgelaufen. dieses Gerät hält die Datei noch.
+linux.import.reviewexpireddetail = die wartende Kopie in deinem Journal ist abgelaufen. die Datei ist noch auf diesem Gerät.
 
 linux.import.reviewinjournal = in deinem Journal prüfen
 
@@ -1644,7 +1644,7 @@ linux.panel.notnow = nicht jetzt
 
 linux.panel.notrunning = die solstone-App läuft nicht, deshalb gibt es nichts zu pausieren oder fortzusetzen.
 
-linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = pausiert. führe { $literal1 } resume aus, wenn du fortsetzen willst.
+linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba = pausiert. führe zum Fortsetzen { $literal1 } resume aus.
 
 linux.panel.setitup = einrichten
 
@@ -1879,7 +1879,7 @@ linux.shell.terminalunavailable = Terminal-Sitzungen können gerade nicht starte
 
 linux.shell.tileneedsattention = { $source } braucht Aufmerksamkeit
 
-linux.shell.untilresume = pausiert, bis du fortsetzt
+linux.shell.untilresume = pausiert bis zum Fortsetzen
 
 linux.shell.withaudio = mit Ton
 
@@ -2059,7 +2059,7 @@ linux.tray.screensharingnotallowed = Bildschirmfreigabe war nicht erlaubt
 
 linux.tray.tooltip = { $status }{ $break }{ $health }
 
-linux.tray.untiliresume = bis ich fortsetze
+linux.tray.untiliresume = bis zum Fortsetzen
 
 linux.tray.waitingforscreenintake = wartet auf die Bildschirm-Annahme
 
@@ -2819,7 +2819,7 @@ linux.window.takeoutphotos.issue.gap.headingplural = Teile { $missing } fehlen
 linux.window.takeoutphotos.issue.gap.headingsingular = Teil { $missing } fehlt
 linux.window.takeoutphotos.issue.location.body = wähle Dateien oder einen Ordner auf einem lokalen Laufwerk, keine Verknüpfung, keinen Alias und keinen Netzwerkordner. nichts wurde kopiert.
 linux.window.takeoutphotos.issue.location.heading = nicht unterstützter Exportspeicherort
-linux.window.takeoutphotos.issue.mixed.body = wähle eindeutige, nummerierte ZIP- oder TGZ-Teile aus einem einzigen Google Takeout-Export.
+linux.window.takeoutphotos.issue.mixed.body = wähle verschiedene, nummerierte ZIP- oder TGZ-Teile aus einem einzigen Google Takeout-Export.
 linux.window.takeoutphotos.issue.mixed.heading = diese Teile können nicht zusammen gescannt werden
 linux.window.takeoutphotos.issue.notphotos.body = die solstone-App hat in deiner Auswahl keinen Google Fotos-Export gefunden. deine Dateien bleiben unverändert.
 linux.window.takeoutphotos.issue.notphotos.bodysuggested = das sieht eher nach { $kind } als nach Google Fotos aus. wähle es stattdessen über "Dateien wählen…".

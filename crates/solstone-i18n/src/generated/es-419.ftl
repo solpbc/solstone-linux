@@ -1994,11 +1994,11 @@ m6c696e75782e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $folde
 
 m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP mixto · elegir esto lleva todo el archivo a tu diario para procesarlo al importar; tu diario elimina la copia subida al terminar, salvo que conservar originales esté activado para Gemini.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Blogger.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Blogger.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Google Keep.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Google Keep.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entran Google Keep y Blogger.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entran Google Keep y Blogger.
 
 m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572 = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
 
@@ -2074,13 +2074,13 @@ m6c696e75782e696d706f72742e646973636f766572792e7265706561746d657461 = última re
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c = última revisión { $when } · se omitieron algunos elementos
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = si pediste una exportación que todavía no llega, la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = si pediste una exportación que todavía no llega, la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app se está ejecutando. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = seguir revisando { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = ¿seguir revisando { $folder }?
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app se está ejecutando. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = ahora no
 
@@ -2484,7 +2484,7 @@ m6c696e75782e706169722e6e6f7468696e67746f636c656172 = no hay ninguna vinculació
 
 m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c = un paso más: revisa la marca de tu diario.{ "\u000a" }{ "\u000a  " }la marca de tu diario: { $spoken }{ "\u000a" }{ "\u000a" }tu diario muestra esta misma marca en su vista de red. debe coincidir exactamente.{ "\u000a" }¿coincide con tu diario? escribe { "yes" } o { "no" }:{ "\u000a" }
 
-m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c32 = un paso más: revisa la marca de tu diario.{ "\u000a" }{ "\u000a  " }la marca de tu diario: no disponible en este momento{ "\u000a" }{ "\u000a" }no se pudo verificar.{ "\u000a" }en esta computadora no se pudo determinar la marca de tu diario, así que no hay nada que comparar. { "continue" } solo si tienes la certeza de que el enlace vino de tu diario.{ "\u000a" }escribe { "continue" } para vincular de todos modos, o { "cancel" } para detener:{ "\u000a" }
+m6c696e75782e706169722e6f6e656d6f726573746570636865636b796f75726a6f75726e616c736d61726b796f75726a6f75726e616c32 = un paso más: revisa la marca de tu diario.{ "\u000a" }{ "\u000a  " }la marca de tu diario: no disponible en este momento{ "\u000a" }{ "\u000a" }no se pudo verificar.{ "\u000a" }en esta computadora no se pudo determinar la marca de tu diario, así que no hay nada que comparar. escribe { "continue" } solo si tienes la certeza de que el enlace vino de tu diario.{ "\u000a" }escribe { "continue" } para vincular de todos modos, o { "cancel" } para cancelar:{ "\u000a" }
 
 m6c696e75782e706169722e70616972696e6763616e63656c6c65646e6f7468696e6774686973636f6d70757465726861736b65707477656e = vinculación cancelada. nada de lo que esta computadora ha guardado llegó a ese diario por este enlace. obtén un nuevo enlace de vinculación de tu diario y vuelve a iniciar la configuración inicial cuando quieras.
 
@@ -2720,7 +2720,7 @@ m6c696e75782e7368617265642e706169722e736574757063616e7461736b796f7561626f7574796
 
 m6c696e75782e7368617265642e706169722e74686574776f776f7264736f667468656d61726b796f75726a6f75726e616c736e6574776f726b617070 = las dos palabras de la marca que muestra la vista de red de tu diario. se necesitan cuando no hay una terminal en la que preguntarte.
 
-m6c696e75782e7368617265642e706169722e74797065636f6e74696e7565746f70616972616e797761796f7263616e63656c746f73746f70 = escribe { "continue" } para vincular de todos modos, o { "cancel" } para detener:{ "\u000a" }
+m6c696e75782e7368617265642e706169722e74797065636f6e74696e7565746f70616972616e797761796f7263616e63656c746f73746f70 = escribe { "continue" } para vincular de todos modos, o { "cancel" } para cancelar:{ "\u000a" }
 
 m6c696e75782e7368617265642e706169722e77616974696e67666f72796f75746f636f6e6669726d796f75726a6f75726e616c736d61726b6e6f746869 = en espera de que confirmes la marca de tu diario. nada de lo que está en espera llega a tu diario hasta que la confirmes.
 
@@ -3626,11 +3626,11 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e64657461696c732e756e73757
    *[other] { $display } fotos omitidas (formatos no compatibles)
 }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e613131792e7363616e70686f746f73 = revisar y examinar fotos de { $name }
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e613131792e7363616e70686f746f73 = revisar y escanear fotos de { $name }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73 = examinar fotos…
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73 = escanear fotos…
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = se examina donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = se escanea donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = posible exportación de Google Fotos
 

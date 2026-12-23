@@ -342,7 +342,7 @@ linux.copy.d1 = quando è attivo, l'app di solstone prende gli screenshot che fa
 
 linux.copy.d10 = alcuni strumenti per gli screenshot salvano solo quando glielo chiedi, e uno screenshot che non è salvato non entra.
 
-linux.copy.d15 = altro su questo
+linux.copy.d15 = altre informazioni
 
 linux.copy.d8 = non è stato possibile trovare una cartella Screenshots su questo computer. scegli la cartella in cui si salvano i tuoi screenshot.
 
@@ -1302,7 +1302,7 @@ linux.panel.thesolstoneappisnotrunningsothereisnothing = l'app di solstone non �
 
 linux.panel.thisdesktopdoesnotallowextensionstobeinstall = questo desktop non consente di installare le estensioni
 
-linux.panelicon.resumed = ripresa.
+linux.panelicon.resumed = ricezione ripresa.
 
 linux.screenshots.bringcount = { $count ->
     [one] importa 1 screenshot

@@ -2518,9 +2518,9 @@ linux.import.discovery.a11yimportkeepblogger = importer Google Keep et Blogger d
 linux.import.discovery.reasonphotoskeep = la liste du ZIP correspond à Google Photos et Google Keep.
 linux.import.discovery.reasonphotosblogger = la liste du ZIP correspond à Google Photos et Blogger.
 linux.import.discovery.reasonphotoskeepblogger = la liste du ZIP correspond à Google Photos, Google Keep et Blogger.
-linux.import.discovery.mixedcaveatphotosdualkeep = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Google Keep est importé.
-linux.import.discovery.mixedcaveatphotosdualblogger = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Blogger est importé.
-linux.import.discovery.mixedcaveatphotosdualkeepblogger = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep et Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seuls Google Keep et Blogger sont importés.
+linux.import.discovery.mixedcaveatphotosdualkeep = l’analyse des photos se fait sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Google Keep est importé.
+linux.import.discovery.mixedcaveatphotosdualblogger = l’analyse des photos se fait sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Blogger est importé.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = l’analyse des photos se fait sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep et Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seuls Google Keep et Blogger sont importés.
 linux.import.discovery.mixedcaveatphotosnoteskeep = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
 linux.import.discovery.mixedcaveatphotosnotesblogger = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Blogger, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
 linux.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep et Blogger, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
@@ -3431,9 +3431,9 @@ linux.home.allpausedcount = { $count ->
     }
 
 linux.home.allrunningcount = { $count ->
-    [one] en cours discrètement ({ $display })
-    [many] en cours discrètement ({ $display })
-   *[other] en cours discrètement ({ $display })
+    [one] active en arrière-plan ({ $display })
+    [many] actives en arrière-plan ({ $display })
+   *[other] actives en arrière-plan ({ $display })
     }
 
 linux.home.pausedcount = { $count ->
@@ -3443,9 +3443,9 @@ linux.home.pausedcount = { $count ->
     }
 
 linux.home.runningcount = { $count ->
-    [one] { $display } en cours discrètement
-    [many] { $display } en cours discrètement
-   *[other] { $display } en cours discrètement
+    [one] { $display } active en arrière-plan
+    [many] { $display } actives en arrière-plan
+   *[other] { $display } actives en arrière-plan
     }
 
 linux.home.runningpausedpair = { $running }, { $paused }
