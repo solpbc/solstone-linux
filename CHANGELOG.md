@@ -5,9 +5,21 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- where there is just one, the solstone app now says "1 item", "1 file" or "1 day" instead of "1 items", "1 files" or "1 days", and commands such as `solstone-linux status` say "1 segment" instead of "1 segment(s)".
+- dates in folders and on the import page now follow the app's language, with the month written out: "december 22, 2026" in English.
+
+## [2.0.79] - 2026-12-23
+
 ### Added
 
 - you can now choose whether the solstone app starts when you log in to your computer. it's on until you turn off "start at login" in "this computer", or run `solstone-linux start-at-login off` in a terminal. updates keep your choice.
+
+### Changed
+
+- if your system language is Telugu or Simplified Chinese, wording on import, pairing, status, log and terminal text has been corrected.
+- if your system language is German, Spanish, French, Hindi, Italian, Burmese, Telugu, Thai or Simplified Chinese, these now show in it: the pairing lines about your journal's network view, the `solstone-linux doctor` warning that your desktop won't let Firefox (snap) start the app, the line saying the app starts when you log in and the message that another copy of the app is already running. a few new lines, mostly about start at login, are in English for now.
 
 ### Fixed
 
@@ -17,8 +29,6 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - when the solstone app is stopped in the background, its open window checks less often whether the app is running. while your desktop reports the window as minimized, it stops waking up to refresh. the window also stops re-reading local settings during a resize, and reuses live status for Obsidian, screenshots, and folders instead of re-reading their local status files while the app is running.
 - when Claude Code and Codex are off, not importing, and have nothing waiting to sync, the solstone app pauses its background check for them after pairing instead of re-checking every five seconds. that check resumes when you turn one on or start a one-time import.
 - when Obsidian is off, the solstone app no longer wakes up every two seconds to check it. when Obsidian is on and no note changes are waiting to finish, the app no longer re-checks its local Obsidian files every two seconds.
-- where there is just one, the solstone app now says "1 item", "1 file" or "1 day" instead of "1 items", "1 files" or "1 days", and commands such as `solstone-linux status` say "1 segment" instead of "1 segment(s)".
-- dates in folders and on the import page now follow the app's language, with the month written out: "december 22, 2026" in English.
 
 ## [2.0.78] - 2026-12-22
 
