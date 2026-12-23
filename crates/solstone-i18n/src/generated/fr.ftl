@@ -1295,9 +1295,9 @@ m6c696e75782e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = l’app ne
 m6c696e75782e666f6c646572732e6f6666 = ce dossier est désactivé. ce qui est déjà dans ton journal y reste.
 
 m6c696e75782e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } actif
-    [many] { NUMBER($count, useGrouping: 0) } actifs
-   *[other] { NUMBER($count, useGrouping: 0) } actifs
+    [one] { NUMBER($count, useGrouping: 0) } activé
+    [many] { NUMBER($count, useGrouping: 0) } activés
+   *[other] { NUMBER($count, useGrouping: 0) } activés
 }
 
 m6c696e75782e666f6c646572732e6f6e65696e74726f = tant que cette source est activée, l’app solstone reçoit les modifications du dossier { $folder } et les ajoute à ton journal par segments de cinq minutes.
@@ -2991,9 +2991,9 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64636f756e7
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e7473756e66696e6973686564636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment inachevé en attente que le terminal tourne à nouveau
-    [many] { "  " }{ NUMBER($count, useGrouping: 0) } de segments inachevés en attente que le terminal tourne à nouveau
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments inachevés en attente que le terminal tourne à nouveau
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment inachevé en attendant que le terminal tourne à nouveau
+    [many] { "  " }{ NUMBER($count, useGrouping: 0) } de segments inachevés en attendant que le terminal tourne à nouveau
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments inachevés en attendant que le terminal tourne à nouveau
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e67636f756e74 = { $i18nCategory ->

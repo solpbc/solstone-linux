@@ -3203,11 +3203,11 @@ linux.home.allrunningcount = { $count ->
     }
 
 linux.home.pausedcount = { $count ->
-   *[other] { $display } พักอยู่
+   *[other] พักอยู่ { $display } แหล่ง
     }
 
 linux.home.runningcount = { $count ->
-   *[other] { $display } ทำงานเงียบ ๆ
+   *[other] ทำงานเงียบ ๆ { $display } แหล่ง
     }
 
 linux.home.runningpausedpair = { $running } · { $paused }
@@ -3255,7 +3255,7 @@ linux.status.heldoldestdays = { $count ->
     }
 
 linux.status.heldsegments = { $count ->
-   *[other] เก็บไว้: ยังไม่ได้ส่ง { $count } ช่วง
+   *[other] เก็บไว้: ไม่ได้ส่ง { $count } ช่วง
     }
 
 linux.status.heldsummary = { $held } { $oldest }

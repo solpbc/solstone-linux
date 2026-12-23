@@ -334,7 +334,7 @@ m6c696e75782e636c692e73686f77776865746865727465726d696e616c697377686174 = mostra
 
 m6c696e75782e636c692e73686f77796f7572617070616e646a6f75726e616c76657273696f6e73 = mostra le versioni della tua app e del tuo diario
 
-m6c696e75782e636c692e737461727461746c6f67696e = avvia l'app di solstone all'accesso: attivo o disattivo
+m6c696e75782e636c692e737461727461746c6f67696e = avvia l'app di solstone all'accesso: on o off
 
 m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = l'app di solstone non è ancora configurata per funzionare su questo computer. { "solstone-linux install-service" } la avvia ora e quando effettui l'accesso.
 

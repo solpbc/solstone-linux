@@ -327,7 +327,7 @@ m6c696e75782e636c692e73686f77776865746865727465726d696e616c697377686174 = zeige,
 
 m6c696e75782e636c692e73686f77796f7572617070616e646a6f75726e616c76657273696f6e73 = zeige die Versionen deiner App und des Journals
 
-m6c696e75782e636c692e737461727461746c6f67696e = die solstone-App bei der Anmeldung starten: an oder aus
+m6c696e75782e636c692e737461727461746c6f67696e = die solstone-App bei der Anmeldung starten: on oder off
 
 m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = die solstone-App ist auf diesem Computer noch nicht eingerichtet. { "solstone-linux install-service" } startet sie jetzt und bei der Anmeldung.
 
@@ -2504,8 +2504,8 @@ m6c696e75782e70616e656c2e6e6f746e6f77 = nicht jetzt
 m6c696e75782e70616e656c2e6e6f7472756e6e696e67 = die solstone-App läuft nicht, deshalb gibt es nichts zu pausieren oder fortzusetzen.
 
 m6c696e75782e70616e656c2e706175736564666f726d696e75746573 = { $i18nCategory ->
-    [one] pausiert für { NUMBER($count, useGrouping: 0) } Minute. führe { "solstone-linux" } resume aus, um früher fortzusetzen.
-   *[other] pausiert für { NUMBER($count, useGrouping: 0) } Minuten. führe { "solstone-linux" } resume aus, um früher fortzusetzen.
+    [one] pausiert für { NUMBER($count, useGrouping: 0) } Minute. führe { "solstone-linux" } resume aus, um die Pause früher zu beenden.
+   *[other] pausiert für { NUMBER($count, useGrouping: 0) } Minuten. führe { "solstone-linux" } resume aus, um die Pause früher zu beenden.
 }
 
 m6c696e75782e70616e656c2e70617573656472756e736f6c73746f6e656c696e7578726573756d657768656e796f7577616e7469746261 = pausiert. führe { "solstone-linux" } resume aus, wenn du fortsetzen willst.
@@ -3811,7 +3811,7 @@ m6c696e75782e77696e646f772e75706461746573 = Aktualisierungen
 
 m6c696e75782e77696e646f772e77686174697377616974696e67 = was wartet
 
-m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = die solstone-App startet nicht, wenn du dich an diesem Computer anmeldest. solange sie nicht läuft, nimmt sie nichts entgegen, auch kein Terminal.
+m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = die solstone-App startet nicht, wenn du dich an diesem Computer anmeldest. solange sie nicht läuft, nimmt sie nichts entgegen, auch nicht aus dem Terminal.
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c = dein Journal
 

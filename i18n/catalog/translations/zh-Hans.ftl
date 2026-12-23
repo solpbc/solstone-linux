@@ -3157,7 +3157,7 @@ linux.cli.incompletesegments = { $count ->
    *[other] { $ws1 }{ $count } 段未完成
     }
 
-linux.cli.startatlogin = 登录时启动 solstone 应用：开或关
+linux.cli.startatlogin = 登录时启动 solstone 应用：on 或 off
 
 linux.cli.startatloginnotinstalled = solstone 应用还没有设置为在这台电脑上运行。运行 { $literal1 } 会立即启动它，并在你登录时自动启动。
 
@@ -3282,7 +3282,7 @@ linux.shell.pauseminutesleft = { $count ->
     }
 
 linux.status.heldoldestdays = { $count ->
-   *[other] 最早的有 { $count } 天
+   *[other] 最早的已有 { $count } 天
     }
 
 linux.status.heldsegments = { $count ->

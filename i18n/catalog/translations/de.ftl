@@ -3231,7 +3231,7 @@ linux.cli.incompletesegments = { $count ->
    *[other] { $ws1 }{ $count } unvollständige Segmente
     }
 
-linux.cli.startatlogin = die solstone-App bei der Anmeldung starten: an oder aus
+linux.cli.startatlogin = die solstone-App bei der Anmeldung starten: on oder off
 
 linux.cli.startatloginnotinstalled = die solstone-App ist auf diesem Computer noch nicht eingerichtet. { $literal1 } startet sie jetzt und bei der Anmeldung.
 
@@ -3362,8 +3362,8 @@ linux.import.waitingcount = { $count ->
     }
 
 linux.panel.pausedforminutes = { $count ->
-    [one] pausiert für { $count } Minute. führe { $literal1 } resume aus, um früher fortzusetzen.
-   *[other] pausiert für { $count } Minuten. führe { $literal1 } resume aus, um früher fortzusetzen.
+    [one] pausiert für { $count } Minute. führe { $literal1 } resume aus, um die Pause früher zu beenden.
+   *[other] pausiert für { $count } Minuten. führe { $literal1 } resume aus, um die Pause früher zu beenden.
     }
 
 linux.pill.syncingcount = { $count ->
@@ -3432,4 +3432,4 @@ linux.tray.offlinewaitingcount = { $count ->
 
 linux.window.startatlogin = bei Anmeldung starten
 
-linux.window.wontstartatlogin = die solstone-App startet nicht, wenn du dich an diesem Computer anmeldest. solange sie nicht läuft, nimmt sie nichts entgegen, auch kein Terminal.
+linux.window.wontstartatlogin = die solstone-App startet nicht, wenn du dich an diesem Computer anmeldest. solange sie nicht läuft, nimmt sie nichts entgegen, auch nicht aus dem Terminal.

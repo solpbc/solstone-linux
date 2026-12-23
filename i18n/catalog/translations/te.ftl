@@ -3248,7 +3248,7 @@ linux.cli.incompletesegments = { $count ->
 
 linux.cli.startatlogin = లాగిన్ అయినప్పుడు solstone యాప్‌ను స్టార్ట్ చేయండి: on లేదా off
 
-linux.cli.startatloginnotinstalled = solstone యాప్ ఇంకా ఈ కంప్యూటర్‌లో నడిచేలా సెటప్ కాలేదు. { $literal1 } దాన్ని ఇప్పుడు, మీరు లాగిన్ అయినప్పుడు స్టార్ట్ చేస్తుంది.
+linux.cli.startatloginnotinstalled = solstone యాప్ ఇంకా ఈ కంప్యూటర్‌లో నడిచేలా సెటప్ కాలేదు. { $literal1 } దాన్ని ఇప్పుడూ, మీరు లాగిన్ అయినప్పుడూ స్టార్ట్ చేస్తుంది.
 
 linux.copy.notesprogress = { $count ->
     [one] { $found } నోట్‌లో { $sent } మీ జర్నల్‌లో
@@ -3391,7 +3391,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } వేచి ఉన్నాయి
     }
 
-linux.service.loginstartunchanged = లాగిన్ వద్ద స్టార్ట్ చేయడం మార్చడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
+linux.service.loginstartunchanged = లాగిన్ అయినప్పుడు స్టార్ట్ అయ్యే సెట్టింగ్‌ను మార్చడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
 linux.shell.pauseminutesleft = { $count ->
     [one] పాజ్ అయి ఉంది, { $count } ని మిగిలి ఉంది
@@ -3399,8 +3399,8 @@ linux.shell.pauseminutesleft = { $count ->
     }
 
 linux.status.heldoldestdays = { $count ->
-    [one] పాతది { $count } రోజు
-   *[other] పాతది { $count } రోజులు
+    [one] అత్యంత పాతది { $count } రోజు
+   *[other] అత్యంత పాతది { $count } రోజులు
     }
 
 linux.status.heldsegments = { $count ->

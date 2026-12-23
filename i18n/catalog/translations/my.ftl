@@ -3200,11 +3200,11 @@ linux.folders.estdays = { $count ->
     }
 
 linux.folders.estsegments = { $count ->
-   *[other] ~အပိုင်း { $display } ပိုင်း
+   *[other] အပိုင်း ~{ $display } ပိုင်း
     }
 
 linux.folders.estthoughts = { $count ->
-   *[other] ~စဉ်းစားချက် { $display } ခု
+   *[other] စဉ်းစားချက် ~{ $display } ခု
     }
 
 linux.folders.oncount = { $count ->
@@ -3228,7 +3228,7 @@ linux.folders.previewmetacount = { $count ->
     }
 
 linux.folders.previewspancount = { $count ->
-   *[other] အရာ { $display } ခု · { $start } မှ { $end }
+   *[other] အရာ { $display } ခု · { $start } မှ { $end } အထိ
     }
 
 linux.folders.tileprogresscount = { $count ->
@@ -3244,7 +3244,7 @@ linux.home.allrunningcount = { $count ->
     }
 
 linux.home.pausedcount = { $count ->
-   *[other] { $display } ခု ခဏရပ်ထား
+   *[other] { $display } ခု ခဏရပ်ထားသည်
     }
 
 linux.home.runningcount = { $count ->

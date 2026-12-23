@@ -3227,7 +3227,7 @@ linux.cli.incompletesegments = { $count ->
    *[other] { $ws1 }{ $count } अधूरे खंड
     }
 
-linux.cli.startatlogin = लॉगिन पर solstone ऐप शुरू करें: चालू या बंद
+linux.cli.startatlogin = लॉगिन पर solstone ऐप शुरू करें: on या off
 
 linux.cli.startatloginnotinstalled = solstone ऐप अभी इस कंप्यूटर पर चलने के लिए सेट अप नहीं है। { $literal1 } इसे अभी और लॉग इन करने पर शुरू करता है।
 

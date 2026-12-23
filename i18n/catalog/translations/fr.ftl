@@ -3395,9 +3395,9 @@ linux.folders.estthoughts = { $count ->
     }
 
 linux.folders.oncount = { $count ->
-    [one] { $count } actif
-    [many] { $count } actifs
-   *[other] { $count } actifs
+    [one] { $count } activé
+    [many] { $count } activés
+   *[other] { $count } activés
     }
 
 linux.folders.pageprogresscount = { $count ->
@@ -3545,9 +3545,9 @@ linux.terminal.control.segmentsheldcount = { $count ->
     }
 
 linux.terminal.control.segmentsunfinishedcount = { $count ->
-    [one] { $ws1 }{ $count } segment inachevé en attente que le terminal tourne à nouveau
-    [many] { $ws1 }{ $count } de segments inachevés en attente que le terminal tourne à nouveau
-   *[other] { $ws1 }{ $count } segments inachevés en attente que le terminal tourne à nouveau
+    [one] { $ws1 }{ $count } segment inachevé en attendant que le terminal tourne à nouveau
+    [many] { $ws1 }{ $count } de segments inachevés en attendant que le terminal tourne à nouveau
+   *[other] { $ws1 }{ $count } segments inachevés en attendant que le terminal tourne à nouveau
     }
 
 linux.terminal.control.segmentswaitingcount = { $count ->
