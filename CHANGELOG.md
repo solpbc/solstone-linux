@@ -5,9 +5,16 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.79] - 2026-12-23
+
 ### Added
 
 - you can now choose whether the solstone app starts when you log in to your computer. it's on until you turn off "start at login" in "this computer", or run `solstone-linux start-at-login off` in a terminal. updates keep your choice.
+
+### Changed
+
+- if your system language is Telugu or Simplified Chinese, wording on import, pairing, status, log and terminal text has been corrected.
+- if your system language is German, Spanish, French, Hindi, Italian, Burmese, Telugu, Thai or Simplified Chinese, these now show in it: the pairing lines about your journal's network view, the `solstone-linux doctor` warning that your desktop won't let Firefox (snap) start the app, the line saying the app starts when you log in and the message that another copy of the app is already running. a few new lines, mostly about start at login, are in English for now.
 
 ### Fixed
 
