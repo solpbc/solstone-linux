@@ -89,7 +89,7 @@ linux.addmore.openimports = Importe im Journal öffnen
 
 linux.addmore.opensources = Quellen im Journal öffnen
 
-linux.addmore.refusednote = dein Journal akzeptiert diesen Computer nicht mehr. kopple erneut, um verbundene Quellen, App-Importer und Quellen für deine anderen Geräte zu sehen.
+linux.addmore.refusednote = dein Journal akzeptiert diesen Computer nicht mehr. kopple ihn erneut, um Quellen zu sehen, die sich mit deinem Journal verbinden, sowie App-Importer und Quellen für deine anderen Geräte.
 
 linux.addmore.searcharia = Quellen, Apps und Importe suchen
 
@@ -109,15 +109,15 @@ linux.addmore.servicedownnote = die solstone-App läuft nicht oder antwortet ger
 
 linux.addmore.setup = einrichten
 
-linux.addmore.unpairednote = verbinde ein Journal, um verbundene Quellen, App-Importer und Quellen für deine anderen Geräte zu sehen.
+linux.addmore.unpairednote = verbinde ein Journal, um Quellen zu sehen, die sich damit verbinden, sowie App-Importer und Quellen für deine anderen Geräte.
 
 linux.addmore.unsupportednote = aktualisiere dein Journal, um hier Journal-Quellen und Importer zu durchsuchen.
 
 linux.addmore.usedon = genutzt auf { $devices }
 
-linux.bin.solstoneterminal.couldnotinstallsiginthandler = konnte den { $literal1 }-Handler nicht installieren: { $err }
+linux.bin.solstoneterminal.couldnotinstallsiginthandler = der { $literal1 }-Handler konnte nicht installiert werden: { $err }
 
-linux.bin.solstoneterminal.couldnotinstallsigtermhandler = konnte den { $literal1 }-Handler nicht installieren: { $err }
+linux.bin.solstoneterminal.couldnotinstallsigtermhandler = der { $literal1 }-Handler konnte nicht installiert werden: { $err }
 
 linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: Pfad zur Programmdatei muss absolut sein
 
@@ -139,7 +139,7 @@ linux.browser.status.n1mb = { $value1 } MB
 
 linux.cli.agreewithoutbeingasked = zustimmen, ohne gefragt zu werden
 
-linux.cli.anothercopyofthesolstoneappisalreadyrunning = In dieser Anmeldung läuft bereits eine Instanz der solstone-App. Beende sie und versuch es erneut.
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = In dieser Anmeldesitzung läuft bereits eine andere Instanz der solstone-App, daher wurde diese hier nicht gestartet. Beende die andere Instanz und versuch es erneut.
 
 linux.cli.browserendpointisnottrusted = Browser-endpoint ist nicht vertrauenswürdig
 
@@ -155,9 +155,9 @@ linux.cli.configupdateerrorx = Fehler bei der Konfigurationsaktualisierung: { $e
 
 linux.cli.configx = Konfiguration: { $value1 }
 
-linux.cli.confirmyourjournalsmarkexitcodes0pairedand = bestätige die mark deines Journals.{ $ws1 }Exit-Codes:{ $ws2 }0{ $ws3 }gekoppelt und bestätigt, oder schon bestätigt{ $ws4 }1{ $ws5 }nicht gekoppelt, nichts geändert, oder kein Terminal{ $ws6 }2{ $ws7 }Nutzungsfehler{ $ws8 }5{ $ws9 }zurückgehalten
+linux.cli.confirmyourjournalsmarkexitcodes0pairedand = bestätige die mark deines Journals.{ $ws1 }Exit-Codes:{ $ws2 }0{ $ws3 }gekoppelt und bestätigt oder schon bestätigt{ $ws4 }1{ $ws5 }nicht gekoppelt, nichts geändert oder kein Terminal{ $ws6 }2{ $ws7 }Nutzungsfehler{ $ws8 }5{ $ws9 }zurückgehalten
 
-linux.cli.couldnotdiscardthebrowserpagesx = konnte die Browserseiten nicht verwerfen: { $error }
+linux.cli.couldnotdiscardthebrowserpagesx = die Browserseiten konnten nicht verworfen werden: { $error }
 
 linux.cli.couldnotstartx = konnte nicht starten: { $error }
 
@@ -165,7 +165,7 @@ linux.cli.couldntkeepthatlinkforthe = dieser Link konnte nicht für das Fenster 
 
 linux.cli.credentialabsent = Zugangsdaten fehlen
 
-linux.cli.discardfailed = verwerfen ist nicht gelungen
+linux.cli.discardfailed = Verwerfen ist nicht gelungen
 
 linux.cli.discardreplytoolarge = Antwort aufs Verwerfen ist zu groß
 
@@ -205,7 +205,7 @@ linux.cli.notset = (nicht gesetzt)
 
 linux.cli.pairthisdevicewithyourjournal = dieses Gerät mit deinem Journal koppeln
 
-linux.cli.pairthisdevicewithyourjournalexitcodes0pair = dieses Gerät mit deinem Journal koppeln.{ $ws1 }Exit-Codes:{ $ws2 }0{ $ws3 }gekoppelt und bestätigt, oder schon bestätigt{ $ws4 }1{ $ws5 }nicht gekoppelt, nichts geändert, oder kein Terminal{ $ws6 }2{ $ws7 }Nutzungsfehler{ $ws8 }5{ $ws9 }zurückgehalten
+linux.cli.pairthisdevicewithyourjournalexitcodes0pair = dieses Gerät mit deinem Journal koppeln.{ $ws1 }Exit-Codes:{ $ws2 }0{ $ws3 }gekoppelt und bestätigt oder schon bestätigt{ $ws4 }1{ $ws5 }nicht gekoppelt, nichts geändert oder kein Terminal{ $ws6 }2{ $ws7 }Nutzungsfehler{ $ws8 }5{ $ws9 }zurückgehalten
 
 linux.cli.pauseintake = Annahme pausieren
 
@@ -243,7 +243,7 @@ linux.cli.showyourappandjournalversions = zeige die Versionen deiner App und des
 
 linux.cli.startpaused = Pausiert starten
 
-linux.cli.startupcouldnotcontinuebecausethesolstoneapp = Die solstone-App konnte den Abgleichstatus vom letzten Start nicht löschen. Prüfe, ob sie ihre lokalen Daten schreiben kann, und versuch es erneut.
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp = Der Start konnte nicht weitergehen, weil die solstone-App den Abgleichstatus vom letzten Start nicht löschen konnte. Prüfe, ob sie ihre lokalen Daten schreiben kann, und versuch es erneut.
 
 linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = Der Start konnte nicht weitergehen, weil die solstone-App ihre lokalen Daten nicht sicher vorbereiten konnte. Sieh nach, dass die solstone-App ihre lokalen Daten schreiben kann, und versuch es noch einmal.
 
@@ -251,7 +251,7 @@ linux.cli.streamnamedefaultstohostnamederived = Name des Datenstroms (Standard: 
 
 linux.cli.streamx = Datenstrom: { $stream }
 
-linux.cli.terminaloffstatus = Terminal: { $command3 } oder Status
+linux.cli.terminaloffstatus = Terminal: { $command3 } oder status
 
 linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Das gilt beim nächsten Start der solstone-App.
 
@@ -406,13 +406,13 @@ linux.copy.d10 = manche Werkzeuge speichern Bildschirmfotos nur auf Anforderung.
 
 linux.copy.d15 = mehr dazu
 
-linux.copy.d8 = konnte auf diesem Computer keinen Ordner Screenshots finden. wähle den Ordner, in dem deine Bildschirmfotos gespeichert werden.
+linux.copy.d8 = auf diesem Computer konnte kein Ordner Screenshots gefunden werden. wähle den Ordner, in dem deine Bildschirmfotos gespeichert werden.
 
 linux.copy.d8pickertitle = den Ordner wählen, in dem deine Bildschirmfotos gespeichert werden
 
 linux.copy.desktopactivity = Desktop-Aktivität
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = Desktop-Aktivität läuft immer mit der Bildschirmaufnahme. pausieren hält beides an. die solstone-App nimmt die verwendete App, den Fenstertitel, Webadressen sowie aktive Zeit und Leerlaufzeit entgegen, die du teilst. alles geht in dein Journal.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = Desktop-Aktivität ist an, solange die solstone-App deine Bildschirminhalte entgegennimmt. wenn du pausierst, pausiert beides. die solstone-App nimmt die verwendete App, den Fenstertitel, Webadressen sowie aktive Zeit und Leerlaufzeit entgegen, die du mit ihr teilst. alles geht in dein Journal.
 
 linux.copy.doesthismatchyourjournal = stimmt das mit deinem Journal überein?
 
@@ -456,7 +456,7 @@ linux.copy.intake = Annahme
 
 linux.copy.intakeisntrunning = die Annahme läuft nicht.
 
-linux.copy.intakeispauseduntilyouresume = die Annahme ist pausiert, bis du fortsetzt.
+linux.copy.intakeispauseduntilyouresume = die Annahme ist pausiert, bis du sie fortsetzt.
 
 linux.copy.intakeisrunning = die Annahme läuft.
 
@@ -486,7 +486,7 @@ linux.copy.journalsetupopenfailed = dein Journal ist vorbereitet, aber der Brows
 
 linux.copy.journalsetuppreparing = dein Journal wird vorbereitet…
 
-linux.copy.keepdesktopactivityonwhilepaused = Desktop-Aktivität bei Pause an lassen
+linux.copy.keepdesktopactivityonwhilepaused = Desktop-Aktivität bei Pause anlassen
 
 linux.copy.lastchecked = zuletzt geprüft
 
@@ -502,7 +502,7 @@ linux.copy.markunavailable = mark nicht verfügbar
 
 linux.copy.moveit = es verschieben
 
-linux.copy.movesolstonetmux = solstone für { $literal1 } hereinverschieben?
+linux.copy.movesolstonetmux = solstone für { $literal1 } in diese App verschieben?
 
 linux.copy.needahandreachahumanwerehappytohelp = Hilfe nötig? meld dich. wir helfen gern.
 
@@ -536,11 +536,11 @@ linux.copy.obsidian = { $literal1 }
 
 linux.copy.obsidianwarning = dein Journal hat schon einen Vault namens { $vault } von einem anderen Gerät. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-linux.copy.obsidianwarningdate = dein Journal hat schon einen Vault namens { $vault } von einem anderen Gerät, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+linux.copy.obsidianwarningdate = dein Journal hat schon einen Vault namens { $vault } von einem anderen Gerät, zuletzt aktualisiert am { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
 linux.copy.obsidianwarningdevice = dein Journal hat schon einen Vault namens { $vault } von { $device }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-linux.copy.obsidianwarningdevicedate = dein Journal hat schon einen Vault namens { $vault } von { $device }, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+linux.copy.obsidianwarningdevicedate = dein Journal hat schon einen Vault namens { $vault } von { $device }, zuletzt aktualisiert am { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
 linux.copy.off = aus
 
@@ -549,8 +549,8 @@ linux.copy.offmeansnonethreegoes = aus heißt, dass nichts davon in dein Journal
 linux.copy.ofinyourjournal = { $done } von { $total } in deinem Journal
 
 linux.copy.omittedbytes = { $count ->
-    [one] { $break }[ausgelassen { $formatted } Byte]{ $break }
-   *[other] { $break }[ausgelassen { $formatted } Bytes]{ $break }
+    [one] { $break }[{ $formatted } Byte ausgelassen]{ $break }
+   *[other] { $break }[{ $formatted } Bytes ausgelassen]{ $break }
 }
 
 linux.copy.on = an
@@ -631,7 +631,7 @@ linux.copy.s16computer = Bildschirmfotos aus der Pause kommen nicht ins Journal.
 
 linux.copy.s17 = Bildschirmfotos im Journal werden nicht erneut übernommen.
 
-linux.copy.s19 = wartet auf dein Journal
+linux.copy.s19 = wartet darauf, in dein Journal zu gehen
 
 linux.copy.s21 = wartet auf eine Aktualisierung des Journals. deine Bildschirmfotos warten auf diesem Computer.
 
@@ -655,7 +655,7 @@ linux.copy.savingwritesexactlythepreviewabove = gespeichert wird genau das, was 
 
 linux.copy.screen = Bildschirm
 
-linux.copy.screenandaudioarepauseduntilyouresumedesktop = Bildschirm und Audio sind pausiert, bis du fortsetzt. Desktop-Aktivität läuft weiter.
+linux.copy.screenandaudioarepauseduntilyouresumedesktop = Bildschirm und Audio sind pausiert, bis du sie fortsetzt. Desktop-Aktivität läuft weiter.
 
 linux.copy.screenandaudiostillpausedesktopactivitykeeps = Bildschirm und Audio pausieren weiterhin. Desktop-Aktivität läuft weiter.
 
@@ -709,7 +709,7 @@ linux.copy.statusunavailable = Status nicht verfügbar
 
 linux.copy.syncingjournal = wird mit deinem Journal abgeglichen…
 
-linux.copy.takestmuxsessionsallit = nimmt deine { $literal1 }-Sitzungen entgegen. alles geht in dein Journal. braucht { $literal1 } auf diesem Computer und funktioniert über { $literal2 } ohne Schreibtisch.
+linux.copy.takestmuxsessionsallit = nimmt deine { $literal1 }-Sitzungen entgegen. alles geht in dein Journal. braucht { $literal1 } auf diesem Computer und funktioniert über { $literal2 } und ohne Desktop-Umgebung.
 
 linux.copy.terminal = Terminal
 
@@ -733,7 +733,7 @@ linux.copy.thesetakeeffectthenexttimethesolstoneappsta = das gilt beim nächsten
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = die solstone-App kann sich jetzt mit deinem Journal verbinden.
 
-linux.copy.thesolstoneapphasntansweredyetcheckforades = die solstone-App antwortet noch nicht. prüfe die Freigabeanfrage und dann den Status.
+linux.copy.thesolstoneapphasntansweredyetcheckforades = die solstone-App antwortet noch nicht. schau nach, ob eine Anfrage zur Desktop-Freigabe offen ist, und prüfe dann den Status.
 
 linux.copy.thesolstoneapprestartedwithyoursavedsettings = die solstone-App ist mit deinen gespeicherten Einstellungen neu gestartet.
 
@@ -745,7 +745,7 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = das Fenster braucht { $lit
 
 linux.copy.thisisjournal = das ist dein Journal
 
-linux.copy.thismovessolstonetmuxinto = das verschiebt solstone für { $literal1 } in diese App, und es endet endgültig. was noch wartet, geht über diese App in dein Journal, und was nicht gehen kann, bleibt auf diesem Computer. wenn diese App noch nicht gekoppelt ist, koppelt sie mit dem Journal, das solstone für { $literal1 } nutzt.
+linux.copy.thismovessolstonetmuxinto = das verschiebt solstone für { $literal1 } in diese App, und es endet endgültig. was noch wartet, geht über diese App in dein Journal, und was nicht gehen kann, bleibt auf diesem Computer. wenn diese App noch nicht gekoppelt ist, koppelt sie sich mit dem Journal, das solstone für { $literal1 } nutzt.
 
 linux.copy.thisstartsthesolstoneappnowandatsigninopen = das startet die solstone-App jetzt und bei der Anmeldung. dieses Fenster allein zu öffnen startet die Annahme nicht.
 
@@ -759,7 +759,7 @@ linux.copy.turnoff = ausschalten
 
 linux.copy.unavailable = nicht verfügbar
 
-linux.copy.updateshow = mit automatischen Aktualisierungen an aktualisiert sich die App zusammen mit deinem Journal, wenn das solstone-Installationsprogramm beide auf diesem Computer eingerichtet hat. sonst führe das solstone-Installationsprogramm erneut mit --upgrade aus.
+linux.copy.updateshow = sind automatische Aktualisierungen an, aktualisiert sich die App zusammen mit deinem Journal, wenn das solstone-Installationsprogramm beide auf diesem Computer eingerichtet hat. sonst führe das solstone-Installationsprogramm erneut mit --upgrade aus.
 
 linux.copy.updatesjournalversion = Journalversion
 
@@ -821,9 +821,9 @@ linux.desktop.clipboardcommandexitedunsuccessfully = Zwischenablage-Befehl ohne 
 
 linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = dein Journal konnte nicht geöffnet werden. warte, bis die solstone-App wieder verbunden ist, und versuch es noch einmal.
 
-linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = kopieren ist nicht gelungen. führe `{ $literal1 } about` aus, um deine Versionen auszuwählen und zu kopieren.
+linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = Kopieren ist nicht gelungen. führe `{ $literal1 } about` aus, um deine Versionen auszuwählen und zu kopieren.
 
-linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = ohne { $value1 } ist kopieren nicht gelungen. installiere es, oder führe `{ $literal1 } about` aus, um deine Versionen auszuwählen und zu kopieren.
+linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = ohne { $value1 } ist Kopieren nicht gelungen. installiere es, oder führe `{ $literal1 } about` aus, um deine Versionen auszuwählen und zu kopieren.
 
 linux.desktop.observercommandmustberoutedbytherunloopowne = der Observer-Befehl muss vom Eigentümer der Run-Loop geleitet werden
 
@@ -833,7 +833,7 @@ linux.doctor.couldnotreachthesessionbustocheckthepaneli = der Session-Bus war ni
 
 linux.doctor.couldnotreadloginsessionsx = Anmeldesitzungen konnten nicht gelesen werden: { $error }
 
-linux.doctor.couldnotstarttheprobex = die Probe konnte nicht starten: { $error }
+linux.doctor.couldnotstarttheprobex = die Prüfung konnte nicht gestartet werden: { $error }
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } nicht gesetzt. starte { $literal2 } aus der grafischen { $literal3 }-Sitzung
 
@@ -869,7 +869,7 @@ linux.doctor.label.systemduser = systemd --user
 
 linux.doctor.label.warn = warn
 
-linux.doctor.label.x11capture = x11-Aufnahme
+linux.doctor.label.x11capture = x11-Bildschirmquelle
 
 linux.doctor.nodesktopsessionofyoursonthis = du hast auf diesem Computer keine Desktop-Sitzung. Bildschirm und Audio brauchen eine
 
@@ -887,7 +887,7 @@ linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ok{ $ws1 }Browser-R
 
 linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = ok{ $ws1 }Firefox (snap){ $ws2 }darf die solstone-App starten
 
-linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }Firefox (snap){ $ws2 }fragt dich einmal, ob es die solstone-App starten darf
+linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }Firefox (snap){ $ws2 }fragt dich einmal, ob er die solstone-App starten darf
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } nicht am Session-Bus registriert. installiere oder starte { $literal2 }
 
@@ -903,7 +903,7 @@ linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = { $literal1 }-komp
 
 linux.doctor.screenaudioanddesktopactivityareoff = Bildschirm, Audio und Desktop-Aktivität sind aus
 
-linux.doctor.sessionbusprobefailedxstartagraphicalsession = Session-Bus-Probe fehlgeschlagen: { $error }. starte eine grafische Sitzung und sieh nach, dass { $literal1 } installiert ist
+linux.doctor.sessionbusprobefailedxstartagraphicalsession = Session-Bus-Prüfung fehlgeschlagen: { $error }. starte eine grafische Sitzung und sieh nach, dass { $literal1 } installiert ist
 
 linux.doctor.sessionbusunreachablexstartagraphicalsession = Session-Bus nicht erreichbar: { $error }. starte eine grafische Sitzung und sieh nach, dass { $literal1 } installiert ist
 
@@ -927,7 +927,7 @@ linux.doctor.warnbrowserregistrationmissingoroutofdatefor = warn{ $ws1 }Browser-
 
 linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = warn{ $ws1 }Chromium (snap){ $ws2 }erreicht die solstone-App nicht. ein snap von Chromium kann sie nicht starten. nimm Chrome, Edge oder Firefox
 
-linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = warn{ $ws1 }Firefox (snap){ $ws2 }fragt dich einmal, ob es die solstone-App starten darf. doctor konnte nicht lesen, was du geantwortet hast
+linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = warn{ $ws1 }Firefox (snap){ $ws2 }fragt dich einmal, ob er die solstone-App starten darf. doctor konnte nicht lesen, was du geantwortet hast
 
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = warn{ $ws1 }{ $id }{ $ws1 }erreicht die solstone-App aus einem flatpak nicht. nimm Chrome, Edge oder Firefox, außerhalb von flatpak installiert
 
@@ -937,7 +937,7 @@ linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandR und { $literal2
 
 linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandR nicht verfügbar: { $error }. prüfe { $literal2 } und die RandR-Unterstützung des X-Servers
 
-linux.doctor.x11usingximagesrccapture = x11 (mit { $literal1 }-Aufnahme)
+linux.doctor.x11usingximagesrccapture = x11 (Bildschirm über { $literal1 })
 
 linux.doctor.xcheckthatsystemdlogindisrunning = { $value1 }. prüfe, dass { $literal1 } läuft
 
@@ -957,7 +957,7 @@ linux.folders.allfolders = alle Ordner
 
 linux.folders.alreadyadded = { $folder } wurde bereits hinzugefügt.
 
-linux.folders.backfillstatus = ältere Tage werden nach den neueren verarbeitet. Den Fortschritt siehst du unter Status in deinem Journal.
+linux.folders.backfillstatus = ältere Tage werden nach den neueren verarbeitet. den Fortschritt siehst du unter Status in deinem Journal.
 
 linux.folders.bringinmany = { $count } Elemente übernehmen
 
@@ -981,7 +981,7 @@ linux.folders.estgloss = Dateien, die innerhalb von 5 Minuten bearbeitet wurden,
 
 linux.folders.estheading = geschätzter Aufwand in deinem Journal
 
-linux.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem Computer.
+linux.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. du kannst trotzdem bestätigen. die Dateien warten dann auf diesem Computer.
 
 linux.folders.facetheading = Facette (optional)
 
@@ -999,9 +999,9 @@ linux.folders.facetoffline = Facetten sind nicht verfügbar, solange dein Journa
 
 linux.folders.facetunpaired = verbinde ein Journal, um eine Facette zu wählen.
 
-linux.folders.fallbackmany = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+linux.folders.fallbackmany = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. deshalb wurden nur ihre Details übernommen.
 
-linux.folders.fallbackone = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+linux.folders.fallbackone = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. deshalb wurden nur ihre Details übernommen.
 
 linux.folders.finishsetup = schließe die Einrichtung von { $folder } ab.
 
@@ -1019,7 +1019,7 @@ linux.folders.kind.notes.desc = Markdown- und Textnotizen. Änderungen werden ü
 
 linux.folders.kind.other = andere Dateien (nur Namen und Details)
 
-linux.folders.kind.other.desc = Installationsprogramme, Audio- und Videodateien und andere Dateien. Übernommen werden nur Namen, Größen und Dateidetails. Die Dateiinhalte bleiben außen vor.
+linux.folders.kind.other.desc = Installationsprogramme, Audio- und Videodateien und andere Dateien. übernommen werden nur Namen, Größen und Dateidetails, niemals die Dateiinhalte.
 
 linux.folders.kind.photos = Fotos
 
@@ -1033,7 +1033,7 @@ linux.folders.kind.transcripts = Transkripte
 
 linux.folders.kind.transcripts.desc = Untertitel und gespeicherte Transkripte.
 
-linux.folders.kindsgoingforward = Änderungen an dieser Auswahl gelten ab jetzt. Was schon in deinem Journal ist, bleibt dort.
+linux.folders.kindsgoingforward = Änderungen an dieser Auswahl gelten ab jetzt. was schon in deinem Journal ist, bleibt dort.
 
 linux.folders.label = Ordner
 
@@ -1043,12 +1043,12 @@ linux.folders.missing = { $folder } ist nicht mehr auf diesem Computer.
 
 linux.folders.mount.confirmaction = von diesem Laufwerk lesen
 
-linux.folders.mount.confirmempty = damit darf die solstone-App Dateien in diesem Ordner vom eingebundenen Laufwerk lesen, die zu deiner Auswahl passen könnten. Dabei werden sie unter Umständen über das Netzwerk heruntergeladen. Passende Dateien gelangen in dein Journal. Gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. Sobald eine Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. Speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
+linux.folders.mount.confirmempty = damit darf die solstone-App Dateien in diesem Ordner vom eingebundenen Laufwerk lesen, die zu deiner Auswahl passen könnten. dabei werden sie unter Umständen über das Netzwerk heruntergeladen. passende Dateien gelangen in dein Journal. gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. sobald eine Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
 
 linux.folders.mount.confirmsize =
     { $count ->
-        [one] damit darf die solstone-App { $formatted } Datei (etwa { $size }) von diesem eingebundenen Laufwerk lesen. Dabei wird sie unter Umständen über das Netzwerk heruntergeladen. Wenn sie passt, gelangt sie in dein Journal. Gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. Sobald die Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. Speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
-       *[other] damit darf die solstone-App { $formatted } Dateien (etwa { $size }) von diesem eingebundenen Laufwerk lesen. Dabei werden sie unter Umständen über das Netzwerk heruntergeladen. Passende Dateien gelangen in dein Journal. Gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. Sobald eine Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. Speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
+        [one] damit darf die solstone-App { $formatted } Datei (etwa { $size }) von diesem eingebundenen Laufwerk lesen. dabei wird sie unter Umständen über das Netzwerk heruntergeladen. wenn sie passt, gelangt sie in dein Journal. gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. sobald die Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
+       *[other] damit darf die solstone-App { $formatted } Dateien (etwa { $size }) von diesem eingebundenen Laufwerk lesen. dabei werden sie unter Umständen über das Netzwerk heruntergeladen. passende Dateien gelangen in dein Journal. gelesen werden nur Dateien, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. sobald eine Datei in deinem Journal ist, entfernt die solstone-App ihre temporäre Kopie. speichert das Laufwerk selbst eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
     }
 
 linux.folders.mount.confirmtitle = Dateien von diesem eingebundenen Laufwerk lesen?
@@ -1079,9 +1079,9 @@ linux.folders.mount.holdsleeping =
        *[other] { $formatted } Dateien ({ $size }) warten, bis dieser Computer aus dem Ruhezustand aufwacht.
     }
 
-linux.folders.mount.offnote = beim Lesen einer Datei auf einem eingebundenen Laufwerk kann sie über das Netzwerk heruntergeladen werden. Die solstone-App liest deshalb erst Dateien von diesem Laufwerk, wenn du die Option einschaltest.
+linux.folders.mount.offnote = beim Lesen einer Datei auf einem eingebundenen Laufwerk kann sie über das Netzwerk heruntergeladen werden. die solstone-App liest deshalb erst Dateien von diesem Laufwerk, wenn du die Option einschaltest.
 
-linux.folders.mount.onnote = es werden nur Dateien gelesen, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. Speichert das eingebundene Laufwerk eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
+linux.folders.mount.onnote = es werden nur Dateien gelesen, die zu den gewählten Typen und zum Zeitraum passen könnten, jeweils wenige auf einmal. speichert das eingebundene Laufwerk eine Kopie zwischen, bleibt sie dort, bis es sie entfernt.
 
 linux.folders.mount.previewoff =
     { $count ->
@@ -1115,17 +1115,17 @@ linux.folders.norepeat = Elemente, die schon in deinem Journal sind, werden nich
 
 linux.folders.nothinguntilconfirm = aus diesem Ordner wird erst etwas übernommen, wenn du bestätigst.
 
-linux.folders.off = dieser Ordner ist ausgeschaltet. Was schon in deinem Journal ist, bleibt dort.
+linux.folders.off = dieser Ordner ist ausgeschaltet. was schon in deinem Journal ist, bleibt dort.
 
 linux.folders.oneintro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus { $folder } entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
 
 linux.folders.openfolder = { $folder } öffnen
 
-linux.folders.otheroff = nur Dateien der gewählten Typen gelangen in dein Journal. Ist eine davon zu groß oder kann sie nicht gelesen werden, gelangen nur ihr Name und ihre Details hinein.
+linux.folders.otheroff = nur Dateien der gewählten Typen gelangen in dein Journal. ist eine davon zu groß oder kann sie nicht gelesen werden, gelangen nur ihr Name und ihre Details hinein.
 
-linux.folders.otheron = bei Dateien anderer oder unbekannter Typen gelangen nur Namen und Details in dein Journal. Das gilt auch für Dateien der gewählten Typen, die zu groß sind oder nicht gelesen werden können.
+linux.folders.otheron = bei Dateien anderer oder unbekannter Typen gelangen nur Namen und Details in dein Journal. das gilt auch für Dateien der gewählten Typen, die zu groß sind oder nicht gelesen werden können.
 
-linux.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. Du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
+linux.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
 
 linux.folders.overlapchoose = anderen Ordner wählen
 
@@ -1151,15 +1151,15 @@ linux.folders.previewfailed = dieser Ordner konnte nicht gelesen werden, um sein
 
 linux.folders.previewzero = 0 vorhandene Elemente ausgewählt
 
-linux.folders.refused = die solstone-App kann diesen Ordner nicht öffnen. Wähle einen anderen Ordner.
+linux.folders.refused = die solstone-App kann diesen Ordner nicht öffnen. wähle einen anderen Ordner.
 
 linux.folders.remove = Ordner entfernen
 
-linux.folders.removebody = aus diesem Ordner gelangt nichts mehr in dein Journal. Was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
+linux.folders.removebody = aus diesem Ordner gelangt nichts mehr in dein Journal. was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
 
 linux.folders.removeheading = { $folder } aus der solstone-App entfernen?
 
-linux.folders.scopenote = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen.
+linux.folders.scopenote = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. versteckte Dateien werden übersprungen.
 
 linux.folders.startfromtoday = ab heute beginnen
 
@@ -1339,7 +1339,7 @@ linux.health.unknownjournalseenthroughtherelay = unbekanntes Journal über das R
 
 linux.health.uptodateat = Zustand des Abgleichs: auf dem neuesten Stand ({ $timestamp })
 
-linux.health.waitingforyoutoconfirmyourjournalsmarknothi = warte auf deine Bestätigung der mark deines Journals. bis dahin kommt nichts von dem, was noch wartet, in dein Journal.{ $ws1 }wenn du so weit bist, führe aus: { $literal2 }
+linux.health.waitingforyoutoconfirmyourjournalsmarknothi = deine Bestätigung der mark deines Journals steht noch aus. bis dahin kommt nichts von dem, was noch wartet, in dein Journal.{ $ws1 }wenn du so weit bist, führe aus: { $literal2 }
 
 linux.home.addmoresub = dieser Computer, dein Journal, Importe
 
@@ -1384,11 +1384,11 @@ linux.import.filenotread = das konnte nicht gelesen werden. füge es erneut hinz
 
 linux.import.filetoolarge = zu groß für dein Journal
 
-linux.import.fileunreadable = die Kopie auf diesem Gerät konnte nicht mehr gelesen werden. Entferne sie und wähle die Datei erneut aus.
+linux.import.fileunreadable = die Kopie auf diesem Gerät konnte nicht mehr gelesen werden. entferne sie und wähle die Datei erneut aus.
 
 linux.import.held = geht gerade nicht ins Journal. der Grund steht dabei.
 
-linux.import.integritymismatch = die Datei ist nicht unversehrt angekommen. Versuche, sie erneut zu senden.
+linux.import.integritymismatch = die Datei ist nicht unversehrt angekommen. versuche, sie erneut zu senden.
 
 linux.import.inyourjournalrel = hat dein Journal erreicht · { $when }
 
@@ -1402,7 +1402,7 @@ linux.import.namedrefusal = { $name }: { $reason }
 
 linux.import.noroom = auf diesem Gerät ist nicht genug Platz
 
-linux.import.nospacejournal = für diese Datei mit { $total } reicht der Platz gerade nicht aus. Gib am Speicherort deines Journals Platz frei oder brich unvollständige Importe ab. Versuchs dann erneut.
+linux.import.nospacejournal = für diese Datei mit { $total } reicht der Platz gerade nicht aus. gib am Speicherort deines Journals Platz frei oder brich unvollständige Importe ab. versuch es dann noch einmal.
 
 linux.import.nothingwassaved = nichts wurde auf diesem Gerät gespeichert.
 
@@ -1412,7 +1412,7 @@ linux.import.pairagain = dein Journal akzeptiert das Gerät nicht mehr. Importe 
 
 linux.import.paused = pausiert
 
-linux.import.pauseddetail = bei { $sent } von { $total } pausiert. Sobald dein Journal bereit ist, geht es hier weiter.
+linux.import.pauseddetail = bei { $sent } von { $total } pausiert. sobald dein Journal bereit ist, geht es hier weiter.
 
 linux.import.progressof = { $sent } von { $total }
 
@@ -1508,7 +1508,7 @@ linux.import.tile.a11y = Import, { $state }. { $detail }.
 
 linux.import.trynow.a11y = { $name } jetzt versuchen
 
-linux.import.uploadexpired = dieser unvollständige Import ist nicht mehr in deinem Journal. Versuchs erneut, um von vorn zu beginnen.
+linux.import.uploadexpired = dieser unvollständige Import ist nicht mehr in deinem Journal. versuch es noch einmal, um von vorn zu beginnen.
 
 linux.import.waitforjournal = Importe warten auf diesem Gerät, bis du ein Journal verbindest.
 
@@ -1560,11 +1560,11 @@ linux.metadata.autostartname = solstone-App
 
 linux.metadata.gnomedescription = Helfer für Desktop-Aktivität für { $command }
 
-linux.metadata.gnomename = solstone-Helfer für Aktivität
+linux.metadata.gnomename = solstone-Aktivitätshelfer
 
-linux.metadata.kwindescription = KWin-Helfer für Aktivität für { $command }
+linux.metadata.kwindescription = KWin-Aktivitätshelfer für { $command }
 
-linux.metadata.kwinname = solstone-Helfer für Aktivität
+linux.metadata.kwinname = solstone-Aktivitätshelfer
 
 linux.metadata.name = solstone
 
@@ -1576,9 +1576,9 @@ linux.metadata.service = solstone-App für Linux
 
 linux.notification.copied = kopiert
 
-linux.notification.screenelementsmissing = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die { $literal2 }-, good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann auf der Bildschirmseite erneut versuchen.
+linux.notification.screenelementsmissing = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die { $literal2 }-, good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann auf der Bildschirmseite "erneut versuchen".
 
-linux.notification.screenelementsmissingx11 = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann auf der Bildschirmseite erneut versuchen.
+linux.notification.screenelementsmissingx11 = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann auf der Bildschirmseite "erneut versuchen".
 
 linux.pair.cancel = abbrechen
 
@@ -1588,13 +1588,13 @@ linux.pair.onemorestepcheckyourjournalsmarkyourjournal = noch ein Schritt: prüf
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = noch ein Schritt: prüfe die mark deines Journals.{ $ws1 }{ $ws2 }mark deines Journals: gerade nicht verfügbar{ $ws1 }{ $ws1 }das konnte nicht überprüft werden.{ $ws1 }dieser Computer konnte die mark deines Journals nicht erkennen, deshalb gibt es nichts zum Vergleichen. { $literal3 } nur, wenn du sicher bist, dass der Link aus deinem Journal kommt.{ $ws1 }gib { $literal3 } ein, um trotzdem zu koppeln, oder { $literal4 }, um aufzuhören:{ $ws1 }
 
-linux.pair.pairingcancellednothingthiscomputerhaskeptwen = Kopplung abgebrochen. nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. hol einen neuen Kopplungslink aus deinem Journal und führe die Ersteinrichtung erneut aus, wenn du soweit bist.
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = Kopplung abgebrochen. nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. hol einen neuen Kopplungslink aus deinem Journal und führe die Ersteinrichtung erneut aus, wenn du so weit bist.
 
 linux.pair.themarkwordsyougavedontmatchthejournalsma = die Wörter der mark, die du angegeben hast, stimmen nicht mit der mark des Journals überein, deshalb ist dieser Computer nicht gekoppelt, und nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. prüfe die Wörter, hol einen neuen Kopplungslink aus deinem Journal und führe die Ersteinrichtung erneut aus.
 
 linux.pair.thiscomputercouldntworkoutthejournalsmarks = dieser Computer konnte die mark des Journals nicht erkennen, deshalb können die Wörter, die du angegeben hast, nicht verglichen werden. dieser Computer ist nicht gekoppelt, und nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. hol einen neuen Kopplungslink aus deinem Journal und führe die Ersteinrichtung in einem Terminal aus, um selbst zu entscheiden.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = dieser Computer konnte die mark des Journals nicht erkennen, deshalb können die Wörter, die du angegeben hast, nicht verglichen werden. warte auf deine Bestätigung der mark deines Journals. nichts, was wartet, geht in dein Journal, bevor du es tust. führe { $literal1 } in einem Terminal aus, um selbst zu entscheiden.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = dieser Computer konnte die mark des Journals nicht erkennen, deshalb können die Wörter, die du angegeben hast, nicht verglichen werden. deine Bestätigung der mark deines Journals steht noch aus. nichts, was wartet, geht in dein Journal, bevor du sie bestätigst. führe { $literal1 } in einem Terminal aus, um selbst zu entscheiden.
 
 linux.pair.whenyourereadyrunsolstonelinuxconfirm = wenn du so weit bist, führe aus: { $literal1 }
 
@@ -1612,9 +1612,9 @@ linux.panel.dontaskagain = nicht mehr fragen
 
 linux.panel.erroractivityhelperassetsdirectorynotfound = Fehler: Verzeichnis mit Dateien des Aktivitätshelfers nicht gefunden
 
-linux.panel.errorfailedtocopygnomeactivityhelperx = Fehler: { $literal1 }-Helfer für Aktivität konnte nicht kopiert werden: { $err }
+linux.panel.errorfailedtocopygnomeactivityhelperx = Fehler: { $literal1 }-Aktivitätshelfer konnte nicht kopiert werden: { $err }
 
-linux.panel.errorfailedtocopykwinactivityhelperx = Fehler: { $literal1 }-Helfer für Aktivität konnte nicht kopiert werden: { $err }
+linux.panel.errorfailedtocopykwinactivityhelperx = Fehler: { $literal1 }-Aktivitätshelfer konnte nicht kopiert werden: { $err }
 
 linux.panel.errornoactivityhelperassetsfoundinx = Fehler: in { $source } wurden keine Dateien des Aktivitätshelfers gefunden
 
@@ -1744,7 +1744,7 @@ linux.service.warningsystemctlxfailedrunsystemctluserxtoi = Warnung: systemctl {
 
 linux.service.warningsystemctlxfailedxrunsystemctluserxaf = Warnung: systemctl { $operation } ist fehlgeschlagen: { $error }; führe '{ $literal1 } { $operation }' aus, sobald systemd verfügbar ist
 
-linux.service.wrotex = Geschrieben { $value1 }
+linux.service.wrotex = Geschrieben: { $value1 }
 
 linux.shared.cli.versionlastknown = { $value1 } (zuletzt bekannt)
 
@@ -1772,7 +1772,7 @@ linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = die zwei Wörter 
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = gib { $literal1 } ein, um trotzdem zu koppeln, oder { $literal2 }, um aufzuhören:{ $ws3 }
 
-linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = warte auf deine Bestätigung der mark deines Journals. bis dahin kommt nichts von dem, was noch wartet, in dein Journal.
+linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = deine Bestätigung der mark deines Journals steht noch aus. bis dahin kommt nichts von dem, was noch wartet, in dein Journal.
 
 linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = die mark deines Journals ist schon bestätigt. nichts zu tun.
 
@@ -1935,9 +1935,9 @@ linux.sync.xsuntilprobe = { $count ->
 
 linux.synchealth.ifyourecentlyresetjournal = wenn du dein Journal kürzlich zurückgesetzt hast, kopple dieses Gerät erneut.
 
-linux.synchealth.thisislesscertainthan = das gibt weniger Sicherheit als eine direkte Verbindung.
+linux.synchealth.thisislesscertainthan = das lässt sich weniger sicher sagen als bei einer direkten Verbindung.
 
-linux.terminal.control.bringold = holt herüber, was wartet
+linux.terminal.control.bringold = was wartet, wird übernommen
 
 linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } die solstone-App läuft nicht; das gilt, sobald sie startet.
 
@@ -1959,19 +1959,19 @@ linux.terminal.control.ison = Terminal ist an.
 
 linux.terminal.control.morethanoneoldpairing = { $ws1 }mehr als eine alte Kopplung: { $value1 }
 
-linux.terminal.control.moving = holt solstone für tmux herein.
+linux.terminal.control.moving = solstone für tmux wird in die solstone-App verschoben.
 
 linux.terminal.control.movingsolstonetmuxneedsok = das Hereinholen von solstone für { $literal1 } braucht dein OK. führe das in einem Terminal aus oder füge --yes zu `terminal adopt-{ $literal1 }` hinzu.
 
-linux.terminal.control.movingsolstonetmuxphase = { $ws1 }holt solstone für { $literal2 } herein: { $phase }
+linux.terminal.control.movingsolstonetmuxphase = { $ws1 }solstone für { $literal2 } wird in die solstone-App verschoben: { $phase }
 
-linux.terminal.control.newterminalhistoryfromhere = { $ws1 }neue Terminal-Historie ab hier, und was schon in deinem Journal ist, bleibt ({ $reason })
+linux.terminal.control.newterminalhistoryfromhere = { $ws1 }neuer Terminal-Verlauf ab hier, und was schon in deinem Journal ist, bleibt ({ $reason })
 
 linux.terminal.control.nosolstonetmuxmove = kein solstone für { $literal1 } zum Hereinholen.
 
 linux.terminal.control.problem = { $ws1 }Problem: { $value1 }
 
-linux.terminal.control.recordmovingsolstonetmuxcan = die Aufzeichnung des Verschiebens von solstone für { $literal1 } kann nicht gelesen werden: { $value1 }. bitte wende dich an den Support, und lösche sie nicht.
+linux.terminal.control.recordmovingsolstonetmuxcan = der Datensatz zum Verschieben von solstone für { $literal1 } kann nicht gelesen werden: { $value1 }. bitte wende dich an den Support, und lösche ihn nicht.
 
 linux.terminal.control.screenaudiorestartappafter = Bildschirm und Ton: starte die App neu, nachdem du dich hier am Desktop angemeldet hast
 
@@ -2011,7 +2011,7 @@ linux.terminal.malformedcommand = fehlerhafter Befehl
 
 linux.terminal.state.stoppedbyerrorrestartingerror = durch einen Fehler gestoppt, wird neu gestartet: { $error }
 
-linux.terminal.takeover.couldnotremoveerror = konnte { $value1 } nicht entfernen: { $error }
+linux.terminal.takeover.couldnotremoveerror = { $value1 } konnte nicht entfernt werden: { $error }
 
 linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } ist nicht der Dienst von solstone für { $literal1 }, deshalb wurde nichts geändert.
 
@@ -2171,9 +2171,9 @@ linux.window.screenbreath = die solstone-App nimmt für dein Journal entgegen, w
 
 linux.window.screenloginunavailable = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist.
 
-linux.window.screenmissingelements = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die { $literal2 }-, good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann erneut versuchen.
+linux.window.screenmissingelements = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die { $literal2 }-, good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann "erneut versuchen".
 
-linux.window.screenmissingelementsx11 = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann erneut versuchen.
+linux.window.screenmissingelementsx11 = die Bildschirm-Annahme kann nicht starten: in { $literal1 } fehlen { $elements }. installiere die good- und base-Plugins für { $literal1 } mit deinem Paketmanager. wähle dann "erneut versuchen".
 
 linux.window.screenretrying = die Bildschirm-Annahme ist beim ersten Versuch nicht gestartet. der Versuch wird gleich wiederholt.
 
@@ -2391,9 +2391,9 @@ linux.import.discovery.confirmmixedbloggersized = die gesamte Datei ({ $size }) 
 
 linux.import.discovery.confirmmixedbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
-linux.import.discovery.confirmmixedgeminisized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Gemini-Aktivitäten übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für Gemini in deinem Journal eingeschaltet.
+linux.import.discovery.confirmmixedgeminisized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Gemini-Aktivitäten übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer "Originale behalten" ist für Gemini in deinem Journal eingeschaltet.
 
-linux.import.discovery.confirmmixedgeminiunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Gemini-Aktivitäten übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für Gemini in deinem Journal eingeschaltet.
+linux.import.discovery.confirmmixedgeminiunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Gemini-Aktivitäten übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer "Originale behalten" ist für Gemini in deinem Journal eingeschaltet.
 
 linux.import.discovery.confirmmixedkeepbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep und Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
@@ -2407,13 +2407,13 @@ linux.import.discovery.confirmregularautoremovesized = diese Datei ({ $size }) g
 
 linux.import.discovery.confirmregularautoremoveunsized = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
-linux.import.discovery.confirmregularkeepablesized = diese Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
+linux.import.discovery.confirmregularkeepablesized = diese Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer "Originale behalten" ist für dieses Format in deinem Journal eingeschaltet.
 
-linux.import.discovery.confirmregularkeepableunsized = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
+linux.import.discovery.confirmregularkeepableunsized = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer "Originale behalten" ist für dieses Format in deinem Journal eingeschaltet.
 
 linux.import.discovery.defermark = bestätige die mark deines Journals, bevor du nach Exporten suchst. du kannst Dateien weiterhin manuell wählen.
 
-linux.import.discovery.deferoffline = dein Journal ist gerade nicht erreichbar, daher kann diese App nicht prüfen, welche Exportformate es unterstützt. wähle Dateien manuell oder versuche es erneut, sobald eine Verbindung besteht.
+linux.import.discovery.deferoffline = dein Journal ist gerade nicht erreichbar, daher kann diese App nicht prüfen, welche Exportformate es unterstützt. wähle Dateien manuell oder versuch es noch einmal, sobald eine Verbindung besteht.
 
 linux.import.discovery.deferunpaired = verbinde ein Journal, um hier Exporte zu finden. dein Journal teilt dieser App mit, welche Formate es unterstützt. du kannst Dateien weiterhin manuell wählen.
 
@@ -2425,7 +2425,7 @@ linux.import.discovery.detailsb2 = liest niemals Inhalte von Einträgen, entpack
 
 linux.import.discovery.detailsb3 = überspringt reine Cloud-Platzhalter, laufende Downloads, versteckte Dateien, Links sowie verschlüsselte oder unlesbare Archive.
 
-linux.import.discovery.detailsb4 = bleibt getrennt von deinen synchronisierten Ordnern; das Ausschalten der Prüfung lässt sie unverändert.
+linux.import.discovery.detailsb4 = bleibt getrennt von deinen abgeglichenen Ordnern; das Ausschalten der Prüfung lässt sie unverändert.
 
 linux.import.discovery.detailstoggle = was die Prüfung ansieht
 
@@ -2445,7 +2445,7 @@ linux.import.discovery.issuefailed = dieses Element konnte nicht für den Import
 
 linux.import.discovery.issuegone = dieses Element ist nicht mehr in { $folder }. prüfe erneut, um die Liste zu aktualisieren.
 
-linux.import.discovery.issueunavailable = dein Journal konnte für diesen Import nicht bestätigt werden. prüfe die Verbindung zu deinem Journal und versuche es erneut.
+linux.import.discovery.issueunavailable = dein Journal konnte für diesen Import nicht bestätigt werden. prüfe die Verbindung zu deinem Journal und versuch es noch einmal.
 
 linux.import.discovery.kindblogger = möglicher Blogger-Export
 
@@ -2455,19 +2455,19 @@ linux.import.discovery.kindenex = möglicher Evernote-Export
 
 linux.import.discovery.kindgemini = möglicher Gemini-Aktivitäten-Export
 
-linux.import.discovery.kindhealth = möglicher Apple Health-Export
+linux.import.discovery.kindhealth = möglicher Apple-Health-Export
 
-linux.import.discovery.kindjournal = möglicher Apple Journal-Export
+linux.import.discovery.kindjournal = möglicher Apple-Journal-Export
 
-linux.import.discovery.kindkeep = möglicher Google Keep-Export
+linux.import.discovery.kindkeep = möglicher Google-Keep-Export
 
-linux.import.discovery.kindkeepblogger = möglicher Google Keep- und Blogger-Export
+linux.import.discovery.kindkeepblogger = möglicher Google-Keep- und Blogger-Export
 
 linux.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 linux.import.discovery.metaunsized = { $folder } · { $date }
 
-linux.import.discovery.mixedcaveatgemini = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder, außer Originale behalten ist für Gemini eingeschaltet.
+linux.import.discovery.mixedcaveatgemini = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder, außer "Originale behalten" ist für Gemini eingeschaltet.
 
 linux.import.discovery.mixedcaveattakeout = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder.
 linux.import.discovery.actionimportkeep = Google Keep importieren…
@@ -2476,21 +2476,21 @@ linux.import.discovery.actionimportkeepblogger = Google Keep und Blogger importi
 linux.import.discovery.a11yimportkeep = Google Keep aus { $name } importieren
 linux.import.discovery.a11yimportblogger = Blogger aus { $name } importieren
 linux.import.discovery.a11yimportkeepblogger = Google Keep und Blogger aus { $name } importieren
-linux.import.discovery.reasonphotoskeep = ZIP-Liste passt zu Google Photos und Google Keep.
-linux.import.discovery.reasonphotosblogger = ZIP-Liste passt zu Google Photos und Blogger.
-linux.import.discovery.reasonphotoskeepblogger = ZIP-Liste passt zu Google Photos, Google Keep und Blogger.
-linux.import.discovery.mixedcaveatphotosdualkeep = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep wird übernommen.
-linux.import.discovery.mixedcaveatphotosdualblogger = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Blogger wird übernommen.
-linux.import.discovery.mixedcaveatphotosdualkeepblogger = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep und Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep und Blogger werden übernommen.
-linux.import.discovery.mixedcaveatphotosnoteskeep = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
-linux.import.discovery.mixedcaveatphotosnotesblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
-linux.import.discovery.mixedcaveatphotosnoteskeepblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
-linux.import.discovery.confirmwithphotoskeepsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-linux.import.discovery.confirmwithphotoskeepunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-linux.import.discovery.confirmwithphotosbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-linux.import.discovery.confirmwithphotosbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-linux.import.discovery.confirmwithphotoskeepbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-linux.import.discovery.confirmwithphotoskeepbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.reasonphotoskeep = ZIP-Liste passt zu Google Fotos und Google Keep.
+linux.import.discovery.reasonphotosblogger = ZIP-Liste passt zu Google Fotos und Blogger.
+linux.import.discovery.reasonphotoskeepblogger = ZIP-Liste passt zu Google Fotos, Google Keep und Blogger.
+linux.import.discovery.mixedcaveatphotosdualkeep = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Google Keep importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Google Keep wird übernommen.
+linux.import.discovery.mixedcaveatphotosdualblogger = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Blogger importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Blogger wird übernommen.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Google Keep und Blogger importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Google Keep und Blogger werden übernommen.
+linux.import.discovery.mixedcaveatphotosnoteskeep = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+linux.import.discovery.mixedcaveatphotosnotesblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+linux.import.discovery.confirmwithphotoskeepsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotoskeepunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotosbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotosbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotoskeepbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
 linux.import.discovery.confirmbtnsendentire = gesamte Datei senden
 
 linux.import.discovery.onetimeaccess = die solstone-App konnte { $folder } nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
@@ -2503,9 +2503,9 @@ linux.import.discovery.otherheader = einmalige Prüfung · { $folder }
 
 linux.import.discovery.othersubnote = wiederholte Prüfungen bleiben auf { $repeatfolder }.
 
-linux.import.discovery.overlaponetime = { $folder } wird auch unter Ordner synchronisiert. die Exportprüfung hier ist davon getrennt und lässt die Synchronisierung unter Ordner unverändert.
+linux.import.discovery.overlaponetime = { $folder } wird auch unter Ordner abgeglichen. die Exportprüfung hier ist davon getrennt und lässt den Abgleich unter Ordner unverändert.
 
-linux.import.discovery.overlaprepeat = { $folder } wird auch unter Ordner synchronisiert. die Exportprüfung hier ist davon getrennt; das Ausschalten hier lässt die Synchronisierung unter Ordner weiterlaufen.
+linux.import.discovery.overlaprepeat = { $folder } wird auch unter Ordner abgeglichen. die Exportprüfung hier ist davon getrennt; das Ausschalten hier lässt den Abgleich unter Ordner weiterlaufen.
 
 linux.import.discovery.oversizechip = zu groß
 
@@ -2529,13 +2529,13 @@ linux.import.discovery.reasonenex = .enex-Datei.
 
 linux.import.discovery.reasongemini = ZIP-Liste passt zu einem Gemini-Aktivitäten-Export.
 
-linux.import.discovery.reasonhealth = ZIP-Liste passt zu einem Apple Health-Export.
+linux.import.discovery.reasonhealth = ZIP-Liste passt zu einem Apple-Health-Export.
 
-linux.import.discovery.reasonjournalfolder = Ordner passt zum Aufbau eines Apple Journal-Exports.
+linux.import.discovery.reasonjournalfolder = Ordner passt zum Aufbau eines Apple-Journal-Exports.
 
-linux.import.discovery.reasonjournalzip = ZIP-Liste passt zu einem Apple Journal-Export.
+linux.import.discovery.reasonjournalzip = ZIP-Liste passt zu einem Apple-Journal-Export.
 
-linux.import.discovery.reasonkeep = ZIP-Liste passt zu einem Google Keep-Export.
+linux.import.discovery.reasonkeep = ZIP-Liste passt zu einem Google-Keep-Export.
 
 linux.import.discovery.reasonkeepblogger = ZIP-Liste passt zu Google Keep und Blogger.
 
@@ -2583,7 +2583,7 @@ linux.import.discovery.splitgap = { $count ->
    *[other] die Teile { $missing } fehlen hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
 }
 
-linux.import.discovery.splitguidance = für einen sauberen Import fordere einen kleineren Google Takeout-Export nur mit dem gewünschten Produkt an.
+linux.import.discovery.splitguidance = für einen sauberen Import fordere einen kleineren Google-Takeout-Export nur mit dem gewünschten Produkt an.
 
 linux.import.discovery.splitheading = { $count ->
     [one] möglicher geteilter Export · { $count } Teil gefunden
@@ -2595,9 +2595,9 @@ linux.import.discovery.splitunknown = { $count ->
    *[other] nur die Teile { $parts } sind hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
 }
 
-linux.import.discovery.stopped = Prüfung von { $folder } beendet und gespeicherte Vorschläge sowie Verwerfungen gelöscht. bereits gewählte Importe bleiben unberührt.
+linux.import.discovery.stopped = Prüfung von { $folder } beendet und gespeicherte sowie verworfene Vorschläge gelöscht. bereits gewählte Importe bleiben unberührt.
 
-linux.import.discovery.switchbody = die Prüfung von { $oldfolder } wird beendet und gespeicherte Verwerfungen werden gelöscht. bereits gewählte Importe bleiben unberührt.
+linux.import.discovery.switchbody = die Prüfung von { $oldfolder } wird beendet und die gespeicherte Liste verworfener Vorschläge wird gelöscht. bereits gewählte Importe bleiben unberührt.
 
 linux.import.discovery.switchconfirm = Ordner wechseln
 
@@ -2681,7 +2681,7 @@ linux.window.takeoutphotos.completed.localdups = { $count ->
 linux.window.takeoutphotos.completed.maincopyplain = dein Export bleibt als deine Hauptkopie, wo er ist.
 linux.window.takeoutphotos.completed.maincopyreceived = dein Export bleibt als deine Hauptkopie, wo er ist. du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
 linux.window.takeoutphotos.completed.matched.allbody = { $count ->
-    [one] das 1 gewählte Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+    [one] das einzige gewählte Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
    *[other] alle { $display } gewählten Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
 }
 linux.window.takeoutphotos.completed.matched.heading = Google Takeout-Fotos zugeordnet
@@ -2712,12 +2712,12 @@ linux.window.takeoutphotos.completed.received.single = { $count ->
 }
 linux.window.takeoutphotos.completed.received.span = { $display } Fotos sind in deinem Journal angekommen ({ $earliest } bis { $latest }).
 linux.window.takeoutphotos.completed.stayedout.allleftout = { $count ->
-    [one] das 1 gewählte Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
-   *[other] alle { $display } gewählten Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+    [one] das einzige gewählte Foto wurde zuvor in deinem Journal ausgelassen und nicht wieder hinzugefügt.
+   *[other] alle { $display } gewählten Fotos wurden zuvor in deinem Journal ausgelassen und nicht wieder hinzugefügt.
 }
 linux.window.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
-    [one] das 1 gewählte Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
-   *[other] alle { $display } gewählten Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+    [one] das einzige gewählte Foto wurde zuvor aus deinem Journal entfernt und nicht wieder hinzugefügt.
+   *[other] alle { $display } gewählten Fotos wurden zuvor aus deinem Journal entfernt und nicht wieder hinzugefügt.
 }
 linux.window.takeoutphotos.completed.stayedout.heading = keine neuen Fotos hinzugefügt
 linux.window.takeoutphotos.destination = Ziel
@@ -2753,7 +2753,7 @@ linux.window.takeoutphotos.details.unsupported = { $count ->
 linux.window.takeoutphotos.empty.noeligible.body = die solstone-App hat in diesem Export keine geeigneten JPEG- oder PNG-Fotos zum Prüfen gefunden. dein Export bleibt unverändert.
 linux.window.takeoutphotos.empty.noeligible.heading = keine geeigneten Fotos zum Prüfen
 linux.window.takeoutphotos.empty.nomemorable.body = { $count ->
-    [one] beim 1 geprüften Foto war kein erinnerungswürdiges Foto dabei. dein Export bleibt unverändert.
+    [one] das eine geprüfte Foto war kein erinnerungswürdiges. dein Export bleibt unverändert.
    *[other] unter den { $display } geprüften Fotos waren keine erinnerungswürdigen Fotos. dein Export bleibt unverändert.
 }
 linux.window.takeoutphotos.empty.nomemorable.heading = keine erinnerungswürdigen Fotos zum Übernehmen
@@ -2932,16 +2932,16 @@ linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->
 }
 linux.window.takeoutphotos.unsupported.body = dein Journal braucht eine Aktualisierung, um Fotos aus einem Google Takeout-Scan direkt am Speicherort auszuwählen. dein Export bleibt, wo er ist, und wird nicht kopiert.
 linux.window.takeoutphotos.unsupported.heading = aktualisiere dein Journal, um Google Takeout-Fotos zu importieren
-linux.window.takeoutphotos.discovery.kindphotos = möglicher Google Photos-Export
-linux.window.takeoutphotos.discovery.kindphotosmixedzip = möglicher Google Photos-Export · gemischte ZIP-Datei
-linux.window.takeoutphotos.discovery.kindphotosmixedexport = möglicher Google Photos-Export · gemischter Export
-linux.window.takeoutphotos.discovery.reasonphotos = ZIP-Liste passt zu Google Photos.
+linux.window.takeoutphotos.discovery.kindphotos = möglicher Google Fotos-Export
+linux.window.takeoutphotos.discovery.kindphotosmixedzip = möglicher Google Fotos-Export · gemischte ZIP-Datei
+linux.window.takeoutphotos.discovery.kindphotosmixedexport = möglicher Google Fotos-Export · gemischter Export
+linux.window.takeoutphotos.discovery.reasonphotos = ZIP-Liste passt zu Google Fotos.
 linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
-    [one] ZIP-Liste passt in 1 Teil zu Google Photos.
-   *[other] ZIP-Listen passen in { $display } Teilen zu Google Photos.
+    [one] ZIP-Liste passt in 1 Teil zu Google Fotos.
+   *[other] ZIP-Listen passen in { $display } Teilen zu Google Fotos.
 }
 linux.window.takeoutphotos.discovery.guarantee = gescannt wird direkt am Speicherort. es wird nicht das gesamte Archiv kopiert, nur erinnerungswürdige Fotos werden importiert, und dein Export bleibt die Hauptkopie.
-linux.window.takeoutphotos.discovery.mixedcaveat = andere Google Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Photos an, um ein anderes unterstütztes Google Takeout-Produkt zu importieren.
+linux.window.takeoutphotos.discovery.mixedcaveat = andere Google Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Fotos an, um ein anderes unterstütztes Google Takeout-Produkt zu importieren.
 linux.window.takeoutphotos.discovery.action.scanphotos = Fotos scannen…
 linux.window.takeoutphotos.discovery.a11y.scanphotos = Fotos aus { $name } prüfen und scannen
 linux.import.recent.arrived.plain.a11y = { $name }, hat dein Journal erreicht, { $when }.
@@ -3085,21 +3085,21 @@ linux.glow.editor.placeholder.a11y = getippter Gedanke
 linux.glow.guide.desktop.body = im Sprachmodus ist dein Mikrofon an, und was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal außerdem deine eigene Stimme bei.
 linux.glow.guide.desktop.cta = verstanden
 linux.glow.guide.desktop.title = so funktioniert Glow
-linux.glow.guide.footer.desktop = Tippen schaltet das Mikrofon stumm. Wegwechseln, Minimieren oder Sperren des Bildschirms beendet den Glow ebenfalls.
+linux.glow.guide.footer.desktop = Tippen schaltet das Mikrofon stumm. der Glow endet auch, wenn du das Fenster wechselst oder minimierst oder den Bildschirm sperrst.
 linux.glow.guide.motion.pause.a11y = Animationen pausieren
 linux.glow.guide.motion.play.a11y = Animationen abspielen
 linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W oder oben rechts auf × zeigen
-linux.glow.guide.tile.finish.title = fertig
+linux.glow.guide.tile.finish.title = beenden
 linux.glow.guide.tile.open.caption.linux = Ctrl+G in der App · Panel-Symbol oder Glow-Einstellungen
 linux.glow.guide.tile.open.title = Glow öffnen
 linux.glow.guide.tile.type.caption.desktop = in die Mitte klicken oder lostippen
 linux.glow.guide.tile.type.title = stattdessen tippen
 linux.glow.guide.tile.voice.caption.winlinux = auf den Rand klicken oder Ctrl+Shift+M
-linux.glow.guide.tile.voice.title = zurück zur Sprache
+linux.glow.guide.tile.voice.title = zurück zum Sprechen
 linux.glow.home.action.hint.desktop = öffnet einen privaten Bereich zum Sprechen oder Tippen in dein Journal
 linux.glow.menu.item = Glow öffnen
 linux.glow.mode.type.a11y = zum Tippen wechseln
-linux.glow.mode.voice.a11y = zur Sprache wechseln
+linux.glow.mode.voice.a11y = zum Sprechen wechseln
 linux.glow.name = Glow
 linux.glow.settings.guide.button = zeigen, wie Glow funktioniert
 linux.glow.settings.inputs.heading = Eingänge
@@ -3115,7 +3115,7 @@ linux.glow.settings.scene.stars = Sterne
 linux.glow.settings.sensitivity.heading = Stimmempfindlichkeit
 linux.glow.settings.sensitivity.help = wie stark die Szene auf eine leise Stimme reagiert.
 linux.glow.settings.sensitivity.reset = auf 3x zurücksetzen
-linux.glow.state.miclost = Mikrofon getrennt · zu Tippen gewechselt
+linux.glow.state.miclost = Mikrofon getrennt · zum Tippen gewechselt
 linux.glow.state.micmissing = kein Mikrofon gefunden · nur Tippen
 linux.glow.state.micselectedmissing = gewähltes Mikrofon nicht verbunden · nur Tippen
 linux.glow.state.micunavailable = Mikrofon nicht verfügbar · nur Tippen
@@ -3136,7 +3136,7 @@ linux.shell.terminalrestarting = die Terminal-Annahme konnte nicht weiterlaufen.
 linux.shell.terminaltmuxmissing = { $literal1 } konnte nicht gefunden werden.
 linux.shell.terminalwaitinglegacy = solstone für { $literal1 } ist noch installiert.
 linux.shell.withactivity = mit Aktivität
-linux.technical.heldnote = auf diesem Computer zurückgehaltene Elemente konnten nicht zugestellt oder abgeschlossen werden. abgelehnte Elemente versucht die App von selbst erneut. entferne hier nur eines, wenn du es nicht behalten willst.
+linux.technical.heldnote = auf diesem Computer zurückgehaltene Elemente konnten nicht zugestellt oder abgeschlossen werden. bei abgelehnten Elementen versucht es die App von selbst erneut. entferne hier nur eines, wenn du es nicht behalten willst.
 linux.technical.removeconfirm = dieses zurückgehaltene Element von diesem Computer entfernen? das lässt sich nicht rückgängig machen.
 linux.technical.removefailed = dieses Element konnte gerade nicht entfernt werden. versuch es in einem Moment noch einmal.
 linux.technical.removing = wird entfernt…
@@ -3144,7 +3144,7 @@ linux.tile.manage = in Kacheln verwalten
 linux.tile.moreoptions = weitere Optionen
 linux.tile.notice.busy = zu viele Kacheln sind in deinem Journal offen. schließe eine, die du nicht nutzt, oder versuch es später noch einmal.
 linux.tile.notice.cantopenhere = Kacheln können auf diesem Computer nicht geöffnet werden.
-linux.tile.notice.closed = diese Kachel wurde geschlossen. öffne sie erneut auf Start, wenn sie noch dort ist.
+linux.tile.notice.closed = diese Kachel wurde geschlossen. öffne sie erneut von Start aus, wenn sie noch dort ist.
 linux.tile.notice.offline = dein Journal ist gerade nicht erreichbar. verbinde dich erneut, um diese Kachel zu öffnen.
 linux.tile.reload = neu laden
 linux.tile.reloadtile = Kachel neu laden
@@ -3210,7 +3210,7 @@ linux.welcome.back = ‹ zurück
 linux.welcome.connectsubmit = verbinden
 linux.welcome.startingdetail = die solstone-App wird gestartet, damit du einen Kopplungslink einfügen kannst.
 
-linux.desktop.anothercopyisalreadyrunning = eine weitere Instanz der solstone-App läuft bereits (sie hält { $busname }), daher wurde diese nicht gestartet. um sie zu prüfen, führe aus: { $statuscommand }
+linux.desktop.anothercopyisalreadyrunning = eine andere Instanz der solstone-App läuft bereits (sie hält { $busname }). deshalb wurde die neue Instanz nicht gestartet. um den Status der laufenden Instanz zu prüfen, führe diesen Befehl aus: { $statuscommand }
 linux.doctor.warnfirefoxsnaprefusedaskagain = warn{ $ws1 }Firefox (snap){ $ws2 }du hast deinem Desktop untersagt, Firefox die solstone-App starten zu lassen, daher wird nichts von dort entgegengenommen. um erneut gefragt zu werden, führe aus:{ $ws3 }{ $command }
 linux.window.startsatlogin = die solstone-App startet, wenn du dich an diesem Computer anmeldest.
 

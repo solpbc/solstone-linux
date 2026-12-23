@@ -148,7 +148,7 @@ linux.cli.pauseintake = metti in pausa la ricezione
 
 linux.cli.resumeintake = riprendi la ricezione
 
-linux.cli.screenaudiodesktopactivityoff = schermo, audio e attività del desktop: attivo o disattivo
+linux.cli.screenaudiodesktopactivityoff = schermo, audio e attività sul desktop: attivi o disattivi
 
 linux.cli.segmentdurationinsecondsdefault300 = Durata del segmento in secondi (predefinito: 300)
 
@@ -162,7 +162,7 @@ linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
 
 linux.cli.settingssavedtox = { $ws1 }Impostazioni salvate in { $value1 }
 
-linux.cli.setupappalreadyrunning = la configurazione iniziale non è partita perché l'app di solstone è in esecuzione. chiudila e riprova. nessun input è stato elaborato. lo stato dell'app, la configurazione e lo stato privato sono invariati.
+linux.cli.setupappalreadyrunning = la configurazione iniziale non è partita perché l'app di solstone è in esecuzione. prima ferma l'app di solstone, poi riprova. nessun input è stato elaborato. lo stato dell'app, la configurazione e lo stato privato sono invariati.
 
 linux.cli.setupconfigfailed = configurazione iniziale non riuscita prima dell'abbinamento perché l'app di solstone non ha potuto aggiornare in modo sicuro la sua config.
 
@@ -188,7 +188,7 @@ linux.cli.streamnamedefaultstohostnamederived = Nome del flusso (predefinito: de
 
 linux.cli.streamx = flusso: { $stream }
 
-linux.cli.terminaloffstatus = terminale: { $command3 } o stato
+linux.cli.terminaloffstatus = terminal: { $command3 } o status
 
 linux.cli.thesetakeeffectthenexttimethesolstoneappsta = Queste hanno effetto la prossima volta che l'app di solstone si avvia.
 
@@ -242,7 +242,7 @@ linux.copy.anythingwaitingsyncstaysthis = tutto ciò che è in attesa di sincron
 
 linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = ciò che è in attesa di sincronizzazione resta su questo computer. l'app di solstone riproverà quando potrà connettersi al tuo diario.
 
-linux.copy.appsleftoutofdesktopactivity = app lasciate fuori dall'attività del desktop
+linux.copy.appsleftoutofdesktopactivity = app lasciate fuori dall'attività sul desktop
 
 linux.copy.appversion = versione dell'app
 
@@ -616,7 +616,7 @@ linux.copy.somenotescouldntgo = alcune note non sono arrivate nel tuo diario. l'
 
 linux.copy.somethingansweredinsteadjournal = qualcosa ha risposto al posto del tuo diario
 
-linux.copy.somethingansweredthiscomputerat = qualcosa ha risposto a questo computer a { $address }, e non è il diario con cui questo computer è abbinato. potrebbe essere un altro dispositivo che ora usa quell'indirizzo, o il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, abbina di nuovo questo computer.
+linux.copy.somethingansweredthiscomputerat = qualcosa ha risposto a questo computer a { $address }, e non è il diario con cui questo computer è abbinato. potrebbe essere un altro dispositivo che ora usa quell'indirizzo, o il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "che cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, abbina di nuovo questo computer.
 
 linux.copy.somethingansweredthiscomputerthrough = qualcosa ha risposto tramite il relay. non è il diario abbinato con questo computer. con una connessione diretta sarebbe più chiaro.
 
@@ -714,7 +714,7 @@ linux.copy.whatanswered = che cosa ha risposto
 
 linux.copy.windowtitles = titoli delle finestre
 
-linux.copy.windowtitlesleftoutofdesktopactivity = titoli delle finestre lasciati fuori dall'attività del desktop
+linux.copy.windowtitlesleftoutofdesktopactivity = titoli delle finestre lasciati fuori dall'attività sul desktop
 
 linux.copy.yesthisismyjournal = sì, questo è il mio diario
 
@@ -822,7 +822,7 @@ linux.doctor.pulseaudiocompatibleserverreachable = server compatibile con { $lit
 
 linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = server compatibile con { $literal1 } non raggiungibile: { $error }; avvia { $literal2 } Pulse o { $literal1 }
 
-linux.doctor.screenaudioanddesktopactivityareoff = schermo, audio e attività del desktop sono disattivi
+linux.doctor.screenaudioanddesktopactivityareoff = schermo, audio e attività sul desktop sono disattivi
 
 linux.doctor.sessionbusprobefailedxstartagraphicalsession = il controllo del bus di sessione non è riuscito: { $error }. avvia una sessione grafica e assicurati che { $literal1 } sia installato
 
@@ -1114,7 +1114,7 @@ linux.import.statusneedsyousub = apri l'importazione per vedere perché.
 
 linux.import.statusreadytoreview = { $count ->
     [one] { $display } importazione pronta da rivedere
-    [many] { $display } importazioni pronte da rivedere
+    [many] { $display } di importazioni pronte da rivedere
    *[other] { $display } importazioni pronte da rivedere
     }
 
@@ -1178,7 +1178,7 @@ linux.metadata.autostartcomment = l'app di solstone prende ciò che condividi co
 
 linux.metadata.autostartname = app di solstone
 
-linux.metadata.gnomedescription = strumento ausiliario per l'attività del desktop di { $command }
+linux.metadata.gnomedescription = strumento ausiliario di { $command } per l'attività sul desktop
 
 linux.metadata.gnomename = ausiliario di attività di solstone
 
@@ -1256,9 +1256,9 @@ linux.panel.gnomewouldnotturntheextensionon = { $literal1 } non ha voluto attiva
 
 linux.panel.installedactivityhelperassetstouserdatadirect = installate le risorse dell'ausiliario di attività nelle directory dei dati utente.
 
-linux.panel.logoutandbackinthenrunthisagain = esci e rientra, poi esegui di nuovo questo.
+linux.panel.logoutandbackinthenrunthisagain = esci e rientra, poi esegui di nuovo questo comando.
 
-linux.panel.nochangeyoucanrunthisagainanytime = nessuna modifica. puoi eseguire questo di nuovo in qualsiasi momento.
+linux.panel.nochangeyoucanrunthisagainanytime = nessuna modifica. puoi eseguire di nuovo questo comando in qualsiasi momento.
 
 linux.panel.noinstalledappindicatorextensiontoturnon = nessuna estensione appindicator installata da attivare
 
@@ -1306,25 +1306,25 @@ linux.panelicon.resumed = ripresa.
 
 linux.screenshots.bringcount = { $count ->
     [one] importa 1 screenshot
-    [many] importa { $formatted } screenshot
+    [many] importa { $formatted } di screenshot
    *[other] importa { $formatted } screenshot
 }
 
 linux.screenshots.refusedcount = { $count ->
     [one] non è stato possibile importare 1 screenshot, che resta nella cartella.
-    [many] non è stato possibile importare { $formatted } screenshot, che restano nella cartella.
+    [many] non è stato possibile importare { $formatted } di screenshot, che restano nella cartella.
    *[other] non è stato possibile importare { $formatted } screenshot, che restano nella cartella.
 }
 
 linux.screenshots.total = { $count ->
     [one] 1 screenshot
-    [many] { $formatted } screenshot
+    [many] { $formatted } di screenshot
    *[other] { $formatted } screenshot
 }
 
 linux.screenshots.unreadablecount = { $count ->
     [one] non è stato possibile leggere 1 screenshot.
-    [many] non è stato possibile leggere { $formatted } screenshot.
+    [many] non è stato possibile leggere { $formatted } di screenshot.
    *[other] non è stato possibile leggere { $formatted } screenshot.
 }
 
@@ -1392,7 +1392,7 @@ linux.shared.pair.notpaired = non abbinato.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = qui setup non può chiederti la marca del tuo diario. eseguilo in un terminale oppure indica le due parole della marca con --mark "word word".
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = le due parole della marca nella vista rete del diario. servono senza un terminale per chiedertelo.
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = le due parole della marca nella vista rete del tuo diario. servono quando non c'è un terminale in cui chiedertele.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = digita { $literal1 } per abbinare comunque, o { $literal2 } per fermarti:{ $ws3 }
 
@@ -1416,7 +1416,7 @@ linux.shell.activitystillon = l'attività è ancora attiva.
 
 linux.shell.afternoon = buon pomeriggio
 
-linux.shell.amountsince = { $total }, da { $date }
+linux.shell.amountsince = { $total }, dal { $date }
 
 linux.shell.attention = richiede attenzione
 
@@ -1608,11 +1608,11 @@ linux.terminal.control.recordmovingsolstonetmuxcan = il registro dello spostamen
 
 linux.terminal.control.screenaudiorestartappafter = schermo e audio: riavvia l'app dopo aver effettuato l'accesso al desktop su questo computer
 
-linux.terminal.control.screenisoff = schermo, audio e attività del desktop sono disattivi.
+linux.terminal.control.screenisoff = schermo, audio e attività sul desktop sono disattivi.
 
-linux.terminal.control.screenison = schermo, audio e attività del desktop sono attivi.
+linux.terminal.control.screenison = schermo, audio e attività sul desktop sono attivi.
 
-linux.terminal.control.screenoffstatus = schermo, audio e attività del desktop: disattivi
+linux.terminal.control.screenoffstatus = schermo, audio e attività sul desktop: disattivi
 
 linux.terminal.control.solstoneappdidnotanswer = l'app di solstone non ha risposto in tempo; riprova tra un momento
 
@@ -1622,7 +1622,7 @@ linux.terminal.control.solstoneappisstartingtry = l'app di solstone si sta avvia
 
 linux.terminal.control.solstoneappisstillmoving = il trasferimento di solstone per { $literal1 } è ancora in corso. l'app di solstone lo completerà da sola.
 
-linux.terminal.control.solstoneappneedsrestartingbefore = riavvia l'app di solstone prima di trasferire solstone per { $literal1 }.
+linux.terminal.control.solstoneappneedsrestartingbefore = l'app di solstone deve essere riavviata prima di poter trasferire solstone per { $literal1 }.
 
 linux.terminal.control.solstonetmuxhasalreadymoved = solstone per { $literal1 } è già stato trasferito.
 
@@ -1658,7 +1658,7 @@ linux.tray.aboutsolstone = informazioni su solstone
 
 linux.tray.cachexmb = cache: { $value1 } MB
 
-linux.tray.cantcheckwhichsessionisinfront = non è stato possibile controllare quale sessione è in primo piano
+linux.tray.cantcheckwhichsessionisinfront = non è possibile controllare quale sessione è in primo piano
 
 linux.tray.cantreachyourdesktop = non è stato possibile connettersi al tuo desktop
 
@@ -1804,7 +1804,7 @@ linux.window.screenaudiostillon = l'audio è ancora attivo.
 
 linux.window.screenbreath = l'app di solstone prende ciò che c'è sul tuo schermo per il tuo diario. l'attività sul desktop si avvia con lo schermo, a meno che tu non la disattivi qui sotto.
 
-linux.window.screenloginunavailable = non è stato possibile controllare quale sessione è in primo piano.
+linux.window.screenloginunavailable = non è possibile controllare quale sessione è in primo piano.
 
 linux.window.screenmissingelements = la ricezione dei contenuti dello schermo non può avviarsi: in { $literal1 } mancano questi elementi: { $elements }. installa i plugin { $literal2 }, good e base di { $literal1 } con il tuo gestore di pacchetti, poi scegli riprova.
 
@@ -1812,7 +1812,7 @@ linux.window.screenmissingelementsx11 = la ricezione dei contenuti dello schermo
 
 linux.window.screenretrying = la ricezione dei contenuti dello schermo non si è avviata al primo tentativo. si riprova tra un momento.
 
-linux.window.screensharingnotallowed = condivisione dello schermo non consentita. scegli riprova per condividere il tuo schermo, oppure disattiva schermo per fermare l'attività sul desktop.
+linux.window.screensharingnotallowed = condivisione dello schermo non consentita. scegli riprova per condividere il tuo schermo, oppure disattiva "schermo" per fermare l'attività sul desktop.
 
 linux.window.screensound = l'audio comprende il tuo microfono e ciò che riproduce questo computer. se uno non è disponibile, l'altro continua ad arrivare.
 
@@ -1902,7 +1902,7 @@ linux.folders.choosefolder = scegli una cartella
 
 linux.folders.intro = mentre questa fonte è attiva, l'app di solstone prende le modifiche dalle cartelle che scegli e le aggiunge al tuo diario in segmenti di cinque minuti.
 
-linux.folders.oneintro = mentre è attiva, l'app di solstone prende le modifiche da { $folder } e le aggiunge al tuo diario in segmenti di cinque minuti.
+linux.folders.oneintro = mentre questa fonte è attiva, l'app di solstone prende le modifiche da { $folder } e le aggiunge al tuo diario in segmenti di cinque minuti.
 
 linux.folders.two = { $first }, { $second }
 
@@ -1940,7 +1940,7 @@ linux.folders.removeheading = vuoi rimuovere { $folder } dall'app di solstone?
 
 linux.folders.removebody = da questa cartella non arriverà più niente nel tuo diario. quello che c'è già nel tuo diario resta e in { $folder } non cambia niente.
 
-linux.folders.overlapheading = questa cartella si sovrappone a { $other }.
+linux.folders.overlapheading = questa cartella e { $other } si sovrappongono.
 
 linux.folders.overlapbody = i file presenti in entrambe le cartelle potrebbero arrivare due volte nel tuo diario. scegli un'altra cartella o usa comunque questa.
 
@@ -1948,7 +1948,7 @@ linux.folders.overlapchoose = scegli un'altra cartella
 
 linux.folders.overlapoverride = usa comunque questa cartella
 
-linux.folders.overlapfact = si sovrappone a { $other }.
+linux.folders.overlapfact = sovrapposizione con { $other }.
 
 linux.folders.overlapobsidian = il tuo vault di Obsidian ({ $name })
 
@@ -2000,7 +2000,7 @@ linux.folders.facetunpaired = connetti un diario per scegliere una faccetta.
 
 linux.folders.facetjournalupdate = aggiorna il tuo diario per scegliere una faccetta.
 
-linux.folders.facetoffline = faccette non disponibili mentre il tuo diario è non in linea.
+linux.folders.facetoffline = faccette non disponibili mentre il tuo diario non è in linea.
 
 linux.folders.preview = anteprima
 
@@ -2012,7 +2012,7 @@ linux.folders.estheading = stima del lavoro nel tuo diario
 
 linux.folders.estgloss = i file modificati entro 5 minuti condividono un segmento. i file di cui arrivano solo i dettagli non richiedono ragionamenti.
 
-linux.folders.estoffline = la stima non è disponibile mentre il tuo diario è non in linea. puoi comunque confermare e i file resteranno in attesa su questo computer.
+linux.folders.estoffline = la stima non è disponibile mentre il tuo diario non è in linea. puoi comunque confermare e i file resteranno in attesa su questo computer.
 
 linux.folders.scopenote = include le sottocartelle. i download in corso aspettano di finire e i file nascosti vengono ignorati.
 
@@ -2026,11 +2026,11 @@ linux.folders.bringinmany = importa { $count } elementi
 
 linux.folders.startfromtoday = inizia da oggi
 
-linux.folders.previewfailed = impossibile leggere questa cartella per contare gli elementi.
+linux.folders.previewfailed = non è stato possibile leggere questa cartella per contare gli elementi.
 
 linux.folders.bringinolder = importa i file meno recenti
 
-linux.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nello stato del tuo diario.
+linux.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nella pagina di stato del tuo diario.
 
 linux.folders.missing = { $folder } non è più su questo computer.
 
@@ -2038,13 +2038,13 @@ linux.folders.unmounted = { $folder } non è montata al momento.
 
 linux.folders.unreadable = impossibile leggere { $folder }.
 
-linux.folders.cantreadone = impossibile leggere 1 file.
+linux.folders.cantreadone = non è stato possibile leggere 1 file.
 
-linux.folders.cantreadmany = impossibile leggere { $count } file.
+linux.folders.cantreadmany = non è stato possibile leggere { $count } file.
 
-linux.folders.fallbackone = impossibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli.
+linux.folders.fallbackone = non è stato possibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli.
 
-linux.folders.fallbackmany = impossibile aggiungere il contenuto di { $count } file. sono arrivati solo i loro dettagli.
+linux.folders.fallbackmany = non è stato possibile aggiungere il contenuto di { $count } file. sono arrivati solo i loro dettagli.
 
 linux.folders.refused = l'app di solstone non può aprire questa cartella. scegline un'altra.
 
@@ -2190,17 +2190,17 @@ linux.copy.heldinvitechecking = in corso…
 
 linux.copy.heldinvitediscard = scarta invito
 
-linux.copy.heldinviteneedsupdatebody = questo invito richiede una versione più recente del diario che supporti la condivisione. resta salvato su questo dispositivo e non va reinviato. a diario aggiornato, riprova.
+linux.copy.heldinviteneedsupdatebody = questo invito richiede una versione più recente del diario che supporti la condivisione. resta salvato su questo dispositivo e non occorre reinviarlo. a diario aggiornato, riprova.
 
-linux.copy.heldinviteneedsupdatetitle = diario non può ancora aprire l'invito
+linux.copy.heldinviteneedsupdatetitle = il tuo diario non può ancora aprire questo invito
 
-linux.copy.heldinvitenotreadybody = diario ancora in configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo e non va reinviato. termina nel diario, poi riprova.
+linux.copy.heldinvitenotreadybody = il tuo diario è ancora in fase di configurazione iniziale o di ripristino. l'invito resta salvato su questo dispositivo e non dovrai fartelo reinviare. completa la procedura nel tuo diario, poi riprova.
 
-linux.copy.heldinvitenotreadytitle = diario non è ancora pronto
+linux.copy.heldinvitenotreadytitle = il tuo diario non è ancora pronto
 
 linux.copy.heldinvitestillneedsupdate = controllato ora. il diario non può ancora aprire l'invito.
 
-linux.copy.heldinvitestillnotready = ora: diario ancora in configurazione iniziale o ripristino.
+linux.copy.heldinvitestillnotready = controllato ora. il tuo diario è ancora in configurazione iniziale o in ripristino.
 
 linux.copy.heldinviteunreachable = non è stato possibile controllare il tuo diario. l'invito resta su questo dispositivo. riprova presto.
 
@@ -2268,9 +2268,9 @@ linux.home.tile.menu.earlier = sposta prima
 
 linux.home.tile.menu.later = sposta dopo
 
-linux.home.tile.menu.unpin = rimuovi da inizio
+linux.home.tile.menu.unpin = rimuovi dalla schermata di inizio
 
-linux.home.tile.offline = si apre quando sei connesso
+linux.home.tile.offline = si apre quando c'è connessione
 
 linux.home.tile.origin.agent = creato da { $agent }
 
@@ -2420,7 +2420,7 @@ linux.import.discovery.alldismissed = tutti i suggerimenti di questo controllo s
 
 linux.import.discovery.cancelled = controllo annullato.
 
-linux.import.discovery.checkedheader = controllata { $folder } · { $when }
+linux.import.discovery.checkedheader = cartella { $folder } controllata · { $when }
 
 linux.import.discovery.checkingdetail = lettura dei nomi dei file e degli elenchi nei file ZIP locali.
 
@@ -2442,9 +2442,9 @@ linux.import.discovery.confirmmixedbloggersized = l'intero file di { $size } va 
 
 linux.import.discovery.confirmmixedbloggerunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo Blogger. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
 
-linux.import.discovery.confirmmixedgeminisized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo l'attività Gemini. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per Gemini nel tuo diario.
+linux.import.discovery.confirmmixedgeminisized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo l'attività Gemini. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che l'opzione "conserva gli originali" sia attiva per Gemini nel tuo diario.
 
-linux.import.discovery.confirmmixedgeminiunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo l'attività Gemini. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per Gemini nel tuo diario.
+linux.import.discovery.confirmmixedgeminiunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo l'attività Gemini. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che l'opzione "conserva gli originali" sia attiva per Gemini nel tuo diario.
 
 linux.import.discovery.confirmmixedkeepbloggersized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo Google Keep e Blogger. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
 
@@ -2458,13 +2458,13 @@ linux.import.discovery.confirmregularautoremovesized = questo file di { $size } 
 
 linux.import.discovery.confirmregularautoremoveunsized = questo file va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
 
-linux.import.discovery.confirmregularkeepablesized = questo file di { $size } va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per questo formato nel tuo diario.
+linux.import.discovery.confirmregularkeepablesized = questo file di { $size } va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che l'opzione "conserva gli originali" sia attiva per questo formato nel tuo diario.
 
-linux.import.discovery.confirmregularkeepableunsized = questo file va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per questo formato nel tuo diario.
+linux.import.discovery.confirmregularkeepableunsized = questo file va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che l'opzione "conserva gli originali" sia attiva per questo formato nel tuo diario.
 
 linux.import.discovery.defermark = conferma la marca del tuo diario prima di cercare esportazioni. puoi comunque scegliere i file manualmente.
 
-linux.import.discovery.deferoffline = il tuo diario non è raggiungibile ora, quindi questa app non può confermare quali formati di esportazione supporta. scegli i file manualmente o riprova quando sei connesso.
+linux.import.discovery.deferoffline = il tuo diario non è raggiungibile ora, quindi questa app non può confermare quali formati di esportazione supporta. scegli i file manualmente o riprova quando c'è connessione.
 
 linux.import.discovery.deferunpaired = connetti un diario per trovare esportazioni qui. il tuo diario indica a questa app quali formati supporta. puoi comunque scegliere i file manualmente.
 
@@ -2484,7 +2484,7 @@ linux.import.discovery.dismissedtoggle = ignorati ({ $count })
 
 linux.import.discovery.emptyclean = nessuna esportazione supportata trovata in { $folder }.
 
-linux.import.discovery.emptypartial = nessuna esportazione supportata trovata in { $folder }, ma alcuni elementi non sono stati controllati.
+linux.import.discovery.emptypartial = nessuna esportazione supportata trovata in { $folder }, ma non è stato possibile controllare alcuni elementi.
 
 linux.import.discovery.heading = trova esportazioni
 
@@ -2504,7 +2504,7 @@ linux.import.discovery.kindchat = possibile esportazione chat
 
 linux.import.discovery.kindenex = possibile esportazione Evernote
 
-linux.import.discovery.kindgemini = possibile esportazione attività Gemini
+linux.import.discovery.kindgemini = possibile esportazione di attività Gemini
 
 linux.import.discovery.kindhealth = possibile esportazione Apple Health
 
@@ -2518,7 +2518,7 @@ linux.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 linux.import.discovery.metaunsized = { $folder } · { $date }
 
-linux.import.discovery.mixedcaveatgemini = ZIP misto · scegliendo questo l'intero file va al tuo diario per l'elaborazione dell'importazione; il tuo diario rimuove la copia caricata al termine, salvo che conserva gli originali sia attivo per Gemini.
+linux.import.discovery.mixedcaveatgemini = ZIP misto · scegliendo questo l'intero file va al tuo diario per l'elaborazione dell'importazione; il tuo diario rimuove la copia caricata al termine, salvo che l'opzione "conserva gli originali" sia attiva per Gemini.
 
 linux.import.discovery.mixedcaveattakeout = ZIP misto · scegliendo questo l'intero file va al tuo diario per l'elaborazione dell'importazione; il tuo diario rimuove la copia caricata al termine.
 linux.import.discovery.actionimportkeep = importa Google Keep…
@@ -2554,9 +2554,9 @@ linux.import.discovery.otherheader = controllo singolo · { $folder }
 
 linux.import.discovery.othersubnote = i controlli ripetuti restano su { $repeatfolder }.
 
-linux.import.discovery.overlaponetime = { $folder } è anche in sincronizzazione in cartelle. cercare esportazioni qui è separato e lascia intatta la sincronizzazione in cartelle.
+linux.import.discovery.overlaponetime = { $folder } è anche in sincronizzazione nella sezione cartelle. cercare esportazioni qui è separato e lascia intatta la sincronizzazione nella sezione cartelle.
 
-linux.import.discovery.overlaprepeat = { $folder } è anche in sincronizzazione in cartelle. cercare esportazioni qui è separato; disattivarlo lascia la sincronizzazione attiva in cartelle.
+linux.import.discovery.overlaprepeat = { $folder } è anche in sincronizzazione nella sezione cartelle. cercare esportazioni qui è separato; disattivarlo lascia la sincronizzazione attiva nella sezione cartelle.
 
 linux.import.discovery.oversizechip = troppo grande
 
@@ -2578,7 +2578,7 @@ linux.import.discovery.reasonchat = l'elenco ZIP include conversations.json. il 
 
 linux.import.discovery.reasonenex = file .enex.
 
-linux.import.discovery.reasongemini = l'elenco ZIP corrisponde a un'esportazione attività Gemini.
+linux.import.discovery.reasongemini = l'elenco ZIP corrisponde a un'esportazione di attività Gemini.
 
 linux.import.discovery.reasonhealth = l'elenco ZIP corrisponde a un'esportazione Apple Health.
 
@@ -2614,19 +2614,19 @@ linux.import.discovery.repeatoptinmatches = l'app di solstone può ricontrollare
 
 linux.import.discovery.repeatoptinnotnow = non ora
 
-linux.import.discovery.scopedefault = controlla { $folder } per cercare esportazioni che il tuo diario può importare. il controllo legge i nomi dei file e gli elenchi di file nei file ZIP locali presenti, inclusi ZIP non correlati; il contenuto delle voci resta chiuso e nulla va nel tuo diario finché non scegli un elemento.
+linux.import.discovery.scopedefault = controlla { $folder } per cercare esportazioni che il tuo diario può importare. il controllo legge i nomi dei file e gli elenchi di file nei file ZIP locali presenti, inclusi ZIP non correlati; il contenuto degli elementi resta chiuso e nulla va nel tuo diario finché non scegli un elemento.
 
-linux.import.discovery.scopemanual = scegli una cartella locale da controllare per esportazioni che il tuo diario può importare. il controllo legge i nomi dei file e gli elenchi di file nei file ZIP locali presenti, inclusi ZIP non correlati; il contenuto delle voci resta chiuso e nulla va nel tuo diario finché non scegli un elemento.
+linux.import.discovery.scopemanual = scegli una cartella locale in cui cercare esportazioni che il tuo diario può importare. il controllo legge i nomi dei file e gli elenchi di file nei file ZIP locali presenti, inclusi ZIP non correlati; il contenuto degli elementi resta chiuso e nulla va nel tuo diario finché non scegli un elemento.
 
 linux.import.discovery.skippedbody = l'app di solstone salta i segnaposto cloud così nulla si scarica da solo, insieme a download attivi, collegamenti, elementi nascosti, file ZIP crittografati o illeggibili, archivi oltre il limite di elenco e gli elementi restanti se una cartella molto grande raggiunge il limite di controllo.
 
 linux.import.discovery.skippedcounted = { $count ->
     [one] saltato { $count } elemento in { $folder } che non è stato possibile controllare.
-    [many] saltati { $count } elementi in { $folder } che non è stato possibile controllare.
+    [many] saltati { $count } di elementi in { $folder } che non è stato possibile controllare.
    *[other] saltati { $count } elementi in { $folder } che non è stato possibile controllare.
 }
 
-linux.import.discovery.skippedlimit = alcuni elementi in { $folder } non sono stati controllati.
+linux.import.discovery.skippedlimit = non è stato possibile controllare alcuni elementi in { $folder }.
 
 linux.import.discovery.skippedtoggle = perché alcuni elementi sono stati saltati
 
@@ -2640,7 +2640,7 @@ linux.import.discovery.splitguidance = per importare in modo pulito, richiedi un
 
 linux.import.discovery.splitheading = { $count ->
     [one] possibile esportazione divisa · { $count } parte trovata
-    [many] possibile esportazione divisa · { $count } parti trovate
+    [many] possibile esportazione divisa · { $count } di parti trovate
    *[other] possibile esportazione divisa · { $count } parti trovate
 }
 
@@ -2650,7 +2650,7 @@ linux.import.discovery.splitunknown = { $count ->
    *[other] sono presenti solo le parti { $parts } qui e il numero totale di parti non è noto. l'app di solstone non unisce le parti automaticamente.
 }
 
-linux.import.discovery.stopped = controllo di { $folder } interrotto e suggerimenti ed elementi ignorati salvati cancellati. le importazioni già scelte non cambiano.
+linux.import.discovery.stopped = controllo di { $folder } interrotto; cancellati i suggerimenti salvati e l'elenco degli elementi ignorati. le importazioni già scelte non cambiano.
 
 linux.import.discovery.switchbody = il controllo di { $oldfolder } si fermerà e gli elementi ignorati salvati verranno cancellati. le importazioni già scelte non cambiano.
 
@@ -2664,13 +2664,13 @@ linux.import.discovery.xdghome = su questo computer non è impostata una cartell
 
 linux.import.tilediscovery = { $count ->
     [one] { $count } possibile esportazione
-    [many] { $count } possibili esportazioni
+    [many] { $count } di possibili esportazioni
    *[other] { $count } possibili esportazioni
 }
 
 linux.import.tilediscoverya11y = { $count ->
     [one] importazione, { $count } possibile esportazione
-    [many] importazione, { $count } possibili esportazioni
+    [many] importazione, { $count } di possibili esportazioni
    *[other] importazione, { $count } possibili esportazioni
 }
 
@@ -3247,11 +3247,11 @@ linux.tile.manage = gestisci in riquadri
 linux.tile.moreoptions = altre opzioni
 linux.tile.notice.busy = troppi riquadri sono aperti nel tuo diario. chiudine uno che non usi oppure riprova più tardi.
 linux.tile.notice.cantopenhere = i riquadri non possono aprirsi su questo computer.
-linux.tile.notice.closed = questo riquadro si è chiuso. riaprilo da inizio se è ancora lì.
+linux.tile.notice.closed = questo riquadro si è chiuso. riaprilo dalla schermata di inizio se è ancora lì.
 linux.tile.notice.offline = non è possibile connettersi al tuo diario in questo momento. riconnettiti per aprire questo riquadro.
 linux.tile.reload = ricarica
 linux.tile.reloadtile = ricarica riquadro
-linux.tile.unpin = rimuovi da inizio
+linux.tile.unpin = rimuovi dalla schermata di inizio
 linux.tray.connectedwaitingunconfirmed = connesso · in attesa di sincronizzazione
 linux.tray.connecting = connessione in corso…
 linux.welcome.alert = connetti il tuo diario per riceverne gli avvisi.
@@ -3264,7 +3264,7 @@ linux.welcome.demodevices = dispositivi
 linux.welcome.demonetwork = rete
 linux.welcome.demopair = abbina un dispositivo
 linux.welcome.existing = ho già un diario
-linux.welcome.find = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato. su un telefono, inizia da "altro". nella vista rete, scorri fino a dispositivi e scegli abbina un dispositivo.
+linux.welcome.find = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato. su un telefono, inizia da "altro". nella vista rete, scorri fino a "dispositivi" e scegli "abbina un dispositivo".
 linux.welcome.here = su questo dispositivo
 linux.welcome.intro = puoi iniziare subito. i tuoi ricordi restano in attesa su questo dispositivo finché non connetti il tuo diario.
 linux.welcome.legendbook = nel tuo diario
@@ -3273,9 +3273,9 @@ linux.welcome.legendplay = riproduci di nuovo l'animazione
 linux.welcome.linux = linux
 linux.welcome.local = i tuoi ricordi restano in attesa su questo dispositivo finché non connetti il tuo diario.
 linux.welcome.mac = mac
-linux.welcome.range = connetti prima il tuo diario, così dovrai scegliere una sola volta fino a quanto indietro andare.
+linux.welcome.range = connetti prima il tuo diario, così dovrai scegliere una sola volta quanto andare indietro.
 linux.welcome.save = questo dispositivo non ha potuto salvare la tua scelta. riprova.
-linux.welcome.service = avvia l'app di solstone da inizio per usare un link di abbinamento.
+linux.welcome.service = avvia l'app di solstone dalla schermata di inizio per usare un link di abbinamento.
 linux.welcome.some = alcuni ricordi sono in attesa su questo dispositivo.
 linux.welcome.title = ti diamo il benvenuto in solstone.
 linux.welcome.unknown = questo dispositivo non può ancora mostrare il conteggio completo.
@@ -3286,15 +3286,15 @@ linux.welcome.waiting = { $count ->
 }
 linux.welcome.where = mostrami dove
 linux.welcome.windows = windows
-linux.window.audioactivityonly = in schermo, disattiva "solo attività", salva le impostazioni, poi riavvia l'app.
-linux.window.audiobreath = l'app di solstone prende l'audio per il tuo diario, anche quando schermo è disattivo.
+linux.window.audioactivityonly = nella sezione "schermo", disattiva "solo attività", salva le impostazioni, poi riavvia l'app.
+linux.window.audiobreath = l'app di solstone prende l'audio per il tuo diario, anche quando "schermo" è disattivato.
 linux.window.audioinputs = microfono e audio del computer
-linux.window.audiounavailable = controlla le impostazioni audio, poi disattiva e riattiva audio.
+linux.window.audiounavailable = controlla le impostazioni audio, poi disattiva e riattiva l'audio.
 linux.window.browserdiscard = scarta le pagine del browser in attesa
 linux.window.browserdiscardcommit = scarta le pagine
 linux.window.browserdiscardconfirm = le pagine del browser ancora in attesa di entrare nel tuo diario verranno rimosse da questo computer.
 linux.window.browserdiscarded = scartate
-linux.window.browserdiscardfailed = non è stato possibile completare lo scarto. ciò che resta è ancora su questo computer.
+linux.window.browserdiscardfailed = non è stato possibile finire di scartare. ciò che resta è ancora su questo computer.
 linux.window.browserroomfull = lo spazio per le pagine del browser su questo computer è pieno. non arrivano nuove pagine finché quelle in attesa non entrano nel tuo diario o non le scarti.
 linux.window.screenactivityfailed = non è stato possibile salvare l'attività sul desktop su questo computer. controlla lo spazio libero, poi scegli riprova.
 linux.window.screenloginunavailabledetail = non è possibile controllare quale sessione sia in primo piano. controlla che { $literal1 } sia in esecuzione, poi scegli riprova.

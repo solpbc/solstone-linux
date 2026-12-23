@@ -8,7 +8,7 @@ linux.bin.solstoneterminal.nothinghere = { $value1 }: no hay nada aquí
 
 linux.bin.solstoneterminal.stillrunning = { $value1 }: sigue en ejecución
 
-linux.cli.anothercopyofthesolstoneappisalreadyrunning = Ya se ejecuta otra instancia de la app de solstone en esta sesión. Detén esa instancia y vuelve a intentarlo.
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = Ya se ejecuta otra instancia de la app de solstone en esta sesión, así que esta no se inició. Detén la otra instancia y vuelve a intentarlo.
 
 linux.cli.browserendpointisnottrusted = el endpoint del navegador no es de confianza
 
@@ -24,7 +24,7 @@ linux.cli.configupdateerrorx = error al actualizar la configuración: { $error }
 
 linux.cli.configx = configuración: { $value1 }
 
-linux.cli.couldnotdiscardthebrowserpagesx = no se pudo descartar las páginas del navegador: { $error }
+linux.cli.couldnotdiscardthebrowserpagesx = no se pudieron descartar las páginas del navegador: { $error }
 
 linux.cli.couldnotstartx = no se pudo iniciar: { $error }
 
@@ -66,9 +66,9 @@ linux.cli.setupfailedx = la configuración inicial falló: { $error }
 
 linux.cli.startpaused = Iniciar en pausa
 
-linux.cli.startupcouldnotcontinuebecausethesolstoneapp = La app de solstone no pudo iniciar porque no pudo borrar el estado de sincronización anterior. comprueba que pueda escribir sus datos locales y reintenta.
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp = La app de solstone no pudo iniciar porque no pudo borrar el estado de sincronización anterior. Asegúrate de que pueda escribir sus datos locales y vuelve a intentarlo.
 
-linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = La app de solstone no pudo iniciar: no pudo preparar sus datos locales de forma segura. comprueba que pueda escribirlos y reintenta.
+linux.cli.startupcouldnotcontinuebecausethesolstoneapp2 = La app de solstone no pudo iniciar: no pudo preparar sus datos locales de forma segura. Asegúrate de que pueda escribirlos y vuelve a intentarlo.
 
 linux.cli.streamx = flujo: { $stream }
 
@@ -106,7 +106,7 @@ linux.copy.anythingwaitingsyncstaysthis = todo lo que está en espera de sincron
 
 linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = todo lo que está en espera de sincronizarse se queda en esta computadora. la app de solstone volverá a intentarlo cuando se pueda conectar con tu diario.
 
-linux.copy.appsleftoutofdesktopactivity = aplicaciones excluidas de la actividad del escritorio
+linux.copy.appsleftoutofdesktopactivity = aplicaciones excluidas de la actividad de escritorio
 
 linux.copy.appversion = versión de la app
 
@@ -202,13 +202,13 @@ linux.copy.d10 = algunas herramientas de capturas de pantalla solo guardan cuand
 
 linux.copy.d15 = más sobre esto
 
-linux.copy.d8 = no se pudo encontrar una carpeta Screenshots en esta computadora. elige la carpeta donde se guardan tus capturas de pantalla.
+linux.copy.d8 = no se pudo encontrar una carpeta de capturas de pantalla en esta computadora. elige la carpeta donde se guardan tus capturas de pantalla.
 
 linux.copy.d8pickertitle = elegir la carpeta donde se guardan tus capturas de pantalla
 
 linux.copy.desktopactivity = actividad de escritorio
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = la actividad del escritorio está activada siempre que la app de solstone recibe tu pantalla, y al pausar se pausan ambas. la app de solstone recibe la aplicación, el título de la ventana, las direcciones web y el tiempo activo o inactivo que compartes con ella, y todo va a tu diario.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = la actividad de escritorio está activada siempre que la app de solstone recibe tu pantalla, y al pausar se pausan ambas. la app de solstone recibe la aplicación, el título de la ventana, las direcciones web y el tiempo activo o inactivo que compartes con ella, y todo va a tu diario.
 
 linux.copy.doesthismatchyourjournal = ¿esto coincide con tu diario?
 
@@ -438,7 +438,7 @@ linux.copy.screen = pantalla
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = la pantalla y el audio están en pausa hasta que reanudes. la actividad del escritorio sigue.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = la pantalla y el audio siguen en pausa. la actividad del escritorio sigue.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = la pantalla y el audio igual se pausan. la actividad del escritorio sigue.
 
 linux.copy.screenaudiodesktopactivity = pantalla, audio y actividad del escritorio
 
@@ -526,7 +526,7 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = la ventana necesita { $lit
 
 linux.copy.thisisjournal = este es tu diario
 
-linux.copy.thismovessolstonetmuxinto = la app integra solstone para { $literal1 }, que deja de ejecutarse definitivamente. lo pendiente pasa por esta app a tu diario. lo que no pueda enviarse queda en esta computadora. si la app aún no está vinculada, se vincula al diario que usa solstone para { $literal1 }.
+linux.copy.thismovessolstonetmuxinto = esta app integra solstone para { $literal1 }, que deja de ejecutarse definitivamente. lo pendiente pasa por esta app a tu diario. lo que no pueda enviarse queda en esta computadora. si la app todavía no está vinculada, se vincula al diario que usa solstone para { $literal1 }.
 
 linux.copy.thisstartsthesolstoneappnowandatsigninopen = esto inicia la app de solstone ahora y al iniciar sesión. solo abrir esta ventana no inicia la recepción.
 
@@ -564,7 +564,7 @@ linux.copy.waitingreachjournal = en espera de conectar con tu diario
 
 linux.copy.waitingtosync = en espera de sincronizar
 
-linux.copy.webaddressesturnsondesktopaccessibility = direcciones web (activa la accesibilidad del escritorio)
+linux.copy.webaddressesturnsondesktopaccessibility = direcciones web (se activa la accesibilidad del escritorio)
 
 linux.copy.whatanswered = qué respondió
 
@@ -892,13 +892,13 @@ linux.panel.donethepaneliconisinyourpanelnow = listo. el icono ya aparece en tu 
 
 linux.panel.dontaskagain = no volver a preguntar
 
-linux.panel.erroractivityhelperassetsdirectorynotfound = error: no se encontró el directorio de recursos auxiliares de actividad
+linux.panel.erroractivityhelperassetsdirectorynotfound = error: no se encontró el directorio de recursos del auxiliar de actividad
 
 linux.panel.errorfailedtocopygnomeactivityhelperx = error: no se pudo copiar el auxiliar de actividad de { $literal1 }: { $err }
 
 linux.panel.errorfailedtocopykwinactivityhelperx = error: no se pudo copiar el auxiliar de actividad de { $literal1 }: { $err }
 
-linux.panel.errornoactivityhelperassetsfoundinx = error: no se encontraron recursos auxiliares de actividad en { $source }
+linux.panel.errornoactivityhelperassetsfoundinx = error: no se encontraron recursos del auxiliar de actividad en { $source }
 
 linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } dio una respuesta que no conocemos: { $other }
 
@@ -916,7 +916,7 @@ linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } te pedirá
 
 linux.panel.gnomewouldnotturntheextensionon = { $literal1 } se negó a activar la extensión
 
-linux.panel.installedactivityhelperassetstouserdatadirect = se instalaron los recursos auxiliares de actividad en los directorios de datos del usuario.
+linux.panel.installedactivityhelperassetstouserdatadirect = se instalaron los recursos del auxiliar de actividad en los directorios de datos del usuario.
 
 linux.panel.logoutandbackinthenrunthisagain = cierra sesión y vuelve a entrar, luego vuelve a ejecutar esto.
 
@@ -1060,7 +1060,7 @@ linux.synchealth.ifyourecentlyresetjournal = si restableciste tu diario hace poc
 
 linux.synchealth.thisislesscertainthan = esto ofrece menos certeza que una conexión directa.
 
-linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } la app de solstone no está en ejecución; esto aplica cuando se inicie.
+linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } la app de solstone no está en ejecución; esto se aplicará cuando se inicie.
 
 linux.terminal.control.couldnotmovesolstonetmux = no se pudo incorporar solstone para { $literal1 }: { $error }
 
@@ -1262,7 +1262,7 @@ linux.window.screenmissingelementsx11 = no se puede iniciar la recepción de pan
 
 linux.window.screenretrying = la recepción de pantalla no se inició al primer intento. se vuelve a intentar en un momento.
 
-linux.window.screensharingnotallowed = no se permitió compartir la pantalla. elige reintentar para compartir tu pantalla o desactiva pantalla para detener la actividad de escritorio.
+linux.window.screensharingnotallowed = no se permitió compartir la pantalla. elige reintentar para compartir tu pantalla o desactiva "pantalla" para detener la actividad de escritorio.
 
 linux.window.screensound = el sonido incluye tu micrófono y lo que reproduce esta computadora. si uno no está disponible, el otro igual entra.
 
@@ -1516,7 +1516,7 @@ linux.cli.howmanyminutestopausefordefaultuntilyouresu = ¿Cuántos minutos pausa
 
 linux.cli.resumeintake = reanudar la recepción
 
-linux.cli.terminaloffstatus = terminal: { $command3 } o estado
+linux.cli.terminaloffstatus = terminal: { $command3 } o status
 
 linux.cli.screenaudiodesktopactivityoff = pantalla, audio y actividad del escritorio: activado o desactivado
 
@@ -1528,7 +1528,7 @@ linux.cli.turnterminal = activar la terminal
 
 linux.cli.turnterminaloff = desactivar la terminal
 
-linux.cli.moveexistingsolstonetmuxinto = mover un solstone para { $command0 } que ya existe a esta app
+linux.cli.moveexistingsolstonetmuxinto = mover a esta app una instalación existente de solstone para { $command0 }
 
 linux.cli.agreewithoutbeingasked = aceptar sin que te pregunten
 
@@ -1588,7 +1588,7 @@ linux.shell.intakeunreadable = no se pudo leer el registro de cuánto se ha reci
 
 linux.shell.tileneedsattention = { $source } necesita atención
 
-linux.shell.amountsince = { $total }, desde { $date }
+linux.shell.amountsince = { $total }, desde el { $date }
 
 linux.shell.monthday = { $day } de { $month }
 
@@ -1712,7 +1712,7 @@ linux.import.filemissing = falta la copia en este dispositivo
 
 linux.cli.setupconnectionfailed = la configuración inicial falló: la app de solstone no pudo conectarse con tu diario.
 
-linux.cli.setupappalreadyrunning = la app de solstone está abierta. ciérrala y reintenta la configuración. no se leyó ninguna entrada ni cambiaron el estado de la app, la configuración o el estado privado.
+linux.cli.setupappalreadyrunning = la configuración inicial no pudo empezar porque la app de solstone se está ejecutando. primero detén la app de solstone y vuelve a intentarlo. no se leyó ninguna entrada ni cambiaron el estado de la app, la configuración o el estado privado.
 
 linux.cli.setupconfigfailed = la configuración inicial falló antes de la vinculación porque la app de solstone no pudo actualizar su configuración de forma segura.
 
@@ -1936,7 +1936,7 @@ linux.folders.finishsetup = termina de configurar { $folder }.
 
 linux.folders.pausedfolder = pausaste la sincronización de esta carpeta. los cambios se quedan en esta computadora hasta que la reanudes.
 
-linux.folders.pausedcomputer = los cambios se quedan en esta computadora.
+linux.folders.pausedcomputer = los cambios quedan en espera en esta computadora.
 
 linux.folders.off = esta carpeta está desactivada. lo que ya está en tu diario se queda.
 
@@ -2032,7 +2032,7 @@ linux.folders.estgloss = los archivos que se modifican en un intervalo de 5 minu
 
 linux.folders.estoffline = el estimado no está disponible mientras tu diario esté sin conexión. puedes confirmar de todos modos y los archivos se quedarán en esta computadora.
 
-linux.folders.scopenote = incluye las subcarpetas. los archivos esperan a que se complete la descarga y se omiten los archivos ocultos.
+linux.folders.scopenote = incluye las subcarpetas. las descargas sin terminar esperan hasta completarse y se omiten los archivos ocultos.
 
 linux.folders.nothinguntilconfirm = no se agrega nada de esta carpeta hasta que confirmes.
 
@@ -2236,9 +2236,9 @@ linux.addmore.usedon = usado en { $devices }
 
 linux.addmore.empty = nada coincidió con "{ $query }".
 
-linux.addmore.unpairednote = conecta un diario para ver las fuentes conectadas a él, los importadores de apps y las fuentes de tus otros dispositivos.
+linux.addmore.unpairednote = conecta un diario para ver las fuentes que se conectan a él, los importadores de apps y las fuentes de tus otros dispositivos.
 
-linux.addmore.refusednote = tu diario dejó de aceptar esta computadora. vuelve a vincularla para ver las fuentes conectadas a él, los importadores de apps y las fuentes de tus otros dispositivos.
+linux.addmore.refusednote = tu diario dejó de aceptar esta computadora. vuelve a vincularla para ver las fuentes que se conectan a él, los importadores de apps y las fuentes de tus otros dispositivos.
 
 linux.addmore.unsupportednote = actualiza tu diario para explorar aquí sus fuentes e importadores.
 
@@ -2402,7 +2402,7 @@ linux.import.discovery.actionshowagain = mostrar de nuevo
 
 linux.import.discovery.actionswitchrepeat = cambiar revisiones repetidas a { $folder }
 
-linux.import.discovery.actiontryagain = intentar de nuevo
+linux.import.discovery.actiontryagain = reintentar
 
 linux.import.discovery.actionturnoff = desactivar
 
@@ -2410,9 +2410,9 @@ linux.import.discovery.alldismissed = se descartaron todas las sugerencias de es
 
 linux.import.discovery.cancelled = revisión cancelada.
 
-linux.import.discovery.checkedheader = { $folder } revisada · { $when }
+linux.import.discovery.checkedheader = carpeta { $folder } revisada · { $when }
 
-linux.import.discovery.checkingdetail = leyendo nombres de archivo y listas de archivos ZIP locales.
+linux.import.discovery.checkingdetail = leyendo nombres de archivo y las listas de archivos dentro de los ZIP locales.
 
 linux.import.discovery.checkingfolder = revisando { $folder }…
 
@@ -2454,7 +2454,7 @@ linux.import.discovery.confirmregularkeepableunsized = este archivo va a tu diar
 
 linux.import.discovery.defermark = confirma la marca de tu diario antes de buscar exportaciones. todavía puedes elegir archivos manualmente.
 
-linux.import.discovery.deferoffline = no se puede alcanzar tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
+linux.import.discovery.deferoffline = no se puede conectar con tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
 
 linux.import.discovery.deferunpaired = conecta un diario para buscar exportaciones aquí. tu diario le indica a esta app qué formatos admite. todavía puedes elegir archivos manualmente.
 
@@ -2464,7 +2464,7 @@ linux.import.discovery.detailsb1 = mira solo los archivos directamente dentro de
 
 linux.import.discovery.detailsb2 = nunca lee contenido de entradas, descomprime archivos ni envía nombres de archivo, rutas ni coincidencias fuera de esta computadora.
 
-linux.import.discovery.detailsb3 = omite marcadores solo en la nube, descargas activas, archivos ocultos, enlaces y archivos cifrados o ilegibles.
+linux.import.discovery.detailsb3 = omite archivos que solo están en la nube, descargas activas, archivos ocultos, enlaces y archivos comprimidos cifrados o ilegibles.
 
 linux.import.discovery.detailsb4 = se mantiene separada de tus carpetas sincronizadas; desactivar la revisión las deja intactas.
 
@@ -2556,11 +2556,11 @@ linux.import.discovery.oversizedetailunsized = este archivo supera el límite de
 
 linux.import.discovery.pausedaccessbody = se ocultaron las sugerencias anteriores. restaura el acceso o elige otra carpeta para reanudar la revisión.
 
-linux.import.discovery.pausedaccessheadline = revisión pausada · la app de solstone no puede acceder a { $folder }
+linux.import.discovery.pausedaccessheadline = revisión en pausa · la app de solstone no puede acceder a { $folder }
 
 linux.import.discovery.pausedcloudbody = prueba con otra carpeta de esta computadora o elige manualmente el archivo de exportación de { $folder }.
 
-linux.import.discovery.pausedcloudheadline = revisión pausada · la app de solstone no puede revisar { $folder }
+linux.import.discovery.pausedcloudheadline = revisión en pausa · la app de solstone no puede revisar { $folder }
 
 linux.import.discovery.reasonblogger = la lista del ZIP coincide con una exportación de Blogger.
 
@@ -2608,7 +2608,7 @@ linux.import.discovery.scopedefault = revisa { $folder } para buscar exportacion
 
 linux.import.discovery.scopemanual = elige una carpeta local para buscar exportaciones que tu diario puede importar. la revisión lee nombres de archivo y las listas de archivos dentro de archivos ZIP locales allí, incluidos archivos ZIP no relacionados; el contenido de las entradas permanece cerrado y nada va a tu diario hasta que elijas un elemento.
 
-linux.import.discovery.skippedbody = la app de solstone omite marcadores en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
+linux.import.discovery.skippedbody = la app de solstone omite los archivos que solo están en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos comprimidos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
 
 linux.import.discovery.skippedcounted = { $count ->
     [one] se omitió { $count } elemento en { $folder } que no se pudo revisar.
@@ -2978,7 +2978,7 @@ linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
     [many] { $display } de fotos omitidas (formatos no compatibles)
    *[other] { $display } fotos omitidas (formatos no compatibles)
 }
-linux.window.takeoutphotos.tile.attention = fotos de Google Takeout · abre importación para ver por qué
+linux.window.takeoutphotos.tile.attention = fotos de Google Takeout · abre "importación" para ver por qué
 linux.window.takeoutphotos.tile.paused = fotos de Google Takeout
 linux.window.takeoutphotos.tile.review = revisar fotos de Google Takeout
 linux.window.takeoutphotos.tile.scanning = fotos de Google Takeout
@@ -3151,7 +3151,7 @@ linux.agents.importonce = importar una vez
 linux.agents.keepon = mantener activado
 linux.agents.paused = en pausa mientras la app de solstone está en pausa.
 linux.agents.staysinjournal = lo que ya está en tu diario se queda si desactivas esto.
-linux.agents.trouble = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer y que se pueda conectar con tu diario y esté actualizado; luego vuelve a intentarlo.
+linux.agents.trouble = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer y que tu diario sea accesible y esté actualizado; luego vuelve a intentarlo.
 linux.agents.troublesub = no se pudo terminar
 linux.agents.turnoff = desactivar
 linux.agents.waiting = { $count ->
@@ -3178,12 +3178,12 @@ linux.glow.editor.placeholder.a11y = pensamiento escrito
 linux.glow.guide.desktop.body = en el modo de voz, tu micrófono está activado y lo que compartes va directo a tu diario. los glows también le enseñan a tu diario tu propia voz.
 linux.glow.guide.desktop.cta = entendido
 linux.glow.guide.desktop.title = cómo funciona glow
-linux.glow.guide.footer.desktop = escribir silencia el micrófono. cambiar de ventana, minimizar o bloquear la pantalla también termina el glow.
+linux.glow.guide.footer.desktop = escribir silencia el micrófono. cambiar de ventana, minimizarla o bloquear la pantalla también termina el glow.
 linux.glow.guide.motion.pause.a11y = pausar animaciones
 linux.glow.guide.motion.play.a11y = reproducir animaciones
 linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W o pasa el cursor por × arriba a la derecha
 linux.glow.guide.tile.finish.title = terminar
-linux.glow.guide.tile.open.caption.linux = Ctrl+G en app · bandeja o config. de glow
+linux.glow.guide.tile.open.caption.linux = Ctrl+G en la app · bandeja o configuración de glow
 linux.glow.guide.tile.open.title = abrir un glow
 linux.glow.guide.tile.type.caption.desktop = haz clic en el centro o empieza a escribir
 linux.glow.guide.tile.type.title = escribir en su lugar
@@ -3208,7 +3208,7 @@ linux.glow.settings.scene.stars = estrellas
 linux.glow.settings.sensitivity.heading = sensibilidad de voz
 linux.glow.settings.sensitivity.help = con qué intensidad responde la escena a una voz baja.
 linux.glow.settings.sensitivity.reset = restablecer a 3x
-linux.glow.state.miclost = micrófono desconectado · cambió a escritura
+linux.glow.state.miclost = micrófono desconectado · se pasó a escritura
 linux.glow.state.micmissing = no se encontró ningún micrófono · solo escritura
 linux.glow.state.micselectedmissing = el micrófono elegido no está conectado · solo escritura
 linux.glow.state.micunavailable = el micrófono no está disponible · solo escritura
@@ -3263,7 +3263,7 @@ linux.welcome.legendplay = volver a reproducir la animación
 linux.welcome.linux = linux
 linux.welcome.local = tus recuerdos esperan en este dispositivo hasta que conectes tu diario.
 linux.welcome.mac = mac
-linux.welcome.range = conecta primero tu diario para elegir una sola vez cuánto hacia atrás ir.
+linux.welcome.range = conecta primero tu diario, así solo tendrás que elegir una vez hasta dónde retroceder.
 linux.welcome.save = este dispositivo no pudo guardar tu elección. vuelve a intentarlo.
 linux.welcome.service = inicia la app de solstone desde inicio para usar un enlace de vinculación.
 linux.welcome.some = algunos recuerdos esperan en este dispositivo.
@@ -3276,7 +3276,7 @@ linux.welcome.waiting = { $count ->
 }
 linux.welcome.where = muéstrame dónde
 linux.welcome.windows = windows
-linux.window.audioactivityonly = en pantalla, desactiva "solo actividad", guarda la configuración y reinicia la app.
+linux.window.audioactivityonly = en la sección "pantalla", desactiva "solo actividad", guarda la configuración y reinicia la app.
 linux.window.audiobreath = la app de solstone recibe sonido para tu diario, incluso cuando la pantalla está desactivada.
 linux.window.audioinputs = micrófono y sonido de la computadora
 linux.window.audiounavailable = revisa la configuración de sonido y luego desactiva y vuelve a activar el audio.

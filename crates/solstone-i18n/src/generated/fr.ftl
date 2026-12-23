@@ -150,7 +150,7 @@ m6c696e75782e6167656e74732e636c692e6f6e61626f7574 = activer une source d’agent
 
 m6c696e75782e6167656e74732e636c692e6f6e636561626f7574 = importer l’historique existant une fois sans activer la source
 
-m6c696e75782e6167656e74732e636c692e6f6e636573746172746564 = importation unique de ton historique { $agent }. { $agent } reste désactivé une fois terminé.
+m6c696e75782e6167656e74732e636c692e6f6e636573746172746564 = importation unique de ton historique { $agent }. { $agent } reste désactivé une fois l’importation terminée.
 
 m6c696e75782e6167656e74732e636c692e73746174757361626f7574 = afficher les sources d’agents de programmation détectées et leur état
 
@@ -472,7 +472,7 @@ m6c696e75782e636f70792e636f756c646e74726573756d65696e74616b65747279616761696e = 
 
 m6c696e75782e636f70792e636f756c646e74736176656163746976697479696e74616b65747279616761696e = impossible d’enregistrer la réception de l’activité. réessaie.
 
-m6c696e75782e636f70792e636f756c646e7473617665616c6c796f757273657474696e6773796f757265646974736172657374696c6c = tous tes paramètres n’ont pas pu être enregistrés. tes modifications sont toujours ici. réessaie.
+m6c696e75782e636f70792e636f756c646e7473617665616c6c796f757273657474696e6773796f757265646974736172657374696c6c = impossible d’enregistrer tous tes paramètres. tes modifications sont toujours ici. réessaie.
 
 m6c696e75782e636f70792e636f756c646e7473617665746865636f7079747279736176696e67746f616e6f74686572666f6c646572 = impossible d’enregistrer la copie. essaie dans un autre dossier.
 
@@ -494,7 +494,7 @@ m6c696e75782e636f70792e636f756e7477616974696e6773796e63 = { $count } en attente 
 
 m6c696e75782e636f70792e6431 = tant que cette source est activée, l’app solstone reçoit les captures d’écran de cet ordinateur. ton journal garde chacune à la minute où tu l’as prise.
 
-m6c696e75782e636f70792e643130 = certains outils de capture d’écran enregistrent sur demande. les captures non enregistrées ne sont pas reçues.
+m6c696e75782e636f70792e643130 = certains outils de capture d’écran n’enregistrent que sur demande. les captures d’écran non enregistrées ne sont pas reçues.
 
 m6c696e75782e636f70792e643135 = en savoir plus
 
@@ -504,7 +504,7 @@ m6c696e75782e636f70792e64387069636b65727469746c65 = choisir le dossier où tes c
 
 m6c696e75782e636f70792e6465736b746f706163746976697479 = activité du bureau
 
-m6c696e75782e636f70792e6465736b746f70616374697669747969736f6e7768656e65766572746865736f6c73746f6e6561707074616b = l’activité du bureau est activée quand l’app solstone reçoit ton écran. la mise en pause suspend les deux. l’app reçoit le nom de l’app, le titre de la fenêtre, les adresses web et le temps actif ou inactif que tu partages avec elle. tout va dans ton journal.
+m6c696e75782e636f70792e6465736b746f70616374697669747969736f6e7768656e65766572746865736f6c73746f6e6561707074616b = l’activité du bureau est activée quand l’app solstone reçoit ton écran. la mise en pause suspend les deux. l’app reçoit le nom de l’app utilisée, le titre de la fenêtre, les adresses web et le temps actif ou inactif que tu partages avec elle. tout va dans ton journal.
 
 m6c696e75782e636f70792e646f6573746869736d61746368796f75726a6f75726e616c = est-ce que ça correspond à ton journal ?
 
@@ -520,15 +520,15 @@ m6c696e75782e636f70792e6765746166726573686c696e6b = obtenir un nouveau lien
 
 m6c696e75782e636f70792e67657468656c70 = obtenir de l’aide
 
-m6c696e75782e636f70792e6865616c746864657461696c73 = détails de santé
+m6c696e75782e636f70792e6865616c746864657461696c73 = détails de l’état
 
 m6c696e75782e636f70792e68656c64696e76697465636865636b696e67 = en cours…
 
 m6c696e75782e636f70792e68656c64696e7669746564697363617264 = abandonner
 
-m6c696e75782e636f70792e68656c64696e766974656e65656473757064617465626f6479 = cette invitation exige un journal plus récent avec le partage. l’invitation reste sur cet appareil, inutile de te la renvoyer. une fois à jour, réessaie.
+m6c696e75782e636f70792e68656c64696e766974656e65656473757064617465626f6479 = cette invitation exige un journal plus récent avec le partage. l’invitation reste sur cet appareil, inutile de te la renvoyer. une fois ton journal à jour, réessaie.
 
-m6c696e75782e636f70792e68656c64696e766974656e656564737570646174657469746c65 = ton journal ne peut pas encore l’ouvrir
+m6c696e75782e636f70792e68656c64696e766974656e656564737570646174657469746c65 = ton journal ne peut pas encore ouvrir cette invitation
 
 m6c696e75782e636f70792e68656c64696e766974656e6f747265616479626f6479 = ton journal est en configuration ou restauration. l’invitation reste sur cet appareil, inutile de la renvoyer. termine dans ton journal, puis réessaie.
 
@@ -536,7 +536,7 @@ m6c696e75782e636f70792e68656c64696e766974656e6f7472656164797469746c65 = ton jour
 
 m6c696e75782e636f70792e68656c64696e766974657374696c6c6e65656473757064617465 = vérifié : ton journal ne peut toujours pas l’ouvrir.
 
-m6c696e75782e636f70792e68656c64696e766974657374696c6c6e6f747265616479 = à l’instant, ton journal se configure ou se restaure encore.
+m6c696e75782e636f70792e68656c64696e766974657374696c6c6e6f747265616479 = vérifié à l’instant : ton journal est encore en configuration ou en restauration.
 
 m6c696e75782e636f70792e68656c64696e76697465756e726561636861626c65 = impossible de vérifier ton journal pour l’instant. l’invitation reste sur cet appareil. réessaie.
 
@@ -558,7 +558,7 @@ m6c696e75782e636f70792e6a6f75726e616c33 = ton journal
 
 m6c696e75782e636f70792e6a6f75726e616c64657461696c73 = détails du journal
 
-m6c696e75782e636f70792e6a6f75726e616c6c696e6b696e76616c6964626f6479 = copie le lien complet de ta conversation et rouvre-le.
+m6c696e75782e636f70792e6a6f75726e616c6c696e6b696e76616c6964626f6479 = copie le lien complet depuis ta discussion et rouvre-le.
 
 m6c696e75782e636f70792e6a6f75726e616c6c696e6b696e76616c69647469746c65 = ce lien vers le journal est invalide.
 
@@ -662,11 +662,11 @@ m6c696e75782e636f70792e6f6273696469616e = { "Obsidian" }
 
 m6c696e75782e636f70792e6f6273696469616e7761726e696e67 = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil. si tu continues, les changements des deux appareils iront dans ton journal.
 
-m6c696e75782e636f70792e6f6273696469616e7761726e696e6764617465 = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+m6c696e75782e636f70792e6f6273696469616e7761726e696e6764617465 = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois le { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
 m6c696e75782e636f70792e6f6273696469616e7761726e696e67646576696365 = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }. si tu continues, les changements des deux appareils iront dans ton journal.
 
-m6c696e75782e636f70792e6f6273696469616e7761726e696e6764657669636564617465 = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+m6c696e75782e636f70792e6f6273696469616e7761726e696e6764657669636564617465 = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois le { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
 m6c696e75782e636f70792e6f6666 = désactivé
 
@@ -894,7 +894,7 @@ m6c696e75782e636f70792e7475726e6f6666 = désactiver
 
 m6c696e75782e636f70792e756e617661696c61626c65 = indisponible
 
-m6c696e75782e636f70792e75706461746573686f77 = si les mises à jour automatiques sont activées, l’app se met à jour avec ton journal lorsque l’installateur solstone a configuré les deux sur cet ordinateur. sinon, relance l’installateur solstone avec --upgrade.
+m6c696e75782e636f70792e75706461746573686f77 = si les mises à jour automatiques sont activées, l’app se met à jour avec ton journal lorsque le programme d’installation solstone a configuré les deux sur cet ordinateur. sinon, relance le programme d’installation solstone avec --upgrade.
 
 m6c696e75782e636f70792e757064617465736a6f75726e616c76657273696f6e = version du journal
 
@@ -916,13 +916,13 @@ m6c696e75782e636f70792e77616974696e67666f72796f75746f636f6e6669726d796f75726a6f7
 
 m6c696e75782e636f70792e77616974696e676a6f75726e616c757064617465 = en attente d’une mise à jour du journal
 
-m6c696e75782e636f70792e77616974696e6772656163686a6f75726e616c = en attente de transfert dans ton journal
+m6c696e75782e636f70792e77616974696e6772656163686a6f75726e616c = en attente de pouvoir joindre ton journal
 
 m6c696e75782e636f70792e77616974696e67746f73796e63 = en attente de synchronisation
 
 m6c696e75782e636f70792e77616974696e6776616c7565 = en attente de synchronisation : { $value }
 
-m6c696e75782e636f70792e7765626164647265737365737475726e736f6e6465736b746f706163636573736962696c697479 = adresses web (active l’accessibilité du bureau)
+m6c696e75782e636f70792e7765626164647265737365737475726e736f6e6465736b746f706163636573736962696c697479 = adresses web (cela active l’accessibilité du bureau)
 
 m6c696e75782e636f70792e77686174616e737765726564 = ce qui a répondu
 
@@ -1330,7 +1330,7 @@ m6c696e75782e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategor
    *[other] { $done } sur { $total } éléments dans ton journal
 }
 
-m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = les modifications restent sur cet ordinateur.
+m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = les modifications restent en attente sur cet ordinateur.
 
 m6c696e75782e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } en pause
@@ -1496,7 +1496,7 @@ m6c696e75782e676c6f772e67756964652e6465736b746f702e637461 = compris
 
 m6c696e75782e676c6f772e67756964652e6465736b746f702e7469746c65 = comment fonctionne une lueur
 
-m6c696e75782e676c6f772e67756964652e666f6f7465722e6465736b746f70 = la saisie coupe le microphone. changer de fenêtre, réduire ou verrouiller ton écran met aussi fin à la lueur.
+m6c696e75782e676c6f772e67756964652e666f6f7465722e6465736b746f70 = la saisie coupe le microphone. changer de fenêtre, la réduire ou verrouiller ton écran met aussi fin à la lueur.
 
 m6c696e75782e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179 = mettre en pause les animations
 
@@ -1740,7 +1740,7 @@ m6c696e75782e6865616c74682e756e6b6e6f776e6a6f75726e616c7365656e617478 = journal 
 
 m6c696e75782e6865616c74682e756e6b6e6f776e6a6f75726e616c7365656e7468726f75676874686572656c6179 = journal inconnu vu via le relais
 
-m6c696e75782e6865616c74682e7570746f646174656174 = état de la synchronisation : à jour à { $timestamp }
+m6c696e75782e6865616c74682e7570746f646174656174 = état de la synchronisation : à jour ({ $timestamp })
 
 m6c696e75782e6865616c74682e77616974696e67666f72796f75746f636f6e6669726d796f75726a6f75726e616c736d61726b6e6f746869 = en attente de la confirmation de la marque de ton journal. rien de ce qui est en attente n’y arrive avant ta confirmation.{ "\u000a" }quand tu veux continuer, exécute : { "solstone-linux confirm" }
 
@@ -1790,7 +1790,7 @@ m6c696e75782e686f6d652e74696c652e613131792e68696e74 = ouvre cette tuile
 
 m6c696e75782e686f6d652e74696c652e613131792e6b696e64 = tuile
 
-m6c696e75782e686f6d652e74696c652e613131792e6d6f766564 = déplacée en { $position } sur { $count }
+m6c696e75782e686f6d652e74696c652e613131792e6d6f766564 = déplacée en position { $position } sur { $count }
 
 m6c696e75782e686f6d652e74696c652e6d656e752e6561726c696572 = déplacer vers l’avant
 
@@ -1878,9 +1878,9 @@ m6c696e75782e696d706f72742e646973636f766572792e616c6c6469736d6973736564 = toutes
 
 m6c696e75782e696d706f72742e646973636f766572792e63616e63656c6c6564 = vérification annulée.
 
-m6c696e75782e696d706f72742e646973636f766572792e636865636b6564686561646572 = { $folder } vérifié · { $when }
+m6c696e75782e696d706f72742e646973636f766572792e636865636b6564686561646572 = dossier { $folder } vérifié · { $when }
 
-m6c696e75782e696d706f72742e646973636f766572792e636865636b696e6764657461696c = lecture des noms de fichiers et des listes de fichiers ZIP locaux.
+m6c696e75782e696d706f72742e646973636f766572792e636865636b696e6764657461696c = lecture des noms de fichiers et des listes de fichiers contenus dans les ZIP locaux.
 
 m6c696e75782e696d706f72742e646973636f766572792e636865636b696e67666f6c646572 = vérification de { $folder }…
 
@@ -1936,7 +1936,7 @@ m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f7
 
 m6c696e75782e696d706f72742e646973636f766572792e64656665726d61726b = confirme la marque de ton journal avant de chercher des exports. tu peux toujours choisir des fichiers manuellement.
 
-m6c696e75782e696d706f72742e646973636f766572792e64656665726f66666c696e65 = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois connecté.
+m6c696e75782e696d706f72742e646973636f766572792e64656665726f66666c696e65 = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois la connexion établie.
 
 m6c696e75782e696d706f72742e646973636f766572792e6465666572756e706169726564 = connecte un journal pour trouver des exports ici. ton journal indique à cette app les formats qu’il prend en charge. tu peux toujours choisir des fichiers manuellement.
 
@@ -1948,7 +1948,7 @@ m6c696e75782e696d706f72742e646973636f766572792e64657461696c736232 = ne lit jamai
 
 m6c696e75782e696d706f72742e646973636f766572792e64657461696c736233 = ignore les fichiers présents uniquement dans le cloud, les téléchargements en cours, les fichiers cachés, les liens et les archives chiffrées ou illisibles.
 
-m6c696e75782e696d706f72742e646973636f766572792e64657461696c736234 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736234 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
 
 m6c696e75782e696d706f72742e646973636f766572792e64657461696c73746f67676c65 = ce que regarde la vérification
 
@@ -1990,7 +1990,7 @@ m6c696e75782e696d706f72742e646973636f766572792e6d65746173697a6564 = { $folder } 
 
 m6c696e75782e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $folder } · { $date }
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
 
 m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Blogger est importé.
 
@@ -2004,7 +2004,7 @@ m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f7
 
 m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572 = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep et Blogger, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
 
-m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
+m6c696e75782e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
 
 m6c696e75782e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = l’app solstone n’a pas pu ouvrir { $folder }. vérifie les autorisations du dossier ou choisis un autre dossier.
 
@@ -2016,9 +2016,9 @@ m6c696e75782e696d706f72742e646973636f766572792e6f74686572686561646572 = vérific
 
 m6c696e75782e696d706f72742e646973636f766572792e6f746865727375626e6f7465 = les vérifications répétées restent sur { $repeatfolder }.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f7665726c61706f6e6574696d65 = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée et laisse la synchronisation dans dossiers intacte.
+m6c696e75782e696d706f72742e646973636f766572792e6f7665726c61706f6e6574696d65 = { $folder } est aussi synchronisé dans la section dossiers. la recherche d’exports ici est séparée et laisse la synchronisation dans la section dossiers intacte.
 
-m6c696e75782e696d706f72742e646973636f766572792e6f7665726c6170726570656174 = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans dossiers.
+m6c696e75782e696d706f72742e646973636f766572792e6f7665726c6170726570656174 = { $folder } est aussi synchronisé dans la section dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans la section dossiers.
 
 m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6563686970 = trop volumineux
 
@@ -2076,21 +2076,21 @@ m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = continuer à vérifier { $folder }
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = continuer à vérifier { $folder } ?
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = continuer à vérifier { $folder } ?
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = pas maintenant
 
-m6c696e75782e696d706f72742e646973636f766572792e73636f706564656661756c74 = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+m6c696e75782e696d706f72742e646973636f766572792e73636f706564656661756c74 = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
 
-m6c696e75782e696d706f72742e646973636f766572792e73636f70656d616e75616c = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+m6c696e75782e696d706f72742e646973636f766572792e73636f70656d616e75616c = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
 
-m6c696e75782e696d706f72742e646973636f766572792e736b6970706564626f6479 = l’app solstone ignore les fichiers cloud pour qu’aucun téléchargement ne se déclenche tout seul, ainsi que les téléchargements en cours, les liens, les éléments cachés, les fichiers ZIP chiffrés ou illisibles, les archives dépassant la limite de liste et les éléments restants si un très grand dossier atteint la limite de vérification.
+m6c696e75782e696d706f72742e646973636f766572792e736b6970706564626f6479 = l’app solstone ignore les fichiers présents uniquement dans le cloud pour qu’aucun téléchargement ne se déclenche tout seul, ainsi que les téléchargements en cours, les liens, les éléments cachés, les fichiers ZIP chiffrés ou illisibles, les archives dépassant la limite de liste et les éléments restants si un très grand dossier atteint la limite de vérification.
 
 m6c696e75782e696d706f72742e646973636f766572792e736b6970706564636f756e746564 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } élément ignoré dans { $folder } car il n’a pas pu être vérifié.
-    [many] { NUMBER($count, useGrouping: 0) } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
+    [many] { NUMBER($count, useGrouping: 0) } d’éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
    *[other] { NUMBER($count, useGrouping: 0) } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
 }
 
@@ -2108,7 +2108,7 @@ m6c696e75782e696d706f72742e646973636f766572792e73706c697467756964616e6365 = pour
 
 m6c696e75782e696d706f72742e646973636f766572792e73706c697468656164696e67 = { $i18nCategory ->
     [one] export fractionné possible · { NUMBER($count, useGrouping: 0) } partie trouvée
-    [many] export fractionné possible · { NUMBER($count, useGrouping: 0) } parties trouvées
+    [many] export fractionné possible · { NUMBER($count, useGrouping: 0) } de parties trouvées
    *[other] export fractionné possible · { NUMBER($count, useGrouping: 0) } parties trouvées
 }
 
@@ -2118,17 +2118,17 @@ m6c696e75782e696d706f72742e646973636f766572792e73706c6974756e6b6e6f776e = { $i18
    *[other] seules les parties { $parts } sont présentes ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
 }
 
-m6c696e75782e696d706f72742e646973636f766572792e73746f70706564 = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
+m6c696e75782e696d706f72742e646973636f766572792e73746f70706564 = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
 
 m6c696e75782e696d706f72742e646973636f766572792e737769746368626f6479 = la vérification de { $oldfolder } s’arrêtera et ses éléments masqués enregistrés seront effacés. les importations déjà choisies ne sont pas touchées.
 
 m6c696e75782e696d706f72742e646973636f766572792e737769746368636f6e6669726d = changer de dossier
 
-m6c696e75782e696d706f72742e646973636f766572792e73776974636868656164696e67 = passer les vérifications répétées sur { $newfolder } ?
+m6c696e75782e696d706f72742e646973636f766572792e73776974636868656164696e67 = passer les vérifications répétées sur { $newfolder } ?
 
 m6c696e75782e696d706f72742e646973636f766572792e7377697463686b656570 = garder { $oldfolder }
 
-m6c696e75782e696d706f72742e646973636f766572792e786467686f6d65 = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
+m6c696e75782e696d706f72742e646973636f766572792e786467686f6d65 = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
 
 m6c696e75782e696d706f72742e65787069726564 = expiré
 
@@ -2320,13 +2320,13 @@ m6c696e75782e696d706f72742e74696c652e61313179 = importation, { $state }. { $deta
 
 m6c696e75782e696d706f72742e74696c65646973636f76657279 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } export possible
-    [many] { NUMBER($count, useGrouping: 0) } exports possibles
+    [many] { NUMBER($count, useGrouping: 0) } d’exports possibles
    *[other] { NUMBER($count, useGrouping: 0) } exports possibles
 }
 
 m6c696e75782e696d706f72742e74696c65646973636f7665727961313179 = { $i18nCategory ->
     [one] importation, { NUMBER($count, useGrouping: 0) } export possible
-    [many] importation, { NUMBER($count, useGrouping: 0) } exports possibles
+    [many] importation, { NUMBER($count, useGrouping: 0) } d’exports possibles
    *[other] importation, { NUMBER($count, useGrouping: 0) } exports possibles
 }
 
@@ -2394,13 +2394,13 @@ m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = l’app solsto
 
 m6c696e75782e6d657461646174612e6175746f73746172746e616d65 = app solstone
 
-m6c696e75782e6d657461646174612e676e6f6d656465736372697074696f6e = assistant d’activité du bureau pour { "solstone-linux" }
+m6c696e75782e6d657461646174612e676e6f6d656465736372697074696f6e = utilitaire d’activité du bureau pour { "solstone-linux" }
 
-m6c696e75782e6d657461646174612e676e6f6d656e616d65 = assistant d’activité solstone
+m6c696e75782e6d657461646174612e676e6f6d656e616d65 = utilitaire d’activité solstone
 
-m6c696e75782e6d657461646174612e6b77696e6465736372697074696f6e = assistant d’activité KWin pour { "solstone-linux" }
+m6c696e75782e6d657461646174612e6b77696e6465736372697074696f6e = utilitaire d’activité KWin pour { "solstone-linux" }
 
-m6c696e75782e6d657461646174612e6b77696e6e616d65 = assistant d’activité solstone
+m6c696e75782e6d657461646174612e6b77696e6e616d65 = utilitaire d’activité solstone
 
 m6c696e75782e6d657461646174612e6e616d65 = solstone
 
@@ -2524,13 +2524,13 @@ m6c696e75782e70616e656c2e646f6e6574686570616e656c69636f6e6973696e796f757270616e6
 
 m6c696e75782e70616e656c2e646f6e7461736b616761696e = ne plus demander
 
-m6c696e75782e70616e656c2e6572726f72616374697669747968656c7065726173736574736469726563746f72796e6f74666f756e64 = erreur : répertoire des fichiers de l’assistant d’activité introuvable
+m6c696e75782e70616e656c2e6572726f72616374697669747968656c7065726173736574736469726563746f72796e6f74666f756e64 = erreur : répertoire des fichiers de l’utilitaire d’activité introuvable
 
-m6c696e75782e70616e656c2e6572726f726661696c6564746f636f7079676e6f6d65616374697669747968656c70657278 = erreur : impossible de copier l’assistant d’activité { "GNOME" } : { $err }
+m6c696e75782e70616e656c2e6572726f726661696c6564746f636f7079676e6f6d65616374697669747968656c70657278 = erreur : impossible de copier l’utilitaire d’activité { "GNOME" } : { $err }
 
-m6c696e75782e70616e656c2e6572726f726661696c6564746f636f70796b77696e616374697669747968656c70657278 = erreur : impossible de copier l’assistant d’activité { "KWin" } : { $err }
+m6c696e75782e70616e656c2e6572726f726661696c6564746f636f70796b77696e616374697669747968656c70657278 = erreur : impossible de copier l’utilitaire d’activité { "KWin" } : { $err }
 
-m6c696e75782e70616e656c2e6572726f726e6f616374697669747968656c706572617373657473666f756e64696e78 = erreur : aucun fichier de l’assistant d’activité trouvé dans { $source }
+m6c696e75782e70616e656c2e6572726f726e6f616374697669747968656c706572617373657473666f756e64696e78 = erreur : aucun fichier de l’utilitaire d’activité trouvé dans { $source }
 
 m6c696e75782e70616e656c2e676e6f6d6567617665616e616e737765727765646f6e6f746b6e6f7778 = réponse inconnue de { "GNOME" } : { $other }
 
@@ -2548,7 +2548,7 @@ m6c696e75782e70616e656c2e676e6f6d6577696c6c61736b796f75746f636f6e6669726d6163636
 
 m6c696e75782e70616e656c2e676e6f6d65776f756c646e6f747475726e746865657874656e73696f6e6f6e = { "GNOME" } a refusé d’activer l’extension
 
-m6c696e75782e70616e656c2e696e7374616c6c6564616374697669747968656c706572617373657473746f7573657264617461646972656374 = fichiers de l’assistant d’activité installés dans les répertoires de données utilisateur.
+m6c696e75782e70616e656c2e696e7374616c6c6564616374697669747968656c706572617373657473746f7573657264617461646972656374 = fichiers de l’utilitaire d’activité installés dans les répertoires de données utilisateur.
 
 m6c696e75782e70616e656c2e6c6f676f7574616e646261636b696e7468656e72756e74686973616761696e = ferme puis rouvre ta session, puis relance cette commande.
 
@@ -3236,7 +3236,7 @@ m6c696e75782e77696e646f772e62726f77736572646973636172646564 = abandonnées
 
 m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = impossible de terminer l’abandon. ce qui reste est encore sur cet ordinateur.
 
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = la place réservée aux pages de navigateur sur cet ordinateur est pleine. aucune nouvelle page n’arrive tant que les pages en attente ne vont pas dans ton journal ou que tu ne les abandonnes pas.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = il n’y a plus de place pour les pages de navigateur sur cet ordinateur. aucune nouvelle page n’arrive avant que les pages en attente aillent dans ton journal ou que tu les abandonnes.
 
 m6c696e75782e77696e646f772e62726f7773657273 = navigateurs
 
@@ -3938,7 +3938,7 @@ m6c696e75782e77696e646f772e746865636f70796973616c7265616479676f6e65736f74686973 
 
 m6c696e75782e77696e646f772e74686973636f6d7075746572 = cet ordinateur
 
-m6c696e75782e77696e646f772e7468697372656d6f766573746865636f70796f6e74686973646576696365 = la copie sur cet appareil est supprimée. ton journal peut encore importer celle qu’il a déjà.
+m6c696e75782e77696e646f772e7468697372656d6f766573746865636f70796f6e74686973646576696365 = cette action retire la copie de cet appareil. ton journal peut encore importer celle qu’il a déjà.
 
 m6c696e75782e77696e646f772e7468697372656d6f766573746865636f70796f6e746869736465766963652e763535386130633466 = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
 

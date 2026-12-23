@@ -98,7 +98,7 @@ m6c696e75782e6164646d6f72652e6f70656e696d706f727473 = abrir importaciones en tu 
 
 m6c696e75782e6164646d6f72652e6f70656e736f7572636573 = abrir fuentes en tu diario
 
-m6c696e75782e6164646d6f72652e726566757365646e6f7465 = tu diario dejó de aceptar esta computadora. vuelve a vincularla para ver las fuentes conectadas a él, los importadores de apps y las fuentes de tus otros dispositivos.
+m6c696e75782e6164646d6f72652e726566757365646e6f7465 = tu diario dejó de aceptar esta computadora. vuelve a vincularla para ver las fuentes que se conectan a él, los importadores de apps y las fuentes de tus otros dispositivos.
 
 m6c696e75782e6164646d6f72652e73656172636861726961 = buscar fuentes, apps e importaciones
 
@@ -118,7 +118,7 @@ m6c696e75782e6164646d6f72652e73657276696365646f776e6e6f7465 = la app de solstone
 
 m6c696e75782e6164646d6f72652e7365747570 = configurar
 
-m6c696e75782e6164646d6f72652e756e7061697265646e6f7465 = conecta un diario para ver las fuentes conectadas a él, los importadores de apps y las fuentes de tus otros dispositivos.
+m6c696e75782e6164646d6f72652e756e7061697265646e6f7465 = conecta un diario para ver las fuentes que se conectan a él, los importadores de apps y las fuentes de tus otros dispositivos.
 
 m6c696e75782e6164646d6f72652e756e737570706f727465646e6f7465 = actualiza tu diario para explorar aquí sus fuentes e importadores.
 
@@ -176,7 +176,7 @@ m6c696e75782e6167656e74732e706175736564 = en pausa mientras la app de solstone e
 
 m6c696e75782e6167656e74732e7374617973696e6a6f75726e616c = lo que ya está en tu diario se queda si desactivas esto.
 
-m6c696e75782e6167656e74732e74726f75626c65 = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer y que se pueda conectar con tu diario y esté actualizado; luego vuelve a intentarlo.
+m6c696e75782e6167656e74732e74726f75626c65 = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer y que tu diario sea accesible y esté actualizado; luego vuelve a intentarlo.
 
 m6c696e75782e6167656e74732e74726f75626c65737562 = no se pudo terminar
 
@@ -212,7 +212,7 @@ m6c696e75782e62726f777365722e7374617475732e6e316d62 = { $value1 } MB
 
 m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = aceptar sin que te pregunten
 
-m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = Ya se ejecuta otra instancia de la app de solstone en esta sesión. Detén esa instancia y vuelve a intentarlo.
+m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = Ya se ejecuta otra instancia de la app de solstone en esta sesión, así que esta no se inició. Detén la otra instancia y vuelve a intentarlo.
 
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = el endpoint del navegador no es de confianza
 
@@ -244,7 +244,7 @@ m6c696e75782e636c692e636f6e66696778 = configuración: { $value1 }
 
 m6c696e75782e636c692e636f6e6669726d796f75726a6f75726e616c736d61726b65786974636f64657330706169726564616e64 = confirmar la marca de tu diario.{ "\u000a\u000a" }Códigos de salida:{ "\u000a  " }0{ "  " }se vinculó y se confirmó, o ya se había confirmado{ "\u000a  " }1{ "  " }sin vincular, nada cambió, o no hay terminal{ "\u000a  " }2{ "  " }error de uso{ "\u000a  " }5{ "  " }retenido
 
-m6c696e75782e636c692e636f756c646e6f746469736361726474686562726f77736572706167657378 = no se pudo descartar las páginas del navegador: { $error }
+m6c696e75782e636c692e636f756c646e6f746469736361726474686562726f77736572706167657378 = no se pudieron descartar las páginas del navegador: { $error }
 
 m6c696e75782e636c692e636f756c646e6f74737461727478 = no se pudo iniciar: { $error }
 
@@ -290,7 +290,7 @@ m6c696e75782e636c692e6c696e6b65647072697661746573746174656973616c7265616479696e7
 
 m6c696e75782e636c692e6d697373696e6765786563757461626c656469726563746f7279 = falta el directorio del ejecutable
 
-m6c696e75782e636c692e6d6f76656578697374696e67736f6c73746f6e65746d7578696e746f = mover un solstone para { "tmux" } que ya existe a esta app
+m6c696e75782e636c692e6d6f76656578697374696e67736f6c73746f6e65746d7578696e746f = mover a esta app una instalación existente de solstone para { "tmux" }
 
 m6c696e75782e636c692e6e6f73657373696f6e627573736f746865726569736e6f6465736b746f70746f736574757078 = no hay bus de sesión, así que no hay un escritorio que configurar: { $error }
 
@@ -318,7 +318,7 @@ m6c696e75782e636c692e73657474696e6773696e7470726f6d7074 = { $label } [{ $current
 
 m6c696e75782e636c692e73657474696e67737361766564746f78 = { "\u000a" }Configuración guardada en { $value1 }
 
-m6c696e75782e636c692e7365747570617070616c726561647972756e6e696e67 = la app de solstone está abierta. ciérrala y reintenta la configuración. no se leyó ninguna entrada ni cambiaron el estado de la app, la configuración o el estado privado.
+m6c696e75782e636c692e7365747570617070616c726561647972756e6e696e67 = la configuración inicial no pudo empezar porque la app de solstone se está ejecutando. primero detén la app de solstone y vuelve a intentarlo. no se leyó ninguna entrada ni cambiaron el estado de la app, la configuración o el estado privado.
 
 m6c696e75782e636c692e7365747570636f6e6669676661696c6564 = la configuración inicial falló antes de la vinculación porque la app de solstone no pudo actualizar su configuración de forma segura.
 
@@ -340,15 +340,15 @@ m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = la app d
 
 m6c696e75782e636c692e7374617274706175736564 = Iniciar en pausa
 
-m6c696e75782e636c692e73746172747570636f756c646e6f74636f6e74696e756562656361757365746865736f6c73746f6e65617070 = La app de solstone no pudo iniciar porque no pudo borrar el estado de sincronización anterior. comprueba que pueda escribir sus datos locales y reintenta.
+m6c696e75782e636c692e73746172747570636f756c646e6f74636f6e74696e756562656361757365746865736f6c73746f6e65617070 = La app de solstone no pudo iniciar porque no pudo borrar el estado de sincronización anterior. Asegúrate de que pueda escribir sus datos locales y vuelve a intentarlo.
 
-m6c696e75782e636c692e73746172747570636f756c646e6f74636f6e74696e756562656361757365746865736f6c73746f6e6561707032 = La app de solstone no pudo iniciar: no pudo preparar sus datos locales de forma segura. comprueba que pueda escribirlos y reintenta.
+m6c696e75782e636c692e73746172747570636f756c646e6f74636f6e74696e756562656361757365746865736f6c73746f6e6561707032 = La app de solstone no pudo iniciar: no pudo preparar sus datos locales de forma segura. Asegúrate de que pueda escribirlos y vuelve a intentarlo.
 
 m6c696e75782e636c692e73747265616d6e616d6564656661756c7473746f686f73746e616d6564657269766564 = Nombre del flujo (predeterminado: derivado del nombre del host)
 
 m6c696e75782e636c692e73747265616d78 = flujo: { $stream }
 
-m6c696e75782e636c692e7465726d696e616c6f6666737461747573 = terminal: { "on, off" } o estado
+m6c696e75782e636c692e7465726d696e616c6f6666737461747573 = terminal: { "on, off" } o status
 
 m6c696e75782e636c692e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = Los cambios se aplican al volver a iniciar la app de solstone.
 
@@ -396,7 +396,7 @@ m6c696e75782e636f70792e616e797468696e6777616974696e6773796e63737461797374686973 
 
 m6c696e75782e636f70792e616e797468696e6777616974696e67746f73796e6373746179736f6e74686973636f6d7075746572746865 = todo lo que está en espera de sincronizarse se queda en esta computadora. la app de solstone volverá a intentarlo cuando se pueda conectar con tu diario.
 
-m6c696e75782e636f70792e617070736c6566746f75746f666465736b746f706163746976697479 = aplicaciones excluidas de la actividad del escritorio
+m6c696e75782e636f70792e617070736c6566746f75746f666465736b746f706163746976697479 = aplicaciones excluidas de la actividad de escritorio
 
 m6c696e75782e636f70792e61707076657273696f6e = versión de la app
 
@@ -498,13 +498,13 @@ m6c696e75782e636f70792e643130 = algunas herramientas de capturas de pantalla sol
 
 m6c696e75782e636f70792e643135 = más sobre esto
 
-m6c696e75782e636f70792e6438 = no se pudo encontrar una carpeta Screenshots en esta computadora. elige la carpeta donde se guardan tus capturas de pantalla.
+m6c696e75782e636f70792e6438 = no se pudo encontrar una carpeta de capturas de pantalla en esta computadora. elige la carpeta donde se guardan tus capturas de pantalla.
 
 m6c696e75782e636f70792e64387069636b65727469746c65 = elegir la carpeta donde se guardan tus capturas de pantalla
 
 m6c696e75782e636f70792e6465736b746f706163746976697479 = actividad de escritorio
 
-m6c696e75782e636f70792e6465736b746f70616374697669747969736f6e7768656e65766572746865736f6c73746f6e6561707074616b = la actividad del escritorio está activada siempre que la app de solstone recibe tu pantalla, y al pausar se pausan ambas. la app de solstone recibe la aplicación, el título de la ventana, las direcciones web y el tiempo activo o inactivo que compartes con ella, y todo va a tu diario.
+m6c696e75782e636f70792e6465736b746f70616374697669747969736f6e7768656e65766572746865736f6c73746f6e6561707074616b = la actividad de escritorio está activada siempre que la app de solstone recibe tu pantalla, y al pausar se pausan ambas. la app de solstone recibe la aplicación, el título de la ventana, las direcciones web y el tiempo activo o inactivo que compartes con ella, y todo va a tu diario.
 
 m6c696e75782e636f70792e646f6573746869736d61746368796f75726a6f75726e616c = ¿esto coincide con tu diario?
 
@@ -784,7 +784,7 @@ m6c696e75782e636f70792e73637265656e = pantalla
 
 m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = la pantalla y el audio están en pausa hasta que reanudes. la actividad del escritorio sigue.
 
-m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = la pantalla y el audio siguen en pausa. la actividad del escritorio sigue.
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = la pantalla y el audio igual se pausan. la actividad del escritorio sigue.
 
 m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = pantalla, audio y actividad del escritorio
 
@@ -878,7 +878,7 @@ m6c696e75782e636f70792e74686577696e646f776e6565647367746b34366f726e65776572636f7
 
 m6c696e75782e636f70792e7468697369736a6f75726e616c = este es tu diario
 
-m6c696e75782e636f70792e746869736d6f766573736f6c73746f6e65746d7578696e746f = la app integra solstone para { "tmux" }, que deja de ejecutarse definitivamente. lo pendiente pasa por esta app a tu diario. lo que no pueda enviarse queda en esta computadora. si la app aún no está vinculada, se vincula al diario que usa solstone para { "tmux" }.
+m6c696e75782e636f70792e746869736d6f766573736f6c73746f6e65746d7578696e746f = esta app integra solstone para { "tmux" }, que deja de ejecutarse definitivamente. lo pendiente pasa por esta app a tu diario. lo que no pueda enviarse queda en esta computadora. si la app todavía no está vinculada, se vincula al diario que usa solstone para { "tmux" }.
 
 m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = esto inicia la app de solstone ahora. abrir solo esta ventana no inicia la recepción.
 
@@ -922,7 +922,7 @@ m6c696e75782e636f70792e77616974696e67746f73796e63 = en espera de sincronizar
 
 m6c696e75782e636f70792e77616974696e6776616c7565 = en espera de sincronizar: { $value }
 
-m6c696e75782e636f70792e7765626164647265737365737475726e736f6e6465736b746f706163636573736962696c697479 = direcciones web (activa la accesibilidad del escritorio)
+m6c696e75782e636f70792e7765626164647265737365737475726e736f6e6465736b746f706163636573736962696c697479 = direcciones web (se activa la accesibilidad del escritorio)
 
 m6c696e75782e636f70792e77686174616e737765726564 = qué respondió
 
@@ -1330,7 +1330,7 @@ m6c696e75782e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategor
    *[other] { $done } de { $total } elementos en tu diario
 }
 
-m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = los cambios se quedan en esta computadora.
+m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = los cambios quedan en espera en esta computadora.
 
 m6c696e75782e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } en pausa
@@ -1462,7 +1462,7 @@ m6c696e75782e666f6c646572732e72656d6f7665626f6479 = no se agregará nada más de
 
 m6c696e75782e666f6c646572732e72656d6f766568656164696e67 = ¿quitar { $folder } de la app de solstone?
 
-m6c696e75782e666f6c646572732e73636f70656e6f7465 = incluye las subcarpetas. los archivos esperan a que se complete la descarga y se omiten los archivos ocultos.
+m6c696e75782e666f6c646572732e73636f70656e6f7465 = incluye las subcarpetas. las descargas sin terminar esperan hasta completarse y se omiten los archivos ocultos.
 
 m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = empezar desde hoy
 
@@ -1496,7 +1496,7 @@ m6c696e75782e676c6f772e67756964652e6465736b746f702e637461 = entendido
 
 m6c696e75782e676c6f772e67756964652e6465736b746f702e7469746c65 = cómo funciona glow
 
-m6c696e75782e676c6f772e67756964652e666f6f7465722e6465736b746f70 = escribir silencia el micrófono. cambiar de ventana, minimizar o bloquear la pantalla también termina el glow.
+m6c696e75782e676c6f772e67756964652e666f6f7465722e6465736b746f70 = escribir silencia el micrófono. cambiar de ventana, minimizarla o bloquear la pantalla también termina el glow.
 
 m6c696e75782e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179 = pausar animaciones
 
@@ -1506,7 +1506,7 @@ m6c696e75782e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e77696
 
 m6c696e75782e676c6f772e67756964652e74696c652e66696e6973682e7469746c65 = terminar
 
-m6c696e75782e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e6c696e7578 = Ctrl+G en app · bandeja o config. de glow
+m6c696e75782e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e6c696e7578 = Ctrl+G en la app · bandeja o configuración de glow
 
 m6c696e75782e676c6f772e67756964652e74696c652e6f70656e2e7469746c65 = abrir un glow
 
@@ -1556,7 +1556,7 @@ m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = con 
 
 m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = restablecer a 3x
 
-m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = micrófono desconectado · cambió a escritura
+m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = micrófono desconectado · se pasó a escritura
 
 m6c696e75782e676c6f772e73746174652e6d69636d697373696e67 = no se encontró ningún micrófono · solo escritura
 
@@ -1870,7 +1870,7 @@ m6c696e75782e696d706f72742e646973636f766572792e616374696f6e73686f77616761696e = 
 
 m6c696e75782e696d706f72742e646973636f766572792e616374696f6e737769746368726570656174 = cambiar revisiones repetidas a { $folder }
 
-m6c696e75782e696d706f72742e646973636f766572792e616374696f6e747279616761696e = intentar de nuevo
+m6c696e75782e696d706f72742e646973636f766572792e616374696f6e747279616761696e = reintentar
 
 m6c696e75782e696d706f72742e646973636f766572792e616374696f6e7475726e6f6666 = desactivar
 
@@ -1878,9 +1878,9 @@ m6c696e75782e696d706f72742e646973636f766572792e616c6c6469736d6973736564 = se des
 
 m6c696e75782e696d706f72742e646973636f766572792e63616e63656c6c6564 = revisión cancelada.
 
-m6c696e75782e696d706f72742e646973636f766572792e636865636b6564686561646572 = { $folder } revisada · { $when }
+m6c696e75782e696d706f72742e646973636f766572792e636865636b6564686561646572 = carpeta { $folder } revisada · { $when }
 
-m6c696e75782e696d706f72742e646973636f766572792e636865636b696e6764657461696c = leyendo nombres de archivo y listas de archivos ZIP locales.
+m6c696e75782e696d706f72742e646973636f766572792e636865636b696e6764657461696c = leyendo nombres de archivo y las listas de archivos dentro de los ZIP locales.
 
 m6c696e75782e696d706f72742e646973636f766572792e636865636b696e67666f6c646572 = revisando { $folder }…
 
@@ -1936,7 +1936,7 @@ m6c696e75782e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f7
 
 m6c696e75782e696d706f72742e646973636f766572792e64656665726d61726b = confirma la marca de tu diario antes de buscar exportaciones. todavía puedes elegir archivos manualmente.
 
-m6c696e75782e696d706f72742e646973636f766572792e64656665726f66666c696e65 = no se puede alcanzar tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
+m6c696e75782e696d706f72742e646973636f766572792e64656665726f66666c696e65 = no se puede conectar con tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
 
 m6c696e75782e696d706f72742e646973636f766572792e6465666572756e706169726564 = conecta un diario para buscar exportaciones aquí. tu diario le indica a esta app qué formatos admite. todavía puedes elegir archivos manualmente.
 
@@ -1946,7 +1946,7 @@ m6c696e75782e696d706f72742e646973636f766572792e64657461696c736231 = mira solo lo
 
 m6c696e75782e696d706f72742e646973636f766572792e64657461696c736232 = nunca lee contenido de entradas, descomprime archivos ni envía nombres de archivo, rutas ni coincidencias fuera de esta computadora.
 
-m6c696e75782e696d706f72742e646973636f766572792e64657461696c736233 = omite marcadores solo en la nube, descargas activas, archivos ocultos, enlaces y archivos cifrados o ilegibles.
+m6c696e75782e696d706f72742e646973636f766572792e64657461696c736233 = omite archivos que solo están en la nube, descargas activas, archivos ocultos, enlaces y archivos comprimidos cifrados o ilegibles.
 
 m6c696e75782e696d706f72742e646973636f766572792e64657461696c736234 = se mantiene separada de tus carpetas sincronizadas; desactivar la revisión las deja intactas.
 
@@ -2028,11 +2028,11 @@ m6c696e75782e696d706f72742e646973636f766572792e6f76657273697a6564657461696c756e7
 
 m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373626f6479 = se ocultaron las sugerencias anteriores. restaura el acceso o elige otra carpeta para reanudar la revisión.
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = revisión pausada · la app de solstone no puede acceder a { $folder }
+m6c696e75782e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = revisión en pausa · la app de solstone no puede acceder a { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = prueba con otra carpeta de esta computadora o elige manualmente el archivo de exportación de { $folder }.
 
-m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = revisión pausada · la app de solstone no puede revisar { $folder }
+m6c696e75782e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = revisión en pausa · la app de solstone no puede revisar { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = la lista del ZIP coincide con una exportación de Blogger.
 
@@ -2086,7 +2086,7 @@ m6c696e75782e696d706f72742e646973636f766572792e73636f706564656661756c74 = revisa
 
 m6c696e75782e696d706f72742e646973636f766572792e73636f70656d616e75616c = elige una carpeta local para buscar exportaciones que tu diario puede importar. la revisión lee nombres de archivo y las listas de archivos dentro de archivos ZIP locales allí, incluidos archivos ZIP no relacionados; el contenido de las entradas permanece cerrado y nada va a tu diario hasta que elijas un elemento.
 
-m6c696e75782e696d706f72742e646973636f766572792e736b6970706564626f6479 = la app de solstone omite marcadores en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
+m6c696e75782e696d706f72742e646973636f766572792e736b6970706564626f6479 = la app de solstone omite los archivos que solo están en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos comprimidos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
 
 m6c696e75782e696d706f72742e646973636f766572792e736b6970706564636f756e746564 = { $i18nCategory ->
     [one] se omitió { NUMBER($count, useGrouping: 0) } elemento en { $folder } que no se pudo revisar.
@@ -2524,13 +2524,13 @@ m6c696e75782e70616e656c2e646f6e6574686570616e656c69636f6e6973696e796f757270616e6
 
 m6c696e75782e70616e656c2e646f6e7461736b616761696e = no volver a preguntar
 
-m6c696e75782e70616e656c2e6572726f72616374697669747968656c7065726173736574736469726563746f72796e6f74666f756e64 = error: no se encontró el directorio de recursos auxiliares de actividad
+m6c696e75782e70616e656c2e6572726f72616374697669747968656c7065726173736574736469726563746f72796e6f74666f756e64 = error: no se encontró el directorio de recursos del auxiliar de actividad
 
 m6c696e75782e70616e656c2e6572726f726661696c6564746f636f7079676e6f6d65616374697669747968656c70657278 = error: no se pudo copiar el auxiliar de actividad de { "GNOME" }: { $err }
 
 m6c696e75782e70616e656c2e6572726f726661696c6564746f636f70796b77696e616374697669747968656c70657278 = error: no se pudo copiar el auxiliar de actividad de { "KWin" }: { $err }
 
-m6c696e75782e70616e656c2e6572726f726e6f616374697669747968656c706572617373657473666f756e64696e78 = error: no se encontraron recursos auxiliares de actividad en { $source }
+m6c696e75782e70616e656c2e6572726f726e6f616374697669747968656c706572617373657473666f756e64696e78 = error: no se encontraron recursos del auxiliar de actividad en { $source }
 
 m6c696e75782e70616e656c2e676e6f6d6567617665616e616e737765727765646f6e6f746b6e6f7778 = { "GNOME" } dio una respuesta que no conocemos: { $other }
 
@@ -2548,7 +2548,7 @@ m6c696e75782e70616e656c2e676e6f6d6577696c6c61736b796f75746f636f6e6669726d6163636
 
 m6c696e75782e70616e656c2e676e6f6d65776f756c646e6f747475726e746865657874656e73696f6e6f6e = { "GNOME" } se negó a activar la extensión
 
-m6c696e75782e70616e656c2e696e7374616c6c6564616374697669747968656c706572617373657473746f7573657264617461646972656374 = se instalaron los recursos auxiliares de actividad en los directorios de datos del usuario.
+m6c696e75782e70616e656c2e696e7374616c6c6564616374697669747968656c706572617373657473746f7573657264617461646972656374 = se instalaron los recursos del auxiliar de actividad en los directorios de datos del usuario.
 
 m6c696e75782e70616e656c2e6c6f676f7574616e646261636b696e7468656e72756e74686973616761696e = cierra sesión y vuelve a entrar, luego vuelve a ejecutar esto.
 
@@ -2740,7 +2740,7 @@ m6c696e75782e7368656c6c2e61637469766974797374696c6c6f6e = la actividad sigue act
 
 m6c696e75782e7368656c6c2e61667465726e6f6f6e = buenas tardes
 
-m6c696e75782e7368656c6c2e616d6f756e7473696e6365 = { $total }, desde { $date }
+m6c696e75782e7368656c6c2e616d6f756e7473696e6365 = { $total }, desde el { $date }
 
 m6c696e75782e7368656c6c2e617474656e74696f6e = necesita atención
 
@@ -2936,7 +2936,7 @@ m6c696e75782e746563686e6963616c2e72656d6f76696e67 = quitando…
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64 = trasladando lo que está en espera
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f6e6669726d6174696f6e736f6c73746f6e6561707069736e74 = { $confirmation } la app de solstone no está en ejecución; esto aplica cuando se inicie.
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f6e6669726d6174696f6e736f6c73746f6e6561707069736e74 = { $confirmation } la app de solstone no está en ejecución; esto se aplicará cuando se inicie.
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f746d6f7665736f6c73746f6e65746d7578 = no se pudo incorporar solstone para { "tmux" }: { $error }
 
@@ -3188,7 +3188,7 @@ m6c696e75782e77656c636f6d652e6c6f63616c = tus recuerdos esperan en este disposit
 
 m6c696e75782e77656c636f6d652e6d6163 = mac
 
-m6c696e75782e77656c636f6d652e72616e6765 = conecta primero tu diario para elegir una sola vez cuánto hacia atrás ir.
+m6c696e75782e77656c636f6d652e72616e6765 = conecta primero tu diario, así solo tendrás que elegir una vez hasta dónde retroceder.
 
 m6c696e75782e77656c636f6d652e73617665 = este dispositivo no pudo guardar tu elección. vuelve a intentarlo.
 
@@ -3216,7 +3216,7 @@ m6c696e75782e77696e646f772e6164646d6f7265 = agregar más
 
 m6c696e75782e77696e646f772e616c6c6361756768747570 = todo al día
 
-m6c696e75782e77696e646f772e617564696f61637469766974796f6e6c79 = en pantalla, desactiva "solo actividad", guarda la configuración y reinicia la app.
+m6c696e75782e77696e646f772e617564696f61637469766974796f6e6c79 = en la sección "pantalla", desactiva "solo actividad", guarda la configuración y reinicia la app.
 
 m6c696e75782e77696e646f772e617564696f627265617468 = la app de solstone recibe sonido para tu diario, incluso cuando la pantalla está desactivada.
 
@@ -3330,7 +3330,7 @@ m6c696e75782e77696e646f772e73637265656e6d697373696e67656c656d656e7473783131 = no
 
 m6c696e75782e77696e646f772e73637265656e7265747279696e67 = la recepción de pantalla no se inició al primer intento. se vuelve a intentar en un momento.
 
-m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = no se permitió compartir la pantalla. elige reintentar para compartir tu pantalla o desactiva pantalla para detener la actividad de escritorio.
+m6c696e75782e77696e646f772e73637265656e73686172696e676e6f74616c6c6f776564 = no se permitió compartir la pantalla. elige reintentar para compartir tu pantalla o desactiva "pantalla" para detener la actividad de escritorio.
 
 m6c696e75782e77696e646f772e73637265656e736f756e64 = el sonido incluye tu micrófono y lo que reproduce esta computadora. si uno no está disponible, el otro igual entra.
 
@@ -3860,7 +3860,7 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f7
    *[other] { $display } fotos omitidas (formatos no compatibles)
 }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = fotos de Google Takeout · abre importación para ver por qué
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = fotos de Google Takeout · abre "importación" para ver por qué
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e706175736564 = fotos de Google Takeout
 

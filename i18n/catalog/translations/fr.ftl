@@ -176,7 +176,7 @@ linux.copy.couldntresumeintaketryagain = impossible de reprendre la réception. 
 
 linux.copy.couldntsaveactivityintaketryagain = impossible d’enregistrer la réception de l’activité. réessaie.
 
-linux.copy.couldntsaveallyoursettingsyoureditsarestill = tous tes paramètres n’ont pas pu être enregistrés. tes modifications sont toujours ici. réessaie.
+linux.copy.couldntsaveallyoursettingsyoureditsarestill = impossible d’enregistrer tous tes paramètres. tes modifications sont toujours ici. réessaie.
 
 linux.copy.couldntsavethecopytrysavingtoanotherfolder = impossible d’enregistrer la copie. essaie dans un autre dossier.
 
@@ -198,7 +198,7 @@ linux.copy.countwaitingsync = { $count } en attente de synchronisation
 
 linux.copy.d1 = tant que cette source est activée, l’app solstone reçoit les captures d’écran de cet ordinateur. ton journal garde chacune à la minute où tu l’as prise.
 
-linux.copy.d10 = certains outils de capture d’écran enregistrent sur demande. les captures non enregistrées ne sont pas reçues.
+linux.copy.d10 = certains outils de capture d’écran n’enregistrent que sur demande. les captures d’écran non enregistrées ne sont pas reçues.
 
 linux.copy.d15 = en savoir plus
 
@@ -208,7 +208,7 @@ linux.copy.d8pickertitle = choisir le dossier où tes captures d’écran sont e
 
 linux.copy.desktopactivity = activité du bureau
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = l’activité du bureau est activée quand l’app solstone reçoit ton écran. la mise en pause suspend les deux. l’app reçoit le nom de l’app, le titre de la fenêtre, les adresses web et le temps actif ou inactif que tu partages avec elle. tout va dans ton journal.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = l’activité du bureau est activée quand l’app solstone reçoit ton écran. la mise en pause suspend les deux. l’app reçoit le nom de l’app utilisée, le titre de la fenêtre, les adresses web et le temps actif ou inactif que tu partages avec elle. tout va dans ton journal.
 
 linux.copy.doesthismatchyourjournal = est-ce que ça correspond à ton journal ?
 
@@ -224,15 +224,15 @@ linux.copy.getafreshlink = obtenir un nouveau lien
 
 linux.copy.gethelp = obtenir de l’aide
 
-linux.copy.healthdetails = détails de santé
+linux.copy.healthdetails = détails de l’état
 
 linux.copy.heldinvitechecking = en cours…
 
 linux.copy.heldinvitediscard = abandonner
 
-linux.copy.heldinviteneedsupdatebody = cette invitation exige un journal plus récent avec le partage. l’invitation reste sur cet appareil, inutile de te la renvoyer. une fois à jour, réessaie.
+linux.copy.heldinviteneedsupdatebody = cette invitation exige un journal plus récent avec le partage. l’invitation reste sur cet appareil, inutile de te la renvoyer. une fois ton journal à jour, réessaie.
 
-linux.copy.heldinviteneedsupdatetitle = ton journal ne peut pas encore l’ouvrir
+linux.copy.heldinviteneedsupdatetitle = ton journal ne peut pas encore ouvrir cette invitation
 
 linux.copy.heldinvitenotreadybody = ton journal est en configuration ou restauration. l’invitation reste sur cet appareil, inutile de la renvoyer. termine dans ton journal, puis réessaie.
 
@@ -240,7 +240,7 @@ linux.copy.heldinvitenotreadytitle = ton journal n’est pas prêt
 
 linux.copy.heldinvitestillneedsupdate = vérifié : ton journal ne peut toujours pas l’ouvrir.
 
-linux.copy.heldinvitestillnotready = à l’instant, ton journal se configure ou se restaure encore.
+linux.copy.heldinvitestillnotready = vérifié à l’instant : ton journal est encore en configuration ou en restauration.
 
 linux.copy.heldinviteunreachable = impossible de vérifier ton journal pour l’instant. l’invitation reste sur cet appareil. réessaie.
 
@@ -262,7 +262,7 @@ linux.copy.journal3 = ton journal
 
 linux.copy.journaldetails = détails du journal
 
-linux.copy.journallinkinvalidbody = copie le lien complet de ta conversation et rouvre-le.
+linux.copy.journallinkinvalidbody = copie le lien complet depuis ta discussion et rouvre-le.
 
 linux.copy.journallinkinvalidtitle = ce lien vers le journal est invalide.
 
@@ -540,7 +540,7 @@ linux.copy.turnoff = désactiver
 
 linux.copy.unavailable = indisponible
 
-linux.copy.updateshow = si les mises à jour automatiques sont activées, l’app se met à jour avec ton journal lorsque l’installateur solstone a configuré les deux sur cet ordinateur. sinon, relance l’installateur solstone avec --upgrade.
+linux.copy.updateshow = si les mises à jour automatiques sont activées, l’app se met à jour avec ton journal lorsque le programme d’installation solstone a configuré les deux sur cet ordinateur. sinon, relance le programme d’installation solstone avec --upgrade.
 
 linux.copy.updatesjournalversion = version du journal
 
@@ -560,11 +560,11 @@ linux.copy.waitingforyoutoconfirmyourjournalsmark = en attente de ta confirmatio
 
 linux.copy.waitingjournalupdate = en attente d’une mise à jour du journal
 
-linux.copy.waitingreachjournal = en attente de transfert dans ton journal
+linux.copy.waitingreachjournal = en attente de pouvoir joindre ton journal
 
 linux.copy.waitingtosync = en attente de synchronisation
 
-linux.copy.webaddressesturnsondesktopaccessibility = adresses web (active l’accessibilité du bureau)
+linux.copy.webaddressesturnsondesktopaccessibility = adresses web (cela active l’accessibilité du bureau)
 
 linux.copy.whatanswered = ce qui a répondu
 
@@ -892,13 +892,13 @@ linux.panel.donethepaneliconisinyourpanelnow = terminé. l’icône s’affiche 
 
 linux.panel.dontaskagain = ne plus demander
 
-linux.panel.erroractivityhelperassetsdirectorynotfound = erreur : répertoire des fichiers de l’assistant d’activité introuvable
+linux.panel.erroractivityhelperassetsdirectorynotfound = erreur : répertoire des fichiers de l’utilitaire d’activité introuvable
 
-linux.panel.errorfailedtocopygnomeactivityhelperx = erreur : impossible de copier l’assistant d’activité { $literal1 } : { $err }
+linux.panel.errorfailedtocopygnomeactivityhelperx = erreur : impossible de copier l’utilitaire d’activité { $literal1 } : { $err }
 
-linux.panel.errorfailedtocopykwinactivityhelperx = erreur : impossible de copier l’assistant d’activité { $literal1 } : { $err }
+linux.panel.errorfailedtocopykwinactivityhelperx = erreur : impossible de copier l’utilitaire d’activité { $literal1 } : { $err }
 
-linux.panel.errornoactivityhelperassetsfoundinx = erreur : aucun fichier de l’assistant d’activité trouvé dans { $source }
+linux.panel.errornoactivityhelperassetsfoundinx = erreur : aucun fichier de l’utilitaire d’activité trouvé dans { $source }
 
 linux.panel.gnomegaveananswerwedonotknowx = réponse inconnue de { $literal1 } : { $other }
 
@@ -916,7 +916,7 @@ linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } te demande
 
 linux.panel.gnomewouldnotturntheextensionon = { $literal1 } a refusé d’activer l’extension
 
-linux.panel.installedactivityhelperassetstouserdatadirect = fichiers de l’assistant d’activité installés dans les répertoires de données utilisateur.
+linux.panel.installedactivityhelperassetstouserdatadirect = fichiers de l’utilitaire d’activité installés dans les répertoires de données utilisateur.
 
 linux.panel.logoutandbackinthenrunthisagain = ferme puis rouvre ta session, puis relance cette commande.
 
@@ -1294,7 +1294,7 @@ linux.window.thecopyisalreadygonesothis = la copie a déjà disparu. cela retire
 
 linux.window.thiscomputer = cet ordinateur
 
-linux.window.thisremovesthecopyonthisdevice = la copie sur cet appareil est supprimée. ton journal peut encore importer celle qu’il a déjà.
+linux.window.thisremovesthecopyonthisdevice = cette action retire la copie de cet appareil. ton journal peut encore importer celle qu’il a déjà.
 
 linux.window.thisremovesthecopyonthisdevice.v558a0c4f = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
 
@@ -1410,19 +1410,19 @@ linux.health.syncingfallback = synchronisation en cours...
 
 linux.health.syncprogress = synchronisation : { $progress }
 
-linux.health.uptodateat = état de la synchronisation : à jour à { $timestamp }
+linux.health.uptodateat = état de la synchronisation : à jour ({ $timestamp })
 
 linux.metadata.autostartcomment = l’app solstone reçoit ce que tu partages avec elle, et tout va dans ton journal
 
 linux.metadata.autostartname = app solstone
 
-linux.metadata.gnomedescription = assistant d’activité du bureau pour { $command }
+linux.metadata.gnomedescription = utilitaire d’activité du bureau pour { $command }
 
-linux.metadata.gnomename = assistant d’activité solstone
+linux.metadata.gnomename = utilitaire d’activité solstone
 
-linux.metadata.kwindescription = assistant d’activité KWin pour { $command }
+linux.metadata.kwindescription = utilitaire d’activité KWin pour { $command }
 
-linux.metadata.kwinname = assistant d’activité solstone
+linux.metadata.kwinname = utilitaire d’activité solstone
 
 linux.metadata.name = solstone
 
@@ -1744,9 +1744,9 @@ linux.copy.obsidianwarning = ton journal contient déjà un coffre nommé { $vau
 
 linux.copy.obsidianwarningdevice = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }. si tu continues, les changements des deux appareils iront dans ton journal.
 
-linux.copy.obsidianwarningdate = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+linux.copy.obsidianwarningdate = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois le { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
-linux.copy.obsidianwarningdevicedate = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+linux.copy.obsidianwarningdevicedate = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois le { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
 linux.cli.settingsboolprompt = { $label } [{ $answer }] :{ $ws1 }
 
@@ -1936,7 +1936,7 @@ linux.folders.finishsetup = termine de configurer { $folder }.
 
 linux.folders.pausedfolder = tu as mis la synchronisation de ce dossier en pause. les modifications restent sur cet ordinateur jusqu’à la reprise.
 
-linux.folders.pausedcomputer = les modifications restent sur cet ordinateur.
+linux.folders.pausedcomputer = les modifications restent en attente sur cet ordinateur.
 
 linux.folders.off = ce dossier est désactivé. ce qui est déjà dans ton journal y reste.
 
@@ -2262,7 +2262,7 @@ linux.home.tile.a11y.hint = ouvre cette tuile
 
 linux.home.tile.a11y.kind = tuile
 
-linux.home.tile.a11y.moved = déplacée en { $position } sur { $count }
+linux.home.tile.a11y.moved = déplacée en position { $position } sur { $count }
 
 linux.home.tile.menu.earlier = déplacer vers l’avant
 
@@ -2420,9 +2420,9 @@ linux.import.discovery.alldismissed = toutes les suggestions de cette vérificat
 
 linux.import.discovery.cancelled = vérification annulée.
 
-linux.import.discovery.checkedheader = { $folder } vérifié · { $when }
+linux.import.discovery.checkedheader = dossier { $folder } vérifié · { $when }
 
-linux.import.discovery.checkingdetail = lecture des noms de fichiers et des listes de fichiers ZIP locaux.
+linux.import.discovery.checkingdetail = lecture des noms de fichiers et des listes de fichiers contenus dans les ZIP locaux.
 
 linux.import.discovery.checkingfolder = vérification de { $folder }…
 
@@ -2464,7 +2464,7 @@ linux.import.discovery.confirmregularkeepableunsized = ce fichier part vers ton 
 
 linux.import.discovery.defermark = confirme la marque de ton journal avant de chercher des exports. tu peux toujours choisir des fichiers manuellement.
 
-linux.import.discovery.deferoffline = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois connecté.
+linux.import.discovery.deferoffline = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois la connexion établie.
 
 linux.import.discovery.deferunpaired = connecte un journal pour trouver des exports ici. ton journal indique à cette app les formats qu’il prend en charge. tu peux toujours choisir des fichiers manuellement.
 
@@ -2476,7 +2476,7 @@ linux.import.discovery.detailsb2 = ne lit jamais le contenu des entrées, ne dé
 
 linux.import.discovery.detailsb3 = ignore les fichiers présents uniquement dans le cloud, les téléchargements en cours, les fichiers cachés, les liens et les archives chiffrées ou illisibles.
 
-linux.import.discovery.detailsb4 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
+linux.import.discovery.detailsb4 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
 
 linux.import.discovery.detailstoggle = ce que regarde la vérification
 
@@ -2518,9 +2518,9 @@ linux.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 linux.import.discovery.metaunsized = { $folder } · { $date }
 
-linux.import.discovery.mixedcaveatgemini = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
+linux.import.discovery.mixedcaveatgemini = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
 
-linux.import.discovery.mixedcaveattakeout = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
+linux.import.discovery.mixedcaveattakeout = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
 linux.import.discovery.actionimportkeep = importer Google Keep…
 linux.import.discovery.actionimportblogger = importer Blogger…
 linux.import.discovery.actionimportkeepblogger = importer Google Keep et Blogger…
@@ -2554,9 +2554,9 @@ linux.import.discovery.otherheader = vérification ponctuelle · { $folder }
 
 linux.import.discovery.othersubnote = les vérifications répétées restent sur { $repeatfolder }.
 
-linux.import.discovery.overlaponetime = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée et laisse la synchronisation dans dossiers intacte.
+linux.import.discovery.overlaponetime = { $folder } est aussi synchronisé dans la section dossiers. la recherche d’exports ici est séparée et laisse la synchronisation dans la section dossiers intacte.
 
-linux.import.discovery.overlaprepeat = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans dossiers.
+linux.import.discovery.overlaprepeat = { $folder } est aussi synchronisé dans la section dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans la section dossiers.
 
 linux.import.discovery.oversizechip = trop volumineux
 
@@ -2608,21 +2608,21 @@ linux.import.discovery.repeatoptinempty = si tu as demandé un export qui n’es
 
 linux.import.discovery.repeatoptinenable = continuer à vérifier { $folder }
 
-linux.import.discovery.repeatoptinheading = continuer à vérifier { $folder } ?
+linux.import.discovery.repeatoptinheading = continuer à vérifier { $folder } ?
 
-linux.import.discovery.repeatoptinmatches = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
+linux.import.discovery.repeatoptinmatches = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
 
 linux.import.discovery.repeatoptinnotnow = pas maintenant
 
-linux.import.discovery.scopedefault = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+linux.import.discovery.scopedefault = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
 
-linux.import.discovery.scopemanual = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+linux.import.discovery.scopemanual = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
 
-linux.import.discovery.skippedbody = l’app solstone ignore les fichiers cloud pour qu’aucun téléchargement ne se déclenche tout seul, ainsi que les téléchargements en cours, les liens, les éléments cachés, les fichiers ZIP chiffrés ou illisibles, les archives dépassant la limite de liste et les éléments restants si un très grand dossier atteint la limite de vérification.
+linux.import.discovery.skippedbody = l’app solstone ignore les fichiers présents uniquement dans le cloud pour qu’aucun téléchargement ne se déclenche tout seul, ainsi que les téléchargements en cours, les liens, les éléments cachés, les fichiers ZIP chiffrés ou illisibles, les archives dépassant la limite de liste et les éléments restants si un très grand dossier atteint la limite de vérification.
 
 linux.import.discovery.skippedcounted = { $count ->
     [one] { $count } élément ignoré dans { $folder } car il n’a pas pu être vérifié.
-    [many] { $count } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
+    [many] { $count } d’éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
    *[other] { $count } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
 }
 
@@ -2640,7 +2640,7 @@ linux.import.discovery.splitguidance = pour importer proprement, demande un expo
 
 linux.import.discovery.splitheading = { $count ->
     [one] export fractionné possible · { $count } partie trouvée
-    [many] export fractionné possible · { $count } parties trouvées
+    [many] export fractionné possible · { $count } de parties trouvées
    *[other] export fractionné possible · { $count } parties trouvées
 }
 
@@ -2650,27 +2650,27 @@ linux.import.discovery.splitunknown = { $count ->
    *[other] seules les parties { $parts } sont présentes ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
 }
 
-linux.import.discovery.stopped = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
+linux.import.discovery.stopped = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
 
 linux.import.discovery.switchbody = la vérification de { $oldfolder } s’arrêtera et ses éléments masqués enregistrés seront effacés. les importations déjà choisies ne sont pas touchées.
 
 linux.import.discovery.switchconfirm = changer de dossier
 
-linux.import.discovery.switchheading = passer les vérifications répétées sur { $newfolder } ?
+linux.import.discovery.switchheading = passer les vérifications répétées sur { $newfolder } ?
 
 linux.import.discovery.switchkeep = garder { $oldfolder }
 
-linux.import.discovery.xdghome = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
+linux.import.discovery.xdghome = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
 
 linux.import.tilediscovery = { $count ->
     [one] { $count } export possible
-    [many] { $count } exports possibles
+    [many] { $count } d’exports possibles
    *[other] { $count } exports possibles
 }
 
 linux.import.tilediscoverya11y = { $count ->
     [one] importation, { $count } export possible
-    [many] importation, { $count } exports possibles
+    [many] importation, { $count } d’exports possibles
    *[other] importation, { $count } exports possibles
 }
 
@@ -3148,7 +3148,7 @@ linux.agents.cli.notdetected = aucun log de session { $agent } trouvé à l’em
 linux.agents.cli.offabout = désactiver une source d’agent de programmation
 linux.agents.cli.onabout = activer une source d’agent de programmation (inclut l’historique existant)
 linux.agents.cli.onceabout = importer l’historique existant une fois sans activer la source
-linux.agents.cli.oncestarted = importation unique de ton historique { $agent }. { $agent } reste désactivé une fois terminé.
+linux.agents.cli.oncestarted = importation unique de ton historique { $agent }. { $agent } reste désactivé une fois l’importation terminée.
 linux.agents.cli.statusabout = afficher les sources d’agents de programmation détectées et leur état
 linux.agents.cli.statusline = { $agent } : { $state }
 linux.agents.cli.turnedoff = { $agent } est désactivé. ce qui est déjà dans ton journal y reste.
@@ -3188,7 +3188,7 @@ linux.glow.editor.placeholder.a11y = pensée saisie
 linux.glow.guide.desktop.body = en mode voix, ton microphone est activé et ce que tu partages va directement dans ton journal. les lueurs apprennent aussi à ton journal ta propre voix.
 linux.glow.guide.desktop.cta = compris
 linux.glow.guide.desktop.title = comment fonctionne une lueur
-linux.glow.guide.footer.desktop = la saisie coupe le microphone. changer de fenêtre, réduire ou verrouiller ton écran met aussi fin à la lueur.
+linux.glow.guide.footer.desktop = la saisie coupe le microphone. changer de fenêtre, la réduire ou verrouiller ton écran met aussi fin à la lueur.
 linux.glow.guide.motion.pause.a11y = mettre en pause les animations
 linux.glow.guide.motion.play.a11y = lancer les animations
 linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W ou survole × en haut à droite
@@ -3295,7 +3295,7 @@ linux.window.browserdiscardcommit = abandonner les pages
 linux.window.browserdiscardconfirm = les pages de navigateur encore en attente d’aller dans ton journal seront retirées de cet ordinateur.
 linux.window.browserdiscarded = abandonnées
 linux.window.browserdiscardfailed = impossible de terminer l’abandon. ce qui reste est encore sur cet ordinateur.
-linux.window.browserroomfull = la place réservée aux pages de navigateur sur cet ordinateur est pleine. aucune nouvelle page n’arrive tant que les pages en attente ne vont pas dans ton journal ou que tu ne les abandonnes pas.
+linux.window.browserroomfull = il n’y a plus de place pour les pages de navigateur sur cet ordinateur. aucune nouvelle page n’arrive avant que les pages en attente aillent dans ton journal ou que tu les abandonnes.
 linux.window.screenactivityfailed = impossible d’enregistrer l’activité du bureau sur cet ordinateur. vérifie l’espace disponible, puis choisis "réessayer".
 linux.window.screenloginunavailabledetail = impossible de vérifier quelle session est au premier plan. vérifie que { $literal1 } est en cours d’exécution, puis choisis "réessayer".
 linux.window.screenunreachabledetail = impossible de joindre ta session graphique. choisis "réessayer", ou ferme ta session puis reconnecte-toi.
