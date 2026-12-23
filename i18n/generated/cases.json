@@ -366253,14 +366253,14 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "တိတ်တဆိတ် လည်ပတ်နေသည် (⁨sample⁩)",
+      "expected": "ပုံမှန် လည်ပတ်နေသည် (⁨sample⁩)",
       "folder": null,
       "inputs": {
         "count": 0,
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "တိတ်တဆိတ် လည်ပတ်နေသည် (⁨sample⁩)",
+      "logical_expected": "ပုံမှန် လည်ပတ်နေသည် (⁨sample⁩)",
       "message_id": "linux.home.allrunningcount",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"my\", \"linux.home.allrunningcount\", &[(\"count\", Value::Cardinal(0)), (\"display\", Value::String(\"sample\"))])",
@@ -366513,14 +366513,14 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩ ခု တိတ်တဆိတ် လည်ပတ်နေသည်",
+      "expected": "⁨sample⁩ ခု ပုံမှန် လည်ပတ်နေသည်",
       "folder": null,
       "inputs": {
         "count": 0,
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ ခု တိတ်တဆိတ် လည်ပတ်နေသည်",
+      "logical_expected": "⁨sample⁩ ခု ပုံမှန် လည်ပတ်နေသည်",
       "message_id": "linux.home.runningcount",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"my\", \"linux.home.runningcount\", &[(\"count\", Value::Cardinal(0)), (\"display\", Value::String(\"sample\"))])",

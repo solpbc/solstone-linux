@@ -3228,7 +3228,7 @@ linux.home.allpausedcount = { $count ->
     }
 
 linux.home.allrunningcount = { $count ->
-   *[other] တိတ်တဆိတ် လည်ပတ်နေသည် ({ $display })
+   *[other] ပုံမှန် လည်ပတ်နေသည် ({ $display })
     }
 
 linux.home.pausedcount = { $count ->
@@ -3236,7 +3236,7 @@ linux.home.pausedcount = { $count ->
     }
 
 linux.home.runningcount = { $count ->
-   *[other] { $display } ခု တိတ်တဆိတ် လည်ပတ်နေသည်
+   *[other] { $display } ခု ပုံမှန် လည်ပတ်နေသည်
     }
 
 linux.home.runningpausedpair = { $running }၊ { $paused }
