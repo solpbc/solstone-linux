@@ -1,0 +1,16 @@
+{
+  "description": "Why a new terminal history started after the old app, solstone for tmux, was moved into this one: the owner's journal doesn't know this kind of request yet.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, in the parentheses at the end of \"new terminal history from here, and what's already in your journal stays (…)\". A short reason, not a whole sentence. \"journal\" is the owner's own journal.",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "source_revision": "bd3c8d08ffddc99bff198a2050316597310ac997b11c1c70ef3d4d9c6d1bd4de",
+  "max_length": 80,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

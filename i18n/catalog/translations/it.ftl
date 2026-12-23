@@ -1582,8 +1582,6 @@ linux.terminal.control.couldnotrecordmoveyet = non è stato ancora possibile reg
 
 linux.terminal.control.couldnotsavethaterror = non è stato possibile salvare quello: { $error }
 
-linux.terminal.control.couldntuseproblem = { $ws1 }non è stato possibile usare { $value1 }: { $problem }
-
 linux.terminal.control.ignoredsettingkey = { $ws1 }impostazione ignorata: { $key }
 
 linux.terminal.control.isoff = il terminale è disattivo.
@@ -1940,21 +1938,11 @@ linux.folders.removeheading = vuoi rimuovere { $folder } dall'app di solstone?
 
 linux.folders.removebody = da questa cartella non arriverà più niente nel tuo diario. quello che c'è già nel tuo diario resta e in { $folder } non cambia niente.
 
-linux.folders.overlapheading = questa cartella e { $other } si sovrappongono.
-
 linux.folders.overlapbody = i file presenti in entrambe le cartelle potrebbero arrivare due volte nel tuo diario. scegli un'altra cartella o usa comunque questa.
 
 linux.folders.overlapchoose = scegli un'altra cartella
 
 linux.folders.overlapoverride = usa comunque questa cartella
-
-linux.folders.overlapfact = sovrapposizione con { $other }.
-
-linux.folders.overlapobsidian = il tuo vault di Obsidian ({ $name })
-
-linux.folders.overlapscreenshots = la tua cartella degli screenshot ({ $name })
-
-linux.folders.overlapfolder = la tua cartella { $name }
 
 linux.folders.whatcomesin = cosa arriva
 

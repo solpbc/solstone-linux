@@ -1070,8 +1070,6 @@ linux.terminal.control.couldnotrecordmoveyet = बदलाव की प्र�
 
 linux.terminal.control.couldnotsavethaterror = उसे सहेजा नहीं जा सका: { $error }
 
-linux.terminal.control.couldntuseproblem = { $ws1 }{ $value1 } इस्तेमाल नहीं हो सका: { $problem }
-
 linux.terminal.control.ignoredsettingkey = { $ws1 }इस सेटिंग को छोड़ दिया: { $key }
 
 linux.terminal.control.morethanoneoldpairing = { $ws1 }एक से ज़्यादा पुरानी जोड़ियाँ: { $value1 }
@@ -1937,21 +1935,11 @@ linux.folders.removeheading = { $folder } को solstone ऐप से हट�
 
 linux.folders.removebody = इस फ़ोल्डर से अब आपके जर्नल में कुछ और नहीं जाएगा। आपके जर्नल में पहले से मौजूद डेटा वहीं रहेगा, और { $folder } में कुछ नहीं बदलेगा।
 
-linux.folders.overlapheading = इस फ़ोल्डर और { $other } में कुछ हिस्सा साझा है।
-
 linux.folders.overlapbody = दोनों जगह मौजूद फ़ाइलें आपके जर्नल में दो बार आ सकती हैं। कोई दूसरा फ़ोल्डर चुनें या यही फ़ोल्डर इस्तेमाल करें।
 
 linux.folders.overlapchoose = दूसरा फ़ोल्डर चुनें
 
 linux.folders.overlapoverride = फिर भी यह फ़ोल्डर इस्तेमाल करें
-
-linux.folders.overlapfact = { $other } से कुछ हिस्सा साझा है।
-
-linux.folders.overlapobsidian = आपका Obsidian वॉल्ट ({ $name })
-
-linux.folders.overlapscreenshots = आपका स्क्रीनशॉट फ़ोल्डर ({ $name })
-
-linux.folders.overlapfolder = आपका { $name } फ़ोल्डर
 
 linux.folders.whatcomesin = क्या आता है
 

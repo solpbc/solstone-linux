@@ -1,0 +1,23 @@
+{
+  "description": "What moving the old app is waiting for: this app tried to stop the old app and it didn't stop.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, after \"waiting:\", as a whole sentence. solstone for { $literal1 } is the name of the old app, which this one replaces. $literal1 is always \"tmux\".",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "tmux"
+    }
+  ],
+  "format_intent": "text",
+  "source_revision": "ef632312cef19036eebfa65cf47aea14df149dfdd09d711016a4a380dd0d039a",
+  "max_length": 100,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

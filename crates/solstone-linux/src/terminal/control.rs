@@ -27,6 +27,7 @@ use super::legacy_find::{self, LegacyFindings, LegacyRootSources};
 use super::state::{EngineState, TerminalState};
 use super::supervisor::{LegacyProbe, TerminalSwitches};
 use super::takeover::{self, StepError, TakeoverHost};
+use super::takeover_continuity;
 use super::takeover_state::{self, Continuity, Phase, Stored, TakeoverState};
 
 /// Exit code for a refused `terminal on`.
@@ -568,6 +569,42 @@ pub fn control_without_bus(
     send(&config.state_dir(), &command, output, errors)
 }
 
+/// The words for a stored reason code. `None` for one this app doesn't know.
+fn new_history_reason(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "paired_device_not_found" => text!("linux.terminal.reason.paireddevicenotfound"),
+        "migration_target_conflict" => text!("linux.terminal.reason.targetconflict"),
+        "migration_protocol_unsupported" => text!("linux.terminal.reason.protocolunsupported"),
+        "migration_forbidden" => text!("linux.terminal.reason.forbidden"),
+        "migration_request_invalid" => text!("linux.terminal.reason.requestinvalid"),
+        "migration_replay_forbidden" => text!("linux.terminal.reason.replayforbidden"),
+        "migration_self_replacement" => text!("linux.terminal.reason.selfreplacement"),
+        "migration_operation_conflict" => text!("linux.terminal.reason.operationconflict"),
+        "journal_too_old" => text!("linux.terminal.reason.journaltooold"),
+        "no_old_pairing" => text!("linux.terminal.reason.nooldpairing"),
+        "two_old_pairings" => text!("linux.terminal.reason.twooldpairings"),
+        "different_journal" => text!("linux.terminal.reason.differentjournal"),
+        _ => return None,
+    })
+}
+
+/// The words for the stored last answer: a code, a fixed English sentence, or a
+/// sentence that was already in the owner's language when it was stored.
+fn waiting_for(answer: &str) -> &str {
+    match answer {
+        takeover_continuity::JOURNAL_UNREACHABLE => {
+            text!("linux.terminal.reason.journalunreachable")
+        }
+        takeover::STILL_RUNNING => text!("linux.terminal.takeover.stillrunning"),
+        takeover::WOULD_NOT_STOP => text!("linux.terminal.takeover.wouldnotstop"),
+        takeover::STILL_STOPPING => text!("linux.terminal.takeover.stillstopping"),
+        _ if answer.starts_with("status ") => text!("linux.terminal.reason.httpstatus"),
+        // A code is ASCII with no spaces.
+        _ if answer.contains(' ') || !answer.is_ascii() => answer,
+        _ => new_history_reason(answer).unwrap_or(text!("linux.terminal.reason.other")),
+    }
+}
+
 fn takeover_lines(config: &Config, include_held: bool) -> Vec<String> {
     let state = match takeover_state::load(&config.state_dir()) {
         Stored::Absent => return Vec::new(),
@@ -578,7 +615,7 @@ fn takeover_lines(config: &Config, include_held: bool) -> Vec<String> {
     let phase = match state.phase {
         Phase::Consented => Some(text!("linux.terminal.control.stopold")),
         Phase::Stopped => Some(text!("linux.terminal.control.bringold")),
-        Phase::Recovered => Some("finishing"),
+        Phase::Recovered => Some(text!("linux.terminal.control.finishing")),
         Phase::Done => None,
     };
     if let Some(phase) = phase {
@@ -596,9 +633,12 @@ fn takeover_lines(config: &Config, include_held: bool) -> Vec<String> {
             reason,
             needs_attention,
         }) => {
-            lines.push(
-                message!("linux.terminal.control.newterminalhistoryfromhere", "reason" => reason),
-            );
+            lines.push(match new_history_reason(reason) {
+                Some(reason) => {
+                    message!("linux.terminal.control.newterminalhistoryfromhere", "reason" => reason)
+                }
+                None => text!("linux.terminal.control.newterminalhistory").to_owned(),
+            });
             if *needs_attention {
                 lines
                     .push(text!("linux.control.thisneedsattentionpleasecontactsupport").to_owned());
@@ -610,7 +650,9 @@ fn takeover_lines(config: &Config, include_held: bool) -> Vec<String> {
         lines.push(text!("linux.control.solstonefortmuxhadbeenstoppedso").to_owned());
     }
     if let Some(answer) = &state.last_answer {
-        lines.push(message!("linux.terminal.control.waitinganswer", "answer" => answer));
+        lines.push(
+            message!("linux.terminal.control.waitinganswer", "answer" => waiting_for(answer)),
+        );
     }
     for path in &state.conflicting_credentials {
         lines.push(
@@ -618,8 +660,11 @@ fn takeover_lines(config: &Config, include_held: bool) -> Vec<String> {
         );
     }
     for (root, record) in &state.roots {
-        if let Some(problem) = &record.problem {
-            lines.push(message!("linux.terminal.control.couldntuseproblem", "value1" => root.display(), "problem" => problem));
+        // `problem` is the system's own English, kept in the record for support.
+        if record.problem.is_some() {
+            lines.push(
+                message!("linux.terminal.control.couldntusefolder", "folder" => root.display()),
+            );
         }
         if record.waiting != 0 {
             lines.push(count_line(
@@ -1512,6 +1557,175 @@ mod tests {
         let lines = status_lines(&config, true).join("\n");
         assert!(lines.contains("1 segment held"), "{lines}");
         assert!(!lines.contains("waiting for terminal"), "{lines}");
+    }
+
+    /// What every status command prints for `state`, which printing leaves as it was.
+    fn lines_for(state: &TakeoverState) -> Vec<String> {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        takeover_state::save(&config.state_dir(), state).unwrap();
+        let lines = status_lines(&config, true);
+        assert_eq!(status_lines_for_status(&config, true), lines);
+        assert_eq!(
+            takeover_state::load(&config.state_dir()).present(),
+            Some(state)
+        );
+        lines
+    }
+
+    #[test]
+    fn every_stored_reason_is_said_in_its_own_words() {
+        let line = |code: &str| {
+            lines_for(&TakeoverState {
+                phase: Phase::Done,
+                continuity: Some(Continuity::NewStream {
+                    reason: code.to_owned(),
+                    needs_attention: false,
+                }),
+                ..TakeoverState::default()
+            })
+            .remove(1)
+        };
+        let reasons = [
+            (
+                "paired_device_not_found",
+                text!("linux.terminal.reason.paireddevicenotfound"),
+            ),
+            (
+                "migration_target_conflict",
+                text!("linux.terminal.reason.targetconflict"),
+            ),
+            (
+                "migration_protocol_unsupported",
+                text!("linux.terminal.reason.protocolunsupported"),
+            ),
+            (
+                "migration_forbidden",
+                text!("linux.terminal.reason.forbidden"),
+            ),
+            (
+                "migration_request_invalid",
+                text!("linux.terminal.reason.requestinvalid"),
+            ),
+            (
+                "migration_replay_forbidden",
+                text!("linux.terminal.reason.replayforbidden"),
+            ),
+            (
+                "migration_self_replacement",
+                text!("linux.terminal.reason.selfreplacement"),
+            ),
+            (
+                "migration_operation_conflict",
+                text!("linux.terminal.reason.operationconflict"),
+            ),
+            (
+                "journal_too_old",
+                text!("linux.terminal.reason.journaltooold"),
+            ),
+            (
+                "no_old_pairing",
+                text!("linux.terminal.reason.nooldpairing"),
+            ),
+            (
+                "two_old_pairings",
+                text!("linux.terminal.reason.twooldpairings"),
+            ),
+            (
+                "different_journal",
+                text!("linux.terminal.reason.differentjournal"),
+            ),
+        ];
+        for (code, words) in reasons {
+            assert_eq!(
+                line(code),
+                message!("linux.terminal.control.newterminalhistoryfromhere", "reason" => words),
+                "{code}"
+            );
+        }
+        let words: std::collections::HashSet<_> = reasons.iter().map(|(_, words)| words).collect();
+        assert_eq!(words.len(), reasons.len());
+        assert_eq!(
+            line("a_later_reason"),
+            text!("linux.terminal.control.newterminalhistory")
+        );
+    }
+
+    #[test]
+    fn a_stored_answer_is_said_in_words() {
+        for (stored, words) in [
+            (
+                "journal unreachable",
+                text!("linux.terminal.reason.journalunreachable"),
+            ),
+            ("status 503", text!("linux.terminal.reason.httpstatus")),
+            ("a_later_answer", text!("linux.terminal.reason.other")),
+            (
+                "solstone for tmux is still running.",
+                text!("linux.terminal.takeover.stillrunning"),
+            ),
+            (
+                "solstone for tmux would not stop.",
+                text!("linux.terminal.takeover.wouldnotstop"),
+            ),
+            (
+                "solstone for tmux is still stopping.",
+                text!("linux.terminal.takeover.stillstopping"),
+            ),
+        ] {
+            // Some read the same in English, so check it isn't the stored text itself.
+            assert!(!std::ptr::eq(waiting_for(stored), stored), "{stored}");
+            let lines = lines_for(&TakeoverState {
+                last_answer: Some(stored.to_owned()),
+                ..TakeoverState::default()
+            });
+            assert!(
+                lines
+                    .contains(&message!("linux.terminal.control.waitinganswer", "answer" => words)),
+                "{lines:?}"
+            );
+        }
+        // These were put in the owner's language before they were stored.
+        for sentence in [
+            message!("linux.terminal.takeoverrunner.couldnotturnterminalerror", "error" => "denied"),
+            "无法开启终端".to_owned(),
+        ] {
+            assert_eq!(waiting_for(&sentence), sentence);
+        }
+    }
+
+    #[test]
+    fn a_folder_that_could_not_be_used_is_named_without_the_stored_problem() {
+        let root = PathBuf::from("/home/ana/.local/share/solstone-tmux");
+        let lines = lines_for(&TakeoverState {
+            phase: Phase::Recovered,
+            roots: [(
+                root.clone(),
+                takeover_state::RootRecord {
+                    problem: Some(
+                        solstone_terminal::legacy::LegacyError::UnreadableRoot(root.clone())
+                            .to_string(),
+                    ),
+                    ..takeover_state::RootRecord::default()
+                },
+            )]
+            .into(),
+            ..TakeoverState::default()
+        });
+        assert_eq!(
+            lines[1..3],
+            [
+                message!(
+                    "linux.terminal.control.movingsolstonetmuxphase",
+                    "phase" => text!("linux.terminal.control.finishing")
+                ),
+                message!("linux.terminal.control.couldntusefolder", "folder" => root.display()),
+            ]
+        );
     }
 
     struct ManagerEnvRunner {

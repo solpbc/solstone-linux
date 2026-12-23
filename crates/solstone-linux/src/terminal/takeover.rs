@@ -40,6 +40,12 @@ const CARRIED_KEYS: [&str; 7] = [
     "executable",
 ];
 
+// Stored in the move's record. `status` looks these up to show them in the
+// owner's language, so changing one hides it in records already written.
+pub const STILL_RUNNING: &str = "solstone for tmux is still running.";
+pub const WOULD_NOT_STOP: &str = "solstone for tmux would not stop.";
+pub const STILL_STOPPING: &str = "solstone for tmux is still stopping.";
+
 /// Why a step stopped.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StepError {
@@ -227,9 +233,7 @@ fn remove_if_present(path: &Path) -> Result<(), StepError> {
 fn require_free_locks(data_roots: &[PathBuf]) -> Result<(), StepError> {
     for root in data_roots {
         if let Err(LegacyError::StillRunning(_)) = legacy::open(root).map(drop) {
-            return Err(StepError::Temporary(
-                "solstone for tmux is still running.".to_owned(),
-            ));
+            return Err(StepError::Temporary(STILL_RUNNING.to_owned()));
         }
     }
     Ok(())
@@ -246,9 +250,7 @@ pub fn stop_for_good(host: &TakeoverHost<'_>, state: &mut TakeoverState) -> Resu
                 .user_systemctl(&["disable", "--now", UNIT_NAME], host.stop_timeout)
                 .is_some_and(|(success, _)| success);
             if !stopped {
-                return Err(StepError::Temporary(
-                    "solstone for tmux would not stop.".to_owned(),
-                ));
+                return Err(StepError::Temporary(WOULD_NOT_STOP.to_owned()));
             }
         }
         let still_up = host
@@ -257,9 +259,7 @@ pub fn stop_for_good(host: &TakeoverHost<'_>, state: &mut TakeoverState) -> Resu
                 matches!(stdout.trim(), "active" | "activating" | "deactivating")
             });
         if still_up {
-            return Err(StepError::Temporary(
-                "solstone for tmux is still stopping.".to_owned(),
-            ));
+            return Err(StepError::Temporary(STILL_STOPPING.to_owned()));
         }
     } else {
         require_free_locks(&state.data_roots)?;
@@ -305,9 +305,7 @@ pub fn recover_roots(state: &mut TakeoverState) -> Result<(), StepError> {
                 };
             }
             Err(LegacyError::StillRunning(_)) => {
-                return Err(StepError::Temporary(
-                    "solstone for tmux is still running.".to_owned(),
-                ));
+                return Err(StepError::Temporary(STILL_RUNNING.to_owned()));
             }
             Err(error) => {
                 record.problem = Some(error.to_string());

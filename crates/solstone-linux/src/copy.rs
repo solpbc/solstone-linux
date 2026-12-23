@@ -983,6 +983,37 @@ mod tests {
             [CopyKey::HelpOpen, CopyKey::HelpReport, CopyKey::HelpEmail]
         );
     }
+
+    #[test]
+    fn each_overlap_has_its_own_sentences_and_passes_only_the_name() {
+        use crate::folders::OverlapTarget;
+        use solstone_i18n::message;
+
+        let name = "Notes".to_owned();
+        for (target, heading, fact) in [
+            (
+                OverlapTarget::Folder {
+                    id: "folder-1".to_owned(),
+                    name: name.clone(),
+                },
+                message!("linux.folders.overlapheading.folder", "name" => name),
+                message!("linux.folders.overlapfact.folder", "name" => name),
+            ),
+            (
+                OverlapTarget::Obsidian { name: name.clone() },
+                message!("linux.folders.overlapheading.obsidian", "name" => name),
+                message!("linux.folders.overlapfact.obsidian", "name" => name),
+            ),
+            (
+                OverlapTarget::Screenshots { name: name.clone() },
+                message!("linux.folders.overlapheading.screenshots", "name" => name),
+                message!("linux.folders.overlapfact.screenshots", "name" => name),
+            ),
+        ] {
+            assert_eq!(folders::overlap_heading(&target), heading);
+            assert_eq!(folders::overlap_fact(&target), fact);
+        }
+    }
 }
 
 pub enum ValueKey {
@@ -1485,6 +1516,7 @@ pub fn journal_setup_open_failed() -> &'static str {
 
 /// Owner strings for the folder source, keyed to the catalog.
 pub mod folders {
+    use crate::folders::OverlapTarget;
     use crate::screenshots::group;
     use crate::shared_sources::pair;
     use solstone_i18n::{Value, cardinal, message, text};
@@ -1597,8 +1629,18 @@ pub mod folders {
     pub fn f23_body(folder: &str) -> String {
         message!("linux.folders.removebody", "folder" => folder)
     }
-    pub fn overlap_heading(other: &str) -> String {
-        message!("linux.folders.overlapheading", "other" => other)
+    pub fn overlap_heading(target: &OverlapTarget) -> String {
+        match target {
+            OverlapTarget::Obsidian { name } => {
+                message!("linux.folders.overlapheading.obsidian", "name" => name.as_str())
+            }
+            OverlapTarget::Screenshots { name } => {
+                message!("linux.folders.overlapheading.screenshots", "name" => name.as_str())
+            }
+            OverlapTarget::Folder { name, .. } => {
+                message!("linux.folders.overlapheading.folder", "name" => name.as_str())
+            }
+        }
     }
     pub fn overlap_body() -> &'static str {
         text!("linux.folders.overlapbody")
@@ -1609,19 +1651,16 @@ pub mod folders {
     pub fn overlap_override() -> &'static str {
         text!("linux.folders.overlapoverride")
     }
-    pub fn overlap_fact(other: &str) -> String {
-        message!("linux.folders.overlapfact", "other" => other)
-    }
-    pub fn overlap_target(target: &crate::folders::OverlapTarget) -> String {
+    pub fn overlap_fact(target: &OverlapTarget) -> String {
         match target {
-            crate::folders::OverlapTarget::Obsidian { name } => {
-                message!("linux.folders.overlapobsidian", "name" => name.as_str())
+            OverlapTarget::Obsidian { name } => {
+                message!("linux.folders.overlapfact.obsidian", "name" => name.as_str())
             }
-            crate::folders::OverlapTarget::Screenshots { name } => {
-                message!("linux.folders.overlapscreenshots", "name" => name.as_str())
+            OverlapTarget::Screenshots { name } => {
+                message!("linux.folders.overlapfact.screenshots", "name" => name.as_str())
             }
-            crate::folders::OverlapTarget::Folder { name, .. } => {
-                message!("linux.folders.overlapfolder", "name" => name.as_str())
+            OverlapTarget::Folder { name, .. } => {
+                message!("linux.folders.overlapfact.folder", "name" => name.as_str())
             }
         }
     }

@@ -1106,17 +1106,7 @@ linux.folders.overlapbody = ไฟล์ในทั้งสองตำแห�
 
 linux.folders.overlapchoose = เลือกโฟลเดอร์อื่น
 
-linux.folders.overlapfact = ทับซ้อนกับ { $other }
-
-linux.folders.overlapfolder = โฟลเดอร์ { $name } ของคุณ
-
-linux.folders.overlapheading = โฟลเดอร์นี้ทับซ้อนกับ { $other }
-
-linux.folders.overlapobsidian = vault ของ Obsidian ของคุณ ({ $name })
-
 linux.folders.overlapoverride = ใช้โฟลเดอร์นี้ต่อ
-
-linux.folders.overlapscreenshots = โฟลเดอร์ภาพหน้าจอของคุณ ({ $name })
 
 linux.folders.pausedcomputer = การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้
 
@@ -1907,8 +1897,6 @@ linux.terminal.control.couldnotreachsolstoneapp = ติดต่อแอป so
 linux.terminal.control.couldnotrecordmoveyet = ยังบันทึกการย้ายไม่ได้: { $error }
 
 linux.terminal.control.couldnotsavethaterror = บันทึกไม่ได้: { $error }
-
-linux.terminal.control.couldntuseproblem = { $ws1 }ใช้ { $value1 } ไม่ได้: { $problem }
 
 linux.terminal.control.ignoredsettingkey = { $ws1 }ข้ามการตั้งค่า: { $key }
 

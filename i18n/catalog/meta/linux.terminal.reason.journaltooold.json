@@ -1,0 +1,16 @@
+{
+  "description": "Why a new terminal history started after the old app, solstone for tmux, was moved into this one: the owner's journal is an old version that can't carry on the old history.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, in the parentheses at the end of \"new terminal history from here, and what's already in your journal stays (…)\". A short reason, not a whole sentence. \"too old\" is about the version of the journal software, not about what's in it.",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "source_revision": "e5ea00312976bce5cb806ca1e19c8d2a2554a31a99676655fa90959908521f32",
+  "max_length": 80,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

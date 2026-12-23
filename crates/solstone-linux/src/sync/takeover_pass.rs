@@ -97,7 +97,9 @@ impl SyncWorker {
             MigrationReply::Answered { status, reason } => {
                 continuity::classify_answer(status, reason.as_deref())
             }
-            MigrationReply::Unreachable => MigrationAnswer::Retry("journal unreachable".to_owned()),
+            MigrationReply::Unreachable => {
+                MigrationAnswer::Retry(continuity::JOURNAL_UNREACHABLE.to_owned())
+            }
         };
         match answer {
             MigrationAnswer::Settled(settled) => {

@@ -1070,8 +1070,6 @@ linux.terminal.control.couldnotrecordmoveyet = ရွှေ့ထားကြေ
 
 linux.terminal.control.couldnotsavethaterror = ယင်းကို မသိမ်းနိုင်ခဲ့ပါ: { $error }
 
-linux.terminal.control.couldntuseproblem = { $ws1 }{ $value1 } ကို သုံးမရခဲ့ပါ: { $problem }
-
 linux.terminal.control.ignoredsettingkey = { $ws1 }ကျော်ထားသည့် ဆက်တင်: { $key }
 
 linux.terminal.control.morethanoneoldpairing = { $ws1 }ယခင်တွဲချိတ်မှု တစ်ခုထက်ပိုသည်: { $value1 }
@@ -1938,21 +1936,11 @@ linux.folders.removeheading = solstone အက်ပ်မှ { $folder } ကိ�
 
 linux.folders.removebody = ဤဖိုင်တွဲမှ ဘာမှ ဂျာနယ်ထဲ ထပ်မရောက်တော့ပါ။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။ { $folder } ထဲတွင် ဘာမှ မပြောင်းလဲပါ။
 
-linux.folders.overlapheading = ဤဖိုင်တွဲက { $other } နှင့် ထပ်နေသည်။
-
 linux.folders.overlapbody = နှစ်နေရာစလုံးတွင်ရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ရောက်နိုင်သည်။ အခြားဖိုင်တွဲတစ်ခု ရွေးနိုင်သလို ဤဖိုင်တွဲကိုသာ သုံးနိုင်သည်။
 
 linux.folders.overlapchoose = အခြားဖိုင်တွဲ ရွေး
 
 linux.folders.overlapoverride = ဤဖိုင်တွဲကိုသာ ဆက်သုံး
-
-linux.folders.overlapfact = { $other } နှင့် ထပ်နေသည်။
-
-linux.folders.overlapobsidian = Obsidian vault ({ $name })
-
-linux.folders.overlapscreenshots = မျက်နှာပြင်ပုံ ဖိုင်တွဲ ({ $name })
-
-linux.folders.overlapfolder = { $name } ဖိုင်တွဲ
 
 linux.folders.whatcomesin = ဝင်လာမည့် အရာများ
 

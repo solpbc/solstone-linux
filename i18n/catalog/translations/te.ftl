@@ -1052,8 +1052,6 @@ linux.terminal.control.couldnotrecordmoveyet = తరలింపు ఇంక�
 
 linux.terminal.control.couldnotsavethaterror = అది సేవ్ కాలేదు: { $error }
 
-linux.terminal.control.couldntuseproblem = { $ws1 }{ $value1 } వాడలేకపోయింది: { $problem }
-
 linux.terminal.control.ignoredsettingkey = { $ws1 }విస్మరించిన సెట్టింగ్: { $key }
 
 linux.terminal.control.morethanoneoldpairing = { $ws1 }ఒకటి కంటే ఎక్కువ పాత పెయిరింగ్: { $value1 }
@@ -1919,21 +1917,11 @@ linux.folders.removeheading = solstone యాప్ నుండి ఈ ఫో�
 
 linux.folders.removebody = ఈ ఫోల్డర్ నుండి ఇక ఏదీ మీ జర్నల్‌కు చేరదు. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది. { $folder }లో ఏదీ మారదు.
 
-linux.folders.overlapheading = ఈ ఫోల్డర్‌కు { $other }తో ఉమ్మడి భాగం ఉంది.
-
 linux.folders.overlapbody = రెండు చోట్లా ఉన్న ఫైళ్లు మీ జర్నల్‌కు రెండుసార్లు చేరవచ్చు. మీరు మరో ఫోల్డర్‌ను ఎంచుకోవచ్చు లేదా దీన్నే వాడవచ్చు.
 
 linux.folders.overlapchoose = మరో ఫోల్డర్‌ను ఎంచుకోండి
 
 linux.folders.overlapoverride = ఈ ఫోల్డర్‌నే వాడండి
-
-linux.folders.overlapfact = { $other }తో ఉమ్మడి భాగం ఉంది.
-
-linux.folders.overlapobsidian = మీ Obsidian వాల్ట్ ({ $name })
-
-linux.folders.overlapscreenshots = మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్ ({ $name })
-
-linux.folders.overlapfolder = మీ { $name } ఫోల్డర్‌
 
 linux.folders.whatcomesin = స్వీకరించేవి
 

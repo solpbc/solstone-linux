@@ -1,0 +1,16 @@
+{
+  "description": "Why a new terminal history started after the old app, solstone for tmux, was moved into this one: another device already sent this request.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, in the parentheses at the end of \"new terminal history from here, and what's already in your journal stays (…)\". A short reason, not a whole sentence. What was used is the request to carry on the old history.",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "source_revision": "b419ea4b5e0603c1b0ce6c6e3d89d666d8cd5707cf3bdd0dd5de4b0759ff4258",
+  "max_length": 80,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

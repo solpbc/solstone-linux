@@ -1,0 +1,28 @@
+{
+  "description": "While moving the old app, solstone for tmux, into this one: what the old app had left in one folder couldn't be brought over.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands. $folder is the folder's path, like \"/home/ana/.local/share/solstone-tmux\". \"it\" is that folder. The path can't change form, so write the sentence around it. $ws1 is two spaces at the start of the line.",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "folder",
+      "type": "string"
+    }
+  ],
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "  "
+    }
+  ],
+  "format_intent": "text",
+  "source_revision": "85335f1250e0ee86e41613bdeaa6518e4773195270fda21fcbaf5477bc7f3a8f",
+  "max_length": 160,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

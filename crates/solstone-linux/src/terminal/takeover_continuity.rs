@@ -73,6 +73,9 @@ pub fn migration_body(operation_id: &str, replaces: &str) -> String {
     )
 }
 
+/// Stored as the last answer when the journal can't be reached.
+pub const JOURNAL_UNREACHABLE: &str = "journal unreachable";
+
 /// What the journal's answer to the migration means.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MigrationAnswer {

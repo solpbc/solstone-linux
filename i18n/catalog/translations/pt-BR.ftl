@@ -1242,17 +1242,7 @@ linux.folders.overlapbody = arquivos nos dois lugares podem entrar no seu diári
 
 linux.folders.overlapchoose = escolher outra pasta
 
-linux.folders.overlapfact = sobrepõe-se a { $other }.
-
-linux.folders.overlapfolder = a sua pasta { $name }
-
-linux.folders.overlapheading = esta pasta se sobrepõe a { $other }.
-
-linux.folders.overlapobsidian = o seu cofre do Obsidian ({ $name })
-
 linux.folders.overlapoverride = usar esta pasta mesmo assim
-
-linux.folders.overlapscreenshots = a sua pasta de capturas de tela ({ $name })
 
 linux.folders.pausedcomputer = as alterações aguardam neste computador.
 
@@ -2745,8 +2735,6 @@ linux.terminal.control.couldnotreachsolstoneapp = não foi possível alcançar o
 linux.terminal.control.couldnotrecordmoveyet = ainda não foi possível gravar a transferência: { $error }
 
 linux.terminal.control.couldnotsavethaterror = não foi possível salvar isto: { $error }
-
-linux.terminal.control.couldntuseproblem = { $ws1 }não foi possível usar { $value1 }: { $problem }
 
 linux.terminal.control.ignoredsettingkey = { $ws1 }configuração ignorada: { $key }
 

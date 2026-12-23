@@ -1873,8 +1873,7 @@ impl FoldersSection {
                 self.check_card.set_visible(true);
             }
             Some(PathCheckResult::Overlaps { target, .. }) => {
-                let other = copy::overlap_target(&target);
-                self.check_heading.set_text(&copy::overlap_heading(&other));
+                self.check_heading.set_text(&copy::overlap_heading(&target));
                 self.check_body.set_text(copy::overlap_body());
                 self.check_body.set_visible(true);
                 self.check_primary.set_label(copy::overlap_choose());
@@ -2439,9 +2438,8 @@ impl FoldersSection {
         self.change_folder_button
             .set_visible(!show_pick && (self.confirmed.get() || !setting_up));
         if let Some(overlap) = &folder.overlap {
-            let other = copy::overlap_target(overlap);
             self.overlap_fact_label
-                .set_text(&copy::overlap_fact(&other));
+                .set_text(&copy::overlap_fact(overlap));
             self.overlap_fact_label.set_visible(true);
         } else {
             self.overlap_fact_label.set_visible(false);

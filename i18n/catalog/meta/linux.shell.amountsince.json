@@ -1,6 +1,6 @@
 {
-  "description": "Shown in the desktop or panel source status.",
-  "context": "Shown in the desktop or panel source status.",
+  "description": "How much a source has taken in so far, and the day it started.",
+  "context": "The Linux app, on a source's page: how much has come in so far. $total is an amount, like \"1,240 pages\" or \"3 hours\". $date is always a calendar date, like \"march 8\" or, in another year, \"march 8, 2025\". It is never a word like \"yesterday\". In Italian the date can start with 8 or 11 (\"8 marzo\", \"11 marzo\"), which changes the article before it.",
   "surfaces": [
     "linux"
   ],

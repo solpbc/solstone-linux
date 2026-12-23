@@ -1070,8 +1070,6 @@ linux.terminal.control.couldnotrecordmoveyet = impossible de consigner le dépla
 
 linux.terminal.control.couldnotsavethaterror = impossible d’enregistrer cet élément : { $error }
 
-linux.terminal.control.couldntuseproblem = { $ws1 }impossible d’utiliser { $value1 } : { $problem }
-
 linux.terminal.control.ignoredsettingkey = { $ws1 }paramètre ignoré : { $key }
 
 linux.terminal.control.morethanoneoldpairing = { $ws1 }plusieurs anciennes associations : { $value1 }
@@ -1958,21 +1956,11 @@ linux.folders.removeheading = retirer { $folder } de l’app solstone ?
 
 linux.folders.removebody = plus rien de ce dossier n’ira dans ton journal. ton journal garde ce qu’il contient déjà, et rien ne change dans { $folder }.
 
-linux.folders.overlapheading = ce dossier chevauche { $other }.
-
 linux.folders.overlapbody = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou utiliser celui-ci quand même.
 
 linux.folders.overlapchoose = choisir un autre dossier
 
 linux.folders.overlapoverride = utiliser ce dossier quand même
-
-linux.folders.overlapfact = chevauche { $other }.
-
-linux.folders.overlapobsidian = ton coffre Obsidian ({ $name })
-
-linux.folders.overlapscreenshots = ton dossier de captures d’écran ({ $name })
-
-linux.folders.overlapfolder = ton dossier { $name }
 
 linux.folders.whatcomesin = ce qui entre dans ton journal
 

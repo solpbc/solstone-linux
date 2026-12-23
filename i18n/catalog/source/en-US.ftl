@@ -575,6 +575,8 @@ linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = your journal's m
 linux.shared.tray.offline = offline
 linux.state.stoppedbyanerrorrestarting = stopped by an error, restarting
 linux.state.terminalisoff = terminal is off
+
+linux.state.terminalrunning = running
 linux.state.tmuxnotfound = { $literal1 } not found
 linux.state.waitingsolstonefortmuxisstillinstalled = waiting: solstone for { $literal1 } is still installed. turn terminal on in the app, or run `{ $literal2 } terminal on`, to move it over
 linux.status.heldsegments = { $count ->
@@ -598,12 +600,14 @@ linux.terminal.control.couldnotmovesolstonetmux = could not move solstone for { 
 linux.terminal.control.couldnotreachsolstoneapp = could not reach the solstone app: { $error }
 linux.terminal.control.couldnotrecordmoveyet = could not record the move yet: { $error }
 linux.terminal.control.couldnotsavethaterror = could not save that: { $error }
-linux.terminal.control.couldntuseproblem = { $ws1 }couldn't use { $value1 }: { $problem }
+linux.terminal.control.couldntusefolder = { $ws1 }couldn't use { $folder }: something in it couldn't be read
 linux.terminal.control.ignoredsettingkey = { $ws1 }ignored setting: { $key }
 linux.terminal.control.morethanoneoldpairing = { $ws1 }more than one old pairing: { $value1 }
 linux.terminal.control.movingsolstonetmuxneedsok = moving solstone for { $literal1 } needs your ok. run this in a terminal, or add --yes to `terminal adopt-{ $literal1 }`.
 linux.terminal.control.movingsolstonetmuxphase = { $ws1 }moving solstone for { $literal2 } in: { $phase }
 linux.terminal.control.newterminalhistoryfromhere = { $ws1 }new terminal history from here, and what's already in your journal stays ({ $reason })
+
+linux.terminal.control.newterminalhistory = { $ws1 }new terminal history from here, and what's already in your journal stays
 linux.terminal.control.nosolstonetmuxmove = no solstone for { $literal1 } to move in.
 linux.terminal.control.oldsegmentsheldcount = { $count ->
     [one] { $ws1 }{ $count } old segment held back
@@ -640,10 +644,30 @@ linux.terminal.control.segmentsunfinishedcount = { $count ->
    *[other] { $ws1 }{ $count } unfinished segments waiting for terminal to run again
     }
 linux.terminal.control.waitinganswer = { $ws1 }waiting: { $answer }
+
+linux.terminal.reason.paireddevicenotfound = the old pairing wasn't found
+linux.terminal.reason.targetconflict = already replaced
+linux.terminal.reason.protocolunsupported = journal needs an update
+linux.terminal.reason.forbidden = journal didn't allow it
+linux.terminal.reason.requestinvalid = request wasn't accepted
+linux.terminal.reason.replayforbidden = already used
+linux.terminal.reason.selfreplacement = same pairing
+linux.terminal.reason.operationconflict = conflict to check
+linux.terminal.reason.journaltooold = journal is too old
+linux.terminal.reason.nooldpairing = no old pairing found
+linux.terminal.reason.twooldpairings = more than one old pairing found
+linux.terminal.reason.differentjournal = different journal
+linux.terminal.reason.journalunreachable = journal unreachable
+linux.terminal.reason.httpstatus = journal returned an error
+linux.terminal.reason.other = will try again
 linux.terminal.malformedcommand = malformed command
 linux.terminal.state.stoppedbyerrorrestartingerror = stopped by an error, restarting: { $error }
 linux.terminal.takeover.couldnotremoveerror = could not remove { $value1 }: { $error }
 linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } is not the solstone for { $literal1 } service, so nothing was changed.
+
+linux.terminal.takeover.stillrunning = solstone for { $literal1 } is still running.
+linux.terminal.takeover.wouldnotstop = solstone for { $literal1 } would not stop.
+linux.terminal.takeover.stillstopping = solstone for { $literal1 } is still stopping.
 linux.terminal.takeoverrunner.couldnotsaveterminalsettings = could not save the terminal settings: { $error }
 linux.terminal.takeoverrunner.couldnotturnterminalerror = could not turn terminal on: { $error }
 linux.tray.aboutsolstone = about solstone
@@ -979,6 +1003,8 @@ linux.terminal.control.screenison = screen, audio and desktop activity are on.
 linux.terminal.control.screenisoff = screen, audio and desktop activity are off.
 linux.terminal.control.stopold = stopping the old app
 linux.terminal.control.bringold = bringing over what's waiting
+
+linux.terminal.control.finishing = finishing
 linux.terminal.control.screenoffstatus = screen, audio and desktop activity: off
 linux.terminal.control.moving = moving solstone for tmux in.
 linux.panel.notrunning = the solstone app is not running, so there is nothing to pause or resume.
@@ -1145,14 +1171,15 @@ linux.folders.openfolder = open { $folder }
 linux.folders.remove = remove folder
 linux.folders.removeheading = remove { $folder } from the solstone app?
 linux.folders.removebody = nothing more from this folder will go into your journal. what's already in your journal stays, and nothing in { $folder } changes.
-linux.folders.overlapheading = this folder overlaps with { $other }.
+linux.folders.overlapheading.folder = this folder overlaps with your { $name } folder.
+linux.folders.overlapheading.obsidian = this folder overlaps with your Obsidian vault ({ $name }).
+linux.folders.overlapheading.screenshots = this folder overlaps with your screenshots folder ({ $name }).
 linux.folders.overlapbody = files in both places may come into your journal twice. you can pick another folder or use this one anyway.
 linux.folders.overlapchoose = choose another folder
 linux.folders.overlapoverride = use this folder anyway
-linux.folders.overlapfact = overlaps with { $other }.
-linux.folders.overlapobsidian = your Obsidian vault ({ $name })
-linux.folders.overlapscreenshots = your screenshots folder ({ $name })
-linux.folders.overlapfolder = your { $name } folder
+linux.folders.overlapfact.folder = overlaps with your { $name } folder.
+linux.folders.overlapfact.obsidian = overlaps with your Obsidian vault ({ $name }).
+linux.folders.overlapfact.screenshots = overlaps with your screenshots folder ({ $name }).
 linux.folders.whatcomesin = what comes in
 linux.folders.kind.notes = notes
 linux.folders.kind.notes.desc = markdown and text notes. changes come in as you edit them.

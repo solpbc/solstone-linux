@@ -1,0 +1,16 @@
+{
+  "description": "What moving the old app, solstone for tmux, is waiting for: the app can't connect to the owner's journal right now.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, after \"waiting:\". A short reason, not a whole sentence. The app tries again by itself.",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "source_revision": "dae1b14e7d70363f555c4fc615479b6dfb96e800fb16a369e0e110be6b5def76",
+  "max_length": 80,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

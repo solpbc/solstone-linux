@@ -1,0 +1,16 @@
+{
+  "description": "The app is taking in what's on the owner's tmux terminal.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, on its own line under \"terminal: on\". It is about terminal, a source the app takes in from. The same line can say \"paused\" or \"tmux not found\".",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "source_revision": "51abeaec6e8e3212204617e760f35cbfecd424023d8adbdc61668b2e60aa24b9",
+  "max_length": 60,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

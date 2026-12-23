@@ -1,0 +1,16 @@
+{
+  "description": "The last step of moving the old app, solstone for tmux, into this one.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, at the end of \"moving solstone for tmux in: …\". The other two steps are \"stopping the old app\" and \"bringing over what's waiting\".",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "source_revision": "3b146463a5425eebbab0f51cd3ef7ee537d4ef0807a71456e684cec63b2afba5",
+  "max_length": 60,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}

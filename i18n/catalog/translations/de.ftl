@@ -1129,17 +1129,7 @@ linux.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können 
 
 linux.folders.overlapchoose = anderen Ordner wählen
 
-linux.folders.overlapfact = überschneidet sich mit { $other }.
-
-linux.folders.overlapfolder = deinem Ordner { $name }
-
-linux.folders.overlapheading = dieser Ordner überschneidet sich mit { $other }.
-
-linux.folders.overlapobsidian = deinem Obsidian-Vault ({ $name })
-
 linux.folders.overlapoverride = diesen Ordner trotzdem verwenden
-
-linux.folders.overlapscreenshots = deinem Ordner für Bildschirmfotos ({ $name })
 
 linux.folders.pausedcomputer = Änderungen warten auf diesem Computer.
 
@@ -1948,8 +1938,6 @@ linux.terminal.control.couldnotreachsolstoneapp = die solstone-App war nicht err
 linux.terminal.control.couldnotrecordmoveyet = das Verschieben konnte noch nicht festgehalten werden: { $error }
 
 linux.terminal.control.couldnotsavethaterror = das konnte nicht gespeichert werden: { $error }
-
-linux.terminal.control.couldntuseproblem = { $ws1 }{ $value1 } konnte nicht genutzt werden: { $problem }
 
 linux.terminal.control.ignoredsettingkey = { $ws1 }Einstellung übergangen: { $key }
 

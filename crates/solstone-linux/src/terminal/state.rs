@@ -80,8 +80,8 @@ impl TerminalState {
     pub fn engine_line(&self) -> String {
         match self.state {
             EngineState::Off => text!("linux.state.terminalisoff").to_owned(),
-            EngineState::Paused => "paused".to_owned(),
-            EngineState::Running => "running".to_owned(),
+            EngineState::Paused => text!("linux.copy.paused").to_owned(),
+            EngineState::Running => text!("linux.state.terminalrunning").to_owned(),
             EngineState::TmuxNotFound => text!("linux.state.tmuxnotfound").to_owned(),
             EngineState::WaitingForTmuxApp => {
                 text!("linux.state.waitingsolstonefortmuxisstillinstalled").to_owned()

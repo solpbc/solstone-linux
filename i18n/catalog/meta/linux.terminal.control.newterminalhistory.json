@@ -1,0 +1,23 @@
+{
+  "description": "After moving the old app, solstone for tmux, into this one: new terminal history starts now, and what the old app put in the journal is still there.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands. Same line as linux.terminal.control.newterminalhistoryfromhere, for when the app doesn't know the reason. $ws1 is two spaces at the start of the line.",
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "  "
+    }
+  ],
+  "format_intent": "text",
+  "source_revision": "2034bc5d30acf70850b937eac18d8e3e430b581e49e6e4f8570122625e1e5c27",
+  "max_length": 160,
+  "risk": "routine",
+  "auto_merge": true,
+  "surfaces": [
+    "linux"
+  ]
+}
