@@ -1,6 +1,6 @@
 {
   "description": "Repeat opt-in body when check was clean empty (Windows and Linux).",
-  "context": "Repeat opt-in body when check was clean empty (Windows and Linux).",
+  "context": "Repeat opt-in body when check was clean empty (Windows and Linux). It asks the owner to agree: once they do, the app does the checking by itself. It is not an instruction to the owner.",
   "surfaces": [
     "linux"
   ],
@@ -15,7 +15,7 @@
   ],
   "format_intent": "text",
   "max_length": 1000,
-  "source_revision": "21c11ded268f1e7551fc42668459fee33f3019deaa5849280b85410175b50edb",
+  "source_revision": "a6e32f35dcafb8eeb8514e16ee57f087c36da80a857a58a6e8aa89759cae3387",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

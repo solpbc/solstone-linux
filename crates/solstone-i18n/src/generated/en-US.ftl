@@ -1948,13 +1948,13 @@ m6c696e75782e696d706f72742e646973636f766572792e7265706561746d657461 = last check
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c = last checked { $when } · some items skipped
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = if you requested an export that hasn't arrived yet, check { $folder } again when the solstone app starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too, and show a count on import when a new export lands.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = if you requested an export that hasn't arrived yet, the solstone app can check { $folder } again when it starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too, and show a count on import when a new export lands.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = keep checking { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = keep checking { $folder }?
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = check { $folder } again when the solstone app starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too. the results from this check stay as they are; only new exports arriving later show a count on import.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = the solstone app can check { $folder } again when it starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too. the results from this check stay as they are; only new exports arriving later show a count on import.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = not now
 

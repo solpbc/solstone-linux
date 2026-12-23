@@ -2670,13 +2670,13 @@ linux.import.discovery.repeatmeta = dernière vérification { $when }
 
 linux.import.discovery.repeatmetapartial = dernière vérification { $when } · certains éléments ignorés
 
-linux.import.discovery.repeatoptinempty = si tu as demandé un export qui n’est pas encore arrivé, vérifie de nouveau { $folder } au démarrage de l’app solstone, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici et affichent un nombre sur importation dès qu’un nouvel export arrive.
+linux.import.discovery.repeatoptinempty = si tu as demandé un export qui n’est pas encore arrivé, l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici et affichent un nombre sur importation dès qu’un nouvel export arrive.
 
 linux.import.discovery.repeatoptinenable = continuer à vérifier { $folder }
 
 linux.import.discovery.repeatoptinheading = continuer à vérifier { $folder } ?
 
-linux.import.discovery.repeatoptinmatches = vérifie de nouveau { $folder } au démarrage de l’app solstone, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
+linux.import.discovery.repeatoptinmatches = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
 
 linux.import.discovery.repeatoptinnotnow = pas maintenant
 

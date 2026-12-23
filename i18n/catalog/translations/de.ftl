@@ -2619,13 +2619,13 @@ linux.import.discovery.repeatmeta = zuletzt geprüft { $when }
 
 linux.import.discovery.repeatmetapartial = zuletzt geprüft { $when } · einige Elemente übersprungen
 
-linux.import.discovery.repeatoptinempty = falls du einen Export angefordert hast, der noch nicht da ist, prüfe { $folder } erneut beim Start der solstone-App, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien und zeigen unter Import eine Zahl, sobald ein neuer Export eintrifft.
+linux.import.discovery.repeatoptinempty = falls du einen Export angefordert hast, der noch nicht da ist, kann die solstone-App { $folder } erneut prüfen: bei ihrem Start, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien und zeigen unter Import eine Zahl, sobald ein neuer Export eintrifft.
 
 linux.import.discovery.repeatoptinenable = { $folder } weiter prüfen
 
 linux.import.discovery.repeatoptinheading = { $folder } weiter prüfen?
 
-linux.import.discovery.repeatoptinmatches = prüfe { $folder } erneut beim Start der solstone-App, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien. die Ergebnisse dieser Prüfung bleiben unverändert; nur später neu eintreffende Exporte zeigen eine Zahl unter Import.
+linux.import.discovery.repeatoptinmatches = die solstone-App kann { $folder } erneut prüfen: bei ihrem Start, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien. die Ergebnisse dieser Prüfung bleiben unverändert; nur später neu eintreffende Exporte zeigen eine Zahl unter Import.
 
 linux.import.discovery.repeatoptinnotnow = jetzt nicht
 

@@ -1970,13 +1970,13 @@ m6c696e75782e696d706f72742e646973636f766572792e7265706561746d657461 = última re
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c = última revisión { $when } · se omitieron algunos elementos
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = si pediste una exportación que todavía no llega, vuelve a revisar { $folder } cuando se inicia la app de solstone, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = si pediste una exportación que todavía no llega, la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = seguir revisando { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = ¿seguir revisando { $folder }?
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = vuelve a revisar { $folder } cuando se inicia la app de solstone, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = ahora no
 

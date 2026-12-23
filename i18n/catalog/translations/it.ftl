@@ -2670,13 +2670,13 @@ linux.import.discovery.repeatmeta = ultimo controllo { $when }
 
 linux.import.discovery.repeatmetapartial = ultimo controllo { $when } · alcuni elementi saltati
 
-linux.import.discovery.repeatoptinempty = se hai richiesto un'esportazione che non è ancora arrivata, ricontrolla { $folder } all'avvio dell'app di solstone, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali e mostrano un conteggio su importazione quando arriva una nuova esportazione.
+linux.import.discovery.repeatoptinempty = se hai richiesto un'esportazione che non è ancora arrivata, l'app di solstone può ricontrollare { $folder } al suo avvio, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali e mostrano un conteggio su importazione quando arriva una nuova esportazione.
 
 linux.import.discovery.repeatoptinenable = continua a controllare { $folder }
 
 linux.import.discovery.repeatoptinheading = continuare a controllare { $folder }?
 
-linux.import.discovery.repeatoptinmatches = ricontrolla { $folder } all'avvio dell'app di solstone, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali. i risultati di questo controllo restano così come sono; solo le nuove esportazioni che arrivano dopo mostrano un conteggio su importazione.
+linux.import.discovery.repeatoptinmatches = l'app di solstone può ricontrollare { $folder } al suo avvio, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali. i risultati di questo controllo restano così come sono; solo le nuove esportazioni che arrivano dopo mostrano un conteggio su importazione.
 
 linux.import.discovery.repeatoptinnotnow = non ora
 

@@ -1976,13 +1976,13 @@ linux.import.discovery.repeatmeta = última verificação { $when }
 
 linux.import.discovery.repeatmetapartial = última verificação { $when } · alguns itens ignorados
 
-linux.import.discovery.repeatoptinempty = se você pediu uma exportação que ainda não chegou, verifique { $folder } de novo quando o app solstone inicia, quando este computador desperta, quando você abre a importação e cerca de a cada 15 minutos enquanto o app está em execução. as verificações repetidas também inspecionam as listas de arquivos dentro dos arquivos ZIP locais aqui, e mostram uma contagem na importação quando uma nova exportação chega.
+linux.import.discovery.repeatoptinempty = se você pediu uma exportação que ainda não chegou, o app solstone pode verificar { $folder } de novo quando iniciar, quando este computador despertar, quando você abrir a importação e aproximadamente a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também inspecionam as listas de arquivos dentro dos arquivos ZIP locais aqui, e mostram uma contagem na importação quando uma nova exportação chega.
 
 linux.import.discovery.repeatoptinenable = continuar verificando { $folder }
 
 linux.import.discovery.repeatoptinheading = continuar verificando { $folder }?
 
-linux.import.discovery.repeatoptinmatches = verifique { $folder } de novo quando o app solstone inicia, quando este computador desperta, quando você abre a importação e cerca de a cada 15 minutos enquanto o app está em execução. as verificações repetidas também inspecionam as listas de arquivos dentro dos arquivos ZIP locais aqui. os resultados desta verificação permanecem como estão; só exportações novas que chegarem depois mostram uma contagem na importação.
+linux.import.discovery.repeatoptinmatches = o app solstone pode verificar { $folder } de novo quando iniciar, quando este computador despertar, quando você abrir a importação e aproximadamente a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também inspecionam as listas de arquivos dentro dos arquivos ZIP locais aqui. os resultados desta verificação permanecem como estão; só exportações novas que chegarem depois mostram uma contagem na importação.
 
 linux.import.discovery.repeatoptinnotnow = agora não
 

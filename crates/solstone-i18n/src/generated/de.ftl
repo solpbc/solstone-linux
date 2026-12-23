@@ -1948,13 +1948,13 @@ m6c696e75782e696d706f72742e646973636f766572792e7265706561746d657461 = zuletzt ge
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c = zuletzt geprüft { $when } · einige Elemente übersprungen
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = falls du einen Export angefordert hast, der noch nicht da ist, prüfe { $folder } erneut beim Start der solstone-App, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien und zeigen unter Import eine Zahl, sobald ein neuer Export eintrifft.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = falls du einen Export angefordert hast, der noch nicht da ist, kann die solstone-App { $folder } erneut prüfen: bei ihrem Start, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien und zeigen unter Import eine Zahl, sobald ein neuer Export eintrifft.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = { $folder } weiter prüfen
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = { $folder } weiter prüfen?
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = prüfe { $folder } erneut beim Start der solstone-App, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien. die Ergebnisse dieser Prüfung bleiben unverändert; nur später neu eintreffende Exporte zeigen eine Zahl unter Import.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = die solstone-App kann { $folder } erneut prüfen: bei ihrem Start, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien. die Ergebnisse dieser Prüfung bleiben unverändert; nur später neu eintreffende Exporte zeigen eine Zahl unter Import.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = jetzt nicht
 

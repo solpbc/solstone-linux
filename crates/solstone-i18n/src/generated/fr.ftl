@@ -1970,13 +1970,13 @@ m6c696e75782e696d706f72742e646973636f766572792e7265706561746d657461 = dernière 
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c = dernière vérification { $when } · certains éléments ignorés
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = si tu as demandé un export qui n’est pas encore arrivé, vérifie de nouveau { $folder } au démarrage de l’app solstone, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici et affichent un nombre sur importation dès qu’un nouvel export arrive.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = si tu as demandé un export qui n’est pas encore arrivé, l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici et affichent un nombre sur importation dès qu’un nouvel export arrive.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = continuer à vérifier { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = continuer à vérifier { $folder } ?
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = vérifie de nouveau { $folder } au démarrage de l’app solstone, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = pas maintenant
 

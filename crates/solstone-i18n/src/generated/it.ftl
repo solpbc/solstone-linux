@@ -1970,13 +1970,13 @@ m6c696e75782e696d706f72742e646973636f766572792e7265706561746d657461 = ultimo con
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c = ultimo controllo { $when } · alcuni elementi saltati
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = se hai richiesto un'esportazione che non è ancora arrivata, ricontrolla { $folder } all'avvio dell'app di solstone, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali e mostrano un conteggio su importazione quando arriva una nuova esportazione.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479 = se hai richiesto un'esportazione che non è ancora arrivata, l'app di solstone può ricontrollare { $folder } al suo avvio, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali e mostrano un conteggio su importazione quando arriva una nuova esportazione.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = continua a controllare { $folder }
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = continuare a controllare { $folder }?
 
-m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = ricontrolla { $folder } all'avvio dell'app di solstone, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali. i risultati di questo controllo restano così come sono; solo le nuove esportazioni che arrivano dopo mostrano un conteggio su importazione.
+m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = l'app di solstone può ricontrollare { $folder } al suo avvio, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali. i risultati di questo controllo restano così come sono; solo le nuove esportazioni che arrivano dopo mostrano un conteggio su importazione.
 
 m6c696e75782e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = non ora
 
