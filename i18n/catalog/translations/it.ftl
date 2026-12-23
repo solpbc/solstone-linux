@@ -148,7 +148,7 @@ linux.cli.pauseintake = metti in pausa la ricezione
 
 linux.cli.resumeintake = riprendi la ricezione
 
-linux.cli.screenaudiodesktopactivityoff = schermo, audio e attività sul desktop: attivi o disattivi
+linux.cli.screenaudiodesktopactivityoff = schermo, audio e attività sul desktop: on o off
 
 linux.cli.segmentdurationinsecondsdefault300 = Durata del segmento in secondi (predefinito: 300)
 

@@ -1483,9 +1483,9 @@ linux.cli.howmanyminutestopausefordefaultuntilyouresu = ఎన్ని ని�
 
 linux.cli.resumeintake = స్వీకరణ కొనసాగించండి
 
-linux.cli.terminaloffstatus = టర్మినల్: { $command3 } లేదా స్థితి
+linux.cli.terminaloffstatus = టర్మినల్: { $command3 } లేదా status
 
-linux.cli.screenaudiodesktopactivityoff = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం: ఆన్ లేదా ఆఫ్
+linux.cli.screenaudiodesktopactivityoff = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం: on లేదా off
 
 linux.cli.discardwaitingbrowserpages = వేచి ఉన్న బ్రౌజర్ పేజీలను వదలండి
 

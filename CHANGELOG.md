@@ -19,6 +19,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - dates in folders and on the import page now follow the app's language, with the month written out: "december 22, 2026" in English.
 - when you move solstone for tmux in, `solstone-linux terminal status`, `status` and `doctor` now say in words why a new terminal history started and what the app is waiting for, instead of showing codes.
 - in languages other than English, the note that a folder overlaps with another folder, your Obsidian vault or your screenshots folder now reads right.
+- in German, Spanish, Hindi, Italian, Telugu and Simplified Chinese, `solstone-linux --help` now shows on, off and status exactly as you type them.
 
 ## [2.0.79] - 2026-12-23
 

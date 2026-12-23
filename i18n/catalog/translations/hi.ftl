@@ -1503,7 +1503,7 @@ linux.cli.resumeintake = डेटा फिर से लेना शुरू
 
 linux.cli.terminaloffstatus = टर्मिनल: { $command3 } या status
 
-linux.cli.screenaudiodesktopactivityoff = स्क्रीन, ऑडियो और डेस्कटॉप गतिविधि: चालू या बंद
+linux.cli.screenaudiodesktopactivityoff = स्क्रीन, ऑडियो और डेस्कटॉप गतिविधि: on या off
 
 linux.cli.discardwaitingbrowserpages = भेजने की प्रतीक्षा वाले ब्राउज़र पेज हटाएँ
 

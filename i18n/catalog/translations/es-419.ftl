@@ -1516,7 +1516,7 @@ linux.cli.resumeintake = reanudar la recepción
 
 linux.cli.terminaloffstatus = terminal: { $command3 } o status
 
-linux.cli.screenaudiodesktopactivityoff = pantalla, audio y actividad del escritorio: activado o desactivado
+linux.cli.screenaudiodesktopactivityoff = pantalla, audio y actividad del escritorio: on u off
 
 linux.cli.discardwaitingbrowserpages = descartar las páginas del navegador en espera
 

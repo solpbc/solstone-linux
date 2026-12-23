@@ -211,7 +211,7 @@ linux.cli.pauseintake = Annahme pausieren
 
 linux.cli.resumeintake = Annahme fortsetzen
 
-linux.cli.screenaudiodesktopactivityoff = Bildschirm, Audio und Desktop-Aktivität: an oder aus
+linux.cli.screenaudiodesktopactivityoff = Bildschirm, Audio und Desktop-Aktivität: on oder off
 
 linux.cli.segmentdurationinsecondsdefault300 = Segmentdauer in Sekunden (Standard: 300)
 

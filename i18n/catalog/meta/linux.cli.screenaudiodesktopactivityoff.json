@@ -1,6 +1,6 @@
 {
-  "description": "Description in the command-line help.",
-  "context": "Description in the command-line help.",
+  "description": "Help for the desktop-capture command, which turns taking in the screen, audio and desktop activity on or off.",
+  "context": "The words on, off and status are what the person types after the command, so every language shows them exactly as written, in Latin letters. The rest is translated. Command list of solstone-linux --help, beside \"desktop-capture\".",
   "surfaces": [
     "linux"
   ],

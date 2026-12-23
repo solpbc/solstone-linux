@@ -1,6 +1,6 @@
 {
-  "description": "Help for the terminal command that turns start at login on or off.",
-  "context": "Command list of solstone-linux --help.",
+  "description": "Help for the start-at-login command, which turns starting the app at login on or off.",
+  "context": "The words on, off and status are what the person types after the command, so every language shows them exactly as written, in Latin letters. The rest is translated. Command list of solstone-linux --help, beside \"start-at-login\".",
   "surfaces": [
     "linux"
   ],
