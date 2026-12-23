@@ -3407,9 +3407,9 @@ linux.window.takeoutphotos.details.unreadable = { $count ->
 }
 
 linux.window.takeoutphotos.details.unsupported = { $count ->
-    [one] { $display } foto em um formato não compatível ignorada
-    [many] { $display } de fotos em formatos não compatíveis ignoradas
-   *[other] { $display } fotos em formatos não compatíveis ignoradas
+    [one] { $display } foto em um formato não aceito ignorada
+    [many] { $display } de fotos em formatos não aceitos ignoradas
+   *[other] { $display } fotos em formatos não aceitos ignoradas
 }
 
 linux.window.takeoutphotos.discovery.a11y.scanphotos = revisar e analisar fotos de { $name }
@@ -3584,7 +3584,7 @@ linux.window.takeoutphotos.issue.gap.headingsingular = falta a parte { $missing 
 
 linux.window.takeoutphotos.issue.location.body = escolha arquivos ou uma pasta em uma unidade local, não um atalho, alias ou pasta de rede. nada foi copiado.
 
-linux.window.takeoutphotos.issue.location.heading = local de exportação não compatível
+linux.window.takeoutphotos.issue.location.heading = local de exportação não aceito
 
 linux.window.takeoutphotos.issue.mixed.body = escolha partes ZIP ou TGZ distintas e numeradas de uma única exportação do Google Takeout.
 
@@ -3687,9 +3687,9 @@ linux.window.takeoutphotos.scan.unreadableskipped = { $count ->
 }
 
 linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
-    [one] { $display } foto em um formato não compatível ignorada
-    [many] { $display } de fotos em formatos não compatíveis ignoradas
-   *[other] { $display } fotos em formatos não compatíveis ignoradas
+    [one] { $display } foto em um formato não aceito ignorada
+    [many] { $display } de fotos em formatos não aceitos ignoradas
+   *[other] { $display } fotos em formatos não aceitos ignoradas
 }
 
 linux.window.takeoutphotos.tile.attention = fotos do Google Takeout · abra a importação para ver o motivo
