@@ -3282,7 +3282,7 @@ linux.shell.pauseminutesleft = { $count ->
     }
 
 linux.status.heldoldestdays = { $count ->
-   *[other] 最早 { $count } 天
+   *[other] 最早的有 { $count } 天
     }
 
 linux.status.heldsegments = { $count ->
@@ -3292,7 +3292,7 @@ linux.status.heldsegments = { $count ->
 linux.status.heldsummary = { $held }，{ $oldest }
 
 linux.terminal.control.oldsegmentsheldcount = { $count ->
-   *[other] { $ws1 }{ $count } 段旧内容仍暂留
+   *[other] { $ws1 }{ $count } 段旧的仍暂留
     }
 
 linux.terminal.control.segmentsheldcount = { $count ->

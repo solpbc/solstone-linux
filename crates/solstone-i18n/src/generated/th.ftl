@@ -209,16 +209,14 @@ m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e6561707069736
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = ปลายทางเบราว์เซอร์ไม่น่าเชื่อถือ
 
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
-    [one] across { NUMBER($count, useGrouping: 0) } day
-   *[other] across { NUMBER($count, useGrouping: 0) } days
+   *[other] ในช่วง { NUMBER($count, useGrouping: 0) } วัน
 }
 
 m6c696e75782e636c692e63616368657365676d656e7473 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } segment
-   *[other] { NUMBER($count, useGrouping: 0) } segments
+   *[other] { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
-m6c696e75782e636c692e636163686573756d6d617279 = { "        " }{ $segments } { $days }, { $size } MB
+m6c696e75782e636c692e636163686573756d6d617279 = { "        " }{ $segments } { $days } { $size } MB
 
 m6c696e75782e636c692e636163686578 = แคช:{ "  " }{ $value1 }
 
@@ -263,8 +261,7 @@ m6c696e75782e636c692e6572726f7278 = ข้อผิดพลาด: { $error }
 m6c696e75782e636c692e686f776d616e796d696e75746573746f7061757365666f7264656661756c74756e74696c796f7572657375 = ระยะเวลาที่พักเป็นนาที (ค่าเริ่มต้น: จนกว่าคุณจะให้ทำต่อ)
 
 m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
-    [one] { "        " }{ NUMBER($count, useGrouping: 0) } incomplete segment
-   *[other] { "        " }{ NUMBER($count, useGrouping: 0) } incomplete segments
+   *[other] { "        " }ช่วงที่ยังไม่เสร็จ { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = ติดตั้งไฟล์ของตัวช่วยกิจกรรมสำหรับ { "GNOME" } และ { "KWin" }
@@ -323,9 +320,9 @@ m6c696e75782e636c692e73686f77776865746865727465726d696e616c697377686174 = แส
 
 m6c696e75782e636c692e73686f77796f7572617070616e646a6f75726e616c76657273696f6e73 = แสดงเวอร์ชันแอปและ journal ของคุณ
 
-m6c696e75782e636c692e737461727461746c6f67696e = start the solstone app at login: on or off
+m6c696e75782e636c692e737461727461746c6f67696e = เริ่มแอป solstone เมื่อลงชื่อเข้าใช้: on หรือ off
 
-m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = the solstone app isn't set up to run on this computer yet. { "solstone-linux install-service" } starts it now and when you log in.
+m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = แอป solstone ยังไม่ได้ตั้งค่าให้ทำงานบนคอมพิวเตอร์เครื่องนี้ { "solstone-linux install-service" } จะเริ่มแอปตอนนี้และเมื่อคุณลงชื่อเข้าใช้
 
 m6c696e75782e636c692e7374617274706175736564 = เริ่มในสถานะพัก
 
@@ -600,8 +597,7 @@ m6c696e75782e636f70792e6e6f726563656e746c6f6773617265617661696c61626c65796574747
 m6c696e75782e636f70792e6e6f74 = ไม่ได้
 
 m6c696e75782e636f70792e6e6f74657370726f6772657373 = { $i18nCategory ->
-    [one] { $sent } of { $found } note in your journal
-   *[other] { $sent } of { $found } notes in your journal
+   *[other] โน้ต { $sent } จาก { $found } รายการอยู่ใน journal ของคุณ
 }
 
 m6c696e75782e636f70792e6e6f7468696e6774686973636f6d70757465726861736b657074 = ไม่มีข้อมูลที่คอมพิวเตอร์นี้เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ คุณอาจวางลิงก์ผิดหรือมีบางอย่างผิดปกติ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง หรือส่งอีเมลถึงเราที่ { "support@solstone.app" } เพื่อขอความช่วยเหลือ
@@ -785,8 +781,7 @@ m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3739 = ทั้ง
 m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3830 = ไม่รวมข้อมูลก่อนวันนี้
 
 m6c696e75782e636f70792e73637265656e73686f747370726f6772657373 = { $i18nCategory ->
-    [one] { $done } of { $total } screenshot in your journal
-   *[other] { $done } of { $total } screenshots in your journal
+   *[other] ภาพหน้าจอ { $done } จาก { $total } ภาพอยู่ใน journal ของคุณ
 }
 
 m6c696e75782e636f70792e7365636f6e6473 = วินาที
@@ -863,7 +858,7 @@ m6c696e75782e636f70792e7468697369736a6f75726e616c = นี่คือ journal �
 
 m6c696e75782e636f70792e746869736d6f766573736f6c73746f6e65746d7578696e746f = การดำเนินการนี้จะย้าย solstone สำหรับ { "tmux" } เข้ามาในแอปนี้และหยุดแอปเดิมถาวร สิ่งที่ยังรอจะเข้า journal ของคุณผ่านแอปนี้ สิ่งที่ส่งไม่ได้จะอยู่บนคอมพิวเตอร์นี้ หากแอปนี้ยังไม่ได้จับคู่ แอปจะจับคู่กับ journal ที่ solstone สำหรับ { "tmux" } ใช้อยู่
 
-m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = this starts the solstone app now. opening this window alone doesn't start intake.
+m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = นี่จะเริ่มแอป solstone ทันที การเปิดหน้าต่างนี้เพียงอย่างเดียวจะไม่เริ่มการรับข้อมูล
 
 m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77616e6461747369676e696e6f70656e = แอป solstone จะเริ่มทำงานตอนนี้และเมื่อคุณลงชื่อเข้าใช้ การเปิดหน้าต่างนี้อย่างเดียวจะไม่เริ่มรับข้อมูล
 
@@ -958,8 +953,7 @@ m6c696e75782e646f63746f722e636f756c646e6f74737461727474686570726f626578 = เร
 m6c696e75782e646f63746f722e646973706c61796e6f747365747374617274736f6c73746f6e656c696e757866726f6d7468657831316772 = ยังไม่ได้ตั้งค่า { "DISPLAY" } เริ่ม { "solstone-linux" } จากเซสชันกราฟิก { "X11" }
 
 m6c696e75782e646f63746f722e6661696c6564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } failed
-   *[other] { NUMBER($count, useGrouping: 0) } failed
+   *[other] ไม่ผ่าน { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787761796c616e64 = กำลังใช้เซสชัน { $session } (wayland)
@@ -969,8 +963,7 @@ m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787831316f6e78 = ก�
 m6c696e75782e646f63746f722e676e6f6d656e65656473616e657874656e73696f6e72756e736f6c73746f6e656c696e757870616e656c6963 = { "GNOME" } ต้องใช้ส่วนขยาย เรียกใช้ { "solstone-linux panel-icon" }
 
 m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473 = { $i18nCategory ->
-    [one] { "GStreamer" } element { $elements } missing; install the { "PipeWire" } and good/base plugin packages
-   *[other] { "GStreamer" } elements { $elements } missing; install the { "PipeWire" } and good/base plugin packages
+   *[other] ไม่พบองค์ประกอบ { "GStreamer" } ชื่อ { $elements } ติดตั้งแพ็กเกจปลั๊กอิน { "PipeWire" } และ good/base
 }
 
 m6c696e75782e646f63746f722e6773747265616d6572696e697469616c697a6174696f6e6661696c656478696e7374616c6c6773747265616d6572 = เริ่มต้น { "GStreamer" } ไม่สำเร็จ: { $error } ติดตั้ง { "GStreamer" } 1.x
@@ -1037,7 +1030,7 @@ m6c696e75782e646f63746f722e73657373696f6e62757370726f62656661696c656478737461727
 
 m6c696e75782e646f63746f722e73657373696f6e627573756e726561636861626c657873746172746167726170686963616c73657373696f6e = ติดต่อบัสเซสชันไม่ได้: { $error } เริ่มเซสชันกราฟิกและตรวจว่าติดตั้ง { "xdg-desktop-portal" } แล้ว
 
-m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: 9 checks, { $failed }, { $warnings }
+m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: ตรวจ 9 รายการ { $failed } { $warnings }
 
 m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c6572756e696e736964656173797374656d647573 = ติดต่อ { "systemctl --user" } ไม่ได้ ให้เรียกใช้จากเซสชันผู้ใช้ systemd
 
@@ -1064,8 +1057,7 @@ m6c696e75782e646f63746f722e7761726e66697265666f78736e617061736b73796f756f6e63657
 m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e = เตือน{ "  " }firefox (snap){ "                " }คุณตั้งค่าเดสก์ท็อปไม่ให้ firefox เปิดแอป solstone จึงไม่ได้รับข้อมูลจาก firefox หากต้องการให้ถามอีกครั้ง ให้รัน:{ "\u000a      " }{ "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox" }
 
 m6c696e75782e646f63746f722e7761726e696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } warning
-   *[other] { NUMBER($count, useGrouping: 0) } warnings
+   *[other] คำเตือน { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = เตือน{ "  " }{ $id }{ "  " }ติดต่อแอป solstone จากใน flatpak ไม่ได้ ให้ใช้ chrome, edge หรือ firefox ที่ติดตั้งนอก flatpak
@@ -1117,8 +1109,7 @@ m6c696e75782e666f6c646572732e63686f6f7365666f6c646572 = เลือกโฟล
 m6c696e75782e666f6c646572732e636c69 = โฟลเดอร์: { $state }
 
 m6c696e75782e666f6c646572732e65737464617973 = { $i18nCategory ->
-    [one] { $display } day
-   *[other] { $display } days
+   *[other] { $display } วัน
 }
 
 m6c696e75782e666f6c646572732e657374676c6f7373 = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ใช้งานคิด
@@ -1128,13 +1119,11 @@ m6c696e75782e666f6c646572732e65737468656164696e67 = ปริมาณงาน�
 m6c696e75782e666f6c646572732e6573746f66666c696e65 = ดูค่าประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ และไฟล์จะรออยู่บนคอมพิวเตอร์นี้
 
 m6c696e75782e666f6c646572732e6573747365676d656e7473 = { $i18nCategory ->
-    [one] ~{ $display } segment
-   *[other] ~{ $display } segments
+   *[other] ~{ $display } ช่วง
 }
 
 m6c696e75782e666f6c646572732e65737474686f7567687473 = { $i18nCategory ->
-    [one] ~{ $display } thought
-   *[other] ~{ $display } thoughts
+   *[other] ~{ $display } งานคิด
 }
 
 m6c696e75782e666f6c646572732e666163657468656164696e67 = facet (ไม่บังคับ)
@@ -1254,8 +1243,7 @@ m6c696e75782e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = แอป�
 m6c696e75782e666f6c646572732e6f6666 = โฟลเดอร์นี้ปิดอยู่ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 m6c696e75782e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } on
-   *[other] { NUMBER($count, useGrouping: 0) } on
+   *[other] เปิดอยู่ { NUMBER($count, useGrouping: 0) } โฟลเดอร์
 }
 
 m6c696e75782e666f6c646572732e6f6e65696e74726f = เมื่อเปิดใช้ แอป solstone จะรับการเปลี่ยนแปลงจาก { $folder } และเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
@@ -1283,15 +1271,13 @@ m6c696e75782e666f6c646572732e6f7665726c61706f76657272696465 = ใช้โฟล
 m6c696e75782e666f6c646572732e6f7665726c617073637265656e73686f7473 = โฟลเดอร์ภาพหน้าจอของคุณ ({ $name })
 
 m6c696e75782e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $done } of { $total } item in your journal
-   *[other] { $done } of { $total } items in your journal
+   *[other] { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 }
 
 m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้
 
 m6c696e75782e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } paused
-   *[other] { NUMBER($count, useGrouping: 0) } paused
+   *[other] พักอยู่ { NUMBER($count, useGrouping: 0) } โฟลเดอร์
 }
 
 m6c696e75782e666f6c646572732e706175736564666f6c646572 = คุณพักการซิงก์โฟลเดอร์นี้ไว้ การเปลี่ยนแปลงจะรออยู่บนคอมพิวเตอร์นี้จนกว่าคุณจะให้ซิงก์ต่อ
@@ -1377,20 +1363,17 @@ m6c696e75782e666f6c646572732e70686f746f732e77616974696e67646576696365 = { $i18nC
 m6c696e75782e666f6c646572732e70726576696577 = ตัวอย่าง
 
 m6c696e75782e666f6c646572732e70726576696577636f6e74656e74636f756e74 = { $i18nCategory ->
-    [one] { $display } file with content ({ $size })
-   *[other] { $display } files with content ({ $size })
+   *[other] ไฟล์ที่มีเนื้อหา { $display } ไฟล์ ({ $size })
 }
 
 m6c696e75782e666f6c646572732e707265766965776661696c6564 = อ่านโฟลเดอร์นี้เพื่อนับรายการข้างในไม่ได้
 
 m6c696e75782e666f6c646572732e707265766965776d657461636f756e74 = { $i18nCategory ->
-    [one] { $display } other file (details only)
-   *[other] { $display } other files (details only)
+   *[other] ไฟล์อื่น { $display } ไฟล์ (เฉพาะรายละเอียด)
 }
 
 m6c696e75782e666f6c646572732e707265766965777370616e636f756e74 = { $i18nCategory ->
-    [one] { $display } item · { $start } to { $end }
-   *[other] { $display } items · { $start } to { $end }
+   *[other] { $display } รายการ · { $start } ถึง { $end }
 }
 
 m6c696e75782e666f6c646572732e707265766965777a65726f = เลือกรายการที่มีอยู่ 0 รายการ
@@ -1410,8 +1393,7 @@ m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = เริ่มต�
 m6c696e75782e666f6c646572732e7374617973 = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
 
 m6c696e75782e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $folder } · { $display } of { $total } in your journal
-   *[other] { $folder } · { $display } of { $total } in your journal
+   *[other] { $folder } · { $display } จาก { $total } รายการอยู่ใน journal ของคุณ
 }
 
 m6c696e75782e666f6c646572732e74776f = { $first }, { $second }
@@ -1687,13 +1669,11 @@ m6c696e75782e6865616c74682e77616974696e67666f72796f75746f636f6e6669726d796f75726
 m6c696e75782e686f6d652e6164646d6f7265737562 = คอมพิวเตอร์นี้ journal ของคุณ รายการนำเข้า
 
 m6c696e75782e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
-    [one] paused ({ $display })
-   *[other] paused ({ $display })
+   *[other] พักอยู่ ({ $display })
 }
 
 m6c696e75782e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] running quietly ({ $display })
-   *[other] running quietly ({ $display })
+   *[other] ทำงานเงียบ ๆ ({ $display })
 }
 
 m6c696e75782e686f6d652e646973636f766572796e6f746e6f77 = ไว้ทีหลัง
@@ -1709,16 +1689,14 @@ m6c696e75782e686f6d652e646973636f766572796f6273696469616e6f6e65 = ตั้ง�
 m6c696e75782e686f6d652e646973636f766572797475726e6f6e = ตั้งค่า
 
 m6c696e75782e686f6d652e706175736564636f756e74 = { $i18nCategory ->
-    [one] { $display } paused
-   *[other] { $display } paused
+   *[other] { $display } พักอยู่
 }
 
 m6c696e75782e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } running quietly
-   *[other] { $display } running quietly
+   *[other] { $display } ทำงานเงียบ ๆ
 }
 
-m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
+m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running } · { $paused }
 
 m6c696e75782e686f6d652e74696c652e613131792e68696e74 = เปิดไทล์นี้
 
@@ -2063,8 +2041,7 @@ m6c696e75782e696d706f72742e6578706c616e6174696f6e = เพิ่มไฟล์�
 m6c696e75782e696d706f72742e6578706c616e6174696f6e6e6f64726f70 = เพิ่มไฟล์ที่คุณเลือกที่นี่ journal ของคุณจะระบุว่าเป็นไฟล์อะไร
 
 m6c696e75782e696d706f72742e66696c65636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } file
-   *[other] { NUMBER($count, useGrouping: 0) } files
+   *[other] { NUMBER($count, useGrouping: 0) } ไฟล์
 }
 
 m6c696e75782e696d706f72742e66696c656b696e64 = journal ของคุณรับไฟล์ประเภทนี้ไม่ได้
@@ -2110,13 +2087,11 @@ m6c696e75782e696d706f72742e70726f67726573736f66 = { $sent } จาก { $total }
 m6c696e75782e696d706f72742e70726f677265737370657263656e74 = { $sent } จาก { $total } ({ $percent }%)
 
 m6c696e75782e696d706f72742e70726f6772657373717565756564 = { $i18nCategory ->
-    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
-   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+   *[other] { $sent } จาก { $total } · รออีก { NUMBER($count, useGrouping: 0) } ไฟล์
 }
 
 m6c696e75782e696d706f72742e7265616479696e6a6f75726e616c636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready in your journal
-   *[other] { NUMBER($count, useGrouping: 0) } ready in your journal
+   *[other] พร้อมใน journal ของคุณ { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e696d706f72742e7265616479746f726576696577 = พร้อมให้ตรวจทาน
@@ -2150,8 +2125,7 @@ m6c696e75782e696d706f72742e72656d6f76657265616479746f726576696577 = การด
 m6c696e75782e696d706f72742e726573756d696e6766726f6d = กำลังส่งต่อ จุดที่ส่งแล้วคือ { $sent } จาก { $total }
 
 m6c696e75782e696d706f72742e726576696577636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready to review
-   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+   *[other] พร้อมให้ตรวจทาน { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e696d706f72742e72657669657764657461696c = เก็บไว้ใน journal ของคุณแล้ว ดูตัวอย่างและยืนยันเพื่อเริ่ม
@@ -2243,8 +2217,7 @@ m6c696e75782e696d706f72742e77616974666f72757064617465 = รายการนำ
 m6c696e75782e696d706f72742e77616974696e67 = กำลังรอ
 
 m6c696e75782e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] รอส่ง { NUMBER($count, useGrouping: 0) } ไฟล์
 }
 
 m6c696e75782e696d706f72742e77616974696e6764657461696c = รอส่งเข้า journal ของคุณ
@@ -2468,8 +2441,7 @@ m6c696e75782e70616e656c2e6e6f746e6f77 = ไว้ทีหลัง
 m6c696e75782e70616e656c2e6e6f7472756e6e696e67 = แอป solstone ไม่ได้ทำงานอยู่ จึงไม่มีงานให้พักหรือทำต่อ
 
 m6c696e75782e70616e656c2e706175736564666f726d696e75746573 = { $i18nCategory ->
-    [one] paused for { NUMBER($count, useGrouping: 0) } minute. run { "solstone-linux" } resume to end it sooner.
-   *[other] paused for { NUMBER($count, useGrouping: 0) } minutes. run { "solstone-linux" } resume to end it sooner.
+   *[other] พักเป็นเวลา { NUMBER($count, useGrouping: 0) } นาที รัน { "solstone-linux" } resume เพื่อจบการพักก่อนกำหนด
 }
 
 m6c696e75782e70616e656c2e70617573656472756e736f6c73746f6e656c696e7578726573756d657768656e796f7577616e7469746261 = พักอยู่ เรียกใช้ { "solstone-linux" } resume เมื่อต้องการทำต่อ
@@ -2503,15 +2475,13 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = ทำต่อแล้ว
 
 m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } syncing
-   *[other] { NUMBER($count, useGrouping: 0) } syncing
+   *[other] กำลังซิงก์ { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e70696c6c2e73796e63696e676c696e676572 = กำลังซิงก์
 
 m6c696e75782e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] รออยู่ { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e70696c6c2e77616974696e67756e636f6e6669726d6564 = รอซิงก์
@@ -2548,7 +2518,7 @@ m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757
 
 m6c696e75782e736572766963652e696e76616c696473657276696365706964 = PID ของบริการไม่ถูกต้อง
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = couldn't change start at login. try again.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้ ลองอีกครั้ง
 
 m6c696e75782e736572766963652e72656d6f766564 = นำ { $value1 } ออกแล้ว
 
@@ -2703,8 +2673,7 @@ m6c696e75782e7368656c6c2e70616765636f756e74 = { $i18nCategory ->
 }
 
 m6c696e75782e7368656c6c2e70617573656d696e757465736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } min left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+   *[other] พักอยู่ เหลือ { NUMBER($count, useGrouping: 0) } นาที
 }
 
 m6c696e75782e7368656c6c2e7265616479746f7365747570 = พร้อมตั้งค่า
@@ -2756,16 +2725,14 @@ m6c696e75782e7374617475732e62726f777365726e6f62726f77736572636f6e6e6563746564 = 
 m6c696e75782e7374617475732e62726f77736572746865736f6c73746f6e6561707069736e6f7472756e6e696e67 = เบราว์เซอร์: แอป solstone ไม่ได้ทำงานอยู่
 
 m6c696e75782e7374617475732e68656c646f6c6465737464617973 = { $i18nCategory ->
-    [one] oldest { NUMBER($count, useGrouping: 0) }d
-   *[other] oldest { NUMBER($count, useGrouping: 0) }d
+   *[other] เก่าสุด { NUMBER($count, useGrouping: 0) } วัน
 }
 
 m6c696e75782e7374617475732e68656c647365676d656e7473 = { $i18nCategory ->
-    [one] Held: { NUMBER($count, useGrouping: 0) } segment not sent
-   *[other] Held: { NUMBER($count, useGrouping: 0) } segments not sent
+   *[other] เก็บไว้: ยังไม่ได้ส่ง { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
-m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
+m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held } { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }พักอยู่ จึงไม่รับหน้าเว็บใหม่
 
@@ -2834,8 +2801,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e65777465726d696e616c686973746f7
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e6f736f6c73746f6e65746d75786d6f7665 = ไม่มี solstone สำหรับ { "tmux" } ให้ย้ายเข้ามา
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6f6c647365676d656e747368656c64636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } old segment held back
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } old segments held back
+   *[other] { "  " }ช่วงเก่าที่เก็บไว้ { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e70726f626c656d = { "  " }ปัญหา: { $value1 }
@@ -2851,18 +2817,15 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6e = การ�
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e6f6666737461747573 = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป: ปิด
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment held
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments held
+   *[other] { "  " }เก็บไว้ { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e7473756e66696e6973686564636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } unfinished segment waiting for terminal to run again
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } unfinished segments waiting for terminal to run again
+   *[other] { "  " }ช่วงที่ยังไม่เสร็จ { NUMBER($count, useGrouping: 0) } ช่วง รอเทอร์มินัลทำงานอีกครั้ง
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e67636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment waiting to upload
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments waiting to upload
+   *[other] { "  " }รออัปโหลด { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e656170706469646e6f74616e73776572 = แอป solstone ตอบไม่ทันเวลา รอสักครู่แล้วลองอีกครั้ง
@@ -2890,8 +2853,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746869736d6f766573736f6c73746f6e6
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d7578 = { "  " }{ "tmux" }: { $value1 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d75787365676d656e7473636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment from solstone for { "tmux" } waiting to upload
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments from solstone for { "tmux" } waiting to upload
+   *[other] { "  " }ช่วงจาก solstone สำหรับ { "tmux" } รออัปโหลด { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e77616974696e67616e73776572 = { "  " }กำลังรอ: { $answer }
@@ -2939,8 +2901,7 @@ m6c696e75782e747261792e63616e747265616368796f75726465736b746f70 = ติดต�
 m6c696e75782e747261792e636f6e6e6563746564616c6c6361756768747570 = เชื่อมต่อแล้ว · ซิงก์ครบแล้ว
 
 m6c696e75782e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] เชื่อมต่อแล้ว · รออยู่ { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e747261792e636f6e6e656374656477616974696e67756e636f6e6669726d6564 = เชื่อมต่อแล้ว · รอซิงก์
@@ -2960,8 +2921,7 @@ m6c696e75782e747261792e6e6f74706169726564 = ยังไม่ได้จับ
 m6c696e75782e747261792e6e6f7472756e6e696e67 = ไม่ได้ทำงาน
 
 m6c696e75782e747261792e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
-    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] ออฟไลน์ · รออยู่ { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e747261792e6f70656e6a6f75726e616c = เปิด journal
@@ -3204,7 +3164,7 @@ m6c696e75782e77696e646f772e736f6d657468696e67796f7577657265616464696e676469646e7
 
 m6c696e75782e77696e646f772e736f7572636573 = แหล่งข้อมูล
 
-m6c696e75782e77696e646f772e737461727461746c6f67696e = start at login
+m6c696e75782e77696e646f772e737461727461746c6f67696e = เริ่มเมื่อลงชื่อเข้าใช้
 
 m6c696e75782e77696e646f772e73746172747361746c6f67696e = แอป solstone จะเริ่มทำงานเมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้
 
@@ -3714,7 +3674,7 @@ m6c696e75782e77696e646f772e75706461746573 = การอัปเดต
 
 m6c696e75782e77696e646f772e77686174697377616974696e67 = รายการที่รออยู่
 
-m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = the solstone app won't start when you log in to this computer. while it isn't running, it takes nothing in, terminal included.
+m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = แอป solstone จะไม่เริ่มเมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้ ขณะที่แอปไม่ได้ทำงานอยู่ แอปจะไม่รับข้อมูลใด ๆ รวมถึงเทอร์มินัล
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c = journal ของคุณ
 

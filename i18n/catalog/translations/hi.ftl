@@ -3385,8 +3385,8 @@ linux.status.heldoldestdays = { $count ->
     }
 
 linux.status.heldsegments = { $count ->
-    [one] सहेजे गए: { $count } खंड भेजा नहीं गया
-   *[other] सहेजे गए: { $count } खंड भेजे नहीं गए
+    [one] रखा गया: { $count } खंड भेजा नहीं गया
+   *[other] रखे गए: { $count } खंड भेजे नहीं गए
     }
 
 linux.status.heldsummary = { $held }, { $oldest }

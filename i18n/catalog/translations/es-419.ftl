@@ -3328,7 +3328,7 @@ linux.cli.incompletesegments = { $count ->
    *[other] { $ws1 }{ $count } segmentos incompletos
     }
 
-linux.cli.startatlogin = iniciar la app de solstone al iniciar sesión: activado o desactivado
+linux.cli.startatlogin = iniciar la app de solstone al iniciar sesión: on u off
 
 linux.cli.startatloginnotinstalled = la app de solstone todavía no está configurada para ejecutarse en esta computadora. { $literal1 } la inicia ahora y cuando inicias sesión.
 

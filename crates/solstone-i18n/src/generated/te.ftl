@@ -213,16 +213,16 @@ m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e6561707069736
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = బ్రౌజర్ endpoint నమ్మదగినది కాదు
 
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
-    [one] across { NUMBER($count, useGrouping: 0) } day
-   *[other] across { NUMBER($count, useGrouping: 0) } days
+    [one] { NUMBER($count, useGrouping: 0) } రోజులో
+   *[other] { NUMBER($count, useGrouping: 0) } రోజుల్లో
 }
 
 m6c696e75782e636c692e63616368657365676d656e7473 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } segment
-   *[other] { NUMBER($count, useGrouping: 0) } segments
+    [one] { NUMBER($count, useGrouping: 0) } సెగ్మెంట్
+   *[other] { NUMBER($count, useGrouping: 0) } సెగ్మెంట్‌లు
 }
 
-m6c696e75782e636c692e636163686573756d6d617279 = { "        " }{ $segments } { $days }, { $size } MB
+m6c696e75782e636c692e636163686573756d6d617279 = { "        " }{ $segments } ({ $days }), { $size } MB
 
 m6c696e75782e636c692e636163686578 = కాష్:{ "  " }{ $value1 }
 
@@ -267,8 +267,8 @@ m6c696e75782e636c692e6572726f7278 = లోపం: { $error }
 m6c696e75782e636c692e686f776d616e796d696e75746573746f7061757365666f7264656661756c74756e74696c796f7572657375 = ఎన్ని నిమిషాలు పాజ్ చేయాలి (డిఫాల్ట్: మీరు కొనసాగించే వరకు)
 
 m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
-    [one] { "        " }{ NUMBER($count, useGrouping: 0) } incomplete segment
-   *[other] { "        " }{ NUMBER($count, useGrouping: 0) } incomplete segments
+    [one] { "        " }{ NUMBER($count, useGrouping: 0) } అసంపూర్ణ సెగ్మెంట్
+   *[other] { "        " }{ NUMBER($count, useGrouping: 0) } అసంపూర్ణ సెగ్మెంట్‌లు
 }
 
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = { "GNOME" }, { "KWin" } కార్యకలాప సహాయక ఫైల్‌లను ఇన్‌స్టాల్ చేయండి
@@ -327,9 +327,9 @@ m6c696e75782e636c692e73686f77776865746865727465726d696e616c697377686174 = టర
 
 m6c696e75782e636c692e73686f77796f7572617070616e646a6f75726e616c76657273696f6e73 = మీ యాప్, జర్నల్ వెర్షన్‌లను చూపండి
 
-m6c696e75782e636c692e737461727461746c6f67696e = start the solstone app at login: on or off
+m6c696e75782e636c692e737461727461746c6f67696e = లాగిన్ అయినప్పుడు solstone యాప్‌ను స్టార్ట్ చేయండి: on లేదా off
 
-m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = the solstone app isn't set up to run on this computer yet. { "solstone-linux install-service" } starts it now and when you log in.
+m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = solstone యాప్ ఇంకా ఈ కంప్యూటర్‌లో నడిచేలా సెటప్ కాలేదు. { "solstone-linux install-service" } దాన్ని ఇప్పుడు, మీరు లాగిన్ అయినప్పుడు స్టార్ట్ చేస్తుంది.
 
 m6c696e75782e636c692e7374617274706175736564 = పాజ్‌తో ప్రారంభించండి
 
@@ -605,8 +605,8 @@ m6c696e75782e636f70792e6e6f726563656e746c6f6773617265617661696c61626c65796574747
 m6c696e75782e636f70792e6e6f74 = మార్క్
 
 m6c696e75782e636f70792e6e6f74657370726f6772657373 = { $i18nCategory ->
-    [one] { $sent } of { $found } note in your journal
-   *[other] { $sent } of { $found } notes in your journal
+    [one] { $found } నోట్‌లో { $sent } మీ జర్నల్‌లో
+   *[other] { $found } నోట్‌లలో { $sent } మీ జర్నల్‌లో
 }
 
 m6c696e75782e636f70792e6e6f7468696e6774686973636f6d70757465726861736b657074 = ఈ లింక్ ద్వారా, ఈ కంప్యూటర్ ఉంచినది ఏదీ ఆ జర్నల్‌కు వెళ్ళలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని మళ్ళీ ప్రయత్నించండి, లేదా ఇమెయిల్ పంపండి: { "support@solstone.app" }. మేము సహాయం చేస్తాము.
@@ -791,8 +791,8 @@ m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3739 = అంతా
 m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3830 = ఈ రోజుకు ముందువి ఏమీ లేవు
 
 m6c696e75782e636f70792e73637265656e73686f747370726f6772657373 = { $i18nCategory ->
-    [one] { $done } of { $total } screenshot in your journal
-   *[other] { $done } of { $total } screenshots in your journal
+    [one] { $total } స్క్రీన్‌షాట్‌లో { $done } మీ జర్నల్‌లో
+   *[other] { $total } స్క్రీన్‌షాట్‌లలో { $done } మీ జర్నల్‌లో
 }
 
 m6c696e75782e636f70792e7365636f6e6473 = సెకన్లు
@@ -869,7 +869,7 @@ m6c696e75782e636f70792e7468697369736a6f75726e616c = ఇది మీ జర్�
 
 m6c696e75782e636f70792e746869736d6f766573736f6c73746f6e65746d7578696e746f = { "tmux" } కోసం solstone ఈ యాప్‌లోకి మారుతుంది. పాత యాప్ ఇక నడవదు. వేచి ఉన్నవి ఈ యాప్ ద్వారా మీ జర్నల్‌కు వెళ్తాయి. పంపలేనివి ఈ కంప్యూటర్‌లోనే ఉంటాయి. ఈ యాప్ ఇంకా పెయిర్ కాలేదంటే, { "tmux" } కోసం solstone వాడే జర్నల్‌తో పెయిర్ అవుతుంది.
 
-m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = this starts the solstone app now. opening this window alone doesn't start intake.
+m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = ఇది solstone యాప్‌ను ఇప్పుడే స్టార్ట్ చేస్తుంది. ఈ విండో తెరవడం మాత్రమే స్వీకరణను స్టార్ట్ చేయదు.
 
 m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77616e6461747369676e696e6f70656e = ఇది solstone యాప్‌ను ఇప్పుడూ, సైన్-ఇన్ చేసినప్పుడూ ప్రారంభిస్తుంది. ఈ విండో తెరవడం వల్ల మాత్రమే స్వీకరణ మొదలవదు.
 
@@ -964,8 +964,8 @@ m6c696e75782e646f63746f722e636f756c646e6f74737461727474686570726f626578 = ప్
 m6c696e75782e646f63746f722e646973706c61796e6f747365747374617274736f6c73746f6e656c696e757866726f6d7468657831316772 = { "DISPLAY" } పెట్టలేదు. { "X11" } గ్రాఫికల్ సెషన్ నుండి { "solstone-linux" } స్టార్ట్ చేయండి.
 
 m6c696e75782e646f63746f722e6661696c6564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } failed
-   *[other] { NUMBER($count, useGrouping: 0) } failed
+    [one] { NUMBER($count, useGrouping: 0) } విఫలమైంది
+   *[other] { NUMBER($count, useGrouping: 0) } విఫలమయ్యాయి
 }
 
 m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787761796c616e64 = అనుసరిస్తున్న సెషన్ { $session } (wayland)
@@ -975,8 +975,8 @@ m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787831316f6e78 = అ�
 m6c696e75782e646f63746f722e676e6f6d656e65656473616e657874656e73696f6e72756e736f6c73746f6e656c696e757870616e656c6963 = { "GNOME" } కోసం ఎక్స్‌టెన్షన్ కావాలి. { "solstone-linux panel-icon" } రన్ చేయండి.
 
 m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473 = { $i18nCategory ->
-    [one] { "GStreamer" } element { $elements } missing; install the { "PipeWire" } and good/base plugin packages
-   *[other] { "GStreamer" } elements { $elements } missing; install the { "PipeWire" } and good/base plugin packages
+    [one] { "GStreamer" } ఎలిమెంట్ { $elements } లేదు; { "PipeWire" }, good/base ప్లగిన్ ప్యాకేజీలను ఇన్‌స్టాల్ చేయండి
+   *[other] { "GStreamer" } ఎలిమెంట్‌లు { $elements } లేవు; { "PipeWire" }, good/base ప్లగిన్ ప్యాకేజీలను ఇన్‌స్టాల్ చేయండి
 }
 
 m6c696e75782e646f63746f722e6773747265616d6572696e697469616c697a6174696f6e6661696c656478696e7374616c6c6773747265616d6572 = { "GStreamer" } ప్రారంభం విఫలమైంది: { $error }. { "GStreamer" } 1.x ఇన్‌స్టాల్ చేయండి.
@@ -1043,7 +1043,7 @@ m6c696e75782e646f63746f722e73657373696f6e62757370726f62656661696c656478737461727
 
 m6c696e75782e646f63746f722e73657373696f6e627573756e726561636861626c657873746172746167726170686963616c73657373696f6e = సెషన్ బస్‌ను చేరుకోలేకపోయింది: { $error }. గ్రాఫికల్ సెషన్ స్టార్ట్ చేసి, { "xdg-desktop-portal" } ఇన్‌స్టాల్ అయి ఉందో సరిచూడండి.
 
-m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: 9 checks, { $failed }, { $warnings }
+m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: 9 తనిఖీలు, { $failed }, { $warnings }
 
 m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c6572756e696e736964656173797374656d647573 = { "systemctl --user" }ను చేరుకోలేకపోయింది. systemd యూజర్ సెషన్‌లో రన్ చేయండి.
 
@@ -1070,8 +1070,8 @@ m6c696e75782e646f63746f722e7761726e66697265666f78736e617061736b73796f756f6e63657
 m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e = హెచ్చరిక{ "  " }firefox (snap){ "                " }firefox ద్వారా solstone యాప్ స్టార్ట్ అవ్వకూడదని మీరు డెస్క్‌టాప్‌లో పెట్టారు, కాబట్టి దాని నుండి ఏదీ స్వీకరించడం లేదు. మళ్ళీ అడగడానికి ఇది రన్ చేయండి:{ "\u000a      " }{ "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox" }
 
 m6c696e75782e646f63746f722e7761726e696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } warning
-   *[other] { NUMBER($count, useGrouping: 0) } warnings
+    [one] { NUMBER($count, useGrouping: 0) } హెచ్చరిక
+   *[other] { NUMBER($count, useGrouping: 0) } హెచ్చరికలు
 }
 
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = హెచ్చరిక{ "  " }{ $id }{ "  " }flatpak లోపలి నుంచి solstone యాప్‌తో కనెక్ట్ కాలేదు. flatpak బయట ఇన్‌స్టాల్ చేసిన chrome, edge లేదా firefox వాడండి.
@@ -1123,8 +1123,8 @@ m6c696e75782e666f6c646572732e63686f6f7365666f6c646572 = ఫోల్డర్‌
 m6c696e75782e666f6c646572732e636c69 = ఫోల్డర్‌లు: { $state }
 
 m6c696e75782e666f6c646572732e65737464617973 = { $i18nCategory ->
-    [one] { $display } day
-   *[other] { $display } days
+    [one] { $display } రోజు
+   *[other] { $display } రోజులు
 }
 
 m6c696e75782e666f6c646572732e657374676c6f7373 = 5 నిమిషాల్లో మారిన ఫైళ్లు ఒకే సెగ్మెంట్‌లోకి వస్తాయి. వివరాలు మాత్రమే ఉన్న ఫైళ్లకు ఆలోచనలు అవసరం లేదు.
@@ -1134,13 +1134,13 @@ m6c696e75782e666f6c646572732e65737468656164696e67 = మీ జర్నల్‌
 m6c696e75782e666f6c646572732e6573746f66666c696e65 = మీ జర్నల్ ఆఫ్‌లైన్‌లో ఉండగా అంచనా అందుబాటులో లేదు. ఇప్పుడే నిర్ధారించవచ్చు. ఫైళ్లు ఈ కంప్యూటర్‌లో వేచి ఉంటాయి.
 
 m6c696e75782e666f6c646572732e6573747365676d656e7473 = { $i18nCategory ->
-    [one] ~{ $display } segment
-   *[other] ~{ $display } segments
+    [one] ~{ $display } సెగ్మెంట్
+   *[other] ~{ $display } సెగ్మెంట్‌లు
 }
 
 m6c696e75782e666f6c646572732e65737474686f7567687473 = { $i18nCategory ->
-    [one] ~{ $display } thought
-   *[other] ~{ $display } thoughts
+    [one] ~{ $display } ఆలోచన
+   *[other] ~{ $display } ఆలోచనలు
 }
 
 m6c696e75782e666f6c646572732e666163657468656164696e67 = ఫాసెట్ (ఐచ్ఛికం)
@@ -1269,8 +1269,8 @@ m6c696e75782e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = మీర�
 m6c696e75782e666f6c646572732e6f6666 = ఈ ఫోల్డర్ ఆఫ్‌లో ఉంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
 m6c696e75782e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } on
-   *[other] { NUMBER($count, useGrouping: 0) } on
+    [one] { NUMBER($count, useGrouping: 0) } ఆన్‌లో
+   *[other] { NUMBER($count, useGrouping: 0) } ఆన్‌లో
 }
 
 m6c696e75782e666f6c646572732e6f6e65696e74726f = ఇది ఆన్‌లో ఉన్నప్పుడు, solstone యాప్ { $folder } నుండి మార్పులను స్వీకరించి ఐదు నిమిషాల సెగ్మెంట్‌లుగా మీ జర్నల్‌కు చేర్చుతుంది.
@@ -1298,15 +1298,15 @@ m6c696e75782e666f6c646572732e6f7665726c61706f76657272696465 = ఈ ఫోల్�
 m6c696e75782e666f6c646572732e6f7665726c617073637265656e73686f7473 = మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్ ({ $name })
 
 m6c696e75782e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $done } of { $total } item in your journal
-   *[other] { $done } of { $total } items in your journal
+    [one] { $total } అంశంలో { $done } మీ జర్నల్‌లో
+   *[other] { $total } అంశాలలో { $done } మీ జర్నల్‌లో
 }
 
 m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = మార్పులు ఈ కంప్యూటర్‌లోనే వేచి ఉంటాయి.
 
 m6c696e75782e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } paused
-   *[other] { NUMBER($count, useGrouping: 0) } paused
+    [one] { NUMBER($count, useGrouping: 0) } పాజ్‌లో
+   *[other] { NUMBER($count, useGrouping: 0) } పాజ్‌లో
 }
 
 m6c696e75782e666f6c646572732e706175736564666f6c646572 = ఈ ఫోల్డర్‌కు సింక్‌ను మీరు పాజ్ చేశారు. మీరు కొనసాగించే వరకు మార్పులు ఈ కంప్యూటర్‌లోనే వేచి ఉంటాయి.
@@ -1398,20 +1398,20 @@ m6c696e75782e666f6c646572732e70686f746f732e77616974696e67646576696365 = { $i18nC
 m6c696e75782e666f6c646572732e70726576696577 = ప్రివ్యూ
 
 m6c696e75782e666f6c646572732e70726576696577636f6e74656e74636f756e74 = { $i18nCategory ->
-    [one] { $display } file with content ({ $size })
-   *[other] { $display } files with content ({ $size })
+    [one] కంటెంట్ ఉన్న { $display } ఫైల్ ({ $size })
+   *[other] కంటెంట్ ఉన్న { $display } ఫైల్‌లు ({ $size })
 }
 
 m6c696e75782e666f6c646572732e707265766965776661696c6564 = లోపల ఏముందో లెక్కించడానికి ఈ ఫోల్డర్‌ను చదవలేకపోయింది.
 
 m6c696e75782e666f6c646572732e707265766965776d657461636f756e74 = { $i18nCategory ->
-    [one] { $display } other file (details only)
-   *[other] { $display } other files (details only)
+    [one] మరో { $display } ఫైల్ (వివరాలు మాత్రమే)
+   *[other] మరో { $display } ఫైల్‌లు (వివరాలు మాత్రమే)
 }
 
 m6c696e75782e666f6c646572732e707265766965777370616e636f756e74 = { $i18nCategory ->
-    [one] { $display } item · { $start } to { $end }
-   *[other] { $display } items · { $start } to { $end }
+    [one] { $display } అంశం · { $start } నుండి { $end } వరకు
+   *[other] { $display } అంశాలు · { $start } నుండి { $end } వరకు
 }
 
 m6c696e75782e666f6c646572732e707265766965777a65726f = ఇప్పటికే ఉన్న అంశాల్లో 0 ఎంచుకున్నారు
@@ -1431,8 +1431,8 @@ m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = ఈ రోజు న
 m6c696e75782e666f6c646572732e7374617973 = మీరు ఫోల్డర్ నుండి ఫైల్‌ను తొలగించినా, పాజ్ చేసినా లేదా దీన్ని ఆఫ్ చేసినా, ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
 m6c696e75782e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $folder } · { $display } of { $total } in your journal
-   *[other] { $folder } · { $display } of { $total } in your journal
+    [one] { $folder } · మొత్తం { $total } లో { $display } మీ జర్నల్‌లో ఉంది
+   *[other] { $folder } · మొత్తం { $total } లో { $display } మీ జర్నల్‌లో ఉన్నాయి
 }
 
 m6c696e75782e666f6c646572732e74776f = { $first }, { $second }
@@ -1708,13 +1708,13 @@ m6c696e75782e6865616c74682e77616974696e67666f72796f75746f636f6e6669726d796f75726
 m6c696e75782e686f6d652e6164646d6f7265737562 = ఈ కంప్యూటర్, మీ జర్నల్, దిగుమతులు
 
 m6c696e75782e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
-    [one] paused ({ $display })
-   *[other] paused ({ $display })
+    [one] పాజ్ అయింది ({ $display })
+   *[other] పాజ్ అయ్యాయి ({ $display })
 }
 
 m6c696e75782e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] running quietly ({ $display })
-   *[other] running quietly ({ $display })
+    [one] నిశ్శబ్దంగా నడుస్తోంది ({ $display })
+   *[other] నిశ్శబ్దంగా నడుస్తున్నాయి ({ $display })
 }
 
 m6c696e75782e686f6d652e646973636f766572796e6f746e6f77 = ఇప్పుడు కాదు
@@ -1731,13 +1731,13 @@ m6c696e75782e686f6d652e646973636f766572796f6273696469616e6f6e65 = { $vault } న
 m6c696e75782e686f6d652e646973636f766572797475726e6f6e = సెటప్ చేయండి
 
 m6c696e75782e686f6d652e706175736564636f756e74 = { $i18nCategory ->
-    [one] { $display } paused
-   *[other] { $display } paused
+    [one] { $display } పాజ్ అయింది
+   *[other] { $display } పాజ్ అయ్యాయి
 }
 
 m6c696e75782e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } running quietly
-   *[other] { $display } running quietly
+    [one] { $display } నిశ్శబ్దంగా నడుస్తోంది
+   *[other] { $display } నిశ్శబ్దంగా నడుస్తున్నాయి
 }
 
 m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
@@ -2089,8 +2089,8 @@ m6c696e75782e696d706f72742e6578706c616e6174696f6e = మీరు ఇక్కడ
 m6c696e75782e696d706f72742e6578706c616e6174696f6e6e6f64726f70 = మీరు ఇక్కడ ఎంచుకున్న ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
 m6c696e75782e696d706f72742e66696c65636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } file
-   *[other] { NUMBER($count, useGrouping: 0) } files
+    [one] { NUMBER($count, useGrouping: 0) } ఫైల్
+   *[other] { NUMBER($count, useGrouping: 0) } ఫైల్‌లు
 }
 
 m6c696e75782e696d706f72742e66696c656b696e64 = మీ జర్నల్ ఈ రకం ఫైల్‌ను స్వీకరించలేకపోతోంది
@@ -2136,13 +2136,13 @@ m6c696e75782e696d706f72742e70726f67726573736f66 = మొత్తం { $total }�
 m6c696e75782e696d706f72742e70726f677265737370657263656e74 = మొత్తం { $total }లో { $sent } ({ $percent }%)
 
 m6c696e75782e696d706f72742e70726f6772657373717565756564 = { $i18nCategory ->
-    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
-   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+    [one] మొత్తం { $total } లో { $sent } · మరో { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] మొత్తం { $total } లో { $sent } · మరో { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m6c696e75782e696d706f72742e7265616479696e6a6f75726e616c636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready in your journal
-   *[other] { NUMBER($count, useGrouping: 0) } ready in your journal
+    [one] { NUMBER($count, useGrouping: 0) } మీ జర్నల్‌లో సిద్ధంగా ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } మీ జర్నల్‌లో సిద్ధంగా ఉన్నాయి
 }
 
 m6c696e75782e696d706f72742e7265616479746f726576696577 = సమీక్షించడానికి సిద్ధంగా ఉంది
@@ -2176,8 +2176,8 @@ m6c696e75782e696d706f72742e72656d6f76657265616479746f726576696577 = ఇది �
 m6c696e75782e696d706f72742e726573756d696e6766726f6d = మొత్తం { $total }లో { $sent } నుండి కొనసాగుతోంది
 
 m6c696e75782e696d706f72742e726576696577636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready to review
-   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+    [one] { NUMBER($count, useGrouping: 0) } సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
 }
 
 m6c696e75782e696d706f72742e72657669657764657461696c = మీ జర్నల్‌లో సేవ్ అయింది. ప్రారంభించడానికి ప్రివ్యూ చూసి నిర్ధారించండి.
@@ -2279,8 +2279,8 @@ m6c696e75782e696d706f72742e77616974666f72757064617465 = మీ జర్నల�
 m6c696e75782e696d706f72742e77616974696e67 = వేచి ఉంది
 
 m6c696e75782e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+    [one] { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m6c696e75782e696d706f72742e77616974696e6764657461696c = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
@@ -2504,8 +2504,8 @@ m6c696e75782e70616e656c2e6e6f746e6f77 = ఇప్పుడు కాదు
 m6c696e75782e70616e656c2e6e6f7472756e6e696e67 = solstone యాప్ నడవడం లేదు, కాబట్టి పాజ్ చేయడానికి లేదా కొనసాగించడానికి ఏమీ లేదు.
 
 m6c696e75782e70616e656c2e706175736564666f726d696e75746573 = { $i18nCategory ->
-    [one] paused for { NUMBER($count, useGrouping: 0) } minute. run { "solstone-linux" } resume to end it sooner.
-   *[other] paused for { NUMBER($count, useGrouping: 0) } minutes. run { "solstone-linux" } resume to end it sooner.
+    [one] { NUMBER($count, useGrouping: 0) } నిమిషం పాజ్ అయింది. ముందుగానే ముగించడానికి { "solstone-linux" } resume నడపండి.
+   *[other] { NUMBER($count, useGrouping: 0) } నిమిషాలు పాజ్ అయింది. ముందుగానే ముగించడానికి { "solstone-linux" } resume నడపండి.
 }
 
 m6c696e75782e70616e656c2e70617573656472756e736f6c73746f6e656c696e7578726573756d657768656e796f7577616e7469746261 = పాజ్ అయి ఉంది. మళ్ళీ కొనసాగించాలనుకున్నప్పుడు { "solstone-linux" } resume రన్ చేయండి.
@@ -2539,15 +2539,15 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = కొనసాగింది.
 
 m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } syncing
-   *[other] { NUMBER($count, useGrouping: 0) } syncing
+    [one] { NUMBER($count, useGrouping: 0) } సింక్ అవుతోంది
+   *[other] { NUMBER($count, useGrouping: 0) } సింక్ అవుతున్నాయి
 }
 
 m6c696e75782e70696c6c2e73796e63696e676c696e676572 = సింక్ అవుతోంది
 
 m6c696e75782e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+    [one] { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m6c696e75782e70696c6c2e77616974696e67756e636f6e6669726d6564 = సింక్ కోసం వేచి ఉంది
@@ -2588,7 +2588,7 @@ m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757
 
 m6c696e75782e736572766963652e696e76616c696473657276696365706964 = చెల్లని సర్వీస్ PID
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = couldn't change start at login. try again.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = లాగిన్ వద్ద స్టార్ట్ చేయడం మార్చడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
 m6c696e75782e736572766963652e72656d6f766564 = { $value1 } తీసివేయబడింది
 
@@ -2749,8 +2749,8 @@ m6c696e75782e7368656c6c2e70616765636f756e74 = { $i18nCategory ->
 }
 
 m6c696e75782e7368656c6c2e70617573656d696e757465736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } min left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+    [one] పాజ్ అయి ఉంది, { NUMBER($count, useGrouping: 0) } ని మిగిలి ఉంది
+   *[other] పాజ్ అయి ఉంది, { NUMBER($count, useGrouping: 0) } ని మిగిలి ఉంది
 }
 
 m6c696e75782e7368656c6c2e7265616479746f7365747570 = సెటప్ చేయడానికి సిద్ధంగా ఉంది
@@ -2803,13 +2803,13 @@ m6c696e75782e7374617475732e62726f777365726e6f62726f77736572636f6e6e6563746564 = 
 m6c696e75782e7374617475732e62726f77736572746865736f6c73746f6e6561707069736e6f7472756e6e696e67 = బ్రౌజర్: solstone యాప్ నడవడం లేదు
 
 m6c696e75782e7374617475732e68656c646f6c6465737464617973 = { $i18nCategory ->
-    [one] oldest { NUMBER($count, useGrouping: 0) }d
-   *[other] oldest { NUMBER($count, useGrouping: 0) }d
+    [one] పాతది { NUMBER($count, useGrouping: 0) } రోజు
+   *[other] పాతది { NUMBER($count, useGrouping: 0) } రోజులు
 }
 
 m6c696e75782e7374617475732e68656c647365676d656e7473 = { $i18nCategory ->
-    [one] Held: { NUMBER($count, useGrouping: 0) } segment not sent
-   *[other] Held: { NUMBER($count, useGrouping: 0) } segments not sent
+    [one] నిలిచి ఉన్నవి: { NUMBER($count, useGrouping: 0) } సెగ్మెంట్ పంపలేదు
+   *[other] నిలిచి ఉన్నవి: { NUMBER($count, useGrouping: 0) } సెగ్మెంట్‌లు పంపలేదు
 }
 
 m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
@@ -2883,8 +2883,8 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e65777465726d696e616c686973746f7
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e6f736f6c73746f6e65746d75786d6f7665 = ఈ యాప్‌కు తరలించడానికి { "tmux" } కోసం solstone లేదు.
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6f6c647365676d656e747368656c64636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } old segment held back
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } old segments held back
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } పాత సెగ్మెంట్ నిలిచి ఉంది
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } పాత సెగ్మెంట్‌లు నిలిచి ఉన్నాయి
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e70726f626c656d = { "  " }సమస్య: { $value1 }
@@ -2900,18 +2900,18 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6e = స్క�
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e6f6666737461747573 = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం: ఆఫ్
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment held
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments held
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } సెగ్మెంట్ నిలిచి ఉంది
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } సెగ్మెంట్‌లు నిలిచి ఉన్నాయి
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e7473756e66696e6973686564636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } unfinished segment waiting for terminal to run again
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } unfinished segments waiting for terminal to run again
+    [one] { "  " }టర్మినల్ మళ్ళీ నడిచే వరకు { NUMBER($count, useGrouping: 0) } అసంపూర్ణ సెగ్మెంట్ వేచి ఉంది
+   *[other] { "  " }టర్మినల్ మళ్ళీ నడిచే వరకు { NUMBER($count, useGrouping: 0) } అసంపూర్ణ సెగ్మెంట్‌లు వేచి ఉన్నాయి
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e67636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment waiting to upload
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments waiting to upload
+    [one] { "  " }{ NUMBER($count, useGrouping: 0) } సెగ్మెంట్ అప్‌లోడ్ కోసం వేచి ఉంది
+   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } సెగ్మెంట్‌లు అప్‌లోడ్ కోసం వేచి ఉన్నాయి
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e656170706469646e6f74616e73776572 = solstone యాప్ సమయానికి సమాధానం ఇవ్వలేదు; ఒక క్షణం తర్వాత మళ్ళీ ప్రయత్నించండి
@@ -2939,8 +2939,8 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746869736d6f766573736f6c73746f6e6
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d7578 = { "  " }{ "tmux" }: { $value1 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d75787365676d656e7473636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment from solstone for { "tmux" } waiting to upload
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments from solstone for { "tmux" } waiting to upload
+    [one] { "  " }{ "tmux" } కోసం solstone నుండి { NUMBER($count, useGrouping: 0) } సెగ్మెంట్ అప్‌లోడ్ కోసం వేచి ఉంది
+   *[other] { "  " }{ "tmux" } కోసం solstone నుండి { NUMBER($count, useGrouping: 0) } సెగ్మెంట్‌లు అప్‌లోడ్ కోసం వేచి ఉన్నాయి
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e77616974696e67616e73776572 = { "  " }వేచి ఉంది: { $answer }
@@ -2988,8 +2988,8 @@ m6c696e75782e747261792e63616e747265616368796f75726465736b746f70 = మీ డె�
 m6c696e75782e747261792e636f6e6e6563746564616c6c6361756768747570 = కనెక్ట్ అయి ఉంది · అన్నీ తాజాగా ఉన్నాయి
 
 m6c696e75782e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+    [one] కనెక్ట్ అయి ఉంది · { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] కనెక్ట్ అయి ఉంది · { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m6c696e75782e747261792e636f6e6e656374656477616974696e67756e636f6e6669726d6564 = కనెక్ట్ అయి ఉంది · సింక్ కోసం వేచి ఉంది
@@ -3009,8 +3009,8 @@ m6c696e75782e747261792e6e6f74706169726564 = పెయిర్ కాలేద�
 m6c696e75782e747261792e6e6f7472756e6e696e67 = నడవడం లేదు
 
 m6c696e75782e747261792e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
-    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+    [one] ఆఫ్‌లైన్ · { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] ఆఫ్‌లైన్ · { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m6c696e75782e747261792e6f70656e6a6f75726e616c = జర్నల్ తెరవండి
@@ -3256,7 +3256,7 @@ m6c696e75782e77696e646f772e736f6d657468696e67796f7577657265616464696e676469646e7
 
 m6c696e75782e77696e646f772e736f7572636573 = మూలాలు
 
-m6c696e75782e77696e646f772e737461727461746c6f67696e = start at login
+m6c696e75782e77696e646f772e737461727461746c6f67696e = లాగిన్ అయినప్పుడు స్టార్ట్ చేయండి
 
 m6c696e75782e77696e646f772e73746172747361746c6f67696e = మీరు ఈ కంప్యూటర్‌లో లాగిన్ అయినప్పుడు solstone యాప్ స్టార్ట్ అవుతుంది.
 
@@ -3811,7 +3811,7 @@ m6c696e75782e77696e646f772e75706461746573 = అప్‌డేట్‌లు
 
 m6c696e75782e77696e646f772e77686174697377616974696e67 = ఏది వేచి ఉంది
 
-m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = the solstone app won't start when you log in to this computer. while it isn't running, it takes nothing in, terminal included.
+m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = మీరు ఈ కంప్యూటర్‌లోకి లాగిన్ అయినప్పుడు solstone యాప్ స్టార్ట్ కాదు. అది నడవకపోతే, టర్మినల్‌తో సహా ఏదీ స్వీకరించదు.
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c = మీ జర్నల్
 

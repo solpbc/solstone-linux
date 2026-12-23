@@ -3519,9 +3519,9 @@ linux.shell.pauseminutesleft = { $count ->
     }
 
 linux.status.heldoldestdays = { $count ->
-    [one] più vecchio { $count } g
-    [many] più vecchio { $count } g
-   *[other] più vecchio { $count } g
+    [one] più vecchio { $count } gg
+    [many] più vecchio { $count } gg
+   *[other] più vecchio { $count } gg
     }
 
 linux.status.heldsegments = { $count ->

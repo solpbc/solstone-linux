@@ -3138,7 +3138,7 @@ linux.copy.screenshotsprogress = { $count ->
    *[other] ภาพหน้าจอ { $done } จาก { $total } ภาพอยู่ใน journal ของคุณ
     }
 
-linux.copy.thisstartsthesolstoneappnow = คำสั่งนี้จะเริ่มแอป solstone ทันที การเปิดหน้าต่างนี้เพียงอย่างเดียวจะไม่เริ่มการรับข้อมูล
+linux.copy.thisstartsthesolstoneappnow = นี่จะเริ่มแอป solstone ทันที การเปิดหน้าต่างนี้เพียงอย่างเดียวจะไม่เริ่มการรับข้อมูล
 
 linux.doctor.failedcount = { $count ->
    *[other] ไม่ผ่าน { $count } รายการ

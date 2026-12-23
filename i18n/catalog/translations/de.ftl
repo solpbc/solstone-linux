@@ -3320,8 +3320,8 @@ linux.home.allpausedcount = { $count ->
     }
 
 linux.home.allrunningcount = { $count ->
-    [one] ruhig laufend ({ $display })
-   *[other] ruhig laufend ({ $display })
+    [one] läuft ruhig ({ $display })
+   *[other] laufen ruhig ({ $display })
     }
 
 linux.home.pausedcount = { $count ->

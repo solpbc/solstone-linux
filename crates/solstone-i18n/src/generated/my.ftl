@@ -209,16 +209,14 @@ m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e6561707069736
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = ဘရောက်ဇာ ဆက်သွယ်ရာလိပ်စာကို ယုံကြည်မထားပါ
 
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
-    [one] across { NUMBER($count, useGrouping: 0) } day
-   *[other] across { NUMBER($count, useGrouping: 0) } days
+   *[other] { NUMBER($count, useGrouping: 0) } ရက်အတွင်း
 }
 
 m6c696e75782e636c692e63616368657365676d656e7473 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } segment
-   *[other] { NUMBER($count, useGrouping: 0) } segments
+   *[other] အပိုင်း { NUMBER($count, useGrouping: 0) } ပိုင်း
 }
 
-m6c696e75782e636c692e636163686573756d6d617279 = { "        " }{ $segments } { $days }, { $size } MB
+m6c696e75782e636c692e636163686573756d6d617279 = { "        " }{ $segments } ({ $days })၊ { $size } MB
 
 m6c696e75782e636c692e636163686578 = ကက်ရှ်:{ "  " }{ $value1 }
 
@@ -263,8 +261,7 @@ m6c696e75782e636c692e6572726f7278 = အမှား: { $error }
 m6c696e75782e636c692e686f776d616e796d696e75746573746f7061757365666f7264656661756c74756e74696c796f7572657375 = ခဏရပ်မည့် မိနစ်အရေအတွက် (မူလအားဖြင့် ပြန်မစမချင်း)
 
 m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
-    [one] { "        " }{ NUMBER($count, useGrouping: 0) } incomplete segment
-   *[other] { "        " }{ NUMBER($count, useGrouping: 0) } incomplete segments
+   *[other] { "        " }မပြီးသေးသည့် အပိုင်း { NUMBER($count, useGrouping: 0) } ပိုင်း
 }
 
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = { "GNOME" } နှင့် { "KWin" } လုပ်ဆောင်ချက် အကူပရိုဂရမ် ဖိုင်များ ထည့်သွင်း
@@ -323,9 +320,9 @@ m6c696e75782e636c692e73686f77776865746865727465726d696e616c697377686174 = တာ
 
 m6c696e75782e636c692e73686f77796f7572617070616e646a6f75726e616c76657273696f6e73 = အက်ပ်နှင့် ဂျာနယ် ဗားရှင်းများ ပြ
 
-m6c696e75782e636c692e737461727461746c6f67696e = start the solstone app at login: on or off
+m6c696e75782e636c692e737461727461746c6f67696e = စနစ်ထဲဝင်ချိန်တွင် solstone အက်ပ်ကို စတင်ရန်: on သို့မဟုတ် off
 
-m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = the solstone app isn't set up to run on this computer yet. { "solstone-linux install-service" } starts it now and when you log in.
+m6c696e75782e636c692e737461727461746c6f67696e6e6f74696e7374616c6c6564 = solstone အက်ပ်ကို ဤကွန်ပျူတာတွင် လည်ပတ်ရန် မစီစဉ်သတ်မှတ်ရသေးပါ။ { "solstone-linux install-service" } ဖြင့် ယခုနှင့် စနစ်ထဲဝင်ချိန်တွင် စတင်သည်။
 
 m6c696e75782e636c692e7374617274706175736564 = ခဏရပ်ထားပြီး စတင်
 
@@ -600,8 +597,7 @@ m6c696e75782e636f70792e6e6f726563656e746c6f6773617265617661696c61626c65796574747
 m6c696e75782e636f70792e6e6f74 = မ
 
 m6c696e75782e636f70792e6e6f74657370726f6772657373 = { $i18nCategory ->
-    [one] { $sent } of { $found } note in your journal
-   *[other] { $sent } of { $found } notes in your journal
+   *[other] မှတ်စု { $found } ခုအနက် { $sent } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 }
 
 m6c696e75782e636f70792e6e6f7468696e6774686973636f6d70757465726861736b657074 = ဤကွန်ပျူတာက သိမ်းထားသည့်အရာ တစ်ခုမျှ ဤလင့်ခ်ကတစ်ဆင့် ထိုဂျာနယ်သို့ မရောက်ခဲ့ပါ။ လင့်ခ်မှား ကူးထည့်မိနိုင်သည် သို့မဟုတ် တစ်ခုခု မမှန်ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ၊ သို့မဟုတ် { "support@solstone.app" } သို့ အီးမေးလ်ပို့ပြီး အကူအညီရယူပါ။
@@ -785,8 +781,7 @@ m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3739 = အားလ
 m6c696e75782e636f70792e73637265656e73686f74736c6f6f6b6261636b3830 = ယနေ့ မတိုင်မီက မည်သည့်အရာမျှ မရှိပါ
 
 m6c696e75782e636f70792e73637265656e73686f747370726f6772657373 = { $i18nCategory ->
-    [one] { $done } of { $total } screenshot in your journal
-   *[other] { $done } of { $total } screenshots in your journal
+   *[other] မျက်နှာပြင်ပုံ { $total } ပုံအနက် { $done } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 }
 
 m6c696e75782e636f70792e7365636f6e6473 = စက္ကန့်
@@ -863,7 +858,7 @@ m6c696e75782e636f70792e7468697369736a6f75726e616c = ဤသည်မှာ သင
 
 m6c696e75782e636f70792e746869736d6f766573736f6c73746f6e65746d7578696e746f = ယင်းသည် { "tmux" } အတွက် solstone ကို ဤအက်ပ်ထဲ ရွှေ့ထည့်မည်။ ထိုပရိုဂရမ် အပြီးရပ်မည်။ ထိုနေရာတွင် စောင့်နေသမျှ ဤအက်ပ်မှတစ်ဆင့် ဂျာနယ်ထဲ ရောက်မည်။ မရောက်နိုင်သည့်အရာများ ဤကွန်ပျူတာတွင် ဆက်ရှိမည်။ ဤအက်ပ် မတွဲချိတ်ရသေးလျှင် { "tmux" } အတွက် solstone သုံးသည့် ဂျာနယ်နှင့် တွဲချိတ်မည်။
 
-m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = this starts the solstone app now. opening this window alone doesn't start intake.
+m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = ဤခလုတ်သည် solstone အက်ပ်ကို ယခု စတင်မည်။ ဤဝင်းဒိုးကို ဖွင့်ရုံဖြင့် လက်ခံရရှိမှု မစတင်ပါ။
 
 m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77616e6461747369676e696e6f70656e = ယင်းသည် solstone အက်ပ်ကို ယခုသာမက စနစ်ထဲဝင်ချိန်တွင်ပါ စတင်ပေးသည်။ ဤဝင်းဒိုးကို ဖွင့်ရုံနှင့် လက်ခံမှု မစပါ။
 
@@ -958,8 +953,7 @@ m6c696e75782e646f63746f722e636f756c646e6f74737461727474686570726f626578 = စမ
 m6c696e75782e646f63746f722e646973706c61796e6f747365747374617274736f6c73746f6e656c696e757866726f6d7468657831316772 = { "DISPLAY" } မသတ်မှတ်ထားပါ။ { "X11" } ရုပ်ပုံပြ ဆက်ရှင်မှ { "solstone-linux" } ကို စတင်ပါ။
 
 m6c696e75782e646f63746f722e6661696c6564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } failed
-   *[other] { NUMBER($count, useGrouping: 0) } failed
+   *[other] { NUMBER($count, useGrouping: 0) } ခု မအောင်မြင်ပါ
 }
 
 m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787761796c616e64 = ဆက်ရှင် { $session } ကို လိုက်နေသည် (wayland)
@@ -969,8 +963,7 @@ m6c696e75782e646f63746f722e666f6c6c6f77696e6773657373696f6e787831316f6e78 = ဆ�
 m6c696e75782e646f63746f722e676e6f6d656e65656473616e657874656e73696f6e72756e736f6c73746f6e656c696e757870616e656c6963 = { "GNOME" } တွင် အက်ပ်တိုးချဲ့ချက် လိုသည်။ { "solstone-linux panel-icon" } ကို လုပ်ဆောင်ပါ။
 
 m6c696e75782e646f63746f722e6773747265616d6572656c656d656e7473 = { $i18nCategory ->
-    [one] { "GStreamer" } element { $elements } missing; install the { "PipeWire" } and good/base plugin packages
-   *[other] { "GStreamer" } elements { $elements } missing; install the { "PipeWire" } and good/base plugin packages
+   *[other] { "GStreamer" } အစိတ်အပိုင်း { $elements } မရှိပါ; { "PipeWire" } နှင့် good/base ပလပ်အင် ပက်ကေ့ချ်များကို ထည့်သွင်းပါ
 }
 
 m6c696e75782e646f63746f722e6773747265616d6572696e697469616c697a6174696f6e6661696c656478696e7374616c6c6773747265616d6572 = { "GStreamer" } အစပြုမှု မအောင်မြင်ပါ: { $error }။ { "GStreamer" } 1.x ထည့်သွင်းပါ။
@@ -1037,7 +1030,7 @@ m6c696e75782e646f63746f722e73657373696f6e62757370726f62656661696c656478737461727
 
 m6c696e75782e646f63746f722e73657373696f6e627573756e726561636861626c657873746172746167726170686963616c73657373696f6e = ဆက်ရှင် ဘတ်စ်သို့ ချိတ်ဆက်မရပါ: { $error }။ ရုပ်ပုံပြ ဆက်ရှင် စတင်ပြီး { "xdg-desktop-portal" } ထည့်သွင်းထားကြောင်း စစ်ပါ။
 
-m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: 9 checks, { $failed }, { $warnings }
+m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: စစ်ဆေးချက် 9 ခု၊ { $failed }၊ { $warnings }
 
 m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c6572756e696e736964656173797374656d647573 = { "systemctl --user" } သို့ ချိတ်ဆက်မရပါ။ systemd အသုံးပြုသူ ဆက်ရှင်ထဲတွင် လုပ်ဆောင်ပါ။
 
@@ -1064,8 +1057,7 @@ m6c696e75782e646f63746f722e7761726e66697265666f78736e617061736b73796f756f6e63657
 m6c696e75782e646f63746f722e7761726e66697265666f78736e61707265667573656461736b616761696e = သတိပေး{ "  " }firefox (snap){ "                " }firefox မှ solstone အက်ပ်ကို စတင်ခွင့်မပြုရန် ဒက်စတော့တွင် သတ်မှတ်ထားသဖြင့် ၎င်းမှ မည်သည့်အရာမျှ လက်မခံပါ။ ပြန်မေးရန် လုပ်ဆောင်ပါ:{ "\u000a      " }{ "gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore --method org.freedesktop.impl.portal.PermissionStore.DeletePermission webextensions app.solstone.browser snap.firefox" }
 
 m6c696e75782e646f63746f722e7761726e696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } warning
-   *[other] { NUMBER($count, useGrouping: 0) } warnings
+   *[other] သတိပေးချက် { NUMBER($count, useGrouping: 0) } ခု
 }
 
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = သတိပေး{ "  " }{ $id }{ "  " }flatpak ထဲမှ solstone အက်ပ်သို့ ချိတ်ဆက်မရပါ။ flatpak အပြင်တွင် ထည့်ထားသည့် chrome၊ edge သို့မဟုတ် firefox သုံးပါ။
@@ -1117,8 +1109,7 @@ m6c696e75782e666f6c646572732e63686f6f7365666f6c646572 = ဖိုင်တွဲ
 m6c696e75782e666f6c646572732e636c69 = ဖိုင်တွဲများ: { $state }
 
 m6c696e75782e666f6c646572732e65737464617973 = { $i18nCategory ->
-    [one] { $display } day
-   *[other] { $display } days
+   *[other] { $display } ရက်
 }
 
 m6c696e75782e666f6c646572732e657374676c6f7373 = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များသည် အပိုင်းတစ်ခုတည်းတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားချက် မလိုပါ။
@@ -1128,13 +1119,11 @@ m6c696e75782e666f6c646572732e65737468656164696e67 = ဂျာနယ်ထဲတ�
 m6c696e75782e666f6c646572732e6573746f66666c696e65 = ဂျာနယ် အော့ဖ်လိုင်းဖြစ်နေချိန် ခန့်မှန်းချက် မရနိုင်ပါ။ အတည်ပြုနိုင်သေးပြီး ဖိုင်များ ဤကွန်ပျူတာတွင် စောင့်နေမည်။
 
 m6c696e75782e666f6c646572732e6573747365676d656e7473 = { $i18nCategory ->
-    [one] ~{ $display } segment
-   *[other] ~{ $display } segments
+   *[other] ~အပိုင်း { $display } ပိုင်း
 }
 
 m6c696e75782e666f6c646572732e65737474686f7567687473 = { $i18nCategory ->
-    [one] ~{ $display } thought
-   *[other] ~{ $display } thoughts
+   *[other] ~စဉ်းစားချက် { $display } ခု
 }
 
 m6c696e75782e666f6c646572732e666163657468656164696e67 = ကဏ္ဍ (မရွေးလည်းရသည်)
@@ -1254,8 +1243,7 @@ m6c696e75782e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = အတည�
 m6c696e75782e666f6c646572732e6f6666 = ဤဖိုင်တွဲကို ပိတ်ထားသည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
 
 m6c696e75782e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } on
-   *[other] { NUMBER($count, useGrouping: 0) } on
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ဖွင့်ထားသည်
 }
 
 m6c696e75782e666f6c646572732e6f6e65696e74726f = ယင်းကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က { $folder } မှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
@@ -1283,15 +1271,13 @@ m6c696e75782e666f6c646572732e6f7665726c61706f76657272696465 = ဤဖိုင်
 m6c696e75782e666f6c646572732e6f7665726c617073637265656e73686f7473 = မျက်နှာပြင်ပုံ ဖိုင်တွဲ ({ $name })
 
 m6c696e75782e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $done } of { $total } item in your journal
-   *[other] { $done } of { $total } items in your journal
+   *[other] { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 }
 
 m6c696e75782e666f6c646572732e706175736564636f6d7075746572 = ပြောင်းလဲမှုများ ဤကွန်ပျူတာတွင် စောင့်နေမည်။
 
 m6c696e75782e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } paused
-   *[other] { NUMBER($count, useGrouping: 0) } paused
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ခဏရပ်ထားသည်
 }
 
 m6c696e75782e666f6c646572732e706175736564666f6c646572 = ဤဖိုင်တွဲအတွက် ထပ်တူညှိမှုကို ခဏရပ်ထားသည်။ ပြန်မစမချင်း ပြောင်းလဲမှုများ ဤကွန်ပျူတာတွင် စောင့်နေမည်။
@@ -1377,20 +1363,17 @@ m6c696e75782e666f6c646572732e70686f746f732e77616974696e67646576696365 = { $i18nC
 m6c696e75782e666f6c646572732e70726576696577 = အစမ်းကြည့်
 
 m6c696e75782e666f6c646572732e70726576696577636f6e74656e74636f756e74 = { $i18nCategory ->
-    [one] { $display } file with content ({ $size })
-   *[other] { $display } files with content ({ $size })
+   *[other] အကြောင်းအရာပါသည့် ဖိုင် { $display } ဖိုင် ({ $size })
 }
 
 m6c696e75782e666f6c646572732e707265766965776661696c6564 = အထဲတွင် ရှိသမျှကို ရေတွက်ရန် ဤဖိုင်တွဲကို ဖတ်မရပါ။
 
 m6c696e75782e666f6c646572732e707265766965776d657461636f756e74 = { $i18nCategory ->
-    [one] { $display } other file (details only)
-   *[other] { $display } other files (details only)
+   *[other] အခြားဖိုင် { $display } ဖိုင် (အသေးစိတ်သာ)
 }
 
 m6c696e75782e666f6c646572732e707265766965777370616e636f756e74 = { $i18nCategory ->
-    [one] { $display } item · { $start } to { $end }
-   *[other] { $display } items · { $start } to { $end }
+   *[other] အရာ { $display } ခု · { $start } မှ { $end }
 }
 
 m6c696e75782e666f6c646572732e707265766965777a65726f = ရှိပြီးသား အရာများထဲမှ 0 ခု ရွေးထားသည်
@@ -1410,8 +1393,7 @@ m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = ယနေ့မှ �
 m6c696e75782e666f6c646572732e7374617973 = ဖိုင်တွဲမှ ဖိုင်တစ်ခု ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
 
 m6c696e75782e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $folder } · { $display } of { $total } in your journal
-   *[other] { $folder } · { $display } of { $total } in your journal
+   *[other] { $folder } · { $total } ခုအနက် { $display } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 }
 
 m6c696e75782e666f6c646572732e74776f = { $first }၊ { $second }
@@ -1687,13 +1669,11 @@ m6c696e75782e6865616c74682e77616974696e67666f72796f75746f636f6e6669726d796f75726
 m6c696e75782e686f6d652e6164646d6f7265737562 = ဤကွန်ပျူတာ၊ ဂျာနယ်၊ ထည့်သွင်းမှုများ
 
 m6c696e75782e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
-    [one] paused ({ $display })
-   *[other] paused ({ $display })
+   *[other] ခဏရပ်ထားသည် ({ $display })
 }
 
 m6c696e75782e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] running quietly ({ $display })
-   *[other] running quietly ({ $display })
+   *[other] တိတ်တဆိတ် လည်ပတ်နေသည် ({ $display })
 }
 
 m6c696e75782e686f6d652e646973636f766572796e6f746e6f77 = ယခု မဟုတ်သေးပါ
@@ -1709,16 +1689,14 @@ m6c696e75782e686f6d652e646973636f766572796f6273696469616e6f6e65 = { $vault } မ
 m6c696e75782e686f6d652e646973636f766572797475726e6f6e = စီစဉ်သတ်မှတ်
 
 m6c696e75782e686f6d652e706175736564636f756e74 = { $i18nCategory ->
-    [one] { $display } paused
-   *[other] { $display } paused
+   *[other] { $display } ခု ခဏရပ်ထား
 }
 
 m6c696e75782e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } running quietly
-   *[other] { $display } running quietly
+   *[other] { $display } ခု တိတ်တဆိတ် လည်ပတ်နေသည်
 }
 
-m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
+m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }၊ { $paused }
 
 m6c696e75782e686f6d652e74696c652e613131792e68696e74 = ဤ tile ကို ဖွင့်သည်
 
@@ -2063,8 +2041,7 @@ m6c696e75782e696d706f72742e6578706c616e6174696f6e = ဤနေရာတွင် 
 m6c696e75782e696d706f72742e6578706c616e6174696f6e6e6f64726f70 = ဤနေရာတွင် ရွေးသည့် ဖိုင်တိုင်းကို ထည့်နိုင်သည်။ ဂျာနယ်က ဖိုင်အမျိုးအစားကို သိရှိအောင် လုပ်သည်။
 
 m6c696e75782e696d706f72742e66696c65636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } file
-   *[other] { NUMBER($count, useGrouping: 0) } files
+   *[other] ဖိုင် { NUMBER($count, useGrouping: 0) } ဖိုင်
 }
 
 m6c696e75782e696d706f72742e66696c656b696e64 = ဤဖိုင်အမျိုးအစားကို ဂျာနယ်က လက်မခံနိုင်ပါ
@@ -2110,13 +2087,11 @@ m6c696e75782e696d706f72742e70726f67726573736f66 = { $total } အနက် { $sen
 m6c696e75782e696d706f72742e70726f677265737370657263656e74 = { $total } အနက် { $sent } ({ $percent }%)
 
 m6c696e75782e696d706f72742e70726f6772657373717565756564 = { $i18nCategory ->
-    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
-   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+   *[other] { $total } အနက် { $sent } · နောက်ထပ် { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m6c696e75782e696d706f72742e7265616479696e6a6f75726e616c636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready in your journal
-   *[other] { NUMBER($count, useGrouping: 0) } ready in your journal
+   *[other] { NUMBER($count, useGrouping: 0) } ခု သင့်ဂျာနယ်ထဲတွင် အဆင်သင့် ရှိသည်
 }
 
 m6c696e75782e696d706f72742e7265616479746f726576696577 = ပြန်စစ်နိုင်ပြီ
@@ -2150,8 +2125,7 @@ m6c696e75782e696d706f72742e72656d6f76657265616479746f726576696577 = ဤစက်
 m6c696e75782e696d706f72742e726573756d696e6766726f6d = { $total } အနက် { $sent } မှ ဆက်လုပ်နေသည်
 
 m6c696e75782e696d706f72742e726576696577636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready to review
-   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ပြန်စစ်နိုင်ပြီ
 }
 
 m6c696e75782e696d706f72742e72657669657764657461696c = ဂျာနယ်ထဲတွင် သိမ်းထားသည်။ စတင်ရန် အစမ်းကြည့်ပြီး အတည်ပြုပါ။
@@ -2243,8 +2217,7 @@ m6c696e75782e696d706f72742e77616974666f72757064617465 = ဂျာနယ်ကိ
 m6c696e75782e696d706f72742e77616974696e67 = စောင့်နေသည်
 
 m6c696e75782e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m6c696e75782e696d706f72742e77616974696e6764657461696c = ဂျာနယ်ထဲ ပို့ရန် စောင့်နေသည်
@@ -2468,8 +2441,7 @@ m6c696e75782e70616e656c2e6e6f746e6f77 = ယခု မလုပ်သေးပါ
 m6c696e75782e70616e656c2e6e6f7472756e6e696e67 = solstone အက်ပ် အလုပ်မလုပ်နေပါ။ ခဏရပ်ရန် သို့မဟုတ် ဆက်လုပ်ရန် ဘာမှ မရှိပါ။
 
 m6c696e75782e70616e656c2e706175736564666f726d696e75746573 = { $i18nCategory ->
-    [one] paused for { NUMBER($count, useGrouping: 0) } minute. run { "solstone-linux" } resume to end it sooner.
-   *[other] paused for { NUMBER($count, useGrouping: 0) } minutes. run { "solstone-linux" } resume to end it sooner.
+   *[other] { NUMBER($count, useGrouping: 0) } မိနစ် ခဏရပ်ထားသည်။ စောစော ပြီးဆုံးစေရန် { "solstone-linux" } resume ကို လုပ်ဆောင်ပါ။
 }
 
 m6c696e75782e70616e656c2e70617573656472756e736f6c73746f6e656c696e7578726573756d657768656e796f7577616e7469746261 = ခဏရပ်ထားသည်။ ပြန်စလိုသည့်အခါ { "solstone-linux" } resume ကို လုပ်ဆောင်ပါ။
@@ -2503,15 +2475,13 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = ပြန်စပြီး။
 
 m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } syncing
-   *[other] { NUMBER($count, useGrouping: 0) } syncing
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ဂျာနယ်ထဲ ပို့နေသည်
 }
 
 m6c696e75782e70696c6c2e73796e63696e676c696e676572 = ထပ်တူညှိနေသည်
 
 m6c696e75782e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m6c696e75782e70696c6c2e77616974696e67756e636f6e6669726d6564 = ထပ်တူညှိရန် စောင့်နေသည်
@@ -2548,7 +2518,7 @@ m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757
 
 m6c696e75782e736572766963652e696e76616c696473657276696365706964 = ဝန်ဆောင်မှု PID မမှန်ပါ
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = couldn't change start at login. try again.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = စနစ်ထဲဝင်ချိန် စတင်ခြင်းကို ပြောင်းမရပါ။ ထပ်စမ်းပါ။
 
 m6c696e75782e736572766963652e72656d6f766564 = { $value1 } ဖယ်ရှားပြီး
 
@@ -2703,8 +2673,7 @@ m6c696e75782e7368656c6c2e70616765636f756e74 = { $i18nCategory ->
 }
 
 m6c696e75782e7368656c6c2e70617573656d696e757465736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } min left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+   *[other] ခဏရပ်ထားသည်၊ { NUMBER($count, useGrouping: 0) } မိနစ် ကျန်သည်
 }
 
 m6c696e75782e7368656c6c2e7265616479746f7365747570 = စီစဉ်သတ်မှတ်ရန် အဆင်သင့်
@@ -2756,16 +2725,14 @@ m6c696e75782e7374617475732e62726f777365726e6f62726f77736572636f6e6e6563746564 = 
 m6c696e75782e7374617475732e62726f77736572746865736f6c73746f6e6561707069736e6f7472756e6e696e67 = ဘရောက်ဇာ: solstone အက်ပ် အလုပ်မလုပ်နေပါ
 
 m6c696e75782e7374617475732e68656c646f6c6465737464617973 = { $i18nCategory ->
-    [one] oldest { NUMBER($count, useGrouping: 0) }d
-   *[other] oldest { NUMBER($count, useGrouping: 0) }d
+   *[other] အဟောင်းဆုံး { NUMBER($count, useGrouping: 0) } ရက်
 }
 
 m6c696e75782e7374617475732e68656c647365676d656e7473 = { $i18nCategory ->
-    [one] Held: { NUMBER($count, useGrouping: 0) } segment not sent
-   *[other] Held: { NUMBER($count, useGrouping: 0) } segments not sent
+   *[other] ဆိုင်းထားသည်: အပိုင်း { NUMBER($count, useGrouping: 0) } ပိုင်း မပို့ပါ
 }
 
-m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
+m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }၊ { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }ခဏရပ်ထားသဖြင့် စာမျက်နှာအသစ်များကို လက်မခံပါ
 
@@ -2834,8 +2801,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e65777465726d696e616c686973746f7
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6e6f736f6c73746f6e65746d75786d6f7665 = ရွှေ့ထည့်ရန် { "tmux" } အတွက် solstone မရှိပါ။
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6f6c647365676d656e747368656c64636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } old segment held back
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } old segments held back
+   *[other] { "  " }အပိုင်းဟောင်း { NUMBER($count, useGrouping: 0) } ပိုင်း ဆိုင်းထားသည်
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e70726f626c656d = { "  " }ပြဿနာ: { $value1 }
@@ -2851,18 +2817,15 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e69736f6e = မျက�
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e73637265656e6f6666737461747573 = မျက်နှာပြင်၊ အသံနှင့် မျက်နှာပြင်အသုံးပြုမှု: ပိတ်
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747368656c64636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment held
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments held
+   *[other] { "  " }အပိုင်း { NUMBER($count, useGrouping: 0) } ပိုင်း ဆိုင်းထားသည်
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e7473756e66696e6973686564636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } unfinished segment waiting for terminal to run again
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } unfinished segments waiting for terminal to run again
+   *[other] { "  " }တာမီနယ် ပြန်လည်ပတ်ရန် စောင့်နေသည့် မပြီးသေးသော အပိုင်း { NUMBER($count, useGrouping: 0) } ပိုင်း
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e7365676d656e747377616974696e67636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment waiting to upload
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments waiting to upload
+   *[other] { "  " }အပ်လုဒ်လုပ်ရန် စောင့်နေသည့် အပိုင်း { NUMBER($count, useGrouping: 0) } ပိုင်း
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e736f6c73746f6e656170706469646e6f74616e73776572 = solstone အက်ပ် အချိန်မီ မတုံ့ပြန်ပါ။ ခဏကြာလျှင် ထပ်စမ်းပါ။
@@ -2890,8 +2853,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746869736d6f766573736f6c73746f6e6
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d7578 = { "  " }{ "tmux" }: { $value1 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e746d75787365676d656e7473636f756e74 = { $i18nCategory ->
-    [one] { "  " }{ NUMBER($count, useGrouping: 0) } segment from solstone for { "tmux" } waiting to upload
-   *[other] { "  " }{ NUMBER($count, useGrouping: 0) } segments from solstone for { "tmux" } waiting to upload
+   *[other] { "  " }{ "tmux" } အတွက် solstone မှ အပိုင်း { NUMBER($count, useGrouping: 0) } ပိုင်း အပ်လုဒ်လုပ်ရန် စောင့်နေသည်
 }
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e77616974696e67616e73776572 = { "  " }စောင့်နေသည်: { $answer }
@@ -2939,8 +2901,7 @@ m6c696e75782e747261792e63616e747265616368796f75726465736b746f70 = ဒက်စ�
 m6c696e75782e747261792e636f6e6e6563746564616c6c6361756768747570 = ချိတ်ဆက်ထားသည် · ကျန်သမျှ ပြီးပြီ
 
 m6c696e75782e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] ချိတ်ဆက်ထားသည် · { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m6c696e75782e747261792e636f6e6e656374656477616974696e67756e636f6e6669726d6564 = ချိတ်ဆက်ထားသည် · ထပ်တူညှိရန် စောင့်နေသည်
@@ -2960,8 +2921,7 @@ m6c696e75782e747261792e6e6f74706169726564 = မတွဲချိတ်ထား
 m6c696e75782e747261792e6e6f7472756e6e696e67 = မလည်ပတ်ပါ
 
 m6c696e75782e747261792e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
-    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] အော့ဖ်လိုင်း · { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m6c696e75782e747261792e6f70656e6a6f75726e616c = ဂျာနယ် ဖွင့်
@@ -3204,7 +3164,7 @@ m6c696e75782e77696e646f772e736f6d657468696e67796f7577657265616464696e676469646e7
 
 m6c696e75782e77696e646f772e736f7572636573 = ရင်းမြစ်များ
 
-m6c696e75782e77696e646f772e737461727461746c6f67696e = start at login
+m6c696e75782e77696e646f772e737461727461746c6f67696e = စနစ်ထဲဝင်ချိန်တွင် စတင်
 
 m6c696e75782e77696e646f772e73746172747361746c6f67696e = ဤကွန်ပျူတာ စနစ်ထဲဝင်သည့်အခါ solstone အက်ပ် စတင်လည်ပတ်မည်။
 
@@ -3714,7 +3674,7 @@ m6c696e75782e77696e646f772e75706461746573 = အပ်ဒိတ်များ
 
 m6c696e75782e77696e646f772e77686174697377616974696e67 = စောင့်နေသည့်အရာများ
 
-m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = the solstone app won't start when you log in to this computer. while it isn't running, it takes nothing in, terminal included.
+m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = ဤကွန်ပျူတာသို့ စနစ်ထဲဝင်ချိန်တွင် solstone အက်ပ် စတင်မည် မဟုတ်ပါ။ မလည်ပတ်နေစဉ် တာမီနယ် အပါအဝင် မည်သည့်အရာကိုမျှ လက်ခံမည် မဟုတ်ပါ။
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c = သင့်ဂျာနယ်
 

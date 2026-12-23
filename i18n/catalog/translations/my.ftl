@@ -3169,7 +3169,7 @@ linux.cli.incompletesegments = { $count ->
 
 linux.cli.startatlogin = စနစ်ထဲဝင်ချိန်တွင် solstone အက်ပ်ကို စတင်ရန်: on သို့မဟုတ် off
 
-linux.cli.startatloginnotinstalled = solstone အက်ပ်ကို ဤကွန်ပျူတာတွင် လည်ပတ်ရန် မစီစဉ်သတ်မှတ်ရသေးပါ။ { $literal1 } ဖြင့် ယခုနှင့် စနစ်ထဲဝင်ချိန်တွင် စတင်နိုင်သည်။
+linux.cli.startatloginnotinstalled = solstone အက်ပ်ကို ဤကွန်ပျူတာတွင် လည်ပတ်ရန် မစီစဉ်သတ်မှတ်ရသေးပါ။ { $literal1 } ဖြင့် ယခုနှင့် စနစ်ထဲဝင်ချိန်တွင် စတင်သည်။
 
 linux.copy.notesprogress = { $count ->
    *[other] မှတ်စု { $found } ခုအနက် { $sent } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
