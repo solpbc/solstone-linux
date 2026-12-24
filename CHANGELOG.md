@@ -5,6 +5,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.80] - 2026-12-24
+
 ### Added
 
 - if your system language is Portuguese, the solstone app and its terminal commands now show in Brazilian Portuguese.
@@ -18,9 +20,9 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - where there is just one, the solstone app now says "1 item", "1 file" or "1 day" instead of "1 items", "1 files" or "1 days", and commands such as `solstone-linux status` say "1 segment" instead of "1 segment(s)".
 - dates in folders and on the import page now follow the app's language, with the month written out: "december 22, 2026" in English.
 - when you move solstone for tmux in, `solstone-linux terminal status`, `status` and `doctor` now say in words why a new terminal history started and what the app is waiting for, instead of showing codes.
-- in languages other than English, the note that a folder overlaps with another folder, your Obsidian vault or your screenshots folder now reads right.
-- in German, Spanish, Hindi, Italian, Telugu and Simplified Chinese, `solstone-linux --help` now shows on, off and status exactly as you type them.
-- when you log out, the solstone app now stops right away. before, it could take up to about five seconds, and sometimes your session was then forced closed.
+- in some languages, the note that a folder overlaps with another folder, your Obsidian vault or your screenshots folder now reads right.
+- in German, Spanish, Hindi, Italian and Telugu, `solstone-linux --help` now shows on, off and status exactly as you type them.
+- when you log out, the solstone app now stops right away. before, it could take up to about five seconds.
 
 ## [2.0.79] - 2026-12-23
 
