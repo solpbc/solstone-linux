@@ -3298,7 +3298,7 @@ linux.terminal.control.couldntusefolder = { $ws1 }ใช้ { $folder } ไม�
 
 linux.terminal.control.finishing = กำลังดำเนินการขั้นสุดท้าย
 
-linux.terminal.control.newterminalhistory = { $ws1 }ประวัติเทอร์มินัลใหม่จากนี้ และสิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+linux.terminal.control.newterminalhistory = { $ws1 }จะรับประวัติเทอร์มินัลใหม่จากนี้ และสิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 linux.terminal.reason.differentjournal = แอปเดิมใช้ journal คนละตัว
 

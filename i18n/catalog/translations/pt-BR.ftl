@@ -3964,7 +3964,7 @@ linux.folders.overlapheading.screenshots = esta pasta se sobrepõe à sua pasta 
 
 linux.state.terminalrunning = em execução
 
-linux.terminal.control.couldntusefolder = { $ws1 }não foi possível usar { $folder }: não foi possível ler algo nela
+linux.terminal.control.couldntusefolder = { $ws1 }não foi possível usar a pasta { $folder }: não foi possível ler algo nela
 
 linux.terminal.control.finishing = concluindo
 

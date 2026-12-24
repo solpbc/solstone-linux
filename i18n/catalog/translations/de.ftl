@@ -3456,7 +3456,7 @@ linux.terminal.reason.nooldpairing = keine alte Kopplung gefunden
 
 linux.terminal.reason.operationconflict = zwei Anfragen widersprechen sich
 
-linux.terminal.reason.other = versucht es erneut
+linux.terminal.reason.other = wird erneut versucht
 
 linux.terminal.reason.paireddevicenotfound = die alte Kopplung wurde nicht gefunden
 

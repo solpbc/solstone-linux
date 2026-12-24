@@ -3566,11 +3566,11 @@ linux.window.startatlogin = démarrer à l’ouverture de session
 
 linux.window.wontstartatlogin = l’app solstone ne démarrera pas quand tu ouvriras une session sur cet ordinateur. tant qu’elle ne tourne pas, elle ne reçoit rien, terminal compris.
 
-linux.folders.overlapfact.folder = chevauche ton dossier { $name }.
+linux.folders.overlapfact.folder = ce dossier chevauche ton dossier { $name }.
 
-linux.folders.overlapfact.obsidian = chevauche ton coffre Obsidian ({ $name }).
+linux.folders.overlapfact.obsidian = ce dossier chevauche ton coffre Obsidian ({ $name }).
 
-linux.folders.overlapfact.screenshots = chevauche ton dossier de captures d’écran ({ $name }).
+linux.folders.overlapfact.screenshots = ce dossier chevauche ton dossier de captures d’écran ({ $name }).
 
 linux.folders.overlapheading.folder = ce dossier chevauche ton dossier { $name }.
 
