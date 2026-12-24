@@ -36,7 +36,7 @@ linux.cli.couldntkeepthatlinkforthe = tidak dapat menyimpan tautan itu untuk jen
 
 linux.cli.credentialabsent = kredensial tidak ada
 
-linux.cli.discardfailed = gagal membuang
+linux.cli.discardfailed = pembuangan gagal
 
 linux.cli.discardreplytoolarge = balasan pembuangan terlalu besar
 
