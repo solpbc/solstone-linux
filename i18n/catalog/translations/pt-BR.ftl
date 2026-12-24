@@ -3968,7 +3968,7 @@ linux.terminal.control.couldntusefolder = { $ws1 }não foi possível usar { $fol
 
 linux.terminal.control.finishing = concluindo
 
-linux.terminal.control.newterminalhistory = { $ws1 }histórico de terminal novo a partir daqui, e o que já está no seu diário permanece
+linux.terminal.control.newterminalhistory = { $ws1 }novo histórico de terminal a partir daqui, e o que já está no seu diário permanece
 
 linux.terminal.reason.differentjournal = o app antigo usava outro diário
 

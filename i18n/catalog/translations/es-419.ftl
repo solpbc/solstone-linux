@@ -3586,7 +3586,7 @@ linux.terminal.reason.journaltooold = la versión del diario es demasiado antigu
 
 linux.terminal.reason.journalunreachable = no se puede conectar con el diario
 
-linux.terminal.reason.nooldpairing = no se encontró la vinculación anterior
+linux.terminal.reason.nooldpairing = no se encontró ninguna vinculación anterior
 
 linux.terminal.reason.operationconflict = dos solicitudes entran en conflicto
 

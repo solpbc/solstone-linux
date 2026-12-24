@@ -3371,7 +3371,7 @@ linux.terminal.reason.targetconflict = ယခင် တွဲချိတ်မ�
 
 linux.terminal.reason.twooldpairings = ယခင် တွဲချိတ်မှု တစ်ခုထက်ပို၍ တွေ့ရှိသည်
 
-linux.terminal.state.stoppedbyitself = အင်ဂျင်က အလိုအလျောက် ရပ်သွားသည်
+linux.terminal.state.stoppedbyitself = အင်ဂျင်က ကိုယ်တိုင် ရပ်သွားသည်
 
 linux.terminal.takeover.stillrunning = { $literal1 } အတွက် solstone ဆက်လည်ပတ်နေဆဲ ဖြစ်သည်။
 

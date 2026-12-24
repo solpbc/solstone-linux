@@ -3600,7 +3600,7 @@ linux.terminal.reason.nooldpairing = nessun vecchio abbinamento trovato
 
 linux.terminal.reason.operationconflict = due richieste in conflitto
 
-linux.terminal.reason.other = riproverà automaticamente
+linux.terminal.reason.other = riproverà
 
 linux.terminal.reason.paireddevicenotfound = il vecchio abbinamento non è stato trovato
 
