@@ -56,7 +56,7 @@ linux.addmore.choosefiles = pilih file di komputer ini
 
 linux.addmore.choosefilesdesc = PDF, audio, gambar, atau ekspor aplikasi
 
-linux.addmore.devicesunavailable = tidak dapat memuat perangkat Anda lainnya mana yang menggunakan sumber ini saat ini.
+linux.addmore.devicesunavailable = tidak dapat memuat perangkat Anda lainnya yang menggunakan sumber ini saat ini.
 
 linux.addmore.empty = tidak ada yang cocok dengan "{ $query }".
 
@@ -92,7 +92,7 @@ linux.addmore.openimports = buka impor di jurnal Anda
 
 linux.addmore.opensources = buka sumber di jurnal Anda
 
-linux.addmore.refusednote = jurnal Anda berhenti menerima komputer ini. pasangkan lagi untuk melihat sumber yang terhubung ke sana, pengimpor aplikasi, dan sumber untuk perangkat Anda lainnya.
+linux.addmore.refusednote = jurnal Anda berhenti menerima komputer ini. pasangkan komputer ini lagi untuk melihat sumber yang terhubung ke sana, pengimpor aplikasi, dan sumber untuk perangkat Anda lainnya.
 
 linux.addmore.searcharia = cari sumber, aplikasi, dan impor
 
@@ -118,7 +118,7 @@ linux.addmore.unsupportednote = perbarui jurnal Anda untuk menjelajahi sumber da
 
 linux.addmore.usedon = digunakan di { $devices }
 
-linux.agents.automationwarning = gunakan ini hanya untuk sesi yang Anda ketik sendiri. hindari jika alat lain menggerakkan atau membungkus { $agent } di sini, karena input otomatis terlihat sama seperti input Anda.
+linux.agents.automationwarning = gunakan ini hanya untuk sesi tempat Anda mengetik sendiri. hindari jika alat lain mengendalikan atau membungkus { $agent } di sini, karena input otomatis terlihat sama seperti input Anda.
 
 linux.agents.checking = memeriksa sesi…
 
@@ -126,17 +126,17 @@ linux.agents.checkingdetail = memeriksa sesi { $agent } Anda…
 
 linux.agents.choicehelper = dengan "tetap aktifkan", riwayat yang ada masuk ke jurnal Anda dan sumber tetap aktif untuk sesi baru. dengan "impor sekali", Anda memasukkan riwayat yang ada satu kali dan sumber tetap nonaktif.
 
-linux.agents.claudecodebreath = aplikasi solstone menerima apa yang Anda ketik di Claude Code beserta balasan sebelumnya, dan balasan terakhir setiap sesi setelah sesi tidak ada aktivitas selama 30 menit. semuanya masuk ke jurnal Anda. output alat serta sesi non-interaktif atau SDK tidak disertakan. prompt yang lebih lama dari transkrip yang disimpan Claude Code masuk tanpa balasan.
+linux.agents.claudecodebreath = aplikasi solstone menerima apa yang Anda ketik di Claude Code beserta balasan sebelumnya, dan balasan terakhir setiap sesi setelah tidak ada aktivitas di sesi itu selama 30 menit. semuanya masuk ke jurnal Anda. output alat serta sesi non-interaktif atau SDK tidak disertakan. prompt yang lebih lama daripada transkrip yang disimpan Claude Code masuk tanpa balasan.
 
 linux.agents.cli.about = kelola sumber sesi Claude Code dan Codex
 
 linux.agents.cli.busyline = memproses sesi { $agent }…
 
-linux.agents.cli.helpwarning = gunakan ini hanya untuk sesi yang Anda ketik sendiri. hindari jika alat lain menggerakkan atau membungkus Claude Code atau Codex di sini, karena input otomatis terlihat sama seperti input Anda.
+linux.agents.cli.helpwarning = gunakan ini hanya untuk sesi tempat Anda mengetik sendiri. hindari jika alat lain mengendalikan atau membungkus Claude Code atau Codex di sini, karena input otomatis terlihat sama seperti input Anda.
 
-linux.agents.cli.nonefound = tidak ada log sesi Claude Code atau Codex ditemukan di tempat biasanya.
+linux.agents.cli.nonefound = tidak ada log sesi Claude Code atau Codex yang ditemukan di tempat biasanya.
 
-linux.agents.cli.notdetected = tidak ada log sesi { $agent } ditemukan di tempat biasanya.
+linux.agents.cli.notdetected = tidak ada log sesi { $agent } yang ditemukan di tempat biasanya.
 
 linux.agents.cli.offabout = nonaktifkan sumber agen pemrograman
 
@@ -154,9 +154,9 @@ linux.agents.cli.turnedoff = { $agent } nonaktif. yang sudah ada di jurnal Anda 
 
 linux.agents.cli.turnedon = { $agent } aktif, termasuk riwayat yang ada.
 
-linux.agents.cli.warning = catatan: gunakan ini hanya untuk sesi yang Anda ketik sendiri. hindari jika alat lain menggerakkan atau membungkus { $agent } di sini, karena input otomatis terlihat sama seperti input Anda.
+linux.agents.cli.warning = catatan: gunakan ini hanya untuk sesi tempat Anda mengetik sendiri. hindari jika alat lain mengendalikan atau membungkus { $agent } di sini, karena input otomatis terlihat sama seperti input Anda.
 
-linux.agents.codexbreath = aplikasi solstone menerima apa yang Anda ketik di Codex beserta balasan sebelumnya, dan balasan terakhir setiap sesi setelah sesi tidak ada aktivitas selama 30 menit. semuanya masuk ke jurnal Anda. output alat serta sesi non-interaktif atau SDK tidak disertakan.
+linux.agents.codexbreath = aplikasi solstone menerima apa yang Anda ketik di Codex beserta balasan sebelumnya, dan balasan terakhir setiap sesi setelah tidak ada aktivitas di sesi itu selama 30 menit. semuanya masuk ke jurnal Anda. output alat serta sesi non-interaktif atau SDK tidak disertakan.
 
 linux.agents.importing = mengimpor riwayat…
 
@@ -170,7 +170,7 @@ linux.agents.paused = dijeda selama aplikasi solstone dijeda.
 
 linux.agents.staysinjournal = yang sudah ada di jurnal Anda tetap ada jika Anda menonaktifkan ini.
 
-linux.agents.trouble = masalah dengan sesi { $agent } Anda. periksa bahwa log sesi { $agent } Anda dapat dibaca serta jurnal Anda dapat dijangkau dan terkini, lalu coba lagi.
+linux.agents.trouble = masalah dengan sesi { $agent } Anda. pastikan log sesi { $agent } Anda dapat dibaca serta jurnal Anda dapat dijangkau dan terkini, lalu coba lagi.
 
 linux.agents.troublesub = tidak dapat selesai
 
@@ -180,9 +180,9 @@ linux.agents.waiting = { $count ->
    *[other] { $display } menunggu sinkronisasi
 }
 
-linux.bin.solstoneterminal.couldnotinstallsiginthandler = tidak dapat memasang handler { $literal1 }: { $err }
+linux.bin.solstoneterminal.couldnotinstallsiginthandler = tidak dapat menginstal handler { $literal1 }: { $err }
 
-linux.bin.solstoneterminal.couldnotinstallsigtermhandler = tidak dapat memasang handler { $literal1 }: { $err }
+linux.bin.solstoneterminal.couldnotinstallsigtermhandler = tidak dapat menginstal handler { $literal1 }: { $err }
 
 linux.bin.solstoneterminal.executablemustbeabsolute = { $value1 }: file executable harus menggunakan jalur absolut
 
@@ -192,7 +192,7 @@ linux.bin.solstoneterminal.stillrunning = { $value1 }: masih berjalan
 
 linux.browser.status.browserconnected = browser: { $value1 } terhubung
 
-linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }{ $value1 } halaman browser di komputer ini, menunggu masuk ke jurnal Anda
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }halaman browser sebesar { $value1 } di komputer ini, menunggu masuk ke jurnal Anda
 
 linux.browser.status.chromeedge = Chrome atau Edge
 
@@ -252,7 +252,7 @@ linux.copy.audio = audio
 
 linux.copy.audiointakecancontinue = penerimaan audio dapat berlanjut.
 
-linux.copy.availablelogsareshownbelowcheckthenotesforg = log yang tersedia ditampilkan di bawah. periksa catatan untuk bagian yang kosong sebelum menyimpan salinan.
+linux.copy.availablelogsareshownbelowcheckthenotesforg = log yang tersedia ditampilkan di bawah. periksa catatan untuk melihat bagian yang kosong sebelum menyimpan salinan.
 
 linux.copy.cancelpairing = batalkan pemasangan
 
@@ -340,13 +340,13 @@ linux.copy.d10 = sebagian alat tangkapan layar menyimpan hanya saat Anda meminta
 
 linux.copy.d15 = selengkapnya tentang ini
 
-linux.copy.d8 = tidak dapat menemukan folder Tangkapan Layar di komputer ini. pilih folder tempat tangkapan layar Anda disimpan.
+linux.copy.d8 = tidak dapat menemukan folder Cuplikan Layar di komputer ini. pilih folder tempat tangkapan layar Anda disimpan.
 
 linux.copy.d8pickertitle = pilih folder tempat tangkapan layar Anda disimpan
 
 linux.copy.desktopactivity = aktivitas desktop
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = aktivitas desktop aktif setiap kali aplikasi solstone menerima layar Anda, dan menjeda akan menjeda keduanya. aplikasi solstone menerima aplikasi, judul jendela, alamat web, dan waktu aktif atau periode tanpa aktivitas yang Anda bagikan dengan aplikasi, dan semuanya masuk ke jurnal Anda.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = aktivitas desktop aktif setiap kali aplikasi solstone menerima layar Anda, dan jeda berlaku untuk keduanya. aplikasi solstone menerima aplikasi, judul jendela, alamat web, dan waktu aktif atau periode tanpa aktivitas yang Anda bagikan dengannya, dan semuanya masuk ke jurnal Anda.
 
 linux.copy.doesthismatchyourjournal = cocok dengan jurnal Anda?
 
@@ -368,11 +368,11 @@ linux.copy.heldinvitechecking = memeriksa…
 
 linux.copy.heldinvitediscard = buang undangan
 
-linux.copy.heldinviteneedsupdatebody = undangan ini memerlukan versi jurnal Anda yang lebih baru yang mendukung berbagi. undangan tetap tersimpan di perangkat ini, sehingga Anda tidak perlu meminta kirim ulang. setelah jurnal Anda diperbarui, coba lagi.
+linux.copy.heldinviteneedsupdatebody = undangan ini memerlukan versi jurnal Anda yang lebih baru dan mendukung berbagi. undangan tetap tersimpan di perangkat ini, sehingga Anda tidak perlu meminta dikirim ulang. setelah jurnal Anda diperbarui, coba lagi.
 
 linux.copy.heldinviteneedsupdatetitle = jurnal Anda belum dapat membuka undangan ini
 
-linux.copy.heldinvitenotreadybody = jurnal Anda masih disiapkan atau dipulihkan. undangan tetap tersimpan di perangkat ini, sehingga Anda tidak perlu meminta kirim ulang. selesaikan di jurnal Anda, lalu coba lagi.
+linux.copy.heldinvitenotreadybody = jurnal Anda masih disiapkan atau dipulihkan. undangan tetap tersimpan di perangkat ini, sehingga Anda tidak perlu meminta dikirim ulang. selesaikan prosesnya di jurnal Anda, lalu coba lagi.
 
 linux.copy.heldinvitenotreadytitle = jurnal Anda belum siap
 
@@ -390,7 +390,7 @@ linux.copy.intake = penerimaan
 
 linux.copy.intakeisntrunning = penerimaan tidak berjalan.
 
-linux.copy.intakeispauseduntilyouresume = penerimaan dijeda sampai Anda melanjutkan.
+linux.copy.intakeispauseduntilyouresume = penerimaan dijeda sampai Anda melanjutkannya.
 
 linux.copy.intakeisrunning = penerimaan berjalan.
 
@@ -436,7 +436,7 @@ linux.copy.markunavailable = tanda tidak tersedia
 
 linux.copy.moveit = pindahkan
 
-linux.copy.movesolstonetmux = pindahkan solstone for { $literal1 } ke dalam?
+linux.copy.movesolstonetmux = pindahkan solstone for { $literal1 } ke sini?
 
 linux.copy.needahandreachahumanwerehappytohelp = butuh bantuan? hubungi kami. kami senang membantu.
 
@@ -458,9 +458,9 @@ linux.copy.notesprogress = { $count ->
    *[other] { $sent } dari { $found } catatan di jurnal Anda
     }
 
-linux.copy.nothingthiscomputerhaskept = tidak ada yang disimpan komputer ini yang masuk ke jurnal tersebut melalui tautan ini. Anda mungkin menempel tautan yang salah, atau ada yang tidak beres. dapatkan tautan pemasangan baru dari jurnal Anda dan coba lagi, atau kirim email ke { $literal1 } dan kami akan membantu.
+linux.copy.nothingthiscomputerhaskept = tidak satu pun yang disimpan komputer ini masuk ke jurnal tersebut melalui tautan ini. Anda mungkin menempel tautan yang salah, atau ada yang tidak beres. dapatkan tautan pemasangan baru dari jurnal Anda dan coba lagi, atau kirim email ke { $literal1 } dan kami akan membantu.
 
-linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = tidak ada yang menunggu masuk ke jurnal Anda sampai Anda melakukannya.
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = yang sedang menunggu tidak akan masuk ke jurnal Anda sampai Anda melakukannya.
 
 linux.copy.noticealerts = notifikasi di komputer ini
 
@@ -480,9 +480,9 @@ linux.copy.noticehistorybody = buka notifikasi yang tersimpan di jurnal Anda.
 
 linux.copy.noticehistoryopen = buka riwayat notifikasi
 
-linux.copy.noticelocked = buka kunci jurnal Anda, lalu coba riwayat notifikasi lagi.
+linux.copy.noticelocked = buka kunci jurnal Anda, lalu coba buka riwayat notifikasi lagi.
 
-linux.copy.noticeportal = sebagian desktop Linux tidak membuka aplikasi saat Anda mengeklik spanduk. jika mengeklik tidak melakukan apa pun, buka riwayat notifikasi di sini.
+linux.copy.noticeportal = sebagian desktop Linux tidak membuka aplikasi saat Anda mengeklik spanduk. jika tidak terjadi apa-apa saat spanduk diklik, buka riwayat notifikasi di sini.
 
 linux.copy.noticesection = notifikasi
 
@@ -494,7 +494,7 @@ linux.copy.notpaired = belum dipasangkan
 
 linux.copy.notreachingyourjournalrightnow = tidak dapat terhubung ke jurnal Anda saat ini
 
-linux.copy.notthisdevice = bukan di perangkat ini
+linux.copy.notthisdevice = tidak ada di perangkat ini
 
 linux.copy.notyet = belum
 
@@ -552,7 +552,7 @@ linux.copy.pausing = menjeda…
 
 linux.copy.presented = diberikan
 
-linux.copy.quit = tutup solstone
+linux.copy.quit = keluar dari solstone
 
 linux.copy.quitfailed = tidak dapat menghentikan aplikasi solstone. coba lagi.
 
@@ -584,7 +584,7 @@ linux.copy.s10counting = memeriksa…
 
 linux.copy.s10today = mulai dari hari ini
 
-linux.copy.s11 = pilih seberapa jauh ke belakang untuk memulai, lalu masukkan.
+linux.copy.s11 = pilih seberapa jauh ke belakang untuk memulai, lalu masukkan tangkapan layarnya.
 
 linux.copy.s12 = tidak dapat menghitung tangkapan layar Anda.
 
@@ -616,11 +616,11 @@ linux.copy.saving = menyimpan…
 
 linux.copy.savingcopy = menyimpan salinan…
 
-linux.copy.savingwritesexactlythepreviewabove = menyimpan akan menulis persis pratinjau di atas.
+linux.copy.savingwritesexactlythepreviewabove = yang disimpan persis sama dengan pratinjau di atas.
 
 linux.copy.screen = layar
 
-linux.copy.screenandaudioarepauseduntilyouresumedesktop = layar dan audio dijeda sampai Anda melanjutkan. aktivitas desktop tetap berjalan.
+linux.copy.screenandaudioarepauseduntilyouresumedesktop = layar dan audio dijeda sampai Anda melanjutkannya. aktivitas desktop tetap berjalan.
 
 linux.copy.screenandaudiostillpausedesktopactivitykeeps = layar dan audio tetap dijeda. aktivitas desktop tetap berjalan.
 
@@ -652,7 +652,7 @@ linux.copy.settingsactivityonlyhelp = aktivitas desktop saja, dengan layar dan s
 
 linux.copy.settingssaved = pengaturan disimpan.
 
-linux.copy.solstoneappcantread = aplikasi solstone tidak dapat membaca vault ini. periksa bahwa foldernya ada dan drive tempatnya berada terhubung. tidak ada yang berubah di jurnal Anda selama vault tidak dapat dijangkau.
+linux.copy.solstoneappcantread = aplikasi solstone tidak dapat membaca vault ini. periksa apakah foldernya ada dan drive tempatnya berada terhubung. tidak ada yang berubah di jurnal Anda selama vault tidak dapat dijangkau.
 
 linux.copy.solstoneappcouldntsave = aplikasi solstone tidak dapat menyimpan posisinya untuk vault ini. periksa apakah komputer ini memiliki ruang kosong.
 
@@ -670,7 +670,7 @@ linux.copy.somethingansweredthiscomputerthrough = ada sesuatu yang menjawab komp
 
 linux.copy.starting = memulai…
 
-linux.copy.startpaused = mulai dijeda
+linux.copy.startpaused = mulai dalam keadaan dijeda
 
 linux.copy.startthesolstoneapp = mulai aplikasi solstone
 
@@ -714,7 +714,7 @@ linux.copy.thewindowneedsgtk46ornewercouldntloadits = jendela memerlukan { $lite
 
 linux.copy.thisisjournal = ini jurnal Anda
 
-linux.copy.thismovessolstonetmuxinto = ini memindahkan solstone for { $literal1 } ke aplikasi ini, dan aplikasi itu berhenti untuk selamanya. apa yang masih menunggu masuk ke jurnal Anda melalui aplikasi ini, dan apa pun yang tidak dapat masuk tetap berada di komputer ini. jika aplikasi ini belum dipasangkan, aplikasi ini dipasangkan dengan jurnal yang digunakan solstone for { $literal1 }.
+linux.copy.thismovessolstonetmuxinto = ini memindahkan solstone for { $literal1 } ke aplikasi ini, dan aplikasi itu berhenti untuk selamanya. apa yang masih menunggu di sana akan masuk ke jurnal Anda melalui aplikasi ini, dan apa pun yang tidak dapat masuk tetap berada di komputer ini. jika aplikasi ini belum dipasangkan, aplikasi ini dipasangkan dengan jurnal yang digunakan solstone for { $literal1 }.
 
 linux.copy.thisstartsthesolstoneappnow = ini memulai aplikasi solstone sekarang. membuka jendela ini saja tidak memulai penerimaan.
 
@@ -790,13 +790,13 @@ linux.copy.yousaidthismarkdoesntmatchtheoneyourjourna2 = Anda menyatakan tanda i
 
 linux.desktop.anothercopyisalreadyrunning = salinan lain aplikasi solstone sudah berjalan (memegang { $busname }), jadi yang ini tidak dimulai. untuk memeriksanya, jalankan: { $statuscommand }
 
-linux.desktop.clipboardcommandexitedunsuccessfully = perintah papan klip berakhir tidak berhasil
+linux.desktop.clipboardcommandexitedunsuccessfully = perintah papan klip berakhir dengan kegagalan
 
 linux.desktop.couldnotopenyourjournalwaitforthesolstoneap = tidak dapat membuka jurnal Anda. tunggu aplikasi solstone terhubung kembali, lalu coba lagi.
 
 linux.desktop.couldntcopyrunsolstonelinuxabouttoselectand = tidak dapat menyalin. jalankan `{ $literal1 } about` untuk memilih dan menyalin versi Anda.
 
-linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = tidak dapat menyalin tanpa { $value1 }. instal terlebih dahulu, atau jalankan `{ $literal1 } about` untuk memilih dan menyalin versi Anda.
+linux.desktop.couldntcopywithoutxinstallitorrunsolstonel = tidak dapat menyalin tanpa { $value1 }. instal alat itu, atau jalankan `{ $literal1 } about` untuk memilih dan menyalin versi Anda.
 
 linux.desktop.observercommandmustberoutedbytherunloopowne = perintah observer harus dirutekan oleh pemilik run-loop
 
@@ -832,7 +832,7 @@ linux.doctor.label.fail = gagal
 
 linux.doctor.label.gstreamer = gstreamer
 
-linux.doctor.label.na = t/b
+linux.doctor.label.na = t/a
 
 linux.doctor.label.ok = ok
 
@@ -868,7 +868,7 @@ linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ok{ $ws1 }pendaftar
 
 linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = ok{ $ws1 }firefox (snap){ $ws2 }diizinkan memulai aplikasi solstone
 
-linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }firefox (snap){ $ws2 }meminta Anda sekali agar boleh memulai aplikasi solstone
+linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = ok{ $ws1 }firefox (snap){ $ws2 }meminta izin Anda sekali untuk memulai aplikasi solstone
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 } tidak terdaftar di session bus; instal/mulai { $literal2 }
 
@@ -876,7 +876,7 @@ linux.doctor.orgfreedesktopportaldesktopregisteredonsession = { $literal1 } terd
 
 linux.doctor.pipewiresrcvp8encandwebmmuxavailable = pipewiresrc, vp8enc, dan webmmux tersedia
 
-linux.doctor.probepanickedinspectservicelogsandretry = probe mengalami panic; periksa log layanan lalu coba lagi
+linux.doctor.probepanickedinspectservicelogsandretry = pemeriksaan mengalami panic; periksa log layanan lalu coba lagi
 
 linux.doctor.pulseaudiocompatibleserverreachable = server yang kompatibel dengan { $literal1 } dapat dijangkau
 
@@ -898,7 +898,7 @@ linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = ekstensi { $literal1
 
 linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = ekstensi { $literal1 } aktif tetapi ikon panel belum muncul; keluar dari sesi lalu masuk lagi jika tetap begitu
 
-linux.doctor.thepaneliconextensionisinstalledlogoutandba = ekstensi ikon panel sudah terinstal; keluar dari sesi lalu masuk lagi untuk menyelesaikan
+linux.doctor.thepaneliconextensionisinstalledlogoutandba = ekstensi ikon panel sudah terinstal; keluar dari sesi lalu masuk lagi untuk menyelesaikannya
 
 linux.doctor.thisdesktopcanshowthepanelicon = desktop ini dapat menampilkan ikon panel
 
@@ -910,7 +910,7 @@ linux.doctor.warnbrowserregistrationmissingoroutofdatefor = peringatan{ $ws1 }pe
 
 linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = peringatan{ $ws1 }chromium (snap){ $ws2 }tidak dapat terhubung ke aplikasi solstone; snap chromium tidak memiliki cara untuk memulainya. gunakan chrome, edge, atau firefox
 
-linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = peringatan{ $ws1 }firefox (snap){ $ws2 }meminta Anda sekali agar boleh memulai aplikasi solstone; doctor tidak dapat membaca jawaban Anda
+linux.doctor.warnfirefoxsnapasksyouoncetoletitstartthe = peringatan{ $ws1 }firefox (snap){ $ws2 }meminta izin Anda sekali untuk memulai aplikasi solstone; doctor tidak dapat membaca jawaban Anda
 
 linux.doctor.warnfirefoxsnaprefusedaskagain = peringatan{ $ws1 }firefox (snap){ $ws2 }Anda memberi tahu desktop Anda agar tidak mengizinkan firefox memulai aplikasi solstone, jadi tidak ada yang diterima darinya. untuk ditanya lagi, jalankan:{ $ws3 }{ $command }
 
@@ -970,7 +970,7 @@ linux.folders.estdays = { $count ->
    *[other] { $display } hari
     }
 
-linux.folders.estgloss = file yang disentuh dalam 5 menit berbagi satu segmen. file yang hanya diambil detailnya tidak memerlukan pemikiran.
+linux.folders.estgloss = file yang diubah dalam rentang 5 menit berbagi satu segmen. file yang hanya diambil detailnya tidak memerlukan pemikiran.
 
 linux.folders.estheading = perkiraan pemrosesan di jurnal Anda
 
@@ -1012,7 +1012,7 @@ linux.folders.journalupdate = menunggu pembaruan jurnal. perubahan menunggu di k
 
 linux.folders.kind.documents = dokumen
 
-linux.folders.kind.documents.desc = PDF dan dokumen yang lebih panjang. revisi masuk setelah satu jam tanpa penyimpanan.
+linux.folders.kind.documents.desc = PDF dan dokumen yang lebih panjang. revisi masuk setelah satu jam tanpa disimpan lagi.
 
 linux.folders.kind.notes = catatan
 
@@ -1032,7 +1032,7 @@ linux.folders.kind.screenshots.desc = tangkapan layar yang disimpan di folder in
 
 linux.folders.kind.transcripts = transkrip
 
-linux.folders.kind.transcripts.desc = subtitle dan transkrip yang disimpan.
+linux.folders.kind.transcripts.desc = subtitel dan transkrip yang disimpan.
 
 linux.folders.kindsgoingforward = perubahan pada jenis ini berlaku ke depannya. yang sudah ada di jurnal Anda tetap ada.
 
@@ -1055,7 +1055,7 @@ linux.folders.mount.confirmtitle = baca file dari drive yang di-mount ini?
 linux.folders.mount.heading = file di drive yang di-mount ini
 
 linux.folders.mount.holdbackoff = { $count ->
-   *[other] { $formatted } file ({ $size }) menunggu untuk mencoba lagi setelah kesalahan pembacaan.
+   *[other] { $formatted } file ({ $size }) menunggu dicoba lagi setelah kesalahan pembacaan.
 }
 
 linux.folders.mount.holdmetered = { $count ->
@@ -1063,7 +1063,7 @@ linux.folders.mount.holdmetered = { $count ->
 }
 
 linux.folders.mount.holdpowersaver = { $count ->
-   *[other] { $formatted } file ({ $size }) menunggu sampai Penghemat Baterai nonaktif.
+   *[other] { $formatted } file ({ $size }) menunggu sampai Penghemat Daya nonaktif.
 }
 
 linux.folders.mount.holdsleeping = { $count ->
@@ -1140,7 +1140,7 @@ linux.folders.pausedcount = { $count ->
    *[other] { $count } dijeda
     }
 
-linux.folders.pausedfolder = Anda menjeda sinkronisasi untuk folder ini. perubahan menunggu di komputer ini sampai Anda melanjutkan.
+linux.folders.pausedfolder = Anda menjeda sinkronisasi untuk folder ini. perubahan menunggu di komputer ini sampai Anda melanjutkannya.
 
 linux.folders.photos.chooseinjournal = pilih apa yang masuk
 
@@ -1156,7 +1156,7 @@ linux.folders.photos.heading = foto di folder ini
 
 linux.folders.photos.interpretation = jenis folder ini
 
-linux.folders.photos.interpretationnote = koleksi foto pribadi memungkinkan jurnal Anda memilih dari foto bertanggal di folder ini. folder campuran tidak menyertakan foto kecuali bertanggal dan memiliki peringkat positif, keterangan, atau kata kunci, atau Anda menyertakannya di jurnal Anda.
+linux.folders.photos.interpretationnote = koleksi foto pribadi memungkinkan jurnal Anda memilih dari foto bertanggal di folder ini. folder campuran tidak menyertakan foto kecuali foto itu bertanggal dan memiliki peringkat positif, keterangan, atau kata kunci, atau Anda menyertakannya di jurnal Anda.
 
 linux.folders.photos.keeporiginals = simpan file foto asli
 
@@ -1258,7 +1258,7 @@ linux.folders.tileprogresscount = { $count ->
 
 linux.folders.two = { $first }, { $second }
 
-linux.folders.unmounted = { $folder } sedang tidak di-mount saat ini.
+linux.folders.unmounted = { $folder } tidak di-mount saat ini.
 
 linux.folders.unpaired = perubahan menunggu di komputer ini sampai Anda menghubungkan jurnal.
 
@@ -1272,13 +1272,13 @@ linux.glow.close.a11y = tutup glow
 
 linux.glow.editor.placeholder.a11y = pikiran yang diketik
 
-linux.glow.guide.desktop.body = dalam mode suara, mikrofon Anda aktif, dan apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajarkan jurnal Anda mengenali suara Anda sendiri.
+linux.glow.guide.desktop.body = dalam mode suara, mikrofon Anda aktif, dan apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajari jurnal Anda mengenali suara Anda sendiri.
 
 linux.glow.guide.desktop.cta = mengerti
 
 linux.glow.guide.desktop.title = cara kerja glow
 
-linux.glow.guide.footer.desktop = mengetik akan membisukan mikrofon. beralih, meminimalkan, atau mengunci layar Anda juga mengakhiri glow.
+linux.glow.guide.footer.desktop = mengetik akan membisukan mikrofon. beralih ke aplikasi lain, meminimalkan jendela, atau mengunci layar juga mengakhiri glow.
 
 linux.glow.guide.motion.pause.a11y = jeda animasi
 
@@ -1318,7 +1318,7 @@ linux.glow.settings.mic.default = default sistem
 
 linux.glow.settings.mic.label = mikrofon
 
-linux.glow.settings.mic.listfailed = tidak dapat mencantumkan mikrofon
+linux.glow.settings.mic.listfailed = tidak dapat menampilkan daftar mikrofon
 
 linux.glow.settings.mic.none = tidak ada mikrofon ditemukan
 
@@ -1368,7 +1368,7 @@ linux.home.allrunningcount = { $count ->
    *[other] berjalan di latar belakang ({ $display })
     }
 
-linux.home.discoverynotnow = nanti saja
+linux.home.discoverynotnow = jangan sekarang
 
 linux.home.discoveryobsidianheading = ditemukan di komputer ini: Obsidian
 
@@ -1396,9 +1396,9 @@ linux.home.tile.a11y.kind = petak
 
 linux.home.tile.a11y.moved = dipindahkan ke posisi { $position } dari { $count }
 
-linux.home.tile.menu.earlier = pindahkan lebih awal
+linux.home.tile.menu.earlier = pindahkan ke depan
 
-linux.home.tile.menu.later = pindahkan lebih akhir
+linux.home.tile.menu.later = pindahkan ke belakang
 
 linux.home.tile.menu.unpin = keluarkan dari beranda
 
@@ -1438,7 +1438,7 @@ linux.import.discovery.a11yimportkeepblogger = impor Google Keep dan Blogger dar
 
 linux.import.discovery.a11yrecover = tampilkan { $name } lagi
 
-linux.import.discovery.a11yreveal = tampilkan { $name } di File
+linux.import.discovery.a11yreveal = tampilkan { $name } di Berkas
 
 linux.import.discovery.actioncancel = batal
 
@@ -1468,7 +1468,7 @@ linux.import.discovery.actionimportkeep = impor Google Keep…
 
 linux.import.discovery.actionimportkeepblogger = impor Google Keep dan Blogger…
 
-linux.import.discovery.actionreveal = tampilkan di File
+linux.import.discovery.actionreveal = tampilkan di Berkas
 
 linux.import.discovery.actionshowagain = tampilkan lagi
 
@@ -1482,7 +1482,7 @@ linux.import.discovery.alldismissed = semua saran dari pemeriksaan ini ditutup.
 
 linux.import.discovery.cancelled = pemeriksaan dibatalkan.
 
-linux.import.discovery.checkedheader = diperiksa { $folder } · { $when }
+linux.import.discovery.checkedheader = { $folder } diperiksa · { $when }
 
 linux.import.discovery.checkingdetail = membaca nama file dan daftar file ZIP lokal.
 
@@ -1506,9 +1506,9 @@ linux.import.discovery.confirmmixedbloggersized = seluruh file { $size } masuk k
 
 linux.import.discovery.confirmmixedbloggerunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, meskipun impor ini hanya memasukkan Blogger. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
-linux.import.discovery.confirmmixedgeminisized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, meskipun impor ini hanya memasukkan aktivitas Gemini. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali simpan file asli aktif untuk Gemini di jurnal Anda.
+linux.import.discovery.confirmmixedgeminisized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, meskipun impor ini hanya memasukkan aktivitas Gemini. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali opsi simpan file asli aktif untuk Gemini di jurnal Anda.
 
-linux.import.discovery.confirmmixedgeminiunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, meskipun impor ini hanya memasukkan aktivitas Gemini. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali simpan file asli aktif untuk Gemini di jurnal Anda.
+linux.import.discovery.confirmmixedgeminiunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, meskipun impor ini hanya memasukkan aktivitas Gemini. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali opsi simpan file asli aktif untuk Gemini di jurnal Anda.
 
 linux.import.discovery.confirmmixedkeepbloggersized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, meskipun impor ini hanya memasukkan Google Keep dan Blogger. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
@@ -1522,9 +1522,9 @@ linux.import.discovery.confirmregularautoremovesized = file { $size } ini masuk 
 
 linux.import.discovery.confirmregularautoremoveunsized = file ini masuk ke jurnal Anda untuk pemrosesan impor. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
-linux.import.discovery.confirmregularkeepablesized = file { $size } ini masuk ke jurnal Anda untuk pemrosesan impor. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali simpan file asli aktif untuk format ini di jurnal Anda.
+linux.import.discovery.confirmregularkeepablesized = file { $size } ini masuk ke jurnal Anda untuk pemrosesan impor. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali opsi simpan file asli aktif untuk format ini di jurnal Anda.
 
-linux.import.discovery.confirmregularkeepableunsized = file ini masuk ke jurnal Anda untuk pemrosesan impor. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali simpan file asli aktif untuk format ini di jurnal Anda.
+linux.import.discovery.confirmregularkeepableunsized = file ini masuk ke jurnal Anda untuk pemrosesan impor. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali opsi simpan file asli aktif untuk format ini di jurnal Anda.
 
 linux.import.discovery.confirmwithphotosbloggersized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Blogger, tidak pernah Google Foto. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
@@ -1550,7 +1550,7 @@ linux.import.discovery.detailsb1 = hanya memeriksa file yang langsung ada di dal
 
 linux.import.discovery.detailsb2 = tidak pernah membaca isi entri, mengekstrak arsip, atau mengirim nama file, jalur, atau kecocokan ke luar komputer ini.
 
-linux.import.discovery.detailsb3 = melewati placeholder hanya cloud, unduhan aktif, file tersembunyi, tautan, serta arsip terenkripsi atau tidak dapat dibaca.
+linux.import.discovery.detailsb3 = melewati placeholder khusus cloud, unduhan aktif, file tersembunyi, tautan, serta arsip terenkripsi atau tidak dapat dibaca.
 
 linux.import.discovery.detailsb4 = tetap terpisah dari folder sinkronisasi Anda; menonaktifkan pemeriksaan membiarkannya tidak tersentuh.
 
@@ -1584,7 +1584,7 @@ linux.import.discovery.kindgemini = kemungkinan ekspor aktivitas Gemini
 
 linux.import.discovery.kindhealth = kemungkinan ekspor Apple Health
 
-linux.import.discovery.kindjournal = kemungkinan ekspor Apple Journal
+linux.import.discovery.kindjournal = kemungkinan ekspor Jurnal (Apple)
 
 linux.import.discovery.kindkeep = kemungkinan ekspor Google Keep
 
@@ -1594,13 +1594,13 @@ linux.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 linux.import.discovery.metaunsized = { $folder } · { $date }
 
-linux.import.discovery.mixedcaveatgemini = ZIP campuran · memilih ini membawa seluruh file ke jurnal Anda untuk pemrosesan impor; jurnal Anda menghapus salinan yang diunggah setelah selesai kecuali simpan file asli aktif untuk Gemini.
+linux.import.discovery.mixedcaveatgemini = ZIP campuran · memilih ini membawa seluruh file ke jurnal Anda untuk pemrosesan impor; jurnal Anda menghapus salinan yang diunggah setelah selesai kecuali opsi simpan file asli aktif untuk Gemini.
 
-linux.import.discovery.mixedcaveatphotosdualblogger = memindai foto bekerja di tempatnya tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Blogger, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Blogger yang masuk.
+linux.import.discovery.mixedcaveatphotosdualblogger = pemindaian foto bekerja di tempatnya tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Blogger, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Blogger yang masuk.
 
-linux.import.discovery.mixedcaveatphotosdualkeep = memindai foto bekerja di tempatnya tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Google Keep, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Google Keep yang masuk.
+linux.import.discovery.mixedcaveatphotosdualkeep = pemindaian foto bekerja di tempatnya tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Google Keep, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Google Keep yang masuk.
 
-linux.import.discovery.mixedcaveatphotosdualkeepblogger = memindai foto bekerja di tempatnya tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Google Keep dan Blogger, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Google Keep dan Blogger yang masuk.
+linux.import.discovery.mixedcaveatphotosdualkeepblogger = pemindaian foto bekerja di tempatnya tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Google Keep dan Blogger, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Google Keep dan Blogger yang masuk.
 
 linux.import.discovery.mixedcaveatphotosnotesblogger = ZIP campuran · jika Anda memilih ini, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Blogger, tidak pernah Google Foto, dan jurnal Anda menghapus salinan yang diunggah setelah selesai.
 
@@ -1612,7 +1612,7 @@ linux.import.discovery.mixedcaveattakeout = ZIP campuran · memilih ini membawa 
 
 linux.import.discovery.onetimeaccess = aplikasi solstone tidak dapat membuka { $folder }. periksa izin folder, atau pilih folder lain.
 
-linux.import.discovery.onetimecloudbody = coba folder lain di komputer ini, atau pilih file ekspor sendiri.
+linux.import.discovery.onetimecloudbody = coba folder lain di komputer ini, atau pilih sendiri file ekspornya.
 
 linux.import.discovery.onetimecloudheadline = aplikasi solstone tidak dapat memeriksa { $folder }
 
@@ -1634,13 +1634,13 @@ linux.import.discovery.pausedaccessbody = saran sebelumnya disembunyikan. pulihk
 
 linux.import.discovery.pausedaccessheadline = pemeriksaan dijeda · aplikasi solstone tidak dapat mengakses { $folder }
 
-linux.import.discovery.pausedcloudbody = coba folder lain di komputer ini, atau pilih file ekspor dari { $folder } sendiri.
+linux.import.discovery.pausedcloudbody = coba folder lain di komputer ini, atau pilih sendiri file ekspor dari { $folder }.
 
 linux.import.discovery.pausedcloudheadline = pemeriksaan dijeda · aplikasi solstone tidak dapat memeriksa { $folder }
 
 linux.import.discovery.reasonblogger = daftar ZIP cocok dengan ekspor Blogger.
 
-linux.import.discovery.reasonchat = daftar ZIP menyertakan conversations.json. jurnal Anda mengenali apakah itu ChatGPT atau Claude.
+linux.import.discovery.reasonchat = daftar ZIP menyertakan conversations.json. jurnal Anda menentukan apakah itu ChatGPT atau Claude.
 
 linux.import.discovery.reasonenex = file .enex.
 
@@ -1648,9 +1648,9 @@ linux.import.discovery.reasongemini = daftar ZIP cocok dengan ekspor aktivitas G
 
 linux.import.discovery.reasonhealth = daftar ZIP cocok dengan ekspor Apple Health.
 
-linux.import.discovery.reasonjournalfolder = folder cocok dengan tata letak ekspor Apple Journal.
+linux.import.discovery.reasonjournalfolder = folder cocok dengan tata letak ekspor Jurnal (Apple).
 
-linux.import.discovery.reasonjournalzip = daftar ZIP cocok dengan ekspor Apple Journal.
+linux.import.discovery.reasonjournalzip = daftar ZIP cocok dengan ekspor Jurnal (Apple).
 
 linux.import.discovery.reasonkeep = daftar ZIP cocok dengan ekspor Google Keep.
 
@@ -1678,19 +1678,19 @@ linux.import.discovery.repeatmetapartial = terakhir diperiksa { $when } · beber
 
 linux.import.discovery.repeatoptinempty = jika Anda meminta ekspor yang belum tiba, aplikasi solstone dapat memeriksa { $folder } lagi saat dimulai, saat komputer ini bangun, saat Anda membuka impor, dan sekitar setiap 15 menit selama aplikasi berjalan. pemeriksaan berulang juga memeriksa daftar file di dalam file ZIP lokal di sini, dan menampilkan jumlah di impor saat ekspor baru tiba.
 
-linux.import.discovery.repeatoptinenable = tetap periksa { $folder }
+linux.import.discovery.repeatoptinenable = terus periksa { $folder }
 
-linux.import.discovery.repeatoptinheading = tetap periksa { $folder }?
+linux.import.discovery.repeatoptinheading = terus periksa { $folder }?
 
 linux.import.discovery.repeatoptinmatches = aplikasi solstone dapat memeriksa { $folder } lagi saat dimulai, saat komputer ini bangun, saat Anda membuka impor, dan sekitar setiap 15 menit selama aplikasi berjalan. pemeriksaan berulang juga memeriksa daftar file di dalam file ZIP lokal di sini. hasil dari pemeriksaan ini tetap seperti adanya; hanya ekspor baru yang tiba nanti yang menampilkan jumlah di impor.
 
-linux.import.discovery.repeatoptinnotnow = nanti saja
+linux.import.discovery.repeatoptinnotnow = jangan sekarang
 
-linux.import.discovery.scopedefault = periksa { $folder } untuk ekspor yang dapat diimpor jurnal Anda. pemeriksaan membaca nama file dan daftar file di dalam file ZIP lokal di sana, termasuk file ZIP yang tidak terkait; isi entri tetap tertutup, dan tidak ada yang masuk ke jurnal Anda sampai Anda memilih item.
+linux.import.discovery.scopedefault = periksa { $folder } untuk mencari ekspor yang dapat diimpor jurnal Anda. pemeriksaan membaca nama file dan daftar file di dalam file ZIP lokal di sana, termasuk file ZIP yang tidak terkait; isi entri tetap tertutup, dan tidak ada yang masuk ke jurnal Anda sampai Anda memilih item.
 
-linux.import.discovery.scopemanual = pilih folder lokal untuk memeriksa ekspor yang dapat diimpor jurnal Anda. pemeriksaan membaca nama file dan daftar file di dalam file ZIP lokal di sana, termasuk file ZIP yang tidak terkait; isi entri tetap tertutup, dan tidak ada yang masuk ke jurnal Anda sampai Anda memilih item.
+linux.import.discovery.scopemanual = pilih folder lokal untuk mencari ekspor yang dapat diimpor jurnal Anda. pemeriksaan membaca nama file dan daftar file di dalam file ZIP lokal di sana, termasuk file ZIP yang tidak terkait; isi entri tetap tertutup, dan tidak ada yang masuk ke jurnal Anda sampai Anda memilih item.
 
-linux.import.discovery.skippedbody = aplikasi solstone melewati placeholder cloud agar tidak ada yang diunduh dengan sendirinya, bersama unduhan aktif, tautan, item tersembunyi, file ZIP terenkripsi atau tidak dapat dibaca, arsip di atas batas daftar, dan item tersisa jika folder yang sangat besar mencapai batas pemeriksaan.
+linux.import.discovery.skippedbody = aplikasi solstone melewati placeholder cloud agar tidak ada yang diunduh dengan sendirinya, serta melewati unduhan aktif, tautan, item tersembunyi, file ZIP terenkripsi atau tidak dapat dibaca, arsip di atas batas daftar, dan item tersisa jika folder yang sangat besar mencapai batas pemeriksaan.
 
 linux.import.discovery.skippedcounted = { $count ->
    *[other] { $count } item di { $folder } dilewati karena tidak dapat diperiksa.
@@ -1704,7 +1704,7 @@ linux.import.discovery.splitgap = { $count ->
    *[other] bagian { $missing } tidak ada di sini, dan jumlah total bagian tidak diketahui. aplikasi solstone tidak menggabungkan bagian secara otomatis.
 }
 
-linux.import.discovery.splitguidance = agar impor bersih, minta ekspor Google Takeout yang lebih kecil dengan hanya produk yang Anda inginkan.
+linux.import.discovery.splitguidance = agar impor berjalan lancar, minta ekspor Google Takeout yang lebih kecil dengan hanya produk yang Anda inginkan.
 
 linux.import.discovery.splitheading = { $count ->
    *[other] kemungkinan ekspor terpecah · { $count } bagian ditemukan
@@ -1714,9 +1714,9 @@ linux.import.discovery.splitunknown = { $count ->
    *[other] hanya bagian { $parts } yang ada di sini, dan jumlah total bagian tidak diketahui. aplikasi solstone tidak menggabungkan bagian secara otomatis.
 }
 
-linux.import.discovery.stopped = pemeriksaan { $folder } dihentikan serta saran dan item yang ditutup yang tersimpan dibersihkan. impor yang sudah Anda pilih tidak terpengaruh.
+linux.import.discovery.stopped = pemeriksaan { $folder } dihentikan serta saran dan penutupan saran yang tersimpan dibersihkan. impor yang sudah Anda pilih tidak terpengaruh.
 
-linux.import.discovery.switchbody = pemeriksaan { $oldfolder } akan berhenti, dan item yang ditutup yang tersimpan akan dibersihkan. impor yang sudah Anda pilih tidak terpengaruh.
+linux.import.discovery.switchbody = pemeriksaan { $oldfolder } akan berhenti, dan penutupan saran yang tersimpan akan dibersihkan. impor yang sudah Anda pilih tidak terpengaruh.
 
 linux.import.discovery.switchconfirm = ganti folder
 
@@ -1744,7 +1744,7 @@ linux.import.filenotread = ini tidak dapat dibaca. tambahkan lagi
 
 linux.import.filetoolarge = lebih besar dari yang diterima jurnal Anda
 
-linux.import.fileunreadable = salinan di perangkat ini tidak dapat dibaca lagi. keluarkan dan pilih file lagi.
+linux.import.fileunreadable = salinan di perangkat ini tidak dapat dibaca lagi. keluarkan salinan itu lalu pilih file lagi.
 
 linux.import.held = tidak masuk ke jurnal Anda saat ini. masing-masing menyebutkan alasannya.
 
@@ -1762,13 +1762,13 @@ linux.import.namedrefusal = { $name }: { $reason }
 
 linux.import.noroom = ruang di perangkat ini tidak cukup
 
-linux.import.nospacejournal = ruang tidak cukup untuk file { $total } ini saat ini. kosongkan ruang tempat jurnal Anda disimpan atau batalkan impor yang belum selesai, lalu coba lagi.
+linux.import.nospacejournal = ruang tidak cukup untuk file { $total } ini saat ini. kosongkan ruang di tempat jurnal Anda disimpan atau batalkan impor yang belum selesai, lalu coba lagi.
 
 linux.import.nothingwassaved = tidak ada yang disimpan di perangkat ini.
 
 linux.import.nothingyet = belum ada.
 
-linux.import.pairagain = jurnal Anda berhenti menerima perangkat ini. impor menunggu di sini sampai Anda memasangkan lagi.
+linux.import.pairagain = jurnal Anda berhenti menerima perangkat ini. impor menunggu di sini sampai Anda memasangkan perangkat ini lagi.
 
 linux.import.paused = dijeda
 
@@ -1812,7 +1812,7 @@ linux.import.remove.a11y = keluarkan { $name }
 
 linux.import.removeerror = tidak dapat mengeluarkan ini. coba lagi.
 
-linux.import.removereadytoreview = ini menghapus salinan di perangkat ini. salinan yang menunggu di jurnal Anda tetap berada di sana sampai Anda membuangnya atau kedaluwarsa.
+linux.import.removereadytoreview = ini menghapus salinan di perangkat ini. salinan yang menunggu di jurnal Anda tetap berada di sana sampai Anda membuangnya atau salinan itu kedaluwarsa.
 
 linux.import.resumingfrom = melanjutkan dari { $sent } dari { $total }
 
@@ -1834,7 +1834,7 @@ linux.import.saved = disimpan di perangkat ini: { $count }
 
 linux.import.saving = menyimpan di perangkat ini: { $saved } dari { $total }
 
-linux.import.sendagain = kirim lagi untuk ditinjau
+linux.import.sendagain = kirim ulang untuk ditinjau
 
 linux.import.sendagain.a11y = kirim ulang { $name } untuk ditinjau
 
@@ -1865,7 +1865,7 @@ linux.import.stagedthoughts = { $count ->
     }
 
 linux.import.stagedthoughtsdays = { $thoughts ->
-   *[other] { $thoughtsDisplay } pemikiran dalam { $days ->
+   *[other] { $thoughtsDisplay } pemikiran dari { $days ->
         *[other] { $daysDisplay } hari
     } siap ditinjau di jurnal Anda.
     }
@@ -2128,7 +2128,7 @@ linux.panel.nothingtodo = tidak ada yang perlu dilakukan.
 
 linux.panel.nothingtosetuphere = tidak ada yang perlu disiapkan di sini.
 
-linux.panel.notnow = nanti saja
+linux.panel.notnow = jangan sekarang
 
 linux.panel.notrunning = aplikasi solstone tidak berjalan, jadi tidak ada yang dapat dijeda atau dilanjutkan.
 
