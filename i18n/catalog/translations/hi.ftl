@@ -3417,3 +3417,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = लॉगिन पर शुरू करें
 
 linux.window.wontstartatlogin = जब आप इस कंप्यूटर पर लॉग इन करेंगे तो solstone ऐप शुरू नहीं होगा। जब यह नहीं चल रहा होता, तो यह कुछ नहीं लेता, टर्मिनल भी नहीं।
+
+linux.folders.overlapfact.folder = आपके फ़ोल्डर "{ $name }" के साथ फ़ाइलें साझा करता है।
+
+linux.folders.overlapfact.obsidian = आपके Obsidian वॉल्ट ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+linux.folders.overlapfact.screenshots = आपके स्क्रीनशॉट फ़ोल्डर ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+linux.folders.overlapheading.folder = यह फ़ोल्डर आपके फ़ोल्डर "{ $name }" के साथ फ़ाइलें साझा करता है।
+
+linux.folders.overlapheading.obsidian = यह फ़ोल्डर आपके Obsidian वॉल्ट ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+linux.folders.overlapheading.screenshots = यह फ़ोल्डर आपके स्क्रीनशॉट फ़ोल्डर ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+linux.state.terminalrunning = चल रहा है
+
+linux.terminal.control.couldntusefolder = { $ws1 }{ $folder } इस्तेमाल नहीं हो सका: इसमें कुछ पढ़ा नहीं जा सका
+
+linux.terminal.control.finishing = पूरा हो रहा है
+
+linux.terminal.control.newterminalhistory = { $ws1 }टर्मिनल का नया इतिहास यहाँ से शुरू होता है। आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है
+
+linux.terminal.reason.differentjournal = पुराने ऐप में दूसरा जर्नल इस्तेमाल होता था
+
+linux.terminal.reason.forbidden = जर्नल ने अनुमति नहीं दी
+
+linux.terminal.reason.httpstatus = जर्नल ने त्रुटि लौटाई
+
+linux.terminal.reason.journaltooold = जर्नल का वर्शन बहुत पुराना है
+
+linux.terminal.reason.journalunreachable = जर्नल से कनेक्शन नहीं बन रहा
+
+linux.terminal.reason.nooldpairing = पुरानी जोड़ी नहीं मिली
+
+linux.terminal.reason.operationconflict = दो अनुरोध आपस में टकरा रहे हैं
+
+linux.terminal.reason.other = फिर कोशिश करेगा
+
+linux.terminal.reason.paireddevicenotfound = पुरानी जोड़ी का रिकॉर्ड नहीं मिला
+
+linux.terminal.reason.protocolunsupported = जर्नल को अपडेट चाहिए
+
+linux.terminal.reason.replayforbidden = वह अनुरोध पहले ही इस्तेमाल हो चुका है
+
+linux.terminal.reason.requestinvalid = अनुरोध स्वीकार नहीं हुआ
+
+linux.terminal.reason.selfreplacement = पुराने ऐप में यही जोड़ी है
+
+linux.terminal.reason.targetconflict = पुरानी जोड़ी पहले ही बदली जा चुकी है
+
+linux.terminal.reason.twooldpairings = एक से ज़्यादा पुरानी जोड़ियाँ मिलीं
+
+linux.terminal.state.stoppedbyitself = इंजन अपने आप रुक गया
+
+linux.terminal.takeover.stillrunning = { $literal1 } के लिए solstone अभी भी चल रहा है।
+
+linux.terminal.takeover.stillstopping = { $literal1 } के लिए solstone अभी भी रुक रहा है।
+
+linux.terminal.takeover.wouldnotstop = { $literal1 } के लिए solstone नहीं रुका।

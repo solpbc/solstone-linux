@@ -3565,3 +3565,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = démarrer à l’ouverture de session
 
 linux.window.wontstartatlogin = l’app solstone ne démarrera pas quand tu ouvriras une session sur cet ordinateur. tant qu’elle ne tourne pas, elle ne reçoit rien, terminal compris.
+
+linux.folders.overlapfact.folder = chevauche ton dossier { $name }.
+
+linux.folders.overlapfact.obsidian = chevauche ton coffre Obsidian ({ $name }).
+
+linux.folders.overlapfact.screenshots = chevauche ton dossier de captures d’écran ({ $name }).
+
+linux.folders.overlapheading.folder = ce dossier chevauche ton dossier { $name }.
+
+linux.folders.overlapheading.obsidian = ce dossier chevauche ton coffre Obsidian ({ $name }).
+
+linux.folders.overlapheading.screenshots = ce dossier chevauche ton dossier de captures d’écran ({ $name }).
+
+linux.state.terminalrunning = en cours
+
+linux.terminal.control.couldntusefolder = { $ws1 }impossible d’utiliser { $folder } : un élément n’a pas pu y être lu
+
+linux.terminal.control.finishing = finalisation
+
+linux.terminal.control.newterminalhistory = { $ws1 }nouvel historique du terminal à partir d’ici. ton journal garde ce qu’il contient déjà
+
+linux.terminal.reason.differentjournal = l’ancienne app utilisait un autre journal
+
+linux.terminal.reason.forbidden = le journal ne l’a pas autorisé
+
+linux.terminal.reason.httpstatus = le journal a renvoyé une erreur
+
+linux.terminal.reason.journaltooold = la version du journal est trop ancienne
+
+linux.terminal.reason.journalunreachable = journal injoignable
+
+linux.terminal.reason.nooldpairing = aucune ancienne association trouvée
+
+linux.terminal.reason.operationconflict = deux requêtes entrent en conflit
+
+linux.terminal.reason.other = nouvelle tentative automatique
+
+linux.terminal.reason.paireddevicenotfound = l’ancienne association est introuvable
+
+linux.terminal.reason.protocolunsupported = le journal a besoin d’une mise à jour
+
+linux.terminal.reason.replayforbidden = cette requête a déjà été utilisée
+
+linux.terminal.reason.requestinvalid = la requête n’a pas été acceptée
+
+linux.terminal.reason.selfreplacement = l’ancienne app a la même association
+
+linux.terminal.reason.targetconflict = l’ancienne association a déjà été remplacée
+
+linux.terminal.reason.twooldpairings = plus d’une ancienne association trouvée
+
+linux.terminal.state.stoppedbyitself = le moteur s’est arrêté de lui-même
+
+linux.terminal.takeover.stillrunning = solstone pour { $literal1 } est encore en cours d’exécution.
+
+linux.terminal.takeover.stillstopping = solstone pour { $literal1 } est encore en cours d’arrêt.
+
+linux.terminal.takeover.wouldnotstop = solstone pour { $literal1 } ne s’est pas arrêté.

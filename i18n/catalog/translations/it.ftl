@@ -3565,3 +3565,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = avvia all'accesso
 
 linux.window.wontstartatlogin = l'app di solstone non si avvierà quando accedi a questo computer. finché non è in esecuzione, non prende nulla, terminale incluso.
+
+linux.folders.overlapfact.folder = si sovrappone alla cartella { $name }.
+
+linux.folders.overlapfact.obsidian = si sovrappone al tuo vault di Obsidian ({ $name }).
+
+linux.folders.overlapfact.screenshots = si sovrappone alla cartella degli screenshot ({ $name }).
+
+linux.folders.overlapheading.folder = questa cartella si sovrappone alla cartella { $name }.
+
+linux.folders.overlapheading.obsidian = questa cartella si sovrappone al tuo vault di Obsidian ({ $name }).
+
+linux.folders.overlapheading.screenshots = questa cartella si sovrappone alla cartella degli screenshot ({ $name }).
+
+linux.state.terminalrunning = in esecuzione
+
+linux.terminal.control.couldntusefolder = { $ws1 }non è stato possibile usare { $folder }: qualcosa al suo interno non era leggibile
+
+linux.terminal.control.finishing = completamento
+
+linux.terminal.control.newterminalhistory = { $ws1 }nuova cronologia del terminale da qui, e ciò che è già nel tuo diario resta
+
+linux.terminal.reason.differentjournal = la vecchia app usava un altro diario
+
+linux.terminal.reason.forbidden = il diario non lo ha consentito
+
+linux.terminal.reason.httpstatus = il diario ha restituito un errore
+
+linux.terminal.reason.journaltooold = la versione del diario è troppo vecchia
+
+linux.terminal.reason.journalunreachable = diario non raggiungibile
+
+linux.terminal.reason.nooldpairing = nessun vecchio abbinamento trovato
+
+linux.terminal.reason.operationconflict = due richieste in conflitto
+
+linux.terminal.reason.other = riproverà automaticamente
+
+linux.terminal.reason.paireddevicenotfound = il vecchio abbinamento non è stato trovato
+
+linux.terminal.reason.protocolunsupported = il diario va aggiornato
+
+linux.terminal.reason.replayforbidden = quella richiesta è già stata usata
+
+linux.terminal.reason.requestinvalid = la richiesta non è stata accettata
+
+linux.terminal.reason.selfreplacement = la vecchia app ha lo stesso abbinamento
+
+linux.terminal.reason.targetconflict = il vecchio abbinamento era già stato sostituito
+
+linux.terminal.reason.twooldpairings = trovato più di un vecchio abbinamento
+
+linux.terminal.state.stoppedbyitself = il componente si è fermato da solo
+
+linux.terminal.takeover.stillrunning = solstone per { $literal1 } è ancora in esecuzione.
+
+linux.terminal.takeover.stillstopping = solstone per { $literal1 } si sta ancora arrestando.
+
+linux.terminal.takeover.wouldnotstop = solstone per { $literal1 } non si è fermato.

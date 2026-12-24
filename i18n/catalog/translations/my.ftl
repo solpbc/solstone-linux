@@ -3320,3 +3320,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = စနစ်ထဲဝင်ချိန်တွင် စတင်
 
 linux.window.wontstartatlogin = ဤကွန်ပျူတာသို့ စနစ်ထဲဝင်ချိန်တွင် solstone အက်ပ် စတင်မည် မဟုတ်ပါ။ မလည်ပတ်နေစဉ် တာမီနယ် အပါအဝင် မည်သည့်အရာကိုမျှ လက်ခံမည် မဟုတ်ပါ။
+
+linux.folders.overlapfact.folder = သင့် { $name } ဖိုင်တွဲနှင့် ထပ်နေသည်။
+
+linux.folders.overlapfact.obsidian = သင့် Obsidian vault ({ $name }) နှင့် ထပ်နေသည်။
+
+linux.folders.overlapfact.screenshots = သင့် မျက်နှာပြင်ပုံများ ဖိုင်တွဲ ({ $name }) နှင့် ထပ်နေသည်။
+
+linux.folders.overlapheading.folder = ဤဖိုင်တွဲသည် သင့် { $name } ဖိုင်တွဲနှင့် ထပ်နေသည်။
+
+linux.folders.overlapheading.obsidian = ဤဖိုင်တွဲသည် သင့် Obsidian vault ({ $name }) နှင့် ထပ်နေသည်။
+
+linux.folders.overlapheading.screenshots = ဤဖိုင်တွဲသည် သင့် မျက်နှာပြင်ပုံများ ဖိုင်တွဲ ({ $name }) နှင့် ထပ်နေသည်။
+
+linux.state.terminalrunning = လည်ပတ်နေသည်
+
+linux.terminal.control.couldntusefolder = { $ws1 }{ $folder } ကို သုံး၍မရခဲ့ပါ: ၎င်းထဲရှိ တစ်ခုခုကို ဖတ်၍မရပါ
+
+linux.terminal.control.finishing = အပြီးသတ်နေသည်
+
+linux.terminal.control.newterminalhistory = { $ws1 }ဤနေရာမှ တာမီနယ် မှတ်တမ်းအသစ် စပြီး ဂျာနယ်ထဲ ရှိပြီးသားအရာ ဆက်ရှိမည်
+
+linux.terminal.reason.differentjournal = အက်ပ်အဟောင်းက အခြား ဂျာနယ်ကို သုံးခဲ့သည်
+
+linux.terminal.reason.forbidden = ဂျာနယ်က ခွင့်မပြုခဲ့ပါ
+
+linux.terminal.reason.httpstatus = ဂျာနယ်က အမှား ပြန်ပေးခဲ့သည်
+
+linux.terminal.reason.journaltooold = ဂျာနယ် ဗားရှင်း ဟောင်းလွန်းနေသည်
+
+linux.terminal.reason.journalunreachable = ဂျာနယ်ကို ချိတ်ဆက်မရပါ
+
+linux.terminal.reason.nooldpairing = ယခင် တွဲချိတ်မှု မတွေ့ပါ
+
+linux.terminal.reason.operationconflict = တောင်းဆိုချက် နှစ်ခု ထပ်တိုက်နေသည်
+
+linux.terminal.reason.other = ထပ်စမ်းမည်
+
+linux.terminal.reason.paireddevicenotfound = ယခင် တွဲချိတ်မှုကို မတွေ့ခဲ့ပါ
+
+linux.terminal.reason.protocolunsupported = ဂျာနယ်ကို အပ်ဒိတ်လုပ်ရန် လိုသည်
+
+linux.terminal.reason.replayforbidden = ထိုတောင်းဆိုချက်ကို သုံးပြီးသား ဖြစ်သည်
+
+linux.terminal.reason.requestinvalid = တောင်းဆိုချက်ကို လက်မခံခဲ့ပါ
+
+linux.terminal.reason.selfreplacement = အက်ပ်အဟောင်းတွင် တူညီသည့် တွဲချိတ်မှု ရှိသည်
+
+linux.terminal.reason.targetconflict = ယခင် တွဲချိတ်မှုကို အစားထိုးပြီးသား ဖြစ်သည်
+
+linux.terminal.reason.twooldpairings = ယခင် တွဲချိတ်မှု တစ်ခုထက်ပို၍ တွေ့ရှိသည်
+
+linux.terminal.state.stoppedbyitself = အင်ဂျင်က အလိုအလျောက် ရပ်သွားသည်
+
+linux.terminal.takeover.stillrunning = { $literal1 } အတွက် solstone ဆက်လည်ပတ်နေဆဲ ဖြစ်သည်။
+
+linux.terminal.takeover.stillstopping = { $literal1 } အတွက် solstone ရပ်နေဆဲ ဖြစ်သည်။
+
+linux.terminal.takeover.wouldnotstop = { $literal1 } အတွက် solstone ရပ်တန့်၍ မရခဲ့ပါ။

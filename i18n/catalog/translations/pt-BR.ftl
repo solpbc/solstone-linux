@@ -3949,3 +3949,61 @@ linux.tray.offlinewaitingcount = { $count ->
     [many] offline · { $count } aguardando
    *[other] offline · { $count } aguardando
     }
+
+linux.folders.overlapfact.folder = se sobrepõe à sua pasta { $name }.
+
+linux.folders.overlapfact.obsidian = se sobrepõe ao seu cofre do Obsidian ({ $name }).
+
+linux.folders.overlapfact.screenshots = se sobrepõe à sua pasta de capturas de tela ({ $name }).
+
+linux.folders.overlapheading.folder = esta pasta se sobrepõe à sua pasta { $name }.
+
+linux.folders.overlapheading.obsidian = esta pasta se sobrepõe ao seu cofre do Obsidian ({ $name }).
+
+linux.folders.overlapheading.screenshots = esta pasta se sobrepõe à sua pasta de capturas de tela ({ $name }).
+
+linux.state.terminalrunning = em execução
+
+linux.terminal.control.couldntusefolder = { $ws1 }não foi possível usar { $folder }: não foi possível ler algo nela
+
+linux.terminal.control.finishing = concluindo
+
+linux.terminal.control.newterminalhistory = { $ws1 }histórico de terminal novo a partir daqui, e o que já está no seu diário permanece
+
+linux.terminal.reason.differentjournal = o app antigo usava outro diário
+
+linux.terminal.reason.forbidden = o diário não permitiu
+
+linux.terminal.reason.httpstatus = o diário retornou um erro
+
+linux.terminal.reason.journaltooold = a versão do diário é antiga demais
+
+linux.terminal.reason.journalunreachable = diário inacessível
+
+linux.terminal.reason.nooldpairing = nenhum pareamento antigo encontrado
+
+linux.terminal.reason.operationconflict = duas solicitações em conflito
+
+linux.terminal.reason.other = vai tentar novamente
+
+linux.terminal.reason.paireddevicenotfound = o pareamento antigo não foi encontrado
+
+linux.terminal.reason.protocolunsupported = o diário precisa de uma atualização
+
+linux.terminal.reason.replayforbidden = essa solicitação já foi usada
+
+linux.terminal.reason.requestinvalid = a solicitação não foi aceita
+
+linux.terminal.reason.selfreplacement = o app antigo tem o mesmo pareamento
+
+linux.terminal.reason.targetconflict = o pareamento antigo já foi substituído
+
+linux.terminal.reason.twooldpairings = mais de um pareamento antigo encontrado
+
+linux.terminal.state.stoppedbyitself = o mecanismo parou sozinho
+
+linux.terminal.takeover.stillrunning = o solstone for { $literal1 } ainda está em execução.
+
+linux.terminal.takeover.stillstopping = o solstone for { $literal1 } ainda está parando.
+
+linux.terminal.takeover.wouldnotstop = o solstone for { $literal1 } não quis parar.

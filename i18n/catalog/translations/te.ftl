@@ -3436,3 +3436,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = లాగిన్ అయినప్పుడు స్టార్ట్ చేయండి
 
 linux.window.wontstartatlogin = మీరు ఈ కంప్యూటర్‌లోకి లాగిన్ అయినప్పుడు solstone యాప్ స్టార్ట్ కాదు. అది నడవకపోతే, టర్మినల్‌తో సహా ఏదీ స్వీకరించదు.
+
+linux.folders.overlapfact.folder = మీ { $name } ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.
+
+linux.folders.overlapfact.obsidian = మీ Obsidian వాల్ట్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+linux.folders.overlapfact.screenshots = మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+linux.folders.overlapheading.folder = ఈ ఫోల్డర్ మీ { $name } ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.
+
+linux.folders.overlapheading.obsidian = ఈ ఫోల్డర్ మీ Obsidian వాల్ట్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+linux.folders.overlapheading.screenshots = ఈ ఫోల్డర్ మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+linux.state.terminalrunning = నడుస్తోంది
+
+linux.terminal.control.couldntusefolder = { $ws1 }{ $folder } ఫోల్డర్‌ను వాడలేకపోయింది: అందులోనిది ఏదో చదవలేకపోయింది
+
+linux.terminal.control.finishing = పూర్తి అవుతోంది
+
+linux.terminal.control.newterminalhistory = { $ws1 }ఇక్కడి నుండి కొత్త టర్మినల్ చరిత్ర, మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అలాగే ఉంటుంది
+
+linux.terminal.reason.differentjournal = పాత యాప్ వేరే జర్నల్‌ను వాడింది
+
+linux.terminal.reason.forbidden = జర్నల్ అనుమతించలేదు
+
+linux.terminal.reason.httpstatus = జర్నల్ లోపం పంపింది
+
+linux.terminal.reason.journaltooold = జర్నల్ వెర్షన్ చాలా పాతది
+
+linux.terminal.reason.journalunreachable = జర్నల్‌తో కనెక్ట్ కాలేదు
+
+linux.terminal.reason.nooldpairing = పాత పెయిరింగ్ కనబడలేదు
+
+linux.terminal.reason.operationconflict = రెండు అభ్యర్థనల మధ్య విభేదం
+
+linux.terminal.reason.other = మళ్ళీ ప్రయత్నిస్తుంది
+
+linux.terminal.reason.paireddevicenotfound = పాత పెయిరింగ్ కనబడలేదు
+
+linux.terminal.reason.protocolunsupported = జర్నల్‌కు అప్‌డేట్ అవసరం
+
+linux.terminal.reason.replayforbidden = ఆ అభ్యర్థన ఇప్పటికే వాడారు
+
+linux.terminal.reason.requestinvalid = అభ్యర్థనను అంగీకరించలేదు
+
+linux.terminal.reason.selfreplacement = పాత యాప్‌కు అదే పెయిరింగ్ ఉంది
+
+linux.terminal.reason.targetconflict = పాత పెయిరింగ్ ఇప్పటికే భర్తీ అయింది
+
+linux.terminal.reason.twooldpairings = ఒకటి కంటే ఎక్కువ పాత పెయిరింగ్‌లు ఉన్నాయి
+
+linux.terminal.state.stoppedbyitself = ఇంజిన్ తనంతట తానే ఆగింది
+
+linux.terminal.takeover.stillrunning = { $literal1 } కోసం solstone ఇంకా నడుస్తోంది.
+
+linux.terminal.takeover.stillstopping = { $literal1 } కోసం solstone ఇంకా ఆగుతోంది.
+
+linux.terminal.takeover.wouldnotstop = { $literal1 } కోసం solstone ఆగలేదు.

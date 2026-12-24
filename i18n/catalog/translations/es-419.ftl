@@ -3555,3 +3555,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = iniciar al iniciar sesión
 
 linux.window.wontstartatlogin = la app de solstone no se iniciará cuando inicies sesión en esta computadora. mientras no esté en ejecución, no recibe nada, terminal incluida.
+
+linux.folders.overlapfact.folder = se superpone con tu carpeta { $name }.
+
+linux.folders.overlapfact.obsidian = se superpone con tu bóveda de Obsidian ({ $name }).
+
+linux.folders.overlapfact.screenshots = se superpone con tu carpeta de capturas de pantalla ({ $name }).
+
+linux.folders.overlapheading.folder = esta carpeta se superpone con tu carpeta { $name }.
+
+linux.folders.overlapheading.obsidian = esta carpeta se superpone con tu bóveda de Obsidian ({ $name }).
+
+linux.folders.overlapheading.screenshots = esta carpeta se superpone con tu carpeta de capturas de pantalla ({ $name }).
+
+linux.state.terminalrunning = en ejecución
+
+linux.terminal.control.couldntusefolder = { $ws1 }no se pudo usar { $folder }: algo dentro no se pudo leer
+
+linux.terminal.control.finishing = finalizando
+
+linux.terminal.control.newterminalhistory = { $ws1 }nuevo historial de terminal desde aquí, y lo que ya está en tu diario se queda
+
+linux.terminal.reason.differentjournal = la app anterior usaba otro diario
+
+linux.terminal.reason.forbidden = tu diario no lo permitió
+
+linux.terminal.reason.httpstatus = tu diario devolvió un error
+
+linux.terminal.reason.journaltooold = la versión del diario es demasiado antigua
+
+linux.terminal.reason.journalunreachable = no se puede conectar con el diario
+
+linux.terminal.reason.nooldpairing = no se encontró la vinculación anterior
+
+linux.terminal.reason.operationconflict = dos solicitudes entran en conflicto
+
+linux.terminal.reason.other = volverá a intentarlo
+
+linux.terminal.reason.paireddevicenotfound = no se encontró la vinculación anterior
+
+linux.terminal.reason.protocolunsupported = el diario necesita una actualización
+
+linux.terminal.reason.replayforbidden = esa solicitud ya se usó
+
+linux.terminal.reason.requestinvalid = no se aceptó la solicitud
+
+linux.terminal.reason.selfreplacement = la app anterior tiene la misma vinculación
+
+linux.terminal.reason.targetconflict = la vinculación anterior ya se había reemplazado
+
+linux.terminal.reason.twooldpairings = se encontró más de una vinculación anterior
+
+linux.terminal.state.stoppedbyitself = el motor se detuvo por sí solo
+
+linux.terminal.takeover.stillrunning = solstone para { $literal1 } sigue en ejecución.
+
+linux.terminal.takeover.stillstopping = solstone para { $literal1 } todavía se está deteniendo.
+
+linux.terminal.takeover.wouldnotstop = solstone para { $literal1 } no se detuvo.

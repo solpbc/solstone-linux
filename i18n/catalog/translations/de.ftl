@@ -3421,3 +3421,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = bei Anmeldung starten
 
 linux.window.wontstartatlogin = die solstone-App startet nicht, wenn du dich an diesem Computer anmeldest. solange sie nicht läuft, nimmt sie nichts entgegen, auch nicht aus dem Terminal.
+
+linux.folders.overlapfact.folder = überschneidet sich mit deinem Ordner "{ $name }".
+
+linux.folders.overlapfact.obsidian = überschneidet sich mit deinem Obsidian-Vault ({ $name }).
+
+linux.folders.overlapfact.screenshots = überschneidet sich mit deinem Ordner für Bildschirmfotos ({ $name }).
+
+linux.folders.overlapheading.folder = dieser Ordner überschneidet sich mit deinem Ordner "{ $name }".
+
+linux.folders.overlapheading.obsidian = dieser Ordner überschneidet sich mit deinem Obsidian-Vault ({ $name }).
+
+linux.folders.overlapheading.screenshots = dieser Ordner überschneidet sich mit deinem Ordner für Bildschirmfotos ({ $name }).
+
+linux.state.terminalrunning = läuft
+
+linux.terminal.control.couldntusefolder = { $ws1 }{ $folder } konnte nicht verwendet werden: etwas darin war nicht lesbar
+
+linux.terminal.control.finishing = wird abgeschlossen
+
+linux.terminal.control.newterminalhistory = { $ws1 }neuer Terminal-Verlauf ab hier, und was schon in deinem Journal ist, bleibt
+
+linux.terminal.reason.differentjournal = die alte App nutzte ein anderes Journal
+
+linux.terminal.reason.forbidden = das Journal hat es nicht erlaubt
+
+linux.terminal.reason.httpstatus = das Journal hat einen Fehler zurückgegeben
+
+linux.terminal.reason.journaltooold = die Journal-Version ist zu alt
+
+linux.terminal.reason.journalunreachable = Journal nicht erreichbar
+
+linux.terminal.reason.nooldpairing = keine alte Kopplung gefunden
+
+linux.terminal.reason.operationconflict = zwei Anfragen widersprechen sich
+
+linux.terminal.reason.other = versucht es erneut
+
+linux.terminal.reason.paireddevicenotfound = die alte Kopplung wurde nicht gefunden
+
+linux.terminal.reason.protocolunsupported = das Journal braucht eine Aktualisierung
+
+linux.terminal.reason.replayforbidden = diese Anfrage wurde bereits verwendet
+
+linux.terminal.reason.requestinvalid = Anfrage wurde nicht angenommen
+
+linux.terminal.reason.selfreplacement = die alte App hat dieselbe Kopplung
+
+linux.terminal.reason.targetconflict = die alte Kopplung wurde bereits ersetzt
+
+linux.terminal.reason.twooldpairings = mehr als eine alte Kopplung gefunden
+
+linux.terminal.state.stoppedbyitself = die Engine hat von selbst gestoppt
+
+linux.terminal.takeover.stillrunning = solstone für { $literal1 } läuft noch.
+
+linux.terminal.takeover.stillstopping = solstone für { $literal1 } wird noch beendet.
+
+linux.terminal.takeover.wouldnotstop = solstone für { $literal1 } ließ sich nicht beenden.

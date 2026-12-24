@@ -3310,3 +3310,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = 登录时启动
 
 linux.window.wontstartatlogin = 你登录这台电脑时，solstone 应用不会启动。它未运行时，不会收下任何内容，包括终端。
+
+linux.folders.overlapfact.folder = 与你的 { $name } 文件夹重叠。
+
+linux.folders.overlapfact.obsidian = 与你的 Obsidian 仓库（{ $name }）重叠。
+
+linux.folders.overlapfact.screenshots = 与你的截图文件夹（{ $name }）重叠。
+
+linux.folders.overlapheading.folder = 此文件夹与你的 { $name } 文件夹重叠。
+
+linux.folders.overlapheading.obsidian = 此文件夹与你的 Obsidian 仓库（{ $name }）重叠。
+
+linux.folders.overlapheading.screenshots = 此文件夹与你的截图文件夹（{ $name }）重叠。
+
+linux.state.terminalrunning = 正在运行
+
+linux.terminal.control.couldntusefolder = { $ws1 }无法使用 { $folder }：其中有内容无法读取
+
+linux.terminal.control.finishing = 正在收尾
+
+linux.terminal.control.newterminalhistory = { $ws1 }终端历史从这里重新开始，你的 journal 里已有的会留着
+
+linux.terminal.reason.differentjournal = 旧应用使用的是另一个 journal
+
+linux.terminal.reason.forbidden = journal 未允许
+
+linux.terminal.reason.httpstatus = journal 返回了错误
+
+linux.terminal.reason.journaltooold = journal 版本过旧
+
+linux.terminal.reason.journalunreachable = 连不上 journal
+
+linux.terminal.reason.nooldpairing = 未找到旧配对
+
+linux.terminal.reason.operationconflict = 两个请求冲突
+
+linux.terminal.reason.other = 将自动重试
+
+linux.terminal.reason.paireddevicenotfound = 找不到旧配对
+
+linux.terminal.reason.protocolunsupported = journal 需要更新
+
+linux.terminal.reason.replayforbidden = 该请求已被使用
+
+linux.terminal.reason.requestinvalid = 请求未被接受
+
+linux.terminal.reason.selfreplacement = 旧应用使用同一配对
+
+linux.terminal.reason.targetconflict = 旧配对已被替换
+
+linux.terminal.reason.twooldpairings = 找到了多个旧配对
+
+linux.terminal.state.stoppedbyitself = 引擎自行停止
+
+linux.terminal.takeover.stillrunning = solstone for { $literal1 } 仍在运行。
+
+linux.terminal.takeover.stillstopping = solstone for { $literal1 } 仍在停止。
+
+linux.terminal.takeover.wouldnotstop = solstone for { $literal1 } 未能停止。

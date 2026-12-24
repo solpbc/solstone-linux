@@ -3048,7 +3048,7 @@ linux.welcome.demodevices = อุปกรณ์
 linux.welcome.demonetwork = เครือข่าย
 linux.welcome.demopair = จับคู่อุปกรณ์
 linux.welcome.existing = ฉันมี journal อยู่แล้ว
-linux.welcome.find = เปิดแดชบอร์ดของ journal ของคุณบนคอมพิวเตอร์ที่ journal ของคุณทำงานอยู่ หรือบนอุปกรณ์ใดก็ได้ที่จับคู่กับ journal ไว้แล้ว บนโทรศัพท์ ให้เริ่มจาก "เพิ่มเติม" ในมุมมองเครือข่าย เลื่อนไปที่อุปกรณ์ แล้วเลือก "จับคู่อุปกรณ์"
+linux.welcome.find = เปิดแดชบอร์ดของ journal ของคุณบนคอมพิวเตอร์ที่ journal ของคุณทำงานอยู่ หรือบนอุปกรณ์ใดก็ได้ที่จับคู่กับ journal ไว้แล้ว บนโทรศัพท์ ให้เริ่มจาก "เพิ่มเติม" ในหน้าเครือข่าย เลื่อนไปที่อุปกรณ์ แล้วเลือก "จับคู่อุปกรณ์"
 linux.welcome.here = บนอุปกรณ์นี้
 linux.welcome.intro = คุณเริ่มได้เลย ความทรงจำของคุณจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal ของคุณ
 linux.welcome.legendbook = ใน journal ของคุณ
@@ -3279,3 +3279,61 @@ linux.tray.offlinewaitingcount = { $count ->
 linux.window.startatlogin = เริ่มเมื่อลงชื่อเข้าใช้
 
 linux.window.wontstartatlogin = แอป solstone จะไม่เริ่มเมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้ ขณะที่แอปไม่ได้ทำงานอยู่ แอปจะไม่รับข้อมูลใด ๆ รวมถึงเทอร์มินัล
+
+linux.folders.overlapfact.folder = ทับซ้อนกับโฟลเดอร์ { $name } ของคุณ
+
+linux.folders.overlapfact.obsidian = ทับซ้อนกับ Obsidian vault ({ $name }) ของคุณ
+
+linux.folders.overlapfact.screenshots = ทับซ้อนกับโฟลเดอร์ภาพหน้าจอ ({ $name }) ของคุณ
+
+linux.folders.overlapheading.folder = โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ { $name } ของคุณ
+
+linux.folders.overlapheading.obsidian = โฟลเดอร์นี้ทับซ้อนกับ Obsidian vault ({ $name }) ของคุณ
+
+linux.folders.overlapheading.screenshots = โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ภาพหน้าจอ ({ $name }) ของคุณ
+
+linux.state.terminalrunning = กำลังทำงาน
+
+linux.terminal.control.couldntusefolder = { $ws1 }ใช้ { $folder } ไม่ได้: อ่านบางอย่างข้างในไม่สำเร็จ
+
+linux.terminal.control.finishing = กำลังดำเนินการขั้นสุดท้าย
+
+linux.terminal.control.newterminalhistory = { $ws1 }จะรับประวัติเทอร์มินัลใหม่จากนี้ และสิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+
+linux.terminal.reason.differentjournal = แอปเดิมใช้ journal คนละตัว
+
+linux.terminal.reason.forbidden = journal ไม่อนุญาต
+
+linux.terminal.reason.httpstatus = journal ส่งข้อผิดพลาดกลับมา
+
+linux.terminal.reason.journaltooold = เวอร์ชัน journal เก่าเกินไป
+
+linux.terminal.reason.journalunreachable = เชื่อมต่อกับ journal ไม่ได้
+
+linux.terminal.reason.nooldpairing = ไม่พบการจับคู่เดิม
+
+linux.terminal.reason.operationconflict = คำขอสองรายการขัดกัน
+
+linux.terminal.reason.other = จะลองอีกครั้ง
+
+linux.terminal.reason.paireddevicenotfound = ไม่พบการจับคู่เดิม
+
+linux.terminal.reason.protocolunsupported = journal ต้องอัปเดตก่อน
+
+linux.terminal.reason.replayforbidden = คำขอนั้นใช้ไปแล้ว
+
+linux.terminal.reason.requestinvalid = คำขอไม่ได้รับการยอมรับ
+
+linux.terminal.reason.selfreplacement = แอปเดิมใช้การจับคู่เดียวกัน
+
+linux.terminal.reason.targetconflict = การจับคู่เดิมถูกแทนที่แล้ว
+
+linux.terminal.reason.twooldpairings = พบการจับคู่เดิมมากกว่า 1 รายการ
+
+linux.terminal.state.stoppedbyitself = ตัวประมวลผลหยุดไปเอง
+
+linux.terminal.takeover.stillrunning = solstone สำหรับ { $literal1 } ยังทำงานอยู่
+
+linux.terminal.takeover.stillstopping = solstone สำหรับ { $literal1 } ยังกำลังหยุดอยู่
+
+linux.terminal.takeover.wouldnotstop = solstone สำหรับ { $literal1 } ไม่ยอมหยุด
