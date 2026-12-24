@@ -1210,7 +1210,7 @@ linux.folders.photos.unavailablecount = { $count ->
    *[other] { $display } foto tidak tersedia
 }
 
-linux.folders.photos.useselection = pilih foto bersama jurnal Anda
+linux.folders.photos.useselection = pilih foto dengan jurnal Anda
 
 linux.folders.photos.useselectionoff = foto yang sudah ada tetap seperti adanya. mengaktifkan ini hanya berlaku untuk foto baru yang ditambahkan ke depannya.
 
@@ -1744,7 +1744,7 @@ linux.import.filenotread = ini tidak dapat dibaca. tambahkan lagi
 
 linux.import.filetoolarge = lebih besar dari yang diterima jurnal Anda
 
-linux.import.fileunreadable = salinan di perangkat ini tidak dapat dibaca lagi. keluarkan salinan itu lalu pilih file lagi.
+linux.import.fileunreadable = salinan di perangkat ini tidak dapat dibaca lagi. hapus salinan itu lalu pilih file lagi.
 
 linux.import.held = tidak masuk ke jurnal Anda saat ini. masing-masing menyebutkan alasannya.
 
@@ -1934,7 +1934,7 @@ linux.journalmark.markwordsyougavedon = kata tanda yang Anda berikan tidak cocok
 
 linux.journalmark.markwordsyougavedon2 = kata tanda yang Anda berikan tidak cocok dengan tanda jurnal.
 
-linux.journalmark.notchangedcurrentpairingstays = tidak diubah. pemasangan Anda saat ini tetap digunakan. tidak ada yang disimpan komputer ini yang masuk ke jurnal tersebut melalui tautan ini.
+linux.journalmark.notchangedcurrentpairingstays = tidak diubah. pemasangan Anda saat ini tetap digunakan. tidak satu pun yang disimpan komputer ini masuk ke jurnal tersebut melalui tautan ini.
 
 linux.journalmark.notpairedgetfreshpairing = belum dipasangkan. dapatkan tautan pemasangan baru dari jurnal Anda dan pasangkan komputer ini.
 
@@ -1976,9 +1976,9 @@ linux.metadata.service = aplikasi solstone untuk Linux
 
 linux.notification.copied = disalin
 
-linux.notification.screenelementsmissing = penerimaan layar tidak dapat dimulai: { $literal1 } kehilangan { $elements }. instal plugin { $literal1 } { $literal2 }, good, dan base dengan pengelola paket Anda, lalu pilih coba lagi di halaman layar.
+linux.notification.screenelementsmissing = penerimaan layar tidak dapat dimulai: { $literal1 } tidak memiliki { $elements }. instal plugin { $literal1 } { $literal2 }, good, dan base dengan pengelola paket Anda, lalu pilih coba lagi di halaman layar.
 
-linux.notification.screenelementsmissingx11 = penerimaan layar tidak dapat dimulai: { $literal1 } kehilangan { $elements }. instal plugin { $literal1 } good dan base dengan pengelola paket Anda, lalu pilih coba lagi di halaman layar.
+linux.notification.screenelementsmissingx11 = penerimaan layar tidak dapat dimulai: { $literal1 } tidak memiliki { $elements }. instal plugin { $literal1 } good dan base dengan pengelola paket Anda, lalu pilih coba lagi di halaman layar.
 
 linux.pair.abandon = mulai pemasangan dari awal?
 
@@ -2002,7 +2002,7 @@ linux.pair.details = tanda lengkap
 
 linux.pair.disconnect = putuskan koneksi komputer ini
 
-linux.pair.disconnectbody = yang sudah sampai di jurnal Anda tetap di sana. tidak ada lagi dari komputer ini yang masuk ke jurnal Anda, dan apa pun yang masih menunggu masuk ke jurnal yang Anda pasangkan berikutnya. jurnal Anda mungkin masih mencantumkan komputer ini sampai Anda mengeluarkannya di sana.
+linux.pair.disconnectbody = yang sudah sampai di jurnal Anda tetap di sana. tidak ada lagi dari komputer ini yang masuk ke jurnal Anda, dan apa pun yang masih menunggu akan masuk ke jurnal yang Anda pasangkan berikutnya. jurnal Anda mungkin masih mencantumkan komputer ini sampai Anda mengeluarkannya di sana.
 
 linux.pair.disconnectfailed = tidak dapat menyelesaikan pemutusan koneksi komputer ini. mulai ulang aplikasi solstone dan periksa pemasangan Anda.
 
@@ -2026,7 +2026,7 @@ linux.pair.interrupted = pemasangan berhenti sebelum Anda dapat memeriksa tandan
 
 linux.pair.invalid = tautan pemasangan ini tidak akan berfungsi. dapatkan tautan baru dari jurnal Anda.
 
-linux.pair.keep = simpan upaya ini
+linux.pair.keep = pertahankan upaya ini
 
 linux.pair.keeppaired = tetap dipasangkan
 
@@ -2036,7 +2036,7 @@ linux.pair.local = pasangkan dengan jurnal di komputer ini?
 
 linux.pair.localcheck = periksa tanda di tampilan jaringan jurnal Anda sebelum memasangkan.
 
-linux.pair.localfail = tidak dapat memverifikasi jurnal di komputer ini. buka jurnal Anda di bawah akun komputer yang sama lalu coba lagi.
+linux.pair.localfail = tidak dapat memverifikasi jurnal di komputer ini. buka jurnal Anda dengan akun komputer yang sama lalu coba lagi.
 
 linux.pair.localmismatch = jurnal di komputer ini tidak cocok dengan tautan pemasangan. mulai lagi dari jurnal Anda.
 
@@ -2048,7 +2048,7 @@ linux.pair.onemorestepcheckyourjournalsmarkyourjournal = satu langkah lagi: peri
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = satu langkah lagi: periksa tanda jurnal Anda.{ $ws1 }{ $ws2 }tanda jurnal Anda: tidak tersedia saat ini{ $ws1 }{ $ws1 }tidak dapat memverifikasi.{ $ws1 }komputer ini tidak dapat menentukan tanda jurnal Anda, jadi tidak ada yang dapat dibandingkan. { $literal3 } hanya jika Anda yakin tautan itu berasal dari jurnal Anda.{ $ws1 }ketik { $literal3 } untuk tetap memasangkan, atau { $literal4 } untuk berhenti:{ $ws1 }
 
-linux.pair.pairingcancellednothingthiscomputerhaskeptwen = pemasangan dibatalkan. tidak ada yang disimpan komputer ini yang masuk ke jurnal tersebut melalui tautan ini. dapatkan tautan pemasangan baru dari jurnal Anda dan jalankan penyiapan lagi saat Anda siap.
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = pemasangan dibatalkan. tidak satu pun yang disimpan komputer ini masuk ke jurnal tersebut melalui tautan ini. dapatkan tautan pemasangan baru dari jurnal Anda dan jalankan penyiapan lagi saat Anda siap.
 
 linux.pair.pending = progres Anda ada di perangkat ini. coba lagi untuk menyelesaikan pemasangan.
 
@@ -2062,11 +2062,11 @@ linux.pair.storage = tidak dapat membaca atau menyimpan detail pemasangan di kom
 
 linux.pair.terminal = masukkan tanda lengkap dari tampilan jaringan jurnal Anda. Anda dapat mengetik hanya kata dan angkanya secara berurutan, dengan spasi di antaranya.
 
-linux.pair.themarkwordsyougavedontmatchthejournalsma = kata tanda yang Anda berikan tidak cocok dengan tanda jurnal, jadi komputer ini tidak dipasangkan, dan tidak ada yang disimpannya yang masuk ke jurnal tersebut melalui tautan ini. periksa katanya, dapatkan tautan pemasangan baru dari jurnal Anda, lalu jalankan penyiapan lagi.
+linux.pair.themarkwordsyougavedontmatchthejournalsma = kata tanda yang Anda berikan tidak cocok dengan tanda jurnal, jadi komputer ini tidak dipasangkan, dan tidak satu pun yang disimpannya masuk ke jurnal tersebut melalui tautan ini. periksa katanya, dapatkan tautan pemasangan baru dari jurnal Anda, lalu jalankan penyiapan lagi.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks = komputer ini tidak dapat menentukan tanda jurnal, jadi kata yang Anda berikan tidak dapat dicocokkan. komputer ini tidak dipasangkan, dan tidak ada yang disimpannya yang masuk ke jurnal tersebut melalui tautan ini. dapatkan tautan pemasangan baru dari jurnal Anda dan jalankan penyiapan di terminal untuk memutuskan sendiri.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks = komputer ini tidak dapat menentukan tanda jurnal, jadi kata yang Anda berikan tidak dapat dicocokkan. komputer ini tidak dipasangkan, dan tidak satu pun yang disimpannya masuk ke jurnal tersebut melalui tautan ini. dapatkan tautan pemasangan baru dari jurnal Anda dan jalankan penyiapan di terminal untuk memutuskan sendiri.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = komputer ini tidak dapat menentukan tanda jurnal, jadi kata yang Anda berikan tidak dapat dicocokkan. menunggu Anda mengonfirmasi tanda jurnal Anda. tidak ada yang menunggu masuk ke jurnal Anda sampai Anda melakukannya. jalankan { $literal1 } di terminal untuk memutuskan sendiri.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = komputer ini tidak dapat menentukan tanda jurnal, jadi kata yang Anda berikan tidak dapat dicocokkan. menunggu Anda mengonfirmasi tanda jurnal Anda. yang sedang menunggu tidak akan masuk ke jurnal Anda sampai Anda melakukannya. jalankan { $literal1 } di terminal untuk memutuskan sendiri.
 
 linux.pair.unfinished = pemasangan belum dikonfirmasi
 
@@ -2076,7 +2076,7 @@ linux.pair.unreadable = tidak dapat menampilkan tanda jurnal Anda. coba lagi seb
 
 linux.pair.whenyourereadyrunsolstonelinuxconfirm = saat Anda siap, jalankan: { $literal1 }
 
-linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = Anda menyatakan tanda ini tidak cocok dengan yang ditampilkan jurnal Anda, jadi komputer ini tidak dipasangkan, dan tidak ada yang disimpannya yang masuk ke jurnal tersebut melalui tautan ini. Anda mungkin menempel tautan yang salah, atau ada yang tidak beres. dapatkan tautan pemasangan baru dari jurnal Anda dan jalankan penyiapan lagi, atau kirim email ke { $literal1 } dan kami akan membantu.
+linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = Anda menyatakan tanda ini tidak cocok dengan yang ditampilkan jurnal Anda, jadi komputer ini tidak dipasangkan, dan tidak satu pun yang disimpannya masuk ke jurnal tersebut melalui tautan ini. Anda mungkin menempel tautan yang salah, atau ada yang tidak beres. dapatkan tautan pemasangan baru dari jurnal Anda dan jalankan penyiapan lagi, atau kirim email ke { $literal1 } dan kami akan membantu.
 
 linux.panel.couldnotreachthedesktoptocheckwhatitneeds = tidak dapat terhubung ke desktop untuk memeriksa apa yang diperlukannya
 
@@ -2096,13 +2096,13 @@ linux.panel.errorfailedtocopykwinactivityhelperx = kesalahan: gagal menyalin hel
 
 linux.panel.errornoactivityhelperassetsfoundinx = kesalahan: tidak ada aset helper aktivitas di { $source }
 
-linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } memberi jawaban yang tidak kami ketahui: { $other }
+linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } memberi jawaban yang tidak kami kenali: { $other }
 
 linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } menginstal ekstensi tetapi tidak dapat mengaktifkannya
 
 linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } diatur agar tidak memuat ekstensi, jadi ikon panel tidak dapat kembali dengan cara ini
 
-linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } memerlukan satu ekstensi sebelum ikon panel dapat muncul. ikon itu adalah tempat jeda dan lanjutkan berada.
+linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } memerlukan satu ekstensi sebelum ikon panel dapat muncul. jeda dan lanjutkan ada di ikon itu.
 
 linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } menerima ekstensi tetapi ikon panel belum muncul. jalankan { $literal2 } doctor untuk melihat sampai mana prosesnya.
 
@@ -2118,11 +2118,11 @@ linux.panel.logoutandbackinthenrunthisagain = keluar dari sesi lalu masuk lagi, 
 
 linux.panel.nochangeyoucanrunthisagainanytime = tidak ada perubahan. Anda dapat menjalankannya lagi kapan saja.
 
-linux.panel.noinstalledappindicatorextensiontoturnon = tidak ada ekstensi AppIndicator terinstal untuk diaktifkan
+linux.panel.noinstalledappindicatorextensiontoturnon = tidak ada ekstensi AppIndicator terinstal yang dapat diaktifkan
 
 linux.panel.noteyoumustexplicitlyenabletheextensionorscr = catatan: Anda harus mengaktifkan ekstensi atau skrip secara eksplisit di sesi desktop Anda.
 
-linux.panel.nothingherecansetupapanelicononthisdesktop = tidak ada di sini yang dapat menyiapkan ikon panel di desktop ini.
+linux.panel.nothingherecansetupapanelicononthisdesktop = tidak ada apa pun di sini yang dapat menyiapkan ikon panel di desktop ini.
 
 linux.panel.nothingtodo = tidak ada yang perlu dilakukan.
 
@@ -2167,7 +2167,7 @@ linux.panel.thisdesktopdoesnotallowextensionstobeinstall = desktop ini tidak men
 linux.panelicon.resumed = dilanjutkan.
 
 linux.pill.syncingcount = { $count ->
-   *[other] { $count } menyinkronkan
+   *[other] { $count } sedang disinkronkan
     }
 
 linux.pill.syncinglinger = menyinkronkan
@@ -2210,7 +2210,7 @@ linux.service.homeisnotsetcannotlocateuserservicefiles = HOME tidak disetel; tid
 
 linux.service.invalidservicepid = PID layanan tidak valid
 
-linux.service.loginstartunchanged = tidak dapat mengubah Buka saat Masuk. coba lagi.
+linux.service.loginstartunchanged = tidak dapat mengubah pengaturan buka saat masuk. coba lagi.
 
 linux.service.removed = { $value1 } dihapus
 
@@ -2254,7 +2254,7 @@ linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = jurnal Anda mena
 
 linux.shared.health.unknown = tidak diketahui
 
-linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm tidak dapat menanyakan tanda jurnal Anda di sini. jalankan di terminal, atau berikan dua kata tanda dengan --mark "kata kata".
+linux.shared.pair.confirmcantaskyouaboutyourjournalsmarkhere = confirm tidak dapat menanyakan tanda jurnal Anda di sini. jalankan perintah ini di terminal, atau berikan dua kata tanda dengan --mark "kata kata".
 
 linux.shared.pair.couldntverify = tidak dapat memverifikasi.
 
@@ -2264,13 +2264,13 @@ linux.shared.pair.givethetwowordsofyourjournalsmarklikemark = berikan dua kata t
 
 linux.shared.pair.notpaired = belum dipasangkan.
 
-linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup tidak dapat menanyakan tanda jurnal Anda di sini. jalankan di terminal, atau berikan dua kata tanda dengan --mark "kata kata".
+linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup tidak dapat menanyakan tanda jurnal Anda di sini. jalankan perintah ini di terminal, atau berikan dua kata tanda dengan --mark "kata kata".
 
 linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = dua kata dari tanda yang ditampilkan tampilan jaringan jurnal Anda. diperlukan saat tidak ada terminal untuk bertanya kepada Anda.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = ketik { $literal1 } untuk tetap memasangkan, atau { $literal2 } untuk berhenti:{ $ws3 }
 
-linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = menunggu Anda mengonfirmasi tanda jurnal Anda. tidak ada yang menunggu masuk ke jurnal Anda sampai Anda melakukannya.
+linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = menunggu Anda mengonfirmasi tanda jurnal Anda. yang sedang menunggu tidak akan masuk ke jurnal Anda sampai Anda melakukannya.
 
 linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = tanda jurnal Anda sudah dikonfirmasi. tidak ada yang perlu dilakukan.
 
@@ -2394,7 +2394,7 @@ linux.shell.terminalwaitinglegacy = solstone for { $literal1 } masih terinstal.
 
 linux.shell.tileneedsattention = { $source } perlu perhatian
 
-linux.shell.untilresume = dijeda sampai Anda melanjutkan
+linux.shell.untilresume = dijeda sampai Anda melanjutkannya
 
 linux.shell.withactivity = dengan aktivitas
 
@@ -2454,7 +2454,7 @@ linux.synchealth.ifyourecentlyresetjournal = jika Anda baru saja mengatur ulang 
 
 linux.synchealth.thisislesscertainthan = ini kurang pasti dibandingkan koneksi langsung.
 
-linux.technical.heldnote = item yang ditahan di komputer ini tidak dapat dikirim atau diselesaikan. aplikasi mencoba ulang item yang ditolak dengan sendirinya. keluarkan item di sini hanya jika Anda tidak ingin menyimpannya.
+linux.technical.heldnote = item yang ditahan di komputer ini tidak dapat dikirim atau diselesaikan. aplikasi mencoba ulang item yang ditolak dengan sendirinya. hapus item di sini hanya jika Anda tidak ingin menyimpannya.
 
 linux.technical.removeconfirm = hapus item yang ditahan ini dari komputer ini? tindakan ini tidak dapat diurungkan.
 
@@ -2466,13 +2466,13 @@ linux.terminal.control.bringold = memindahkan yang menunggu
 
 linux.terminal.control.confirmationsolstoneappisnt = { $confirmation } aplikasi solstone tidak berjalan; ini berlaku saat aplikasi dimulai.
 
-linux.terminal.control.couldnotmovesolstonetmux = tidak dapat memindahkan solstone for { $literal1 } ke dalam: { $error }
+linux.terminal.control.couldnotmovesolstonetmux = tidak dapat memindahkan solstone for { $literal1 } ke sini: { $error }
 
 linux.terminal.control.couldnotreachsolstoneapp = tidak dapat terhubung ke aplikasi solstone: { $error }
 
-linux.terminal.control.couldnotrecordmoveyet = tidak dapat mencatat pemindahan: { $error }
+linux.terminal.control.couldnotrecordmoveyet = belum dapat mencatat pemindahan: { $error }
 
-linux.terminal.control.couldnotsavethaterror = tidak dapat menyimpan: { $error }
+linux.terminal.control.couldnotsavethaterror = tidak dapat menyimpannya: { $error }
 
 linux.terminal.control.couldntusefolder = { $ws1 }tidak dapat menggunakan { $folder }: ada yang tidak dapat dibaca di dalamnya
 
@@ -2486,11 +2486,11 @@ linux.terminal.control.ison = terminal aktif.
 
 linux.terminal.control.morethanoneoldpairing = { $ws1 }lebih dari satu pemasangan lama: { $value1 }
 
-linux.terminal.control.moving = memindahkan solstone for tmux ke dalam.
+linux.terminal.control.moving = memindahkan solstone for tmux ke sini.
 
 linux.terminal.control.movingsolstonetmuxneedsok = memindahkan solstone for { $literal1 } memerlukan persetujuan Anda. jalankan ini di terminal, atau tambahkan --yes ke `terminal adopt-{ $literal1 }`.
 
-linux.terminal.control.movingsolstonetmuxphase = { $ws1 }memindahkan solstone for { $literal2 } ke dalam: { $phase }
+linux.terminal.control.movingsolstonetmuxphase = { $ws1 }memindahkan solstone for { $literal2 } ke sini: { $phase }
 
 linux.terminal.control.newterminalhistory = { $ws1 }riwayat terminal baru mulai dari sini, dan yang sudah ada di jurnal Anda tetap ada
 
@@ -2504,7 +2504,7 @@ linux.terminal.control.oldsegmentsheldcount = { $count ->
 
 linux.terminal.control.problem = { $ws1 }masalah: { $value1 }
 
-linux.terminal.control.recordmovingsolstonetmuxcan = catatan pemindahan solstone for { $literal1 } tidak dapat dibaca: { $value1 }. silakan hubungi dukungan, dan jangan hapus.
+linux.terminal.control.recordmovingsolstonetmuxcan = catatan pemindahan solstone for { $literal1 } tidak dapat dibaca: { $value1 }. silakan hubungi dukungan, dan jangan hapus catatan itu.
 
 linux.terminal.control.screenaudiorestartappafter = layar dan audio: mulai ulang aplikasi setelah Anda masuk ke sesi desktop di sini
 
@@ -2532,9 +2532,9 @@ linux.terminal.control.solstoneappdidnotanswer2 = aplikasi solstone tidak menjaw
 
 linux.terminal.control.solstoneappisstartingtry = aplikasi solstone sedang dimulai; coba lagi sebentar lagi.
 
-linux.terminal.control.solstoneappisstillmoving = aplikasi solstone masih memindahkan solstone for { $literal1 } ke dalam; ini selesai dengan sendirinya.
+linux.terminal.control.solstoneappisstillmoving = aplikasi solstone masih memindahkan solstone for { $literal1 } ke sini; ini selesai dengan sendirinya.
 
-linux.terminal.control.solstoneappneedsrestartingbefore = aplikasi solstone perlu dimulai ulang sebelum dapat memindahkan solstone for { $literal1 } ke dalam.
+linux.terminal.control.solstoneappneedsrestartingbefore = aplikasi solstone perlu dimulai ulang sebelum dapat memindahkan solstone for { $literal1 } ke sini.
 
 linux.terminal.control.solstonetmuxhasalreadymoved = solstone for { $literal1 } sudah dipindahkan.
 
@@ -2546,7 +2546,7 @@ linux.terminal.control.solstonetmuxisstillinstalled = solstone for { $literal1 }
 
 linux.terminal.control.stopold = menghentikan aplikasi lama
 
-linux.terminal.control.thismovessolstonetmuxinto = ini memindahkan solstone for { $literal1 } ke aplikasi ini, dan aplikasi itu berhenti untuk selamanya. apa yang masih menunggu masuk ke jurnal Anda melalui aplikasi ini, dan apa pun yang tidak dapat masuk tetap berada di komputer ini. jika aplikasi ini belum dipasangkan, aplikasi ini dipasangkan dengan jurnal yang digunakan solstone for { $literal1 }. pindahkan sekarang? [y/N]
+linux.terminal.control.thismovessolstonetmuxinto = ini memindahkan solstone for { $literal1 } ke aplikasi ini, dan aplikasi itu berhenti untuk selamanya. apa yang masih menunggu di sana akan masuk ke jurnal Anda melalui aplikasi ini, dan apa pun yang tidak dapat masuk tetap berada di komputer ini. jika aplikasi ini belum dipasangkan, aplikasi ini dipasangkan dengan jurnal yang digunakan solstone for { $literal1 }. pindahkan sekarang? [y/N]
 
 linux.terminal.control.tmux = { $ws1 }{ $literal2 }: { $value1 }
 
@@ -2556,7 +2556,7 @@ linux.terminal.control.tmuxsegmentscount = { $count ->
 
 linux.terminal.control.waitinganswer = { $ws1 }menunggu: { $answer }
 
-linux.terminal.malformedcommand = perintah format salah
+linux.terminal.malformedcommand = format perintah salah
 
 linux.terminal.reason.differentjournal = aplikasi lama menggunakan jurnal yang berbeda
 
@@ -2598,7 +2598,7 @@ linux.terminal.takeover.isnotsolstonetmuxservice = { $value1 } bukan layanan sol
 
 linux.terminal.takeover.stillrunning = solstone for { $literal1 } masih berjalan.
 
-linux.terminal.takeover.stillstopping = solstone for { $literal1 } masih berhenti.
+linux.terminal.takeover.stillstopping = solstone for { $literal1 } masih dalam proses berhenti.
 
 linux.terminal.takeover.wouldnotstop = solstone for { $literal1 } tidak berhenti.
 
@@ -2688,7 +2688,7 @@ linux.welcome.waiting = { $count ->
    *[other] { $formatted } kenangan menunggu
 }
 
-linux.welcome.where = tunjukkan caranya
+linux.welcome.where = tunjukkan di mana
 
 linux.welcome.windows = Windows
 
@@ -2716,7 +2716,7 @@ linux.window.browserdiscarded = dibuang
 
 linux.window.browserdiscardfailed = tidak dapat menyelesaikan pembuangan. yang tersisa masih ada di komputer ini.
 
-linux.window.browserroomfull = ruang untuk halaman browser di komputer ini penuh. tidak ada halaman baru yang masuk sampai halaman yang menunggu masuk ke jurnal Anda atau Anda membuangnya.
+linux.window.browserroomfull = ruang untuk halaman browser di komputer ini penuh. tidak ada halaman baru yang masuk sampai halaman yang sedang menunggu sudah masuk ke jurnal Anda atau Anda membuangnya.
 
 linux.window.browsers = browser
 
@@ -2730,7 +2730,7 @@ linux.window.checkingyourjournal = memeriksa jurnal Anda.
 
 linux.window.choosefiles = pilih file…
 
-linux.window.choosenewdownloadname = pilih nama baru untuk menyimpan file yang sudah ada
+linux.window.choosenewdownloadname = pilih nama baru agar file yang sudah ada tetap tersimpan
 
 linux.window.close = tutup
 
@@ -2804,9 +2804,9 @@ linux.window.screenloginunavailable = tidak dapat memeriksa sesi mana yang berad
 
 linux.window.screenloginunavailabledetail = tidak dapat memeriksa sesi mana yang berada di depan. periksa apakah { $literal1 } berjalan, lalu pilih coba lagi.
 
-linux.window.screenmissingelements = penerimaan layar tidak dapat dimulai: { $literal1 } kehilangan { $elements }. instal plugin { $literal1 } { $literal2 }, good, dan base dengan pengelola paket Anda, lalu pilih coba lagi.
+linux.window.screenmissingelements = penerimaan layar tidak dapat dimulai: { $literal1 } tidak memiliki { $elements }. instal plugin { $literal1 } { $literal2 }, good, dan base dengan pengelola paket Anda, lalu pilih coba lagi.
 
-linux.window.screenmissingelementsx11 = penerimaan layar tidak dapat dimulai: { $literal1 } kehilangan { $elements }. instal plugin { $literal1 } good dan base dengan pengelola paket Anda, lalu pilih coba lagi.
+linux.window.screenmissingelementsx11 = penerimaan layar tidak dapat dimulai: { $literal1 } tidak memiliki { $elements }. instal plugin { $literal1 } good dan base dengan pengelola paket Anda, lalu pilih coba lagi.
 
 linux.window.screenretrying = penerimaan layar tidak dimulai pada percobaan pertama. mencoba lagi sebentar lagi.
 
@@ -2826,11 +2826,11 @@ linux.window.sidebar = bilah samping
 
 linux.window.sofar = sejauh ini
 
-linux.window.somethingyouwereaddingdidntfinish = ada item yang sedang Anda tambahkan belum selesai disimpan. tambahkan lagi.
+linux.window.somethingyouwereaddingdidntfinish = item yang Anda tambahkan tidak selesai disimpan. tambahkan lagi.
 
 linux.window.sources = sumber
 
-linux.window.startatlogin = Buka saat Masuk
+linux.window.startatlogin = buka saat masuk
 
 linux.window.startsatlogin = aplikasi solstone dimulai saat Anda masuk ke sesi di komputer ini.
 
@@ -3009,7 +3009,7 @@ linux.window.takeoutphotos.details.suppressed = { $count ->
 }
 
 linux.window.takeoutphotos.details.unreadable = { $count ->
-   *[other] { $display } item tidak dapat dibaca dilewati
+   *[other] { $display } item yang tidak dapat dibaca dilewati
 }
 
 linux.window.takeoutphotos.details.unsupported = { $count ->
@@ -3020,7 +3020,7 @@ linux.window.takeoutphotos.discovery.a11y.scanphotos = tinjau dan pindai foto da
 
 linux.window.takeoutphotos.discovery.action.scanphotos = pindai foto…
 
-linux.window.takeoutphotos.discovery.guarantee = memindai di tempatnya. seluruh arsip tidak disalin, hanya foto berkesan yang masuk, dan ekspor Anda tetap menjadi salinan utama.
+linux.window.takeoutphotos.discovery.guarantee = dipindai di tempatnya. seluruh arsip tidak disalin, hanya foto berkesan yang masuk, dan ekspor Anda tetap menjadi salinan utama.
 
 linux.window.takeoutphotos.discovery.kindphotos = kemungkinan ekspor Google Foto
 
@@ -3056,13 +3056,13 @@ linux.window.takeoutphotos.failed.archive.bodypartial = satu atau beberapa bagia
 
 linux.window.takeoutphotos.failed.archive.heading = tidak dapat membaca arsip ini
 
-linux.window.takeoutphotos.failed.encrypted.body = aplikasi solstone tidak dapat memindai arsip yang dilindungi kata sandi. ekstrak terlebih dahulu dan pilih foldernya saja. tidak ada yang disalin.
+linux.window.takeoutphotos.failed.encrypted.body = aplikasi solstone tidak dapat memindai arsip yang dilindungi kata sandi. ekstrak arsip itu terlebih dahulu dan pilih foldernya saja. tidak ada yang disalin.
 
 linux.window.takeoutphotos.failed.encrypted.heading = tidak dapat membaca arsip terenkripsi
 
-linux.window.takeoutphotos.failed.folder.body = aplikasi solstone tidak dapat menyelesaikan pembacaan folder ini. periksa bahwa folder berisi file lokal yang dapat dibaca tanpa pintasan, alias, atau placeholder hanya cloud, lalu coba lagi. tidak ada yang disalin.
+linux.window.takeoutphotos.failed.folder.body = aplikasi solstone tidak dapat menyelesaikan pembacaan folder ini. pastikan folder berisi file lokal yang dapat dibaca tanpa pintasan, alias, atau placeholder khusus cloud, lalu coba lagi. tidak ada yang disalin.
 
-linux.window.takeoutphotos.failed.folder.bodypartial = aplikasi solstone tidak dapat menyelesaikan pembacaan folder ini. periksa bahwa folder berisi file lokal yang dapat dibaca tanpa pintasan, alias, atau placeholder hanya cloud, lalu pindai ulang untuk memasukkan foto yang tersisa. ekspor Anda tetap di tempatnya.
+linux.window.takeoutphotos.failed.folder.bodypartial = aplikasi solstone tidak dapat menyelesaikan pembacaan folder ini. pastikan folder berisi file lokal yang dapat dibaca tanpa pintasan, alias, atau placeholder khusus cloud, lalu pindai ulang untuk memasukkan foto yang tersisa. ekspor Anda tetap di tempatnya.
 
 linux.window.takeoutphotos.failed.folder.heading = tidak dapat membaca folder ekspor ini
 
@@ -3076,39 +3076,39 @@ linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } eks
 
 linux.window.takeoutphotos.failed.generic.heading = tidak dapat menyelesaikan impor foto Google Takeout
 
-linux.window.takeoutphotos.failed.limit.body = ekspor ini memiliki lebih banyak file atau data daripada yang dapat ditangani satu impor di tempatnya. minta ekspor lengkap yang lebih kecil dari Google Takeout daripada menghilangkan bagian bernomor. tidak ada yang disalin.
+linux.window.takeoutphotos.failed.limit.body = ekspor ini memiliki lebih banyak file atau data daripada yang dapat ditangani satu impor di tempatnya. minta ekspor lengkap dari Google Takeout yang cakupannya lebih sempit, jangan menghilangkan bagian bernomor. tidak ada yang disalin.
 
-linux.window.takeoutphotos.failed.limit.bodypartial = ekspor ini melampaui batas untuk satu impor di tempatnya. minta ekspor lengkap yang lebih kecil dari Google Takeout daripada menghilangkan bagian bernomor. ekspor Anda tetap di tempatnya.
+linux.window.takeoutphotos.failed.limit.bodypartial = ekspor ini melampaui batas untuk satu impor di tempatnya. minta ekspor lengkap dari Google Takeout yang cakupannya lebih sempit, jangan menghilangkan bagian bernomor. ekspor Anda tetap di tempatnya.
 
 linux.window.takeoutphotos.failed.limit.heading = ekspor terlalu besar untuk diimpor sekaligus
 
-linux.window.takeoutphotos.failed.limittgz.body = ekspor TGZ ini melampaui batas untuk impor TGZ. ekstrak terlebih dahulu dan pilih foldernya, atau minta ZIP atau ekspor lengkap yang lebih kecil dari Google Takeout. tidak ada yang disalin.
+linux.window.takeoutphotos.failed.limittgz.body = ekspor TGZ ini melampaui batas untuk impor TGZ. ekstrak terlebih dahulu dan pilih foldernya, atau minta ekspor ZIP atau ekspor lengkap dari Google Takeout yang cakupannya lebih sempit. tidak ada yang disalin.
 
-linux.window.takeoutphotos.failed.limittgz.bodypartial = ekspor TGZ ini melampaui batas untuk impor TGZ. ekstrak terlebih dahulu dan pilih foldernya, atau minta ZIP atau ekspor lengkap yang lebih kecil dari Google Takeout untuk memasukkan foto yang tersisa. ekspor Anda tetap di tempatnya.
+linux.window.takeoutphotos.failed.limittgz.bodypartial = ekspor TGZ ini melampaui batas untuk impor TGZ. ekstrak terlebih dahulu dan pilih foldernya, atau minta ekspor ZIP atau ekspor lengkap dari Google Takeout yang cakupannya lebih sempit untuk memasukkan foto yang tersisa. ekspor Anda tetap di tempatnya.
 
 linux.window.takeoutphotos.failed.limittgz.heading = ekspor terlalu besar untuk impor TGZ
 
-linux.window.takeoutphotos.failed.space.body = kosongkan ruang tempat jurnal Anda disimpan, lalu mulai lagi. ekspor Anda tetap di tempatnya.
+linux.window.takeoutphotos.failed.space.body = kosongkan ruang di tempat jurnal Anda disimpan, lalu mulai lagi. ekspor Anda tetap di tempatnya.
 
-linux.window.takeoutphotos.failed.space.bodypartial = kosongkan ruang tempat jurnal Anda disimpan, lalu pindai ulang ekspor Anda yang tidak berubah untuk memasukkan sisanya. ekspor Anda tetap di tempatnya.
+linux.window.takeoutphotos.failed.space.bodypartial = kosongkan ruang di tempat jurnal Anda disimpan, lalu pindai ulang ekspor Anda yang tidak berubah untuk memasukkan sisanya. ekspor Anda tetap di tempatnya.
 
 linux.window.takeoutphotos.failed.space.heading = ruang tidak cukup untuk jurnal Anda
 
 linux.window.takeoutphotos.heading = foto Google Takeout
 
-linux.window.takeoutphotos.how.b1 = aplikasi solstone membaca secara lokal tanggal foto, lokasi, favorit, serta apakah item adalah tangkapan layar, dibagikan, atau berada di tong sampah dari bagian ZIP atau TGZ Anda atau folder ekspor yang sudah diekstrak.
+linux.window.takeoutphotos.how.b1 = dari bagian ZIP atau TGZ Anda atau folder ekspor yang sudah diekstrak, aplikasi solstone membaca secara lokal tanggal foto, lokasi, favorit, serta apakah item adalah tangkapan layar, dibagikan, atau berada di tong sampah.
 
 linux.window.takeoutphotos.how.b2 = jurnal Anda memilih foto berkesan mana yang termasuk dalam hari-hari Anda hanya dari detail tersebut; jalur file, nama file, nama album, dan daftar orang tetap berada di komputer ini.
 
 linux.window.takeoutphotos.how.b3 = tidak ada gambar foto yang masuk ke jurnal Anda sampai Anda mengonfirmasi, dan setelah itu hanya salinan kecil dari foto yang dipilih yang masuk.
 
-linux.window.takeoutphotos.how.b4 = foto bersama tidak disertakan kecuali Anda menandainya sebagai favorit.
+linux.window.takeoutphotos.how.b4 = foto yang dibagikan tidak disertakan kecuali Anda menandainya sebagai favorit.
 
 linux.window.takeoutphotos.how.b5 = versi ini membaca foto JPEG dan PNG; video dilewati, dan format foto lain seperti HEIC dilewati dan dihitung.
 
 linux.window.takeoutphotos.how.b6 = arsip TGZ memerlukan putaran pembacaan lokal kedua untuk foto yang dipilih setelah Anda mengonfirmasi.
 
-linux.window.takeoutphotos.how.b7 = placeholder hanya cloud tidak diunduh, dan ini tidak pernah masuk ke Google atau terus memeriksa ekspor Anda dengan sendirinya.
+linux.window.takeoutphotos.how.b7 = placeholder khusus cloud tidak diunduh, dan ini tidak pernah masuk ke Google atau terus memeriksa ekspor Anda dengan sendirinya.
 
 linux.window.takeoutphotos.how.trigger = cara pemindaian bekerja
 
@@ -3130,7 +3130,7 @@ linux.window.takeoutphotos.interrupted.missingbody = hubungkan kembali drive ata
 
 linux.window.takeoutphotos.interrupted.missingheading = tidak dapat melanjutkan · ekspor tidak ditemukan
 
-linux.window.takeoutphotos.interrupted.offlineautobody = dilanjutkan secara otomatis jika jurnal Anda terhubung kembali sebelum proses ini kedaluwarsa; jika tidak, Anda dapat memindai ulang ekspor Anda yang tidak berubah untuk menyelesaikan.
+linux.window.takeoutphotos.interrupted.offlineautobody = dilanjutkan secara otomatis jika jurnal Anda terhubung kembali sebelum proses ini kedaluwarsa; jika tidak, Anda dapat memindai ulang ekspor Anda yang tidak berubah untuk menyelesaikannya.
 
 linux.window.takeoutphotos.interrupted.offlineautoheading = dijeda · menunggu jurnal Anda
 
@@ -3160,7 +3160,7 @@ linux.window.takeoutphotos.interrupted.scanbody = tidak ada yang masuk ke jurnal
 
 linux.window.takeoutphotos.interrupted.scanheading = pemindaian tidak selesai
 
-linux.window.takeoutphotos.issue.cloud.body = aplikasi solstone tidak akan membuka placeholder hanya cloud agar tidak memicu unduhan. unduh seluruh ekspor secara lokal terlebih dahulu, lalu pilih lagi.
+linux.window.takeoutphotos.issue.cloud.body = aplikasi solstone tidak akan membuka placeholder khusus cloud agar tidak memicu unduhan. unduh seluruh ekspor secara lokal terlebih dahulu, lalu pilih lagi.
 
 linux.window.takeoutphotos.issue.cloud.heading = { $count ->
    *[other] { $display } file belum diunduh ke komputer ini
@@ -3178,7 +3178,7 @@ linux.window.takeoutphotos.issue.location.body = pilih file atau folder di drive
 
 linux.window.takeoutphotos.issue.location.heading = lokasi ekspor tidak didukung
 
-linux.window.takeoutphotos.issue.mixed.body = pilih bagian ZIP atau TGZ bernomor yang berbeda dari satu ekspor Google Takeout.
+linux.window.takeoutphotos.issue.mixed.body = dari satu ekspor Google Takeout, pilih bagian ZIP atau TGZ bernomor yang berbeda-beda.
 
 linux.window.takeoutphotos.issue.mixed.heading = bagian ini tidak dapat dipindai bersama
 
@@ -3192,7 +3192,7 @@ linux.window.takeoutphotos.issue.pickerlimit.body = Anda dapat memilih hingga 12
 
 linux.window.takeoutphotos.issue.pickerlimit.heading = terlalu banyak bagian arsip dipilih sekaligus
 
-linux.window.takeoutphotos.issue.unreadable.body = aplikasi solstone tidak dapat membuka ekspor lokal ini. periksa bahwa file dapat dibaca di drive lokal lalu coba lagi. tidak ada yang disalin.
+linux.window.takeoutphotos.issue.unreadable.body = aplikasi solstone tidak dapat membuka ekspor lokal ini. periksa apakah file dapat dibaca di drive lokal lalu coba lagi. tidak ada yang disalin.
 
 linux.window.takeoutphotos.issue.unreadable.heading = tidak dapat membaca yang Anda pilih
 
@@ -3257,7 +3257,7 @@ linux.window.takeoutphotos.scan.selectingdetail = jurnal Anda memilih foto mana 
 linux.window.takeoutphotos.scan.selectingheading = memilih foto berkesan bersama jurnal Anda…
 
 linux.window.takeoutphotos.scan.unreadableskipped = { $count ->
-   *[other] { $display } item tidak dapat dibaca dilewati
+   *[other] { $display } item yang tidak dapat dibaca dilewati
 }
 
 linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
@@ -3301,7 +3301,7 @@ linux.window.takeoutphotos.transfer.progressfinished = { $count ->
 linux.window.takeoutphotos.transfer.tgznote = membaca foto yang dipilih dari arsip TGZ Anda secara lokal.
 
 linux.window.takeoutphotos.transfer.unreadableskipped = { $count ->
-   *[other] { $display } item tidak dapat dibaca dilewati selama pemindaian.
+   *[other] { $display } item yang tidak dapat dibaca dilewati selama pemindaian.
 }
 
 linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->
