@@ -2937,6 +2937,10 @@ fn make_pane() -> BuiltPane {
     last_head.add_css_class("sol-faint");
     last_head.set_width_chars(14);
     last_head.set_xalign(1.0);
+    // One width for the column, however long the language's "2 min ago" is, so the
+    // totals beside it line up.
+    let last_column = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
+    last_column.add_widget(&last_head);
     head.append(&sources);
     head.append(&so_far_head);
     head.append(&last_head);
@@ -2978,6 +2982,7 @@ fn make_pane() -> BuiltPane {
     let mut facts = Vec::new();
     for (_, name, glyph) in rows {
         let (row, so_far, last) = source_row(name, glyph);
+        last_column.add_widget(&last);
         status.append(&row);
         facts.push(FactWidgets { row, so_far, last });
     }
@@ -3889,6 +3894,7 @@ fn source_row(name: &str, glyph: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
     title.set_halign(gtk::Align::Start);
     title.set_hexpand(true);
     title.set_xalign(0.0);
+    title.set_wrap(true);
     // The pane never widens for a value: a long one wraps (`10` over `screenshots`).
     let so_far = gtk::Label::new(Some(text!("linux.window.nothingyet")));
     so_far.add_css_class("sol-ink");
