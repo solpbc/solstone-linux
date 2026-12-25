@@ -3856,6 +3856,7 @@ dependencies = [
  "libpulse-binding",
  "native-browser-frame",
  "notify-rust",
+ "num-format",
  "open",
  "proc-macro2",
  "rcgen",

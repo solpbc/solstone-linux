@@ -1773,7 +1773,7 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
                     "linux.cli.cachesummary",
                     "segments" => count_line("linux.cli.cachesegments", stats.segment_count),
                     "days" => count_line("linux.cli.cachedays", stats.day_count),
-                    "size" => format!("{:.1}", stats.size_mb),
+                    "size" => crate::shell_model::decimal(stats.size_mb, 1),
                 ),
             )?;
             if stats.incomplete_count != 0 {

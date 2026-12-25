@@ -6,6 +6,7 @@
 
 use jiff::ZonedDateTime;
 use jiff::civil::Date;
+use num_format::{Locale, ToFormattedString};
 use solstone_i18n::{message, text};
 
 use crate::browser::status::RUNNING_STALE_MS;
@@ -1015,19 +1016,25 @@ fn format_count(total: u64, id: &str) -> String {
     )
 }
 
-/// English grouping. The locked phrases are English, so this does not follow
-/// the process locale.
+/// Separators follow the language of the words around the number, which is not always
+/// the process locale: "1,843" is under two in the languages that write 1.843.
+fn number_locale(tag: &str) -> Locale {
+    let language = tag.split('-').next().unwrap_or(tag);
+    Locale::from_name(tag)
+        .or_else(|_| Locale::from_name(language))
+        .unwrap_or(Locale::en)
+}
+
 pub fn grouped(n: u64) -> String {
-    let raw = n.to_string();
-    let mut out = String::new();
-    for (index, ch) in raw.char_indices() {
-        let remaining = raw.len() - index;
-        if index > 0 && remaining.is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
+    n.to_formatted_string(&number_locale(solstone_i18n::locale()))
+}
+
+pub fn decimal_mark() -> &'static str {
+    number_locale(solstone_i18n::locale()).decimal()
+}
+
+pub fn decimal(value: f64, places: usize) -> String {
+    format!("{value:.places$}").replace('.', decimal_mark())
 }
 
 #[must_use]
@@ -1179,9 +1186,9 @@ pub fn format_transfer_bytes(bytes: u64) -> String {
     } else if bytes < 1024 * 1024 {
         message!("linux.import.sizekb", "size" => format!("{:.0}", bytes as f64 / KIB))
     } else if bytes < 1024 * 1024 * 1024 {
-        message!("linux.import.sizemb", "size" => format!("{:.1}", bytes as f64 / MIB))
+        message!("linux.import.sizemb", "size" => decimal(bytes as f64 / MIB, 1))
     } else {
-        message!("linux.import.sizegb", "size" => format!("{:.1}", bytes as f64 / GIB))
+        message!("linux.import.sizegb", "size" => decimal(bytes as f64 / GIB, 1))
     }
 }
 
@@ -2019,14 +2026,14 @@ pub mod discovery_model {
             if (v - v.round()).abs() < 0.005 {
                 format!("{} GiB", v.round() as u64)
             } else {
-                format!("{v:.1} GiB")
+                format!("{} GiB", super::decimal(v, 1))
             }
         } else if b >= MIB {
             let v = b / MIB;
             if v >= 10.0 || (v - v.round()).abs() < 0.05 {
                 format!("{} MiB", v.round() as u64)
             } else {
-                format!("{v:.1} MiB")
+                format!("{} MiB", super::decimal(v, 1))
             }
         } else if b >= KIB {
             format!("{} KiB", (b / KIB).round().max(1.0) as u64)
@@ -2989,6 +2996,20 @@ pub fn obsidian_discovery_body(vault_names: &[&str]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn numbers_take_the_separators_of_their_language() {
+        for (tag, count, mark) in [
+            ("en-US", "1,843", "."),
+            ("es-419", "1,843", "."),
+            ("id", "1.843", ","),
+            ("pt-BR", "1.843", ","),
+        ] {
+            let locale = number_locale(tag);
+            assert_eq!(1843.to_formatted_string(&locale), count, "{tag}");
+            assert_eq!(locale.decimal(), mark, "{tag}");
+        }
+    }
 
     #[test]
     fn offline_line_never_leaves_the_pill_blank() {

@@ -528,7 +528,10 @@ pub fn format_byte_size(bytes: u64) -> String {
         } else {
             format!("{value:.2}")
         };
-        let trimmed = raw.trim_end_matches('0').trim_end_matches('.');
+        let trimmed = raw
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .replace('.', crate::shell_model::decimal_mark());
         format!("{trimmed} {}", UNITS[idx])
     }
 }

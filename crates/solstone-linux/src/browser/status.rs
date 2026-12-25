@@ -90,7 +90,7 @@ fn size(bytes: u64) -> String {
     if bytes < 1024 * 1024 {
         message!("linux.browser.status.n0kb", "value1" => format!("{:.0}", (bytes as f64 / 1024.0).ceil()))
     } else {
-        message!("linux.browser.status.n1mb", "value1" => format!("{:.1}", bytes as f64 / (1024.0 * 1024.0)))
+        message!("linux.browser.status.n1mb", "value1" => crate::shell_model::decimal(bytes as f64 / (1024.0 * 1024.0), 1))
     }
 }
 

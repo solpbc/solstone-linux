@@ -157,15 +157,7 @@ pub fn tile_line(doc: &ScreenshotsDocument) -> Option<String> {
 /// A count with the locale's grouping (`2,618`).
 #[must_use]
 pub fn group(count: u64) -> String {
-    let digits = count.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (index, digit) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
+    crate::shell_model::grouped(count)
 }
 
 /// The folder as the page and tile name it: relative to home, with ` › `.

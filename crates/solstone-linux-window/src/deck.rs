@@ -9953,7 +9953,10 @@ fn format_held_bytes(bytes: u64) -> String {
     } else if bytes < 1024 * 1024 {
         format!("{:.0} KB", (bytes as f64 / 1024.0).ceil())
     } else {
-        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+        format!(
+            "{} MB",
+            shell_model::decimal(bytes as f64 / (1024.0 * 1024.0), 1)
+        )
     }
 }
 
