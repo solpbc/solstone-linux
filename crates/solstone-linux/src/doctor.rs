@@ -133,6 +133,39 @@ fn display_check_name(name: &str) -> &str {
     }
 }
 
+/// One line of the table. The first two columns fit the longest severity word and the
+/// longest name in this language, so every row starts them at the same place.
+fn table_row(severity: &str, name: &str, detail: &str) -> String {
+    let width = [
+        Severity::Ok,
+        Severity::Warn,
+        Severity::Fail,
+        Severity::NotApplicable,
+    ]
+    .map(|severity| severity.label().chars().count())
+    .into_iter()
+    .fold(4, usize::max);
+    let registration = text!("linux.doctor.okbrowserregistrationchromechromiumedgeandfir");
+    let name_width = cells(registration).map_or(28, |(_, name, _)| name.chars().count().max(28));
+    format!("{severity:<width$}  {name:<name_width$}  {detail}")
+}
+
+/// The severity, name and detail of a line that arrives as one message.
+fn cells(line: &str) -> Option<(&str, &str, &str)> {
+    let (severity, rest) = line.split_once("  ")?;
+    let (name, detail) = rest.trim_start().split_once("  ")?;
+    Some((severity, name, detail.trim_start()))
+}
+
+/// The browser lines arrive as whole messages padded for English. Pad their
+/// columns again for the words they carry.
+fn realign(line: &str) -> String {
+    cells(line).map_or_else(
+        || line.to_owned(),
+        |(severity, name, detail)| table_row(severity, name, detail),
+    )
+}
+
 pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> i32 {
     let names = [
         "session type",
@@ -186,10 +219,12 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
         };
         let _ = writeln!(
             output,
-            "{:<4}  {:<28}  {}",
-            result.severity.label(),
-            display_check_name(result.name),
-            result.detail
+            "{}",
+            table_row(
+                result.severity.label(),
+                display_check_name(result.name),
+                &result.detail
+            )
         );
         match result.severity {
             Severity::Fail => failures += 1,
@@ -201,7 +236,7 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
         let _ = writeln!(output, "{line}");
     }
     for line in checks.browser() {
-        let _ = writeln!(output, "{line}");
+        let _ = writeln!(output, "{}", realign(&line));
     }
     for line in checks.terminal() {
         let _ = writeln!(output, "{line}");
@@ -804,6 +839,14 @@ mod tests {
         let out = String::from_utf8(out).unwrap();
         assert!(out.starts_with("ok    session type                  detail\n"));
         assert!(out.contains("doctor: 9 checks, 0 failed, 0 warnings"));
+    }
+    #[test]
+    fn a_message_row_takes_the_same_columns_as_a_check_row() {
+        assert_eq!(
+            realign("warn  a name          a detail  with a gap"),
+            table_row("warn", "a name", "a detail  with a gap")
+        );
+        assert_eq!(realign("not a table row"), "not a table row");
     }
     // No Python ancestor: which session capture follows, and why it waits.
     #[test]
