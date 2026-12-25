@@ -3262,6 +3262,49 @@ fn help_status_line() -> gtk::Label {
     label
 }
 
+/// Buttons side by side, on a second line where the window is too narrow for one. In a
+/// plain row they set the page's narrowest width and push the rest of it off screen.
+pub(crate) struct ButtonRow(gtk::FlowBox);
+
+impl ButtonRow {
+    pub(crate) fn new() -> Self {
+        let row = gtk::FlowBox::builder()
+            .accessible_role(gtk::AccessibleRole::Group)
+            .build();
+        row.add_css_class("sol-button-row");
+        row.set_selection_mode(gtk::SelectionMode::None);
+        row.set_halign(gtk::Align::Start);
+        row.set_column_spacing(8);
+        row.set_row_spacing(8);
+        Self(row)
+    }
+
+    pub(crate) fn append(&self, button: &gtk::Button) {
+        let child = gtk::FlowBoxChild::builder()
+            .accessible_role(gtk::AccessibleRole::Presentation)
+            .focusable(false)
+            .child(button)
+            .build();
+        // The keyboard gets stuck at a child that is enabled while its button isn't, and a
+        // hidden button would leave a gap.
+        for property in ["sensitive", "visible"] {
+            button
+                .bind_property(property, &child, property)
+                .sync_create()
+                .build();
+        }
+        self.0.insert(&child, -1);
+    }
+}
+
+impl std::ops::Deref for ButtonRow {
+    type Target = gtk::FlowBox;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
 /// One of the shell's pill buttons.
 fn help_button(text: &str) -> gtk::Button {
     let button = gtk::Button::with_label(text);
@@ -3459,7 +3502,7 @@ fn create_help_page(
         });
     }
 
-    let help_buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let help_buttons = ButtonRow::new();
     for key in solstone_linux::copy::help_action_keys() {
         let button = match key {
             CopyKey::HelpOpen => &open_button,
@@ -3473,7 +3516,7 @@ fn create_help_page(
     container.append(&title);
     container.append(&heading);
     container.append(&intro);
-    container.append(&help_buttons);
+    container.append(&*help_buttons);
     container.append(&help_error);
     container.append(&logs_title);
     container.append(&logs_intro);

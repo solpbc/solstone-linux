@@ -8858,6 +8858,9 @@ window.sol-dark button.sol-glyph,\
 window.sol-dark button.sol-glyph:hover {\
   color: #F6EDE3;\
 }\
+.sol-button-row > flowboxchild {\
+  padding: 0;\
+}\
 button.sol-back, button.sol-back:hover, button.sol-back:active, button.sol-back:checked {\
   background: none;\
   background-image: none;\

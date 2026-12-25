@@ -22,6 +22,7 @@ use std::{
 use crate::deck::{
     MarkKind, apply_mark_kind, fact_row, labeled_button, labeled_group_box, mark_widget,
 };
+use crate::ui::ButtonRow;
 
 const RECENT_DISPLAY_LIMIT: usize = 5;
 
@@ -1016,7 +1017,7 @@ impl ImportPage {
         let default_loc = state.and_then(|s| s.default_location.as_deref());
         let unavail = state.and_then(|s| s.default_unavailable_reason);
 
-        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let actions = ButtonRow::new();
         if let Some(loc) = default_loc.filter(|s| !s.is_empty()) {
             let folder = discovery_model::folder_display_name(loc);
             let folder = if folder.is_empty() {
@@ -1073,7 +1074,7 @@ impl ImportPage {
             choose_btn.connect_clicked(move |_| page.open_discovery_folder_picker());
             actions.append(&choose_btn);
         }
-        self.discovery_card.append(&actions);
+        self.discovery_card.append(&*actions);
 
         let bullets = gtk::Box::new(gtk::Orientation::Vertical, 4);
         for key in [
@@ -1145,7 +1146,7 @@ impl ImportPage {
             discovery_model::DiscoveryPhase::Paused | discovery_model::DiscoveryPhase::Unavailable
         ) {
             let is_cloud = check.reasons.iter().any(|r| r == "cloud");
-            let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let actions = ButtonRow::new();
             if is_repeat {
                 let headline = if is_cloud {
                     message!("linux.import.discovery.pausedcloudheadline", "folder" => folder)
@@ -1273,7 +1274,7 @@ impl ImportPage {
                 });
                 actions.append(&close);
             }
-            block.append(&actions);
+            block.append(&*actions);
             return block;
         }
 
@@ -1282,7 +1283,7 @@ impl ImportPage {
             .last_success
             .and_then(|ts| shell_model::relative_unix_now(ts as f64))
             .unwrap_or_else(|| text!("linux.about.now").to_owned());
-        let header_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let header_actions = ButtonRow::new();
         if is_repeat {
             block.append(&name_label(&message!(
                 "linux.import.discovery.repeatactiveidle",
@@ -1402,7 +1403,7 @@ impl ImportPage {
             close.connect_clicked(move |_| p2.emit_discovery_action("close", Some(cid.clone())));
             header_actions.append(&close);
         }
-        block.append(&header_actions);
+        block.append(&*header_actions);
 
         // Two-step inline switch repeat folder confirmation
         if discovery_switch_confirm_visible(
@@ -1422,7 +1423,7 @@ impl ImportPage {
                 "linux.import.discovery.switchbody",
                 "oldfolder" => old_folder
             )));
-            let sw_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let sw_actions = ButtonRow::new();
             let go = self.discovery_button(
                 text!("linux.import.discovery.switchconfirm"),
                 None,
@@ -1451,7 +1452,7 @@ impl ImportPage {
                 p2.rerender_discovery_local();
             });
             sw_actions.append(&keep);
-            sw.append(&sw_actions);
+            sw.append(&*sw_actions);
             block.append(&sw);
         }
 
@@ -1609,7 +1610,7 @@ impl ImportPage {
                 kind_lbl.add_css_class("sol-faint");
                 drow.append(&kind_lbl);
                 drow.append(&name_label(&row.name));
-                let dactions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                let dactions = ButtonRow::new();
                 let recover = self.discovery_button(
                     text!("linux.import.discovery.actionshowagain"),
                     Some(&message!("linux.import.discovery.a11yrecover", "name" => &row.name)),
@@ -1637,7 +1638,7 @@ impl ImportPage {
                     p2.emit_discovery_action("reveal", Some(rid2.clone()))
                 });
                 dactions.append(&reveal);
-                drow.append(&dactions);
+                drow.append(&*dactions);
                 dlist.append(&drow);
             }
             block.append(&self.discovery_expander(
@@ -1669,7 +1670,7 @@ impl ImportPage {
             } else {
                 message!("linux.import.discovery.repeatoptinmatches", "folder" => folder)
             }));
-            let oactions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let oactions = ButtonRow::new();
             let enable = self.discovery_button(
                 &message!("linux.import.discovery.repeatoptinenable", "folder" => folder),
                 None,
@@ -1698,7 +1699,7 @@ impl ImportPage {
                 p2.rerender_discovery_local();
             });
             oactions.append(&not_now);
-            opt.append(&oactions);
+            opt.append(&*oactions);
             block.append(&opt);
         }
 
@@ -1821,7 +1822,7 @@ impl ImportPage {
             cbody.add_css_class("sol-ink");
             cbox.append(&cbody);
 
-            let cactions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let cactions = ButtonRow::new();
             let go = self.discovery_button(
                 discovery_model::confirmation_primary_label(row),
                 None,
@@ -1845,7 +1846,7 @@ impl ImportPage {
             leave.connect_clicked(move |_| p2.emit_discovery_action("leave", None));
             cactions.append(&leave);
 
-            cbox.append(&cactions);
+            cbox.append(&*cactions);
             rbox.append(&cbox);
         } else {
             let dual_notes = if row.kind == discovery_model::DiscoveryRowKind::TakeoutPhotos
@@ -1855,7 +1856,7 @@ impl ImportPage {
             } else {
                 None
             };
-            let primary_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let primary_row = ButtonRow::new();
             primary_row.set_margin_top(4);
             if discovery_model::row_can_choose(row) {
                 let is_photos = matches!(
@@ -1941,16 +1942,16 @@ impl ImportPage {
 
             if dual_notes.is_some() {
                 let stack = gtk::Box::new(gtk::Orientation::Vertical, 6);
-                let secondary_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                let secondary_row = ButtonRow::new();
                 secondary_row.append(&reveal);
                 secondary_row.append(&dismiss);
-                stack.append(&primary_row);
-                stack.append(&secondary_row);
+                stack.append(&*primary_row);
+                stack.append(&*secondary_row);
                 rbox.append(&stack);
             } else {
                 primary_row.append(&reveal);
                 primary_row.append(&dismiss);
-                rbox.append(&primary_row);
+                rbox.append(&*primary_row);
             }
         }
 
