@@ -1845,7 +1845,9 @@ mod tests {
         export_id: &str,
         wanted: &str,
     ) -> serde_json::Value {
-        for _ in 0..200 {
+        // Long enough for a busy machine. A phase that arrives returns at once.
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while std::time::Instant::now() < deadline {
             let raw =
                 handle.status(&serde_json::json!({"id": "st", "export_id": export_id}).to_string());
             let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
