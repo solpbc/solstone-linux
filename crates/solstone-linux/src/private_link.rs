@@ -2209,6 +2209,25 @@ fn journal_language_headers(head: &RequestHead, language: &str) -> Vec<(String, 
     }
 }
 
+fn locale_tag(language: &str) -> Option<&str> {
+    Some(language.trim()).filter(|tag| {
+        !tag.is_empty()
+            && tag.len() <= 64
+            && tag
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    })
+}
+
+/// The window shows a refused import's reason in the journal's own words, so ask for
+/// them in the app's language.
+fn with_language(request: RequestBuilder, language: &str) -> RequestBuilder {
+    match locale_tag(language) {
+        Some(tag) if tag != "en-US" => request.header("X-Solstone-Locale", tag),
+        _ => request,
+    }
+}
+
 fn streams_journal_response(request: &RequestHead) -> bool {
     (request.method == "POST"
         && matches!(
@@ -4509,13 +4528,7 @@ impl PrivateLinkCapability {
         timeout: Duration,
     ) -> LinkOutcome {
         let mut headers: Vec<(&str, &str)> = Vec::new();
-        if let Some(tag) = locale.map(str::trim).filter(|tag| {
-            !tag.is_empty()
-                && tag.len() <= 64
-                && tag
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
-        }) {
+        if let Some(tag) = locale.and_then(locale_tag) {
             headers.push(("X-Solstone-Locale", tag));
         }
         self.send_optional_bounded(
@@ -4722,8 +4735,12 @@ impl PrivateLinkCapability {
     // Import refusals carry an owner-readable reason. Bound the response while
     // reading it, including when it arrives without a length.
     async fn send_import(&self, builder: RequestBuilder, timeout: Duration) -> LinkOutcome {
-        self.send_import_bounded(builder, timeout, MAX_IMPORT_RESPONSE_BYTES)
-            .await
+        self.send_import_bounded(
+            with_language(builder, solstone_i18n::locale()),
+            timeout,
+            MAX_IMPORT_RESPONSE_BYTES,
+        )
+        .await
     }
 
     async fn send_import_bounded(
@@ -4827,9 +4844,7 @@ impl PrivateLinkCapability {
         let mut guard = tracker.as_ref().map(|t| t.begin());
         let outcome = self
             .try_send_import_bounded(
-                self.inner
-                    .client
-                    .put(url)
+                with_language(self.inner.client.put(url), solstone_i18n::locale())
                     .header(reqwest::header::CONTENT_TYPE, "application/octet-stream")
                     .header(reqwest::header::CONTENT_LENGTH, len.to_string())
                     .header("X-Chunk-Sha256", chunk_sha256)
@@ -8878,6 +8893,25 @@ pub(crate) mod tests {
         assert_eq!(IMPORT_SAVE_TIMEOUT, Duration::from_secs(24 * 60 * 60));
     }
 
+    #[test]
+    fn an_import_request_names_a_language_other_than_english() {
+        for (language, sent) in [
+            ("id", Some("id")),
+            ("en-US", None),
+            ("", None),
+            ("id\r\nX-Injected: 1", None),
+        ] {
+            let request = with_language(
+                reqwest::Client::new().post("http://journal.invalid/app/import/api/start"),
+                language,
+            )
+            .build()
+            .unwrap();
+            let header = request.headers().get("X-Solstone-Locale");
+            assert_eq!(header.map(|value| value.to_str().unwrap()), sent);
+        }
+    }
+
     #[cfg(feature = "full-tests")]
     #[tokio::test]
     async fn import_save_streams_above_segment_cap_and_preserves_refusal() {
@@ -8916,6 +8950,15 @@ pub(crate) mod tests {
         peer.wait_for_requests(1).await;
         let requests = peer.requests();
         assert_eq!(requests[0].path, "/app/import/api/save");
+        let language = solstone_i18n::locale();
+        assert_eq!(
+            requests[0]
+                .headers
+                .iter()
+                .find(|(name, _)| name.eq_ignore_ascii_case("x-solstone-locale"))
+                .map(|(_, value)| value.as_str()),
+            (language != "en-US").then_some(language)
+        );
         assert!(requests[0].body.len() as u64 > length);
         session.shutdown().await.unwrap();
         peer.shutdown().await;
