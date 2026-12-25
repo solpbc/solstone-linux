@@ -2210,6 +2210,8 @@ linux.service.homeisnotsetcannotlocateuserservicefiles = HOME tidak disetel; tid
 
 linux.service.invalidservicepid = PID layanan tidak valid
 
+linux.service.keepsrunningafterlogout = aplikasi solstone tetap berjalan setelah Anda keluar dari sesi, dan ikut mulai saat komputer ini dinyalakan. untuk itu, aplikasi mengaktifkan lingering bagi akun Anda, sehingga layanan latar belakang Anda yang lain juga tetap berjalan. untuk menonaktifkan lingering: { $literal1 }
+
 linux.service.loginstartunchanged = tidak dapat mengubah pengaturan buka saat masuk. coba lagi.
 
 linux.service.removed = { $value1 } dihapus
@@ -2217,6 +2219,8 @@ linux.service.removed = { $value1 } dihapus
 linux.service.servicepidunavailable = PID layanan tidak tersedia
 
 linux.service.servicerestartfailedx = Layanan gagal dimulai ulang: { $error }
+
+linux.service.stopsafterlogout = aplikasi solstone berhenti saat Anda keluar dari sesi di komputer ini, dan setelah dimulai ulang tetap nonaktif sampai Anda masuk ke sesi. agar tetap berjalan: { $literal1 }
 
 linux.service.systemctlcouldnotrestartsolstonelinuxservicex = systemctl tidak dapat memulai ulang { $literal1 }.service:{ $ws2 }{ $value1 }
 
