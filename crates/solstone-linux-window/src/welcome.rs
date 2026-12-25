@@ -672,10 +672,14 @@ pub(crate) fn dashboard() -> gtk::DrawingArea {
             }
             label(117., 181., text!("linux.welcome.demodevices"), ink);
             cr.set_source_rgb(0.91, 0.57, 0.23);
-            bar(133., 207., 103., 32.);
-            label(128., 212., text!("linux.welcome.demopair"), pair_ink);
+            let pair = text!("linux.welcome.demopair");
+            let pair_length = cr
+                .text_extents(pair)
+                .map_or(103., |text| (text.x_advance() - 10.).max(103.));
+            bar(133., 207., pair_length, 32.);
+            label(128., 212., pair, pair_ink);
             if (2.35..3.5).contains(&t) {
-                tap(244., 217.);
+                tap(141. + pair_length, 217.);
             }
         });
     });
