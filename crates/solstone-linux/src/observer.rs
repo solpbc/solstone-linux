@@ -909,13 +909,18 @@ where
         if !screen_changed && screen {
             self.state.audio_start_pending =
                 audio && !self.config.activity_only && self.state.segment_dir.is_some();
+            // Audio starts now too, not at the next tick.
+            if self.state.audio_start_pending && !self.state.paused {
+                return self.tick();
+            }
             self.publish();
             return Ok(());
         }
         // Turning the screen on starts it now, as a launch or a retry does,
         // and says so while it starts, rather than reading idle until the
-        // next tick.
-        let starting = screen && !self.state.paused && !self.config.activity_only;
+        // next tick. Audio alone starts now as well.
+        let live = !self.state.paused && !self.config.activity_only;
+        let starting = screen && live;
         self.state.screen_starting = starting;
         let mut result = self.wait_for_session();
         self.state.activity_alone = false;
@@ -928,6 +933,8 @@ where
             }
             self.state.screen_starting = false;
             self.publish();
+        } else if audio && live && result.is_ok() {
+            result = self.tick();
         }
         result
     }
@@ -1047,6 +1054,8 @@ where
         Ok(())
     }
     fn start_capture(&mut self, target: Mode) -> Result<(), ObserverError> {
+        // A segment that starts with audio has none to line up later.
+        self.state.audio_start_pending = false;
         if self.config.audio_capture
             && let Err(error) = self.backends.audio.ensure_started()
         {
@@ -4464,6 +4473,58 @@ pub(crate) mod tests {
         f.mono.set(f.mono.get() + 5.0);
         f.observer.tick().unwrap();
         assert_eq!(f.starts.get(), 1);
+    }
+
+    #[test]
+    fn turning_audio_on_starts_it_now_beside_the_screen_or_alone() {
+        for screen in [true, false] {
+            let mut f = fixture(false);
+            f.observer.config.desktop_capture = screen;
+            f.observer.config.audio_capture = false;
+            initialize(&mut f);
+            let screens = f.starts.get();
+            assert_eq!(f.observer.backends.audio.opens, 0);
+            f.observer.set_inputs(screen, true).unwrap();
+            // No tick: the switch itself starts it.
+            assert_eq!(f.observer.backends.audio.opens, 1, "screen {screen}");
+            assert!(f.observer.state.segment_dir.is_some());
+            // The screen the owner already shared goes on as it was.
+            assert_eq!((f.starts.get(), f.stops.get()), (screens, 0));
+            f.mono.set(f.mono.get() + 5.0);
+            f.observer.tick().unwrap();
+            assert_eq!(f.observer.backends.audio.opens, 1, "screen {screen}");
+        }
+        // Paused, it waits for the owner to resume.
+        let mut f = fixture(false);
+        f.observer.config.audio_capture = false;
+        initialize(&mut f);
+        f.observer.pause(0);
+        f.observer.set_inputs(true, true).unwrap();
+        assert_eq!(f.observer.backends.audio.opens, 0);
+    }
+
+    #[test]
+    fn audio_turned_on_while_paused_starts_with_the_segment_after_it() {
+        let mut f = fixture(true);
+        install_screen_activity(&mut f, true, true);
+        f.observer.config.audio_capture = false;
+        at(&mut f, 1.0);
+        initialize(&mut f);
+        at(&mut f, 2.0);
+        f.observer.tick().unwrap();
+        // Desktop activity goes on through the pause, in its own segment.
+        assert!(f.observer.state.segment_dir.is_some());
+        f.observer.set_inputs(true, true).unwrap();
+        assert_eq!(f.observer.backends.audio.opens, 0);
+        f.observer.resume();
+        for second in [3.0, 8.0] {
+            at(&mut f, second);
+            f.observer.tick().unwrap();
+        }
+        assert_eq!(f.observer.backends.audio.opens, 1);
+        // Audio was there from this segment's start: no silence goes before it.
+        assert_eq!(f.observer.state.audio_padding, 0);
+        assert!(f.observer.state.frames.is_empty());
     }
 
     #[test]

@@ -5,6 +5,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- when you turn on audio, it now starts right away instead of up to five seconds later, and the audio tile says "checking…" until it's ready. before, the tile said "unavailable" at first, as if something was wrong with your sound.
+- if you turned on audio during a pause that kept desktop activity on, the audio after you resumed could start with a few seconds of silence, which put it out of step with your screen. now it starts in step.
+
 ## [2.0.81] - 2026-12-25
 
 ### Fixed

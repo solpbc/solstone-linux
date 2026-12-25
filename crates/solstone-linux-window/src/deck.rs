@@ -398,6 +398,8 @@ struct DeckState {
     view: Rc<RefCell<View>>,
     seen_report: Rc<Cell<bool>>,
     daemon_up: Rc<Cell<Option<bool>>>,
+    /// When the owner last turned audio on here.
+    audio_asked: Cell<Option<Instant>>,
     selected: Rc<Cell<Option<SelectedPane>>>,
     row: Rc<Cell<ShelfRow>>,
     shelf_open: Rc<Cell<bool>>,
@@ -478,6 +480,9 @@ fn resolve_obsidian_vault_chosen(snap: &ServiceSnap, offline: &OfflineDiskFacts)
 }
 
 const PRESENCE_PROBE_STARTING_INTERVAL: Duration = Duration::from_secs(2);
+/// How long audio that was just turned on may take before it reads as
+/// unavailable: the sound server has to answer, and then the next poll.
+const AUDIO_STARTS_WITHIN: Duration = Duration::from_secs(10);
 const PRESENCE_PROBE_IDLE_INTERVAL: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
@@ -803,6 +808,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             browsers_stale_grace: &mut initial_browser_grace,
             agent_busy: &empty_busy,
             agent_errors: &empty_errors,
+            audio_starting: false,
         },
     )));
     let welcome = (deck_fixture.is_none() && welcome::eligible(&config_now, &view.borrow().intake))
@@ -1187,6 +1193,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         view: Rc::clone(&view),
         seen_report: Rc::clone(&seen_report),
         daemon_up: Rc::clone(&daemon_up),
+        audio_asked: Cell::new(None),
         selected: Rc::clone(&selected),
         row: Rc::clone(&row),
         shelf_open: Rc::clone(&shelf_open),
@@ -5084,6 +5091,9 @@ async fn toggle_owner_switch(state: &Rc<DeckState>, which: OwnerSwitch, on: bool
     if should_start {
         ensure_service_started_for_state(state);
     }
+    if which == OwnerSwitch::Audio && outcome != SwitchSaveOutcome::Failed {
+        state.audio_asked.set(on.then(Instant::now));
+    }
     outcome != SwitchSaveOutcome::Failed
 }
 
@@ -5526,6 +5536,7 @@ fn refresh(state: &Rc<DeckState>) {
                 browsers_stale_grace: &mut rt.browsers_stale_grace,
                 agent_busy: &busy,
                 agent_errors: &errors,
+                audio_starting: audio_starting(state.audio_asked.get(), Instant::now()),
             },
         )
     };
@@ -6937,6 +6948,20 @@ struct ReadViewRuntime<'a> {
     browsers_stale_grace: &'a mut shell_model::BrowserStaleGrace,
     agent_busy: &'a BTreeSet<AgentSessionId>,
     agent_errors: &'a BTreeSet<AgentSessionId>,
+    audio_starting: bool,
+}
+
+/// Audio's word while it is on and the app is running.
+fn live_audio_word(available: bool, starting: bool) -> StateWord {
+    match (available, starting) {
+        (true, _) => StateWord::On,
+        (false, true) => StateWord::Checking,
+        (false, false) => StateWord::Unavailable,
+    }
+}
+
+fn audio_starting(asked: Option<Instant>, now: Instant) -> bool {
+    asked.is_some_and(|at| now.saturating_duration_since(at) < AUDIO_STARTS_WITHIN)
 }
 
 fn read_view(
@@ -6967,10 +6992,8 @@ fn read_view(
         StateWord::Paused
     } else if !live {
         StateWord::Checking
-    } else if snap.audio_available {
-        StateWord::On
     } else {
-        StateWord::Unavailable
+        live_audio_word(snap.audio_available, rt.audio_starting)
     };
     let screen = screen_now(config, app_paused, activity_running, &snap);
     let daemon_up = if snap.reading == ServiceReading::Answering {
@@ -11287,6 +11310,20 @@ mod tests {
     use super::*;
     use solstone_linux::copy::CopyKey;
     use solstone_linux::service::ServicePresence;
+
+    #[test]
+    fn audio_just_turned_on_reads_checking_until_it_is_ready_or_out_of_time() {
+        let asked = Instant::now();
+        let word = |available, after| {
+            live_audio_word(available, audio_starting(Some(asked), asked + after))
+        };
+        assert_eq!(word(false, Duration::ZERO), StateWord::Checking);
+        assert_eq!(word(true, Duration::ZERO), StateWord::On);
+        // Sound that never comes is said, not hidden.
+        assert_eq!(word(false, AUDIO_STARTS_WITHIN), StateWord::Unavailable);
+        // On since before this window opened, or turned on somewhere else.
+        assert!(!audio_starting(None, asked));
+    }
 
     #[test]
     fn a_page_line_for_another_device_breaks_only_after_a_separator() {
