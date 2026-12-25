@@ -561,7 +561,12 @@ impl Inner {
         let slot = self.slot.lock().unwrap_or_else(|p| p.into_inner());
         slot.as_ref()
             .filter(|s| {
-                s.tile_id == tile_id && !s.control.is_closed() && !s.ended.load(Ordering::SeqCst)
+                // A failed open can still hold its receiver while the
+                // dashboard caller already has the answer. Nothing to present.
+                s.tile_id == tile_id
+                    && !s.control.is_closed()
+                    && !s.ended.load(Ordering::SeqCst)
+                    && matches!(*s.outcome.borrow(), None | Some(Answer::Opened))
             })
             .map(|s| (s.control.clone(), Arc::clone(&s.outcome)))
     }

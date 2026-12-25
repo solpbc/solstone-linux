@@ -1993,70 +1993,37 @@ mod tests {
                 .lock()
                 .await;
             let handle = AuthHandle::with_opener(|_| Ok(()), Duration::from_secs(60));
-            let (_, _, port_a) =
-                prepare_fixed_port(&handle, ":1.40", "seed-a", "127.0.0.1", "/cb", None).await;
-            let (_, _, port_b) =
-                prepare_fixed_port(&handle, ":1.40", "seed-b", "127.0.0.1", "/cb", None).await;
-            assert_ne!(port_a, port_b);
-            handle.tear_down().await;
-
-            let h1 = handle.clone();
-            let h2 = handle.clone();
-            let t1 = tokio::spawn(async move {
-                h1.prepare(
-                    ":1.40",
-                    &json!({
-                        "type": "auth.prepare",
-                        "id": "conc-1",
-                        "preferences": [{"mode": "loopback", "host": "127.0.0.1", "path": "/cb", "port": port_a}]
-                    })
-                    .to_string(),
-                )
-                .await
-            });
-            let t2 = tokio::spawn(async move {
-                h2.prepare(
-                    ":1.40",
-                    &json!({
-                        "type": "auth.prepare",
-                        "id": "conc-2",
-                        "preferences": [{"mode": "loopback", "host": "127.0.0.1", "path": "/cb", "port": port_b}]
-                    })
-                    .to_string(),
-                )
-                .await
-            });
-            let (res1, res2) = tokio::join!(t1, t2);
-            let (r1, sid1) = res1.unwrap();
-            let (r2, sid2) = res2.unwrap();
-            let r1: Value = serde_json::from_str(&r1).unwrap();
-            let r2: Value = serde_json::from_str(&r2).unwrap();
-            assert_eq!(r1["outcome"], "ready");
-            assert_eq!(r2["outcome"], "ready");
-            let sid1 = sid1.unwrap();
-            let sid2 = sid2.unwrap();
-
-            // Exactly one session remains active; the displaced listener must already be closed.
-            let active_port = handle
-                .inner
-                .active
-                .lock()
-                .await
-                .as_ref()
-                .unwrap()
-                .bound_port;
-            let (displaced_port, active_sid) = if active_port == port_a {
-                (port_b, sid1)
-            } else {
-                assert_eq!(active_port, port_b);
-                (port_a, sid2)
+            // Claim each port in the competing prepare itself. A seed listener
+            // closed before either task starts leaves its port up for grabs.
+            let prepare = |id: &'static str| {
+                let handle = handle.clone();
+                tokio::spawn(async move {
+                    prepare_fixed_port(&handle, ":1.40", id, "127.0.0.1", "/cb", None).await
+                })
             };
-            assert!(
-                TcpStream::connect(("127.0.0.1", displaced_port))
-                    .await
-                    .is_err(),
-                "displaced concurrent prepare leaked listener on port {displaced_port}"
-            );
+            let (first, second) = tokio::join!(prepare("conc-1"), prepare("conc-2"));
+            let (_, sid1, port1) = first.unwrap();
+            let (_, sid2, port2) = second.unwrap();
+            assert_ne!(sid1, sid2);
+
+            let active = handle.inner.active.lock().await.clone().unwrap();
+            let active_sid = &active.session_id;
+            let (active_port, displaced_port) = if active_sid == &sid1 {
+                (port1, port2)
+            } else {
+                assert_eq!(active_sid, &sid2);
+                (port2, port1)
+            };
+            assert_eq!(active.bound_port, active_port);
+            // A successful rebind to the same port itself proves displacement.
+            if displaced_port != active_port {
+                assert!(
+                    TcpStream::connect(("127.0.0.1", displaced_port))
+                        .await
+                        .is_err(),
+                    "displaced concurrent prepare leaked listener on port {displaced_port}"
+                );
+            }
             assert!(TcpStream::connect(("127.0.0.1", active_port)).await.is_ok());
 
             let cancel: Value = serde_json::from_str(
@@ -2070,6 +2037,7 @@ mod tests {
             )
             .unwrap();
             assert_eq!(cancel["outcome"], "cancelled");
+            assert!(*active.dropped_rx.borrow());
             assert!(
                 TcpStream::connect(("127.0.0.1", active_port))
                     .await

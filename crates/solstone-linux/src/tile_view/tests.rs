@@ -731,6 +731,7 @@ mod live {
     #[derive(Default)]
     struct FakeDesk {
         notices: Mutex<Vec<Notice>>,
+        notified: tokio::sync::Notify,
         opened: Mutex<Vec<String>>,
         hold_records: AtomicBool,
         pending: Mutex<Vec<RecordDestination>>,
@@ -739,6 +740,7 @@ mod live {
     impl Desk for FakeDesk {
         fn notify(&self, notice: Notice) {
             self.notices.lock().unwrap().push(notice);
+            self.notified.notify_one();
         }
         fn open_record(&self, destination: RecordDestination) {
             if self.hold_records.load(Ordering::SeqCst) {
@@ -1039,14 +1041,33 @@ mod live {
             rig.view.open(TILE_A, Entry::Dashboard).await,
             Answer::Unavailable("busy")
         );
+        assert_eq!(rig.posts("/sessions/open").len(), 1);
         assert!(rig.notices().is_empty());
+
+        // Recreate the interval after the dashboard got its answer but
+        // before show dropped its receiver and released the failed slot.
+        let inner = rig.view.inner.as_ref().unwrap();
+        let (control, _controls) = mpsc::unbounded_channel();
+        let (outcome, _) = watch::channel(None);
+        let outcome = Arc::new(outcome);
+        *inner.slot.lock().unwrap() = Some(Slot {
+            generation: inner.generation.fetch_add(1, Ordering::SeqCst) + 1,
+            tile_id: TILE_A.to_owned(),
+            control,
+            ended: Arc::new(AtomicBool::new(false)),
+            window: Arc::new(WindowKill::default()),
+            outcome: Arc::clone(&outcome),
+        });
+        assert!(inner.same_tile(TILE_A).is_some());
+        assert!(settle(&outcome, Answer::Unavailable("busy")));
+        assert!(inner.same_tile(TILE_A).is_none());
         assert_eq!(rig.view.open(TILE_A, Entry::Card).await, Answer::Opened);
-        for _ in 0..200 {
-            if !rig.notices().is_empty() {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
+        tokio::time::timeout(Duration::from_secs(10), rig.desk.notified.notified())
+            .await
+            .expect("a card open should report the second refusal");
+        let requests = rig.posts("/sessions/open");
+        assert_eq!(requests.len(), 2);
+        assert!(requests.iter().all(|request| request.method == "POST"));
         assert_eq!(rig.notices(), vec![Notice::Busy]);
         assert_eq!(rig.launcher.count.load(Ordering::SeqCst), 0);
     }
