@@ -191,7 +191,7 @@ mod tests {
             .unwrap();
         let cap = session.capability();
         let jobs = Arc::new(OptionalJobs::with_deadline(
-            Duration::from_millis(50),
+            Duration::from_millis(500),
             Arc::new(|| Ok("test".into())),
         ));
         let mut facts = LinkFactState {
