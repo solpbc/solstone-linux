@@ -5,6 +5,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.81] - 2026-12-25
+
 ### Fixed
 
 - if a tile failed to open and you tried again right away, the app could ignore the second click. now the app tries again and tells you if your journal is busy.
