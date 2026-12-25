@@ -116,10 +116,11 @@ pub(super) async fn begin(
     Session::from_snapshot(slot, staged.snapshot)?.ok_or(Error::Storage)
 }
 
-#[cfg(all(test, feature = "full-tests"))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use spl_core::pairlink::v2::encode;
+    #[cfg(feature = "full-tests")]
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     const JID: &str = "f30ed159-ef46-8e9c-913f-e49f0fe7d201";
 
@@ -128,6 +129,42 @@ mod tests {
         serde_json::to_vec(&serde_json::json!({"jid":JID,"fragment":link.expose()})).unwrap()
     }
 
+    #[test]
+    fn an_answer_for_another_journal_or_past_this_computer_is_refused() {
+        let body = response(Route::Direct {
+            addresses: vec![Ipv4Addr::LOCALHOST],
+            port: 21000,
+        });
+        assert!(verified_link(&body, JID).is_ok());
+        assert!(matches!(
+            verified_link(&body, "01984d90-3210-7143-b97e-201a446a1661"),
+            Err(Error::DifferentJournal)
+        ));
+        assert!(verified_link(b"{}", JID).is_err());
+        for malformed in ["", "invalid", "01984d90-3210-7143-b97e-201a446a166z"] {
+            let reply =
+                serde_json::to_vec(&serde_json::json!({"jid":malformed,"fragment":""})).unwrap();
+            assert!(matches!(
+                verified_link(&reply, JID),
+                Err(Error::BadInvitation)
+            ));
+            assert_eq!(check_jid(malformed), Err(Error::BadInvitation));
+        }
+        for route in [
+            Route::Direct {
+                addresses: vec![Ipv4Addr::LOCALHOST, Ipv4Addr::new(192, 168, 1, 8)],
+                port: 21000,
+            },
+            Route::Relay(spl_core::pairlink::DEFAULT_RELAY_ORIGIN.to_owned()),
+        ] {
+            assert!(matches!(
+                verified_link(&response(route), JID),
+                Err(Error::BadInvitation)
+            ));
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
     #[tokio::test]
     async fn only_the_connected_peer_can_answer() {
         let uid = rustix::process::geteuid().as_raw();
@@ -163,34 +200,9 @@ mod tests {
         };
         let (result, ()) = tokio::join!(request(client, uid, JID), serve);
         assert!(result.is_ok());
-        assert!(matches!(
-            verified_link(&body, "01984d90-3210-7143-b97e-201a446a1661"),
-            Err(Error::DifferentJournal)
-        ));
-        assert!(verified_link(b"{}", JID).is_err());
-        for malformed in ["", "invalid", "01984d90-3210-7143-b97e-201a446a166z"] {
-            let reply =
-                serde_json::to_vec(&serde_json::json!({"jid":malformed,"fragment":""})).unwrap();
-            assert!(matches!(
-                verified_link(&reply, JID),
-                Err(Error::BadInvitation)
-            ));
-            assert_eq!(check_jid(malformed), Err(Error::BadInvitation));
-        }
-        for route in [
-            Route::Direct {
-                addresses: vec![Ipv4Addr::LOCALHOST, Ipv4Addr::new(192, 168, 1, 8)],
-                port: 21000,
-            },
-            Route::Relay(spl_core::pairlink::DEFAULT_RELAY_ORIGIN.to_owned()),
-        ] {
-            assert!(matches!(
-                verified_link(&response(route), JID),
-                Err(Error::BadInvitation)
-            ));
-        }
     }
 
+    #[cfg(feature = "full-tests")]
     #[tokio::test]
     async fn occupied_or_damaged_slot_never_requests_a_window() {
         let dir = tempfile::tempdir().unwrap();

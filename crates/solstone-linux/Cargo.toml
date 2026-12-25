@@ -61,7 +61,7 @@ roxmltree = "0.21"
 [features]
 spl2 = ["dep:zeroize", "dep:hyper", "dep:hyper-util", "dep:http-body-util"]
 glow = []
-default = ["browser", "glow"]
+default = ["browser", "glow", "spl2"]
 # `browser` is enabled by default for production host mode and registrations;
 # `browser-dev-host` also admits the unpacked development extension, and no
 # release target sets it.

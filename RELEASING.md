@@ -104,8 +104,8 @@ make release-candidate \
   ADVISORY_DESCRIPTOR=<descriptor.json>
 ```
 
-Add `SPL2=1` to build both the app and its window with the new pairing flow.
-The package evidence and candidate ledger record this as `spl2`.
+Every candidate includes the newer pairing flow, in both the app and its window.
+The package evidence and candidate ledger record it as `spl2`.
 
 `make release` delegates to this same target and requires the same variables. There
 is no second native release state machine.

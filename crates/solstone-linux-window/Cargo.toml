@@ -7,7 +7,7 @@ rust-version.workspace = true
 publish = false
 
 [features]
-default = ["glow"]
+default = ["glow", "spl2"]
 glow = ["solstone-linux/glow"]
 spl2 = ["solstone-linux/spl2"]
 # Dev/test-only pseudo-locale support (`en-XA`). Never enabled in release builds.
