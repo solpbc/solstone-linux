@@ -30,6 +30,10 @@ if hashlib.sha256(export_bytes).hexdigest() != "7c4f637d55dc879ba980cde392f4ab5f
 export_contract = json.loads(export_bytes)
 if export_contract["version"] != 2 or export_contract["capability"] != import_contract["capability"]:
     raise SystemExit("unsupported journal export host contract")
+continuity = (here / "continuity-host-contract.json").read_bytes()
+if hashlib.sha256(continuity).hexdigest() != "622dc56be0a31a2b2d47d2842216645e83365c0f1ac95acac3d1fae878e091d0":
+    raise SystemExit("journal continuity host contract differs from its pin")
+words = json.loads(continuity)
 contract = json.loads((here / "host-contract.json").read_bytes())
 if contract["version"] != 1:
     raise SystemExit("unsupported journal host contract")
@@ -64,6 +68,9 @@ with tempfile.TemporaryDirectory() as tmp:
               "EXPORT_CANCEL": export_contract["cancel"],
               "EXPORT_REVEAL": export_contract["reveal"],
               "EXPORT_DEVICE_SPACE": export_contract["deviceSpace"],
+              "CONTINUITY": json.dumps(words),
+              "CONTINUITY_EVENT": words["event"],
+              "READY": words["ready"], "SETTLED": words["settled"], "WAKE": words["wake"],
               "IMPORT_SCRIPT": (here / "import-host.js").read_text()}
     (Path(tmp) / "host-contract.h").write_text("".join(
         f"#define {name} {json.dumps(value)}\n" for name, value in values.items()

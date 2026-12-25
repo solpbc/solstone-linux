@@ -770,12 +770,22 @@ impl SleepInhibit {
     }
 }
 
+// The sandboxed journal window has no access to the system bus. Forward
+// this existing subscription over its private socket, including a late join.
+static SLEEP: std::sync::LazyLock<tokio::sync::watch::Sender<bool>> =
+    std::sync::LazyLock::new(|| tokio::sync::watch::channel(false).0);
+
+pub(crate) fn subscribe() -> tokio::sync::watch::Receiver<bool> {
+    SLEEP.subscribe()
+}
+
 /// Runs for the life of the app. Without `systemd-logind` there is nothing to watch, and
 /// import deliveries still run normally.
 pub(crate) async fn watch(sleep: SleepInhibit, episode: NewEpisode) {
     if let Err(error) = watch_changes(&sleep, &episode).await {
         tracing::debug!(%error, "Sleep events are not watched");
     }
+    SLEEP.send_replace(false);
     sleep.reset_sleeping();
 }
 
@@ -787,6 +797,7 @@ async fn watch_changes(sleep: &SleepInhibit, episode: &NewEpisode) -> zbus::Resu
         let Ok(going_to_sleep) = message.body().deserialize::<bool>() else {
             continue;
         };
+        SLEEP.send_replace(going_to_sleep);
         sleep
             .on_prepare_for_sleep(going_to_sleep, || episode.begin())
             .await;

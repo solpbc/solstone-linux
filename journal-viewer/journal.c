@@ -11,6 +11,9 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <glib/gstdio.h>
 #include "host-contract.h"
 
 typedef struct {
@@ -21,6 +24,9 @@ typedef struct {
     GSocket *refusal_socket;
     GDBusConnection *bus;
     char *nonce;
+    char *session_id;
+    GtkWidget *shield;
+    gboolean locked, sleeping, lock_pending, legacy, committed;
     char *tiles_token;
     char *host_origin;
     char *host_init_script;
@@ -33,6 +39,14 @@ typedef struct {
     char *drop_token;
     int port;
     gboolean pending;
+    int events;
+    guint16 reserved_port;
+    guint64 showing, received;
+    gboolean ready, hidden, covered, crashed, recovering;
+    const char *availability;
+    char *place;
+    GtkWidget *retry;
+    guint deadline;
 } Journal;
 
 static gboolean journal_uri(Journal *journal, GUri *uri)
@@ -53,6 +67,8 @@ static gboolean journal_blob(Journal *journal, const char *url)
     return journal_uri(journal, origin);
 }
 
+static void install_user_scripts(Journal *);
+#include "continuity.c.inc"
 #include "import.c.inc"
 
 static gboolean external_uri(GUri *uri)
@@ -79,6 +95,8 @@ static void open_with_default_handler(const char *url)
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_LANGUAGE");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_NEW_NAME");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_TITLE");
+    g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_OFFLINE");
+    g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_RETRY");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_DATA_DIR");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_CACHE_DIR");
     g_app_info_launch_default_for_uri_async(url, launch, NULL, NULL, NULL);
@@ -132,6 +150,13 @@ static gboolean decide(WebKitWebView *view, WebKitPolicyDecision *decision,
             return TRUE;
         }
         if (webkit_response_policy_decision_is_main_frame_main_resource(response) &&
+            (status == 401 || status == 403)) {
+            webkit_policy_decision_ignore(decision);
+            answer(journal, FALSE);
+            g_main_loop_quit(journal->loop);
+            return TRUE;
+        }
+        if (webkit_response_policy_decision_is_main_frame_main_resource(response) &&
             journal->pending && status >= 500) {
             webkit_policy_decision_ignore(decision);
             answer(journal, FALSE);
@@ -163,12 +188,33 @@ static void loaded(WebKitWebView *view, WebKitLoadEvent event, gpointer data)
 {
     Journal *journal = data;
     if (event == WEBKIT_LOAD_STARTED) {
+        if (journal->ready) cover(journal, TRUE);
+        journal->committed = journal->legacy = FALSE;
         cancel_auth_session(journal);
         journal->document_generation++;
+        journal->showing++;
+        journal->received = 0;
+        journal->ready = FALSE;
+        if (journal->reserved_port) install_user_scripts(journal);
         g_clear_pointer(&journal->document_id, g_free);
         journal->import_ready = FALSE;
         g_clear_object(&journal->drop_files);
         g_clear_pointer(&journal->drop_token, g_free);
+    }
+    if (event == WEBKIT_LOAD_COMMITTED) journal->committed = TRUE;
+    if (event == WEBKIT_LOAD_FINISHED && journal->committed && !journal->ready) {
+        // A different target can belong to a journal that has been downgraded.
+        WebKitWebResource *main = webkit_web_view_get_main_resource(view);
+        WebKitURIResponse *response = main ? webkit_web_resource_get_response(main) : NULL;
+        SoupMessageHeaders *headers = response ? webkit_uri_response_get_http_headers(response) : NULL;
+        const char *type = headers ? soup_message_headers_get_one(headers, "Content-Type") : NULL;
+        journal->legacy = type && !strstr(type, "solstone-continuity=1");
+        if (journal->legacy && journal->covered && !journal->hidden)
+            reveal_after_paint(journal);
+    }
+    if (event == WEBKIT_LOAD_COMMITTED && journal->hidden && !journal->locked && !journal->sleeping) {
+        g_main_loop_quit(journal->loop);
+        return;
     }
     if (event != WEBKIT_LOAD_COMMITTED || !journal->pending)
         return;
@@ -190,23 +236,41 @@ static gboolean failed(WebKitWebView *view, WebKitLoadEvent event, const char *u
 
 static void terminated(WebKitWebView *view, WebKitWebProcessTerminationReason reason, gpointer data)
 {
-    (void)view; (void)reason;
+    (void)view;
     Journal *journal = data;
     cancel_auth_session(journal);
+    if (!journal->pending && journal->ready && journal->place && !journal->recovering &&
+        reason != WEBKIT_WEB_PROCESS_EXCEEDED_MEMORY_LIMIT) {
+        journal->ready = FALSE;
+        journal->showing++;
+        journal->recovering = TRUE;
+        cover(journal, TRUE);
+        if (journal->hidden) journal->crashed = TRUE;
+        else webkit_web_view_load_uri(journal->view, journal->place);
+        return;
+    }
     answer(journal, FALSE);
     g_main_loop_quit(journal->loop);
 }
 
 static gboolean closed(GtkWindow *window, gpointer data)
 {
-    (void)window;
     Journal *journal = data;
+    gboolean keep = journal->ready && !journal->pending && !journal->import_busy &&
+        !webkit_web_view_is_loading(journal->view);
+    if (keep) {
+        journal->hidden = TRUE;
+        cover(journal, TRUE);
+        tell_page(journal, FALSE);
+        tell_app(journal, 'H');
+        gtk_widget_set_visible(GTK_WIDGET(window), FALSE);
+    }
     cancel_auth_session(journal);
     reconcile_imports(journal);
     if (journal->bus)
         g_dbus_connection_flush_sync(journal->bus, NULL, NULL);
-    g_main_loop_quit(journal->loop);
-    return FALSE;
+    if (!keep) g_main_loop_quit(journal->loop);
+    return keep;
 }
 
 static gboolean permission(WebKitWebView *view, WebKitPermissionRequest *request, gpointer unused)
@@ -364,7 +428,9 @@ static gboolean key_pressed(GtkEventControllerKey *controller, guint key, guint 
                             GdkModifierType modifiers, gpointer data)
 {
     (void)controller; (void)code;
-    WebKitWebView *view = data;
+    Journal *journal = data;
+    if (journal->covered) return FALSE;
+    WebKitWebView *view = journal->view;
     modifiers &= gtk_accelerator_get_default_mod_mask();
     if (modifiers == GDK_ALT_MASK && key == GDK_KEY_Left && webkit_web_view_can_go_back(view))
         webkit_web_view_go_back(view);
@@ -489,10 +555,11 @@ static void install_user_scripts(Journal *journal)
     webkit_user_content_manager_add_script(journal->manager, init);
     webkit_user_script_unref(init);
     if (journal->bus && journal->nonce && journal->tiles_token && journal->host_origin) {
-        g_autofree char *source = g_strdup_printf("(%s)(%s,%s,%s,'%s','%s','%s',%s)",
+        g_autofree char *state = journal->reserved_port ? page_state(journal) : g_strdup("null");
+        g_autofree char *source = g_strdup_printf("(%s)(%s,%s,%s,'%s','%s','%s',%s,%s,%s)",
             IMPORT_SCRIPT, IMPORT_CONTRACT, AUTH_CONTRACT, EXPORT_CONTRACT,
             journal->nonce, journal->tiles_token, journal->host_origin,
-            journal->tiles ? "true" : "false");
+            journal->tiles ? "true" : "false", CONTINUITY, state);
         // Match the dynamic loopback port inside the top-document script.
         WebKitUserScript *import = webkit_user_script_new(source,
             WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
@@ -526,6 +593,7 @@ static gboolean create_view(Journal *journal)
         g_signal_connect(manager, "script-message-with-reply-received::journalImport",
             G_CALLBACK(import_message), journal);
         journal->nonce = g_uuid_string_random();
+        journal->session_id = g_uuid_string_random();
         journal->tiles_token = g_uuid_string_random();
         journal->tiles = g_strcmp0(g_getenv("SOLSTONE_JOURNAL_TILES"), "1") == 0;
     }
@@ -542,19 +610,44 @@ static gboolean create_view(Journal *journal)
         "settings", settings, "default-content-security-policy", policy, NULL));
     journal->window = GTK_WINDOW(gtk_window_new());
     g_object_add_weak_pointer(G_OBJECT(journal->window), (gpointer *)&journal->window);
+    if (journal->reserved_port) {
+        watch_desktop(journal);
+    }
     gtk_window_set_default_size(journal->window, 1000, 720);
     g_autofree char *window_title = sanitize_window_title(g_getenv("SOLSTONE_JOURNAL_TITLE"));
     gtk_window_set_title(journal->window, window_title);
     GtkEventController *keys = gtk_event_controller_key_new();
     gtk_event_controller_set_propagation_phase(keys, GTK_PHASE_CAPTURE);
-    g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), journal->view);
+    g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), journal);
     gtk_widget_add_controller(GTK_WIDGET(journal->window), keys);
     GtkDropTarget *drops = gtk_drop_target_new(GDK_TYPE_FILE_LIST, GDK_ACTION_COPY);
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(drops), GTK_PHASE_CAPTURE);
     g_signal_connect(drops, "accept", G_CALLBACK(accept_drop), journal);
     g_signal_connect(drops, "drop", G_CALLBACK(native_drop), journal);
     gtk_widget_add_controller(GTK_WIDGET(journal->view), GTK_EVENT_CONTROLLER(drops));
-    gtk_window_set_child(journal->window, GTK_WIDGET(journal->view));
+    GtkWidget *overlay = gtk_overlay_new();
+    gtk_overlay_set_child(GTK_OVERLAY(overlay), GTK_WIDGET(journal->view));
+    journal->shield = gtk_drawing_area_new();
+    gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(journal->shield), shield_draw, NULL, NULL);
+    gtk_widget_set_visible(journal->shield, journal->hidden);
+    gtk_overlay_add_overlay(GTK_OVERLAY(overlay), journal->shield);
+    journal->retry = gtk_box_new(GTK_ORIENTATION_VERTICAL, 14);
+    GtkWidget *message = gtk_label_new(g_getenv("SOLSTONE_JOURNAL_OFFLINE"));
+    gtk_label_set_wrap(GTK_LABEL(message), TRUE);
+    gtk_label_set_justify(GTK_LABEL(message), GTK_JUSTIFY_CENTER);
+    gtk_widget_set_margin_start(message, 16);
+    gtk_widget_set_margin_end(message, 16);
+    gtk_box_append(GTK_BOX(journal->retry), message);
+    GtkWidget *button = gtk_button_new_with_label(g_getenv("SOLSTONE_JOURNAL_RETRY"));
+    gtk_widget_set_halign(button, GTK_ALIGN_CENTER);
+    gtk_box_append(GTK_BOX(journal->retry), button);
+    gtk_widget_set_halign(journal->retry, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(journal->retry, GTK_ALIGN_CENTER);
+    gtk_widget_set_visible(journal->retry, FALSE);
+    g_signal_connect(button, "clicked", G_CALLBACK(retry_page), journal);
+    gtk_overlay_add_overlay(GTK_OVERLAY(overlay), journal->retry);
+    gtk_window_set_child(journal->window, overlay);
+    g_signal_connect(journal->view, "notify::uri", G_CALLBACK(remember_place), journal);
     g_signal_connect(session, "download-started", G_CALLBACK(download_started), journal);
     g_signal_connect(journal->window, "close-request", G_CALLBACK(closed), journal);
     g_signal_connect(journal->view, "permission-request", G_CALLBACK(permission), journal);
@@ -618,7 +711,7 @@ static gboolean incoming(GIOChannel *channel, GIOCondition condition, gpointer d
             answer(journal, FALSE);
             return G_SOURCE_REMOVE;
         }
-        gtk_window_present(journal->window);
+        show_page(journal);
         if (write(STDOUT_FILENO, "+", 1) != 1) {
             g_main_loop_quit(journal->loop);
             return G_SOURCE_REMOVE;
@@ -651,6 +744,7 @@ static gboolean incoming(GIOChannel *channel, GIOCondition condition, gpointer d
     if (!journal->view && uri)
         journal->port = g_uri_get_port(uri);
     if (!journal_uri(journal, uri) || journal->port <= 0 ||
+        (journal->reserved_port && journal->port != journal->reserved_port) ||
         g_strcmp0(g_uri_get_path(uri), "/_bridge/bootstrap") != 0 ||
         !g_uri_get_query(uri) || g_uri_get_fragment(uri) || journal->pending) {
         g_main_loop_quit(journal->loop);
@@ -665,6 +759,16 @@ static gboolean incoming(GIOChannel *channel, GIOCondition condition, gpointer d
     if (!journal->view && !create_view(journal)) {
         answer(journal, FALSE);
         return G_SOURCE_REMOVE;
+    }
+    if (journal->ready || journal->sleeping || journal->locked || journal->hidden || journal->covered) {
+        gboolean was_hidden = journal->hidden;
+        journal->hidden = journal->locked || journal->sleeping;
+        journal->crashed = FALSE;
+        journal->ready = FALSE;
+        journal->showing++;
+        journal->availability = "unknown";
+        cover(journal, TRUE);
+        if (was_hidden && !journal->hidden) tell_app(journal, 'V');
     }
     webkit_web_view_load_uri(journal->view, line);
     return G_SOURCE_CONTINUE;
@@ -691,9 +795,15 @@ static gboolean sandbox_available(void)
 
 int main(void)
 {
-    if (!sandbox_available() || !gtk_init_check())
+    Journal journal = { .events = -1, .availability = "unknown", .showing = 1 };
+    if (!take_reservation(&journal) || !sandbox_available() || !gtk_init_check())
         return 1;
-    Journal journal = { .loop = g_main_loop_new(NULL, FALSE) };
+    journal.loop = g_main_loop_new(NULL, FALSE);
+    g_autoptr(GMemoryMonitor) memory = g_memory_monitor_dup_default();
+    if (journal.reserved_port) {
+        g_unix_fd_add(journal.events, G_IO_IN | G_IO_HUP | G_IO_ERR, link_changed, &journal);
+        g_signal_connect(memory, "low-memory-warning", G_CALLBACK(memory_low), &journal);
+    }
     g_autoptr(GIOChannel) input = g_io_channel_unix_new(STDIN_FILENO);
     g_io_add_watch(input, G_IO_IN | G_IO_HUP | G_IO_ERR, incoming, &journal);
     g_main_loop_run(journal.loop);
@@ -704,6 +814,8 @@ int main(void)
     g_clear_object(&journal.bus);
     g_clear_object(&journal.drop_files);
     g_free(journal.drop_token);
+    g_free(journal.place);
+    g_free(journal.session_id);
     g_free(journal.nonce);
     g_free(journal.tiles_token);
     g_free(journal.host_origin);

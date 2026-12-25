@@ -2377,6 +2377,7 @@ impl OpenJournalCapability {
     fn launch_config(target: &OpenJournalTarget) -> crate::journal_viewer::ViewerLaunchConfig {
         match &target.context {
             Some(ctx) => crate::journal_viewer::ViewerLaunchConfig {
+                port: ctx.capability.inner.origin.port(),
                 title: crate::journal_mark::resolve_journal_window_title(
                     &ctx.config_root,
                     &ctx.credential,
@@ -2385,6 +2386,7 @@ impl OpenJournalCapability {
                 tiles: ctx.capability.tiles_offered(),
             },
             None => crate::journal_viewer::ViewerLaunchConfig {
+                port: None,
                 title: solstone_i18n::text!("linux.window.yourjournal").to_owned(),
                 storage: None,
                 tiles: false,
@@ -2392,10 +2394,136 @@ impl OpenJournalCapability {
         }
     }
 
+    // Page events have a separate socket so a wake or hide can never be
+    // mistaken for a reply to a synchronous navigation command.
+    fn watch_page(target: &OpenJournalTarget, ctx: &OpenJournalContext) {
+        let (events, refresh) = {
+            let mut slot = target.viewer.lock().unwrap_or_else(|p| p.into_inner());
+            let Some(viewer) = slot.as_mut() else { return };
+            let Some(events) = viewer.events.take() else {
+                return;
+            };
+            (events, viewer.refresh.clone().expect("reserved viewer"))
+        };
+        let cap = ctx.capability.clone();
+        ctx.runtime.spawn(Self::page_events(
+            events,
+            refresh,
+            cap,
+            crate::sleep_inhibit::subscribe(),
+        ));
+    }
+
+    async fn page_events(
+        events: std::os::unix::net::UnixStream,
+        refresh: Arc<tokio::sync::Notify>,
+        cap: PrivateLinkCapability,
+        mut sleep: tokio::sync::watch::Receiver<bool>,
+    ) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let Ok(mut events) = tokio::net::UnixStream::from_std(events) else {
+            return;
+        };
+        if *sleep.borrow() {
+            sleep.mark_changed();
+        }
+        let mut hidden = false;
+        let mut retry = false;
+        let mut interrupted = false;
+        'watch: loop {
+            let event = tokio::select! {
+                biased;
+                changed = sleep.changed() => {
+                    if changed.is_err() { return; }
+                    let asleep = *sleep.borrow_and_update();
+                    if events.write_all(if asleep { b"S" } else { b"D" }).await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
+                event = events.read_u8() => event,
+                () = std::future::ready(()), if interrupted => Ok(b'W'),
+                () = refresh.notified() => Ok(b'P'),
+                () = tokio::time::sleep(Duration::from_secs(3)), if retry => Ok(b'W'),
+            };
+            interrupted = false;
+            let wake = match event {
+                Ok(b'H') => {
+                    hidden = true;
+                    retry = false;
+                    continue;
+                }
+                Ok(b'V') => {
+                    hidden = false;
+                    continue;
+                }
+                Ok(b'P' | b'W') if hidden => continue,
+                Ok(b'P') => false,
+                Ok(b'W') => true,
+                _ => break,
+            };
+            // The ordinary watcher still shares recent status. Only a blocked
+            // action or its retry calls the primary bridge without the cache.
+            let probe = async {
+                if wake {
+                    cap.system_status_info().await.map(|_| ())
+                } else if cap.fresh_tiles_status(crate::tiles::STATUS_REUSE).is_some() {
+                    Ok(())
+                } else {
+                    cap.system_status_json(SYSTEM_STATUS_TIMEOUT)
+                        .await
+                        .map(|_| ())
+                }
+            };
+            tokio::pin!(probe);
+            let result = loop {
+                tokio::select! {
+                    changed = sleep.changed() => {
+                        if changed.is_err() { return; }
+                        sleep.mark_changed();
+                        retry = false;
+                        continue 'watch;
+                    }
+                    result = &mut probe => break result,
+                    event = events.read_u8() => match event {
+                        Ok(b'H') => {
+                            hidden = true;
+                            retry = false;
+                            continue 'watch;
+                        }
+                        Ok(b'W') if !wake => {
+                            // Drop the optional poll and start a primary read now.
+                            interrupted = true;
+                            continue 'watch;
+                        }
+                        Ok(b'W' | b'V') => continue,
+                        _ => break 'watch,
+                    }
+                }
+            };
+            let hint = match result {
+                _ if cap.facts().is_terminally_revoked() => b'R',
+                Err(
+                    LinkOutcome::Forbidden
+                    | LinkOutcome::LocalRejected {
+                        status: StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN,
+                    },
+                ) => b'R',
+                Ok(_) => b'A',
+                Err(_) => b'U',
+            };
+            retry = (wake || retry) && hint == b'U';
+            if events.write_all(&[hint]).await.is_err() || hint == b'R' {
+                break;
+            }
+        }
+    }
+
     fn ensure_tiles_watcher(target: &Arc<OpenJournalTarget>, force_refresh: bool) {
         let Some(ctx) = &target.context else {
             return;
         };
+        Self::watch_page(target, ctx);
         let next_gen = target
             .watcher_next_gen
             .fetch_add(1, Ordering::AcqRel)
@@ -2491,22 +2619,29 @@ impl OpenJournalCapability {
                 .unwrap_or(false)
             }
 
-            async fn viewer_alive(target: Arc<OpenJournalTarget>, watcher_gen: u64) -> bool {
+            async fn needs_tiles_read(target: Arc<OpenJournalTarget>, watcher_gen: u64) -> Option<bool> {
                 tokio::task::spawn_blocking(move || {
                     if target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
-                        return false;
+                        return None;
                     }
                     let mut slot = target
                         .viewer
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
                     if target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
-                        return false;
+                        return None;
                     }
                     match slot.as_mut() {
                         Some(viewer) => {
                             if viewer.is_alive() {
-                                true
+                                // A continuity window handles this same poll alongside
+                                // page wakes and can cancel it as soon as the page hides.
+                                if let Some(refresh) = &viewer.refresh {
+                                    refresh.notify_one();
+                                    Some(false)
+                                } else {
+                                    Some(true)
+                                }
                             } else {
                                 *slot = None;
                                 let _ = target.watcher_gen.compare_exchange(
@@ -2515,7 +2650,7 @@ impl OpenJournalCapability {
                                     Ordering::AcqRel,
                                     Ordering::Acquire,
                                 );
-                                false
+                                None
                             }
                         }
                         None => {
@@ -2525,24 +2660,27 @@ impl OpenJournalCapability {
                                 Ordering::AcqRel,
                                 Ordering::Acquire,
                             );
-                            false
+                            None
                         }
                     }
                 })
                 .await
-                .unwrap_or(false)
+                .ok().flatten()
             }
 
-            if cap.fresh_tiles_status(crate::tiles::STATUS_REUSE).is_none() {
+            let Some(initial) = weak.upgrade() else { return };
+            if needs_tiles_read(initial, watcher_gen).await == Some(true) {
                 let _ = cap.tiles_status(crate::tiles::STATUS_REUSE).await;
             }
             let _ = rx.borrow_and_update();
             let Some(initial_target) = weak.upgrade() else {
                 return;
             };
-            if initial_target.watcher_gen.load(Ordering::Acquire) != watcher_gen
-                || !Self::context_is_live(&initial_target)
-            {
+            if initial_target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
+                return;
+            }
+            if !Self::context_is_live(&initial_target) {
+                let _ = tokio::task::spawn_blocking(move || Self::drop_viewer(&initial_target)).await;
                 return;
             }
             if !push_tiles(initial_target, watcher_gen, cap.tiles_offered()).await {
@@ -2562,9 +2700,7 @@ impl OpenJournalCapability {
                     let notified = wait_target.watcher_wake.notified();
                     tokio::pin!(notified);
                     notified.as_mut().enable();
-                    if wait_target.watcher_gen.load(Ordering::Acquire) != watcher_gen
-                        || !Self::context_is_live(&wait_target)
-                    {
+                    if wait_target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
                         break;
                     }
                     let wake_seq = wait_target.watcher_wake_seq.load(Ordering::Acquire);
@@ -2592,14 +2728,18 @@ impl OpenJournalCapability {
                 let Some(target) = weak.upgrade() else {
                     break;
                 };
-                if target.watcher_gen.load(Ordering::Acquire) != watcher_gen
-                    || !Self::context_is_live(&target)
-                {
+                if target.watcher_gen.load(Ordering::Acquire) != watcher_gen {
+                    break;
+                }
+                if !Self::context_is_live(&target) {
+                    let _ = tokio::task::spawn_blocking(move || Self::drop_viewer(&target)).await;
                     break;
                 }
                 if woken_for_refresh {
-                    if !viewer_alive(Arc::clone(&target), watcher_gen).await {
-                        break;
+                    match needs_tiles_read(Arc::clone(&target), watcher_gen).await {
+                        Some(true) => {}
+                        Some(false) => continue,
+                        None => break,
                     }
                     let _ = cap.tiles_status(status_reuse).await;
                 }
@@ -13417,6 +13557,93 @@ pub(crate) mod tests {
         assert_eq!(line, "GET /api/notifications?limit=1 HTTP/1.1");
         assert_eq!(exchanged.status, StatusCode::FORBIDDEN);
         assert_eq!(exchanged.body.as_deref(), Some(locked.as_bytes()));
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn page_wake_bypasses_cached_status_and_forwards_sleep() {
+        for refusal in [401, 403] {
+            check_page_events(refusal).await;
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    async fn check_page_events(refusal: u16) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let peer = PrivateLinkPeer::start().await;
+        peer.set_route(SYSTEM_STATUS_PATH, 200, b"{}".to_vec());
+        let temp = tempfile::tempdir().unwrap();
+        let owner = start_private_link_owner(temp.path(), peer.credential(), "stream")
+            .await
+            .unwrap();
+        let cap = owner.capability();
+        cap.system_status_info().await.unwrap();
+        assert!(cap.fresh_tiles_status(Duration::MAX).is_some());
+        let (local, remote) = std::os::unix::net::UnixStream::pair().unwrap();
+        local.set_nonblocking(true).unwrap();
+        remote.set_nonblocking(true).unwrap();
+        let mut page = tokio::net::UnixStream::from_std(remote).unwrap();
+        let refresh = Arc::new(tokio::sync::Notify::new());
+        let (sleep, state) = tokio::sync::watch::channel(false);
+        let watcher = tokio::spawn(OpenJournalCapability::page_events(
+            local,
+            refresh.clone(),
+            cap.clone(),
+            state,
+        ));
+        tokio::time::timeout(Duration::from_secs(10), async {
+            sleep.send(true).unwrap();
+            assert_eq!(page.read_u8().await.unwrap(), b'S');
+            page.write_all(b"H").await.unwrap();
+            sleep.send(false).unwrap();
+            assert_eq!(page.read_u8().await.unwrap(), b'D');
+            peer.set_route(SYSTEM_STATUS_PATH, 503, vec![]);
+            page.write_all(b"VW").await.unwrap();
+            assert_eq!(page.read_u8().await.unwrap(), b'U');
+            peer.set_route(SYSTEM_STATUS_PATH, 200, b"{}".to_vec());
+            page.write_all(b"W").await.unwrap();
+            assert_eq!(page.read_u8().await.unwrap(), b'A');
+            cap.forget_tiles_status();
+            peer.set_route(SYSTEM_STATUS_PATH, 503, vec![]);
+            refresh.notify_one();
+            assert_eq!(page.read_u8().await.unwrap(), b'U');
+            peer.set_route(SYSTEM_STATUS_PATH, 200, b"{}".to_vec());
+            refresh.notify_one();
+            assert_eq!(page.read_u8().await.unwrap(), b'A');
+            // Hold the periodic reply. The primary read must arrive and
+            // complete before we let that reply through.
+            cap.forget_tiles_status();
+            let gate = Arc::new(AtomicBool::new(false));
+            let before = peer.requests().len();
+            let selected = Arc::new(tokio::sync::Notify::new());
+            let held = gate.clone();
+            let staged = selected.clone();
+            let first = AtomicBool::new(true);
+            peer.set_handler(move |request| {
+                if request.path != SYSTEM_STATUS_PATH || !first.swap(false, Ordering::AcqRel) {
+                    return None;
+                }
+                let response = crate::private_link_test_peer::PeerResponse::plain(503, vec![])
+                    .with_nonblocking_gate(held.clone());
+                staged.notify_one();
+                Some(response)
+            });
+            refresh.notify_one();
+            selected.notified().await;
+            page.write_all(b"W").await.unwrap();
+            peer.wait_for_requests(before + 2).await;
+            assert_eq!(page.read_u8().await.unwrap(), b'A');
+            gate.store(true, Ordering::Release);
+            peer.notify_response_gates();
+            peer.set_route(SYSTEM_STATUS_PATH, refusal, vec![]);
+            page.write_all(b"W").await.unwrap();
+            assert_eq!(page.read_u8().await.unwrap(), b'R');
+            watcher.await.unwrap();
+        })
+        .await
+        .unwrap();
+        owner.shutdown().await.unwrap();
+        peer.shutdown().await;
     }
 
     #[cfg(feature = "full-tests")]

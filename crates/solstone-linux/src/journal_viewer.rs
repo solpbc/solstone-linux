@@ -2,11 +2,14 @@
 // Copyright (c) 2026 sol pbc
 
 //! A private, pairing-scoped connection to the installed GTK journal window.
+mod channel;
+
 use std::{
     io::{self, Read, Write},
     os::{fd::OwnedFd, unix::net::UnixStream},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
+    sync::Arc,
     time::Duration,
 };
 
@@ -18,6 +21,7 @@ pub(crate) struct ViewerStorage {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct ViewerLaunchConfig {
+    pub(crate) port: Option<u16>,
     pub(crate) title: String,
     pub(crate) storage: Option<ViewerStorage>,
     /// The paired journal has tiles on: the dashboard may open a tile here.
@@ -26,7 +30,7 @@ pub(crate) struct ViewerLaunchConfig {
 
 impl ViewerLaunchConfig {
     fn same_process_identity(&self, other: &Self) -> bool {
-        self.title == other.title && self.storage == other.storage
+        self.port == other.port && self.title == other.title && self.storage == other.storage
     }
 }
 
@@ -41,10 +45,16 @@ pub(crate) struct JournalViewer {
     process: Child,
     channel: UnixStream,
     config: ViewerLaunchConfig,
+    pub(super) events: Option<UnixStream>,
+    pub(super) refresh: Option<Arc<tokio::sync::Notify>>,
 }
 
 impl JournalViewer {
-    fn start(program: &Path, config: &ViewerLaunchConfig) -> io::Result<Self> {
+    fn start(
+        program: &Path,
+        config: &ViewerLaunchConfig,
+        listener: Option<io::Result<std::net::TcpListener>>,
+    ) -> io::Result<Self> {
         let (channel, peer) = UnixStream::pair()?;
         let timeout = Some(Duration::from_secs(8));
         channel.set_read_timeout(timeout)?;
@@ -60,6 +70,8 @@ impl JournalViewer {
                 "SOLSTONE_JOURNAL_NEW_NAME",
                 solstone_i18n::text!("linux.window.choosenewdownloadname"),
             )
+            .env("SOLSTONE_JOURNAL_OFFLINE", crate::copy::journal_offline())
+            .env("SOLSTONE_JOURNAL_RETRY", crate::copy::action_retry())
             .env("SOLSTONE_JOURNAL_TITLE", &config.title);
         if config.tiles {
             command.env("SOLSTONE_JOURNAL_TILES", "1");
@@ -75,16 +87,34 @@ impl JournalViewer {
                 .env_remove("SOLSTONE_JOURNAL_DATA_DIR")
                 .env_remove("SOLSTONE_JOURNAL_CACHE_DIR");
         }
+        let reservation = listener.and_then(|result| match result {
+            Ok(socket) => Some(socket),
+            Err(error) => {
+                tracing::warn!(%error, "Closing the journal window will release its page");
+                None
+            }
+        });
+        command.env_remove("SOLSTONE_JOURNAL_RESERVE");
+        if reservation.is_some() {
+            command.env("SOLSTONE_JOURNAL_RESERVE", "1");
+        }
         let process = command
             .stdin(Stdio::from(input))
             .stdout(Stdio::from(output))
             .stderr(Stdio::null())
             .spawn()?;
-        Ok(Self {
+        let mut viewer = Self {
             process,
             channel,
             config: config.clone(),
-        })
+            events: None,
+            refresh: None,
+        };
+        if let Some(listener) = reservation {
+            viewer.refresh = Some(Arc::new(tokio::sync::Notify::new()));
+            viewer.events = Some(channel::reserve(&viewer.channel, listener)?);
+        }
+        Ok(viewer)
     }
 
     pub(crate) fn open(
@@ -94,14 +124,31 @@ impl JournalViewer {
     ) -> io::Result<()> {
         let executable = crate::service::current_executable()?;
         let parent = executable.parent().ok_or(io::ErrorKind::InvalidInput)?;
-        Self::open_program(slot, &parent.join("solstone-linux-journal"), url, config)
+        Self::launch(
+            slot,
+            &parent.join("solstone-linux-journal"),
+            url,
+            config,
+            config.port.map(channel::listener),
+        )
     }
 
+    #[cfg(all(test, feature = "full-tests"))]
     pub(crate) fn open_program(
         slot: &mut Option<Self>,
         program: &Path,
         url: &str,
         config: &ViewerLaunchConfig,
+    ) -> io::Result<()> {
+        Self::launch(slot, program, url, config, None)
+    }
+
+    fn launch(
+        slot: &mut Option<Self>,
+        program: &Path,
+        url: &str,
+        config: &ViewerLaunchConfig,
+        listener: Option<io::Result<std::net::TcpListener>>,
     ) -> io::Result<()> {
         if let Some(viewer) = slot {
             let needs_restart = !viewer.config.same_process_identity(config)
@@ -112,7 +159,7 @@ impl JournalViewer {
             }
         }
         if slot.is_none() {
-            *slot = Some(Self::start(program, config)?);
+            *slot = Some(Self::start(program, config, listener)?);
         }
         let viewer = slot.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
         let result = viewer.navigate(url);
@@ -237,6 +284,33 @@ mod tests {
     }
 
     #[test]
+    fn denied_reservation_keeps_the_cold_window_and_eof() {
+        let temp = tempfile::tempdir().unwrap();
+        let program = temp.path().join("cold");
+        fs::write(&program, "#!/bin/sh\nset -eu\ntest -z \"${SOLSTONE_JOURNAL_RESERVE-}\"\nread -r url\nprintf +\nif read -r line; then exit 1; fi\n").unwrap();
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        let config = ViewerLaunchConfig {
+            port: Some(4200),
+            title: "your journal".into(),
+            storage: None,
+            tiles: false,
+        };
+        let mut slot = None;
+        JournalViewer::launch(
+            &mut slot,
+            &program,
+            "http://127.0.0.1:4200/_bridge/bootstrap?t=test",
+            &config,
+            Some(Err(io::ErrorKind::PermissionDenied.into())),
+        )
+        .unwrap();
+        let mut viewer = slot.take().unwrap();
+        assert!(viewer.events.is_none());
+        viewer.channel.shutdown(std::net::Shutdown::Both).unwrap();
+        assert!(viewer.process.wait().unwrap().success());
+    }
+
+    #[test]
     fn viewer_passes_title_and_storage_and_restarts_on_change() {
         let temp = tempfile::tempdir().unwrap();
         let log = temp.path().join("viewer.log");
@@ -252,6 +326,7 @@ mod tests {
 
         let mut slot = None;
         let cfg_a = ViewerLaunchConfig {
+            port: None,
             tiles: false,
             title: "your journal".into(),
             storage: Some(storage_a.clone()),
@@ -288,6 +363,7 @@ mod tests {
 
         // Changing title stops the previous child and spawns a new one.
         let cfg_mark = ViewerLaunchConfig {
+            port: None,
             tiles: false,
             title: "amber·fox".into(),
             storage: Some(storage_a),
@@ -313,6 +389,7 @@ mod tests {
         assert_ne!(second_pid, first_pid);
 
         let cfg_b = ViewerLaunchConfig {
+            port: None,
             tiles: false,
             title: "amber·fox".into(),
             storage: Some(storage_b.clone()),
@@ -341,6 +418,7 @@ mod tests {
 
         // Storage None omits SOLSTONE_JOURNAL_DATA_DIR and SOLSTONE_JOURNAL_CACHE_DIR.
         let cfg_ephemeral = ViewerLaunchConfig {
+            port: None,
             tiles: false,
             title: "your journal".into(),
             storage: None,
@@ -371,6 +449,7 @@ mod tests {
     fn present_if_open_handles_empty_matching_refused_eof_and_config_changes() {
         let temp = tempfile::tempdir().unwrap();
         let cfg = ViewerLaunchConfig {
+            port: None,
             tiles: false,
             title: "your journal".into(),
             storage: Some(ViewerStorage {
@@ -417,6 +496,10 @@ mod tests {
         // Changed title or storage returns NotOpen without writing "present",
         // while changed tiles updates in-place on the same PID.
         let changed_configs = [
+            ViewerLaunchConfig {
+                port: Some(4200),
+                ..cfg.clone()
+            },
             ViewerLaunchConfig {
                 title: "amber·fox".into(),
                 ..cfg.clone()

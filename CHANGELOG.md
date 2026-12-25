@@ -7,6 +7,9 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- security fix. if the solstone app stopped unexpectedly while your journal window stayed open, another program on your computer could have received a request meant for your journal. where linux allows it, the window now reserves its local address as long as the page is in memory.
+- when you close your journal window and open it again, you can pick up where you left off, including what you were typing. this works with an up-to-date journal while the app can keep the page in memory.
+
 - when you turn on audio, it now starts right away instead of up to five seconds later, and the audio tile says "checking…" until it's ready. before, the tile said "unavailable" at first, as if something was wrong with your sound.
 - if you turned on audio during a pause that kept desktop activity on, the audio after you resumed could start with a few seconds of silence, which put it out of step with your screen. now it starts in step.
 

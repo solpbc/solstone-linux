@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 // This function is installed by the viewer only in the journal's top document.
-(contract, auth, exportContract, nonce, tilesToken, origin, tiles) => {
+(contract, auth, exportContract, nonce, tilesToken, origin, tiles, words, state) => {
   if (window !== window.top || location.origin !== origin) return;
   const native = window.webkit.messageHandlers.journalImport;
   const documentId = crypto.randomUUID();
@@ -24,7 +24,18 @@
       ]
     : [];
   // Advertised dynamically while the paired journal has tiles on.
-  const baseTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes]);
+  const continuity = state ? [words.ready, words.settled, words.wake] : [];
+  if (state) {
+    state = Object.freeze(state);
+    window.addEventListener(words.event, ({detail}) => {
+      if (detail?.session !== state.session || detail.sequence <= state.sequence) return;
+      state = Object.freeze(detail);
+      if (state.visibility !== 'visible') {
+        for (const media of document.querySelectorAll('audio,video')) media.pause();
+      }
+    });
+  }
+  const baseTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...continuity]);
   const withTileTypes = Object.freeze([...baseTypes, 'tile.open']);
   let tilesOn = tiles === true;
   let tilesVersion = 0;
@@ -101,9 +112,22 @@
   }
   Object.defineProperty(window, contract.capability, {value:Object.freeze({
     version:contract.version,
+    get continuity() { return state; },
     get types() { return tilesOn ? withTileTypes : baseTypes; },
     async send(message) {
       if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
+      if (continuity.includes(message.type)) {
+        if (!message.id || message.id.length > 128 || message.version !== words.messageVersion ||
+            message.session !== state.session || !Number.isSafeInteger(message.sequence) ||
+            message.sequence <= 0) return {};
+        if (message.type === words.settled && (!words.settledStates.includes(message.state) ||
+            !Number.isSafeInteger(message.answers) || message.answers <= 0)) return {};
+        if (message.type === words.wake && !words.wakeReasons.includes(message.reason)) return {};
+        const result = await post(message);
+        if (message.type === words.ready && result.session === state.session &&
+            result.sequence >= state.sequence) state = Object.freeze(result);
+        return result;
+      }
       if (message.type === 'tile.open') {
         if (!tilesOn) return {type:contract.unsupported, id:message.id};
         return await post(message);

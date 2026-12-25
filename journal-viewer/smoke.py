@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Exercise the installed journal host, on a display, without pairing an owner."""
 import argparse
+import array
 import contextlib
 import http.server
 import os
 import queue
 import selectors
+import socket
 import socketserver
 import subprocess
 import sys
@@ -17,6 +19,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("viewer")
 parser.add_argument("--user-links", action="store_true",
                     help="Exercise real link activation on a test X11 display (xdotool required)")
+parser.add_argument("--check-cover", action="store_true",
+                    help="Check displayed pixels on an isolated X11 display (ImageMagick required)")
 parser.add_argument("--private-link-bus", action="store_true", help=argparse.SUPPRESS)
 args = parser.parse_args()
 if not args.private_link_bus:
@@ -24,6 +28,9 @@ if not args.private_link_bus:
                                       *sys.argv[1:], "--private-link-bus"]))
 outside_actions = queue.Queue()
 test_links = ["https://services.solstone.app/", "https://solstone.app/guide/"]
+target_loading = threading.Event()
+allow_target = threading.Event()
+target_ready = threading.Event()
 painted = threading.Event()
 frame_loaded = threading.Event()
 outside_connection = threading.Event()
@@ -101,7 +108,14 @@ class Page(http.server.BaseHTTPRequestHandler):
             return
         if self.path.startswith("/_bridge/bootstrap?"):
             self.send_response(303)
-            if self.path.endswith("tiles"):
+            if self.path.endswith("delayed"):
+                target_loading.set()
+                if not allow_target.wait(10):
+                    raise RuntimeError("target still held")
+                dest = "/app/return/?target"
+            elif self.path.endswith("return"):
+                dest = "/app/return/"
+            elif self.path.endswith("tiles"):
                 dest = "/tiles-live"
             elif self.path.endswith("ok"):
                 dest = "/page"
@@ -111,6 +125,60 @@ class Page(http.server.BaseHTTPRequestHandler):
                 dest = "/unavailable"
             self.send_header("Location", dest)
             self.end_headers()
+        elif self.path == "/target-hidden":
+            target_ready.set()
+            self.send_response(204)
+            self.end_headers()
+        elif self.path.startswith("/app/return/"):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; solstone-continuity=1")
+            self.end_headers()
+            self.wfile.write(b"""<!doctype html><style>body{background:#01fe09}</style><input value="draft"><script>
+              const host = window.solstoneJournalHost;
+              let seq = 0, proved = false;
+              window.solDashboardLock = {
+                enabled:true, covered:false,
+                lock() {
+                  if (!proved) return;
+                  this.covered = true;
+                  document.body.style.background = '#fc02a1';
+                }
+              };
+              const send = (kind, extra) => host.send({
+                type:'continuity.' + kind, id:crypto.randomUUID(), version:1,
+                session:host.continuity.session, sequence:++seq, ...extra
+              });
+              addEventListener('solstone-journal-continuity', async ({detail}) => {
+                const answers = detail.sequence;
+                if (detail.visibility === 'hidden') {
+                  document.querySelector('input').value = 'kept';
+                } else if (document.querySelector('input').value === 'kept') {
+                  if (detail.availability === 'available') {
+                    proved = true;
+                    await send('settled', {answers, state:'content'});
+                  } else {
+                    await send('settled', {answers:answers-1, state:'content'});
+                    await send('settled', {answers, state:'unverified'});
+                  }
+                  await send('wake', {reason:'blocked'});
+                }
+              });
+              (async () => {
+                const state = await send('ready');
+                if (location.search === '?target') {
+                  if (state.visibility === 'hidden') {
+                    document.querySelector('input').value = 'kept';
+                    await fetch('/target-hidden');
+                  }
+                  return;
+                }
+                if (state.visibility !== 'visible') return;
+                for (const invalid of [{sequence:1}, {session:'wrong'}, {reason:'other'}]) {
+                  if ((await send('wake', {reason:'blocked', ...invalid})).accepted) return;
+                }
+                await send('wake', {reason:'blocked'});
+              })();
+            </script>""")
         elif self.path == "/tiles-live":
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
@@ -221,6 +289,18 @@ class Page(http.server.BaseHTTPRequestHandler):
             self.send_error(503 if self.path == "/unavailable" else 404)
 
 
+def check_marker(expected, phase):
+    if not args.check_cover:
+        return
+    # Only on a private test display. Green is content, pink is the PIN screen.
+    time.sleep(2)
+    pixels = subprocess.check_output(["import", "-window", "root", "-depth", "8", "rgb:-"])
+    content = b"\x01\xfe\x09" * 20 in pixels
+    pin = b"\xfc\x02\xa1" * 20 in pixels
+    if (content, pin) != (expected == "content", expected == "pin"):
+        raise SystemExit(f"wrong journal coverage during {phase}")
+
+
 with contextlib.ExitStack() as cleanup:
     bus, event_loop = test_bus_services(with_portal=args.user_links)
     cleanup.callback(event_loop.quit)
@@ -231,6 +311,55 @@ with contextlib.ExitStack() as cleanup:
     cleanup.callback(server.server_close)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     cleanup.callback(server.shutdown)
+    # A private socket carries the listener and the duplex event channel.
+    # Simulate sleep and wake. Only this same document can answer the return.
+    control, child_socket = socket.socketpair()
+    events, peer = socket.socketpair()
+    for sock in (control, child_socket, events, peer):
+        cleanup.callback(sock.close)
+        sock.settimeout(8)
+    kept = subprocess.Popen([args.viewer], stdin=child_socket, stdout=child_socket,
+                            env=dict(os.environ, SOLSTONE_JOURNAL_RESERVE="1"))
+    cleanup.callback(kept.wait)
+    cleanup.callback(kept.kill)
+    child_socket.close()
+    fds = array.array("i", [server.fileno(), peer.fileno()])
+    control.sendmsg([b"R"], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, fds)])
+    peer.close()
+    control.sendall(f"http://127.0.0.1:{server.server_port}/_bridge/bootstrap?token=return\n".encode())
+    if control.recv(1) != b"+" or events.recv(1) != b"W":
+        raise SystemExit("continuity attachment or wake failed")
+    check_marker("content", "open")
+    for target in (False, True):
+        if target:
+            control.sendall(f"http://127.0.0.1:{server.server_port}/_bridge/bootstrap?token=delayed\n".encode())
+            if not target_loading.wait(8):
+                raise SystemExit("target navigation failed")
+            check_marker("covered", "provisional navigation")
+        events.sendall(b"S")
+        if events.recv(1) != b"H":
+            raise SystemExit("sleep failed to hide the page")
+        if target:
+            allow_target.set()
+            if control.recv(1) != b"+" or not target_ready.wait(8):
+                raise SystemExit("target did not attach hidden during sleep")
+        check_marker("covered", "sleep")
+        events.sendall(b"D")
+        if events.recv(1) != b"V" or events.recv(1) != b"W":
+            raise SystemExit("wake failed to resume the same document")
+        check_marker("covered", "stale and unverified answers")
+        events.sendall(b"U")
+        if events.recv(1) != b"W":
+            raise SystemExit("no response to changed availability")
+        check_marker("covered", "superseded showing")
+        events.sendall(b"A")
+        if events.recv(1) != b"W":
+            raise SystemExit("missing current locked answer")
+        check_marker("pin", "proved PIN screen")
+    control.close()
+    if kept.wait(timeout=8) != 0:
+        raise SystemExit("control EOF did not release the viewer")
+
     # Pre-load "present" and pre-load "tiles 1" (before any bootstrap URL) must fail closed with EOF.
     for cmd in (b"present\n", b"tiles 1\n"):
         preload_child = subprocess.Popen([args.viewer], stdin=subprocess.PIPE, stdout=subprocess.PIPE)

@@ -247,6 +247,11 @@ static gboolean import_message(WebKitUserContentManager *manager, JSCValue *pack
         finish_import(call, journal->tiles ? "{\"tiles\":true}" : "{\"tiles\":false}");
         return TRUE;
     }
+    if (journal->reserved_port && (!g_strcmp0(type, READY) || !g_strcmp0(type, SETTLED) || !g_strcmp0(type, WAKE))) {
+        g_autofree char *result = page_message(journal, msg, type);
+        finish_import(call, result ? result : "{}");
+        return TRUE;
+    }
     if (g_strcmp0(type, "host.ready") == 0) {
         journal->import_ready = TRUE;
         finish_import(call, "{}");
