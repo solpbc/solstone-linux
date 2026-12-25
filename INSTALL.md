@@ -325,6 +325,23 @@ On a computer with a desktop, `systemctl --user disable solstone-linux` alone
 doesn't turn it off, because your desktop still starts the app from its autostart
 entry. On any computer, `solstone-linux install-service` enables the service again.
 
+### After you log out
+
+On a computer with no desktop, the first `solstone-linux install-service` also sets
+the app to keep running after you log out and to start when the computer does. For
+that it turns on lingering for your account, which keeps your other background
+services running too, and tells you it did. `loginctl disable-linger` turns it off.
+`install-service` doesn't do this if you've turned start at login off, or if your
+home folder is encrypted and opens when you log in.
+
+If the system doesn't let your account turn lingering on, if the app was already
+installed, or if your own home folder is a separate mount (a separate `/home` doesn't count),
+`install-service` prints the command that does it:
+`sudo loginctl enable-linger $USER`.
+
+On a computer with a desktop, the app starts when you log in. If your journal is on
+the same computer and was set up to keep running, the app does too.
+
 ## Build from source
 
 a source install of the Rust binaries uses your browser unless you also install the matching bundled journal window. the signed desktop packages include it.

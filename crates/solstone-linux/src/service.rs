@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 use crate::session_env::{Output, Runner};
+use rustix::fs::StatxAttributes;
 use solstone_i18n::{message, text};
 use std::{
     collections::{HashMap, HashSet},
@@ -490,10 +491,83 @@ pub fn install(paths: &ServicePaths, runner: &dyn Runner, output: &mut dyn io::W
     for (args, operation) in command.into_iter().chain([status]) {
         systemctl_nonfatal(runner, args, operation, output);
     }
-    if !at_login {
+    if at_login {
+        // An update rolling back removes the service and installs it again.
+        let new = first_install && state_at_removal.is_none();
+        keep_running_after_logout(paths, runner, new, output);
+    } else {
         let _ = writeln!(output, "{}", crate::copy::start_at_login_state(false));
     }
     0
+}
+
+/// systemd stops an account's services after its last session ends, and starts them
+/// after a restart only once the account logs in, unless lingering is on for the
+/// account. On a computer with no desktop, that last session is often the SSH login
+/// that installed the app. A new install turns lingering on; a later one leaves the
+/// owner's setting alone and says what it means.
+fn keep_running_after_logout(
+    paths: &ServicePaths,
+    runner: &dyn Runner,
+    new: bool,
+    output: &mut dyn io::Write,
+) {
+    if has_desktop(runner) || !stops_after_logout(paths, runner) {
+        return;
+    }
+    // A home that is a mount of its own is usually mounted at boot, but can also be opened
+    // by a login, as `pam_mount` does. This can't tell, so the owner chooses.
+    if new && !has_attribute(&paths.home, StatxAttributes::MOUNT_ROOT) {
+        let accepted = loginctl(runner, &["--no-ask-password", "enable-linger"]).is_some();
+        if accepted && !stops_after_logout(paths, runner) {
+            let _ = writeln!(output, "{}", text!("linux.service.keepsrunningafterlogout"));
+            return;
+        }
+    }
+    let _ = writeln!(output, "{}", text!("linux.service.stopsafterlogout"));
+}
+
+/// Whether this computer runs a graphical login screen. logind can't say: over SSH it
+/// describes the SSH login, on a computer with a desktop too.
+fn has_desktop(runner: &dyn Runner) -> bool {
+    systemctl(runner, &["is-active", "--quiet", "display-manager.service"])
+        .is_ok_and(|answer| answer.success)
+}
+
+/// Whether lingering is off where it would keep the app running. No usable answer from
+/// logind is `false`.
+fn stops_after_logout(paths: &ServicePaths, runner: &dyn Runner) -> bool {
+    let uid = rustix::process::geteuid().as_raw().to_string();
+    !opens_at_login(&paths.home)
+        && loginctl(runner, &["show-user", &uid, "--property=Linger"])
+            .is_some_and(|answer| answer.trim() == "Linger=no")
+}
+
+/// Whether the home folder stays closed until its owner logs in, as fscrypt, eCryptfs and
+/// systemd-homed keep it. With lingering on, systemd would start the account's services at
+/// boot, find none in a closed home, and not look again at login.
+fn opens_at_login(home: &Path) -> bool {
+    const ECRYPTFS_MAGIC: u32 = 0xf15f;
+    // The accounts systemd-homed gives out.
+    const HOMED_UIDS: std::ops::RangeInclusive<u32> = 60001..=60513;
+    HOMED_UIDS.contains(&rustix::process::geteuid().as_raw())
+        || has_attribute(home, StatxAttributes::ENCRYPTED)
+        || rustix::fs::statfs(home).is_ok_and(|system| system.f_type as u32 == ECRYPTFS_MAGIC)
+}
+
+fn has_attribute(home: &Path, attribute: StatxAttributes) -> bool {
+    use rustix::fs::{AtFlags, CWD, StatxFlags, statx};
+    statx(CWD, home, AtFlags::empty(), StatxFlags::empty())
+        .is_ok_and(|home| home.stx_attributes.contains(attribute))
+}
+
+fn loginctl(runner: &dyn Runner, args: &[&str]) -> Option<String> {
+    let program = runner.which("loginctl")?;
+    runner
+        .run(&program, args, SYSTEMCTL_TIMEOUT, &HashMap::new())
+        .ok()
+        .filter(|answer| answer.success)
+        .map(|answer| answer.stdout)
 }
 
 /// What `uninstall-service` noted about the app it last removed. Read once.
@@ -802,6 +876,13 @@ mod tests {
             _: Duration,
             _: &HashMap<String, String>,
         ) -> io::Result<Output> {
+            // A computer with a desktop, where nothing more is asked about logging out.
+            if args.contains(&"display-manager.service") {
+                return Ok(Output {
+                    success: true,
+                    stdout: String::new(),
+                });
+            }
             self.calls
                 .borrow_mut()
                 .push(args.iter().map(|value| (*value).into()).collect());
@@ -842,6 +923,8 @@ mod tests {
         failed: Cell<bool>,
         enabled: Cell<bool>,
         installed: Cell<bool>,
+        lingering: Cell<bool>,
+        desktop: Cell<bool>,
         refuses: Option<&'static str>,
         calls: RefCell<Vec<String>>,
     }
@@ -874,7 +957,14 @@ mod tests {
                 .iter()
                 .copied()
                 .filter(|word| {
-                    !["--user", "--no-pager", "--quiet", "solstone-linux.service"].contains(word)
+                    ![
+                        "--user",
+                        "--no-pager",
+                        "--quiet",
+                        "--no-ask-password",
+                        "solstone-linux.service",
+                    ]
+                    .contains(word)
                 })
                 .collect();
             self.calls.borrow_mut().push(words.join(" "));
@@ -887,6 +977,9 @@ mod tests {
             let mut success = true;
             let mut stdout = String::new();
             match words[0] {
+                "is-active" if words.contains(&"display-manager.service") => {
+                    success = self.desktop.get();
+                }
                 "is-active" => success = self.active.get(),
                 "is-enabled" => {
                     success = self.enabled.get();
@@ -916,6 +1009,11 @@ mod tests {
                 "disable" => self.enabled.set(false),
                 "start" => self.active.set(true),
                 "stop" => self.active.set(false),
+                "show-user" => {
+                    let linger = if self.lingering.get() { "yes" } else { "no" };
+                    stdout = format!("Linger={linger}\n");
+                }
+                "enable-linger" => self.lingering.set(true),
                 _ => {}
             }
             Ok(Output { success, stdout })
@@ -927,6 +1025,7 @@ mod tests {
         let mut paths = fixture(t, None);
         paths.runtime = Some(t.path().join("runtime"));
         let systemd = FakeSystemd::default();
+        systemd.desktop.set(true);
         assert_eq!(install(&paths, &systemd, &mut Vec::new()), 0);
         systemd.installed.set(true);
         assert_eq!(systemd.changes(), ["enable --now"]);
@@ -936,6 +1035,55 @@ mod tests {
     fn turn(paths: &ServicePaths, systemd: &FakeSystemd, on: bool) {
         set_start_at_login(paths, systemd, on, &mut Vec::new()).unwrap();
         assert_eq!(starts_at_login(paths, systemd), on);
+    }
+
+    /// Whether installing leaves lingering on, when it starts off.
+    fn lingers_after_install(desktop: bool, prepare: impl Fn(&ServicePaths)) -> bool {
+        let t = tempfile::tempdir().unwrap();
+        let mut paths = fixture(&t, None);
+        paths.runtime = Some(t.path().join("runtime"));
+        fs::create_dir_all(&paths.home).unwrap();
+        prepare(&paths);
+        let systemd = FakeSystemd::default();
+        systemd.desktop.set(desktop);
+        assert_eq!(install(&paths, &systemd, &mut Vec::new()), 0);
+        systemd.lingering.get()
+    }
+
+    #[test]
+    fn a_new_app_with_no_desktop_keeps_running_after_logout() {
+        assert!(lingers_after_install(false, |_| ()));
+        assert!(!lingers_after_install(true, |_| ()));
+    }
+
+    #[test]
+    fn only_a_new_app_changes_what_happens_after_logout() {
+        // One that is already installed.
+        assert!(!lingers_after_install(false, |paths| {
+            fs::create_dir_all(paths.unit().parent().unwrap()).unwrap();
+            fs::write(paths.unit(), "[Service]\n").unwrap();
+        }));
+        // An update rolling back, which removed the service first.
+        assert!(!lingers_after_install(false, |paths| {
+            write_note(&paths.run_state_at_removal().unwrap(), WAS_RUNNING).unwrap();
+        }));
+        // One whose owner turned start at login off.
+        assert!(!lingers_after_install(false, |paths| {
+            write_note(&paths.login_start_off(), "").unwrap();
+        }));
+    }
+
+    #[test]
+    fn a_system_that_refuses_lingering_still_installs() {
+        let t = tempfile::tempdir().unwrap();
+        let paths = fixture(&t, None);
+        let systemd = FakeSystemd {
+            refuses: Some("enable-linger"),
+            ..Default::default()
+        };
+        assert_eq!(install(&paths, &systemd, &mut Vec::new()), 0);
+        assert!(!systemd.lingering.get());
+        assert!(systemd.active.get());
     }
 
     #[test]

@@ -1,0 +1,23 @@
+{
+  "description": "Tells the owner of the solstone app on a computer with no desktop that it stops at logout, and gives the command that keeps it running.",
+  "context": "Output of solstone-linux install-service. Lingering is systemd's own name for the setting.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 280,
+  "source_revision": "db8d5fd9693730de9f21e6575ef0d0e3b2f0e0686e18fa36554320529f262524",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "sudo loginctl enable-linger $USER"
+    }
+  ]
+}

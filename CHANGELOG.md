@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- on a computer with no desktop, a new install of the solstone app now keeps running after you log out, and starts when the computer does. before, it stopped when you logged out, and after a restart it stayed off until you logged in. if you already have the app there, `solstone-linux install-service` prints the command that does the same.
+
 ### Fixed
 
 - security fix. if the solstone app stopped unexpectedly while your journal window stayed open, another program on your computer could have received a request meant for your journal. where linux allows it, the window now reserves its local address as long as the page is in memory.

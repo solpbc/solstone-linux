@@ -19953,6 +19953,24 @@
       "selector": null
     },
     {
+      "id": "linux.service.keepsrunningafterlogout",
+      "resource": "m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574",
+      "namespace": "linux.service",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "loginctl disable-linger"
+        }
+      ],
+      "selector": null
+    },
+    {
       "id": "linux.service.loginstartunchanged",
       "resource": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
       "namespace": "linux.service",
@@ -20014,6 +20032,24 @@
         }
       ],
       "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.service.stopsafterlogout",
+      "resource": "m6c696e75782e736572766963652e73746f707361667465726c6f676f7574",
+      "namespace": "linux.service",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "sudo loginctl enable-linger $USER"
+        }
+      ],
       "selector": null
     },
     {

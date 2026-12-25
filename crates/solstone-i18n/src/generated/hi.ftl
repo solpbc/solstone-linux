@@ -2590,6 +2590,8 @@ m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757
 
 m6c696e75782e736572766963652e696e76616c696473657276696365706964 = सेवा का PID मान्य नहीं है
 
+m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = the solstone app keeps running after you log out, and starts when this computer does. for that, it turned on lingering for your account, so your other background services keep running too. to turn lingering off: { "loginctl disable-linger" }
+
 m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी। फिर कोशिश करें।
 
 m6c696e75782e736572766963652e72656d6f766564 = { $value1 } हटाया गया
@@ -2597,6 +2599,8 @@ m6c696e75782e736572766963652e72656d6f766564 = { $value1 } हटाया गय
 m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65 = सेवा का PID उपलब्ध नहीं है
 
 m6c696e75782e736572766963652e73657276696365726573746172746661696c656478 = सेवा रीस्टार्ट नहीं हो सकी: { $error }
+
+m6c696e75782e736572766963652e73746f707361667465726c6f676f7574 = the solstone app stops when you log out of this computer, and after a restart it stays off until you log in. to keep it running: { "sudo loginctl enable-linger $USER" }
 
 m6c696e75782e736572766963652e73797374656d63746c636f756c646e6f7472657374617274736f6c73746f6e656c696e75787365727669636578 = systemctl से { "solstone-linux" }.service रीस्टार्ट नहीं हो सकी:{ "\u000a" }{ $value1 }
 

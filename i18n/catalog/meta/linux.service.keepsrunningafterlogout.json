@@ -1,0 +1,23 @@
+{
+  "description": "Tells the owner of a newly installed solstone app on a computer with no desktop that systemd lingering is now on, what that does and how to undo it.",
+  "context": "Output of solstone-linux install-service. Lingering is systemd's own name for the setting.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 440,
+  "source_revision": "1f03cc4b7db4746a7c0514f7b313b96ce414878a702540e1700147c70734e9ea",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "loginctl disable-linger"
+    }
+  ]
+}

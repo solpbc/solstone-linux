@@ -88358,6 +88358,13 @@
       ]
     },
     {
+      "id": "linux.service.keepsrunningafterlogout",
+      "source": "1f03cc4b7db4746a7c0514f7b313b96ce414878a702540e1700147c70734e9ea",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "7087e383d9d2237a2dbd669e021e6c1ccec13e2ecafc786487d6070213c23956",
+      "locales": []
+    },
+    {
       "id": "linux.service.loginstartunchanged",
       "source": "85fc094d2a3705582ca3229fbb524a0504d73ef13513ece03a407276571f9a18",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -88652,6 +88659,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "linux.service.stopsafterlogout",
+      "source": "db8d5fd9693730de9f21e6575ef0d0e3b2f0e0686e18fa36554320529f262524",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "d3a37694ed36f3b260bb12a6ec4d702faa03174c2c0dc1ff5dda4d097e3a1c27",
+      "locales": []
     },
     {
       "id": "linux.service.systemctlcouldnotrestartsolstonelinuxservicex",
