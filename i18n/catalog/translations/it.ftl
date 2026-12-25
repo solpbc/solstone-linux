@@ -350,7 +350,7 @@ linux.copy.d8pickertitle = scegli la cartella in cui si salvano i tuoi screensho
 
 linux.copy.desktopactivity = attività sul desktop
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = l'attività sul desktop è attiva mentre l'app di solstone prende lo schermo. la pausa vale per entrambi. l'app di solstone prende l'app usata, il titolo della finestra, gli indirizzi web e il tempo di attività o inattività che condividi. tutto va nel tuo diario.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = l'attività sul desktop è attiva mentre l'app di solstone prende lo schermo. la pausa vale per entrambi. l'app di solstone prende ciò che condividi con lei: l'app usata, il titolo della finestra, gli indirizzi web e il tempo di attività o inattività. tutto va nel tuo diario.
 
 linux.copy.doesthismatchyourjournal = corrisponde al tuo diario?
 

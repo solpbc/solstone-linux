@@ -208,7 +208,7 @@ linux.copy.d8pickertitle = မျက်နှာပြင်ပုံမျာ�
 
 linux.copy.desktopactivity = ဒက်စတော့ အသုံးပြုမှု
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone အက်ပ်က မျက်နှာပြင်ကို လက်ခံတိုင်း မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားသည်။ ခဏရပ်လျှင် နှစ်ခုလုံး ရပ်သည်။ မျှဝေသည့် အက်ပ်၊ ဝင်းဒိုးခေါင်းစဉ်၊ ဝဘ်လိပ်စာများနှင့် အသုံးပြုနေချိန် သို့မဟုတ် ဘာမှ မလုပ်ချိန်ကို solstone အက်ပ်က လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone အက်ပ်က မျက်နှာပြင်ကို လက်ခံတိုင်း မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားသည်။ ခဏရပ်လျှင် နှစ်ခုလုံး ရပ်သည်။ solstone အက်ပ်က သင် ၎င်းနှင့် မျှဝေသည့် အက်ပ်၊ ဝင်းဒိုးခေါင်းစဉ်၊ ဝဘ်လိပ်စာများနှင့် အသုံးပြုနေချိန် သို့မဟုတ် ဘာမှ မလုပ်ချိန်ကို လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
 
 linux.copy.doesthismatchyourjournal = သင့်ဂျာနယ်နှင့် ကိုက်ညီပါသလား။
 
@@ -1405,7 +1405,7 @@ linux.health.syncprogress = ထပ်တူညှိမှု: { $progress }
 
 linux.health.uptodateat = ထပ်တူညှိမှု အခြေအနေ: { $timestamp } အထိ ပြီးပြီ
 
-linux.metadata.autostartcomment = မျှဝေသမျှကို solstone အက်ပ်က လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်
+linux.metadata.autostartcomment = solstone အက်ပ်က ၎င်းနှင့် မျှဝေသမျှကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်
 
 linux.metadata.autostartname = solstone အက်ပ်
 
@@ -1465,9 +1465,9 @@ linux.tray.tooltip = { $status }{ $break }{ $health }
 
 linux.metadata.packagesummary = linux အတွက် solstone အက်ပ်။ မျှဝေသည့်အရာ ဂျာနယ်ထဲ ရောက်သည်
 
-linux.metadata.packagedescription = linux အတွက် solstone အက်ပ်။ မျှဝေသည့် မျက်နှာပြင်နှင့် အသံကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
+linux.metadata.packagedescription = linux အတွက် solstone အက်ပ်။ အက်ပ်က သင် ၎င်းနှင့် မျှဝေသည့် မျက်နှာပြင်နှင့် အသံကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။
 
-linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = linux အတွက် solstone အက်ပ်က မျှဝေသမျှကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။ solstone ၏ အစိတ်အပိုင်းတစ်ခု ဖြစ်သည်။
+linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = linux အတွက် solstone အက်ပ်က ၎င်းနှင့် မျှဝေသမျှကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။ solstone ၏ အစိတ်အပိုင်းတစ်ခု ဖြစ်သည်။
 
 linux.cli.segmentdurationinsecondsdefault300 = အပိုင်းကြာချိန် စက္ကန့်ဖြင့် (မူလတန်ဖိုး: 300)
 

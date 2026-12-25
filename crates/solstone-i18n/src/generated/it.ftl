@@ -504,7 +504,7 @@ m6c696e75782e636f70792e64387069636b65727469746c65 = scegli la cartella in cui si
 
 m6c696e75782e636f70792e6465736b746f706163746976697479 = attività sul desktop
 
-m6c696e75782e636f70792e6465736b746f70616374697669747969736f6e7768656e65766572746865736f6c73746f6e6561707074616b = l'attività sul desktop è attiva mentre l'app di solstone prende lo schermo. la pausa vale per entrambi. l'app di solstone prende l'app usata, il titolo della finestra, gli indirizzi web e il tempo di attività o inattività che condividi. tutto va nel tuo diario.
+m6c696e75782e636f70792e6465736b746f70616374697669747969736f6e7768656e65766572746865736f6c73746f6e6561707074616b = l'attività sul desktop è attiva mentre l'app di solstone prende lo schermo. la pausa vale per entrambi. l'app di solstone prende ciò che condividi con lei: l'app usata, il titolo della finestra, gli indirizzi web e il tempo di attività o inattività. tutto va nel tuo diario.
 
 m6c696e75782e636f70792e646f6573746869736d61746368796f75726a6f75726e616c = corrisponde al tuo diario?
 

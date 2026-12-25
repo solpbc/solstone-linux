@@ -208,7 +208,7 @@ linux.copy.d8pickertitle = మీ స్క్రీన్‌షాట్‌ల�
 
 linux.copy.desktopactivity = డెస్క్‌టాప్ కార్యకలాపం
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone యాప్ మీ స్క్రీన్‌ను స్వీకరిస్తున్నప్పుడు డెస్క్‌టాప్ కార్యకలాపం కూడా ఆన్‌లో ఉంటుంది. పాజ్ చేస్తే రెండూ ఆగుతాయి. మీరు పంచుకునే యాప్, విండో శీర్షిక, వెబ్ చిరునామాలు, యాక్టివ్‌గా లేదా నిష్క్రియంగా ఉన్న సమయాన్ని solstone యాప్ స్వీకరిస్తుంది. అవన్నీ మీ జర్నల్‌లోకి వెళ్తాయి.
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone యాప్ మీ స్క్రీన్‌ను స్వీకరిస్తున్నప్పుడు డెస్క్‌టాప్ కార్యకలాపం కూడా ఆన్‌లో ఉంటుంది. పాజ్ చేస్తే రెండూ ఆగుతాయి. solstone యాప్ మీరు దానితో పంచుకునే యాప్, విండో శీర్షిక, వెబ్ చిరునామాలు, యాక్టివ్‌గా లేదా నిష్క్రియంగా ఉన్న సమయాన్ని స్వీకరిస్తుంది. అవన్నీ మీ జర్నల్‌లోకి వెళ్తాయి.
 
 linux.copy.doesthismatchyourjournal = ఇది మీ జర్నల్‌తో సరిపోతుందా?
 
@@ -1387,7 +1387,7 @@ linux.health.syncprogress = సింక్: { $progress }
 
 linux.health.uptodateat = సింక్ స్థితి: తాజాగా ఉంది ({ $timestamp })
 
-linux.metadata.autostartcomment = మీరు పంచుకున్నదాన్ని solstone యాప్ స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది
+linux.metadata.autostartcomment = solstone యాప్ మీరు దానితో పంచుకున్నదాన్ని స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది
 
 linux.metadata.autostartname = solstone యాప్
 
@@ -1447,7 +1447,7 @@ linux.tray.tooltip = { $status }{ $break }{ $health }
 
 linux.metadata.packagesummary = linux కోసం solstone యాప్: మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది
 
-linux.metadata.packagedescription = linux కోసం solstone యాప్. మీరు పంచుకున్న స్క్రీన్‌ను మరియు ఆడియోను అది స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+linux.metadata.packagedescription = linux కోసం solstone యాప్. మీరు దానితో పంచుకున్న స్క్రీన్‌ను మరియు ఆడియోను అది స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
 linux.cli.thesolstoneappforlinuxtakesinwhatyousharew = linux కోసం solstone యాప్ మీరు దానితో పంచుకున్నది స్వీకరిస్తుంది, అంతా మీ జర్నల్‌లోకి వెళ్తుంది. solstoneలో భాగం.
 

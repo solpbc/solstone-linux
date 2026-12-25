@@ -408,7 +408,7 @@ linux.copy.d8pickertitle = เลือกโฟลเดอร์ที่ใ�
 
 linux.copy.desktopactivity = กิจกรรมบนเดสก์ท็อป
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = กิจกรรมบนเดสก์ท็อปเปิดอยู่เมื่อแอป solstone รับข้อมูลหน้าจอของคุณ และเมื่อพักจะพักทั้งสองอย่าง แอป solstone รับข้อมูลแอป ชื่อหน้าต่าง ที่อยู่เว็บ และเวลาที่ใช้งานหรือไม่ได้ใช้งานตามที่คุณแชร์ และทั้งหมดจะไปยัง journal ของคุณ
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = กิจกรรมบนเดสก์ท็อปเปิดอยู่เมื่อแอป solstone รับข้อมูลหน้าจอของคุณ และเมื่อพักจะพักทั้งสองอย่าง แอป solstone รับข้อมูลแอป ชื่อหน้าต่าง ที่อยู่เว็บ และเวลาที่ใช้งานหรือไม่ได้ใช้งานตามที่คุณแชร์กับแอป solstone และทั้งหมดจะไปยัง journal ของคุณ
 
 linux.copy.doesthismatchyourjournal = ตรงกับ journal ของคุณไหม?
 

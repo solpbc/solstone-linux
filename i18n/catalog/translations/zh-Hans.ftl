@@ -208,7 +208,7 @@ linux.copy.d8pickertitle = 选择截图保存到的文件夹
 
 linux.copy.desktopactivity = 桌面活动
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone 应用接收屏幕内容时，桌面活动也会开启，暂停时两者会同时暂停。你共享的应用、窗口标题、网址和活动或空闲时间都会由 solstone 应用收下，并送到你的 journal。
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = solstone 应用接收屏幕内容时，桌面活动也会开启，暂停时两者会同时暂停。solstone 应用会收下你分享给它的应用、窗口标题、网址和活动或空闲时间，并且全部进入你的 journal。
 
 linux.copy.doesthismatchyourjournal = 这和你的 journal 一致吗？
 

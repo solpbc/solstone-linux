@@ -208,7 +208,7 @@ linux.copy.d8pickertitle = वह फ़ोल्डर चुनें जह�
 
 linux.copy.desktopactivity = डेस्कटॉप गतिविधि
 
-linux.copy.desktopactivityisonwheneverthesolstoneapptak = जब solstone ऐप आपकी स्क्रीन लेता है, तब डेस्कटॉप गतिविधि भी चालू रहती है। रोकने पर दोनों रुकते हैं। आप जो ऐप, विंडो का शीर्षक, वेब पते और सक्रिय या खाली समय साझा करें, solstone ऐप उसे लेता है और वह सब आपके जर्नल में जाता है।
+linux.copy.desktopactivityisonwheneverthesolstoneapptak = जब solstone ऐप आपकी स्क्रीन लेता है, तब डेस्कटॉप गतिविधि भी चालू रहती है। रोकने पर दोनों रुकते हैं। solstone ऐप वह जानकारी लेता है जो आप उसके साथ साझा करते हैं: ऐप, विंडो का शीर्षक, वेब पते और सक्रिय या खाली समय। यह सब आपके जर्नल में जाता है।
 
 linux.copy.doesthismatchyourjournal = क्या यह आपके जर्नल से मेल खाता है?
 
