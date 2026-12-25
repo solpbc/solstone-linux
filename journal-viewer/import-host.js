@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 // This function is installed by the viewer only in the journal's top document.
-(contract, auth, exportContract, nonce, tilesToken, origin, tiles, words, state) => {
+(contract, auth, exportContract, nonce, tilesToken, origin, tiles, words, state, windowWords, room) => {
   if (window !== window.top || location.origin !== origin) return;
   const native = window.webkit.messageHandlers.journalImport;
   const documentId = crypto.randomUUID();
@@ -35,7 +35,14 @@
       }
     });
   }
-  const baseTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...continuity]);
+  // How much of the page's top edge the window's buttons take. The page reads it
+  // as it starts and hears each change by the same event.
+  const windowTypes = [windowWords.menu, windowWords.escape];
+  room = Object.freeze(room);
+  window.addEventListener(windowWords.event, ({detail}) => {
+    if (detail?.version === windowWords.messageVersion && 'strip' in detail) room = Object.freeze({...detail});
+  });
+  const baseTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...continuity, ...windowTypes]);
   const withTileTypes = Object.freeze([...baseTypes, 'tile.open']);
   let tilesOn = tiles === true;
   let tilesVersion = 0;
@@ -113,6 +120,7 @@
   Object.defineProperty(window, contract.capability, {value:Object.freeze({
     version:contract.version,
     get continuity() { return state; },
+    get [windowWords.property]() { return room; },
     get types() { return tilesOn ? withTileTypes : baseTypes; },
     async send(message) {
       if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
@@ -127,6 +135,11 @@
         if (message.type === words.ready && result.session === state.session &&
             result.sequence >= state.sequence) state = Object.freeze(result);
         return result;
+      }
+      if (windowTypes.includes(message.type)) {
+        if (!message.id || message.id.length > 128 || message.version !== windowWords.messageVersion) return {};
+        // The window needs to know that there is a menu, not what is in it.
+        return await post({type:message.type, id:message.id});
       }
       if (message.type === 'tile.open') {
         if (!tilesOn) return {type:contract.unsupported, id:message.id};

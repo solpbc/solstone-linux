@@ -24739,6 +24739,18 @@
       "selector": null
     },
     {
+      "id": "linux.window.exitfullscreen",
+      "resource": "m6c696e75782e77696e646f772e6578697466756c6c73637265656e",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.files",
       "resource": "m6c696e75782e77696e646f772e66696c6573",
       "namespace": "linux.window",

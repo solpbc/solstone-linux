@@ -252,6 +252,11 @@ static gboolean import_message(WebKitUserContentManager *manager, JSCValue *pack
         finish_import(call, result ? result : "{}");
         return TRUE;
     }
+    if (!g_strcmp0(type, WINDOW_MENU) || !g_strcmp0(type, WINDOW_ESCAPE)) {
+        window_message(journal, type);
+        finish_import(call, "{}");
+        return TRUE;
+    }
     if (g_strcmp0(type, "host.ready") == 0) {
         journal->import_ready = TRUE;
         finish_import(call, "{}");

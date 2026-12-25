@@ -112,6 +112,7 @@ pub fn build_ui(app: &gtk::Application) {
     let chrome = crate::sun_bg::attach(&window);
     window.set_child(Some(&chrome.root));
     crate::deck::mount(&window, &chrome);
+    crate::window_keys::attach(&window);
     window.present();
     schedule_pages(window);
 }

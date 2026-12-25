@@ -5,6 +5,7 @@ import argparse
 import array
 import contextlib
 import http.server
+import json
 import os
 import queue
 import selectors
@@ -12,8 +13,10 @@ import socket
 import socketserver
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import urllib.parse
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("viewer")
@@ -40,6 +43,7 @@ request_count = 0
 tiles_events = queue.Queue()
 tile_open_calls = queue.Queue()
 tile_locked_event = threading.Event()
+window_reports = queue.Queue()
 
 
 def escape_ere(text):
@@ -117,6 +121,8 @@ class Page(http.server.BaseHTTPRequestHandler):
                 dest = "/app/return/"
             elif self.path.endswith("tiles"):
                 dest = "/tiles-live"
+            elif self.path.endswith("window"):
+                dest = "/window-live"
             elif self.path.endswith("ok"):
                 dest = "/page"
             elif self.path.endswith("missing"):
@@ -133,15 +139,19 @@ class Page(http.server.BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; solstone-continuity=1")
             self.end_headers()
-            self.wfile.write(b"""<!doctype html><style>body{background:#01fe09}</style><input value="draft"><script>
+            self.wfile.write(b"""<!doctype html><style>body{background:#01fe09}#sunarc{background:#0203fd}</style>
+              <div id="sunarc"></div><input value="draft"><script>
               const host = window.solstoneJournalHost;
+              const sky = document.getElementById('sunarc').style;
+              setTimeout(() => { sky.backgroundColor ||= '#01fe09'; }, 900);
               let seq = 0, proved = false;
               window.solDashboardLock = {
                 enabled:true, covered:false,
                 lock() {
                   if (!proved) return;
                   this.covered = true;
-                  document.body.style.background = '#fc02a1';
+                  document.body.style.background = sky.backgroundColor = '#fc02a1';
+                  document.documentElement.setAttribute('data-dashboard-covered', '');
                 }
               };
               const send = (kind, extra) => host.send({
@@ -255,6 +265,36 @@ class Page(http.server.BaseHTTPRequestHandler):
             tiles_events.put(self.path)
             self.send_response(204)
             self.end_headers()
+        elif self.path == "/window-live":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; solstone-window=1")
+            self.end_headers()
+            self.wfile.write(b"""<!doctype html><title>window live</title><script>
+              const host = window.solstoneJournalHost;
+              const room = host.window;
+              const say = (kind, value) => fetch('/window-report?' + encodeURIComponent(JSON.stringify([kind, value])));
+              let opened = 0;
+              addEventListener('solstone-journal-window', ({detail}) => {
+                if ('open' in detail) opened++;
+                say('open' in detail ? 'open' : 'room', detail);
+              });
+              addEventListener('resize', () => say('size', [innerWidth, innerHeight]));
+              addEventListener('keydown', ({key}) => {
+                if (key === 'Escape') host.send({type:'window.escape', id:'smoke-escape', version:1});
+              });
+              addEventListener('load', async () => {
+                while (!innerWidth) await new Promise(done => setTimeout(done, 20));
+                await say('start', {room, size: [innerWidth, innerHeight]});
+                await host.send({type:'window.menu', id:'smoke-menu', version:2});
+                await new Promise(done => setTimeout(done, 300));
+                await say('early', opened);
+                await host.send({type:'window.menu', id:'smoke-menu', version:1});
+              });
+            </script>""")
+        elif self.path.startswith("/window-report?"):
+            window_reports.put(json.loads(urllib.parse.unquote(self.path.split("?", 1)[1])))
+            self.send_response(204)
+            self.end_headers()
         elif self.path == "/page":
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
@@ -299,9 +339,14 @@ def check_marker(expected, phase):
     pin = b"\xfc\x02\xa1" * 20 in pixels
     if (content, pin) != (expected == "content", expected == "pin"):
         raise SystemExit(f"wrong journal coverage during {phase}")
+    # Blue is the page's sky before the page has painted it.
+    if b"\x02\x03\xfd" * 20 in pixels:
+        raise SystemExit(f"the strip took a sky that was not painted yet during {phase}")
 
 
 with contextlib.ExitStack() as cleanup:
+    # The window keeps its size in the state folder. Leave the owner's alone.
+    os.environ["XDG_STATE_HOME"] = cleanup.enter_context(tempfile.TemporaryDirectory())
     bus, event_loop = test_bus_services(with_portal=args.user_links)
     cleanup.callback(event_loop.quit)
     outside = cleanup.enter_context(socketserver.TCPServer(("127.0.0.1", 0), OutsideSite))
@@ -427,6 +472,76 @@ with contextlib.ExitStack() as cleanup:
     tiles_child.stdin.close()
     tiles_child.wait(timeout=8)
 
+    # A page that keeps clear of the window's buttons: the room it is told, the
+    # size kept from last time, and a view asked for by its number.
+    size_folder = os.path.join(os.environ["XDG_STATE_HOME"], "solstone-linux", "journal-window")
+    os.makedirs(size_folder, exist_ok=True)
+    with open(os.path.join(size_folder, "size"), "w", encoding="utf-8") as size_file:
+        size_file.write("[window]\nwidth=640\nheight=560\nmaximized=false\n")
+
+    def window_report(kind):
+        while True:
+            said, value = window_reports.get(timeout=8)
+            if said == kind:
+                return value
+
+    window_child = subprocess.Popen([args.viewer], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    cleanup.callback(window_child.wait)
+    cleanup.callback(window_child.kill)
+    with selectors.DefaultSelector() as selector:
+        selector.register(window_child.stdout, selectors.EVENT_READ)
+        for command, view in ((f"{base}/_bridge/bootstrap?token=window 3", 3), ("present 4", 4), ("present 12", None)):
+            window_child.stdin.write(f"{command}\n".encode())
+            window_child.stdin.flush()
+            if not selector.select(8) or os.read(window_child.stdout.fileno(), 1) != b"+":
+                raise SystemExit("viewer failed to acknowledge a view by its number")
+            if view == 3:
+                start = window_report("start")
+                room = start["room"]
+                if room["version"] != 1 or room["strip"] < 46 or room["strip"] not in (room["start"], room["end"]):
+                    raise SystemExit(f"wrong room for the window's buttons: {room}")
+                # Without a compositor GTK keeps a narrow frame inside that size.
+                if not (620 <= start["size"][0] <= 640 and 540 <= start["size"][1] <= 560):
+                    raise SystemExit(f"the window did not open at its last size: {start['size']}")
+                if window_report("early") != 0:
+                    raise SystemExit("a view was asked for before the page had its menu")
+            if view and window_report("open") != {"version": 1, "open": view}:
+                raise SystemExit(f"the page was not asked for view {view}")
+        time.sleep(0.5)
+        if any(kind == "open" for kind, _ in list(window_reports.queue)):
+            raise SystemExit("a number that is no view reached the page")
+        if args.user_links:
+            title = os.environ.get("SOLSTONE_JOURNAL_TITLE") or "your journal"
+            find = ["xdotool", "search", "--onlyvisible", "--name", f"^{escape_ere(title)}$"]
+            window = subprocess.check_output(find, text=True).splitlines()[-1]
+            screen = [int(side) for side in subprocess.check_output(["xdotool", "getdisplaygeometry"], text=True).split()]
+            subprocess.run(["xdotool", "windowfocus", "--sync", window], check=True)
+
+            # A bare X server has no names for the function keys.
+            f5, f11 = "71", "95"
+
+            def press(key, size=None):
+                while not window_reports.empty():
+                    window_reports.get()
+                subprocess.run(["xdotool", "key", key], check=True)
+                while size and window_report("size") != size:
+                    pass
+
+            for leave in (f11, "Escape"):
+                press(f11, screen)
+                press(leave, start["size"])
+            for key in ("Escape", f5, "ctrl+r", "alt+Left"):
+                press(key)
+                time.sleep(0.7)
+                if not window_reports.empty():
+                    raise SystemExit(f"{key} did something to the page or its window")
+            press("ctrl+w")
+            time.sleep(0.7)
+            if subprocess.run(find, capture_output=True).returncode == 0:
+                raise SystemExit("Ctrl+W left the window open")
+    window_child.stdin.close()
+    window_child.wait(timeout=8)
+
     child = subprocess.Popen([args.viewer], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     cleanup.callback(child.wait)
     cleanup.callback(child.kill)
@@ -478,4 +593,4 @@ with contextlib.ExitStack() as cleanup:
         raise SystemExit("journal viewer admitted an embedded document")
     if outside_connection.is_set():
         raise SystemExit("an untrusted outside navigation connected to a different origin")
-    print("outside connection blocked, first open, same-window reopen, host identification and failed navigation passed")
+    print("outside connection blocked, first open, same-window reopen, window size, room and views, host identification and failed navigation passed")

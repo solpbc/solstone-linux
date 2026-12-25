@@ -493,6 +493,20 @@ pub(crate) fn spawn_window_from_tray() {
     });
 }
 
+/// Home, in front, for a key pressed in the journal window. `token` is what the
+/// desktop gave that window to hand its focus on with.
+pub(crate) fn show_home(token: &str) {
+    let token = crate::journal_viewer::focus_token(token).map(str::to_owned);
+    thread::spawn(move || {
+        let mut display = crate::desktop_session::display_environment_for_children();
+        if let Some(token) = token {
+            display.push(("XDG_ACTIVATION_TOKEN", token.clone()));
+            display.push(("DESKTOP_STARTUP_ID", token));
+        }
+        let _ = launch_window(false, &[], &display);
+    });
+}
+
 pub(crate) fn spawn_journal_window_from_tray() {
     thread::spawn(|| {
         let display = crate::desktop_session::display_environment_for_children();

@@ -47,6 +47,17 @@ typedef struct {
     char *place;
     GtkWidget *retry;
     guint deadline;
+    // The window around the page. See window.c.inc.
+    GtkWidget *strip_handle, *strip_bar, *strip_ground, *controls_start, *controls_end;
+    GtkWidget *full_buttons, *full_out, *full_close;
+    gboolean to_top, menu_drawn, navigating, maximized, ground_watched;
+    int strip, start, end, asked;
+    double scale;
+    guint held, control;
+    gboolean handing;
+    GdkRGBA ground;
+    char *token;
+    guint saving;
 } Journal;
 
 static gboolean journal_uri(Journal *journal, GUri *uri)
@@ -68,6 +79,7 @@ static gboolean journal_blob(Journal *journal, const char *url)
 }
 
 static void install_user_scripts(Journal *);
+#include "window.c.inc"
 #include "continuity.c.inc"
 #include "import.c.inc"
 
@@ -97,6 +109,7 @@ static void open_with_default_handler(const char *url)
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_TITLE");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_OFFLINE");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_RETRY");
+    g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_LEAVE_FULL_SCREEN");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_DATA_DIR");
     g_app_launch_context_unsetenv(launch, "SOLSTONE_JOURNAL_CACHE_DIR");
     g_app_info_launch_default_for_uri_async(url, launch, NULL, NULL, NULL);
@@ -189,6 +202,7 @@ static void loaded(WebKitWebView *view, WebKitLoadEvent event, gpointer data)
     Journal *journal = data;
     if (event == WEBKIT_LOAD_STARTED) {
         if (journal->ready) cover(journal, TRUE);
+        journal->navigating = TRUE;
         journal->committed = journal->legacy = FALSE;
         cancel_auth_session(journal);
         journal->document_generation++;
@@ -201,7 +215,16 @@ static void loaded(WebKitWebView *view, WebKitLoadEvent event, gpointer data)
         g_clear_object(&journal->drop_files);
         g_clear_pointer(&journal->drop_token, g_free);
     }
-    if (event == WEBKIT_LOAD_COMMITTED) journal->committed = TRUE;
+    if (event == WEBKIT_LOAD_COMMITTED) {
+        journal->committed = TRUE;
+        window_committed(journal);
+    }
+    if (event == WEBKIT_LOAD_FINISHED) {
+        // Also where a load ended without a new document.
+        journal->navigating = FALSE;
+        send_asked(journal);
+        read_ground(journal);
+    }
     if (event == WEBKIT_LOAD_FINISHED && journal->committed && !journal->ready) {
         // A different target can belong to a journal that has been downgraded.
         WebKitWebResource *main = webkit_web_view_get_main_resource(view);
@@ -220,7 +243,7 @@ static void loaded(WebKitWebView *view, WebKitLoadEvent event, gpointer data)
         return;
     g_autoptr(GUri) uri = g_uri_parse(webkit_web_view_get_uri(view), G_URI_FLAGS_NONE, NULL);
     if (journal_uri(journal, uri) && strcmp(g_uri_get_path(uri), "/_bridge/bootstrap") != 0) {
-        gtk_window_present(journal->window);
+        present_window(journal);
         answer(journal, TRUE);
     }
 }
@@ -239,6 +262,7 @@ static void terminated(WebKitWebView *view, WebKitWebProcessTerminationReason re
     (void)view;
     Journal *journal = data;
     cancel_auth_session(journal);
+    journal->menu_drawn = FALSE;
     if (!journal->pending && journal->ready && journal->place && !journal->recovering &&
         reason != WEBKIT_WEB_PROCESS_EXCEEDED_MEMORY_LIMIT) {
         journal->ready = FALSE;
@@ -258,12 +282,18 @@ static gboolean closed(GtkWindow *window, gpointer data)
     Journal *journal = data;
     gboolean keep = journal->ready && !journal->pending && !journal->import_busy &&
         !webkit_web_view_is_loading(journal->view);
+    save_size(journal);
+    // A number still waiting goes with the window.
+    journal->asked = 0;
     if (keep) {
         journal->hidden = TRUE;
         cover(journal, TRUE);
         tell_page(journal, FALSE);
         tell_app(journal, 'H');
         gtk_widget_set_visible(GTK_WIDGET(window), FALSE);
+        // It opens next as a window. A hidden one forgets full screen at once,
+        // a shown one only when the desktop has answered.
+        gtk_window_unfullscreen(window);
     }
     cancel_auth_session(journal);
     reconcile_imports(journal);
@@ -424,25 +454,6 @@ static void download_started(WebKitNetworkSession *session, WebKitDownload *down
     }
 }
 
-static gboolean key_pressed(GtkEventControllerKey *controller, guint key, guint code,
-                            GdkModifierType modifiers, gpointer data)
-{
-    (void)controller; (void)code;
-    Journal *journal = data;
-    if (journal->covered) return FALSE;
-    WebKitWebView *view = journal->view;
-    modifiers &= gtk_accelerator_get_default_mod_mask();
-    if (modifiers == GDK_ALT_MASK && key == GDK_KEY_Left && webkit_web_view_can_go_back(view))
-        webkit_web_view_go_back(view);
-    else if (modifiers == GDK_ALT_MASK && key == GDK_KEY_Right && webkit_web_view_can_go_forward(view))
-        webkit_web_view_go_forward(view);
-    else if ((modifiers == GDK_CONTROL_MASK && key == GDK_KEY_r) || (!modifiers && key == GDK_KEY_F5))
-        webkit_web_view_reload(view);
-    else
-        return FALSE;
-    return TRUE;
-}
-
 // WebKit may preconnect before a navigation decision. Reserve a non-listening
 // loopback port for this view so every other destination fails locally, even
 // on desktops with a system-wide proxy. GLib supports host:port exceptions.
@@ -556,10 +567,11 @@ static void install_user_scripts(Journal *journal)
     webkit_user_script_unref(init);
     if (journal->bus && journal->nonce && journal->tiles_token && journal->host_origin) {
         g_autofree char *state = journal->reserved_port ? page_state(journal) : g_strdup("null");
-        g_autofree char *source = g_strdup_printf("(%s)(%s,%s,%s,'%s','%s','%s',%s,%s,%s)",
+        g_autofree char *room = window_state(journal);
+        g_autofree char *source = g_strdup_printf("(%s)(%s,%s,%s,'%s','%s','%s',%s,%s,%s,%s,%s)",
             IMPORT_SCRIPT, IMPORT_CONTRACT, AUTH_CONTRACT, EXPORT_CONTRACT,
             journal->nonce, journal->tiles_token, journal->host_origin,
-            journal->tiles ? "true" : "false", CONTINUITY, state);
+            journal->tiles ? "true" : "false", CONTINUITY, state, WINDOW, room);
         // Match the dynamic loopback port inside the top-document script.
         WebKitUserScript *import = webkit_user_script_new(source,
             WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
@@ -584,6 +596,8 @@ static gboolean create_view(Journal *journal)
     webkit_settings_set_user_agent_with_application_details(settings, HOST_PRODUCT, HOST_VERSION);
     webkit_settings_set_enable_webrtc(settings, FALSE);
     webkit_settings_set_enable_media_stream(settings, FALSE);
+    // Only the window fills the screen. This engine aborts when a page asks to.
+    webkit_settings_set_enable_fullscreen(settings, FALSE);
     journal->manager = g_object_ref(manager);
     journal->host_origin = g_strdup_printf("http://127.0.0.1:%d", journal->port);
     journal->host_init_script = g_strdup_printf("if(location.origin==='%s'){%s}", journal->host_origin, HOST_INIT);
@@ -597,7 +611,6 @@ static gboolean create_view(Journal *journal)
         journal->tiles_token = g_uuid_string_random();
         journal->tiles = g_strcmp0(g_getenv("SOLSTONE_JOURNAL_TILES"), "1") == 0;
     }
-    install_user_scripts(journal);
     // WebKit applies this policy in addition to the journal's own HTTP policy.
     // Inline journal scripts/styles and local media blobs still work.
     g_autofree char *policy = g_strdup_printf(
@@ -613,12 +626,13 @@ static gboolean create_view(Journal *journal)
     if (journal->reserved_port) {
         watch_desktop(journal);
     }
-    gtk_window_set_default_size(journal->window, 1000, 720);
     g_autofree char *window_title = sanitize_window_title(g_getenv("SOLSTONE_JOURNAL_TITLE"));
     gtk_window_set_title(journal->window, window_title);
     GtkEventController *keys = gtk_event_controller_key_new();
     gtk_event_controller_set_propagation_phase(keys, GTK_PHASE_CAPTURE);
     g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), journal);
+    g_signal_connect(keys, "key-released", G_CALLBACK(key_released), journal);
+    g_signal_connect(journal->window, "notify::is-active", G_CALLBACK(focus_moved), journal);
     gtk_widget_add_controller(GTK_WIDGET(journal->window), keys);
     GtkDropTarget *drops = gtk_drop_target_new(GDK_TYPE_FILE_LIST, GDK_ACTION_COPY);
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(drops), GTK_PHASE_CAPTURE);
@@ -632,6 +646,7 @@ static gboolean create_view(Journal *journal)
     gtk_widget_set_visible(journal->shield, journal->hidden);
     gtk_overlay_add_overlay(GTK_OVERLAY(overlay), journal->shield);
     journal->retry = gtk_box_new(GTK_ORIENTATION_VERTICAL, 14);
+    gtk_widget_add_css_class(journal->retry, "journal-cover");
     GtkWidget *message = gtk_label_new(g_getenv("SOLSTONE_JOURNAL_OFFLINE"));
     gtk_label_set_wrap(GTK_LABEL(message), TRUE);
     gtk_label_set_justify(GTK_LABEL(message), GTK_JUSTIFY_CENTER);
@@ -647,6 +662,9 @@ static gboolean create_view(Journal *journal)
     g_signal_connect(button, "clicked", G_CALLBACK(retry_page), journal);
     gtk_overlay_add_overlay(GTK_OVERLAY(overlay), journal->retry);
     gtk_window_set_child(journal->window, overlay);
+    dress_window(journal, GTK_OVERLAY(overlay));
+    // Only now: the first document already needs the strip's true numbers.
+    install_user_scripts(journal);
     g_signal_connect(journal->view, "notify::uri", G_CALLBACK(remember_place), journal);
     g_signal_connect(session, "download-started", G_CALLBACK(download_started), journal);
     g_signal_connect(journal->window, "close-request", G_CALLBACK(closed), journal);
@@ -697,6 +715,7 @@ static gboolean incoming(GIOChannel *channel, GIOCondition condition, gpointer d
         return G_SOURCE_REMOVE;
     }
     g_strchomp(line);
+    take_view(journal, line);
     if (strcmp(line, "present") == 0) {
         if (journal->pending || !journal->view || !journal->window) {
             g_main_loop_quit(journal->loop);
@@ -815,6 +834,7 @@ int main(void)
     g_clear_object(&journal.drop_files);
     g_free(journal.drop_token);
     g_free(journal.place);
+    g_free(journal.token);
     g_free(journal.session_id);
     g_free(journal.nonce);
     g_free(journal.tiles_token);

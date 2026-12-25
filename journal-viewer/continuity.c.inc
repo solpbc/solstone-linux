@@ -71,15 +71,7 @@ static gboolean overdue(gpointer data)
 static void shield_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data)
 {
     (void)w; (void)h; (void)data;
-    // Match the current GTK window theme but never paint a translucent shield.
-    GdkRGBA bg;
-    GtkStyleContext *style = gtk_widget_get_style_context(GTK_WIDGET(area));
-    if (!gtk_style_context_lookup_color(style, "theme_bg_color", &bg)) {
-        GdkRGBA ink;
-        gtk_style_context_get_color(style, &ink);
-        double shade = ink.green > 0.5 ? 0.12 : 0.97;
-        bg = (GdkRGBA){ shade, shade, shade, 1 };
-    }
+    GdkRGBA bg = cover_ground(GTK_WIDGET(area));
     cairo_set_source_rgb(cr, bg.red, bg.green, bg.blue);
     cairo_paint(cr);
 }
@@ -91,7 +83,11 @@ static void cover(Journal *j, gboolean enabled)
     GtkWidget *view = GTK_WIDGET(j->view);
     webkit_web_view_set_is_muted(j->view, enabled);
     gtk_widget_set_visible(j->shield, enabled);
+    if (!enabled) read_ground(j);
+    lay_out(j);
     gtk_widget_set_sensitive(view, !enabled);
+    // A covered page lost the keyboard. It gets it back unless a button took it.
+    if (!enabled && !gtk_window_get_focus(j->window)) gtk_widget_grab_focus(view);
     gtk_accessible_update_state(GTK_ACCESSIBLE(view), GTK_ACCESSIBLE_STATE_HIDDEN, enabled, -1);
     gtk_widget_set_visible(j->retry, FALSE);
     g_clear_handle_id(&j->deadline, g_source_remove);
@@ -247,7 +243,7 @@ static void remember_place(WebKitWebView *view, GParamSpec *spec, gpointer data)
 
 static void show_page(Journal *j)
 {
-    gtk_window_present(j->window);
+    present_window(j);
     if (!j->hidden || j->locked || j->sleeping) return;
     j->hidden = FALSE;
     j->availability = "unknown";
@@ -260,6 +256,7 @@ static void show_page(Journal *j)
         reveal_after_paint(j);
     } else {
         tell_page(j, FALSE);
+        send_asked(j);
     }
 }
 

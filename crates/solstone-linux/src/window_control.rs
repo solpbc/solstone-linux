@@ -896,6 +896,11 @@ pub(crate) enum SupervisorCommand {
         opener: Option<CustomOpener>,
         responder: oneshot::Sender<String>,
     },
+    OpenJournalView {
+        view: crate::journal_viewer::NumberedView,
+        opener: Option<CustomOpener>,
+        responder: oneshot::Sender<String>,
+    },
     RetryHeldInvite {
         opener: Option<CustomOpener>,
         responder: oneshot::Sender<String>,
@@ -2400,6 +2405,14 @@ impl WindowControlSupervisor {
                 };
                 let _ = responder.send(doc);
             }
+            SupervisorCommand::OpenJournalView {
+                view,
+                opener,
+                responder,
+            } => {
+                let doc = self.handle_open_journal_view(view, opener).await;
+                let _ = responder.send(doc);
+            }
             SupervisorCommand::RetryHeldInvite { opener, responder } => {
                 let doc = self.handle_retry_held_invite(opener).await;
                 let _ = responder.send(doc);
@@ -3040,6 +3053,27 @@ impl WindowControlSupervisor {
         .unwrap_or(Err(()))
     }
 
+    /// A number pressed on Home. It has nothing to say when it can't open, and it
+    /// leaves a held invitation for the button that is about it.
+    async fn handle_open_journal_view(
+        &mut self,
+        view: crate::journal_viewer::NumberedView,
+        opener: Option<CustomOpener>,
+    ) -> String {
+        let is_confirmed = {
+            let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+            phase.durable == "confirmed"
+        };
+        if is_confirmed && let Ok(capability) = self.open_journal.snapshot() {
+            let _ = tokio::task::spawn_blocking(move || match opener {
+                Some(opener) => capability.open_inner("/", |url| opener(url)),
+                None => capability.open_view(&view),
+            })
+            .await;
+        }
+        self.assemble_current(None)
+    }
+
     async fn probe_and_open_held_social_join(
         &mut self,
         state_dir: &std::path::Path,
@@ -3657,6 +3691,32 @@ impl WindowControlHandler {
             return self.fallback_unavailable();
         }
         self.request_open_journal(path).await
+    }
+
+    /// Open the journal at a view by its number in the menu, from a key on Home.
+    /// `token` lets the journal window come to the front.
+    pub async fn open_journal_view(&self, number: u8, token: &str) -> String {
+        let Some(view) = crate::journal_viewer::NumberedView::new(number, token) else {
+            return self.get_control_state();
+        };
+        let Some(ref tx) = self.inner.tx else {
+            return self.get_control_state();
+        };
+        let (resp_tx, resp_rx) = oneshot::channel();
+        if tx
+            .send(SupervisorCommand::OpenJournalView {
+                view,
+                opener: self.inner.custom_opener.clone(),
+                responder: resp_tx,
+            })
+            .await
+            .is_err()
+        {
+            return self.get_control_state();
+        }
+        resp_rx
+            .await
+            .unwrap_or_else(|_| self.fallback_unavailable())
     }
 
     /// Open the journal window for the tile view: tiles itself, or a record
@@ -7989,6 +8049,22 @@ mod tests {
         let model = decode_control_str(&doc).unwrap();
         assert_eq!(model.open_journal.as_deref(), Some("opened"));
         assert_eq!(model.held_social_join.as_deref(), Some("needs-update"));
+        assert_eq!(
+            opened.lock().unwrap().last().map(String::as_str),
+            Some("https://journal.example")
+        );
+        assert!(crate::held_social_join::load(&harness.state_dir).is_some());
+
+        // A number pressed on Home opens `/` and never reaches for the invite, which
+        // would be ready to open now. 0 and 10 are not views.
+        *harness.social_probe_override.lock().unwrap() = Some(SocialStatusProbe::Supported);
+        let before = opened.lock().unwrap().len();
+        for (number, opens) in [(0, 0), (10, 0), (3, 1)] {
+            let doc = handler.open_journal_view(number, "token").await;
+            let model = decode_control_str(&doc).unwrap();
+            assert_eq!(model.held_social_join.as_deref(), Some("needs-update"));
+            assert_eq!(opened.lock().unwrap().len(), before + opens);
+        }
         assert_eq!(
             opened.lock().unwrap().last().map(String::as_str),
             Some("https://journal.example")

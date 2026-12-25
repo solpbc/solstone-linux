@@ -2425,23 +2425,26 @@ impl OpenJournalCapability {
             (events, viewer.refresh.clone().expect("reserved viewer"))
         };
         let cap = ctx.capability.clone();
-        ctx.runtime.spawn(Self::page_events(
-            events,
-            refresh,
-            cap,
-            crate::sleep_inhibit::subscribe(),
-        ));
+        let sleep = crate::sleep_inhibit::subscribe();
+        ctx.runtime.spawn(async move {
+            // The window is gone and this computer has no journal any more. Home says so.
+            if Self::page_events(events, refresh, cap, sleep).await {
+                crate::cli::spawn_journal_window_from_tray();
+            }
+        });
     }
 
+    /// Whether the window was taken from its owner while it showed, because the
+    /// journal refused this computer.
     async fn page_events(
         events: std::os::unix::net::UnixStream,
         refresh: Arc<tokio::sync::Notify>,
         cap: PrivateLinkCapability,
         mut sleep: tokio::sync::watch::Receiver<bool>,
-    ) {
+    ) -> bool {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         let Ok(mut events) = tokio::net::UnixStream::from_std(events) else {
-            return;
+            return false;
         };
         if *sleep.borrow() {
             sleep.mark_changed();
@@ -2453,7 +2456,7 @@ impl OpenJournalCapability {
             let event = tokio::select! {
                 biased;
                 changed = sleep.changed() => {
-                    if changed.is_err() { return; }
+                    if changed.is_err() { return false; }
                     let asleep = *sleep.borrow_and_update();
                     if events.write_all(if asleep { b"S" } else { b"D" }).await.is_err() {
                         break;
@@ -2498,7 +2501,7 @@ impl OpenJournalCapability {
             let result = loop {
                 tokio::select! {
                     changed = sleep.changed() => {
-                        if changed.is_err() { return; }
+                        if changed.is_err() { return false; }
                         sleep.mark_changed();
                         retry = false;
                         continue 'watch;
@@ -2522,20 +2525,37 @@ impl OpenJournalCapability {
             };
             let hint = match result {
                 _ if cap.facts().is_terminally_revoked() => b'R',
-                Err(
-                    LinkOutcome::Forbidden
-                    | LinkOutcome::LocalRejected {
-                        status: StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN,
-                    },
-                ) => b'R',
+                Err(outcome) if Self::refused(&outcome) => b'R',
                 Ok(_) => b'A',
                 Err(_) => b'U',
             };
             retry = (wake || retry) && hint == b'U';
-            if events.write_all(&[hint]).await.is_err() || hint == b'R' {
+            let sent = events.write_all(&[hint]).await;
+            if hint == b'R' {
+                return !hidden;
+            }
+            if sent.is_err() {
                 break;
             }
         }
+        // The window is gone without an answer from here. The pairing ended, or the
+        // page met the refusal first, or it has nothing to do with the journal.
+        !hidden
+            && (cap.facts().is_terminally_revoked()
+                || cap
+                    .system_status_info()
+                    .await
+                    .is_err_and(|outcome| Self::refused(&outcome)))
+    }
+
+    fn refused(outcome: &LinkOutcome) -> bool {
+        matches!(
+            outcome,
+            LinkOutcome::Forbidden
+                | LinkOutcome::LocalRejected {
+                    status: StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN,
+                }
+        )
     }
 
     fn ensure_tiles_watcher(target: &Arc<OpenJournalTarget>, force_refresh: bool) {
@@ -2784,18 +2804,15 @@ impl OpenJournalCapability {
     }
 
     pub(crate) fn open_at_path(&self, path: &str) -> Result<(), ()> {
-        self.open_at_path_with(
-            path,
-            crate::journal_viewer::JournalViewer::open,
-            launch_journal_browser_in_scope,
-        )
+        self.open_at_path_with(path, open_viewer, launch_journal_browser_in_scope)
     }
 
     pub(crate) fn open_at_path_if(&self, path: &str, current: impl Fn() -> bool) -> Result<(), ()> {
         self.open_guarded(
             path,
+            None,
             current,
-            crate::journal_viewer::JournalViewer::open,
+            open_viewer,
             launch_journal_browser_in_scope,
         )
     }
@@ -2810,8 +2827,9 @@ impl OpenJournalCapability {
         }
         self.open_guarded(
             path,
+            None,
             current,
-            crate::journal_viewer::JournalViewer::open,
+            open_viewer,
             launch_journal_browser_in_scope,
         )
     }
@@ -2830,12 +2848,38 @@ impl OpenJournalCapability {
         ) -> io::Result<()>,
         B: FnOnce(&str) -> Result<(), ()>,
     {
-        self.open_guarded(path, || true, try_viewer, try_browser)
+        self.open_guarded(path, None, || true, try_viewer, try_browser)
+    }
+
+    /// Open the journal at a view by its number in the menu. Only its own window
+    /// knows the numbers. Without that window the browser shows the journal.
+    pub(crate) fn open_view(&self, view: &crate::journal_viewer::NumberedView) -> Result<(), ()> {
+        let target = self.target.upgrade().ok_or(())?;
+        // Not read yet is not the same as a journal without them. The window
+        // finds out from the page and then drops the number.
+        if let Some(ctx) = target.context.as_ref()
+            && ctx.capability.numbered_views() == Some(false)
+        {
+            // It may have been updated since. Then the next press works.
+            let capability = ctx.capability.clone();
+            tokio::spawn(async move { capability.request_tiles_status().await });
+            return Err(());
+        }
+        self.open_guarded(
+            "/",
+            Some(view),
+            || true,
+            |slot, url, config| {
+                crate::journal_viewer::JournalViewer::open(slot, url, config, Some(view))
+            },
+            launch_journal_browser_in_scope,
+        )
     }
 
     fn open_guarded<V, B>(
         &self,
         path: &str,
+        view: Option<&crate::journal_viewer::NumberedView>,
         current: impl Fn() -> bool,
         try_viewer: V,
         try_browser: B,
@@ -2865,7 +2909,7 @@ impl OpenJournalCapability {
             let outcome = {
                 let mut viewer = target.viewer.lock().map_err(|_| ())?;
                 let config = Self::launch_config(&target);
-                crate::journal_viewer::JournalViewer::present_if_open(&mut viewer, &config)
+                crate::journal_viewer::JournalViewer::present_if_open(&mut viewer, &config, view)
             };
             drop(gate);
             match outcome {
@@ -2969,6 +3013,14 @@ impl OpenJournalCapability {
         };
         Self::drop_viewer(&target);
     }
+}
+
+fn open_viewer(
+    slot: &mut Option<crate::journal_viewer::JournalViewer>,
+    url: &str,
+    config: &crate::journal_viewer::ViewerLaunchConfig,
+) -> io::Result<()> {
+    crate::journal_viewer::JournalViewer::open(slot, url, config, None)
 }
 
 fn launch_journal_browser_in_scope(target: &str) -> Result<(), ()> {
@@ -4108,6 +4160,17 @@ impl PrivateLinkCapability {
         }
     }
 
+    /// Whether the journal's menu can be opened by number. None until a status
+    /// has said what the journal can do.
+    fn numbered_views(&self) -> Option<bool> {
+        self.inner
+            .writer
+            .tiles
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .numbered_views
+    }
+
     fn observe_tiles_status(&self, json: &serde_json::Value) {
         let reading = crate::tiles::decode_status(json);
         let mut guard = self
@@ -4116,6 +4179,13 @@ impl PrivateLinkCapability {
             .tiles
             .lock()
             .unwrap_or_else(|p| p.into_inner());
+        if json["capabilities"].is_array() {
+            guard.numbered_views = Some(
+                capabilities_from_status(json)
+                    .iter()
+                    .any(|capability| capability == "dashboard_window"),
+            );
+        }
         match reading.availability {
             crate::tiles::Availability::On { .. } => {
                 guard.sticky = TilesSticky::SeenOn;
@@ -5774,6 +5844,7 @@ enum TilesSticky {
 struct TilesObservationState {
     cached: Option<(std::time::Instant, crate::tiles::StatusReading)>,
     sticky: TilesSticky,
+    numbered_views: Option<bool>,
 }
 
 pub(crate) struct OrderedCredentialWriter {
@@ -9638,6 +9709,7 @@ pub(crate) mod tests {
             let mut browsed = false;
             let result = capability.open_guarded(
                 "/app/transcripts/20261206",
+                None,
                 || current.get(),
                 |_, _, _| {
                     viewed = true;
@@ -12965,12 +13037,26 @@ pub(crate) mod tests {
         .unwrap();
         fs::set_permissions(&hold_script, fs::Permissions::from_mode(0o755)).unwrap();
 
+        // Before any status, an older journal and an up-to-date one look the same.
+        assert_eq!(owner.capability().numbered_views(), None);
+        owner
+            .capability()
+            .observe_tiles_status(&serde_json::json!({"capabilities": ["dashboard_window"]}));
+        assert_eq!(owner.capability().numbered_views(), Some(true));
+        owner
+            .capability()
+            .observe_tiles_status(&serde_json::json!({}));
+        assert_eq!(
+            owner.capability().numbered_views(),
+            Some(true),
+            "an unreadable status says nothing"
+        );
+
         // Seed an explicit Off observation so Step 1's watcher does not race Step 4 with an
         // unawaited status fetch against the peer's default Off route.
         owner
             .capability()
             .observe_tiles_status(&serde_json::json!({"capabilities": []}));
-
         // 1. Initial root open spawns the viewer via try_viewer.
         let cap_1 = cap.clone();
         let script_1 = hold_script.clone();
@@ -13070,6 +13156,34 @@ pub(crate) mod tests {
             .collect();
         assert_eq!(lines.len(), 3);
         assert!(lines[2].contains(spl_core::bridge::BOOTSTRAP_ROUTE));
+
+        // An older journal has no numbered views, so a number leaves the window alone.
+        // With them it goes along on the line that shows the window.
+        let press = |cap: &OpenJournalCapability| {
+            let cap = cap.clone();
+            tokio::task::spawn_blocking(move || {
+                cap.open_view(&crate::journal_viewer::NumberedView::new(3, "").unwrap())
+            })
+        };
+        peer.set_route(
+            SYSTEM_STATUS_PATH,
+            200,
+            br#"{"capabilities":["dashboard_window"]}"#.to_vec(),
+        );
+        assert_eq!(press(&cap).await.unwrap(), Err(()));
+        assert_eq!(fs::read_to_string(&log_file).unwrap().lines().count(), 3);
+        // The press asked again, so an updated journal is noticed.
+        for _ in 0..200 {
+            if owner.capability().numbered_views() == Some(true) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(press(&cap).await.unwrap(), Ok(()));
+        assert_eq!(
+            fs::read_to_string(&log_file).unwrap().lines().last(),
+            Some("present 3")
+        );
 
         // 4. Changed tiles status syncs in-place via "tiles 1" on the same PID and presents
         // without restarting or calling try_viewer.
@@ -13681,10 +13795,57 @@ pub(crate) mod tests {
             peer.set_route(SYSTEM_STATUS_PATH, refusal, vec![]);
             page.write_all(b"W").await.unwrap();
             assert_eq!(page.read_u8().await.unwrap(), b'R');
-            watcher.await.unwrap();
+            assert!(watcher.await.unwrap(), "the owner is told");
         })
         .await
         .unwrap();
+        owner.shutdown().await.unwrap();
+        peer.shutdown().await;
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn only_a_window_on_screen_is_taken_from_its_owner() {
+        use tokio::io::AsyncWriteExt;
+        let peer = PrivateLinkPeer::start().await;
+        let temp = tempfile::tempdir().unwrap();
+        let owner = start_private_link_owner(temp.path(), peer.credential(), "stream")
+            .await
+            .unwrap();
+        let cap = owner.capability();
+        for (status, removed, sent, told) in [
+            (200, false, "", false),
+            (503, false, "", false),
+            (403, false, "", true),
+            (403, false, "H", false),
+            (200, true, "", true),
+            (200, true, "H", false),
+            (200, true, "HV", true),
+        ] {
+            peer.set_route(SYSTEM_STATUS_PATH, status, b"{}".to_vec());
+            if removed {
+                cap.facts().publish(LinkFact::TerminalRevocation);
+            }
+            let (local, remote) = std::os::unix::net::UnixStream::pair().unwrap();
+            local.set_nonblocking(true).unwrap();
+            remote.set_nonblocking(true).unwrap();
+            let mut page = tokio::net::UnixStream::from_std(remote).unwrap();
+            page.write_all(sent.as_bytes()).await.unwrap();
+            drop(page);
+            let (_sleep, state) = tokio::sync::watch::channel(false);
+            let taken = tokio::time::timeout(
+                Duration::from_secs(10),
+                OpenJournalCapability::page_events(
+                    local,
+                    Arc::new(tokio::sync::Notify::new()),
+                    cap.clone(),
+                    state,
+                ),
+            )
+            .await
+            .unwrap();
+            assert_eq!(taken, told, "{status}, removed {removed}, sent {sent:?}");
+        }
         owner.shutdown().await.unwrap();
         peer.shutdown().await;
     }

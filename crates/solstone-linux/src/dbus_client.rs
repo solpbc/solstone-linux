@@ -584,6 +584,15 @@ impl ControlClient {
             .await
     }
 
+    pub async fn open_journal_view(
+        &self,
+        number: u8,
+        token: &str,
+    ) -> Result<String, ControlClientError> {
+        self.call_method("OpenJournalView", &(number, token), OPEN_JOURNAL_TIMEOUT)
+            .await
+    }
+
     pub async fn retry_held_invite(&self) -> Result<String, ControlClientError> {
         self.call_method("RetryHeldInvite", &(), OPEN_JOURNAL_TIMEOUT)
             .await

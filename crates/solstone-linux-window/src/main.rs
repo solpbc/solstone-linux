@@ -22,6 +22,7 @@ mod sun_bg;
 mod takeout_photos;
 mod ui;
 mod welcome;
+mod window_keys;
 
 use gtk::gio::prelude::*;
 
@@ -71,6 +72,9 @@ fn main() {
     });
     let _runtime_context = runtime.enter();
 
+    // GTK reads the desktop's focus token as it starts. A second launch hands over
+    // before that, and without the token the open window can't come to the front.
+    let _ = gtk::init();
     // A second launch hands its arguments to the window already open, so the panel's
     // "open settings" can bring that window to its settings tab.
     let app = gtk::Application::builder()

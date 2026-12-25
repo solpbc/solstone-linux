@@ -1,0 +1,17 @@
+{
+  "description": "Spoken name of the button that takes the journal window from full screen back to an ordinary window.",
+  "context": "The button shows two arrows pointing inward and has no visible text. A screen reader says this. Use the words your desktop uses for leaving full screen.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "c9bbf5a15e032f92d4ae4f9d08f7c175728becb881b3c814fb714a79b0e2578f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

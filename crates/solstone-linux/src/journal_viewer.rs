@@ -28,6 +28,42 @@ pub(crate) struct ViewerLaunchConfig {
     pub(crate) tiles: bool,
 }
 
+/// A view by its number in the journal's menu, and what lets the journal window
+/// take the focus from the window where the key was pressed. Never logged.
+pub(crate) struct NumberedView {
+    number: u8,
+    token: Option<String>,
+}
+
+impl NumberedView {
+    pub(crate) fn new(number: u8, token: &str) -> Option<Self> {
+        (1..=9).contains(&number).then(|| Self {
+            number,
+            token: focus_token(token).map(str::to_owned),
+        })
+    }
+
+    /// What follows a command on its line.
+    fn suffix(view: Option<&Self>) -> String {
+        match view {
+            None => String::new(),
+            Some(Self {
+                number,
+                token: None,
+            }) => format!(" {number}"),
+            Some(Self {
+                number,
+                token: Some(token),
+            }) => format!(" {number} {token}"),
+        }
+    }
+}
+
+/// A desktop's focus token, when it can't end or lengthen a command's line.
+pub(crate) fn focus_token(raw: &str) -> Option<&str> {
+    ((1..=256).contains(&raw.len()) && raw.bytes().all(|b| b.is_ascii_graphic())).then_some(raw)
+}
+
 impl ViewerLaunchConfig {
     fn same_process_identity(&self, other: &Self) -> bool {
         self.port == other.port && self.title == other.title && self.storage == other.storage
@@ -72,6 +108,10 @@ impl JournalViewer {
             )
             .env("SOLSTONE_JOURNAL_OFFLINE", crate::copy::journal_offline())
             .env("SOLSTONE_JOURNAL_RETRY", crate::copy::action_retry())
+            .env(
+                "SOLSTONE_JOURNAL_LEAVE_FULL_SCREEN",
+                crate::copy::journal_leave_full_screen(),
+            )
             .env("SOLSTONE_JOURNAL_TITLE", &config.title);
         if config.tiles {
             command.env("SOLSTONE_JOURNAL_TILES", "1");
@@ -121,6 +161,7 @@ impl JournalViewer {
         slot: &mut Option<Self>,
         url: &str,
         config: &ViewerLaunchConfig,
+        view: Option<&NumberedView>,
     ) -> io::Result<()> {
         let executable = crate::service::current_executable()?;
         let parent = executable.parent().ok_or(io::ErrorKind::InvalidInput)?;
@@ -130,6 +171,7 @@ impl JournalViewer {
             url,
             config,
             config.port.map(channel::listener),
+            view,
         )
     }
 
@@ -140,7 +182,7 @@ impl JournalViewer {
         url: &str,
         config: &ViewerLaunchConfig,
     ) -> io::Result<()> {
-        Self::launch(slot, program, url, config, None)
+        Self::launch(slot, program, url, config, None, None)
     }
 
     fn launch(
@@ -149,6 +191,7 @@ impl JournalViewer {
         url: &str,
         config: &ViewerLaunchConfig,
         listener: Option<io::Result<std::net::TcpListener>>,
+        view: Option<&NumberedView>,
     ) -> io::Result<()> {
         if let Some(viewer) = slot {
             let needs_restart = !viewer.config.same_process_identity(config)
@@ -162,7 +205,7 @@ impl JournalViewer {
             *slot = Some(Self::start(program, config, listener)?);
         }
         let viewer = slot.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
-        let result = viewer.navigate(url);
+        let result = viewer.navigate(url, view);
         if result.is_err() {
             *slot = None;
         }
@@ -172,6 +215,7 @@ impl JournalViewer {
     pub(crate) fn present_if_open(
         slot: &mut Option<Self>,
         config: &ViewerLaunchConfig,
+        view: Option<&NumberedView>,
     ) -> PresentOutcome {
         let Some(viewer) = slot.as_mut() else {
             return PresentOutcome::NotOpen;
@@ -190,7 +234,7 @@ impl JournalViewer {
             *slot = None;
             return PresentOutcome::NotOpen;
         }
-        match viewer.present() {
+        match viewer.present(view) {
             Ok(b'+') => PresentOutcome::Presented,
             Ok(b'-') => {
                 *slot = None;
@@ -223,16 +267,16 @@ impl JournalViewer {
         }
     }
 
-    fn present(&mut self) -> io::Result<u8> {
-        writeln!(self.channel, "present")?;
+    fn present(&mut self, view: Option<&NumberedView>) -> io::Result<u8> {
+        writeln!(self.channel, "present{}", NumberedView::suffix(view))?;
         let mut reply = [0];
         self.channel.read_exact(&mut reply)?;
         Ok(reply[0])
     }
 
-    fn navigate(&mut self, url: &str) -> io::Result<()> {
+    fn navigate(&mut self, url: &str, view: Option<&NumberedView>) -> io::Result<()> {
         // A fixed-size reply acknowledges the committed destination, not merely spawn.
-        writeln!(self.channel, "{url}")?;
+        writeln!(self.channel, "{url}{}", NumberedView::suffix(view))?;
         let mut reply = [0];
         self.channel.read_exact(&mut reply)?;
         if reply[0] == b'+' {
@@ -284,6 +328,64 @@ mod tests {
     }
 
     #[test]
+    fn a_numbered_view_and_its_token_travel_on_the_line_that_shows_the_window() {
+        let temp = tempfile::tempdir().unwrap();
+        let log = temp.path().join("numbered.log");
+        let program = write_fake_viewer(temp.path(), &log, '+');
+        let config = ViewerLaunchConfig {
+            port: None,
+            tiles: false,
+            title: "your journal".into(),
+            storage: None,
+        };
+        let view = |number, token: &str| NumberedView::new(number, token);
+        let mut slot = None;
+        let mut open = |config: &ViewerLaunchConfig, view: Option<NumberedView>| {
+            let url = "http://127.0.0.1:4100/_bridge/bootstrap?t=1";
+            JournalViewer::launch(&mut slot, &program, url, config, None, view.as_ref()).unwrap();
+            slot.as_ref().unwrap().process.id()
+        };
+        let first = open(&config, view(3, "token-1"));
+        // Another name for the journal replaces the window. The new one gets the number.
+        let renamed = ViewerLaunchConfig {
+            title: "amber fox".into(),
+            ..config
+        };
+        assert_ne!(open(&renamed, view(4, "")), first);
+        for (number, token) in [
+            (5, "token-2"),
+            (6, "two\nlines"),
+            (7, "two words"),
+            (8, "caf\u{e9}"),
+            (9, &"t".repeat(257)),
+        ] {
+            let view = view(number, token);
+            assert_eq!(
+                JournalViewer::present_if_open(&mut slot, &renamed, view.as_ref()),
+                PresentOutcome::Presented
+            );
+        }
+        let lines: Vec<String> = fs::read_to_string(&log)
+            .unwrap()
+            .lines()
+            .map(|line| line.split('\t').nth(4).unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "http://127.0.0.1:4100/_bridge/bootstrap?t=1 3 token-1",
+                "http://127.0.0.1:4100/_bridge/bootstrap?t=1 4",
+                "present 5 token-2",
+                "present 6",
+                "present 7",
+                "present 8",
+                "present 9",
+            ]
+        );
+        assert!(view(0, "").is_none() && view(10, "").is_none());
+    }
+
+    #[test]
     fn denied_reservation_keeps_the_cold_window_and_eof() {
         let temp = tempfile::tempdir().unwrap();
         let program = temp.path().join("cold");
@@ -302,6 +404,7 @@ mod tests {
             "http://127.0.0.1:4200/_bridge/bootstrap?t=test",
             &config,
             Some(Err(io::ErrorKind::PermissionDenied.into())),
+            None,
         )
         .unwrap();
         let mut viewer = slot.take().unwrap();
@@ -461,7 +564,7 @@ mod tests {
         // Empty slot returns NotOpen without spawning.
         let mut slot = None;
         assert_eq!(
-            JournalViewer::present_if_open(&mut slot, &cfg),
+            JournalViewer::present_if_open(&mut slot, &cfg, None),
             PresentOutcome::NotOpen
         );
         assert!(slot.is_none());
@@ -478,7 +581,7 @@ mod tests {
         .unwrap();
         let first_pid = slot.as_ref().unwrap().process.id() as i32;
         assert_eq!(
-            JournalViewer::present_if_open(&mut slot, &cfg),
+            JournalViewer::present_if_open(&mut slot, &cfg, None),
             PresentOutcome::Presented
         );
         assert_eq!(slot.as_ref().unwrap().process.id() as i32, first_pid);
@@ -511,7 +614,7 @@ mod tests {
         ];
         for changed in &changed_configs {
             assert_eq!(
-                JournalViewer::present_if_open(&mut slot, changed),
+                JournalViewer::present_if_open(&mut slot, changed, None),
                 PresentOutcome::NotOpen
             );
             assert!(process_alive(first_pid));
@@ -532,7 +635,7 @@ mod tests {
             ..cfg.clone()
         };
         assert_eq!(
-            JournalViewer::present_if_open(&mut slot, &tiles_on_cfg),
+            JournalViewer::present_if_open(&mut slot, &tiles_on_cfg, None),
             PresentOutcome::Presented
         );
         assert_eq!(
@@ -595,7 +698,7 @@ mod tests {
         .unwrap();
         let ft_pid = fail_slot.as_ref().unwrap().process.id() as i32;
         assert_eq!(
-            JournalViewer::present_if_open(&mut fail_slot, &tiles_on_cfg),
+            JournalViewer::present_if_open(&mut fail_slot, &tiles_on_cfg, None),
             PresentOutcome::NotOpen
         );
         assert!(fail_slot.is_none());
@@ -644,7 +747,7 @@ mod tests {
         .unwrap();
         let refuse_pid = refuse_slot.as_ref().unwrap().process.id() as i32;
         assert_eq!(
-            JournalViewer::present_if_open(&mut refuse_slot, &cfg),
+            JournalViewer::present_if_open(&mut refuse_slot, &cfg, None),
             PresentOutcome::Refused
         );
         assert!(refuse_slot.is_none());
@@ -673,7 +776,7 @@ mod tests {
         .unwrap();
         let eof_pid = eof_slot.as_ref().unwrap().process.id() as i32;
         assert_eq!(
-            JournalViewer::present_if_open(&mut eof_slot, &cfg),
+            JournalViewer::present_if_open(&mut eof_slot, &cfg, None),
             PresentOutcome::NotOpen
         );
         assert!(eof_slot.is_none());

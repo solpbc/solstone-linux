@@ -435,6 +435,9 @@ pub fn journal_syncing() -> &'static str {
 pub fn journal_offline() -> &'static str {
     text!("linux.copy.notreachingyourjournalrightnow")
 }
+pub fn journal_leave_full_screen() -> &'static str {
+    text!("linux.window.exitfullscreen")
+}
 pub fn journal_offline_detail() -> &'static str {
     text!("linux.copy.anythingwaitingtosyncstaysonthiscomputerthe")
 }

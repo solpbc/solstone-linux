@@ -5,8 +5,16 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- your journal can fill the screen, with a close button always in view. press F11 to start, and F11 again to go back to a window.
+- new keys: Ctrl+W closes the window in front, and Ctrl+0 brings home to the front. with an up-to-date journal, Ctrl+1 to Ctrl+9 open its views in the order of its menu.
+
 ### Changed
 
+- the title bar is gone from your journal's window. the background runs to the top edge, and you move the window by the empty strip beside its buttons.
+- your journal's window opens at the size you left it.
+- your journal's window no longer goes back a page or reloads when you press a browser key such as F5.
 - on a computer with no desktop, a new install of the solstone app now keeps running after you log out, and starts when the computer does. before, it stopped when you logged out, and after a restart it stayed off until you logged in. if you already have the app there, `solstone-linux install-service` prints the command that does the same.
 
 ### Fixed

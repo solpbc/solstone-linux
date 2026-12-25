@@ -713,6 +713,7 @@ linux.window.cancel = cancel
 linux.window.checkingyourjournal = checking your journal.
 linux.window.choosefiles = choose files…
 linux.window.close = close
+linux.window.exitfullscreen = exit full screen
 linux.window.connectajournal = connect a journal
 linux.window.connected = connected
 linux.window.connection = connection
