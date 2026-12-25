@@ -2220,7 +2220,7 @@ linux.service.servicepidunavailable = PID layanan tidak tersedia
 
 linux.service.servicerestartfailedx = Layanan gagal dimulai ulang: { $error }
 
-linux.service.stopsafterlogout = aplikasi solstone berhenti saat Anda keluar dari sesi di komputer ini, dan setelah dimulai ulang tetap nonaktif sampai Anda masuk ke sesi. agar tetap berjalan: { $literal1 }
+linux.service.stopsafterlogout = aplikasi solstone berhenti saat Anda keluar dari sesi di komputer ini, dan setelah komputer dimulai ulang, aplikasi tetap nonaktif sampai Anda masuk ke sesi. agar tetap berjalan: { $literal1 }
 
 linux.service.systemctlcouldnotrestartsolstonelinuxservicex = systemctl tidak dapat memulai ulang { $literal1 }.service:{ $ws2 }{ $value1 }
 
