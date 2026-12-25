@@ -2408,7 +2408,7 @@ exit 0
         &ubuntu,
         &fedora,
     );
-    let mut evidence = build_lane(&request).unwrap();
+    let mut evidence = retry_on_text_file_busy(|| build_lane(&request)).unwrap();
     let argv = fs::read(record).unwrap();
     assert!(
         argv.split(|b| *b == 0)
