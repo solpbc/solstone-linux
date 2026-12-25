@@ -935,7 +935,8 @@ fn create_journal_page(
     let held_invite_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     held_invite_actions.set_halign(gtk::Align::Start);
     let held_invite_retry = gtk::Button::with_label(CopyKey::ActionRetry.as_str());
-    held_invite_retry.add_css_class("suggested-action");
+    held_invite_retry.add_css_class("sol-action");
+    held_invite_retry.add_css_class("sol-primary");
     let held_invite_discard = gtk::Button::with_label(CopyKey::HeldInviteDiscard.as_str());
     held_invite_discard.add_css_class("flat");
     held_invite_actions.append(&held_invite_retry);
