@@ -96,14 +96,18 @@ impl Answer {
     }
 }
 
-/// Whether an open's answer means the app took it: anything but
-/// `unsupported`, which leaves a link to the window's invalid-link notice.
+/// Whether an open's answer means the app took it. A plain `unsupported` leaves a link to
+/// the window's invalid-link notice. With `platform_gate` the link is good, and the app
+/// has already said that tiles can't open on this computer.
 #[must_use]
 pub fn answer_is_handled(answer: &str) -> bool {
-    serde_json::from_str::<serde_json::Value>(answer)
-        .ok()
-        .and_then(|v| v.get("status").and_then(|s| s.as_str()).map(str::to_owned))
-        .is_some_and(|status| status != "unsupported")
+    let Ok(answer) = serde_json::from_str::<serde_json::Value>(answer) else {
+        return false;
+    };
+    match answer["status"].as_str() {
+        Some("unsupported") => answer["reason"] == "platform_gate",
+        status => status.is_some(),
+    }
 }
 
 /// The owner-facing lines the view shows. Each is one catalog string.

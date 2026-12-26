@@ -43,7 +43,7 @@ printf 'Types: deb\nURIs: https://updates.solstone.app/linux/apt\nSuites: releas
 sudo apt update && sudo apt install solstone-linux
 ```
 
-on ubuntu systems that restrict user namespaces, the platform package installer activates the AppArmor profile for the journal window. if you installed directly with apt, enable the profile using the [platform instructions](https://github.com/solpbc/solstone/blob/main/INSTALL.md#opening-your-journal-on-linux).
+on ubuntu systems that restrict user namespaces, the solstone installer's `--route package` activates the AppArmor profiles for the journal window and tiles. if you installed directly with apt, enable both profiles using the [solstone install guide](https://github.com/solpbc/solstone/blob/main/INSTALL.md#opening-your-journal-on-linux).
 
 **Fedora / RHEL:**
 ```bash

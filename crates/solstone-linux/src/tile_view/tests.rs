@@ -67,6 +67,9 @@ fn answers_have_the_bridge_shape() {
     );
     assert!(answer_is_handled(&Answer::Opened.json()));
     assert!(answer_is_handled(&Answer::Unavailable("locked").json()));
+    assert!(answer_is_handled(
+        &Answer::Unsupported(Some("platform_gate")).json()
+    ));
     assert!(!answer_is_handled(&Answer::Unsupported(None).json()));
     assert!(!answer_is_handled("not json"));
 }

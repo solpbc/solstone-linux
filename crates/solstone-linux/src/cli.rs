@@ -465,7 +465,7 @@ fn journal_link_handled() -> bool {
     })
 }
 
-/// Whether the running app took this tile link (any answer but `unsupported`).
+/// Whether the running app took this tile link (`tile_view::answer_is_handled`).
 fn tile_link_handled(tile_id: &str) -> bool {
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
