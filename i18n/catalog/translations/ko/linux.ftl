@@ -134,9 +134,9 @@ linux.agents.cli.busyline = { $agent } 세션 처리 중…
 
 linux.agents.cli.helpwarning = 직접 입력하는 세션에만 사용하세요. 여기에서 다른 도구가 Claude Code나 Codex의 실행을 제어하거나 래핑한다면 사용하지 마세요. 자동으로 입력된 내용도 직접 입력한 내용과 똑같아 보이기 때문입니다.
 
-linux.agents.cli.nonefound = 평소 위치에서 Claude Code나 Codex 세션 로그를 찾지 못했습니다.
+linux.agents.cli.nonefound = 기본 위치에서 Claude Code나 Codex 세션 로그를 찾지 못했습니다.
 
-linux.agents.cli.notdetected = 평소 위치에서 { $agent } 세션 로그를 찾지 못했습니다.
+linux.agents.cli.notdetected = 기본 위치에서 { $agent } 세션 로그를 찾지 못했습니다.
 
 linux.agents.cli.offabout = 코딩 에이전트 소스 끄기
 
@@ -924,7 +924,7 @@ linux.doctor.wayland = wayland
 
 linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandR 및 { $literal2 } 사용 가능
 
-linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandR을 사용할 수 없습니다: { $error }. { $literal2 } 값과 X 서버의 RandR 지원을 확인하세요
+linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandR 기능을 사용할 수 없습니다: { $error }. { $literal2 } 값과 X 서버의 RandR 지원을 확인하세요
 
 linux.doctor.x11usingximagesrccapture = x11({ $literal1 } 사용)
 
@@ -1233,7 +1233,7 @@ linux.folders.previewmetacount = { $count ->
 }
 
 linux.folders.previewspancount = { $count ->
-   *[other] 항목 { $display }개 · { $start } ~ { $end }
+   *[other] 항목 { $display }개 · { $start }~{ $end }
 }
 
 linux.folders.previewzero = 선택한 기존 항목 0개
