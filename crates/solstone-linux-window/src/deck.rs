@@ -854,6 +854,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     start_note.set_wrap(true);
     start_note.set_visible(false);
     let greet_text = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    greet_text.add_css_class("sol-sky");
     greet_text.append(&greet);
     greet_text.append(&pause_line);
     greet_text.append(&start_note);
@@ -1044,6 +1045,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     status_home.connect_clicked(|_| show_home());
     built.page.status.prepend(&status_home);
     let home_setup = welcome::primary_journal_actions();
+    home_setup.add_css_class("sol-sky");
     home_setup.set_margin_top(6);
     home_setup.set_margin_bottom(8);
     home_setup.set_visible(false);
@@ -1051,6 +1053,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     column.append(&journal);
 
     let other = gtk::Label::new(None);
+    other.add_css_class("sol-sky");
     other.add_css_class("sol-name");
     other.add_css_class("sol-display");
     other.add_css_class("sol-ink");
@@ -8669,14 +8672,19 @@ window.sol-dark .sol-tile {\
   border-width: 2px;\
 }\
 .sol-tile.sol-dash {\
-  background-color: transparent;\
+  background-color: rgba(254, 252, 248, 0.66);\
   background-image: none;\
-  border: 1.5px dashed #A99C86;\
+  border: 1px dashed rgba(58, 46, 36, 0.28);\
 }\
 window.sol-dark .sol-tile.sol-dash {\
-  background-color: transparent;\
-  border-color: #A99C86;\
+  background-color: rgba(42, 34, 28, 0.14);\
+  border-color: rgba(255, 244, 230, 0.22);\
 }\
+.sol-sky button.sol-welcome-link, .sol-sky button.sol-welcome-link > label,\
+.sol-sky button.sol-welcome-link:hover, .sol-sky button.sol-welcome-link:hover > label {\
+  color: #1A1A1A;\
+}\
+.sol-sky button.sol-welcome-link > label { text-decoration: underline; }\
 .sol-tile.sol-dash.sol-selected, window.sol-dark .sol-tile.sol-dash.sol-selected {\
   border: 2px dashed #E8913A;\
 }\

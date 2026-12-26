@@ -709,6 +709,10 @@ window, window.background {{
 .sol-ink {{ color: #3A2E24; }}
 .sol-faint {{ color: rgba(58, 46, 36, 0.72); }}
 .sol-attn {{ color: #9F2D2D; }}
+/* Straight on the sky, which is deep enough late in light mode that only full ink reads.
+   These stay beside the rules they refine: another style sheet's rules win over dark's. */
+.sol-sky .sol-ink, .sol-sky .sol-faint, .sol-ink.sol-sky, .sol-dash .sol-ink {{ color: #1A1A1A; }}
+.sol-dash .sol-faint {{ color: rgba(26, 26, 26, 0.72); }}
 window.sol-dark .sol-ink {{ color: #F6EDE3; }}
 window.sol-dark .sol-faint {{ color: rgba(246, 237, 227, 0.72); }}
 window.sol-dark .sol-attn {{ color: #F0B4A8; }}
