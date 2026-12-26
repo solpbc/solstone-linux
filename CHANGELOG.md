@@ -7,6 +7,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Added
 
+- if your system language is Japanese or Korean, the solstone app and its terminal commands now show in Japanese or Korean.
 - if your system language is Indonesian, the solstone app and its terminal commands now show in Indonesian.
 
 ### Fixed

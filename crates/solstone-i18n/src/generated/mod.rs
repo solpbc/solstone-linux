@@ -3631,6 +3631,22 @@ pub fn render_with_options(locale: &str, id: MessageId, args: &[(&str, Value)], 
             static BUNDLE: OnceLock<Result<FluentBundle<FluentResource>, RenderError>> = OnceLock::new();
             (BUNDLE.get_or_init(|| load_bundle(include_str!("id.ftl"), true)), Some("other"))
         }
+        ("ja", false) => {
+            static BUNDLE: OnceLock<Result<FluentBundle<FluentResource>, RenderError>> = OnceLock::new();
+            (BUNDLE.get_or_init(|| load_bundle(include_str!("ja.ftl"), false)), Some("other"))
+        }
+        ("ja", true) => {
+            static BUNDLE: OnceLock<Result<FluentBundle<FluentResource>, RenderError>> = OnceLock::new();
+            (BUNDLE.get_or_init(|| load_bundle(include_str!("ja.ftl"), true)), Some("other"))
+        }
+        ("ko", false) => {
+            static BUNDLE: OnceLock<Result<FluentBundle<FluentResource>, RenderError>> = OnceLock::new();
+            (BUNDLE.get_or_init(|| load_bundle(include_str!("ko.ftl"), false)), Some("other"))
+        }
+        ("ko", true) => {
+            static BUNDLE: OnceLock<Result<FluentBundle<FluentResource>, RenderError>> = OnceLock::new();
+            (BUNDLE.get_or_init(|| load_bundle(include_str!("ko.ftl"), true)), Some("other"))
+        }
         _ => return Err(RenderError::UnknownLocale),
     };
 

@@ -549,9 +549,30 @@ mod tests {
     }
 
     #[test]
+    fn japanese_and_korean_negotiate_to_packaged_locales() {
+        for (language_list, lang, expected) in [
+            (None, "ja_JP.UTF-8", "ja"),
+            (None, "ja.UTF-8", "ja"),
+            (None, "ko_KR.UTF-8", "ko"),
+            (None, "ko.UTF-8", "ko"),
+            (Some("vi_VN:ja_JP:en"), "vi_VN.UTF-8", "ja"),
+            (Some("vi_VN:ko_KR:en"), "vi_VN.UTF-8", "ko"),
+            (None, "vi_VN.UTF-8", "en-US"),
+        ] {
+            let preferences = preferred_languages(language_list, None, None, Some(lang));
+            assert_eq!(
+                negotiate(&preferences, SUPPORTED_LOCALES),
+                expected,
+                "{language_list:?} {lang}"
+            );
+        }
+    }
+
+    #[test]
     fn omits_bidi_isolation_marks_for_ltr_locales_and_keeps_them_for_rtl() {
         for ltr in [
             "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr", "pt-BR", "id",
+            "ja", "ko",
         ] {
             assert!(!is_rtl_locale(ltr), "expected LTR for {ltr}");
         }
