@@ -380,7 +380,7 @@ linux.copy.heldinvitestillneedsupdate = たった今確認しました。ジャ�
 
 linux.copy.heldinvitestillnotready = たった今確認しました。ジャーナルはまだセットアップ中か復元中です。
 
-linux.copy.heldinviteunreachable = 現在、ジャーナルを確認できません。招待はまだこのデバイスに保存されています。しばらくしてから、もう一度お試しください。
+linux.copy.heldinviteunreachable = 現在、ジャーナルを確認できません。招待は引き続きこのデバイスに保存されています。しばらくしてから、もう一度お試しください。
 
 linux.copy.help = ヘルプ
 
